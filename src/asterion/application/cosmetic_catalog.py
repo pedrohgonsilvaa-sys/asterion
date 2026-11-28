@@ -199,9 +199,7 @@ COSMETICS = (
         "Persistente sem Protocolo",
         None,
     ),
-    CosmeticDefinition(
-        "cosmetic.frame.varzeas.ferruginosa", "frame", "Moldura Ferruginosa", None
-    ),
+    CosmeticDefinition("cosmetic.frame.varzeas.ferruginosa", "frame", "Moldura Ferruginosa", None),
     CosmeticDefinition(
         "cosmetic.frame.varzeas.vidro_escurecido",
         "frame",
@@ -378,12 +376,241 @@ _COSMETIC_DESCRIPTIONS = {
         "percorrido da mesma forma."
     ),
 }
+# PROPOSTA de descrições (apresentação apenas, sem poder, atributo ou bônus) para os
+# cosméticos que os MDs não descrevem. Pendente de aprovação do autor.
+_PROPOSED_DESCRIPTIONS = {
+    "Sobrevivente do Eixo": (
+        "Um nome dado a quem atravessou o que restou do Eixo e ainda carrega "
+        "consigo o silêncio daquela travessia."
+    ),
+    "Caçador de Nareth": (
+        "Um nome de quem aprendeu a ler os rastros das planícies e a enfrentar "
+        "o que se move sob o horizonte."
+    ),
+    "Sem Norte": (
+        "Um nome para quem seguiu adiante quando nenhum caminho coincidia com o"
+        " outro e a direção deixou de ser uma certeza."
+    ),
+    "Meridiano Antigo": (
+        "Uma moldura marcada pelas linhas de uma rede antiga, que ainda mede o "
+        "mundo mesmo depois de esquecida."
+    ),
+    "Planícies de Nareth": (
+        "Uma moldura que guarda a vastidão aberta das planícies, para quem as "
+        "percorreu de ponta a ponta."
+    ),
+    "Andarilho das Cinzas": (
+        "Um nome conquistado por quem atravessou os caminhos do Ocaso e deixou "
+        "para trás as primeiras cinzas da jornada."
+    ),
+    "Vigia das Cinzas": (
+        "Um nome de quem enfrentou o que ainda guardava a estrada e permaneceu "
+        "de pé entre as ruínas."
+    ),
+    "Pedra Fraturada": (
+        "Uma moldura de pedra rachada, lembrança dos lugares que foram partidos"
+        " e ainda assim permaneceram."
+    ),
+    "Caçador do Ocaso": (
+        "Um nome de quem aprendeu a conhecer as criaturas das Terras do Ocaso e a enfrentá-las."
+    ),
+    "Errante das Cinzas": (
+        "Uma aparência de quem vaga entre as cinzas e carrega a poeira daquilo "
+        "que já foi um caminho."
+    ),
+    "Nome Apagado": (
+        "Um nome para quem reuniu registros de nomes que o tempo quase apagou e"
+        " os manteve lembrados."
+    ),
+    "Vigília Antiga": (
+        "Uma moldura que lembra uma guarda antiga, ainda de pé quando todo o resto já se calou."
+    ),
+    "Ocaso": (
+        "Uma moldura reservada a quem concluiu a travessia das Terras do Ocaso "
+        "e viu a luz se despedir."
+    ),
+    "Andarilho dos Vales": (
+        "Um nome de quem percorreu os caminhos estreitos dos Vales e seguiu "
+        "adiante entre as árvores."
+    ),
+    "Sobrevivente do Berço": (
+        "Um nome de quem saiu do Berço com vida e carrega consigo o que ali permaneceu em silêncio."
+    ),
+    "Caçador dos Vales": (
+        "Um nome de quem enfrentou o que habita entre os galhos e as presas dos Vales."
+    ),
+    "Nome Entalhado": (
+        "Um nome gravado na madeira, para quem fez questão de lembrar aqueles "
+        "que ali ficaram presos."
+    ),
+    "Vales dos Enforcados": (
+        "Uma moldura de galhos retorcidos, lembrança de um lugar que não se "
+        "esquece depois de atravessado."
+    ),
+    "Pedra Enlaçada": (
+        "Uma moldura de pedra presa em fios e raízes, como uma rede que nunca descansa."
+    ),
+    "Raiz Fraturada": (
+        "Uma moldura de raízes partidas, marcada por tudo o que se rompeu sob a"
+        " terra e seguiu crescendo."
+    ),
+    "Sobrevivente dos Vales": (
+        "Uma aparência marcada pela mata fechada e pelas feridas de quem "
+        "atravessou os Vales dos Enforcados."
+    ),
+    "Andarilho da Salmoura": (
+        "Um nome de quem percorreu as terras banhadas pela salmoura e aprendeu "
+        "a seguir adiante entre elas."
+    ),
+    "Guardião dos Diques": (
+        "Um nome para quem ajudou a manter de pé o que contém a maré e protege o que ainda resta."
+    ),
+    "Testemunha de Hemaris": (
+        "Um nome de quem viu o que se passou em Hemaris e guarda a lembrança "
+        "daquilo que presenciou."
+    ),
+    "Persistente sem Protocolo": (
+        "Um nome de quem seguiu em frente quando nenhuma regra servia e foi "
+        "preciso insistir por conta própria."
+    ),
+    "Moldura Ferruginosa": (
+        "Uma moldura de metal corroído, marcada pela ferrugem das Várzeas e "
+        "pelo tempo que ali passou."
+    ),
+    "Moldura de Vidro Escurecido": (
+        "Uma moldura de vidro turvo, que devolve apenas um reflexo escuro de "
+        "quem olha através dela."
+    ),
+    "Sobrevivente das Várzeas": (
+        "Uma aparência marcada pelo sal, pela lama e pelo caminho de quem "
+        "atravessou as Várzeas Carmesins."
+    ),
+    "Capa do Porto da Salmoura": (
+        "Uma aparência de capa pesada, de quem conhece os cais e as marés do Porto da Salmoura."
+    ),
+    "Testemunha de Rota": (
+        "Um nome de quem acompanhou uma rota até o fim e pode contar o que ela revelou."
+    ),
+    "Leitor de Incoerências": (
+        "Um nome de quem aprendeu a notar o que não se encaixa e a apontar onde"
+        " o registro se contradiz."
+    ),
+    "Arquivo Duplo": (
+        "Uma moldura de registros sobrepostos, em que cada página guarda uma "
+        "versão diferente da mesma história."
+    ),
+    "Última Referência": (
+        "Uma moldura reservada a quem alcançou o último ponto de referência e continuou adiante."
+    ),
+    "Guardião de Testemunhas": (
+        "Um nome de quem protegeu aqueles que viram demais e manteve seus relatos a salvo."
+    ),
+    "Viajante do Véu": (
+        "Uma aparência de quem atravessou os Confins do Véu e voltou carregando seus fios."
+    ),
+    "Guia da Estrada": (
+        "Um nome de quem mostra o caminho a outros aventureiros e torna a estrada menos solitária."
+    ),
+    "Voz que Reúne": (
+        "Um nome de quem chama outros à sua volta e faz de caminhantes dispersos uma só companhia."
+    ),
+    "Laço das Cinzas": (
+        "Uma moldura de fios entrelaçados, que lembra os vínculos formados ao longo da estrada."
+    ),
+    "Círculo dos Caminhantes": (
+        "Uma moldura em círculo, para quem caminha ao lado de outros e compartilha a jornada."
+    ),
+    "Arauto de Asterion": (
+        "Uma aparência de quem leva o chamado de Asterion adiante e o anuncia por onde passa."
+    ),
+    "Ouvinte dos Ecos": (
+        "Um nome de quem parou para escutar os ecos e guardou aquilo que eles repetiram."
+    ),
+    "Moldura do Pulso": (
+        "Uma moldura que lembra um pulso constante, marcando o ritmo de algo "
+        "que ainda não terminou."
+    ),
+    "Testemunha da Convergência": (
+        "Um nome de quem presenciou a Convergência e pode afirmar que ela aconteceu."
+    ),
+    "Moldura das Leituras Cruzadas": (
+        "Uma moldura de páginas sobrepostas, para quem comparou muitas leituras"
+        " até que elas se encontrassem."
+    ),
+    "Manto de Quem Respondeu": (
+        "Uma aparência de manto simples, de quem respondeu ao chamado quando poucos o fizeram."
+    ),
+    "Contador de Pulsos": (
+        "Um nome de quem acompanhou cada pulso e manteve a conta do que se repetia."
+    ),
+    "Moldura do Marco Gasto": (
+        "Uma moldura de pedra desgastada, como um marco que já guiou muitos antes de ficar apagado."
+    ),
+    "Que Seguiu o Eco": (
+        "Um nome de quem seguiu um eco até a sua origem sem saber onde ele terminaria."
+    ),
+    "Vestes do Itinerante dos Ecos": (
+        "Uma aparência de viagem longa, desgastada pelas muitas estradas que os ecos percorreram."
+    ),
+    "Leitor de Inscrições Mudas": (
+        "Um nome de quem soube ler inscrições que já não diziam nada a ninguém."
+    ),
+    "Moldura das Seis Estradas": (
+        "Uma moldura que reúne seis caminhos em um só, para quem percorreu todos eles."
+    ),
+    "Voz entre os Ecos": (
+        "Um nome de quem se fez ouvir entre os ecos e teve a própria voz respondida."
+    ),
+    "Traje do Registrador de Campo": (
+        "Uma aparência de quem anota tudo o que vê, para que nada seja "
+        "esquecido depois da travessia."
+    ),
+    "Moldura da Sequência Interrompida": (
+        "Uma moldura de elos partidos, marca de uma sequência que foi cortada antes do fim."
+    ),
+    "Manto da Última Leitura": (
+        "Uma aparência reservada a quem chegou à última leitura e encerrou "
+        "aquilo que os ecos começaram."
+    ),
+    "Campeão da Vigília": (
+        "Um nome de prestígio de quem se destacou entre as guildas na Batalha da Vigília."
+    ),
+    "Estandarte Invicto": (
+        "Uma moldura em forma de estandarte, para a guilda que manteve a "
+        "bandeira erguida até o fim."
+    ),
+    "Linha que Não Cedeu": (
+        "Um nome de quem sustentou a linha de frente quando tudo à volta recuava."
+    ),
+    "Frente Firme": "Uma moldura que lembra a firmeza de uma frente que não se deixou dobrar.",
+    "Veterano das Frentes": (
+        "Um nome de quem esteve em muitas frentes e carrega a experiência de cada uma delas."
+    ),
+    "Patrono das Cinzas": (
+        "Um nome de quem sustenta Asterion e ajuda a manter acesa a chama entre as cinzas."
+    ),
+    "Vigília do Patrono": (
+        "Uma moldura de vela acesa, em reconhecimento a quem ajuda a manter a vigília."
+    ),
+    "Aliado do Refúgio": "Um nome de quem se mantém ao lado do Refúgio e ajuda a protegê-lo.",
+    "Guardião da Chama": "Um nome de quem cuida da chama para que ela não se apague.",
+    "Luz do Refúgio": (
+        "Uma moldura de luz suave, que lembra o calor de um abrigo em meio à escuridão."
+    ),
+    "Chama Perene": (
+        "Uma moldura de chama que não se apaga, reservada a quem sustenta o "
+        "Refúgio por muito tempo."
+    ),
+    "Manto do Patrono": "Uma aparência nobre, reservada aos maiores apoiadores de Asterion.",
+}
 COSMETICS = tuple(
     replace(
         item,
         rarity=_RARITY_AND_EMOJI[item.name][0],
         emoji=_RARITY_AND_EMOJI[item.name][1],
-        description=_COSMETIC_DESCRIPTIONS.get(item.name, item.description),
+        description=_COSMETIC_DESCRIPTIONS.get(
+            item.name, _PROPOSED_DESCRIPTIONS.get(item.name, item.description)
+        ),
     )
     for item in COSMETICS
 )
