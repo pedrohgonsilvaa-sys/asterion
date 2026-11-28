@@ -267,9 +267,7 @@ CINZAS = AchievementView(
     "Você atravessou a estrada em meio às cinzas, enfrentou o que surgiu entre as ruínas "
     "e encontrou o primeiro caminho para seguir adiante.",
     None,
-    "Comum",
     "Prólogo",
-    "🛤️",
 )
 
 
@@ -287,25 +285,37 @@ def test_feats_root_lists_spec_categories_first_and_keeps_the_others():
     assert not any(label.isdigit() for label in _flat(screen))
 
 
-def test_feat_category_and_detail_show_state_rarity_and_origin_without_use():
+def test_feat_category_and_detail_follow_the_feats_md():
     category = render_achievement_category(_knowledge(CINZAS), "exploration")
-    assert "🏆 <b>Feitos de Exploração</b>" in category.text
-    assert "<i>Descubra regiões, atravesse caminhos esquecidos" in category.text
-    assert "🛤️ <b>Cinzas na Estrada</b>\n🏆 <code>Concluído · Prólogo</code>" in category.text
-    assert _labels(category) == [["🛤️ Cinzas na Estrada"], ["↩️ Retornar"]]
+    assert "<b>🧭 Feitos de Exploração</b>" in category.text
+    assert "<i>Descubra novas regiões, atravesse caminhos esquecidos" in category.text
+    assert "📄 <b>Página</b> · <code>1/1</code>" in category.text
+    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
+    assert _labels(category) == [["🧭 Cinzas na Estrada"], ["↩️ Retornar"]]
     detail = render_achievement_detail(_knowledge(CINZAS), CINZAS.achievement_id)
     assert detail.text == (
-        "🏆 <b>Cinzas na Estrada</b>\n\n"
+        "<b>🧭 Cinzas na Estrada</b>\n\n"
         f"<i>{CINZAS.description}</i>\n\n"
-        "✨ <b>Raridade</b> · <code>Comum</code>\n"
         "🌐 <b>Origem</b> · <code>Prólogo</code>"
     )
     assert _labels(detail) == [["↩️ Retornar"]]
     empty = render_achievement_category(_knowledge(), "events")
-    assert "Nenhum Feito foi conquistado ainda." in empty.text
+    assert "Nenhum Feito conhecido nesta categoria." in empty.text
 
 
-def test_feat_category_paginates_by_name_buttons():
+def test_feat_detail_shows_reward_with_type_emoji_and_pending_state():
+    pending = AchievementView(
+        "feat.tdo.andarilho_das_cinzas", "Andarilho das Cinzas", "exploration", "Narrativa.",
+        "Título · Andarilho das Cinzas", "Prólogo", False,
+    )
+    category = render_achievement_category(_knowledge(pending), "exploration")
+    assert "🧭 <b>Andarilho das Cinzas</b> · <code>⏳ Pendente</code>" in category.text
+    detail = render_achievement_detail(_knowledge(pending), pending.achievement_id)
+    assert detail.text.endswith("🎁 <b>Recompensa:</b>\n🎖️ <code>Andarilho das Cinzas</code>")
+    assert "Raridade" not in detail.text
+
+
+def test_feat_category_paginates_with_name_buttons():
     from asterion.application.knowledge_catalog import ACHIEVEMENTS
 
     catalog = [item for item in ACHIEVEMENTS if item.category == "exploration"][1:8]
@@ -315,9 +325,10 @@ def test_feat_category_paginates_by_name_buttons():
     )
     first = render_achievement_category(_knowledge(*feats), "exploration")
     assert _flat(first)[:5] == [f"🧭 {item.name}" for item in catalog[:5]]
-    assert "▶️ Próxima" in _flat(first)
+    assert "▶️ Próxima" in _flat(first) and "◀️ Anterior" not in _flat(first)
     second = render_achievement_category(_knowledge(*feats), "exploration", 1)
-    assert "◀️ Anterior" in _flat(second) and f"🧭 {catalog[6].name}" in _flat(second)
+    assert "◀️ Anterior" in _flat(second) and "▶️ Próxima" not in _flat(second)
+    assert f"🧭 <b>{catalog[5].name}</b>" in second.text
 
 
 # --- Materiais (Parte I §6) --------------------------------------------------------
@@ -677,12 +688,12 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
                              update_id=2)
     )
     category = _last_screen(bot)
-    assert "🏆 <code>Concluído · Prólogo</code>" in category.text
+    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
     await dispatcher.feed_raw_update(
-        bot, callback_update(_button(category, "🛤️ Cinzas na Estrada").callback_data,
+        bot, callback_update(_button(category, "🧭 Cinzas na Estrada").callback_data,
                              actor=actor, update_id=3)
     )
     detail = _last_screen(bot)
-    assert "✨ <b>Raridade</b> · <code>Comum</code>" in detail.text
+    assert "Raridade" not in detail.text
     assert "🌐 <b>Origem</b> · <code>Prólogo</code>" in detail.text
     assert "✅ Usar" not in _flat(detail)

@@ -399,15 +399,16 @@ def render_bestiary_detail(view: KnowledgeView, record: BestiaryRecordView) -> S
     return Screen("\n".join(lines), "bestiary", _keyboard(rows))
 
 
-# Especificação consolidada 2026-11-26, Parte IV §6–§7.
+# MD Feitos: raiz → categoria → lista numerada → detalhe.
 ACHIEVEMENTS_TITLE = "🏆 Feitos"
 ACHIEVEMENTS_TEXT = (
-    "Registre as conquistas que marcaram sua jornada e os momentos que deixaram sua "
-    "marca em Asterion."
+    "Registre as conquistas que marcaram sua jornada, os desafios que você superou e os "
+    "momentos que deixaram sua marca em Asterion."
 )
-ACHIEVEMENTS_EMPTY = "Nenhum Feito foi conquistado ainda."
+ACHIEVEMENTS_EMPTY = "Nenhum Feito conhecido nesta categoria."
 ACHIEVEMENTS_PER_PAGE = 5
 ACHIEVEMENT_INDEX = {entry.achievement_id: index for index, entry in enumerate(ACHIEVEMENTS)}
+REWARD_TYPE_EMOJI = {"Título": "🎖️", "Aparência": "👘", "Moldura": "🖼️"}
 
 
 def _achievement_screen(*parts: str | None, rows) -> Screen:
@@ -426,7 +427,7 @@ def _category_parts(category: str) -> tuple[str, str]:
 
 
 def _achievement_emoji(entry: AchievementView) -> str:
-    return entry.emoji or _category_parts(entry.category)[0]
+    return _category_parts(entry.category)[0]
 
 
 def render_achievement_root(view: KnowledgeView) -> Screen:
@@ -453,16 +454,16 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
     entries = [entry for entry in view.achievements if entry.category == category]
     pages = max(1, -(-len(entries) // ACHIEVEMENTS_PER_PAGE))
     page = min(max(page, 0), pages - 1)
-    shown = entries[page * ACHIEVEMENTS_PER_PAGE : (page + 1) * ACHIEVEMENTS_PER_PAGE]
+    start = page * ACHIEVEMENTS_PER_PAGE
+    shown = entries[start : start + ACHIEVEMENTS_PER_PAGE]
     listing = []
-    rows = []
+    buttons = []
     for entry in shown:
-        state = "Concluído" + (f" · {entry.origin}" if entry.origin else "")
+        state = "✅ Concluído" if entry.completed else "⏳ Pendente"
         listing.append(
-            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n"
-            f"🏆 <code>{escape(state)}</code>"
+            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b> · <code>{state}</code>"
         )
-        rows.append(
+        buttons.append(
             [
                 _button(
                     f"{_achievement_emoji(entry)} {entry.name}",
@@ -470,26 +471,28 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
                 )
             ]
         )
-    navigation = []
     key = ACHIEVEMENT_CATEGORY_KEYS[category]
-    if page > 0:
-        navigation.append(_button("◀️ Anterior", f"kb:ac:{key}:{page - 1}"))
-    if page < pages - 1:
-        navigation.append(_button("▶️ Próxima", f"kb:ac:{key}:{page + 1}"))
-    if navigation:
+    rows = list(buttons)
+    if pages > 1:
+        navigation = []
+        if page > 0:
+            navigation.append(_button("◀️ Anterior", f"kb:ac:{key}:{page - 1}"))
+        if page < pages - 1:
+            navigation.append(_button("▶️ Próxima", f"kb:ac:{key}:{page + 1}"))
         rows.append(navigation)
     rows.append([_button(CODEX_BACK, "kb:a")])
     description = ACHIEVEMENT_CATEGORY_DESCRIPTIONS.get(category)
     return _achievement_screen(
-        f"🏆 <b>Feitos de {escape(name)}</b>",
+        f"<b>{emoji} Feitos de {escape(name)}</b>",
         f"<i>{escape(description)}</i>" if description else None,
-        "\n\n".join(listing) if listing else f"<i>{escape(ACHIEVEMENTS_EMPTY)}</i>",
+        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+        "\n".join(listing) if listing else f"<i>{escape(ACHIEVEMENTS_EMPTY)}</i>",
         rows=rows,
     )
 
 
 def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Screen:
-    """Detalhe do Feito: nome, narrativa, Raridade e Origem; Feitos não têm Usar (§8)."""
+    """Detalhe do Feito: título com o emoji da categoria, narrativa, Origem e Recompensa."""
     from html import escape
 
     entry = next(
@@ -497,18 +500,23 @@ def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Scree
     )
     if entry is None:
         return render_achievement_root(view)
-    fields = []
-    if entry.rarity:
-        fields.append(f"✨ <b>Raridade</b> · <code>{escape(entry.rarity)}</code>")
+    metadata = []
     if entry.origin:
-        fields.append(f"🌐 <b>Origem</b> · <code>{escape(entry.origin)}</code>")
+        metadata.append(f"🌐 <b>Origem</b> · <code>{escape(entry.origin)}</code>")
+    reward = None
+    if entry.reward:
+        kind, _, reward_name = entry.reward.partition(" · ")
+        reward_emoji = REWARD_TYPE_EMOJI.get(kind)
+        if reward_emoji and reward_name:
+            reward = f"🎁 <b>Recompensa:</b>\n{reward_emoji} <code>{escape(reward_name)}</code>"
     category_entries = [item for item in view.achievements if item.category == entry.category]
     page = category_entries.index(entry) // ACHIEVEMENTS_PER_PAGE
     back = f"kb:ac:{ACHIEVEMENT_CATEGORY_KEYS[entry.category]}"
     return _achievement_screen(
-        f"🏆 <b>{escape(entry.name)}</b>",
+        f"<b>{_achievement_emoji(entry)} {escape(entry.name)}</b>",
         f"<i>{escape(entry.description)}</i>",
-        "\n".join(fields) if fields else None,
+        "\n".join(metadata) if metadata else None,
+        reward,
         rows=[[_button(CODEX_BACK, f"{back}:{page}" if page else back)]],
     )
 

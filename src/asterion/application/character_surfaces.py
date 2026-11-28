@@ -168,9 +168,8 @@ class AchievementView:
     category: str
     description: str
     reward: str | None
-    rarity: str | None = None
     origin: str | None = None
-    emoji: str | None = None
+    completed: bool = True
 
 
 # Origem de um Feito sem Origem própria na Fonte: a Região do seu identificador.
@@ -633,9 +632,13 @@ class CharacterSurfacesService:
                 )
 
             achievements = []
-            for achievement_id in achievement_rows:
-                definition = ACHIEVEMENT_BY_ID.get(achievement_id)
-                if definition is None or not definition.player_facing:
+            completed_ids = set(achievement_rows)
+            # Concluídos (inclusive secretos) e os conhecidos ainda não concluídos: os
+            # Feitos secretos ficam ocultos até a descoberta legítima.
+            for definition in ACHIEVEMENT_BY_ID.values():
+                if not definition.player_facing:
+                    continue
+                if definition.achievement_id not in completed_ids and definition.hidden:
                     continue
                 achievements.append(
                     AchievementView(
@@ -644,12 +647,10 @@ class CharacterSurfacesService:
                         definition.category,
                         definition.description,
                         definition.reward,
-                        definition.rarity,
                         achievement_origin(definition),
-                        definition.emoji,
+                        definition.achievement_id in completed_ids,
                     )
                 )
-            achievements.sort(key=lambda item: (item.category, item.name.casefold()))
 
             return KnowledgeView(
                 character_class=character.character_class,
