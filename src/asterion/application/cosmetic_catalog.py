@@ -1,6 +1,6 @@
 """Stable presentation metadata for regional cosmetic collections."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from asterion.domain.chronicle import CHRONICLE_COSMETICS
 from asterion.domain.guild_battle import GUILD_BATTLE_COSMETICS
@@ -18,6 +18,8 @@ class CosmeticDefinition:
     # aparecem quando a Fonte as define; nenhum valor é inventado.
     rarity: str | None = None
     description: str | None = None
+    # Emoji próprio do cosmético nos detalhes; sem ele vale o emoji do tipo.
+    emoji: str | None = None
 
     @property
     def origin(self) -> str:
@@ -288,6 +290,41 @@ COSMETICS = (
     ),
 )
 
+# MD Cosméticos §4–§11: Raridade, descrição e emoji definidos até agora. O que o MD não
+# define não é inventado: o cosmético fica sem Raridade/descrição e usa o emoji do tipo.
+_COSMETIC_DETAILS = {
+    "cosmetic.appearance.nareth.sobrevivente_de_nareth": {
+        "rarity": "Raro",
+        "emoji": "🧍",
+        "description": (
+            "Uma aparência marcada por tudo aquilo que foi deixado para trás e pelo que "
+            "precisou ser enfrentado para continuar avançando."
+        ),
+    },
+    "cosmetic.title.nareth.andarilho_de_nareth": {
+        "rarity": "Raro",
+        "description": (
+            "Um nome conquistado por aqueles que atravessaram Nareth e seguiram adiante "
+            "mesmo quando os caminhos deixaram de oferecer respostas."
+        ),
+    },
+    "cosmetic.frame.nareth.eixo_fraturado": {
+        "rarity": "Raro",
+        "description": (
+            "Uma moldura marcada pelas rupturas de um caminho que já não pode ser "
+            "percorrido da mesma forma."
+        ),
+    },
+    "cosmetic.frame.nareth.meridiano_antigo": {"rarity": "Épico"},
+}
+COSMETICS = tuple(
+    replace(item, **_COSMETIC_DETAILS[item.cosmetic_id])
+    if item.cosmetic_id in _COSMETIC_DETAILS
+    else item
+    for item in COSMETICS
+)
+RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
+
 COSMETICS_BY_ID = {item.cosmetic_id: item for item in COSMETICS}
 COSMETIC_BY_ACHIEVEMENT = {
     item.achievement_id: item for item in COSMETICS if item.achievement_id is not None
@@ -330,11 +367,10 @@ class InitialCosmetic:
 # Textos, Raridade e Origem fechados na especificação consolidada (Parte IV §3.1, §4.1).
 INITIAL_APPEARANCE = InitialCosmetic(
     DEFAULT_APPEARANCE_NAME,
-    "O visual simples de quem atravessa Asterion sem pertencer a lugar algum.",
+    "O visual de quem atravessa Asterion sem pertencer a nenhum lugar, carregando "
+    "consigo apenas as marcas da estrada e o caminho que ainda permanece adiante.",
     "Comum",
     "Aparência Inicial",
-    "Uma aparência marcada pela estrada, pelas cinzas e pelos primeiros passos de uma "
-    "longa jornada.",
 )
 INITIAL_TITLE = InitialCosmetic(
     "Caminhante das Cinzas",

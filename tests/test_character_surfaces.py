@@ -12,7 +12,7 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     resolve_character_combat_stats,
 )
-from asterion.application.knowledge_catalog import CODEX_BY_ID
+from asterion.application.knowledge_catalog import ACHIEVEMENT_BY_ID, CODEX_BY_ID
 from asterion.application.p2 import CHARNECA_LOCATION_ID
 from asterion.domain.equipment import EquipmentSlot, assign_equipment_instance_id
 from asterion.domain.equipment_modifications import (
@@ -197,7 +197,11 @@ async def test_knowledge_appears_only_from_persisted_records_and_known_locations
     assert empty is not None
     assert empty.bestiary == ()
     assert empty.codex_entries == ()
-    assert empty.achievements == ()
+    # Feitos conhecidos e não concluídos aparecem (⏳); secretos ficam ocultos.
+    assert empty.achievements and not any(item.completed for item in empty.achievements)
+    assert not any(
+        ACHIEVEMENT_BY_ID[item.achievement_id].hidden for item in empty.achievements
+    )
 
     async with sessions.begin() as session:
         session.add(
@@ -268,7 +272,9 @@ async def test_knowledge_appears_only_from_persisted_records_and_known_locations
         entry.entry_id for entry in observed.codex_entries
     }
     assert "Âncora do Poente" not in {entry.title for entry in observed.codex_entries}
-    assert [item.name for item in observed.achievements] == ["Cinzas na Estrada"]
+    assert [item.name for item in observed.achievements if item.completed] == [
+        "Cinzas na Estrada"
+    ]
 
     async with sessions.begin() as session:
         session.add_all(

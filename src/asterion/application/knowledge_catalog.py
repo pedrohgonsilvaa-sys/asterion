@@ -1223,11 +1223,9 @@ class AchievementPresentation:
     reward: str | None = None
     player_facing: bool = True
     hidden: bool = False
-    # Especificação consolidada 2026-11-26, Parte IV §7.1: Raridade e Origem só
-    # aparecem quando a Fonte as define; nenhum valor é inventado.
-    rarity: str | None = None
+    # MD Feitos: Feitos não têm Raridade nem emoji próprio (o emoji é o da categoria).
+    # A Origem só aparece quando a Fonte a define.
     origin: str | None = None
-    emoji: str | None = None
 
 
 # Parte IV §6: Exploração, Combate, Guilda, Arena e Eventos; por decisão do autor de
@@ -1247,8 +1245,8 @@ ACHIEVEMENT_CATEGORIES = (
 )
 ACHIEVEMENT_CATEGORY_DESCRIPTIONS = {
     "exploration": (
-        "Descubra regiões, atravesse caminhos esquecidos e registre os momentos que "
-        "marcaram sua jornada por Asterion."
+        "Descubra novas regiões, atravesse caminhos esquecidos e registre as conquistas "
+        "que marcaram sua jornada pelos caminhos de Asterion."
     ),
 }
 ACHIEVEMENTS = (
@@ -1256,12 +1254,14 @@ ACHIEVEMENTS = (
         "feat.tdo.cinzas_na_estrada", "Cinzas na Estrada", "exploration",
         "Você atravessou a estrada em meio às cinzas, enfrentou o que surgiu entre as "
         "ruínas e encontrou o primeiro caminho para seguir adiante.",
-        rarity="Comum", origin="Prólogo", emoji="🛤️",
+        origin="Prólogo",
     ),
     AchievementPresentation(
         "feat.tdo.andarilho_das_cinzas", "Andarilho das Cinzas", "exploration",
-        "Descobriu os Locais e Braseiros principais das Terras do Ocaso.",
-        "Título · Andarilho das Cinzas",
+        "Você atravessou os caminhos do Ocaso, deixou para trás as primeiras cinzas da "
+        "jornada e provou que consegue seguir adiante mesmo quando o caminho ainda não "
+        "revela onde termina.",
+        "Título · Andarilho das Cinzas", origin="Prólogo",
     ),
     AchievementPresentation(
         "feat.tdo.sob_a_superficie", "Sob a Superfície", "secrets",

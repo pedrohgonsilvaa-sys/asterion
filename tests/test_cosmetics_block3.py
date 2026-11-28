@@ -89,9 +89,11 @@ def test_hub_shows_exactly_three_categories_with_opening_phrase():
     text_ = _texts(screen)
     assert "<b>🎨 Cosméticos</b>" in screen.text
     assert (
-        "<i>Escolha como o personagem se apresenta em Asterion e quais marcas da jornada "
-        "deseja carregar consigo.</i>" in screen.text
+        "<i>Escolha como seu personagem se apresenta em Asterion e quais marcas da jornada "
+        "permanecem visíveis." in screen.text
     )
+    assert "👘 <b>Aparência</b> · ⚪️ <code>Viajante de Asterion</code>" in screen.text
+    assert "🖼️ <b>Moldura</b> · <code>Nenhuma</code>" in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
         "👘 Aparência",
         "🎖️ Títulos",
@@ -117,7 +119,8 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
     assert title.text.index("Caminhante das Cinzas") < title.text.index("Vigia das Cinzas")
     assert "Andarilho da Salmoura" in title.text
     labels = [b.text for row in title.keyboard.inline_keyboard for b in row]
-    assert labels[:3] == ["🎖️ Caminhante", "🎖️ Vigia", "🎖️ Andarilho"]
+    assert labels[:3] == ["1️⃣", "2️⃣", "3️⃣"]
+    assert "#1 ⚪️ <b>Caminhante das Cinzas</b>" in title.text
     for category in view.categories:
         assert "Emblema" not in render_cosmetic_category(category, view).text
         assert "Banner" not in render_cosmetic_category(category, view).text
@@ -134,23 +137,22 @@ def test_use_buttons_follow_ui():
         detail = render_cosmetic_detail(view, index)
         labels = [b.text for row in detail.keyboard.inline_keyboard for b in row]
         assert labels == ["✅ Usar", "↩️ Retornar"]
-        assert "🌐 <b>Origem</b>" in detail.text
+        assert "🌐 <b>Origem</b> · <code>Feito</code>" in detail.text
+        assert "✨ <b>Status</b> · <code>Desbloquead" in detail.text
 
 
 def test_default_appearance_is_the_absence_of_a_selection_not_a_catalog_entry():
     assert all(DEFAULT_APPEARANCE_NAME != d.name for d in COSMETICS)
     nothing = render_cosmetic_category(_view_stub().categories[0], _view_stub())
     assert nothing.text.count(DEFAULT_APPEARANCE_NAME) == 1
-    assert "🌒 <code>Viajante de Asterion</code>" in nothing.text
+    assert "#1 ⚪️ <b>Viajante de Asterion</b> · <code>Equipada</code>" in nothing.text
     detail = render_cosmetic_default_appearance(_view_stub())
-    assert "👘 <b>Viajante de Asterion</b>" in detail.text
-    assert (
-        "<i>O visual simples de quem atravessa Asterion sem pertencer a lugar algum.</i>"
-        in detail.text
-    )
-    assert "✨ <b>Raridade</b> · <code>Comum</code>" in detail.text
+    assert "🌒 <b>Viajante de Asterion</b>" in detail.text
+    assert "<i>O visual de quem atravessa Asterion sem pertencer a nenhum lugar" in detail.text
+    assert "⚪️ <b>Raridade</b> · <code>Comum</code>" in detail.text
     assert "🌐 <b>Origem</b> · <code>Aparência Inicial</code>" in detail.text
-    assert "✅ Usar" in _texts(detail)
+    assert "✨ <b>Status</b> · <code>Equipada</code>" in detail.text
+    assert "✅ Usar" not in _texts(detail)
     other = _view_stub(selected=APPEARANCE, items=[APPEARANCE])
     listed = render_cosmetic_category(other.categories[0], other)
     assert listed.text.index(DEFAULT_APPEARANCE_NAME) < listed.text.index("Errante das Cinzas")
