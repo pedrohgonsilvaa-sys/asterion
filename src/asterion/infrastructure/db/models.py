@@ -734,12 +734,23 @@ class CharacterProfile(Base):
             "history_prompt_message_id IS NULL OR history_prompt_message_id > 0",
             name="ck_character_profile_prompt_message_id",
         ),
+        CheckConstraint(
+            "history_title IS NULL OR char_length(history_title) BETWEEN 5 AND 16",
+            name="ck_character_profile_history_title_length",
+        ),
+        CheckConstraint(
+            "history_title_draft IS NULL OR char_length(history_title_draft) BETWEEN 5 AND 16",
+            name="ck_character_profile_history_title_draft_length",
+        ),
     )
 
     character_id: Mapped[UUID] = mapped_column(
         ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
     )
     history: Mapped[str | None] = mapped_column(Text)
+    history_title: Mapped[str | None] = mapped_column(String(16))
+    # Título já enviado enquanto a História ainda não foi escrita (segunda etapa do fluxo).
+    history_title_draft: Mapped[str | None] = mapped_column(String(16))
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     history_prompt_message_id: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(
@@ -977,6 +988,9 @@ class CharacterDoctrine(Base):
     """A saved reference-based character combat configuration."""
 
     __tablename__ = "character_doctrines"
+    # Sem RETURNING de colunas com default do servidor: migrations antigas ainda inserem
+    # Doutrinas num esquema anterior à coluna ``is_active``.
+    __mapper_args__ = {"eager_defaults": False}
     __table_args__ = (
         UniqueConstraint("id", "character_id", name="uq_character_doctrine_owner"),
         Index(
@@ -984,6 +998,12 @@ class CharacterDoctrine(Base):
             "character_id",
             text("lower(name)"),
             unique=True,
+        ),
+        Index(
+            "uq_character_doctrine_active",
+            "character_id",
+            unique=True,
+            postgresql_where=text("is_active"),
         ),
         CheckConstraint("char_length(name) BETWEEN 1 AND 40", name="ck_doctrine_name_length"),
         CheckConstraint("revision >= 0", name="ck_doctrine_revision"),
@@ -1002,6 +1022,10 @@ class CharacterDoctrine(Base):
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Doutrina ativa: registrada no banco; no máximo uma por personagem.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

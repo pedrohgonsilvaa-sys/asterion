@@ -1,5 +1,6 @@
 """Telegram rendering for Inventory and Pending read models."""
 
+import re
 from html import escape
 from uuid import UUID
 
@@ -8,8 +9,19 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.inventory import InventoryEntry, InventoryView
 from asterion.bot.creation_ui import Screen
 from asterion.bot.item_lines import list_item
-from asterion.bot.ui_format import CHARACTER_SKIN, keycap, numeric_rows, page_nav
+from asterion.bot.ui_format import (
+    CHARACTER_SKIN,
+    compact_numeric_rows,
+    keycap,
+    numeric_rows,
+    page_nav,
+)
 from asterion.domain.consumables import grade_label
+from asterion.domain.item_descriptions import (
+    CONSUMABLE_DESCRIPTIONS,
+    RUNE_DESCRIPTION,
+    material_description,
+)
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -206,6 +218,9 @@ FILTER_LABELS = {
     "materials": "Materiais",
     "runes": "Runas",
 }
+# Callback sem efeito: o Telegram não desabilita botões inline, então o botão do filtro
+# já selecionado apenas confirma o toque.
+INACTIVE_FILTER_CALLBACK = "inventory:noop"
 FILTER_BUTTONS = (
     (("📋 Todos", "inventory:category:all"),),
     (
@@ -291,7 +306,7 @@ def render_item_list(
 def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     """Detalhe do Material (§6): Grau, Quantidade, Tipo e Vínculo; ação Guardar."""
     icon = MATERIAL_META.get(entry.key, ("🧱", ""))[0]
-    description = MATERIAL_DESCRIPTIONS.get(entry.key)
+    description = MATERIAL_DESCRIPTIONS.get(entry.key) or material_description(entry.key)
     grade = material_grade(entry)
     amounts = [
         *([_field("✨", "Grau", grade)] if grade else []),
@@ -350,11 +365,22 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
             *page_line(page, pages),
         )
     )
-    rows = numeric_rows(numbered_buttons([select_callback(entry) for entry in entries]))
-    rows.extend(
-        [InlineKeyboardButton(text=text, callback_data=data) for text, data in row]
-        for row in FILTER_BUTTONS
-    )
+    rows = compact_numeric_rows(numbered_buttons([select_callback(entry) for entry in entries]))
+    for row in FILTER_BUTTONS:
+        # Com o filtro Todos já selecionado o botão continua visível, mas inerte.
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=text,
+                    callback_data=(
+                        INACTIVE_FILTER_CALLBACK
+                        if data == "inventory:category:all" and category == "all"
+                        else data
+                    ),
+                )
+                for text, data in row
+            ]
+        )
     rows.append(page_nav(page, pages, lambda target: f"inventory:category:{category}:{target}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="character:root")])
     return Screen(
@@ -414,11 +440,27 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
     ]
     rows = [[InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:category:runes")]]
     return Screen(
-        _blocks(f"🔷 <b>{escape(entry.title)}</b>", "\n".join(fields)),
+        _blocks(
+            f"🔷 <b>{escape(entry.title)}</b>",
+            f"<i>{escape(RUNE_DESCRIPTION)}</i>",
+            "\n".join(fields),
+        ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
+
+
+_CONSUMABLE_FIELD = re.compile(r"^(\S+) ([^·]+?) · (.+)$")
+
+
+def _consumable_effect_line(line: str) -> str:
+    """``❤️ Cura · 22% HP Máximo`` → ``❤️ <b>Cura</b> · <code>22% HP Máximo</code>``."""
+    match = _CONSUMABLE_FIELD.match(line)
+    if match is None:
+        return escape(line)
+    emoji, label, value = match.groups()
+    return _field(emoji, label, value)
 
 
 def _render_consumable_detail(view: InventoryView) -> Screen:
@@ -426,14 +468,8 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     family = (entry.payload or {}).get("family", "")
     label = CONSUMABLE_FAMILY_LABELS.get(family, "Consumível")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
-    lines = [
-        f"🧪 {escape(entry.title)} · Grau {grade}",
-        f"Consumível · {escape(label)}",
-        "",
-        f"🎒 Quantidade · {entry.quantity}",
-        "",
-        *CONSUMABLE_DETAILS.get(family, ()),
-    ]
+    description = CONSUMABLE_DESCRIPTIONS.get(family)
+    effects = [_consumable_effect_line(line) for line in CONSUMABLE_DETAILS.get(family, ())]
     rows = []
     if family == "vigor" and view.vigor_usable and entry.quantity > 0:
         rows.append(
@@ -449,12 +485,28 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     rows.append(
         [
             InlineKeyboardButton(
-                text="← Consumíveis",
+                text="↩️ Retornar",
                 callback_data="inventory:category:consumables",
             )
         ]
     )
-    return Screen("\n".join(lines), CHARACTER_SKIN, InlineKeyboardMarkup(inline_keyboard=rows))
+    return Screen(
+        _blocks(
+            f"🧪 <b>{escape(entry.title)}</b>",
+            f"<i>{escape(description)}</i>" if description else None,
+            "\n".join(effects),
+            "\n".join(
+                (
+                    _field("✨", "Grau", grade),
+                    _field("📦", "Quantidade", entry.quantity),
+                )
+            ),
+            _field("🧪", "Tipo", f"Consumível · {label}"),
+        ),
+        CHARACTER_SKIN,
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        parse_mode="HTML",
+    )
 
 
 def discard_button(kind: str, item_hex: str) -> InlineKeyboardButton:
