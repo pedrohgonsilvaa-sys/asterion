@@ -30,7 +30,7 @@ DEFAULT_CODE = "x"
 INITIAL_TITLE_CODE = "t"
 DEFAULT_CODES = {DEFAULT_CODE: "appearance", INITIAL_TITLE_CODE: "title"}
 ITEMS_PER_PAGE = 5
-KEYCAPS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟")
+
 ROOT_TITLE = "🎨 Cosméticos"
 ROOT_INTRO = (
     "Escolha como seu personagem se apresenta em Asterion e quais marcas da jornada "
@@ -201,17 +201,16 @@ def render_cosmetic_category(
     entries = _entries(view, kind)
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
-    equipped_label, owned_label = STATUS_LABELS[kind]
+    equipped_label = STATUS_LABELS[kind][0]
+    # Na lista só existe o estado Equipado; o cosmético possuído não leva rótulo.
     lines = [
-        f"#{start + position + 1} {_rarity_prefix(rarity)}<b>{escape(name)}</b> · "
-        f"<code>{equipped_label if equipped else owned_label}</code>"
-        for position, (_, name, _, rarity, equipped) in enumerate(shown)
+        f"{_rarity_prefix(rarity)}<b>{escape(name)}</b>"
+        + (f" · <code>{equipped_label}</code>" if equipped else "")
+        for _, name, _, rarity, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
     listing = "\n".join(lines) if lines else (_italic(FRAMES_EMPTY) if kind == "frame" else None)
-    buttons = [
-        _button(KEYCAPS[position], f"cos:d:{entry[2]}") for position, entry in enumerate(shown)
-    ]
+    buttons = [[_button(f"{entry[0]} {entry[1]}", f"cos:d:{entry[2]}")] for entry in shown]
     code = TYPE_CODES[kind]
     return _screen(
         _bold(title),
@@ -219,7 +218,7 @@ def render_cosmetic_category(
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
         listing,
         rows=[
-            buttons,
+            *buttons,
             page_nav(page, pages, lambda target: f"cos:c:{code}:{target}"),
             [_button(BACK_LABEL, "cos:r")],
         ],
@@ -294,6 +293,17 @@ def render_cosmetic_initial(view: CosmeticsView, code: str) -> Screen:
     return _initial_detail(view, code)
 
 
+# Detalhes já aprovados: Sobrevivente de Nareth abre com o próprio emoji; os demais, com o
+# emoji do tipo (ex.: 🎖️ Andarilho de Nareth, 🖼️ Eixo Fraturado).
+DETAIL_OWN_EMOJI = {"cosmetic.appearance.nareth.sobrevivente_de_nareth"}
+
+
+def _detail_emoji(definition) -> str:
+    if definition.cosmetic_id in DETAIL_OWN_EMOJI and definition.emoji:
+        return definition.emoji
+    return CATEGORY_EMOJI[definition.cosmetic_type]
+
+
 def render_cosmetic_detail(view: CosmeticsView, item_index: int) -> Screen:
     from asterion.application.cosmetic_catalog import COSMETICS
 
@@ -310,7 +320,7 @@ def render_cosmetic_detail(view: CosmeticsView, item_index: int) -> Screen:
         kind,
         str(item_index),
         definition.name,
-        emoji=definition.emoji or CATEGORY_EMOJI[kind],
+        emoji=_detail_emoji(definition),
         description=definition.description,
         rarity=definition.rarity,
         origin=_origin(definition.cosmetic_id),

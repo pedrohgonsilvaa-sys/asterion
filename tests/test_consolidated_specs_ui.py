@@ -290,8 +290,8 @@ def test_feat_category_and_detail_follow_the_feats_md():
     assert "<b>🧭 Feitos de Exploração</b>" in category.text
     assert "<i>Descubra novas regiões, atravesse caminhos esquecidos" in category.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in category.text
-    assert "#1 🧭 <b>Cinzas na Estrada</b> · ✅" in category.text
-    assert _labels(category) == [["1️⃣"], ["↩️ Retornar"]]
+    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
+    assert _labels(category) == [["🧭 Cinzas na Estrada"], ["↩️ Retornar"]]
     detail = render_achievement_detail(_knowledge(CINZAS), CINZAS.achievement_id)
     assert detail.text == (
         "<b>🧭 Cinzas na Estrada</b>\n\n"
@@ -309,13 +309,13 @@ def test_feat_detail_shows_reward_with_type_emoji_and_pending_state():
         "Título · Andarilho das Cinzas", "Prólogo", False,
     )
     category = render_achievement_category(_knowledge(pending), "exploration")
-    assert "#1 🧭 <b>Andarilho das Cinzas</b> · ⏳" in category.text
+    assert "🧭 <b>Andarilho das Cinzas</b> · <code>⏳ Pendente</code>" in category.text
     detail = render_achievement_detail(_knowledge(pending), pending.achievement_id)
     assert detail.text.endswith("🎁 <b>Recompensa:</b>\n🎖️ <code>Andarilho das Cinzas</code>")
     assert "Raridade" not in detail.text
 
 
-def test_feat_category_paginates_with_numeric_buttons():
+def test_feat_category_paginates_with_name_buttons():
     from asterion.application.knowledge_catalog import ACHIEVEMENTS
 
     catalog = [item for item in ACHIEVEMENTS if item.category == "exploration"][1:8]
@@ -324,11 +324,11 @@ def test_feat_category_paginates_with_numeric_buttons():
         for item in catalog
     )
     first = render_achievement_category(_knowledge(*feats), "exploration")
-    assert _flat(first)[:5] == ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"]
+    assert _flat(first)[:5] == [f"🧭 {item.name}" for item in catalog[:5]]
     assert "▶️ Próxima" in _flat(first) and "◀️ Anterior" not in _flat(first)
     second = render_achievement_category(_knowledge(*feats), "exploration", 1)
     assert "◀️ Anterior" in _flat(second) and "▶️ Próxima" not in _flat(second)
-    assert "#6 🧭" in second.text
+    assert f"🧭 <b>{catalog[5].name}</b>" in second.text
 
 
 # --- Materiais (Parte I §6) --------------------------------------------------------

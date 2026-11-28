@@ -408,7 +408,6 @@ ACHIEVEMENTS_TEXT = (
 ACHIEVEMENTS_EMPTY = "Nenhum Feito conhecido nesta categoria."
 ACHIEVEMENTS_PER_PAGE = 5
 ACHIEVEMENT_INDEX = {entry.achievement_id: index for index, entry in enumerate(ACHIEVEMENTS)}
-KEYCAPS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟")
 REWARD_TYPE_EMOJI = {"Título": "🎖️", "Aparência": "👘", "Moldura": "🖼️"}
 
 
@@ -458,21 +457,22 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
     start = page * ACHIEVEMENTS_PER_PAGE
     shown = entries[start : start + ACHIEVEMENTS_PER_PAGE]
     listing = []
-    numbers = []
-    for position, entry in enumerate(shown):
-        state = "✅" if entry.completed else "⏳"
+    buttons = []
+    for entry in shown:
+        state = "✅ Concluído" if entry.completed else "⏳ Pendente"
         listing.append(
-            f"#{start + position + 1} {_achievement_emoji(entry)} "
-            f"<b>{escape(entry.name)}</b> · {state}"
+            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b> · <code>{state}</code>"
         )
-        numbers.append(
-            _button(
-                KEYCAPS[position],
-                f"kb:ae:{_base36(ACHIEVEMENT_INDEX[entry.achievement_id])}",
-            )
+        buttons.append(
+            [
+                _button(
+                    f"{_achievement_emoji(entry)} {entry.name}",
+                    f"kb:ae:{_base36(ACHIEVEMENT_INDEX[entry.achievement_id])}",
+                )
+            ]
         )
     key = ACHIEVEMENT_CATEGORY_KEYS[category]
-    rows = [numbers] if numbers else []
+    rows = list(buttons)
     if pages > 1:
         navigation = []
         if page > 0:

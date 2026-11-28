@@ -119,8 +119,13 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
     assert title.text.index("Caminhante das Cinzas") < title.text.index("Vigia das Cinzas")
     assert "Andarilho da Salmoura" in title.text
     labels = [b.text for row in title.keyboard.inline_keyboard for b in row]
-    assert labels[:3] == ["1️⃣", "2️⃣", "3️⃣"]
-    assert "#1 ⚪️ <b>Caminhante das Cinzas</b>" in title.text
+    assert labels[:3] == [
+        "🎖️ Caminhante das Cinzas",
+        "🔥 Vigia das Cinzas",
+        "🧂 Andarilho da Salmoura",
+    ]
+    assert "⚪️ <b>Caminhante das Cinzas</b>" in title.text
+    assert "Desbloquead" not in title.text
     for category in view.categories:
         assert "Emblema" not in render_cosmetic_category(category, view).text
         assert "Banner" not in render_cosmetic_category(category, view).text
@@ -145,7 +150,7 @@ def test_default_appearance_is_the_absence_of_a_selection_not_a_catalog_entry():
     assert all(DEFAULT_APPEARANCE_NAME != d.name for d in COSMETICS)
     nothing = render_cosmetic_category(_view_stub().categories[0], _view_stub())
     assert nothing.text.count(DEFAULT_APPEARANCE_NAME) == 1
-    assert "#1 ⚪️ <b>Viajante de Asterion</b> · <code>Equipada</code>" in nothing.text
+    assert "⚪️ <b>Viajante de Asterion</b> · <code>Equipada</code>" in nothing.text
     detail = render_cosmetic_default_appearance(_view_stub())
     assert "🌒 <b>Viajante de Asterion</b>" in detail.text
     assert "<i>O visual de quem atravessa Asterion sem pertencer a nenhum lugar" in detail.text

@@ -290,37 +290,101 @@ COSMETICS = (
     ),
 )
 
-# MD Cosméticos §4–§11: Raridade, descrição e emoji definidos até agora. O que o MD não
-# define não é inventado: o cosmético fica sem Raridade/descrição e usa o emoji do tipo.
-_COSMETIC_DETAILS = {
-    "cosmetic.appearance.nareth.sobrevivente_de_nareth": {
-        "rarity": "Raro",
-        "emoji": "🧍",
-        "description": (
-            "Uma aparência marcada por tudo aquilo que foi deixado para trás e pelo que "
-            "precisou ser enfrentado para continuar avançando."
-        ),
-    },
-    "cosmetic.title.nareth.andarilho_de_nareth": {
-        "rarity": "Raro",
-        "description": (
-            "Um nome conquistado por aqueles que atravessaram Nareth e seguiram adiante "
-            "mesmo quando os caminhos deixaram de oferecer respostas."
-        ),
-    },
-    "cosmetic.frame.nareth.eixo_fraturado": {
-        "rarity": "Raro",
-        "description": (
-            "Uma moldura marcada pelas rupturas de um caminho que já não pode ser "
-            "percorrido da mesma forma."
-        ),
-    },
-    "cosmetic.frame.nareth.meridiano_antigo": {"rarity": "Épico"},
+# MD Cosméticos (§4–§11) e Fechamento Feitos/Cosméticos (§3, §4, §6): Raridade e emoji de
+# cada cosmético do catálogo, por nome. As descrições só existem onde um MD as define.
+_RARITY_AND_EMOJI = {
+    "Andarilho de Nareth": ("Raro", "🧭"),
+    "Sobrevivente do Eixo": ("Épico", "🪨"),
+    "Eixo Fraturado": ("Raro", "🧱"),
+    "Caçador de Nareth": ("Raro", "🐺"),
+    "Sobrevivente de Nareth": ("Raro", "🧍"),
+    "Sem Norte": ("Épico", "🧭"),
+    "Meridiano Antigo": ("Épico", "🗿"),
+    "Planícies de Nareth": ("Lendário", "🌾"),
+    "Andarilho das Cinzas": ("Comum", "🥾"),
+    "Vigia das Cinzas": ("Raro", "🔥"),
+    "Pedra Fraturada": ("Raro", "🪨"),
+    "Caçador do Ocaso": ("Raro", "🐾"),
+    "Errante das Cinzas": ("Épico", "🌫️"),
+    "Nome Apagado": ("Épico", "📜"),
+    "Vigília Antiga": ("Épico", "🕯️"),
+    "Ocaso": ("Lendário", "🌘"),
+    "Andarilho dos Vales": ("Comum", "🥾"),
+    "Sobrevivente do Berço": ("Raro", "🌱"),
+    "Caçador dos Vales": ("Raro", "🏹"),
+    "Nome Entalhado": ("Épico", "🪵"),
+    "Vales dos Enforcados": ("Épico", "🪢"),
+    "Pedra Enlaçada": ("Épico", "🌀"),
+    "Raiz Fraturada": ("Raro", "🌿"),
+    "Sobrevivente dos Vales": ("Lendário", "🏞️"),
+    "Andarilho da Salmoura": ("Raro", "🧂"),
+    "Guardião dos Diques": ("Épico", "🛡️"),
+    "Testemunha de Hemaris": ("Épico", "👁️"),
+    "Persistente sem Protocolo": ("Lendário", "⚙️"),
+    "Moldura Ferruginosa": ("Raro", "🔩"),
+    "Moldura de Vidro Escurecido": ("Épico", "🪟"),
+    "Sobrevivente das Várzeas": ("Épico", "🌊"),
+    "Capa do Porto da Salmoura": ("Lendário", "⚓"),
+    "Testemunha de Rota": ("Raro", "🛤️"),
+    "Leitor de Incoerências": ("Épico", "🔍"),
+    "Arquivo Duplo": ("Épico", "🗃️"),
+    "Última Referência": ("Lendário", "📍"),
+    "Guardião de Testemunhas": ("Épico", "🗝️"),
+    "Viajante do Véu": ("Lendário", "🕸️"),
+    "Guia da Estrada": ("Raro", "🗺️"),
+    "Voz que Reúne": ("Épico", "📯"),
+    "Laço das Cinzas": ("Raro", "🪢"),
+    "Círculo dos Caminhantes": ("Épico", "🔵"),
+    "Arauto de Asterion": ("Lendário", "🪽"),
+    "Ouvinte dos Ecos": ("Comum", "👂"),
+    "Moldura do Pulso": ("Raro", "🫀"),
+    "Testemunha da Convergência": ("Raro", "👁️‍🗨️"),
+    "Moldura das Leituras Cruzadas": ("Épico", "📚"),
+    "Manto de Quem Respondeu": ("Épico", "🧥"),
+    "Contador de Pulsos": ("Épico", "⏱️"),
+    "Moldura do Marco Gasto": ("Raro", "📏"),
+    "Que Seguiu o Eco": ("Épico", "🔊"),
+    "Vestes do Itinerante dos Ecos": ("Lendário", "🎒"),
+    "Leitor de Inscrições Mudas": ("Lendário", "🪶"),
+    "Moldura das Seis Estradas": ("Lendário", "6️⃣"),
+    "Voz entre os Ecos": ("Lendário", "🗣️"),
+    "Traje do Registrador de Campo": ("Épico", "📝"),
+    "Moldura da Sequência Interrompida": ("Lendário", "⛓️"),
+    "Manto da Última Leitura": ("Mítico", "📖"),
+    "Campeão da Vigília": ("Mítico", "🏆"),
+    "Estandarte Invicto": ("Mítico", "🚩"),
+    "Linha que Não Cedeu": ("Lendário", "🧱"),
+    "Frente Firme": ("Lendário", "⚔️"),
+    "Veterano das Frentes": ("Épico", "🎖️"),
+    "Patrono das Cinzas": ("Raro", "🪙"),
+    "Vigília do Patrono": ("Raro", "🕯️"),
+    "Aliado do Refúgio": ("Épico", "🤝"),
+    "Guardião da Chama": ("Épico", "🔥"),
+    "Luz do Refúgio": ("Lendário", "💡"),
+    "Chama Perene": ("Lendário", "🕯️‍🔥"),
+    "Manto do Patrono": ("Mítico", "👑"),
+}
+_COSMETIC_DESCRIPTIONS = {
+    "Sobrevivente de Nareth": (
+        "Uma aparência marcada por tudo aquilo que foi deixado para trás e pelo que "
+        "precisou ser enfrentado para continuar avançando."
+    ),
+    "Andarilho de Nareth": (
+        "Um nome conquistado por aqueles que atravessaram Nareth e seguiram adiante "
+        "mesmo quando os caminhos deixaram de oferecer respostas."
+    ),
+    "Eixo Fraturado": (
+        "Uma moldura marcada pelas rupturas de um caminho que já não pode ser "
+        "percorrido da mesma forma."
+    ),
 }
 COSMETICS = tuple(
-    replace(item, **_COSMETIC_DETAILS[item.cosmetic_id])
-    if item.cosmetic_id in _COSMETIC_DETAILS
-    else item
+    replace(
+        item,
+        rarity=_RARITY_AND_EMOJI[item.name][0],
+        emoji=_RARITY_AND_EMOJI[item.name][1],
+        description=_COSMETIC_DESCRIPTIONS.get(item.name, item.description),
+    )
     for item in COSMETICS
 )
 RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
