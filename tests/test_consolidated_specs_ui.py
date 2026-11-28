@@ -688,12 +688,12 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
                              update_id=2)
     )
     category = _last_screen(bot)
-    assert "🏆 <code>Concluído · Prólogo</code>" in category.text
+    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
     await dispatcher.feed_raw_update(
-        bot, callback_update(_button(category, "🛤️ Cinzas na Estrada").callback_data,
+        bot, callback_update(_button(category, "🧭 Cinzas na Estrada").callback_data,
                              actor=actor, update_id=3)
     )
     detail = _last_screen(bot)
-    assert "✨ <b>Raridade</b> · <code>Comum</code>" in detail.text
+    assert "Raridade" not in detail.text
     assert "🌐 <b>Origem</b> · <code>Prólogo</code>" in detail.text
     assert "✅ Usar" not in _flat(detail)
