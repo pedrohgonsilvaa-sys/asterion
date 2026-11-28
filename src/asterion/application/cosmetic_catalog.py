@@ -376,9 +376,9 @@ _COSMETIC_DESCRIPTIONS = {
         "percorrido da mesma forma."
     ),
 }
-# PROPOSTA de descrições (apresentação apenas, sem poder, atributo ou bônus) para os
-# cosméticos que os MDs não descrevem. Pendente de aprovação do autor.
-_PROPOSED_DESCRIPTIONS = {
+# Descrições aprovadas pelo autor (apresentação apenas, sem poder, atributo ou bônus) para os
+# cosméticos que os MDs não descrevem.
+_APPROVED_DESCRIPTIONS = {
     "Sobrevivente do Eixo": (
         "Um nome dado a quem atravessou o que restou do Eixo e ainda carrega "
         "consigo o silêncio daquela travessia."
@@ -609,7 +609,7 @@ COSMETICS = tuple(
         rarity=_RARITY_AND_EMOJI[item.name][0],
         emoji=_RARITY_AND_EMOJI[item.name][1],
         description=_COSMETIC_DESCRIPTIONS.get(
-            item.name, _PROPOSED_DESCRIPTIONS.get(item.name, item.description)
+            item.name, _APPROVED_DESCRIPTIONS.get(item.name, item.description)
         ),
     )
     for item in COSMETICS
