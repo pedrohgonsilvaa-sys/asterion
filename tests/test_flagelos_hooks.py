@@ -32,7 +32,25 @@ async def _contributions(database, telegram_id: int, kind: str):
         return [(row.kind, row.region_id, row.points) for row in rows.all()]
 
 
-async def test_manual_hunt_victory_contributes_one_in_the_current_region(database):
+def _harmless_road_enemy(monkeypatch) -> None:
+    """O alvo é o gancho de contribuição, não a taxa de vitória: o inimigo não causa
+    dano relevante, senão o sorteio do combate às vezes vira derrota (teste instável)."""
+    import asterion.application.road as road_module
+    from asterion.domain.combat_math import Stats
+
+    original = road_module.create_road_combat
+
+    def safe_combat(*args, **kwargs):
+        state = original(*args, **kwargs)
+        enemy = state.fighters["enemy"]
+        enemy.stats = Stats(enemy.stats.hp, 1, enemy.stats.defense, enemy.stats.agility)
+        return state
+
+    monkeypatch.setattr(road_module, "create_road_combat", safe_combat)
+
+
+async def test_manual_hunt_victory_contributes_one_in_the_current_region(database, monkeypatch):
+    _harmless_road_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771301)
     await service.travel(actor, ROAD)
     view = await service.start_hunt(actor)
