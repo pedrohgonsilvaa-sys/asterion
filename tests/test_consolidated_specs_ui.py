@@ -142,11 +142,11 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
         first.text
     )
     assert "✋ <b>Principal</b> · Vazio\n\n🤚 <b>Secundária</b> · Vazio" in first.text
-    assert "🧿 <b>Artes</b>\n\n⛔️ Vazio\n⛔️ Vazio\n⛔️ Vazio" in first.text
+    assert "🧿 <b>Artes</b>\n➖ Vazio\n➖ Vazio\n➖ Vazio" in first.text
     assert _labels(first) == [["✅ Ativar", "✏️ Editar"], ["▶️ Próxima"], ["↩️ Retornar"]]
     second = render_doctrine_detail(_collection(inactive), inactive, 2)
     assert "<code>2/2</code>" in second.text
-    assert "🌳 <b>Talentos</b>\n\n⛔️ Vazio\n⛔️ Vazio\n⛔️ Vazio" in second.text
+    assert "🌳 <b>Talentos</b>\n➖ Vazio\n➖ Vazio\n➖ Vazio" in second.text
     assert _labels(second) == [["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"]]
 
     active = _doctrine(
@@ -154,7 +154,7 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     )
     shown = render_doctrine_detail(_collection(active), active)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
-    assert "⚔️ Golpe de Guarda\n⛔️ Vazio\n⛔️ Vazio" in shown.text
+    assert "⚔️ Golpe de Guarda\n➖ Vazio\n➖ Vazio" in shown.text
     assert _labels(shown) == [["✏️ Editar", "▶️ Próxima"], ["↩️ Retornar"]]
     assert _labels(render_doctrine_detail(_collection(active), active, 2)) == [
         ["✏️ Editar", "◀️ Anterior"],
@@ -175,7 +175,7 @@ def test_doctrine_detail_shows_the_complete_talent_distribution_beyond_three():
     screen = render_doctrine_detail(_collection(doctrine, level=60), doctrine, 2)
     for name in names:
         assert f"🌿 {name}" in screen.text
-    assert "⛔️ Vazio" not in screen.text and "Carne de Pedra" not in screen.text
+    assert "➖ Vazio" not in screen.text and "Carne de Pedra" not in screen.text
 
 
 def test_doctrine_editor_pages_and_closed_terms():
@@ -362,8 +362,8 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     from asterion.bot.inventory_ui import render_inventory
 
     materials = render_inventory(listing)
-    assert "#1 🧱 <b>Resíduo do Ocaso</b> · <code>×1</code>\n✨ <code>Grau I</code>" in materials.text  # noqa: E501
-    assert _labels(materials)[0] == ["1️⃣"]
+    assert "🧱 <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
+    assert _labels(materials)[0] == ["🧱 Resíduo do Ocaso"]
 
 
 # --- Artes (Parte I §7–§9) ---------------------------------------------------------
@@ -391,8 +391,8 @@ _ARTS_HEADER = (
     "habilidades únicas durante os confrontos de Asterion.</i>\n\n"
 )
 _EMPTY_SLOTS = (
-    "📜 <b>Artes Equipadas</b>\n\n<code>⛔️ Vazio</code>\n<code>⛔️ Vazio</code>\n"
-    "<code>⛔️ Vazio</code>\n\n"
+    "📜 <b>Artes Equipadas</b>\n➖ Vazio\n➖ Vazio\n"
+    "➖ Vazio\n\n"
 )
 
 
@@ -448,8 +448,8 @@ def test_arts_equipped_state_fills_slot_and_marks_the_list():
     golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
     screen = render_art_root(_arts_view(slots=(ActiveArtSlotSnapshot(2, golpe),)))
     assert (
-        "📜 <b>Artes Equipadas</b>\n\n<code>⛔️ Vazio</code>\n"
-        "⚔️ <b>Golpe de Guarda</b>\n<code>⛔️ Vazio</code>"
+        "📜 <b>Artes Equipadas</b>\n➖ Vazio\n"
+        "⚔️ <b>Golpe de Guarda</b>\n➖ Vazio"
     ) in screen.text
     assert "#1 ✅ <b>Golpe de Guarda</b> · <code>Nv. 1</code>" in screen.text
 
@@ -517,7 +517,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         if isinstance(call.args[1], EditMessageText)
     )
     assert "<b>🧿 Artes</b>" in screen.text
-    assert "<code>⛔️ Vazio</code>\n⚔️ <b>Disparo Preciso</b>" in screen.text
+    assert "➖ Vazio\n⚔️ <b>Disparo Preciso</b>" in screen.text
 
     incompatible = _arts_view(
         character_class="vigia",

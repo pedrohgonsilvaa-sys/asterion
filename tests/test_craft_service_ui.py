@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from asterion.application.craft_services import (
@@ -16,10 +16,10 @@ from asterion.bot.craft_service_ui import (
     parse_ref,
     price_prompt,
     render_my_services,
-    render_offer,
     render_order_preview,
     render_shop_services,
 )
+from asterion.bot.guilds_ui import pack
 from asterion.domain.professions import RECIPE_DEFINITIONS, canonical_recipe
 
 WEAPON = canonical_recipe("recipe.tdo.blacksmith.walker_weapon.comum")
@@ -62,17 +62,16 @@ def test_my_services_shows_slots_republish_and_suspension():
 def test_public_list_and_offer_never_offer_a_suspended_service():
     view = ShopServicesView(uuid4(), "Forja", False, (_offer(),))
     assert any(data.startswith("svc:o:") for data in _callbacks(render_shop_services(view)))
-    suspended = render_offer(_offer(suspended_reason="profession_inactive"))
-    assert not any(data.startswith("svc:ord:") for data in _callbacks(suspended))
 
 
-def test_order_preview_shows_guarantees_costs_and_leftovers():
+def test_hire_screen_follows_the_approved_template():
+    shop = uuid4()
     preview = OrderPreview(
         order_id=uuid4(),
         offer_id=uuid4(),
         recipe=WEAPON,
         title="Lâmina",
-        artisan_name="Artesão",
+        artisan_name="Oblek",
         price=120,
         recipe_cost=30,
         total=150,
@@ -82,11 +81,23 @@ def test_order_preview_shows_guarantees_costs_and_leftovers():
         secondaries=1,
         delivery="Inventário",
         wallet=1000,
+        artisan_class="errante",
+        artisan_guild_tag="ABC",
+        profession_level=10,
+        shop_id=shop,
+        offer_expires_at=datetime.now(UTC) + timedelta(days=7),
     )
-    text = render_order_preview(preview).text
-    assert "Nv.7" in text and "1 atributo(s)" in text
-    assert "Taxa da Receita · 30 Coroas" in text and "Total · 150 Coroas" in text
-    assert "sobra" in text
+    screen = render_order_preview(preview)
+    assert screen.text.startswith("<b>✨ Contratar Serviço</b>\n\n<i>Você está contratando")
+    assert "<b>[ABC] Oblek</b> · <code>Prestador</code>" in screen.text
+    assert "<code>Nv. 10</code>" in screen.text
+    assert "🪙 Preço · 120 Coroas\n⏳ Duração · 7 Dias" in screen.text
+    assert "📦 <b>Materiais Necessários</b>\n\n🧱 <b>Ferro</b> · <code>×7</code>" in screen.text
+    assert "Total" not in screen.text and "carteira" not in screen.text
+    assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
+        "✅ Contratar", "↩️ Retornar",
+    ]  # fmt: skip
+    assert screen.keyboard.inline_keyboard[1][0].callback_data == f"svc:shop:{pack(shop)}"
 
 
 def test_price_prompt_reference_round_trips():

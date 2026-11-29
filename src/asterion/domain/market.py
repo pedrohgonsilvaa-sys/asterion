@@ -26,8 +26,9 @@ SEARCH_BURST_LIMIT = 5
 SEARCH_BURST_WINDOW = timedelta(seconds=10)
 SEARCH_LIMIT_WINDOW = timedelta(minutes=1)
 
-TRADE_IDLE_TIMEOUT = timedelta(minutes=10)
-TRADE_MAX_DURATION = timedelta(minutes=30)
+# MD Mercado §8: a negociação fica disponível por 5 minutos e então falha sozinha.
+TRADE_IDLE_TIMEOUT = timedelta(minutes=5)
+TRADE_MAX_DURATION = timedelta(minutes=5)
 TRADE_CONFIRMATION_STEPS = 2
 TRADE_MYTHIC_CONFIRMATION_STEPS = 3
 

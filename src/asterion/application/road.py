@@ -7838,3 +7838,8 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
         if roll < limit:
             return rarity
     return bands[-1][1]
+
+
+def region_key_of(location: str) -> str:
+    """Chave da Região (``tdo``, ``vde``, ``nareth``, ``varzeas``, ``altos``, ``confins``)."""
+    return RoadService._travel_region(location)

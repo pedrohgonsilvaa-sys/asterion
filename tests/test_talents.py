@@ -278,7 +278,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         second = render_talent_list(view, 1)
         both = listing.text + second.text
         assert sum(talent.name in both for talent in talents) == 18
-        assert "Requer Nv. 15" in both
+        assert "· Nv. 15" in both
         assert "Disponível" in both and "Adquirido" in both
         assert "<code>1</code>" in listing.text
         assert all(

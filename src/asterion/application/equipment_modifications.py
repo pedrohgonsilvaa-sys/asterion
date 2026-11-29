@@ -413,6 +413,8 @@ class EquipmentModificationService:
             reason = None
             if await self._mutation_blocked(session, character.id):
                 reason = "FOREGROUND"
+            elif equipped:
+                reason = "EQUIPPED"
             elif (item.payload or {}).get("favorite"):
                 reason = "FAVORITE"
             elif (item.payload or {}).get("locked"):
@@ -719,6 +721,8 @@ class EquipmentModificationService:
                 raise EquipmentModificationRejected("ITEM_UNAVAILABLE")
             character, item, equipped = context
             payload = item.payload or {}
+            if equipped:
+                raise EquipmentModificationRejected("EQUIPPED")
             if payload.get("favorite"):
                 raise EquipmentModificationRejected("FAVORITE")
             if payload.get("locked"):

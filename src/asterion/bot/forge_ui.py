@@ -1,6 +1,7 @@
-"""Forja de Equipamento (Mercado): Runas, Encantamento, Aprimoramento e Desmontagem.
+"""Forja de Equipamento (Mercado): Runas, Encantamentos, Aprimorar e Desmontar (MD Mercado §10).
 
-Só apresentação. As operações são as de ``equipment_modification_handlers`` (``em:*``).
+Só apresentação. A Forja abre num menu de ações; cada ação lista os equipamentos e a escolha
+de uma peça abre a tela da operação (``equipment_modification_ui``, callbacks ``em:*``).
 """
 
 from html import escape
@@ -8,81 +9,136 @@ from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.inventory import InventoryEntry
 from asterion.bot.creation_ui import Screen
-from asterion.bot.equipment_ui import _item_name
-from asterion.bot.inventory_ui import PAGE_SIZE, numbered_buttons, page_line, page_slice
-from asterion.bot.item_lines import list_item, rarity_emoji, stat_line
-from asterion.bot.ui_format import numeric_rows, page_nav
-
-FORGE_TITLE = "🔨 Forja"
-FORGE_TEXT = (
-    "Escolha um equipamento para instalar Runas, aplicar Encantamento, aprimorar ou desmontar."
+from asterion.bot.equipment_modification_ui import (
+    DISMANTLE_TITLE,
+    ENCHANTMENTS_TEXT,
+    ENCHANTMENTS_TITLE,
+    ENHANCE_TITLE,
+    RUNES_TEXT,
+    RUNES_TITLE,
 )
-EMPTY_TEXT = "Nenhum equipamento disponível para a Forja."
+from asterion.bot.inventory_ui import PAGE_SIZE, page_line, page_slice
+from asterion.bot.item_lines import (
+    contribution_from_payload,
+    rarity_emoji,
+    stat_parts,
+)
+from asterion.bot.ui_format import page_nav
+
+FORGE_TITLE = "⚒️ Forja"
+FORGE_TEXT = (
+    "Prepare seus equipamentos para a próxima etapa da jornada. Na Forja, você pode instalar "
+    "ou remover Runas, aplicar ou substituir Encantamentos, aprimorar equipamentos ou "
+    "desmontar peças para recuperar materiais."
+)
+ENHANCE_LIST_TEXT = (
+    "Escolha um equipamento para aumentar sua etapa de aprimoramento. Ao selecionar uma peça, "
+    "a Forja mostra o próximo nível, o aumento de atributo e os Fragmentos e Coroas "
+    "necessários para realizar a operação."
+)
+DISMANTLE_LIST_TEXT = (
+    "Escolha um equipamento elegível para desmontá-lo e recuperar parte dos materiais "
+    "previstos pela regra de Desmontagem. A operação destrói o equipamento permanentemente "
+    "e não gera Coroas."
+)
+REROLL_TITLE = "🎲 Reroll"
+REROLL_LIST_TEXT = "Escolha um equipamento para rerrolar um de seus atributos secundários."
+EMPTY_TEXT = "Nenhum equipamento disponível para esta operação."
 BACK_TO_MARKET = "mkt:root"
+# ação → (título, texto, prefixo do callback da operação, mostra o aprimoramento)
+FORGE_ACTIONS = {
+    "r": (RUNES_TITLE, RUNES_TEXT, "em:r", False),
+    "e": (ENCHANTMENTS_TITLE, ENCHANTMENTS_TEXT, "em:e", False),
+    "h": (ENHANCE_TITLE, ENHANCE_LIST_TEXT, "em:h", True),
+    "d": (DISMANTLE_TITLE, DISMANTLE_LIST_TEXT, "em:d", True),
+    "l": (REROLL_TITLE, REROLL_LIST_TEXT, "em:l", False),
+}
 
 
-def render_forge_list(entries: tuple[InventoryEntry, ...], page: int = 0) -> Screen:
-    equipment = tuple(entry for entry in entries if entry.kind == "equipment")
-    page, pages, _, shown = page_slice(equipment, page)
-    listing = (
-        "\n\n".join(
-            list_item(position, entry, entry.key) for position, entry in enumerate(shown, start=1)
-        )
-        if shown
-        else EMPTY_TEXT
-    )
-    callbacks = []
-    for entry in shown:
-        try:
-            callbacks.append(f"forge:i:{UUID(entry.key).hex}")
-        except (ValueError, TypeError):
-            callbacks.append("forge:root")
-    rows = numeric_rows(numbered_buttons(callbacks))
-    rows.append(page_nav(page, pages, lambda target: f"forge:root:{target}"))
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_MARKET)])
-    parts = [f"<b>{FORGE_TITLE}</b>", f"<i>{escape(FORGE_TEXT)}</i>"]
-    if shown:
-        parts.append("\n".join(page_line(page, pages)))
-    parts.append(listing)
-    return Screen(
-        "\n\n".join(parts),
-        "market",
-        InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),
-        parse_mode="HTML",
-    )
-
-
-def render_forge_item(view: EquipmentDetailView) -> Screen:
-    item = view.item
-    token = item.item_instance_id.hex
-    head = f"{rarity_emoji(item.rarity)} <b>{escape(_item_name(item))}</b>"
-    if attributes := stat_line(item.contribution, attack_icon="🗡️"):
-        head += f"\n{attributes}"
+def render_forge_root() -> Screen:
     rows = [
         [
-            InlineKeyboardButton(text="🔮 Runas", callback_data=f"em:r:{token}"),
-            InlineKeyboardButton(text="✨ Encantamento", callback_data=f"em:e:{token}"),
-        ]
+            InlineKeyboardButton(text="🔮 Runas", callback_data="forge:l:r:0"),
+            InlineKeyboardButton(text="✨ Encantamentos", callback_data="forge:l:e:0"),
+        ],
+        [
+            InlineKeyboardButton(text="⚒️ Aprimorar", callback_data="forge:l:h:0"),
+            InlineKeyboardButton(text="🔧 Desmontar", callback_data="forge:l:d:0"),
+        ],
+        [InlineKeyboardButton(text="🎲 Reroll", callback_data="forge:l:l:0")],
+        [InlineKeyboardButton(text="↩️ Retornar", callback_data=BACK_TO_MARKET)],
     ]
-    upkeep = []
-    if item.enhancement < 10:
-        upkeep.append(InlineKeyboardButton(text="🔨 Aprimorar", callback_data=f"em:h:{token}"))
-    if not item.favorite and not item.locked and not item.runes:
-        upkeep.append(InlineKeyboardButton(text="🔧 Desmontar", callback_data=f"em:d:{token}"))
-    if upkeep:
-        rows.append(upkeep)
-    if item.reroll_available:
-        rows.append([InlineKeyboardButton(text="🎲 Reroll", callback_data=f"em:l:{token}")])
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="forge:root")])
     return Screen(
-        f"<b>{FORGE_TITLE}</b>\n\n{head}",
+        f"<b>{FORGE_TITLE}</b>\n\n<i>{escape(FORGE_TEXT)}</i>",
         "market",
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
 
 
-__all__ = ["PAGE_SIZE", "render_forge_item", "render_forge_list"]
+def _entry_block(entry: InventoryEntry, *, show_enhancement: bool, always: bool) -> str:
+    payload = entry.payload or {}
+    enhancement = int(payload.get("enhancement", 0) or 0)
+    title = f"{rarity_emoji(entry.rarity)} <b>{escape(entry.title)}</b>"
+    if show_enhancement and (always or enhancement > 0):
+        title += f" · <code>+{enhancement}</code>"
+    lines = [title]
+    contribution = contribution_from_payload(
+        item_id=entry.key, slot=entry.slot, item_level=entry.item_level,
+        rarity=entry.rarity, payload=payload,
+    )  # fmt: skip
+    if contribution is not None:
+        for icon, label, value in stat_parts(contribution):
+            lines.append(f"{icon} <b>{label}</b> · <code>{value.lstrip('+')}</code>")
+    return "\n".join(lines)
+
+
+def render_forge_list(
+    entries: tuple[InventoryEntry, ...], action: str, page: int = 0
+) -> Screen:
+    title, text, prefix, show_enhancement = FORGE_ACTIONS[action]
+    equipment = tuple(entry for entry in entries if entry.kind == "equipment")
+    if action == "h":
+        equipment = tuple(
+            entry
+            for entry in equipment
+            if int((entry.payload or {}).get("enhancement", 0) or 0) < 10
+        )
+    page, pages, _, shown = page_slice(equipment, page)
+    rows = []
+    blocks = []
+    for entry in shown:
+        try:
+            token = UUID(entry.key).hex
+        except (ValueError, TypeError):
+            continue
+        blocks.append(_entry_block(entry, show_enhancement=show_enhancement, always=action == "h"))
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{rarity_emoji(entry.rarity)} {entry.title}",
+                    callback_data=f"{prefix}:{token}",
+                )
+            ]
+        )
+    nav = page_nav(page, pages, lambda target: f"forge:l:{action}:{target}")
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="forge:root")])
+    parts = [f"<b>{escape(title)}</b>", f"<i>{escape(text)}</i>"]
+    if blocks:
+        parts.append("\n".join(page_line(page, pages)))
+        parts.append("\n\n".join(blocks))
+    else:
+        parts.append(EMPTY_TEXT)
+    return Screen(
+        "\n\n".join(parts),
+        "market",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        parse_mode="HTML",
+    )
+
+
+__all__ = ["FORGE_ACTIONS", "PAGE_SIZE", "render_forge_list", "render_forge_root"]

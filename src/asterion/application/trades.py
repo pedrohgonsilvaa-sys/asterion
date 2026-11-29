@@ -42,7 +42,13 @@ from asterion.domain.market import (
     market_unlocked,
     trade_steps_required,
 )
-from asterion.infrastructure.db.models import Character, TradeItem, TradeSession
+from asterion.infrastructure.db.models import (
+    Character,
+    Guild,
+    GuildMember,
+    TradeItem,
+    TradeSession,
+)
 
 LIVE_STATUSES = ("invited", "open")
 
@@ -83,6 +89,12 @@ class TradeView:
     steps_required: int
     expires_at: datetime
     close_reason: str | None = None
+    # Identidade de cada lado: Classe e TAG da Guilda (None sem Guilda) para a tela da Troca.
+    my_name: str = ""
+    my_class: str | None = None
+    my_guild_tag: str | None = None
+    counterpart_class: str | None = None
+    counterpart_guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -442,6 +454,7 @@ class TradeService:
                 .order_by(TradeItem.added_at, TradeItem.id)
             )
         ).all()
+        me = await session.get(Character, viewer_id)
         mine = tuple(_item_view(row) for row in rows if row.owner_character_id == viewer_id)
         theirs = tuple(_item_view(row) for row in rows if row.owner_character_id != viewer_id)
         return TradeView(
@@ -458,6 +471,11 @@ class TradeService:
             steps_required=trade_steps_required(any(is_mythic(row.rarity) for row in rows)),
             expires_at=min(trade.expires_at, trade.last_activity_at + TRADE_IDLE_TIMEOUT),
             close_reason=trade.close_reason,
+            my_name=me.name if me else "",
+            my_class=me.character_class if me else None,
+            my_guild_tag=await _guild_tag(session, viewer_id),
+            counterpart_class=other.character_class if other else None,
+            counterpart_guild_tag=await _guild_tag(session, other_id) if other_id else None,
         )
 
     async def _escrow_items(self, session, trade_id: UUID) -> list[TradeItem]:
@@ -536,6 +554,14 @@ def _touch(trade: TradeSession, now: datetime) -> None:
     trade.initiator_steps = 0
     trade.partner_steps = 0
     trade.last_activity_at = now
+
+
+async def _guild_tag(session, character_id: UUID) -> str | None:
+    return await session.scalar(
+        select(Guild.tag)
+        .join(GuildMember, GuildMember.guild_id == Guild.id)
+        .where(GuildMember.character_id == character_id, Guild.status == "active")
+    )
 
 
 def _item_view(row: TradeItem) -> TradeItemView:

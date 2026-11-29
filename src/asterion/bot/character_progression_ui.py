@@ -68,6 +68,11 @@ def _class_label(character_class: str) -> str:
 
 TALENTS_PER_PAGE = 9
 TALENT_CATEGORY_EMOJI = {"Pressão": "🎋", "Resistência": "🌾", "Técnica": "🎍"}
+TALENTS_TEXT = (
+    "Talentos representam aprendizados permanentes adquiridos ao longo da jornada. "
+    "Cada escolha molda a forma como você enfrenta o mundo de Asterion."
+)
+TALENT_TIER_SIZE = 3
 TALENT_RESPEC_TEXT = (
     "Seus Talentos atuais serão removidos e os Pontos de Talento gastos serão devolvidos "
     "para que você possa escolher uma nova distribuição."
@@ -111,18 +116,23 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     for offset, talent in enumerate(talents[start : start + TALENTS_PER_PAGE]):
         number = start + offset + 1
         icon, state = _talent_state(view, talent)
+        # MD 04: na lista, o Talento ainda bloqueado por nível mostra só ``Nv. X``.
+        state = state.removeprefix("Requer ")
+        if offset and offset % TALENT_TIER_SIZE == 0:
+            lines.append("")  # uma linha em branco entre faixas de nível
         lines.append(f"#{number} {icon} <b>{escape(talent.name)}</b> · {escape(state)}")
         buttons.append(
             _button(_talent_button_label(number), f"tal:d:{_base36(start + offset)}:{version}")
         )
     rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
     rows.append(page_nav(page, pages, lambda target: f"tal:p:{target}"))
-    rows.append([_button("🌳 Redistribuição", f"tal:respec:{version}")])
+    rows.append([_button("🔄 Redistribuição", f"tal:respec:{version}")])
     rows.append([_button("↩️ Retornar", "character:root")])
     parts = [
         "<b>🌳 Talentos</b>",
+        f"<i>{escape(TALENTS_TEXT)}</i>",
+        f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>\n"
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
-        f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
         "\n".join(lines),
     ]
     if view.foreground:
@@ -614,7 +624,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
                 f"{_art_emoji(actions[art_id])} <b>{escape(actions[art_id].name)}</b>"
             )
         else:
-            equipped_lines.append("<code>⛔️ Vazio</code>")
+            equipped_lines.append("➖ Vazio")
     pages = art_pages(view.character_class)
     page = min(max(page, 0), len(pages) - 1)
     title, path_id, arts = pages[page]
@@ -651,7 +661,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>",
         f"{emoji} <b>{escape(title)}</b> · <code>{escape(owner)}</code>\n\n"
         + "\n".join(art_lines),
-        "📜 <b>Artes Equipadas</b>\n\n" + "\n".join(equipped_lines),
+        "📜 <b>Artes Equipadas</b>\n" + "\n".join(equipped_lines),
     ]
     return Screen(
         "\n\n".join(parts), "character", _keyboard([row for row in rows if row]), parse_mode="HTML"

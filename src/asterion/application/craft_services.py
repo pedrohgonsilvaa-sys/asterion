@@ -67,6 +67,8 @@ from asterion.infrastructure.db.models import (
     CraftServiceOffer,
     CraftServiceOrder,
     CraftServicePriceChange,
+    Guild,
+    GuildMember,
     PlayerShop,
     Unlock,
 )
@@ -148,6 +150,12 @@ class OrderPreview:
     secondaries: int | None
     delivery: str
     wallet: int
+    # Identidade do prestador para a tela Contratar Serviço.
+    artisan_class: str | None = None
+    artisan_guild_tag: str | None = None
+    profession_level: int | None = None
+    shop_id: UUID | None = None
+    offer_expires_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -544,6 +552,20 @@ class CraftServiceService:
                 secondaries=guaranteed_secondaries(recipe),
                 delivery=view.delivery,
                 wallet=client.crowns,
+                shop_id=shop.id,
+                offer_expires_at=offer.expires_at,
+                artisan_class=artisan.character_class,
+                artisan_guild_tag=await session.scalar(
+                    select(Guild.tag)
+                    .join(GuildMember, GuildMember.guild_id == Guild.id)
+                    .where(GuildMember.character_id == artisan.id, Guild.status == "active")
+                ),
+                profession_level=await session.scalar(
+                    select(CharacterProfession.level).where(
+                        CharacterProfession.character_id == artisan.id,
+                        CharacterProfession.profession_id == recipe.profession_id,
+                    )
+                ),
             )
 
     async def confirm_order(

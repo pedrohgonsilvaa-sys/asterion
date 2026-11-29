@@ -303,7 +303,7 @@ async def test_withdrawing_an_item_returns_it(database):
 
 
 @pytest.mark.asyncio
-async def test_idle_timeout_is_ten_minutes(database):
+async def test_idle_timeout_is_five_minutes(database):
     await _seed(database)
     service = _service(database)
     source = await _material(database, ANA, 5)
@@ -316,12 +316,12 @@ async def test_idle_timeout_is_ten_minutes(database):
 
 
 @pytest.mark.asyncio
-async def test_absolute_limit_is_thirty_minutes_despite_activity(database):
+async def test_absolute_limit_is_five_minutes_despite_activity(database):
     await _seed(database)
     service = _service(database)
     source = await _material(database, ANA, 5)
     trade_id = await _open(service)
-    for minutes in (9, 18, 27):
+    for minutes in (1, 2, 4):
         await service.add_item(
             ANA, trade_id, "material", source, 1, now=NOW + timedelta(minutes=minutes)
         )
@@ -339,7 +339,7 @@ async def test_maintenance_closes_abandoned_trades(database):
     source = await _material(database, ANA, 5)
     trade_id = await _open(service)
     await service.add_item(ANA, trade_id, "material", source, 3, now=NOW)
-    assert await service.run_maintenance(now=NOW + timedelta(minutes=9)) == 0
+    assert await service.run_maintenance(now=NOW + timedelta(minutes=4)) == 0
     assert await service.run_maintenance(now=NOW + TRADE_IDLE_TIMEOUT) == 1
     assert await _total(database, ANA) == 5
 

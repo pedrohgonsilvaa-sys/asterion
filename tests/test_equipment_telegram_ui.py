@@ -498,41 +498,46 @@ def test_inventory_equipment_rows_open_detail_and_hide_zero_enhancement():
             ),
         )  # fmt: skip
     )
-    assert "#1 ⚪️ <b>Lâmina de Teste</b>" in screen.text and "+0" not in screen.text
+    assert "⚪️ <b>Lâmina de Teste</b>" in screen.text and "+0" not in screen.text
     assert _buttons(screen)[0].callback_data == f"eq:v:{item_id.hex}"
 
 
-def test_forge_lists_equipment_and_item_screen_exposes_the_forge_actions():
-    from asterion.bot.forge_ui import render_forge_item, render_forge_list
+def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
+    from asterion.bot.forge_ui import render_forge_list, render_forge_root
+
+    root = render_forge_root()
+    assert root.text.startswith("<b>⚒️ Forja</b>\n\n<i>Prepare seus equipamentos")
+    assert _texts(root) == [
+        ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
+        ["🎲 Reroll"], ["↩️ Retornar"],
+    ]  # fmt: skip
+    assert [b.callback_data for b in _buttons(root)] == [
+        "forge:l:r:0", "forge:l:e:0", "forge:l:h:0", "forge:l:d:0", "forge:l:l:0", "mkt:root",
+    ]  # fmt: skip
 
     item_id = uuid4()
+    maxed_id = uuid4()
     entries = (
         InventoryEntry(kind="equipment", key=str(item_id), title="Adaga", rarity="Comum",
                        slot="main_hand", payload={"enhancement": 2}),
+        InventoryEntry(kind="equipment", key=str(maxed_id), title="Espada", rarity="Raro",
+                       slot="main_hand", payload={"enhancement": 10}),
         InventoryEntry(kind="material", key="material.tdo.ferro_de_fuligem", title="Ferro"),
     )  # fmt: skip
-    listing = render_forge_list(entries)
-    assert listing.text.startswith("<b>🔨 Forja</b>")
-    assert "#1 ⚪️ <b>Adaga +2</b>" in listing.text and "Ferro" not in listing.text
-    assert [b.callback_data for b in _buttons(listing)] == [
-        f"forge:i:{item_id.hex}", "mkt:root",
+    runes = render_forge_list(entries, "r")
+    assert runes.text.startswith("<b>🔮 Runas</b>")
+    assert "Ferro" not in runes.text
+    assert [b.callback_data for b in _buttons(runes)] == [
+        f"em:r:{item_id.hex}", f"em:r:{maxed_id.hex}", "forge:root",
     ]  # fmt: skip
-    assert "Nenhum equipamento" in render_forge_list(()).text
-
-    item = _item(enhancement=3)
-    screen = render_forge_item(EquipmentDetailView(uuid4(), 20, 1, item))
-    assert _texts(screen) == [
-        ["🔮 Runas", "✨ Encantamento"], ["🔨 Aprimorar", "🔧 Desmontar"], ["↩️ Retornar"],
-    ]  # fmt: skip
-    assert _buttons(screen)[0].callback_data == f"em:r:{item.item_instance_id.hex}"
-    protected = render_forge_item(
-        EquipmentDetailView(uuid4(), 20, 1, replace_item(item, favorite=True))
+    assert _texts(runes)[0] == ["⚪️ Adaga"]
+    enhance = render_forge_list(entries, "h")
+    assert "⚪️ <b>Adaga</b> · <code>+2</code>" in enhance.text
+    assert f"em:h:{maxed_id.hex}" not in [b.callback_data for b in _buttons(enhance)]
+    assert [b.callback_data for b in _buttons(render_forge_list(entries, "d"))][0] == (
+        f"em:d:{item_id.hex}"
     )
-    assert "🔧 Desmontar" not in [b.text for b in _buttons(protected)]
-    maxed = render_forge_item(
-        EquipmentDetailView(uuid4(), 20, 1, replace_item(item, enhancement=10))
-    )
-    assert "🔨 Aprimorar" not in [b.text for b in _buttons(maxed)]
+    assert "Nenhum equipamento" in render_forge_list((), "e").text
 
 
 def test_equipment_detail_shows_description_in_italics_below_the_title():

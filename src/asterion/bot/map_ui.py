@@ -54,8 +54,17 @@ def _suffix(from_local: bool) -> str:
     return ":fromlocal" if from_local else ""
 
 
+def map_image_key(region_key: str | None) -> str:
+    """Asset do Mapa: o da Região atual (``region.<chave>``); sem Região, o ``map`` base."""
+    return f"region.{region_key}" if region_key else "map"
+
+
 def render_map(
-    regions: list[tuple[str, str, str]], *, back_callback: str, from_local: bool = False
+    regions: list[tuple[str, str, str]],
+    *,
+    back_callback: str,
+    from_local: bool = False,
+    region_key: str | None = None,
 ) -> Screen:
     """Raiz do Mapa: um botão por Região conhecida (``(nome, chave, ícone)``)."""
     rows = column(
@@ -66,7 +75,7 @@ def render_map(
     )
     return Screen(
         blocks("🗺️ <b>Mapa</b>", narrative(MAP_TEXT)),
-        "map",
+        map_image_key(region_key),
         keyboard(*rows, back(back_callback)),
         "HTML",
     )

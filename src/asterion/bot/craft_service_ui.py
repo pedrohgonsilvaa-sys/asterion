@@ -7,9 +7,11 @@ revalidates owner, revision, price, Ofício and materials on every click.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
 from datetime import datetime
+from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -24,7 +26,6 @@ from asterion.application.craft_services import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.domain.craft_services import SERVICE_SLOTS
-from asterion.domain.market import MARKET_FEE_PERCENT
 from asterion.domain.professions import PROFESSION_BY_ID, PROFESSION_IDS, RECIPE_DEFINITIONS
 
 IMAGE_KEY = "market"
@@ -107,32 +108,94 @@ def _offer_line(row: OfferView) -> str:
     return f"{row.title} · {_crowns(row.price)}{suffix}"
 
 
+SERVICE_KINDS = {
+    "enchantment": ("✨", "Encantamento"),
+    "equipment": ("⚒️", "Equipamento"),
+    "rune": ("🔮", "Runa"),
+    "consumable": ("🧪", "Consumível"),
+}
+SERVICES_TEXT = (
+    "Ofereça Serviços de Ofício através da sua Loja. Cada oferta apresenta o resultado e o "
+    "preço cobrado pelo trabalho. O cliente fornece os materiais e o pagamento no momento da "
+    "contratação, enquanto o sistema valida novamente o Ofício, a Receita, o nível, os "
+    "materiais e o preço antes da execução."
+)
+EDIT_SERVICE_TEXT = (
+    "Esta oferta está ativa na sua Loja. Enquanto permanecer válida, você pode alterar seu "
+    "preço. Uma alteração de preço atualiza os termos da oferta e invalida qualquer "
+    "visualização ou confirmação baseada no preço anterior."
+)
+
+
+def service_emoji(row: OfferView) -> str:
+    kind = row.recipe.output_kind if row.recipe is not None else ""
+    return SERVICE_KINDS.get(kind, ("🛠️", ""))[0]
+
+
+def service_kind_label(row: OfferView) -> str:
+    kind = row.recipe.output_kind if row.recipe is not None else ""
+    return SERVICE_KINDS.get(kind, ("🛠️", "Serviço"))[1]
+
+
+def days_left(moment: datetime) -> str:
+    """``7 Dias``: dias restantes, arredondados para cima (mínimo 1)."""
+    seconds = (moment - datetime.now(moment.tzinfo)).total_seconds()
+    days = max(1, math.ceil(seconds / 86400))
+    return f"{days} Dia" if days == 1 else f"{days} Dias"
+
+
+def service_block(row: OfferView) -> str:
+    """Bloco de uma oferta de Serviço, sem linhas vazias internas (MD §5 e §6)."""
+    kind = row.recipe.output_kind if row.recipe is not None else ""
+    label = SERVICE_KINDS.get(kind, ("🛠️", "Serviço"))[1]
+    return "\n".join(
+        (
+            f"{service_emoji(row)} {row.title} · {label}",
+            f"🪙 Preço · {_crowns(row.price)}",
+            f"⏳ Duração · {days_left(row.expires_at)}",
+        )
+    )
+
+
 def recipe_token(row: OfferableRecipe | OrderPreview) -> int:
     return RECIPE_DEFINITIONS.index(row.recipe)
 
 
 def render_my_services(view: MyServicesView, notice: str | None = None) -> Screen:
-    lines = [f"🛠️ Meus Serviços · {len(view.offers)}/{SERVICE_SLOTS}", ""]
-    lines += [f"• {_offer_line(row)}" for row in view.offers]
-    if not view.offers:
-        lines.append("Nenhum Serviço ativo.")
-    lines += [
-        "",
-        "O cliente traz os materiais e paga o preço mais a taxa da Receita. "
-        f"Você recebe o preço menos {MARKET_FEE_PERCENT}% (menos com a Tesouraria da Guilda). "
-        "Cada oferta dura 7 dias.",
+    """Serviços Pessoais (MD §5): ofertas ativas, uma por botão, e a gestão da oferta."""
+    parts = [
+        escape(notice) if notice else None,
+        "<b>🛠️ Serviços Pessoais</b>",
+        f"<i>{escape(SERVICES_TEXT)}</i>",
+        f"📄 <b>Ofertas Ativas</b> · <code>{len(view.offers)}/{SERVICE_SLOTS}</code>",
     ]
-    if notice:
-        lines = [notice, "", *lines]
-    rows = [[_button(_offer_line(row), f"svc:own:{pack(row.offer_id)}")] for row in view.offers]
+    if view.offers:
+        parts.append(
+            "\n\n".join(
+                escape(service_block(row))
+                + ("" if row.suspended_reason is None else "\n⏸ Suspenso")
+                for row in view.offers
+            )
+        )
+    else:
+        parts.append("Nenhum Serviço ativo.")
+    rows = [
+        [_button(f"{service_emoji(row)} {row.title}", f"svc:own:{pack(row.offer_id)}")]
+        for row in view.offers
+    ]
     rows += [
         [_button(f"↻ Republicar {row.title}", f"svc:rep:{pack(row.offer_id)}")]
         for row in view.expired
     ]
     if len(view.offers) < SERVICE_SLOTS and view.professions:
-        rows.append([_button("Oferecer Serviço", "svc:new")])
-    rows.append([_button("← Minha Loja", "mkt:mine")])
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*rows))
+        rows.append([_button("➕ Oferecer Serviço", "svc:new")])
+    rows.append([_button("↩️ Retornar", "mkt:mine")])
+    return Screen(
+        "\n\n".join(part for part in parts if part),
+        IMAGE_KEY,
+        _keyboard(*rows),
+        "HTML",
+    )
 
 
 def render_pick_profession(view: MyServicesView) -> Screen:
@@ -182,21 +245,27 @@ def edit_price_prompt(row: OfferView) -> str:
 
 
 def render_own_offer(row: OfferView) -> Screen:
+    """Editar Serviço (MD §6)."""
     token = pack(row.offer_id)
-    lines = [f"🛠️ {row.title}", "", f"Preço · {_crowns(row.price)}"]
-    lines.append(f"Expira em {_when(row.expires_at)}")
-    lines.append(f"Execuções · {row.executions}")
+    parts = [
+        "<b>✨ Editar Serviço</b>",
+        f"<i>{escape(EDIT_SERVICE_TEXT)}</i>",
+        escape(service_block(row)),
+    ]
     if row.suspended_reason is not None:
         reason = _SUSPENDED.get(row.suspended_reason, row.suspended_reason)
-        lines += ["", f"⏸ Suspenso · {reason}. Clientes não o veem até você voltar a atender."]
+        parts.append(
+            f"⏸ Suspenso · {escape(reason)}. Clientes não o veem até você voltar a atender."
+        )
     return Screen(
-        "\n".join(lines),
+        "\n\n".join(parts),
         IMAGE_KEY,
         _keyboard(
-            [_button("Editar Preço", f"svc:eprice:{token}")],
-            [_button("Cancelar Serviço", f"svc:x:{token}")],
-            [_button("← Meus Serviços", "svc:mine")],
+            [_button("✏️ Alterar Preço", f"svc:eprice:{token}")],
+            [_button("❌ Remover Serviço", f"svc:x:{token}")],
+            [_button("↩️ Retornar", "svc:mine")],
         ),
+        "HTML",
     )
 
 
@@ -229,73 +298,58 @@ def render_shop_services(view: ShopServicesView, notice: str | None = None) -> S
     return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*rows))
 
 
-def render_offer(row: OfferView, notice: str | None = None) -> Screen:
-    head = f"{notice}\n\n" if notice else ""
-    recipe = row.recipe
-    lines = [f"{head}🛠️ {row.title}"]
-    if recipe is not None and recipe.rarity:
-        lines.append(recipe.rarity)
-    lines += [
-        "",
-        f"Preço do Serviço · {_crowns(row.price)}",
-        "Mais a taxa da Receita, mostrada no pedido.",
-        f"Expira em {_when(row.expires_at)}",
-    ]
-    rows = []
-    if row.available:
-        rows.append([_button("Pedir Serviço", f"svc:ord:{pack(row.offer_id)}")])
-    rows.append([_button("← Serviços da Loja", f"svc:shop:{pack(row.shop_id)}")])
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*rows))
-
-
-def _ingredient_lines(preview: OrderPreview) -> list[str]:
-    lines = []
-    for item in preview.ingredients:
-        lines.append(f"{item.name} · {item.required}")
-        parts = []
-        for stack_id, quantity, bound in item.consumed_stacks:
-            place = "Armazém" if stack_id.startswith("warehouse:") else "Inventário"
-            parts.append(f"{quantity} · {place}{' · Vinculado' if bound else ''}")
-        if parts:
-            lines.append("  Consumir · " + ", ".join(parts))
-    return lines
+HIRE_TEXT = (
+    "Você está contratando um Serviço oferecido por outro aventureiro. Confira o prestador, o "
+    "Ofício, o nível e os requisitos da oferta antes de confirmar. Os materiais e o pagamento "
+    "serão validados novamente no momento da contratação."
+)
 
 
 def render_order_preview(preview: OrderPreview) -> Screen:
-    """§27.3: guarantees and the parts rolled at commit, never a promised roll."""
+    """Contratar Serviço (MD §7): prestador, Ofício, oferta e materiais necessários."""
+    from asterion.bot.world_ui import CLASS_EMOJI
+
     recipe = preview.recipe
-    lines = [
-        "🧾 Pedido de Serviço",
-        "",
-        f"{preview.title} · por {preview.artisan_name}",
+    profession = PROFESSION_BY_ID[recipe.profession_id]
+    kind_emoji, kind_label = SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))
+    name = (
+        f"[{preview.artisan_guild_tag}] {preview.artisan_name}"
+        if preview.artisan_guild_tag
+        else preview.artisan_name
+    )
+    emoji = CLASS_EMOJI.get(preview.artisan_class or "")
+    provider = f"{emoji} " if emoji else ""
+    provider += f"<b>{escape(name)}</b> · <code>Prestador</code>"
+    craft = f"{profession.emoji} <b>{escape(profession.name)}</b>"
+    if preview.profession_level is not None:
+        craft += f" · <code>Nv. {preview.profession_level}</code>"
+    offer = [
+        f"{kind_emoji} {escape(preview.title)} · {kind_label}",
+        f"🪙 Preço · {_crowns(preview.price)}",
     ]
-    if preview.item_level is not None:
-        slot = recipe.output_slot or "Equipamento"
-        lines.append(f"Garantido · {recipe.rarity} · {slot} · Nv.{preview.item_level}")
-    if preview.secondaries:
-        lines.append(f"Sorteado ao confirmar · {preview.secondaries} atributo(s) secundário(s)")
-    elif preview.secondaries == 0:
-        lines.append("Sem atributos sorteados.")
-    if recipe.output_kind in {"equipment", "rune"}:
-        lines.append("🔗 Vinculado" if preview.result_bound else "🔓 Negociável")
-    lines += ["", "🧱 Seus materiais", *_ingredient_lines(preview)]
-    lines += [
-        "",
-        f"Preço do Serviço · {_crowns(preview.price)}",
-        f"Taxa da Receita · {_crowns(preview.recipe_cost)}",
-        f"Total · {_crowns(preview.total)}",
-        f"Sua carteira · {_crowns(preview.wallet)}",
-        f"🎒 Destino · {preview.delivery}",
-        "",
-        "O resultado e qualquer sobra ficam com você.",
-    ]
+    if preview.offer_expires_at is not None:
+        offer.append(f"⏳ Duração · {days_left(preview.offer_expires_at)}")
+    materials = "\n\n".join(
+        f"🧱 <b>{escape(item.name)}</b> · <code>×{item.required}</code>"
+        for item in preview.ingredients
+    )
+    back = f"svc:shop:{pack(preview.shop_id)}" if preview.shop_id else "mkt:root"
     return Screen(
-        "\n".join(lines),
+        "\n\n".join(
+            (
+                "<b>✨ Contratar Serviço</b>",
+                f"<i>{escape(HIRE_TEXT)}</i>",
+                f"{provider}\n{craft}",
+                "\n".join(offer),
+                f"📦 <b>Materiais Necessários</b>\n\n{materials}",
+            )
+        ),
         IMAGE_KEY,
         _keyboard(
-            [_button("Confirmar pedido", f"svc:cf:{pack(preview.order_id)}")],
-            [_button("Cancelar", f"svc:o:{pack(preview.offer_id)}")],
+            [_button("✅ Contratar", f"svc:cf:{pack(preview.order_id)}")],
+            [_button("↩️ Retornar", back)],
         ),
+        "HTML",
     )
 
 

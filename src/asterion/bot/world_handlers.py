@@ -74,6 +74,7 @@ from asterion.application.road import (
     VDE_MATA,
     VDE_VIGILIA,
     RoadService,
+    region_key_of,
 )
 from asterion.application.round import HEAL_CONSUMABLE, PURIFY_CONSUMABLE
 from asterion.application.s1 import S1Service
@@ -4525,7 +4526,12 @@ def world_router(
             regions = []
         await present(
             query.message,
-            render_map_screen(regions, back_callback=back_callback, from_local=from_local),
+            render_map_screen(
+                regions,
+                back_callback=back_callback,
+                from_local=from_local,
+                region_key=region_key_of(current) if current else None,
+            ),
             images,
             edit=True,
         )

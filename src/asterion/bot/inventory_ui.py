@@ -8,11 +8,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.inventory import InventoryEntry, InventoryView
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import list_item
+from asterion.bot.item_lines import equipment_name, item_icon, list_item, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
-    compact_numeric_rows,
     keycap,
+    mono,
     numeric_rows,
     page_nav,
 )
@@ -218,18 +218,63 @@ FILTER_LABELS = {
     "materials": "Materiais",
     "runes": "Runas",
 }
-# Callback sem efeito: o Telegram não desabilita botões inline, então o botão do filtro
-# já selecionado apenas confirma o toque.
-INACTIVE_FILTER_CALLBACK = "inventory:noop"
+# MD 02: o filtro ativo não tem botão; os demais ficam em duas colunas, na ordem abaixo.
+# ``category`` identifica o filtro; Entregas e Armazém são acessos, nunca o filtro ativo.
 FILTER_BUTTONS = (
-    (("📋 Todos", "inventory:category:all"),),
-    (
-        ("🛡️ Equipamentos", "inventory:category:equipment"),
-        ("🧪 Consumíveis", "inventory:category:consumables"),
-    ),
-    (("🧱 Materiais", "inventory:category:materials"), ("🔷 Runas", "inventory:category:runes")),
-    (("📦 Entregas", "pending:root"), ("🗄️ Armazém", "warehouse:root")),
+    ("all", "📋 Todos", "inventory:category:all"),
+    ("equipment", "🛡️ Equipamentos", "inventory:category:equipment"),
+    ("consumables", "🧪 Consumíveis", "inventory:category:consumables"),
+    ("materials", "🧱 Materiais", "inventory:category:materials"),
+    ("runes", "🔷 Runas", "inventory:category:runes"),
+    (None, "📦 Entregas", "pending:root"),
+    (None, "🗄️ Armazém", "warehouse:root"),
 )
+
+
+def filter_rows(active: str) -> list[list[InlineKeyboardButton]]:
+    """Botões dos filtros que não estão ativos, reorganizados em duas colunas."""
+    buttons = [
+        InlineKeyboardButton(text=text, callback_data=data)
+        for category, text, data in FILTER_BUTTONS
+        if category != active
+    ]
+    return [buttons[start : start + 2] for start in range(0, len(buttons), 2)]
+
+
+def _entry_icon(entry: InventoryEntry) -> str:
+    if entry.kind == "equipment":
+        return rarity_emoji(entry.rarity)
+    return item_icon(entry)
+
+
+def _entry_name(entry: InventoryEntry) -> str:
+    payload = entry.payload or {}
+    if entry.kind == "equipment":
+        return equipment_name(entry.title, int(payload.get("enhancement", 0) or 0))
+    return entry.title
+
+
+def inventory_line(entry: InventoryEntry) -> str:
+    """``⚪️ **Adaga** · `×1` `` — uma linha por item (MD 02)."""
+    name = escape(_entry_name(entry))
+    return f"{_entry_icon(entry)} <b>{name}</b> · {mono(f'×{entry.quantity}')}"
+
+
+def inventory_item_buttons(
+    entries: tuple[InventoryEntry, ...],
+) -> list[list[InlineKeyboardButton]]:
+    """Um botão por item, com o nome do item (MD 02)."""
+    return [
+        [
+            InlineKeyboardButton(
+                text=f"{_entry_icon(entry)} {_entry_name(entry)}",
+                callback_data=select_callback(entry) or "noop",
+            )
+        ]
+        for entry in entries
+    ]
+
+
 # Descrições de Material definidas pela Fonte; sem descrição, a linha não aparece.
 MATERIAL_DESCRIPTIONS = {
     "material.tdo.residuo_ocaso": (
@@ -354,7 +399,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
     page, pages, start, entries = page_slice(view.entries, page)
     listing = (
-        render_item_list(entries, ids=[entry.key for entry in entries])
+        "\n".join(inventory_line(entry) for entry in entries)
         if entries
         else "Nenhum item neste filtro."
     )
@@ -365,22 +410,8 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
             *page_line(page, pages),
         )
     )
-    rows = compact_numeric_rows(numbered_buttons([select_callback(entry) for entry in entries]))
-    for row in FILTER_BUTTONS:
-        # Com o filtro Todos já selecionado o botão continua visível, mas inerte.
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text=text,
-                    callback_data=(
-                        INACTIVE_FILTER_CALLBACK
-                        if data == "inventory:category:all" and category == "all"
-                        else data
-                    ),
-                )
-                for text, data in row
-            ]
-        )
+    rows = inventory_item_buttons(entries)
+    rows.extend(filter_rows(category))
     rows.append(page_nav(page, pages, lambda target: f"inventory:category:{category}:{target}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="character:root")])
     return Screen(

@@ -18,9 +18,10 @@ from asterion.bot.market_ui import (
     ERROR_FALLBACK,
     ERROR_MESSAGES,
     error_text,
-    listing_prompt,
     parse_ref,
     parse_whole,
+    price_prompt,
+    quantity_prompt,
     with_ref,
 )
 from tests.test_guilds_telegram import _button, _message_update, callback_update
@@ -127,13 +128,29 @@ async def test_sell_search_and_buy_flow(database):
     stack = await _give_material(database, SELLER, 10)
 
     screen = await client.click(SELLER, "mkt:mine")
-    assert "🏪 <b>Minha Loja</b>" in screen.text and "<code>❌ Vazio.</code>" in screen.text
+    assert "🏪 <b>Loja Pessoal</b>" in screen.text
+    assert "📦 <b>Itens</b> · <code>0/6</code>" in screen.text
+    assert "🛠️ <b>Serviços</b> · <code>0/3</code>" in screen.text
     screen = await client.click(SELLER, "mkt:ads")
-    assert "📦 <b>Ofertas</b> · <code>0/6</code>" in screen.text
+    assert "📋 <b>Anúncios Pessoais</b>" in screen.text
 
-    prompt = listing_prompt("material", stack, "Ferro", 10)
-    screen = await client.say(SELLER, "4 100", reply_prompt=prompt)
+    # Novo Anúncio: item, quantidade, preço por unidade e Confirmar Anúncio.
+    screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
+    assert "📋 <b>Novo Anúncio</b>" in screen.text and "✅ Continuar" in str(
+        screen.reply_markup
+    )
+    await client.click(SELLER, f"mkt:cont:m:{pack(stack)}:10")
+    screen = await client.say(SELLER, "4", reply_prompt=quantity_prompt("material", stack, 10))
+    screen = await client.say(SELLER, "100", reply_prompt=price_prompt("material", stack, 4))
+    assert "📋 <b>Confirmar Anúncio</b>" in screen.text
+    assert "📦 Quantidade · 4\n⏳ Validade · 7 Dias\n🪙 Valor · 100 Coroas" in screen.text
+    screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "Oferta criada" in screen.text
+    assert (
+        "📦 <b>Quantidade</b> · <code>4</code>\n"
+        "⏳ <b>Validade</b> · <code>7 Dias</code>\n"
+        "🪙 <b>Valor</b> · <code>100 Coroas</code>"
+    ) in screen.text
     assert await _material_total(database, SELLER) == 6
 
     code = (await client.market.my_shop(SELLER)).code
@@ -173,9 +190,9 @@ async def test_mythic_purchase_passes_through_the_extra_screen(database):
     await _seed(database)
     client = _Client(database)
     item = await _give_equipment(database, SELLER, rarity="Mítico")
-    screen = await client.say(
-        SELLER, "500", reply_prompt=listing_prompt("equipment", item, "Lâmina", 1)
-    )
+    screen = await client.say(SELLER, "500", reply_prompt=price_prompt("equipment", item, 1))
+    assert "Confirmar Anúncio" in screen.text
+    screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "Item Mítico" in screen.text
     screen = await client.click(SELLER, _button(screen, "Confirmar anúncio"))
     assert "Oferta criada" in screen.text
@@ -244,28 +261,30 @@ async def test_trade_flow_with_two_confirmations(database):
     stack = await _give_material(database, SELLER, 3)
 
     screen = await client.click(SELLER, "trd:root")
-    assert "Convidar jogador" in str(screen.reply_markup)
-    screen = await client.say(SELLER, "comprador", reply_prompt=with_ref("x", "trd:invite"))
-    assert "Aguardando Comprador" in screen.text
+    assert "🤝 <b>Troca Direta</b>" in screen.text and "5 minutos" in screen.text
+    assert "Convidar" not in str(screen.reply_markup)
+    screen = await client.say(SELLER, "comprador")
+    assert "Aguardando <b>Comprador</b>" in screen.text
     assert any(item.chat_id == BUYER and "convite" in item.text for item in client.sent)
 
     screen = await client.click(BUYER, "trd:root")
-    screen = await client.click(BUYER, _button(screen, "Aceitar"))
-    assert "Troca com Vendedor" in screen.text
+    screen = await client.click(BUYER, _button(screen, "✅ Aceitar"))
+    assert "🤝 <b>Troca Direta</b>" in screen.text and "<b>Vendedor</b>" in screen.text
+    assert "➖ Vazio" in screen.text
 
     prompt = with_ref("Quantas?", f"trd:qty:m:{pack(stack)}:3")
     screen = await client.say(SELLER, "2", reply_prompt=prompt)
-    assert "× 2" in screen.text
+    assert "<code>×2</code>" in screen.text
 
     for actor, label in (
-        (SELLER, "Confirmar (1/2)"),
-        (BUYER, "Confirmar (1/2)"),
-        (SELLER, "Confirmar (2/2)"),
+        (SELLER, "✅ Confirmar"),
+        (BUYER, "✅ Confirmar"),
+        (SELLER, "✅ Confirmar"),
     ):
         screen = await client.click(actor, "trd:root")
         await client.click(actor, _button(screen, label))
     screen = await client.click(BUYER, "trd:root")
-    screen = await client.click(BUYER, _button(screen, "Confirmar (2/2)"))
+    screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))
     assert "Troca concluída" in screen.text
     assert await _material_total(database, BUYER) == 2
 
