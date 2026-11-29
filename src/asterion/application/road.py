@@ -777,6 +777,11 @@ _TDO_DESBRAVAR_LOCAL_IDS = frozenset(
 )
 
 
+# Decisão do autor 2026-11-29 (Entrega 2b): metade das lutas do Desbravar abre a
+# trilha para um encontro PvPvE na Região.
+DESBRAVAR_ENCOUNTER_PERCENT = 50
+
+
 def _tdo_desbravar_unrestricted(attempt_local_id: str) -> bool:
     return attempt_local_id in _TDO_DESBRAVAR_LOCAL_IDS
 
@@ -2617,6 +2622,18 @@ class RoadService:
                     offer.profile,
                 )
             category, result_id, result_text = result
+            if (
+                category == "combat"
+                and offer.forced is None
+                and _tdo_desbravar_unrestricted(attempt_local_id)
+                and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
+            ):
+                # Decisão do autor 2026-11-29 (Entrega 2b): a luta do Desbravar pode
+                # cruzar caminhos com outro jogador da mesma Região (PvPvE). A trilha
+                # fica aberta 2 min; sem rival, o jogador segue para a presa na hora.
+                return await self.pvpve.queue_manual_hunt(
+                    s, c, world, hunt_profile, window=_desbravar_match_window()
+                )
             selected_creature_id = None
             if category == "combat" and offer.forced is None:
                 # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
@@ -5393,6 +5410,18 @@ class RoadService:
                 return local_id
         return None
 
+    async def _pvpve_local_profile(self, s, c, world, source_type: str):
+        """Perfil do Local de quem está numa fila PvPvE.
+
+        A fila ``manual`` agora só nasce do Desbravar (Entrega 2b): vale o portão do
+        Desbravar, e a Câmara do Poente usa as Ruínas do Vigia.
+        """
+        if source_type == "manual":
+            if world is not None and world.location == CAMARA:
+                return RUINS_PROFILE
+            return await self._available_local_profile(s, c, world, "explore")
+        return await self._available_local_profile(s, c, world, "hunt")
+
     async def _available_local_profile(self, s, c, world, activity_kind: str):
         profile = hunt_profile_for_location(world.location) if world is not None else None
         if profile is None:
@@ -7777,3 +7806,9 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
 def region_key_of(location: str) -> str:
     """Chave da Região (``tdo``, ``vde``, ``nareth``, ``varzeas``, ``altos``, ``confins``)."""
     return RoadService._travel_region(location)
+
+
+def _desbravar_match_window():
+    from asterion.application.pvpve import DESBRAVAR_MATCH_WINDOW
+
+    return DESBRAVAR_MATCH_WINDOW
