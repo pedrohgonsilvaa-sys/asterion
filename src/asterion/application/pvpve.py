@@ -7,7 +7,7 @@ from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -58,12 +58,15 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-PVP_COOLDOWN = timedelta(minutes=3)
-REMATCH_COOLDOWN = timedelta(minutes=10)
-DOMAIN_COOLDOWN = timedelta(minutes=30)
+# Decisão do autor 2026-11-29 (Entrega 2b): recargas 2/5/15 min (antes 3/10/30).
+PVP_COOLDOWN = timedelta(minutes=2)
+REMATCH_COOLDOWN = timedelta(minutes=5)
+DOMAIN_COOLDOWN = timedelta(minutes=15)
 # Backend-only lifetime for an optional Manual/Group rival exposure. The player
 # can continue to PvE immediately; this value never gates that action.
 MANUAL_MATCH_WINDOW = timedelta(minutes=20)
+# Desbravar PvPvE (Entrega 2b): a trilha aberta pelo Desbravar fica visível por 2 min.
+DESBRAVAR_MATCH_WINDOW = timedelta(minutes=2)
 PVPVE_CONTENT_ID = PVPVE_CONTENT
 PVPVE_QUEUE_CONTENT_ID = PVPVE_QUEUE_CONTENT
 
@@ -72,9 +75,29 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _region_of_local(local_id: str) -> str:
+    from asterion.application.road import region_key_of
+    from asterion.domain.road import hunt_profile_for_local_id
+
+    try:
+        return region_key_of(hunt_profile_for_local_id(local_id).label)
+    except KeyError:
+        return local_id
+
+
+def _region_local_ids(local_id: str) -> tuple[str, ...]:
+    """Locais da mesma Região: o Desbravar cruza caminhos entre Locais diferentes."""
+    from asterion.domain.road import HUNT_PROFILES
+
+    region = _region_of_local(local_id)
+    return tuple(lid for lid in HUNT_PROFILES if _region_of_local(lid) == region)
+
+
 def _lock_key(server_id: str, local_id: str, roster_size: int) -> int:
+    # A trava cobre a Região: filas do Desbravar de Locais vizinhos pareiam entre si.
+    scope = _region_of_local(local_id)
     raw = int.from_bytes(
-        sha256(f"pvpve:{server_id}:{local_id}:{roster_size}".encode()).digest()[:8],
+        sha256(f"pvpve:{server_id}:{scope}:{roster_size}".encode()).digest()[:8],
         "big",
     )
     return raw - (1 << 64) if raw >= (1 << 63) else raw
@@ -212,7 +235,9 @@ class PvpveService:
                 session, character, activity
             )
 
-    async def queue_manual_hunt(self, session, character, world, profile) -> RoadView:
+    async def queue_manual_hunt(
+        self, session, character, world, profile, *, window: timedelta = MANUAL_MATCH_WINDOW
+    ) -> RoadView:
         now = _utcnow()
         await self._match_lock(session, profile.local_id, 1)
         queue = PvpveQueue(
@@ -223,7 +248,7 @@ class PvpveService:
             source_type="manual",
             roster_snapshot=[character.id.hex],
             created_at=now,
-            expires_at=now + MANUAL_MATCH_WINDOW,
+            expires_at=now + window,
         )
         session.add(queue)
         await session.flush()
@@ -1165,7 +1190,17 @@ class PvpveService:
                     select(PvpveQueue)
                     .where(
                         PvpveQueue.server_id == current.server_id,
-                        PvpveQueue.local_id == current.local_id,
+                        (
+                            or_(
+                                PvpveQueue.local_id == current.local_id,
+                                and_(
+                                    PvpveQueue.source_type == "manual",
+                                    PvpveQueue.local_id.in_(_region_local_ids(current.local_id)),
+                                ),
+                            )
+                            if current.source_type == "manual"
+                            else PvpveQueue.local_id == current.local_id
+                        ),
                         PvpveQueue.roster_size == current.roster_size,
                         PvpveQueue.status == "waiting",
                         PvpveQueue.expires_at > now,
@@ -1258,7 +1293,9 @@ class PvpveService:
                 select(WorldState).where(WorldState.character_id == member.character_id)
             )
             profile = (
-                await self.road._available_local_profile(session, character, world, "hunt")
+                await self.road._pvpve_local_profile(
+                    session, character, world, queue.source_type
+                )
                 if character is not None
                 else None
             )
@@ -1714,10 +1751,13 @@ class PvpveService:
             world = await session.scalar(
                 select(WorldState).where(WorldState.character_id == character.id)
             )
-            profile = await self.road._available_local_profile(
-                session, character, world, "hunt"
+            profile = await self.road._pvpve_local_profile(
+                session, character, world, queue.source_type
             )
-            if profile is None or profile.local_id != collision.local_id:
+            if profile is None or (
+                profile.local_id != collision.local_id
+                and profile.local_id not in _region_local_ids(collision.local_id)
+            ):
                 activity.status = "failed"
                 member.status = "defeated"
                 member.domain_eligible = False
@@ -1781,8 +1821,8 @@ class PvpveService:
             return
         first_location = world_by_character[roster[0].id].location
         profiles = [
-            await self.road._available_local_profile(
-                session, item, world_by_character.get(item.id), "hunt"
+            await self.road._pvpve_local_profile(
+                session, item, world_by_character.get(item.id), queue.source_type
             )
             for item in roster
         ]

@@ -237,7 +237,8 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "🛡️ Ronda · Exposta ao PvPvE"
             if view.pvpve_round_queue
-            else "🦌 Caçada · Exposta ao PvPvE"
+            # Entrega 2b: a fila manual agora nasce do Desbravar.
+            else "🧭 Desbravar · Trilha Aberta ao PvPvE"
         )
         text = (
             f"{heading}\n\n"
@@ -265,7 +266,7 @@ def render_road(view: RoadView) -> Screen:
                     if view.pvpve_round_queue
                     else [[
                         InlineKeyboardButton(
-                            text="Cancelar Caçada",
+                            text="Cancelar",
                             callback_data=f"road:pvpve:cancel:q:{view.pvpve_queue_id.hex}",
                         )
                     ]]
