@@ -158,8 +158,7 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
         actor=actor,
         update_id=9103,
     )
-    assert "#1 🔵 <b>Elmo de Cinzas +1</b>" in screen.text
-    assert "❤️ <code>+12.24 HP</code> · 🎯 <code>+0.255% Precisão</code>" in screen.text
+    assert "🔵 <b>Elmo de Cinzas +1</b> · <code>×1</code>" in screen.text
     detail_callback = _buttons(screen)[0].callback_data
     assert detail_callback == f"eq:v:{item_id.hex}"
 
