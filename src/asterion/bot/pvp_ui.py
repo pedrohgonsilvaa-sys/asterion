@@ -1,8 +1,13 @@
-"""Telegram presentation for Duelo and Arena da Vigília (UI §34, §38.5, §48)."""
+"""Telegram: Arena, Arena da Vigília e Salas privadas.
+
+Textos, ordem e formatação seguem o MD aprovado "ASTERION — Arena da Vigília e PvP
+Privado" (2026-11-29). Exemplos do MD são moldes: nomes, Classes, TAGs, Elo, Renome,
+posição, código, formato e times vêm sempre do estado real.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -11,27 +16,33 @@ from asterion.application.pvp import (
     ConfirmationView,
     DuelInviteView,
     DuelPreviewView,
+    HallView,
+    HistoryView,
     PvpCombatView,
     PvpHubView,
     PvpMessageView,
     PvpResultView,
     PvpView,
     QueueView,
+    RankingRow,
     RankingView,
+    RoomMemberView,
+    RoomView,
 )
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.domain.arena import (
-    ARENA_MIN_LEVEL,
     ARENA_TIMEZONE,
-    DUEL_MIN_LEVEL,
+    ARENA_WINDOWS,
     PLACEMENT_MATCHES,
+    ROOM_SIZES,
     elo_for,
 )
 from asterion.domain.pvp_flavor import pvp_flavor
 
 DUEL_PROMPT_REF = "pvp:duel"
+ROOM_PROMPT_REF = "pvp:room"
 _IMAGE = "pvp"
 _OUTCOME = {"win": ("🏆", "Vitória"), "loss": ("💀", "Derrota"), "draw": ("⚖️", "Empate")}
 _REASONS = {
@@ -48,9 +59,6 @@ _CLASS_NAMES = {
 }
 _ERRORS = {
     "no_character": "Crie um personagem antes de entrar no PvP.",
-    "arena_level": f"A Arena da Vigília abre no Nv. {ARENA_MIN_LEVEL}.",
-    "duel_level": f"O Duelo abre no Nv. {DUEL_MIN_LEVEL}.",
-    "opponent_level": f"O oponente precisa estar no Nv. {DUEL_MIN_LEVEL} ou acima.",
     "window_closed": "A Arena da Vigília está fechada agora.",
     "cycle_closed": (
         "O ciclo competitivo terminou e a Classificação da Vigília está sendo fechada. "
@@ -65,6 +73,14 @@ _ERRORS = {
     "not_found": "Esta partida não existe mais.",
     "expired": "Este convite ou confirmação já expirou.",
     "surrender_round": "A Rendição fica disponível a partir da Rodada 5.",
+    "room_not_found": "Sala não encontrada.",
+    "room_full": "Esta sala já está completa.",
+    "room_open": "Você já está em outra sala.",
+    "room_leader": "Somente o líder da sala pode fazer isso.",
+    "room_not_full": "A sala ainda não está completa.",
+    "room_not_ready": "Aguarde todos os participantes ficarem prontos.",
+    "teams_incomplete": "Os dois times precisam estar completos.",
+    "room_busy": "Um participante não pode lutar agora.",
 }
 
 
@@ -78,32 +94,69 @@ def _button(text: str, data: str) -> InlineKeyboardButton:
 
 
 def _keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=list(rows))
+    return InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row])
 
 
 _BACK = [_button("↩️ Retornar", "pvp:hub")]
 _BACK_VIGIL = [_button("↩️ Retornar", "pvp:vig")]
 
-# Decisão do autor 2026-11-26 §7.3: emoji de cada Elo.
+# MD da Arena §2: emoji de cada Elo.
 ELO_EMOJI = {
-    "Brasa": "🔸",
-    "Chama": "🔥",
+    "Brasa": "🔥",
+    "Chama": "🕯️",
     "Forjado": "⚒️",
     "Ascendente": "🪽",
     "Arauto": "📯",
     "Regente": "👑",
 }
 ARENA_TEXT = (
-    "Na Arena, aventureiros podem participar de confrontos competitivos, acompanhar sua "
-    "classificação e desafiar outros jogadores."
+    "Na Arena, você pode disputar confrontos ranqueados ou criar batalhas privadas para "
+    "enfrentar outros aventureiros nos diferentes formatos de combate."
 )
 VIGIL_TEXT = (
-    "Uma competição ranqueada entre aventureiros. A posição de cada participante é "
-    "definida pelo seu desempenho nos confrontos da Vigília."
+    "Uma competição ranqueada entre aventureiros. Seu desempenho determina seu Renome, seu "
+    "Elo e sua posição entre os competidores da Vigília."
 )
 RANKING_TEXT = (
-    "Os nomes que mais se destacam na Vigília permanecem registrados enquanto o ciclo "
-    "competitivo estiver em andamento."
+    "Os aventureiros que participam da Ranqueada competem por Renome e posição dentro da "
+    "Crônica vigente. A classificação registra o desempenho dos competidores e mostra "
+    "aqueles que ocupam as posições de maior destaque na Vigília."
+)
+HALL_TEXT = (
+    "Registros de Crônicas encerradas permanecem preservados no Salão da Vigília. Consulte "
+    "os competidores que marcaram cada ciclo e os resultados finais de suas campanhas."
+)
+HISTORY_TEXT = (
+    "Consulte suas partidas recentes da Arena da Vigília e acompanhe os resultados que "
+    "marcaram sua campanha competitiva."
+)
+CREATE_ROOM_TEXT = (
+    "Crie uma sala privada para enfrentar outros aventureiros. Escolha o formato da "
+    "batalha e compartilhe o código com os jogadores que participarão do confronto."
+)
+JOIN_ROOM_TEXT = (
+    "Entre em uma batalha privada usando o código compartilhado pelo criador da sala. "
+    "Digite o código recebido para encontrar a sala e participar do confronto."
+)
+ROOM_LEADER_TEXT = (
+    "Compartilhe o código da sala com os jogadores que participarão da batalha. Quando "
+    "todos os participantes estiverem presentes, a sala poderá avançar para a organização "
+    "dos times."
+)
+ROOM_MEMBER_TEXT = (
+    "Você entrou na sala. Aguarde os demais participantes e a confirmação do confronto."
+)
+TEAMS_TEXT = (
+    "Defina a composição dos dois times antes de iniciar a batalha. Cada participante pode "
+    "trocar de time diretamente, enquanto o líder da sala é responsável por iniciar o "
+    "confronto quando os dois times estiverem completos."
+)
+TEAMS_READY_TEXT = "Os dois times estão completos. O líder da sala pode iniciar a batalha."
+VICTORY_TEXT = (
+    "Uma vitória que reforça sua posição entre os competidores da Arena da Vigília."
+)
+DEFEAT_TEXT = (
+    "Uma derrota que interrompe sua sequência, mas sua campanha na Arena da Vigília continua."
 )
 DUEL_TEXT = "O Duelo permite desafiar outro aventureiro para um confronto direto."
 DUEL_RULES = (
@@ -119,15 +172,26 @@ def elo_emoji(elo: str | None) -> str:
     return ELO_EMOJI.get(elo.split()[0], "")
 
 
+def class_emoji(character_class: str) -> str:
+    from asterion.bot.world_ui import CLASS_EMOJI
+
+    return CLASS_EMOJI.get(character_class, "👤")
+
+
+def _number(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def _italic(text: str) -> str:
+    return f"<i>{escape(text)}</i>"
+
+
 def _elo_line(elo: str, renome: int) -> str:
-    renome_text = f"{renome:,}".replace(",", ".")
-    return f"{elo_emoji(elo)} <code>{escape(elo)} · {renome_text} Renome</code>"
+    return f"{elo_emoji(elo)} <code>{escape(elo)} · {_number(renome)} Renome</code>"
 
 
 def window_lines(now: datetime) -> list[str]:
     """Cada janela da Vigília com o estado real, no horário de São Paulo (§7.2)."""
-    from asterion.domain.arena import ARENA_WINDOWS
-
     local = now.astimezone(ARENA_TIMEZONE).time()
     lines = []
     for icon, (start, end) in zip(WINDOW_ICONS, ARENA_WINDOWS, strict=False):
@@ -138,19 +202,64 @@ def window_lines(now: datetime) -> list[str]:
     return lines
 
 
+def next_window(now: datetime) -> tuple[time, time]:
+    """A janela aberta agora ou a próxima a abrir, no horário de São Paulo."""
+    local = now.astimezone(ARENA_TIMEZONE).time()
+    for start, end in ARENA_WINDOWS:
+        if local < end:
+            return start, end
+    return ARENA_WINDOWS[0]
+
+
+def _own_rank_lines(
+    elo: str | None, renome: int, position: int | None, placement_played: int
+) -> list[str]:
+    """Elo, Renome e Posição; na Colocação, só a linha de Colocação (decisão 2026-11-29)."""
+    if elo is None:
+        return [f"🏅 <b>Colocação</b> · <code>{placement_played}/{PLACEMENT_MATCHES}</code>"]
+    lines = [
+        f"{elo_emoji(elo)} <b>Elo</b> · <code>{escape(elo)}</code>",
+        f"⭐ <b>Renome</b> · <code>{_number(renome)}</code>",
+    ]
+    if position is not None:
+        lines.append(f"📈 <b>Posição</b> · <code>#{position}</code>")
+    return lines
+
+
+def _competitor(row: RankingRow) -> str:
+    """Nome → Elo → Renome em três linhas seguidas (regra crítica do MD §5 e §15)."""
+    return (
+        f"<b>#{row.position}</b> · {class_emoji(row.character_class)} <b>{escape(row.name)}</b>\n"
+        f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>\n"
+        f"⭐ <code>{_number(row.renome)} Renome</code>"
+    )
+
+
+def _page_line(page: int, pages: int) -> str:
+    return f"📄 <b>Página</b> · <code>{page}/{pages}</code>"
+
+
+def _nav(prefix: str, page: int, pages: int) -> list[InlineKeyboardButton]:
+    nav = []
+    if page > 0:
+        nav.append(_button("◀️ Anterior", f"{prefix}:{page - 1}"))
+    if page + 1 < pages:
+        nav.append(_button("▶️ Próxima", f"{prefix}:{page + 1}"))
+    return nav
+
+
+# ------------------------------------------------------------------ Arena
+
+
 def render_arena() -> Screen:
-    """Tela inicial da Arena (§7.1)."""
+    """Arena — raiz (MD §3)."""
     return Screen(
-        "\n\n".join(
-            (
-                "⚔️ <b>Arena</b>",
-                f"<i>{escape(ARENA_TEXT)}</i>",
-                "<i>Escolha uma modalidade para conhecer suas regras e participar.</i>",
-            )
-        ),
+        "\n\n".join(("<b>⚔️ Arena</b>", _italic(ARENA_TEXT))),
         _IMAGE,
         _keyboard(
-            [_button("🏆 Arena da Vigília", "pvp:vig"), _button("⚔️ Duelo", "pvp:duel")],
+            [_button("🏆 Arena da Vigília", "pvp:vig")],
+            [_button("⚔️ Criar Sala", "pvp:rm:new")],
+            [_button("🔑 Entrar em Sala", "pvp:rm:join")],
             [_button("↩️ Retornar", "menu:back")],
         ),
         "HTML",
@@ -175,43 +284,217 @@ def _class_name(value: str) -> str:
 
 
 def _render_hub(view: PvpHubView) -> Screen:
-    """Arena da Vigília (§7.2), com a Posição Atual e o estado real das duas janelas."""
     return render_vigil(view)
 
 
 def render_vigil(view: PvpHubView, *, position: int | None = None, now=None) -> Screen:
+    """Arena da Vigília (MD §4)."""
     from datetime import UTC
     from datetime import datetime as _dt
 
     moment = now or _dt.now(UTC)
-    parts = ["🏆 <b>Arena da Vigília</b>", f"<i>{escape(VIGIL_TEXT)}</i>"]
-    if view.elo is not None:
-        rank = [
-            f"🏅 <b>Posição Atual</b> · <code>#{position}</code>"
-            if position is not None
-            else "🏅 <b>Posição Atual</b>",
-            _elo_line(view.elo, view.renome),
-        ]
-    else:
-        rank = [
-            f"🏅 <b>Colocação</b> · <code>{view.placement_played}/{PLACEMENT_MATCHES}</code>"
-        ]
-    parts.append("\n".join(rank))
-    parts.append("\n".join(window_lines(moment)))
-    if view.blocked_until is not None:
-        parts.append(f"⏳ <b>Fila em Recarga</b> · <code>{_clock(view.blocked_until)}</code>")
+    matches = view.wins + view.losses + view.draws
+    rate = view.wins * 100 // matches if matches else 0
+    start, end = next_window(moment)
+    parts = [
+        "<b>🏆 Arena da Vigília</b>",
+        _italic(VIGIL_TEXT),
+        "\n".join(_own_rank_lines(view.elo, view.renome, position, view.placement_played)),
+        "\n".join(
+            (
+                f"⚔️ <b>Partidas</b> · <code>{_number(matches)}</code>",
+                f"🏆 <b>Vitórias</b> · <code>{_number(view.wins)}</code>",
+                f"💀 <b>Derrotas</b> · <code>{_number(view.losses)}</code>",
+                f"📈 <b>Aproveitamento</b> · <code>{rate}%</code>",
+            )
+        ),
+        f"⏱️ <b>Próxima Janela</b> · <code>{start:%H:%M} – {end:%H:%M}</code>",
+    ]
     rows = []
     if view.invite is not None:
         parts.append(_invite_line(view.invite))
         rows.extend(_invite_rows(view.invite))
     rows.extend(
         [
+            [_button("⚔️ Entrar", "pvp:q")],
             [_button("🏆 Classificação", "pvp:rank")],
-            [_button("⚔️ Entrar na Arena", "pvp:q")],
+            [_button("📜 Histórico", "pvp:hist")],
             [_button("↩️ Retornar", "pvp:hub")],
         ]
     )
     return Screen("\n\n".join(parts), _IMAGE, _keyboard(*rows), "HTML")
+
+
+def render_ranking(view: RankingView) -> Screen:
+    """Classificação da Vigília (MD §5): Top 50 da Crônica atual, cinco por página."""
+    own = view.own
+    parts = [
+        "<b>🏆 Classificação da Vigília</b>",
+        _italic(RANKING_TEXT),
+        _page_line(view.page + 1, view.pages),
+        "\n".join(
+            _own_rank_lines(
+                own.elo if own is not None else None,
+                own.renome if own is not None else 0,
+                own.position if own is not None else None,
+                view.own_placement_played,
+            )
+        ),
+        "📜 <b>Crônica Atual</b>",
+    ]
+    if view.highlights:
+        parts.append("\n\n".join(_competitor(row) for row in view.highlights))
+    else:
+        parts.append("<i>Nenhum nome registrado ainda.</i>")
+    return Screen(
+        "\n\n".join(parts),
+        _IMAGE,
+        _keyboard(
+            _nav("pvp:rank", view.page, view.pages),
+            [_button("🏛️ Salão da Vigília", "pvp:hall")],
+            _BACK_VIGIL,
+        ),
+        "HTML",
+    )
+
+
+def render_hall(view: HallView) -> Screen:
+    """Salão da Vigília (MD §15): cada página é uma Crônica encerrada, com o Top 10."""
+    from asterion.bot.ui_format import roman
+
+    parts = ["<b>🏛️ Salão da Vigília</b>", _italic(HALL_TEXT)]
+    rows: list[list[InlineKeyboardButton]] = []
+    if view.number:
+        parts.extend(
+            [
+                _page_line(view.number, view.pages),
+                f"📜 <b>Crônica {roman(view.number)}</b> · <code>Encerrada</code>",
+            ]
+        )
+        if view.rows:
+            parts.append("\n\n".join(_competitor(row) for row in view.rows))
+        rows.append(_nav("pvp:hall", view.number - 1, view.pages))
+    else:
+        parts.append("<i>Nenhuma Crônica encerrada ainda.</i>")
+    rows.append([_button("↩️ Retornar", "pvp:rank")])
+    return Screen("\n\n".join(parts), _IMAGE, _keyboard(*rows), "HTML")
+
+
+def render_history(view: HistoryView) -> Screen:
+    """Histórico da Arena (MD §12): Nome vs. oponente, resultado e Elo, sem linha vazia."""
+    parts = [
+        "<b>📜 Histórico da Arena</b>",
+        _italic(HISTORY_TEXT),
+        _page_line(view.page + 1, view.pages),
+    ]
+    entries = []
+    for row in view.rows:
+        icon, label = _OUTCOME[row.outcome]
+        if row.renome_delta is not None:
+            detail = f" · ⭐ <code>{row.renome_delta:+d} Renome</code>"
+        elif row.placement_played is not None and row.elo is None:
+            detail = (
+                f" · 🏅 <code>Colocação {row.placement_played}/{PLACEMENT_MATCHES}</code>"
+            )
+        else:
+            detail = ""
+        lines = [
+            f"{class_emoji(row.character_class)} <b>{escape(row.name)}</b> <b>vs.</b> "
+            f"<code>{class_emoji(row.opponent_class)} {escape(row.opponent)}</code>",
+            f"{icon} <b>{label}</b>{detail}",
+        ]
+        if row.elo is not None:
+            lines.append(f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>")
+        entries.append("\n".join(lines))
+    parts.append("\n\n".join(entries) if entries else "<i>Nenhuma partida registrada ainda.</i>")
+    return Screen(
+        "\n\n".join(parts),
+        _IMAGE,
+        _keyboard(_nav("pvp:hist", view.page, view.pages), _BACK_VIGIL),
+        "HTML",
+    )
+
+
+# ------------------------------------------------------------------ Salas
+
+
+def render_create_room() -> Screen:
+    """Criar Sala (MD §6)."""
+    formats = [_button(f"⚔️ {size}x{size}", f"pvp:rm:mk:{size}") for size in ROOM_SIZES]
+    return Screen(
+        "\n\n".join(("<b>⚔️ Criar Sala</b>", _italic(CREATE_ROOM_TEXT))),
+        _IMAGE,
+        _keyboard(formats[:2], formats[2:], _BACK),
+        "HTML",
+    )
+
+
+def render_join_room(error: str | None = None) -> Screen:
+    """Entrar em Sala (MD §8): o código é enviado no chat."""
+    parts = ["<b>🔑 Entrar em Sala</b>", _italic(JOIN_ROOM_TEXT)]
+    if error:
+        parts.append(escape(error))
+    parts.append("📝 Envie no chat o código da sala para entrar.")
+    return Screen("\n\n".join(parts), _IMAGE, _keyboard(_BACK), "HTML")
+
+
+def _room_name(member: RoomMemberView, *, tag: bool) -> str:
+    label = f"[{member.guild_tag}] {member.name}" if tag and member.guild_tag else member.name
+    return f"{class_emoji(member.character_class)} <b>{escape(label)}</b>"
+
+
+def _render_room(view: RoomView) -> Screen:
+    if view.status == "organizing":
+        return _render_teams(view)
+    players = [_room_name(member, tag=False) for member in view.members]
+    players.extend("➖ Aguardando" for _ in range(view.capacity - len(view.members)))
+    parts = [
+        "<b>⚔️ Sala PvP</b>",
+        _italic(ROOM_LEADER_TEXT if view.leader else ROOM_MEMBER_TEXT),
+        "\n".join(
+            (
+                f"🔑 <b>Código</b> · <code>{escape(view.code)}</code>",
+                f"🎮 <b>Formato</b> · <code>{view.size}x{view.size}</code>",
+                f"👥 <b>Jogadores</b> · <code>{len(view.members)}/{view.capacity}</code>",
+            )
+        ),
+        "\n".join(players),
+    ]
+    if view.leader:
+        rows = [
+            [_button("⚔️ Iniciar Sala", "pvp:rm:start")] if view.full else [],
+            [_button("❌ Cancelar Sala", "pvp:rm:cancel")],
+        ]
+    else:
+        rows = [
+            [_button("✅ Pronto", "pvp:rm:ready")],
+            [_button("❌ Sair da Sala", "pvp:rm:leave")],
+        ]
+    return Screen("\n\n".join(parts), _IMAGE, _keyboard(*rows, _BACK), "HTML")
+
+
+def _render_teams(view: RoomView) -> Screen:
+    """Organização de Times (MD §10 e §11)."""
+    complete = view.teams_complete
+    parts = ["<b>⚔️ Organização de Times</b>", _italic(TEAMS_READY_TEXT if complete else TEAMS_TEXT)]
+    for side, icon, label in (("a", "🔴", "Time A"), ("b", "🔵", "Time B")):
+        team = view.team(side)
+        parts.append(
+            "\n".join(
+                (
+                    f"{icon} <b>{label}</b> · <code>{len(team)}/{view.size}</code>",
+                    *(_room_name(member, tag=True) for member in team),
+                )
+            )
+        )
+    rows = []
+    if complete and view.leader:
+        rows.append([_button("⚔️ Iniciar Luta", "pvp:rm:fight")])
+    rows.append([_button("🔄 Trocar Time", "pvp:rm:swap")])
+    return Screen("\n\n".join(parts), _IMAGE, _keyboard(*rows, _BACK), "HTML")
+
+
+# ------------------------------------------------------------------ fluxo
 
 
 def _invite_line(view: DuelInviteView) -> str:
@@ -316,28 +599,61 @@ def render_surrender_confirm(match_token: str) -> Screen:
 
 
 def _render_result(view: PvpResultView) -> Screen:
+    if view.kind == "arena":
+        return _render_vigil_result(view)
     icon, label = _OUTCOME[view.outcome]
-    title = "Arena da Vigília" if view.kind == "arena" else "Duelo"
+    title = "Sala PvP" if view.room else "Duelo"
     lines = [f"{icon} {title} · {label}", f"{escape(view.name)} vs {escape(view.opponent)}"]
     reason = _REASONS.get(view.reason)
     if reason is not None:
         lines.extend(["", reason])
-    if view.kind == "arena":
-        lines.extend(["", *_arena_lines(view)])
     seed = f"{view.name}:{view.opponent}:{view.renome_before}:{view.placement_played}"
     lines.extend(["", f"<i>{escape(pvp_flavor(view.kind, view.outcome, seed))}</i>"])
     return Screen("\n".join(lines), _IMAGE, _keyboard(_BACK), "HTML")
 
 
+def _render_vigil_result(view: PvpResultView) -> Screen:
+    """Vitória e Derrota na Vigília (MD §13 e §14): Nome → Renome → Elo, sem linha vazia."""
+    titles = {
+        "win": ("<b>🏆 Vitória na Vigília</b>", VICTORY_TEXT),
+        "loss": ("<b>💀 Derrota na Vigília</b>", DEFEAT_TEXT),
+        "draw": ("<b>⚖️ Empate na Vigília</b>", None),
+    }
+    title, text = titles[view.outcome]
+    block = [
+        f"{class_emoji(view.character_class)} <b>{escape(view.name)}</b> <b>vs.</b> "
+        f"<code>{class_emoji(view.opponent_class)} {escape(view.opponent)}</code>",
+        *_arena_lines(view),
+    ]
+    parts = [title, *([_italic(text)] if text else []), "\n".join(block)]
+    return Screen(
+        "\n\n".join(parts),
+        _IMAGE,
+        _keyboard([_button("⚔️ Lutar Novamente", "pvp:q")], _BACK_VIGIL),
+        "HTML",
+    )
+
+
 def _arena_lines(view: PvpResultView) -> list[str]:
     if view.placed_after is False:
-        return [f"🏅 Colocação · {view.placement_played}/{PLACEMENT_MATCHES}"]
+        return [
+            f"🏅 <b>Colocação</b> · <code>{view.placement_played}/{PLACEMENT_MATCHES}</code>"
+        ]
     before, after = view.renome_before or 0, view.renome_after or 0
+    elo_after = elo_for(after)
     if view.placed_before is False:
-        return [f"🏅 Renome · {after}", f"🔥 Elo · {elo_for(after)}"]
-    elo_before, elo_after = elo_for(before), elo_for(after)
+        return [
+            f"⭐ <b>Renome</b> · <code>{_number(after)}</code>",
+            f"{elo_emoji(elo_after)} <b>Elo</b> · <code>{escape(elo_after)}</code>",
+        ]
+    elo_before = elo_for(before)
+    # Transição de Elo só quando houver mudança real (MD §14).
     elo = elo_after if elo_before == elo_after else f"{elo_before} → {elo_after}"
-    return [f"🏅 Renome · {before} → {after} ({after - before:+d})", f"🔥 Elo · {elo}"]
+    return [
+        f"⭐ <b>Renome</b> · "
+        f"<code>{_number(before)} → {_number(after)} ({after - before:+d})</code>",
+        f"{elo_emoji(elo_after)} <b>Elo</b> · <code>{escape(elo)}</code>",
+    ]
 
 
 def _render_message(view: PvpMessageView) -> Screen:
@@ -347,7 +663,11 @@ def _render_message(view: PvpMessageView) -> Screen:
         "queue_released": "A janela da Arena fechou. Você saiu da fila, sem penalidade.",
         "duel_expired": "O convite de Duelo expirou.",
         "duel_declined": f"{escape(view.name or 'O oponente')} encerrou o convite de Duelo.",
+        "room_cancelled": "A sala foi cancelada pelo líder.",
+        "room_expired": "A sala expirou antes do início da batalha.",
     }
+    if view.code == "room_left":
+        return render_arena()
     lines = [texts.get(view.code, "Esta ação não está mais disponível.")]
     if view.until is not None:
         lines.append(f"⏳ Fila em Recarga até {_clock(view.until)}.")
@@ -358,6 +678,8 @@ def _render_message(view: PvpMessageView) -> Screen:
 def render_pvp(view: PvpView) -> Screen:
     if isinstance(view, PvpHubView):
         return _render_hub(view)
+    if isinstance(view, RoomView):
+        return _render_room(view)
     if isinstance(view, DuelPreviewView):
         return _render_preview(view)
     if isinstance(view, DuelInviteView):
@@ -371,28 +693,6 @@ def render_pvp(view: PvpView) -> Screen:
     if isinstance(view, PvpResultView):
         return _render_result(view)
     return _render_message(view)
-
-
-def render_ranking(view: RankingView) -> Screen:
-    """Classificação da Vigília (§7.3): 50 por página, Elo com emoji, sem medalhas."""
-    parts = ["🏆 <b>Classificação da Vigília</b>", f"<i>{escape(RANKING_TEXT)}</i>"]
-    if view.highlights:
-        parts.append(
-            "\n\n".join(
-                f"<b>#{row.position} {elo_emoji(row.elo)} {escape(row.name)}</b>\n"
-                f"{_elo_line(row.elo, row.renome)}"
-                for row in view.highlights
-            )
-        )
-    else:
-        parts.append("<i>Nenhum nome registrado ainda.</i>")
-    nav = []
-    if view.page > 0:
-        nav.append(_button("◀️ Anterior", f"pvp:rank:{view.page - 1}"))
-    if view.has_more:
-        nav.append(_button("▶️ Próxima", f"pvp:rank:{view.page + 1}"))
-    rows = [row for row in (nav, _BACK_VIGIL) if row]
-    return Screen("\n\n".join(parts), _IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 def render_level_ranking(view) -> Screen:

@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     PrimaryKeyConstraint,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -3288,14 +3289,25 @@ class PvpMatch(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('duel','arena')", name="ck_pvp_match_kind"),
         CheckConstraint(
-            "status IN ('invited','confirming','active','finished','cancelled')",
+            "status IN ('lobby','organizing','invited','confirming','active','finished',"
+            "'cancelled')",
             name="ck_pvp_match_status",
         ),
         CheckConstraint(
             "winner_side IS NULL OR winner_side IN ('a','b')", name="ck_pvp_match_winner"
         ),
+        CheckConstraint(
+            "room_size IS NULL OR room_size BETWEEN 1 AND 4", name="ck_pvp_match_room_size"
+        ),
         Index("ix_pvp_matches_due", "server_id", "status", "deadline_at"),
         Index("ix_pvp_matches_finished", "server_id", "kind", "finished_at"),
+        Index(
+            "uq_pvp_match_open_room_code",
+            "server_id",
+            "room_code",
+            unique=True,
+            postgresql_where=text("status IN ('lobby','organizing')"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -3313,13 +3325,16 @@ class PvpMatch(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Sala privada (MD da Arena, 2026-11-29): código e jogadores por time (1 a 4).
+    room_code: Mapped[str | None] = mapped_column(String(8))
+    room_size: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class PvpMatchMember(Base):
     __tablename__ = "pvp_match_members"
     __table_args__ = (
         CheckConstraint("side IN ('a','b')", name="ck_pvp_member_side"),
-        UniqueConstraint("match_id", "side", name="uq_pvp_member_side"),
+        UniqueConstraint("match_id", "actor_key", name="uq_pvp_member_actor"),
         Index("ix_pvp_member_character", "character_id"),
     )
 

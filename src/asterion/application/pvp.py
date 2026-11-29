@@ -16,6 +16,7 @@ Linked accounts are only flagged (§36); nothing here blocks them.
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -35,16 +36,18 @@ from asterion.application.prologue import CombatView
 from asterion.domain.arena import (
     AFK_CONSECUTIVE_TIMEOUTS,
     AFK_TOTAL_TIMEOUTS,
-    ARENA_MIN_LEVEL,
     CONFIRMATION_TTL,
     DECAY_INACTIVITY,
     DECAY_MIN_RENOME,
     DODGE_WINDOW,
     DUEL_INVITE_TTL,
-    DUEL_MIN_LEVEL,
     INITIAL_MMR,
     PLACEMENT_MATCHES,
     RECENT_REMATCH,
+    ROOM_CODE_ALPHABET,
+    ROOM_CODE_LENGTH,
+    ROOM_SIZES,
+    ROOM_TTL,
     SURRENDER_MIN_ROUND,
     TURN_TTL,
     decayed_renome,
@@ -69,14 +72,19 @@ from asterion.infrastructure.db.models import (
     ArenaProfile,
     ArenaQueueEntry,
     Character,
+    ChronicleCycle,
     GameActivity,
+    Guild,
+    GuildMember,
     PvpMatch,
     PvpMatchMember,
+    VigilHallEntry,
 )
 
 ARENA_QUEUE_CONTENT = "arena_queue"
 PVP_MATCH_CONTENT = "pvp_match"
 _PVP_CONTENTS = (ARENA_QUEUE_CONTENT, PVP_MATCH_CONTENT)
+_ROOM_OPEN = ("lobby", "organizing")
 # A turn overdue by more than this means the service itself was down (§43):
 # the deadline is renewed instead of charging a timeout to the player.
 DOWNTIME_GRACE = timedelta(seconds=60)
@@ -159,6 +167,51 @@ class PvpResultView:
     placed_before: bool | None = None
     placed_after: bool | None = None
     placement_played: int | None = None
+    character_class: str = ""
+    opponent_class: str = ""
+    room: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RoomMemberView:
+    name: str
+    character_class: str
+    guild_tag: str | None
+    side: str
+    ready: bool
+    leader: bool
+    me: bool
+
+
+@dataclass(frozen=True, slots=True)
+class RoomView:
+    """Sala privada (MD da Arena §7, §9, §10 e §11)."""
+
+    match_id: UUID
+    code: str
+    size: int
+    status: str  # "lobby" ou "organizing"
+    members: tuple[RoomMemberView, ...]
+    leader: bool
+
+    @property
+    def capacity(self) -> int:
+        return self.size * 2
+
+    @property
+    def full(self) -> bool:
+        return len(self.members) == self.capacity
+
+    @property
+    def all_ready(self) -> bool:
+        return all(member.ready for member in self.members)
+
+    def team(self, side: str) -> tuple[RoomMemberView, ...]:
+        return tuple(member for member in self.members if member.side == side)
+
+    @property
+    def teams_complete(self) -> bool:
+        return all(len(self.team(side)) == self.size for side in ("a", "b"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +230,7 @@ PvpView = (
     | PvpCombatView
     | PvpResultView
     | PvpMessageView
+    | RoomView
 )
 
 
@@ -198,6 +252,7 @@ class RankingRow:
     name: str
     elo: str
     renome: int
+    character_class: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,6 +262,37 @@ class RankingView:
     own_placement_played: int
     page: int = 0
     has_more: bool = False
+    pages: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryRow:
+    name: str
+    character_class: str
+    opponent: str
+    opponent_class: str
+    outcome: str  # "win", "loss" ou "draw"
+    renome_delta: int | None  # None enquanto a partida é de Colocação
+    elo: str | None
+    placement_played: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class HistoryView:
+    """📜 Histórico da Arena (MD da Arena §12): partidas da Vigília, mais recentes antes."""
+
+    rows: tuple[HistoryRow, ...]
+    page: int = 0
+    pages: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class HallView:
+    """🏛️ Salão da Vigília (MD da Arena §15): Top 10 de uma Crônica encerrada por página."""
+
+    number: int  # ordinal da Crônica (1 = Crônica I); 0 sem Crônica encerrada
+    pages: int
+    rows: tuple[RankingRow, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,6 +313,11 @@ class LevelRankingView:
 
 
 RANKING_PAGE_SIZE = 50
+# MD da Arena §5: "Página 1/10" com cinco competidores por página, Top 50 da Crônica.
+VIGIL_PAGE_SIZE = 5
+VIGIL_TOP = 50
+# MD da Arena §15: Top 10 de cada Crônica encerrada, sem páginas internas.
+HALL_TOP = 10
 
 
 def _utcnow(now: datetime | None) -> datetime:
@@ -299,50 +390,177 @@ class PvpService:
         return LevelRankingView(items, page, len(rows) > RANKING_PAGE_SIZE)
 
     async def ranking(self, actor: int, *, page: int = 0) -> RankingView:
-        """Classificação da Vigília: 50 por página (decisão do autor 2026-11-26 §7.3)."""
-        page = max(0, page)
+        """Classificação da Vigília (MD da Arena §5): Top 50, cinco por página."""
         async with self.sessions() as session:
             character = await self._require_character(session, actor)
+            placed = (
+                ArenaProfile.server_id == self.server_id,
+                ArenaProfile.placement_played >= PLACEMENT_MATCHES,
+            )
+            total = min(
+                VIGIL_TOP,
+                int(
+                    await session.scalar(
+                        select(func.count()).select_from(ArenaProfile).where(*placed)
+                    )
+                    or 0
+                ),
+            )
+            pages = max(1, -(-total // VIGIL_PAGE_SIZE))
+            page = min(max(0, page), pages - 1)
             rows = (
                 await session.execute(
-                    select(ArenaProfile, Character.name)
+                    select(ArenaProfile, Character.name, Character.character_class)
                     .join(Character, Character.id == ArenaProfile.character_id)
-                    .where(
-                        ArenaProfile.server_id == self.server_id,
-                        ArenaProfile.placement_played >= PLACEMENT_MATCHES,
-                    )
+                    .where(*placed)
                     .order_by(ArenaProfile.renome.desc(), ArenaProfile.character_id)
-                    .offset(page * RANKING_PAGE_SIZE)
-                    .limit(RANKING_PAGE_SIZE + 1)
+                    .offset(page * VIGIL_PAGE_SIZE)
+                    .limit(min(VIGIL_PAGE_SIZE, max(0, total - page * VIGIL_PAGE_SIZE)))
                 )
             ).all()
-            has_more = len(rows) > RANKING_PAGE_SIZE
             highlights = tuple(
                 RankingRow(
-                    page * RANKING_PAGE_SIZE + index, name, elo_for(profile.renome), profile.renome
+                    page * VIGIL_PAGE_SIZE + index,
+                    name,
+                    elo_for(profile.renome),
+                    profile.renome,
+                    character_class,
                 )
-                for index, (profile, name) in enumerate(rows[:RANKING_PAGE_SIZE], start=1)
+                for index, (profile, name, character_class) in enumerate(rows, start=1)
             )
+            has_more = page + 1 < pages
             mine = await session.get(ArenaProfile, character.id)
             if mine is None or not _is_placed(mine):
                 played = 0 if mine is None else mine.placement_played
-                return RankingView(highlights, None, played, page, has_more)
+                return RankingView(highlights, None, played, page, has_more, pages)
             ahead = await session.scalar(
                 select(func.count())
                 .select_from(ArenaProfile)
-                .where(
-                    ArenaProfile.server_id == self.server_id,
-                    ArenaProfile.placement_played >= PLACEMENT_MATCHES,
-                    ArenaProfile.renome > mine.renome,
-                )
+                .where(*placed, ArenaProfile.renome > mine.renome)
             )
             return RankingView(
                 highlights,
-                RankingRow(int(ahead or 0) + 1, character.name, elo_for(mine.renome), mine.renome),
+                RankingRow(
+                    int(ahead or 0) + 1,
+                    character.name,
+                    elo_for(mine.renome),
+                    mine.renome,
+                    character.character_class,
+                ),
                 mine.placement_played,
                 page,
                 has_more,
+                pages,
             )
+
+    async def history(self, actor: int, *, page: int = 0) -> HistoryView:
+        """Partidas encerradas da Arena da Vigília do personagem (MD da Arena §12)."""
+        async with self.sessions() as session:
+            character = await self._require_character(session, actor)
+            mine = (
+                PvpMatchMember.character_id == character.id,
+                PvpMatch.kind == "arena",
+                PvpMatch.status == "finished",
+            )
+            total = int(
+                await session.scalar(
+                    select(func.count())
+                    .select_from(PvpMatchMember)
+                    .join(PvpMatch, PvpMatch.id == PvpMatchMember.match_id)
+                    .where(*mine)
+                )
+                or 0
+            )
+            pages = max(1, -(-total // VIGIL_PAGE_SIZE))
+            page = min(max(0, page), pages - 1)
+            matches = (
+                await session.execute(
+                    select(PvpMatch, PvpMatchMember)
+                    .join(PvpMatchMember, PvpMatchMember.match_id == PvpMatch.id)
+                    .where(*mine)
+                    .order_by(PvpMatch.finished_at.desc(), PvpMatch.id)
+                    .offset(page * VIGIL_PAGE_SIZE)
+                    .limit(VIGIL_PAGE_SIZE)
+                )
+            ).all()
+            rows = []
+            for match, member in matches:
+                opponent = await session.scalar(
+                    select(Character)
+                    .join(PvpMatchMember, PvpMatchMember.character_id == Character.id)
+                    .where(
+                        PvpMatchMember.match_id == match.id,
+                        PvpMatchMember.side != member.side,
+                    )
+                    .limit(1)
+                )
+                outcome = (
+                    "draw"
+                    if match.winner_side is None
+                    else "win"
+                    if match.winner_side == member.side
+                    else "loss"
+                )
+                placed = bool(member.placed_before) and bool(member.placed_after)
+                delta = (
+                    (member.renome_after or 0) - (member.renome_before or 0) if placed else None
+                )
+                rows.append(
+                    HistoryRow(
+                        character.name,
+                        character.character_class,
+                        opponent.name if opponent is not None else "—",
+                        opponent.character_class if opponent is not None else "",
+                        outcome,
+                        delta,
+                        elo_for(member.renome_after or 0) if member.placed_after else None,
+                        member.placement_played_after,
+                    )
+                )
+            return HistoryView(tuple(rows), page, pages)
+
+    async def hall(self, *, page: int | None = None) -> HallView:
+        """Top 10 de cada Crônica encerrada; a página é a Crônica (MD da Arena §15)."""
+        async with self.sessions() as session:
+            closed = list(
+                (
+                    await session.scalars(
+                        select(ChronicleCycle.chronicle_id)
+                        .where(
+                            ChronicleCycle.server_id == self.server_id,
+                            ChronicleCycle.finalized_at.is_not(None),
+                        )
+                        .order_by(ChronicleCycle.day1, ChronicleCycle.chronicle_id)
+                    )
+                ).all()
+            )
+            if not closed:
+                return HallView(0, 0, ())
+            index = len(closed) - 1 if page is None else min(max(0, page), len(closed) - 1)
+            entries = (
+                await session.execute(
+                    select(VigilHallEntry, Character.character_class)
+                    .outerjoin(Character, Character.id == VigilHallEntry.subject_id)
+                    .where(
+                        VigilHallEntry.server_id == self.server_id,
+                        VigilHallEntry.chronicle_id == closed[index],
+                        VigilHallEntry.kind == "arena",
+                        VigilHallEntry.position <= HALL_TOP,
+                    )
+                    .order_by(VigilHallEntry.position)
+                )
+            ).all()
+            rows = tuple(
+                RankingRow(
+                    entry.position,
+                    entry.name,
+                    entry.elo or elo_for(entry.rating),
+                    entry.rating,
+                    character_class or "",
+                )
+                for entry, character_class in entries
+            )
+            return HallView(index + 1, len(closed), rows)
 
     async def _hub(self, session, character: Character, now: datetime) -> PvpHubView:
         profile = await session.get(ArenaProfile, character.id)
@@ -462,7 +680,7 @@ class PvpService:
             combat,
             "pvp",
             0,
-            context=f"pvp_{match.kind}",
+            context="pvp_room" if match.room_code is not None else f"pvp_{match.kind}",
             combat_actor_key=member.actor_key,
         )
         return PvpCombatView(
@@ -484,8 +702,7 @@ class PvpService:
             current = await self._foreground_view(session, character, now)
             if current is not None:
                 return PvpOutcome(current)
-            if character.level < ARENA_MIN_LEVEL:
-                raise PvpError("arena_level")
+            # MD da Arena 2026-11-29 §2: qualquer nível entra na Arena da Vigília.
             if not is_arena_window_open(now):
                 raise PvpError("window_closed")
             if await entry_closed(session, self.server_id, now):
@@ -850,12 +1067,9 @@ class PvpService:
 
     @staticmethod
     def _check_duel_pair(character: Character, target: Character) -> None:
+        # Decisão do autor 2026-11-29: Duelo, Salas e Vigília sem nível mínimo.
         if character.id == target.id or character.telegram_id == target.telegram_id:
             raise PvpError("duel_self")
-        if character.level < DUEL_MIN_LEVEL:
-            raise PvpError("duel_level")
-        if target.level < DUEL_MIN_LEVEL:
-            raise PvpError("opponent_level")
 
     async def _accept_duel(self, session, match, members, characters, character, now):
         if match.deadline_at is not None and now >= match.deadline_at:
@@ -878,27 +1092,29 @@ class PvpService:
 
     async def _start_match(self, session, match, members, characters, now, actor) -> PvpOutcome:
         by_id = {row.id: row for row in characters}
-        specs: dict[str, PlayerCombatantSpec] = {}
-        for member in members:
+        specs: dict[str, list[PlayerCombatantSpec]] = {"a": [], "b": []}
+        for member in sorted(members, key=lambda row: row.actor_key):
             character = by_id[member.character_id]
             equipment = await load_equipment_configuration(session, character)
             arts = await load_active_art_configuration(session, character)
-            specs[member.side] = PlayerCombatantSpec(
-                fighter_key=member.actor_key,
-                character_id=character.id.hex,
-                name=character.name,
-                character_class=character.character_class,
-                race=character.race,
-                level=character.level,
-                hp=character.hp,
-                equipment_configuration=equipment,
-                active_art_ids=arts.art_ids,
-                active_art_snapshots=tuple(slot.to_data() for slot in arts.slots),
+            specs[member.side].append(
+                PlayerCombatantSpec(
+                    fighter_key=member.actor_key,
+                    character_id=character.id.hex,
+                    name=character.name,
+                    character_class=character.character_class,
+                    race=character.race,
+                    level=character.level,
+                    hp=character.hp,
+                    equipment_configuration=equipment,
+                    active_art_ids=arts.art_ids,
+                    active_art_snapshots=tuple(slot.to_data() for slot in arts.slots),
+                )
             )
         combat = create_player_versus_player_combat(
             uuid4(),
-            (specs["a"],),
-            (specs["b"],),
+            tuple(specs["a"]),
+            tuple(specs["b"]),
             ruleset_version=RULESET,
             flavor="",
             opening_log="⚔️ O combate começa.",
@@ -1141,7 +1357,11 @@ class PvpService:
 
     @staticmethod
     def _result_view(match, member, members, by_id, reason) -> PvpResultView:
-        other = next(row for row in members if row.character_id != member.character_id)
+        # Em times (Salas 2x2 a 4x4), o adversário exibido é o primeiro do outro time.
+        other = min(
+            (row for row in members if row.side != member.side),
+            key=lambda row: row.actor_key,
+        )
         outcome = (
             "draw"
             if match.winner_side is None
@@ -1160,6 +1380,339 @@ class PvpService:
             placed_before=member.placed_before,
             placed_after=member.placed_after,
             placement_played=member.placement_played_after,
+            character_class=by_id[member.character_id].character_class,
+            opponent_class=by_id[other.character_id].character_class,
+            room=match.room_code is not None,
+        )
+
+    # ----------------------------------------------------------------- salas
+    #
+    # Sala privada (MD da Arena §6 a §11): uma ``PvpMatch`` do tipo Duelo com código e
+    # formato. ``lobby`` é a Sala PvP; ``organizing`` é a Organização de Times (2x2 a
+    # 4x4). Durante a Sala, ``actor_key`` guarda a ordem de entrada (``j1``..``j8``); o
+    # combate renumera para ``a1``.. e ``b1``... As regras do combate são as do Duelo.
+
+    async def room(self, actor: int) -> RoomView | None:
+        async with self.sessions() as session:
+            character = await self._require_character(session, actor)
+            match = await self._open_room(session, character.id)
+            if match is None:
+                return None
+            return await self._room_view(session, match, character.id)
+
+    async def create_room(
+        self, actor: int, size: int, *, now: datetime | None = None
+    ) -> PvpOutcome:
+        now = _utcnow(now)
+        if size not in ROOM_SIZES:
+            raise PvpError("not_found")
+        async with self.sessions.begin() as session:
+            await self._queue_lock(session)
+            character = await self._lock_actor(session, actor)
+            existing = await self._open_room(session, character.id)
+            if existing is not None:
+                return PvpOutcome(await self._room_view(session, existing, character.id))
+            await self._check_room_entry(session, character, now)
+            match = PvpMatch(
+                id=uuid4(),
+                server_id=self.server_id,
+                kind="duel",
+                status="lobby",
+                deadline_at=now + ROOM_TTL,
+                created_at=now,
+                state_version=0,
+                room_code=await self._new_room_code(session),
+                room_size=size,
+            )
+            session.add(match)
+            await session.flush()
+            session.add(self._room_member(match, character, "a", 1, leader=True, now=now))
+            await session.flush()
+            return PvpOutcome(await self._room_view(session, match, character.id))
+
+    async def join_room(
+        self, actor: int, code: str, *, now: datetime | None = None
+    ) -> PvpOutcome:
+        now = _utcnow(now)
+        code = "".join(code.split()).upper()
+        async with self.sessions.begin() as session:
+            await self._queue_lock(session)
+            character = await self._lock_actor(session, actor)
+            existing = await self._open_room(session, character.id)
+            if existing is not None:
+                if existing.room_code == code:
+                    return PvpOutcome(await self._room_view(session, existing, character.id))
+                raise PvpError("room_open")
+            match = await session.scalar(
+                select(PvpMatch)
+                .where(
+                    PvpMatch.server_id == self.server_id,
+                    PvpMatch.room_code == code,
+                    PvpMatch.status.in_(_ROOM_OPEN),
+                )
+                .with_for_update()
+            )
+            if match is None:
+                raise PvpError("room_not_found")
+            members = await self._members(session, match.id)
+            if match.status != "lobby" or len(members) >= match.room_size * 2:
+                raise PvpError("room_full")
+            await self._check_room_entry(session, character, now)
+            on_a = sum(1 for row in members if row.side == "a")
+            side = "a" if on_a <= len(members) - on_a else "b"
+            order = max(int(row.actor_key[1:]) for row in members) + 1
+            session.add(self._room_member(match, character, side, order, leader=False, now=None))
+            await session.flush()
+            return await self._room_outcome(session, match, character.id)
+
+    async def ready_room(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character, match, _members, _chars, member = await self._room_context(session, actor)
+            if match.status != "lobby":
+                raise PvpError("expired")
+            member.accepted_at = member.accepted_at or now
+            await session.flush()
+            return await self._room_outcome(session, match, character.id)
+
+    async def leave_room(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
+        """Participante sai; o líder que sai cancela a Sala para todos."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character, match, members, _chars, member = await self._room_context(session, actor)
+            if member.is_challenger:
+                return await self._close_room(session, match, members, actor, "room_cancelled", now)
+            await session.delete(member)
+            await session.flush()
+            outcome = await self._room_outcome(session, match, character.id)
+            return PvpOutcome(PvpMessageView("room_left"), outcome.notices)
+
+    async def cancel_room(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            _character, match, members, _chars, member = await self._room_context(session, actor)
+            if not member.is_challenger:
+                raise PvpError("room_leader")
+            return await self._close_room(session, match, members, actor, "room_cancelled", now)
+
+    async def start_room(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
+        """⚔️ Iniciar Sala: só com a Sala cheia e todos prontos. 1x1 vai direto à luta."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character, match, members, chars, member = await self._room_context(session, actor)
+            if not member.is_challenger:
+                raise PvpError("room_leader")
+            if match.status != "lobby":
+                return await self._room_outcome(session, match, character.id)
+            if len(members) != match.room_size * 2:
+                raise PvpError("room_not_full")
+            if any(row.accepted_at is None for row in members):
+                raise PvpError("room_not_ready")
+            if match.room_size == 1:
+                return await self._launch_room(session, match, members, chars, character, now)
+            match.status = "organizing"
+            await session.flush()
+            return await self._room_outcome(session, match, character.id)
+
+    async def swap_team(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
+        """🔄 Trocar Time: move o próprio jogador para o outro time, sem confirmação."""
+        async with self.sessions.begin() as session:
+            character, match, _members, _chars, member = await self._room_context(session, actor)
+            if match.status != "organizing":
+                raise PvpError("expired")
+            member.side = "b" if member.side == "a" else "a"
+            await session.flush()
+            return await self._room_outcome(session, match, character.id)
+
+    async def start_room_fight(
+        self, actor: int, *, now: datetime | None = None
+    ) -> PvpOutcome:
+        """⚔️ Iniciar Luta: só o líder, com os dois times exatamente completos."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character, match, members, chars, member = await self._room_context(session, actor)
+            if not member.is_challenger:
+                raise PvpError("room_leader")
+            if match.status != "organizing":
+                raise PvpError("expired")
+            if any(
+                sum(1 for row in members if row.side == side) != match.room_size
+                for side in ("a", "b")
+            ):
+                raise PvpError("teams_incomplete")
+            return await self._launch_room(session, match, members, chars, character, now)
+
+    async def _launch_room(self, session, match, members, characters, character, now):
+        for row in characters:
+            if await find_combat_configuration_blocker(session, row.id) is not None:
+                raise PvpError("busy" if row.id == character.id else "room_busy")
+        for side in ("a", "b"):
+            team = sorted(
+                (row for row in members if row.side == side),
+                key=lambda row: int(row.actor_key[1:]),
+            )
+            for index, row in enumerate(team, start=1):
+                row.actor_key = f"{side}{index}"
+        await session.flush()
+        by_id = {row.id: row for row in characters}
+        for member in members:
+            activity = self._new_activity(by_id[member.character_id], PVP_MATCH_CONTENT, now)
+            session.add(activity)
+            await session.flush()
+            member.game_activity_id = activity.id
+            member.accepted_at = member.accepted_at or now
+        return await self._start_match(
+            session, match, members, characters, now, character.telegram_id
+        )
+
+    async def _close_room(self, session, match, members, actor, code, now) -> PvpOutcome:
+        match.status = "cancelled"
+        match.finished_at = now
+        match.deadline_at = None
+        await session.flush()
+        notices = tuple(
+            PvpNotice(row.account_id, PvpMessageView(code))
+            for row in members
+            if row.account_id != actor
+        )
+        return PvpOutcome(PvpMessageView("room_left"), notices)
+
+    async def _expire_room(self, match_id: UUID, now: datetime) -> list[PvpNotice]:
+        async with self.sessions.begin() as session:
+            await self._queue_lock(session)
+            match = await self._lock_match(session, match_id)
+            if match is None or match.status not in _ROOM_OPEN or match.deadline_at > now:
+                return []
+            members = await self._members(session, match.id)
+            outcome = await self._close_room(session, match, members, None, "room_expired", now)
+            return list(outcome.notices)
+
+    async def _check_room_entry(self, session, character: Character, now: datetime) -> None:
+        if await find_combat_configuration_blocker(session, character.id) is not None:
+            raise PvpError("busy")
+        if await self._open_invite(session, character, now) is not None:
+            raise PvpError("invite_open")
+
+    async def _new_room_code(self, session) -> str:
+        while True:
+            code = "".join(secrets.choice(ROOM_CODE_ALPHABET) for _ in range(ROOM_CODE_LENGTH))
+            taken = await session.scalar(
+                select(PvpMatch.id).where(
+                    PvpMatch.server_id == self.server_id,
+                    PvpMatch.room_code == code,
+                    PvpMatch.status.in_(_ROOM_OPEN),
+                )
+            )
+            if taken is None:
+                return code
+
+    @staticmethod
+    def _room_member(match, character, side, order, *, leader, now) -> PvpMatchMember:
+        return PvpMatchMember(
+            match_id=match.id,
+            character_id=character.id,
+            account_id=character.telegram_id,
+            side=side,
+            actor_key=f"j{order}",
+            is_challenger=leader,
+            accepted_at=now,
+            consecutive_timeouts=0,
+            total_timeouts=0,
+        )
+
+    async def _open_room(self, session, character_id: UUID) -> PvpMatch | None:
+        return await session.scalar(
+            select(PvpMatch)
+            .join(PvpMatchMember, PvpMatchMember.match_id == PvpMatch.id)
+            .where(
+                PvpMatchMember.character_id == character_id,
+                PvpMatch.server_id == self.server_id,
+                PvpMatch.status.in_(_ROOM_OPEN),
+            )
+            .limit(1)
+        )
+
+    async def _room_context(self, session, actor: int):
+        """Advisory lock -> Personagens da Sala em ordem -> Sala (ordem de locks do módulo)."""
+        await self._queue_lock(session)
+        character = await self._require_character(session, actor)
+        found = await self._open_room(session, character.id)
+        if found is None:
+            raise PvpError("room_not_found")
+        ids = sorted(
+            (
+                await session.scalars(
+                    select(PvpMatchMember.character_id).where(
+                        PvpMatchMember.match_id == found.id
+                    )
+                )
+            ).all()
+        )
+        characters = await self._lock_characters(session, ids)
+        match = await self._lock_match(session, found.id)
+        if match is None or match.status not in _ROOM_OPEN:
+            raise PvpError("room_not_found")
+        members = await self._members(session, match.id)
+        member = next((row for row in members if row.character_id == character.id), None)
+        if member is None:
+            raise PvpError("room_not_found")
+        character = next(row for row in characters if row.id == character.id)
+        return character, match, members, characters, member
+
+    async def _room_outcome(self, session, match, character_id: UUID) -> PvpOutcome:
+        members = (
+            await session.scalars(
+                select(PvpMatchMember).where(PvpMatchMember.match_id == match.id)
+            )
+        ).all()
+        own = await self._room_view(session, match, character_id)
+        notices = []
+        for row in members:
+            if row.character_id != character_id:
+                view = await self._room_view(session, match, row.character_id)
+                notices.append(PvpNotice(row.account_id, view))
+        return PvpOutcome(own, tuple(notices))
+
+    async def _room_view(self, session, match: PvpMatch, character_id: UUID) -> RoomView:
+        rows = (
+            await session.execute(
+                select(PvpMatchMember, Character)
+                .join(Character, Character.id == PvpMatchMember.character_id)
+                .where(PvpMatchMember.match_id == match.id)
+            )
+        ).all()
+        rows = sorted(rows, key=lambda row: int(row[0].actor_key[1:]))
+        tags = dict(
+            (
+                await session.execute(
+                    select(GuildMember.character_id, Guild.tag)
+                    .join(Guild, Guild.id == GuildMember.guild_id)
+                    .where(
+                        GuildMember.character_id.in_([member.character_id for member, _ in rows]),
+                        Guild.status == "active",
+                    )
+                )
+            ).all()
+        )
+        members = tuple(
+            RoomMemberView(
+                name=row.name,
+                character_class=row.character_class,
+                guild_tag=tags.get(row.id),
+                side=member.side,
+                ready=member.accepted_at is not None,
+                leader=member.is_challenger,
+                me=row.id == character_id,
+            )
+            for member, row in rows
+        )
+        return RoomView(
+            match.id,
+            match.room_code or "",
+            match.room_size or 1,
+            match.status,
+            members,
+            any(item.me and item.leader for item in members),
         )
 
     # ----------------------------------------------------------------- sweep
@@ -1171,6 +1724,8 @@ class PvpService:
         now = _utcnow(now)
         notices: list[PvpNotice] = []
         for status, handler in (
+            ("lobby", self._expire_room),
+            ("organizing", self._expire_room),
             ("invited", self._expire_invite),
             ("confirming", self._expire_confirmation),
             ("active", self._resolve_turn_timeout),
