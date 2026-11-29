@@ -101,8 +101,18 @@ def _profession_label(profession_id: str) -> str:
     return f"{item.emoji} {item.name}"
 
 
+def _npc_line(line: str) -> str:
+    """Decisão do autor 2026-11-29: título de Edran em negrito e fala em itálico."""
+    if line == EDRAN:
+        return f"<b>{line}</b>"
+    if line.startswith("— "):
+        return f"<i>{line}</i>"
+    return line
+
+
 def _screen(lines: list[str], rows, image_key: str = "character") -> Screen:
-    return Screen("\n".join(lines), image_key, _markup(rows), parse_mode="HTML")
+    text = "\n".join(_npc_line(line) for line in lines)
+    return Screen(text, image_key, _markup(rows), parse_mode="HTML")
 
 
 def _index(profession_id: str) -> int:

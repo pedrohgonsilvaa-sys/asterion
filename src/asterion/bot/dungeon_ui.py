@@ -179,7 +179,7 @@ def _render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen
         return Screen(
             blocks("🗝️ <b>Masmorras</b>", "Nenhuma Masmorra conhecida."),
             "dungeon_crypt",
-            _kb(back("menu:back")),
+            _kb(back("adv:hub")),
             "HTML",
         )
     if view.kind == "detail":

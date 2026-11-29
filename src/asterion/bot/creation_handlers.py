@@ -305,6 +305,15 @@ async def _present(
                     parse_mode=screen.parse_mode,
                 )
                 return message.message_id
+            if len(screen.text) <= 1024:
+                # Decisão do autor 2026-11-29: a navegação edita a própria mensagem. Tela
+                # sem imagem sobre uma mensagem com foto mantém a foto e troca a legenda.
+                await message.edit_caption(
+                    caption=screen.text,
+                    reply_markup=screen.keyboard,
+                    parse_mode=screen.parse_mode,
+                )
+                return message.message_id
         except TelegramBadRequest as exc:
             reason = exc.message.lower()
             if "message is not modified" in reason:

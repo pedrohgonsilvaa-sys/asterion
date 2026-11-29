@@ -154,7 +154,8 @@ async def test_first_access_shows_edran_once_and_persists_the_free_choice(databa
     driver = await _setup(database, 841101)
 
     screen = await driver.click("character:professions")
-    assert screen.text.startswith("⚒️ Edran, o Mestre das Mãos")
+    assert screen.text.startswith("<b>⚒️ Edran, o Mestre das Mãos</b>")
+    assert "<i>— Vejo que chegou até aqui" in screen.text
     assert "O homem ergue os olhos" in screen.text
     assert _rows(screen) == [["📜 Escolher Ofícios"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
