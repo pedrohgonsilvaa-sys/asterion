@@ -27,15 +27,16 @@ from asterion.bot.item_lines import (
 )
 from asterion.bot.ui_format import page_nav
 
-FORGE_TITLE = "⚒️ Forja"
+FORGE_TITLE = "⚒️ Forja Pública"
 FORGE_TEXT = (
-    "Prepare seus equipamentos para a próxima etapa da jornada. Na Forja, você pode instalar "
+    "Prepare seus equipamentos para a próxima etapa da jornada. Na Forja Pública, você pode "
+    "instalar "
     "ou remover Runas, aplicar ou substituir Encantamentos, aprimorar equipamentos ou "
     "desmontar peças para recuperar materiais."
 )
 ENHANCE_LIST_TEXT = (
     "Escolha um equipamento para aumentar sua etapa de aprimoramento. Ao selecionar uma peça, "
-    "a Forja mostra o próximo nível, o aumento de atributo e os Fragmentos e Coroas "
+    "a Forja Pública mostra o próximo nível, o aumento de atributo e os Fragmentos e Coroas "
     "necessários para realizar a operação."
 )
 DISMANTLE_LIST_TEXT = (

@@ -1,4 +1,4 @@
-"""Telegram flows for Mercado, Loja Pessoal and Troca Direta (GDD v1.6.0 §28, §29)."""
+"""Telegram flows for Mercado, Loja Pessoal and Negociação (GDD v1.6.0 §28, §29)."""
 
 from __future__ import annotations
 
@@ -261,7 +261,7 @@ async def test_trade_flow_with_two_confirmations(database):
     stack = await _give_material(database, SELLER, 3)
 
     screen = await client.click(SELLER, "trd:root")
-    assert "🤝 <b>Troca Direta</b>" in screen.text and "5 minutos" in screen.text
+    assert "🤝 <b>Negociação</b>" in screen.text and "5 minutos" in screen.text
     assert "Convidar" not in str(screen.reply_markup)
     screen = await client.say(SELLER, "comprador")
     assert "Aguardando <b>Comprador</b>" in screen.text
@@ -269,7 +269,7 @@ async def test_trade_flow_with_two_confirmations(database):
 
     screen = await client.click(BUYER, "trd:root")
     screen = await client.click(BUYER, _button(screen, "✅ Aceitar"))
-    assert "🤝 <b>Troca Direta</b>" in screen.text and "<b>Vendedor</b>" in screen.text
+    assert "🤝 <b>Negociação</b>" in screen.text and "<b>Vendedor</b>" in screen.text
     assert "➖ Vazio" in screen.text
 
     prompt = with_ref("Quantas?", f"trd:qty:m:{pack(stack)}:3")

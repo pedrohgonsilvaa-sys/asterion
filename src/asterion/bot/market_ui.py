@@ -1,4 +1,4 @@
-"""Telegram presentation for Mercado, Loja Pessoal and Troca Direta (GDD v1.6.0 §28, §29).
+"""Telegram presentation for Mercado, Loja Pessoal and Negociação (GDD v1.6.0 §28, §29).
 
 Buttons carry packed ids and terms, never authority: the services revalidate
 owner, server, price and state in their own transaction on every click.
@@ -194,9 +194,12 @@ def render_root(trade: TradeView | None) -> Screen:
         _html("🏪 <b>Mercado</b>", _i(MARKET_TEXT), _i(MARKET_HINT)),
         IMAGE_KEY,
         _keyboard(
-            [_button("🔎 Buscar Loja", "mkt:search"), _button("🏪 Minha Loja", "mkt:mine")],
-            [_button("🤝 Troca Direta", "trd:root"), _button("🧰 Ofícios", "craft:root")],
-            [_button("🔨 Forja", "forge:root"), _button("📦 Armazém", "warehouse:root:market")],
+            # Decisão do autor 2026-11-29: Ofícios (agora com Edran) e Armazém (no
+            # Inventário) saem do Mercado; os quatro serviços ficam um abaixo do outro.
+            [_button("🔎 Lojas do Mercado", "mkt:search")],
+            [_button("🏪 Loja Pessoal", "mkt:mine")],
+            [_button("🤝 Negociação", "trd:root")],
+            [_button("🔨 Forja Pública", "forge:root")],
             [_button("↩️ Retornar", "menu:back")],
         ),
         "HTML",
@@ -204,10 +207,10 @@ def render_root(trade: TradeView | None) -> Screen:
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
-    """Buscar Loja (§8.2). A busca segue o modelo oficial: o Código da Loja (GDD §28.4)."""
+    """Lojas do Mercado (§8.2). A busca segue o modelo oficial: o Código da Loja (GDD §28.4)."""
     return Screen(
         _html(
-            "🔎 <b>Buscar Loja</b>",
+            "🔎 <b>Lojas do Mercado</b>",
             _i("Informe o código da loja que deseja visitar."),
             _i("O código será usado para localizar a loja de outro aventureiro."),
             escape(error) if error else None,
@@ -426,7 +429,7 @@ def render_edit_shop(shop: ShopView) -> Screen:
     rows.append([_button("Editar Descrição", "mkt:edesc")])
     if shop.description:
         rows.append([_button("Remover Descrição", "mkt:cdesc")])
-    rows.append([_button("← Minha Loja", "mkt:mine")])
+    rows.append([_button("← Loja Pessoal", "mkt:mine")])
     return Screen(
         f"✏️ Editar Loja\n\nNome · {shop.name}\n\nO Código da Loja nunca muda.",
         IMAGE_KEY,
@@ -504,7 +507,7 @@ def render_own_listing(row: ListingView) -> Screen:
         _keyboard(
             [_button("Editar Preço", f"mkt:eprice:{token}")],
             [_button("Remover da Loja", f"mkt:rm:{token}")],
-            [_button("← Minha Loja", "mkt:mine")],
+            [_button("← Loja Pessoal", "mkt:mine")],
         ),
     )
 
@@ -602,7 +605,7 @@ def render_promotion_copy(promotion: Promotion, link: str | None) -> Screen:
     return Screen(
         f"Copie o texto abaixo e publique no tópico Mercado da Comunidade:\n\n{body}",
         IMAGE_KEY,
-        _keyboard([_button("← Minha Loja", "mkt:mine")]),
+        _keyboard([_button("← Loja Pessoal", "mkt:mine")]),
     )
 
 
@@ -612,7 +615,7 @@ def render_promotion_copy(promotion: Promotion, link: str | None) -> Screen:
 TRADE_START_TEXT = (
     "Escolha outro aventureiro para iniciar uma troca direta. Você poderá oferecer itens "
     "negociáveis e receber itens do outro jogador na mesma negociação. Coroas não fazem parte "
-    "da Troca Direta; a operação é feita exclusivamente com itens elegíveis."
+    "da Negociação; a operação é feita exclusivamente com itens elegíveis."
 )
 TRADE_START_PROMPT = (
     "✏️ Digite no chat o nome do jogador com quem deseja negociar. A negociação permanecerá "
@@ -648,9 +651,9 @@ def _trade_lines(items: Sequence[TradeItemView]) -> str:
 
 
 def render_trade_start() -> Screen:
-    """Troca Direta — Início (MD §8): o nome do jogador chega por texto, sem botão de convite."""
+    """Negociação — Início (MD §8): o nome do jogador chega por texto, sem botão de convite."""
     return Screen(
-        _html("🤝 <b>Troca Direta</b>", _i(TRADE_START_TEXT), TRADE_START_PROMPT),
+        _html("🤝 <b>Negociação</b>", _i(TRADE_START_TEXT), TRADE_START_PROMPT),
         IMAGE_KEY,
         _keyboard([_button("↩️ Retornar", "mkt:root")]),
         "HTML",
@@ -662,7 +665,7 @@ def render_trade(view: TradeView, notice: str | None = None) -> Screen:
     head = escape(notice) if notice else None
     if view.status == "invited" and not view.viewer_is_initiator:
         return Screen(
-            _html(head, f"🤝 {_b(view.counterpart_name)} convidou você para uma Troca Direta."),
+            _html(head, f"🤝 {_b(view.counterpart_name)} convidou você para uma Negociação."),
             IMAGE_KEY,
             _keyboard(
                 [
@@ -697,7 +700,7 @@ def render_trade(view: TradeView, notice: str | None = None) -> Screen:
     return Screen(
         _html(
             head,
-            "🤝 <b>Troca Direta</b>",
+            "🤝 <b>Negociação</b>",
             _i(TRADE_TEXT),
             _trade_side(view.my_class, view.my_guild_tag, view.my_name)
             + "\n"

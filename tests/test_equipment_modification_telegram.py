@@ -148,7 +148,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
     token = item_id.hex
     screen = await _click(dispatcher, bot, "forge:root", actor=actor, update_id=index)
     index += 1
-    assert screen.text.startswith("<b>⚒️ Forja</b>")
+    assert screen.text.startswith("<b>⚒️ Forja Pública</b>")
     labels = [button.text for row in screen.reply_markup.inline_keyboard for button in row]
     assert labels == [
         "🔮 Runas", "✨ Encantamentos", "⚒️ Aprimorar", "🔧 Desmontar", "🎲 Reroll", "↩️ Retornar",

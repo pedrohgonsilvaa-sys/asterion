@@ -1,4 +1,4 @@
-"""Telegram adapters for Mercado, Loja Pessoal and Troca Direta (GDD v1.6.0 §28, §29)."""
+"""Telegram adapters for Mercado, Loja Pessoal and Negociação (GDD v1.6.0 §28, §29)."""
 
 from __future__ import annotations
 
@@ -428,7 +428,7 @@ def market_router(
             PROMPTS.follow(actor, prompt, message_id=message_id)
             return
         await show_on_prompt(message, prompt, render_trade(view), images)
-        await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Troca Direta.")
+        await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
 
     @router.message(
         F.text,
