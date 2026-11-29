@@ -11,7 +11,7 @@ from aiogram import Dispatcher
 from asterion.application.active_arts import ActiveArtCharacterView
 from asterion.application.inventory import InventoryView
 from asterion.application.legacy import LegacyView
-from asterion.application.professions import ProfessionHomeView
+from asterion.application.professions import ProfessionHomeView, ProfessionProgress
 from asterion.application.road import ALTOS_ESCARPA_LABEL, CONFINS_MARCHA_LABEL
 from asterion.application.talents import TalentView
 from asterion.bot import flavor_ui, world_handlers
@@ -47,7 +47,9 @@ def _art_view() -> ActiveArtCharacterView:
 
 
 def _profession_view() -> ProfessionHomeView:
-    return ProfessionHomeView(uuid4(), "Hero", 10, 0, None, False, None, None, (), False)
+    primary = ProfessionProgress("blacksmith", "primary", 18, 0, 1000, 30)
+    secondary = ProfessionProgress("artificer", "secondary", 9, 0, 1000, 15)
+    return ProfessionHomeView(uuid4(), "Hero", 10, 0, None, False, primary, secondary, (), True)
 
 
 def _legacy_view() -> LegacyView:
@@ -74,10 +76,11 @@ SPEC_SCREENS = {
     "inventario": lambda: render_inventory(_inventory_view()),
     "equipamentos": lambda: render_equipment_root(_equipment_root()),
     "artes": lambda: render_art_root(_art_view()),
+    # Hub de Edran: ASTERION_OFICIOS_FLUXO_COMPLETO.md, sem linha de Flavor.
+    "oficios": lambda: render_profession_home(_profession_view()),
 }
 
 SYSTEM_SCREENS = {
-    "oficios": lambda: render_profession_home(_profession_view()),
     "legado": lambda: render_legacy(_legacy_view()),
     "calendario": lambda: render_calendar(_chronicle_view(Phase.UNSCHEDULED, None), CALENDAR_NOW),
 }
