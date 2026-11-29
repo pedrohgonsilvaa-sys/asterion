@@ -158,11 +158,12 @@ def test_flagelo_alert_by_percent(points, percent, alert):
     awake = percent >= 100
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", points, 500, percent, awake), awake)
     block = _screen(RefugeHud(flagelo=status)).text.split("\n\n")[-1].split("\n")
-    assert block[0] == "🔥 <b>Despertar de Varkhenn</b>"
-    assert block[1].endswith(f" <code>{percent}%</code>")
+    # O alerta fica acima do título do Despertar (decisão do autor 2026-11-29).
+    assert block[:-2] == ([alert] if alert else [])
+    assert block[-2] == "🔥 <b>Despertar de Varkhenn</b>"
+    assert block[-1].endswith(f" <code>{percent}%</code>")
     if percent >= 100:
-        assert block[1].startswith("🟪" * 10)
-    assert block[2:] == ([alert] if alert else [])
+        assert block[-1].startswith("🟪" * 10)
 
 
 def test_flagelo_button_alone_after_arena_and_guild():
