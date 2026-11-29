@@ -1592,7 +1592,7 @@ def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
     is_dungeon = view.context == "dungeon"
-    is_pvp_match = view.context in {"pvp_arena", "pvp_duel"}
+    is_pvp_match = view.context in {"pvp_arena", "pvp_duel", "pvp_room"}
     is_world_event = view.context == "world_event"
     is_oath = view.context == "oath_trial"
     is_guild_battle = view.context == "guild_battle"
@@ -1656,7 +1656,9 @@ def _render_combat(view: CombatView) -> Screen:
         if is_trial and view.trial_stage_caption:
             lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
         elif is_pvp_match:
-            title = "Arena da Vigília" if view.context == "pvp_arena" else "Duelo"
+            title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Sala PvP"}.get(
+                view.context, "Duelo"
+            )
             lines.extend([f"⚔️ {title}", ""])
         elif is_guild_battle:
             lines.extend(["🛡️ Batalha de Guildas", ""])

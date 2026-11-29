@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -17,6 +17,7 @@ from asterion.application.combat_configuration_guard import (
 from asterion.application.pvp import (
     ConfirmationView,
     DuelInviteView,
+    HallView,
     PvpCombatView,
     PvpError,
     PvpHubView,
@@ -24,8 +25,9 @@ from asterion.application.pvp import (
     PvpResultView,
     PvpService,
     QueueView,
+    RoomView,
 )
-from asterion.domain.arena import TURN_TTL
+from asterion.domain.arena import ROOM_CODE_LENGTH, ROOM_TTL, TURN_TTL
 from asterion.domain.combat import active_player_key
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -35,9 +37,11 @@ from asterion.infrastructure.db.models import (
     ArenaProfile,
     ArenaQueueEntry,
     Character,
+    ChronicleCycle,
     GameActivity,
     PvpMatch,
     PvpMatchMember,
+    VigilHallEntry,
 )
 
 # Monday 2026-11-09, 12:30 in Sao Paulo: the first Arena window is open.
@@ -148,11 +152,12 @@ async def _deadline(database, match_id) -> datetime:
 
 
 @pytest.mark.asyncio
-async def test_arena_requires_level_and_an_open_window(database):
+async def test_arena_accepts_any_level_but_requires_an_open_window(database):
+    """MD da Arena §2: sem trava de Nv. 30 na Arena da Vigília."""
     await _seed(database)
     service = _service(database)
-    assert await _code(service.enter_queue(LOW, now=NOW)) == "arena_level"
     assert await _code(service.enter_queue(A, now=CLOSED)) == "window_closed"
+    assert isinstance((await service.enter_queue(LOW, now=NOW)).view, QueueView)
 
 
 @pytest.mark.asyncio
@@ -498,8 +503,9 @@ async def test_duel_shows_level_and_locks_only_after_both_accept(database):
 async def test_duel_gates(database):
     await _seed(database)
     service = _service(database)
-    assert await _code(service.duel_preview(LOW, "Beta")) == "duel_level"
-    assert await _code(service.duel_preview(A, "Novato")) == "opponent_level"
+    # Decisão do autor 2026-11-29: sem nível mínimo no Duelo.
+    assert (await service.duel_preview(LOW, "Beta")).name == "Beta"
+    assert (await service.duel_preview(A, "Novato")).level == 9
     assert await _code(service.duel_preview(A, "Alfa")) == "duel_self"
     assert await _code(service.duel_preview(A, "Ninguem")) == "target_not_found"
 
@@ -710,3 +716,154 @@ async def test_simultaneous_death_is_a_draw_and_processes_mmr(database):
     assert (first.draws, second.draws) == (1, 1)
     assert (first.mmr, second.mmr) == (1500, 1500)
     assert (first.placement_played, first.placement_wins) == (1, 0)
+
+
+# ------------------------------------------------------------------ Salas privadas
+
+
+async def _room(service, leader, size, *guests, ready=True):
+    room = (await service.create_room(leader, size, now=NOW)).view
+    for guest in guests:
+        await service.join_room(guest, room.code.lower(), now=NOW)
+        if ready:
+            await service.ready_room(guest, now=NOW)
+    return room
+
+
+@pytest.mark.asyncio
+async def test_room_1x1_needs_a_full_ready_room_and_fights_without_rating(database):
+    await _seed(database)
+    service = _service(database)
+    room = (await service.create_room(A, 1, now=NOW)).view
+    assert isinstance(room, RoomView) and room.status == "lobby" and room.leader
+    assert len(room.code) == ROOM_CODE_LENGTH and room.capacity == 2
+    assert await _code(service.join_room(C, "ZZZZZZ", now=NOW)) == "room_not_found"
+    assert await _code(service.start_room(A, now=NOW)) == "room_not_full"
+    joined = await service.join_room(B, f" {room.code.lower()} ", now=NOW)
+    assert [(m.name, m.side, m.ready) for m in joined.view.members] == [
+        ("Alfa", "a", True),
+        ("Beta", "b", False),
+    ]
+    assert joined.view.leader is False and [n.telegram_id for n in joined.notices] == [A]
+    assert await _code(service.join_room(C, room.code, now=NOW)) == "room_full"
+    assert await _code(service.start_room(B, now=NOW)) == "room_leader"
+    assert await _code(service.start_room(A, now=NOW)) == "room_not_ready"
+    await service.ready_room(B, now=NOW)
+    started = await service.start_room(A, now=NOW)
+    assert isinstance(started.view, PvpCombatView) and started.view.kind == "duel"
+    assert started.view.battle.context == "pvp_room"
+    assert isinstance(await service.foreground(B, now=NOW), PvpCombatView)
+    assert await service.room(A) is None
+    await _set_round(database, started.view.match_id, 5)
+    result = await service.surrender(A, started.view.match_id, now=NOW)
+    assert result.view.room is True and result.view.renome_after is None
+    assert await _profile(database, A) is None
+
+
+@pytest.mark.asyncio
+async def test_room_2x2_organizes_teams_and_only_the_leader_starts(database):
+    await _seed(database)
+    service = _service(database)
+    await _room(service, A, 2, B, C, D)
+    organizing = await service.start_room(A, now=NOW)
+    assert organizing.view.status == "organizing" and organizing.view.teams_complete
+    assert {n.telegram_id for n in organizing.notices} == {B, C, D}
+    moved = await service.swap_team(B, now=NOW)
+    assert [len(moved.view.team(side)) for side in ("a", "b")] == [3, 1]
+    assert await _code(service.start_room_fight(A, now=NOW)) == "teams_incomplete"
+    await service.swap_team(B, now=NOW)
+    assert await _code(service.start_room_fight(B, now=NOW)) == "room_leader"
+    fight = await service.start_room_fight(A, now=NOW)
+    assert isinstance(fight.view, PvpCombatView)
+    assert sorted(fight.view.battle.combat.fighters) == ["a1", "a2", "b1", "b2"]
+    assert {n.telegram_id for n in fight.notices} == {B, C, D}
+    async with database[1]() as session:
+        keys = (
+            await session.scalars(
+                select(PvpMatchMember.actor_key).where(
+                    PvpMatchMember.match_id == fight.view.match_id
+                )
+            )
+        ).all()
+    assert sorted(keys) == ["a1", "a2", "b1", "b2"]
+
+
+@pytest.mark.asyncio
+async def test_room_leave_cancel_and_expire(database):
+    await _seed(database)
+    service = _service(database)
+    room = await _room(service, A, 2, B, ready=False)
+    # Sem nível mínimo nas Salas (decisão do autor 2026-11-29): o Nv. 9 cria e entra.
+    assert isinstance((await service.create_room(LOW, 1, now=NOW)).view, RoomView)
+    assert await _code(service.create_room(C, 9, now=NOW)) == "not_found"
+    other = (await service.create_room(C, 1, now=NOW)).view
+    assert await _code(service.join_room(C, room.code, now=NOW)) == "room_open"
+    left = await service.leave_room(B, now=NOW)
+    assert left.view == PvpMessageView("room_left") and left.notices[0].telegram_id == A
+    assert len((await service.room(A)).members) == 1
+    await service.join_room(B, room.code, now=NOW)
+    cancelled = await service.cancel_room(A, now=NOW)
+    assert [(n.telegram_id, n.view.code) for n in cancelled.notices] == [(B, "room_cancelled")]
+    assert await service.room(B) is None
+    await service.join_room(D, other.code, now=NOW)
+    notices = await service.run_maintenance(now=NOW + ROOM_TTL)
+    assert {(n.telegram_id, n.view.code) for n in notices} >= {
+        (C, "room_expired"),
+        (D, "room_expired"),
+    }
+    assert await service.room(C) is None
+
+
+@pytest.mark.asyncio
+async def test_history_lists_vigil_matches_and_hall_reads_closed_chronicles(database):
+    await _seed(database)
+    service = _service(database)
+    assert (await service.history(A)).rows == ()
+    match_id, _ = await _started(service)
+    await _set_round(database, match_id, 5)
+    await service.surrender(B, match_id, now=NOW)
+    history = await service.history(A)
+    assert [(r.opponent, r.outcome, r.renome_delta, r.placement_played) for r in history.rows] == [
+        ("Beta", "win", None, 1)
+    ]
+    assert (history.page, history.pages) == (0, 1)
+
+    assert await service.hall() == HallView(0, 0, ())
+    async with database[1].begin() as session:
+        for index, chronicle_id in enumerate(("cr01", "cr02")):
+            session.add(
+                ChronicleCycle(
+                    server_id="ocaso",
+                    chronicle_id=chronicle_id,
+                    day1=date(2026, 9 + index, 1),
+                    end_at=NOW,
+                    finalized_at=NOW,
+                    revision=0,
+                    created_at=NOW,
+                    updated_at=NOW,
+                )
+            )
+        character = await _char(session, B)
+        session.add(
+            VigilHallEntry(
+                server_id="ocaso",
+                chronicle_id="cr01",
+                kind="arena",
+                subject_id=character.id,
+                account_id=B,
+                name="Beta",
+                position=1,
+                rating=3482,
+                elo="Regente",
+                matches=10,
+                points=0,
+                reward_eligible=True,
+                created_at=NOW,
+            )
+        )
+    latest = await service.hall()
+    assert (latest.number, latest.pages, latest.rows) == (2, 2, ())
+    first = await service.hall(page=0)
+    assert [(r.position, r.name, r.elo, r.renome, r.character_class) for r in first.rows] == [
+        (1, "Beta", "Regente", 3482, "sentinela")
+    ]

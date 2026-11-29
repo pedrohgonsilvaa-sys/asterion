@@ -1101,7 +1101,12 @@ def world_router(
         if view is None or view.location not in HUB_LOCATION_LABELS:
             await restore_context(query)
             return
-        await present(query.message, render_desbravar(), images, edit=True)
+        await present(
+            query.message,
+            render_desbravar(region_key_of(view.location)),
+            images,
+            edit=True,
+        )
 
     @router.callback_query(F.data.startswith(DESBRAVAR_LOCAL_PREFIX))
     async def tdo_desbravar_local(query: CallbackQuery):
@@ -2323,7 +2328,11 @@ def world_router(
             return
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_adventure(), images, edit=True)
+            # Decisão do autor 2026-11-29 §3: imagem = mapa da Região atual.
+            view = await service.resume(query.from_user.id)
+            location = getattr(view, "location", None)
+            region_key = region_key_of(location) if location else None
+            await present(query.message, render_adventure(region_key), images, edit=True)
 
     @router.callback_query(F.data == "legacy:root")
     async def legacy_root(query: CallbackQuery):

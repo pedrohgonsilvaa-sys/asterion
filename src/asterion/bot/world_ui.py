@@ -103,14 +103,25 @@ ADVENTURE_TEXT = (
 )
 
 
-def render_adventure() -> Screen:
+def region_image_key(region_key: str | None) -> str:
+    """Asset do mapa da Região atual (decisão do autor 2026-11-29 §3, §4 e §6).
+
+    Mesmo asset do 🗺️ Mapa: ``region.<chave>``; nada de imagem fixa para todos.
+    """
+    from asterion.bot.map_ui import map_image_key
+
+    return map_image_key(region_key)
+
+
+def render_adventure(region_key: str | None = None) -> Screen:
     """Submenu ⚔️ Aventura (fluxo de UI aprovado §1.5): Desbravar e Masmorras.
-    Só navegação: abrir o submenu não move o personagem."""
+    Só navegação: abrir o submenu não move o personagem. A imagem é o mapa da Região
+    atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     return Screen(
         blocks("<b>⚔️ Aventura</b>", narrative(ADVENTURE_TEXT)),
-        "adventure",
+        region_image_key(region_key),
         keyboard(
             [button("⛰️ Desbravar", DESBRAVAR_ENTRY), button("🗝️ Masmorras", "dungeon:known")],
             back("menu:back"),
@@ -230,8 +241,10 @@ DESBRAVAR_LOCALS = (
 DESBRAVAR_LOCAL_BY_KEY = {key: label for _button, label, key in DESBRAVAR_LOCALS}
 
 
-def render_desbravar() -> Screen:
-    """Menu ⛰️ Desbravar (UI aprovada §1.6): Refúgio e os cinco Locais da Região."""
+def render_desbravar(region_key: str | None = None) -> Screen:
+    """Menu ⛰️ Desbravar (UI aprovada §1.6): Refúgio e os cinco Locais da Região.
+
+    A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §4)."""
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     locals_ = [
@@ -242,7 +255,7 @@ def render_desbravar() -> Screen:
             "<b>⛰️ Desbravar</b>",
             *(narrative(part) for part in DESBRAVAR_TEXT.split("\n\n")),
         ),
-        REFUGE_IMAGE_KEY,
+        region_image_key(region_key),
         keyboard(
             [button("🌒 Refúgio", "refuge:local"), locals_[0]],
             [locals_[1], locals_[2]],
@@ -310,6 +323,32 @@ def _flagelo_label(hud) -> str:
     return f"{FLAGELO_EMOJI.get(region.flagelo.flagelo_id, '🔥')} {region.flagelo.name}"
 
 
+def flagelo_epithet(region_id: str) -> str | None:
+    """``O Flagelo das Cinzas`` a partir de ``Varkhenn, o Flagelo das Cinzas``."""
+    from asterion.domain.flagelos import REGIONS_BY_ID
+
+    region = REGIONS_BY_ID.get(region_id)
+    if region is None or ", " not in region.flagelo.name:
+        return None
+    epithet = region.flagelo.name.split(", ", 1)[1]
+    return epithet[:1].upper() + epithet[1:]
+
+
+def awakening_alert(region_id: str, percent: int) -> str | None:
+    """Alerta do Despertar (decisão do autor 2026-11-29 §1).
+
+    100% desperta; 70–99% se aproxima; abaixo de 70%, nenhum alerta.
+    """
+    epithet = flagelo_epithet(region_id)
+    if epithet is None:
+        return None
+    if percent >= 100:
+        return f"‼️ {escape(epithet)} despertou!"
+    if percent >= 70:
+        return f"⚠️ {escape(epithet)} se aproxima."
+    return None
+
+
 def awakening_bar(points: int, threshold: int) -> str:
     """Barra do Despertar: 🟥 enquanto progride; em 100%, toda 🟪 (decisão 2026-11-26)."""
     if threshold and points >= threshold:
@@ -351,11 +390,18 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     if hud.flagelo is not None:
         # Decisão do autor 2026-11-26 §5.2: emoji exclusivo + "Despertar de <nome curto>";
         # a barra começa vermelha e fica toda roxa em 100%.
+        # Decisão do autor 2026-11-29 §1: percentual monoespaçado ao lado da barra e
+        # alerta abaixo dela (100% desperta; 70–99% se aproxima; <70% sem alerta).
         flagelo_bar = hud.flagelo.bar
-        parts.append(
-            f"{flagelo_heading(flagelo_bar.region_id)} · {mono(f'{flagelo_bar.percent}%')}\n"
-            f"{awakening_bar(flagelo_bar.points, flagelo_bar.threshold)}"
-        )
+        lines = [
+            flagelo_heading(flagelo_bar.region_id),
+            f"{awakening_bar(flagelo_bar.points, flagelo_bar.threshold)} "
+            f"{mono(f'{flagelo_bar.percent}%')}",
+        ]
+        alert = awakening_alert(flagelo_bar.region_id, flagelo_bar.percent)
+        if alert:
+            lines.append(alert)
+        parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
 
@@ -368,17 +414,16 @@ def refuge_menu_keyboard(
     rows: list[list[InlineKeyboardButton]] = []
     if gift_available:
         rows.append([InlineKeyboardButton(text=DAILY_GIFT_BUTTON, callback_data="bn:gift")])
-    if flagelo_awake:
-        # Leva ao hub do evento (barras, status e acesso ao combate), sem navegação paralela.
+    for pair in REFUGE_MENU:
         rows.append(
-            [
-                InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_BUTTON[1])
-            ]
+            [InlineKeyboardButton(text=label, callback_data=data) for label, data in pair]
         )
-    rows.extend(
-        [InlineKeyboardButton(text=label, callback_data=data) for label, data in pair]
-        for pair in REFUGE_MENU
-    )
+        if flagelo_awake and pair[0][1] == "pvp:hub":
+            # Decisão do autor 2026-11-29 §2: sozinho numa linha, logo após Arena/Guilda.
+            # Leva ao hub do evento (barras, status e acesso ao combate).
+            rows.append(
+                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_BUTTON[1])]
+            )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

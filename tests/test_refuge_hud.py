@@ -138,8 +138,49 @@ def test_flagelo_block_has_bold_name_then_bar_and_percent():
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", 21, 500, 4, False), False)
     text = _screen(RefugeHud(flagelo=status)).text
     assert text.split("\n\n")[-1] == (
-        "🔥 <b>Despertar de Varkhenn</b> · <code>4%</code>\n🟥" + "⬜" * 9
+        "🔥 <b>Despertar de Varkhenn</b>\n🟥" + "⬜" * 9 + " <code>4%</code>"
     )
+
+
+@pytest.mark.parametrize(
+    ("points", "percent", "alert"),
+    [
+        (345, 69, None),
+        (350, 70, "⚠️ O Flagelo das Cinzas se aproxima."),
+        (495, 99, "⚠️ O Flagelo das Cinzas se aproxima."),
+        (500, 100, "‼️ O Flagelo das Cinzas despertou!"),
+    ],
+)
+def test_flagelo_alert_by_percent(points, percent, alert):
+    """MD Menu/Flagelo §1: 100% desperta; 70–99% se aproxima; abaixo de 70%, nada."""
+    from asterion.application.flagelos import RegionBar, RegionStatus
+
+    awake = percent >= 100
+    status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", points, 500, percent, awake), awake)
+    block = _screen(RefugeHud(flagelo=status)).text.split("\n\n")[-1].split("\n")
+    assert block[0] == "🔥 <b>Despertar de Varkhenn</b>"
+    assert block[1].endswith(f" <code>{percent}%</code>")
+    if percent >= 100:
+        assert block[1].startswith("🟪" * 10)
+    assert block[2:] == ([alert] if alert else [])
+
+
+def test_flagelo_button_alone_after_arena_and_guild():
+    from asterion.application.flagelos import RegionBar, RegionStatus
+
+    status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", 500, 500, 100, True), True)
+    screen = _screen(RefugeHud(flagelo=status))
+    rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
+    assert rows == [
+        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["👤 Personagem", "🏪 Mercado"],
+        ["🏟️ Arena", "🏰 Guilda"],
+        ["🔥 Varkhenn, o Flagelo das Cinzas"],
+        ["🌌 Eventos", "📖 Códice"],
+        ["🏆 Classificação", "🎁 Benefícios"],
+        ["🌐 Comunidade", "⚙️ Configurações"],
+    ]
+    assert screen.keyboard.inline_keyboard[3][0].callback_data == "flg:hub"
 
 
 def test_removed_items_do_not_appear():

@@ -22,9 +22,14 @@ from asterion.bot.combat_ui import PvpCombatCallback
 from asterion.bot.creation_handlers import present
 from asterion.bot.guilds_ui import unpack
 from asterion.bot.pvp_ui import (
+    ROOM_PROMPT_REF,
     error_text,
     render_arena,
+    render_create_room,
     render_duel_prompt,
+    render_hall,
+    render_history,
+    render_join_room,
     render_level_ranking,
     render_pvp,
     render_ranking,
@@ -113,6 +118,106 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             await fail(query, error)
             return
         await show(query, render_ranking(view))
+
+    def _page(data: str | None) -> int:
+        parts = (data or "").split(":")
+        return int(parts[2]) if len(parts) == 3 else 0
+
+    @router.callback_query(F.data.regexp(r"^pvp:hist(:\d+)?$"))
+    async def history(query: CallbackQuery) -> None:
+        """📜 Histórico da Arena (MD da Arena §12)."""
+        try:
+            view = await service.history(query.from_user.id, page=_page(query.data))
+        except PvpError as error:
+            await fail(query, error)
+            return
+        await show(query, render_history(view))
+
+    @router.callback_query(F.data.regexp(r"^pvp:hall(:\d+)?$"))
+    async def hall(query: CallbackQuery) -> None:
+        """🏛️ Salão da Vigília (MD da Arena §15): abre na Crônica encerrada mais recente."""
+        parts = (query.data or "").split(":")
+        view = await service.hall(page=int(parts[2]) if len(parts) == 3 else None)
+        await show(query, render_hall(view))
+
+    # ---- Salas privadas (MD da Arena §6 a §11) ---------------------------------
+
+    async def room_action(query: CallbackQuery, method, *args) -> None:
+        try:
+            outcome = await method(query.from_user.id, *args)
+        except PvpError as error:
+            await fail(query, error)
+            return
+        await finish(query, outcome)
+
+    @router.callback_query(F.data == "pvp:rm:new")
+    async def create_room_menu(query: CallbackQuery) -> None:
+        try:
+            current = await service.room(query.from_user.id)
+        except PvpError as error:
+            await fail(query, error)
+            return
+        await show(query, render_pvp(current) if current is not None else render_create_room())
+
+    @router.callback_query(F.data.regexp(r"^pvp:rm:mk:[1-4]$"))
+    async def create_room(query: CallbackQuery) -> None:
+        await room_action(query, service.create_room, int((query.data or "").rsplit(":", 1)[1]))
+
+    @router.callback_query(F.data == "pvp:rm:join")
+    async def join_room_prompt(query: CallbackQuery) -> None:
+        """🔑 Entrar em Sala: edita a tela atual e espera o código digitado."""
+        try:
+            current = await service.room(query.from_user.id)
+        except PvpError as error:
+            await fail(query, error)
+            return
+        if current is not None:
+            await show(query, render_pvp(current))
+            return
+        await query.answer()
+        if isinstance(query.message, Message):
+            await present(query.message, render_join_room(), images, edit=True)
+            PROMPTS.open(query.from_user.id, ROOM_PROMPT_REF, query.message)
+
+    @router.message(F.text, HasPrompt(ROOM_PROMPT_REF))
+    async def join_room_code(message: Message, prompt: PendingPrompt) -> None:
+        text = message.text or ""
+        await consume_reply(message)
+        PROMPTS.close(message.from_user.id)
+        try:
+            outcome = await service.join_room(message.from_user.id, text)
+        except PvpError as error:
+            message_id = await show_on_prompt(
+                message, prompt, render_join_room(error_text(error.code)), images
+            )
+            PROMPTS.follow(message.from_user.id, prompt, message_id=message_id)
+            return
+        await show_on_prompt(message, prompt, render_pvp(outcome.view), images)
+        await deliver_notices(message.bot, outcome.notices)
+
+    @router.callback_query(F.data == "pvp:rm:ready")
+    async def ready_room(query: CallbackQuery) -> None:
+        await room_action(query, service.ready_room)
+
+    @router.callback_query(F.data == "pvp:rm:leave")
+    async def leave_room(query: CallbackQuery) -> None:
+        await room_action(query, service.leave_room)
+
+    @router.callback_query(F.data == "pvp:rm:cancel")
+    async def cancel_room(query: CallbackQuery) -> None:
+        await room_action(query, service.cancel_room)
+
+    @router.callback_query(F.data == "pvp:rm:start")
+    async def start_room(query: CallbackQuery) -> None:
+        await room_action(query, service.start_room)
+
+    @router.callback_query(F.data == "pvp:rm:swap")
+    async def swap_team(query: CallbackQuery) -> None:
+        await room_action(query, service.swap_team)
+
+    @router.callback_query(F.data == "pvp:rm:fight")
+    async def start_room_fight(query: CallbackQuery) -> None:
+        await room_action(query, service.start_room_fight)
 
     @router.callback_query(F.data.regexp(r"^rank:level(:\d+)?$"))
     async def level_ranking(query: CallbackQuery) -> None:

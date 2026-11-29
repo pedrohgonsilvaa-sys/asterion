@@ -23,8 +23,6 @@ from zoneinfo import ZoneInfo
 
 ARENA_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 
-DUEL_MIN_LEVEL = 10
-ARENA_MIN_LEVEL = 30
 ARENA_WINDOWS: tuple[tuple[time, time], ...] = (
     (time(12, 0), time(13, 0)),
     (time(19, 0), time(20, 0)),
@@ -37,6 +35,15 @@ AFK_CONSECUTIVE_TIMEOUTS = 2
 AFK_TOTAL_TIMEOUTS = 3
 SURRENDER_MIN_ROUND = 5
 RECENT_REMATCH = timedelta(minutes=10)
+
+# Salas privadas (MD da Arena, 2026-11-29). O autor mandou reusar as regras do Duelo
+# (turno, AFK, Rendição, sem recompensa e sem normalização). Duelo, Salas e Arena da
+# Vigília não têm nível mínimo (decisão do autor 2026-11-29). A validade da
+# Sala e o alfabeto do código são VALORES ASSUMIDOS, pendentes de aprovação do autor.
+ROOM_SIZES: tuple[int, ...] = (1, 2, 3, 4)
+ROOM_TTL = timedelta(minutes=10)
+ROOM_CODE_LENGTH = 6
+ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 PLACEMENT_MATCHES = 5
 PLACEMENT_RENOME: tuple[int, ...] = (400, 600, 800, 1000, 1200, 1400)
