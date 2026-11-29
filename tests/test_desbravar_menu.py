@@ -77,6 +77,17 @@ def test_adventure_and_desbravar_use_the_current_region_map(region_key):
     assert build_asset_images(()).get(f"region.{region_key}"), region_key
 
 
+@pytest.mark.parametrize("region_key", ["tdo", "vde", "nareth", "varzeas", "altos", "confins"])
+def test_adventure_and_desbravar_use_the_current_region_map(region_key):
+    """MD Menu/Aventura §3, §4 e §6: a imagem é o mapa da Região atual, nunca fixa."""
+    from asterion.bot.asset_catalog import build_asset_images
+    from asterion.bot.world_ui import render_adventure
+
+    assert render_adventure(region_key).image_key == f"region.{region_key}"
+    assert render_desbravar(region_key).image_key == f"region.{region_key}"
+    assert build_asset_images(()).get(f"region.{region_key}"), region_key
+
+
 def test_desbravar_menu_layout_and_text():
     screen = render_desbravar()
     assert screen.text.startswith("<b>⛰️ Desbravar</b>\n\n<i>As Terras do Ocaso se estendem")
