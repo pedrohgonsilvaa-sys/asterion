@@ -523,7 +523,7 @@ async def test_varzeas_entry_p19_and_s19_rewards_are_gated_persisted_and_idempot
     blocked_round = await RoundService(sessions, "ocaso").prepare_round(actor, 5)
     assert blocked_round is not None and blocked_round.kind == "varzeas_diques"
     local_ui = render_current_local(local, explore_state="available")
-    assert "Desbravar" in local_ui.text and "Caçada · Disponível" in local_ui.text
+    assert "Desbravar" in local_ui.text and "Caçada" not in local_ui.text
 
     # S19 is offered at Sera only after P19 and level 32; its repair/record
     # settlement contains no material or equipment component.

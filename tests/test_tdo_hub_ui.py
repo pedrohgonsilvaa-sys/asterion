@@ -13,7 +13,7 @@ from asterion.application.road import (
 )
 from asterion.application.tdo_explore import ExploreResult
 from asterion.bot.road_ui import render_current_local
-from asterion.bot.tdo_hub_ui import render_explore_result, render_hunt_choice
+from asterion.bot.tdo_hub_ui import render_explore_result
 from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.tdo_explore import (
     BOSQUE_LOCATION_ID,
@@ -90,7 +90,7 @@ def test_refuge_screen_shows_hub_actions_and_discovered_locals_only():
     view = _view("refuge", REFUGE, route_available=True, route_destinations=(ROAD, CHARNECA))
     screen = render_current_local(view, explore_remaining=3, mission_available=True)
     callbacks = _callbacks(screen)
-    assert "tdo:explore" in callbacks and "tdo:hunt" in callbacks
+    assert "tdo:explore" in callbacks and "tdo:hunt" not in callbacks
     assert "dungeon:known" in callbacks
     assert "world:missions" in callbacks
     assert "road:route:road" in callbacks and "road:route:charneca" in callbacks
@@ -165,19 +165,7 @@ def test_refuge_hunt_button_hidden_without_hunt_local():
 # --- Cacar no Refugio -------------------------------------------------------
 
 
-def test_hunt_choice_lists_only_discovered_hunt_locals():
-    screen = render_hunt_choice((ROAD, CHARNECA, RUINS, CAMARA))
-    callbacks = _callbacks(screen)
-    assert callbacks[:3] == ["road:route:road", "road:route:charneca", "road:route:ruinas"]
-    assert "road:route:camara" not in callbacks
-    assert "road:route:bosque" not in callbacks
-    assert not any("Câmara" in text for text in _texts(screen))
-
-
-# --- tela do Local ----------------------------------------------------------
-
-
-def test_local_screen_has_hunt_explore_round_and_back_to_refuge():
+def test_local_screen_has_explore_and_back_to_refuge_without_hunt():
     view = _view(
         "bosque",
         BOSQUE,
@@ -189,7 +177,9 @@ def test_local_screen_has_hunt_explore_round_and_back_to_refuge():
     )
     screen = render_current_local(view, explore_state="available")
     callbacks = _callbacks(screen)
-    assert {"road:hunt", "road:explore:start", "world:round", "road:route:refuge"} <= set(callbacks)
+    assert {"road:explore:start", "road:route:refuge"} <= set(callbacks)
+    # Decisão do autor 2026-11-29: Caçada e Ronda saíram do jogo.
+    assert not {"road:hunt", "world:round"} & set(callbacks)
     assert "↩️ Retornar" in _texts(screen)
     # Nenhuma ida direta Local-Local.
     for other in ("road:route:charneca", "road:route:ruinas", "road:route:camara"):

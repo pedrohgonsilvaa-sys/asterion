@@ -4,13 +4,11 @@ import pytest
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
 
-from asterion.application.creation import CreationService
 from asterion.application.p1 import P1Service
 from asterion.application.p2 import CHARNECA, P2Service
 from asterion.application.p3 import P3Service
 from asterion.application.round import RoundService
 from asterion.application.world import WorldService
-from asterion.bot.creation_handlers import creation_router
 from asterion.bot.world_handlers import world_router
 from asterion.infrastructure.db.models import (
     Character,
@@ -183,81 +181,6 @@ async def test_map_opens_p2_context_during_mission_and_normal_local_after_comple
     assert "road:explore" not in _callbacks(normal)
     assert "Cripta" not in normal.text
     assert "p2:resume" not in _callbacks(normal)
-
-
-@pytest.mark.asyncio
-async def test_menu_and_start_reconstruct_charneca_and_round_preparing_without_new_batch(
-    database,
-):
-    actor = 880407
-    await _seed_charneca(
-        database,
-        actor=actor,
-        location=CHARNECA,
-        round_familiarity=True,
-    )
-    rounds = RoundService(database[1], "ocaso")
-    prepared = await rounds.prepare_round(actor, 10)
-    assert prepared.kind == "round_prepare"
-
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(
-        world_router(
-            WorldService(database[1], "ocaso"),
-            {},
-            p1=P1Service(database[1], "ocaso"),
-            road=rounds,
-            p2=P2Service(database[1], "ocaso"),
-        )
-    )
-    dispatcher.include_router(
-        creation_router(
-            CreationService(database[1], "ocaso"),
-            {},
-            p1=P1Service(database[1], "ocaso"),
-            road=rounds,
-            p2=P2Service(database[1], "ocaso"),
-        )
-    )
-    bot = _telegram()
-    await dispatcher.feed_raw_update(
-        bot, _command_update("/menu", update_id=880408, actor=actor)
-    )
-    menu_method = _last_method(bot)
-    assert "Charneca da Fuligem" in menu_method.text
-    assert "Ronda · 10 Encontros" in menu_method.text
-    start_callback = next(
-        callback
-        for callback in _callbacks(menu_method)
-        if callback.startswith("road:round:start:")
-    )
-
-    await dispatcher.feed_raw_update(
-        bot, _command_update("/start", update_id=880409, actor=actor)
-    )
-    start_method = _last_method(bot)
-    assert "Charneca da Fuligem" in start_method.text
-    assert "Ronda · 10 Encontros" in start_method.text
-    assert start_callback in _callbacks(start_method)
-
-    resumed = await RoundService(database[1], "ocaso").resume(actor)
-    assert resumed.kind == "round_prepare"
-    assert resumed.round_id == prepared.round_id
-    assert resumed.state_version == prepared.state_version
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        state = await session.get(HuntRound, prepared.round_id)
-        world = await session.scalar(
-            select(WorldState).where(WorldState.character_id == character.id)
-        )
-        assert state.config_snapshot["local_id"] == "tdo.location.charneca_da_fuligem"
-        assert state.status == "preparing"
-        assert world.location == CHARNECA
-        assert await session.scalar(
-            select(HuntRound.id).where(HuntRound.character_id == character.id)
-        ) == prepared.round_id
 
 
 @pytest.mark.asyncio

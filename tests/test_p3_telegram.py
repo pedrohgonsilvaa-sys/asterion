@@ -413,8 +413,9 @@ async def test_completed_p3_map_exposes_bosque_and_route(database):
         bot, callback_update("world:local", update_id=998337, actor=actor)
     )
     local = _last_method(bot)
-    assert "Caçar" in [button.text for row in local.reply_markup.inline_keyboard for button in row]
-    assert "road:hunt" in [
+    local_texts = [button.text for row in local.reply_markup.inline_keyboard for button in row]
+    assert "Caçar" not in local_texts
+    assert "road:hunt" not in [
         button.callback_data
         for row in local.reply_markup.inline_keyboard
         for button in row

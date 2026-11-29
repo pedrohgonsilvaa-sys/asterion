@@ -339,12 +339,12 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
     profile = EXPLORATION_PROFILES[VARZEAS_HORTOS_LOCATION]
     assert profile == VARZEAS_HORTOS_EXPLORATION_PROFILE
     assert profile.category_weights == tuple(EXPLORATION_CATEGORY_WEIGHTS.items()) == (
-        ("great_discovery", 8),
-        ("knowledge", 22),
-        ("narrative", 15),
-        ("combat", 25),
-        ("resource", 10),
-        ("atmospheric", 20),
+        ("great_discovery", 32),
+        ("knowledge", 88),
+        ("narrative", 60),
+        ("combat", 700),
+        ("resource", 40),
+        ("atmospheric", 80),
     )
     result_weights = {
         result.result_id: (
@@ -788,12 +788,12 @@ def test_varzeas_diques_exploration_pools_and_unique_xp_match_source():
     profile = EXPLORATION_PROFILES[VARZEAS_DIQUES_LOCATION]
     assert profile == VARZEAS_DIQUES_EXPLORATION_PROFILE
     assert profile.category_weights == tuple(EXPLORATION_CATEGORY_WEIGHTS.items()) == (
-        ("great_discovery", 8),
-        ("knowledge", 22),
-        ("narrative", 15),
-        ("combat", 25),
-        ("resource", 10),
-        ("atmospheric", 20),
+        ("great_discovery", 32),
+        ("knowledge", 88),
+        ("narrative", 60),
+        ("combat", 700),
+        ("resource", 40),
+        ("atmospheric", 80),
     )
     actual = {
         result.result_id: (result.category, result.weight, result.unique, result.creature_id)
@@ -885,12 +885,12 @@ def test_varzeas_brejos_exploration_pools_unique_gates_and_xp_match_source():
     profile = EXPLORATION_PROFILES[VARZEAS_BREJOS_LOCATION]
     assert profile == VARZEAS_BREJOS_EXPLORATION_PROFILE
     assert profile.category_weights == tuple(EXPLORATION_CATEGORY_WEIGHTS.items()) == (
-        ("great_discovery", 8),
-        ("knowledge", 22),
-        ("narrative", 15),
-        ("combat", 25),
-        ("resource", 10),
-        ("atmospheric", 20),
+        ("great_discovery", 32),
+        ("knowledge", 88),
+        ("narrative", 60),
+        ("combat", 700),
+        ("resource", 40),
+        ("atmospheric", 80),
     )
     actual = {
         result.result_id: (

@@ -86,9 +86,12 @@ def test_desbravar_menu_layout_and_text():
     assert screen.text.startswith("<b>⛰️ Desbravar</b>\n\n<i>As Terras do Ocaso se estendem")
     assert screen.text.endswith("uma ameaça à espreita.</i>")
     assert _labels(screen.keyboard) == [
-        ["🌒 Refúgio", "🔥 Estrada"],
-        ["🌑 Charneca", "🌲 Bosque"],
-        ["🏚️ Ruínas", "🕯️ Câmara"],
+        ["🌒 Refúgio do Ocaso"],
+        ["🔥 Estrada das Cinzas"],
+        ["🌑 Charneca da Fuligem"],
+        ["🌲 Bosque Calcinado"],
+        ["🏚️ Ruínas do Vigia"],
+        ["🕯️ Câmara do Poente"],
         ["↩️ Retornar"],
     ]
     data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
@@ -173,13 +176,16 @@ async def test_from_another_local_the_trip_goes_through_the_hub(database):
 
 
 @pytest.mark.asyncio
-async def test_camara_is_clickable_and_opens_its_entry(database):
+async def test_camara_desbrava_with_the_ruins_monsters_and_events(database):
+    """Decisão do autor 2026-11-29: a Câmara usa os monstros e eventos das Ruínas."""
+    from asterion.domain.road import RUINS_LOCATION
+
     actor, road, sessions = await _ready(database, 894505)
-    screen = await _feed(sessions, road, actor, callback_update("tdo:desb:camara", actor=actor))
+    await _feed(sessions, road, actor, callback_update("tdo:desb:camara", actor=actor))
     assert await _location(sessions, actor) == CAMARA
-    assert "Câmara do Poente" in screen.text
     async with sessions() as session:
-        assert await session.scalar(select(func.count(ExplorationAttempt.id))) == 0
+        local_ids = (await session.scalars(select(ExplorationAttempt.local_id))).all()
+    assert local_ids == [RUINS_LOCATION]
 
 
 def test_market_menu_without_forja():
@@ -190,3 +196,49 @@ def test_market_menu_without_forja():
         ["🤝 Negociação"],
         ["↩️ Retornar"],
     ]
+
+
+def test_desbravar_draws_combat_70_percent_keeping_the_other_proportions():
+    """Decisão do autor 2026-11-29: luta 70%; o resto mantém 8:22:15:10:20."""
+    from asterion.domain.road import EXPLORATION_CATEGORY_WEIGHTS
+
+    total = sum(EXPLORATION_CATEGORY_WEIGHTS.values())
+    assert EXPLORATION_CATEGORY_WEIGHTS["combat"] * 100 == 70 * total
+    others = {k: v for k, v in EXPLORATION_CATEGORY_WEIGHTS.items() if k != "combat"}
+    old = {
+        "great_discovery": 8, "knowledge": 22, "narrative": 15, "resource": 10, "atmospheric": 20
+    }
+    assert {k: v * 75 for k, v in others.items()} == {k: v * 300 for k, v in old.items()}
+
+
+def test_desbravar_combat_pool_is_the_full_local_creature_table():
+    """Toda criatura do Local (alfas e elites incluídos) pode sair no Desbravar Solo TDO."""
+    from asterion.domain.road import HUNT_PROFILES, eligible_creature_weights, is_tdo_hunt_local
+
+    for local_id, profile in HUNT_PROFILES.items():
+        if is_tdo_hunt_local(local_id):
+            assert eligible_creature_weights(profile, 1) == profile.creature_weights
+
+
+def test_desbravar_combat_result_returns_to_the_desbravar_menu():
+    from uuid import uuid4
+
+    from asterion.application.road import RoadView
+    from asterion.bot.road_ui import render_road
+
+    attempt = uuid4()
+    for recovery in (None, "Braseiro do Vento Morto"):
+        view = RoadView(
+            "exploration",
+            uuid4(),
+            CHARNECA,
+            attempt_id=attempt,
+            result_text="Combate · Cão Cinéreo",
+            exploration_category="combat",
+            recovery_brazier=recovery,
+            recovery_location=REFUGE if recovery else None,
+        )
+        buttons = [b for row in render_road(view).keyboard.inline_keyboard for b in row]
+        assert [(b.text, b.callback_data) for b in buttons] == [
+            ("← Desbravar", f"tdo:explore:ack:{attempt.hex}")
+        ]

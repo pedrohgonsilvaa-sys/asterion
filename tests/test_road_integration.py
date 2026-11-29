@@ -746,6 +746,10 @@ async def test_exploration_start_settles_opening_defeat_and_reconnects(database,
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão."),
     )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa a criatura no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
     monkeypatch.setattr(road_module, "creature_for", creature_for)
 
@@ -834,6 +838,10 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
     )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa o Cão no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
     view = await service.explore(actor)
     assert view.kind == "combat"
     for _ in range(100):
@@ -884,6 +892,10 @@ async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, 
         road_module,
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa o Cão no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
     )
     view = await service.explore(actor)
     for _ in range(100):
@@ -1439,6 +1451,10 @@ async def test_first_observation_grants_fixed_xp_once_and_survives_reconnect(dat
         road_module,
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.corvo_fuligem", "Um Corvo."),
+    )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa a criatura no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("corvo_fuligem", 1),)
     )
     view = await service.explore(actor)
     assert view.kind == "combat"

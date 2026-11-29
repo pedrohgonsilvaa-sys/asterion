@@ -19,7 +19,7 @@ from asterion.bot.p3_ui import render_p3
 from asterion.bot.p4_ui import render_p4
 from asterion.bot.p6_ui import render_p6
 from asterion.bot.road_ui import render_current_local, render_road
-from asterion.bot.tdo_hub_ui import TEXT_EXPLORE_FOR_PLACE, render_hunt_choice
+from asterion.bot.tdo_hub_ui import TEXT_EXPLORE_FOR_PLACE
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
     TDO_REGION,
@@ -199,16 +199,6 @@ def test_outside_tdo_local_screen_keeps_campanha_return():
 # --- Caçar (66.1 item 3, 66.4) ---------------------------------------------
 
 
-def test_hunt_choice_lists_hunt_locals_then_back_to_refuge():
-    screen = render_hunt_choice((ROAD, CHARNECA, CAMARA))
-    pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [
-        ("🔥 Estrada das Cinzas", "road:route:road"),
-        ("🌫️ Charneca da Fuligem", "road:route:charneca"),
-        (BACK_TO_REFUGE_LABEL, "world:local"),
-    ]
-
-
 def test_group_hunt_block_cites_every_member_without_level_number():
     one = render_hunt_unlock_blocked(["Ana"]).text
     many = render_hunt_unlock_blocked(["Ana", "Bia", "Caio"]).text
@@ -272,7 +262,7 @@ def test_hunt_victory_follows_47_3_structure():
     assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>O confronto chega ao fim")
     assert screen.text.endswith("🎁 <b>Recompensas:</b>\n✨ XP · 120\n🪙 Coroas · 15")
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [("🎯 Caçar novamente", "tdo:hunt:manual"), ("↩️ Retornar", "tdo:hunt")]
+    assert pairs == [("↩️ Retornar", "tdo:explore")]
     # nada de texto inventado: sem "Caçada concluída" nem flavor
     assert "Caçada concluída" not in screen.text
 

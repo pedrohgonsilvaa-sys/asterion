@@ -292,9 +292,12 @@ def test_desbravar_screen_has_the_approved_two_paragraphs_and_buttons():
     assert second.startswith("<i>Entre rotas conhecidas") and second.endswith("</i>")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        ["🌒 Refúgio", "🔥 Estrada"],
-        ["🌑 Charneca", "🌲 Bosque"],
-        ["🏚️ Ruínas", "🕯️ Câmara"],
+        ["🌒 Refúgio do Ocaso"],
+        ["🔥 Estrada das Cinzas"],
+        ["🌑 Charneca da Fuligem"],
+        ["🌲 Bosque Calcinado"],
+        ["🏚️ Ruínas do Vigia"],
+        ["🕯️ Câmara do Poente"],
         ["↩️ Retornar"],
     ]
 
