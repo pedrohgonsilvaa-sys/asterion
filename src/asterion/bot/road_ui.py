@@ -190,9 +190,6 @@ def _route_key(location: str) -> str:
     }[location]
 
 
-_TDO_DESBRAVAR_LOCALS = frozenset({ROAD, CHARNECA, BOSQUE, RUINS, CAMARA})
-
-
 def _local_return(location: str, attempt_id=None) -> InlineKeyboardButton:
     callback_data = (
         f"road:local:{attempt_id.hex}"
@@ -693,17 +690,13 @@ def render_road(view: RoadView) -> Screen:
         route_button = _recovery_route(view)
         if route_button is not None:
             buttons.append([route_button])
-        if view.location in _TDO_DESBRAVAR_LOCALS:
-            # Decisão do autor 2026-11-29: o resultado do Desbravar volta ao menu Desbravar.
-            buttons.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="tdo:explore")])
-        else:
-            buttons.append(
-                [
-                    _local_return(
-                        view.recovery_location or view.location, view.attempt_id
-                    )
-                ]
-            )
+        buttons.append(
+            [
+                _local_return(
+                    view.recovery_location or view.location, view.attempt_id
+                )
+            ]
+        )
         return Screen(
             text, "exploration", InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML"
         )
