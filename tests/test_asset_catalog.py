@@ -123,3 +123,14 @@ async def test_character_screens_use_the_players_own_art(tmp_path):
         assert await pick(images, 3) is None
     finally:
         creation_handlers.set_character_art_lookup(None)
+
+
+def test_main_menu_button_art_links_each_screen_key():
+    """Arte dos botões em assets/menu liga cada chave de tela ao seu arquivo otimizado."""
+    from asterion.bot.asset_catalog import _MENU_ART, build_asset_images
+
+    images = build_asset_images(())
+    for key, stem in _MENU_ART.items():
+        ref = images.get(key)
+        assert ref, key
+        assert ref.startswith("file:menu/") and stem in ref, (key, ref)

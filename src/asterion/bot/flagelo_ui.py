@@ -182,7 +182,12 @@ def render_hub(view: HubView) -> Screen:
         if reward_lines:
             lines.extend(["", "🎁 <b>Sua recompensa</b>", *reward_lines])
     rows.append([_button("↩️ Retornar", "wev:hub")])
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen(
+        "\n".join(lines),
+        "menu.despertar",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+    )
 
 
 def _history_line(item: dict, names: dict[str, str]) -> str | None:

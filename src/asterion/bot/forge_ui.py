@@ -73,7 +73,7 @@ def render_forge_root() -> Screen:
     ]
     return Screen(
         f"<b>{FORGE_TITLE}</b>\n\n<i>{escape(FORGE_TEXT)}</i>",
-        "market",
+        "menu.forja",
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )

@@ -348,7 +348,7 @@ def render_ranking(view: RankingView) -> Screen:
         parts.append("<i>Nenhum nome registrado ainda.</i>")
     return Screen(
         "\n\n".join(parts),
-        _IMAGE,
+        "menu.classificacao_vigilia",
         _keyboard(
             _nav("pvp:rank", view.page, view.pages),
             [_button("🏛️ Salão da Vigília", "pvp:hall")],
@@ -541,7 +541,7 @@ def _render_queue(view: QueueView) -> Screen:
     )
     return Screen(
         text,
-        _IMAGE,
+        "menu.arena_vigilia",
         _keyboard([_button("Atualizar", "pvp:ref")], [_button("Sair da Fila", "pvp:leave")]),
         "HTML",
     )
@@ -723,4 +723,9 @@ def render_level_ranking(view) -> Screen:
     if view.has_more:
         nav.append(_button("▶️ Próxima", f"rank:level:{view.page + 1}"))
     rows = [row for row in (nav, [_button("↩️ Retornar", "menu:back")]) if row]
-    return Screen("\n\n".join(parts), _IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen(
+        "\n\n".join(parts),
+        "menu.classificacao",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+    )

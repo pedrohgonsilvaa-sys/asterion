@@ -248,13 +248,25 @@ CODEX_BACK = "↩️ Retornar"
 CODEX_BESTIARY = "🐾 Bestiário"
 
 
-def _codex_screen(title: str, description: str | None, rows) -> Screen:
+# Códice category -> key of its button art in assets/menu (see asset_catalog._MENU_ART).
+CODEX_CATEGORY_ART = {
+    "world": "menu.codice.mundo",
+    "regions": "menu.codice.locais",
+    "peoples": "menu.codice.povos",
+    "figures": "menu.codice.figuras",
+    "history": "menu.codice.historia",
+    "mysteries": "menu.codice.misterios",
+    "chronicles": "menu.codice.cronicas",
+}
+
+
+def _codex_screen(title: str, description: str | None, rows, image: str = "codex") -> Screen:
     from html import escape
 
     parts = [f"<b>{escape(title)}</b>"]
     if description:
         parts.append(f"<i>{escape(description)}</i>")
-    return Screen("\n\n".join(parts), "codex", _keyboard(rows), parse_mode="HTML")
+    return Screen("\n\n".join(parts), image, _keyboard(rows), parse_mode="HTML")
 
 
 def render_codex_root(view: KnowledgeView) -> Screen:
@@ -288,7 +300,7 @@ def render_codex_category(view: KnowledgeView, category: str) -> Screen:
     for entry in entries:
         rows.append([_button(entry.title, f"kb:e:{CODEX_ENTRY_KEYS[entry.entry_id]}")])
     rows.append([_button(CODEX_BACK, "kb:cd")])
-    return _codex_screen(title, description, rows)
+    return _codex_screen(title, description, rows, CODEX_CATEGORY_ART.get(category, "codex"))
 
 
 def render_codex_region(view: KnowledgeView, region_id: str) -> Screen:
@@ -342,7 +354,7 @@ def render_bestiary_root(view: KnowledgeView) -> Screen:
             lines.extend([label, f"{count} Criaturas Conhecidas", ""])
             rows.append([_button(label, f"kb:br:{region_id}")])
     rows.extend(_knowledge_navigation("kb"))
-    return Screen("\n".join(lines).rstrip(), "bestiary", _keyboard(rows))
+    return Screen("\n".join(lines).rstrip(), "menu.codice.bestiario", _keyboard(rows))
 
 
 def render_bestiary_region(view: KnowledgeView, region_id: str) -> Screen:

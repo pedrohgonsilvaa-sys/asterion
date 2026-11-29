@@ -118,7 +118,10 @@ def _render_scheduled(view: PanelView) -> Screen:
         parts.append(f"🕐 <b>Próxima Ruptura</b> · <code>{local:%H:%M}</code>")
     parts.append(f"<i>{escape(RUPTURE_FOOTER)}</i>")
     return Screen(
-        "\n\n".join(parts), IMAGE, InlineKeyboardMarkup(inline_keyboard=[_BACK_EVENTS]), "HTML"
+        "\n\n".join(parts),
+        "menu.ruptura",
+        InlineKeyboardMarkup(inline_keyboard=[_BACK_EVENTS]),
+        "HTML",
     )
 
 
@@ -147,7 +150,12 @@ def _render_active(view: PanelView) -> Screen:
             )
             rows.append([_button(f"{_icon(line.key)} {line.name}", f"veu:n:{line.key}")])
     rows.append(_BACK_EVENTS)
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen(
+        "\n".join(lines),
+        "menu.ruptura",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+    )
 
 
 def _render_final(view: PanelView) -> Screen:
@@ -184,7 +192,12 @@ def _render_final(view: PanelView) -> Screen:
         for item in reward.get("items", ()):
             lines.append(f"📦 {escape(str(item['name']))} × {item['quantity']}")
     rows = [_BACK_EVENTS]
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen(
+        "\n".join(lines),
+        "menu.ruptura",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+    )
 
 
 def render_nucleus(view: NucleusScreen) -> Screen:
