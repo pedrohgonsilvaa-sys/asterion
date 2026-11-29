@@ -405,12 +405,12 @@ def render_road(view: RoadView) -> Screen:
                 text += "\n\n📖 Códice · Antigos Asterianos atualizado"
         buttons = []
         if _is_tdo_desbravar_combat(view):
-            # Decisão do autor 2026-11-29 (Entrega 2): vitória e derrota de luta do
-            # Desbravar voltam ao menu ⛰️ Desbravar.
+            # Decisão do autor 2026-11-29 (Entregas 2 e 2c): vitória e derrota de luta
+            # do Desbravar voltam ao menu ⚔️ Aventura.
             buttons.append(
                 [
                     InlineKeyboardButton(
-                        text="← Desbravar",
+                        text="← Aventura",
                         callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
                     )
                 ]
@@ -967,11 +967,11 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
         narrative(second),
         rewards(view.reward_lines) if victory else recovery,
     )
-    # Decisão do autor 2026-11-29 (Entrega 2): sem Caçada, o resultado volta ao Desbravar.
+    # Decisão do autor 2026-11-29 (Entregas 2 e 2c): o resultado volta à ⚔️ Aventura.
     return Screen(
         text,
         "road_victory" if victory else "road_defeat",
-        keyboard(back("tdo:explore")),
+        keyboard(back("adv:hub")),
         parse_mode="HTML",
     )
 
