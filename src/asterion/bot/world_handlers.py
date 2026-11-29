@@ -134,6 +134,7 @@ from asterion.bot.inventory_ui import (
     render_material_detail,
     render_rune_detail,
 )
+from asterion.bot.map_ui import MAP_GO_PREFIX
 from asterion.bot.map_ui import TDO_LOCAL_BY_KEY as TDO_MAP_LOCALS
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.map_ui import render_tdo_local as render_tdo_map_local
@@ -156,10 +157,12 @@ from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
     REFUGE_BRAZIER_ID,
     render_alda,
+    render_corvin,
     render_darian,
     render_oren,
     render_refuge_brazier,
     render_refuge_local,
+    render_ysmera,
 )
 from asterion.bot.road_ui import (
     render_current_local,
@@ -1038,7 +1041,8 @@ def world_router(
         )
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
-                                       "refuge:alda", "refuge:oren"}))
+                                       "refuge:alda", "refuge:oren", "refuge:ysmera",
+                                       "refuge:corvin"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
@@ -1059,6 +1063,10 @@ def world_router(
             screen = render_alda()
         elif data == "refuge:oren":
             screen = render_oren()
+        elif data == "refuge:ysmera":
+            screen = render_ysmera()
+        elif data == "refuge:corvin":
+            screen = render_corvin()
         else:
             screen = render_refuge_local()
         await present(query.message, screen, images, edit=True)
@@ -4544,6 +4552,77 @@ def world_router(
             images,
             edit=True,
         )
+
+    # Chegada preferida em cada Região (o abrigo/hub); sem ela, o primeiro Braseiro
+    # conhecido da Região.
+    region_hubs = {
+        "tdo": REFUGE,
+        "vde": VDE_VIGILIA,
+        "nareth": NARETH_POSTO,
+        "varzeas": VARZEAS_PORTO,
+        "altos": ALTOS_ABRIGO_LABEL,
+        "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
+    }
+
+    @router.callback_query(F.data.startswith(MAP_GO_PREFIX))
+    async def map_region_go(query: CallbackQuery):
+        """Decisão do autor 2026-11-29: tocar na Região do Mapa teleporta até ela.
+
+        Só Regiões liberadas; na Região atual nada acontece. Nível abaixo do de
+        referência não bloqueia: o risco da Região fica com o jogador.
+        """
+        if await foreground(query):
+            await query.answer()
+            return
+        if road is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        key = (query.data or "").removeprefix(MAP_GO_PREFIX)
+        known, current, road_view, p2_view, p3_view, p4_view = await map_state(
+            query.from_user.id
+        )
+        if current is not None and region_key_of(current) == key:
+            await query.answer()
+            return
+        candidates = [
+            (brazier_id, location)
+            for brazier_id, _label, location in (
+                road_view.brazier_destinations if road_view is not None else ()
+            )
+            if location in known and region_key_of(location) == key
+        ]
+        candidates.sort(key=lambda item: item[1] != region_hubs.get(key))
+        blocked = (
+            not candidates
+            or road_view is None
+            or road_view.brazier_id is None
+            or any(
+                view is not None and view.status == "active"
+                for view in (p2_view, p3_view, p4_view)
+            )
+        )
+        if blocked:
+            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
+            return
+        view = await road.travel_brazier(query.from_user.id, candidates[0][0])
+        if view is None:
+            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
+            return
+        if await open_region_home(query):
+            return
+        await query.answer()
+        if view.location in {
+            ALTOS_ESCARPA_LABEL, ALTOS_ABRIGO_LABEL, ALTOS_PONTES_LABEL,
+            ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, ALTOS_CORACAO_LABEL,
+            CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
+            CONFINS_ESTRADAS_AUSENTES_LABEL,
+        }:
+            if altos_missions is not None:
+                await altos_missions.on_location(query.from_user.id)
+            if await resume_altos(query.message, query.from_user.id, edit=True):
+                return
+        local_screen = await current_local_screen(query.from_user.id, view)
+        await present(query.message, local_screen or render_road(view), images, edit=True)
 
     @router.callback_query(
         F.data.in_({"world:map:region:tdo", "world:map:region:tdo:fromlocal"})

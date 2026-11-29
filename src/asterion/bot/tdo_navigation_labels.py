@@ -30,6 +30,41 @@ _LEGACY_RETURNS = frozenset(
 
 RegionLookup = Callable[[int], Awaitable[str | None]]
 
+# Decisão do autor 2026-11-29: abaixo de todo ``↩️ Retornar`` que não leva ao Menu
+# Principal aparece ``🏠 Menu Principal``, para não exigir vários retornos seguidos.
+MAIN_MENU_CALLBACK = "menu:back"
+MAIN_MENU_LABEL = "🏠 Menu Principal"
+
+
+def _is_return(button: InlineKeyboardButton) -> bool:
+    if not button.callback_data:
+        return False
+    return (
+        button.text == BACK_TO_REFUGE_LABEL
+        or (button.text, button.callback_data) in _LEGACY_RETURNS
+    )
+
+
+def needs_main_menu(markup: InlineKeyboardMarkup) -> bool:
+    buttons = [button for row in markup.inline_keyboard for button in row]
+    if any(button.callback_data == MAIN_MENU_CALLBACK for button in buttons):
+        return False
+    return any(_is_return(button) for button in buttons)
+
+
+def with_main_menu(markup: InlineKeyboardMarkup) -> InlineKeyboardMarkup:
+    """Cópia do teclado com ``🏠 Menu Principal`` logo abaixo da linha do Retornar."""
+    rows: list[list[InlineKeyboardButton]] = []
+    added = False
+    for row in markup.inline_keyboard:
+        rows.append(list(row))
+        if not added and any(_is_return(button) for button in row):
+            rows.append(
+                [InlineKeyboardButton(text=MAIN_MENU_LABEL, callback_data=MAIN_MENU_CALLBACK)]
+            )
+            added = True
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
 
 def has_legacy_return(markup: InlineKeyboardMarkup) -> bool:
     return any(
@@ -71,14 +106,18 @@ class TdoReturnLabelMiddleware(BaseRequestMiddleware):
             isinstance(markup, InlineKeyboardMarkup)
             and isinstance(chat_id, int)
             and chat_id > 0
-            and has_legacy_return(markup)
+            and (has_legacy_return(markup) or needs_main_menu(markup))
         ):
             try:
                 region = await self._region_of(chat_id)
             except Exception:  # noqa: BLE001 - o rótulo nunca pode bloquear a resposta
                 region = None
-            if region == TDO_REGION:
-                _set_markup(method, relabel_returns_to_refuge(markup))
+            if region == TDO_REGION and has_legacy_return(markup):
+                markup = relabel_returns_to_refuge(markup)
+                _set_markup(method, markup)
+            # Sem personagem (criação) não há Menu Principal para onde ir.
+            if region is not None and needs_main_menu(markup):
+                _set_markup(method, with_main_menu(markup))
         return await make_request(bot, method)
 
 
