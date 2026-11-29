@@ -172,4 +172,4 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     await client.click(alpha, f"guild:kickok:{gid}:{pack(bravo_id)}")
     screen = await client.click(alpha, f"guild:dissok:{gid}")
     assert await client.service.my_guild(alpha) is None
-    assert "⚒️ Fundar" in str(screen.reply_markup)
+    assert "👑 Fundar" in str(screen.reply_markup)

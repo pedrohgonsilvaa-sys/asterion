@@ -19,13 +19,17 @@ GUILD_TAG_RE = re.compile(r"^[A-Za-z]{3}$")
 GUILD_MAX_MEMBERS = 12
 LODGING_CAPACITY = (5, 7, 9, 10, 11, 12)
 
-# Decisão do autor 2026-11-26 §16: lista controlada de 20 símbolos, 5 colunas × 4 linhas.
+# Fluxo de Fundação (Brasão da Guilda): lista controlada de 20 emojis, 4 colunas × 5 linhas.
 GUILD_SYMBOLS = (
-    "⚔️", "🛡️", "🥀", "🔥", "🌌",
-    "🐺", "🦅", "🐍", "🦁", "🦉",
-    "🌿", "💀", "👑", "🐉", "🌙",
-    "☀️", "🩸", "🪶", "🐻", "🦂",
+    "⚔️", "🛡️", "🌹", "🔥",
+    "🌌", "🐺", "🦅", "🐍",
+    "🦁", "🦉", "🌿", "💀",
+    "👑", "🐉", "🌙", "☀️",
+    "🩸", "🪶", "🐻", "🦂",
 )  # fmt: skip
+# Fundação: nível e capacidade iniciais (Alojamentos nível 0 = 5 membros) e custo em Coroas.
+GUILD_INITIAL_LEVEL = 1
+GUILD_FOUNDING_COST = 5_000
 # Guildas fundadas antes do seletor de símbolo não têm símbolo próprio.
 DEFAULT_GUILD_SYMBOL = "🏰"
 

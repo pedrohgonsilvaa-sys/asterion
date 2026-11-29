@@ -447,3 +447,36 @@ async def test_concurrent_entries_never_exceed_capacity_or_double_membership(dat
     assert joren == 1
     assert approved == 1
     assert sum(not isinstance(result, Exception) for result in joren_results) == 1
+
+
+@pytest.mark.asyncio
+async def test_paid_founding_charges_only_on_success(database):
+    a = await _seed(database)
+    service = _service(database)
+
+    async def crowns(name: str) -> int:
+        async with database[1]() as session:
+            return await session.scalar(select(Character.crowns).where(Character.name == name))
+
+    async def give(name: str, amount: int) -> None:
+        async with database[1].begin() as session:
+            character = await session.scalar(select(Character).where(Character.name == name))
+            character.crowns = amount
+
+    await give("Alpha", 4_999)
+    code = await _code(service.create_guild(a["Alpha"], "Vigilia", "VGL", charge_founding=True))
+    assert code == "not_enough_crowns"
+    assert await service.my_guild(a["Alpha"]) is None and await crowns("Alpha") == 4_999
+
+    await give("Alpha", 5_000)
+    guild = await service.create_guild(
+        a["Alpha"], "Vigilia", "VGL", symbol="🌹", charge_founding=True, now=NOW
+    )
+    assert guild.symbol == "🌹" and guild.capacity == 5 and await crowns("Alpha") == 0
+
+    # Nome tomado: a cobrança não acontece
+    await give("Bravo", 5_000)
+    code = await _code(
+        service.create_guild(a["Bravo"], "Vigilia", "XYZ", charge_founding=True, now=NOW)
+    )
+    assert code == "name_or_tag_taken" and await crowns("Bravo") == 5_000
