@@ -398,12 +398,8 @@ async def test_vde_garganta_hunt_and_exploration_are_available_after_p7(
     screen = render_current_local(current, explore_state="available")
     callbacks = [button.callback_data for row in screen.keyboard.inline_keyboard for button in row]
     assert "road:explore:start" in callbacks
-    assert "Caçada · Disponível" in screen.text
-    assert any(
-        button.callback_data == "road:hunt"
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-    )
+    assert "Caçada" not in screen.text
+    assert "road:hunt" not in callbacks
     assert "Aguardando tabela canônica" not in screen.text
 
     import asterion.application.road as road_application

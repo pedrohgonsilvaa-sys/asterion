@@ -18,7 +18,7 @@ from asterion.bot.prologue_ui import (
     art_label,
     render_scene,
 )
-from asterion.bot.road_ui import render_hunt_entry, render_road
+from asterion.bot.road_ui import render_road
 from asterion.bot.tdo_hub_ui import render_explore_entry, render_explore_result
 from asterion.bot.ui_format import bar, reward_html, rewards
 from asterion.bot.world_ui import render_refuge_dashboard
@@ -205,12 +205,6 @@ def test_explore_discovery_mold():
 # ---- §4 Caçadas -----------------------------------------------------------------------
 
 
-def test_hunt_entry_has_manual_and_round_without_choosing_a_place():
-    screen = render_hunt_entry()
-    assert _labels(screen) == [["🎯 Caçada Manual"], ["🔄 Ronda de Caça"], ["↩️ Retornar"]]
-    assert _callbacks(screen) == ["tdo:hunt:manual", "tdo:hunt:round", "menu:back"]
-
-
 def test_hunt_victory_and_defeat_molds():
     victory = render_road(
         RoadView(
@@ -225,7 +219,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
-    assert _labels(victory) == [["🎯 Caçar novamente"], ["↩️ Retornar"]]
+    assert _labels(victory) == [["↩️ Retornar"]]
     defeat = render_road(
         RoadView("hunt_defeat", uuid4(), REFUGE, recovery_location=REFUGE)
     )
@@ -233,7 +227,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "Recompensas" not in defeat.text
     # A recuperação real (Braseiro + HP restaurado) continua visível.
     assert "🔥 <b>Braseiro da Estrada</b> · ❤️ HP restaurado" in defeat.text
-    assert _labels(defeat) == [["🎯 Tentar novamente"], ["↩️ Retornar"]]
+    assert _labels(defeat) == [["↩️ Retornar"]]
 
 
 # ---- §6 Missões -----------------------------------------------------------------------

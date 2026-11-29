@@ -173,7 +173,6 @@ def render_world(view: WorldView) -> Screen:
     )
     action_labels = [
         ("🧭 Desbravar", "road:explore:start"),
-        ("🗡️ Caçada", "road:hunt"),
         ("🗝️ Masmorra", "dungeon:known"),
         ("🗺️ Mapa", "world:map"),
         ("📜 Missões", "world:missions"),
@@ -231,12 +230,13 @@ DESBRAVAR_TEXT = (
 )
 DESBRAVAR_LOCAL_PREFIX = "tdo:desb:"
 # Botão, rótulo do Local e chave de callback, na ordem fechada pelo autor (UI aprovada §1.6).
+# Decisão do autor 2026-11-29 (Entrega 2): um botão por linha, com o nome completo.
 DESBRAVAR_LOCALS = (
-    ("🔥 Estrada", "Estrada das Cinzas", "road"),
-    ("🌑 Charneca", "Charneca da Fuligem", "charneca"),
-    ("🌲 Bosque", "Bosque Calcinado", "bosque"),
-    ("🏚️ Ruínas", "Ruínas do Vigia", "ruinas"),
-    ("🕯️ Câmara", "Câmara do Poente", "camara"),
+    ("🔥 Estrada das Cinzas", "Estrada das Cinzas", "road"),
+    ("🌑 Charneca da Fuligem", "Charneca da Fuligem", "charneca"),
+    ("🌲 Bosque Calcinado", "Bosque Calcinado", "bosque"),
+    ("🏚️ Ruínas do Vigia", "Ruínas do Vigia", "ruinas"),
+    ("🕯️ Câmara do Poente", "Câmara do Poente", "camara"),
 )
 DESBRAVAR_LOCAL_BY_KEY = {key: label for _button, label, key in DESBRAVAR_LOCALS}
 
@@ -248,7 +248,7 @@ def render_desbravar(region_key: str | None = None) -> Screen:
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     locals_ = [
-        button(text, f"{DESBRAVAR_LOCAL_PREFIX}{key}") for text, _label, key in DESBRAVAR_LOCALS
+        [button(text, f"{DESBRAVAR_LOCAL_PREFIX}{key}")] for text, _label, key in DESBRAVAR_LOCALS
     ]
     return Screen(
         blocks(
@@ -257,9 +257,8 @@ def render_desbravar(region_key: str | None = None) -> Screen:
         ),
         region_image_key(region_key),
         keyboard(
-            [button("🌒 Refúgio", "refuge:local"), locals_[0]],
-            [locals_[1], locals_[2]],
-            [locals_[3], locals_[4]],
+            [button("🌒 Refúgio do Ocaso", "refuge:local")],
+            *locals_,
             back(ADVENTURE_ENTRY),
         ),
         "HTML",
