@@ -39,6 +39,7 @@ from asterion.bot.guilds_ui import (
     render_expired,
     render_finance_prompt,
     render_found_confirm,
+    render_found_intro,
     render_found_name,
     render_found_tag,
     render_guild_menu,
@@ -57,8 +58,6 @@ from asterion.bot.guilds_ui import (
     render_rename_confirm,
     render_rename_name,
     render_rename_tag,
-    render_search_prompt,
-    render_search_results,
     render_symbol_picker,
     render_treasury,
     render_treasury_history,
@@ -174,8 +173,31 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         if await service.my_guild(query.from_user.id) is not None:
             await query.answer(error_text("already_in_guild"), show_alert=True)
             return
+        PROMPTS.close(query.from_user.id)
         found_drafts[query.from_user.id] = {}
+        await query.answer()
+        await show(query, render_found_intro())
+
+    @router.callback_query(F.data == "guild:foundname")
+    async def guild_found_name(query: CallbackQuery) -> None:
         await ask(query, "guild:found:name", render_found_name())
+
+    @router.callback_query(F.data == "guild:foundtag")
+    async def guild_found_tag(query: CallbackQuery) -> None:
+        if "name" not in (found_drafts.get(query.from_user.id) or {}):
+            await stale(query)
+            return
+        await ask(query, "guild:found:tag", render_found_tag())
+
+    @router.callback_query(F.data == "guild:foundsym")
+    async def guild_found_symbol(query: CallbackQuery) -> None:
+        draft = found_drafts.get(query.from_user.id) or {}
+        if "name" not in draft or "tag" not in draft:
+            await stale(query)
+            return
+        PROMPTS.close(query.from_user.id)
+        await query.answer()
+        await show(query, render_symbol_picker())
 
     @router.callback_query(F.data.startswith("guild:sym:"))
     async def guild_symbol(query: CallbackQuery) -> None:
@@ -199,13 +221,17 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             return
         try:
             await service.create_guild(
-                query.from_user.id, draft["name"], draft["tag"], symbol=draft["symbol"]
+                query.from_user.id,
+                draft["name"],
+                draft["tag"],
+                symbol=draft["symbol"],
+                charge_founding=True,
             )
         except GuildError as exc:
             await query.answer(error_text(exc.code), show_alert=True)
             return
         found_drafts.pop(query.from_user.id, None)
-        await query.answer("Guilda fundada.")
+        await query.answer("Guilda criada.")
         await show_menu(query)
 
     @router.message(F.text, HasPrompt("guild:found:"))
@@ -219,7 +245,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             if prompt.kind == "guild:found:name":
                 draft["name"] = normalize_guild_name(text)
                 message_id = await show_on_prompt(
-                    message, prompt, render_found_tag(draft["name"]), images
+                    message, prompt, render_found_tag(), images
                 )
                 PROMPTS.follow(actor, prompt, kind="guild:found:tag", message_id=message_id)
                 return
@@ -228,29 +254,11 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             screen = (
                 render_found_name(error=error_text(exc.code))
                 if prompt.kind == "guild:found:name"
-                else render_found_tag(draft.get("name", ""), error=error_text(exc.code))
+                else render_found_tag(error=error_text(exc.code))
             )
             await reopen(message, prompt, screen)
             return
         await show_on_prompt(message, prompt, render_symbol_picker(), images)
-
-    # ------------------------------------------------------- procurar (§12)
-
-    @router.callback_query(F.data == "guild:search")
-    async def guild_search(query: CallbackQuery) -> None:
-        await ask(query, "guild:search", render_search_prompt())
-
-    @router.message(F.text, HasPrompt("guild:search"))
-    async def guild_search_text(message: Message, prompt: PendingPrompt) -> None:
-        text = (message.text or "").strip()
-        await consume_reply(message)
-        PROMPTS.close(message.from_user.id)
-        results = await service.search(text)
-        screen = render_search_results(text[:32], results)
-        if not results:
-            await reopen(message, prompt, screen)
-            return
-        await show_on_prompt(message, prompt, screen, images)
 
     # ------------------------------------------------- Guildas (§10, §11)
 

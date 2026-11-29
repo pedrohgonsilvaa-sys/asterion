@@ -51,6 +51,7 @@ from asterion.application.guild_upkeep import (
 )
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
+    GUILD_FOUNDING_COST,
     GUILD_SWITCH_COOLDOWN,
     GUILD_SYMBOLS,
     LODGING_CAPACITY,
@@ -473,11 +474,14 @@ class GuildService:
         tag: str,
         *,
         symbol: str | None = None,
+        charge_founding: bool = False,
         now: datetime | None = None,
     ) -> GuildView:
-        """§55.5: founding costs nothing; the founder becomes Leader.
+        """The founder becomes Leader. ``symbol`` (Brasão) vem da lista controlada.
 
-        ``symbol`` vem da lista controlada (decisão do autor 2026-11-26 §16).
+        Com ``charge_founding`` a fundação cobra ``GUILD_FOUNDING_COST`` Coroas da
+        carteira do fundador, na mesma transação que cria a Guilda: se algo falhar,
+        nada é cobrado.
         """
         now = _utcnow(now)
         if symbol is not None and symbol not in GUILD_SYMBOLS:
@@ -496,6 +500,10 @@ class GuildService:
                     raise GuildError("already_in_guild")
                 await self._check_cooldown(session, character, now)
                 await self._check_name_free(session, clean_name, clean_tag, now)
+                if charge_founding:
+                    if character.crowns < GUILD_FOUNDING_COST:
+                        raise GuildError("not_enough_crowns")
+                    character.crowns -= GUILD_FOUNDING_COST
                 guild = Guild(
                     server_id=self.server_id,
                     name=clean_name,
@@ -523,7 +531,8 @@ class GuildService:
                 await self._close_other_entries(session, character.id, now)
                 audit(
                     session, guild.id, "guild_founded", character.id, None, now,
-                    {"name": clean_name, "tag": clean_tag},
+                    {"name": clean_name, "tag": clean_tag,
+                     "cost": GUILD_FOUNDING_COST if charge_founding else 0},
                 )  # fmt: skip
                 await session.flush()
                 return await self._guild_view(session, guild, character.id)

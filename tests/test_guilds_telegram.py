@@ -9,6 +9,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.methods import EditMessageText, SendMessage
 from aiogram.types import Chat, User
 from aiogram.types import Message as TelegramMessage
+from sqlalchemy import select
 
 from asterion.application.guilds import (
     GuildApplicationView,
@@ -32,11 +33,11 @@ from asterion.bot.guilds_ui import (
     render_my_applications,
     render_public_page,
     render_received_applications,
-    render_search_results,
     unpack,
 )
 from asterion.bot.text_prompt import PromptResetMiddleware
 from asterion.domain.guilds import GuildRole, Recruitment
+from asterion.infrastructure.db.models import Character
 from tests.test_character_surfaces_telegram import _last_screen, _message_update
 from tests.test_creation_ui import callback_update
 from tests.test_groups import _seed_characters
@@ -160,7 +161,6 @@ def test_guild_screens_use_ids_only_and_fit_telegram_limit():
         render_public_page(_public()),
         render_public_page(_public(open_=False)),
         render_public_page(None),
-        render_search_results("Aurora", [_public()]),
         render_browse(GuildPage(items=(_public(),), next_after=_uid()), first=False),
         render_my_applications([application]),
         render_inbox([invite]),
@@ -179,9 +179,8 @@ def test_menu_buttons_follow_the_closed_layout():
     # §9.1: sem Guilda, sem frase "ainda não faz parte" e Convites sem contagem.
     without = render_guild_menu(None)
     assert rows(without) == [
-        ["⚒️ Fundar", "🔎 Procurar"],
-        ["🏰 Guildas", "📝 Inscrições"],
-        ["✉️ Convites"],
+        ["👑 Fundar", "🏰 Guildas"],
+        ["📝 Inscrições", "✉️ Convites"],
         ["↩️ Retornar"],
     ]
     assert "ainda não faz parte" not in without.text
@@ -284,6 +283,12 @@ def _button(screen, label):
     raise AssertionError(f"{label!r} not in {shown}")
 
 
+async def _give_crowns(database, name: str, amount: int) -> None:
+    async with database[1].begin() as session:
+        character = await session.scalar(select(Character).where(Character.name == name))
+        character.crowns = amount
+
+
 @pytest.mark.asyncio
 async def test_found_search_apply_approve_and_manage_flow(database):
     actors = await _seed_characters(database)
@@ -291,22 +296,32 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     client = _Client(database)
 
     screen = await client.say(alpha, "/guilda")
-    assert "⚒️ Fundar" in str(screen.reply_markup)
-    # fundação em etapas: Nome, TAG, Símbolo e Confirmação, sempre na mesma tela
-    await client.click(alpha, "guild:found")
+    assert "👑 Fundar" in str(screen.reply_markup)
+    assert "Procurar" not in str(screen.reply_markup)
+    # fundação: apresentação, Nome, Acrônimo, Brasão e Confirmação, sempre na mesma tela
+    screen = await client.click(alpha, "guild:found")
+    assert "👑 <b>Fundar Guilda</b>" in screen.text
+    assert "<code>5.000 Coroas</code>" in screen.text
+    screen = await client.click(alpha, _button(screen, "✏️ Definir Nome"))
+    assert "👑 <b>Definir Nome</b>" in screen.text
     screen = await client.say(alpha, "Au")
     assert "3 a 16 letras" in screen.text
     assert await client.service.my_guild(alpha) is None
     screen = await client.say(alpha, "Aurora")
-    assert "🏷️ Envie a TAG da Guilda." in screen.text
+    assert "👑 <b>Definir Acrônimo</b>" in screen.text
     screen = await client.say(alpha, "aur")
-    assert "Símbolo da Guilda" in screen.text
+    assert "👑 <b>Brasão da Guilda</b>" in screen.text
     screen = await client.click(alpha, _button(screen, "🌌"))
     assert "🌌 <b>[AUR] Aurora</b>" in screen.text
-    screen = await client.click(alpha, _button(screen, "✅ Confirmar"))
-    assert "🌌 <b>[AUR] Aurora</b>" in screen.text
+    assert "<code>5.000 Coroas</code>" in screen.text
+    # sem saldo: nada é criado nem cobrado
+    await client.click(alpha, "guild:foundok")
+    assert await client.service.my_guild(alpha) is None
+    await _give_crowns(database, "Alpha", 5_000)
+    await client.click(alpha, "guild:foundok")
     guild = await client.service.my_guild(alpha)
     assert guild.symbol == "🌌" and guild.viewer_role is GuildRole.LEADER
+    assert guild.viewer_crowns == 0
 
     # a closed Guild shows no application button on its public page
     screen = await client.click(bravo, f"guild:page:{pack(guild.guild_id)}")
@@ -316,9 +331,9 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     assert "🚪 <b>Recrutamento</b> · <code>Aberto</code>" in screen.text
     assert _button(screen, "🔴 Fechar")
 
-    # search by TAG opens the public page; apply
-    await client.click(bravo, "guild:search")
-    screen = await client.say(bravo, "aur")
+    # a Guilda aberta aparece em Guildas; abre a página pública e solicita entrada
+    screen = await client.click(bravo, "guild:browse:0")
+    screen = await client.click(bravo, _button(screen, "🌌 Aurora"))
     assert "👑 <b>Líder</b> · <code>Alpha</code>" in screen.text
     screen = await client.click(bravo, _button(screen, "📨 Solicitar Entrada"))
     assert "🌌 <b>[AUR] Aurora</b>" in screen.text
