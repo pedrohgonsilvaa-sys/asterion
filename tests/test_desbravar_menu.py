@@ -60,8 +60,10 @@ def test_forge_lives_inside_the_market():
     callbacks = {
         b.text: b.callback_data for row in render_root(None).keyboard.inline_keyboard for b in row
     }
-    assert callbacks["🧰 Ofícios"] == "craft:root"
-    assert callbacks["🔨 Forja"] == "forge:root"
+    assert callbacks["🔨 Forja Pública"] == "forge:root"
+    # Decisão do autor 2026-11-29: Ofícios e Armazém saem do Mercado.
+    assert "craft:root" not in callbacks.values()
+    assert "warehouse:root:market" not in callbacks.values()
 
 
 @pytest.mark.parametrize("region_key", ["tdo", "vde", "nareth", "varzeas", "altos", "confins"])
@@ -179,8 +181,9 @@ async def test_camara_is_clickable_and_opens_its_entry(database):
 def test_market_has_forja_for_equipment_and_oficios_for_crafting():
     rows = [[b.text for b in row] for row in render_root(None).keyboard.inline_keyboard]
     assert rows == [
-        ["🔎 Buscar Loja", "🏪 Minha Loja"],
-        ["🤝 Troca Direta", "🧰 Ofícios"],
-        ["🔨 Forja", "📦 Armazém"],
+        ["🔎 Lojas do Mercado"],
+        ["🏪 Loja Pessoal"],
+        ["🤝 Negociação"],
+        ["🔨 Forja Pública"],
         ["↩️ Retornar"],
     ]

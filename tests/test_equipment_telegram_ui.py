@@ -506,7 +506,7 @@ def test_forge_root_lists_the_four_actions_and_each_list_opens_the_operation():
     from asterion.bot.forge_ui import render_forge_list, render_forge_root
 
     root = render_forge_root()
-    assert root.text.startswith("<b>⚒️ Forja</b>\n\n<i>Prepare seus equipamentos")
+    assert root.text.startswith("<b>⚒️ Forja Pública</b>\n\n<i>Prepare seus equipamentos")
     assert _texts(root) == [
         ["🔮 Runas", "✨ Encantamentos"], ["⚒️ Aprimorar", "🔧 Desmontar"],
         ["🎲 Reroll"], ["↩️ Retornar"],
