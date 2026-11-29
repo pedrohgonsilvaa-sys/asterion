@@ -28,7 +28,7 @@ from asterion.bot.prologue_ui import (
     render_prologue_ending,
     render_scene,
 )
-from asterion.bot.world_ui import render_adventure, render_desbravar
+from asterion.bot.world_ui import render_adventure
 from asterion.domain.prologue import POST_COMBAT_STAGE, PROFILE, REWARD_XP
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -281,25 +281,7 @@ def test_aventura_screen_has_only_desbravar_masmorras_and_retornar():
     screen = render_adventure()
     assert screen.text.startswith("<b>⚔️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [["⛰️ Desbravar", "🗝️ Masmorras"], ["↩️ Retornar"]]
-
-
-def test_desbravar_screen_has_the_approved_two_paragraphs_and_buttons():
-    screen = render_desbravar()
-    head, first, second = screen.text.split("\n\n")
-    assert head == "<b>⛰️ Desbravar</b>"
-    assert first.startswith("<i>As Terras do Ocaso se estendem") and first.endswith("</i>")
-    assert second.startswith("<i>Entre rotas conhecidas") and second.endswith("</i>")
-    rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [
-        ["🌒 Refúgio do Ocaso"],
-        ["🔥 Estrada das Cinzas"],
-        ["🌑 Charneca da Fuligem"],
-        ["🌲 Bosque Calcinado"],
-        ["🏚️ Ruínas do Vigia"],
-        ["🕯️ Câmara do Poente"],
-        ["↩️ Retornar"],
-    ]
+    assert rows == [["⛰️ Desbravar"], ["🗝️ Masmorras"], ["🌒 Refúgio do Ocaso"], ["↩️ Retornar"]]
 
 
 def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso", **extra):

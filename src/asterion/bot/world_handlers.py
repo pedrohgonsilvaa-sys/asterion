@@ -1,4 +1,5 @@
 # ruff: noqa: E501
+import random
 from uuid import UUID
 
 from aiogram import F, Router
@@ -184,11 +185,9 @@ from asterion.bot.varzeas_missions_ui import render_varzeas_mission
 from asterion.bot.vde_missions_ui import render_vde_mission
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
-    DESBRAVAR_LOCAL_BY_KEY,
-    DESBRAVAR_LOCAL_PREFIX,
+    DESBRAVAR_LOCATIONS,
     render_adventure,
     render_campaign,
-    render_desbravar,
     render_legacy,
     render_refuge_dashboard,
     render_world,
@@ -230,6 +229,9 @@ def _warehouse_error(code: str) -> str:
 def _callback_page(data: str | None) -> int:
     token = (data or "").rsplit(":", 1)[-1]
     return int(token) if token.isdecimal() else 0
+
+
+DESBRAVAR_RANDOM = random.SystemRandom()
 
 
 def world_router(
@@ -1084,32 +1086,53 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """Menu ⛰️ Desbravar (decisão do autor): Masmorras, Refúgio e os Locais.
+        """⛰️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
 
-        É navegação de interface: abrir o menu não move o personagem.
+        Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
+        Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
+        Local, primeiro o Refúgio; ida e volta custam 0) e gera o evento do Desbravar.
+        A Câmara do Poente usa os monstros e eventos das Ruínas do Vigia.
         """
         if await foreground(query):
             await query.answer()
             return
-        await query.answer()
-        if not isinstance(query.message, Message):
+        if road is None or not isinstance(query.message, Message):
+            await query.answer()
             return
-        view = await service.resume(query.from_user.id)
+        actor = query.from_user.id
+        view = await acknowledged_road_view(actor)
         if view is None or view.location not in HUB_LOCATION_LABELS:
+            await query.answer()
             await restore_context(query)
             return
-        await present(
-            query.message,
-            render_desbravar(region_key_of(view.location)),
-            images,
-            edit=True,
-        )
+        if view.location != REFUGE:
+            view = await road.travel_route(actor, REFUGE)
+        if view is None or view.location != REFUGE:
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
+            return
+        pool = tuple(label for label in view.route_destinations if label in DESBRAVAR_LOCATIONS)
+        if not pool:
+            await query.answer("Nenhum Local descoberto para desbravar.", show_alert=True)
+            return
+        destination = DESBRAVAR_RANDOM.choice(pool)
+        view = await road.travel_route(actor, destination)
+        if view is None or view.location != destination:
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
+            return
+        event = await road.explore(actor)
+        if event is not None and event.kind == "explore_throttle":
+            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
+            await query.answer("Aguarde um instante.")
+            await present(query.message, render_road(view), images, edit=True)
+            return
+        await query.answer()
+        await present(query.message, render_road(event or view), images, edit=True)
 
     @router.callback_query(F.data.regexp(r"^tdo:explore:ack:[0-9a-fA-F]{32}$"))
     async def tdo_explore_after_combat(query: CallbackQuery):
-        """[← Desbravar] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
+        """[← Aventura] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
 
-        Confirma o resultado e abre o menu ⛰️ Desbravar.
+        Confirma o resultado e abre o menu ⚔️ Aventura.
         """
         if await foreground(query):
             await query.answer()
@@ -1133,49 +1156,10 @@ def world_router(
             return
         await present(
             query.message,
-            render_desbravar(region_key_of(view.location)),
+            render_adventure(region_key_of(view.location)),
             images,
             edit=True,
         )
-
-    @router.callback_query(F.data.startswith(DESBRAVAR_LOCAL_PREFIX))
-    async def tdo_desbravar_local(query: CallbackQuery):
-        """Toque num Local do Desbravar: vai ao Local pelo hub e gera um evento dele.
-
-        A ida segue o hub (TDO v1.0.18 §33.1): de outro Local, primeiro o Refúgio; ida e
-        volta custam 0. O evento é o Desbravar canônico do Local (combate, missão,
-        descoberta ou narrativa). A Câmara do Poente usa os monstros e eventos das Ruínas
-        do Vigia (decisão do autor 2026-11-29).
-        """
-        if await foreground(query):
-            await query.answer()
-            return
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        destination = DESBRAVAR_LOCAL_BY_KEY.get(
-            (query.data or "").removeprefix(DESBRAVAR_LOCAL_PREFIX)
-        )
-        view = await acknowledged_road_view(query.from_user.id)
-        if destination is None or view is None or view.location not in HUB_LOCATION_LABELS:
-            await query.answer()
-            await restore_context(query)
-            return
-        if view.location != destination and view.location != REFUGE:
-            view = await road.travel_route(query.from_user.id, REFUGE)
-        if view is not None and view.location != destination:
-            view = await road.travel_route(query.from_user.id, destination)
-        if view is None or view.location != destination:
-            await query.answer("Este Local não está disponível neste momento.", show_alert=True)
-            return
-        event = await road.explore(query.from_user.id)
-        if event is not None and event.kind == "explore_throttle":
-            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
-            await query.answer("Aguarde um instante.")
-            await present(query.message, render_road(view), images, edit=True)
-            return
-        await query.answer()
-        await present(query.message, render_road(event or view), images, edit=True)
 
     @router.callback_query(F.data == "tdo:explore:go")
     async def tdo_explore_action(query: CallbackQuery):

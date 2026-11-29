@@ -112,7 +112,7 @@ def test_charneca_hunt_and_explore_recovery_never_offer_retry():
     )
     # Bloco UI 1 §4: Derrota de Caçada nas Terras do Ocaso.
     assert hunt.text.startswith("💀 <b>Derrota</b>")
-    assert _callbacks(hunt) == ["tdo:explore"]
+    assert _callbacks(hunt) == ["adv:hub"]
     assert "road:prepare" not in _callbacks(hunt)
 
     explore = render_road(
@@ -135,4 +135,4 @@ def test_charneca_hunt_and_explore_recovery_never_offer_retry():
     )
     # Bloco UI 1 §4: "Tentar novamente" é um novo sorteio de Caçada, nunca a mesma luta.
     assert "road:prepare" not in _callbacks(estrada_defeat)
-    assert _callbacks(estrada_defeat) == ["tdo:explore"]
+    assert _callbacks(estrada_defeat) == ["adv:hub"]

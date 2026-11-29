@@ -262,7 +262,7 @@ def test_hunt_victory_follows_47_3_structure():
     assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>O confronto chega ao fim")
     assert screen.text.endswith("🎁 <b>Recompensas:</b>\n✨ XP · 120\n🪙 Coroas · 15")
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [("↩️ Retornar", "tdo:explore")]
+    assert pairs == [("↩️ Retornar", "adv:hub")]
     # nada de texto inventado: sem "Caçada concluída" nem flavor
     assert "Caçada concluída" not in screen.text
 

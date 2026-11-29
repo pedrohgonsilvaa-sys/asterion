@@ -48,7 +48,8 @@ def _button(screen, label):
 def test_adventure_hub_exposes_only_shared_activities():
     screen = render_adventure()
     # Fluxo de UI aprovado §1.5: Desbravar, Masmorras e Retornar.
-    assert set(_callbacks(screen)) == {"tdo:explore", "dungeon:known", "menu:back"}
+    # Entrega 2c (2026-11-29): Refúgio do Ocaso entra no menu Aventura.
+    assert set(_callbacks(screen)) == {"tdo:explore", "dungeon:known", "refuge:local", "menu:back"}
 
 
 def test_campaign_root_only_exposes_navigation_and_contextual_activities():

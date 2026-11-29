@@ -443,7 +443,7 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     labels = {
         button.text for row in screen.reply_markup.inline_keyboard for button in row
     }
-    assert {"⛰️ Desbravar", "🗝️ Masmorras", "↩️ Retornar"} == labels
+    assert {"⛰️ Desbravar", "🗝️ Masmorras", "🌒 Refúgio do Ocaso", "↩️ Retornar"} == labels
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update("settings:root", actor=actor, update_id=update_id)

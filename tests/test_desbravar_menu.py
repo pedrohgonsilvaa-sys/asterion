@@ -1,8 +1,8 @@
 """Menu Principal com ⛰️ Desbravar, menu Desbravar e evento ao tocar num Local.
 
 Decisões fechadas do autor: Desbravar é o novo nome de Explorar; todos os Locais
-nascem descobertos e clicáveis; tocar num Local leva o personagem até ele pelo hub e
-gera o evento do Local (Desbravar canônico). A Câmara do Poente ainda não tem evento.
+nascem descobertos e clicáveis; Desbravar sorteia um Local descoberto, leva o personagem
+até ele pelo hub e gera o evento do Local. A Câmara usa os eventos das Ruínas.
 """
 
 import pytest
@@ -11,11 +11,7 @@ from sqlalchemy import func, select
 from asterion.application.road import BOSQUE, CAMARA, CHARNECA, REFUGE, ROAD, RUINS
 from asterion.application.tdo_explore import CAMARA_CODEX_ENTRY, discover_all_locations
 from asterion.bot.market_ui import render_root
-from asterion.bot.world_ui import (
-    DESBRAVAR_LOCAL_BY_KEY,
-    refuge_menu_keyboard,
-    render_desbravar,
-)
+from asterion.bot.world_ui import DESBRAVAR_LOCATIONS, refuge_menu_keyboard
 from asterion.domain.tdo_explore import EXPLORE_TARGETS
 from asterion.infrastructure.db.models import (
     Character,
@@ -26,7 +22,7 @@ from asterion.infrastructure.db.models import (
 )
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
-from tests.test_tdo_refuge_menu_principal import _callbacks, _feed, _set_state
+from tests.test_tdo_refuge_menu_principal import _feed, _set_state
 
 
 def _labels(markup):
@@ -65,38 +61,38 @@ def test_forge_lives_inside_the_market():
 
 
 @pytest.mark.parametrize("region_key", ["tdo", "vde", "nareth", "varzeas", "altos", "confins"])
-def test_adventure_and_desbravar_use_the_current_region_map(region_key):
+def test_adventure_uses_the_current_region_map(region_key):
     """MD Menu/Aventura §3, §4 e §6: a imagem é o mapa da Região atual, nunca fixa."""
     from asterion.bot.asset_catalog import build_asset_images
     from asterion.bot.world_ui import render_adventure
 
     assert render_adventure(region_key).image_key == f"region.{region_key}"
-    assert render_desbravar(region_key).image_key == f"region.{region_key}"
     assert build_asset_images(()).get(f"region.{region_key}"), region_key
 
 
-def test_desbravar_menu_layout_and_text():
-    screen = render_desbravar()
-    assert screen.text.startswith("<b>⛰️ Desbravar</b>\n\n<i>As Terras do Ocaso se estendem")
-    assert screen.text.endswith("uma ameaça à espreita.</i>")
+def test_adventure_menu_has_desbravar_masmorras_and_refugio():
+    """Decisão do autor 2026-11-29 (Entrega 2c): sem botões de Local."""
+    from asterion.bot.world_ui import render_adventure
+
+    screen = render_adventure()
     assert _labels(screen.keyboard) == [
+        ["⛰️ Desbravar"],
+        ["🗝️ Masmorras"],
         ["🌒 Refúgio do Ocaso"],
-        ["🔥 Estrada das Cinzas"],
-        ["🌑 Charneca da Fuligem"],
-        ["🌲 Bosque Calcinado"],
-        ["🏚️ Ruínas do Vigia"],
-        ["🕯️ Câmara do Poente"],
         ["↩️ Retornar"],
     ]
     data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert data[0] == "refuge:local"
-    assert data[-1] == "adv:hub"
-    assert "Caçada" not in screen.text + " ".join(
-        b.text for row in screen.keyboard.inline_keyboard for b in row
-    )
-    assert DESBRAVAR_LOCAL_BY_KEY == {
-        "road": ROAD, "charneca": CHARNECA, "bosque": BOSQUE, "ruinas": RUINS, "camara": CAMARA
-    }
+    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back"]
+    assert DESBRAVAR_LOCATIONS == (ROAD, CHARNECA, BOSQUE, RUINS, CAMARA)
+
+
+class _Pick:
+    def __init__(self, label):
+        self.label = label
+
+    def choice(self, pool):
+        assert self.label in pool
+        return self.label
 
 
 async def _location(sessions, actor) -> str:
@@ -141,18 +137,12 @@ async def test_discover_all_locations_is_idempotent_and_records_the_camara(datab
 
 
 @pytest.mark.asyncio
-async def test_desbravar_entry_opens_the_menu_without_moving(database):
-    actor, road, sessions = await _ready(database, 894502)
-    screen = await _feed(sessions, road, actor, callback_update("tdo:explore", actor=actor))
-    assert "⛰️ Desbravar" in screen.text
-    assert "tdo:desb:charneca" in _callbacks(screen)
-    assert await _location(sessions, actor) == REFUGE
-
-
-@pytest.mark.asyncio
-async def test_touching_a_local_travels_there_and_generates_its_event(database):
+async def test_desbravar_draws_a_discovered_local_travels_and_generates_its_event(
+    database, monkeypatch
+):
+    monkeypatch.setattr("asterion.bot.world_handlers.DESBRAVAR_RANDOM", _Pick(CHARNECA))
     actor, road, sessions = await _ready(database, 894503)
-    await _feed(sessions, road, actor, callback_update("tdo:desb:charneca", actor=actor))
+    await _feed(sessions, road, actor, callback_update("tdo:explore", actor=actor))
     assert await _location(sessions, actor) == CHARNECA
     async with sessions() as session:
         attempts = await session.scalar(select(func.count(ExplorationAttempt.id)))
@@ -160,22 +150,24 @@ async def test_touching_a_local_travels_there_and_generates_its_event(database):
 
 
 @pytest.mark.asyncio
-async def test_from_another_local_the_trip_goes_through_the_hub(database):
+async def test_from_another_local_the_trip_goes_through_the_hub(database, monkeypatch):
+    monkeypatch.setattr("asterion.bot.world_handlers.DESBRAVAR_RANDOM", _Pick(BOSQUE))
     actor, road, sessions = await _ready(database, 894504)
     async with sessions.begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         (await session.get(WorldState, character.id)).location = CHARNECA
-    await _feed(sessions, road, actor, callback_update("tdo:desb:bosque", actor=actor))
+    await _feed(sessions, road, actor, callback_update("tdo:explore", actor=actor))
     assert await _location(sessions, actor) == BOSQUE
 
 
 @pytest.mark.asyncio
-async def test_camara_desbrava_with_the_ruins_monsters_and_events(database):
+async def test_camara_desbrava_with_the_ruins_monsters_and_events(database, monkeypatch):
     """Decisão do autor 2026-11-29: a Câmara usa os monstros e eventos das Ruínas."""
     from asterion.domain.road import RUINS_LOCATION
 
+    monkeypatch.setattr("asterion.bot.world_handlers.DESBRAVAR_RANDOM", _Pick(CAMARA))
     actor, road, sessions = await _ready(database, 894505)
-    await _feed(sessions, road, actor, callback_update("tdo:desb:camara", actor=actor))
+    await _feed(sessions, road, actor, callback_update("tdo:explore", actor=actor))
     assert await _location(sessions, actor) == CAMARA
     async with sessions() as session:
         local_ids = (await session.scalars(select(ExplorationAttempt.local_id))).all()
@@ -214,7 +206,7 @@ def test_desbravar_combat_pool_is_the_full_local_creature_table():
             assert eligible_creature_weights(profile, 1) == profile.creature_weights
 
 
-def test_desbravar_combat_result_returns_to_the_desbravar_menu():
+def test_desbravar_combat_result_returns_to_the_adventure_menu():
     from uuid import uuid4
 
     from asterion.application.road import RoadView
@@ -234,5 +226,5 @@ def test_desbravar_combat_result_returns_to_the_desbravar_menu():
         )
         buttons = [b for row in render_road(view).keyboard.inline_keyboard for b in row]
         assert [(b.text, b.callback_data) for b in buttons] == [
-            ("← Desbravar", f"tdo:explore:ack:{attempt.hex}")
+            ("← Aventura", f"tdo:explore:ack:{attempt.hex}")
         ]
