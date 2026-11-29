@@ -1,40 +1,79 @@
-"""Telegram callbacks for Profession slots and previewed C1 Crafting."""
+"""Callbacks de Ofícios: Edran, escolha inicial, Hub, Receitas, Criação e Trocar Ofícios.
+
+Fluxo e textos: ASTERION_OFICIOS_FLUXO_COMPLETO.md. Regras: GDD v1.6.0 §27 e §49.11.
+"""
 
 from uuid import UUID
 
 from aiogram import F, Router
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, Message
 
-from asterion.application.crafting import (
-    CraftingRejected,
-    CraftingService,
-    is_crafting_location,
-)
+from asterion.application.crafting import CraftingRejected, CraftingService
 from asterion.application.professions import (
+    ProfessionHomeView,
+    ProfessionMutationCode,
     ProfessionMutationRejected,
     ProfessionService,
 )
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.professions_ui import (
+    FILTER_ALL,
+    change_block_reason,
+    craft_block_reason,
+    render_after_initial_choice,
     render_change_preview,
     render_change_root,
+    render_choose_primary,
+    render_choose_secondary,
+    render_confirm_initial,
     render_craft_preview,
     render_craft_result,
-    render_profession_detail,
+    render_primary_detail,
     render_profession_home,
-    render_profession_initial_primary,
-    render_profession_initial_secondary,
     render_recipe_detail,
     render_recipe_list,
     render_replace_profession,
+    render_secondary_detail,
+    replacement_options,
 )
-from asterion.domain.professions import (
-    PROFESSION_BY_ID,
-    PROFESSION_IDS,
-    RECIPE_DEFINITIONS,
-    ProfessionSlot,
-)
+from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS, ProfessionSlot
+
+STALE = "A tela foi atualizada."
+SLOT_BY_CODE = {"p": ProfessionSlot.PRIMARY.value, "s": ProfessionSlot.SECONDARY.value}
+
+
+def _ints(data: str | None, prefix: str, count: int) -> tuple[int, ...] | None:
+    """Lê ``count`` inteiros depois de ``prefix``; ``None`` se o callback estiver malformado."""
+    parts = (data or "").removeprefix(prefix).split(":")
+    if len(parts) != count:
+        return None
+    try:
+        return tuple(int(part) for part in parts)
+    except ValueError:
+        return None
+
+
+def _profession_index(value: int) -> bool:
+    return 0 <= value < len(PROFESSION_IDS)
+
+
+def _list_state(data: str | None, prefix: str) -> tuple[int, str, int] | None:
+    """``<prefix><recipe>:<filtro>:<página>`` → (receita, filtro, página)."""
+    parts = (data or "").removeprefix(prefix).split(":")
+    if len(parts) != 3:
+        return None
+    try:
+        recipe_index, page = int(parts[0]), int(parts[2])
+    except ValueError:
+        return None
+    if not 0 <= recipe_index < len(RECIPE_DEFINITIONS) or not _valid_filter(parts[1]):
+        return None
+    return recipe_index, parts[1], max(page, 0)
+
+
+def _valid_filter(value: str) -> bool:
+    return value == FILTER_ALL or (value.isdigit() and _profession_index(int(value)))
 
 
 def profession_router(
@@ -45,347 +84,319 @@ def profession_router(
     router = Router(name="professions_crafting")
     router.callback_query.filter(F.message.chat.type == "private")
 
-    async def show_home(query: CallbackQuery):
-        if not isinstance(query.message, Message):
-            return
+    async def show(query: CallbackQuery, screen: Screen) -> None:
+        if isinstance(query.message, Message):
+            await present(query.message, screen, images, edit=True)
+
+    async def show_home(query: CallbackQuery) -> ProfessionHomeView | None:
         view = await professions.view(query.from_user.id)
         if view is not None:
-            await present(query.message, render_profession_home(view), images, edit=True)
+            await show(query, render_profession_home(view))
+        return view
 
-    async def show_detail(query: CallbackQuery, profession_index: int):
-        if not isinstance(query.message, Message) or not 0 <= profession_index < len(
-            PROFESSION_IDS
-        ):
-            return
-        home = await professions.view(query.from_user.id)
-        if home is None:
-            return
-        profession_id = PROFESSION_IDS[profession_index]
-        progress = next(
-            (
-                item
-                for item in (home.primary, home.secondary)
-                if item is not None and item.profession_id == profession_id
-            ),
-            None,
-        )
-        can_create = progress is not None and not home.foreground and is_crafting_location(
-            home.location
-        )
-        screen = render_profession_detail(
-            profession_id,
-            progress.level if progress else None,
-            progress.pxp if progress else 0,
-            progress.next_level_pxp if progress else None,
-            progress is not None,
-            home.foreground,
-            can_create=can_create,
-            location=home.location,
-        )
-        await present(query.message, screen, images, edit=True)
-
-    async def show_recipe_list(query: CallbackQuery, profession_index: int):
-        if not isinstance(query.message, Message) or not 0 <= profession_index < len(
-            PROFESSION_IDS
-        ):
-            return
-        view = await crafting.recipes(query.from_user.id, PROFESSION_IDS[profession_index])
-        if view is not None:
-            await present(query.message, render_recipe_list(view), images, edit=True)
-
-    async def show_recipe(query: CallbackQuery, recipe_index: int):
-        if not isinstance(query.message, Message) or not 0 <= recipe_index < len(
-            RECIPE_DEFINITIONS
-        ):
-            return
-        view = await crafting.recipe(query.from_user.id, RECIPE_DEFINITIONS[recipe_index].recipe_id)
+    async def unconfigured(query: CallbackQuery) -> bool:
+        """Antes da escolha inicial só existe o caminho de Edran."""
+        view = await professions.view(query.from_user.id)
         if view is None:
-            await query.answer("Receita indisponível.")
+            return True
+        if view.configured:
+            return False
+        await show(query, render_profession_home(view))
+        return True
+
+    async def still_choosing(query: CallbackQuery) -> bool:
+        """Depois da escolha inicial, as telas de primeiro acesso levam ao Hub."""
+        view = await professions.view(query.from_user.id)
+        if view is None:
+            return False
+        if view.configured:
+            await show(query, render_profession_home(view))
+            return False
+        return True
+
+    async def show_recipe_list(query: CallbackQuery, active_filter: str, page: int) -> None:
+        known = await crafting.known_recipes(query.from_user.id)
+        if known is None:
+            return
+        active, recipes = known
+        if not active:
             await show_home(query)
             return
-        await present(query.message, render_recipe_detail(view), images, edit=True)
+        if active_filter != FILTER_ALL and PROFESSION_IDS[int(active_filter)] not in active:
+            active_filter, page = FILTER_ALL, 0
+        await show(query, render_recipe_list(active, recipes, active_filter, page))
 
-    async def show_craft_root(query: CallbackQuery):
-        if not isinstance(query.message, Message):
+    async def show_recipe(
+        query: CallbackQuery, recipe_index: int, active_filter: str, page: int
+    ) -> None:
+        view = await crafting.recipe(query.from_user.id, RECIPE_DEFINITIONS[recipe_index].recipe_id)
+        if view is None:
+            await show_recipe_list(query, active_filter, page)
             return
-        home = await professions.view(query.from_user.id)
-        if home is None:
-            return
-        lines = ["🛠️ Criação", ""]
-        rows = []
-        if home.primary is not None:
-            item = home.primary
-            lines.append(
-                f"1 {PROFESSION_BY_ID[item.profession_id].name} · Principal · Nv.{item.level}"
-            )
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        text="1",
-                        callback_data=f"craft:recipes:{PROFESSION_IDS.index(item.profession_id)}",
-                    )
-                ]
-            )
-        if home.secondary is not None:
-            item = home.secondary
-            lines.append(
-                f"2 {PROFESSION_BY_ID[item.profession_id].name} · Secundário · Nv.{item.level}"
-            )
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        text="2",
-                        callback_data=f"craft:recipes:{PROFESSION_IDS.index(item.profession_id)}",
-                    )
-                ]
-            )
-        if not rows:
-            lines.append("Escolha os Ofícios ativos para consultar Criação.")
-        rows.append([InlineKeyboardButton(text="← Ofícios", callback_data="prof:root")])
-        await present(
-            query.message,
-            Screen("\n".join(lines), "crafting", InlineKeyboardMarkup(inline_keyboard=rows)),
-            images,
-            edit=True,
-        )
+        await show(query, render_recipe_detail(view, active_filter, page))
 
-    @router.callback_query(F.data == "character:professions")
+    # --- Entrada ---------------------------------------------------------------------------
+
+    @router.callback_query(F.data.in_({"character:professions", "prof:root", "craft:root"}))
     async def open_professions(query: CallbackQuery):
         await query.answer()
         await show_home(query)
 
-    @router.callback_query(F.data == "prof:root")
-    async def profession_root(query: CallbackQuery):
-        await query.answer()
-        await show_home(query)
+    # --- Primeiro acesso -------------------------------------------------------------------
 
     @router.callback_query(F.data == "prof:init")
-    async def initial_primary(query: CallbackQuery):
+    async def choose_primary(query: CallbackQuery):
         await query.answer()
-        if isinstance(query.message, Message):
-            await present(query.message, render_profession_initial_primary(), images, edit=True)
+        if await still_choosing(query):
+            await show(query, render_choose_primary())
 
     @router.callback_query(F.data.startswith("prof:ip:"))
-    async def choose_initial_primary(query: CallbackQuery):
-        parts = (query.data or "").split(":")
-        try:
-            index = int(parts[2])
-            if len(parts) != 3 or not 0 <= index < len(PROFESSION_IDS):
-                raise ValueError
-        except ValueError:
-            await query.answer("A escolha foi atualizada.")
+    async def primary_detail(query: CallbackQuery):
+        values = _ints(query.data, "prof:ip:", 1)
+        if values is None or not _profession_index(values[0]):
+            await query.answer(STALE)
             await show_home(query)
             return
         await query.answer()
-        if isinstance(query.message, Message):
-            await present(
-                query.message,
-                render_profession_initial_secondary(index),
-                images,
-                edit=True,
-            )
+        if await still_choosing(query):
+            await show(query, render_primary_detail(values[0]))
+
+    @router.callback_query(F.data.startswith("prof:p:"))
+    async def choose_secondary(query: CallbackQuery):
+        values = _ints(query.data, "prof:p:", 1)
+        if values is None or not _profession_index(values[0]):
+            await query.answer(STALE)
+            await show_home(query)
+            return
+        await query.answer()
+        if await still_choosing(query):
+            await show(query, render_choose_secondary(values[0]))
+
+    def _pair(data: str | None, prefix: str) -> tuple[int, int] | None:
+        values = _ints(data, prefix, 2)
+        if values is None:
+            return None
+        primary, secondary = values
+        if not (_profession_index(primary) and _profession_index(secondary)):
+            return None
+        if primary == secondary:
+            return None
+        return primary, secondary
 
     @router.callback_query(F.data.startswith("prof:is:"))
-    async def choose_initial_secondary(query: CallbackQuery):
-        parts = (query.data or "").split(":")
-        try:
-            primary_index, secondary_index = int(parts[2]), int(parts[3])
-            primary_id, secondary_id = (
-                PROFESSION_IDS[primary_index],
-                PROFESSION_IDS[secondary_index],
-            )
-            if len(parts) != 4 or primary_index == secondary_index:
-                raise ValueError
-            await professions.initial_selection(query.from_user.id, primary_id, secondary_id)
-        except (ValueError, IndexError, ProfessionMutationRejected):
-            await query.answer("A escolha de Ofícios não pôde ser aplicada; revise o estado atual.")
+    async def secondary_detail(query: CallbackQuery):
+        pair = _pair(query.data, "prof:is:")
+        if pair is None:
+            await query.answer(STALE)
             await show_home(query)
             return
         await query.answer()
-        await show_home(query)
+        if await still_choosing(query):
+            await show(query, render_secondary_detail(*pair))
 
-    @router.callback_query(F.data.startswith("prof:d:"))
-    async def profession_detail(query: CallbackQuery):
-        try:
-            index = int((query.data or "").split(":")[2])
-        except (IndexError, ValueError):
-            await query.answer("A tela foi atualizada.")
+    @router.callback_query(F.data.startswith("prof:s:"))
+    async def confirm_initial(query: CallbackQuery):
+        pair = _pair(query.data, "prof:s:")
+        if pair is None:
+            await query.answer(STALE)
             await show_home(query)
             return
         await query.answer()
-        await show_detail(query, index)
+        if await still_choosing(query):
+            await show(query, render_confirm_initial(*pair))
+
+    @router.callback_query(F.data.startswith("prof:c:"))
+    async def commit_initial(query: CallbackQuery):
+        pair = _pair(query.data, "prof:c:")
+        if pair is None:
+            await query.answer(STALE)
+            await show_home(query)
+            return
+        try:
+            result = await professions.initial_selection(
+                query.from_user.id, PROFESSION_IDS[pair[0]], PROFESSION_IDS[pair[1]]
+            )
+        except ProfessionMutationRejected as exc:
+            if exc.code == ProfessionMutationCode.ALREADY_CONFIGURED:
+                await query.answer(STALE)
+                await show_home(query)
+                return
+            # A tela continua igual ao fluxo aprovado; o motivo vai no pop-up.
+            await query.answer(change_block_reason(exc.code), show_alert=True)
+            return
+        await query.answer()
+        if result is not None:
+            await show(query, render_after_initial_choice())
+
+    # --- Trocar Ofícios --------------------------------------------------------------------
 
     @router.callback_query(F.data == "prof:change")
-    async def profession_change_root(query: CallbackQuery):
-        if not isinstance(query.message, Message):
-            await query.answer()
-            return
-        view = await professions.view(query.from_user.id)
-        if view is not None:
-            await query.answer()
-            await present(query.message, render_change_root(view), images, edit=True)
-
-    @router.callback_query(F.data == "prof:swap")
-    async def profession_swap_preview(query: CallbackQuery):
-        try:
-            preview = await professions.change_preview(query.from_user.id, "swap")
-        except ProfessionMutationRejected:
-            await query.answer("A tela foi atualizada.")
-            await show_home(query)
-            return
+    async def change_root(query: CallbackQuery):
         await query.answer()
-        if preview is not None and isinstance(query.message, Message):
-            await present(query.message, render_change_preview(preview), images, edit=True)
+        await show_change_root(query)
+
+    async def show_change_root(query: CallbackQuery) -> None:
+        view = await professions.view(query.from_user.id)
+        if view is None:
+            return
+        if view.primary is None or view.secondary is None:
+            await show(query, render_profession_home(view))
+            return
+        await show(query, render_change_root(view.primary, view.secondary))
 
     @router.callback_query(F.data.startswith("prof:slot:"))
     async def replace_slot(query: CallbackQuery):
-        slot_code = (query.data or "").split(":")[-1]
-        slot = (
-            ProfessionSlot.PRIMARY.value
-            if slot_code == "p"
-            else ProfessionSlot.SECONDARY.value
-            if slot_code == "s"
-            else None
-        )
+        slot = SLOT_BY_CODE.get((query.data or "").removeprefix("prof:slot:"))
         view = await professions.view(query.from_user.id)
-        if view is None or slot is None:
-            await query.answer("A tela foi atualizada.")
-            await show_home(query)
+        if view is None:
+            await query.answer()
             return
-        current = view.primary if slot == ProfessionSlot.PRIMARY.value else view.secondary
-        if current is None:
-            await query.answer("A tela foi atualizada.")
-            await show_home(query)
+        if slot is None or not view.configured:
+            await query.answer(STALE)
+            await show(query, render_profession_home(view))
             return
         await query.answer()
-        if isinstance(query.message, Message):
-            await present(
-                query.message,
-                render_replace_profession(slot, current.profession_id, view.others),
-                images,
-                edit=True,
-            )
+        await show(query, render_replace_profession(slot, replacement_options(view)))
 
     @router.callback_query(F.data.startswith("prof:replace:"))
-    async def profession_replace_preview(query: CallbackQuery):
-        parts = (query.data or "").split(":")
+    async def replace_preview(query: CallbackQuery):
+        parts = (query.data or "").removeprefix("prof:replace:").split(":")
+        slot = SLOT_BY_CODE.get(parts[0]) if len(parts) == 2 else None
         try:
-            slot = (
-                ProfessionSlot.PRIMARY.value
-                if parts[2] == "p"
-                else ProfessionSlot.SECONDARY.value
-                if parts[2] == "s"
-                else None
-            )
-            profession_id = PROFESSION_IDS[int(parts[3])]
-            if len(parts) != 4 or slot is None:
-                raise ValueError
+            index = int(parts[1]) if slot is not None else -1
+        except ValueError:
+            index = -1
+        view = await professions.view(query.from_user.id)
+        if view is None:
+            await query.answer()
+            return
+        if (
+            slot is None
+            or not _profession_index(index)
+            or PROFESSION_IDS[index] not in replacement_options(view)
+        ):
+            await query.answer(STALE)
+            await show(query, render_profession_home(view))
+            return
+        try:
             preview = await professions.change_preview(
-                query.from_user.id,
-                "replace",
-                slot=slot,
-                profession_id=profession_id,
+                query.from_user.id, "replace", slot=slot, profession_id=PROFESSION_IDS[index]
             )
-        except (IndexError, ValueError, ProfessionMutationRejected):
-            await query.answer("A tela foi atualizada.")
+        except ProfessionMutationRejected:
+            await query.answer(STALE)
             await show_home(query)
             return
         await query.answer()
-        if preview is not None and isinstance(query.message, Message):
-            await present(query.message, render_change_preview(preview), images, edit=True)
+        if preview is not None:
+            await show(query, render_change_preview(preview))
+
+    @router.callback_query(F.data == "prof:swap")
+    async def swap_preview(query: CallbackQuery):
+        try:
+            preview = await professions.change_preview(query.from_user.id, "swap")
+        except ProfessionMutationRejected:
+            preview = None
+        if preview is None or preview.primary is None or preview.secondary is None:
+            await query.answer(STALE)
+            await show_home(query)
+            return
+        await query.answer()
+        await show(query, render_change_preview(preview))
 
     @router.callback_query(F.data.startswith("prof:ok:"))
-    async def profession_change_commit(query: CallbackQuery):
+    async def change_commit(query: CallbackQuery):
         parts = (query.data or "").split(":")
         try:
             if parts[2] == "s" and len(parts) == 4:
-                await professions.confirm_change(query.from_user.id, parts[3], "swap")
-            elif parts[2] == "r" and len(parts) == 6:
-                slot = (
-                    ProfessionSlot.PRIMARY.value
-                    if parts[3] == "p"
-                    else ProfessionSlot.SECONDARY.value
-                    if parts[3] == "s"
-                    else None
-                )
-                profession_id = PROFESSION_IDS[int(parts[4])]
-                if slot is None:
-                    raise ValueError
-                await professions.confirm_change(
+                result = await professions.confirm_change(query.from_user.id, parts[3], "swap")
+            elif parts[2] == "r" and len(parts) == 6 and parts[3] in SLOT_BY_CODE:
+                result = await professions.confirm_change(
                     query.from_user.id,
                     parts[5],
                     "replace",
-                    slot=slot,
-                    profession_id=profession_id,
+                    slot=SLOT_BY_CODE[parts[3]],
+                    profession_id=PROFESSION_IDS[int(parts[4])],
                 )
             else:
                 raise ValueError
-        except (IndexError, ValueError, ProfessionMutationRejected):
-            await query.answer("A confirmação ficou desatualizada; revise a configuração.")
+        except ProfessionMutationRejected as exc:
+            await query.answer(change_block_reason(exc.code), show_alert=True)
+            if exc.code not in {
+                ProfessionMutationCode.WRONG_LOCATION,
+                ProfessionMutationCode.FOREGROUND,
+                ProfessionMutationCode.INSUFFICIENT_CROWNS,
+            }:
+                await show_change_root(query)
+            return
+        except (IndexError, ValueError):
+            await query.answer(STALE)
             await show_home(query)
             return
         await query.answer()
-        await show_home(query)
+        if result is not None:
+            await show_home(query)
 
-    @router.callback_query(F.data == "craft:root")
-    async def crafting_root(query: CallbackQuery):
+    # --- Receitas e Criação ----------------------------------------------------------------
+
+    @router.callback_query(F.data.startswith("craft:list:"))
+    async def recipe_list(query: CallbackQuery):
+        parts = (query.data or "").removeprefix("craft:list:").split(":")
         await query.answer()
-        await show_craft_root(query)
-
-    @router.callback_query(F.data.startswith("craft:recipes:"))
-    async def crafting_recipes(query: CallbackQuery):
-        try:
-            index = int((query.data or "").split(":")[-1])
-            if not 0 <= index < len(PROFESSION_IDS):
-                raise ValueError
-        except ValueError:
-            await query.answer("A tela foi atualizada.")
-            await show_craft_root(query)
+        if len(parts) != 2 or not _valid_filter(parts[0]) or not parts[1].isdigit():
+            await show_recipe_list(query, FILTER_ALL, 0)
             return
-        await query.answer()
-        await show_recipe_list(query, index)
+        if await unconfigured(query):
+            return
+        await show_recipe_list(query, parts[0], int(parts[1]))
 
     @router.callback_query(F.data.startswith("craft:r:"))
     async def recipe_detail(query: CallbackQuery):
-        try:
-            index = int((query.data or "").split(":")[-1])
-            if not 0 <= index < len(RECIPE_DEFINITIONS):
-                raise ValueError
-        except ValueError:
-            await query.answer("A tela foi atualizada.")
-            await show_craft_root(query)
-            return
+        state = _list_state(query.data, "craft:r:")
         await query.answer()
-        await show_recipe(query, index)
+        if state is None:
+            await show_recipe_list(query, FILTER_ALL, 0)
+            return
+        if await unconfigured(query):
+            return
+        await show_recipe(query, *state)
 
     @router.callback_query(F.data.startswith("craft:pv:"))
-    async def create_preview(query: CallbackQuery):
+    async def craft_preview(query: CallbackQuery):
+        state = _list_state(query.data, "craft:pv:")
+        if state is None:
+            await query.answer(STALE)
+            await show_recipe_list(query, FILTER_ALL, 0)
+            return
+        recipe_index, active_filter, page = state
         try:
-            index = int((query.data or "").split(":")[-1])
-            definition = RECIPE_DEFINITIONS[index]
-            preview = await crafting.preview(query.from_user.id, definition.recipe_id)
-        except (IndexError, ValueError, CraftingRejected):
-            await query.answer("A Receita ou o Preview foi atualizado.")
-            try:
-                await show_recipe(query, int((query.data or "").split(":")[-1]))
-            except (ValueError, IndexError):
-                await show_craft_root(query)
+            preview = await crafting.preview(
+                query.from_user.id, RECIPE_DEFINITIONS[recipe_index].recipe_id
+            )
+        except CraftingRejected as exc:
+            # O detalhe da Receita fica como está; o motivo vai no pop-up.
+            await query.answer(craft_block_reason(exc.code), show_alert=True)
             return
         await query.answer()
-        if preview is not None and isinstance(query.message, Message):
-            await present(query.message, render_craft_preview(preview), images, edit=True)
+        if preview is not None:
+            await show(query, render_craft_preview(preview, active_filter, page))
 
     @router.callback_query(F.data.startswith("craft:cf:"))
-    async def commit_craft(query: CallbackQuery):
+    async def craft_commit(query: CallbackQuery):
+        parts = (query.data or "").removeprefix("craft:cf:").split(":")
         try:
-            receipt_id = UUID(hex=(query.data or "").split(":")[-1])
+            if len(parts) != 3 or not _valid_filter(parts[1]):
+                raise ValueError
+            receipt_id = UUID(hex=parts[0])
+            page = int(parts[2])
             result = await crafting.commit(query.from_user.id, receipt_id)
         except (ValueError, CraftingRejected):
-            await query.answer("O Preview expirou ou ficou desatualizado; revise a Receita.")
-            await show_craft_root(query)
+            await query.answer(
+                "O Preview expirou ou ficou desatualizado; revise a Receita.", show_alert=True
+            )
+            await show_recipe_list(query, FILTER_ALL, 0)
             return
         await query.answer()
-        if result is not None and isinstance(query.message, Message):
-            await present(query.message, render_craft_result(result), images, edit=True)
+        if result is not None:
+            await show(query, render_craft_result(result, parts[1], page))
 
     return router

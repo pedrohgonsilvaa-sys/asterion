@@ -1,14 +1,27 @@
+"""Fluxo de Ofícios / Edran no Telegram (ASTERION_OFICIOS_FLUXO_COMPLETO.md).
+
+Regras de troca, inversão e custo: GDD v1.6.0 §27.1 e §49.11.
+"""
+
 from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot, Dispatcher
+from aiogram.methods import AnswerCallbackQuery
 from sqlalchemy import select
 
 from asterion.application.crafting import CraftingService
-from asterion.application.professions import ProfessionService
+from asterion.application.professions import ProfessionProgress, ProfessionService
 from asterion.bot.profession_handlers import profession_router
+from asterion.bot.professions_ui import render_replace_profession
 from asterion.bot.refuge_ui import render_refuge_local
-from asterion.domain.professions import RECIPE_DEFINITIONS, VARZEAS_ESSENCE, VARZEAS_REAGENT
+from asterion.domain.professions import (
+    PROFESSION_BY_ID,
+    RECIPE_DEFINITIONS,
+    VARZEAS_ESSENCE,
+    VARZEAS_REAGENT,
+    profession_change_cost,
+)
 from asterion.infrastructure.db.models import (
     Brazier,
     Character,
@@ -36,6 +49,22 @@ def _last_screen(bot):
     raise AssertionError("Telegram did not receive a screen update")
 
 
+def _last_answer(bot) -> AnswerCallbackQuery:
+    for call in reversed(bot.session.make_request.call_args_list):
+        method = call.args[1]
+        if isinstance(method, AnswerCallbackQuery):
+            return method
+    raise AssertionError("The callback was never answered")
+
+
+def _rows(screen) -> list[list[str]]:
+    return [[button.text for button in row] for row in screen.reply_markup.inline_keyboard]
+
+
+def _labels(screen) -> list[str]:
+    return [label for row in _rows(screen) for label in row]
+
+
 def _button(screen, label):
     for row in screen.reply_markup.inline_keyboard:
         for button in row:
@@ -52,25 +81,168 @@ def _assert_callbacks_fit(screen):
             assert len(button.callback_data.encode("utf-8")) <= 64
 
 
-async def _click(dispatcher, bot, data, *, actor, update_id):
-    await dispatcher.feed_raw_update(
-        bot,
-        callback_update(data, update_id=update_id, actor=actor),
-    )
-    screen = _last_screen(bot)
-    _assert_callbacks_fit(screen)
-    return screen
+class _Driver:
+    def __init__(self, database, actor):
+        sessions = database[1]
+        self.actor = actor
+        self.sessions = sessions
+        self.professions = ProfessionService(sessions, "ocaso")
+        self.dispatcher = Dispatcher(disable_fsm=True)
+        self.dispatcher.include_router(
+            profession_router(self.professions, CraftingService(sessions, "ocaso"), {})
+        )
+        self.bot = _telegram()
+        self.step = 0
+
+    async def click(self, data):
+        await self.dispatcher.feed_raw_update(
+            self.bot, callback_update(data, update_id=self.step, actor=self.actor)
+        )
+        self.step += 1
+        screen = _last_screen(self.bot)
+        _assert_callbacks_fit(screen)
+        return screen
+
+    async def press(self, screen, label):
+        return await self.click(_button(screen, label).callback_data)
+
+    async def slots(self):
+        async with self.sessions() as session:
+            character = await session.scalar(
+                select(Character).where(Character.telegram_id == self.actor)
+            )
+            rows = (
+                await session.scalars(
+                    select(CharacterProfession).where(
+                        CharacterProfession.character_id == character.id
+                    )
+                )
+            ).all()
+            return (
+                {row.slot: (row.profession_id, row.level, row.pxp) for row in rows},
+                int(character.crowns),
+            )
 
 
-@pytest.mark.asyncio
-async def test_telegram_character_to_professions_crafting_and_change(database):
-    actor = 841101
+async def _setup(database, actor, *, level=10, crowns=5000, professions=None):
     actor, _road = await _seed_road(database, actor=actor)
     async with database[1].begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        character.name = "Crafttelegram"
-        character.level = 10
-        character.crowns = 5000
+        character.level = level
+        character.crowns = crowns
+        for slot, (profession_id, profession_level, pxp) in (professions or {}).items():
+            session.add(
+                CharacterProfession(
+                    character_id=character.id,
+                    slot=slot,
+                    profession_id=profession_id,
+                    level=profession_level,
+                    pxp=pxp,
+                )
+            )
+    return _Driver(database, actor)
+
+
+@pytest.mark.asyncio
+async def test_first_access_shows_edran_once_and_persists_the_free_choice(database):
+    # Contrato Mestre de Telas UI v1.0.0 §7: Ofícios fica no Refúgio do Ocaso.
+    assert "character:professions" in [
+        button.callback_data
+        for row in render_refuge_local().keyboard.inline_keyboard
+        for button in row
+    ]
+    driver = await _setup(database, 841101)
+
+    screen = await driver.click("character:professions")
+    assert screen.text.startswith("⚒️ Edran, o Mestre das Mãos")
+    assert "O homem ergue os olhos" in screen.text
+    assert _rows(screen) == [["📜 Escolher Ofícios"], ["↩️ Retornar"]]
+    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+
+    screen = await driver.press(screen, "📜 Escolher Ofícios")
+    assert "Comecemos pelo principal" in screen.text
+    assert _rows(screen) == [
+        ["⚒️ Ferreiro"],
+        ["⚙️ Artífice"],
+        ["⚗️ Alquimista"],
+        ["🧵 Curteiro"],
+        ["💎 Joalheiro"],
+        ["↩️ Retornar"],
+    ]
+    # Retornar da escolha volta à tela anterior: a conversa de Edran.
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:root"
+
+    screen = await driver.press(screen, "⚒️ Ferreiro")
+    assert screen.text == (
+        "<b>⚒️ Ferreiro</b>\n\n<i>O Ferreiro trabalha o metal para transformar materiais brutos "
+        "em armas e armaduras capazes de acompanhar uma longa jornada.</i>\n\n"
+        "⚒️ <b>Especialidade</b> · <code>Armas e Armaduras</code>\n"
+        "📈 <b>Inicial</b> · <code>Nv. 1</code>\n"
+        "🏅 <b>Limite Principal</b> · <code>Nv. 30</code>"
+    )
+    assert _rows(screen) == [["✅ Escolher Principal"], ["↩️ Retornar"]]
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:init"
+
+    screen = await driver.press(screen, "✅ Escolher Principal")
+    assert "Escolha agora uma segunda especialidade" in screen.text
+    # 4 opções elegíveis: grade 2 × 2, sem o Principal escolhido.
+    assert _rows(screen) == [
+        ["⚙️ Artífice", "⚗️ Alquimista"],
+        ["🧵 Curteiro", "💎 Joalheiro"],
+        ["↩️ Voltar"],
+    ]
+    assert _button(screen, "↩️ Voltar").callback_data == "prof:ip:0"
+
+    screen = await driver.press(screen, "⚙️ Artífice")
+    assert "🏅 <b>Limite Secundário</b> · <code>Nv. 15</code>" in screen.text
+    assert "Runas e Encantamentos" in screen.text
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:p:0"
+
+    screen = await driver.press(screen, "✅ Escolher Secundário")
+    assert "A escolha inicial não possui custo." in screen.text
+    assert "⚒️ Ofício Principal · Ferreiro\n📈 Armas e Armaduras · Nv. 1" in screen.text
+    assert "⚙️ Ofício Secundário · Artífice\n📈 Runas e Encantamentos · Nv. 1" in screen.text
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:is:0:1"
+    # Nada é gravado antes de Confirmar Escolha.
+    assert await driver.slots() == ({}, 5000)
+
+    screen = await driver.press(screen, "✅ Confirmar Escolha")
+    assert "Então está decidido" in screen.text
+    assert _rows(screen) == [["📚 Receitas", "🔄 Trocar Ofícios"], ["↩️ Retornar"]]
+    assert await driver.slots() == (
+        {"primary": ("blacksmith", 1, 0), "secondary": ("artificer", 1, 0)},
+        5000,
+    )
+
+    # Visitas seguintes: direto no Hub, sem repetir a conversa.
+    screen = await driver.click("character:professions")
+    assert "O homem ergue os olhos" not in screen.text
+    assert screen.text.startswith("<b>⚒️ Edran, o Mestre das Mãos</b>")
+    assert "⚒️ <b>Ofício Principal</b> · <code>Ferreiro</code>" in screen.text
+    assert "📈 Runas e Encantamentos · <code>Nv. 1</code>" in screen.text
+    assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
+    # Callbacks antigos do primeiro acesso também levam ao Hub e não regravam nada.
+    for stale in ("prof:init", "prof:ip:2", "prof:p:2", "prof:is:2:3", "prof:s:2:3"):
+        screen = await driver.click(stale)
+        assert "Os caminhos de Asterion" in screen.text
+    await driver.click("prof:c:2:3")
+    assert await driver.slots() == (
+        {"primary": ("blacksmith", 1, 0), "secondary": ("artificer", 1, 0)},
+        5000,
+    )
+
+
+@pytest.mark.asyncio
+async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(database):
+    driver = await _setup(
+        database,
+        841103,
+        professions={"primary": ("blacksmith", 1, 0), "secondary": ("artificer", 1, 0)},
+    )
+    async with driver.sessions.begin() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == driver.actor)
+        )
         session.add_all(
             [
                 MaterialStack(
@@ -89,69 +261,62 @@ async def test_telegram_character_to_professions_crafting_and_change(database):
         )
         character_id = character.id
 
-    # Contrato Mestre de Telas UI v1.0.0 §7: Ofícios fica no Refúgio do Ocaso.
-    screen = render_refuge_local()
-    assert any(
-        button.callback_data == "character:professions"
-        for row in screen.keyboard.inline_keyboard
+    hub = await driver.click("prof:root")
+    screen = await driver.press(hub, "📚 Receitas")
+    assert "🔎 Filtro · Todos" in screen.text and "📄 Página · 1/" in screen.text
+    # Filtro ativo sem botão, demais em duas colunas (lógica do Inventário).
+    assert ["⚒️ Ferreiro", "⚙️ Artífice"] in _rows(screen)
+    assert "📚 Todos" not in _labels(screen)
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:root"
+    # Sem status de disponibilidade na lista.
+    assert "🔒" not in screen.text and "Disponível" not in screen.text
+
+    screen = await driver.press(screen, "⚒️ Ferreiro")
+    assert "🔎 Filtro · Ferreiro" in screen.text
+    assert ["⚙️ Artífice", "📚 Todos"] in _rows(screen)
+    assert "⚒️ Ferreiro" not in _labels(screen)
+    recipe_buttons = [
+        button
+        for row in screen.reply_markup.inline_keyboard
         for button in row
-    )
-
-    sessions = database[1]
-    profession_service = ProfessionService(sessions, "ocaso")
-    crafting_service = CraftingService(sessions, "ocaso")
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(profession_router(profession_service, crafting_service, {}))
-    bot = _telegram()
-    step = 0
-
-    screen = await _click(dispatcher, bot, "character:professions", actor=actor, update_id=step)
-    step += 1
-    assert "escolha inicial" in screen.text
-    screen = await _click(
-        dispatcher,
-        bot,
-        _button(screen, "Escolher Ofícios").callback_data,
-        actor=actor,
-        update_id=step,
-    )
-    step += 1
-    screen = await _click(dispatcher, bot, "prof:ip:0", actor=actor, update_id=step)
-    step += 1
-    screen = await _click(dispatcher, bot, "prof:is:0:2", actor=actor, update_id=step)
-    step += 1
-    assert "Ferreiro" in screen.text and "Alquimista" in screen.text
-
-    screen = await _click(dispatcher, bot, "craft:root", actor=actor, update_id=step)
-    step += 1
-    assert "Ferreiro" in screen.text
-    screen = await _click(dispatcher, bot, "craft:recipes:0", actor=actor, update_id=step)
-    step += 1
-    assert "Arma do Caminhante" in screen.text
-    screen = await _click(dispatcher, bot, "craft:r:0", actor=actor, update_id=step)
-    step += 1
-    assert "Preview de Criação" in [
-        button.text for row in screen.reply_markup.inline_keyboard for button in row
+        if button.callback_data.startswith("craft:r:")
     ]
-    screen = await _click(
-        dispatcher,
-        bot,
-        _button(screen, "Preview de Criação").callback_data,
-        actor=actor,
-        update_id=step,
-    )
-    step += 1
-    assert "🛠️ Criação · Preview" in screen.text
-    create_callback = _button(screen, "Criar").callback_data
-    assert len(create_callback.encode()) < 64
-    screen = await _click(dispatcher, bot, create_callback, actor=actor, update_id=step)
-    step += 1
-    assert "Criação concluída" in screen.text
+    assert recipe_buttons
+    for button in recipe_buttons:
+        recipe = RECIPE_DEFINITIONS[int(button.callback_data.split(":")[2])]
+        assert recipe.profession_id == "blacksmith"
+        assert recipe.unlock_id is None  # Receitas especiais desconhecidas não aparecem
 
-    screen = await _click(dispatcher, bot, create_callback, actor=actor, update_id=step)
-    step += 1
+    # Filtro de um Ofício inativo cai em Todos.
+    assert "🔎 Filtro · Todos" in (await driver.click("craft:list:2:0")).text
+
+    recipe = RECIPE_DEFINITIONS[0]
+    assert recipe.profession_id == "blacksmith"
+    screen = await driver.click("craft:r:0:0:0")
+    assert f"⚒️ Ofício · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
+    assert "📜 Materiais Necessários" in screen.text
+    assert "🧱 " in screen.text and " · 7/" in screen.text
+    assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
+    assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
+
+    screen = await driver.press(screen, "🛠️ Criar")
+    assert "🛠️ Criação · Preview" in screen.text
+    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
+    async with driver.sessions() as session:
+        assert not (
+            await session.scalars(
+                select(EquipmentItem).where(EquipmentItem.character_id == character_id)
+            )
+        ).all()
+
+    create_callback = _button(screen, "Criar").callback_data
+    screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
-    async with sessions() as session:
+    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
+    # Callback repetido não cria de novo.
+    screen = await driver.click(create_callback)
+    assert "Criação concluída" in screen.text
+    async with driver.sessions() as session:
         items = (
             await session.scalars(
                 select(EquipmentItem).where(EquipmentItem.character_id == character_id)
@@ -159,27 +324,156 @@ async def test_telegram_character_to_professions_crafting_and_change(database):
         ).all()
         assert len(items) == 1
 
-    screen = await _click(dispatcher, bot, "prof:change", actor=actor, update_id=step)
-    step += 1
-    screen = await _click(dispatcher, bot, "prof:swap", actor=actor, update_id=step)
-    step += 1
-    assert "Confirmar Inversão" in [
-        button.text for row in screen.reply_markup.inline_keyboard for button in row
+    # Sem materiais: o detalhe fica como está e o motivo vem em pop-up.
+    detail = await driver.click("craft:r:0:0:0")
+    await driver.press(detail, "🛠️ Criar")
+    answer = _last_answer(driver.bot)
+    assert answer.show_alert and answer.text == "Materiais Insuficientes"
+    assert _last_screen(driver.bot).text == detail.text
+
+
+@pytest.mark.asyncio
+async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
+    driver = await _setup(
+        database,
+        841104,
+        level=10,
+        crowns=5000,
+        professions={"primary": ("blacksmith", 18, 300), "secondary": ("artificer", 9, 40)},
+    )
+    original = await driver.slots()
+    cost = profession_change_cost(10, replacement=True)
+    assert cost == 250  # 1,00 × C(10), C(n) = round_10(100 + 15n)
+
+    hub = await driver.click("prof:root")
+    screen = await driver.press(hub, "🔄 Trocar Ofícios")
+    assert "⚒️ Principal · Ferreiro\n📈 Nível Atual · 18" in screen.text
+    assert "⚙️ Secundário · Artífice\n📈 Nível Atual · 9" in screen.text
+    assert _rows(screen) == [
+        ["🔄 Alterar Principal"],
+        ["🔄 Alterar Secundário"],
+        ["↕️ Inverter Ofícios"],
+        ["↩️ Retornar"],
     ]
-    confirm_callback = _button(screen, "Confirmar Inversão").callback_data
-    assert len(confirm_callback.encode()) < 64
-    screen = await _click(dispatcher, bot, confirm_callback, actor=actor, update_id=step)
-    assert "Alquimista" in screen.text and "Ferreiro" in screen.text
-    async with sessions() as session:
-        slots = (
-            await session.scalars(
-                select(CharacterProfession).where(CharacterProfession.character_id == character_id)
-            )
-        ).all()
-        assert {row.slot: row.profession_id for row in slots} == {
-            "primary": "alchemist",
-            "secondary": "blacksmith",
-        }
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:root"
+
+    screen = await driver.press(screen, "🔄 Alterar Principal")
+    # Os Ofícios ativos nunca aparecem; 3 opções ficam uma abaixo da outra.
+    assert _rows(screen) == [["⚗️ Alquimista"], ["🧵 Curteiro"], ["💎 Joalheiro"], ["↩️ Retornar"]]
+    assert _button(screen, "↩️ Retornar").callback_data == "prof:change"
+    # Callback forjado com um Ofício ativo não abre confirmação.
+    assert "Confirmar Troca" not in (await driver.click("prof:replace:p:1")).text
+
+    screen = await driver.press(await driver.click("prof:slot:p"), "⚗️ Alquimista")
+    assert "⚒️ Ofício Atual · Ferreiro\n📈 Nível · 18" in screen.text
+    assert "⚗️ Novo Principal · Alquimista\n📈 Nível · 1" in screen.text
+    assert f"🪙 Custo · {cost} Coroas" in screen.text
+    assert _rows(screen) == [["✅ Confirmar", "❌ Cancelar"], ["↩️ Retornar"]]
+    preview = screen
+
+    screen = await driver.press(preview, "❌ Cancelar")
+    assert "Escolha um novo Ofício Principal" in screen.text
+    assert await driver.slots() == original
+
+    screen = await driver.press(preview, "✅ Confirmar")
+    assert "Os caminhos de Asterion" in screen.text
+    # Ferreiro abandonado: progresso perdido; Secundário intacto.
+    assert await driver.slots() == (
+        {"primary": ("alchemist", 1, 0), "secondary": ("artificer", 9, 40)},
+        5000 - cost,
+    )
+
+    screen = await driver.click("prof:slot:s")
+    assert _rows(screen) == [["⚒️ Ferreiro"], ["🧵 Curteiro"], ["💎 Joalheiro"], ["↩️ Retornar"]]
+    screen = await driver.press(screen, "⚒️ Ferreiro")
+    assert "Você está substituindo seu Ofício Secundário." in screen.text
+    assert "⚙️ Ofício Atual · Artífice\n📈 Nível · 9" in screen.text
+    assert "⚒️ Novo Secundário · Ferreiro\n📈 Nível · 1" in screen.text
+    assert _button(screen, "❌ Cancelar").callback_data == "prof:slot:s"
+    await driver.press(screen, "✅ Confirmar")
+    # O Ferreiro volta no nível inicial: nada ficou guardado do abandono.
+    assert await driver.slots() == (
+        {"primary": ("alchemist", 1, 0), "secondary": ("blacksmith", 1, 0)},
+        5000 - 2 * cost,
+    )
+
+    # Coroas insuficientes: pop-up e nenhuma mudança.
+    async with driver.sessions.begin() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == driver.actor)
+        )
+        character.crowns = 0
+    before = await driver.slots()
+    screen = await driver.click("prof:replace:p:3")
+    await driver.press(screen, "✅ Confirmar")
+    answer = _last_answer(driver.bot)
+    assert answer.show_alert and answer.text == "Coroas Insuficientes"
+    assert await driver.slots() == before
+
+
+@pytest.mark.asyncio
+async def test_swap_keeps_secondary_level_and_drops_progress_above_secondary_cap(database):
+    driver = await _setup(
+        database,
+        841105,
+        level=20,
+        crowns=5000,
+        professions={"primary": ("blacksmith", 18, 300), "secondary": ("artificer", 9, 40)},
+    )
+    original = await driver.slots()
+    cost = profession_change_cost(20, replacement=False)
+    assert cost == 200  # 0,50 × C(20) = 0,50 × 400
+
+    screen = await driver.click("prof:swap")
+    assert screen.text == (
+        "↕️ Inverter Ofícios\n\n"
+        "Você está prestes a trocar as posições dos seus Ofícios. O Ofício Secundário manterá "
+        "seu nível atual ao se tornar Principal.\n\n"
+        "⚒️ Ferreiro · Nv. 18\n⚙️ Artífice · Nv. 9\n\n"
+        "⚙️ Artífice · Nv. 9\n⚒️ Ferreiro · Nv. 15\n\n"
+        "🪙 Custo · 200 Coroas\n\n"
+        "⚠️ O Ferreiro excede o limite do nível do Ofício Secundário. O progresso acima do "
+        "nível 15 será perdido."
+    )
+    assert _rows(screen) == [["✅ Confirmar", "❌ Cancelar"], ["↩️ Retornar"]]
+    preview = screen
+
+    screen = await driver.press(preview, "❌ Cancelar")
+    assert screen.text.startswith("🔄 Trocar Ofícios")
+    assert await driver.slots() == original
+
+    await driver.press(preview, "✅ Confirmar")
+    assert await driver.slots() == (
+        {"primary": ("artificer", 9, 40), "secondary": ("blacksmith", 15, 0)},
+        5000 - cost,
+    )
+
+    # Inverter de novo: nada acima do teto, então sem aviso de perda.
+    screen = await driver.click("prof:swap")
+    assert "⚠️" not in screen.text
+    assert "⚙️ Artífice · Nv. 9\n⚒️ Ferreiro · Nv. 15\n\n⚒️ Ferreiro · Nv. 15" in screen.text
+
+    # Confirmação antiga (token de antes da inversão) não aplica nada.
+    before = await driver.slots()
+    await driver.press(preview, "✅ Confirmar")
+    assert _last_answer(driver.bot).show_alert
+    assert await driver.slots() == before
+
+
+def test_replacement_options_use_two_by_two_grid_when_four_are_eligible():
+    four = ("artificer", "alchemist", "leatherworker", "jeweler")
+    rows = [[b.text for b in row] for row in render_replace_profession("secondary", four).keyboard.inline_keyboard]  # noqa: E501
+    assert rows == [
+        ["⚙️ Artífice", "⚗️ Alquimista"],
+        ["🧵 Curteiro", "💎 Joalheiro"],
+        ["↩️ Retornar"],
+    ]
+    three = four[1:]
+    rows = [[b.text for b in row] for row in render_replace_profession("primary", three).keyboard.inline_keyboard]  # noqa: E501
+    assert rows == [[f"{PROFESSION_BY_ID[p].emoji} {PROFESSION_BY_ID[p].name}"] for p in three] + [
+        ["↩️ Retornar"]
+    ]
+    assert ProfessionProgress  # tipo público usado pelas telas
 
 
 @pytest.mark.asyncio
@@ -222,54 +516,21 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
         )
         character_id = character.id
 
-    crafting_service = CraftingService(sessions, "ocaso")
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(profession_router(profession_service, crafting_service, {}))
-    bot = _telegram()
-    step = 0
-    screen = await _click(dispatcher, bot, "character:professions", actor=actor, update_id=step)
-    step += 1
-    alchemist_index = 2
-    screen = await _click(
-        dispatcher,
-        bot,
-        f"prof:d:{alchemist_index}",
-        actor=actor,
-        update_id=step,
-    )
-    step += 1
-    assert "Criação · Produzir" in screen.text
-    assert "Criação" in [
-        button.text for row in screen.reply_markup.inline_keyboard for button in row
-    ]
-
-    screen = await _click(
-        dispatcher, bot, "craft:recipes:2", actor=actor, update_id=step
-    )
-    step += 1
+    driver = _Driver(database, actor)
     recipe_index = next(
         index
         for index, recipe in enumerate(RECIPE_DEFINITIONS)
         if recipe.recipe_id == "recipe.varzeas.alchemist.heal.varzeas.iv"
     )
-    screen = await _click(
-        dispatcher,
-        bot,
-        f"craft:r:{recipe_index}",
-        actor=actor,
-        update_id=step,
-    )
-    step += 1
-    preview_callback = _button(screen, "Preview de Criação").callback_data
-    screen = await _click(dispatcher, bot, preview_callback, actor=actor, update_id=step)
-    step += 1
+    screen = await driver.click(f"craft:r:{recipe_index}:2:0")
+    assert "⚗️ Ofício · Alquimista" in screen.text
+    screen = await driver.press(screen, "🛠️ Criar")
     assert "🛠️ Criação · Preview" in screen.text
     assert "Poção de Cura da Salmoura" in screen.text
     create_callback = _button(screen, "Criar").callback_data
-    screen = await _click(dispatcher, bot, create_callback, actor=actor, update_id=step)
-    step += 1
+    screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
-    screen = await _click(dispatcher, bot, create_callback, actor=actor, update_id=step)
+    screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
 
     async with sessions() as session:
@@ -280,11 +541,5 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
                 ConsumableStack.consumable_id == "consumable.heal.varzeas.iv",
             )
         )
-        materials = (
-            await session.scalars(
-                select(MaterialStack).where(MaterialStack.character_id == character_id)
-            )
-        ).all()
         assert character.crowns == 41240
         assert potion is not None and potion.quantity == 1
-        assert materials == []

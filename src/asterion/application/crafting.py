@@ -32,6 +32,7 @@ from asterion.domain.flagelo_catalog import TEMPLATES_BY_RECIPE
 from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
     MATERIAL_NAMES,
+    ProfessionSlot,
     RecipeDefinition,
     canonical_recipe,
     recipe_crown_cost,
@@ -202,6 +203,33 @@ class CraftingService:
                 active_row is not None,
                 tuple(recipes),
             )
+
+    async def known_recipes(
+        self, actor: int
+    ) -> tuple[tuple[str, ...], tuple[RecipeDefinition, ...]] | None:
+        """Ofícios ativos (Principal, Secundário) e as Receitas conhecidas deles, em ordem.
+
+        Receitas especiais ainda não descobertas ficam de fora; nada é mostrado como bloqueado.
+        """
+        from asterion.domain.professions import recipes_for
+
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return None
+            rows = await self._profession_rows(session, character.id)
+            active = tuple(
+                row.profession_id
+                for row in sorted(rows, key=lambda row: row.slot != ProfessionSlot.PRIMARY.value)
+            )
+            known_special = await self._known_special_ids(session, character.id)
+            recipes = tuple(
+                definition
+                for profession_id in active
+                for definition in recipes_for(profession_id)
+                if not definition.unlock_id or definition.unlock_id in known_special
+            )
+            return active, recipes
 
     async def recipe(self, actor: int, recipe_id: str) -> RecipeView | None:
         definition = canonical_recipe(recipe_id)
