@@ -200,7 +200,7 @@ async def test_road_shows_hunt_and_desbravar_after_p1(database):
     assert view.activities_hidden is False
     screen = render_current_local(view, explore_state="available")
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert "Caçar" in labels
+    assert "Caçar" not in labels
     assert "Desbravar" in labels
 
 

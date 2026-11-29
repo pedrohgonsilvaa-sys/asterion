@@ -8,13 +8,10 @@ from sqlalchemy import select
 
 from asterion.application.p1 import P1Service
 from asterion.application.road import CHARNECA, REFUGE, ROAD, RoadView
-from asterion.application.round import RoundView
 from asterion.application.world import WorldService, WorldView
 from asterion.bot.character_ui import render_character
 from asterion.bot.road_ui import (
     render_current_local,
-    render_road,
-    render_round_selection,
 )
 from asterion.bot.world_handlers import world_router
 from asterion.bot.world_ui import render_adventure, render_campaign, render_world
@@ -133,23 +130,6 @@ def test_primary_telegram_screens_have_live_compact_callbacks_and_exits():
                 max_vigor=100,
             )
         ),
-        render_round_selection(
-            RoadView("charneca", uuid4(), CHARNECA, familiar=True)
-        ),
-        render_road(
-            RoundView(
-                kind="round_prepare",
-                character_id=uuid4(),
-                location=CHARNECA,
-                round_id=uuid4(),
-                state_version=1234,
-                batch_size=10,
-                hp=Decimal("100"),
-                max_hp=Decimal("100"),
-                vigor=80,
-                max_vigor=100,
-            )
-        ),
     ]
     for screen in screens:
         callbacks = _callbacks(screen)
@@ -159,7 +139,7 @@ def test_primary_telegram_screens_have_live_compact_callbacks_and_exits():
         assert all(not callback.startswith("road:unavailable:") for callback in callbacks)
 
 
-def test_local_is_the_entry_for_manual_hunt_round_and_explore():
+def test_local_is_the_entry_for_explore_without_hunt_or_round():
     local = render_current_local(
         RoadView(
             "charneca",
@@ -175,8 +155,9 @@ def test_local_is_the_entry_for_manual_hunt_round_and_explore():
         ),
         explore_state="available",
     )
-    assert _buttons(local)["road:hunt"] == "Caçar"
-    assert _buttons(local)["world:round"] == "Ronda"
+    # Decisão do autor 2026-11-29: Caçada e Ronda saíram do jogo.
+    assert "road:hunt" not in _callbacks(local)
+    assert "world:round" not in _callbacks(local)
     assert _buttons(local)["road:explore:start"] == "Desbravar"
     assert "road:round:new:5" not in _callbacks(local)
     assert _buttons(local)["road:route:refuge"] == "↩️ Retornar"
@@ -185,16 +166,6 @@ def test_local_is_the_entry_for_manual_hunt_round_and_explore():
     assert "❤️ HP · 120/200" in local.text
     assert "⚡ Vigor · 75/100" in local.text
 
-    selection = render_round_selection(
-        RoadView("charneca", uuid4(), CHARNECA, familiar=True)
-    )
-    assert [
-        button.text
-        for row in selection.keyboard.inline_keyboard
-        for button in row
-        if button.callback_data.startswith("road:round:new:")
-    ] == ["1", "2", "3"]
-    assert _callbacks(selection)[-1] == "world:local"
 
 
 def test_refuge_does_not_offer_combat_or_exploration_actions():
@@ -295,16 +266,8 @@ async def test_telegram_adventure_local_hunt_and_map_callbacks_use_real_services
         for row in local.reply_markup.inline_keyboard
         for button in row
     }
-    assert local_buttons["road:hunt"] == "Caçar"
-
-    combat = await click("road:hunt", 883409)
-    assert "⚔️" in combat.text, start_hunt_results
-    assert start_hunt_results == ["combat"]
-    assert any(
-        button.text in {"Ataque Básico", "🛡️ Defender", "⚔️ Atacar"}
-        for row in combat.reply_markup.inline_keyboard
-        for button in row
-    )
+    # Decisão do autor 2026-11-29: Caçada saiu do jogo; a luta vem do Desbravar.
+    assert "road:hunt" not in local_buttons
 
 
 @pytest.mark.asyncio
@@ -329,7 +292,7 @@ async def test_stale_road_callbacks_on_unknown_location_only_restore_safe_menu(d
     bot.session.make_request = AsyncMock(return_value=True)
 
     for update_id, callback in enumerate(
-        ("road:hunt", "road:route:charneca", "road:explore:start", "world:round"),
+        ("road:route:charneca", "road:explore:start"),
         start=883411,
     ):
         await dispatcher.feed_raw_update(

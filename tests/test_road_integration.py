@@ -834,6 +834,10 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
     )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa o Cão no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
     view = await service.explore(actor)
     assert view.kind == "combat"
     for _ in range(100):
@@ -884,6 +888,10 @@ async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, 
         road_module,
         "_explore_result",
         lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+    # A luta do Desbravar sorteia na tabela completa do Local; fixa o Cão no teste.
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
     )
     view = await service.explore(actor)
     for _ in range(100):

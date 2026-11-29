@@ -92,17 +92,12 @@ from asterion.domain.road import (
     BOSQUE_LOCATION,
     CHARNECA_BRAZIER,
     CHARNECA_LOCATION,
-    CONFINS_ANDARILHO_REPETIDO,
-    CONFINS_ARANHA_LIMIAR,
     CONFINS_ARQUIVO_RETORNO_DUNGEON_UNLOCK,
     CONFINS_BASIC_MATERIAL_CREATURE_IDS,
     CONFINS_CAMARA_CONTRADICOES_DUNGEON_UNLOCK,
     CONFINS_CAMARA_REGENCIA,
     CONFINS_CAMARA_REGENCIA_ACCESS_UNLOCK,
     CONFINS_CAMARA_REGENCIA_LOCATION,
-    CONFINS_CAO_NEVOA,
-    CONFINS_CASCA_REFLEXO,
-    CONFINS_CERVO_PASSO_DUPLO,
     CONFINS_COURO_MARCHA,
     CONFINS_ESTRADA_CONFERIDA_BRAZIER,
     CONFINS_ESTRADAS_ACCESS_UNLOCK,
@@ -116,7 +111,6 @@ from asterion.domain.road import (
     CONFINS_FRATURAS_HUNT_UNLOCK,
     CONFINS_FRATURAS_LIMIAR,
     CONFINS_FRATURAS_LIMIAR_LOCATION,
-    CONFINS_GRALHA_DUAS_SOMBRAS,
     CONFINS_LIMIAR_FIRME_BRAZIER,
     CONFINS_MARCHA,
     CONFINS_MARCHA_ACCESS_UNLOCK,
@@ -124,7 +118,6 @@ from asterion.domain.road import (
     CONFINS_MARCHA_HUNT_UNLOCK,
     CONFINS_MARCHA_LOCATION,
     CONFINS_MARCO_DUPLO_BRAZIER,
-    CONFINS_MARIPOSA_SEM_HORIZONTE,
     CONFINS_MUSGO_LIMIAR,
     CONFINS_NO_CENTRAL,
     CONFINS_NO_CENTRAL_ACCESS_UNLOCK,
@@ -135,12 +128,10 @@ from asterion.domain.road import (
     CONFINS_PO_REFERENCIA,
     CONFINS_REGION,
     CONFINS_REGION_UNLOCK,
-    CONFINS_SANGUESSUGA_PALIDA,
     CONFINS_TESTEMUNHA_BRAZIER,
     CONFINS_ULTIMO_REFUGIO,
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
-    CONFINS_VIGIA_DESFASADO,
     EXPLORATION_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
@@ -173,6 +164,7 @@ from asterion.domain.road import (
     ROAD_LOCATION,
     RUINS_BRAZIER,
     RUINS_LOCATION,
+    RUINS_PROFILE,
     RULESET,
     VARZEAS_BASIC_MATERIAL_CREATURE_IDS,
     VARZEAS_BREJOS,
@@ -227,6 +219,7 @@ from asterion.domain.road import (
     create_road_combat,
     creature_for,
     crowns,
+    eligible_creature_weights,
     enemy_xp,
     equipment_rarity,
     hunt_enemy_level,
@@ -727,6 +720,8 @@ class RoadView:
     attempt_id: UUID | None = None
     result_id: str | None = None
     result_text: str | None = None
+    # Categoria do Desbravar (combat, narrative...): a luta volta ao menu Desbravar.
+    exploration_category: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -2466,7 +2461,12 @@ class RoadService:
             blocking = await self._road_blocking_view(s, c)
             if blocking is not None:
                 return blocking
-            hunt_profile = await self._available_local_profile(s, c, world, "explore")
+            if world.location == CAMARA:
+                # Decisão do autor 2026-11-29 (Entrega 2): a Câmara do Poente desbrava
+                # com os monstros e eventos das Ruínas do Vigia.
+                hunt_profile = RUINS_PROFILE
+            else:
+                hunt_profile = await self._available_local_profile(s, c, world, "explore")
             if hunt_profile is None:
                 return None
             explore_profile = EXPLORATION_PROFILES[hunt_profile.local_id]
@@ -2618,81 +2618,14 @@ class RoadService:
                 )
             category, result_id, result_text = result
             selected_creature_id = None
-            if (
-                category == "combat"
-                and hunt_profile.local_id == CONFINS_MARCHA_LOCATION
-            ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_CAO_NEVOA, 45),
-                        (CONFINS_GRALHA_DUAS_SOMBRAS, 35),
-                        (CONFINS_CERVO_PASSO_DUPLO, 20),
-                    )
-                    if c.level >= creature_for(creature_id).min_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif (
-                category == "combat"
-                and hunt_profile.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
-            ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_ANDARILHO_REPETIDO, 30),
-                        (CONFINS_ARANHA_LIMIAR, 30),
-                        (CONFINS_GRALHA_DUAS_SOMBRAS, 20),
-                        (CONFINS_CAO_NEVOA, 20),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif (
-                category == "combat"
-                and hunt_profile.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
-            ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_ARANHA_LIMIAR, 20),
-                        (CONFINS_CERVO_PASSO_DUPLO, 20),
-                        (CONFINS_SANGUESSUGA_PALIDA, 20),
-                        (CONFINS_CASCA_REFLEXO, 20),
-                        (CONFINS_MARIPOSA_SEM_HORIZONTE, 20),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif category == "combat" and hunt_profile.local_id == CONFINS_NO_CENTRAL_LOCATION:
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_SANGUESSUGA_PALIDA, 20),
-                        (CONFINS_CASCA_REFLEXO, 25),
-                        (CONFINS_MARIPOSA_SEM_HORIZONTE, 20),
-                        (CONFINS_VIGIA_DESFASADO, 35),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
+            if category == "combat" and offer.forced is None:
+                # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
+                # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
+                # elites, nos mesmos pesos e filtros de nível da Caçada.
+                candidates = eligible_creature_weights(hunt_profile, c.level)
+                if candidates:
+                    selected_creature_id = weighted_choice(f"{seed}:creature", candidates)
+                    result_text = f"Combate · {creature_for(selected_creature_id).name}"
             attempt = ExplorationAttempt(
                 character_id=c.id,
                 local_id=attempt_local_id,
@@ -7747,6 +7680,7 @@ class RoadService:
             attempt_id=attempt.id if attempt else None,
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
+            exploration_category=attempt.category if attempt else None,
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
