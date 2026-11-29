@@ -138,7 +138,7 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
         rows.append([_button("🎁 Resgatar", "bn:gift:claim")])
     rows.append(_BACK)
     return Screen(
-        _html("🎁 <b>Dádiva Diária</b>", "\n".join(lines)), _IMAGE, _keyboard(rows), "HTML"
+        _html("🎁 <b>Dádiva Diária</b>", "\n".join(lines)), "menu.dadiva", _keyboard(rows), "HTML"
     )
 
 
@@ -173,7 +173,7 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
             milestones,
             claim,
         ),
-        _IMAGE,
+        "menu.chamado",
         _keyboard(rows),
         "HTML",
     )
@@ -189,7 +189,7 @@ def render_code_prompt(error: str | None = None) -> Screen:
             escape(error) if error else None,
             "✏️ <b>Digite o código para resgatar.</b>",
         ),
-        _IMAGE,
+        "menu.codigos",
         _keyboard([_BACK]),
         "HTML",
     )
@@ -255,4 +255,4 @@ def community_keyboard(url: str | None, *, with_menu: bool = True) -> InlineKeyb
 
 def render_community(url: str | None) -> Screen:
     text = community_invite_text() if url else "🌘 O link da Comunidade ainda não foi configurado."
-    return Screen(text, _IMAGE, community_keyboard(url))
+    return Screen(text, "menu.comunidade", community_keyboard(url))

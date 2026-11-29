@@ -192,7 +192,7 @@ def render_root(trade: TradeView | None) -> Screen:
     """Menu do Mercado (decisão do autor 2026-11-26 §8.1)."""
     return Screen(
         _html("🏪 <b>Mercado</b>", _i(MARKET_TEXT), _i(MARKET_HINT)),
-        IMAGE_KEY,
+        "menu.mercado",
         _keyboard(
             # Decisão do autor 2026-11-29: Ofícios (agora com Edran) e Armazém (no
             # Inventário) saem do Mercado; os quatro serviços ficam um abaixo do outro.
@@ -313,7 +313,7 @@ def render_my_shop(
             ),
             "\n\n".join(blocks) if blocks else None,
         ),
-        IMAGE_KEY,
+        "menu.loja_pessoal",
         _keyboard(
             [_button("➕ Vender", "mkt:add"), _button("🛠️ Serviços", "svc:mine")],
             [_button("📋 Anúncios", "mkt:ads"), _button("📣 Divulgar", "mkt:promote")],

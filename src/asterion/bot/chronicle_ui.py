@@ -523,7 +523,7 @@ def render_hall(view: HallView) -> Screen:
             lines.append("Nenhuma Guilda batalhou neste ciclo.")
     return Screen(
         "\n".join(lines),
-        _IMAGE,
+        "menu.salao_vigilia",
         _keyboard([[_button("← Classificação da Vigília", "pvp:rank")]]),
     )
 

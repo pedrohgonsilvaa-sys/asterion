@@ -67,6 +67,34 @@ _PROLOGUE_ART = {
 # Screens that show the first permanent Brazier keep their historical key.
 _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 
+# Main-menu button art in assets/menu: image key of the screen it opens -> file stem.
+_MENU_ART = {
+    "menu.despertar": "menu_despertar_dos_flagelos",
+    "menu.ruptura": "menu_ruptura_do_veu",
+    "menu.forja": "menu_forja",
+    "menu.patrono": "menu_patrono",
+    "menu.salao_vigilia": "menu_salao_vigilia",
+    "menu.classificacao": "menu_classificacao",
+    "menu.classificacao_vigilia": "menu_classificacao_vigilia",
+    "menu.arena_vigilia": "menu_arena_vigilia",
+    "menu.dadiva": "menu_dadiva",
+    "menu.chamado": "menu_chamado",
+    "menu.codigos": "menu_codigos",
+    "menu.comunidade": "menu_comunidade",
+    "menu.mercado": "menu_mercado",
+    "menu.loja_pessoal": "menu_loja_pessoal",
+    "menu.guilda": "menu_guilda",
+    "menu.configuracoes": "menu_configuracoes",
+    "menu.codice.bestiario": "menu_codice_bestiario",
+    "menu.codice.mundo": "menu_codice_mundo",
+    "menu.codice.locais": "menu_codice_locais",
+    "menu.codice.povos": "menu_codice_povos",
+    "menu.codice.figuras": "menu_codice_figuras",
+    "menu.codice.historia": "menu_codice_historia",
+    "menu.codice.misterios": "menu_codice_misterios",
+    "menu.codice.cronicas": "menu_codice_cronicas",
+}
+
 
 # Location (road constants) -> (folder in assets/maps, file stem).
 _MAP_LOCATIONS = {
@@ -654,6 +682,10 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                     continue
                 for suffix in _QUEST_SUFFIXES:
                     images[quest + suffix] = ref
+    for key, stem in _MENU_ART.items():
+        ref = _pattern(base, "menu", stem)
+        if ref:
+            images[key] = ref
     for alias, target in _ALIASES.items():
         if target in images:
             images[alias] = images[target]

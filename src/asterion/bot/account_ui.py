@@ -101,7 +101,7 @@ def render_settings() -> Screen:
             "<i>Aqui você gerencia as preferências da sua conta, as notificações e as opções "
             "de ajuda de Asterion.</i>",
         ),
-        "menu",
+        "menu.configuracoes",
         _keyboard(
             [
                 [_button("🔔 Notificações", "settings:notifications"), _button("🆘 Ajuda", "help:root")],  # noqa: E501

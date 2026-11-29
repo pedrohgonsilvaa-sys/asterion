@@ -115,7 +115,7 @@ def render_shop(view: ShopView, notice: str | None = None) -> Screen:
             "📜 <b>Passe da Crônica</b>\n<i>Libera a camada Premium da Trilha da Crônica "
             "desta Crônica, inclusive nos Marcos já alcançados.</i>",
         ),
-        _IMAGE,
+        "menu.patrono",
         _keyboard(
             [
                 [_button("👑 Patrono", f"pay:t:{PATRON}"), _button("📜 Crônica", "pay:pass")],

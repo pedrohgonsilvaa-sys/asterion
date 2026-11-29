@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime
 from html import escape
 from uuid import UUID
@@ -234,6 +235,11 @@ def _can_manage(guild: GuildView) -> bool:
 
 
 def render_guild_menu(guild: GuildView | None, **_ignored) -> Screen:
+    """Menu da Guilda, com a arte de botão do menu principal (assets/menu)."""
+    return replace(_render_guild_menu(guild), image_key="menu.guilda")
+
+
+def _render_guild_menu(guild: GuildView | None) -> Screen:
     if guild is None:
         return _screen(
             blocks("🏰 <b>Guilda</b>", narrative(NO_GUILD_TEXT)),
