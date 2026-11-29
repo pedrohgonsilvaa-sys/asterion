@@ -391,16 +391,15 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
         # Decisão do autor 2026-11-26 §5.2: emoji exclusivo + "Despertar de <nome curto>";
         # a barra começa vermelha e fica toda roxa em 100%.
         # Decisão do autor 2026-11-29 §1: percentual monoespaçado ao lado da barra e
-        # alerta abaixo dela (100% desperta; 70–99% se aproxima; <70% sem alerta).
+        # alerta acima do título (100% desperta; 70–99% se aproxima; <70% sem alerta).
         flagelo_bar = hud.flagelo.bar
+        alert = awakening_alert(flagelo_bar.region_id, flagelo_bar.percent)
         lines = [
+            *([alert] if alert else []),
             flagelo_heading(flagelo_bar.region_id),
             f"{awakening_bar(flagelo_bar.points, flagelo_bar.threshold)} "
             f"{mono(f'{flagelo_bar.percent}%')}",
         ]
-        alert = awakening_alert(flagelo_bar.region_id, flagelo_bar.percent)
-        if alert:
-            lines.append(alert)
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
