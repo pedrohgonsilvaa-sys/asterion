@@ -39,6 +39,7 @@ from asterion.application.item_escrow import (
     EscrowError,
     NegotiableEntry,
     deliver_to_inventory,
+    equipment_contribution,
     is_mythic,
     negotiable_entries,
     require_trading_character,
@@ -46,6 +47,7 @@ from asterion.application.item_escrow import (
     take_from_inventory,
 )
 from asterion.application.legacy_mark_effects import listing_slots, promotion_cooldown
+from asterion.domain.equipment_stats import EquipmentStatContribution
 from asterion.domain.market import (
     BIGINT_MAX,
     LISTING_DURATION,
@@ -96,6 +98,8 @@ class ListingView:
     unit_price: int
     terms_version: int
     expires_at: datetime
+    # Equipamento: atributos lidos do snapshot em custódia (apresentação).
+    contribution: EquipmentStatContribution | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -756,6 +760,20 @@ def _check_price(unit_price: int, quantity: int) -> None:
         raise MarketError("price_out_of_range")
 
 
+def _listing_contribution(row: MarketListing) -> EquipmentStatContribution | None:
+    """Atributos do equipamento anunciado, lidos do snapshot em custódia."""
+    if row.item_kind != "equipment":
+        return None
+    snapshot = row.item_snapshot or {}
+    return equipment_contribution(
+        item_id=str(snapshot.get("id", row.id)),
+        slot=snapshot.get("slot"),
+        item_level=snapshot.get("item_level"),
+        rarity=snapshot.get("rarity"),
+        payload=snapshot.get("payload"),
+    )
+
+
 def _listing_view(row: MarketListing) -> ListingView:
     return ListingView(
         listing_id=row.id,
@@ -767,6 +785,7 @@ def _listing_view(row: MarketListing) -> ListingView:
         unit_price=row.unit_price,
         terms_version=row.terms_version,
         expires_at=row.expires_at,
+        contribution=_listing_contribution(row),
     )
 
 

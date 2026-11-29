@@ -192,7 +192,7 @@ def art_label(view: DoctrineCollectionView, art_id: str) -> str:
 def _art_lines(view: DoctrineCollectionView, doctrine: DoctrineView) -> str:
     arts = doctrine.configuration["arts"]
     return "\n".join(
-        art_label(view, arts[str(slot)]) if str(slot) in arts else f"⛔️ {EMPTY}"
+        art_label(view, arts[str(slot)]) if str(slot) in arts else f"➖ {EMPTY}"
         for slot in (1, 2, 3)
     )
 
@@ -204,7 +204,7 @@ def _talent_lines(doctrine: DoctrineView) -> str:
     for item in talents:
         definition = TALENT_DEFINITIONS.get(item["talent_id"])
         lines.append(f"🌿 {escape(definition.name if definition else 'Indisponível')}")
-    lines.extend(f"⛔️ {EMPTY}" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
+    lines.extend(f"➖ {EMPTY}" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
     return "\n".join(lines)
 
 
@@ -222,10 +222,10 @@ def _doctrine_page(
     if page == 1:
         body = [
             f"🛡️ {bold('Equipamentos')}\n\n{_equipment_lines(doctrine)}",
-            f"🧿 {bold('Artes')}\n\n{_art_lines(view, doctrine)}",
+            f"🧿 {bold('Artes')}\n{_art_lines(view, doctrine)}",
         ]
     else:
-        body = [f"🌳 {bold('Talentos')}\n\n{_talent_lines(doctrine)}"]
+        body = [f"🌳 {bold('Talentos')}\n{_talent_lines(doctrine)}"]
     return ["\n".join(header), *body]
 
 

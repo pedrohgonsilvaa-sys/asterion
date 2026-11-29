@@ -14,7 +14,6 @@ from asterion.bot.craft_service_ui import (
     price_prompt,
     render_confirm_cancel,
     render_my_services,
-    render_offer,
     render_offerable,
     render_order_done,
     render_order_preview,
@@ -82,9 +81,7 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             await show(
                 query, render_shop_services(await services.shop_services(actor, unpack(parts[2])))
             )
-        elif action == "o":
-            await show(query, render_offer(await services.offer(actor, unpack(parts[2]))))
-        elif action == "ord":
+        elif action in {"o", "ord"}:
             await show(
                 query, render_order_preview(await services.prepare_order(actor, unpack(parts[2])))
             )
@@ -100,10 +97,9 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
         except CraftServiceError as exc:
             if exc.code not in {"offer_updated", "order_stale", "preview_expired"}:
                 raise
-            offer_id = await services.order_offer(actor, order_id)
-            await show(
-                query, render_offer(await services.offer(actor, offer_id), error_text(exc.code))
-            )
+            offer = await services.offer(actor, await services.order_offer(actor, order_id))
+            listing = await services.shop_services(actor, offer.shop_id)
+            await show(query, render_shop_services(listing, error_text(exc.code)))
             return
         await show(query, render_order_done(result))
         if result.notify_artisan and not result.already_committed:

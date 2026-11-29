@@ -31,7 +31,12 @@ from asterion.application.inventory_capacity import (
     inventory_slots,
     pending_capacity,
 )
-from asterion.domain.equipment import assign_equipment_instance_id
+from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot
+from asterion.domain.equipment_stats import (
+    EquipmentStatContribution,
+    equipment_stat_contribution,
+    item_snapshot_from_persisted,
+)
 from asterion.domain.market import MYTHIC_RARITY, market_unlocked
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -76,6 +81,32 @@ class NegotiableEntry:
     rarity: str | None
     eligible: bool
     reason: str | None
+    # Equipamento: atributos para a tela de anúncio (apresentação).
+    contribution: EquipmentStatContribution | None = None
+
+
+def equipment_contribution(
+    *, item_id: str, slot: str | None, item_level: int | None, rarity: str | None,
+    payload: dict | None,
+) -> EquipmentStatContribution | None:  # fmt: skip
+    """Atributos de um equipamento persistido; ``None`` se o registro não for legível."""
+    assignment = assignment_for_item_slot(slot or "")
+    if assignment is None or item_level is None or not rarity:
+        return None
+    payload = payload or {}
+    try:
+        return equipment_stat_contribution(
+            item_snapshot_from_persisted(
+                item_instance_id=str(payload.get("item_instance_id") or item_id),
+                equipped_slot=assignment.slot.value,
+                item_slot=slot or "",
+                item_level=item_level,
+                rarity=rarity,
+                payload=payload,
+            )
+        )
+    except Exception:  # noqa: BLE001 - registro ilegível só perde a linha de atributos
+        return None
 
 
 async def require_trading_character(
@@ -178,8 +209,14 @@ async def negotiable_entries(
         entries = []
         for item in items:
             reason = equipment_block_reason(item, equipped=item.id in equipped)
+            contribution = equipment_contribution(
+                item_id=str(item.id), slot=item.slot, item_level=item.item_level,
+                rarity=item.rarity, payload=item.payload,
+            )  # fmt: skip
             entries.append(
-                NegotiableEntry(item.id, kind, item.item_name, 1, item.rarity, not reason, reason)
+                NegotiableEntry(
+                    item.id, kind, item.item_name, 1, item.rarity, not reason, reason, contribution
+                )
             )
         return tuple(entries)
     model = _STACK_MODELS.get(kind)

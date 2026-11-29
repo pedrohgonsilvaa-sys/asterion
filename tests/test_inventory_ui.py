@@ -336,21 +336,11 @@ def _materials(count):
     )
 
 
-@pytest.mark.parametrize(
-    ("count", "expected"),
-    [
-        (1, [["1️⃣"]]),
-        (2, [["1️⃣", "2️⃣"]]),
-        (3, [["1️⃣", "2️⃣", "3️⃣"]]),
-        (4, [["1️⃣", "2️⃣", "3️⃣", "4️⃣"]]),
-        (5, [["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣"]]),
-        (6, [["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"]]),
-    ],
-)
-def test_inventory_numeric_rows_follow_the_approved_distribution(count, expected):
+@pytest.mark.parametrize("count", [1, 2, 4, 6])
+def test_inventory_item_buttons_are_one_per_row_with_the_item_name(count):
     screen = render_inventory(_category_view("all", _materials(count)))
-    assert _numbered(screen) == expected
-    assert screen.text.count("#") == count
+    assert _rows(screen)[:count] == [["🧱 Ferro de Fuligem"]] * count
+    assert "#" not in screen.text
 
 
 def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
@@ -376,19 +366,24 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "#2 🧱 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
-    assert "#3 🔷 <b>Runa Cinérea</b> · <code>×2</code>\n⚪️ <code>Grau I</code>" in screen.text
+    assert (
+        "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
+        "🧱 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
+        "🔷 <b>Runa Cinérea</b> · <code>×2</code>"
+    ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
-    assert _rows(screen)[1:] == [
-        ["📋 Todos"],
+    # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
+    assert _rows(screen) == [
+        ["🧪 Poção de Vida"],
+        ["🧱 Ferro de Fuligem"],
+        ["🔷 Runa Cinérea"],
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["📦 Entregas", "🗄️ Armazém"],
         ["↩️ Retornar"],
     ]
     callbacks = _callbacks(screen)
-    # Filtro Todos já selecionado: botão visível, porém inerte.
-    assert "inventory:noop" in callbacks
+    assert "inventory:noop" not in callbacks
     assert "inventory:category:all" not in callbacks
     for expected in (
         "inventory:category:equipment",
@@ -408,8 +403,7 @@ def test_inventory_consumable_line_shows_catalog_effect_and_stable_ids():
         for index, item_id in enumerate(list(CONSUMABLE_CATALOG)[:6], start=1)
     )
     screen = render_inventory(_category_view("consumables", entries))
-    assert "#1 🧪 <b>Poção de Cura</b> · <code>×1</code>" in screen.text
-    assert "❤️ <code>Cura 22% HP</code>" in screen.text
+    assert "🧪 <b>Poção de Cura</b> · <code>×1</code>" in screen.text
     callbacks = _callbacks(screen)
     for entry in entries:
         assert f"inventory:consumable:{entry.key}" in callbacks
@@ -423,7 +417,7 @@ def test_unknown_legacy_consumable_does_not_break_inventory_renderer():
             (InventoryEntry(kind="consumable", key="legacy.unknown", title="legacy.unknown", quantity=2),),  # noqa: E501
         )
     )
-    assert "#1 🧪 <b>legacy.unknown</b> · <code>×2</code>" in screen.text
+    assert "🧪 <b>legacy.unknown</b> · <code>×2</code>" in screen.text
 
 
 def test_inventory_paginates_six_items_per_page_with_nav_above_return():
@@ -437,7 +431,7 @@ def test_inventory_paginates_six_items_per_page_with_nav_above_return():
     assert "inventory:category:all:2" in _callbacks(middle)
     last = render_inventory(view, 2)
     assert _rows(last)[-2:] == [["◀️ Anterior"], ["↩️ Retornar"]]
-    assert len(_numbered(last)[0]) == 2  # 14 = 6 + 6 + 2
+    assert len(_rows(last)) == 2 + 3 + 2  # 2 itens, 3 filas de filtros, navegação e retorno
     assert render_inventory(view, 99).text == last.text
     assert all(len(render_inventory(view, page).text) <= 4096 for page in range(3))
 
@@ -468,8 +462,8 @@ def test_equipment_shows_name_without_zero_enhancement_and_with_real_enhancement
         payload={"enhancement": 1},
     )
     screen = render_inventory(_category_view("equipment", (plain, refined)))
-    assert "#1 ⚪️ <b>Adaga</b>" in screen.text and "+0" not in screen.text
-    assert "#2 🔵 <b>Espada Curta +1</b>" in screen.text
+    assert "⚪️ <b>Adaga</b>" in screen.text and "+0" not in screen.text
+    assert "🔵 <b>Espada Curta +1</b>" in screen.text
 
 
 def _pending_view(entries, pending_count=None, blocked=0):

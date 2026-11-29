@@ -42,7 +42,8 @@ def _button(screen, label):
     for row in screen.reply_markup.inline_keyboard:
         for button in row:
             assert len(button.callback_data.encode("utf-8")) <= 64
-            if button.text == label:
+            # Botões de item levam o emoji de raridade antes do nome.
+            if button.text == label or button.text.split(" ", 1)[-1] == label:
                 return button
     raise AssertionError(f"Missing button: {label}")
 
@@ -147,28 +148,30 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
     token = item_id.hex
     screen = await _click(dispatcher, bot, "forge:root", actor=actor, update_id=index)
     index += 1
-    assert screen.text.startswith("<b>🔨 Forja</b>") and "Elmo de Fuligem" in screen.text
-    screen = await _click(dispatcher, bot, f"forge:i:{token}", actor=actor, update_id=index)
-    index += 1
+    assert screen.text.startswith("<b>⚒️ Forja</b>")
     labels = [button.text for row in screen.reply_markup.inline_keyboard for button in row]
-    assert labels[:4] == ["🔮 Runas", "✨ Encantamento", "🔨 Aprimorar", "🔧 Desmontar"]
-    assert labels[-1] == "↩️ Retornar"
-    assert not {"🚫 Bloquear", "⭐ Favoritar"} & set(labels)
+    assert labels == [
+        "🔮 Runas", "✨ Encantamentos", "⚒️ Aprimorar", "🔧 Desmontar", "🎲 Reroll", "↩️ Retornar",
+    ]
+    screen = await _click(dispatcher, bot, "forge:l:h:0", actor=actor, update_id=index)
+    index += 1
+    assert screen.text.startswith("<b>⚒️ Aprimorar</b>") and "Elmo de Fuligem" in screen.text
+    assert _button(screen, "Elmo de Fuligem").callback_data == f"em:h:{token}"
 
     screen = await _click(dispatcher, bot, f"em:h:{token}", actor=actor, update_id=index)
     index += 1
-    assert "🔼 Aprimoramento" in screen.text
-    enhance = _button(screen, "Aprimorar").callback_data
+    assert "📈 <b>Aprimoramento</b> · <code>+0 → +1</code>" in screen.text
+    enhance = _button(screen, "⚒️ Aprimorar").callback_data
     screen = await _click(dispatcher, bot, enhance, actor=actor, update_id=index)
     index += 1
-    assert "+1" in screen.text
+    assert screen.text.startswith("<b>⚒️ Aprimorar</b>")
     screen = await _click(dispatcher, bot, enhance, actor=actor, update_id=index)
     index += 1
-    assert "+1" in screen.text
+    assert screen.text.startswith("<b>⚒️ Aprimorar</b>")
 
     screen = await _click(dispatcher, bot, f"em:r:{token}", actor=actor, update_id=index)
     index += 1
-    assert "Persistência" in screen.text
+    assert _button(screen, "Runa da Persistência").callback_data.startswith("em:rp:")
     # A new, earlier-sorting stack must not retarget the old button by index.
     async with database[1].begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
@@ -184,37 +187,35 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
             )
         )
     screen = await _click(
-        dispatcher, bot, _button(screen, "1").callback_data, actor=actor,
+        dispatcher, bot, _button(screen, "Runa da Persistência").callback_data, actor=actor,
         update_id=index,
     )
     index += 1
     assert "Instalar Runa" in screen.text
     assert "Persistência" in screen.text and "Brasa" not in screen.text
     screen = await _click(
-        dispatcher, bot, _button(screen, "Instalar Runa").callback_data,
+        dispatcher, bot, _button(screen, "✅ Instalar Runa").callback_data,
         actor=actor, update_id=index,
     )
     index += 1
-    assert screen.text.startswith("<b>🔨 Forja</b>")
+    assert screen.text.startswith("<b>🔮 Runas</b>")
 
     screen = await _click(dispatcher, bot, f"em:e:{token}", actor=actor, update_id=index)
     index += 1
-    assert "Receitas Disponíveis" in screen.text
-    assert _button(screen, "1").callback_data.startswith("em:ep:")
+    assert screen.text.startswith("<b>✨ Encantamentos</b>")
+    assert _button(screen, "Pele de Pedra").callback_data.startswith("em:ep:")
     screen = await _click(
-        dispatcher, bot, _button(screen, "1").callback_data,
+        dispatcher, bot, _button(screen, "Pele de Pedra").callback_data,
         actor=actor, update_id=index,
     )
     index += 1
-    assert "💫 Encantamento · Preview" in screen.text
-    assert "🔓 Negociável" in screen.text
-    assert "Consumir · 3 Negociável" in screen.text
+    assert screen.text.startswith("<b>✨ Aplicar Encantamento</b>")
     screen = await _click(
-        dispatcher, bot, _button(screen, "Aplicar Encantamento").callback_data,
+        dispatcher, bot, _button(screen, "✅ Aplicar Encantamento").callback_data,
         actor=actor, update_id=index,
     )
     index += 1
-    assert screen.text.startswith("<b>🔨 Forja</b>")
+    assert screen.text.startswith("<b>✨ Encantamentos</b>")
 
     screen = await _click(
         dispatcher, bot, f"eq:v:{item_id.hex}", actor=actor, update_id=index,

@@ -16,7 +16,6 @@ from asterion.application.equipment_modifications import (
 from asterion.domain.professions import CATALYST_I, FRAGMENT_I, IRON, RESIDUE
 from asterion.infrastructure.db.models import (
     Character,
-    CharacterEquipmentSlot,
     CharacterProfession,
     EquipmentItem,
     MaterialStack,
@@ -317,11 +316,28 @@ async def test_reroll_changes_only_one_secondary_and_costs_once(database):
 
 
 @pytest.mark.asyncio
-async def test_dismantle_protection_and_equipped_validator_flow(database):
+async def test_equipped_item_must_be_unequipped_before_dismantle(database):
+    actor = 870109
+    character_id = await _seed(database, actor)
+    item_id = await _item(database, character_id, "c2:dismantle:eq", "Torso",
+                          rarity="Épico", equipped=True)
+    service = EquipmentModificationService(database[1], "ocaso")
+    preview = await service.dismantle_preview(actor, item_id)
+    assert preview is not None and not preview.available and preview.reason == "EQUIPPED"
+    with pytest.raises(EquipmentModificationRejected, match="EQUIPPED"):
+        await service.dismantle(actor, item_id,
+                                expected_item_version=preview.item_version,
+                                expected_configuration_version=preview.combat_configuration_version)
+    _, item = await _state(database, character_id, item_id)
+    assert item is not None
+
+
+@pytest.mark.asyncio
+async def test_dismantle_protection_flow(database):
     actor = 870107
     character_id = await _seed(database, actor)
     item_id = await _item(database, character_id, "c2:dismantle", "Torso",
-                          rarity="Épico", equipped=True)
+                          rarity="Épico")
     service = EquipmentModificationService(database[1], "ocaso")
     first = await service.dismantle_preview(actor, item_id)
     assert first is not None and first.available
@@ -350,11 +366,7 @@ async def test_dismantle_protection_and_equipped_validator_flow(database):
                             expected_configuration_version=ready.combat_configuration_version)
     character, item = await _state(database, character_id, item_id)
     assert item is None
-    assert character.combat_configuration_version == first.combat_configuration_version + 1
     async with database[1]() as session:
-        equipped = await session.scalar(select(CharacterEquipmentSlot).where(
-            CharacterEquipmentSlot.character_id == character_id))
-        assert equipped is None
         mats = (await session.scalars(select(MaterialStack).where(
             MaterialStack.character_id == character_id))).all()
         assert sum(row.quantity for row in mats) == 11

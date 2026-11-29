@@ -359,6 +359,7 @@ def get_bot_runtime() -> BotRuntime:
     dispatcher.update.outer_middleware(GuildActivityMiddleware(guilds))
     dispatcher.include_router(guilds_router(guilds, settings.creation_images))
     # Before creation_router: its /start would swallow Shop deep links.
+    craft_services = CraftServiceService(SessionFactory, settings.server_id)
     dispatcher.include_router(
         market_router(
             MarketService(SessionFactory, settings.server_id),
@@ -366,13 +367,10 @@ def get_bot_runtime() -> BotRuntime:
             settings.creation_images,
             community_chat_id=settings.community_chat_id,
             community_topic_id=settings.community_market_topic_id,
+            services=craft_services,
         )
     )
-    dispatcher.include_router(
-        craft_service_router(
-            CraftServiceService(SessionFactory, settings.server_id), settings.creation_images
-        )
-    )
+    dispatcher.include_router(craft_service_router(craft_services, settings.creation_images))
     # Contratos Regionais: dormant unless ASTERION_CONTRACTS_ENABLED
     # (see docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
     set_contracts_enabled(settings.contracts_enabled)

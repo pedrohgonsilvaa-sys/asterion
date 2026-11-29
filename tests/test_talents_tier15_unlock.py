@@ -288,7 +288,7 @@ async def test_all_six_classes_can_acquire_all_nv15_talents_and_reload_public_sn
         for talent in tier15:
             assert f"<b>{talent.name}</b> · Adquirido" in listing
         future = next(talent for talent in TALENTS_BY_CLASS[character_class] if talent.level == 35)
-        assert f"<b>{future.name}</b> · Requer Nv. 35" in listing
+        assert f"<b>{future.name}</b> · Nv. 35" in listing
         detail = render_talent_detail(view, future)
         assert "🌿 Adquirir" not in [
             button.text
