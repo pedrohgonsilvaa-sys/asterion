@@ -59,6 +59,11 @@ def map_image_key(region_key: str | None) -> str:
     return f"region.{region_key}" if region_key else "map"
 
 
+# Decisão do autor 2026-11-29: tocar na Região teleporta o personagem até ela (sem lista
+# de Locais). Na Região atual, o toque não faz nada.
+MAP_GO_PREFIX = "world:map:go:"
+
+
 def render_map(
     regions: list[tuple[str, str, str]],
     *,
@@ -69,7 +74,7 @@ def render_map(
     """Raiz do Mapa: um botão por Região conhecida (``(nome, chave, ícone)``)."""
     rows = column(
         *(
-            button(f"{icon} {name}", f"world:map:region:{key}{_suffix(from_local)}")
+            button(f"{icon} {name}", f"{MAP_GO_PREFIX}{key}")
             for name, key, icon in regions
         )
     )

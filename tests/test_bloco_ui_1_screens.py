@@ -117,14 +117,15 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     assert screen.image_key == location_key(REFUGE)
     assert screen.image_key != refuge_ui.REFUGE_BRAZIER_ID
     assert _labels(screen) == [
-        ["🧭 Alda Veyr", "🖋️ Oren Cal"],
-        ["⚔️ Darian Veyr", "🛠️ Ofícios"],
-        ["🎭 Caminho", "📜 Missões"],
+        ["🧭 Alda", "🖋️ Oren"],
+        ["⚔️ Darian", "⚒️ Edran"],
+        ["🎭 Ysmera", "📜 Corvin"],
         ["↩️ Retornar"],
     ]
+    # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "character:path", "world:missions", "adv:hub",
+        "refuge:ysmera", "refuge:corvin", "tdo:explore",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -153,7 +154,19 @@ def test_darian_and_npcs():
     for npc in (refuge_ui.render_alda(), refuge_ui.render_oren()):
         assert _labels(npc) == [["↩️ Retornar"]]
         assert _callbacks(npc) == ["refuge:local"]
-    assert "🖋️ <b>Oren Cal</b>" in refuge_ui.render_oren().text
+    # Decisão do autor 2026-11-29: título em negrito, fala em itálico, narração normal.
+    oren = refuge_ui.render_oren().text
+    assert oren.startswith("<b>🖋️ Oren Cal, o Cronista das Cinzas</b>\n\nOren não ergue")
+    assert "<i>— Todo viajante" in oren
+    assert refuge_ui.render_darian(shields=False).text.startswith(
+        "<b>⚔️ Darian Veyr, o Mestre de Armas</b>"
+    )
+    ysmera = refuge_ui.render_ysmera()
+    assert _labels(ysmera) == [["🎭 Caminho"], ["↩️ Retornar"]]
+    assert _callbacks(ysmera) == ["character:path", "refuge:local"]
+    corvin = refuge_ui.render_corvin()
+    assert _labels(corvin) == [["📜 Missões"], ["↩️ Retornar"]]
+    assert _callbacks(corvin) == ["world:missions", "refuge:local"]
 
 
 # ---- §3 Explorar ----------------------------------------------------------------------

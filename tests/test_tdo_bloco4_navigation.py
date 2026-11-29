@@ -292,3 +292,23 @@ def test_hunt_victory_back_button_leaves_other_screens_untouched():
     # o botão do Local em derrota continua sendo o retorno ao Local
     screen = render_road(RoadView("hunt_defeat", uuid4(), CHARNECA))
     assert "Vitória" not in screen.text
+
+
+def test_main_menu_shortcut_goes_below_every_return():
+    """Decisão do autor 2026-11-29: ``🏠 Menu Principal`` logo abaixo do Retornar."""
+    from asterion.bot.tdo_navigation_labels import needs_main_menu, with_main_menu
+
+    markup = _markup([("⚔️ Armas", "wpt:root")], [("↩️ Retornar", "refuge:darian")])
+    assert needs_main_menu(markup)
+    rows = with_main_menu(markup).inline_keyboard
+    assert [[(b.text, b.callback_data) for b in row] for row in rows] == [
+        [("⚔️ Armas", "wpt:root")],
+        [("↩️ Retornar", "refuge:darian")],
+        [("🏠 Menu Principal", "menu:back")],
+    ]
+    for region in (TDO_REGION, "Vales dos Enforcados"):
+        sent = asyncio.run(_run(region, _send(markup)))
+        assert _pairs(sent.reply_markup)[-1] == ("🏠 Menu Principal", "menu:back")
+    # Sem personagem (criação) e quando o Retornar já leva ao Menu Principal: nada muda.
+    assert asyncio.run(_run(None, _send(markup))).reply_markup is markup
+    assert not needs_main_menu(_markup([("↩️ Retornar", "menu:back")]))

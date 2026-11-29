@@ -41,7 +41,8 @@ def test_map_root_lists_known_regions_and_returns_to_menu():
     screen = map_ui.render_map([("Terras do Ocaso", "tdo", "🌘")], back_callback="menu:back")
     assert screen.text.startswith("🗺️ <b>Mapa</b>\n\n<i>O conhecimento das terras")
     assert _labels(screen) == [["🌘 Terras do Ocaso"], ["↩️ Retornar"]]
-    assert _callbacks(screen) == ["world:map:region:tdo", "menu:back"]
+    # Decisão do autor 2026-11-29: tocar na Região teleporta até ela.
+    assert _callbacks(screen) == ["world:map:go:tdo", "menu:back"]
 
 
 def test_tdo_region_lists_only_known_locals_without_level_or_brazier():
