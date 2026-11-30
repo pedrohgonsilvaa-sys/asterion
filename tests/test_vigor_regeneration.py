@@ -242,8 +242,13 @@ async def _seed_galleries(database, actor: int, vigor: int):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("offset", "expected_reserved"),
+    # Um instante antes do tick não bloqueia, mas não reserva Vigor; no tick reserva 1.
+    ((-timedelta(microseconds=1), 0), (timedelta(0), 1)),
+)
 async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
-    database, monkeypatch
+    database, monkeypatch, offset, expected_reserved
 ):
     actor = 772804
     character_id, sessions = await _seed_galleries(database, actor, vigor=0)
@@ -252,18 +257,10 @@ async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         character.vigor_regen_at = anchor
 
-    clock = {"now": anchor + INTERVAL - timedelta(microseconds=1)}
+    clock = {"now": anchor + INTERVAL + offset}
     monkeypatch.setattr(vigor_module, "utcnow", lambda: clock["now"])
     service = DungeonService(sessions, "ocaso")
 
-    blocked = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
-    assert blocked is not None and blocked.reason == "vigor"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 0
-
-    clock["now"] = anchor + INTERVAL
     started = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
     assert started is not None and started.kind == "ready"
     run_id = started.run_id
@@ -279,7 +276,7 @@ async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert run_count == 1
-        assert member.vigor_reserved == 1
+        assert member.vigor_reserved == expected_reserved
         assert character.vigor == 0
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)

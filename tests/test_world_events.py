@@ -235,7 +235,7 @@ async def test_concurrent_entries_charge_a_single_vigor(database):
 
 
 @pytest.mark.asyncio
-async def test_entry_needs_vigor(database):
+async def test_entry_without_vigor_is_not_blocked_and_reserves_nothing(database):
     await _seed(database)
     service = _service(database)
     occurrence_id = await _open(service)
@@ -243,7 +243,12 @@ async def test_entry_needs_vigor(database):
         character = await _char(session, A)
         character.vigor = 0
         character.vigor_regen_at = OPENING
-    assert await _code(service.enter(A, occurrence_id, now=OPENING)) == "vigor"
+    # Vigor 0 nunca bloqueia: entra sem reservar nada (a recompensa sai ×0,5).
+    await service.enter(A, occurrence_id, now=OPENING)
+    async with database[1]() as session:
+        assert (await _char(session, A)).vigor == 0
+        participation = await session.scalar(select(WorldEventParticipation))
+        assert participation.vigor_reserved == 0
 
 
 @pytest.mark.asyncio
@@ -524,6 +529,27 @@ async def test_eligible_participant_is_paid_once_with_the_event_economy(database
     part = await _part(database, occurrence_id, A)
     assert part.status == "settled" and part.eligible is True
     assert isinstance(await service.last_result(A), WorldEventResultView)
+
+
+@pytest.mark.asyncio
+async def test_event_entered_without_vigor_pays_half_economy(database):
+    await _seed(database)
+    service = _service(database)
+    occurrence_id = await _open(service)
+    async with database[1].begin() as session:
+        character = await _char(session, A)
+        character.vigor = 0
+        character.vigor_regen_at = OPENING
+    await service.enter(A, occurrence_id, now=OPENING)
+    await _complete(database, service, occurrence_id, A)
+    notices = await service.run_maintenance(now=FIGHTING)
+    view = notices[0].view
+    assert isinstance(view, WorldEventResultView) and view.eligible and view.completed
+    # Vigor insuficiente na entrada: Coroas 100 -> 50 e material com chance ×0,5.
+    assert view.crowns == 50
+    assert len(view.items) <= 3
+    async with database[1]() as session:
+        assert (await _char(session, A)).vigor == 0
 
 
 @pytest.mark.asyncio

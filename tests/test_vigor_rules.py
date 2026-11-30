@@ -162,11 +162,15 @@ def test_spend_action_vigor_never_blocks_and_never_goes_below_zero():
 
 
 def test_penalty_helpers_halve_crowns_and_drop_chance():
-    from asterion.application.road import (
-        _drop_material_entries,
-        _vigor_keep_drop,
-        _vigor_scaled,
-        _vigor_units,
+    from asterion.application.road import _drop_material_entries
+    from asterion.domain.vigor import (
+        vigor_keep_drop as _vigor_keep_drop,
+    )
+    from asterion.domain.vigor import (
+        vigor_scaled as _vigor_scaled,
+    )
+    from asterion.domain.vigor import (
+        vigor_units as _vigor_units,
     )
 
     assert _vigor_scaled(20, penalized=False) == 20

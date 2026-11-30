@@ -827,3 +827,48 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
             )
         ).all()
         assert all(character.vigor == 100 for character in characters)
+
+
+@pytest.mark.asyncio
+async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database):
+    actors = (781070, 781071)
+    sessions, character_ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    ready = await _form_matchmade_party(service, actors, "dungeon.tdo.cripta_ocaso")
+    async with sessions.begin() as session:
+        run = await session.get(DungeonRun, ready.run_id)
+        members = (
+            await session.scalars(
+                select(DungeonRunMember)
+                .where(DungeonRunMember.run_id == ready.run_id)
+                .order_by(DungeonRunMember.position)
+            )
+        ).all()
+        characters = (
+            await session.scalars(select(Character).where(Character.id.in_(character_ids)))
+        ).all()
+        for member in members:
+            member.contribution = {"points": "100", "actions": 4}
+        # O segundo membro entrou sem Vigor: nada foi reservado para ele.
+        members[1].vigor_reserved = 0
+        by_id = {character.id: character for character in characters}
+        await service._settle_run(session, characters[0], run, members, by_id)
+        full_id, penalized_id = members[0].character_id, members[1].character_id
+
+    async with sessions() as session:
+        async def component(character_id, kind):
+            event = await session.scalar(
+                select(RewardEvent).where(RewardEvent.character_id == character_id)
+            )
+            return await session.scalar(
+                select(RewardComponent).where(
+                    RewardComponent.reward_event_id == event.id, RewardComponent.kind == kind
+                )
+            )
+
+        full_crowns = (await component(full_id, "crowns")).quantity
+        half_crowns = (await component(penalized_id, "crowns")).quantity
+        assert half_crowns == (full_crowns + 1) // 2
+        full_xp = (await component(full_id, "xp")).quantity
+        half_xp = (await component(penalized_id, "xp")).quantity
+        assert half_xp == (full_xp + 1) // 2

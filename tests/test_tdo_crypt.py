@@ -108,15 +108,17 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
 
 
 @pytest.mark.asyncio
-async def test_entry_rejects_low_vigor_without_creating_run(database):
+async def test_entry_with_zero_vigor_is_not_blocked_and_reserves_nothing(database):
     actor = 774402
     character_id, sessions = await _seed(database, actor=actor, vigor=0)
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor, "stable")
-    assert view is not None and view.reason == "vigor"
+    assert view is not None and view.kind == "ready"
     async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
+        member = await session.scalar(select(DungeonRunMember))
         character = await session.get(Character, character_id)
+        # Vigor 0 não bloqueia: a run começa sem reserva (e paga ×0,5 no fim).
+        assert member.vigor_reserved == 0
         assert character.vigor == 0
 
 
