@@ -52,6 +52,15 @@ from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
 from asterion.domain.legacy import legacy_xp_factor
+from asterion.domain.region_passage import (
+    NEXT_REGION,
+    PASSAGE_ARRIVAL_LOCAL,
+    PASSAGE_BRAZIER,
+    PASSAGE_PERCENT,
+    REGION_NAMES,
+    passage_result_id,
+    passage_text,
+)
 from asterion.domain.road import (
     ALTOS_ABRIGO,
     ALTOS_ABRIGO_ACCESS_UNLOCK,
@@ -273,6 +282,7 @@ from asterion.infrastructure.db.models import (
     PvpveCollision,
     PvpveCollisionMember,
     Quest,
+    RegionPassage,
     RewardComponent,
     RewardEvent,
     RuneStack,
@@ -780,6 +790,22 @@ _TDO_DESBRAVAR_LOCAL_IDS = frozenset(
 # Decisão do autor 2026-11-29 (Entrega 2b): metade das lutas do Desbravar abre a
 # trilha para um encontro PvPvE na Região.
 DESBRAVAR_ENCOUNTER_PERCENT = 50
+
+
+# Decisão do autor 2026-11-29 (Entrega 3): 5% de cada Desbravar acha a Passagem
+# para a Região seguinte. Os testes fixam 0% salvo override.
+REGION_PASSAGE_PERCENT = PASSAGE_PERCENT
+
+# Chegada preferida do teleporte do Mapa em cada Região (o abrigo/hub); sem o
+# Braseiro dele, o primeiro Braseiro conhecido da Região.
+MAP_REGION_HUBS = {
+    "tdo": REFUGE,
+    "vde": VDE_VIGILIA,
+    "nareth": NARETH_POSTO_LABEL,
+    "varzeas": VARZEAS_PORTO_LABEL,
+    "altos": ALTOS_ABRIGO_LABEL,
+    "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
+}
 
 
 def _tdo_desbravar_unrestricted(attempt_local_id: str) -> bool:
@@ -1343,7 +1369,7 @@ class RoadService:
             opened_routes = set(
                 (await s.scalars(select(Unlock.unlock_id).where(Unlock.character_id == c.id))).all()
             )
-            if active_p4 is not None and mode == "brazier":
+            if active_p4 is not None and mode in {"brazier", "map"}:
                 return None
             hub_route = mode == "route" and is_hub_step(world.location, destination)
             if hub_route:
@@ -1747,6 +1773,18 @@ class RoadService:
                     )
                 )
                 if source_known is None or target_known is None:
+                    return None
+            elif mode == "map":
+                # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região
+                # liberada (história ou Passagem), inclusive saindo das Terras do Ocaso.
+                if (
+                    brazier_id not in BRAZIER_DETAILS
+                    or BRAZIER_DETAILS[brazier_id][0] != destination
+                    or brazier_id
+                    not in await self._map_region_braziers(
+                        s, c, world, self._travel_region(destination)
+                    )
+                ):
                     return None
             else:
                 return None
@@ -2547,6 +2585,14 @@ class RoadService:
                 if last and last.created_at and last.created_at > now - timedelta(minutes=5):
                     return self._explore_limit_view(c, recent, last, now, location=hunt_profile.label)
             seed = uuid4().hex
+            # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
+            # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
+            if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
+                passage_region = await self._region_passage_candidate(s, c, world)
+                if passage_region is not None:
+                    return await self._grant_region_passage(
+                        s, c, attempt_local_id, seed, passage_region, hunt_profile.label
+                    )
             recent_rows = (
                 await s.scalars(
                     select(ExplorationAttempt.result_id)
@@ -5291,6 +5337,229 @@ class RoadService:
             )
         )
 
+    async def travel_map_region(self, actor: int, region_key: str) -> RoadView | None:
+        """Teleporte do Mapa para outra Região liberada (decisão do autor 2026-11-29).
+
+        Destino: o Braseiro do hub da Região, se conhecido; senão o primeiro Braseiro
+        conhecido dela. Viagem por Braseiro dentro da Região segue a regra própria.
+        """
+        async with self.sessions() as s:
+            c = await s.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            world = (
+                await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
+                if c is not None
+                else None
+            )
+            if c is None or world is None:
+                return None
+            candidates = await self._map_region_braziers(s, c, world, region_key)
+        if not candidates:
+            return None
+        brazier_id = candidates[0]
+        return await self._travel(
+            actor, BRAZIER_DETAILS[brazier_id][0], mode="map", brazier_id=brazier_id
+        )
+
+    async def passage_known_locations(self, actor: int) -> set[str]:
+        """Locais de chegada das Passagens achadas: entram no Mapa como conhecidos."""
+        async with self.sessions() as s:
+            c = await s.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if c is None:
+                return set()
+            regions = (
+                await s.scalars(
+                    select(RegionPassage.region_key).where(RegionPassage.character_id == c.id)
+                )
+            ).all()
+            return {
+                BRAZIER_DETAILS[PASSAGE_BRAZIER[key]][0]
+                for key in regions
+                if key in PASSAGE_BRAZIER
+            }
+
+    async def _region_passage_found(self, s, character_id, region_key: str) -> bool:
+        return bool(
+            await s.scalar(
+                select(RegionPassage.id).where(
+                    RegionPassage.character_id == character_id,
+                    RegionPassage.region_key == region_key,
+                )
+            )
+        )
+
+    async def _passage_arrival_open(self, s, c, world, local_id: str) -> bool:
+        """Desbravar no Local de chegada da Passagem, sem Missões nem nível."""
+        region_key = self._travel_region(world.location)
+        return PASSAGE_ARRIVAL_LOCAL.get(region_key) == local_id and (
+            await self._region_passage_found(s, c.id, region_key)
+        )
+
+    async def _region_story_open(self, s, c, region_key: str) -> bool:
+        """Região liberada pela história (Missões/Prólogo), como o Mapa já mostra."""
+        if region_key == "tdo":
+            return True
+        if region_key == "vde":
+            return await self._p7_completed(s, c.id)
+        if region_key == "nareth":
+            return await self._nareth_region_open(s, c.id)
+        if region_key == "varzeas":
+            return bool(
+                await s.scalar(
+                    select(Unlock.id).where(
+                        Unlock.character_id == c.id,
+                        Unlock.unlock_id == VARZEAS_REGION_ENTRY_UNLOCK,
+                    )
+                )
+            )
+        location_ids = {
+            "altos": (
+                ALTOS_ESCARPA_LOCATION,
+                ALTOS_ABRIGO_LOCATION,
+                ALTOS_PONTES_LOCATION,
+                ALTOS_PEDREIRAS_LOCATION,
+                ALTOS_BASTILHA_LOCATION,
+                ALTOS_CORACAO_LOCATION,
+            ),
+            "confins": (
+                CONFINS_MARCHA_LOCATION,
+                CONFINS_ULTIMO_REFUGIO_LOCATION,
+                CONFINS_ESTRADAS_AUSENTES_LOCATION,
+                CONFINS_FRATURAS_LIMIAR_LOCATION,
+                CONFINS_NO_CENTRAL_LOCATION,
+                CONFINS_CAMARA_REGENCIA_LOCATION,
+            ),
+        }.get(region_key)
+        if location_ids is None:
+            return False
+        return bool(
+            await s.scalar(
+                select(LocationDiscovery.id)
+                .where(
+                    LocationDiscovery.character_id == c.id,
+                    LocationDiscovery.location_id.in_(location_ids),
+                )
+                .limit(1)
+            )
+        )
+
+    async def _region_passage_candidate(self, s, c, world) -> str | None:
+        """Região seguinte, se a Passagem ainda pode ser achada (Confins não tem)."""
+        following = NEXT_REGION.get(self._travel_region(world.location))
+        if following is None:
+            return None
+        if await self._region_passage_found(s, c.id, following):
+            return None
+        if await self._region_story_open(s, c, following):
+            return None
+        return following
+
+    async def _grant_region_passage(
+        self, s, c, attempt_local_id: str, seed: str, region_key: str, location: str
+    ):
+        """Registra a Passagem e concede o Braseiro do 1º Local, sem trava de nível."""
+        s.add(RegionPassage(character_id=c.id, region_key=region_key))
+        await self._ensure(s, Brazier, character_id=c.id, brazier_id=PASSAGE_BRAZIER[region_key])
+        text = passage_text(region_key)
+        attempt = ExplorationAttempt(
+            character_id=c.id,
+            local_id=attempt_local_id,
+            ruleset_version=RULESET,
+            seed=seed,
+            category="great_discovery",
+            result_id=passage_result_id(region_key),
+            status="completed",
+            state_version=1,
+            completed_at=datetime.now(UTC),
+            progress={"result_text": text, "region_passage": region_key, "settled": True},
+        )
+        s.add(attempt)
+        await s.flush()
+        # O Despertar dos Flagelos §4.2: Desbravar concluído +1, uma vez por tentativa.
+        await record_contribution(s, c, "desbravar", f"desbravar:{attempt.id}")
+        return await self._attempt_view(s, c, attempt, location=location)
+
+    async def _map_brazier_gate(self, s, c, location: str) -> bool:
+        """Travas de Missão do Braseiro de destino, as mesmas da Travessia."""
+        if location in {CHARNECA, BOSQUE, RUINS}:
+            location_id = location_id_for_label(location)
+            return location_id is not None and await self._has_location(s, c.id, location_id)
+        if location in {VDE_GARGANTA, VDE_VIGILIA, VDE_MATA, VDE_BAIXIOS}:
+            if not await self._p7_completed(s, c.id):
+                return False
+        if location == VDE_MATA:
+            return await self._p8_started_or_completed(s, c.id)
+        if location == VDE_BAIXIOS:
+            return await self._p9_started_or_completed(s, c.id)
+        if location == VDE_CLAUSTRO:
+            return await self._p10_started_or_completed(s, c.id)
+        nareth_mission = {
+            NARETH_CANAIS: "P14",
+            NARETH_CAMPOS: "P15",
+            NARETH_OBSERVATORIO: "P16",
+        }.get(location)
+        if nareth_mission is not None:
+            return await self._nareth_mission_started_or_completed(s, c.id, nareth_mission)
+        if location == ALTOS_ESCARPA_LABEL:
+            return bool(
+                c.level >= 41 and await self._nareth_mission_completed(s, c.id, "P24")
+            )
+        discovered = {
+            ALTOS_ABRIGO_LABEL: ALTOS_ABRIGO_LOCATION,
+            ALTOS_PONTES_LABEL: ALTOS_PONTES_LOCATION,
+            ALTOS_PEDREIRAS_LABEL: ALTOS_PEDREIRAS_LOCATION,
+            ALTOS_BASTILHA_LABEL: ALTOS_BASTILHA_LOCATION,
+            CONFINS_MARCHA_LABEL: CONFINS_MARCHA_LOCATION,
+            CONFINS_ULTIMO_REFUGIO_LABEL: CONFINS_ULTIMO_REFUGIO_LOCATION,
+            CONFINS_ESTRADAS_AUSENTES_LABEL: CONFINS_ESTRADAS_AUSENTES_LOCATION,
+            CONFINS_FRATURAS_LIMIAR_LABEL: CONFINS_FRATURAS_LIMIAR_LOCATION,
+            CONFINS_NO_CENTRAL_LABEL: CONFINS_NO_CENTRAL_LOCATION,
+        }.get(location)
+        if discovered is not None:
+            return await self._has_location(s, c.id, discovered)
+        return True
+
+    async def _map_region_braziers(self, s, c, world, region_key: str) -> list[str]:
+        """Braseiros de chegada do teleporte do Mapa, o do hub primeiro.
+
+        Só Regiões liberadas pela história ou pela Passagem, e nunca a Região atual.
+        O Braseiro concedido pela Passagem dispensa as travas de Missão do Local.
+        """
+        if (
+            region_key not in REGION_NAMES
+            or world.location not in TRAVEL_LOCATIONS
+            or world.location in {VDE_BERCO, NARETH_CAMARA_LABEL}
+            or self._travel_region(world.location) == region_key
+            or not await self._p1_completed(s, c.id)
+        ):
+            return []
+        passage = await self._region_passage_found(s, c.id, region_key)
+        if not passage and not await self._region_story_open(s, c, region_key):
+            return []
+        known = set(
+            (
+                await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
+            ).all()
+        )
+        candidates: list[str] = []
+        for brazier_id, (location, _label) in BRAZIER_DETAILS.items():
+            if brazier_id not in known or self._travel_region(location) != region_key:
+                continue
+            if passage and brazier_id == PASSAGE_BRAZIER.get(region_key):
+                candidates.append(brazier_id)
+            elif await self._map_brazier_gate(s, c, location):
+                candidates.append(brazier_id)
+        hub = MAP_REGION_HUBS.get(region_key)
+        candidates.sort(key=lambda item: BRAZIER_DETAILS[item][0] != hub)
+        return candidates
+
     @staticmethod
     def _travel_region(location: str) -> str:
         if location in CONFINS_LOCATIONS or location == CONFINS_CAMARA_REGENCIA_LABEL:
@@ -5426,6 +5695,10 @@ class RoadService:
         profile = hunt_profile_for_location(world.location) if world is not None else None
         if profile is None:
             return None
+        if activity_kind == "explore" and await self._passage_arrival_open(
+            s, c, world, profile.local_id
+        ):
+            return profile
         if profile.local_id == ROAD_LOCATION:
             if not await self._p1_completed(s, c.id):
                 return None
@@ -7076,6 +7349,13 @@ class RoadService:
         else:
             # Every other known travel location must be handled explicitly above.
             return self._invalid_location_view(c, world)
+        if (
+            not explore_enabled
+            and hunt_profile is not None
+            and await self._passage_arrival_open(s, c, world, hunt_profile.local_id)
+        ):
+            # Decisão do autor 2026-11-29: a Passagem libera o Desbravar no Local de chegada.
+            explore_enabled = True
         kind_by_location = {
             ROAD: "road",
             REFUGE: "refuge",
