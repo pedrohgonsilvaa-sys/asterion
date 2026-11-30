@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from asterion.application.road import BOSQUE, CAMARA, CHARNECA, REFUGE, ROAD, RUINS
 from asterion.application.tdo_explore import CAMARA_CODEX_ENTRY, discover_all_locations
+from asterion.bot import refuge_ui
 from asterion.bot.market_ui import render_root
 from asterion.bot.world_ui import DESBRAVAR_LOCATIONS, refuge_menu_keyboard
 from asterion.domain.tdo_explore import EXPLORE_TARGETS
@@ -52,11 +53,14 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
     assert callbacks["🗺️ Mapa"] == "world:map"
 
 
-def test_forge_lives_inside_the_market():
+def test_forge_moved_from_market_to_torren_in_refuge():
+    # Decisão do autor 2026-11-29: a Forja Pública sai do Mercado e é o Torren, no Refúgio.
     callbacks = {
         b.text: b.callback_data for row in render_root(None).keyboard.inline_keyboard for b in row
     }
-    assert callbacks["🔨 Forja Pública"] == "forge:root"
+    assert "🔨 Forja Pública" not in callbacks
+    assert "forge:root" not in callbacks.values()
+    assert refuge_ui.render_torren().keyboard.inline_keyboard[0][0].callback_data == "forge:root"
     # Decisão do autor 2026-11-29: Ofícios e Armazém saem do Mercado.
     assert "craft:root" not in callbacks.values()
     assert "warehouse:root:market" not in callbacks.values()
@@ -176,13 +180,12 @@ async def test_camara_desbrava_with_the_ruins_monsters_and_events(database, monk
     assert local_ids == [RUINS_LOCATION]
 
 
-def test_market_has_forja_for_equipment_and_oficios_for_crafting():
+def test_market_menu_without_forja():
     rows = [[b.text for b in row] for row in render_root(None).keyboard.inline_keyboard]
     assert rows == [
         ["🔎 Lojas do Mercado"],
         ["🏪 Loja Pessoal"],
         ["🤝 Negociação"],
-        ["🔨 Forja Pública"],
         ["↩️ Retornar"],
     ]
 

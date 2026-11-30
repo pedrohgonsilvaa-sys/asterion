@@ -119,13 +119,14 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     assert _labels(screen) == [
         ["🧭 Alda", "🖋️ Oren"],
         ["⚔️ Darian", "⚒️ Edran"],
-        ["🎭 Ysmera", "📜 Corvin"],
+        ["🔨 Torren", "🧪 Sila"],
+        ["🎖️ Vael", "📜 Corvin"],
         ["↩️ Retornar"],
     ]
     # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:ysmera", "refuge:corvin", "tdo:explore",
+        "refuge:torren", "refuge:sila", "refuge:vael", "refuge:corvin", "tdo:explore",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -161,9 +162,17 @@ def test_darian_and_npcs():
     assert refuge_ui.render_darian(shields=False).text.startswith(
         "<b>⚔️ Darian Veyr, o Mestre de Armas</b>"
     )
-    ysmera = refuge_ui.render_ysmera()
-    assert _labels(ysmera) == [["🎭 Caminho"], ["↩️ Retornar"]]
-    assert _callbacks(ysmera) == ["character:path", "refuge:local"]
+    torren = refuge_ui.render_torren()
+    assert torren.text.startswith("<b>🔨 Torren Vhal, o Ferreiro</b>")
+    assert _labels(torren) == [["🔨 Forja Pública"], ["↩️ Retornar"]]
+    assert _callbacks(torren) == ["forge:root", "refuge:local"]
+    sila = refuge_ui.render_sila()
+    assert sila.text.startswith("<b>🧪 Sila Renn, a Alquimista</b>")
+    assert _labels(sila) == [["↩️ Retornar"]]
+    vael = refuge_ui.render_vael()
+    assert vael.text.startswith("<b>🎖️ Vael Orin, o Veterano</b>")
+    assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
+    assert _callbacks(vael) == ["character:path", "refuge:local"]
     corvin = refuge_ui.render_corvin()
     assert _labels(corvin) == [["📜 Missões"], ["↩️ Retornar"]]
     assert _callbacks(corvin) == ["world:missions", "refuge:local"]

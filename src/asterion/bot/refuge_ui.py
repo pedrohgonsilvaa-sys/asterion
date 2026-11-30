@@ -37,7 +37,9 @@ CB_REST = "refuge:rest"
 CB_DARIAN = "refuge:darian"
 CB_ALDA = "refuge:alda"
 CB_OREN = "refuge:oren"
-CB_YSMERA = "refuge:ysmera"
+CB_VAEL = "refuge:vael"
+CB_TORREN = "refuge:torren"
+CB_SILA = "refuge:sila"
 CB_CORVIN = "refuge:corvin"
 CB_HUD = "menu:back"
 CB_ADVENTURE = "adv:hub"
@@ -45,6 +47,7 @@ CB_ADVENTURE = "adv:hub"
 CB_DESBRAVAR = "tdo:explore"
 CB_PROFESSIONS = "character:professions"
 CB_PATH = "character:path"
+CB_FORGE = "forge:root"
 CB_MISSIONS = "world:missions"
 CB_WAREHOUSE = "warehouse:root:refuge"
 
@@ -67,7 +70,9 @@ BRAZIER_RECOVERED_TEXT = (
 DARIAN = "⚔️ Darian Veyr, o Mestre de Armas"
 ALDA = "🧭 Alda Veyr, a Guardiã do Refúgio"
 OREN = "🖋️ Oren Cal, o Cronista das Cinzas"
-YSMERA = "🎭 Ysmera, a Leitora de Caminhos"
+TORREN = "🔨 Torren Vhal, o Ferreiro"
+SILA = "🧪 Sila Renn, a Alquimista"
+VAEL = "🎖️ Vael Orin, o Veterano"
 CORVIN = "📜 Corvin, o Arauto do Mural"
 
 # Cada fala é (narração, fala): narração em texto normal, fala em itálico.
@@ -108,17 +113,43 @@ OREN_LINES = (
         "e eu me certifico de que a sua história não se perca nas cinzas."
     ),
 )
-YSMERA_LINES = (
+TORREN_LINES = (
     (
-        "Ysmera está sentada junto a um mapa coberto de fios de linha, cada um preso a uma "
-        "pedra diferente. Ela não pergunta o seu nome; parece já conhecer o rumo dos seus "
-        "passos."
+        "Torren não levanta a cabeça do cabo de martelo que ajusta. Olha para as suas "
+        "armas e armaduras antes de olhar para você, como quem já sabe o que vai consertar."
     ),
-    "— Todo aventureiro chega aqui achando que escolhe o próprio caminho.",
-    "Ela puxa um dos fios devagar, e ele se estica em direção a você.",
+    "— Quebrou onde? Mostre. Quase tudo que chega aqui precisa de reparo, não de troca.",
+    "Ele passa o polegar pela lâmina da sua arma e franze o cenho.",
     (
-        "— A verdade é que o caminho também escolhe. Quando estiver pronto para ouvir o "
-        "que a sua Classe pede, sente-se. Eu leio o resto."
+        "— Eu consigo manter o que você tem de pé. Se for para fabricar algo novo, precisa "
+        "de material e de tempo. Não me apresse."
+    ),
+)
+SILA_LINES = (
+    (
+        "Sila confere o rótulo de um frasco contra a luz da lamparina. Sob a bancada há "
+        "reagentes secando em fileiras, e o cheiro de ervas se espalha pelo abrigo."
+    ),
+    (
+        "— Preciso ver o que você carrega antes de dizer o que serve. Remédio errado "
+        "mata mais que a ferida."
+    ),
+    "Ela fecha o frasco com cuidado e aponta para as prateleiras, ainda quase vazias.",
+    (
+        "— Em breve, aqui haverá poções básicas e outras coisas úteis para a estrada. Volte "
+        "quando as prateleiras estiverem cheias."
+    ),
+)
+VAEL_LINES = (
+    (
+        "Vael observa o pátio de treino sem se virar quando você chega. O bastão simples "
+        "repousa no ombro, e as cicatrizes discretas no antebraço mostram anos de prática."
+    ),
+    "— Você veio ver o que sabe fazer, ou o que acha que sabe? Dá na mesma para mim.",
+    "Ele aponta com o queixo para o círculo de terra batida no centro do pátio.",
+    (
+        "— Cada classe tem a sua disciplina, mas o fundamento é o mesmo. Quando estiver "
+        "pronto para ser avaliado, fale comigo. Eu corrijo só o essencial."
     ),
 )
 CORVIN_LINES = (
@@ -164,7 +195,9 @@ def render_refuge_local() -> Screen:
             button("🖋️ Oren", CB_OREN),
             button("⚔️ Darian", CB_DARIAN),
             button("⚒️ Edran", CB_PROFESSIONS),
-            button("🎭 Ysmera", CB_YSMERA),
+            button("🔨 Torren", CB_TORREN),
+            button("🧪 Sila", CB_SILA),
+            button("🎖️ Vael", CB_VAEL),
             button("📜 Corvin", CB_CORVIN),
         ]
     )
@@ -231,9 +264,19 @@ def render_oren() -> Screen:
     return _npc(OREN, OREN_LINES, npc_key("oren cal"))
 
 
-def render_ysmera() -> Screen:
-    """Ysmera abre o Caminho (decisão do autor 2026-11-29: Caminho virou NPC)."""
-    return _npc(YSMERA, YSMERA_LINES, REFUGE_IMAGE_KEY, button("🎭 Caminho", CB_PATH))
+def render_torren() -> Screen:
+    """Torren Vhal, Ferreiro: a Forja Pública sai do Mercado e entra no Refúgio."""
+    return _npc(TORREN, TORREN_LINES, npc_key("torren vhal"), button("🔨 Forja Pública", CB_FORGE))
+
+
+def render_sila() -> Screen:
+    """Sila Renn, Alquimista: vende poções básicas; a loja ainda não está implementada."""
+    return _npc(SILA, SILA_LINES, npc_key("sila renn"))
+
+
+def render_vael() -> Screen:
+    """Vael Orin conduz as Provações de Classe (Bíblia v4.0.7), que ficam no Caminho."""
+    return _npc(VAEL, VAEL_LINES, npc_key("vael orin"), button("🎖️ Provações", CB_PATH))
 
 
 def render_corvin() -> Screen:
