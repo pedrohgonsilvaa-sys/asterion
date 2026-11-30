@@ -70,7 +70,13 @@ def test_art_in_cooldown_stays_visible_in_place_without_cd_text():
 
     during = render_combat(_view(combat))
 
-    assert _labels(during) == _labels(before)
+    # Só o nome da Arte em recarga muda: ganha "· ⏳ 2T"; as outras ficam iguais.
+    labels = _labels(during)
+    assert [text for text in labels if "⏳" in text] == [
+        next(text for text in labels if "Quebra-Postura" in text)
+    ]
+    assert next(text for text in labels if "Quebra-Postura" in text).endswith("· ⏳ 2T")
+    assert [text for text in _labels(before) if "⏳" in text] == []
     assert _suffixes(during) == _suffixes(before) == ["attack", "defend", "a1", "a2", "a3"]
     assert "CD" not in during.text and "⏳" not in during.text
 

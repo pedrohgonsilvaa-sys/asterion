@@ -242,7 +242,8 @@ def test_target_markers_appear_on_the_relevant_target_card():
     aim = "🎯 Mira · 2/4 · <code>2T</code>"
     assert aim in screen.text
     assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(aim)
-    assert screen.text.index(aim) < screen.text.index(view.combat.flavor)
+    # No Desbravar a cena antiga (flavor) saiu; o marcador fica antes do Histórico.
+    assert screen.text.index(aim) < screen.text.index("📜 Histórico")
 
     view = _class_mechanic_combat_view("oraculo", "agoureiro")
     view.combat.fighters["player"].path_state["omen_offensive"] = {
@@ -252,7 +253,7 @@ def test_target_markers_appear_on_the_relevant_target_card():
     omen = "🔮 Presságio Ofensivo · <code>2T</code>"
     assert omen in screen.text
     assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(omen)
-    assert screen.text.index(omen) < screen.text.index(view.combat.flavor)
+    assert screen.text.index(omen) < screen.text.index("📜 Histórico")
 
     view = _class_mechanic_combat_view("oraculo", "agoureiro")
     view.combat.fighters["player"].path_state["omen_defensive"] = {
@@ -261,8 +262,9 @@ def test_target_markers_appear_on_the_relevant_target_card():
     screen = render_combat(view)
     defensive_omen = "🔮 Presságio Defensivo · <code>2T</code>"
     assert defensive_omen in screen.text
-    assert screen.text.index("👉 🔮 <b>Luiken</b>") < screen.text.index(defensive_omen)
-    assert screen.text.index(defensive_omen) < screen.text.index("<b>📜 Histórico:</b>")
+    # Molde do Prólogo: o cartão do personagem vem antes do marcador, que fica antes do Histórico.
+    assert screen.text.index("<b>🔮 Luiken</b>") < screen.text.index(defensive_omen)
+    assert screen.text.index(defensive_omen) < screen.text.index("📜 Histórico")
 
     view = _class_mechanic_combat_view("errante")
     view.combat.fighters["enemy"].effects.append(
@@ -279,7 +281,7 @@ def test_target_markers_appear_on_the_relevant_target_card():
     opportunity = "🗡️ Oportunismo · elegível"
     assert opportunity in screen.text
     assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(opportunity)
-    assert screen.text.index(opportunity) < screen.text.index(view.combat.flavor)
+    assert screen.text.index(opportunity) < screen.text.index("📜 Histórico")
 
     view.combat.fighters["enemy"].effects[0] = Effect(
         "fixed.slow",
