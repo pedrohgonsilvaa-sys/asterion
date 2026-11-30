@@ -209,8 +209,12 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
     )
     result_screen = _last_method(bot)
     assert "Resultado persistido." in result_screen.text
+    result_callbacks = _callbacks(result_screen)
+    # O resultado do Desbravar não usa mais o retorno antigo (Local Atual / Grupo).
+    assert not any(callback.startswith("road:local") for callback in result_callbacks)
+    assert "group:root" not in result_callbacks
     result_callback = next(
-        callback for callback in _callbacks(result_screen) if callback.startswith("road:local:")
+        callback for callback in result_callbacks if callback.startswith("tdo:explore:ack:")
     )
     attempt_id = UUID(hex=result_callback.rsplit(":", 1)[1])
     async with database[1]() as session:
@@ -227,7 +231,10 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
         bot, callback_update(result_callback, update_id=actor + 20, actor=actor)
     )
     local_screen = _last_method(bot)
-    assert location in local_screen.text
+    # O retorno do Desbravar vai direto à ⚔️ Aventura, sem passar por Local Atual nem Grupo.
+    assert "Aventura" in local_screen.text
+    assert "Local Atual" not in local_screen.text
+    assert "group:root" not in _callbacks(local_screen)
     assert "Resultado persistido." not in local_screen.text
     async with database[1]() as session:
         attempt = await session.get(ExplorationAttempt, attempt_id)
@@ -248,7 +255,7 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
         bot, callback_update(result_callback, update_id=actor + 30, actor=actor)
     )
     duplicate = _last_method(bot)
-    assert location in duplicate.text
+    assert "Local Atual" not in duplicate.text
     assert "Resultado persistido." not in duplicate.text
     await dispatcher.feed_raw_update(
         bot, _command_update("/menu", update_id=actor + 40, actor=actor)
@@ -275,7 +282,7 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
     next_callback = next(
         callback
         for callback in _callbacks(next_result)
-        if callback.startswith("road:local:")
+        if callback.startswith("tdo:explore:ack:")
     )
     next_attempt_id = UUID(hex=next_callback.rsplit(":", 1)[1])
     assert next_attempt_id != attempt_id
@@ -338,12 +345,13 @@ async def test_explore_result_has_no_retry_and_stale_return_is_safe(
     ]
     assert not any(callback.startswith("road:explore:") for callback in callbacks)
     return_callback = next(
-        callback for callback in callbacks if callback.startswith("road:local:")
+        callback for callback in callbacks if callback.startswith("tdo:explore:ack:")
     )
     await dispatcher.feed_raw_update(
         bot, callback_update(return_callback, update_id=actor + 2, actor=actor)
     )
-    assert "Local Atual" in _last_method(bot).text
+    assert "Aventura" in _last_method(bot).text
+    assert "Local Atual" not in _last_method(bot).text
     async with database[1]() as session:
         attempt = await session.get(ExplorationAttempt, attempt_id)
         assert attempt is not None and attempt.result_acknowledged is True
@@ -356,7 +364,7 @@ async def test_explore_result_has_no_retry_and_stale_return_is_safe(
     await dispatcher.feed_raw_update(
         bot, callback_update(return_callback, update_id=actor + 3, actor=actor)
     )
-    assert "Local Atual" in _last_method(bot).text
+    assert "Local Atual" not in _last_method(bot).text
     async with database[1]() as session:
         assert await session.scalar(
             select(func.count(ExplorationAttempt.id)).where(

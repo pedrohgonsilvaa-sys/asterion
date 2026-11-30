@@ -2637,12 +2637,12 @@ class RoadService:
                 and _tdo_desbravar_unrestricted(attempt_local_id)
                 and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
             ):
-                # Decisão do autor 2026-11-29 (Entrega 2b): a luta do Desbravar pode
-                # cruzar caminhos com outro jogador da mesma Região (PvPvE). A trilha
-                # fica aberta 2 min; sem rival, o jogador segue para a presa na hora.
-                return await self.pvpve.queue_manual_hunt(
-                    s, c, world, hunt_profile, window=_desbravar_match_window()
-                )
+                # A luta do Desbravar pode cruzar caminhos com outro jogador da mesma
+                # Região (PvPvE), mas só se houver rival naquele instante. Sem rival, não
+                # há fila nem espera: segue direto para o resultado normal abaixo.
+                pvp_view = await self.pvpve.try_desbravar_match(s, c, world, hunt_profile)
+                if pvp_view is not None:
+                    return pvp_view
             selected_creature_id = None
             if category == "combat" and offer.forced is None:
                 # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
@@ -7815,9 +7815,3 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
 def region_key_of(location: str) -> str:
     """Chave da Região (``tdo``, ``vde``, ``nareth``, ``varzeas``, ``altos``, ``confins``)."""
     return RoadService._travel_region(location)
-
-
-def _desbravar_match_window():
-    from asterion.application.pvpve import DESBRAVAR_MATCH_WINDOW
-
-    return DESBRAVAR_MATCH_WINDOW

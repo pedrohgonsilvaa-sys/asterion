@@ -1588,6 +1588,37 @@ def _turn_line(state: Combat, turn: int) -> str:
     return turn_line(turn, turn_seconds_left(state))
 
 
+def art_cooldown_notice(state: Combat, action: str) -> str | None:
+    """Aviso do clique numa Arte em recarga (``a1``..``a3``); ``None`` se ela pode agir.
+
+    Só informa: quem executa (ou recusa) a Arte continua sendo o domínio.
+    """
+    if state.result or not action.startswith("a") or action[1:] not in {"1", "2", "3"}:
+        return None
+    active = (
+        state.configuration_snapshot.get("active_arts", ())
+        if isinstance(state.configuration_snapshot, dict)
+        else ()
+    )
+    art_id = next(
+        (
+            entry.get("art_id")
+            for entry in active
+            if isinstance(entry, dict) and str(entry.get("slot")) == action[1:]
+        ),
+        None,
+    )
+    player = state.fighters.get("player")
+    if art_id is None or player is None:
+        return None
+    remaining = player.cooldowns.get(art_id, 0) - player.opportunity
+    if remaining <= 0:
+        return None
+    definition = player_actions_for(state, "player").get(art_id)
+    name = art_label(definition.name, art_id) if definition is not None else "Arte"
+    return f"{name} está em tempo de recarga · faltam {remaining} turno(s)."
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -1812,7 +1843,8 @@ def _render_combat(view: CombatView) -> Screen:
                 0,
                 player.cooldowns.get(action_id, 0) - player.opportunity,
             )
-            if remaining:
+            # Combate da estrada (Desbravar): a Arte em recarga fica no botão, sem CD no texto.
+            if remaining and view.context != "road":
                 active_art_cooldowns.append(
                     f"⏳ {escape(action.name)} · CD<code>{remaining}</code>"
                 )
@@ -1837,7 +1869,23 @@ def _render_combat(view: CombatView) -> Screen:
     target_button_rows = []
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
-    available = sorted(available, key=lambda key: basics_first.get(key, 2))
+    if view.context == "road" and available:
+        # Arte em recarga continua como botão, na mesma posição; o clique é barrado no
+        # handler com um aviso (a validação de recarga do domínio segue valendo).
+        arts_in_cooldown = [
+            key
+            for key in player_actions
+            if key.startswith(("class_art.", "path_art."))
+            and key not in available
+            and player.cooldowns.get(key, 0) > player.opportunity
+        ]
+        order = {key: index for index, key in enumerate(player_actions)}
+        available = sorted(
+            [*available, *arts_in_cooldown],
+            key=lambda key: (basics_first.get(key, 2), order.get(key, len(order))),
+        )
+    else:
+        available = sorted(available, key=lambda key: basics_first.get(key, 2))
     for action in available:
         if action == "attack":
             label, hint = "⚔️ Atacar", "⚔️ Atacar · Causa Dano"
