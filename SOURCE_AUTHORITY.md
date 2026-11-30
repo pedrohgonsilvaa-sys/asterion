@@ -145,7 +145,7 @@ Por decisão do autor (2026-11-25), O Despertar dos Flagelos é uma **exceção 
 
 - **Persistência:** o Flagelo não expira. Depois de nascer, permanece ativo até ser derrotado. Não existe deadline de 60 minutos.
 - **Escalonamento:** próprio, por abandono. Só quando ninguém está em combate com o Flagelo; a cada 15 minutos completos, +8% HP Máximo e +3% ATQ; teto +80% HP e +30% ATQ; DEF e AGI não escalam; não cura; só volta a zero com a morte do Flagelo. Não se aplica `N^0,88` nem o ATQ por participante.
-- **Vigor e recompensa:** 0 Vigor. Recompensa-base `0,50×C + 3 materiais básicos regionais + 1 Fragmento/material específico do Flagelo`, com a infraestrutura de recompensa existente.
+- **Vigor e recompensa:** 1 Vigor (decisão de 2026-11-30, ver "Decisão aprovada pelo autor — Vigor"; antes: 0). Recompensa-base `0,50×C + 3 materiais básicos regionais + 1 Fragmento/material específico do Flagelo`, com a infraestrutura de recompensa existente.
 - **Elegibilidade:** 3 Participation Points. Não exige fases nem as 8 Ações Significativas do Evento Mundial genérico.
 
 Também por decisão do autor (2026-11-25): IA simples e determinística (Preparada elegível → especial elegível de maior prioridade → ataque básico; recarga e alvo respeitados; recalcula se a ação deixou de ser executável); "aplicação significativa de efeito" é só o efeito que o motor de fato aplicou e que mudou o estado do alvo; desempate de ranking pelo instante do backend em que a métrica atingiu o valor; capacidade 200; reentrada 2 min sem limite.
@@ -180,8 +180,8 @@ A v1.0.16 substituiu integralmente a v1.0.15 como autoridade regional vigente. P
 
 > **Override regional — Terras do Ocaso v1.0.18.** Por decisão do autor (2026-11-14), a Fonte Regional Terras do Ocaso v1.0.18 prevalece sobre a Fonte Mestra (`ASTERION_GDD_Estrutural_v1.7.1_Fonte_Mestra.md`) apenas nos pontos abaixo e apenas para a Região 1 (Terras do Ocaso). Nada além disto é sobrescrito. Detalhe na Fonte Regional, seção 33.14.
 >
-> 1. **Desbravar — recarga e limite por hora (GDD §18.3 e §49.15, linha 4208).** Não existem recarga de 5 min nem limite de 6 tentativas por Local por 60 min nas Terras do Ocaso. Existe limite técnico anti-spam: intervalo mínimo de 3 s entre tentativas por personagem e 1 tentativa em resolução por vez. Ele não é regra econômica e não altera recompensa. O Vigor continua pago só quando o resultado paga economia.
-> 2. **Explorar e Desbravar — "Local conectado", "não ignora gates", "não ignora requisitos de nível", "não teleporta" (GDD §18.3, linha 1123).** Nas Terras do Ocaso, a revelação de Local é feita pela ação **Explorar no Refúgio do Ocaso**: ação própria, 0 Vigor, anti-spam de 3 s. Cada clique revela um Local ainda não descoberto da Região (Charneca, Bosque, Ruínas e Câmara do Poente), por sorteio uniforme, sem exigir conexão e sem verificar nível. "Local novo" não é resultado de Desbravar. **Nenhum Local é liberado por Missão:** Missão pode exigir o Local descoberto, não o revela. A revelação não concede Braseiro.
+> 1. **Desbravar — recarga e limite por hora (GDD §18.3 e §49.15, linha 4208).** Não existem recarga de 5 min nem limite de 6 tentativas por Local por 60 min nas Terras do Ocaso. Existe limite técnico anti-spam: intervalo mínimo de 3 s entre tentativas por personagem e 1 tentativa em resolução por vez. Ele não é regra econômica e não altera recompensa. Desbravar custa 1 Vigor; sem Vigor não bloqueia e aplica a penalidade ×0,5 (decisão de 2026-11-30).
+> 2. **Explorar e Desbravar — "Local conectado", "não ignora gates", "não ignora requisitos de nível", "não teleporta" (GDD §18.3, linha 1123).** Nas Terras do Ocaso, a revelação de Local é feita pela ação **Explorar no Refúgio do Ocaso**: ação própria, 1 Vigor (decisão de 2026-11-30; antes 0), anti-spam de 3 s. Cada clique revela um Local ainda não descoberto da Região (Charneca, Bosque, Ruínas e Câmara do Poente), por sorteio uniforme, sem exigir conexão e sem verificar nível. "Local novo" não é resultado de Desbravar. **Nenhum Local é liberado por Missão:** Missão pode exigir o Local descoberto, não o revela. A revelação não concede Braseiro.
 > 3. **Hub e "não existe exploração remota" (GDD §18.3, linha 1049).** O Refúgio do Ocaso é o hub da Região: liga a todos os Locais descobertos e todos voltam a ele; não há ligação Local–Local. Toda ida a um Local parte do Refúgio. Caçar, no Refúgio, escolhe o Local descoberto. Desbravar e Ronda atuam sobre o Local atual, o que preserva "sem exploração remota". Ida e volta custam 0 Vigor, 0 Coroas, 0 XP, fora de combate. A Travessia dos Braseiros fica oculta na Região, sem alterar a regra global. Braseiros seguem como checkpoint e recovery, com recovery no Braseiro do próprio Local (Câmara do Poente, sem Braseiro: Refúgio do Ocaso). Ao abrir o jogo, o personagem aparece onde estava.
 > 4. **Faixas de Masmorra (GDD §49.15, linha 4182).** As faixas Nv.4–7 (Cripta do Ocaso) e Nv.8–10 (Galerias do Vigia) são recomendação de apresentação. Permanece um nível mínimo individual de entrada (GDD linha 1341): Cripta do Ocaso Nv.4, Galerias do Vigia Nv.8, em Solo e em Grupo.
 > 5. **Meta de Exploração e "descoberta 100%" (GDD §49.7).** Nas Terras do Ocaso, a Exploração única fica entre 7,70% (piso, 7.529 XP) e 8,43% (teto, 8.242 XP) do requisito Nv.1→11 (97.800 XP), dentro da meta de 7–9%. O XP de descoberta de Local é `FixedPercentXP(min(nível de referência do Local, nível do personagem), 2,5%)`, só por Explorar, uma vez por Local; isto substitui, para descoberta de Local, a regra de 100% sem fator por nível. Referências: Charneca 4, Bosque 6, Ruínas 9, Câmara do Poente 10.
@@ -366,15 +366,26 @@ Esta decisão é **direção visual**, não regra mecânica de equipamento, prof
 
 Em 20/09/2026 foi aprovada explicitamente a seguinte regra de estado inicial, necessária antes da primeira exposição de Vigor na HUD:
 
-**Personagem novo inicia com 100 / 100 Vigor.**
+**Personagem novo inicia com Vigor cheio.** *(Atualizado em 2026-11-30: o máximo deixou de ser 100; ver "Decisão aprovada pelo autor — Vigor".)*
 
 Esta é uma decisão aprovada pelo projeto e deve ser tratada como autoritativa para implementação até sua incorporação em futura consolidação textual da Fonte Mestra. Ela não altera:
 
-- Vigor Máximo = 100;
-- regeneração +1 a cada 14m24s;
+- *(superado em 2026-11-30)* Vigor Máximo = 100, regeneração +1 a cada 14m24s e custos antigos de Vigor;
 - reset das 06:00 não reabastece;
-- custos de Vigor já definidos;
 - regra de que Braseiro permanente não restaura Vigor.
+
+## Decisão aprovada pelo autor — Vigor (2026-11-30)
+
+O autor aprovou explicitamente a mudança do sistema de Vigor e autorizou alterar a regra canônica. Esta decisão **prevalece** sobre o GDD v1.7.1 §17 original, §18 (Ronda), §18.3 (Desbravar), §49.12, §49.15 e o resumo de Vigor, que foram **atualizados em paralelo** neste repositório para ficarem pareados com o código. Substitui também a decisão de 2026-09-20 ("Personagem novo inicia com 100 / 100 Vigor") e as linhas de Vigor 0 dos overrides de Flagelos e Terras do Ocaso acima.
+
+- **Máximo por personagem:** `max_vigor = round(HP_base_da_classe(nível) / 20)`, `ROUND_HALF_UP`, sem equipamento. HP base vem de `class_stats(classe, nível)` (`domain/combat_math.py`). Sentinela Nv.1 ≈ 35, Nv.60 = 140; Tecelão Nv.1 ≈ 30, Nv.60 = 121. Personagem novo começa cheio.
+- **Regeneração:** `+1` a cada 600 s (10 min), igual para todos, via função `regen_interval(personagem)` (hoje devolve 600).
+- **Custo:** toda ação custa 1 Vigor — Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP e Flagelos. Masmorra a 1 é provisória (rebalancear depois). Deslocamento segue sem custo.
+- **Vigor insuficiente (0) nunca bloqueia a ação.** Penalidade: XP ×0,5, Coroas ×0,5, chance de materiais e de outros drops ×0,5.
+- **Poção de Vigor:** restaura 25% do `max_vigor`; só usável com Vigor abaixo de 50% do máximo; 1 por ciclo diário às 06:00 America/Sao_Paulo.
+- **Ronda de Caça** está em remoção pelo autor: as regras de Vigor dela não são redefinidas e o código dela não é alterado por esta decisão.
+- Implementação por etapas; enquanto o código não estiver alinhado, o `HANDOFF.md` marca o que ainda é o comportamento antigo.
+
 
 ## Decisão aprovada pelo autor — Gênero na criação de personagem (2026-11-13, reconfirmada em 2026-11-19)
 
@@ -434,7 +445,7 @@ Após a vitória do tutorial:
 - iniciar automaticamente a Missão Principal **P1 — Vozes na Estrada**;
 - abrir diretamente o Menu Principal;
 - no primeiro Menu, o personagem está em **Terras do Ocaso · Estrada das Cinzas**, Nv.1, com **320 / 4.800 XP**;
-- por decisão aprovada do projeto, Vigor inicial é **100 / 100**.
+- por decisão aprovada do projeto, o personagem inicia com Vigor cheio (era 100 / 100; máximo variável desde 2026-11-30).
 
 A especificação focada histórica da implementação desse limite está em `docs/specs/PROLOGUE_BRAZIER_MENU_V1.4.3_TDO_V1.0.1.md`. Ela permanece como registro do PR que implementou o bloco e não substitui as Fontes vigentes para conteúdo posterior.
 
