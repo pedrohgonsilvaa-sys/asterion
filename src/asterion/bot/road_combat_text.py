@@ -417,3 +417,16 @@ _CREATURE_ID_BY_NAME = {creature.name: creature.creature_id for creature in CREA
 def road_creature_text_for_name(name: str | None) -> RoadCreatureText:
     """Acha o texto pelo nome exibido no combate (o inimigo do Desbravar chega como ``enemy``)."""
     return road_creature_text(_CREATURE_ID_BY_NAME.get(name or ""))
+
+
+def road_narrations_for_name(name: str | None) -> tuple[str, ...] | None:
+    """As 3 narrações de pareamento da criatura (``None`` se não há texto próprio)."""
+    from asterion.bot.road_narrative_variants import EXTRA_NARRATIONS
+
+    creature_id = _CREATURE_ID_BY_NAME.get(name or "")
+    if creature_id is None or creature_id not in ROAD_CREATURE_TEXT:
+        return None
+    return (
+        ROAD_CREATURE_TEXT[creature_id].narration,
+        *EXTRA_NARRATIONS.get(creature_id, ()),
+    )

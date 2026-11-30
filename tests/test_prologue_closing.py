@@ -301,22 +301,22 @@ def clock(_frozen_turn_clock):
     return Clock(_frozen_turn_clock)
 
 
-def test_every_turn_starts_with_ten_seconds_and_restarts(clock):
+def test_every_turn_starts_with_thirty_seconds_and_restarts(clock):
     from asterion.domain.combat import turn_seconds_left
     from asterion.domain.turn_clock import TURN_SECONDS
 
     view = combat_view("dog_cinereo")
-    assert TURN_SECONDS == 10 and turn_seconds_left(view.combat) == 10
+    assert TURN_SECONDS == 30 and turn_seconds_left(view.combat) == 30
     clock.advance(6)
-    assert turn_seconds_left(view.combat) == 4
+    assert turn_seconds_left(view.combat) == 24
     nxt = act(view.combat, "attack")
-    assert turn_seconds_left(nxt) == 10  # fresh deadline for the next turn
+    assert turn_seconds_left(nxt) == 30  # fresh deadline for the next turn
     assert nxt.turn_deadline > view.combat.turn_deadline
 
 
 def test_action_inside_the_window_is_accepted(clock):
     view = combat_view("dog_cinereo")
-    clock.advance(9.9)
+    clock.advance(29.9)
     updated = act(view.combat, "attack")
     assert updated.version > view.combat.version
     assert any(event.action == "attack" for event in updated.events)
@@ -327,7 +327,7 @@ def test_late_action_is_not_accepted_and_the_turn_times_out_once(clock):
 
     view = combat_view("dog_cinereo")
     enemy_hp = view.combat.fighters["enemy"].hp
-    clock.advance(10.5)
+    clock.advance(30.5)
     late = act(view.combat, "attack")
     assert late.fighters["enemy"].hp == enemy_hp  # the attack did not land
     assert not any(e.action == "attack" and e.actor == "player" for e in late.events)
@@ -368,7 +368,7 @@ def test_clock_applies_to_boss_and_party_combats_too(clock):
 
     view = combat_view("dog_cinereo")
     assert isinstance(view.combat, Combat) and active_player_key(view.combat) == "player"
-    clock.advance(11)
+    clock.advance(31)
     assert turn_expired(view.combat)
 
 

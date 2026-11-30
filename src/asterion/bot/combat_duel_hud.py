@@ -17,7 +17,9 @@ from html import escape
 
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
-DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel"})
+DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel", "pvp_room"})
+# Sala PvP (duelo privado, voluntário) usa as narrativas do Duelo Amistoso.
+NARRATIVE_KEY = {"pvp_room": "pvp_duel"}
 
 EFFECTS_PER_LINE = 4
 HISTORY_EVENTS = 4  # mesma janela do Histórico anterior (últimas 4 resoluções)
@@ -140,6 +142,9 @@ def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
         value = percent(fighter.barrier)
         tokens.append(f"🔰 {value} ({min(positive)})" if positive else f"🔰 {value}")
     for effect in fighter.effects:
+        if effect.stat == "interpor_next_direct" and effect.remaining > 0:
+            tokens.append(f"🧱 1 ({effect.remaining})")
+            continue
         emoji = STAT_EMOJI.get(effect.stat)
         if emoji is None or effect.remaining <= 0:
             continue
@@ -281,7 +286,12 @@ def history_lines(state, viewer_key: str) -> list[str]:
 
 
 def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
-    from asterion.bot.combat_ui import _fighter_for_event, player_actions_for
+    from asterion.bot.combat_ui import (
+        _class_resource_update_line,
+        _fighter_for_event,
+        art_label,
+        player_actions_for,
+    )
 
     actor = _fighter_for_event(state, event.actor_entity_id or event.actor)
     if actor is None:
@@ -305,8 +315,34 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and not event.action.startswith(("prepare:", "consumable:", "dot:", "resguardo:"))
         and event.action not in {"defend", "hold"}
     )
+    is_art = (
+        action is not None
+        and not basic
+        and not event.dodged
+        and not event.action.startswith(("prepare:", "consumable:", "dot:", "resguardo:"))
+        and event.action not in {"defend", "hold"}
+    )
     lines: list[str] = []
-    if plain_attack and event.damage > 0:
+    if is_art:
+        art_emoji, _, art_name = art_label(action.name, event.action).partition(" ")
+        art_name = escape(art_name)
+        if event.damage > 0 and not action.heal_coefficient:
+            if event.critical:
+                lines.append(
+                    f"💥 <b>CRÍTICO!</b> {actor_name} usou <b>{art_name}</b> e causou "
+                    f"<b>{number(event.damage)} de dano!</b>"
+                )
+            else:
+                lines.append(
+                    f"{art_emoji} {actor_name} usou <b>{art_name}</b> e causou "
+                    f"<b>{number(event.damage)} de dano.</b>"
+                )
+        else:
+            lines.append(f"{art_emoji} {actor_name} usou <b>{art_name}</b>.")
+        spent = _class_resource_update_line(state, event, viewer_key)
+        if spent:
+            lines.append(spent)
+    elif plain_attack and event.damage > 0:
         if event.critical:
             lines.append(
                 f"💥 <b>CRÍTICO!</b> {actor_name} causou <b>{number(event.damage)} de dano!</b>"
@@ -340,6 +376,12 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         lines.append(
             f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de vida.</b>"
         )
+    if event.aim_gained > 0 and (
+        "vigia.mira_gerada" in event.path_triggers
+        or "rastreador.mira_gerada" in event.path_triggers
+    ):
+        noun = "carga" if event.aim_gained == 1 else "cargas"
+        lines.append(f"🎯 {actor_name} ganhou <b>{event.aim_gained} {noun} de Mira</b>.")
     if "tecelao.trama_gerada" in event.path_triggers:
         trama = actor.path_state.get("trama_state")
         if isinstance(trama, dict) and int(trama.get("remaining", 0)) > 0:

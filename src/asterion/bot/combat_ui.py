@@ -17,7 +17,10 @@ from asterion.bot.prologue_ui import (
     art_label,
     class_emoji,
 )
-from asterion.bot.road_combat_text import road_creature_text_for_name
+from asterion.bot.road_combat_text import (
+    road_creature_text_for_name,
+    road_narrations_for_name,
+)
 from asterion.domain.combat import (
     Combat,
     CombatConsumableOption,
@@ -1657,12 +1660,17 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
     if pve:
         enemy = state.fighters[rival_key]
         road_text = road_creature_text_for_name(enemy.name)
-        narrative = f"{road_text.emoji} <i>{escape(road_text.narration)}</i>"
-        if road_text is road_creature_text_for_name(None):
+        variants = road_narrations_for_name(enemy.name)
+        if variants is None:
             narrative = duel.to_html(duel.choose_narrative("pve_fallback", state.id))
+        else:
+            chosen = variants[state.id.int % len(variants)]
+            narrative = f"{road_text.emoji} <i>{escape(chosen)}</i>"
         rival_icon = road_text.emoji
     else:
-        narrative = duel.to_html(duel.choose_narrative(view.context, state.id))
+        narrative = duel.to_html(duel.choose_narrative(
+                duel.NARRATIVE_KEY.get(view.context, view.context), state.id
+            ))
         rival_icon = class_emoji(state.fighters[rival_key].character_class)
     resolved = duel.has_resolved_action(state)
     lines = [

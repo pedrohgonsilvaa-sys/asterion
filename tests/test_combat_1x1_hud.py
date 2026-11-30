@@ -241,3 +241,55 @@ def test_pvp_state_b_shows_history_with_turn():
     combat = act(combat, "attack", actor_key=key)
     text = render_combat(_pvp_view(combat, "pvp_arena")).text
     assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in text
+
+
+# ------------------------------------------------- decisões do autor (v1.0+)
+
+
+def test_art_lines_use_the_art_own_emoji_and_critical_only_the_explosion():
+    combat = _road()
+    combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
+    combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
+    text = render_combat(_view(combat)).text
+    assert "🏹 Oblek usou <b>Disparo Preciso</b> e causou <b>84 de dano.</b>" in text
+    combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
+    text = render_combat(_view(combat)).text
+    assert "💥 <b>CRÍTICO!</b> Oblek usou <b>Disparo Preciso</b> e causou" in text
+
+
+def test_aim_gain_line_and_interpor_token():
+    combat = _road()
+    combat.events.append(
+        CombatEvent(
+            0, 1, "player", "attack", "enemy", damage=10,
+            path_triggers=("vigia.mira_gerada",), aim_gained=2,
+        )
+    )
+    combat.fighters["player"].effects.append(
+        Effect("interpor", "interpor_next_direct", D("0.3"), 2, 0, kind="buff")
+    )
+    text = render_combat(_view(combat)).text
+    assert "🎯 Oblek ganhou <b>2 cargas de Mira</b>." in text
+    assert "🧱 1 (2)" in text
+
+
+def test_every_creature_has_three_distinct_narratives():
+    from asterion.bot.road_combat_text import ROAD_CREATURE_TEXT, road_narrations_for_name
+    from asterion.domain.road import CREATURE_CATALOG
+
+    for creature in CREATURE_CATALOG:
+        if creature.creature_id in ROAD_CREATURE_TEXT:
+            options = road_narrations_for_name(creature.name)
+            assert len(set(options)) == 3, creature.creature_id
+
+
+def test_pvp_room_uses_the_molde_with_duel_narrative():
+    combat = _pvp()
+    text = render_combat(_pvp_view(combat, "pvp_room")).text
+    assert "🤝" in text and "Histórico" not in text and "Turno" not in text
+
+
+def test_turn_window_is_thirty_seconds():
+    from asterion.domain import turn_clock
+
+    assert turn_clock.TURN_SECONDS == 30
