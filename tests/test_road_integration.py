@@ -1450,6 +1450,9 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
         race="remanescente",
         hp=Decimal("100"),
         max_hp=Decimal("999"),
+        vigor=35,
+        max_vigor=35,
+        vigor_regen_at=None,
     )
     assert consolidate_level(character) == 1
     assert (character.level, character.xp) == (2, 123)

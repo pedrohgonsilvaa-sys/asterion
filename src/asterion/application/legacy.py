@@ -18,6 +18,7 @@ from asterion.application.equipment_configuration import (
 )
 from asterion.application.guild_battle_locks import character_roster_locked
 from asterion.application.safe_location import current_permanent_brazier
+from asterion.application.vigor import sync_max_vigor
 from asterion.domain.legacy import (
     LEGACY_ASCENSION_LEVEL,
     MAX_LEGACY_LEVEL,
@@ -224,6 +225,7 @@ class LegacyService:
 
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
+            sync_max_vigor(character)
 
             world = await session.scalar(
                 select(WorldState)

@@ -67,3 +67,85 @@ def test_has_enough_vigor():
     assert not has_enough_vigor(0)
     assert has_enough_vigor(1)
     assert has_enough_vigor(35)
+
+
+# --- Sincronização do máximo (application/vigor.py) -------------------------------
+from datetime import UTC, datetime, timedelta  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+from asterion.application.vigor import sync_max_vigor  # noqa: E402
+
+NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+
+
+def _char(**overrides):
+    values = {
+        "character_class": "sentinela",
+        "level": 1,
+        "vigor": 35,
+        "max_vigor": 35,
+        "vigor_regen_at": NOW,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def test_sync_does_nothing_when_max_is_already_correct():
+    character = _char()
+    assert sync_max_vigor(character, now=NOW) is False
+    assert (character.vigor, character.max_vigor) == (35, 35)
+
+
+def test_level_up_raises_max_but_not_current_vigor():
+    character = _char(level=2, vigor=20)
+    assert sync_max_vigor(character, now=NOW) is True
+    assert character.max_vigor == max_vigor_for("sentinela", 2)
+    assert character.max_vigor > 35
+    assert character.vigor == 20
+
+
+def test_raising_max_does_not_release_time_banked_at_cap():
+    # Estava no cap há 10 horas, com a âncora velha. Subir o máximo não pode
+    # transformar essas horas em Vigor.
+    character = _char(level=2, vigor=35, vigor_regen_at=NOW - timedelta(hours=10))
+    sync_max_vigor(character, now=NOW)
+    assert character.vigor == 35
+    assert character.vigor_regen_at == NOW
+
+
+def test_pending_regeneration_is_applied_before_changing_max():
+    from asterion.application.vigor import REGEN_INTERVAL_SECONDS
+
+    elapsed = timedelta(seconds=2 * REGEN_INTERVAL_SECONDS + 50)
+    character = _char(level=2, vigor=30, vigor_regen_at=NOW - elapsed)
+    sync_max_vigor(character, now=NOW)
+    assert character.vigor == 32  # 2 ticks, aplicados com o máximo antigo
+
+
+def test_lower_max_clamps_current_vigor():
+    character = _char(level=60, vigor=140, max_vigor=140)
+    character.level = 1
+    assert sync_max_vigor(character, now=NOW) is True
+    assert (character.vigor, character.max_vigor) == (35, 35)
+
+
+def test_consolidate_level_updates_max_vigor_on_level_up():
+    from decimal import Decimal as D
+
+    from asterion.application.progression import consolidate_level, level_xp
+
+    character = SimpleNamespace(
+        character_class="sentinela",
+        race="remanescente",
+        level=1,
+        xp=level_xp(1),
+        hp=D(702),
+        max_hp=D(702),
+        vigor=10,
+        max_vigor=35,
+        vigor_regen_at=NOW,
+    )
+    assert consolidate_level(character) == 1
+    assert character.level == 2
+    assert character.max_vigor == max_vigor_for("sentinela", 2)
+    assert character.vigor == 10
