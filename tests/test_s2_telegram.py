@@ -173,7 +173,7 @@ async def test_start_reconstructs_road_combat_before_narrative_s2(database, monk
 
     start_screen = _last_method(bot)
     assert "Os Nomes Esquecidos · Em Andamento" not in start_screen.text
-    assert "Turno" in start_screen.text
+    assert "Turno" not in start_screen.text  # Estado A do molde 1x1: tela limpa
     road_callbacks = [
         button.callback_data
         for row in start_screen.reply_markup.inline_keyboard
