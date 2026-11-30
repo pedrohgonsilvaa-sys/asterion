@@ -591,7 +591,7 @@ async def test_late_action_is_dropped_and_timeout_resolves_once(
     late = await prologue.action(1, view.activity_id, view.combat.version, "attack")
     assert late.combat.version == view.combat.version + 1
     assert late.combat.fighters["enemy"].hp == enemy_hp  # the late attack never landed
-    assert late.combat.turn_deadline == _frozen_turn_clock["t"] + 10  # fresh window
+    assert late.combat.turn_deadline == _frozen_turn_clock["t"] + 30  # fresh window
     # Replaying the stale intention, or resuming, resolves nothing a second time.
     again = await prologue.action(1, view.activity_id, view.combat.version, "attack")
     assert again.combat.version == late.combat.version
