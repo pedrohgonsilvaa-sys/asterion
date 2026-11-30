@@ -307,11 +307,12 @@ async def test_repeatable_economy_is_capped_by_vigor_over_many_attempts(database
             select(func.count(RewardComponent.id)).where(RewardComponent.kind == "material")
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-    # Vigor 25 / 1 = 25 pagamentos; as 15 tentativas seguintes ocorrem sem economia.
-    assert crowns_payments == 25
+    # Vigor 25 / 1 = 25 pagamentos cheios; as 15 tentativas seguintes não são bloqueadas,
+    # mas pagam Coroas ×0,5 e material com chance ×0,5.
+    assert crowns_payments == 40
     assert character.vigor == 0
-    assert character.crowns == 25 * 20
-    assert material_payments <= 25 * 2
+    assert character.crowns == 25 * 20 + 15 * 10
+    assert material_payments <= 25 * 2 + 15 * 2
 
 
 async def _no_regen(*_args, **_kwargs):
@@ -344,8 +345,8 @@ async def test_attempt_with_zero_vigor_runs_without_repeatable_economy(
             )
         )
     assert character.vigor == 0
-    assert character.crowns == 0
-    assert paid == 0
+    assert character.crowns == 10  # Coroas ×0,5; o material tem chance ×0,5
+    assert paid in (1, 2)  # Coroas sempre; material conforme o sorteio
 
 
 # ---- item 6: flag "resolving" nao trava o jogador para sempre ----------------------------

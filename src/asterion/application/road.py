@@ -246,7 +246,12 @@ from asterion.domain.tdo_hub import (
 from asterion.domain.vde_fosso import (
     FOSSO_DISCOVERY_UNLOCK,
 )
-from asterion.domain.vigor import VIGOR_COST_PER_ACTION
+from asterion.domain.vigor import (
+    VIGOR_COST_PER_ACTION,
+    VIGOR_CROWNS_PENALTY_FACTOR,
+    VIGOR_DROP_CHANCE_PENALTY_FACTOR,
+    VIGOR_XP_PENALTY_FACTOR,
+)
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -2875,7 +2880,8 @@ class RoadService:
             f"activity:{activity.id}",
         )
         enough = c.vigor >= vigor_cost
-        factor = Decimal(1) if enough else Decimal("0.25")
+        penalized = not enough
+        factor = Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR
         xp = enemy_xp(
             context.enemy_level,
             context.category,
@@ -2885,14 +2891,13 @@ class RoadService:
             legacy_factor=legacy_xp_factor(c.legacy_level),
         )
         c.xp += xp
-        crowns_award = (
+        crowns_award = _vigor_scaled(
             with_bonus(
                 crowns(context.enemy_level, context.category),
                 # Posto dos Caçadores of the current Guilda (domain/guild_works.py).
                 (await character_work_levels(s, c.id)).hunt_crown_bonus,
-            )
-            if enough
-            else 0
+            ),
+            penalized,
         )
         c.crowns += crowns_award
         components = [("xp", None, xp, {})]
@@ -2900,56 +2905,63 @@ class RoadService:
             components.append(("crowns", None, crowns_award, {}))
         if enough:
             c.vigor -= vigor_cost
-            material_count = (
-                0
-                if context.category == "common"
-                and _draw_int(context.seed, "material-roll", 100) >= 80
-                else 1
-                if context.category == "common"
-                else 1 + _draw_int(context.seed, "uncommon-materials", 2)
-                if context.category == "uncommon"
-                else 3 + _draw_int(context.seed, "elite-materials", 2)
+        material_count = (
+            0
+            if context.category == "common"
+            and _draw_int(context.seed, "material-roll", 100) >= 80
+            else 1
+            if context.category == "common"
+            else 1 + _draw_int(context.seed, "uncommon-materials", 2)
+            if context.category == "uncommon"
+            else 3 + _draw_int(context.seed, "elite-materials", 2)
+        )
+        for ordinal in range(_vigor_units(material_count, context.seed, penalized)):
+            # Regional source tables select each already-awarded basic
+            # material unit with its own persisted-seed ordinal.
+            if (
+                context.creature_id in VDE_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in NARETH_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in VARZEAS_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in ALTOS_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in CONFINS_BASIC_MATERIAL_CREATURE_IDS
+            ):
+                material_seed = f"{context.seed}:material.basic.{ordinal}"
+            elif context.category == "common" and ordinal == 0:
+                material_seed = context.seed
+            else:
+                material_seed = f"{context.seed}:material:{ordinal}"
+            material = material_for(context.creature_id, material_seed)
+            components.append(
+                ("material", material, 1, {"material_id": material, "bound": False})
             )
-            for ordinal in range(material_count):
-                # Regional source tables select each already-awarded basic
-                # material unit with its own persisted-seed ordinal.
-                if (
-                    context.creature_id in VDE_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in NARETH_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in VARZEAS_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in ALTOS_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in CONFINS_BASIC_MATERIAL_CREATURE_IDS
-                ):
-                    material_seed = f"{context.seed}:material.basic.{ordinal}"
-                elif context.category == "common" and ordinal == 0:
-                    material_seed = context.seed
-                else:
-                    material_seed = f"{context.seed}:material:{ordinal}"
-                material = material_for(context.creature_id, material_seed)
-                components.append(
-                    ("material", material, 1, {"material_id": material, "bound": False})
-                )
-                await self._deliver_material(
-                    s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
-                )
-            if context.category == "elite":
+            await self._deliver_material(
+                s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
+            )
+        if context.category == "elite":
+            if _vigor_keep_drop(context.seed, "catalyst", penalized):
                 components.append(
                     ("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {})
                 )
-                if _draw_int(context.seed, "fragment", 100) < 40:
-                    components.append(
-                        ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-                    )
-            elif context.category == "uncommon" and _draw_int(context.seed, "fragment", 100) < 5:
+            if _draw_int(context.seed, "fragment", 100) < 40 and _vigor_keep_drop(
+                context.seed, "fragment", penalized
+            ):
                 components.append(
                     ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
                 )
-            await self._materialize_optional_loot(s, c, context, components)
-            for kind, item_id, quantity, *_ in components:
-                if kind in {"catalyst", "fragment"}:
-                    await self._deliver_material(
-                        s, c, item_id, quantity, f"activity:{activity.id}:{kind}"
-                    )
+        elif (
+            context.category == "uncommon"
+            and _draw_int(context.seed, "fragment", 100) < 5
+            and _vigor_keep_drop(context.seed, "fragment", penalized)
+        ):
+            components.append(
+                ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
+            )
+        await self._materialize_optional_loot(s, c, context, components, penalized)
+        for kind, item_id, quantity, *_ in components:
+            if kind in {"catalyst", "fragment"}:
+                await self._deliver_material(
+                    s, c, item_id, quantity, f"activity:{activity.id}:{kind}"
+                )
         bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
         if bestiary_update is None and bestiary_evidence_ids:
             entry = await s.scalar(
@@ -3016,10 +3028,12 @@ class RoadService:
             )
         return xp
 
-    async def _materialize_optional_loot(self, s, c, context, components):
+    async def _materialize_optional_loot(self, s, c, context, components, penalized=False):
         equipment_chance = {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}[context.category]
         rune_chance = {"common": 5, "uncommon": 15, "elite": 50}.get(context.category, 0)
-        if _draw_int(context.seed, "equipment", 100) < equipment_chance:
+        if _draw_int(
+            context.seed, "equipment", 100
+        ) < equipment_chance and _vigor_keep_drop(context.seed, "equipment", penalized):
             rarity = equipment_rarity(
                 context.seed,
                 context.category,
@@ -3059,7 +3073,9 @@ class RoadService:
                     s, c.id, f"activity:{context.game_activity_id}:equipment", "equipment", item
                 )
             components.append(("equipment", item["item_name"], 1, dict(item)))
-        if _draw_int(context.seed, "rune", 1000) < rune_chance:
+        if _draw_int(
+            context.seed, "rune", 1000
+        ) < rune_chance and _vigor_keep_drop(context.seed, "rune", penalized):
             rarity = _rarity(context.seed, context.category, "rune")
             families = (
                 "Brasa",
@@ -3210,7 +3226,7 @@ class RoadService:
                 event = RewardEvent(character_id=c.id, source_id=source_id)
                 s.add(event)
                 await s.flush()
-                factor = Decimal(1) if c.vigor >= VIGOR_COST_PER_ACTION else Decimal("0.25")
+                factor = Decimal(1) if c.vigor >= VIGOR_COST_PER_ACTION else VIGOR_XP_PENALTY_FACTOR
                 xp = enemy_xp(
                     context.enemy_level,
                     context.category,
@@ -3221,37 +3237,37 @@ class RoadService:
                 c.xp += xp
                 components = [("xp", None, xp, {})]
                 receipt_lines = [base_text, f"✨ XP · {xp}"]
-                if c.vigor >= VIGOR_COST_PER_ACTION:
-                    c.vigor -= VIGOR_COST_PER_ACTION
-                    # Exploration combat pays the normal repeatable currency
-                    # coefficient, independently of the full Hunt reward.
-                    crowns_award = int(
-                        ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                            Decimal(1), rounding=ROUND_HALF_EVEN
-                        )
-                        * 10
+                penalized = not spend_action_vigor(c)
+                # Exploration combat pays the normal repeatable currency
+                # coefficient, independently of the full Hunt reward.
+                crowns_award = int(
+                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                        Decimal(1), rounding=ROUND_HALF_EVEN
                     )
-                    c.crowns += crowns_award
-                    components.append(("crowns", None, crowns_award, {}))
-                    receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                    pool = (
-                        ("material.tdo.ferro_de_fuligem", 30),
-                        ("material.tdo.couro_escoriado", 30),
-                        ("material.tdo.erva_cinzenta", 20),
-                        ("material.tdo.residuo_ocaso", 20),
+                    * 10
+                )
+                crowns_award = _vigor_scaled(crowns_award, penalized)
+                c.crowns += crowns_award
+                components.append(("crowns", None, crowns_award, {}))
+                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+                pool = (
+                    ("material.tdo.ferro_de_fuligem", 30),
+                    ("material.tdo.couro_escoriado", 30),
+                    ("material.tdo.erva_cinzenta", 20),
+                    ("material.tdo.residuo_ocaso", 20),
+                )
+                units = 1 + (
+                    1 if _draw_int(attempt.seed, "exploration-material-extra", 100) < 20 else 0
+                )
+                for ordinal in range(_vigor_units(units, attempt.seed, penalized)):
+                    material = weighted_choice(
+                        f"{attempt.seed}:exploration-material:{ordinal}", pool
                     )
-                    units = 1 + (
-                        1 if _draw_int(attempt.seed, "exploration-material-extra", 100) < 20 else 0
+                    components.append(("material", material, 1, {"material_id": material}))
+                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                    await self._deliver_material(
+                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                     )
-                    for ordinal in range(units):
-                        material = weighted_choice(
-                            f"{attempt.seed}:exploration-material:{ordinal}", pool
-                        )
-                        components.append(("material", material, 1, {"material_id": material}))
-                        receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                        await self._deliver_material(
-                            s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                        )
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -3279,28 +3295,31 @@ class RoadService:
             return
         if attempt.category == "resource":
             receipt_lines = [base_text]
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding="ROUND_HALF_EVEN"
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding="ROUND_HALF_EVEN"
                 )
-                c.crowns += crowns_award
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                material_ids = {
-                    "ferro": "material.tdo.ferro_de_fuligem",
-                    "couro": "material.tdo.couro_escoriado",
-                    "erva": "material.tdo.erva_cinzenta",
-                    "residuo": "material.tdo.residuo_ocaso",
-                }
-                material = material_ids.get(attempt.result_id.rsplit(".", 1)[-1])
-                if material:
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                * 10
+            )
+            crowns_award = _vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            material_ids = {
+                "ferro": "material.tdo.ferro_de_fuligem",
+                "couro": "material.tdo.couro_escoriado",
+                "erva": "material.tdo.erva_cinzenta",
+                "residuo": "material.tdo.residuo_ocaso",
+            }
+            material = material_ids.get(attempt.result_id.rsplit(".", 1)[-1])
+            if material:
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                if _vigor_keep_drop(attempt.seed, "resource", penalized):
                     await self._deliver_material(
                         s, c, material, 1, f"explore:{attempt.id}:resource"
                     )
+                else:
+                    _drop_material_entries([], receipt_lines)
             attempt.progress = {
                 **(attempt.progress or {}),
                 "receipt_text": "\n\n".join(receipt_lines),
@@ -3432,25 +3451,25 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3472,28 +3491,31 @@ class RoadService:
                 raise RuntimeError(
                     f"unknown Vales exploration resource result {attempt.result_id!r}"
                 )
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
+            )
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
 
         else:
             xp = VDE_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
@@ -3596,23 +3618,23 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3629,22 +3651,25 @@ class RoadService:
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Nareth exploration resource {attempt.result_id!r}")
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = NARETH_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -3757,23 +3782,23 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3790,19 +3815,22 @@ class RoadService:
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Varzeas exploration resource {attempt.result_id!r}")
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.extend(
-                    (("crowns", None, award, {}), ("material", material_id, 1, {"material_id": material_id}))
-                )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (("crowns", None, award, {}), ("material", material_id, 1, {"material_id": material_id}))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = VARZEAS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if (
@@ -3981,25 +4009,25 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4018,27 +4046,30 @@ class RoadService:
             material_id = ALTOS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Altos exploration resource {attempt.result_id!r}")
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
+            )
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = ALTOS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -4213,44 +4244,44 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
+            units = 1 + (
+                1
+                if _draw_int(
+                    attempt.seed, "exploration-material-extra", 100
+                ) < 20
+                else 0
+            )
+            for ordinal in range(_vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
                 )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
-                units = 1 + (
-                    1
-                    if _draw_int(
-                        attempt.seed, "exploration-material-extra", 100
-                    ) < 20
-                    else 0
+                components.append(
+                    ("material", material, 1, {"material_id": material})
                 )
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(
-                        ("material", material, 1, {"material_id": material})
-                    )
-                    lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary = await self._bestiary(
                 s, c.id, context.creature_id, victory=True, observation_category=context.category
             )
@@ -4261,39 +4292,42 @@ class RoadService:
                 )
             should_consolidate = True
         elif attempt.category == "resource":
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            resource_pool = (
+                CONFINS_NO_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_NO_CENTRAL_LOCATION
+                else CONFINS_FRATURAS_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
+                else CONFINS_ESTRADAS_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
+                else CONFINS_EXPLORATION_RESOURCE_POOL
+            )
+            material = weighted_choice(
+                f"{attempt.seed}:exploration-resource:0", resource_pool
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material, 1, {"material_id": material}),
                 )
-                resource_pool = (
-                    CONFINS_NO_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_NO_CENTRAL_LOCATION
-                    else CONFINS_FRATURAS_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
-                    else CONFINS_ESTRADAS_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
-                    else CONFINS_EXPLORATION_RESOURCE_POOL
-                )
-                material = weighted_choice(
-                    f"{attempt.seed}:exploration-resource:0", resource_pool
-                )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material, 1, {"material_id": material}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material]} · 1")
+            )
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = CONFINS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -4497,39 +4531,39 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                crowns_award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material, 1, {"material_id": material}))
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s,
-                        c,
-                        material,
-                        1,
-                        f"explore:{attempt.id}:material:{ordinal}",
-                    )
+                * 10
+            )
+            crowns_award = _vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(_vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s,
+                    c,
+                    material,
+                    1,
+                    f"explore:{attempt.id}:material:{ordinal}",
+                )
             bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -4540,27 +4574,30 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                material_id = {
-                    "explore.tdo.charneca.erva": "material.tdo.erva_cinzenta",
-                    "explore.tdo.charneca.residuo": "material.tdo.residuo_ocaso",
-                    "explore.tdo.charneca.couro": "material.tdo.couro_escoriado",
-                }.get(attempt.result_id)
-                if material_id is None:
-                    raise RuntimeError(f"unknown Charneca resource result {attempt.result_id!r}")
-                components.append(("material", material_id, 1, {"material_id": material_id}))
-                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                * 10
+            )
+            crowns_award = _vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            material_id = {
+                "explore.tdo.charneca.erva": "material.tdo.erva_cinzenta",
+                "explore.tdo.charneca.residuo": "material.tdo.residuo_ocaso",
+                "explore.tdo.charneca.couro": "material.tdo.couro_escoriado",
+            }.get(attempt.result_id)
+            if material_id is None:
+                raise RuntimeError(f"unknown Charneca resource result {attempt.result_id!r}")
+            components.append(("material", material_id, 1, {"material_id": material_id}))
+            receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.charneca.braseiro":
             xp = _fixed_percent_xp(4, "0.08")
@@ -4713,35 +4750,35 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                crowns_award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material, 1, {"material_id": material}))
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                * 10
+            )
+            crowns_award = _vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(_vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary_update = await self._bestiary(
                 s,
                 c.id,
@@ -4759,28 +4796,31 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                resource_materials = {
-                    "explore.tdo.bosque.couro": "material.tdo.couro_escoriado",
-                    "explore.tdo.bosque.erva": "material.tdo.erva_cinzenta",
-                    "explore.tdo.bosque.residuo": "material.tdo.residuo_ocaso",
-                }
-                material_id = resource_materials.get(attempt.result_id)
-                if material_id is None:
-                    raise RuntimeError(f"unknown Bosque resource result {attempt.result_id!r}")
-                components.append(("material", material_id, 1, {"material_id": material_id}))
-                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                * 10
+            )
+            crowns_award = _vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            resource_materials = {
+                "explore.tdo.bosque.couro": "material.tdo.couro_escoriado",
+                "explore.tdo.bosque.erva": "material.tdo.erva_cinzenta",
+                "explore.tdo.bosque.residuo": "material.tdo.residuo_ocaso",
+            }
+            material_id = resource_materials.get(attempt.result_id)
+            if material_id is None:
+                raise RuntimeError(f"unknown Bosque resource result {attempt.result_id!r}")
+            components.append(("material", material_id, 1, {"material_id": material_id}))
+            receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.bosque.braseiro":
             xp = _fixed_percent_xp(6, "0.08")
@@ -4940,35 +4980,35 @@ class RoadService:
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material_id = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material_id, 1, {"material_id": material_id}))
-                    lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
-                    await self._deliver_material(
-                        s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(_vigor_units(units, attempt.seed, penalized)):
+                material_id = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material_id, 1, {"material_id": material_id}))
+                lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                await self._deliver_material(
+                    s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4993,23 +5033,26 @@ class RoadService:
             material_id = materials.get(result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Ruins resource result {result_id!r}")
-            if c.vigor >= VIGOR_COST_PER_ACTION:
-                c.vigor -= VIGOR_COST_PER_ACTION
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
+                * 10
+            )
+            award = _vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if _vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         elif result_id in {"explore.tdo.ruinas.braseiro", "explore.tdo.ruinas.galerias"}:
             xp = _fixed_percent_xp(9, "0.08")
             c.xp += xp
@@ -7763,6 +7806,34 @@ def _explore_result(
 
 def _draw_int(seed: str, purpose: str, modulo: int) -> int:
     return int.from_bytes(sha256(f"{seed}:{purpose}".encode()).digest(), "big") % modulo
+
+
+def _vigor_scaled(amount: int, penalized: bool) -> int:
+    """Coroas com Vigor insuficiente: multiplicadas por 0,5, arredondando para cima."""
+    if not penalized:
+        return amount
+    return int((Decimal(amount) * VIGOR_CROWNS_PENALTY_FACTOR).quantize(Decimal(1), ROUND_HALF_UP))
+
+
+def _vigor_keep_drop(seed: str, key: str, penalized: bool) -> bool:
+    """Chance de material/drop ×0,5 com Vigor insuficiente, sorteada pela semente."""
+    if not penalized:
+        return True
+    threshold = int(Decimal(100) * VIGOR_DROP_CHANCE_PENALTY_FACTOR)
+    return _draw_int(seed, f"vigor-penalty:{key}", 100) < threshold
+
+
+def _vigor_units(units: int, seed: str, penalized: bool) -> int:
+    """Quantas unidades de material sobrevivem à penalidade (cada uma com chance ×0,5)."""
+    if not penalized:
+        return units
+    return sum(1 for ordinal in range(units) if _vigor_keep_drop(seed, f"unit:{ordinal}", True))
+
+
+def _drop_material_entries(components: list, lines: list) -> None:
+    """Remove do recibo e dos componentes o material que a penalidade de Vigor descartou."""
+    components[:] = [entry for entry in components if entry[0] != "material"]
+    lines[:] = [line for line in lines if not line.startswith("📦")]
 
 
 def _fixed_percent_xp(reference_level: int, percent: str) -> int:

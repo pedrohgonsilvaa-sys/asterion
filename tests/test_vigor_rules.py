@@ -159,3 +159,31 @@ def test_spend_action_vigor_never_blocks_and_never_goes_below_zero():
     empty = _char(vigor=0)
     assert spend_action_vigor(empty) is False and empty.vigor == 0
     assert spend_action_vigor(_char(vigor=3), cost=2) is True
+
+
+def test_penalty_helpers_halve_crowns_and_drop_chance():
+    from asterion.application.road import (
+        _drop_material_entries,
+        _vigor_keep_drop,
+        _vigor_scaled,
+        _vigor_units,
+    )
+
+    assert _vigor_scaled(20, penalized=False) == 20
+    assert _vigor_scaled(20, penalized=True) == 10
+    assert _vigor_scaled(25, penalized=True) == 13  # arredonda para cima
+    assert _vigor_scaled(0, penalized=True) == 0
+
+    seeds = [f"seed-{n}" for n in range(2000)]
+    kept = sum(_vigor_keep_drop(seed, "k", True) for seed in seeds)
+    assert 0.45 < kept / len(seeds) < 0.55
+    assert all(_vigor_keep_drop(seed, "k", False) for seed in seeds)
+    assert _vigor_units(3, "x", False) == 3
+    assert 0 <= _vigor_units(3, "x", True) <= 3
+    # Determinístico: a mesma semente dá sempre o mesmo resultado.
+    assert _vigor_units(4, "y", True) == _vigor_units(4, "y", True)
+
+    components = [("xp", None, 1, {}), ("material", "m", 1, {})]
+    lines = ["✨ XP · 1", "📦 M · 1"]
+    _drop_material_entries(components, lines)
+    assert components == [("xp", None, 1, {})] and lines == ["✨ XP · 1"]

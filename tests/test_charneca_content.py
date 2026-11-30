@@ -922,7 +922,7 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
 
 
 @pytest.mark.asyncio
-async def test_charneca_resource_without_vigor_has_no_partial_economy(database, monkeypatch):
+async def test_charneca_resource_without_vigor_pays_half_economy(database, monkeypatch):
     actor = 880306
     service = await _seed_charneca(
         database, actor=actor, level=4, vigor=0, location=CHARNECA
@@ -942,12 +942,13 @@ async def test_charneca_resource_without_vigor_has_no_partial_economy(database, 
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        assert (character.vigor, character.crowns) == (0, 0)
+        # Vigor 0 não bloqueia: Coroas ×0,5 (20 -> 10) e o material tem chance ×0,5.
+        assert (character.vigor, character.crowns) == (0, 10)
         assert await session.scalar(
             select(func.count(MaterialStack.id)).where(
                 MaterialStack.character_id == character.id
             )
-        ) == 0
+        ) in (0, 1)
 
 
 @pytest.mark.asyncio
