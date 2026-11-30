@@ -964,7 +964,7 @@ async def test_vigilia_is_safe_hub_without_hunt_or_round(database):
     assert view.hunt_enabled is False and view.explore_enabled is False
     screen = render_current_local(view)
     callbacks = [button.callback_data for row in screen.keyboard.inline_keyboard for button in row]
-    assert "Caçadas · Indisponíveis neste Local" in screen.text
+    assert "Desbravar · Indisponível neste Local" in screen.text
     assert "road:hunt" not in callbacks
     assert "road:explore:start" not in callbacks
     assert "world:round" not in callbacks

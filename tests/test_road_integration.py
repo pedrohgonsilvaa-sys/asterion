@@ -883,6 +883,41 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
 
 
 @pytest.mark.asyncio
+async def test_exploration_combat_victory_counts_for_hunt_contracts(database, monkeypatch):
+    """Decisão do autor 2026-11-29: sem Caçada, a vitória do Desbravar avança o Contrato de Caça."""
+    import asterion.application.road as road_module
+
+    actor, service = await _seed_road(database, 771109, vigor=100)
+    await service.travel(actor, ROAD)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
+    calls = []
+
+    async def spy(session, character, *, local_id, action_started_at):
+        calls.append((character.telegram_id, local_id, action_started_at))
+        return True
+
+    monkeypatch.setattr(road_module, "record_hunt_victory", spy)
+    view = await service.explore(actor)
+    assert view.kind == "combat"
+    for _ in range(100):
+        if view.kind != "combat":
+            break
+        action = "art" if "art" in allowed_actions(view.combat) else "attack"
+        view = await service.action(actor, view.activity_id, view.combat.version, action)
+    assert view.kind == "exploration"
+    assert len(calls) == 1
+    assert calls[0][0] == actor
+    assert calls[0][2] is not None
+
+
+@pytest.mark.asyncio
 async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, monkeypatch):
     import asterion.application.road as road_module
 

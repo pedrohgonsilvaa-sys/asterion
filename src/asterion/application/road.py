@@ -2146,6 +2146,15 @@ class RoadService:
                         attempt.status = "completed"
                         attempt.state_version += 1
                         await self._settle_exploration(s, c, attempt)
+                        if context is not None:
+                            # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
+                            # solo do Desbravar passa a contar para os Contratos de Caça.
+                            await record_hunt_victory(
+                                s,
+                                c,
+                                local_id=context.local_id,
+                                action_started_at=context.started_at,
+                            )
                     return (
                         await self._attempt_view(s, c, attempt)
                         if attempt is not None
