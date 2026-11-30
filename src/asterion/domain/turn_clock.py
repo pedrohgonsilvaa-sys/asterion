@@ -2,13 +2,13 @@
 
 The engine owns the deadline: it is stamped into the combat state when a player's
 turn opens and checked on every action, so the Telegram layer cannot extend it.
-Nothing here sleeps; time is only compared when something happens.
+Turns last 30 s (MD Combate 1x1). Nothing here sleeps; time is only compared when something happens.
 """
 
 import time
 from collections.abc import Callable
 
-TURN_SECONDS = 10
+TURN_SECONDS = 30
 
 _clock: Callable[[], float] = time.time
 

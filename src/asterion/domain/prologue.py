@@ -154,7 +154,7 @@ class PrologueProfile:
                 else None
             ),
         )
-        return start_combat(state)
+        return start_combat(state, player_first=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,7 +233,7 @@ def p1_party_combat_profile(combat_id: UUID, members: tuple[P1PartyMember, ...])
         party_mode=len(members) > 1,
         ai_target_cycle=tuple(member.actor_key for member in members),
     )
-    return start_combat(combat)
+    return start_combat(combat, player_first=True)
 
 
 # CD2 used in N blocks N+1 and is available in N+2 (Fonte Mestra §10.2).

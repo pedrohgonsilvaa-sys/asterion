@@ -153,8 +153,9 @@ def test_surto_resolves_one_145_percent_direct_attack_then_generates_its_origin(
 
     view = CombatView(uuid4(), uuid4(), uuid4(), result, "combat", 0, context="road")
     hud = render_combat(view).text
-    assert "Trama · <code>2T · Surto do Véu</code>" in hud
-    assert "Trama Encadeada gerada · origem <b>Surto do Véu</b>" in hud
+    assert "🪄 1 (2)" in hud
+    assert "recebeu <b>Trama</b> por 2 turnos." in hud
+    assert "Trama Encadeada gerada" not in hud  # linha única, sem anotação duplicada
 
     restored = decode(encode(result), result.id, result.ruleset, result.version)
     assert restored.fighters["player"].path_state["trama_state"] == trama

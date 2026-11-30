@@ -237,8 +237,8 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "🛡️ Ronda · Exposta ao PvPvE"
             if view.pvpve_round_queue
-            # Entrega 2b: a fila manual agora nasce do Desbravar.
-            else "🧭 Desbravar · Trilha Aberta ao PvPvE"
+            # O Desbravar não usa mais fila visível; só a Caçada manual chega aqui.
+            else "🦌 Caçada · Trilha Aberta ao PvPvE"
         )
         text = (
             f"{heading}\n\n"
@@ -404,9 +404,9 @@ def render_road(view: RoadView) -> Screen:
             elif view.result_id == "explore.tdo.bosque.estrutura_enterrada":
                 text += "\n\n📖 Códice · Antigos Asterianos atualizado"
         buttons = []
-        if _is_tdo_desbravar_combat(view):
-            # Decisão do autor 2026-11-29 (Entregas 2 e 2c): vitória e derrota de luta
-            # do Desbravar voltam ao menu ⚔️ Aventura.
+        if _is_tdo_desbravar_result(view):
+            # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
+            # (luta, evento ou descoberta) volta direto ao menu ⚔️ Aventura, sem Local Atual.
             buttons.append(
                 [
                     InlineKeyboardButton(
@@ -930,13 +930,12 @@ HUNT_DEFEAT_TEXT = (
 DESBRAVAR_RETURN_PREFIX = "tdo:explore:ack:"
 
 
-def _is_tdo_desbravar_combat(view: RoadView) -> bool:
-    """Luta vinda do Desbravar num Local das Terras do Ocaso (vitória ou derrota)."""
+def _is_tdo_desbravar_result(view: RoadView) -> bool:
+    """Resultado do Desbravar num Local das Terras do Ocaso (luta, evento ou descoberta)."""
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
     return (
-        view.exploration_category == "combat"
-        and view.attempt_id is not None
+        view.attempt_id is not None
         and view.location in HUB_LOCATION_LABELS
     )
 

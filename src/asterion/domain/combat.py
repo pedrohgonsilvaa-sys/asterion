@@ -878,6 +878,7 @@ class CombatEvent:
     path_power_multiplier: Decimal = D(1)
     path_final_damage_bonus: Decimal = ZERO
     aim_stacks: int = 0
+    aim_gained: int = 0
     path_per_bonus: Decimal = ZERO
     path_crit_bonus: Decimal = ZERO
     pressure_stacks: int = 0
@@ -6270,6 +6271,11 @@ def _perform(
                     aim_stacks=int(
                         target_path.get("aim_stacks_after", target_path.get("aim_stacks", 0))
                     ),
+                    aim_gained=max(
+                        0,
+                        int(target_path.get("aim_stacks_after", 0))
+                        - int(target_path.get("aim_stacks", 0)),
+                    ),
                 path_per_bonus=D(target_path.get("per_bonus", ZERO)),
                 path_crit_bonus=D(target_path.get("crit_bonus", ZERO)),
                 trigger_scope=action.effect_trigger_scope,
@@ -6791,7 +6797,7 @@ def _advance_to_player(state: Combat) -> None:
 
 
 
-def start_combat(state: Combat) -> Combat:
+def start_combat(state: Combat, *, player_first: bool = False) -> Combat:
     with localcontext() as ctx:
         ctx.prec = PRECISION
         state = deepcopy(state)
@@ -6819,6 +6825,11 @@ def start_combat(state: Combat) -> Combat:
             state.turn_index = 0
             return state
         state.order = initiative(state)
+        if player_first and "player" in state.fighters:
+            state.order = (
+                "player",
+                *tuple(key for key in state.order if key != "player"),
+            )
         state.turn_index = 0
         _begin_turn(state)
         _advance_to_player(state)

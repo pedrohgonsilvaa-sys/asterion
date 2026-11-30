@@ -59,7 +59,7 @@ async def test_0067_recalculates_max_vigor_per_class_and_level(database):
     engine, sessions = database
 
     async with engine.begin() as connection:
-        await connection.run_sync(_run_alembic, "downgrade", "20261129_0066")
+        await connection.run_sync(_run_alembic, "downgrade", "20261129_0067")
         await connection.execute(
             text(
                 "UPDATE characters SET character_class = 'tecelao', level = 60, vigor = 60 "

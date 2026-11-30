@@ -607,8 +607,8 @@ def test_golpe_de_rechaco_target_callback_ui_and_reconnect_preserve_action_conte
     screen = render_combat(
         CombatView(uuid4(), uuid4(), uuid4(), state, "test", 0, context="road")
     )
-    assert "Golpe de Rechaço" in screen.text
-    assert "+10 p.p. PER" in screen.text
+    # Molde 1x1: botões sem dicas mecânicas e sem "p.p." na HUD.
+    assert "p.p." not in screen.text
     action_button = next(
         button
         for row in screen.keyboard.inline_keyboard

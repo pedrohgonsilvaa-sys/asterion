@@ -30,6 +30,7 @@ from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
+from asterion.application.combat_names import combat_display_name
 from asterion.application.competitive_cycle import entry_closed
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.prologue import CombatView
@@ -1102,7 +1103,7 @@ class PvpService:
                 PlayerCombatantSpec(
                     fighter_key=member.actor_key,
                     character_id=character.id.hex,
-                    name=character.name,
+                    name=await combat_display_name(session, character),
                     character_class=character.character_class,
                     race=character.race,
                     level=character.level,

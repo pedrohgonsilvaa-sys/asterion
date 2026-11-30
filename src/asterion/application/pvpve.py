@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.campaign_coop import campaign_action_intent
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -65,8 +66,6 @@ DOMAIN_COOLDOWN = timedelta(minutes=15)
 # Backend-only lifetime for an optional Manual/Group rival exposure. The player
 # can continue to PvE immediately; this value never gates that action.
 MANUAL_MATCH_WINDOW = timedelta(minutes=20)
-# Desbravar PvPvE (Entrega 2b): a trilha aberta pelo Desbravar fica visível por 2 min.
-DESBRAVAR_MATCH_WINDOW = timedelta(minutes=2)
 PVPVE_CONTENT_ID = PVPVE_CONTENT
 PVPVE_QUEUE_CONTENT_ID = PVPVE_QUEUE_CONTENT
 
@@ -234,6 +233,26 @@ class PvpveService:
             return await self._view_after_queue_resolution(
                 session, character, activity
             )
+
+    async def try_desbravar_match(self, session, character, world, profile) -> RoadView | None:
+        """PvP imediato do Desbravar: com rival agora, abre o encontro; sem rival, ``None``.
+
+        Sem rival nenhuma fila fica visível nem espera: a fila temporária é descartada na
+        mesma transação e o Desbravar segue para o resultado normal.
+        """
+        view = await self.queue_manual_hunt(session, character, world, profile)
+        if view.kind != "hunt_queue":
+            return view
+        queue = await session.scalar(
+            select(PvpveQueue).where(PvpveQueue.id == view.pvpve_queue_id).with_for_update()
+        )
+        activity = await session.get(GameActivity, view.activity_id, populate_existing=True)
+        if queue is not None:
+            await self._cancel_queue(
+                session, queue, [], [activity] if activity is not None else [], _utcnow()
+            )
+        await session.flush()
+        return None
 
     async def queue_manual_hunt(
         self, session, character, world, profile, *, window: timedelta = MANUAL_MATCH_WINDOW
@@ -1411,7 +1430,7 @@ class PvpveService:
                         PlayerCombatantSpec(
                             fighter_key=f"{side}{index}",
                             character_id=character.id.hex,
-                            name=character.name,
+                            name=await combat_display_name(session, character),
                             character_class=character.character_class,
                             race=character.race,
                             level=character.level,

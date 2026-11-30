@@ -917,6 +917,24 @@ class Brazier(Base):
     )
 
 
+class RegionPassage(Base):
+    """Passagem achada no Desbravar (decisão do autor 2026-11-29, Entrega 3).
+
+    ``region_key`` é a Região liberada pela Passagem (a seguinte à do Desbravar).
+    """
+
+    __tablename__ = "region_passages"
+    __table_args__ = (
+        UniqueConstraint("character_id", "region_key", name="uq_character_region_passage"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    character_id: Mapped[UUID] = mapped_column(ForeignKey("characters.id"), nullable=False)
+    region_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    found_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class Achievement(Base):
     __tablename__ = "achievements"
     __table_args__ = (

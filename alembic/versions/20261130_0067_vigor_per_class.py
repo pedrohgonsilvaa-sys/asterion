@@ -8,7 +8,7 @@ A curva está copiada aqui de propósito (HP nível 60 por classe e
 ``G(L)=4^((L-60)/59)``) para a migration não mudar de resultado se o domínio mudar.
 
 Revision ID: 20261130_0067
-Revises: 20261129_0066
+Revises: 20261129_0067
 Create Date: 2026-11-30 00:00:01
 """
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261130_0067"
-down_revision: str | None = "20261129_0066"
+down_revision: str | None = "20261129_0067"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
