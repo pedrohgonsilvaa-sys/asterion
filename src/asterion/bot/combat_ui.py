@@ -13,13 +13,9 @@ from asterion.application.prologue import CombatView
 from asterion.bot.asset_catalog import with_boss_transformation_art, with_creature_art
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.bot.prologue_ui import (
-    HISTORY_HEADING as PROLOGUE_HISTORY_HEADING,
-)
-from asterion.bot.prologue_ui import (
     _prologue_card,
     art_label,
     class_emoji,
-    prologue_turn_text,
 )
 from asterion.bot.road_combat_text import road_creature_text_for_name
 from asterion.domain.combat import (
