@@ -6791,7 +6791,7 @@ def _advance_to_player(state: Combat) -> None:
 
 
 
-def start_combat(state: Combat) -> Combat:
+def start_combat(state: Combat, *, player_first: bool = False) -> Combat:
     with localcontext() as ctx:
         ctx.prec = PRECISION
         state = deepcopy(state)
@@ -6819,6 +6819,11 @@ def start_combat(state: Combat) -> Combat:
             state.turn_index = 0
             return state
         state.order = initiative(state)
+        if player_first and "player" in state.fighters:
+            state.order = (
+                "player",
+                *tuple(key for key in state.order if key != "player"),
+            )
         state.turn_index = 0
         _begin_turn(state)
         _advance_to_player(state)
