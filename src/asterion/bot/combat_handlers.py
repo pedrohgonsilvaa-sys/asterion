@@ -45,6 +45,7 @@ from asterion.bot.combat_ui import (
     S4CombatCallback,
     S5CombatCallback,
     S6CombatCallback,
+    art_cooldown_notice,
     render_combat,
 )
 from asterion.bot.creation_handlers import present
@@ -434,6 +435,19 @@ def combat_router(
         except (KeyError, ValueError, TypeError):
             await query.answer()
             return
+        if road is not None and data.action.startswith("a"):
+            # Arte em recarga: o botão continua visível, mas o clique só avisa.
+            current = await road.resume(query.from_user.id)
+            if (
+                current is not None
+                and current.kind == "combat"
+                and current.combat is not None
+                and current.activity_id == activity_id
+            ):
+                notice = art_cooldown_notice(current.combat, data.action)
+                if notice is not None:
+                    await query.answer(notice, show_alert=True)
+                    return
         view = (
             await road.action(query.from_user.id, activity_id, data.version, data.action)
             if road

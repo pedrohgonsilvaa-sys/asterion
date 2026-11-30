@@ -1162,7 +1162,21 @@ def world_router(
             or current.kind != "exploration"
             or current.attempt_id != attempt_id
         ):
-            await restore_context(query)
+            # Clique repetido ou antigo: sem atividade pendente, volta à Aventura (nunca
+            # a Local Atual); havendo combate ou resultado novo, mostra esse contexto.
+            pending = current is not None and (
+                current.kind in {"invalid_location", "combat", "exploration", "hunt_victory", "hunt_defeat"}
+                or current.kind.startswith("round_")
+            )
+            if pending or current is None or current.location not in HUB_LOCATION_LABELS:
+                await restore_context(query)
+                return
+            await present(
+                query.message,
+                render_adventure(region_key_of(current.location)),
+                images,
+                edit=True,
+            )
             return
         view = await road.acknowledge_result(query.from_user.id, attempt_id)
         if view is None or view.location not in HUB_LOCATION_LABELS:
