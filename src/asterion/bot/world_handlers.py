@@ -3478,6 +3478,10 @@ def world_router(
             known.update(await varzeas_missions.known_locations(actor))
         if altos_missions is not None:
             known.update(await altos_missions.known_locations(actor))
+        if road is not None:
+            # Decisão do autor 2026-11-29 (Entrega 3): a Passagem achada no Desbravar
+            # libera a Região seguinte no Mapa, somada à liberação pela história.
+            known.update(await road.passage_known_locations(actor))
         current = None
         road_view = None
         if road is not None:
@@ -4265,17 +4269,8 @@ def world_router(
             edit=True,
         )
 
-    # Chegada preferida em cada Região (o abrigo/hub); sem ela, o primeiro Braseiro
-    # conhecido da Região.
-    region_hubs = {
-        "tdo": REFUGE,
-        "vde": VDE_VIGILIA,
-        "nareth": NARETH_POSTO,
-        "varzeas": VARZEAS_PORTO,
-        "altos": ALTOS_ABRIGO_LABEL,
-        "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
-    }
-
+    # A chegada preferida em cada Região (abrigo/hub) fica em MAP_REGION_HUBS
+    # (application/road.py), dentro de travel_map_region.
     @router.callback_query(F.data.startswith(MAP_GO_PREFIX))
     async def map_region_go(query: CallbackQuery):
         """Decisão do autor 2026-11-29: tocar na Região do Mapa teleporta até ela.
@@ -4296,27 +4291,13 @@ def world_router(
         if current is not None and region_key_of(current) == key:
             await query.answer()
             return
-        candidates = [
-            (brazier_id, location)
-            for brazier_id, _label, location in (
-                road_view.brazier_destinations if road_view is not None else ()
-            )
-            if location in known and region_key_of(location) == key
-        ]
-        candidates.sort(key=lambda item: item[1] != region_hubs.get(key))
-        blocked = (
-            not candidates
-            or road_view is None
-            or road_view.brazier_id is None
-            or any(
-                view is not None and view.status == "active"
-                for view in (p2_view, p3_view, p4_view)
-            )
+        blocked = any(
+            view is not None and view.status == "active"
+            for view in (p2_view, p3_view, p4_view)
         )
-        if blocked:
-            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
-            return
-        view = await road.travel_brazier(query.from_user.id, candidates[0][0])
+        # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região liberada
+        # (história ou Passagem), inclusive saindo das Terras do Ocaso.
+        view = None if blocked else await road.travel_map_region(query.from_user.id, key)
         if view is None:
             await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
             return
