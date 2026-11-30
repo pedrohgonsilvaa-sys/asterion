@@ -139,9 +139,9 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ("material.confins.musgo_limiar", 1_500),
         ("material.confins.po_referencia", 3_500),
     )
-    assert DIFFICULTIES["stable"].vigor == 25
-    assert DIFFICULTIES["fractured"].vigor == 35
-    assert DIFFICULTIES["rupture"].vigor == 50
+    assert DIFFICULTIES["stable"].vigor == 1
+    assert DIFFICULTIES["fractured"].vigor == 1
+    assert DIFFICULTIES["rupture"].vigor == 1
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,
         5,

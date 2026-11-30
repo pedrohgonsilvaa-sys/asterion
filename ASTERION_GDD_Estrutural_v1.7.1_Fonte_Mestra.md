@@ -861,13 +861,14 @@ Regras:
 
 ## 17. Vigor
 
-- Vigor Máximo: **100**; regeneração contínua total em **24h** (`+1` a cada **14m24s**); reset diário não reabastece Vigor.
-- Vigor é **limitador econômico**, não bloqueador absoluto de gameplay.
-- Com Vigor positivo, atividades repetíveis concedem economia normal.
-- Em Vigor zero, conteúdo repetível pode continuar para história, missão, **Desbravar**, Bestiário, descoberta e XP reduzida quando apropriado, mas sem Coroas farmáveis, materiais negociáveis, equipamento negociável aleatório ou drops econômicos raros.
-- **Desbravar não exige Vigor para ser iniciado.** Com Vigor zero, continua disponível para exploração, descoberta, história, Códice e Bestiário, respeitando a proibição de economia repetível definida nesta seção.
-- Resultado repetível de Desbravar que conceda economia farmável deve consumir Vigor no momento da recompensa ou utilizar outro limite econômico explicitamente definido.
-- Ronda de Caça só inicia/continua um encontro econômico quando possui Vigor suficiente para o custo integral; na baseline, **para quando o Vigor disponível é `<2`**.
+- Vigor Máximo **por personagem**: `max_vigor = round(HP_base / 27 + AGI_base / 9)`, `ROUND_HALF_UP`, **sem equipamento** (decisão de 2026-11-30, variante A; antes `HP_base / 20`). HP e AGI base = `class_stats(classe, nível)` (`CLASS_60 × G(L)`, `G(L)=4^((L−60)/59)`, níveis 1–60), sem raça, equipamento, caminho ou talentos. Valores: Sentinela 34 → 135, Errante 32 → 128, Vigia 32 → 129, Tecelão 31 → 123, Oráculo 32 → 130, Luminar 33 → 131 (Nv.1 → Nv.60). Personagem novo começa cheio; a subida de nível recalcula o máximo.
+- Regeneração contínua: `+1` a cada **600 s (10 min)**, igual para todos, obtida por `regen_interval(personagem)` (hoje devolve 600; função separada para permitir mudança futura). Reset diário não reabastece Vigor.
+- Custo: **toda ação custa 1 Vigor** (`VIGOR_COST_PER_ACTION = 1`): Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP e Flagelos. O custo de Masmorra a 1 é **provisório** e será rebalanceado depois. Deslocamento (ida e volta entre Locais) segue sem custo.
+- Vigor é **limitador econômico**, nunca bloqueador de gameplay: com Vigor insuficiente (0) a ação **nunca é bloqueada**, e nenhum Vigor é debitado além de zero.
+- Flagelos cobram 1 Vigor **por entrada**; PvP cobra 1 Vigor **por partida**. Masmorra e Evento Mundial também não bloqueiam com Vigor 0: a Masmorra reserva só o Vigor que existir e, se a reserva ficou abaixo do custo, paga ×0,5. A chance de material/drop é aplicada por unidade (50% de sobreviver cada uma) e o arredondamento é sempre para cima.
+- Penalidade por Vigor insuficiente: **XP ×0,5**, **Coroas ×0,5** e **chance de materiais e de outros drops ×0,5**. Com Vigor suficiente, atividades repetíveis concedem economia normal. Recompensas únicas de história/missão/descoberta não sofrem penalidade.
+- **Desbravar não exige Vigor para ser iniciado** (Vigor 0 não bloqueia): paga 1 Vigor quando há saldo e, sem saldo, aplica a penalidade acima.
+- Ronda de Caça foi **removida pelo autor** (decisão de 2026-11-30): as regras de Vigor da Ronda foram apagadas deste documento e não são redefinidas.
 - Custos fixos reservam o custo completo; não há consumo parcial de “resto” quando insuficiente.
 - Fila não reserva Vigor; depois da Confirmação de Entrada, imediatamente antes de criar a run, reserva-se de forma atômica.
 - Em Masmorras, o Vigor de cada participante é reservado imediatamente antes da criação válida da `run_id` e permanece reservado enquanto a run estiver ativa.
@@ -877,8 +878,8 @@ Regras:
 - Falha não devolve Consumíveis realmente utilizados nem outros recursos legitimamente consumidos durante a run.
 - Retry através de Braseiro de Masmorra ativo não encerra a run e, portanto, não libera nem consome naquele momento a reserva de Vigor.
 - Falha/abandono válido sem recompensa libera a reserva quando aplicável; falha reconhecida do servidor nunca cobra.
-- Em Caçada, Vigor é consumido quando o encontro concede recompensa econômica. Derrota/abandono sem recompensa não consomem, mas `encounter_id` persiste, impedindo reroll gratuito.
-- Poções de Vigor não podem ultrapassar o cap; desperdício deve ser bloqueado/alertado.
+- Em Caçada, **1 Vigor** é consumido **sempre** por encontro, com vitória, derrota ou abandono (decisão de 2026-11-30). `encounter_id` persiste, impedindo reroll gratuito.
+- Poção de Vigor: restaura **25% do `max_vigor`, arredondado sempre para cima** (qualquer fração sobe), só com Vigor **abaixo de 50%** do máximo, 1 uso por ciclo diário (06:00 America/Sao_Paulo). Não pode ultrapassar o cap; desperdício deve ser bloqueado/alertado.
 - Recompensas únicas de história/Códice podem existir sem Vigor, preferencialmente vinculadas/limitadas.
 - Toda atividade repetível que gera economia precisa ter Vigor **ou outro limitador explícito** de recompensa.
 
@@ -914,14 +915,12 @@ Regras:
 
 - Exclusivamente **Solo** no lançamento.
 - Exige familiaridade/desbloqueio apropriado.
-- Lotes oficiais da Ronda: **×5 / ×10 / ×20**, com cadência de **3 minutos por encontro** e custo de **2 Vigor por encontro economicamente recompensado**.
+- Lotes oficiais da Ronda: **×5 / ×10 / ×20**, com cadência de **3 minutos por encontro**. *(Ronda em remoção pelo autor, 2026-11-30; custo de Vigor anterior revogado.)*
 - Internamente resolve encontro por encontro.
 - Cada novo encontro utiliza a mesma seleção do pool **Região → Local**, com novo sorteio válido e persistência própria de `encounter_id`.
 - HP persiste entre encontros.
-- Vigor é verificado/consumido encontro a encontro, não reservado para o lote inteiro.
 - Level-up entre encontros passa a valer no próximo encontro.
 - Cancelamento só ocorre entre encontros; encontros concluídos ficam válidos, os seguintes nunca começam.
-- Elite, evento especial, Inventário/Pending impeditivo e **Vigor disponível inferior ao custo integral do próximo encontro econômico** continuam interrompendo a Ronda; na baseline, isso significa `<2 Vigor`.
 - Não deve existir horas de farm offline; lote backend pode resolver de forma compacta, mas não é tarefa ociosa de várias horas.
 - A cadência efetiva oficial da baseline é **3 minutos por encontro**, preservando o custo temporal usado na curva de progressão.
 
@@ -1012,7 +1011,7 @@ Elite e evento especial continuam interrompendo a Ronda em vez de serem enfrenta
 
 #### Interrupção e multidispositivo
 
-A Ronda pode parar por cancelamento voluntário entre encontros, HP abaixo do limiar de segurança sem recuperação válida, Elite, evento especial, Inventário/Pending impeditivo, **Vigor disponível inferior ao custo integral do próximo encontro econômico**, derrota ou outra condição explicitamente definida pelo conteúdo.
+A Ronda pode parar por cancelamento voluntário entre encontros, HP abaixo do limiar de segurança sem recuperação válida, Elite, evento especial, Inventário/Pending impeditivo, derrota ou outra condição explicitamente definida pelo conteúdo.
 
 Ao interromper:
 
@@ -1165,13 +1164,10 @@ Descobertas explicitamente definidas como ocorrendo **antes do combate**, como o
 
 #### Vigor e economia
 
-- Desbravar **não exige Vigor para ser iniciado**.
-- Pode ser utilizado em Vigor zero para exploração, história, descoberta, Códice, Bestiário, Segredos, progresso narrativo elegível e XP reduzida quando apropriado.
+- Desbravar **custa 1 Vigor** e **não exige Vigor para ser iniciado**: com Vigor 0 continua disponível para exploração, história, descoberta, Códice, Bestiário, Segredos e progresso narrativo elegível.
 - Descobertas únicas podem conceder recompensas únicas controladas.
 - Recompensas econômicas repetíveis são secundárias e não devem tornar Desbravar superior à Caçada como fonte de economia.
-- Coroas farmáveis, materiais negociáveis, equipamento negociável aleatório e drops econômicos raros obedecem ao Vigor ou a outro limite explícito.
-- Com Vigor zero, esses componentes econômicos repetíveis não são concedidos.
-- Se um resultado repetível conceder economia usando Vigor, o consumo ocorre somente quando a recompensa econômica é efetivamente concedida.
+- Com Vigor 0, XP, Coroas e chances de materiais e de outros drops são multiplicados por **0,5** (nada é bloqueado). Recompensas únicas permanecem 100%.
 - Eficiência econômica, chances, valores e tabelas estão consolidados na seção 49.
 
 #### Conclusão e relação com outros sistemas
@@ -1761,7 +1757,7 @@ Não nascem equipados: Acessório/Amuleto, Artefato, Consumíveis e Escudo. Não
 - Consumível é efetivamente gasto somente no commit da ação.
 - Consumível utilizado não retorna após wipe, Retry, derrota ou interrupção válida.
 - Tentativa rejeitada antes do commit por item, requisito, estado, turno, Recarga, limite, alvo ou efeito inválido **não consome unidade, ação, uso do orçamento nem CD2**.
-- Poção de Vigor recupera **+20**, fora de combate, com limite de **1 uso por ciclo diário** e sem ultrapassar 100; não é vendida por dinheiro real.
+- Poção de Vigor restaura **25% do `max_vigor`** (arredondado sempre para cima), fora de combate, só quando o Vigor está **abaixo de 50%** do máximo, com limite de **1 uso por ciclo diário** e sem ultrapassar o máximo; não é vendida por dinheiro real.
 - **Preparado de Proteção**, **Dissipador** e **Preparado de Resguardo** são utilizáveis somente durante combate PvE e não criam preparação obrigatória antes do encontro.
 - A **Ronda de Caça** é exceção ao modelo direto do Inventário porque sua automação exige preparação/autorização explícita antes do lote, conforme a seção 26.1.
 
@@ -3794,7 +3790,7 @@ LevelFactor de conteúdo: `≥+5 =110%`; `+3/+4=105%`; `−2…+2=100%`; `−3�
 
 PowerlevelFactor individual pela diferença para o membro de maior nível: `0–10=100%`; `11–15=70%`; `16–20=45%`; `21–30=20%`; `≥31=5%`, aplicado após LevelFactor.
 
-XP de inimigos por unidade: Comum `1,00`; Incomum `1,35`; Elite `2,75`; Chefe `6,00`. Grupo não divide XP; participação: normal 100%, baixa 70%, muito baixa 25%, AFK 0%; suporte conta. Conteúdo repetível com Vigor insuficiente: **25% XP**; único/story/discovery permanece 100%.
+XP de inimigos por unidade: Comum `1,00`; Incomum `1,35`; Elite `2,75`; Chefe `6,00`. Grupo não divide XP; participação: normal 100%, baixa 70%, muito baixa 25%, AFK 0%; suporte conta. Conteúdo repetível com Vigor insuficiente: **50% XP** (e Coroas/chance de drop ×0,5); único/story/discovery permanece 100%.
 
 #### Unidade absoluta de XP de inimigo
 
@@ -4094,7 +4090,7 @@ Materiais por raridade permanecem os já vigentes.
 
 ### 49.12 Consumíveis e Vigor
 
-Poção de Cura: **22% HP Máximo**, própria, 1 ação, não Crita, sofre Cura recebida e não ativa recursos/Talentos que exigem Arte. Purificação: remove 1 efeito negativo removível conforme regra normal. Antídoto: remove todos os stacks de um único DoT removível selecionado. Poção de Vigor: **+20**, fora de combate, máximo **1 uso por ciclo diário**, só quando Vigor≤80, sem ultrapassar 100; não vendida por dinheiro real.
+Poção de Cura: **22% HP Máximo**, própria, 1 ação, não Crita, sofre Cura recebida e não ativa recursos/Talentos que exigem Arte. Purificação: remove 1 efeito negativo removível conforme regra normal. Antídoto: remove todos os stacks de um único DoT removível selecionado. Poção de Vigor: **25% do `max_vigor`** (arredondado sempre para cima), fora de combate, máximo **1 uso por ciclo diário**, só quando Vigor<50% do máximo, sem ultrapassar o máximo; não vendida por dinheiro real.
 
 Preparado de Proteção: somente em combate PvE; Barreira `floor(12% × HP Máximo)` por `2T`; mesma fonte não acumula e nova aplicação substitui valor e duração. Dissipador: somente em combate PvE; remove 1 efeito positivo removível selecionado de 1 inimigo válido, sem RNG próprio; não-stack é removido integralmente e efeito stackável perde 1 stack, o mais antigo. Preparado de Resguardo: somente em combate PvE; `2T`, `1 carga`; bloqueia a primeira aplicação elegível de efeito negativo removível que efetivamente teria sucesso, sem bloquear o Dano Direto associado; não bloqueia Hard CC, mecânica fixa ou efeito protegido por default.
 
@@ -4173,7 +4169,7 @@ Requisitos finais das novas famílias:
 - Reaplicação não acumula: mantém 1 carga e reinicia `2T`.
 - Grau mínimo IV; Alquimista12; `4 Reagentes +2 Essências`; Taxa Grau VI `300`.
 
-Vigor: máximo100; `+1` a cada 14m24s; reset 06:00 não reabastece. Caçada/Ronda **2** por encontro econômico; Desbravar econômico **4**; Masmorra Estável25/Fraturada35/Ruptura50. PvP/Crafting/Mercado não gastam. Legado não recupera.
+Vigor: máximo por personagem `round(HP_base/27 + AGI_base/9)` ROUND_HALF_UP, sem equipamento (Sentinela Nv.1=34, Nv.60=135; Tecelão Nv.1=31, Nv.60=123); `+1` a cada 600s via `regen_interval`; reset 06:00 não reabastece. **Toda ação custa 1**: Caçada, Desbravar, Explorar, Masmorra (provisório), Evento Mundial, PvP, Flagelos. Vigor insuficiente nunca bloqueia: XP×0,5, Coroas×0,5, chance de materiais/drops×0,5. Poção 25% do máximo (arredonda para cima), só com Vigor<50%. Caçada debita sempre (vitória, derrota ou abandono). Crafting/Mercado não gastam. Legado não recupera. Ronda em remoção.
 
 Ronda: lotes 5/10/20, 3min por encontro; recovery threshold 50% HP, safety threshold 35%, crítico≤30%, Cura efetiva mínima 10% HP. Ordem determinística: evitar morte previsível por efeito removível → Arte de recuperação crítica → Poção crítica → Purificação critical → Arte de recuperação baixa → Poção baixa → Purificação high → defesa/Barreira em perigo → Defender → melhor Arte ofensiva → Ataque Básico. Perigo: HP≤35% ou ataque telegráfico conhecido ≥30% HP antes da próxima oportunidade. AoE ofensivo ganha prioridade com ≥2 alvos; não reaplica DoT no cap/Debuff sem valor nem setup em alvo estimado para morrer na próxima ação direta. As três novas famílias não alteram essa prioridade enquanto não houver aprovação explícita de automação própria.
 
@@ -4189,7 +4185,7 @@ Confirmação de Entrada após Pareamento: **60s**. Scaling congela no tamanho i
 
 ### 49.14 Arena da Vigília e Batalha de Guildas
 
-Duelo: **Nv.10**. Arena: **Nv.30+**, 1v1, sem normalização, sem Consumíveis externos, sem Vigor. Janelas diárias: **12:00–13:00 e 19:00–20:00**, America/Sao_Paulo.
+Duelo: **Nv.10**. Arena: **Nv.30+**, 1v1, sem normalização, sem Consumíveis externos, 1 Vigor por combate (decisão de 2026-11-30). Janelas diárias: **12:00–13:00 e 19:00–20:00**, America/Sao_Paulo.
 
 Renome/Elos: Brasa III 0–199; Brasa II 200–399; Brasa I 400–599; Chama III 600–799; Chama II 800–999; Chama I 1000–1199; Forjado III 1200–1399; II 1400–1599; I 1600–1799; Ascendente III 1800–1999; II 2000–2199; I 2200–2399; Arauto III 2400–2599; II 2600–2799; I 2800–2999; Regente ≥3000.
 
@@ -4207,7 +4203,7 @@ Batalha de Guildas: quarta e domingo **21:00**; Frente I2v2 + Frente II3v3; 5 co
 
 Desbravar: Recarga **5min**; máximo **6 tentativas/Local/60min**. Pool-base: grande descoberta8%, conhecimento22%, narrativo15%, combate25%, pequeno recurso10%, atmosférico20%, redistribuindo apenas entre resultados elegíveis. Conteúdo obrigatório elegível tem proteção de 3 tentativas. Anti-repetição: resultado imediatamente anterior peso0; se apareceu nas últimas3, peso×0,35. Pequeno recurso: `0,10×C +1 básico`; combate repetível genérico: `0,15×C +1 básico +20% de +1`; ambos custam 4 Vigor quando concedem economia.
 
-Eventos Mundiais: terça/quinta/sábado **12:00 e 20:00**; 3 fases; duração30–45m, deadline60m; entrada primeiros15m ou até fase final. HP scale por fase `N^0,88`, N cap200; ATQ `+1,5%` por participante adicional, cap+60%; snapshot por fase. Elegibilidade: ≥2 fases +8 Ações Significativas; objetivo `major_contribution` vale4. Reentrada após derrota2m. Economia: 10 Vigor → `0,40×C +2 básicos +1 Fragmento`; XP8% do requisito do nível de referência.
+Eventos Mundiais: terça/quinta/sábado **12:00 e 20:00**; 3 fases; duração30–45m, deadline60m; entrada primeiros15m ou até fase final. HP scale por fase `N^0,88`, N cap200; ATQ `+1,5%` por participante adicional, cap+60%; snapshot por fase. Elegibilidade: ≥2 fases +8 Ações Significativas; objetivo `major_contribution` vale4. Reentrada após derrota2m. Economia: 1 Vigor (decisão de 2026-11-30; antes 10; sem Vigor paga ×0,5) → `0,40×C +2 básicos +1 Fragmento`; XP8% do requisito do nível de referência.
 
 Sintonização do Véu: `Lsync=min(Ljogador, Levento+5)`; atributos inerentes recalculados em Lsync e parcelas planas de Equipamento acima dele reduzidas pela curva G; identidade/Artes/Talentos/raridade/secundários/Runas/Encantamentos permanecem.
 

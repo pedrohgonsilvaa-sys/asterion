@@ -640,7 +640,7 @@ async def test_round_observes_natural_vigor_regeneration_between_encounters(
     assert started.kind == "round_active"
 
     anchor = datetime.now(UTC)
-    target = anchor + timedelta(seconds=864)
+    target = anchor + timedelta(seconds=REGEN_INTERVAL_SECONDS)
 
     class JourneyClock(datetime):
         instant = target
@@ -873,7 +873,11 @@ async def test_round_regeneration_is_first_available_at_next_due_boundary(
     database, monkeypatch
 ):
     import asterion.application.round as round_module
+    import asterion.application.vigor as vigor_module
 
+    # Este teste da Ronda (em remoção) depende do ritmo antigo de 864 s por ponto;
+    # fixamos o intervalo para não acoplá-lo à regra nova de 600 s.
+    monkeypatch.setattr(vigor_module, "regen_interval", lambda _character: 864)
     actor, service = await _seed_round(database, 772124, vigor=10)
     _force_safe_common(monkeypatch, round_module)
     start = datetime.now(UTC)
@@ -895,7 +899,7 @@ async def test_round_regeneration_is_first_available_at_next_due_boundary(
         )
         assert character.vigor == 2
 
-    clock.current = start + timedelta(seconds=REGEN_INTERVAL_SECONDS)
+    clock.current = start + timedelta(seconds=864)
     async with database[1]() as session:
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)

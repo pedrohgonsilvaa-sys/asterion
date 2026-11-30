@@ -309,6 +309,7 @@ from asterion.domain.vde_santuario import (
     sanctuary_encounter_specs,
     sanctuary_enemy_rewards,
 )
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -1675,8 +1676,6 @@ class DungeonService:
             if active_activity is not None:
                 return self._view(character, kind="detail", reason="foreground")
             profile = DIFFICULTIES[difficulty]
-            if character.vigor < profile.vigor:
-                return self._view(character, kind="detail", reason="vigor")
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
             arts = await load_active_art_configuration(session, character)
@@ -1684,7 +1683,9 @@ class DungeonService:
             run_id = uuid4()
             seed = uuid4().hex
             now = datetime.now(UTC)
-            character.vigor -= profile.vigor
+            # Vigor insuficiente não bloqueia: reserva só o que há e a run paga ×0,5.
+            reserved_vigor = min(max(int(character.vigor), 0), profile.vigor)
+            character.vigor -= reserved_vigor
             run = DungeonRun(
                 id=run_id,
                 dungeon_family_id=family.family_id,
@@ -1716,7 +1717,7 @@ class DungeonService:
                 character_id=character.id,
                 position=1,
                 status="active",
-                vigor_reserved=profile.vigor,
+                vigor_reserved=reserved_vigor,
                 vigor_refunded=False,
                 consumable_uses=0,
                 combat_configuration=snapshot,
@@ -2786,6 +2787,8 @@ class DungeonService:
                 )
                 .with_for_update()
             )
+            # Vigor insuficiente na entrada: XP, Coroas e chance de drops ×0,5.
+            penalized = consumed_vigor.get(str(character.id), profile.vigor) < profile.vigor
             member.vigor_reserved = 0
             member.status = "left"
             if participation <= 0:
@@ -2857,9 +2860,12 @@ class DungeonService:
                 )
                 for row in raw_internal_rewards
             )
-            total_xp = internal_xp + completion_xp
-            crown_reward = dict(family.crowns_by_difficulty).get(
-                run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+            total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
+            crown_reward = vigor_scaled(
+                dict(family.crowns_by_difficulty).get(
+                    run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+                ),
+                penalized,
             )
             character.xp += total_xp
             character.crowns += crown_reward
@@ -2907,7 +2913,13 @@ class DungeonService:
             material_counts[catalyst_id] = profile.catalysts
             material_counts[family.core_id] = profile.cores
             material_counts[fragment_id] = profile.fragments
+            material_counts = {
+                material_id: vigor_units(quantity, f"{member_seed}:{material_id}", penalized)
+                for material_id, quantity in material_counts.items()
+            }
             for material_id, quantity in sorted(material_counts.items()):
+                if quantity <= 0:
+                    continue
                 material_source = f"{source}:material:{material_id}"
                 if len(material_source) > 96:
                     material_digest = hashlib.sha256(material_id.encode("utf-8")).hexdigest()[:16]
@@ -2929,45 +2941,48 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            pity = await session.scalar(
-                select(DungeonPityState)
-                .where(DungeonPityState.character_id == character.id)
-                .with_for_update()
-            )
-            if pity is None:
-                pity = DungeonPityState(
-                    character_id=character.id, legendary_plus_points=0, mythic_points=0
+            if vigor_keep_drop(member_seed, "equipment", penalized):
+                pity = await session.scalar(
+                    select(DungeonPityState)
+                    .where(DungeonPityState.character_id == character.id)
+                    .with_for_update()
                 )
-                session.add(pity)
-                await session.flush()
-            rarity, legendary_points, mythic_points = rarity_with_pity(
-                member_seed,
-                run.difficulty,
-                pity.legendary_plus_points,
-                pity.mythic_points,
-            )
-            pity.legendary_plus_points = legendary_points
-            pity.mythic_points = mythic_points
-            equipment_payload = materialize_equipment(
-                f"{source}:equipment",
-                rarity,
-                run.reference_level,
-                bound=False,
-                region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
-            )
-            components.append(
-                RewardComponent(
-                    reward_event_id=event.id,
-                    kind="equipment",
-                    item_id=None,
-                    quantity=1,
-                    payload=equipment_payload,
+                if pity is None:
+                    pity = DungeonPityState(
+                        character_id=character.id, legendary_plus_points=0, mythic_points=0
+                    )
+                    session.add(pity)
+                    await session.flush()
+                rarity, legendary_points, mythic_points = rarity_with_pity(
+                    member_seed,
+                    run.difficulty,
+                    pity.legendary_plus_points,
+                    pity.mythic_points,
                 )
-            )
-            await self._deliver_equipment(
-                session, character.id, f"{source}:equipment", equipment_payload
-            )
+                pity.legendary_plus_points = legendary_points
+                pity.mythic_points = mythic_points
+                equipment_payload = materialize_equipment(
+                    f"{source}:equipment",
+                    rarity,
+                    run.reference_level,
+                    bound=False,
+                    region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
+                )
+                components.append(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="equipment",
+                        item_id=None,
+                        quantity=1,
+                        payload=equipment_payload,
+                    )
+                )
+                await self._deliver_equipment(
+                    session, character.id, f"{source}:equipment", equipment_payload
+                )
             rune_payload = self._roll_rune(run, seed=member_seed)
+            if not vigor_keep_drop(member_seed, "rune", penalized):
+                rune_payload = None
             if rune_payload is not None:
                 components.append(
                     RewardComponent(
@@ -2984,6 +2999,7 @@ class DungeonService:
                 not has_recipe
                 and stable_draw(member_seed, "recipe.discovery", 10_000)
                 < profile.recipe_chance * 100
+                and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
                 await self._ensure_unlock(session, character.id, family.recipe_unlock)
@@ -4273,8 +4289,6 @@ class DungeonService:
         run, _member = await self._active_run(session, character.id)
         if run is not None:
             return "foreground"
-        if character.vigor < DIFFICULTIES[difficulty].vigor:
-            return "vigor"
         lobby_membership = select(DungeonLobbyMember.character_id).where(
             DungeonLobbyMember.character_id == character.id,
             DungeonLobbyMember.status.in_(("invited", "joined", "queued", "matched", "confirmed")),
@@ -4485,7 +4499,8 @@ class DungeonService:
         for position, lobby_member in enumerate(ordered_members, 1):
             character = by_id[lobby_member.character_id]
             shell = shell_by_id[lobby_member.foreground_activity_id]
-            character.vigor -= profile.vigor
+            reserved_vigor = min(max(int(character.vigor), 0), profile.vigor)
+            character.vigor -= reserved_vigor
             shell.content_id = f"{DUNGEON_ACTIVITY_PREFIX}{run_id.hex}"
             shell.state_version = run.state_version
             shell.ruleset_version = family.ruleset_version
@@ -4502,7 +4517,7 @@ class DungeonService:
                     character_id=character.id,
                     position=position,
                     status="active",
-                    vigor_reserved=profile.vigor,
+                    vigor_reserved=reserved_vigor,
                     vigor_refunded=False,
                     consumable_uses=0,
                     combat_configuration=configs[character.id],

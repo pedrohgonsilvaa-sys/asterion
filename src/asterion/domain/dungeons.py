@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from hashlib import sha256
 
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
+
 D = Decimal
 CRYPT_FAMILY_ID = "dungeon.tdo.cripta_ocaso"
 CRYPT_CONTENT_VERSION = "tdo-1.0.11"
@@ -50,7 +52,7 @@ DIFFICULTIES = {
     "stable": DungeonDifficulty(
         "stable",
         "Estável",
-        25,
+        VIGOR_COST_PER_ACTION,
         6,
         70,
         6,
@@ -73,7 +75,7 @@ DIFFICULTIES = {
     "fractured": DungeonDifficulty(
         "fractured",
         "Fraturada",
-        35,
+        VIGOR_COST_PER_ACTION,
         5,
         40,
         6,
@@ -96,7 +98,7 @@ DIFFICULTIES = {
     "rupture": DungeonDifficulty(
         "rupture",
         "Ruptura",
-        50,
+        VIGOR_COST_PER_ACTION,
         4,
         20,
         60,

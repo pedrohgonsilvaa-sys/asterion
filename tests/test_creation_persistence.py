@@ -371,3 +371,16 @@ async def test_unavailable_name_keeps_screen_message_across_reconnect(service, d
     assert state.step == "gender"
     assert state.error is None
     assert state.screen_message_id == 321
+
+
+async def test_new_character_starts_with_full_class_vigor(service, database):
+    from asterion.domain.vigor import max_vigor_for
+
+    state = await ready(service, actor=7)
+    state = await click(service, 7, state, "confirm")
+    assert state.step == PROLOGUE
+    async with database[1]() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == 7))
+    expected = max_vigor_for(character.character_class, 1)
+    assert expected != 100
+    assert (character.vigor, character.max_vigor) == (expected, expected)

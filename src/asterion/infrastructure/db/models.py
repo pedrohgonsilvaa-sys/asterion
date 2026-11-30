@@ -111,7 +111,7 @@ class Character(Base):
         CheckConstraint("legacy_level BETWEEN 0 AND 5", name="ck_character_legacy_level"),
         CheckConstraint("hp >= 0 AND hp <= max_hp AND max_hp > 0", name="ck_character_hp"),
         CheckConstraint(
-            "vigor BETWEEN 0 AND max_vigor AND max_vigor = 100", name="ck_character_vigor"
+            "vigor BETWEEN 0 AND max_vigor AND max_vigor >= 1", name="ck_character_vigor"
         ),
         CheckConstraint("crowns >= 0", name="ck_character_crowns"),
         CheckConstraint(

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import zlib
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Protocol
@@ -41,6 +41,7 @@ from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
+from asterion.domain.vigor import vigor_scaled, vigor_units
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -923,18 +924,29 @@ class VeuEventService:
             )
             reward: dict = {}
             if eligible:
-                granted = await grant_bundle(
-                    session,
-                    character,
-                    ev.reward_bundle(ev.EVENT_REFERENCE_LEVEL),
-                    f"veu_event:{occurrence.id.hex}:{character.id.hex}",
-                )
-                xp = ev.reward_xp(level_xp(ev.EVENT_REFERENCE_LEVEL))
-                character.xp += xp
-                await consolidate_character_level(session, character)
                 await reconcile_character_vigor(session, character, now=now)
                 spent = min(character.vigor, ev.VIGOR_COST)
                 character.vigor -= spent
+                # Vigor insuficiente não bloqueia: Coroas, XP e chance de materiais ×0,5.
+                penalized = spent < ev.VIGOR_COST
+                reward_seed = f"veu_event:{occurrence.id.hex}:{character.id.hex}"
+                base_bundle = ev.reward_bundle(ev.EVENT_REFERENCE_LEVEL)
+                granted = await grant_bundle(
+                    session,
+                    character,
+                    replace(
+                        base_bundle,
+                        crowns=vigor_scaled(base_bundle.crowns, penalized),
+                        basics=vigor_units(base_bundle.basics, f"{reward_seed}:basics", penalized),
+                        fragments=vigor_units(
+                            base_bundle.fragments, f"{reward_seed}:fragments", penalized
+                        ),
+                    ),
+                    reward_seed,
+                )
+                xp = vigor_scaled(ev.reward_xp(level_xp(ev.EVENT_REFERENCE_LEVEL)), penalized)
+                character.xp += xp
+                await consolidate_character_level(session, character)
                 # §24.3/§25.1: a primeira conclusão só abre a entrada do Códice, sem bônus.
                 known = await session.scalar(
                     select(CodexEntry.id).where(

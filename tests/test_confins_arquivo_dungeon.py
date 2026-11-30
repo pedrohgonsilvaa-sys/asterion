@@ -151,9 +151,9 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     }
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
     assert [DIFFICULTIES[key].vigor for key in ("stable", "fractured", "rupture")] == [
-        25,
-        35,
-        50,
+        1,
+        1,
+        1,
     ]
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,

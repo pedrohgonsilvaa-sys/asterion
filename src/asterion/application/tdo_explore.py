@@ -19,6 +19,7 @@ from asterion.application.action_throttle import (
 from asterion.application.campaign_objectives import lock_campaign_roster
 from asterion.application.p1 import REFUGE, REGION
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.tdo_explore import (
     CAMARA_LOCATION_ID,
     EXPLORE_TARGETS,
@@ -197,6 +198,10 @@ class TdoExploreService:
                     retry_after_seconds=decision.retry_after.total_seconds(),
                 )
 
+            # Explorar custa 1 Vigor, mas nunca é bloqueado por falta dele; a descoberta
+            # é recompensa única e não sofre a penalidade de Vigor.
+            await reconcile_character_vigor(session, character)
+            spend_action_vigor(character)
             session.add(
                 LocationDiscovery(character_id=character.id, location_id=target.location_id)
             )

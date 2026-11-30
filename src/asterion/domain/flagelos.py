@@ -22,6 +22,7 @@ from asterion.domain import flagelo_catalog as catalog
 from asterion.domain.economy import crowns_per_level, round_10
 from asterion.domain.engagement import Bundle
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 from asterion.domain.world_events import PARTICIPANT_CAP as _WORLD_EVENT_PARTICIPANT_CAP
 from asterion.domain.world_events import REENTRY_DELAY as _WORLD_EVENT_REENTRY_DELAY
 from asterion.domain.world_events import reward_xp as _fixed_percent_xp
@@ -40,7 +41,7 @@ DECISION_WINDOW = timedelta(seconds=TURN_SECONDS)
 # §11: reentrada.
 REENTRY_DELAY = timedelta(minutes=2)
 assert REENTRY_DELAY == _WORLD_EVENT_REENTRY_DELAY
-VIGOR_COST = 0  # exceção autoral 1.3
+VIGOR_COST = VIGOR_COST_PER_ACTION  # 1 por entrada (decisão de 2026-11-30; antes 0)
 
 # GDD §49 (PvE compartilhado): 3 oportunidades seguidas sem ação marcam inatividade. O
 # Flagelo tira o combatente inativo do combate (conta como saída, com a reentrada de 2 min),
