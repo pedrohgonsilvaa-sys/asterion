@@ -118,8 +118,6 @@ def _gate_reason(view: DungeonView, suffix: str) -> str | None:
 
 
 def _notice(view: DungeonView) -> str | None:
-    if view.reason == "vigor":
-        return "🔒 Vigor · Insuficiente"
     if view.reason == "foreground":
         return "🔒 Atividade · Conclua o primeiro plano atual"
     return None

@@ -1,7 +1,7 @@
 """O Despertar dos Flagelos: orquestração (barras, Flagelo global, combate, liquidação).
 
 Exceção autoral ao GDD §21/§49.15 (``SOURCE_AUTHORITY.md``): o Flagelo não expira, escala por
-abandono, custa 0 Vigor, paga ``0,50×C + 3 básicos + 1 Fragmento do Flagelo`` e exige 3
+abandono, custa 1 Vigor por entrada, paga ``0,50×C + 3 básicos + 1 Fragmento do Flagelo`` e exige 3
 Participation Points. O Evento Mundial genérico e A Ruptura do Véu não mudam.
 
 Infraestrutura reaproveitada, sem sistema paralelo:

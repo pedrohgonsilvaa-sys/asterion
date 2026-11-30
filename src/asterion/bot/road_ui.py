@@ -245,7 +245,7 @@ def render_road(view: RoadView) -> Screen:
             f"{_location_copy(view.location)[0]} · Terras do Ocaso\n\n"
             f"{escape(view.result_text or 'Procurando um grupo compatível…')}\n\n"
             "Sem rival compatível, a jornada segue para a presa PvE.\n"
-            "⚡ Vigor · Será verificado ao formar o encontro"
+            "⚡ Vigor · 1 por encontro"
         )
         keyboard = InlineKeyboardMarkup(
             inline_keyboard=[

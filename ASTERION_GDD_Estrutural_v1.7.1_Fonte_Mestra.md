@@ -865,6 +865,7 @@ Regras:
 - Regeneração contínua: `+1` a cada **600 s (10 min)**, igual para todos, obtida por `regen_interval(personagem)` (hoje devolve 600; função separada para permitir mudança futura). Reset diário não reabastece Vigor.
 - Custo: **toda ação custa 1 Vigor** (`VIGOR_COST_PER_ACTION = 1`): Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP e Flagelos. O custo de Masmorra a 1 é **provisório** e será rebalanceado depois. Deslocamento (ida e volta entre Locais) segue sem custo.
 - Vigor é **limitador econômico**, nunca bloqueador de gameplay: com Vigor insuficiente (0) a ação **nunca é bloqueada**, e nenhum Vigor é debitado além de zero.
+- Flagelos cobram 1 Vigor **por entrada**; PvP cobra 1 Vigor **por partida**. Masmorra e Evento Mundial também não bloqueiam com Vigor 0: a Masmorra reserva só o Vigor que existir e, se a reserva ficou abaixo do custo, paga ×0,5. A chance de material/drop é aplicada por unidade (50% de sobreviver cada uma) e o arredondamento é sempre para cima.
 - Penalidade por Vigor insuficiente: **XP ×0,5**, **Coroas ×0,5** e **chance de materiais e de outros drops ×0,5**. Com Vigor suficiente, atividades repetíveis concedem economia normal. Recompensas únicas de história/missão/descoberta não sofrem penalidade.
 - **Desbravar não exige Vigor para ser iniciado** (Vigor 0 não bloqueia): paga 1 Vigor quando há saldo e, sem saldo, aplica a penalidade acima.
 - Ronda de Caça foi **removida pelo autor** (decisão de 2026-11-30): as regras de Vigor da Ronda foram apagadas deste documento e não são redefinidas.

@@ -383,6 +383,8 @@ O autor aprovou explicitamente a mudança do sistema de Vigor e autorizou altera
 - **Custo:** toda ação custa 1 Vigor — Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP e Flagelos. Masmorra a 1 é provisória (rebalancear depois). Deslocamento segue sem custo.
 - **Vigor insuficiente (0) nunca bloqueia a ação.** Penalidade: XP ×0,5, Coroas ×0,5, chance de materiais e de outros drops ×0,5.
 - **Poção de Vigor:** restaura 25% do `max_vigor`, **arredondado sempre para cima** (qualquer fração sobe); só usável com Vigor abaixo de 50% do máximo; 1 por ciclo diário às 06:00 America/Sao_Paulo.
+- **Detalhes confirmados pelo autor (2026-11-30):** Flagelos cobram 1 Vigor **por entrada** (não por ação de combate); PvP cobra 1 Vigor **por partida** (não por turno); Masmorra e Evento Mundial também **não bloqueiam** com Vigor 0 e pagam com a penalidade ×0,5 (a Masmorra reserva só o Vigor que existir; a penalidade vale quando a reserva ficou abaixo do custo).
+- **Implementação da penalidade (escolhas técnicas, dentro da decisão acima):** Coroas e XP arredondam para cima; a chance de material/drop é sorteada por unidade, com 50% de sobreviver cada uma, usando a semente do conteúdo (resultado estável ao reabrir a tela). O bônus de Domínio do PvPvE continua só com Vigor cheio.
 - **Caçada debita 1 Vigor sempre**, com vitória, derrota ou abandono. (Masmorra mantém a regra de reserva e liberação em falha.)
 - **Ronda de Caça** foi removida pelo autor: as regras de Vigor dela saíram do GDD. A remoção do código da Ronda é feita pelo autor, fora desta tarefa.
 - Implementação por etapas; enquanto o código não estiver alinhado, o `HANDOFF.md` marca o que ainda é o comportamento antigo.
