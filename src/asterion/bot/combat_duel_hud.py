@@ -167,7 +167,7 @@ def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
 
 def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
     """Estados de classe no formato compacto, com a mesma visibilidade do HUD antigo."""
-    from asterion.bot.combat_ui import _fighter_side, _has_normal_negative_effect
+    from asterion.bot.combat_ui import _fighter_side
 
     fighter = state.fighters[fighter_key]
     viewer_side = _fighter_side(state, viewer_key)
@@ -230,13 +230,6 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
                     omen = marks.get(fighter.id) if isinstance(marks, dict) else None
                     if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
                         tokens.append(f"🔮 {label} ({int(omen['remaining'])})")
-        if any(
-            owner.hp > 0
-            and owner.character_class == "errante"
-            and _fighter_side(state, owner_key) == viewer_side
-            for owner_key, owner in state.fighters.items()
-        ) and _has_normal_negative_effect(state, fighter):
-            tokens.append("🥷")  # Oportunismo elegível (sem valor nem duração)
     return tokens
 
 

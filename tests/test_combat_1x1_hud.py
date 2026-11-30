@@ -295,14 +295,11 @@ def test_turn_window_is_thirty_seconds():
     assert turn_clock.TURN_SECONDS == 30
 
 
-def test_opportunism_is_shown_with_the_ninja_emoji_only_when_eligible():
+def test_opportunism_has_no_duration_so_it_never_enters_the_effect_bar():
     combat = _resolved(_road())
     combat.fighters["player"].character_class = "errante"
-    enemy = combat.fighters["enemy"]
-    assert "🥷" not in render_combat(_view(combat)).text
-    enemy.effects.append(Effect("slow", "agility", D("0.10"), 2, 0, kind="debuff"))
-    assert "🥷" in render_combat(_view(combat)).text
-    enemy.effects[-1] = Effect(
-        "fixed.slow", "agility", D("0.10"), 2, 0, kind="debuff", fixed_mechanic=True
+    combat.fighters["enemy"].effects.append(
+        Effect("slow", "agility", D("0.10"), 2, 0, kind="debuff")
     )
-    assert "🥷" not in render_combat(_view(combat)).text
+    text = render_combat(_view(combat)).text
+    assert "🥷" not in text and "💨 -10% (2)" in text  # só o debuff, com duração
