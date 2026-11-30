@@ -178,6 +178,9 @@ def test_level_progression_crosses_multiple_talent_milestones_without_duplicate_
         max_hp=D(1),
         race="remanescente",
         character_class="sentinela",
+        vigor=35,
+        max_vigor=35,
+        vigor_regen_at=None,
     )
     assert consolidate_level(character) == 19
     assert character.level == 20

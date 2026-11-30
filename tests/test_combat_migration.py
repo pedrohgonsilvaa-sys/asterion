@@ -132,7 +132,8 @@ async def test_ready_brazier_legacy_backfill_then_rest(database):
             )
         ).one()
         assert character_row.hp == character_row.max_hp
-        assert character_row.vigor == 100 and character_row.xp == 320
+        # 0067 limita o Vigor de 100 ao máximo do Nv.1 da Sentinela (35).
+        assert character_row.vigor == 35 and character_row.xp == 320
         assert character_row.stage == "menu:ready"
         quest = (
             await session.execute(

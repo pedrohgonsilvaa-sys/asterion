@@ -143,7 +143,7 @@ def test_consolidate_level_updates_max_vigor_on_level_up():
         max_hp=D(702),
         vigor=10,
         max_vigor=35,
-        vigor_regen_at=NOW,
+        vigor_regen_at=datetime.now(UTC),
     )
     assert consolidate_level(character) == 1
     assert character.level == 2
