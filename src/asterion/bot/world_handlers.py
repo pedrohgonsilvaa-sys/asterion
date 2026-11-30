@@ -3924,11 +3924,11 @@ def world_router(
         elif key == "refuge":
             lines.extend(["", "🔥 Braseiro do Refúgio · Descoberto"])
         elif key == "camara":
-            lines.extend(["", "Sem Caçada, Desbravar, Ronda ou Braseiro. Volta ao Refúgio."])
+            lines.extend(["", "Sem Desbravar ou Braseiro. Volta ao Refúgio."])
         elif key == "nareth_camara":
             lines.extend(["", "Local de clímax · Acesso aberto pela Campanha."])
         elif key == "varzeas_camara":
-            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
 
         fast_travel_allowed = (
             (p2_view is None or p2_view.status != "active")

@@ -330,7 +330,7 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "💀 PvPvE · Derrota"
             if view.combat_context == "pvpve"
-            else "💀 Caçada · Derrota"
+            else "💀 Derrota"
         )
         result_line = f"\n\n{escape(view.result_text)}" if view.result_text else ""
         if view.recovery_brazier and view.recovery_location:
@@ -687,7 +687,7 @@ def render_current_local(
                 [InlineKeyboardButton(text="Missões", callback_data="world:missions")]
             )
     elif view.location == VDE_VIGILIA:
-        lines.extend(["", "🏘️ Hub seguro", "🚫 Caçadas · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro", "🚫 Desbravar · Indisponível neste Local"])
         for destination in view.route_destinations:
             route_key, label = {
                 (VDE_VIGILIA, VDE_GARGANTA): ("vde_garganta", "Retornar à Garganta dos Laços"),
@@ -720,7 +720,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_CAMARA_LABEL:
-        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
         for destination in view.route_destinations:
             if destination == VARZEAS_GALERIAS:
                 keyboard.append(
@@ -744,7 +744,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_PORTO:
-        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Caçada, Ronda e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Desbravar · Indisponível neste Local"])
         if VARZEAS_DIQUES in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar aos Diques Rubros", callback_data="road:route:varzeas_diques")])
         if VARZEAS_BREJOS in view.route_destinations:
@@ -762,7 +762,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_ABRIGO_LABEL:
-        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Caçada e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Desbravar · Indisponível neste Local"])
         if ALTOS_ESCARPA_LABEL in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar à Escarpa da Cinza", callback_data="road:route:altos_escarpa")])
         if ALTOS_PONTES_LABEL in view.route_destinations:
@@ -824,7 +824,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Caçada, Desbravar e Ronda · Indisponíveis neste Local"])
+        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Desbravar · Indisponível neste Local"])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         if mission_available:

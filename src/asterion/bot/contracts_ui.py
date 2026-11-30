@@ -77,7 +77,7 @@ def progress_text(view: ContractView) -> str:
     kind = view.definition.contract_type
     base = f"{view.progress}/{view.target}"
     if kind == "CACA":
-        return f"{base} vitória(s) em Caçada na região."
+        return f"{base} vitória(s) em luta do Desbravar na região."
     if kind == "COLETA":
         material = MATERIAL_NAMES.get(view.definition.material_id or "", "Material")
         return f"{base} · {escape(material)}"
