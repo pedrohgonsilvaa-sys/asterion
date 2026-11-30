@@ -550,7 +550,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
         return {"c": "combat", "i": "items", "t": "targets"}.get(self.parent)
 
 
-HISTORY_HEADING = "<b>📜 Histórico:</b>"
+HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
 def number(value: Decimal | int) -> str:
@@ -958,10 +958,16 @@ def event_line(
         else "🐺"
     )
     if event.actor == "player" and event.action == "attack":
-        line = (
-            f"{emoji} <b>{actor_name}</b> ataca <b>{target_name}</b> "
-            f"e causa <b>{number(event.damage)} de dano</b>."
-        )
+        if event.critical:
+            line = (
+                f"💥 <b>CRÍTICO!</b> <b>{actor_name}</b> causou "
+                f"<b>{number(event.damage)} de dano!</b>"
+            )
+        else:
+            line = (
+                f"⚔️ <b>{actor_name}</b> causou "
+                f"<b>{number(event.damage)} de dano.</b>"
+            )
     elif action.heal_coefficient and event.healed:
         line = (
             f"❤️ <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
@@ -977,8 +983,8 @@ def event_line(
             f"{emoji} <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
             f"<b>{target_name}</b> e causa <b>{number(event.damage)} de dano</b>."
         )
-    if event.critical:
-        line += " Crítico."
+    if event.critical and not (event.actor == "player" and event.action == "attack"):
+        line = f"💥 <b>CRÍTICO!</b> " + line
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
     if event.effect_id:
@@ -1716,7 +1722,6 @@ def _render_combat(view: CombatView) -> Screen:
                 )
         lines.extend(
             [
-                _turn_line(state, player.opportunity),
                 f"<b>{escape(player.name)}</b>",
                 "",
             ]
@@ -1776,7 +1781,13 @@ def _render_combat(view: CombatView) -> Screen:
             lines.extend(
                 _trial_fighter_card(state, key, icon=fighter_icon, viewer_key=player_key)
             )
-        lines.extend([HISTORY_HEADING, "\n".join(recent[-4:]), ""])
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                "\n".join(recent[-4:]),
+                "",
+            ]
+        )
     else:
         enemy = state.fighters["enemy"]
         road_text = (
@@ -1806,18 +1817,14 @@ def _render_combat(view: CombatView) -> Screen:
                         player.stats.hp,
                     ),
                     "",
-                    prologue_turn_text(max(1, player.opportunity)),
-                    "",
-                    PROLOGUE_HISTORY_HEADING,
+                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
                     "\n".join(recent[-4:]) or opening,
                     "",
                 ]
             )
-            history_heading = PROLOGUE_HISTORY_HEADING
+            history_heading = f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, player.opportunity)}</code>"
         else:
             lines = [
-                _turn_line(state, player.opportunity),
-                "",
                 f"<b>🐺 {escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
                 hp_bar(enemy.hp, enemy.stats.hp),
@@ -1835,7 +1842,14 @@ def _render_combat(view: CombatView) -> Screen:
                     hp_bar(player.hp, player.stats.hp),
                 ]
             )
-            lines.extend(["", HISTORY_HEADING, "\n".join(recent[-4:]), ""])
+            lines.extend(
+                [
+                    "",
+                    f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                    "\n".join(recent[-4:]),
+                    "",
+                ]
+            )
             history_heading = HISTORY_HEADING
         status_lines: list[str] = []
         if enemy.barrier > 0 and enemy.barrier_remaining != 0:
@@ -1934,9 +1948,9 @@ def _render_combat(view: CombatView) -> Screen:
         available = sorted(available, key=lambda key: basics_first.get(key, 2))
     for action in available:
         if action == "attack":
-            label, hint = "⚔️ Atacar", "⚔️ Atacar · Causa Dano"
+            label, hint = "⚔️ Atacar", ""
         elif action == "defend":
-            label, hint = "🛡️ Defender", "🛡️ Defender · Reduz Dano até seu próximo Turno"
+            label, hint = "🛡️ Defender", ""
         else:
             art = player_actions[action]
             clean = art.name.removeprefix("🎴 ").strip().removeprefix("🗡️ ")
@@ -1947,9 +1961,9 @@ def _render_combat(view: CombatView) -> Screen:
             if remaining_turns > 0:
                 label = f"{label} · ⏳ {remaining_turns}T"
             hint = clean
-        if not is_trial:
+        if not is_trial and hint:
             lines.append(hint)
-            if action not in {"attack", "defend"}:
+        if not is_trial:
                 lines.extend(
                     _action_resource_hints(
                         state, player_key, action, player_actions[action]
