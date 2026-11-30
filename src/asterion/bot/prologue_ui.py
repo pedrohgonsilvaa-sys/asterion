@@ -11,7 +11,6 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
-from asterion.domain.combat import turn_seconds_left
 from asterion.domain.prologue import prologue_enemy_for_name
 
 SCENE_PREFIX = "pl:"
