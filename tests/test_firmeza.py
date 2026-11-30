@@ -457,6 +457,6 @@ def test_firmeza_is_described_and_targeted_to_self_in_telegram_combat_ui():
     state = act(state, "a2")
     view = CombatView(uuid4(), uuid4(), uuid4(), state, "combat", 0, context="road")
     screen = render_combat(view)
-    assert "Firmeza · DEF +<code>12%</code> · <code>2T</code>" in screen.text
+    assert "🛡️ +12% (2)" in screen.text  # barra de efeitos do molde 1x1
     firmeza_event = next(event for event in state.events if event.action == FIRMEZA)
     assert "eleva a própria DEF" in event_line(state, firmeza_event)

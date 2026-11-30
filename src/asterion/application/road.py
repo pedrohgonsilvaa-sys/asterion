@@ -20,6 +20,7 @@ from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
 )
+from asterion.application.combat_names import combat_display_name
 from asterion.application.contracts import record_hunt_victory, record_material_gain
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
@@ -1945,7 +1946,7 @@ class RoadService:
         reconcile_character_hp(c, equipment_configuration)
         combat = create_road_combat(
             combat_id,
-            c.name,
+            await combat_display_name(s, c),
             c.character_class,
             c.race,
             c.hp,
@@ -2737,7 +2738,7 @@ class RoadService:
                 reconcile_character_hp(c, equipment_configuration)
                 combat = create_road_combat(
                     uuid4(),
-                    c.name,
+                    await combat_display_name(s, c),
                     c.character_class,
                     c.race,
                     c.hp,

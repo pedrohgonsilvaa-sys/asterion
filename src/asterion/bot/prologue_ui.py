@@ -230,8 +230,7 @@ def _history_lines(combat, player, enemy, enemy_emoji: str) -> list[str]:
 # cada criatura do primeiro combate (decisão fechada do autor, Prólogo §8).
 PERSISTENT_NARRATION = {
     "dog_cinereo": (
-        "🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos. Um rosnado "
-        "baixo acompanha seus movimentos."
+        "🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos."
     ),
     "corvo_fuligem": (
         "🐦 O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os "
@@ -267,28 +266,35 @@ def prologue_turn_text(turn: int, seconds_left: float | None = None) -> str:
 
 
 def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Screen:
-    """Imagem, narração persistente, HUD do inimigo, HUD do personagem, turno e Histórico.
+    """Molde 1x1: Estado A (limpo) e Estado B (efeitos + Histórico com Turno)."""
+    from asterion.bot import combat_duel_hud as duel
 
-    As ações chegam do motor, uma por linha.
-    """
     combat = view.combat
-    player = combat.fighters["player"]
     enemy = combat.fighters["enemy"]
     creature = prologue_enemy_for_name(enemy.name)
-    turn = max(1, player.opportunity)
-    history = _history_lines(combat, player, enemy, creature.emoji)
+    resolved = duel.has_resolved_action(combat)
+    player = combat.fighters["player"]
     lines = [
         f"<i>{escape(PERSISTENT_NARRATION[creature.creature_id])}</i>",
         "",
-        *_prologue_card(creature.emoji, enemy.name, enemy.hp, enemy.stats.hp),
+        *duel.fighter_card(combat, "enemy", "player", icon=creature.emoji, with_effects=resolved),
         "",
-        *_prologue_card(
-            class_emoji(player.character_class), player.name, player.hp, player.stats.hp
+        *duel.fighter_card(
+            combat,
+            "player",
+            "player",
+            icon=class_emoji(player.character_class),
+            with_effects=resolved,
         ),
-        "",
-        f"{HISTORY_HEADING} · 🌐 <code>Turno {turn}</code>",
-        *(history or [OPENING_HISTORY[creature.creature_id]]),
     ]
+    if resolved:
+        lines.extend(
+            [
+                "",
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                *duel.history_lines(combat, "player"),
+            ]
+        )
     return Screen("\n".join(lines), "prologue", keyboard, "HTML")
 
 

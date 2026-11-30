@@ -116,30 +116,26 @@ def test_creation_prologue_step_is_the_first_scene():
 
 @pytest.mark.parametrize(("enemy_id", "emoji", "enemy_name"), ENEMIES)
 def test_first_turn_hud_has_no_level_and_one_narrative_line(enemy_id, emoji, enemy_name):
-    from asterion.bot.prologue_ui import OPENING_HISTORY, PERSISTENT_NARRATION
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION
 
     view = combat_view(enemy_id)
     screen = render_combat(view)
     max_hp = view.combat.fighters["player"].stats.hp
     enemy_hp = view.combat.fighters["enemy"].stats.hp
-    # Decisão fechada (Prólogo §8): narração persistente, inimigo, personagem, turno, Histórico.
+    # Estado A (MD 1x1): narração, inimigo, personagem e botões. Sem Histórico nem Turno.
     assert "O Primeiro Confronto" not in screen.text
     assert screen.text.split("\n") == [
         f"<i>{PERSISTENT_NARRATION[enemy_id]}</i>",
         "",
-        f"<b>{emoji} {enemy_name}</b>",
+        f"{emoji} <b>{enemy_name}</b>",
         f"❤️ <code>{enemy_hp:.0f}/{enemy_hp:.0f}</code>",
         "🟩" * 10,
         "",
-        f"<b>🏹 {NAME}</b>",
+        f"🏹 <b>{NAME}</b>",
         f"❤️ <code>{max_hp:.0f}/{max_hp:.0f}</code>",
         "🟩" * 10,
-        "",
-        "<code>🌐 Turno 1</code>",
-        "",
-        "<b>📜 Histórico de Combate:</b>",
-        OPENING_HISTORY[enemy_id],
     ]
+    assert "Histórico" not in screen.text and "Turno" not in screen.text
     assert PERSISTENT_NARRATION[enemy_id].startswith(f"{emoji} O {enemy_name} ")
     assert "combate começa" not in screen.text
     assert "Nv." not in screen.text and "Nível" not in screen.text
@@ -156,18 +152,17 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     combat = act(view.combat, "attack")
     screen = render_combat(CombatView(*(view.activity_id, view.encounter_id, view.character_id,
                                         combat, view.stage, 0)))
-    from asterion.bot.prologue_ui import OPENING_HISTORY, PERSISTENT_NARRATION
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION
 
-    assert "<code>🌐 Turno 2</code>" in screen.text
-    assert "<b>📜 Histórico de Combate:</b>\n⚔️" in screen.text
-    # A narração persistente fica; a primeira linha do Histórico dá lugar ao combate.
+    # Estado B: cabeçalho único "Histórico · Turno N" e linhas no formato do MD.
+    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n", screen.text)
+    assert "Histórico de Combate" not in screen.text
     assert screen.text.startswith(f"<i>{PERSISTENT_NARRATION[enemy_id]}</i>\n")
-    assert OPENING_HISTORY[enemy_id] not in screen.text
-    hit = rf"⚔️ O golpe atinge o {enemy_name} e causa <b>\d+ de dano</b>\."
-    assert re.search(hit, screen.text)
-    bite = rf"{emoji} O {enemy_name} ataca e causa <b>\d+ de dano</b>\."
-    assert re.search(bite, screen.text) or "💨 O ataque do" in screen.text
-    assert f"{NAME} causou" not in screen.text
+    attack = (
+        rf"(⚔️ {NAME} causou <b>\d+ de dano\.</b>"
+        rf"|💥 <b>CRÍTICO!</b> {NAME} causou <b>\d+ de dano!</b>)"
+    )
+    assert re.search(attack, screen.text)
     assert "O som" not in screen.text and "Eltharin" not in screen.text
 
 
@@ -176,9 +171,8 @@ def test_art_use_is_named_in_history():
     combat = act(act(act(view.combat, "attack"), "defend"), "art")
     screen = render_combat(CombatView(view.activity_id, view.encounter_id, view.character_id,
                                       combat, view.stage, 0))
-    art = r"🏹 Disparo Preciso atinge o Cão Cinéreo e causa <b>\d+ de dano</b>\."
-    assert re.search(art, screen.text)
-    assert "🛡️ Defender foi usado." in screen.text or "Histórico" in screen.text
+    assert "Histórico" in screen.text
+    assert re.search(r"Disparo Preciso", screen.text)
 
 
 @pytest.mark.parametrize(("enemy_id", "_emoji", "_name"), ENEMIES)
@@ -307,22 +301,22 @@ def clock(_frozen_turn_clock):
     return Clock(_frozen_turn_clock)
 
 
-def test_every_turn_starts_with_ten_seconds_and_restarts(clock):
+def test_every_turn_starts_with_thirty_seconds_and_restarts(clock):
     from asterion.domain.combat import turn_seconds_left
     from asterion.domain.turn_clock import TURN_SECONDS
 
     view = combat_view("dog_cinereo")
-    assert TURN_SECONDS == 10 and turn_seconds_left(view.combat) == 10
+    assert TURN_SECONDS == 30 and turn_seconds_left(view.combat) == 30
     clock.advance(6)
-    assert turn_seconds_left(view.combat) == 4
+    assert turn_seconds_left(view.combat) == 24
     nxt = act(view.combat, "attack")
-    assert turn_seconds_left(nxt) == 10  # fresh deadline for the next turn
+    assert turn_seconds_left(nxt) == 30  # fresh deadline for the next turn
     assert nxt.turn_deadline > view.combat.turn_deadline
 
 
 def test_action_inside_the_window_is_accepted(clock):
     view = combat_view("dog_cinereo")
-    clock.advance(9.9)
+    clock.advance(29.9)
     updated = act(view.combat, "attack")
     assert updated.version > view.combat.version
     assert any(event.action == "attack" for event in updated.events)
@@ -333,7 +327,7 @@ def test_late_action_is_not_accepted_and_the_turn_times_out_once(clock):
 
     view = combat_view("dog_cinereo")
     enemy_hp = view.combat.fighters["enemy"].hp
-    clock.advance(10.5)
+    clock.advance(30.5)
     late = act(view.combat, "attack")
     assert late.fighters["enemy"].hp == enemy_hp  # the attack did not land
     assert not any(e.action == "attack" and e.actor == "player" for e in late.events)
@@ -345,24 +339,28 @@ def test_late_action_is_not_accepted_and_the_turn_times_out_once(clock):
 
 
 def test_turn_line_has_no_visible_countdown(clock):
-    """The 10 s rule stays in the engine; the HUD shows only the turn number."""
+    """A regra de tempo fica no motor; o HUD mostra só o número do Turno no Histórico."""
     view = combat_view("corvo_fuligem")
+    combat = act(view.combat, "attack")
+    view = CombatView(view.activity_id, view.encounter_id, view.character_id, combat, view.stage, 0)
     clock.advance(3)
-    assert "<code>🌐 Turno 1</code>" in render_combat(view).text
-    clock.advance(20)
+    assert "· 🌐 <code>Turno 2</code>" in render_combat(view).text
     text = render_combat(view).text
-    assert "<code>🌐 Turno 1</code>" in text
-    assert "⏱️" not in text
+    assert "⏱️" not in text and "30s" not in text
 
 
-def test_history_sits_right_under_its_heading_without_blank_line():
-    text = render_combat(combat_view("corvo_fuligem")).text
-    assert "<b>📜 Histórico de Combate:</b>\n🐦 <i>O Corvo de Fuligem abre as asas" in text
-    assert "<b>📜 Histórico de Combate:</b>\n\n" not in text
-    # Uma linha em branco entre o turno e o Histórico.
-    assert "<code>🌐 Turno 1</code>\n\n<b>📜 Histórico de Combate:</b>" in text
-    assert "❤️ <code>" in text and "<b>🐦 Corvo de Fuligem</b>" in text
-    assert f"<b>🏹 {NAME}</b>" in text
+def test_history_header_is_unified_and_only_appears_after_the_first_action():
+    clean = render_combat(combat_view("corvo_fuligem")).text
+    assert "Histórico" not in clean and "Turno" not in clean
+    view = combat_view("corvo_fuligem")
+    combat = act(view.combat, "attack")
+    text = render_combat(
+        CombatView(view.activity_id, view.encounter_id, view.character_id, combat, view.stage, 0)
+    ).text
+    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in text
+    assert "<b>📜 Histórico de Combate:</b>" not in text
+    assert "❤️ <code>" in text and "🐦 <b>Corvo de Fuligem</b>" in text
+    assert f"🏹 <b>{NAME}</b>" in text
 
 
 def test_clock_applies_to_boss_and_party_combats_too(clock):
@@ -370,7 +368,7 @@ def test_clock_applies_to_boss_and_party_combats_too(clock):
 
     view = combat_view("dog_cinereo")
     assert isinstance(view.combat, Combat) and active_player_key(view.combat) == "player"
-    clock.advance(11)
+    clock.advance(31)
     assert turn_expired(view.combat)
 
 

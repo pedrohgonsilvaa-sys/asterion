@@ -607,8 +607,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     screen = render_combat(
         CombatView(uuid4(), uuid4(), uuid4(), state, "test", 0, context="road")
     )
-    assert "Brecha Mortal" in screen.text
-    assert "Oportunismo · elegível" in screen.text
+    assert "p.p." not in screen.text  # molde 1x1: sem dicas mecânicas nem "p.p." na HUD
     button = next(
         button
         for row in screen.keyboard.inline_keyboard

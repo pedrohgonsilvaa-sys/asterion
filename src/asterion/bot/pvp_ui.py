@@ -577,8 +577,17 @@ def _render_combat(view: PvpCombatView) -> Screen:
     rows.append([_button("Atualizar", "pvp:ref")])
     if view.can_surrender:
         rows.append([_button("Render-se", f"pvp:sur:{token}")])
+    # Molde 1x1: a tela de pareamento (nenhuma ação resolvida) não imprime a contagem;
+    # o prazo do turno segue valendo no motor/timer.
+    from asterion.bot.combat_duel_hud import has_resolved_action
+
+    text = (
+        f"{screen.text}\n\n{timer}"
+        if has_resolved_action(view.battle.combat)
+        else screen.text
+    )
     return Screen(
-        f"{screen.text}\n\n{timer}",
+        text,
         screen.image_key,
         _keyboard(*rows),
         screen.parse_mode,

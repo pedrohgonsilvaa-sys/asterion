@@ -878,6 +878,7 @@ class CombatEvent:
     path_power_multiplier: Decimal = D(1)
     path_final_damage_bonus: Decimal = ZERO
     aim_stacks: int = 0
+    aim_gained: int = 0
     path_per_bonus: Decimal = ZERO
     path_crit_bonus: Decimal = ZERO
     pressure_stacks: int = 0
@@ -6269,6 +6270,11 @@ def _perform(
                     path_final_damage_bonus=path_final_damage_bonus,
                     aim_stacks=int(
                         target_path.get("aim_stacks_after", target_path.get("aim_stacks", 0))
+                    ),
+                    aim_gained=max(
+                        0,
+                        int(target_path.get("aim_stacks_after", 0))
+                        - int(target_path.get("aim_stacks", 0)),
                     ),
                 path_per_bonus=D(target_path.get("per_bonus", ZERO)),
                 path_crit_bonus=D(target_path.get("crit_bonus", ZERO)),
