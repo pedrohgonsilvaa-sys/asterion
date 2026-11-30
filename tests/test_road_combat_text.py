@@ -54,8 +54,11 @@ def test_road_screen_opens_clean_with_narration_and_no_history():
     view = CombatView(uuid4(), uuid4(), uuid4(), combat, "road", 0, context="road")
     text = render_combat(view).text
 
-    narration = road_creature_text("alfa_cinereo").narration
-    assert narration.split(".")[0] in text
+    from asterion.bot.road_combat_text import road_narrations_for_name
+
+    variants = road_narrations_for_name(combat.fighters["enemy"].name)
+    assert len(variants) == 3
+    assert any(variant in text for variant in variants)  # 1 das 3 narrações do combate
     # Estado A (pareamento): tela limpa, sem Histórico e sem Turno.
     assert "Histórico" not in text
     assert "Turno" not in text

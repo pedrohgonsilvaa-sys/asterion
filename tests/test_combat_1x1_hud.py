@@ -293,3 +293,16 @@ def test_turn_window_is_thirty_seconds():
     from asterion.domain import turn_clock
 
     assert turn_clock.TURN_SECONDS == 30
+
+
+def test_opportunism_is_shown_with_the_ninja_emoji_only_when_eligible():
+    combat = _resolved(_road())
+    combat.fighters["player"].character_class = "errante"
+    enemy = combat.fighters["enemy"]
+    assert "🥷" not in render_combat(_view(combat)).text
+    enemy.effects.append(Effect("slow", "agility", D("0.10"), 2, 0, kind="debuff"))
+    assert "🥷" in render_combat(_view(combat)).text
+    enemy.effects[-1] = Effect(
+        "fixed.slow", "agility", D("0.10"), 2, 0, kind="debuff", fixed_mechanic=True
+    )
+    assert "🥷" not in render_combat(_view(combat)).text
