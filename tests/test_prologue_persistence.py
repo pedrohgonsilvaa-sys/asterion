@@ -587,7 +587,7 @@ async def test_late_action_is_dropped_and_timeout_resolves_once(
     await character(database)
     view = await prologue.enter(1)
     enemy_hp = view.combat.fighters["enemy"].hp
-    _frozen_turn_clock["t"] += 10.5  # the 10 second window has passed
+    _frozen_turn_clock["t"] += 30.5  # the 30 second window has passed
     late = await prologue.action(1, view.activity_id, view.combat.version, "attack")
     assert late.combat.version == view.combat.version + 1
     assert late.combat.fighters["enemy"].hp == enemy_hp  # the late attack never landed
@@ -603,7 +603,7 @@ async def test_concurrent_timeout_and_action_produce_one_resolution(
 ):
     await character(database)
     view = await prologue.enter(1)
-    _frozen_turn_clock["t"] += 11
+    _frozen_turn_clock["t"] += 31
     results = await asyncio.gather(
         prologue.resume(1),
         prologue.action(1, view.activity_id, view.combat.version, "attack"),

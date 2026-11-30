@@ -465,8 +465,8 @@ async def test_room_1x1_through_buttons_edits_the_same_message(database):
     assert "👥 <b>Jogadores</b> · <code>2/2</code>" in client.screen_of(A).text
     await client.click(B, "pvp:rm:ready")
     started = await client.click(A, "pvp:rm:start")
-    assert "⚔️ Sala PvP" in started.text
-    assert "⚔️ Sala PvP" in client.screen_of(B).text
+    assert "🤝" in started.text and "Histórico" not in started.text
+    assert "🤝" in client.screen_of(B).text
 
 
 @pytest.mark.asyncio
