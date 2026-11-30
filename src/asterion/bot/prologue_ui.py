@@ -249,7 +249,7 @@ OPENING_HISTORY = {
         "antes de se preparar para avançar.</i>"
     ),
 }
-HISTORY_HEADING = "<b>📜 Histórico de Combate:</b>"
+HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
 def _prologue_card(emoji: str, name: str, hp: Decimal, maximum: Decimal) -> list[str]:
@@ -287,9 +287,7 @@ def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Scree
             class_emoji(player.character_class), player.name, player.hp, player.stats.hp
         ),
         "",
-        prologue_turn_text(turn, turn_seconds_left(combat)),
-        "",
-        HISTORY_HEADING,
+        f"{HISTORY_HEADING} · 🌐 <code>Turno {turn}</code>",
         *(history or [OPENING_HISTORY[creature.creature_id]]),
     ]
     return Screen("\n".join(lines), "prologue", keyboard, "HTML")
@@ -311,10 +309,10 @@ def render_standard_hud(
 
     The history sits directly under its heading, with no blank line between them.
     """
-    lines = [f"<b>{title}</b>", "", prologue_turn_line(turn, seconds_left), ""]
+    lines = [f"<b>{title}</b>", ""]
     lines += _hud(enemy_emoji, enemy.name, enemy.hp, enemy.stats.hp)
     lines += _hud(class_emoji(player.character_class), player.name, player.hp, player.stats.hp)
-    lines.append("<b>📜 Histórico:</b>")
+    lines.append(f"<b>📜 Histórico</b> · 🌐 <code>Turno {turn}</code>")
     lines.extend(history or [opening_line])
     return Screen(chr(10).join(lines), image_key, keyboard, "HTML")
 
