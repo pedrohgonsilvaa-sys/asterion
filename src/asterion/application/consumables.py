@@ -8,10 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.vigor import add_vigor_state, reconcile_character_vigor, utcnow
 from asterion.domain.consumables import (
-    VIGOR_RESTORE,
-    VIGOR_USABLE_AT_OR_BELOW,
     ConsumableFamily,
     definition,
+    vigor_potion_restore,
+    vigor_potion_usable,
 )
 from asterion.infrastructure.db.models import Character, ConsumableStack, GameActivity
 
@@ -62,7 +62,7 @@ class ConsumableService:
                 await reconcile_character_vigor(session, character, now=now)
             if (
                 character is None
-                or character.vigor > VIGOR_USABLE_AT_OR_BELOW
+                or not vigor_potion_usable(character.vigor, character.max_vigor)
                 or character.vigor_consumable_cycle == cycle
             ):
                 return None
@@ -86,6 +86,6 @@ class ConsumableService:
             if stack is None:
                 return None
             stack.quantity -= 1
-            add_vigor_state(character, VIGOR_RESTORE, now=now)
+            add_vigor_state(character, vigor_potion_restore(character.max_vigor), now=now)
             character.vigor_consumable_cycle = cycle
             return character.vigor

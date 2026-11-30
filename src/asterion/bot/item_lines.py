@@ -63,7 +63,7 @@ CONSUMABLE_SUMMARY = {
     "healing": ("❤️", "Cura 22% HP"),
     "purification": ("✨", "Purifica 1 Efeito Negativo"),
     "antidote": ("☣️", "Remove 1 DoT"),
-    "vigor": ("⚡", "Vigor +20"),
+    "vigor": ("⚡", "Vigor +25%"),
     "protection": ("🔰", "Barreira 12% HP"),
     "dispeller": ("✨", "Dissipa 1 Efeito Positivo"),
     "warding": ("🛡️", "Resguardo 2T"),

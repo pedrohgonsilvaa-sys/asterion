@@ -1779,7 +1779,8 @@ def world_router(
                 f"Poção de Vigor indisponível.{current}", show_alert=True
             )
         else:
-            await query.answer(f"Vigor recuperado · {value}/100.")
+            maximum = view.max_vigor if view is not None else value
+            await query.answer(f"Vigor recuperado · {value}/{maximum}.")
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 

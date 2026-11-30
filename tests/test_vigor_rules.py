@@ -191,3 +191,19 @@ def test_penalty_helpers_halve_crowns_and_drop_chance():
     lines = ["✨ XP · 1", "📦 M · 1"]
     _drop_material_entries(components, lines)
     assert components == [("xp", None, 1, {})] and lines == ["✨ XP · 1"]
+
+
+def test_potion_usable_below_half_and_restores_quarter_rounded_up():
+    from asterion.domain.consumables import vigor_potion_restore, vigor_potion_usable
+
+    # Sentinela Nv.1 (35): 8,75 sobe para 9; só usável abaixo de 17,5, ou seja, até 17.
+    assert vigor_potion_restore(35) == 9
+    assert vigor_potion_usable(17, 35) and not vigor_potion_usable(18, 35)
+    # Máximo par: exatamente 50% não é "abaixo".
+    assert not vigor_potion_usable(70, 140) and vigor_potion_usable(69, 140)
+    assert vigor_potion_restore(140) == 35
+    for character_class in ("sentinela", "tecelao"):
+        for level in (1, 30, 60):
+            maximum = max_vigor_for(character_class, level)
+            restored = vigor_potion_restore(maximum)
+            assert maximum / 4 <= restored < maximum / 4 + 1
