@@ -7,10 +7,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.domain.vigor import max_vigor_for
+from asterion.domain.vigor import BASE_REGEN_INTERVAL_SECONDS, max_vigor_for, regen_interval
 from asterion.infrastructure.db.models import Character
 
-REGEN_INTERVAL_SECONDS = 14 * 60 + 24
+# Intervalo padrão (600 s). O cálculo real passa por ``regen_interval(personagem)``.
+REGEN_INTERVAL_SECONDS = BASE_REGEN_INTERVAL_SECONDS
 
 
 def utcnow() -> datetime:
@@ -49,8 +50,9 @@ def reconcile_vigor_state(character: Character, *, now: datetime | None = None) 
         character.vigor_regen_at = current_time
         return 0
 
+    interval = regen_interval(character)
     elapsed_seconds = (current_time - anchor).total_seconds()
-    ticks = int(elapsed_seconds // REGEN_INTERVAL_SECONDS)
+    ticks = int(elapsed_seconds // interval)
     if ticks <= 0:
         return 0
 
@@ -61,7 +63,7 @@ def reconcile_vigor_state(character: Character, *, now: datetime | None = None) 
         character.vigor_regen_at = current_time
     else:
         # Carry only the sub-interval remainder into the next window.
-        character.vigor_regen_at = anchor + timedelta(seconds=ticks * REGEN_INTERVAL_SECONDS)
+        character.vigor_regen_at = anchor + timedelta(seconds=ticks * interval)
     return gained
 
 

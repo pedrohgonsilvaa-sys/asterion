@@ -31,7 +31,7 @@ def _vigor_state(vigor: int, anchor: datetime):
 
 @pytest.mark.parametrize(
     ("seconds", "expected"),
-    ((0, 0), (863, 0), (864, 1), (1728, 2)),
+    ((0, 0), (599, 0), (600, 1), (1200, 2)),
 )
 def test_regeneration_ticks_at_exact_interval(seconds, expected):
     anchor = datetime(2026, 10, 5, tzinfo=UTC)
@@ -79,7 +79,8 @@ def test_cap_discards_banked_ticks_and_spend_starts_new_window():
     assert full.vigor_regen_at == at_cap
     full.vigor -= 1
 
-    assert vigor_module.reconcile_vigor_state(full, now=at_cap + timedelta(seconds=863)) == 0
+    just_before = at_cap + INTERVAL - timedelta(seconds=1)
+    assert vigor_module.reconcile_vigor_state(full, now=just_before) == 0
     assert full.vigor == 99
     assert vigor_module.reconcile_vigor_state(full, now=at_cap + INTERVAL) == 1
     assert full.vigor == 100
@@ -313,3 +314,16 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
         )
         assert character.vigor == 0
         assert run_count == 1
+
+def test_regeneration_uses_regen_interval_and_character_max(monkeypatch):
+    anchor = datetime(2026, 10, 5, tzinfo=UTC)
+    # Máximo variável: 35 (Sentinela Nv.1). 10 horas enchem até o cap sem passar dele.
+    character = SimpleNamespace(vigor=0, max_vigor=35, vigor_regen_at=anchor)
+    now = anchor + timedelta(hours=10)
+    assert vigor_module.reconcile_vigor_state(character, now=now) == 35
+    assert character.vigor == 35
+
+    # O intervalo vem de regen_interval(personagem): trocá-lo muda o ritmo.
+    monkeypatch.setattr(vigor_module, "regen_interval", lambda _character: 300)
+    character = SimpleNamespace(vigor=0, max_vigor=35, vigor_regen_at=anchor)
+    assert vigor_module.reconcile_vigor_state(character, now=anchor + timedelta(seconds=900)) == 3

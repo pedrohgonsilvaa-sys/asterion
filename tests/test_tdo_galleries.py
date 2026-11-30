@@ -139,7 +139,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         ) is not None
 
     service = DungeonService(sessions, "ocaso")
-    threshold_seconds = (25 - initial_vigor) * 864
+    threshold_seconds = (25 - initial_vigor) * 600
     refused = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
     assert refused is not None and refused.kind == "detail" and refused.reason == "vigor"
     clock.current += timedelta(seconds=threshold_seconds - 1)
