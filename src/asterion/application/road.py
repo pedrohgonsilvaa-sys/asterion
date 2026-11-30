@@ -34,7 +34,7 @@ from asterion.application.inventory_capacity import (
     pending_capacity,
 )
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.vigor import reconcile_character_vigor
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
     CombatConsumableOption,
@@ -246,6 +246,7 @@ from asterion.domain.tdo_hub import (
 from asterion.domain.vde_fosso import (
     FOSSO_DISCOVERY_UNLOCK,
 )
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -2838,8 +2839,13 @@ class RoadService:
         equipment_configuration: EquipmentConfigurationSnapshot | None = None,
         now: datetime | None = None,
         level_gap: int = 0,
+        vigor_cost: int = VIGOR_COST_PER_ACTION,
     ):
-        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795)."""
+        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795).
+
+        ``vigor_cost``: só a Ronda (em remoção) passa outro valor, para manter o
+        comportamento dela inalterado.
+        """
         await reconcile_character_vigor(s, c, now=now)
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id).with_for_update()
@@ -2868,7 +2874,7 @@ class RoadService:
             "group_hunt" if activity.content_id == GROUP_HUNT_CONTENT else "hunt",
             f"activity:{activity.id}",
         )
-        enough = c.vigor >= 2
+        enough = c.vigor >= vigor_cost
         factor = Decimal(1) if enough else Decimal("0.25")
         xp = enemy_xp(
             context.enemy_level,
@@ -2893,7 +2899,7 @@ class RoadService:
         if crowns_award:
             components.append(("crowns", None, crowns_award, {}))
         if enough:
-            c.vigor -= 2
+            c.vigor -= vigor_cost
             material_count = (
                 0
                 if context.category == "common"
@@ -3204,7 +3210,7 @@ class RoadService:
                 event = RewardEvent(character_id=c.id, source_id=source_id)
                 s.add(event)
                 await s.flush()
-                factor = Decimal(1) if c.vigor >= 4 else Decimal("0.25")
+                factor = Decimal(1) if c.vigor >= VIGOR_COST_PER_ACTION else Decimal("0.25")
                 xp = enemy_xp(
                     context.enemy_level,
                     context.category,
@@ -3215,8 +3221,8 @@ class RoadService:
                 c.xp += xp
                 components = [("xp", None, xp, {})]
                 receipt_lines = [base_text, f"✨ XP · {xp}"]
-                if c.vigor >= 4:
-                    c.vigor -= 4
+                if c.vigor >= VIGOR_COST_PER_ACTION:
+                    c.vigor -= VIGOR_COST_PER_ACTION
                     # Exploration combat pays the normal repeatable currency
                     # coefficient, independently of the full Hunt reward.
                     crowns_award = int(
@@ -3273,8 +3279,8 @@ class RoadService:
             return
         if attempt.category == "resource":
             receipt_lines = [base_text]
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 crowns_award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
                         Decimal(1), rounding="ROUND_HALF_EVEN"
@@ -3422,7 +3428,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Vales exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -3434,7 +3440,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
@@ -3466,8 +3472,8 @@ class RoadService:
                 raise RuntimeError(
                     f"unknown Vales exploration resource result {attempt.result_id!r}"
                 )
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * c.level) * Decimal("0.10"))
@@ -3586,7 +3592,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Nareth exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -3598,7 +3604,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
                     .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
@@ -3623,8 +3629,8 @@ class RoadService:
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Nareth exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
                     .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
@@ -3747,7 +3753,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Varzeas exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -3759,7 +3765,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
                     .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
@@ -3784,8 +3790,8 @@ class RoadService:
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Varzeas exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
                     .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
@@ -3971,7 +3977,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Altos exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -3983,7 +3989,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
@@ -4012,8 +4018,8 @@ class RoadService:
             material_id = ALTOS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Altos exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
@@ -4203,7 +4209,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Confins exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -4215,7 +4221,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
@@ -4255,8 +4261,8 @@ class RoadService:
                 )
             should_consolidate = True
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     (
                         (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
@@ -4487,7 +4493,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Charneca exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -4499,7 +4505,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 crowns_award = int(
                     ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -4534,8 +4540,8 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 crowns_award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -4703,7 +4709,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Bosque exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -4715,7 +4721,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 crowns_award = int(
                     ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -4753,8 +4759,8 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 crowns_award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -4930,7 +4936,7 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Ruins exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
@@ -4942,7 +4948,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             if enough:
-                c.vigor -= 4
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -4987,8 +4993,8 @@ class RoadService:
             material_id = materials.get(result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Ruins resource result {result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
+            if c.vigor >= VIGOR_COST_PER_ACTION:
+                c.vigor -= VIGOR_COST_PER_ACTION
                 award = int(
                     ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
                         Decimal(1), rounding=ROUND_HALF_EVEN
@@ -5733,6 +5739,10 @@ class RoadService:
             record.snapshot = encode(combat)
         activity.status = "failed"
         activity.state_version = combat.version
+        if activity.content_id == HUNT_CONTENT:
+            # Caçada debita 1 Vigor sempre, inclusive na derrota (decisão de 2026-11-30).
+            await reconcile_character_vigor(s, c)
+            spend_action_vigor(c)
         activity.last_valid_action_at = datetime.now(UTC)
         c.hp = combat.fighters["player"].hp
         if context is None:
@@ -5945,6 +5955,9 @@ class RoadService:
             return await self._result_view_for_activity(s, c, activity, world)
         activity.status = "failed"
         activity.last_valid_action_at = datetime.now(UTC)
+        if activity.content_id == HUNT_CONTENT:
+            await reconcile_character_vigor(s, c)
+            spend_action_vigor(c)
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )

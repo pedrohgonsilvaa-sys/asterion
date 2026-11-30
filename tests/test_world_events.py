@@ -219,7 +219,7 @@ async def test_entry_reserves_vigor_once_and_reentering_does_not_duplicate(datab
     await service.enter(A, occurrence_id, now=OPENING)
     await service.enter(A, occurrence_id, now=OPENING)
     async with database[1]() as session:
-        assert (await _char(session, A)).vigor == 90
+        assert (await _char(session, A)).vigor == 99
         assert await session.scalar(select(func.count()).select_from(WorldEventParticipation)) == 1
 
 
@@ -230,7 +230,7 @@ async def test_concurrent_entries_charge_a_single_vigor(database):
     occurrence_id = await _open(service)
     await asyncio.gather(*(service.enter(A, occurrence_id, now=OPENING) for _ in range(8)))
     async with database[1]() as session:
-        assert (await _char(session, A)).vigor == 90
+        assert (await _char(session, A)).vigor == 99
         assert await session.scalar(select(func.count()).select_from(WorldEventParticipation)) == 1
 
 
@@ -241,7 +241,7 @@ async def test_entry_needs_vigor(database):
     occurrence_id = await _open(service)
     async with database[1].begin() as session:
         character = await _char(session, A)
-        character.vigor = 9
+        character.vigor = 0
         character.vigor_regen_at = OPENING
     assert await _code(service.enter(A, occurrence_id, now=OPENING)) == "vigor"
 

@@ -58,6 +58,7 @@ from asterion.application.flagelo_combat import (
 )
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import flagelo_catalog as catalog
 from asterion.domain import flagelo_lore
@@ -570,7 +571,10 @@ class FlageloService:
     # ------------------------------------------------------------ entrada e saída
 
     async def enter(self, actor: int, *, now: datetime | None = None) -> UUID:
-        """Entra (ou reentra) no combate do Flagelo ativo. 0 Vigor; capacidade 200."""
+        """Entra (ou reentra) no combate do Flagelo ativo. Capacidade 200.
+
+        A primeira entrada custa 1 Vigor (nunca bloqueia por falta dele).
+        """
         now = _utc(now)
         async with self.sessions.begin() as session:
             event = await self.active_event(session, lock=True)
@@ -603,6 +607,9 @@ class FlageloService:
             if await self._combatants(session, event.id) >= fl.PARTICIPANT_CAP:
                 raise FlageloError("full")
             if participant is None:
+                # Primeira entrada neste Flagelo custa 1 Vigor; falta de Vigor não bloqueia.
+                await reconcile_character_vigor(session, character)
+                spend_action_vigor(character)
                 participant = FlageloParticipant(
                     flagelo_id=event.id,
                     character_id=character.id,

@@ -75,7 +75,7 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
     view = await service.start_solo(actor, "stable")
     assert view is not None and view.kind == "ready"
     assert view.run_id is not None
-    assert view.vigor == 75
+    assert view.vigor == 99
     run_id = view.run_id
 
     async with sessions() as session:
@@ -85,7 +85,7 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
         )
         assert run.initial_group_size == 1
         assert member.position == 1
-        assert member.vigor_reserved == 25
+        assert member.vigor_reserved == 1
         assert "combat_configuration_version" in member.combat_configuration
         lobby_count = await session.scalar(
             select(__import__("sqlalchemy").func.count(GameActivity.id)).where(
@@ -110,14 +110,14 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
 @pytest.mark.asyncio
 async def test_entry_rejects_low_vigor_without_creating_run(database):
     actor = 774402
-    character_id, sessions = await _seed(database, actor=actor, vigor=24)
+    character_id, sessions = await _seed(database, actor=actor, vigor=0)
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor, "stable")
     assert view is not None and view.reason == "vigor"
     async with sessions() as session:
         assert await session.scalar(select(DungeonRun.id)) is None
         character = await session.get(Character, character_id)
-        assert character.vigor == 24
+        assert character.vigor == 0
 
 
 @pytest.mark.asyncio
@@ -144,7 +144,7 @@ async def test_rupture_requires_level_60_and_fractured_first_clear(database):
     available = await service.start_solo(actor, "rupture")
     assert available is not None and available.kind == "ready"
     assert available.difficulty == "rupture"
-    assert available.vigor == 50
+    assert available.vigor == 99
 
 
 @pytest.mark.asyncio

@@ -854,7 +854,7 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp == 3000  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 20
-        assert character.vigor == 96
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(RewardEvent.id)).where(
@@ -921,7 +921,7 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
 async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, monkeypatch):
     import asterion.application.road as road_module
 
-    actor, service = await _seed_road(database, 771103, vigor=3)
+    actor, service = await _seed_road(database, 771103, vigor=0)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,
@@ -942,7 +942,7 @@ async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, 
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp == 2790  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 0
-        assert character.vigor == 3
+        assert character.vigor == 0
         assert (
             await session.scalar(
                 select(func.count(MaterialStack.id)).where(
@@ -1064,7 +1064,7 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
             legacy_factor=Decimal("1.75"),
         )
         assert crowns_paid == crowns(context.enemy_level, context.category)
-        assert character.vigor == 98
+        assert character.vigor == 99
 
 
 @pytest.mark.asyncio
@@ -1755,7 +1755,7 @@ async def test_road_activity_expires_once_without_vigor_or_economy(database):
     assert stale.kind == "hunt_defeat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 100
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(GameActivity.id)).where(

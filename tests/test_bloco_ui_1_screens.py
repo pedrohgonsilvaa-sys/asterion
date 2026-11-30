@@ -409,11 +409,11 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
     stable = render_dungeon_difficulty(detail_view, "s")
     assert "⭐ <b>Nível</b> · <code>4</code>" in stable.text
     assert "⚔️ <b>Encontros</b> · <code>5</code>" in stable.text
-    assert "⚡ <b>Vigor</b> · <code>25</code>" in stable.text
+    assert "⚡ <b>Vigor</b> · <code>1</code>" in stable.text
     assert _labels(stable)[0] == ["🗝️ Iniciar Masmorra"]
-    assert "⚡ <b>Vigor</b> · <code>35</code>" in render_dungeon_difficulty(detail_view, "f").text
+    assert "⚡ <b>Vigor</b> · <code>1</code>" in render_dungeon_difficulty(detail_view, "f").text
     assert _labels(render_dungeon_difficulty(detail_view, "f"))[0] == ["🔒 Concluir Estável"]
-    assert "⚡ <b>Vigor</b> · <code>50</code>" in render_dungeon_difficulty(detail_view, "r").text
+    assert "⚡ <b>Vigor</b> · <code>1</code>" in render_dungeon_difficulty(detail_view, "r").text
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )

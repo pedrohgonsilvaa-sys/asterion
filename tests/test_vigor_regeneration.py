@@ -242,11 +242,11 @@ async def _seed_galleries(database, actor: int, vigor: int):
 
 
 @pytest.mark.asyncio
-async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
+async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
     database, monkeypatch
 ):
     actor = 772804
-    character_id, sessions = await _seed_galleries(database, actor, vigor=24)
+    character_id, sessions = await _seed_galleries(database, actor, vigor=0)
     anchor = datetime(2026, 10, 5, tzinfo=UTC)
     async with sessions.begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
@@ -261,7 +261,7 @@ async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
     async with sessions() as session:
         assert await session.scalar(select(DungeonRun.id)) is None
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 24
+        assert character.vigor == 0
 
     clock["now"] = anchor + INTERVAL
     started = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
@@ -279,7 +279,7 @@ async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert run_count == 1
-        assert member.vigor_reserved == 25
+        assert member.vigor_reserved == 1
         assert character.vigor == 0
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
@@ -303,7 +303,7 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
     )
 
     assert view is not None and view.kind == "ready"
-    assert view.vigor == 0
+    assert view.vigor == 24
     async with sessions() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         run_count = await session.scalar(
@@ -312,8 +312,9 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
                 DungeonRun.status == "active",
             )
         )
-        assert character.vigor == 0
+        assert character.vigor == 24
         assert run_count == 1
+
 
 def test_regeneration_uses_regen_interval_and_character_max(monkeypatch):
     anchor = datetime(2026, 10, 5, tzinfo=UTC)

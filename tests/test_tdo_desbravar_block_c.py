@@ -282,7 +282,7 @@ async def test_desbravar_three_second_antispam_has_no_effect_on_reward(database,
 @pytest.mark.asyncio
 async def test_repeatable_economy_is_capped_by_vigor_over_many_attempts(database, monkeypatch):
     actor = 880206
-    service = await _seed_charneca(database, actor=actor, level=4, vigor=100, location=CHARNECA)
+    service = await _seed_charneca(database, actor=actor, level=4, vigor=25, location=CHARNECA)
     # Congela a regeneracao de Vigor: o criterio mede so o gasto.
     monkeypatch.setattr(road_application, "reconcile_character_vigor", _no_regen)
     monkeypatch.setattr(
@@ -307,7 +307,7 @@ async def test_repeatable_economy_is_capped_by_vigor_over_many_attempts(database
             select(func.count(RewardComponent.id)).where(RewardComponent.kind == "material")
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-    # Vigor 100 / 4 = 25 pagamentos; as 15 tentativas seguintes ocorrem sem economia.
+    # Vigor 25 / 1 = 25 pagamentos; as 15 tentativas seguintes ocorrem sem economia.
     assert crowns_payments == 25
     assert character.vigor == 0
     assert character.crowns == 25 * 20
@@ -319,11 +319,11 @@ async def _no_regen(*_args, **_kwargs):
 
 
 @pytest.mark.asyncio
-async def test_attempt_with_vigor_below_four_runs_without_repeatable_economy(
+async def test_attempt_with_zero_vigor_runs_without_repeatable_economy(
     database, monkeypatch
 ):
     actor = 880207
-    service = await _seed_charneca(database, actor=actor, level=4, vigor=3, location=CHARNECA)
+    service = await _seed_charneca(database, actor=actor, level=4, vigor=0, location=CHARNECA)
     monkeypatch.setattr(road_application, "reconcile_character_vigor", _no_regen)
     monkeypatch.setattr(
         road_application,
@@ -343,7 +343,7 @@ async def test_attempt_with_vigor_below_four_runs_without_repeatable_economy(
                 RewardComponent.kind.in_(("crowns", "material"))
             )
         )
-    assert character.vigor == 3
+    assert character.vigor == 0
     assert character.crowns == 0
     assert paid == 0
 

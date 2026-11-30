@@ -551,7 +551,7 @@ async def test_charneca_hunt_defeat_recovers_at_discovered_brazier_and_persists(
         )
         assert world.location == expected_location
         assert character.hp == character.max_hp
-        assert character.vigor == 100
+        assert character.vigor == 99
         assert stack.quantity == 1
         assert activity.status == "failed"
         assert await session.scalar(
@@ -911,7 +911,7 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        assert character.vigor == 0
+        assert character.vigor == 3
         assert character.crowns == 20
         assert await session.scalar(
             select(func.sum(MaterialStack.quantity)).where(
@@ -925,7 +925,7 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
 async def test_charneca_resource_without_vigor_has_no_partial_economy(database, monkeypatch):
     actor = 880306
     service = await _seed_charneca(
-        database, actor=actor, level=4, vigor=3, location=CHARNECA
+        database, actor=actor, level=4, vigor=0, location=CHARNECA
     )
     monkeypatch.setattr(
         road_application,
@@ -942,7 +942,7 @@ async def test_charneca_resource_without_vigor_has_no_partial_economy(database, 
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        assert (character.vigor, character.crowns) == (3, 0)
+        assert (character.vigor, character.crowns) == (0, 0)
         assert await session.scalar(
             select(func.count(MaterialStack.id)).where(
                 MaterialStack.character_id == character.id
@@ -1164,7 +1164,7 @@ async def test_charneca_exploration_combat_uses_only_thematic_economy(database, 
                 .where(RewardEvent.source_id == f"explore:{attempt.id}")
             )
         ).all()
-        assert character.vigor == 96
+        assert character.vigor == 99
         assert character.crowns == 20
         assert len([row for row in components if row.kind == "material"]) == 2
         assert all(

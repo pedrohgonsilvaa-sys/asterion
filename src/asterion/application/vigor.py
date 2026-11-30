@@ -7,7 +7,12 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from asterion.domain.vigor import BASE_REGEN_INTERVAL_SECONDS, max_vigor_for, regen_interval
+from asterion.domain.vigor import (
+    BASE_REGEN_INTERVAL_SECONDS,
+    VIGOR_COST_PER_ACTION,
+    max_vigor_for,
+    regen_interval,
+)
 from asterion.infrastructure.db.models import Character
 
 # Intervalo padrão (600 s). O cálculo real passa por ``regen_interval(personagem)``.
@@ -79,6 +84,17 @@ def add_vigor_state(character: Character, amount: int, *, now: datetime | None =
         # A potion/refund that reaches cap cannot leave old time banked.
         character.vigor_regen_at = current_time
     return gained
+
+
+def spend_action_vigor(character: Character, cost: int = VIGOR_COST_PER_ACTION) -> bool:
+    """Debita até ``cost`` de Vigor, sem nunca passar de zero e sem bloquear a ação.
+
+    Devolve ``True`` quando o custo inteiro estava disponível. O chamador deve ter
+    reconciliado a regeneração antes e segurar o lock da linha.
+    """
+    available = max(0, int(character.vigor))
+    character.vigor = max(0, available - cost)
+    return available >= cost
 
 
 def sync_max_vigor(character: Character, *, now: datetime | None = None) -> bool:

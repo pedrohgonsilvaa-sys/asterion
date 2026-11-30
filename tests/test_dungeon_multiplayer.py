@@ -126,7 +126,7 @@ async def test_matchmaking_forms_one_shared_run_and_one_shared_combat(
         assert run.initial_group_size == group_size
         assert len(members) == group_size
         assert active_shells == group_size
-        assert all(member.vigor_reserved == 25 for member in members)
+        assert all(member.vigor_reserved == 1 for member in members)
 
     first = await service.begin_encounter(actors[0], ready.run_id, ready.state_version)
     assert first is not None and first.kind == "combat"
@@ -199,7 +199,7 @@ async def test_group_lobby_invitation_acceptance_and_ready_check_reserve_vigor_l
         characters = (
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
-        assert sorted(character.vigor for character in characters) == [75, 75]
+        assert sorted(character.vigor for character in characters) == [99, 99]
 
 
 @pytest.mark.asyncio
@@ -562,7 +562,7 @@ async def test_party_wipe_refunds_or_retries_as_a_unit(database, brazier_active)
                 for member in members
             )
             assert all(
-                member.vigor_reserved == 25 and not member.vigor_refunded
+                member.vigor_reserved == 1 and not member.vigor_refunded
                 for member in members
             )
         else:
@@ -626,7 +626,7 @@ async def test_group_galleries_attack_callback_routes_to_shared_combat(database)
     )
     ready = await service.resume(actors[0])
     assert ready.kind == "ready" and ready.run_id is not None
-    assert ready.vigor == 75
+    assert ready.vigor == 99
     enter = next(
         button
         for row in render_dungeons(ready).keyboard.inline_keyboard

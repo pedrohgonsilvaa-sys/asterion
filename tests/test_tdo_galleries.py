@@ -58,7 +58,7 @@ def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("actor", "initial_vigor"), ((775420, 24), (775421, 0)))
+@pytest.mark.parametrize(("actor", "initial_vigor"), ((775420, 0),))
 async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
     database, monkeypatch, actor, initial_vigor
 ):
@@ -139,7 +139,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         ) is not None
 
     service = DungeonService(sessions, "ocaso")
-    threshold_seconds = (25 - initial_vigor) * 600
+    threshold_seconds = (1 - initial_vigor) * 600
     refused = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
     assert refused is not None and refused.kind == "detail" and refused.reason == "vigor"
     clock.current += timedelta(seconds=threshold_seconds - 1)
@@ -147,7 +147,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
     assert refused is not None and refused.kind == "detail" and refused.reason == "vigor"
     async with sessions() as session:
         character = await session.get(Character, character_id)
-        assert character is not None and character.vigor == 24
+        assert character is not None and character.vigor == 0
         assert await session.scalar(select(func.count(DungeonRun.id))) == 0
 
     clock.current += timedelta(seconds=1)
@@ -173,7 +173,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         )
         character = await session.get(Character, character_id)
         assert len(runs) == 1 and runs[0].id == run_id and runs[0].status == "active"
-        assert member is not None and member.vigor_reserved == 25
+        assert member is not None and member.vigor_reserved == 1
         assert character is not None and character.vigor == 0
 
 

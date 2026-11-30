@@ -98,7 +98,7 @@ async def _character(database, character_id):
 
 
 @pytest.mark.asyncio
-async def test_four_clicks_reveal_all_targets_once_with_xp_and_zero_vigor(database):
+async def test_four_clicks_reveal_all_targets_once_with_xp_and_one_vigor_each(database):
     actor = 910001
     cid = await _seed(database, actor)
     clock = Clock()
@@ -118,7 +118,7 @@ async def test_four_clicks_reveal_all_targets_once_with_xp_and_zero_vigor(databa
     assert (await service.explore(actor)).status == "unavailable"
     assert await service.remaining(actor) == ()
     character = await _character(database, cid)
-    assert character.vigor == 77 and character.crowns == 5
+    assert character.vigor == 73 and character.crowns == 5
     assert character.level == 1 and character.xp == 480
     assert await _discovered(database, cid) == seen
     async with database[1]() as session:

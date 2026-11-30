@@ -149,3 +149,13 @@ def test_consolidate_level_updates_max_vigor_on_level_up():
     assert character.level == 2
     assert character.max_vigor == max_vigor_for("sentinela", 2)
     assert character.vigor == 10
+
+
+def test_spend_action_vigor_never_blocks_and_never_goes_below_zero():
+    from asterion.application.vigor import spend_action_vigor
+
+    full = _char(vigor=5)
+    assert spend_action_vigor(full) is True and full.vigor == 4
+    empty = _char(vigor=0)
+    assert spend_action_vigor(empty) is False and empty.vigor == 0
+    assert spend_action_vigor(_char(vigor=3), cost=2) is True
