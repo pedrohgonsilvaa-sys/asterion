@@ -382,8 +382,9 @@ O autor aprovou explicitamente a mudança do sistema de Vigor e autorizou altera
 - **Regeneração:** `+1` a cada 600 s (10 min), igual para todos, via função `regen_interval(personagem)` (hoje devolve 600).
 - **Custo:** toda ação custa 1 Vigor — Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP e Flagelos. Masmorra a 1 é provisória (rebalancear depois). Deslocamento segue sem custo.
 - **Vigor insuficiente (0) nunca bloqueia a ação.** Penalidade: XP ×0,5, Coroas ×0,5, chance de materiais e de outros drops ×0,5.
-- **Poção de Vigor:** restaura 25% do `max_vigor`; só usável com Vigor abaixo de 50% do máximo; 1 por ciclo diário às 06:00 America/Sao_Paulo.
-- **Ronda de Caça** está em remoção pelo autor: as regras de Vigor dela não são redefinidas e o código dela não é alterado por esta decisão.
+- **Poção de Vigor:** restaura 25% do `max_vigor`, **arredondado sempre para cima** (qualquer fração sobe); só usável com Vigor abaixo de 50% do máximo; 1 por ciclo diário às 06:00 America/Sao_Paulo.
+- **Caçada debita 1 Vigor sempre**, com vitória, derrota ou abandono. (Masmorra mantém a regra de reserva e liberação em falha.)
+- **Ronda de Caça** foi removida pelo autor: as regras de Vigor dela saíram do GDD. A remoção do código da Ronda é feita pelo autor, fora desta tarefa.
 - Implementação por etapas; enquanto o código não estiver alinhado, o `HANDOFF.md` marca o que ainda é o comportamento antigo.
 
 

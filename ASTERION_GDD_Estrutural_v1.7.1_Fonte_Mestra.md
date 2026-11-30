@@ -867,7 +867,7 @@ Regras:
 - Vigor é **limitador econômico**, nunca bloqueador de gameplay: com Vigor insuficiente (0) a ação **nunca é bloqueada**, e nenhum Vigor é debitado além de zero.
 - Penalidade por Vigor insuficiente: **XP ×0,5**, **Coroas ×0,5** e **chance de materiais e de outros drops ×0,5**. Com Vigor suficiente, atividades repetíveis concedem economia normal. Recompensas únicas de história/missão/descoberta não sofrem penalidade.
 - **Desbravar não exige Vigor para ser iniciado** (Vigor 0 não bloqueia): paga 1 Vigor quando há saldo e, sem saldo, aplica a penalidade acima.
-- Ronda de Caça está em **remoção pelo autor** (decisão de 2026-11-30): as regras de Vigor da Ronda neste documento (custo 2, parada com Vigor `<2`) **não vigoram mais** e não são redefinidas aqui.
+- Ronda de Caça foi **removida pelo autor** (decisão de 2026-11-30): as regras de Vigor da Ronda foram apagadas deste documento e não são redefinidas.
 - Custos fixos reservam o custo completo; não há consumo parcial de “resto” quando insuficiente.
 - Fila não reserva Vigor; depois da Confirmação de Entrada, imediatamente antes de criar a run, reserva-se de forma atômica.
 - Em Masmorras, o Vigor de cada participante é reservado imediatamente antes da criação válida da `run_id` e permanece reservado enquanto a run estiver ativa.
@@ -877,8 +877,8 @@ Regras:
 - Falha não devolve Consumíveis realmente utilizados nem outros recursos legitimamente consumidos durante a run.
 - Retry através de Braseiro de Masmorra ativo não encerra a run e, portanto, não libera nem consome naquele momento a reserva de Vigor.
 - Falha/abandono válido sem recompensa libera a reserva quando aplicável; falha reconhecida do servidor nunca cobra.
-- Em Caçada, **1 Vigor** é consumido por encontro econômico resolvido. Derrota/abandono sem recompensa não consomem, mas `encounter_id` persiste, impedindo reroll gratuito.
-- Poção de Vigor: restaura **25% do `max_vigor`**, só com Vigor **abaixo de 50%** do máximo, 1 uso por ciclo diário (06:00 America/Sao_Paulo). Não pode ultrapassar o cap; desperdício deve ser bloqueado/alertado.
+- Em Caçada, **1 Vigor** é consumido **sempre** por encontro, com vitória, derrota ou abandono (decisão de 2026-11-30). `encounter_id` persiste, impedindo reroll gratuito.
+- Poção de Vigor: restaura **25% do `max_vigor`, arredondado sempre para cima** (qualquer fração sobe), só com Vigor **abaixo de 50%** do máximo, 1 uso por ciclo diário (06:00 America/Sao_Paulo). Não pode ultrapassar o cap; desperdício deve ser bloqueado/alertado.
 - Recompensas únicas de história/Códice podem existir sem Vigor, preferencialmente vinculadas/limitadas.
 - Toda atividade repetível que gera economia precisa ter Vigor **ou outro limitador explícito** de recompensa.
 
@@ -918,10 +918,8 @@ Regras:
 - Internamente resolve encontro por encontro.
 - Cada novo encontro utiliza a mesma seleção do pool **Região → Local**, com novo sorteio válido e persistência própria de `encounter_id`.
 - HP persiste entre encontros.
-- Vigor é verificado/consumido encontro a encontro, não reservado para o lote inteiro. *(Ronda em remoção; ver §17.)*
 - Level-up entre encontros passa a valer no próximo encontro.
 - Cancelamento só ocorre entre encontros; encontros concluídos ficam válidos, os seguintes nunca começam.
-- Elite, evento especial, Inventário/Pending impeditivo e **Vigor disponível inferior ao custo integral do próximo encontro econômico** continuam interrompendo a Ronda. *(Ronda em remoção; Vigor insuficiente nunca bloqueia ação, ver §17.)*
 - Não deve existir horas de farm offline; lote backend pode resolver de forma compacta, mas não é tarefa ociosa de várias horas.
 - A cadência efetiva oficial da baseline é **3 minutos por encontro**, preservando o custo temporal usado na curva de progressão.
 
@@ -1758,7 +1756,7 @@ Não nascem equipados: Acessório/Amuleto, Artefato, Consumíveis e Escudo. Não
 - Consumível é efetivamente gasto somente no commit da ação.
 - Consumível utilizado não retorna após wipe, Retry, derrota ou interrupção válida.
 - Tentativa rejeitada antes do commit por item, requisito, estado, turno, Recarga, limite, alvo ou efeito inválido **não consome unidade, ação, uso do orçamento nem CD2**.
-- Poção de Vigor restaura **25% do `max_vigor`**, fora de combate, só quando o Vigor está **abaixo de 50%** do máximo, com limite de **1 uso por ciclo diário** e sem ultrapassar o máximo; não é vendida por dinheiro real.
+- Poção de Vigor restaura **25% do `max_vigor`** (arredondado sempre para cima), fora de combate, só quando o Vigor está **abaixo de 50%** do máximo, com limite de **1 uso por ciclo diário** e sem ultrapassar o máximo; não é vendida por dinheiro real.
 - **Preparado de Proteção**, **Dissipador** e **Preparado de Resguardo** são utilizáveis somente durante combate PvE e não criam preparação obrigatória antes do encontro.
 - A **Ronda de Caça** é exceção ao modelo direto do Inventário porque sua automação exige preparação/autorização explícita antes do lote, conforme a seção 26.1.
 
@@ -4091,7 +4089,7 @@ Materiais por raridade permanecem os já vigentes.
 
 ### 49.12 Consumíveis e Vigor
 
-Poção de Cura: **22% HP Máximo**, própria, 1 ação, não Crita, sofre Cura recebida e não ativa recursos/Talentos que exigem Arte. Purificação: remove 1 efeito negativo removível conforme regra normal. Antídoto: remove todos os stacks de um único DoT removível selecionado. Poção de Vigor: **25% do `max_vigor`**, fora de combate, máximo **1 uso por ciclo diário**, só quando Vigor<50% do máximo, sem ultrapassar o máximo; não vendida por dinheiro real.
+Poção de Cura: **22% HP Máximo**, própria, 1 ação, não Crita, sofre Cura recebida e não ativa recursos/Talentos que exigem Arte. Purificação: remove 1 efeito negativo removível conforme regra normal. Antídoto: remove todos os stacks de um único DoT removível selecionado. Poção de Vigor: **25% do `max_vigor`** (arredondado sempre para cima), fora de combate, máximo **1 uso por ciclo diário**, só quando Vigor<50% do máximo, sem ultrapassar o máximo; não vendida por dinheiro real.
 
 Preparado de Proteção: somente em combate PvE; Barreira `floor(12% × HP Máximo)` por `2T`; mesma fonte não acumula e nova aplicação substitui valor e duração. Dissipador: somente em combate PvE; remove 1 efeito positivo removível selecionado de 1 inimigo válido, sem RNG próprio; não-stack é removido integralmente e efeito stackável perde 1 stack, o mais antigo. Preparado de Resguardo: somente em combate PvE; `2T`, `1 carga`; bloqueia a primeira aplicação elegível de efeito negativo removível que efetivamente teria sucesso, sem bloquear o Dano Direto associado; não bloqueia Hard CC, mecânica fixa ou efeito protegido por default.
 
@@ -4170,7 +4168,7 @@ Requisitos finais das novas famílias:
 - Reaplicação não acumula: mantém 1 carga e reinicia `2T`.
 - Grau mínimo IV; Alquimista12; `4 Reagentes +2 Essências`; Taxa Grau VI `300`.
 
-Vigor: máximo por personagem `round(HP_base_classe(nível)/20)` ROUND_HALF_UP, sem equipamento (Sentinela Nv.1≈35, Nv.60=140; Tecelão Nv.1≈30, Nv.60=121); `+1` a cada 600s via `regen_interval`; reset 06:00 não reabastece. **Toda ação custa 1**: Caçada, Desbravar, Explorar, Masmorra (provisório), Evento Mundial, PvP, Flagelos. Vigor insuficiente nunca bloqueia: XP×0,5, Coroas×0,5, chance de materiais/drops×0,5. Poção 25% do máximo, só com Vigor<50%. Crafting/Mercado não gastam. Legado não recupera. Ronda em remoção.
+Vigor: máximo por personagem `round(HP_base_classe(nível)/20)` ROUND_HALF_UP, sem equipamento (Sentinela Nv.1≈35, Nv.60=140; Tecelão Nv.1≈30, Nv.60=121); `+1` a cada 600s via `regen_interval`; reset 06:00 não reabastece. **Toda ação custa 1**: Caçada, Desbravar, Explorar, Masmorra (provisório), Evento Mundial, PvP, Flagelos. Vigor insuficiente nunca bloqueia: XP×0,5, Coroas×0,5, chance de materiais/drops×0,5. Poção 25% do máximo (arredonda para cima), só com Vigor<50%. Caçada debita sempre (vitória, derrota ou abandono). Crafting/Mercado não gastam. Legado não recupera. Ronda em remoção.
 
 Ronda: lotes 5/10/20, 3min por encontro; recovery threshold 50% HP, safety threshold 35%, crítico≤30%, Cura efetiva mínima 10% HP. Ordem determinística: evitar morte previsível por efeito removível → Arte de recuperação crítica → Poção crítica → Purificação critical → Arte de recuperação baixa → Poção baixa → Purificação high → defesa/Barreira em perigo → Defender → melhor Arte ofensiva → Ataque Básico. Perigo: HP≤35% ou ataque telegráfico conhecido ≥30% HP antes da próxima oportunidade. AoE ofensivo ganha prioridade com ≥2 alvos; não reaplica DoT no cap/Debuff sem valor nem setup em alvo estimado para morrer na próxima ação direta. As três novas famílias não alteram essa prioridade enquanto não houver aprovação explícita de automação própria.
 
