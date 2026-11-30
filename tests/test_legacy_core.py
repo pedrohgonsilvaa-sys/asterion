@@ -202,9 +202,9 @@ async def test_first_ascension_preserves_campaign_and_items_but_dormants_high_le
         character = await session.get(Character, character_id)
         assert character is not None
         assert (character.character_class, character.selected_path) == ("sentinela", "bastiao")
-        # A Ascensão volta ao Nv.1: o máximo de Vigor cai para 35 (Sentinela) e o
+        # A Ascensão volta ao Nv.1: o máximo de Vigor cai para 34 (Sentinela) e o
         # Vigor de 37 é limitado a ele.
-        assert (character.vigor, character.max_vigor) == (35, 35)
+        assert (character.vigor, character.max_vigor) == (34, 34)
         assert (character.crowns, character.combat_configuration_version) == (12345, 5)
         assert await session.get(EquipmentItem, high_item.id) is not None
         assert await session.scalar(

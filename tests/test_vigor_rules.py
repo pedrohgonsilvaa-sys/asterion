@@ -17,10 +17,12 @@ from asterion.domain.vigor import (
 @pytest.mark.parametrize(
     ("character_class", "level", "expected"),
     [
-        ("sentinela", 1, 35),
-        ("sentinela", 60, 140),
-        ("tecelao", 1, 30),
-        ("tecelao", 60, 121),
+        ("sentinela", 1, 34),
+        ("sentinela", 60, 135),
+        ("errante", 1, 32),
+        ("errante", 60, 128),
+        ("tecelao", 1, 31),
+        ("tecelao", 60, 123),
     ],
 )
 def test_max_vigor_matches_approved_examples(character_class, level, expected):
@@ -36,10 +38,10 @@ def test_max_vigor_is_a_plain_int_and_never_decreases_with_level():
 
 
 def test_max_vigor_rounds_half_up():
-    # HP base Nv.1 = 605 (604,5 arredondado por class_stats) -> 605/20 = 30,25 -> 30.
-    # Nv.60: 2418 / 20 = 120,9 -> 121.
-    assert max_vigor_for("tecelao", 1) == 30
-    assert max_vigor_for("tecelao", 60) == 121
+    # Tecelão Nv.60: HP 2418 / 27 + AGI 300 / 9 = 89,56 + 33,33 = 122,89 -> 123.
+    # Tecelão Nv.1: HP 605 / 27 + AGI 75 / 9 = 22,41 + 8,33 = 30,74 -> 31.
+    assert max_vigor_for("tecelao", 60) == 123
+    assert max_vigor_for("tecelao", 1) == 31
 
 
 def test_max_vigor_rejects_invalid_level_or_class():
@@ -82,8 +84,8 @@ def _char(**overrides):
     values = {
         "character_class": "sentinela",
         "level": 1,
-        "vigor": 35,
-        "max_vigor": 35,
+        "vigor": 34,
+        "max_vigor": 34,
         "vigor_regen_at": NOW,
     }
     values.update(overrides)
@@ -93,23 +95,23 @@ def _char(**overrides):
 def test_sync_does_nothing_when_max_is_already_correct():
     character = _char()
     assert sync_max_vigor(character, now=NOW) is False
-    assert (character.vigor, character.max_vigor) == (35, 35)
+    assert (character.vigor, character.max_vigor) == (34, 34)
 
 
 def test_level_up_raises_max_but_not_current_vigor():
     character = _char(level=2, vigor=20)
     assert sync_max_vigor(character, now=NOW) is True
     assert character.max_vigor == max_vigor_for("sentinela", 2)
-    assert character.max_vigor > 35
+    assert character.max_vigor > 34
     assert character.vigor == 20
 
 
 def test_raising_max_does_not_release_time_banked_at_cap():
     # Estava no cap há 10 horas, com a âncora velha. Subir o máximo não pode
     # transformar essas horas em Vigor.
-    character = _char(level=2, vigor=35, vigor_regen_at=NOW - timedelta(hours=10))
+    character = _char(level=2, vigor=34, vigor_regen_at=NOW - timedelta(hours=10))
     sync_max_vigor(character, now=NOW)
-    assert character.vigor == 35
+    assert character.vigor == 34
     assert character.vigor_regen_at == NOW
 
 
@@ -123,10 +125,10 @@ def test_pending_regeneration_is_applied_before_changing_max():
 
 
 def test_lower_max_clamps_current_vigor():
-    character = _char(level=60, vigor=140, max_vigor=140)
+    character = _char(level=60, vigor=135, max_vigor=135)
     character.level = 1
     assert sync_max_vigor(character, now=NOW) is True
-    assert (character.vigor, character.max_vigor) == (35, 35)
+    assert (character.vigor, character.max_vigor) == (34, 34)
 
 
 def test_consolidate_level_updates_max_vigor_on_level_up():
@@ -142,7 +144,7 @@ def test_consolidate_level_updates_max_vigor_on_level_up():
         hp=D(702),
         max_hp=D(702),
         vigor=10,
-        max_vigor=35,
+        max_vigor=34,
         vigor_regen_at=datetime.now(UTC),
     )
     assert consolidate_level(character) == 1

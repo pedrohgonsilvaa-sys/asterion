@@ -17,17 +17,22 @@ VIGOR_XP_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 VIGOR_CROWNS_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 VIGOR_DROP_CHANCE_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 
-# Divisor do HP base da classe para obter o Vigor máximo.
-MAX_VIGOR_HP_DIVISOR = 20
+# Vigor máximo (decisão do autor de 2026-11-30, variante A): HP base e AGI base da classe.
+MAX_VIGOR_HP_DIVISOR = 27
+MAX_VIGOR_AGI_DIVISOR = 9
 
 # Regeneração: +1 Vigor a cada 600 s (10 min), igual para todos.
 BASE_REGEN_INTERVAL_SECONDS = 600
 
 
 def max_vigor_for(character_class: str, level: int) -> int:
-    """Vigor máximo: round(HP base da classe no nível / 20), ROUND_HALF_UP, sem equipamento."""
-    hp = class_stats(character_class, level).hp
-    return int((hp / MAX_VIGOR_HP_DIVISOR).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    """Vigor máximo: round(HP base / 27 + AGI base / 9), ROUND_HALF_UP, sem equipamento.
+
+    HP e AGI base vêm de ``class_stats`` (sem raça, equipamento, caminho ou talentos).
+    """
+    stats = class_stats(character_class, level)
+    value = stats.hp / MAX_VIGOR_HP_DIVISOR + stats.agility / MAX_VIGOR_AGI_DIVISOR
+    return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def regen_interval(character: Any = None) -> int:
