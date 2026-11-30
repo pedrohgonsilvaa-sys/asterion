@@ -12,7 +12,16 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.prologue import CombatView
 from asterion.bot.asset_catalog import with_boss_transformation_art, with_creature_art
 from asterion.bot.creation_ui import COPY, Screen
-from asterion.bot.prologue_ui import art_label
+from asterion.bot.prologue_ui import (
+    HISTORY_HEADING as PROLOGUE_HISTORY_HEADING,
+)
+from asterion.bot.prologue_ui import (
+    _prologue_card,
+    art_label,
+    class_emoji,
+    prologue_turn_text,
+)
+from asterion.bot.road_combat_text import road_creature_text_for_name
 from asterion.domain.combat import (
     Combat,
     CombatConsumableOption,
@@ -1770,27 +1779,64 @@ def _render_combat(view: CombatView) -> Screen:
         lines.extend([HISTORY_HEADING, "\n".join(recent[-4:]), ""])
     else:
         enemy = state.fighters["enemy"]
-        lines = [
-            _turn_line(state, player.opportunity),
-            "",
-            f"<b>🐺 {escape(enemy.name)}</b>",
-            f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-            hp_bar(enemy.hp, enemy.stats.hp),
-        ]
-        enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
-        if enemy_class_lines:
-            lines.extend(enemy_class_lines)
-        lines.extend(
-            [
-                "",
-                state.flavor,
-                "",
-                f"👉 {icon} <b>{escape(player.name)}</b>",
-                f"❤️ <code>{number(player.hp)}/{number(player.stats.hp)}</code>",
-                hp_bar(player.hp, player.stats.hp),
-            ]
+        road_text = (
+            road_creature_text_for_name(enemy.name)
+            if view.context == "road"
+            else None
         )
-        lines.extend(["", HISTORY_HEADING, "\n".join(recent[-4:]), ""])
+        if road_text is not None:
+            # Molde do Prólogo: narração fixa, cartão do inimigo, cartão do personagem,
+            # turno e histórico (sem marcador de turno nem texto de cena do Desbravar).
+            lines = [
+                f"<i>{escape(road_text.narration)}</i>",
+                "",
+                *_prologue_card(road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp),
+                "",
+            ]
+            enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
+            if enemy_class_lines:
+                lines.extend([*enemy_class_lines, ""])
+            opening = f"{road_text.emoji} <i>{escape(road_text.opening)}</i>"
+            lines.extend(
+                [
+                    *_prologue_card(
+                        class_emoji(player.character_class),
+                        player.name,
+                        player.hp,
+                        player.stats.hp,
+                    ),
+                    "",
+                    prologue_turn_text(max(1, player.opportunity)),
+                    "",
+                    PROLOGUE_HISTORY_HEADING,
+                    "\n".join(recent[-4:]) or opening,
+                    "",
+                ]
+            )
+            history_heading = PROLOGUE_HISTORY_HEADING
+        else:
+            lines = [
+                _turn_line(state, player.opportunity),
+                "",
+                f"<b>🐺 {escape(enemy.name)}</b>",
+                f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
+                hp_bar(enemy.hp, enemy.stats.hp),
+            ]
+            enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
+            if enemy_class_lines:
+                lines.extend(enemy_class_lines)
+            lines.extend(
+                [
+                    "",
+                    state.flavor,
+                    "",
+                    f"👉 {icon} <b>{escape(player.name)}</b>",
+                    f"❤️ <code>{number(player.hp)}/{number(player.stats.hp)}</code>",
+                    hp_bar(player.hp, player.stats.hp),
+                ]
+            )
+            lines.extend(["", HISTORY_HEADING, "\n".join(recent[-4:]), ""])
+            history_heading = HISTORY_HEADING
         status_lines: list[str] = []
         if enemy.barrier > 0 and enemy.barrier_remaining != 0:
             duration = _barrier_duration_summary(enemy)
@@ -1853,7 +1899,7 @@ def _render_combat(view: CombatView) -> Screen:
                 status_lines.append("")
             status_lines.extend(active_art_cooldowns)
         if status_lines:
-            insert_at = lines.index(HISTORY_HEADING)
+            insert_at = lines.index(history_heading)
             lines[insert_at:insert_at] = status_lines
         if view.consumable_notice:
             lines[8:8] = [escape(view.consumable_notice), ""]
