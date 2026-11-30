@@ -4111,6 +4111,7 @@ def create_road_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=True,
     )
 
 
@@ -4129,6 +4130,7 @@ def create_creature_combat(
     flavor: str = "",
     opening_log: str = "",
     active_art_ids: tuple[str, ...] | None = None,
+    player_first: bool = False,
 ) -> Combat:
     return create_creature_party_combat(
         combat_id,
@@ -4143,6 +4145,7 @@ def create_creature_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=player_first,
     )
 
 
@@ -4381,6 +4384,7 @@ def create_creature_party_combat(
     pressure_cap: int = 0,
     party: tuple[PlayerCombatantSpec, ...] | None = None,
     configure_combat=None,
+    player_first: bool = False,
 ) -> Combat:
     """Create a shared-engine combat with independent AI schedules per enemy."""
     if not enemies:
@@ -4545,7 +4549,7 @@ def create_creature_party_combat(
         )
     if configure_combat is not None:
         configure_combat(state)
-    return start_combat(state)
+    return start_combat(state, player_first=player_first)
 
 
 ALTOS_PEDREIRA_CREATURES = (
