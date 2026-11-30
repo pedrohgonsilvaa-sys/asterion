@@ -1896,6 +1896,10 @@ def _render_combat(view: CombatView) -> Screen:
             clean = art.name.removeprefix("🎴 ").strip().removeprefix("🗡️ ")
             # Bloco UI 1 §7: the button is the character's real Art, emoji + name.
             label = art_label(art.name, action)
+            # Arte em recarga: o nome do botão mostra quantos turnos faltam.
+            remaining_turns = player.cooldowns.get(action, 0) - player.opportunity
+            if remaining_turns > 0:
+                label = f"{label} · ⏳ {remaining_turns}T"
             hint = clean
         if not is_trial:
             lines.append(hint)
