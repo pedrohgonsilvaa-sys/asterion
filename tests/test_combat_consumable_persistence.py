@@ -837,8 +837,8 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     assert await _stack_quantity(database, actor, "consumable.heal") == 0
 
     reconnected = render_road(await service.resume(actor))
-    # Molde do Prólogo: o Histórico de luta do Desbravar tem o título "Histórico de Combate".
-    assert "📜 Histórico de Combate:" in reconnected.text
+    # Molde 1x1: cabeçalho único "Histórico · Turno N".
+    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in reconnected.text
     assert reconnected.text.count("usa <b>Poção de Cura</b>") == 1
     assert not any(
         button.text == "Consumível"

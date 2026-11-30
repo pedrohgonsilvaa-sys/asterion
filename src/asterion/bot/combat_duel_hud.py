@@ -1,0 +1,377 @@
+"""HUD do combate 1x1 (molde ASTERION_COMBATE_1X1_MOLDES_E_REGRAS_CLAUDE_v1.0).
+
+Dois estados visuais:
+
+* Estado A (pareamento): narrativa, combatente rival, combatente do jogador e botões.
+  Sem Histórico, sem Turno e sem barra de efeitos.
+* Estado B (depois da primeira ação resolvida): efeitos abaixo de cada barra de HP,
+  cabeçalho ``📜 Histórico · 🌐 Turno N`` e as linhas de resolução.
+
+O módulo só monta texto; as regras de combate continuam em ``domain/combat.py``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from html import escape
+
+# Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
+# PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
+DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel"})
+
+EFFECTS_PER_LINE = 4
+HISTORY_EVENTS = 4  # mesma janela do Histórico anterior (últimas 4 resoluções)
+
+STAT_EMOJI = {
+    "defense": "🛡️",
+    "attack": "⚔️",
+    "agility": "💨",
+    "precision": "🎯",
+    "perception": "🎯",
+    "crit": "💥",
+    "critical": "💥",
+    "evasion": "⚡️",
+    "healing_received": "❤️‍🩹",
+}
+STAT_LABEL = {
+    "attack": "ATQ",
+    "defense": "DEF",
+    "agility": "AGI",
+    "perception": "PER",
+    "precision": "PRE",
+}
+DOT_EMOJI = {"poison": "☣️", "bleed": "🩸", "burn": "🔥"}
+DOT_CAUSE = {"poison": "veneno", "bleed": "sangramento", "burn": "queimadura"}
+
+# Narrativas de pareamento (>= 3 variações por contexto). A primeira de cada lista é o
+# texto fechado no MD. Escolha estável por combate (``choose_narrative``).
+NARRATIVES: dict[str, tuple[str, ...]] = {
+    "pve_fallback": (
+        "⚔️ *Uma criatura surge na estrada, com os olhos fixos em você.*",
+        "⚔️ *Algo se move entre as cinzas e bloqueia a passagem, atento a cada passo seu.*",
+        "⚔️ *Um rosnado quebra o silêncio. A criatura se posta à sua frente, pronta para "
+        "o confronto.*",
+    ),
+    "pvpve": (
+        "⚔️ *O caminho se estreita entre as ruínas. Um movimento à frente revela outro "
+        "aventureiro bloqueando a passagem.*",
+        "⚔️ *Passos ecoam entre as cinzas. Outro aventureiro surge na trilha e não "
+        "parece disposto a ceder espaço.*",
+        "⚔️ *A trilha termina num cruzamento de pedras partidas. Do outro lado, outro "
+        "aventureiro ergue a guarda.*",
+    ),
+    "pvp_arena": (
+        "🏟️ *Os portões da Arena da Vigília se fecham atrás dos combatentes. O rugido da "
+        "multidão cresce enquanto os dois se encaram no centro da arena.*",
+        "🏟️ *A areia da Arena da Vigília ainda guarda as marcas de outros combates. A "
+        "multidão se agita quando os dois combatentes entram.*",
+        "🏟️ *Um clarim ressoa sobre a Arena da Vigília. Sob os olhares da multidão, os "
+        "dois combatentes tomam suas posições.*",
+    ),
+    "pvp_duel": (
+        "🤝 *Os dois combatentes se encontram para um duelo sem rancor. Não há "
+        "hostilidade no olhar — apenas a vontade de testar suas habilidades.*",
+        "🤝 *Sem pressa e sem ódio, os dois se posicionam frente a frente. É um duelo "
+        "entre iguais, para medir força e técnica.*",
+        "🤝 *Um aceno de respeito abre o duelo. Ninguém ali quer ferir de verdade; "
+        "querem apenas descobrir quem tem a melhor guarda.*",
+    ),
+}
+
+
+def choose_narrative(kind: str, seed) -> str:
+    """Variação estável por combate (a mesma tela não troca de texto a cada clique)."""
+    options = NARRATIVES[kind]
+    return options[int(getattr(seed, "int", None) or hash(str(seed))) % len(options)]
+
+
+def to_html(text: str) -> str:
+    """Markdown do molde (``**x**``, ```x```, ``*x*``) para o HTML do Telegram."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        if text.startswith("**", i):
+            end = text.find("**", i + 2)
+            if end != -1:
+                out.append(f"<b>{text[i + 2:end]}</b>")
+                i = end + 2
+                continue
+        if text[i] == "`":
+            end = text.find("`", i + 1)
+            if end != -1:
+                out.append(f"<code>{text[i + 1:end]}</code>")
+                i = end + 1
+                continue
+        if text[i] == "*":
+            end = text.find("*", i + 1)
+            if end != -1:
+                out.append(f"<i>{text[i + 1:end]}</i>")
+                i = end + 1
+                continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def turns_text(count: int) -> str:
+    return f"{count} turno" if count == 1 else f"{count} turnos"
+
+
+def percent(value) -> str:
+    """Número compacto, sem casas inúteis (``12``, ``7.5``); o ``%`` é posto por quem chama."""
+    from asterion.bot.combat_ui import number
+
+    return number(value)
+
+
+def chunk_effects(tokens: Iterable[str]) -> list[str]:
+    tokens = list(tokens)
+    return [
+        " ".join(tokens[i : i + EFFECTS_PER_LINE])
+        for i in range(0, len(tokens), EFFECTS_PER_LINE)
+    ]
+
+
+def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
+    """Efeitos ativos no formato ``ícone valor (turnos restantes)``."""
+    tokens: list[str] = []
+    if fighter.barrier > 0 and fighter.barrier_remaining != 0:
+        positive = [layer.remaining for layer in fighter.barriers if layer.remaining > 0]
+        value = percent(fighter.barrier)
+        tokens.append(f"🔰 {value} ({min(positive)})" if positive else f"🔰 {value}")
+    for effect in fighter.effects:
+        emoji = STAT_EMOJI.get(effect.stat)
+        if emoji is None or effect.remaining <= 0:
+            continue
+        sign = "-" if effect.kind == "debuff" else "+"
+        scale = 1 if effect.stat_modifier_mode == "percentage_points" else 100
+        amount = percent(abs(effect.magnitude) * scale)
+        tokens.append(f"{emoji} {sign}{amount}% ({effect.remaining})")
+    by_kind: dict[str, list] = {}
+    for dot in state.dot_states.get(fighter.id, ()):
+        by_kind.setdefault(dot.kind, []).append(dot)
+    for kind, dots in by_kind.items():
+        emoji = DOT_EMOJI.get(kind)
+        if emoji is not None:
+            tokens.append(
+                f"{emoji} {sum(d.stacks for d in dots)} ({max(d.remaining for d in dots)})"
+            )
+    tokens.extend(class_tokens)
+    return tokens
+
+
+def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
+    """Estados de classe no formato compacto, com a mesma visibilidade do HUD antigo."""
+    from asterion.bot.combat_ui import _fighter_side
+
+    fighter = state.fighters[fighter_key]
+    viewer_side = _fighter_side(state, viewer_key)
+    same_side = _fighter_side(state, fighter_key) == viewer_side
+    tokens: list[str] = []
+    if same_side:
+        if fighter.character_class == "sentinela" and fighter.retaliation_charges > 0:
+            tokens.append(f"🗡️ {fighter.retaliation_charges} ({fighter.retaliation_remaining})")
+        trama = fighter.path_state.get("trama_state")
+        if (
+            fighter.character_class == "tecelao"
+            and isinstance(trama, dict)
+            and int(trama.get("remaining", 0)) > 0
+        ):
+            tokens.append(f"🪄 1 ({int(trama['remaining'])})")
+        luminar = fighter.path_state.get("luminar_state")
+        if (
+            fighter.character_class == "luminar"
+            and isinstance(luminar, dict)
+            and int(luminar.get("remaining", 0)) > 0
+        ):
+            icon = {"fulgor": "☀️", "julgamento": "⚖️"}.get(luminar.get("kind"))
+            if icon:
+                tokens.append(f"{icon} 1 ({int(luminar['remaining'])})")
+        for owner_key, owner in state.fighters.items():
+            if (
+                fighter.hp <= 0
+                or owner.hp <= 0
+                or owner.character_class != "oraculo"
+                or _fighter_side(state, owner_key) != viewer_side
+            ):
+                continue
+            marks = owner.path_state.get("omen_defensive", {})
+            omen = marks.get(fighter.id) if isinstance(marks, dict) else None
+            if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
+                tokens.append(f"🔮 DF ({int(omen['remaining'])})")
+        if fighter.ward_charges > 0 and fighter.ward_remaining > 0:
+            tokens.append(f"🧿 {fighter.ward_charges} ({fighter.ward_remaining})")
+    else:
+        for owner_key, owner in state.fighters.items():
+            if owner.hp <= 0 or _fighter_side(state, owner_key) != viewer_side:
+                continue
+            if owner.character_class == "vigia":
+                aim_from = fighter.path_state.get("aim_from", {})
+                aim = aim_from.get(owner.id) if isinstance(aim_from, dict) else None
+                if isinstance(aim, dict) and int(aim.get("remaining", 0)) > 0:
+                    maximum = (
+                        4
+                        if owner.selected_path == "atirador"
+                        else 2
+                        if owner.selected_path == "rastreador"
+                        else 3
+                    )
+                    tokens.append(
+                        f"🎯 {int(aim.get('stacks', 0))}/{maximum} ({int(aim['remaining'])})"
+                    )
+            if owner.character_class == "oraculo":
+                for key, label in (("omen_offensive", "OF"), ("omen_defensive", "DF")):
+                    marks = owner.path_state.get(key, {})
+                    omen = marks.get(fighter.id) if isinstance(marks, dict) else None
+                    if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
+                        tokens.append(f"🔮 {label} ({int(omen['remaining'])})")
+    return tokens
+
+
+def fighter_card(state, key: str, viewer_key: str, *, icon: str, with_effects: bool) -> list[str]:
+    from asterion.bot.combat_ui import hp_bar, number
+
+    fighter = state.fighters[key]
+    lines = [
+        f"{icon} <b>{escape(fighter.name)}</b>",
+        f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
+        hp_bar(fighter.hp, fighter.stats.hp),
+    ]
+    if with_effects:
+        lines.extend(
+            chunk_effects(effect_tokens(state, fighter, class_tokens(state, key, viewer_key)))
+        )
+    return lines
+
+
+def has_resolved_action(state) -> bool:
+    """Estado B começa na primeira ação resolvida (evento visível no histórico)."""
+    return any(not event.internal for event in state.events)
+
+
+def _name(state, identifier) -> str:
+    from asterion.bot.combat_ui import _fighter_for_event
+
+    fighter = _fighter_for_event(state, identifier)
+    return escape(fighter.name) if fighter is not None else ""
+
+
+def history_lines(state, viewer_key: str) -> list[str]:
+    """Linhas do Histórico do último turno, na convenção do molde."""
+    from asterion.bot.combat_ui import event_line, number
+
+    visible = [event for event in state.events if not event.internal]
+    if not visible:
+        return []
+    shown = visible[-HISTORY_EVENTS:]
+    first_round = shown[0].round
+    lines: list[str] = []
+    for tick in state.mechanic_events:
+        if tick.round < first_round or not tick.action.endswith(":tick"):
+            continue
+        emoji, cause = DOT_EMOJI.get(tick.dot_kind), DOT_CAUSE.get(tick.dot_kind)
+        victim = _name(state, tick.target)
+        if emoji and victim and tick.damage > 0:
+            lines.append(
+                f"{emoji} {victim} sofreu <b>{number(tick.damage)} de dano</b> por {cause}."
+            )
+    for event in shown:
+        lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+    return lines
+
+
+def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
+    from asterion.bot.combat_ui import _fighter_for_event, player_actions_for
+
+    actor = _fighter_for_event(state, event.actor_entity_id or event.actor)
+    if actor is None:
+        return [event_line(state, event, viewer_key=viewer_key, compact=True)]
+    actor_name = escape(actor.name)
+    target = _fighter_for_event(state, event.target) or actor
+    target_name = escape(target.name)
+    actor_key = next(key for key, value in state.fighters.items() if value is actor)
+    action = state.enemy_actions.get(event.action) or player_actions_for(
+        state, actor_key
+    ).get(event.action)
+    # Ataque básico: "attack" (jogador/rival) ou golpe de criatura (ação do inimigo).
+    # Artes (qualquer id) nunca entram aqui.
+    basic = event.action == "attack" or event.action in state.enemy_actions
+    plain_attack = (
+        action is not None
+        and basic
+        and not event.dodged
+        and not action.heal_coefficient
+        and not event.barrier_value
+        and not event.action.startswith(("prepare:", "consumable:", "dot:", "resguardo:"))
+        and event.action not in {"defend", "hold"}
+    )
+    lines: list[str] = []
+    if plain_attack and event.damage > 0:
+        if event.critical:
+            lines.append(
+                f"💥 <b>CRÍTICO!</b> {actor_name} causou <b>{number(event.damage)} de dano!</b>"
+            )
+        else:
+            lines.append(f"⚔️ {actor_name} causou <b>{number(event.damage)} de dano.</b>")
+    else:
+        lines.append(event_line(state, event, viewer_key=viewer_key, compact=True))
+    # Efeitos aplicados no alvo / em si mesmo.
+    for stat, magnitude, duration, kind, who in (
+        (event.applied_effect_stat, event.applied_effect_magnitude,
+         event.applied_effect_duration, event.applied_effect_kind, target_name),
+        (event.actor_applied_effect_stat, event.actor_applied_effect_magnitude,
+         event.actor_applied_effect_duration, event.actor_applied_effect_kind, actor_name),
+    ):
+        emoji = STAT_EMOJI.get(stat)
+        if not stat or emoji is None or duration <= 0:
+            continue
+        label = STAT_LABEL.get(stat, stat.upper())
+        verb, sign = ("recebeu", "+") if kind == "buff" else ("sofreu", "-")
+        lines.append(
+            f"{emoji} {who} {verb} <b>{sign}{number(abs(magnitude) * 100)}% {label}</b> "
+            f"por {turns_text(duration)}."
+        )
+    if event.barrier_value and event.barrier_duration:
+        lines.append(
+            f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
+            f"por {turns_text(event.barrier_duration)}."
+        )
+    if event.effective_healing and action is not None and action.heal_coefficient:
+        lines.append(
+            f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de vida.</b>"
+        )
+    if "tecelao.trama_gerada" in event.path_triggers:
+        trama = actor.path_state.get("trama_state")
+        if isinstance(trama, dict) and int(trama.get("remaining", 0)) > 0:
+            lines.append(
+                f"🪄 {actor_name} recebeu <b>Trama</b> por {turns_text(int(trama['remaining']))}."
+            )
+    if "luminar.fulgor_gerado" in event.path_triggers:
+        luminar = actor.path_state.get("luminar_state")
+        if isinstance(luminar, dict) and int(luminar.get("remaining", 0)) > 0:
+            lines.append(
+                f"☀️ {actor_name} recebeu <b>Fulgor</b> por {turns_text(int(luminar['remaining']))}."
+            )
+    for trigger, key, label in (
+        ("oraculo.pressagio_offensive_criado", "omen_offensive", "Presságio Ofensivo"),
+        ("oraculo.pressagio_defensive_criado", "omen_defensive", "Presságio Defensivo"),
+    ):
+        if trigger in event.path_triggers:
+            marks = actor.path_state.get(key, {})
+            mark = marks.get(target.id) if isinstance(marks, dict) else None
+            if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
+                lines.append(
+                    f"🔮 {actor_name} recebeu <b>{label}</b> por "
+                    f"{turns_text(int(mark['remaining']))}."
+                )
+    if (
+        event.action == "defend"
+        and actor.character_class == "sentinela"
+        and actor.retaliation_charges > 0
+        and actor.retaliation_remaining > 0
+    ):
+        lines.append(
+            f"🗡️ {actor_name} recebeu <b>Retaliação</b> por "
+            f"{turns_text(actor.retaliation_remaining)}."
+        )
+    return lines

@@ -25,8 +25,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     # Estrada das Cinzas, Charneca, Bosque, Ruínas (Terras do Ocaso)
     "dog_cinereo": RoadCreatureText(
         "🐺",
-        "O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos. Um rosnado "
-        "baixo acompanha seus movimentos.",
+        "O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos.",
         "O Cão Cinéreo avança alguns passos, testa a distância e baixa o corpo, pronto "
         "para atacar.",
     ),

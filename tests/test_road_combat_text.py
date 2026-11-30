@@ -49,13 +49,14 @@ def test_enemy_name_resolves_back_to_the_creature_id():
         assert road_creature_text_for_name(enemy.name) == road_creature_text(cid), cid
 
 
-def test_road_screen_uses_prologue_layout_with_narration_and_history_heading():
+def test_road_screen_opens_clean_with_narration_and_no_history():
     combat = _combat("alfa_cinereo")
     view = CombatView(uuid4(), uuid4(), uuid4(), combat, "road", 0, context="road")
     text = render_combat(view).text
 
     narration = road_creature_text("alfa_cinereo").narration
     assert narration.split(".")[0] in text
-    assert "📜 Histórico de Combate:" in text
-    assert "Turno 1" in text  # linha de turno do molde do Prólogo
+    # Estado A (pareamento): tela limpa, sem Histórico e sem Turno.
+    assert "Histórico" not in text
+    assert "Turno" not in text
     assert "A Estrada guarda ameaças" not in text  # texto de cena antigo saiu da luta

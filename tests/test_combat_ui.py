@@ -56,14 +56,12 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
     screen = render_combat(view)
     # Prólogo §8: narração persistente, HUD do inimigo, HUD do personagem, turno, Histórico.
     assert screen.text.startswith(
-        "<i>🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos. Um rosnado "
-        "baixo acompanha seus movimentos.</i>\n\n"
-        "<b>🐺 Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
+        "<i>🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos.</i>\n\n"
+        "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
     )
-    assert "<b>🛡️ Heroa</b>\n❤️ <code>" in screen.text
-    assert (
-        "<code>🌐 Turno 1</code>\n\n<b>📜 Histórico de Combate:</b>\n🐺 <i>"
-    ) in screen.text
+    assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text
+    # Estado A (pareamento): sem Histórico e sem Turno.
+    assert "Histórico" not in screen.text and "Turno" not in screen.text
     assert "O Primeiro Confronto" not in screen.text and "combate começa" not in screen.text
     assert "Causa Dano" not in screen.text and "Reduz Dano" not in screen.text
     # Decisão do autor 2026-11-27: Atacar, Defender e a Arte desde o turno 1.
@@ -82,6 +80,14 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
             "[Imagem",
         )
     )
+
+
+def _resolve_first_action(view):
+    """Estado B do molde 1x1: só depois da primeira ação resolvida entram efeitos/Histórico."""
+    view.combat.events.append(
+        CombatEvent(sequence=0, round=1, actor="player", action="attack", target="enemy")
+    )
+    return view
 
 
 def _class_mechanic_combat_view(
@@ -117,7 +123,7 @@ def _class_mechanic_combat_view(
 @pytest.mark.parametrize(
     ("character_class", "selected_path", "path_state", "expected"),
     [
-        ("sentinela", None, {}, "🛡️ Retaliação · <code>2T</code>"),
+        ("sentinela", None, {}, "🗡️ 1 (2)"),
         (
             "tecelao",
             "conjurador",
@@ -127,19 +133,19 @@ def _class_mechanic_combat_view(
                     "remaining": 2,
                 }
             },
-            "🪄 Trama · <code>2T · Arte de Tecelão</code>",
+            "🪄 1 (2)",
         ),
         (
             "luminar",
             "guardiao",
             {"luminar_state": {"kind": "fulgor", "remaining": 2}},
-            "☀️ Fulgor · <code>2T</code>",
+            "☀️ 1 (2)",
         ),
         (
             "luminar",
             "inquisidor",
             {"luminar_state": {"kind": "julgamento", "remaining": 1}},
-            "⚖️ Julgamento · <code>1T</code>",
+            "⚖️ 1 (1)",
         ),
     ],
 )
@@ -155,19 +161,18 @@ def test_class_resource_indicators_are_compact_and_separate(
         player.barrier = Decimal("100")
         player.barrier_remaining = 2
 
+    _resolve_first_action(view)
     text = render_combat(view).text
 
     assert expected in text
     assert "Origem ·" not in text
     if character_class == "sentinela":
-        assert (
-            "🔰 Barreira · <code>100</code> · <code>2T</code>\n\n"
-            "🛡️ Retaliação · <code>2T</code>"
-        ) in text
+        assert "🔰 100 (2) 🗡️ 1 (2)" in text
 
 
 def test_conditional_resource_requirements_and_consumption_are_visible_to_owner_only():
-    view = _class_mechanic_combat_view("vigia", "atirador")
+    # O molde 1x1 (road/PvP) não imprime dicas sob os botões; as dicas seguem nos demais.
+    view = _class_mechanic_combat_view("vigia", "atirador", context="p1")
     state = view.combat
     actor = state.fighters["player"]
     target = state.fighters["enemy"]
@@ -233,40 +238,41 @@ def test_conditional_resource_requirements_and_consumption_are_visible_to_owner_
 
 
 def test_target_markers_appear_on_the_relevant_target_card():
-    view = _class_mechanic_combat_view("vigia", "atirador")
+    view = _resolve_first_action(_class_mechanic_combat_view("vigia", "atirador"))
     enemy = view.combat.fighters["enemy"]
     enemy.path_state["aim_from"] = {
         "player": {"stacks": 2, "remaining": 2},
     }
     screen = render_combat(view)
-    aim = "🎯 Mira · 2/4 · <code>2T</code>"
+    aim = "🎯 2/4 (2)"
     assert aim in screen.text
-    assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(aim)
+    assert screen.text.index("<b>Cão Cinéreo</b>") < screen.text.index(aim)
     # No Desbravar a cena antiga (flavor) saiu; o marcador fica antes do Histórico.
     assert screen.text.index(aim) < screen.text.index("📜 Histórico")
 
-    view = _class_mechanic_combat_view("oraculo", "agoureiro")
+    view = _resolve_first_action(_class_mechanic_combat_view("oraculo", "agoureiro"))
     view.combat.fighters["player"].path_state["omen_offensive"] = {
         "enemy": {"remaining": 2},
     }
     screen = render_combat(view)
-    omen = "🔮 Presságio Ofensivo · <code>2T</code>"
+    omen = "🔮 OF (2)"
     assert omen in screen.text
-    assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(omen)
+    assert screen.text.index("<b>Cão Cinéreo</b>") < screen.text.index(omen)
     assert screen.text.index(omen) < screen.text.index("📜 Histórico")
 
-    view = _class_mechanic_combat_view("oraculo", "agoureiro")
+    view = _resolve_first_action(_class_mechanic_combat_view("oraculo", "agoureiro"))
     view.combat.fighters["player"].path_state["omen_defensive"] = {
         "player": {"remaining": 2},
     }
     screen = render_combat(view)
-    defensive_omen = "🔮 Presságio Defensivo · <code>2T</code>"
+    defensive_omen = "🔮 DF (2)"
     assert defensive_omen in screen.text
     # Molde do Prólogo: o cartão do personagem vem antes do marcador, que fica antes do Histórico.
-    assert screen.text.index("<b>🔮 Luiken</b>") < screen.text.index(defensive_omen)
+    assert screen.text.index("<b>Luiken</b>") < screen.text.index(defensive_omen)
     assert screen.text.index(defensive_omen) < screen.text.index("📜 Histórico")
 
-    view = _class_mechanic_combat_view("errante")
+    # Oportunismo não tem ícone no molde 1x1; segue valendo nos demais contextos.
+    view = _class_mechanic_combat_view("errante", context="p1")
     view.combat.fighters["enemy"].effects.append(
         Effect(
             "slow",
@@ -364,12 +370,12 @@ def test_competitive_hud_hides_opponent_owned_class_state():
     enemy.retaliation_remaining = 3
     enemy.path_state["luminar_state"] = {"kind": "fulgor", "remaining": 2}
 
-    screen = render_combat(view)
+    screen = render_combat(_resolve_first_action(view))
 
-    assert screen.text.count("🛡️ Retaliação ·") == 1
-    assert "🛡️ Retaliação · <code>2T</code>" in screen.text
-    assert "🛡️ Retaliação · <code>3T</code>" not in screen.text
-    assert "☀️ Fulgor · <code>2T</code>" not in screen.text
+    assert screen.text.count("🗡️ 1 (") == 1
+    assert "🗡️ 1 (2)" in screen.text
+    assert "🗡️ 1 (3)" not in screen.text
+    assert "☀️ 1 (2)" not in screen.text
 
 
 def test_hp_bar_is_derived_from_real_values():
@@ -388,18 +394,17 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
     assert [row[0].text for row in screen.keyboard.inline_keyboard] == [
         "⚔️ Atacar", "🛡️ Defender", "🗡️ Golpe de Guarda"
     ]
-    assert "<code>🌐 Turno 2</code>" in screen.text
-    assert "⚔️ O golpe atinge o Cão Cinéreo e causa <b>" in screen.text
-    assert "🐺 O Cão Cinéreo ataca e causa <b>" in screen.text or "💨 O ataque do" in screen.text
-    assert "Heroa causou" not in screen.text
+    assert "<b>📜 Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
+    assert "Heroa causou <b>" in screen.text
+    assert "Cão Cinéreo causou <b>" in screen.text
     assert "O som se aproxima" not in screen.text
     view = await prologue.action(1, view.activity_id, view.combat.version, "defend")
     screen = render_combat(view)
     assert [row[0].text for row in screen.keyboard.inline_keyboard] == [
         "⚔️ Atacar", "🗡️ Golpe de Guarda"
     ]
-    assert "<code>🌐 Turno 3</code>" in screen.text
-    assert "🛡️ Defender foi usado." in screen.text
+    assert "· 🌐 <code>Turno 3</code>" in screen.text
+    assert "usa Defender." in screen.text
     assert "Arte de Classe" not in screen.text
     # Reconnect uses the same persisted log and controls.
     assert render_combat(await prologue.resume(1)) == screen
@@ -428,7 +433,7 @@ async def test_real_dispatcher_enters_and_executes_backend_actions(database, tel
     entered = await service.resume(1)
     assert entered is not None
     sent = telegram.session.make_request.call_args.args[1]
-    assert "<b>🐺 Cão Cinéreo</b>" in (
+    assert "🐺 <b>Cão Cinéreo</b>" in (
         getattr(sent, "text", None) or getattr(sent, "caption", "")
     )
     callback = CombatCallback(
