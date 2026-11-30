@@ -1846,7 +1846,7 @@ def _render_combat(view: CombatView) -> Screen:
                     "",
                 ]
             )
-            history_heading = HISTORY_HEADING
+            history_heading = f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>"
         status_lines: list[str] = []
         if enemy.barrier > 0 and enemy.barrier_remaining != 0:
             duration = _barrier_duration_summary(enemy)
