@@ -133,7 +133,7 @@ def test_history_never_names_the_art_and_marks_defend():
     _event(combat, actor="player", action="defend", target="player")
     history = _history(combat)
     assert "Quebra" not in history
-    assert "⚔️ Oblek causou <b>79 de dano.</b>" in history
+    assert "🛡️ Oblek causou <b>79 de dano.</b>" in history
     assert "🛡️ <b>Oblek</b> usou Defender." in history
 
 
@@ -184,10 +184,9 @@ def test_dot_tick_appears_once_after_the_affected_actors_turn():
             )
         )
     lines = duel.history_lines(combat, "player")
-    assert sum("por veneno" in line for line in lines) == len(
-        {line for line in lines if "por veneno" in line}
-    )
-    assert any("12 de dano</b> por veneno" in line for line in lines)
+    ticks = [line for line in lines if line.startswith("☣️ Veneno causou")]
+    assert len(ticks) == len(set(ticks))
+    assert "☣️ Veneno causou <b>12 de dano</b> em Oblek." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():
@@ -212,7 +211,10 @@ def test_dot_application_is_explained_in_the_history():
         combat, actor="enemy", action="bite", target="player", damage=20,
         actor_entity_id=enemy.id, dot_kind="burn", dot_application_event_id="burn:x",
     )
-    assert f"🔥 {enemy.name} aplicou <b>Queimadura</b>" in _history(combat)
+    # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
+    assert (
+        f"🐺 {enemy.name} causou <b>20 de dano</b> e aplicou <b>Queimadura</b> em Oblek."
+    ) in _history(combat)
 
 
 # -------------------------------------------------------------- Barreira x ataque
@@ -262,7 +264,11 @@ def test_victory_shell():
     assert "📖 <b>Aranha de Cinza</b> · <code>Estudado</code>" in screen.text
     assert "O resultado da caçada é registrado" not in screen.text
     assert screen.image_key.startswith("creature:")
-    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [
+        ("⚔️ Continuar Desbravando", "tdo:explore"),
+        ("↩️ Retornar", "tdo:explore:back"),
+        ("🏠 Menu Principal", "menu:back"),
+    ]
 
 
 def test_defeat_shell_is_immersive_and_keeps_adventure_open():
@@ -274,7 +280,11 @@ def test_defeat_shell_is_immersive_and_keeps_adventure_open():
     )
     assert screen.text.startswith("💀 <b>Derrota</b>\n\n<i>")
     assert "A exploração foi interrompida" not in screen.text
-    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [
+        ("⚔️ Continuar Desbravando", "tdo:explore"),
+        ("↩️ Retornar", "tdo:explore:back"),
+        ("🏠 Menu Principal", "menu:back"),
+    ]
 
 
 def test_crypt_discovery_screen_is_exact():
@@ -285,7 +295,7 @@ def test_crypt_discovery_screen_is_exact():
     )
     screen = render_road(view)
     assert screen.text == (
-        "🏰 <b>Cripta do Ocaso</b>\n\n"
+        "⛓️ <b>Cripta do Ocaso</b>\n\n"
         "<i>Entre pedras úmidas e corredores onde a fuligem parece ter sido enterrada junto "
         "com os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da "
         "passagem é frio e antigo, carregando a sensação de que aquele lugar permaneceu "
@@ -295,7 +305,11 @@ def test_crypt_discovery_screen_is_exact():
     )
     assert screen.image_key == "dungeon.tdo.cripta_ocaso"
     assert "Descoberta</b>\n" not in screen.text.split("\n\n")[0]
-    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [
+        ("⚔️ Continuar Desbravando", "tdo:explore"),
+        ("↩️ Retornar", "tdo:explore:back"),
+        ("🏠 Menu Principal", "menu:back"),
+    ]
 
 
 def test_each_dot_instance_ticks_once_per_affected_opportunity():

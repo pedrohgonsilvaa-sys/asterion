@@ -108,7 +108,8 @@ def test_state_b_shows_unified_history_header_after_first_action():
 def test_normal_attack_and_critical_use_the_closed_conventions():
     combat = _resolved(_road(), damage=63)
     text = render_combat(_view(combat)).text
-    assert "⚔️ Oblek causou <b>63 de dano.</b>" in text
+    # Emoji oficial do ator (classe Sentinela), nunca a espada genérica.
+    assert "🛡️ Oblek causou <b>63 de dano.</b>" in text
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
@@ -198,11 +199,16 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
         )
     )
     text = render_combat(_view(combat)).text
-    assert "🛡️ Oblek recebeu <b>+12% DEF</b> por 2 turnos." in text
-    assert f"🛡️ {combat.fighters['enemy'].name} sofreu <b>-10% DEF</b> por 2 turnos." in text
+    # Efeito sem dano: uma linha com a origem (habilidade), sem o nome da Arte.
+    assert "✨ Oblek recebeu <b>+12% DEF</b> por 2 turnos através de uma habilidade." in text
+    assert (
+        f"✨ Oblek aplicou <b>-10% DEF</b> em {combat.fighters['enemy'].name} por 2 turnos "
+        "através de uma habilidade."
+    ) in text
     assert "🔰 Oblek recebeu <b>63 de Barreira</b> por 2 turnos." in text
     assert "❤️‍🩹 Oblek recuperou <b>95 de vida.</b>" in text
-    assert "☣️ Oblek sofreu <b>12 de dano</b> por veneno." in text
+    # Tick de DoT é evento próprio, com o dano real.
+    assert "☣️ Veneno causou <b>12 de dano</b> em Oblek." in text
 
 
 # ----------------------------------------------------------- narrativas
@@ -252,7 +258,7 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
     combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
     text = render_combat(_view(combat)).text
-    assert "⚔️ Oblek causou <b>84 de dano.</b>" in text
+    assert "🛡️ Oblek causou <b>84 de dano.</b>" in text
     assert "Disparo Preciso" not in text.split("Histórico")[1]
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text

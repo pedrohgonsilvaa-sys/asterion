@@ -58,6 +58,30 @@ logger = logging.getLogger(__name__)
 # random selection among the configured variants.
 _PHOTO_FILE_IDS: dict[str, str] = {}
 _PHOTO_CACHE_LOOKED_UP: set[str] = set()
+# ``file_unique_id`` of each local asset already shown. The ``file_id`` of the same
+# picture can differ between messages; comparing only ``file_id`` made every combat
+# click swap the whole photo (edit_media) instead of the caption, so the image
+# reloaded and the message flickered.
+_PHOTO_UNIQUE_IDS: dict[str, str] = {}
+
+
+def _remember_unique(cache_key: str | None, shown) -> None:
+    photos = getattr(shown, "photo", None)
+    if cache_key and isinstance(photos, list | tuple) and photos:
+        unique = getattr(photos[-1], "file_unique_id", None)
+        if isinstance(unique, str) and unique:
+            _PHOTO_UNIQUE_IDS[cache_key] = unique
+
+
+def _shows_same_photo(message: Message, media, cache_key: str | None) -> bool:
+    photos = getattr(message, "photo", None)
+    if not photos:
+        return False
+    current = photos[-1]
+    if isinstance(media, str) and current.file_id == media:
+        return True
+    unique = _PHOTO_UNIQUE_IDS.get(cache_key) if cache_key else None
+    return unique is not None and getattr(current, "file_unique_id", None) == unique
 
 # Looks up (race, gender, class) of the player's character; set once at startup.
 CharacterArtLookup = Callable[[int], Awaitable[tuple[str, str | None, str] | None]]
@@ -278,11 +302,10 @@ async def _present(
     if edit:
         try:
             if media:
-                if (
-                    isinstance(media, str)
-                    and message.photo
-                    and message.photo[-1].file_id == media
-                ):
+                if _shows_same_photo(message, media, cache_key):
+                    # Mesma imagem: troca só legenda e botões (uma edição, sem recarregar
+                    # a foto).
+                    _remember_unique(cache_key, message)
                     await message.edit_caption(
                         caption=screen.text,
                         reply_markup=screen.keyboard,
@@ -293,6 +316,7 @@ async def _present(
                     InputMediaPhoto(media=media, caption=screen.text, parse_mode=screen.parse_mode),
                     reply_markup=screen.keyboard,
                 )
+                _remember_unique(cache_key, edited)
                 if cache_key and isinstance(media, FSInputFile) and edited.photo:
                     file_id = edited.photo[-1].file_id
                     _PHOTO_FILE_IDS[cache_key] = file_id
@@ -358,6 +382,7 @@ async def _present(
                 reply_markup=screen.keyboard,
                 parse_mode=screen.parse_mode,
             )
+            _remember_unique(cache_key, sent)
             if cache_key and isinstance(media, FSInputFile) and sent.photo:
                 file_id = sent.photo[-1].file_id
                 _PHOTO_FILE_IDS[cache_key] = file_id

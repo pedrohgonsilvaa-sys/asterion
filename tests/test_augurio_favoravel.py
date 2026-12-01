@@ -244,7 +244,7 @@ def test_augurio_targets_only_the_explicit_ally_and_generates_defensive_omen_the
         next(event for event in restored.events if event.action == AUGURIO),
         viewer_key="player",
     )
-    assert "Augúrio Favorável" in line
+    assert "Augúrio Favorável" not in line
     assert "+<code>10% ATQ</code>" in line
     assert "Presságio Defensivo gerado" in line and "Aliada" in line
 

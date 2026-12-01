@@ -394,8 +394,8 @@ def render_road(view: RoadView) -> Screen:
                 _result_keyboard(),
                 parse_mode="HTML",
             )
-        if view.result_id == "explore.tdo.charneca.cripta":
-            return render_crypt_discovery(view)
+        if view.result_id in LOCAL_DISCOVERIES:
+            return render_local_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -954,10 +954,14 @@ def _is_tdo_desbravar_result(view: RoadView) -> bool:
 
 
 def _is_tdo_hunt(view: RoadView) -> bool:
-    """Caçada solo das Terras do Ocaso (Bloco UI 1 §4); PvPvE e Grupo mantêm a tela própria."""
+    """Combate do Desbravar nas Terras do Ocaso (PvE e o encontro PvPvE da Região).
+
+    Todo resultado de combate originado pelo Desbravar usa o mesmo molde global; o Grupo
+    mantém a tela própria.
+    """
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
-    if view.combat_context != "road":
+    if view.combat_context not in {"road", "pvpve"}:
         return False
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
@@ -1014,32 +1018,60 @@ CRYPT_DISCOVERY_TEXT = (
     "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
     "tempo."
 )
+GALLERIES_DISCOVERY_TEXT = (
+    "Entre as ruínas silenciosas, uma passagem esquecida surge entre pedras partidas e "
+    "estruturas consumidas pelo tempo. O caminho revela sinais de que aquele lugar "
+    "permaneceu oculto por muito tempo."
+)
+# Descobertas de Local do Desbravar: resultado → (Local, chave da Masmorra, narrativa).
+# Emoji e imagem vêm do catálogo oficial das Masmorras (decisão do autor 2026-12-01).
+LOCAL_DISCOVERIES = {
+    "explore.tdo.charneca.cripta": (
+        "Cripta do Ocaso", "dungeon.tdo.cripta_ocaso", CRYPT_DISCOVERY_TEXT
+    ),
+    "explore.tdo.ruinas.galerias": (
+        "Galerias do Vigia", "dungeon.tdo.galerias_vigia", GALLERIES_DISCOVERY_TEXT
+    ),
+}
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 
-def render_crypt_discovery(view: RoadView) -> Screen:
-    """Descoberta da Cripta do Ocaso: só apresentação; gates e registro não mudam."""
+def render_local_discovery(view: RoadView, result_id: str | None = None) -> Screen:
+    """Molde global da Descoberta de Local: só apresentação; gates e registro não mudam."""
+    from asterion.bot.dungeon_ui import FAMILY_EMOJI
     from asterion.bot.ui_format import blocks
 
+    name, dungeon_key, narration = LOCAL_DISCOVERIES[result_id or view.result_id]
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append("🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>")
+    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{name}</code>")
     text = blocks(
-        "🏰 <b>Cripta do Ocaso</b>",
-        f"<i>{CRYPT_DISCOVERY_TEXT}</i>",
+        f"{FAMILY_EMOJI[dungeon_key]} <b>{name}</b>",
+        f"<i>{narration}</i>",
         "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
     )
-    return Screen(text, "dungeon.tdo.cripta_ocaso", _result_keyboard(), parse_mode="HTML")
+    return Screen(text, dungeon_key, _result_keyboard(), parse_mode="HTML")
+
+
+def render_crypt_discovery(view: RoadView) -> Screen:
+    """Descoberta da Cripta do Ocaso (mesmo molde global das descobertas de Local)."""
+    return render_local_discovery(view, "explore.tdo.charneca.cripta")
+
+
+# ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
+DESBRAVAR_BACK = "tdo:explore:back"
 
 
 def _result_keyboard():
     from asterion.bot.ui_format import button, keyboard
 
-    # Desbravar (⛰️) segue para outro evento; Menu Principal fica separado.
+    # Molde global dos resultados do Desbravar: Continuar Desbravando segue para outro
+    # evento sem passar pela Aventura; Retornar leva à Aventura; Menu Principal abaixo.
     return keyboard(
-        [button("⚔️ Desbravar", "tdo:explore")],
+        [button("⚔️ Continuar Desbravando", "tdo:explore")],
+        [button("↩️ Retornar", DESBRAVAR_BACK)],
         [button("🏠 Menu Principal", "menu:back")],
     )
 

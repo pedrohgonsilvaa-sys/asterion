@@ -179,7 +179,8 @@ async def test_p5_full_mission_uses_canonical_custodian_and_rewards_once(databas
     from asterion.bot.p5_ui import render_p5
 
     telegraph = render_p5(combat)
-    assert "prepara" in telegraph.text and "Queda do Poente" in telegraph.text
+    assert "<b>Custódio do Poente</b> prepara um golpe pesado." in telegraph.text
+    assert "Queda do Poente" not in telegraph.text
     prepared_instance = combat.combat.prepared_action_instance_id
     resumed = await service.resume(actor)
     assert resumed is not None and resumed.kind == "combat"

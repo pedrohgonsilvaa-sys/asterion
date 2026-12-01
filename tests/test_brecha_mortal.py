@@ -617,7 +617,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     assert CombatCallback.unpack(button.callback_data).action == "a2"
     resolved = act(state, BRECHA_ID, target_id="enemy")
     line = event_line(resolved, _event(resolved), viewer_key="player")
-    assert "Brecha Mortal" in line
+    assert "Brecha Mortal" not in line
     assert "PER da ação · +10 p.p." in line
 
     round_service = RoundService(None, "ocaso")

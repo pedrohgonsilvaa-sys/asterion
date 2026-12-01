@@ -238,6 +238,31 @@ def test_desbravar_combat_result_returns_to_the_adventure_menu():
         else:
             # Derrota: shell aprovado (Desbravar continua a aventura; Menu Principal à parte).
             assert [(b.text, b.callback_data) for b in buttons] == [
-                ("⚔️ Desbravar", "tdo:explore"),
+                ("⚔️ Continuar Desbravando", "tdo:explore"),
+                ("↩️ Retornar", "tdo:explore:back"),
                 ("🏠 Menu Principal", "menu:back"),
             ]
+
+
+@pytest.mark.asyncio
+async def test_refuge_from_the_adventure_moves_to_the_hub_and_never_shows_the_old_local(
+    database,
+):
+    # Caminho obsoleto removido: depois de um Desbravar o personagem fica no Local
+    # sorteado; o botão do Refúgio na Aventura leva ao hub, não à tela de Local.
+    actor, road, sessions = await _ready(database, 894531)
+    async with sessions.begin() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
+        (await session.get(WorldState, character.id)).location = CHARNECA
+    screen = await _feed(sessions, road, actor, callback_update("refuge:local", actor=actor))
+    assert await _location(sessions, actor) == REFUGE
+    assert "Refúgio do Ocaso" in screen.text
+    assert "Local Atual" not in screen.text and "Charneca da Fuligem" not in screen.text
+
+
+@pytest.mark.asyncio
+async def test_result_return_button_opens_the_adventure_menu(database):
+    actor, road, sessions = await _ready(database, 894532)
+    screen = await _feed(sessions, road, actor, callback_update("tdo:explore:back", actor=actor))
+    data = [b.callback_data for row in screen.reply_markup.inline_keyboard for b in row]
+    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back"]
