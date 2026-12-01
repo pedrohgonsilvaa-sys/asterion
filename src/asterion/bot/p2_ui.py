@@ -99,13 +99,13 @@ def _mission_objective(view: P2View) -> str:
         return "Derrotar a Aranha de Cinza"
     if view.step == 4:
         return (
-            "Levar o registro a Oren Cal"
+            "Levar o registro a Oren"
             if progress.get("stone_examined")
             else "Examinar a Pedra Marcada"
         )
     if view.step == 5:
-        return "Falar com Oren Cal"
-    return "Reportar a situação a Alda Veyr"
+        return "Falar com Oren"
+    return "Reportar a situação a Alda"
 
 
 def render_p2_mission_detail(view: P2View) -> Screen:
@@ -147,7 +147,7 @@ def render_p2(view: P2View) -> Screen:
         text = (
             "📜 Fuligem sem Fogo\n"
             "Missão Principal · Terras do Ocaso\n\n"
-            "🪖 Alda Veyr\n\n"
+            "🪖 Alda, a Guardiã do Refúgio\n\n"
             "<i>— Fuligem sem fogo significa que alguém chegou antes de nós — "
             "ou que estamos olhando para o problema errado.</i>\n\n"
             f"{posture}{identity}{reply}"
@@ -170,7 +170,11 @@ def render_p2(view: P2View) -> Screen:
         )
 
     if view.kind == "unavailable":
-        lines = ["🪖 Alda Veyr", "", "📜 Fuligem sem Fogo · Indisponível no momento"]
+        lines = [
+            "🪖 Alda, a Guardiã do Refúgio",
+            "",
+            "📜 Fuligem sem Fogo · Indisponível no momento",
+        ]
         if view.blocked_by_foreground:
             lines.extend(["", "⚠️ Há uma atividade em andamento."])
         return Screen(
@@ -287,7 +291,7 @@ def render_p2(view: P2View) -> Screen:
         if progress.get("combat_result") == "victory":
             lines.extend(["🏆 Aranha de Cinza derrotada.", ""])
         if progress.get("stone_examined"):
-            lines.append("🎯 Objetivo · Levar o registro a Oren Cal")
+            lines.append("🎯 Objetivo · Levar o registro a Oren")
             label, action = "Retornar ao Refúgio", "refuge"
         else:
             lines.append("🎯 Objetivo · Examinar a Pedra Marcada")
@@ -308,13 +312,13 @@ def render_p2(view: P2View) -> Screen:
 
     if view.kind == "oren":
         return Screen(
-            "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+            "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
             "🎯 Objetivo · Entregar o registro da Pedra Marcada.",
             "p2",
             _keyboard(
                 *(
                     narrative_option_rows(view.narrative, f"p2:{version}")
-                    or [[_button("Falar com Oren Cal", f"p2:{version}:oren")]]
+                    or [[_button("Falar com Oren", f"p2:{version}:oren")]]
                 ),
                 [_button("← Missões", "world:missions")],
             ),
@@ -324,13 +328,13 @@ def render_p2(view: P2View) -> Screen:
         reaction = immediate_reaction(view.narrative)
         return Screen(
             (f"{escape(reaction)}\n\n" if reaction else "")
-            + "🪖 Alda Veyr\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+            + "🪖 Alda, a Guardiã do Refúgio\nRefúgio do Ocaso · Terras do Ocaso\n\n"
             "<i>— Esta marca não é decoração. Também não vou chamá-la de escrita "
             "até termos prova.</i>\n\n"
-            "🎯 Objetivo · Reportar a situação a Alda Veyr.",
+            "🎯 Objetivo · Reportar a situação a Alda.",
             "p2",
             _keyboard(
-                [_button("Alda Veyr", f"p2:{version}:report")],
+                [_button("Alda", f"p2:{version}:report")],
                 [_button("← Missões", "world:missions")],
             ),
             parse_mode="HTML",

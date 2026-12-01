@@ -82,7 +82,7 @@ def render_p7(view: P7View) -> Screen:
             "📦 Couro Musgoso · 1 · Vinculado\n"
             "🏅 Feito · Estrada Estrangulada\n\n"
             "📍 Vigília do Vale · Braseiro ativo\n"
-            "⛰️ Desbravar · Garganta dos Laços desbloqueada",
+            "⚔️ Desbravar · Garganta dos Laços desbloqueada",
             "p7",
             _kb([[_b("← Missões", "world:missions")], [_b("Grupo", "group:root")]]),
         )

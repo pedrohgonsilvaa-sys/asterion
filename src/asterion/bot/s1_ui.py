@@ -20,21 +20,21 @@ def _detail_objective(view: S1View) -> str:
         return "🎯 Objetivo · Examinar cinzas sem fonte de calor recente"
     if view.step == 3:
         return "🎯 Objetivo · Observar uma luz distante"
-    return "🎯 Objetivo · Retornar a Oren Cal"
+    return "🎯 Objetivo · Retornar a Oren"
 
 
 def render_s1(view: S1View) -> Screen:
     version = view.state_version
 
     if view.kind == "oren":
-        lines = ["✒️ Oren Cal", "Refúgio do Ocaso · Terras do Ocaso"]
+        lines = ["✒️ Oren, o Cronista das Cinzas", "Refúgio do Ocaso · Terras do Ocaso"]
         keyboard: list[list[InlineKeyboardButton]] = []
         if view.status == "completed":
             lines.extend(["", "✅ Luzes sob as Cinzas · Concluída"])
         elif view.status == "active":
             lines.extend(["", "🕯️ Luzes sob as Cinzas · Em Andamento"])
             if view.step == 4:
-                lines.extend(["", "🎯 Objetivo · Retornar a Oren Cal"])
+                lines.extend(["", "🎯 Objetivo · Retornar a Oren"])
                 choice_rows = narrative_option_rows(view.narrative, f"s1:{version}:o")
                 if choice_rows:
                     keyboard.extend(choice_rows)
@@ -74,7 +74,7 @@ def render_s1(view: S1View) -> Screen:
             text,
             "s1_offer",
             InlineKeyboardMarkup(
-                inline_keyboard=[[action], [_button("← Oren Cal", "s1:oren")]]
+                inline_keyboard=[[action], [_button("← Oren", "s1:oren")]]
             ),
             parse_mode="HTML",
         )
@@ -84,7 +84,7 @@ def render_s1(view: S1View) -> Screen:
             "⚠️ Abandonar Missão\n\n"
             "🕯️ Luzes sob as Cinzas\n\n"
             "Progresso · Reiniciado\n"
-            "Reaceitação · Disponível com Oren Cal\n\n"
+            "Reaceitação · Disponível com Oren\n\n"
             "Etapa, contadores e progresso transitório desta missão serão reiniciados.\n\n"
             "Registros permanentes já obtidos permanecem preservados."
         )
@@ -225,7 +225,7 @@ def _render_objective(view: S1View) -> Screen:
     text = (
         "🕯️ Luzes sob as Cinzas · Em Andamento\n"
         "Refúgio do Ocaso · Terras do Ocaso\n\n"
-        "🎯 Objetivo · Retornar a Oren Cal"
+        "🎯 Objetivo · Retornar a Oren"
     )
     reaction = immediate_reaction(view.narrative)
     if reaction:

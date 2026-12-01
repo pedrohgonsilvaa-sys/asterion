@@ -66,7 +66,7 @@ def _objective(view: S5View) -> str:
         return "Vencer o encontro nas Ruínas"
     if view.step == 4:
         return "Registrar a direção e a duração observadas"
-    return "Retornar a Oren Cal no Refúgio do Ocaso"
+    return "Retornar a Oren no Refúgio do Ocaso"
 
 
 def render_s5_detail(view: S5View) -> Screen:
@@ -94,7 +94,7 @@ def render_s5(view: S5View) -> Screen:
         accept_action = "reaccept" if view.reacceptable else "accept"
         accept_label = "Reaceitar Missão" if view.reacceptable else "Aceitar Missão"
         return Screen(
-            f"📜 {S5_TITLE}\nMissão Secundária · Terras do Ocaso\nOren Cal · Refúgio do Ocaso\n\n"
+            f"📜 {S5_TITLE}\nMissão Secundária · Terras do Ocaso\nOren · Refúgio do Ocaso\n\n"
             "Investigue relatos repetidos de luminosidade nas Ruínas, sem uma explicação conhecida.",
             "s5", _keyboard([
                 [_button(accept_label, f"s5:{version}:{accept_action}")],
@@ -105,7 +105,7 @@ def render_s5(view: S5View) -> Screen:
         rows = []
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
         return Screen(
-            f"✒️ Oren Cal\n\n📜 {S5_TITLE} · Indisponível no momento\n"
+            f"✒️ Oren, o Cronista das Cinzas\n\n📜 {S5_TITLE} · Indisponível no momento\n"
             "Requer Pedras que Ainda Vigiam concluída.",
             "s5", _keyboard(rows),
         )
@@ -209,18 +209,18 @@ def render_s5(view: S5View) -> Screen:
             rows.append([back])
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
-            f"📜 {S5_TITLE} · Em Andamento\n🎯 Retornar a Oren Cal\n📍 {view.location}",
+            f"📜 {S5_TITLE} · Em Andamento\n🎯 Retornar a Oren\n📍 {view.location}",
             "s5", _keyboard(rows),
         )
     if view.kind == "report":
         memory = "".join(f"\n\n{future_reaction(line)}" for line in view.future_reactions)
         reaction = immediate_reaction(view.narrative)
         rows = narrative_option_rows(view.narrative, f"s5:{version}") or [
-            [_button("Reportar a Oren Cal", f"s5:{version}:report")]
+            [_button("Reportar a Oren", f"s5:{version}:report")]
         ]
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
-            "✒️ Oren Cal\n\n📜 A Luz que Não Aquece\n\n"
+            "✒️ Oren, o Cronista das Cinzas\n\n📜 A Luz que Não Aquece\n\n"
             "— A primeira vez podia ser engano. A segunda, coincidência. Agora temos um padrão — e ainda não temos uma explicação."
             + memory
             + (f"\n\n{reaction}" if reaction else ""),

@@ -260,12 +260,35 @@ def npc_key(name: str) -> str:
     return f"npc.{_slug(name)}"
 
 
+# First name shown in presentations -> file name (without extension) in assets/npcs.
+_NPC_FILE_BY_FIRST_NAME = {
+    "Alda": "alda veyr",
+    "Corvin": "corvin brumn",
+    "Darian": "darian veyr",
+    "Doren": "doren vask",
+    "Edran": "edran vhalor",
+    "Hesa": "hesa tor",
+    "Oren": "oren cal",
+    "Sila": "sila renn",
+    "Torren": "torren vhal",
+    "Vael": "vael orin",
+}
+_NPC_PRESENTATION_MARKS = ("✒", "🪖", "⚒")
+
+
 def npc_key_from_text(text: str) -> str | None:
-    """Key of the NPC speaking on a screen whose first line is "✒️ <Name>"."""
+    """Key of the NPC speaking on a screen whose first line starts with a presentation mark.
+
+    Presentations show "Nome, a Alcunha" (no surname), so the first name picks the file.
+    """
     first = text.splitlines()[0].strip() if text else ""
-    if not first.startswith("✒"):
+    if not first.startswith(_NPC_PRESENTATION_MARKS):
         return None
-    name = first.lstrip("✒️ ").split(" · ")[0].strip()
+    body = re.sub(r"^[^\w]+", "", first)
+    head = re.split(r",| · ", body, maxsplit=1)[0].strip()
+    if head in _NPC_FILE_BY_FIRST_NAME:
+        return npc_key(_NPC_FILE_BY_FIRST_NAME[head])
+    name = body.split(" · ")[0].strip()
     return npc_key(name) if name else None
 
 

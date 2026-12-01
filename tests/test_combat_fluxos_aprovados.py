@@ -36,7 +36,7 @@ def _buttons(screen):
 
 
 THREE_BUTTONS = [
-    ("⛰️ Continuar Desbravando", "tdo:explore"),
+    ("⚔️ Continuar Desbravando", "tdo:explore"),
     ("↩️ Retornar", "tdo:explore:back"),
     ("🏠 Menu Principal", "menu:back"),
 ]

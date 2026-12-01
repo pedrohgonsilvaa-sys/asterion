@@ -11,7 +11,7 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
 
 
 _STEP_COPY = {
-    1: ("Receber de Hesa Tor as três marcações de turno.", "receive_shift_marks"),
+    1: ("Receber de Hesa as três marcações de turno.", "receive_shift_marks"),
     2: (
         "Acompanhar a equipe moderna de resgate no trabalho de campo.",
         "accompany_rescue_team",
@@ -54,7 +54,7 @@ def render_s26(view: S26View) -> Screen:
             state = "Indisponível · requer P26 concluída e Nv.44"
         rows.append([_button("← Local Atual", "world:local")])
         return Screen(
-            f"✒️ Hesa Tor\nAltos Cinéreos · {location}\n\n"
+            f"✒️ Hesa, a Resgatista\nAltos Cinéreos · {location}\n\n"
             f"📜 Turno sem Fim · {state}",
             "s26_giver",
             InlineKeyboardMarkup(inline_keyboard=rows),
@@ -67,7 +67,7 @@ def render_s26(view: S26View) -> Screen:
                 "no Abrigo do Peso ou em Pontes de Fuligem.",
                 "s26_offer",
                 InlineKeyboardMarkup(
-                    inline_keyboard=[[_button("← Hesa Tor", "s26:hesa")]]
+                    inline_keyboard=[[_button("← Hesa", "s26:hesa")]]
                 ),
             )
         accept = (
@@ -77,7 +77,7 @@ def render_s26(view: S26View) -> Screen:
         )
         return Screen(
             "📜 Turno sem Fim\nMissão Secundária · Altos Cinéreos\n\n"
-            "Hesa Tor · Abrigo do Peso / Pontes de Fuligem\n\n"
+            "Hesa · Abrigo do Peso / Pontes de Fuligem\n\n"
             "Acompanhe uma equipe moderna de resgate, confronte um registro antigo "
             "e registre no Códice a coexistência entre heroísmo individual e "
             "exploração institucional.\n\n"
@@ -85,7 +85,7 @@ def render_s26(view: S26View) -> Screen:
             "🧰 1 Couro de Escarpa · 1 Líquen de Pedreira",
             "s26_offer",
             InlineKeyboardMarkup(
-                inline_keyboard=[[accept], [_button("← Hesa Tor", "s26:hesa")]]
+                inline_keyboard=[[accept], [_button("← Hesa", "s26:hesa")]]
             ),
         )
 
@@ -120,7 +120,7 @@ def render_s26(view: S26View) -> Screen:
             "📜 Turno sem Fim · Abandonada\n\n"
             "Registros permanentes já obtidos permanecem preservados.",
             "s26_abandoned",
-            InlineKeyboardMarkup(inline_keyboard=[[_button("← Hesa Tor", "s26:hesa")]]),
+            InlineKeyboardMarkup(inline_keyboard=[[_button("← Hesa", "s26:hesa")]]),
         )
 
     objective = _STEP_COPY.get(view.step)

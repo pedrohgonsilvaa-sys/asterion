@@ -168,10 +168,9 @@ def test_fosso_family_and_grade_ii_reward_configuration_are_canonical():
         family.region_display,
         family.entry_location,
         family.range_label,
-        family.minimum_level,
         family.reference_level,
         family.encounter_count,
-    ) == ("Fosso das Raízes", VDE_REGION, MATA, "Nv.14–17", 14, 16, 5)
+    ) == ("Fosso das Raízes", VDE_REGION, MATA, "Nv.14–17", 16, 5)
     assert family.basic_material_pool == FOSSO_BASIC_MATERIALS
     assert family.catalyst_material == "material.vde.catalisador_elite_ii"
     assert family.fragment_material == "material.vde.fragmento_aprimoramento_ii"

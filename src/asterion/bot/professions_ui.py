@@ -18,6 +18,7 @@ from asterion.application.professions import (
     ProfessionHomeView,
     ProfessionProgress,
 )
+from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.domain.consumables import definition as consumable_definition
@@ -32,6 +33,7 @@ from asterion.domain.professions import (
 from asterion.domain.road import rune_potency
 
 EDRAN = "⚒️ Edran, o Mestre das Mãos"
+EDRAN_NAME = "Edran, o Mestre das Mãos"
 RETURN = "↩️ Retornar"
 # Ofícios fica no Refúgio do Ocaso (Contrato Mestre de Telas UI v1.0.0 §7).
 EXIT_CALLBACK = "refuge:local"
@@ -112,6 +114,8 @@ def _npc_line(line: str) -> str:
 
 def _screen(lines: list[str], rows, image_key: str = "character") -> Screen:
     text = "\n".join(_npc_line(line) for line in lines)
+    if image_key == "character" and EDRAN_NAME in text:
+        image_key = npc_key("edran vhalor")
     return Screen(text, image_key, _markup(rows), parse_mode="HTML")
 
 

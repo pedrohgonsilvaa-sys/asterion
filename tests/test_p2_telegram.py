@@ -229,7 +229,7 @@ async def test_p2_callbacks_run_mission_and_route_combat_hud(database, monkeypat
         button
         for row in render_p2(alda).keyboard.inline_keyboard
         for button in row
-        if button.text == "Alda Veyr"
+        if button.text == "Alda"
     )
     await dispatcher.feed_raw_update(
         bot, callback_update(report_button.callback_data, update_id=984015, actor=actor)
@@ -619,7 +619,7 @@ async def test_refuge_map_does_not_offer_remote_npc_interaction(database):
         for row in screen.reply_markup.inline_keyboard
         for button in row
     ]
-    assert "Alda Veyr" not in labels and "Oren Cal" not in labels
+    assert "Alda" not in labels and "Oren" not in labels
 
 
 @pytest.mark.asyncio
@@ -739,7 +739,7 @@ async def test_start_reconstructs_every_active_p2_narrative_state(database, monk
         ("recovery", "💀 Derrota"),
         ("stone", "Examinar a Pedra Marcada"),
         ("oren", "Entregar o registro da Pedra Marcada"),
-        ("alda", "Reportar a situação a Alda Veyr"),
+        ("alda", "Reportar a situação a Alda"),
     )
     update_id = 984070
     for index, (state, expected_text) in enumerate(states):

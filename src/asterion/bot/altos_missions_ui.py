@@ -162,10 +162,10 @@ def _render_altos_mission(view: AltosMissionView) -> Screen:
         2: "Examine os três pontos de sustentação visíveis: contraforte, cabo e escora.",
         3: "Vença o encontro roteirizado contra o Lobo de Escarpa (Nv. 41).",
         4: "Alcance e registre o Braseiro da Escarpa.",
-        5: "Acompanhe Hesa Tor e confirme a dependência da rota em reparos redundantes.",
+        5: "Acompanhe Hesa e confirme a dependência da rota em reparos redundantes.",
         6: "Chegue ao Abrigo do Peso.",
         7: "Registre o Braseiro do Abrigo.",
-        8: "Fale pessoalmente com Rava Kern e Doren Vask.",
+        8: "Fale pessoalmente com Rava Kern e Doren.",
         9: "Registre no Códice o trecho Carga Observável.",
     }.get(view.step, "Retome a etapa atual da missão.")
     lines = [f"📜 {title} · Em Andamento", "Altos Cinéreos · Escarpa da Cinza", "", step_text]
@@ -209,7 +209,7 @@ def _render_altos_mission(view: AltosMissionView) -> Screen:
         if not view.progress.get("spoke_rava"):
             rows.append([_button("Falar com Rava Kern", f"altos:action:{view.state_version}:speak_rava")])
         if not view.progress.get("spoke_doren"):
-            rows.append([_button("Falar com Doren Vask", f"altos:action:{view.state_version}:speak_doren")])
+            rows.append([_button("Falar com Doren", f"altos:action:{view.state_version}:speak_doren")])
     elif view.step == 9:
         if not view.progress.get("codex_recorded"):
             rows.append([_button("Registrar Carga Observável", f"altos:action:{view.state_version}:record_codex")])
@@ -664,7 +664,7 @@ def _render_p26(view: AltosMissionView, title: str, rows) -> Screen:
 def _render_p27(view: AltosMissionView, title: str, rows) -> Screen:
     if view.status == "suspended":
         return Screen(
-            f"📜 {title} · Suspensa\n\nP26 deve estar concluída e o personagem precisa alcançar Nv. 45 para iniciar a jornada com Doren Vask e Rava Kern.",
+            f"📜 {title} · Suspensa\n\nP26 deve estar concluída e o personagem precisa alcançar Nv. 45 para iniciar a jornada com Doren e Rava Kern.",
             "missions",
             InlineKeyboardMarkup(inline_keyboard=[[_button("← Missões", "world:missions")]]),
         )
@@ -676,7 +676,7 @@ def _render_p27(view: AltosMissionView, title: str, rows) -> Screen:
             )
         )
         return Screen(
-            f"📜 {title} · Disponível\nAltos Cinéreos · Abrigo do Peso\n\nDoren Vask e Rava Kern apresentam registros de prioridades de sustentação.",
+            f"📜 {title} · Disponível\nAltos Cinéreos · Abrigo do Peso\n\nDoren e Rava Kern apresentam registros de prioridades de sustentação.",
             "missions",
             InlineKeyboardMarkup(inline_keyboard=rows),
         )
@@ -694,7 +694,7 @@ def _render_p27(view: AltosMissionView, title: str, rows) -> Screen:
         2: "Examine uma rota de blocos, um registro de cabo e uma tabela de distribuição.",
         3: "Vença a Carcaça Mineral Nv. 45 em um encontro roteirizado.",
         4: "Recupere a placa sem valor econômico sobre prioridades de sustentação.",
-        5: "Compare a placa com Doren Vask e Rava Kern.",
+        5: "Compare a placa com Doren e Rava Kern.",
         6: "Registre Prioridades de Carga no Códice.",
         7: "Escolha pessoalmente um Equipamento Raro Nv. 45.",
     }.get(view.step, "Retome a etapa atual da missão.")

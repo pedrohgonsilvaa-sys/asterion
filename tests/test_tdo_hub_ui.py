@@ -144,7 +144,7 @@ def test_refuge_dashboard_has_regional_and_global_actions_without_campaign_adven
         "bn:root",
         "community:open",
     } <= set(callbacks)
-    assert "⚔️ Aventura" in labels and "(Covil)" not in labels
+    assert "⛰️ Aventura" in labels and "(Covil)" not in labels
     assert "Campanha" not in labels
 
 

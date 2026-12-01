@@ -117,10 +117,10 @@ def render_p1(view: P1View) -> Screen:
         ]
     elif view.step == 5:
         text = (
-            "🪖 Alda Veyr\n\n"
+            "🪖 Alda, a Guardiã do Refúgio\n\n"
             "<i>Uma mulher observa a estrada antes mesmo de olhar para você. Sua atenção passa primeiro pelas marcas da fuligem, depois por suas armas e só então pelo seu rosto.</i>\n\n"
             "<i>— Se chegou até aqui sozinho, já aprendeu a primeira regra do Ocaso: estrada nenhuma permanece segura só porque alguém a chamou de estrada.</i>\n\n"
-            "<i>Ela explica que o Refúgio sobrevive mantendo rotas, recursos e vigias funcionando.</i>\n\n🎯 Objetivo · Falar com Alda Veyr"
+            "<i>Ela explica que o Refúgio sobrevive mantendo rotas, recursos e vigias funcionando.</i>\n\n🎯 Objetivo · Falar com Alda"
         )
         keyboard = narrative_option_rows(view.narrative, f"p1:{version}") or [
             [_button("Seguir a Indicação", f"p1:{version}:alda")]
@@ -128,10 +128,10 @@ def render_p1(view: P1View) -> Screen:
         keyboard.append([_button("← Missões", "world:missions")])
     elif view.step == 6:
         text = (
-            "✒️ Oren Cal\n\n"
+            "✒️ Oren, o Cronista das Cinzas\n\n"
             "<i>Alda indica um homem cercado por folhas, tábuas riscadas e fragmentos trazidos das estradas. Ele organiza cada peça como se perder uma palavra fosse tão grave quanto perder uma pessoa.</i>\n\n"
             "<i>— Se ouvir nomes no vento, não os descarte depressa. Há coisas nestas terras que sobrevivem apenas porque alguém se lembra delas.</i>\n\n"
-            "<i>Ele registra relatos, nomes e inscrições trazidos das estradas.</i>\n\n🎯 Objetivo · Conhecer Oren Cal"
+            "<i>Ele registra relatos, nomes e inscrições trazidos das estradas.</i>\n\n🎯 Objetivo · Conhecer Oren"
         )
         reaction = immediate_reaction(view.narrative)
         if reaction:

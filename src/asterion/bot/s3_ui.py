@@ -64,7 +64,7 @@ def _objective(view: S3View) -> str:
         return "Derrotar o Cervo Escoriado"
     if view.step == 4:
         return "Verificar a carga abandonada"
-    return "Reportar a Alda Veyr no Refúgio do Ocaso"
+    return "Reportar a Alda no Refúgio do Ocaso"
 
 
 def render_s3_detail(view: S3View) -> Screen:
@@ -96,7 +96,7 @@ def render_s3(view: S3View) -> Screen:
         accept_label = "Reaceitar Missão" if view.reacceptable else "Aceitar Missão"
         accept_action = "reaccept" if view.reacceptable else "accept"
         return Screen(
-            "📜 Rastros sob os Galhos\nMissão Curta · Terras do Ocaso\nAlda Veyr · Refúgio do Ocaso\n\n"
+            "📜 Rastros sob os Galhos\nMissão Curta · Terras do Ocaso\nAlda · Refúgio do Ocaso\n\n"
             "🎯 Investigar os rastros no Bosque Calcinado e relatar o que foi encontrado.",
             "s3",
             _keyboard([
@@ -109,7 +109,7 @@ def render_s3(view: S3View) -> Screen:
         if view.reacceptable:
             rows.append([_button("Reaceitar Missão", f"s3:{version}:reaccept")])
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
-        return Screen("🪖 Alda Veyr\n\n📜 Rastros sob os Galhos · Indisponível no momento", "s3", _keyboard(rows))
+        return Screen("🪖 Alda, a Guardiã do Refúgio\n\n📜 Rastros sob os Galhos · Indisponível no momento", "s3", _keyboard(rows))
     if view.kind == "completed" or view.status == "completed":
         return Screen(
             "✅ Rastros sob os Galhos · Concluída\nMissão Curta · Terras do Ocaso\n\n"
@@ -132,13 +132,13 @@ def render_s3(view: S3View) -> Screen:
         rows = []
         if view.status == "active":
             if view.step == 5:
-                rows.append([_button("Reportar a Alda Veyr", f"s3:{version}:report")])
+                rows.append([_button("Reportar a Alda", f"s3:{version}:report")])
             else:
                 rows.append([_button("Ver Rastros sob os Galhos", "s3:resume")])
         elif view.available or view.reacceptable:
             rows.append([_button("Rastros sob os Galhos", "s3:offer")])
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
-        return Screen("🪖 Alda Veyr\nRefúgio do Ocaso · Terras do Ocaso", "s3", _keyboard(rows))
+        return Screen("🪖 Alda, a Guardiã do Refúgio\nRefúgio do Ocaso · Terras do Ocaso", "s3", _keyboard(rows))
     if view.kind == "route":
         if view.location == BOSQUE:
             rows = [[_button("Examinar rota de suprimentos", f"s3:{version}:route")]]
@@ -240,10 +240,10 @@ def render_s3(view: S3View) -> Screen:
                 f"p3:s3route:{version}:refuge" if view.campaign_active else "road:route:refuge",
             )])
         elif view.location == REFUGE:
-            rows.append([_button("Reportar a Alda Veyr", f"s3:{version}:report")])
+            rows.append([_button("Reportar a Alda", f"s3:{version}:report")])
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
-            "📜 Rastros sob os Galhos · Em Andamento\n🎯 Reportar a Alda Veyr\n"
+            "📜 Rastros sob os Galhos · Em Andamento\n🎯 Reportar a Alda\n"
             f"📍 {view.location or 'Refúgio do Ocaso'}",
             "s3",
             _keyboard(rows),

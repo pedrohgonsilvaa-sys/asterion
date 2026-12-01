@@ -42,7 +42,7 @@ def _bars(points=(420, 310, 271, 412, 198, 337), active=None):
 def test_hub_shows_the_six_bars_absolute_and_percent():
     screen = render_hub(HubView(_bars(), None, None))
     for line in (
-        "🌘 <b>Ocaso</b> · <code>420/500</code>\n🟥🟥🟥🟥🟥🟥🟥🟥⬜⬜ <code>84%</code>",
+        "🌘 <b>Ocaso</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>",
         "🌊 <b>Vales</b> · <code>310/500</code>",
         "🌾 <b>Nareth</b> · <code>271/500</code>",
         "🌹 <b>Várzeas</b> · <code>412/500</code>",

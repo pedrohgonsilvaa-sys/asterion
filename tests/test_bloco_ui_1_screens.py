@@ -87,7 +87,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert blocks[2].splitlines() == [
         "❤️ <b>Vida</b> · <code>631/631</code>",
-        "🟥" * 10,
+        "🟩" * 10,
         "⚡ <b>Vigor</b> · <code>100/100</code>",
         "🟨" * 10,
         "✨ <b>XP</b> · <code>320/4.800</code>",
@@ -95,7 +95,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert len(blocks) == 3
     assert _labels(screen) == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -109,7 +109,7 @@ def test_hud_daily_gift_is_full_width_first_row():
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(gift_available=True))
     assert _labels(screen)[0] == ["✨ Resgatar Dádiva Diária"]
-    assert _labels(screen)[1] == ["⚔️ Aventura", "🗺️ Mapa"]
+    assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
 def test_refuge_local_uses_refuge_art_and_lists_services():
@@ -157,20 +157,20 @@ def test_darian_and_npcs():
         assert _callbacks(npc) == ["refuge:local"]
     # Decisão do autor 2026-11-29: título em negrito, fala em itálico, narração normal.
     oren = refuge_ui.render_oren().text
-    assert oren.startswith("<b>🖋️ Oren Cal, o Cronista das Cinzas</b>\n\nOren não ergue")
+    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\nOren não ergue")
     assert "<i>— Todo viajante" in oren
     assert refuge_ui.render_darian(shields=False).text.startswith(
-        "<b>⚔️ Darian Veyr, o Mestre de Armas</b>"
+        "<b>⚔️ Darian, o Mestre de Armas</b>"
     )
     torren = refuge_ui.render_torren()
-    assert torren.text.startswith("<b>🔨 Torren Vhal, o Ferreiro</b>")
+    assert torren.text.startswith("<b>🔨 Torren, o Ferreiro</b>")
     assert _labels(torren) == [["🔨 Forja Pública"], ["↩️ Retornar"]]
     assert _callbacks(torren) == ["forge:root", "refuge:local"]
     sila = refuge_ui.render_sila()
-    assert sila.text.startswith("<b>🧪 Sila Renn, a Alquimista</b>")
+    assert sila.text.startswith("<b>🧪 Sila, a Alquimista</b>")
     assert _labels(sila) == [["↩️ Retornar"]]
     vael = refuge_ui.render_vael()
-    assert vael.text.startswith("<b>🎖️ Vael Orin, o Veterano</b>")
+    assert vael.text.startswith("<b>🎖️ Vael, o Veterano</b>")
     assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
     assert _callbacks(vael) == ["character:path", "refuge:local"]
     corvin = refuge_ui.render_corvin()
@@ -228,7 +228,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
-    assert _labels(victory) == [["⛰️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(victory) == [["⚔️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     defeat = render_road(
         RoadView("hunt_defeat", uuid4(), REFUGE, recovery_location=REFUGE)
     )
@@ -236,7 +236,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "Recompensas" not in defeat.text
     # Shell aprovado: a recuperação (já feita no serviço) vai na narração imersiva.
     assert "<i>" in defeat.text and "Desbravar" not in defeat.text
-    assert _labels(defeat) == [["⛰️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(defeat) == [["⚔️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 # ---- §6 Missões -----------------------------------------------------------------------
@@ -312,7 +312,7 @@ def test_creation_review_and_class_texts_are_objective():
         assert "Seu " not in text and "Sua " not in text and "seu " not in text
 
 
-# ---- §2 Darian Veyr: treinamentos ---------------------------------------------------
+# ---- §2 Darian: treinamentos ---------------------------------------------------
 
 
 def test_weapon_training_lists_class_families_and_family_shows_canonical_terms():
@@ -386,7 +386,6 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         max_vigor=100,
         family_id="dungeon.tdo.cripta_ocaso",
         dungeon_name="Cripta do Ocaso",
-        minimum_level=4,
         difficulty_gates=(("stable", "available"), ("fractured", "first_stable")),
     )
     known = render_dungeons(

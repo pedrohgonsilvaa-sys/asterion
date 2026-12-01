@@ -413,7 +413,7 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     screen = _last_screen(bot)
     # HUD do Refúgio: Menu Principal (Contrato Mestre §5), sem Missões.
     assert {button.text for row in screen.reply_markup.inline_keyboard for button in row} == {
-        "⚔️ Aventura", "🌌 Eventos",
+        "⛰️ Aventura", "🌌 Eventos",
         "👤 Personagem", "🗺️ Mapa", "🏰 Guilda", "🏪 Mercado", "🏟️ Arena", "📖 Códice",
         "🏆 Classificação", "🌐 Comunidade", "🎁 Benefícios", "⚙️ Configurações",
     }
@@ -432,18 +432,18 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     labels = {
         button.text for row in screen.reply_markup.inline_keyboard for button in row
     }
-    assert "Campanha" not in labels and "⚔️ Aventura" in labels
+    assert "Campanha" not in labels and "⛰️ Aventura" in labels
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update("adv:hub", actor=actor, update_id=update_id)
     )
     screen = _last_screen(bot)
-    # Decisão do autor 2026-11-26 §4: ⚔️ Aventura abre o próprio submenu.
-    assert screen.text.startswith("<b>⚔️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
+    # Decisão do autor 2026-11-26 §4: ⛰️ Aventura abre o próprio submenu.
+    assert screen.text.startswith("<b>⛰️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
     labels = {
         button.text for row in screen.reply_markup.inline_keyboard for button in row
     }
-    assert {"⛰️ Desbravar", "🗝️ Masmorras", "🌒 Refúgio do Ocaso", "↩️ Retornar"} == labels
+    assert {"⚔️ Desbravar", "🗝️ Masmorras", "🌒 Refúgio do Ocaso", "↩️ Retornar"} == labels
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update("settings:root", actor=actor, update_id=update_id)
