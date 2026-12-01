@@ -27,14 +27,29 @@ class ArmorTerms:
     cost_crowns: int
 
 
+# Override 2026-12-01 (SOURCE_AUTHORITY.md): no level gate; the Coroas cost stays.
 ARMOR_TERMS = MappingProxyType(
     {
         "veste": ArmorTerms("veste", 1, 0),
-        "leve": ArmorTerms("leve", 10, 1_000),
-        "media": ArmorTerms("media", 20, 4_000),
-        "pesada": ArmorTerms("pesada", 30, 10_000),
+        "leve": ArmorTerms("leve", 1, 1_000),
+        "media": ArmorTerms("media", 1, 4_000),
+        "pesada": ArmorTerms("pesada", 1, 10_000),
     }
 )
+
+# Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): the armor class each Classe starts with,
+# all four pieces of it equipped. Keyed by the persisted class id (as in weapon_proficiency).
+STARTING_ARMOR_CLASS = MappingProxyType(
+    {
+        "sentinela": "pesada",
+        "errante": "leve",
+        "vigia": "leve",
+        "tecelao": "veste",
+        "oraculo": "veste",
+        "luminar": "media",
+    }
+)
+STARTING_ARMOR_REGION = "tdo"
 
 
 def parse_armor_class(value: str | None) -> str | None:

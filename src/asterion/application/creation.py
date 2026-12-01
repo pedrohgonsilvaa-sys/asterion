@@ -10,7 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.character_names import lock_character_name, name_available
 from asterion.application.recruitment import link_pending_invite
+from asterion.domain.armor_proficiency import STARTING_ARMOR_CLASS, STARTING_ARMOR_REGION
 from asterion.domain.combat_math import resolve_combat_stats
+from asterion.domain.consumables import STARTING_CONSUMABLES
 from asterion.domain.creation import (
     PROLOGUE,
     RULESET,
@@ -20,6 +22,7 @@ from asterion.domain.creation import (
     normalize_name,
 )
 from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot
+from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templates
 from asterion.domain.road import materialize_equipment
 from asterion.domain.vigor import max_vigor_for
 from asterion.domain.weapon_proficiency import (
@@ -33,41 +36,17 @@ from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
     CharacterWeaponProficiency,
+    ConsumableStack,
     CreationDraft,
     CreationInput,
     EquipmentItem,
 )
 
 
-async def seed_starting_loadout(
-    session: AsyncSession, character_id: UUID, character_class: str
+async def _seed_equipped_piece(
+    session: AsyncSession, character_id: UUID, source_key: str, payload: dict
 ) -> None:
-    """Free initial Proficiência and the Classe's starting weapon, equipped.
-
-    Only the weapon starts equipped (spec v1.0.0 §11-12): no Escudo, Acessório,
-    Artefato or Consumível. The weapon is +0, Grau I, Comum, from the global
-    materialization formula; its source_key makes the seed idempotent.
-    """
-    family = INITIAL_PROFICIENCY[character_class]
-    await session.execute(
-        insert(CharacterWeaponProficiency)
-        .values(
-            character_id=character_id,
-            family=family.value,
-            ordinal=1,
-            source="initial",
-            cost_crowns=0,
-        )
-        .on_conflict_do_nothing()
-    )
-    source_key = f"creation:{character_id}:starting_weapon"
-    payload = materialize_equipment(
-        source_key,
-        STARTING_WEAPON_RARITY,
-        STARTING_WEAPON_LEVEL,
-        bound=True,
-        weapon_type_id=STARTING_WEAPON_TYPE_IDS[character_class],
-    )
+    """Insert one bound starting piece and equip it. source_key makes it idempotent."""
     instance_id, payload = assign_equipment_instance_id(payload)
     item_id = await session.scalar(
         insert(EquipmentItem)
@@ -96,6 +75,66 @@ async def seed_starting_loadout(
         )
     )
     await session.flush()
+
+
+async def seed_starting_loadout(
+    session: AsyncSession, character_id: UUID, character_class: str
+) -> None:
+    """Starting kit, granted once at creation (SOURCE_AUTHORITY.md, 2026-12-01).
+
+    Equipped and Bound: the Classe's weapon, a full set of four armor pieces of the
+    Classe's armor class (Cabeça, Torso, Mãos, Pés; Região 1 pieces, +0, Grau I, Comum),
+    no Secundária, no Acessório or Artefato. Plus 3 Poções de Cura in the Inventory.
+    Each part has its own source_key, so re-running the seed is a no-op.
+    """
+    family = INITIAL_PROFICIENCY[character_class]
+    await session.execute(
+        insert(CharacterWeaponProficiency)
+        .values(
+            character_id=character_id,
+            family=family.value,
+            ordinal=1,
+            source="initial",
+            cost_crowns=0,
+        )
+        .on_conflict_do_nothing()
+    )
+    weapon_key = f"creation:{character_id}:starting_weapon"
+    weapon = materialize_equipment(
+        weapon_key,
+        STARTING_WEAPON_RARITY,
+        STARTING_WEAPON_LEVEL,
+        bound=True,
+        weapon_type_id=STARTING_WEAPON_TYPE_IDS[character_class],
+    )
+    await _seed_equipped_piece(session, character_id, weapon_key, weapon)
+
+    armor_class = STARTING_ARMOR_CLASS[character_class]
+    pieces = {
+        t.slot: t
+        for t in regional_armor_templates(STARTING_ARMOR_REGION)
+        if t.armor_class == armor_class
+    }
+    for slot in ARMOR_SLOTS:
+        template = pieces[slot]
+        piece_key = f"creation:{character_id}:starting_armor:{slot}"
+        piece = materialize_equipment(
+            piece_key,
+            STARTING_WEAPON_RARITY,
+            STARTING_WEAPON_LEVEL,
+            bound=True,
+            forced_name=template.display_name,
+            forced_slot=slot,
+        )
+        piece["template_id"] = template.template_id
+        await _seed_equipped_piece(session, character_id, piece_key, piece)
+
+    for consumable_id, quantity in STARTING_CONSUMABLES.items():
+        await session.execute(
+            insert(ConsumableStack)
+            .values(character_id=character_id, consumable_id=consumable_id, quantity=quantity)
+            .on_conflict_do_nothing(constraint="uq_character_consumable")
+        )
 
 
 class CreationService:
