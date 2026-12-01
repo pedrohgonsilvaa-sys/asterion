@@ -49,8 +49,6 @@ from asterion.infrastructure.db.models import (
     Character,
     CodexEntry,
     CodexFragment,
-    DungeonRun,
-    DungeonRunMember,
     ExplorationAttempt,
     LocationDiscovery,
     Quest,
@@ -519,7 +517,7 @@ async def test_fosso_discovery_materializes_only_the_canonical_unlock_once(datab
 
 
 @pytest.mark.asyncio
-async def test_fosso_minimum_level_is_enforced_without_materializing_a_run(database):
+async def test_fosso_has_no_minimum_level_gate(database):
     actor = 881102
     character_id, sessions = await _seed_vde_ready(database, actor, level=13, round_ready=False)
     async with sessions.begin() as session:
@@ -530,10 +528,8 @@ async def test_fosso_minimum_level_is_enforced_without_materializing_a_run(datab
         session.add(Unlock(character_id=character_id, unlock_id=FOSSO_UNLOCK))
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
-    assert view is not None and view.reason == "level"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        assert await session.scalar(select(DungeonRunMember.run_id)) is None
+    # Sem trava de nível: o nível 13 entra normalmente.
+    assert view is not None and view.reason != "level" and view.run_id is not None
 
 
 @pytest.mark.asyncio

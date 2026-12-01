@@ -401,13 +401,13 @@ async def test_dungeon_menu_shows_only_discovered_dungeons(database):
     ("family", "location", "low", "ok"),
     [(CRYPT, CHARNECA, 3, 4), (GALLERIES, RUINS, 7, 8)],
 )
-async def test_dungeon_solo_minimum_level_is_start_of_band(database, family, location, low, ok):
+async def test_dungeon_solo_has_no_minimum_level_gate(database, family, location, low, ok):
     actor = 774100 + low
     _id, sessions = await _seed(
         database, actor, level=low, location=location, unlocks=(family,)
     )
-    refused = await DungeonService(sessions, SERVER).start_solo(actor, family)
-    assert refused is not None and refused.reason == "level"
+    below = await DungeonService(sessions, SERVER).start_solo(actor, family)
+    assert below is not None and below.reason != "level" and below.run_id is not None
 
     actor2 = 774200 + ok
     _id2, sessions2 = await _seed(
@@ -422,7 +422,7 @@ async def test_dungeon_solo_minimum_level_is_start_of_band(database, family, loc
     ("family", "location", "low", "ok"),
     [(CRYPT, CHARNECA, 3, 4), (GALLERIES, RUINS, 7, 8)],
 )
-async def test_dungeon_group_refuses_member_below_minimum(database, family, location, low, ok):
+async def test_dungeon_group_accepts_low_level_member(database, family, location, low, ok):
     host, guest = 774300 + low, 774400 + low
     _h, sessions = await _seed(
         database, host, level=ok, location=location, unlocks=(family,)
@@ -459,7 +459,7 @@ async def test_dungeon_group_refuses_member_below_minimum(database, family, loca
         assert invited.reason != "invited:Convidado"
         return
     response = await service.respond_invite(guest, pending.invite_id, accept=True)
-    assert response.kind == "invite" and response.reason == "level"
+    assert response.reason != "level" and response.kind == "lobby"
 
 
 # ------------------------------------------------------- item 5: PowerlevelFactor
