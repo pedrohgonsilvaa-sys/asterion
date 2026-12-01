@@ -157,20 +157,20 @@ def test_darian_and_npcs():
         assert _callbacks(npc) == ["refuge:local"]
     # Decisão do autor 2026-11-29: título em negrito, fala em itálico, narração normal.
     oren = refuge_ui.render_oren().text
-    assert oren.startswith("<b>🖋️ Oren Cal, o Cronista das Cinzas</b>\n\nOren não ergue")
+    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\nOren não ergue")
     assert "<i>— Todo viajante" in oren
     assert refuge_ui.render_darian(shields=False).text.startswith(
-        "<b>⚔️ Darian Veyr, o Mestre de Armas</b>"
+        "<b>⚔️ Darian, o Mestre de Armas</b>"
     )
     torren = refuge_ui.render_torren()
-    assert torren.text.startswith("<b>🔨 Torren Vhal, o Ferreiro</b>")
+    assert torren.text.startswith("<b>🔨 Torren, o Ferreiro</b>")
     assert _labels(torren) == [["🔨 Forja Pública"], ["↩️ Retornar"]]
     assert _callbacks(torren) == ["forge:root", "refuge:local"]
     sila = refuge_ui.render_sila()
-    assert sila.text.startswith("<b>🧪 Sila Renn, a Alquimista</b>")
+    assert sila.text.startswith("<b>🧪 Sila, a Alquimista</b>")
     assert _labels(sila) == [["↩️ Retornar"]]
     vael = refuge_ui.render_vael()
-    assert vael.text.startswith("<b>🎖️ Vael Orin, o Veterano</b>")
+    assert vael.text.startswith("<b>🎖️ Vael, o Veterano</b>")
     assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
     assert _callbacks(vael) == ["character:path", "refuge:local"]
     corvin = refuge_ui.render_corvin()
@@ -312,7 +312,7 @@ def test_creation_review_and_class_texts_are_objective():
         assert "Seu " not in text and "Sua " not in text and "seu " not in text
 
 
-# ---- §2 Darian Veyr: treinamentos ---------------------------------------------------
+# ---- §2 Darian: treinamentos ---------------------------------------------------
 
 
 def test_weapon_training_lists_class_families_and_family_shows_canonical_terms():

@@ -168,7 +168,7 @@ def test_refuge_keyboard_follows_source_order_and_grouping():
     assert rows[0] == ["⚔️ Aventura", "🗺️ Mapa"]
     assert rows[-1] == ["🌐 Comunidade", "⚙️ Configurações"]
     flat = [text for row in rows for text in row]
-    for absent in ("Campanha", "← Menu", "Local Atual", "Alda Veyr"):
+    for absent in ("Campanha", "← Menu", "Local Atual", "Alda"):
         assert absent not in flat
     assert "Travessia" not in screen.text
 

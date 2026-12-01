@@ -150,7 +150,7 @@ def render_p6(view: P6View) -> Screen:
         return Screen(f"📜 {P6_TITLE} · Em Andamento\n\n🎯 Retornar à Câmara do Poente partindo do Refúgio.\n📍 {view.location}",
                       "p6", _kb([[_route_ruins(view)], [_b("← Missões", "world:missions")]]))
     if view.kind == "inspect_before":
-        return Screen(f"📜 {P6_TITLE} · Câmara do Poente\n\n🎯 Examinar a estrutura central.\n\nOren Cal\n<i>“Se a leitura estiver correta, o nome é ‘Âncora’. Não sabemos o que ancorava. Não transforme um nome em resposta.”</i>{_guidance(view)}",
+        return Screen(f"📜 {P6_TITLE} · Câmara do Poente\n\n🎯 Examinar a estrutura central.\n\nOren\n<i>“Se a leitura estiver correta, o nome é ‘Âncora’. Não sabemos o que ancorava. Não transforme um nome em resposta.”</i>{_guidance(view)}",
                       "p6", _kb([[_b("Examinar estrutura", f"p6:{v}:inspect_before")], [_b("← Missões", "world:missions")]]), parse_mode="HTML")
     if view.kind == "start_boss":
         return Screen(f"📜 {P6_TITLE} · Câmara do Poente\n\n🎯 Enfrentar Vigia Partido.\n\nO combate começará quando você estiver pronto.{_guidance(view)}",
@@ -170,15 +170,15 @@ def render_p6(view: P6View) -> Screen:
         return Screen(f"📜 {P6_TITLE} · Câmara do Poente\n\n🎯 Registrar o nome Âncora do Poente e os fatos confirmados.\n\nO Vigia a protegia; outras estruturas chamadas Âncoras existiram. Sua função permanece desconhecida.{_guidance(view)}",
                       "p6", _kb([[_b("Registrar no Códice", f"p6:{v}:record_anchor")], [_b("← Missões", "world:missions")]]))
     if view.kind == "return_refuge":
-        return Screen(f"📜 {P6_TITLE} · Em Andamento\n🎯 Retornar ao Refúgio do Ocaso para relatar à Alda Veyr e a Oren Cal.\n📍 {view.location}{_guidance(view)}",
+        return Screen(f"📜 {P6_TITLE} · Em Andamento\n🎯 Retornar ao Refúgio do Ocaso para relatar à Alda e a Oren.\n📍 {view.location}{_guidance(view)}",
                       "p6", _kb([[_route_refuge(view)], [_b("← Missões", "world:missions")]]))
     if view.kind == "reports":
         reports = set(p.get("reports", ()))
         rows = []
         if "alda" not in reports:
-            rows.append([_b("Reportar a Alda Veyr", f"p6:{v}:report_alda")])
+            rows.append([_b("Reportar a Alda", f"p6:{v}:report_alda")])
         if "oren" not in reports:
-            rows.append([_b("Reportar a Oren Cal", f"p6:{v}:report_oren")])
+            rows.append([_b("Reportar a Oren", f"p6:{v}:report_oren")])
         rows.append([_b("← Missões", "world:missions")])
         return Screen(f"📜 {P6_TITLE} · Relato final\nRefúgio do Ocaso\n\n🎯 Reportes · {len(reports)}/2{_guidance(view)}",
                       "p6", _kb(rows))

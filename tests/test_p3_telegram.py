@@ -96,7 +96,7 @@ async def test_p3_oren_offer_is_read_only_until_explicit_accept(database):
         bot, callback_update("world:oren", update_id=998322, actor=actor)
     )
     oren = _last_method(bot)
-    assert "Oren Cal" in oren.text
+    assert "Oren" in oren.text
     assert any(
         button.callback_data == "p3:offer"
         for row in oren.reply_markup.inline_keyboard

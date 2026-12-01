@@ -57,7 +57,7 @@ def _objective(view):
     if view.step == 5:
         return "Encontrar o último registro legível da rota"
     if view.step == 6:
-        return "Retornar a Oren Cal no Refúgio"
+        return "Retornar a Oren no Refúgio"
     return "Concluída"
 
 
@@ -81,7 +81,7 @@ def _render_s6_screen(view: S6View) -> Screen:
                       "s6", _kb([[_b("Reaceitar", f"s6:{v}:reaccept")], [_b("← Refúgio", "road:local")]]))
     if view.kind in {"offer", "oren"} and view.available:
         rows = [[_b("Aceitar missão", f"s6:{v}:accept")], [_b("← Refúgio", "road:local")]]
-        return Screen(f"📜 {S6_TITLE}\nMissão Secundária · Terras do Ocaso\nOren Cal · Refúgio do Ocaso\n\n"
+        return Screen(f"📜 {S6_TITLE}\nMissão Secundária · Terras do Ocaso\nOren · Refúgio do Ocaso\n\n"
                       "🎯 Registrar onde a trilha dos Peregrinos deixou de ser uma estrada e virou vestígio.",
                       "s6", _kb(rows))
     if view.status == "completed" or view.kind == "completed":
@@ -138,9 +138,9 @@ def _render_s6_screen(view: S6View) -> Screen:
         return Screen(f"🛡️ Ruínas do Vigia\n📜 {S6_TITLE} · Em Andamento\n\n🎯 Encontrar o último registro legível da rota.",
                       "s6", _kb([[_b("Examinar registro", f"s6:{v}:record")], [_b("← Missões", "world:missions")]]))
     if view.kind == "report":
-        return Screen(f"📜 {S6_TITLE} · Em Andamento\nRefúgio do Ocaso\n\n🎯 Reportar a Oren Cal.\n\n"
+        return Screen(f"📜 {S6_TITLE} · Em Andamento\nRefúgio do Ocaso\n\n🎯 Reportar a Oren.\n\n"
                       "<i>“Não encontrei o nome de cada um. Talvez nunca encontremos. Mas sabemos onde a trilha deles deixou de ser uma estrada e virou apenas vestígio.”</i>",
-                      "s6", _kb([[_b("Reportar a Oren Cal", f"s6:{v}:report")], [_b("← Missões", "world:missions")]]), parse_mode="HTML")
+                      "s6", _kb([[_b("Reportar a Oren", f"s6:{v}:report")], [_b("← Missões", "world:missions")]]), parse_mode="HTML")
     if view.kind == "unavailable":
         return Screen(f"📜 {S6_TITLE} · Indisponível no momento\nRequer S2 e P5 concluídas e conversa com Oren no Refúgio.",
                       "s6", _kb([[_b("← Missões", "world:missions")]]))

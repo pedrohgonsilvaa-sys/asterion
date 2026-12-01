@@ -24,7 +24,7 @@ _STEP_COPY = {
         "Atravessar a rota reparada. O avanço é da missão e não abre uma rota pública.",
         "cross_repaired_route",
     ),
-    5: ("Retornar a Doren Vask.", "return_to_doren"),
+    5: ("Retornar a Doren.", "return_to_doren"),
     6: ("Registrar Reparo Redundante no Códice.", "record_codex"),
 }
 
@@ -50,7 +50,7 @@ def render_s27(view: S27View) -> Screen:
             state = "Indisponível · requer P27 ativa ou concluída, acesso às Pedreiras e Nv.45"
         rows.append([_button("← Local Atual", "world:local")])
         return Screen(
-            f"✒️ Doren Vask\nPedreiras Suspensas · Altos Cinéreos\n\n"
+            f"✒️ Doren, o Mantenedor de Pontes\nPedreiras Suspensas · Altos Cinéreos\n\n"
             f"📜 Cabo Partido · {state}",
             "s27_giver",
             InlineKeyboardMarkup(inline_keyboard=rows),
@@ -63,7 +63,7 @@ def render_s27(view: S27View) -> Screen:
                 "Pedreiras Suspensas e Nv.45.",
                 "s27_offer",
                 InlineKeyboardMarkup(
-                    inline_keyboard=[[_button("← Doren Vask", "s27:doren")]]
+                    inline_keyboard=[[_button("← Doren", "s27:doren")]]
                 ),
             )
         accept = (
@@ -73,7 +73,7 @@ def render_s27(view: S27View) -> Screen:
         )
         return Screen(
             "📜 Cabo Partido\nMissão Secundária · Altos Cinéreos\n\n"
-            "Doren Vask · Pedreiras Suspensas\n\n"
+            "Doren · Pedreiras Suspensas\n\n"
             "Inspecione o cabo, valide um reparo moderno redundante, atravesse a "
             "rota e registre no Códice que uma solução menor pode ser suficiente.\n\n"
             "O reparo usa materiais apenas narrativos: não consome itens, não cria "
@@ -82,7 +82,7 @@ def render_s27(view: S27View) -> Screen:
             "🧰 1 Ferro de Contrapeso · 1 Couro de Escarpa",
             "s27_offer",
             InlineKeyboardMarkup(
-                inline_keyboard=[[accept], [_button("← Doren Vask", "s27:doren")]]
+                inline_keyboard=[[accept], [_button("← Doren", "s27:doren")]]
             ),
         )
 
@@ -118,7 +118,7 @@ def render_s27(view: S27View) -> Screen:
             "📜 Cabo Partido · Abandonada\n\n"
             "Registros permanentes já obtidos permanecem preservados.",
             "s27_abandoned",
-            InlineKeyboardMarkup(inline_keyboard=[[_button("← Doren Vask", "s27:doren")]]),
+            InlineKeyboardMarkup(inline_keyboard=[[_button("← Doren", "s27:doren")]]),
         )
 
     objective = _STEP_COPY.get(view.step)

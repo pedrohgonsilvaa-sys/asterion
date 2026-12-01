@@ -51,7 +51,7 @@ def _weapons(view: TrainerView, family: ProficiencyFamily) -> str:
     )
 
 
-# Bloco UI 1 §2 · Treinamento de Armas (apresentação de Darian Veyr).
+# Bloco UI 1 §2 · Treinamento de Armas (apresentação de Darian).
 FAMILY_EMOJI = {
     ProficiencyFamily.SWORDS: "🗡️",
     ProficiencyFamily.BLADES: "🔪",
