@@ -1206,16 +1206,23 @@ def world_router(
         await present(query.message, render_explore_result(result), images, edit=True)
 
     async def acknowledged_road_view(actor: int):
-        """Confirma um resultado de Caçada pendente, como ``road:local`` já faz."""
+        """Confirma os resultados pendentes (Caçada e/ou Desbravar), como ``road:local`` já faz.
+
+        Uma luta do Desbravar deixa dois resultados a confirmar (o da luta e o da tentativa);
+        cada confirmação pode revelar o próximo, então confirma em sequência.
+        """
         view = await road.resume(actor)
-        if view is not None and view.kind == "hunt_defeat":
-            view = await road.acknowledge_defeat(actor)
-        elif view is not None and view.kind == "hunt_victory":
-            view = await road.acknowledge_result(actor)
-        elif view is not None and view.kind == "exploration" and view.attempt_id is not None:
-            # Resultado do Desbravar (luta, evento, descoberta) ainda pendente: o botão
-            # ⛰️ Desbravar da tela de resultado o confirma antes de sortear o próximo Local.
-            view = await road.acknowledge_result(actor, view.attempt_id)
+        for _ in range(4):
+            if view is None:
+                break
+            if view.kind == "hunt_defeat":
+                view = await road.acknowledge_defeat(actor)
+            elif view.kind == "hunt_victory":
+                view = await road.acknowledge_result(actor)
+            elif view.kind == "exploration" and view.attempt_id is not None:
+                view = await road.acknowledge_result(actor, view.attempt_id)
+            else:
+                break
         return view
 
     @router.callback_query(
