@@ -272,7 +272,7 @@ def roman(value: int) -> str:
     return _roman(value)
 
 
-FLAGELO_FILL = "🟪"
+FLAGELO_FILL = "🟥"
 # Decisão do autor 2026-11-26 §5.2: emoji exclusivo de cada Flagelo.
 FLAGELO_EMOJI = {
     "varkhenn": "🔥",
@@ -350,10 +350,10 @@ def awakening_alert(region_id: str, percent: int) -> str | None:
 
 
 def awakening_bar(points: int, threshold: int) -> str:
-    """Barra do Despertar: 🟥 enquanto progride; em 100%, toda 🟪 (decisão 2026-11-26)."""
+    """Barra do Despertar: 🟪 enquanto progride; em 100%, toda 🟥."""
     if threshold and points >= threshold:
-        return FLAGELO_FILL * 10
-    return bar(points, threshold, "🟥")
+        return "🟥" * 10
+    return bar(points, threshold, "🟪")
 
 
 def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:

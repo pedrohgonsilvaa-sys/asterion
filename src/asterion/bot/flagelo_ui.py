@@ -111,13 +111,13 @@ NONE_AWAKE = (
 
 
 def awakening_bar(points: int, threshold: int) -> str:
-    """🟥 enquanto progride; em 100%, a barra inteira fica 🟪 (decisão 2026-11-26 §33.2)."""
+    """🟪 enquanto progride; em 100%, a barra inteira fica 🟥."""
     if threshold and points >= threshold:
-        return "🟪" * 10
+        return "🟥" * 10
     filled = min(10, points * 10 // threshold) if threshold else 0
     if points > 0:
         filled = max(1, filled)
-    return "🟥" * filled + "⬜" * (10 - filled)
+    return "🟪" * filled + "⬜" * (10 - filled)
 
 
 def render_hub(view: HubView) -> Screen:
