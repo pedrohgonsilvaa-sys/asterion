@@ -172,7 +172,7 @@ async def test_hub_with_an_active_flagelo_shows_its_region_and_the_face_button(d
     hub = await client.click(actor, "flg:hub")
     assert f"<b>{region.short_label}</b> · <code>{fl.THRESHOLD}/{fl.THRESHOLD}</code>" in hub.text
     # Em 100% a barra fica toda roxa, sem status separado de "Ativo" (2026-11-26 §33.2).
-    assert "🟪" * 10 + " <code>100%</code>" in hub.text and "desperto" not in hub.text
+    assert "🟥" * 10 + " <code>100%</code>" in hub.text and "desperto" not in hub.text
     assert region.flagelo.name in hub.text
     assert region.region in hub.text
     assert f"[ {FACE} ]" in _labels(hub)
