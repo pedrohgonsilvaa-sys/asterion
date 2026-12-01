@@ -184,7 +184,7 @@ def test_hub_states():
 
     arena = render_arena()
     assert arena.text == (
-        "<b>⚔️ Arena</b>\n\n<i>Na Arena, você pode disputar confrontos ranqueados ou criar "
+        "<b>🏟️ Arena</b>\n\n<i>Na Arena, você pode disputar confrontos ranqueados ou criar "
         "batalhas privadas para enfrentar outros aventureiros nos diferentes formatos de "
         "combate.</i>"
     )
@@ -391,7 +391,7 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     await _seed(database)
     client = _Client(database)
     hub = await client.click(A, "pvp:hub")
-    assert hub.text.startswith("<b>⚔️ Arena</b>")
+    assert hub.text.startswith("<b>🏟️ Arena</b>")
     await client.click(A, "pvp:duel")
     assert "Digite o nome do personagem que deseja desafiar." in client.screen_of(A).text
     preview = await client.say(A, "Beta")

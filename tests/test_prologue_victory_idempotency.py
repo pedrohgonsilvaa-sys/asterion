@@ -279,9 +279,9 @@ def test_victory_screen_matches_the_approved_copy():
 
 def test_aventura_screen_has_only_desbravar_masmorras_and_retornar():
     screen = render_adventure()
-    assert screen.text.startswith("<b>⚔️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
+    assert screen.text.startswith("<b>⛰️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [["⛰️ Desbravar"], ["🗝️ Masmorras"], ["🌒 Refúgio do Ocaso"], ["↩️ Retornar"]]
+    assert rows == [["⚔️ Desbravar"], ["🗝️ Masmorras"], ["🌒 Refúgio do Ocaso"], ["↩️ Retornar"]]
 
 
 def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso", **extra):

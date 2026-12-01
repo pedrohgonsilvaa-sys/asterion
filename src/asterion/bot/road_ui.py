@@ -212,7 +212,7 @@ def _round_screen(view) -> Screen | None:
     if not getattr(view, "kind", "").startswith("round_"):
         return None
     return Screen(
-        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⛰️ Desbravar.",
+        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⚔️ Desbravar.",
         "road",
         InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
@@ -419,7 +419,7 @@ def render_road(view: RoadView) -> Screen:
         buttons = []
         if _is_tdo_desbravar_result(view):
             # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
-            # (luta, evento ou descoberta) volta direto ao menu ⚔️ Aventura, sem Local Atual.
+            # (luta, evento ou descoberta) volta direto ao menu ⛰️ Aventura, sem Local Atual.
             buttons.append(
                 [
                     InlineKeyboardButton(
@@ -1039,7 +1039,7 @@ def _result_keyboard():
 
     # Desbravar (⛰️) segue para outro evento; Menu Principal fica separado.
     return keyboard(
-        [button("⛰️ Desbravar", "tdo:explore")],
+        [button("⚔️ Desbravar", "tdo:explore")],
         [button("🏠 Menu Principal", "menu:back")],
     )
 

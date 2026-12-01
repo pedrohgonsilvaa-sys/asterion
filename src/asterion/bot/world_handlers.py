@@ -1100,7 +1100,7 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """⛰️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
+        """⚔️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
 
         Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
         Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
@@ -1146,7 +1146,7 @@ def world_router(
     async def tdo_explore_after_combat(query: CallbackQuery):
         """[← Aventura] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
 
-        Confirma o resultado e abre o menu ⚔️ Aventura.
+        Confirma o resultado e abre o menu ⛰️ Aventura.
         """
         if await foreground(query):
             await query.answer()
@@ -2082,7 +2082,7 @@ def world_router(
 
     @router.callback_query(F.data == "adv:hub")
     async def adventure_hub(query: CallbackQuery):
-        # Decisão do autor 2026-11-26 §3–§4: ⚔️ Aventura é entrada do Menu Principal e
+        # Decisão do autor 2026-11-26 §3–§4: ⛰️ Aventura é entrada do Menu Principal e
         # abre o próprio submenu também nas Terras do Ocaso (só navegação).
         if await foreground(query):
             await query.answer()

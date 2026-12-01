@@ -262,7 +262,7 @@ def test_victory_shell():
     assert "📖 <b>Aranha de Cinza</b> · <code>Estudado</code>" in screen.text
     assert "O resultado da caçada é registrado" not in screen.text
     assert screen.image_key.startswith("creature:")
-    assert _buttons(screen) == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
 
 
 def test_defeat_shell_is_immersive_and_keeps_adventure_open():
@@ -274,7 +274,7 @@ def test_defeat_shell_is_immersive_and_keeps_adventure_open():
     )
     assert screen.text.startswith("💀 <b>Derrota</b>\n\n<i>")
     assert "A exploração foi interrompida" not in screen.text
-    assert _buttons(screen) == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
 
 
 def test_crypt_discovery_screen_is_exact():
@@ -295,7 +295,7 @@ def test_crypt_discovery_screen_is_exact():
     )
     assert screen.image_key == "dungeon.tdo.cripta_ocaso"
     assert "Descoberta</b>\n" not in screen.text.split("\n\n")[0]
-    assert _buttons(screen) == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
+    assert _buttons(screen) == [("⚔️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
 
 
 def test_each_dot_instance_ticks_once_per_affected_opportunity():

@@ -95,7 +95,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert len(blocks) == 3
     assert _labels(screen) == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -109,7 +109,7 @@ def test_hud_daily_gift_is_full_width_first_row():
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(gift_available=True))
     assert _labels(screen)[0] == ["✨ Resgatar Dádiva Diária"]
-    assert _labels(screen)[1] == ["⚔️ Aventura", "🗺️ Mapa"]
+    assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
 def test_refuge_local_uses_refuge_art_and_lists_services():
@@ -228,7 +228,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
-    assert _labels(victory) == [["⛰️ Desbravar"], ["🏠 Menu Principal"]]
+    assert _labels(victory) == [["⚔️ Desbravar"], ["🏠 Menu Principal"]]
     defeat = render_road(
         RoadView("hunt_defeat", uuid4(), REFUGE, recovery_location=REFUGE)
     )
@@ -236,7 +236,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "Recompensas" not in defeat.text
     # Shell aprovado: a recuperação (já feita no serviço) vai na narração imersiva.
     assert "<i>" in defeat.text and "Desbravar" not in defeat.text
-    assert _labels(defeat) == [["⛰️ Desbravar"], ["🏠 Menu Principal"]]
+    assert _labels(defeat) == [["⚔️ Desbravar"], ["🏠 Menu Principal"]]
 
 
 # ---- §6 Missões -----------------------------------------------------------------------

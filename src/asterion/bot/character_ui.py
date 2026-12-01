@@ -37,7 +37,7 @@ CHARACTER_BUTTONS = (
     ("💼 Inventário", "inventory:root"),
     ("🧿 Artes", "character:arts"),
     ("🌳 Talentos", "character:talents"),
-    ("🔱 Doutrinas", "character:doctrines"),
+    ("🗂️ Doutrinas", "character:doctrines"),
     ("📖 História", "character:profile"),
     ("🎨 Cosméticos", "character:cosmetics"),
     ("🏆 Feitos", "kb:a"),
