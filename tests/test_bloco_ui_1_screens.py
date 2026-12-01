@@ -363,7 +363,7 @@ def test_armor_training_uses_canonical_terms():
         ["👘 Vestes"], ["🥋 Leve"], ["🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"]
     ]
     media = render_armor_class(view, "media")
-    assert "⭐ <b>Nível</b> · <code>20</code>" in media.text
+    assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
     assert "💰 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
     assert "Adquirida" in render_armor_class(view, "veste").text
 

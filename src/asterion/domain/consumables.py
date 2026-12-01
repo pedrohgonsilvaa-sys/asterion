@@ -498,6 +498,9 @@ _CATALOG = (
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 
+# Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): granted once at creation, same for all Classes.
+STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
+
 ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
     {"common": 1, "uncommon": 1, "elite": 2, "boss": 3}
 )

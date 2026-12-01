@@ -31,7 +31,9 @@ from asterion.infrastructure.db.models import (
 REFUGE = "Refúgio do Ocaso"
 
 
-async def _seed(database, actor, *, level=60, crowns=0, location=REFUGE, owned=()):
+async def _seed(
+    database, actor, *, level=60, crowns=0, location=REFUGE, owned=(), character_class="tecelao"
+):
     character_id = uuid4()
     suffix = "".join(chr(ord("a") + int(digit)) for digit in str(actor))
     async with database[1].begin() as session:
@@ -43,7 +45,7 @@ async def _seed(database, actor, *, level=60, crowns=0, location=REFUGE, owned=(
                 server_id="ocaso",
                 name=f"A{suffix}",
                 race="remanescente",
-                character_class="sentinela",
+                character_class=character_class,
                 stage="menu:ready",
                 ruleset_version="gdd-1.7.0-baseline-1.0",
                 level=level,
@@ -167,34 +169,32 @@ async def test_legacy_pieces_keep_their_class_and_equipped_piece_stays(database)
 
 async def test_trainer_charges_once_and_rejects_without_spending(database):
     trainer = ArmorTrainerService(database[1], "ocaso")
-    low = await _seed(database, 9460, level=9, crowns=50_000)
-    outcome = await trainer.learn(9460, "leve")
-    assert outcome.reason == ArmorTrainingRejected.LEVEL_REQUIRED
-    poor = await _seed(database, 9461, level=10, crowns=999)
+    # Override 2026-12-01: no level gate, so only the Coroas cost and location rules apply.
+    poor = await _seed(database, 9461, level=1, crowns=999)
     outcome = await trainer.learn(9461, "leve")
     assert outcome.reason == ArmorTrainingRejected.NOT_ENOUGH_CROWNS
     away = await _seed(database, 9462, crowns=5_000, location="Estrada")
     outcome = await trainer.learn(9462, "leve")
     assert outcome.reason == ArmorTrainingRejected.LOCATION_REQUIRED
     assert (await trainer.learn(9462, "ferro")).reason == ArmorTrainingRejected.UNKNOWN_CLASS
-    for character_id, crowns in ((low, 50_000), (poor, 999), (away, 5_000)):
+    for character_id, crowns in ((poor, 999), (away, 5_000)):
         assert await _owned(database, character_id) == {"veste"}
         assert await _crowns(database, character_id) == crowns
 
 
-async def test_trainer_prices_levels_and_veste_is_free(database):
+async def test_trainer_prices_and_veste_is_free_without_level_gate(database):
+    # Override 2026-12-01: no level gate; the Coroas cost stays.
     trainer = ArmorTrainerService(database[1], "ocaso")
-    for actor, armor_class, min_level, cost in (
-        (9470, "leve", 10, 1_000),
-        (9471, "media", 20, 4_000),
-        (9472, "pesada", 30, 10_000),
+    for actor, armor_class, cost in (
+        (9470, "leve", 1_000),
+        (9471, "media", 4_000),
+        (9472, "pesada", 10_000),
     ):
-        too_low = await _seed(database, actor, level=min_level - 1, crowns=cost)
-        assert (await trainer.learn(actor, armor_class)).reason == (
-            ArmorTrainingRejected.LEVEL_REQUIRED
-        )
-        assert await _crowns(database, too_low) == cost
-        ok = await _seed(database, actor + 10, level=min_level, crowns=cost + 7)
+        too_poor = await _seed(database, actor, level=1, crowns=cost - 1)
+        assert not (await trainer.learn(actor, armor_class)).learned
+        assert await _crowns(database, too_poor) == cost - 1
+        assert await _owned(database, too_poor) == {"veste"}
+        ok = await _seed(database, actor + 10, level=1, crowns=cost + 7)
         assert (await trainer.learn(actor + 10, armor_class)).learned
         assert await _crowns(database, ok) == 7
         assert await _owned(database, ok) == {"veste", armor_class}
@@ -222,3 +222,15 @@ async def test_armor_proficiency_is_independent_and_weapons_are_unaffected(datab
     assert (await trainer.learn(9492, "leve")).learned
     assert await _owned(database, character_id) == {"veste", "leve", "pesada"}
     assert await _crowns(database, character_id) == 19_000
+
+
+async def test_veste_is_free_only_for_tecelao_and_oraculo_others_buy_it(database):
+    # SOURCE_AUTHORITY.md (2026-12-01): Veste is initial only for Tecelão and Oráculo.
+    trainer = ArmorTrainerService(database[1], "ocaso")
+    starter = await _seed(database, 9495, crowns=0, character_class="oraculo")
+    assert await _owned(database, starter) == {"veste"}
+    buyer = await _seed(database, 9496, crowns=1_000, character_class="sentinela")
+    assert await _owned(database, buyer) == set()
+    assert (await trainer.learn(9496, "veste")).learned
+    assert await _crowns(database, buyer) == 500
+    assert await _owned(database, buyer) == {"veste"}

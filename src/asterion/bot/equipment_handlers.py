@@ -43,6 +43,9 @@ ERROR_COPY = {
     EquipmentMutationCode.WEAPON_PROFICIENCY_REQUIRED: (
         "Requer a Proficiência desta arma (Treinador de Armas, no Refúgio)."
     ),
+    EquipmentMutationCode.ARMOR_PROFICIENCY_VESTE: (
+        "Proficiência de Armadura Veste não aprendida (Treinador, aba Armaduras)."
+    ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_LEVE: (
         "Proficiência de Armadura Leve não aprendida (Treinador, aba Armaduras)."
     ),

@@ -13,6 +13,7 @@ from asterion.application.weapon_proficiency import TRAINER_LOCATION
 from asterion.domain.armor_proficiency import (
     ARMOR_TERMS,
     INITIAL_ARMOR_CLASS,
+    VESTE_STARTING_CLASSES,
     ArmorTerms,
     parse_armor_class,
 )
@@ -31,7 +32,11 @@ async def owned_armor_classes(session: AsyncSession, character_id: UUID) -> froz
             CharacterArmorProficiency.character_id == character_id
         )
     )
-    return frozenset(rows.all()) | {INITIAL_ARMOR_CLASS}
+    character_class = await session.scalar(
+        select(Character.character_class).where(Character.id == character_id)
+    )
+    implicit = {INITIAL_ARMOR_CLASS} if character_class in VESTE_STARTING_CLASSES else set()
+    return frozenset(rows.all()) | implicit
 
 
 def item_armor_class(item: EquipmentItem) -> str | None:
