@@ -219,7 +219,7 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
         "",
         f"🧙 <b>{escape(view.self_name)}</b>",
         f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
-        hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟥"),
+        hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟩"),
         f"🎖️ Participação · <code>{view.participation_points}/{fl.PARTICIPATION_MIN}</code>",
     ]
     if view.metrics is not None:

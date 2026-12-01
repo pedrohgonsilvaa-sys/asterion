@@ -1744,7 +1744,7 @@ def _render_combat(view: CombatView) -> Screen:
             "",
             f"<b>🐺 {escape(enemy.name)}</b>",
             f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-            hp_bar(enemy.hp, enemy.stats.hp),
+            hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
         ]
         enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
         if enemy_class_lines:

@@ -217,7 +217,7 @@ def test_character_stats_keep_vida_and_hp_and_precisao_one_per_line():
     )  # fmt: skip
     text = render_character(_identity(legacy_level=0, selected_title=None), stats).text
     assert "🪙 <b>Coroas</b> · <code>21</code>" in text
-    assert "❤️ <b>Vida</b> · <code>618/618</code>\n🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥" in text
+    assert "❤️ <b>Vida</b> · <code>618/618</code>\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩" in text
     assert "✨ <b>XP</b> · <code>320/4.800</code>\n🟦⬜⬜⬜⬜⬜⬜⬜⬜⬜" in text
     # Especificação visual 2026-11-28: atributos um abaixo do outro, sem duas colunas.
     assert (

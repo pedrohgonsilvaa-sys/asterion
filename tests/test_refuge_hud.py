@@ -107,7 +107,7 @@ def test_title_is_html_escaped():
 def test_status_block_is_compact_bold_and_monospaced():
     text = _screen().text
     assert (
-        "❤️ <b>Vida</b> · <code>631/631</code>\n" + "🟥" * 10 + "\n"
+        "❤️ <b>Vida</b> · <code>631/631</code>\n" + "🟩" * 10 + "\n"
         "⚡ <b>Vigor</b> · <code>100/100</code>\n" + "🟨" * 10 + "\n"
         "✨ <b>XP</b> · <code>320/4.800</code>\n🟦"
     ) in text
@@ -138,7 +138,7 @@ def test_flagelo_block_has_bold_name_then_bar_and_percent():
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", 21, 500, 4, False), False)
     text = _screen(RefugeHud(flagelo=status)).text
     assert text.split("\n\n")[-1] == (
-        "🔥 <b>Despertar de Varkhenn</b>\n🟥" + "⬜" * 9 + " <code>4%</code>"
+        "🔥 <b>Despertar de Varkhenn</b>\n🟪" + "⬜" * 9 + " <code>4%</code>"
     )
 
 
@@ -163,7 +163,7 @@ def test_flagelo_alert_by_percent(points, percent, alert):
     assert block[-2] == "🔥 <b>Despertar de Varkhenn</b>"
     assert block[-1].endswith(f" <code>{percent}%</code>")
     if percent >= 100:
-        assert block[-1].startswith("🟪" * 10)
+        assert block[-1].startswith("🟥" * 10)
 
 
 def test_flagelo_button_alone_after_arena_and_guild():

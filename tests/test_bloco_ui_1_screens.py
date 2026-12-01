@@ -87,7 +87,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert blocks[2].splitlines() == [
         "❤️ <b>Vida</b> · <code>631/631</code>",
-        "🟥" * 10,
+        "🟩" * 10,
         "⚡ <b>Vigor</b> · <code>100/100</code>",
         "🟨" * 10,
         "✨ <b>XP</b> · <code>320/4.800</code>",

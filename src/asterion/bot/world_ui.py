@@ -156,7 +156,7 @@ def render_world(view: WorldView) -> Screen:
     )
     stats = "\n".join(
         (
-            f"❤️ HP · {view.hp}/{view.max_hp}\n{bar(view.hp, view.max_hp, '🟥')}",
+            f"❤️ HP · {view.hp}/{view.max_hp}\n{bar(view.hp, view.max_hp, '🟩')}",
             f"⚡ Vigor · {view.vigor}/{view.max_vigor}\n"
             f"{bar(view.vigor, view.max_vigor, '🟨')}",
             f"✨ XP · {number(view.xp)}/{number(view.xp_required)}\n"
