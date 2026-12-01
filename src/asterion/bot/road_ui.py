@@ -286,6 +286,7 @@ def render_road(view: RoadView) -> Screen:
                 "road",
                 0,
                 context=view.combat_context,
+                location=view.location,
                 combat_actor_key=view.combat_actor_key,
                 consumable_options=view.consumable_options,
                 consumable_screen=view.consumable_screen,
@@ -396,6 +397,8 @@ def render_road(view: RoadView) -> Screen:
             )
         if view.result_id in DISCOVERY_MOLDES:
             return render_crypt_discovery(view)
+        if view.result_id in BRAZIER_DISCOVERY:
+            return render_brazier_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -1118,6 +1121,60 @@ def render_crypt_discovery(view: RoadView) -> Screen:
         "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
     )
     return Screen(text, image, _discovery_keyboard(view), parse_mode="HTML")
+
+
+# Braseiros encontrados no Desbravar: molde do Prólogo (HP, Descansar e narrativa).
+# Repetíveis: só a primeira descoberta dá XP; depois o Braseiro fica disponível para Descansar.
+BRAZIER_DISCOVERY: dict[str, tuple[str, str, str]] = {
+    "explore.tdo.charneca.braseiro": (
+        "Braseiro do Vento Morto",
+        "tdo.brazier.vento_morto",
+        "No meio da charneca, o vento para por um instante. Entre as pedras, restos de uma "
+        "fogueira ainda guardam brasa sob a cinza, como se alguém tivesse deixado o calor "
+        "aceso à espera de quem voltasse.",
+    ),
+    "explore.tdo.bosque.braseiro": (
+        "Braseiro dos Galhos Mortos",
+        "tdo.brazier.galhos_mortos",
+        "Entre os galhos secos, uma brasa ainda respira sob a casca escurecida. O calor é "
+        "pequeno, mas constante, e parece ter sido mantido vivo por muito tempo, mesmo sem "
+        "ninguém por perto.",
+    ),
+    "explore.tdo.ruinas.braseiro": (
+        "Braseiro do Poente",
+        "tdo.brazier.poente",
+        "Entre as colunas partidas, o último sol da tarde incide sobre um braseiro de pedra "
+        "que nunca se apagou. O brilho avermelhado sobe pelas paredes e marca o caminho de "
+        "quem chega às Ruínas.",
+    ),
+}
+
+
+def _hp_bar(hp, max_hp) -> str:
+    filled = int(round(10 * hp / max_hp)) if max_hp else 0
+    filled = max(0, min(10, filled))
+    return "🟩" * filled + "⬜" * (10 - filled)
+
+
+def render_brazier_discovery(view: RoadView) -> Screen:
+    """Braseiro do Desbravar com o molde do Prólogo: HP, Descansar e narrativa."""
+    from asterion.bot.ui_format import blocks
+
+    name, brazier_id, body = BRAZIER_DISCOVERY[view.result_id]
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append(f"🔥 <b>Braseiro</b> · <code>{name.removeprefix('Braseiro ')}</code>")
+    text = blocks(
+        f"<b>🔥 {name}</b>",
+        f"<i>{body}</i>",
+        f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+    rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
+    return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
 def _discovery_keyboard(view: RoadView):

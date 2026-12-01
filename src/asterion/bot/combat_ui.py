@@ -18,6 +18,7 @@ from asterion.bot.prologue_ui import (
     class_emoji,
 )
 from asterion.bot.road_combat_text import (
+    fill_local,
     road_creature_text_for_name,
     road_narrations_for_name,
 )
@@ -1691,7 +1692,7 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
     if pve:
         enemy = state.fighters[rival_key]
         road_text = road_creature_text_for_name(enemy.name)
-        variants = road_narrations_for_name(enemy.name)
+        variants = road_narrations_for_name(enemy.name, view.location or "")
         if variants is None:
             narrative = duel.to_html(duel.choose_narrative("pve_fallback", state.id))
         else:
@@ -1899,7 +1900,7 @@ def _render_combat(view: CombatView) -> Screen:
             # Molde do Prólogo: narração fixa, cartão do inimigo, cartão do personagem,
             # turno e histórico (sem marcador de turno nem texto de cena do Desbravar).
             lines = [
-                f"<i>{escape(road_text.narration)}</i>",
+                f"<i>{escape(fill_local(road_text.narration, view.location or ''))}</i>",
                 "",
                 *_prologue_card(
                     road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥"

@@ -218,7 +218,7 @@ def test_charneca_explore_profile_gates_and_shared_category_weights():
         (result.key, result.weight)
         for result in CHARNECA_EXPLORATION_PROFILE.results
         if result.category == "great_discovery"
-    } == {("braseiro", 50), ("cripta", 50)}
+    } == {("braseiro", 100), ("cripta", 50)}
     assert {
         (result.key, result.weight)
         for result in CHARNECA_EXPLORATION_PROFILE.results

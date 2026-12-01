@@ -4659,21 +4659,14 @@ class RoadService:
                 _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.charneca.braseiro":
-            xp = _fixed_percent_xp(4, "0.08")
+            is_new = await self._brazier_is_new(s, c, CHARNECA_BRAZIER)
+            xp = _fixed_percent_xp(4, "0.08") if is_new else 0
             c.xp += xp
-            await self._ensure(
-                s,
-                Brazier,
-                character_id=c.id,
-                brazier_id=CHARNECA_BRAZIER,
-            )
-            components.extend(
-                (
-                    ("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.08"}),
-                    ("brazier", CHARNECA_BRAZIER, 1, {}),
-                )
-            )
-            receipt_lines.append(f"✨ XP · {xp}")
+            await self._ensure(s, Brazier, character_id=c.id, brazier_id=CHARNECA_BRAZIER)
+            components.append(("brazier", CHARNECA_BRAZIER, 1, {}))
+            if xp:
+                components.append(("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.08"}))
+                receipt_lines.append(f"✨ XP · {xp}")
             should_consolidate = True
 
         elif attempt.result_id == "explore.tdo.charneca.cripta":
@@ -4882,16 +4875,14 @@ class RoadService:
                 _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.bosque.braseiro":
-            xp = _fixed_percent_xp(6, "0.08")
+            is_new = await self._brazier_is_new(s, c, BOSQUE_BRAZIER)
+            xp = _fixed_percent_xp(6, "0.08") if is_new else 0
             c.xp += xp
             await self._ensure(s, Brazier, character_id=c.id, brazier_id=BOSQUE_BRAZIER)
-            components.extend(
-                (
-                    ("xp", None, xp, {"reference_level": 6, "fixed_percent": "0.08"}),
-                    ("brazier", BOSQUE_BRAZIER, 1, {}),
-                )
-            )
-            receipt_lines.append(f"✨ XP · {xp}")
+            components.append(("brazier", BOSQUE_BRAZIER, 1, {}))
+            if xp:
+                components.append(("xp", None, xp, {"reference_level": 6, "fixed_percent": "0.08"}))
+                receipt_lines.append(f"✨ XP · {xp}")
             should_consolidate = True
 
         elif attempt.result_id == "explore.tdo.bosque.estrutura_enterrada":
@@ -5113,17 +5104,24 @@ class RoadService:
             else:
                 _drop_material_entries(components, lines)
         elif result_id in {"explore.tdo.ruinas.braseiro", "explore.tdo.ruinas.galerias"}:
-            xp = _fixed_percent_xp(9, "0.08")
-            c.xp += xp
-            components.append(("xp", None, xp, {"reference_level": 9, "fixed_percent": "0.08"}))
             if result_id == "explore.tdo.ruinas.braseiro":
+                is_new = await self._brazier_is_new(s, c, RUINS_BRAZIER)
+                xp = _fixed_percent_xp(9, "0.08") if is_new else 0
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=RUINS_BRAZIER)
                 components.append(("brazier", RUINS_BRAZIER, 1, {}))
+                if xp:
+                    components.append(
+                        ("xp", None, xp, {"reference_level": 9, "fixed_percent": "0.08"})
+                    )
             else:
+                xp = _fixed_percent_xp(9, "0.08")
+                components.append(("xp", None, xp, {"reference_level": 9, "fixed_percent": "0.08"}))
                 for unlock_id in ("dungeon.tdo.galerias_vigia", "known_path.tdo.galerias_vigia"):
                     await self._ensure(s, Unlock, character_id=c.id, unlock_id=unlock_id)
                     components.append(("unlock", unlock_id, 1, {}))
-            lines.append(f"✨ XP · {xp}")
+            c.xp += xp
+            if xp:
+                lines.append(f"✨ XP · {xp}")
             consolidate = True
         elif result_id in {
             "explore.tdo.ruinas.estruturas_guarda",
@@ -7516,6 +7514,13 @@ class RoadService:
                 Character.telegram_id == actor, Character.server_id == self.server_id
             )
         )
+
+    async def _brazier_is_new(self, s, c, brazier_id: str) -> bool:
+        """True se o personagem ainda não registrou este Braseiro (só a primeira vez dá XP)."""
+        found = await s.scalar(
+            select(Brazier.brazier_id).filter_by(character_id=c.id, brazier_id=brazier_id)
+        )
+        return found is None
 
     async def _ensure(self, s, model, **values):
         found = await s.scalar(select(model).filter_by(**values).with_for_update())

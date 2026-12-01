@@ -76,6 +76,7 @@ class CombatView:
     trial_stage_caption: str | None = None
     combat_actor_key: str | None = None
     campaign_shared: bool | None = None
+    location: str = ""
     # True only on the single call that actually resolved the combat (victory or defeat).
     # Every later read of the finished attempt returns the same snapshot with this False, so
     # handlers show the outcome screen exactly once and treat repeats as a safe no-op.
