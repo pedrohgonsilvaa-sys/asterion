@@ -42,6 +42,7 @@ from asterion.domain.combat import (
     act,
     active_player_key,
     combat_consumable_options,
+    turn_expired,
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
@@ -2401,6 +2402,8 @@ class RoadService:
         player = combat.fighters.get(key) or combat.fighters.get("player")
         if player is None:
             return None
+        if turn_expired(combat):
+            return "⏳ Consumíveis · Turno Esgotado"
         if player.cooldowns.get("consumable", 0) > player.opportunity:
             return "⏳ Consumíveis · Em Recarga"
         if budget_limit and combat.consumable_uses >= budget_limit:
