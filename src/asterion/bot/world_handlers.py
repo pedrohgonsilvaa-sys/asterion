@@ -231,6 +231,21 @@ def _warehouse_error(code: str) -> str:
     }.get(code, "A transferência não pôde ser concluída.")
 
 
+_FREE_NAVIGATION = frozenset(
+    {"menu:back", "world:adventure", "world:local", "refuge:local", "dungeon:known"}
+)
+
+
+def _is_free_navigation(data: str | None) -> bool:
+    """Navegação que não é bloqueada por resultado de Desbravar pendente.
+
+    O resultado fica na tela de Desbravar até ser confirmado ali.
+    """
+    if not data:
+        return False
+    return data in _FREE_NAVIGATION or data.startswith(("world:map", "refuge:"))
+
+
 def _callback_page(data: str | None) -> int:
     token = (data or "").rsplit(":", 1)[-1]
     return int(token) if token.isdecimal() else 0
@@ -645,7 +660,7 @@ def world_router(
             and isinstance(query.message, Message)
             and (
                 road_view.kind
-                in {"combat", "exploration", "hunt_queue", "hunt_defeat", "hunt_victory"}
+                in {"combat", "hunt_queue", "hunt_defeat", "hunt_victory"}
                 or road_view.kind.startswith("round_")
             )
         ):
@@ -856,7 +871,11 @@ def world_router(
             if isinstance(query.message, Message):
                 await present(query.message, render_road(road_view), images, edit=True)
             return True
-        if road_view is not None and road_view.kind == "exploration":
+        if (
+            road_view is not None
+            and road_view.kind == "exploration"
+            and not _is_free_navigation(query.data)
+        ):
             callback_attempt_id = exploration_callback_attempt_id(query)
             if (
                 callback_attempt_id == road_view.attempt_id
