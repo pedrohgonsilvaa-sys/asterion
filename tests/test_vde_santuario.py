@@ -399,7 +399,7 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
 
 
 @pytest.mark.asyncio
-async def test_sanctuary_level_gate_preserves_reason_and_does_not_create_a_run(database):
+async def test_sanctuary_has_no_level_gate(database):
     actor = 991801
     character_id, sessions = await _seed_vde_ready(database, actor, level=17, round_ready=False)
     async with sessions.begin() as session:
@@ -411,10 +411,8 @@ async def test_sanctuary_level_gate_preserves_reason_and_does_not_create_a_run(d
 
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
-    assert view is not None and view.reason == "level"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        assert await session.scalar(select(DungeonRunMember.run_id)) is None
+    # Sem trava de nível: o nível 17 entra normalmente.
+    assert view is not None and view.reason != "level" and view.run_id is not None
 
 
 @pytest.mark.asyncio

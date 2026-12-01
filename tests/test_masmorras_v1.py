@@ -327,9 +327,8 @@ async def test_d_invite_rejects_ineligible_and_final_check_blocks_invalid_run(da
         (await session.get(Character, ids[1])).level = 1
     first = await service.confirm_entry(actors[0], lobby.lobby_id, joined.lobby_version)
     blocked = await service.confirm_entry(actors[1], lobby.lobby_id, first.lobby_version)
-    assert blocked.kind == "lobby" and blocked.run_id is None
-    async with sessions() as session:
-        assert (await session.scalars(select(DungeonRun))).first() is None
+    # Sem trava de nível: o membro de nível 1 entra e a masmorra começa.
+    assert blocked.kind == "ready" and blocked.run_id is not None
 
 
 @pytest.mark.asyncio

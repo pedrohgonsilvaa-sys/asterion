@@ -783,8 +783,6 @@ def _family(family_id: str | None) -> DungeonFamily:
 async def stable_released(session: AsyncSession, character, family_id: str) -> bool:
     """Whether the Estável difficulty is released, by the same gates as the detail screen."""
     family = DUNGEON_FAMILIES[family_id]
-    if character.level < family.minimum_level:
-        return False
     discovered = await session.scalar(
         select(Unlock.id).where(
             Unlock.character_id == character.id, Unlock.unlock_id == family.discovery_unlock
@@ -1045,11 +1043,10 @@ class DungeonService:
                 session, character.id, family.discovery_unlock
             ) or not await self._has_required_quests(session, character.id, family):
                 return self._view(character, kind="hidden", family_id=family_id)
-            reason = "level" if character.level < family.minimum_level else None
             return self._view(
                 character,
                 kind="detail",
-                reason=reason,
+                reason=None,
                 family_id=family.family_id,
             )
 
@@ -1422,10 +1419,6 @@ class DungeonService:
                 or not await self._has_required_quests(session, character.id, family)
             ):
                 return self._view(character, kind="detail", reason="gate", family_id=family_id)
-            if character.level < family.minimum_level:
-                return self._view(
-                    character, kind="detail", reason="level", family_id=family.family_id
-                )
             active_activity = await session.scalar(
                 select(GameActivity.id)
                 .where(GameActivity.character_id == character.id, GameActivity.status == "active")
@@ -4069,8 +4062,6 @@ class DungeonService:
             return "discovery"
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
-        if character.level < family.minimum_level:
-            return "level"
         world = await session.get(WorldState, character.id)
         if world is None or world.location != family.entry_location:
             return "location"

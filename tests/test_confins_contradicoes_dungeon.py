@@ -538,11 +538,8 @@ async def test_confins_contradicoes_discovery_and_level_gates_postgres(database)
         )
     detail = await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)
     assert detail is not None and detail.kind == "detail"
-    assert detail.reason == "level"
-    blocked = await service.start_solo(
-        actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID
-    )
-    assert blocked is not None and blocked.reason == "level"
+    # Sem trava de nível: abaixo do nível mínimo a masmorra continua liberada.
+    assert detail.reason is None
 
     async with sessions.begin() as session:
         character = await session.get(Character, character_id)
