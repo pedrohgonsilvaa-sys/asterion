@@ -572,17 +572,9 @@ async def test_nareth_dungeon_invited_group_uses_shared_global_run(
     assert pending is not None and pending.invite_id is not None
     accepted = await service.respond_invite(actors[1], pending.invite_id, accept=True)
     assert accepted is not None and accepted.kind == "lobby"
-    confirmation = await service.open_entry_confirmation(
-        actors[0], lobby.lobby_id, accepted.lobby_version
-    )
-    assert confirmation is not None and confirmation.kind == "confirming"
-    waiting = await service.confirm_entry(
-        actors[0], lobby.lobby_id, confirmation.lobby_version, confirm=True
-    )
-    assert waiting is not None and waiting.kind == "confirming"
-    entered = await service.confirm_entry(
-        actors[1], lobby.lobby_id, confirmation.lobby_version, confirm=True
-    )
+    waiting = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
+    assert waiting is not None and waiting.kind == "lobby"
+    entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
     assert entered is not None and entered.kind == "ready" and entered.run_id is not None
 
     async with sessions() as session:

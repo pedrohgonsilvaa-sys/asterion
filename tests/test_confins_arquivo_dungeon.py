@@ -836,7 +836,7 @@ async def test_confins_arquivo_single_difficulty_vigor_short_rewards_and_group_g
         leader, group.lobby_id, group.lobby_version, excluded_name
     )
     assert rejected is not None and rejected.reason == "discovery"
-    cancelled = await service.cancel_queue_or_lobby(
+    cancelled = await service.leave_lobby(
         leader, group.lobby_id, group.lobby_version
     )
     assert cancelled is not None
