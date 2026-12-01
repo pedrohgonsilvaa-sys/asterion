@@ -301,7 +301,7 @@ def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso
     )
 
 
-def test_masmorras_selection_uses_short_names_and_opens_full_name_screens():
+def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
     known = _dungeon_view(
         "known",
         known_dungeons=(
@@ -310,30 +310,25 @@ def test_masmorras_selection_uses_short_names_and_opens_full_name_screens():
         ),
     )
     screen = render_dungeons(known)
-    assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Alguns caminhos não terminam")
+    assert screen.text.startswith("⛓️ <b>Masmorras</b>\n\n<i>Alguns caminhos não foram")
     rows = [[(b.text, b.callback_data) for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        [("🏚️ Cripta", "dungeon:crypt"), ("🏛️ Galerias", "dungeon:galleries")],
+        [("⛓️ Cripta do Ocaso", "dungeon:m:c")],
+        [("🏛️ Galerias do Vigia", "dungeon:m:g")],
         [("↩️ Retornar", "adv:hub")],
+        [("🏠 Menu Principal", "menu:back")],
     ]
     assert "Alcázar" not in screen.text
 
     for family, name, emoji in (
-        ("dungeon.tdo.cripta_ocaso", "Cripta do Ocaso", "🏚️"),
+        ("dungeon.tdo.cripta_ocaso", "Cripta do Ocaso", "⛓️"),
         ("dungeon.tdo.galerias_vigia", "Galerias do Vigia", "🏛️"),
     ):
         intro = render_dungeons(_dungeon_view("detail", family, name))
         assert intro.text.startswith(f"{emoji} <b>{name}</b>\n\n<i>Uma passagem esquecida")
         assert intro.image_key == family  # the dungeon's own art
         rows = [[b.text for b in row] for row in intro.keyboard.inline_keyboard]
-        assert rows == [["⚔️ Entrar"], ["↩️ Retornar"]]
-        # ⚔️ Entrar opens the difficulty choice of the same dungeon, back returns to the intro.
-        levels = render_dungeons(_dungeon_view("detail", family, name), difficulties=True)
-        assert name in levels.text
-        assert levels.keyboard.inline_keyboard[-1][0].callback_data in {
-            "dungeon:crypt",
-            "dungeon:galleries",
-        }
+        assert rows == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 # ------------------------------------------------------------------ Prologue art

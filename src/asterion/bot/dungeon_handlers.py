@@ -1,17 +1,16 @@
-"""Telegram callbacks for persistent Cripta dungeon runs."""
+"""Callbacks de Masmorras (v1.0): lista, Solo/Grupo, progressão, abandono e combate."""
 
+from dataclasses import replace
 from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.dungeons import DungeonService
-from asterion.bot.asset_catalog import with_dungeon_art
 from asterion.bot.combat_ui import DungeonCombatCallback, class_trial_action_ids
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import (
     FAMILY_BY_KEY,
-    render_dungeon_difficulty,
     render_dungeon_targets,
     render_dungeons,
 )
@@ -28,197 +27,59 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
         if view is not None and isinstance(query.message, Message):
             await present(query.message, render_dungeons(view), images, edit=True)
 
+    async def resume_or_list(actor: int):
+        """Callback antigo ou inválido: retoma o estado; nunca cria run nem reembolsa."""
+        view = await service.resume(actor)
+        return view if view is not None else await service.known(actor)
+
+    def family_of(data: str | None) -> str | None:
+        pieces = (data or "").split(":")
+        return FAMILY_BY_KEY.get(pieces[2]) if len(pieces) == 3 else None
+
+    def run_args(data: str | None) -> tuple[UUID, int]:
+        _, _, run_id, version = (data or "").split(":")
+        return UUID(hex=run_id), int(version)
+
     @router.callback_query(F.data == "dungeon:known")
     async def known(query: CallbackQuery):
         await show(query, await service.known(query.from_user.id))
 
-    @router.callback_query(F.data == "dungeon:crypt")
+    @router.callback_query(F.data.startswith("dungeon:m:"))
     async def detail(query: CallbackQuery):
-        await show(query, await service.detail(query.from_user.id, "dungeon.tdo.cripta_ocaso"))
-
-    @router.callback_query(F.data == "dungeon:galleries")
-    async def galleries(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.tdo.galerias_vigia"),
+        family = family_of(query.data)
+        view = (
+            await service.detail(query.from_user.id, family)
+            if family
+            else await resume_or_list(query.from_user.id)
         )
+        await show(query, view)
 
-    @router.callback_query(F.data.regexp(r"^dungeon:enter:[a-z]$"))
-    async def enter_dungeon(query: CallbackQuery):
-        """⚔️ Entrar na tela individual: abre a escolha de dificuldade da mesma Masmorra."""
-        family = FAMILY_BY_KEY.get((query.data or "").rsplit(":", 1)[-1])
-        view = await service.detail(query.from_user.id, family) if family else None
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(
-                query.message, render_dungeons(view, difficulties=True), images, edit=True
-            )
-
-    @router.callback_query(F.data == "dungeon:fosso")
-    async def fosso(query: CallbackQuery):
-        await show(query, await service.detail(query.from_user.id, "dungeon.vde.fosso_raizes"))
-
-    @router.callback_query(F.data == "dungeon:sanctuary")
-    async def sanctuary(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.vde.santuario_no_antigo"),
+    @router.callback_query(F.data.startswith("dungeon:solo:"))
+    async def solo(query: CallbackQuery):
+        family = family_of(query.data)
+        view = (
+            await service.start_solo(query.from_user.id, family)
+            if family
+            else await resume_or_list(query.from_user.id)
         )
-
-    @router.callback_query(F.data == "dungeon:nareth-galleries")
-    async def nareth_galleries(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.nareth.galerias_meridiano"),
-        )
-
-    @router.callback_query(F.data == "dungeon:nareth-observatory")
-    async def nareth_observatory(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.nareth.observatorio_afundado"),
-        )
-
-    @router.callback_query(F.data == "dungeon:varzeas-infirmary")
-    async def varzeas_infirmary(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.varzeas.enfermaria_afundada"),
-        )
-
-    @router.callback_query(F.data == "dungeon:varzeas-cistern")
-    async def varzeas_cistern(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.varzeas.cisterna_transferencia"),
-        )
-
-    @router.callback_query(F.data == "dungeon:altos-pedreira")
-    async def altos_pedreira(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(
-                query.from_user.id, "dungeon.altos.pedreira_contrapeso"
-            ),
-        )
-
-    @router.callback_query(F.data == "dungeon:altos-bastilha")
-    async def altos_bastilha(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(
-                query.from_user.id, "dungeon.altos.bastilha_profunda"
-            ),
-        )
-
-    @router.callback_query(F.data == "dungeon:confins-arquivo")
-    async def confins_arquivo(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(query.from_user.id, "dungeon.confins.arquivo_retorno"),
-        )
-
-    @router.callback_query(F.data == "dungeon:confins-contradicoes")
-    async def confins_contradicoes(query: CallbackQuery):
-        await show(
-            query,
-            await service.detail(
-                query.from_user.id, "dungeon.confins.camara_contradicoes"
-            ),
-        )
-
-    @router.callback_query(F.data.regexp(r"^dungeon:d:[a-z]:[sfr]$"))
-    async def difficulty_detail(query: CallbackQuery):
-        """Detalhes de uma dificuldade (Bloco UI 1 §5) antes de Iniciar Masmorra."""
-        _, _, key, suffix = (query.data or "").split(":")
-        family = FAMILY_BY_KEY.get(key)
-        view = await service.detail(query.from_user.id, family) if family else None
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(
-                query.message,
-                with_dungeon_art(render_dungeon_difficulty(view, suffix), view.family_id),
-                images,
-                edit=True,
-            )
+        await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:group:"))
     async def prepare_group(query: CallbackQuery):
-        try:
-            _, _, family_key, difficulty_key = (query.data or "").split(":")
-            family = {
-                "c": "dungeon.tdo.cripta_ocaso",
-                "g": "dungeon.tdo.galerias_vigia",
-                "f": "dungeon.vde.fosso_raizes",
-                "s": "dungeon.vde.santuario_no_antigo",
-                "n": "dungeon.nareth.galerias_meridiano",
-                "o": "dungeon.nareth.observatorio_afundado",
-                "i": "dungeon.varzeas.enfermaria_afundada",
-                "t": "dungeon.varzeas.cisterna_transferencia",
-                "p": "dungeon.altos.pedreira_contrapeso",
-                "b": "dungeon.altos.bastilha_profunda",
-                "a": "dungeon.confins.arquivo_retorno",
-                "v": "dungeon.confins.camara_contradicoes",
-            }[family_key]
-            difficulty = {"s": "stable", "f": "fractured", "r": "rupture"}[
-                difficulty_key
-            ]
-            view = await service.prepare_group(query.from_user.id, family, difficulty)
-        except (KeyError, ValueError, TypeError):
-            view = await service.resume(query.from_user.id)
-        await show(query, view)
-
-    @router.callback_query(F.data.startswith("dungeon:queue:"))
-    async def queue(query: CallbackQuery):
-        try:
-            _, _, family_key, difficulty_key = (query.data or "").split(":")
-            family = {
-                "c": "dungeon.tdo.cripta_ocaso",
-                "g": "dungeon.tdo.galerias_vigia",
-                "f": "dungeon.vde.fosso_raizes",
-                "s": "dungeon.vde.santuario_no_antigo",
-                "n": "dungeon.nareth.galerias_meridiano",
-                "o": "dungeon.nareth.observatorio_afundado",
-                "i": "dungeon.varzeas.enfermaria_afundada",
-                "t": "dungeon.varzeas.cisterna_transferencia",
-                "p": "dungeon.altos.pedreira_contrapeso",
-                "b": "dungeon.altos.bastilha_profunda",
-                "a": "dungeon.confins.arquivo_retorno",
-                "v": "dungeon.confins.camara_contradicoes",
-            }[family_key]
-            difficulty = {"s": "stable", "f": "fractured", "r": "rupture"}[
-                difficulty_key
-            ]
-            view = await service.join_matchmaking(
-                query.from_user.id, family, difficulty
-            )
-        except (KeyError, ValueError, TypeError):
-            view = await service.resume(query.from_user.id)
-        await show(query, view)
-
-    @router.callback_query(F.data.startswith("dungeon:ready:"))
-    async def ready_check(query: CallbackQuery):
-        try:
-            _, _, lobby_id, version = (query.data or "").split(":")
-            view = await service.open_entry_confirmation(
-                query.from_user.id, UUID(hex=lobby_id), int(version)
-            )
-        except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+        family = family_of(query.data)
+        view = (
+            await service.prepare_group(query.from_user.id, family)
+            if family
+            else await resume_or_list(query.from_user.id)
+        )
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:conf:"))
     async def confirm_entry(query: CallbackQuery):
         try:
-            _, _, lobby_id, version, answer = (query.data or "").split(":")
-            view = await service.confirm_entry(
-                query.from_user.id,
-                UUID(hex=lobby_id),
-                int(version),
-                confirm=answer == "y",
-            )
+            view = await service.confirm_entry(query.from_user.id, *run_args(query.data))
         except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+            view = await resume_or_list(query.from_user.id)
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:inv:"))
@@ -229,18 +90,15 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
                 query.from_user.id, UUID(hex=invite_id), accept=answer == "y"
             )
         except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+            view = await resume_or_list(query.from_user.id)
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:cancel:"))
-    async def cancel_lobby(query: CallbackQuery):
+    async def leave_lobby(query: CallbackQuery):
         try:
-            _, _, lobby_id, version = (query.data or "").split(":")
-            view = await service.cancel_queue_or_lobby(
-                query.from_user.id, UUID(hex=lobby_id), int(version)
-            )
+            view = await service.leave_lobby(query.from_user.id, *run_args(query.data))
         except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+            view = await resume_or_list(query.from_user.id)
         await show(query, view)
 
     @router.message(F.text.startswith("/dungeon_invite"))
@@ -254,101 +112,72 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
         )
         await present(message, render_dungeons(view), images)
 
-    @router.callback_query(F.data.startswith("dungeon:start:"))
-    async def start(query: CallbackQuery):
-        pieces = (query.data or "").split(":")
-        if len(pieces) == 3 and pieces[2] in {"s", "f", "r"}:
-            # Legacy callback shape belongs to the original Crypt dungeon.
-            family = "dungeon.tdo.cripta_ocaso"
-            suffix = pieces[2]
-        elif len(pieces) == 4:
-            family = {
-                "c": "dungeon.tdo.cripta_ocaso",
-                "g": "dungeon.tdo.galerias_vigia",
-                "f": "dungeon.vde.fosso_raizes",
-                "s": "dungeon.vde.santuario_no_antigo",
-                "n": "dungeon.nareth.galerias_meridiano",
-                "o": "dungeon.nareth.observatorio_afundado",
-                "i": "dungeon.varzeas.enfermaria_afundada",
-                "t": "dungeon.varzeas.cisterna_transferencia",
-                "p": "dungeon.altos.pedreira_contrapeso",
-                "b": "dungeon.altos.bastilha_profunda",
-                "a": "dungeon.confins.arquivo_retorno",
-                "v": "dungeon.confins.camara_contradicoes",
-            }.get(pieces[2])
-            suffix = pieces[3]
-        else:
-            await show(query, await service.resume(query.from_user.id))
-            return
-        if family is None or suffix not in {"s", "f", "r"}:
-            await show(query, await service.resume(query.from_user.id))
-            return
-        difficulty = {"s": "stable", "f": "fractured", "r": "rupture"}[suffix]
-        await show(
-            query,
-            await service.start_solo(query.from_user.id, difficulty, family),
-        )
+    async def run_step(query: CallbackQuery, step):
+        try:
+            view = await step(query.from_user.id, *run_args(query.data))
+        except (ValueError, TypeError, IndexError):
+            view = await resume_or_list(query.from_user.id)
+        await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:e:"))
-    async def enter(query: CallbackQuery):
-        try:
-            _, _, run_id, version = (query.data or "").split(":")
-            view = await service.begin_encounter(query.from_user.id, UUID(hex=run_id), int(version))
-        except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
-        await show(query, view)
+    async def advance(query: CallbackQuery):
+        await run_step(query, service.begin_encounter)
 
     @router.callback_query(F.data.startswith("dungeon:b:"))
     async def brazier(query: CallbackQuery):
-        try:
-            _, _, run_id, version = (query.data or "").split(":")
-            view = await service.activate_brazier(
-                query.from_user.id, UUID(hex=run_id), int(version)
-            )
-        except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
-        await show(query, view)
+        await run_step(query, service.activate_brazier)
+
+    @router.callback_query(F.data.startswith("dungeon:p:"))
+    async def pass_brazier(query: CallbackQuery):
+        await run_step(query, service.pass_brazier)
 
     @router.callback_query(F.data.startswith("dungeon:r:"))
     async def retry(query: CallbackQuery):
-        try:
-            _, _, run_id, version = (query.data or "").split(":")
-            view = await service.retry(query.from_user.id, UUID(hex=run_id), int(version))
-        except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
-        await show(query, view)
+        await run_step(query, service.retry)
 
     @router.callback_query(F.data.startswith("dungeon:confirm:"))
     async def confirm_abandon(query: CallbackQuery):
+        view = await resume_or_list(query.from_user.id)
         try:
-            view = await service.resume(query.from_user.id)
-            if view is not None and view.run_id is not None:
-                from dataclasses import replace
-
-                run_id = (query.data or "").split(":")[2]
-                version = int((query.data or "").split(":")[3])
-                if view.run_id.hex == run_id and view.state_version == version:
-                    view = replace(view, kind="confirm_abandon")
+            run_id, version = run_args(query.data)
         except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+            run_id, version = None, None
+        if (
+            view is not None
+            and view.run_id == run_id
+            and view.state_version == version
+            and view.member_status == "active"
+            and view.kind in {"ready", "brazier", "retry"}
+        ):
+            view = replace(view, kind="confirm_abandon")
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:a:"))
     async def abandon(query: CallbackQuery):
         try:
-            _, _, run_id, version = (query.data or "").split(":")
-            view = await service.abandon(query.from_user.id, UUID(hex=run_id), int(version))
+            view = await service.abandon(query.from_user.id, *run_args(query.data))
         except (ValueError, TypeError, IndexError):
-            view = await service.resume(query.from_user.id)
+            view = await resume_or_list(query.from_user.id)
+        if view is not None and view.kind == "left":
+            # Abandono individual: quem sai volta ao menu de Masmorras.
+            view = await service.known(query.from_user.id)
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:back:"))
     async def back(query: CallbackQuery):
-        await show(query, await service.resume(query.from_user.id))
+        await show(query, await resume_or_list(query.from_user.id))
 
-    @router.callback_query(F.data == "dungeon:noop")
-    async def unavailable(query: CallbackQuery):
-        await query.answer("Esta dificuldade ainda não está disponível.")
+    # Callbacks anteriores à v1.0 (dificuldade, Pareamento, "Confirmar Grupo", telas
+    # individuais antigas): só retomam o estado atual.
+    @router.callback_query(
+        F.data.regexp(
+            r"^dungeon:(d|enter|start|queue|ready|noop|crypt|galleries|fosso|sanctuary"
+            r"|nareth-galleries|nareth-observatory|varzeas-infirmary|varzeas-cistern"
+            r"|altos-pedreira|altos-bastilha|confins-arquivo|confins-contradicoes)(:|$)"
+        )
+    )
+    async def legacy(query: CallbackQuery):
+        await show(query, await resume_or_list(query.from_user.id))
 
     @router.callback_query(F.data.startswith("df:"))
     async def fight(query: CallbackQuery):

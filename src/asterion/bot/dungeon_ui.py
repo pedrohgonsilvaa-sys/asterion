@@ -1,53 +1,42 @@
-"""Player-facing navigation for known dungeons and the Cripta solo run."""
+"""Telas de Masmorras (ASTERION_MASMORRAS_VISUAL_E_DECISOES_v1.0)."""
 
+from decimal import Decimal
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.dungeons import DungeonView
+from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonView
 from asterion.bot.asset_catalog import with_dungeon_art
 from asterion.bot.combat_ui import (
     DungeonCombatCallback,
     class_trial_action_ids,
+    hp_bar,
     render_combat,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.tdo_navigation_labels import MAIN_MENU_CALLBACK, MAIN_MENU_LABEL
 from asterion.bot.ui_format import (
     back,
     blocks,
     button,
     column,
-    field,
+    mono,
     narrative,
-    pairs,
     reward_html,
     rewards,
 )
 from asterion.bot.ui_format import (
     keyboard as _kb,
 )
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
-from asterion.domain.dungeons import DIFFICULTIES
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=label, callback_data=callback)
 
 
-FAMILY_CALLBACKS = {
-    "dungeon.tdo.cripta_ocaso": "dungeon:crypt",
-    "dungeon.tdo.galerias_vigia": "dungeon:galleries",
-    "dungeon.vde.fosso_raizes": "dungeon:fosso",
-    "dungeon.vde.santuario_no_antigo": "dungeon:sanctuary",
-    "dungeon.nareth.galerias_meridiano": "dungeon:nareth-galleries",
-    "dungeon.nareth.observatorio_afundado": "dungeon:nareth-observatory",
-    "dungeon.varzeas.enfermaria_afundada": "dungeon:varzeas-infirmary",
-    "dungeon.varzeas.cisterna_transferencia": "dungeon:varzeas-cistern",
-    "dungeon.altos.pedreira_contrapeso": "dungeon:altos-pedreira",
-    "dungeon.altos.bastilha_profunda": "dungeon:altos-bastilha",
-    "dungeon.confins.arquivo_retorno": "dungeon:confins-arquivo",
-    "dungeon.confins.camara_contradicoes": "dungeon:confins-contradicoes",
-}
+# Callback de cada Masmorra: ``dungeon:m:{chave}`` (uma letra, cabe nos 64 bytes).
 FAMILY_KEYS = {
     "dungeon.tdo.cripta_ocaso": "c",
     "dungeon.tdo.galerias_vigia": "g",
@@ -63,33 +52,71 @@ FAMILY_KEYS = {
     "dungeon.confins.camara_contradicoes": "v",
 }
 FAMILY_BY_KEY = {key: family for family, key in FAMILY_KEYS.items()}
-FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "🏚️", "dungeon.tdo.galerias_vigia": "🏛️"}
-DIFFICULTY_BUTTONS = {
-    "s": ("stable", "🟢 Estável"),
-    "f": ("fractured", "🟠 Fraturada"),
-    "r": ("rupture", "🔴 Ruptura"),
-}
-# Toda Masmorra tem cinco encontros, o quinto é o Chefe (DungeonService, ordinal 5).
-DUNGEON_ENCOUNTERS = 5
-RUPTURE_LEVEL = 60
-ORDINAL_NAMES = {1: "Primeiro", 2: "Segundo", 3: "Terceiro", 4: "Quarto"}
+FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
+FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
+DUNGEONS_TITLE = "⛓️ <b>Masmorras</b>"
 DUNGEONS_TEXT = (
-    "Alguns caminhos não terminam nas estradas abertas. Entre ruínas esquecidas, passagens "
-    "ocultas e estruturas consumidas pelo tempo, existem lugares onde os perigos das Terras "
-    "do Ocaso se aprofundam."
+    "Alguns caminhos não foram feitos para serem encontrados. Entre ruínas esquecidas e "
+    "estruturas consumidas pelo tempo, antigas entradas ainda conduzem às profundezas do Ocaso."
 )
-# Nomes curtos só nos botões de seleção; a tela individual usa o nome completo da Masmorra.
-SHORT_BUTTON_NAMES = {
-    "dungeon.tdo.cripta_ocaso": "Cripta",
-    "dungeon.tdo.galerias_vigia": "Galerias",
-}
 DUNGEON_INTRO_TEXT = (
     "Uma passagem esquecida conduz para além das trilhas conhecidas. O ar muda à medida que "
     "avança. As paredes guardam marcas de quem esteve aqui antes — e nem todas parecem ter "
     "partido."
 )
-INTRO_FAMILIES = frozenset(SHORT_BUTTON_NAMES)
-ENTER_CALLBACK_PREFIX = "dungeon:enter:"
+# Contração "de + artigo" de cada nome, para o texto de Entrada da fonte (§6).
+FAMILY_CONTRACTION = {
+    "dungeon.tdo.cripta_ocaso": "da",
+    "dungeon.tdo.galerias_vigia": "das",
+    "dungeon.vde.fosso_raizes": "do",
+    "dungeon.vde.santuario_no_antigo": "do",
+    "dungeon.nareth.galerias_meridiano": "das",
+    "dungeon.nareth.observatorio_afundado": "do",
+    "dungeon.varzeas.enfermaria_afundada": "da",
+    "dungeon.varzeas.cisterna_transferencia": "da",
+    "dungeon.altos.pedreira_contrapeso": "da",
+    "dungeon.altos.bastilha_profunda": "da",
+    "dungeon.confins.arquivo_retorno": "do",
+    "dungeon.confins.camara_contradicoes": "da",
+}
+# Feito de primeira conclusão de cada Masmorra (knowledge_catalog). Sem Feito: sem linha.
+FIRST_CLEAR_FEATS = {
+    "dungeon.tdo.cripta_ocaso": "Silêncio entre os Nomes",
+    "dungeon.tdo.galerias_vigia": "A Ordem Interrompida",
+    "dungeon.vde.fosso_raizes": "Aquilo que Pende",
+    "dungeon.vde.santuario_no_antigo": "O Nó Antigo",
+    "dungeon.nareth.galerias_meridiano": "O Que Retorna",
+    "dungeon.nareth.observatorio_afundado": "Referência Afundada",
+    "dungeon.varzeas.enfermaria_afundada": "Sem Paciente",
+    "dungeon.varzeas.cisterna_transferencia": "Fluxo Contido",
+}
+ABANDON_TEXT = (
+    "Ainda é possível voltar. Mas uma expedição abandonada não espera por quem escolhe "
+    "deixá-la para trás. Você deixará esta Masmorra agora. Seu progresso nesta incursão será "
+    "encerrado, enquanto a expedição dos demais participantes continuará."
+)
+FAILED_TEXT = (
+    "O último aventureiro cai, e o silêncio toma os corredores. Sem um Braseiro para sustentar "
+    "o retorno, a incursão termina ali — as portas da Cripta permanecem fechadas atrás dos "
+    "derrotados. As recompensas provisórias da incursão foram perdidas. O que foi descoberto, "
+    "observado e registrado permanece na memória dos aventureiros."
+)
+EXPIRED_TEXT = (
+    "O silêncio tomou os corredores antes que a incursão pudesse chegar ao fim. A passagem "
+    "perdeu seu ritmo, e a expedição foi encerrada. As antigas pedras voltaram a se fechar "
+    "sobre o caminho, deixando para trás apenas o eco dos passos que não chegaram ao fim."
+)
+COMPLETED_TEXT = (
+    "O último guardião enfim silencia. A pressão que ocupava os corredores desaparece pouco a "
+    "pouco, e as pedras da Cripta voltam a carregar apenas o peso do tempo. O grupo sobreviveu "
+    "às profundezas do Ocaso."
+)
+EXIT_LABEL = "🚪 Sair da Masmorra"
+LOBBY_STATUS = {"joined": "No grupo", "confirmed": "Confirmado", "invited": "Convidado"}
+
+
+def _main_menu() -> list[InlineKeyboardButton]:
+    return [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)]
 
 
 def _emoji(family_id: str) -> str:
@@ -100,86 +127,118 @@ def _dungeon_title(view: DungeonView) -> str:
     return f"{_emoji(view.family_id)} <b>{escape(view.dungeon_name)}</b>"
 
 
-def _gate_reason(view: DungeonView, suffix: str) -> str | None:
-    """None when the difficulty is open; otherwise the lock text the service implies."""
-    difficulty = DIFFICULTY_BUTTONS[suffix][0]
-    gate = dict(view.difficulty_gates).get(
-        difficulty, {"stable": "level", "fractured": "first_stable", "rupture": "level"}[
-            difficulty
-        ]
+def _entry_text(view: DungeonView) -> str:
+    contraction = FAMILY_CONTRACTION.get(view.family_id, "da")
+    return (
+        f"As portas de pedra {contraction} {view.dungeon_name} se fecham atrás do grupo. "
+        "O som do lado de fora desaparece, e o corredor devolve apenas o peso dos próprios "
+        "passos."
     )
-    if gate == "available":
-        return None
-    if difficulty == "fractured":
-        return f"Requer Nv.{view.minimum_level}" if gate == "level" else "Concluir Estável"
-    if difficulty == "rupture":
-        return "Concluir Fraturada" if gate == "first_fractured" else f"Nv.{RUPTURE_LEVEL}"
-    return f"Requer Nv.{view.minimum_level}"
 
 
 def _notice(view: DungeonView) -> str | None:
-    if view.reason == "vigor":
-        return "🔒 Vigor · Insuficiente"
+    if view.reason == "level":
+        return f"🔒 Requer Nv.{view.minimum_level}"
     if view.reason == "foreground":
         return "🔒 Atividade · Conclua o primeiro plano atual"
     return None
 
 
-def render_dungeon_difficulty(view: DungeonView, suffix: str) -> Screen:
-    """Detalhes de uma dificuldade (Bloco UI 1 §5): Nível, Encontros e Vigor canônicos."""
-    key = FAMILY_KEYS.get(view.family_id)
-    if view.kind != "detail" or key is None or suffix not in DIFFICULTY_BUTTONS:
-        return _render_dungeons(view)
-    difficulty = DIFFICULTIES[DIFFICULTY_BUTTONS[suffix][0]]
-    level = RUPTURE_LEVEL if suffix == "r" else view.minimum_level
-    text = blocks(
-        _dungeon_title(view),
-        narrative(
-            f"Uma incursão pela {view.dungeon_name} avança por cinco encontros até "
-            "alcançar seu Chefe final."
-        ),
-        "\n".join(
-            (
-                field("⭐", "Nível", str(level)),
-                field("⚔️", "Encontros", str(DUNGEON_ENCOUNTERS)),
-                field("⚡", "Vigor", str(difficulty.vigor)),
-            )
-        ),
-        _notice(view),
-    )
-    locked = _gate_reason(view, suffix)
-    if locked is None:
-        rows = [
-            [button("🗝️ Iniciar Masmorra", f"dungeon:start:{key}:{suffix}")],
-            [
-                button("👥 Grupo", f"dungeon:group:{key}:{suffix}"),
-                button("🔎 Pareamento", f"dungeon:queue:{key}:{suffix}"),
-            ],
-        ]
-    else:
-        rows = [[button(f"🔒 {locked}", "dungeon:noop")]]
-    back_to = FAMILY_CALLBACKS.get(view.family_id, "dungeon:known")
-    return Screen(text, "dungeon_crypt", _kb(*rows, back(back_to)), "HTML")
-
-
-def _render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen:
-    if view.kind == "known":
-        options = [
-            button(
-                f"{_emoji(family_id)} {SHORT_BUTTON_NAMES.get(family_id, name)}",
-                FAMILY_CALLBACKS.get(family_id, "dungeon:known"),
-            )
-            for family_id, name, *_ in view.known_dungeons
-        ]
-        text = blocks("🗝️ <b>Masmorras</b>", narrative(DUNGEONS_TEXT))
-        return Screen(
-            text, "dungeon_crypt", _kb(*pairs(options), back("adv:hub")), "HTML"
+def _members(view: DungeonView) -> str | None:
+    """Membros da run: classe, [TAG] Nome, ❤️ e barra; derrotado com 💀 e barra vazia."""
+    lines = []
+    for index, (name, _level, hp, max_hp, _vigor, status) in enumerate(view.party_members):
+        character_class, tag = (
+            view.party_identity[index] if index < len(view.party_identity) else ("", None)
         )
+        defeated = status != "active"
+        emoji = "💀" if defeated else CLASS_EMOJI.get(character_class, "👤")
+        label = f"[{tag}] {name}" if tag else name
+        current = Decimal(0) if defeated else Decimal(hp)
+        lines.append(
+            f"{emoji} <b>{escape(label)}</b>\n"
+            f"❤️ {mono(f'{_number(current)}/{_number(Decimal(max_hp))}')}\n"
+            f"{hp_bar(current, Decimal(max_hp))}"
+        )
+    return "\n\n".join(lines) or None
+
+
+def _number(value: Decimal) -> str:
+    return str(int(value))
+
+
+def _reward(line: str, view: DungeonView) -> str:
+    family = DUNGEON_FAMILIES.get(view.family_id)
+    if family is not None and line.startswith(f"📦 {family.core_name} · "):
+        quantity = line.rsplit("· ", 1)[-1]
+        return f"🧱 {mono(f'{quantity} {family.core_name}')}"
+    if line.startswith("📜 Receita · "):
+        name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
+        return f"📜 {mono(f'1 Receita · {name}')}"
+    return reward_html(line)
+
+
+def _list(view: DungeonView) -> Screen:
+    options = [
+        button(f"{_emoji(family_id)} {name}", FAMILY_CALLBACKS.get(family_id, "dungeon:known"))
+        for family_id, name, *_ in view.known_dungeons
+        if family_id in FAMILY_CALLBACKS
+    ]
+    return Screen(
+        blocks(DUNGEONS_TITLE, narrative(DUNGEONS_TEXT)),
+        "dungeon_crypt",
+        _kb(*column(*options), back("adv:hub"), _main_menu()),
+        "HTML",
+    )
+
+
+def _lobby(view: DungeonView) -> Screen:
+    lines = []
+    for index, (name, level, hp, max_hp, vigor, status) in enumerate(
+        view.party_members, start=1
+    ):
+        leader = " 👑" if index == 1 else ""
+        lines.append(
+            f"{index}. {escape(name)}{leader} · Nv.{level} · ❤️ {hp}/{max_hp} · "
+            f"⚡ {vigor} · {escape(LOBBY_STATUS.get(status, status))}"
+        )
+    text = (
+        f"👥 Grupo\n{escape(view.dungeon_name)}\n\n"
+        f"Grupo · {len(view.party_members)}/4\n" + "\n".join(lines)
+    )
+    if view.reason and view.reason.startswith("invited:"):
+        text += f"\n\n✅ Convite enviado para {escape(view.reason.removeprefix('invited:'))}."
+    elif view.reason == "use_command":
+        text += "\n\nConvide por nome exato enviando:\n/dungeon_invite Nome do Personagem"
+    elif view.lobby_leader:
+        text += "\n\nConvide por nome exato:\n/dungeon_invite Nome do Personagem"
+    rows = []
+    if view.lobby_id is not None:
+        lobby = f"{view.lobby_id.hex}:{view.lobby_version}"
+        if view.lobby_member_status != "confirmed":
+            rows.append([_button("✅ Confirmar", f"dungeon:conf:{lobby}")])
+        rows.append([_button("Sair do Grupo", f"dungeon:cancel:{lobby}")])
+    rows.append(back("dungeon:known"))
+    return Screen(text, "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows))
+
+
+def _closed(view: DungeonView, title: str, text: str) -> Screen:
+    return Screen(
+        blocks(title, narrative(text)),
+        "dungeon_crypt",
+        _kb([button(EXIT_LABEL, "dungeon:known")], _main_menu()),
+        "HTML",
+    )
+
+
+def _render_dungeons(view: DungeonView) -> Screen:
+    if view.kind == "known":
+        return _list(view)
     if view.kind in {"empty", "hidden"}:
         return Screen(
-            blocks("🗝️ <b>Masmorras</b>", "Nenhuma Masmorra conhecida."),
+            blocks(DUNGEONS_TITLE, "Nenhuma Masmorra conhecida."),
             "dungeon_crypt",
-            _kb(back("adv:hub")),
+            _kb(back("adv:hub"), _main_menu()),
             "HTML",
         )
     if view.kind == "detail":
@@ -188,52 +247,22 @@ def _render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen
             return Screen(
                 "⛓️ Masmorra indisponível\n\nEsta Masmorra não está disponível.",
                 "dungeon_crypt",
-                InlineKeyboardMarkup(
-                    inline_keyboard=[[_button("↩️ Retornar", "dungeon:known")]]
-                ),
+                _kb(back("dungeon:known")),
             )
-        if view.family_id in INTRO_FAMILIES and not difficulties:
-            # Tela individual aprovada (§1.8/§1.9): nome completo e emoji próprios, resolvidos
-            # da Masmorra selecionada; ⚔️ Entrar abre a escolha de dificuldade.
-            return Screen(
-                blocks(_dungeon_title(view), narrative(DUNGEON_INTRO_TEXT), _notice(view)),
-                "dungeon_crypt",
-                _kb([button("⚔️ Entrar", f"{ENTER_CALLBACK_PREFIX}{key}")], back("dungeon:known")),
-                "HTML",
-            )
-        text = blocks(
-            _dungeon_title(view),
-            narrative(
-                f"Uma incursão pela {view.dungeon_name} avança por cinco encontros até "
-                "alcançar o confronto final. A dificuldade escolhida determina os perigos, o "
-                "custo de Vigor e as condições da incursão."
-            ),
-            _notice(view),
-        )
-        options = [
-            button(label, f"dungeon:d:{key}:{suffix}")
-            for suffix, (_, label) in DIFFICULTY_BUTTONS.items()
-        ]
         return Screen(
-            text,
+            blocks(_dungeon_title(view), narrative(DUNGEON_INTRO_TEXT), _notice(view)),
             "dungeon_crypt",
             _kb(
-                *column(*options),
-                back(
-                    FAMILY_CALLBACKS[view.family_id]
-                    if view.family_id in INTRO_FAMILIES
-                    else "dungeon:known"
-                ),
+                [
+                    button("👤 Solo", f"dungeon:solo:{key}"),
+                    button("👥 Grupo", f"dungeon:group:{key}"),
+                ],
+                back("dungeon:known"),
+                _main_menu(),
             ),
             "HTML",
         )
     if view.kind == "invite":
-        text = (
-            f"👥 Convite de Masmorra\n{escape(view.dungeon_name)} · "
-            f"{escape(view.difficulty_label or '')}\n\n"
-            "Aceitar este convite entra no grupo; o Vigor só será reservado "
-            "depois da confirmação de entrada de todos."
-        )
         callback_id = view.invite_id.hex if view.invite_id else ""
         rows = [
             [
@@ -241,123 +270,26 @@ def _render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen
                 _button("Recusar", f"dungeon:inv:{callback_id}:n"),
             ]
         ]
-        return Screen(text, "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows))
-    if view.kind in {"lobby", "queue", "confirming", "invite_declined", "cancelled"}:
-        state_lines = [
-            f"{index}. {escape(name)} · Nv.{level} · ❤️ {hp}/{max_hp} · "
-            f"⚡ {vigor} · {escape(status_label)}"
-            for index, (name, level, hp, max_hp, vigor, status) in enumerate(
-                view.party_members, start=1
-            )
-            for status_label in ({
-                "joined": "No grupo",
-                "queued": "Na fila",
-                "matched": "Aguardando",
-                "confirmed": "Confirmado",
-                "invited": "Convidado",
-                "left": "Saiu",
-            }.get(status, status),)
-        ]
-        head = (
-            "🔎 Pareamento · Procurando · Grupo 2–4"
-            if view.kind == "queue"
-            else "👥 Confirmação de Entrada"
-            if view.kind == "confirming"
-            else "👥 Grupo"
-        )
-        text = (
-            f"{head}\n{escape(view.dungeon_name)} · "
-            f"{escape(view.difficulty_label or '')}\n\n"
-            f"Grupo · {len(view.party_members)}/4\n"
-            + "\n".join(state_lines)
-        )
-        if view.reason and view.reason.startswith("invited:"):
-            text += f"\n\n✅ Convite enviado para {escape(view.reason.removeprefix('invited:'))}."
-        elif view.reason == "use_command":
-            text += "\n\nConvide por nome exato enviando:\n/dungeon_invite Nome do Personagem"
-        rows = []
-        if view.kind == "confirming" and view.lobby_id:
-            rows.append(
-                [
-                    _button(
-                        "Confirmar Entrada",
-                        f"dungeon:conf:{view.lobby_id.hex}:{view.lobby_version}:y",
-                    ),
-                    _button(
-                        "Recusar",
-                        f"dungeon:conf:{view.lobby_id.hex}:{view.lobby_version}:n",
-                    ),
-                ]
-            )
-        elif view.kind == "lobby" and view.lobby_id:
-            if view.lobby_leader:
-                text += "\n\nConvide por nome exato:\n/dungeon_invite Nome do Personagem"
-                if 2 <= len(view.party_members) <= 4:
-                    rows.append(
-                        [
-                            _button(
-                                "Confirmar Grupo",
-                                f"dungeon:ready:{view.lobby_id.hex}:{view.lobby_version}",
-                            )
-                        ]
-                    )
-            rows.append(
-                [
-                    _button(
-                        "Sair do Grupo",
-                        f"dungeon:cancel:{view.lobby_id.hex}:{view.lobby_version}",
-                    )
-                ]
-            )
-        elif view.kind == "queue" and view.lobby_id:
-            if view.lobby_leader and 2 <= len(view.party_members) <= 4:
-                rows.append(
-                    [
-                        _button(
-                            "Confirmar Grupo",
-                            f"dungeon:ready:{view.lobby_id.hex}:{view.lobby_version}",
-                        )
-                    ]
-                )
-            rows.append(
-                [
-                    _button(
-                        "Cancelar Pareamento",
-                        f"dungeon:cancel:{view.lobby_id.hex}:{view.lobby_version}",
-                    )
-                ]
-            )
-        if view.kind in {"invite_declined", "cancelled"}:
-            text += "\n\nA formação foi encerrada. Nenhum Vigor foi reservado."
-        rows.append([_button("← Masmorras", "dungeon:known")])
-        return Screen(text, "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows))
-    if view.kind == "abandon_pending":
-        text = (
-            f"⛓️ {escape(view.dungeon_name)} · {escape(view.difficulty_label or '')}\n\n"
-            "Desistência registrada. A run será encerrada quando todos os membros "
-            "ativos confirmarem pelo próprio menu."
-        )
         return Screen(
-            text,
-            "dungeon_crypt",
-            InlineKeyboardMarkup(inline_keyboard=[[_button("← Masmorras", "dungeon:known")]]),
+            f"👥 Convite de Masmorra\n{escape(view.dungeon_name)}",
+            "dungeon_lobby",
+            InlineKeyboardMarkup(inline_keyboard=rows),
         )
-    if view.kind == "spectating":
-        text = (
-            f"⛓️ {escape(view.dungeon_name)} · {escape(view.difficulty_label or '')}\n\n"
-            f"{escape(view.environment)}\n"
-            "💀 Você foi derrotado neste trecho e permanece fora dos encontros "
-            "seguintes até o Braseiro do grupo. Você ainda pode acompanhar a expedição."
-        )
+    if view.kind == "lobby":
+        return _lobby(view)
+    if view.kind in {"invite_declined", "cancelled"} or (
+        view.kind == "expired" and view.run_id is None
+    ):
         return Screen(
-            text,
-            "dungeon_crypt",
-            InlineKeyboardMarkup(inline_keyboard=[[_button("← Masmorras", "dungeon:known")]]),
+            f"👥 Grupo\n{escape(view.dungeon_name)}\n\nA formação foi encerrada.",
+            "dungeon_lobby",
+            _kb(back("dungeon:known")),
         )
     if view.kind == "combat" and view.combat is not None:
         return render_combat(view)
     run = f"{view.run_id.hex}:{view.state_version}" if view.run_id is not None else ""
-    abandon = [_button("Abandonar Masmorra", f"dungeon:confirm:{run}")]
+    active = view.member_status == "active"
+    abandon = [button("❌ Abandonar Masmorra", f"dungeon:confirm:{run}")] if active else []
     if view.kind == "brazier":
         text = blocks(
             "🔥 <b>Braseiro da Masmorra</b>",
@@ -365,121 +297,68 @@ def _render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen
                 "O fogo permanece aceso entre as pedras e oferece um ponto seguro dentro da "
                 "incursão."
             ),
+            _members(view),
         )
-        return Screen(
-            text,
-            "dungeon_crypt",
-            _kb([button("🔥 Descansar", f"dungeon:b:{run}")], back("dungeon:known")),
-            "HTML",
+        rows = (
+            [
+                [button("🔥 Descansar", f"dungeon:b:{run}")],
+                [button("⚔️ Prosseguir", f"dungeon:p:{run}")],
+            ]
+            if view.run_leader
+            else []
         )
+        return Screen(text, "dungeon_crypt", _kb(*rows, abandon), "HTML")
     if view.kind == "retry":
         # Derrota com Braseiro ativo: a incursão continua no mesmo run_id.
         text = blocks(
             "💀 <b>Derrota</b>",
             narrative(
-                "O personagem cai durante o confronto e deixa de participar dos combates "
-                "seguintes até alcançar uma condição válida de recuperação."
+                "O grupo retorna ao último Braseiro ativo. Os personagens derrotados são "
+                "recuperados e a incursão continua."
             ),
-            narrative(
-                f"O grupo retorna ao último Braseiro ativo, no Encontro {view.ordinal}. Os "
-                "personagens derrotados são recuperados e a incursão continua."
-            ),
+            _members(view),
+        )
+        rows = [[button("🔄 Retornar ao Braseiro", f"dungeon:r:{run}")]] if view.run_leader else []
+        return Screen(text, "dungeon_crypt", _kb(*rows, abandon), "HTML")
+    if view.kind == "ready":
+        story = _entry_text(view) if view.ordinal <= 1 else view.environment
+        rows = [[button("⚔️ Avançar", f"dungeon:e:{run}")]] if view.run_leader else []
+        return Screen(
+            blocks(_dungeon_title(view), narrative(story) if story else None, _members(view)),
+            "dungeon_crypt",
+            _kb(*rows, abandon),
+            "HTML",
+        )
+    if view.kind == "failed":
+        return _closed(view, "💀 <b>Masmorra Fracassada</b>", FAILED_TEXT)
+    if view.kind == "expired":
+        return _closed(view, "⌛ <b>Masmorra Expirada</b>", EXPIRED_TEXT)
+    if view.kind == "completed":
+        feat = FIRST_CLEAR_FEATS.get(view.family_id) if view.first_clear else None
+        text = blocks(
+            "🏆 <b>Masmorra Concluída</b>",
+            narrative(COMPLETED_TEXT),
+            rewards(_reward(line, view) for line in view.reward_lines),
+            f"✅ <b>Feito Desbloqueado</b> · {mono(feat)}" if feat else None,
         )
         return Screen(
             text,
             "dungeon_crypt",
-            _kb([button("🔄 Retornar ao Braseiro", f"dungeon:r:{run}")], abandon),
+            _kb([button("🗝️ Masmorras", "dungeon:known")], _main_menu()),
             "HTML",
         )
-    if view.kind == "ready":
-        enter = f"dungeon:e:{run}"
-        counter = f"⚔️ <b>Encontro {view.ordinal} / {DUNGEON_ENCOUNTERS}</b>"
-        if view.ordinal >= DUNGEON_ENCOUNTERS:
-            parts = (
-                "👑 <b>Chefe</b>",
-                narrative(
-                    "O último confronto da incursão aguarda adiante. A derrota do Chefe "
-                    "encerra a masmorra e consolida a conclusão válida da run."
-                ),
-                counter,
-            )
-            label = "⚔️ Enfrentar"
-        elif view.ordinal <= 1:
-            parts = (
-                _dungeon_title(view),
-                narrative(
-                    "As portas se fecham atrás do grupo. O primeiro encontro aguarda adiante "
-                    "e a incursão começa."
-                ),
-                counter,
-            )
-            label = "⚔️ Avançar"
-        else:
-            # Molde "Encontro": a mesma tela abre depois de um retorno ao Braseiro, e
-            # o serviço não entrega recompensa por encontro (só na conclusão).
-            parts = (
-                f"⚔️ <b>{ORDINAL_NAMES.get(view.ordinal, str(view.ordinal))} Encontro</b>",
-                narrative(
-                    "O caminho termina diante da próxima ameaça da incursão. O confronto "
-                    "começa enquanto o restante da masmorra permanece adiante."
-                ),
-                counter,
-            )
-            label = "⚔️ Combater"
+    if view.kind == "confirm_abandon" and view.run_id is not None:
         return Screen(
-            blocks(*parts), "dungeon_crypt", _kb([button(label, enter)], abandon), "HTML"
-        )
-    if view.kind == "failed":
-        text = blocks(
-            "💀 <b>Masmorra Falhada</b>",
-            narrative(
-                "Todos os participantes foram derrotados antes que um Braseiro válido "
-                "estivesse disponível. A incursão chega ao fim."
+            blocks(_dungeon_title(view), narrative(ABANDON_TEXT)),
+            "dungeon_crypt",
+            _kb(
+                [button("❌ Abandonar Masmorra", f"dungeon:a:{run}")],
+                [button("↩️ Retornar", f"dungeon:back:{run}")],
             ),
-            narrative(
-                "O Vigor reservado é liberado integralmente. Recompensas econômicas "
-                "provisórias vinculadas à conclusão são descartadas, enquanto conhecimentos "
-                "persistentes permanecem registrados."
-            ),
+            "HTML",
         )
-        return Screen(text, "dungeon_crypt", _kb(back("dungeon:known")), "HTML")
-    if view.kind == "expired":
-        text = blocks(
-            "⌛ <b>Masmorra Expirada</b>",
-            narrative(f"A incursão pela {view.dungeon_name} expirou."),
-            "O Vigor reservado foi devolvido.",
-        )
-        return Screen(text, "dungeon_crypt", _kb(back("dungeon:known")), "HTML")
-    if view.kind == "completed":
-        text = blocks(
-            "🏆 <b>Masmorra concluída</b>",
-            narrative(
-                "O Chefe foi derrotado e a incursão chega ao fim. O progresso e as "
-                "recompensas válidas da run são consolidados."
-            ),
-            rewards(reward_html(line) for line in view.reward_lines),
-            "✨ <b>Primeira Conclusão</b>" if view.first_clear else None,
-        )
-        return Screen(text, "dungeon_crypt", _kb(back("dungeon:known")), "HTML")
-    if view.kind == "confirm_abandon":
-        text = (
-            f"⛓️ {escape(view.dungeon_name)} · {escape(view.difficulty_label or '')}\n\n"
-            "Abandonar esta Masmorra? O Vigor reservado será devolvido; "
-            "consumíveis usados não voltam."
-        )
-        keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [_button("Abandonar", f"dungeon:a:{view.run_id.hex}:{view.state_version}")],
-                [_button("← Continuar", f"dungeon:back:{view.run_id.hex}:{view.state_version}")],
-            ]
-        )
-        return Screen(text, "dungeon_crypt", keyboard)
     text = f"⛓️ {escape(view.dungeon_name)}\n\nA execução atual não está disponível."
-    return Screen(
-        text,
-        "dungeon_crypt",
-        InlineKeyboardMarkup(inline_keyboard=[[_button("← Aventura", "adv:hub")]]),
-    )
+    return Screen(text, "dungeon_crypt", _kb(back("dungeon:known"), _main_menu()))
 
 
 def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
@@ -550,6 +429,6 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
     )
 
 
-def render_dungeons(view: DungeonView, *, difficulties: bool = False) -> Screen:
+def render_dungeons(view: DungeonView) -> Screen:
     """Dungeon screen with the art of its family (see asset_catalog)."""
-    return with_dungeon_art(_render_dungeons(view, difficulties=difficulties), view.family_id)
+    return with_dungeon_art(_render_dungeons(view), view.family_id)

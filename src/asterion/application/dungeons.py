@@ -329,6 +329,8 @@ from asterion.infrastructure.db.models import (
     DungeonRunMember,
     EquipmentItem,
     GameActivity,
+    Guild,
+    GuildMember,
     Quest,
     RewardComponent,
     RewardEvent,
@@ -992,6 +994,8 @@ class DungeonView:
     lobby_member_status: str | None = None
     member_status: str | None = None
     run_leader: bool = False
+    # (classe, tag de guilda) de cada linha de party_members, na mesma ordem.
+    party_identity: tuple[tuple[str, str | None], ...] = ()
 
 
 class DungeonService:
@@ -4478,7 +4482,25 @@ class DungeonService:
             )
             for run_member, member_character in party
         )
-        return self._view(
+        tags = (
+            dict(
+                (
+                    await session.execute(
+                        select(GuildMember.character_id, Guild.tag)
+                        .join(Guild, Guild.id == GuildMember.guild_id)
+                        .where(
+                            GuildMember.character_id.in_(
+                                [row.id for _, row in party]
+                            ),
+                            Guild.status == "active",
+                        )
+                    )
+                ).all()
+            )
+            if party
+            else {}
+        )
+        view = self._view(
             character,
             kind=kind,
             run=run,
@@ -4486,6 +4508,12 @@ class DungeonService:
             party_members=party_members,
             member_status=member.status if member is not None else None,
             run_leader=self._run_leader_id([row for row, _ in party]) == character.id,
+        )
+        return replace(
+            view,
+            party_identity=tuple(
+                (row.character_class, tags.get(row.id)) for _, row in party
+            ),
         )
 
     def _view(

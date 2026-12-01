@@ -412,7 +412,7 @@ def test_known_dungeon_list_displays_the_vde_fosso_and_family_callback():
     )
     screen = render_dungeons(view)
     assert "Fosso das Raízes" in screen.keyboard.inline_keyboard[0][0].text
-    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:fosso"
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:m:f"
 
 
 @pytest.mark.asyncio

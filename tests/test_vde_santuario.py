@@ -8,7 +8,7 @@ from sqlalchemy import select
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonService, DungeonView
 from asterion.application.knowledge_catalog import CODEX_BY_ID, CODEX_FRAGMENTS
-from asterion.bot.dungeon_ui import render_dungeon_difficulty, render_dungeons
+from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.combat import (
     _damage_aura_reduction,
     _enemy_action,
@@ -352,7 +352,7 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         ),
     )
     screen = render_dungeons(view)
-    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:sanctuary"
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:m:s"
 
     detail = DungeonView(
         kind="detail",
@@ -377,20 +377,14 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         ),
     )
     detail_screen = render_dungeons(detail)
-    # Bloco UI 1 §5: a tela da Masmorra escolhe a dificuldade; Iniciar, Grupo e
-    # Pareamento ficam nos Detalhes de cada dificuldade.
+    # Masmorras v1.0: a Masmorra escolhida leva direto a Solo ou Grupo.
     callbacks = {
         button.callback_data
-        for screen in (
-            detail_screen,
-            *(render_dungeon_difficulty(detail, suffix) for suffix in "sfr"),
-        )
-        for row in screen.keyboard.inline_keyboard
+        for row in detail_screen.keyboard.inline_keyboard
         for button in row
     }
-    assert "dungeon:start:s:s" in callbacks
-    assert "dungeon:group:s:s" in callbacks
-    assert "dungeon:queue:s:s" in callbacks
+    assert "dungeon:solo:s" in callbacks
+    assert "dungeon:group:s" in callbacks
 
     unknown_screen = render_dungeons(
         replace(detail, family_id="dungeon.vde.not_a_real_family")

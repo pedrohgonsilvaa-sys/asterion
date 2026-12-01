@@ -18,7 +18,7 @@ from asterion.application.dungeons import (
     _enemy_rewards_for,
 )
 from asterion.application.road import REGION, VARZEAS_BREJOS, VARZEAS_GALERIAS
-from asterion.bot.dungeon_ui import render_dungeon_difficulty, render_dungeons
+from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.combat import (
     Action,
     CombatEvent,
@@ -217,8 +217,8 @@ def test_varzeas_dungeon_known_and_detail_screens_expose_their_family_callbacks(
         for row in known_screen.keyboard.inline_keyboard
         for button in row
     }
-    assert "dungeon:varzeas-infirmary" in known_callbacks
-    assert "dungeon:varzeas-cistern" in known_callbacks
+    assert "dungeon:m:i" in known_callbacks
+    assert "dungeon:m:t" in known_callbacks
 
     for family_id, family_key in ((infirmary_id, "i"), (cistern_id, "t")):
         detail = DungeonView(
@@ -244,20 +244,14 @@ def test_varzeas_dungeon_known_and_detail_screens_expose_their_family_callbacks(
             ),
         )
         detail_screen = render_dungeons(detail)
-        # Bloco UI 1 §5: a tela da Masmorra escolhe a dificuldade; Iniciar, Grupo e
-        # Pareamento ficam nos Detalhes de cada dificuldade.
+        # Masmorras v1.0: a Masmorra escolhida leva direto a Solo ou Grupo.
         callbacks = {
             button.callback_data
-            for screen in (
-                detail_screen,
-                *(render_dungeon_difficulty(detail, suffix) for suffix in "sfr"),
-            )
-            for row in screen.keyboard.inline_keyboard
+            for row in detail_screen.keyboard.inline_keyboard
             for button in row
         }
-        assert f"dungeon:start:{family_key}:s" in callbacks
-        assert f"dungeon:group:{family_key}:f" in callbacks
-        assert f"dungeon:queue:{family_key}:f" in callbacks
+        assert f"dungeon:solo:{family_key}" in callbacks
+        assert f"dungeon:group:{family_key}" in callbacks
 
 
 def test_varzeas_dungeon_barrier_durations_and_global_action_default():

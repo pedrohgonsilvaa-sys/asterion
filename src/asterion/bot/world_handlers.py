@@ -3528,24 +3528,24 @@ def world_router(
                     explore_message = explore_view.result_text
         dungeon = None
         family_by_location = {
-            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:crypt"),
-            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:galleries"),
-            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:sanctuary"),
+            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:m:c"),
+            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:m:g"),
+            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:m:s"),
             NARETH_CANAIS: (
                 "dungeon.nareth.galerias_meridiano",
-                "dungeon:nareth-galleries",
+                "dungeon:m:n",
             ),
             NARETH_OBSERVATORIO: (
                 "dungeon.nareth.observatorio_afundado",
-                "dungeon:nareth-observatory",
+                "dungeon:m:o",
             ),
             CONFINS_ESTRADAS_AUSENTES_LABEL: (
                 "dungeon.confins.arquivo_retorno",
-                "dungeon:confins-arquivo",
+                "dungeon:m:a",
             ),
             CONFINS_NO_CENTRAL_LABEL: (
                 "dungeon.confins.camara_contradicoes",
-                "dungeon:confins-contradicoes",
+                "dungeon:m:v",
             ),
         }
         family = family_by_location.get(view.location)

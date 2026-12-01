@@ -373,7 +373,7 @@ def test_armor_training_uses_canonical_terms():
 
 def test_dungeon_screens_follow_the_mold_with_canonical_values():
     from asterion.application.dungeons import DungeonView
-    from asterion.bot.dungeon_ui import render_dungeon_difficulty, render_dungeons
+    from asterion.bot.dungeon_ui import render_dungeons
 
     base = dict(
         character_id=uuid4(),
@@ -399,21 +399,14 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
             **base,
         )
     )
-    assert _labels(known) == [["🏚️ Cripta", "🏛️ Galerias"], ["↩️ Retornar"]]
-    detail_view = DungeonView("detail", **base)
-    intro = render_dungeons(detail_view)
-    assert _labels(intro) == [["⚔️ Entrar"], ["↩️ Retornar"]]
-    detail = render_dungeons(detail_view, difficulties=True)
-    assert _labels(detail) == [["🟢 Estável"], ["🟠 Fraturada"], ["🔴 Ruptura"], ["↩️ Retornar"]]
-    assert "Estável" not in detail.text.split("\n")[0]
-    stable = render_dungeon_difficulty(detail_view, "s")
-    assert "⭐ <b>Nível</b> · <code>4</code>" in stable.text
-    assert "⚔️ <b>Encontros</b> · <code>5</code>" in stable.text
-    assert "⚡ <b>Vigor</b> · <code>25</code>" in stable.text
-    assert _labels(stable)[0] == ["🗝️ Iniciar Masmorra"]
-    assert "⚡ <b>Vigor</b> · <code>35</code>" in render_dungeon_difficulty(detail_view, "f").text
-    assert _labels(render_dungeon_difficulty(detail_view, "f"))[0] == ["🔒 Concluir Estável"]
-    assert "⚡ <b>Vigor</b> · <code>50</code>" in render_dungeon_difficulty(detail_view, "r").text
+    assert _labels(known) == [
+        ["⛓️ Cripta do Ocaso"],
+        ["🏛️ Galerias do Vigia"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    intro = render_dungeons(DungeonView("detail", **base))
+    assert _labels(intro) == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )
@@ -427,5 +420,5 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         )
         assert "Recompensas" not in ready.text and "XP" not in ready.text
     failed = render_dungeons(DungeonView("failed", **base))
-    assert failed.text.startswith("💀 <b>Masmorra Falhada</b>")
+    assert failed.text.startswith("💀 <b>Masmorra Fracassada</b>")
     assert "Tentar" not in str(_labels(failed))

@@ -149,13 +149,14 @@ async def test_explicit_unknown_dungeon_family_resumes_without_falling_back_to_c
     actor = 774410
     service = AsyncMock()
     service.resume.return_value = None
+    service.known.return_value = None
     dispatcher = Dispatcher(disable_fsm=True)
     dispatcher.include_router(dungeon_router(service, {}))
     bot = _telegram()
 
     await dispatcher.feed_raw_update(
         bot,
-        callback_update("dungeon:start:x:s", update_id=774411, actor=actor),
+        callback_update("dungeon:solo:x", update_id=774411, actor=actor),
     )
 
     service.resume.assert_awaited_once_with(actor)
@@ -163,34 +164,50 @@ async def test_explicit_unknown_dungeon_family_resumes_without_falling_back_to_c
     service.detail.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    "data",
+    (
+        "dungeon:start:s",
+        "dungeon:start:c:s",
+        "dungeon:queue:c:s",
+        "dungeon:ready:00:1",
+        "dungeon:d:c:s",
+        "dungeon:enter:c",
+        "dungeon:crypt",
+        "dungeon:group:c:s",
+        "dungeon:noop",
+    ),
+)
 @pytest.mark.asyncio
-async def test_legacy_dungeon_start_callback_still_targets_the_crypt():
+async def test_legacy_dungeon_callbacks_only_resume(data):
     actor = 774412
     service = AsyncMock()
-    service.start_solo.return_value = None
+    service.resume.return_value = None
+    service.known.return_value = None
     dispatcher = Dispatcher(disable_fsm=True)
     dispatcher.include_router(dungeon_router(service, {}))
     bot = _telegram()
 
     await dispatcher.feed_raw_update(
         bot,
-        callback_update("dungeon:start:s", update_id=774413, actor=actor),
+        callback_update(data, update_id=774413, actor=actor),
     )
 
-    service.start_solo.assert_awaited_once_with(
-        actor, "stable", "dungeon.tdo.cripta_ocaso"
-    )
+    service.resume.assert_awaited_once_with(actor)
+    service.start_solo.assert_not_awaited()
+    service.prepare_group.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
     ("family_key", "family_id"),
     (
+        ("c", "dungeon.tdo.cripta_ocaso"),
         ("i", "dungeon.varzeas.enfermaria_afundada"),
         ("t", "dungeon.varzeas.cisterna_transferencia"),
     ),
 )
 @pytest.mark.asyncio
-async def test_varzeas_dungeon_start_callback_resolves_family(family_key, family_id):
+async def test_solo_callback_resolves_family_without_difficulty(family_key, family_id):
     actor = 774414
     service = AsyncMock()
     service.start_solo.return_value = None
@@ -200,12 +217,10 @@ async def test_varzeas_dungeon_start_callback_resolves_family(family_key, family
 
     await dispatcher.feed_raw_update(
         bot,
-        callback_update(
-            f"dungeon:start:{family_key}:s", update_id=774415, actor=actor
-        ),
+        callback_update(f"dungeon:solo:{family_key}", update_id=774415, actor=actor),
     )
 
-    service.start_solo.assert_awaited_once_with(actor, "stable", family_id)
+    service.start_solo.assert_awaited_once_with(actor, family_id)
 
 
 async def _fosso_encounter_two_fixture(database, actor):
