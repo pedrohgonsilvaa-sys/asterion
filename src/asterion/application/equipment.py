@@ -58,6 +58,7 @@ class EquipmentMutationCode(StrEnum):
     MYTHIC_LIMIT = "mythic_limit"
     WEAPON_UNMAPPED = "weapon_unmapped"
     WEAPON_PROFICIENCY_REQUIRED = "weapon_proficiency_required"
+    ARMOR_PROFICIENCY_VESTE = "armor_proficiency_veste"
     ARMOR_PROFICIENCY_LEVE = "armor_proficiency_leve"
     ARMOR_PROFICIENCY_MEDIA = "armor_proficiency_media"
     ARMOR_PROFICIENCY_PESADA = "armor_proficiency_pesada"
@@ -411,6 +412,7 @@ class EquipmentService:
 
 
 ARMOR_PROFICIENCY_CODES = {
+    "veste": EquipmentMutationCode.ARMOR_PROFICIENCY_VESTE,
     "leve": EquipmentMutationCode.ARMOR_PROFICIENCY_LEVE,
     "media": EquipmentMutationCode.ARMOR_PROFICIENCY_MEDIA,
     "pesada": EquipmentMutationCode.ARMOR_PROFICIENCY_PESADA,

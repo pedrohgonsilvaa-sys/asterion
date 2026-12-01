@@ -14,6 +14,8 @@ from types import MappingProxyType
 from asterion.domain.regional_equipment import ARMOR_CLASSES
 
 INITIAL_ARMOR_CLASS = "veste"
+# Only these Classes start with Veste (SOURCE_AUTHORITY.md, 2026-12-01); the others buy it.
+VESTE_STARTING_CLASSES = frozenset({"tecelao", "oraculo"})
 
 ARMOR_CLASS_LABELS = MappingProxyType(
     {"veste": "Veste", "leve": "Leve", "media": "Média", "pesada": "Pesada"}
@@ -30,7 +32,7 @@ class ArmorTerms:
 # Override 2026-12-01 (SOURCE_AUTHORITY.md): no level gate; the Coroas cost stays.
 ARMOR_TERMS = MappingProxyType(
     {
-        "veste": ArmorTerms("veste", 1, 0),
+        "veste": ArmorTerms("veste", 1, 500),  # 500 Coroas: value chosen for author review
         "leve": ArmorTerms("leve", 1, 1_000),
         "media": ArmorTerms("media", 1, 4_000),
         "pesada": ArmorTerms("pesada", 1, 10_000),

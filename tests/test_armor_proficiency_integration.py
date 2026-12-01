@@ -31,7 +31,9 @@ from asterion.infrastructure.db.models import (
 REFUGE = "Refúgio do Ocaso"
 
 
-async def _seed(database, actor, *, level=60, crowns=0, location=REFUGE, owned=()):
+async def _seed(
+    database, actor, *, level=60, crowns=0, location=REFUGE, owned=(), character_class="tecelao"
+):
     character_id = uuid4()
     suffix = "".join(chr(ord("a") + int(digit)) for digit in str(actor))
     async with database[1].begin() as session:
@@ -43,7 +45,7 @@ async def _seed(database, actor, *, level=60, crowns=0, location=REFUGE, owned=(
                 server_id="ocaso",
                 name=f"A{suffix}",
                 race="remanescente",
-                character_class="sentinela",
+                character_class=character_class,
                 stage="menu:ready",
                 ruleset_version="gdd-1.7.0-baseline-1.0",
                 level=level,
@@ -220,3 +222,15 @@ async def test_armor_proficiency_is_independent_and_weapons_are_unaffected(datab
     assert (await trainer.learn(9492, "leve")).learned
     assert await _owned(database, character_id) == {"veste", "leve", "pesada"}
     assert await _crowns(database, character_id) == 19_000
+
+
+async def test_veste_is_free_only_for_tecelao_and_oraculo_others_buy_it(database):
+    # SOURCE_AUTHORITY.md (2026-12-01): Veste is initial only for Tecelão and Oráculo.
+    trainer = ArmorTrainerService(database[1], "ocaso")
+    starter = await _seed(database, 9495, crowns=0, character_class="oraculo")
+    assert await _owned(database, starter) == {"veste"}
+    buyer = await _seed(database, 9496, crowns=1_000, character_class="sentinela")
+    assert await _owned(database, buyer) == set()
+    assert (await trainer.learn(9496, "veste")).learned
+    assert await _crowns(database, buyer) == 500
+    assert await _owned(database, buyer) == {"veste"}
