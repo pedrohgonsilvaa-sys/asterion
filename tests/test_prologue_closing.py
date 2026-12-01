@@ -160,19 +160,22 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     assert screen.text.startswith(f"<i>{PERSISTENT_NARRATION[enemy_id]}</i>\n")
     attack = (
         rf"(⚔️ {NAME} causou <b>\d+ de dano\.</b>"
-        rf"|💥 <b>CRÍTICO!</b> {NAME} causou <b>\d+ de dano!</b>)"
+        rf"|💥 CRÍTICO! {NAME} causou <b>\d+ de dano!</b>)"
     )
     assert re.search(attack, screen.text)
     assert "O som" not in screen.text and "Eltharin" not in screen.text
 
 
-def test_art_use_is_named_in_history():
+def test_art_use_is_reported_by_result_without_naming_the_art():
     view = combat_view("dog_cinereo")
     combat = act(act(act(view.combat, "attack"), "defend"), "art")
     screen = render_combat(CombatView(view.activity_id, view.encounter_id, view.character_id,
                                       combat, view.stage, 0))
     assert "Histórico" in screen.text
-    assert re.search(r"Disparo Preciso", screen.text)
+    # O Histórico mostra o resultado; o nome da Arte fica só no botão.
+    history = screen.text.split("Histórico", 1)[1]
+    assert "Disparo Preciso" not in history
+    assert re.search(r"causou <b>\d+ de dano[.!]</b>", history)
 
 
 @pytest.mark.parametrize(("enemy_id", "_emoji", "_name"), ENEMIES)

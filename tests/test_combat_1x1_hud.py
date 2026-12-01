@@ -112,19 +112,20 @@ def test_normal_attack_and_critical_use_the_closed_conventions():
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
-    assert "💥 <b>CRÍTICO!</b> Oblek causou <b>110 de dano!</b>" in text
+    assert "💥 CRÍTICO! Oblek causou <b>110 de dano!</b>" in text
     line = next(row for row in text.split("\n") if "CRÍTICO" in row)
     assert "⚔️" not in line and "Crítico." not in line
 
 
-def test_creature_basic_attack_uses_the_sword_without_clan_tag():
+def test_creature_basic_attack_uses_its_own_emoji_without_clan_tag():
     combat = _road()
     combat.events.append(
         CombatEvent(1, 1, "enemy", "bite", "player", damage=63, actor_entity_id="enemy")
     )
     combat.events.append(CombatEvent(0, 1, "player", "attack", "enemy", damage=10))
     text = render_combat(_view(combat)).text
-    assert f"⚔️ {combat.fighters['enemy'].name} causou <b>63 de dano.</b>" in text
+    # O emoji do inimigo é o da criatura (nunca o ⚔️ genérico do jogador).
+    assert f"🐺 {combat.fighters['enemy'].name} causou <b>63 de dano.</b>" in text
 
 
 def test_clan_tag_comes_from_the_fighter_name_and_npcs_have_none():
@@ -246,15 +247,16 @@ def test_pvp_state_b_shows_history_with_turn():
 # ------------------------------------------------- decisões do autor (v1.0+)
 
 
-def test_art_lines_use_the_art_own_emoji_and_critical_only_the_explosion():
+def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat = _road()
     combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
     combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
     text = render_combat(_view(combat)).text
-    assert "🏹 Oblek usou <b>Disparo Preciso</b> e causou <b>84 de dano.</b>" in text
+    assert "⚔️ Oblek causou <b>84 de dano.</b>" in text
+    assert "Disparo Preciso" not in text.split("Histórico")[1]
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
-    assert "💥 <b>CRÍTICO!</b> Oblek usou <b>Disparo Preciso</b> e causou" in text
+    assert "💥 CRÍTICO! Oblek causou <b>140 de dano!</b>" in text
 
 
 def test_aim_gain_line_and_interpor_token():

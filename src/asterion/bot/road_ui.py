@@ -1,6 +1,7 @@
 """Player-facing screens for the Estrada loop."""
 # ruff: noqa: E501
 
+import re
 from datetime import UTC, datetime
 from html import escape
 
@@ -57,6 +58,7 @@ from asterion.bot.asset_catalog import location_key, with_creature_art
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
+from asterion.bot.ui_format import blocks
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -383,6 +385,17 @@ def render_road(view: RoadView) -> Screen:
         )
         keyboard = [[back_to_hunt]]
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
+    if view.kind == "exploration" and _is_tdo_desbravar_result(view):
+        if view.recovery_brazier and view.recovery_location:
+            # Derrota no Desbravar: mesmo shell da Derrota de combate.
+            return Screen(
+                blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
+                location_key(view.recovery_location or view.location),
+                _result_keyboard(),
+                parse_mode="HTML",
+            )
+        if view.result_id == "explore.tdo.charneca.cripta":
+            return render_crypt_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -949,29 +962,109 @@ def _is_tdo_hunt(view: RoadView) -> bool:
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
 
+def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
+    """Variação estável (mesma atividade, mesmo texto) para as narrações de resultado."""
+    seed = view.activity_id.int if view.activity_id is not None else len(view.location)
+    return options[seed % len(options)]
+
+
+def _victory_narration(view: RoadView) -> str:
+    creature = escape(view.creature) if view.creature else "a criatura"
+    place = escape(view.location)
+    options = (
+        f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
+        "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
+        "a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas "
+        "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
+        "caminho está livre.",
+        f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
+        "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
+        "já não parece tão hostil. Você limpa a lâmina, observa os vestígios da luta e guarda "
+        "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
+        f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
+        f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
+        "fraco das brasas ao longe. A vitória é pequena diante da vastidão da região, mas "
+        "basta para que cada passo seguinte seja dado com mais firmeza.",
+    )
+    return _result_variant(view, options)
+
+
+def _defeat_narration(view: RoadView) -> str:
+    brazier = escape(view.recovery_brazier) if view.recovery_brazier else "um braseiro da região"
+    options = (
+        "As forças se esvaem e o mundo se estreita num clarão de cinza e dor. O último "
+        "pensamento é o de um chão frio sob o rosto, enquanto o combate se perde ao longe. "
+        f"Quando a consciência volta, há o calor de {brazier} e o corpo, refeito, ainda "
+        "guarda o peso da derrota.",
+        "O golpe final chega antes que a guarda se refaça. A escuridão cobre a vista e o "
+        "som da luta some como se tivesse sido engolido pela fuligem. Aos poucos, o frio "
+        f"cede ao calor de {brazier}: você sobrevive, mas a lembrança da queda acompanha "
+        "cada respiração.",
+        "Os joelhos cedem, e a estrada parece subir de encontro ao rosto. Entre o zumbido "
+        "nos ouvidos e o gosto de cinza, resta a certeza de que não foi hoje. Quando os "
+        f"olhos voltam a abrir, é {brazier} quem ilumina o caminho de volta, e a aventura "
+        "ainda espera por você.",
+    )
+    return _result_variant(view, options)
+
+
+CRYPT_DISCOVERY_TEXT = (
+    "Entre pedras úmidas e corredores onde a fuligem parece ter sido enterrada junto com "
+    "os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da passagem é "
+    "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
+    "tempo."
+)
+_XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
+
+
+def render_crypt_discovery(view: RoadView) -> Screen:
+    """Descoberta da Cripta do Ocaso: só apresentação; gates e registro não mudam."""
+    from asterion.bot.ui_format import blocks
+
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append("🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>")
+    text = blocks(
+        "🏰 <b>Cripta do Ocaso</b>",
+        f"<i>{CRYPT_DISCOVERY_TEXT}</i>",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    return Screen(text, "dungeon.tdo.cripta_ocaso", _result_keyboard(), parse_mode="HTML")
+
+
+def _result_keyboard():
+    from asterion.bot.ui_format import button, keyboard
+
+    # Desbravar (⛰️) segue para outro evento; Menu Principal fica separado.
+    return keyboard(
+        [button("⛰️ Desbravar", "tdo:explore")],
+        [button("🏠 Menu Principal", "menu:back")],
+    )
+
+
 def render_tdo_hunt_result(view: RoadView) -> Screen:
-    """Vitória ou Derrota de Caçada: título → narrativa → Recompensas → próxima etapa."""
-    from asterion.bot.ui_format import back, blocks, keyboard, narrative, rewards
+    """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
+    from asterion.bot.asset_catalog import creature_result_image_key
+    from asterion.bot.ui_format import blocks, rewards
 
     victory = view.kind == "hunt_victory"
-    first, second = HUNT_VICTORY_TEXT if victory else HUNT_DEFEAT_TEXT
-    # Derrota: a recuperação no Braseiro já aconteceu no serviço; a tela só a mostra.
-    recovery = None
-    if not victory:
-        brazier = view.recovery_brazier or "Braseiro da Estrada"
-        recovery = f"🔥 <b>{escape(brazier)}</b> · ❤️ HP restaurado"
-    text = blocks(
-        "🏆 <b>Vitória</b>" if victory else "💀 <b>Derrota</b>",
-        narrative(first),
-        narrative(second),
-        rewards(view.reward_lines) if victory else recovery,
-    )
-    # Decisão do autor 2026-11-29 (Entregas 2 e 2c): o resultado volta à ⚔️ Aventura.
-    return Screen(
-        text,
-        "road_victory" if victory else "road_defeat",
-        keyboard(back("adv:hub")),
-        parse_mode="HTML",
-    )
+    if victory:
+        text = blocks(
+            "🏆 <b>Vitória</b>",
+            f"<i>{_victory_narration(view)}</i>",
+            rewards(view.reward_lines),
+        )
+        image = creature_result_image_key(view.creature, view.location, view.variant) or (
+            "road_victory"
+        )
+    else:
+        text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
+        image = (
+            creature_result_image_key(view.creature, view.location, view.variant)
+            or location_key(view.recovery_location or view.location)
+        )
+    return Screen(text, image, _result_keyboard(), parse_mode="HTML")
 
 

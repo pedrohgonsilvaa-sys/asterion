@@ -259,10 +259,12 @@ def test_hunt_victory_follows_47_3_structure():
     view = _victory()
     screen = render_road(view)
     # Bloco UI 1 §4 substitui a 47.3: narrativa + Recompensas sem linha vazia.
-    assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>O confronto chega ao fim")
+    assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
+    assert "Cão Cinéreo" in screen.text  # narração imersiva com a criatura do evento
     assert screen.text.endswith("🎁 <b>Recompensas:</b>\n✨ XP · 120\n🪙 Coroas · 15")
+    assert screen.image_key.startswith("creature:")
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [("↩️ Retornar", "adv:hub")]
+    assert pairs == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
     # nada de texto inventado: sem "Caçada concluída" nem flavor
     assert "Caçada concluída" not in screen.text
 

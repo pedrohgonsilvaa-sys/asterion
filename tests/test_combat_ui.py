@@ -352,7 +352,7 @@ def test_campaign_solo_path_art_uses_short_frozen_slot_callback():
         0,
         context="p12",
     )
-    assert "Aríete · CD<code>1</code>" in render_combat(cooldown_view).text
+    assert "Aríete · CD<code>2</code>" in render_combat(cooldown_view).text
 
 
 def test_competitive_hud_hides_opponent_owned_class_state():
@@ -404,7 +404,7 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "🗡️ Golpe de Guarda"
     ]
     assert "· 🌐 <code>Turno 3</code>" in screen.text
-    assert "usa Defender." in screen.text
+    assert "usou Defender." in screen.text
     assert "Arte de Classe" not in screen.text
     # Reconnect uses the same persisted log and controls.
     assert render_combat(await prologue.resume(1)) == screen

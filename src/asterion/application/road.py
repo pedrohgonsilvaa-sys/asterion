@@ -7948,8 +7948,8 @@ class RoadService:
                 )
             elif row.kind == "bestiary":
                 reward_lines.append(
-                    f"📖 Bestiário · {payload.get('creature_name', 'Atualização registrada')} · "
-                    f"{payload.get('stage_label', payload.get('stage', 'Atualizado'))}"
+                    f"📖 <b>{html_escape(str(payload.get('creature_name', 'Atualização registrada')))}</b>"
+                    f" · <code>{html_escape(str(payload.get('stage_label', payload.get('stage', 'Atualizado'))))}</code>"
                 )
             else:
                 label = html_escape(str(labels.get(row.item_id, row.item_id or row.kind)))

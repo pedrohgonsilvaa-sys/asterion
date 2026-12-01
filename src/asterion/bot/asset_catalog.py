@@ -329,6 +329,20 @@ def _creature_id_for_fighter(fighter, key: str) -> str | None:
     return None
 
 
+def creature_result_image_key(
+    name: str | None, location: str | None, variant: str | None = None
+) -> str | None:
+    """Arte da criatura (mapa + estado) para as telas de resultado; ``None`` sem criatura."""
+    if not name:
+        return None
+    creature_id = next(
+        (cid for cid, creature in _CREATURES_BY_ID.items() if creature.name == name), None
+    )
+    if creature_id is None:
+        return None
+    return creature_image_key(creature_id, location, variant)
+
+
 def with_creature_art(
     screen: Screen,
     combat,

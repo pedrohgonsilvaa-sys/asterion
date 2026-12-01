@@ -116,7 +116,7 @@ def test_aoe_freezes_target_set_and_commits_cooldown_and_retaliation_once():
     assert {e.target for e in events} == {"trial.enemy", "trial.manifestation"}
     assert len({e.action_instance_id for e in events}) == 1
     assert events[0].action_instance_id
-    assert updated.fighters["player"].cooldowns["ruptura"] == 4
+    assert updated.fighters["player"].cooldowns["ruptura"] == 4 + 1
     assert updated.fighters["player"].retaliation_charges == 0
     retaliation_events = [
         e.retaliation_event

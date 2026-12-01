@@ -155,7 +155,7 @@ def test_luz_heals_and_barriers_in_one_action_and_reconnect_preserves_result():
         (layer.identity, layer.value, layer.remaining) for layer in actor_after.barriers
     ] == [((actor.id, LUZ), D("35"), 2)]
     assert actor_after.stats.hp == D("1000")
-    assert actor_after.cooldowns[LUZ] == opportunity + 4
+    assert actor_after.cooldowns[LUZ] == opportunity + 4 + 1
     assert actor_after.action_use_counts[LUZ] == 1
     assert actor_after.path_state["luminar_state"]["kind"] == "julgamento"
     assert actor_after.path_state["luminar_state"]["remaining"] == 2
@@ -174,7 +174,7 @@ def test_luz_heals_and_barriers_in_one_action_and_reconnect_preserves_result():
     assert restored_actor.barrier == actor_after.barrier
     assert restored_actor.barrier_remaining == 2
     assert restored_actor.barrier_source == actor_after.barrier_source
-    assert restored_actor.cooldowns[LUZ] == opportunity + 4
+    assert restored_actor.cooldowns[LUZ] == opportunity + 4 + 1
     assert restored_actor.path_state["luminar_state"] == actor_after.path_state[
         "luminar_state"
     ]

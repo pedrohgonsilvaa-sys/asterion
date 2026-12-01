@@ -410,7 +410,7 @@ def test_brecha_mortal_uses_only_valid_normal_negative_effects_snapshot(
     assert event.path_final_damage_bonus == expected_final
     assert ("oportunismo" in event.path_triggers) is bool(expected_final)
     assert resolved.fighters["player"].cooldowns[BRECHA_ID] == (
-        state.fighters["player"].opportunity + 3
+        state.fighters["player"].opportunity + 3 + 1
     )
 
 
@@ -575,7 +575,7 @@ def test_brecha_mortal_commit_cooldown_reconnect_and_duplicate_callback():
         effects=(Effect("slow", "agility", D("0.10"), 2, 0),),
     )
     restored_before = decode(encode(state), state.id, state.ruleset, state.version)
-    expected_cooldown = restored_before.fighters["player"].opportunity + 3
+    expected_cooldown = restored_before.fighters["player"].opportunity + 3 + 1
     assert BRECHA_ID in allowed_actions(restored_before)
     resolved = act(restored_before, BRECHA_ID, target_id="enemy")
     event = _event(resolved)

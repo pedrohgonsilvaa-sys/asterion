@@ -231,6 +231,13 @@ def test_desbravar_combat_result_returns_to_the_adventure_menu():
             recovery_location=REFUGE if recovery else None,
         )
         buttons = [b for row in render_road(view).keyboard.inline_keyboard for b in row]
-        assert [(b.text, b.callback_data) for b in buttons] == [
-            ("← Aventura", f"tdo:explore:ack:{attempt.hex}")
-        ]
+        if recovery is None:
+            assert [(b.text, b.callback_data) for b in buttons] == [
+                ("← Aventura", f"tdo:explore:ack:{attempt.hex}")
+            ]
+        else:
+            # Derrota: shell aprovado (Desbravar continua a aventura; Menu Principal à parte).
+            assert [(b.text, b.callback_data) for b in buttons] == [
+                ("⛰️ Desbravar", "tdo:explore"),
+                ("🏠 Menu Principal", "menu:back"),
+            ]

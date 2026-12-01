@@ -435,8 +435,8 @@ def combat_router(
         except (KeyError, ValueError, TypeError):
             await query.answer()
             return
-        if road is not None and data.action.startswith("a"):
-            # Arte em recarga: o botão continua visível, mas o clique só avisa.
+        if road is not None and data.action.startswith(("a", "defend")):
+            # Arte/Defender em recarga: o botão continua visível, mas o clique só avisa.
             current = await road.resume(query.from_user.id)
             if (
                 current is not None

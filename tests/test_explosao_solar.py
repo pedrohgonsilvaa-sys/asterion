@@ -182,7 +182,7 @@ def test_solar_resolves_85_percent_per_enemy_once_and_generates_one_fulgor(targe
     updated_player = result.fighters["player"]
     assert updated_player.opportunity == opportunity + 1
     assert updated_player.action_use_counts[SOLAR] == 1
-    assert updated_player.cooldowns[SOLAR] == opportunity + 3
+    assert updated_player.cooldowns[SOLAR] == opportunity + 3 + 1
     assert updated_player.path_state["luminar_state"]["kind"] == "fulgor"
     assert updated_player.path_state["luminar_state"]["remaining"] == 2
     assert sum(

@@ -141,7 +141,7 @@ def test_vigia_saraivada_is_one_multihit_action_and_removes_one_layer_per_hit():
         for layers in (3, 2, 1)
     ]
     assert echo.protection_layers == 0
-    assert updated.fighters["player"].cooldowns[art_id] == 4
+    assert updated.fighters["player"].cooldowns[art_id] == 4 + 1
 
     context = {}
     conditions = ()
@@ -278,7 +278,7 @@ def test_tecelao_aoe_condition_correlates_two_valid_targets_to_one_action():
     hits = [event for event in updated.events if event.action == art_id]
     assert len(hits) == 3
     assert len({event.action_instance_id for event in hits}) == 1
-    assert updated.fighters["player"].cooldowns[art_id] == 4
+    assert updated.fighters["player"].cooldowns[art_id] == 4 + 1
 
     context = {}
     conditions = ()

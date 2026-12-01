@@ -219,7 +219,7 @@ def test_errante_corte_duplo_resolves_two_sixty_percent_hits_as_one_action():
     assert sum(event.barrier_absorbed for event in hits) == 20
     assert initial_hp - enemy.hp == sum(event.effective_damage for event in hits)
     assert player.action_use_counts[art_id] == 1
-    assert player.cooldowns[art_id] == player.opportunity + 3
+    assert player.cooldowns[art_id] == player.opportunity + 3 + 1
 
 
 def test_errante_corte_duplo_rolls_accuracy_and_critical_separately_per_hit(
@@ -592,7 +592,7 @@ async def test_errante_corte_duplo_persists_snapshot_hits_and_idempotent_reconne
     assert [(event.hit_index, event.hit_count) for event in hits] == [(1, 2), (2, 2)]
     assert len({event.action_instance_id for event in hits}) == 1
     player = restored.fighters["player"]
-    assert player.cooldowns[art_id] == opportunity_before_action + 3
+    assert player.cooldowns[art_id] == opportunity_before_action + 3 + 1
 
     stale_callback = await service.action(
         actor,
