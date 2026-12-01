@@ -899,6 +899,12 @@ def event_line(
     if event.action.startswith("prepare:"):
         # Só existe evento de preparação quando o domínio guardou a Ação Preparada
         # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto.
+        if not compact:
+            # Telas de missão/chefe mantêm o telégrafo com o nome da Arte.
+            action_id = event.action.split(":", 1)[1]
+            prepared = state.enemy_actions.get(action_id)
+            label = escape(prepared.name if prepared else "ataque")
+            return f"☄️ <b>{actor_name}</b> prepara <b>{label}</b>."
         target = _fighter_for_event(state, event.target)
         target_part = f" contra <b>{escape(target.name)}</b>" if target is not None else ""
         return f"☄️ <b>{actor_name}</b> prepara um golpe pesado{target_part}."

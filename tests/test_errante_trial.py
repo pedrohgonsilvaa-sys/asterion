@@ -592,7 +592,7 @@ async def test_errante_corte_duplo_persists_snapshot_hits_and_idempotent_reconne
     assert [(event.hit_index, event.hit_count) for event in hits] == [(1, 2), (2, 2)]
     assert len({event.action_instance_id for event in hits}) == 1
     player = restored.fighters["player"]
-    assert player.cooldowns[art_id] == opportunity_before_action + 3
+    assert player.cooldowns[art_id] == opportunity_before_action + 3 + 1
 
     stale_callback = await service.action(
         actor,

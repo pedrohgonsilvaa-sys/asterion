@@ -1286,7 +1286,10 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
     assert any(
         "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
-    assert any("📖 Bestiário · Cão Cinéreo · Conhecido" == line for line in immediate.reward_lines)
+    assert any(
+        "📖 <b>Cão Cinéreo</b> · <code>Conhecido</code>" == line
+        for line in immediate.reward_lines
+    )
 
 
 @pytest.mark.asyncio

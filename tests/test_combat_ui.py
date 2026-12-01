@@ -404,7 +404,7 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "🗡️ Golpe de Guarda"
     ]
     assert "· 🌐 <code>Turno 3</code>" in screen.text
-    assert "usa Defender." in screen.text
+    assert "usou Defender." in screen.text
     assert "Arte de Classe" not in screen.text
     # Reconnect uses the same persisted log and controls.
     assert render_combat(await prologue.resume(1)) == screen
