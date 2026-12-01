@@ -261,7 +261,7 @@ async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
     monkeypatch.setattr(vigor_module, "utcnow", lambda: clock["now"])
     service = DungeonService(sessions, "ocaso")
 
-    started = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
+    started = await service.start_solo(actor, GALLERIES_FAMILY_ID)
     assert started is not None and started.kind == "ready"
     run_id = started.run_id
     assert run_id is not None
@@ -276,7 +276,7 @@ async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert run_count == 1
-        assert member.vigor_reserved == expected_reserved
+        assert member.vigor_short is (expected_reserved == 0)
         assert character.vigor == 0
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
@@ -296,7 +296,7 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
 
     monkeypatch.setattr(vigor_module, "utcnow", lambda: anchor + INTERVAL * 25)
     view = await DungeonService(sessions, "ocaso").start_solo(
-        actor, "stable", GALLERIES_FAMILY_ID
+        actor, GALLERIES_FAMILY_ID
     )
 
     assert view is not None and view.kind == "ready"

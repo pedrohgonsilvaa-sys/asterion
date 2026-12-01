@@ -145,14 +145,14 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
 
     service = DungeonService(sessions, "ocaso")
     clock.current += timedelta(seconds=elapsed_seconds)
-    accepted = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
+    accepted = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
     assert accepted is not None and accepted.kind == "ready"
     assert accepted.run_id is not None and accepted.vigor == 0
     run_id = accepted.run_id
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
     assert resumed is not None and resumed.run_id == run_id
-    retried_start = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
+    retried_start = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
     assert retried_start is not None and retried_start.run_id == run_id
     async with sessions() as session:
         runs = (
@@ -167,7 +167,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         )
         character = await session.get(Character, character_id)
         assert len(runs) == 1 and runs[0].id == run_id and runs[0].status == "active"
-        assert member is not None and member.vigor_reserved == expected_reserved
+        assert member is not None and member.vigor_short is (expected_reserved == 0)
         assert character is not None and character.vigor == 0
 
 

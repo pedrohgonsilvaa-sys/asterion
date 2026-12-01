@@ -406,14 +406,14 @@ async def test_dungeon_solo_minimum_level_is_start_of_band(database, family, loc
     _id, sessions = await _seed(
         database, actor, level=low, location=location, unlocks=(family,)
     )
-    refused = await DungeonService(sessions, SERVER).start_solo(actor, "stable", family)
+    refused = await DungeonService(sessions, SERVER).start_solo(actor, family)
     assert refused is not None and refused.reason == "level"
 
     actor2 = 774200 + ok
     _id2, sessions2 = await _seed(
         database, actor2, level=ok, location=location, unlocks=(family,)
     )
-    entered = await DungeonService(sessions2, SERVER).start_solo(actor2, "stable", family)
+    entered = await DungeonService(sessions2, SERVER).start_solo(actor2, family)
     assert entered is not None and entered.reason != "level" and entered.run_id is not None
 
 
@@ -452,7 +452,7 @@ async def test_dungeon_group_refuses_member_below_minimum(database, family, loca
         session.add(WorldState(character_id=guest_id, region=REGION, location=location))
         session.add(Unlock(character_id=guest_id, unlock_id=family))
     service = DungeonService(sessions, SERVER)
-    lobby = await service.prepare_group(host, family, "stable")
+    lobby = await service.prepare_group(host, family)
     invited = await service.invite_by_name(host, lobby.lobby_id, lobby.lobby_version, "Convidado")
     pending = await service.pending_invite(guest)
     if pending is None:

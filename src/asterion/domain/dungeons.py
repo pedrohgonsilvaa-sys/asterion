@@ -21,6 +21,9 @@ BASIC_MATERIALS = (
     "material.tdo.erva_cinzenta",
     "material.tdo.residuo_ocaso",
 )
+# Masmorras v1.0 §2: dificuldade única. Runs novas sempre usam este perfil;
+# "fractured" e "rupture" ficam só para resolver runs antigas.
+DEFAULT_DIFFICULTY = "stable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,36 +132,6 @@ def stable_draw(seed: str, purpose: str, modulo: int) -> int:
 
 def stable_percent(seed: str, purpose: str) -> bool:
     return stable_draw(seed, purpose, 10_000) < 100
-
-
-def difficulty_gate(
-    *,
-    level: int,
-    discovered: bool,
-    stable_first_clear: bool,
-    fractured_first_clear: bool,
-    minimum_level: int = 4,
-) -> dict[str, str]:
-    """Return player-facing eligibility without exposing undiscovered content."""
-    if not discovered:
-        return {}
-    return {
-        "stable": "available" if level >= minimum_level else "level",
-        "fractured": (
-            "level"
-            if level < minimum_level
-            else "available"
-            if stable_first_clear
-            else "first_stable"
-        ),
-        "rupture": (
-            "available"
-            if level >= 60 and fractured_first_clear
-            else "level"
-            if level < 60
-            else "first_fractured"
-        ),
-    }
 
 
 def dungeon_completion_xp(
