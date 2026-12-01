@@ -1901,7 +1901,9 @@ def _render_combat(view: CombatView) -> Screen:
             lines = [
                 f"<i>{escape(road_text.narration)}</i>",
                 "",
-                *_prologue_card(road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp),
+                *_prologue_card(
+                    road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥"
+                ),
                 "",
             ]
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
@@ -1929,7 +1931,7 @@ def _render_combat(view: CombatView) -> Screen:
             lines = [
                 f"<b>🐺 {escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-                hp_bar(enemy.hp, enemy.stats.hp),
+                hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
             ]
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
             if enemy_class_lines:
