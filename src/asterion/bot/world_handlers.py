@@ -1049,6 +1049,20 @@ def world_router(
             return None
         return view
 
+    async def return_to_refuge(query: CallbackQuery):
+        """Move o personagem de um Local das Terras do Ocaso para o Refúgio (hub)."""
+        if road is None or not isinstance(query.message, Message):
+            return None
+        actor = query.from_user.id
+        current = await acknowledged_road_view(actor)
+        if current is None or current.location not in HUB_LOCATION_LABELS:
+            return None
+        if current.location != REFUGE:
+            moved = await road.travel_route(actor, REFUGE)
+            if moved is None or moved.location != REFUGE:
+                return None
+        return await refuge_world_view(query)
+
     async def refuge_brazier_screen(actor: int, view, *, recovered: bool = False):
         tag = await guilds.tag_of(actor) if guilds is not None else None
         return render_refuge_brazier(
@@ -1069,6 +1083,12 @@ def world_router(
             return
         await query.answer()
         view = await refuge_world_view(query)
+        if view is None and query.data == "refuge:local":
+            # ⚔️ Aventura → 🌒 Refúgio do Ocaso: depois de um Desbravar o personagem fica
+            # no Local sorteado. O Refúgio é o hub (TDO v1.0.18 §33.1, volta custa 0):
+            # confirma os resultados pendentes, leva o personagem ao Refúgio e abre o hub.
+            # Nunca cai na tela antiga de Local (``Local Atual · Charneca da Fuligem``).
+            view = await return_to_refuge(query)
         if view is None:
             await restore_context(query)
             return
@@ -1199,6 +1219,35 @@ def world_router(
             return
         view = await road.acknowledge_result(query.from_user.id, attempt_id)
         if view is None or view.location not in HUB_LOCATION_LABELS:
+            await restore_context(query)
+            return
+        await present(
+            query.message,
+            render_adventure(region_key_of(view.location)),
+            images,
+            edit=True,
+        )
+
+    @router.callback_query(F.data == "tdo:explore:back")
+    async def tdo_explore_back(query: CallbackQuery):
+        """↩️ Retornar do molde de resultado do Desbravar (Vitória, Derrota e Descoberta).
+
+        Confirma os resultados pendentes e abre a ⚔️ Aventura; com combate ou outro
+        contexto ativo, mostra esse contexto.
+        """
+        if await foreground(query):
+            await query.answer()
+            return
+        await query.answer()
+        if road is None or not isinstance(query.message, Message):
+            return
+        view = await acknowledged_road_view(query.from_user.id)
+        if (
+            view is None
+            or view.location not in HUB_LOCATION_LABELS
+            or view.kind in {"combat", "hunt_victory", "hunt_defeat", "exploration"}
+            or view.kind.startswith("round_")
+        ):
             await restore_context(query)
             return
         await present(

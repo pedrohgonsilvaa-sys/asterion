@@ -957,10 +957,14 @@ def _is_tdo_desbravar_result(view: RoadView) -> bool:
 
 
 def _is_tdo_hunt(view: RoadView) -> bool:
-    """Caçada solo das Terras do Ocaso (Bloco UI 1 §4); PvPvE e Grupo mantêm a tela própria."""
+    """Combate do Desbravar nas Terras do Ocaso (PvE e o encontro PvPvE da Região).
+
+    Todo resultado de combate originado pelo Desbravar usa o mesmo molde global; o Grupo
+    mantém a tela própria.
+    """
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
-    if view.combat_context != "road":
+    if view.combat_context not in {"road", "pvpve"}:
         return False
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
@@ -1104,10 +1108,13 @@ _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 def render_crypt_discovery(view: RoadView) -> Screen:
     """Descoberta com o molde da Cripta: só apresentação; gates e registro não mudam."""
+    from asterion.bot.dungeon_ui import FAMILY_EMOJI
     from asterion.bot.ui_format import blocks
 
     title, body, image, discovery_name = DISCOVERY_MOLDES[view.result_id]
     image = image or location_key(view.location)
+    if image in FAMILY_EMOJI:
+        title = f"{FAMILY_EMOJI[image]} <b>{discovery_name}</b>"
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
     reward_lines = []
     if xp:
@@ -1177,6 +1184,10 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
+# ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
+DESBRAVAR_BACK = "tdo:explore:back"
+
+
 def _discovery_keyboard(view: RoadView):
     """Botões do molde: Desbravar, Retornar (volta ao ⛰️ Aventura) e Menu Principal."""
     from asterion.bot.ui_format import button
@@ -1185,10 +1196,7 @@ def _discovery_keyboard(view: RoadView):
         inline_keyboard=[
             [button("⚔️ Desbravar", "tdo:explore")],
             [
-                InlineKeyboardButton(
-                    text="↩️ Retornar",
-                    callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
-                )
+                InlineKeyboardButton(text="↩️ Retornar", callback_data=DESBRAVAR_BACK)
             ],
             [button("🏠 Menu Principal", "menu:back")],
         ]
@@ -1198,9 +1206,11 @@ def _discovery_keyboard(view: RoadView):
 def _result_keyboard():
     from asterion.bot.ui_format import button, keyboard
 
-    # Desbravar (⛰️) segue para outro evento; Menu Principal fica separado.
+    # Molde global dos resultados do Desbravar: Continuar Desbravando segue para outro
+    # evento sem passar pela Aventura; Retornar leva à Aventura; Menu Principal abaixo.
     return keyboard(
-        [button("⚔️ Desbravar", "tdo:explore")],
+        [button("⚔️ Continuar Desbravando", "tdo:explore")],
+        [button("↩️ Retornar", DESBRAVAR_BACK)],
         [button("🏠 Menu Principal", "menu:back")],
     )
 
