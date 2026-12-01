@@ -25,6 +25,7 @@ from asterion.domain.economy import crowns_per_level, round_10
 from asterion.domain.engagement import Bundle
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import ARCHETYPE, Creature
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 
 D = Decimal
 
@@ -51,7 +52,7 @@ ELIGIBILITY_MIN_PHASES = 2
 ELIGIBILITY_MIN_ACTIONS = 8
 MAJOR_CONTRIBUTION_VALUE = 4
 
-VIGOR_COST = 10
+VIGOR_COST = VIGOR_COST_PER_ACTION
 CROWN_MULTIPLIER = D("0.40")
 REWARD_BASICS = 2
 REWARD_FRAGMENTS = 1

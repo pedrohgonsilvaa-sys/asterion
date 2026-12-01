@@ -422,7 +422,7 @@ async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(d
         assert character is not None
         assert character.xp > xp_before
         assert character.crowns > crowns_before
-        assert character.vigor == vigor_before - 2
+        assert character.vigor == vigor_before - 1
         assert domain_grant is not None
         assert domain_grant.status == "locked"
         assert domain_grant.crowns == 0 and domain_grant.material_id is None
@@ -609,28 +609,28 @@ async def test_pair_cooldowns_are_account_based_and_have_exact_boundaries(databa
     async with database[1].begin() as session:
         session.add_all(
             [
-                PvpveAccountCooldown(account_id=account_a, pvp_until=now + timedelta(minutes=3)),
-                PvpveAccountCooldown(account_id=account_b, pvp_until=now + timedelta(minutes=3)),
+                PvpveAccountCooldown(account_id=account_a, pvp_until=now + timedelta(minutes=2)),
+                PvpveAccountCooldown(account_id=account_b, pvp_until=now + timedelta(minutes=2)),
                 PvpveAccountPair(
                     account_a=min(account_a, account_b),
                     account_b=max(account_a, account_b),
                     last_match_at=now,
-                    domain_until=now + timedelta(minutes=30),
+                    domain_until=now + timedelta(minutes=15),
                 ),
             ]
         )
     async with database[1].begin() as session:
         assert not await road.pvpve._pairing_available(
-            session, {account_a}, {account_b}, now + timedelta(minutes=2, seconds=59)
+            session, {account_a}, {account_b}, now + timedelta(minutes=1, seconds=59)
         )
         assert not await road.pvpve._pairing_available(
-            session, {account_a}, {account_b}, now + timedelta(minutes=9, seconds=59)
+            session, {account_a}, {account_b}, now + timedelta(minutes=4, seconds=59)
         )
         assert await road.pvpve._pairing_available(
-            session, {account_a}, {account_b}, now + timedelta(minutes=10)
+            session, {account_a}, {account_b}, now + timedelta(minutes=5)
         )
         pair = await session.get(
             PvpveAccountPair,
             (min(account_a, account_b), max(account_a, account_b)),
         )
-        assert pair is not None and pair.domain_until == now + timedelta(minutes=30)
+        assert pair is not None and pair.domain_until == now + timedelta(minutes=15)

@@ -199,7 +199,6 @@ def render_root(trade: TradeView | None) -> Screen:
             [_button("🔎 Lojas do Mercado", "mkt:search")],
             [_button("🏪 Loja Pessoal", "mkt:mine")],
             [_button("🤝 Negociação", "trd:root")],
-            [_button("🔨 Forja Pública", "forge:root")],
             [_button("↩️ Retornar", "menu:back")],
         ),
         "HTML",

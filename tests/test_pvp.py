@@ -196,6 +196,9 @@ async def test_confirmation_hides_the_opponent_and_match_starts_clean(database):
     assert combat.pvp_mode is True and combat.external_consumables_allowed is False
     async with database[1]() as session:
         assert (await _char(session, A)).hp == Decimal("7")
+        # Partida de PvP custa 1 Vigor por jogador (decisão de 2026-11-30).
+        assert (await _char(session, A)).vigor == 99
+        assert (await _char(session, B)).vigor == 99
     assert isinstance(await service.foreground(A, now=NOW), PvpCombatView)
     assert isinstance(await service.foreground(B, now=NOW), PvpCombatView)
 

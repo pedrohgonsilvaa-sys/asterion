@@ -20,7 +20,7 @@ from asterion.domain.combat import (
     _damage_aura_reduction,
     _resolve_phase_triggers,
 )
-from asterion.domain.dungeons import DIFFICULTIES, difficulty_gate, material_for_ordinal
+from asterion.domain.dungeons import DIFFICULTIES, material_for_ordinal
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import RECIPE_BY_ID
 from asterion.domain.road import (
@@ -49,8 +49,6 @@ from asterion.infrastructure.db.models import (
     Character,
     CodexEntry,
     CodexFragment,
-    DungeonRun,
-    DungeonRunMember,
     ExplorationAttempt,
     LocationDiscovery,
     Quest,
@@ -225,28 +223,6 @@ def test_fosso_dungeon_rewards_reuse_global_quantities_and_recipe_costs():
 
 
 def test_fosso_gates_and_recipe_chances_follow_global_dungeon_rules():
-    family = DUNGEON_FAMILIES[FOSSO_FAMILY_ID]
-    assert difficulty_gate(
-        level=13,
-        discovered=True,
-        stable_first_clear=False,
-        fractured_first_clear=False,
-        minimum_level=family.minimum_level,
-    ) == {"stable": "level", "fractured": "level", "rupture": "level"}
-    assert difficulty_gate(
-        level=14,
-        discovered=True,
-        stable_first_clear=False,
-        fractured_first_clear=False,
-        minimum_level=family.minimum_level,
-    ) == {"stable": "available", "fractured": "first_stable", "rupture": "level"}
-    assert difficulty_gate(
-        level=60,
-        discovered=True,
-        stable_first_clear=True,
-        fractured_first_clear=True,
-        minimum_level=family.minimum_level,
-    ) == {"stable": "available", "fractured": "available", "rupture": "available"}
     assert tuple(DIFFICULTIES[key].recipe_chance for key in ("stable", "fractured", "rupture")) == (
         8,
         15,
@@ -434,7 +410,7 @@ def test_known_dungeon_list_displays_the_vde_fosso_and_family_callback():
     )
     screen = render_dungeons(view)
     assert "Fosso das Raízes" in screen.keyboard.inline_keyboard[0][0].text
-    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:fosso"
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:m:f"
 
 
 @pytest.mark.asyncio
@@ -529,8 +505,8 @@ async def test_fosso_discovery_materializes_only_the_canonical_unlock_once(datab
         (FOSSO_FAMILY_ID, "Fosso das Raízes", "Nv.14–17", MATA, VDE_REGION),
     )
     detail = await dungeon_service.detail(actor, FOSSO_FAMILY_ID)
-    assert detail is not None and dict(detail.difficulty_gates)["stable"] == "available"
-    run = await dungeon_service.start_solo(actor, "stable", family_id=FOSSO_FAMILY_ID)
+    assert detail is not None and detail.reason is None
+    run = await dungeon_service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
     assert run is not None and run.kind == "ready" and run.run_id is not None
     first = await dungeon_service.begin_encounter(actor, run.run_id, run.state_version)
     assert first is not None and first.kind == "combat"
@@ -541,7 +517,7 @@ async def test_fosso_discovery_materializes_only_the_canonical_unlock_once(datab
 
 
 @pytest.mark.asyncio
-async def test_fosso_minimum_level_is_enforced_without_materializing_a_run(database):
+async def test_fosso_has_no_minimum_level_gate(database):
     actor = 881102
     character_id, sessions = await _seed_vde_ready(database, actor, level=13, round_ready=False)
     async with sessions.begin() as session:
@@ -551,11 +527,9 @@ async def test_fosso_minimum_level_is_enforced_without_materializing_a_run(datab
         world.location = MATA
         session.add(Unlock(character_id=character_id, unlock_id=FOSSO_UNLOCK))
     service = DungeonService(sessions, "ocaso")
-    view = await service.start_solo(actor, "stable", family_id=FOSSO_FAMILY_ID)
-    assert view is not None and view.reason == "level"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        assert await session.scalar(select(DungeonRunMember.run_id)) is None
+    view = await service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
+    # Sem trava de nível: o nível 13 entra normalmente.
+    assert view is not None and view.reason != "level" and view.run_id is not None
 
 
 @pytest.mark.asyncio

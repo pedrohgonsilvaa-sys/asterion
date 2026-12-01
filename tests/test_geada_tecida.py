@@ -135,7 +135,7 @@ def test_geada_resolves_90_percent_damage_and_persistent_two_turn_agility_debuff
     assert target_after.stats.agility == D("100")
     assert target_after.stat("agility") == D("85.00")
     assert resolved.fighters["player"].stats.agility == D("200")
-    assert resolved.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3
+    assert resolved.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3 + 1
 
     restored = decode(
         encode(resolved), resolved.id, resolved.ruleset, resolved.version
@@ -146,7 +146,7 @@ def test_geada_resolves_90_percent_damage_and_persistent_two_turn_agility_debuff
     assert restored_debuff.remaining == 2
     assert restored_debuff.magnitude == D("0.15")
     assert restored_debuff.application_event == debuff.application_event
-    assert restored.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3
+    assert restored.fighters["player"].cooldowns[GEADA] == actor_opportunity + 3 + 1
     assert purifiable(restored_debuff)
 
 

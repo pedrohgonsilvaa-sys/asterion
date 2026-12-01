@@ -78,8 +78,8 @@ async def _seed(
                 xp=xp,
                 hp=stats.hp,
                 max_hp=stats.hp,
-                vigor=77,
-                max_vigor=100,
+                vigor=30,
+                max_vigor=35,
                 crowns=11,
             )
         )
@@ -572,7 +572,7 @@ async def test_p2_defeat_recovers_then_retry_reuses_spider_without_observation_x
         assert character.level == 4
         assert character.xp == 26
         assert character.hp == character.max_hp
-        assert character.vigor == 77
+        assert character.vigor == 30
         consumable = await session.scalar(
             select(ConsumableStack).where(
                 ConsumableStack.character_id == character_id,
@@ -638,7 +638,7 @@ async def test_p2_defeat_recovers_then_retry_reuses_spider_without_observation_x
         ).all()
         assert len(observation_events) == 1
         character = await session.get(Character, character_id)
-        assert character.vigor == 77
+        assert character.vigor == 30
         assert character.xp == 26
 
 

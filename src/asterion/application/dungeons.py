@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
@@ -24,7 +24,7 @@ from asterion.application.equipment_configuration import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level
 from asterion.application.road import CHARNECA, RUINS, RoadService
-from asterion.application.vigor import add_vigor_state, reconcile_character_vigor, utcnow
+from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
     ALTOS_BASTILHA_BRAZIER_LABEL,
@@ -133,9 +133,9 @@ from asterion.domain.dungeons import (
     BASIC_MATERIALS,
     CRYPT_FAMILY_ID,
     CRYPT_RULESET_VERSION,
+    DEFAULT_DIFFICULTY,
     DIFFICULTIES,
     catalyst_material_id,
-    difficulty_gate,
     dungeon_completion_xp,
     dungeon_crowns,
     fragment_material_id,
@@ -309,6 +309,7 @@ from asterion.domain.vde_santuario import (
     sanctuary_encounter_specs,
     sanctuary_enemy_rewards,
 )
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -322,13 +323,14 @@ from asterion.infrastructure.db.models import (
     DungeonInvite,
     DungeonLobby,
     DungeonLobbyMember,
-    DungeonMatchQueue,
     DungeonPityState,
     DungeonRun,
     DungeonRunEncounter,
     DungeonRunMember,
     EquipmentItem,
     GameActivity,
+    Guild,
+    GuildMember,
     Quest,
     RewardComponent,
     RewardEvent,
@@ -350,7 +352,10 @@ DUNGEON_ACTIVITY_PREFIX = "dungeon_run_"
 DUNGEON_IDLE_LIMIT = timedelta(hours=4)
 DUNGEON_ABSOLUTE_LIMIT = timedelta(hours=24)
 LOBBY_IDLE_LIMIT = timedelta(minutes=30)
-READY_CHECK_LIMIT = timedelta(seconds=60)
+# Masmorras v1.0 §4: sem Pareamento nem "Confirmar Grupo"; cada membro confirma no lobby.
+OPEN_LOBBY_MEMBER_STATUSES = ("joined", "confirmed")
+LEGACY_LOBBY_MEMBER_STATUSES = ("queued", "matched")
+LEGACY_LOBBY_STATUSES = ("confirming",)
 INVITE_LIMIT = timedelta(minutes=10)
 RUNE_FAMILY_IDS = tuple(family for family, _stat in ROAD_RUNE_FAMILIES)
 
@@ -778,8 +783,6 @@ def _family(family_id: str | None) -> DungeonFamily:
 async def stable_released(session: AsyncSession, character, family_id: str) -> bool:
     """Whether the Estável difficulty is released, by the same gates as the detail screen."""
     family = DUNGEON_FAMILIES[family_id]
-    if character.level < family.minimum_level:
-        return False
     discovered = await session.scalar(
         select(Unlock.id).where(
             Unlock.character_id == character.id, Unlock.unlock_id == family.discovery_unlock
@@ -988,6 +991,9 @@ class DungeonView:
     lobby_leader: bool = False
     lobby_member_status: str | None = None
     member_status: str | None = None
+    run_leader: bool = False
+    # (classe, tag de guilda) de cada linha de party_members, na mesma ordem.
+    party_identity: tuple[tuple[str, str | None], ...] = ()
 
 
 class DungeonService:
@@ -1037,42 +1043,27 @@ class DungeonService:
                 session, character.id, family.discovery_unlock
             ) or not await self._has_required_quests(session, character.id, family):
                 return self._view(character, kind="hidden", family_id=family_id)
-            stable = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "stable"
-            )
-            fractured = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "fractured"
-            )
-            gates = difficulty_gate(
-                level=character.level,
-                discovered=True,
-                stable_first_clear=stable,
-                fractured_first_clear=fractured,
-                minimum_level=family.minimum_level,
-            )
             return self._view(
                 character,
                 kind="detail",
-                difficulty_gates=tuple(gates.items()),
+                reason=None,
                 family_id=family.family_id,
             )
 
-    async def prepare_group(
-        self, actor: int, family_id: str, difficulty: str
-    ) -> DungeonView | None:
+    async def prepare_group(self, actor: int, family_id: str) -> DungeonView | None:
         """Open a durable invitation lobby without reserving Vigor."""
         async with self.sessions.begin() as session:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
             family = DUNGEON_FAMILIES.get(family_id)
-            reason = await self._eligibility_reason(session, character, family, difficulty)
+            reason = await self._eligibility_reason(session, character, family)
             if reason:
                 return self._view(character, kind="detail", reason=reason, family_id=family_id)
             lobby = DungeonLobby(
                 id=uuid4(),
                 dungeon_family_id=family_id,
-                difficulty=difficulty,
+                difficulty=DEFAULT_DIFFICULTY,
                 mode="invite",
                 status="forming",
                 leader_character_id=character.id,
@@ -1123,7 +1114,6 @@ class DungeonService:
                 session,
                 target,
                 DUNGEON_FAMILIES.get(lobby.dungeon_family_id),
-                lobby.difficulty,
             )
             if reason:
                 return await self._lobby_view(session, leader, lobby, None, reason=reason)
@@ -1131,7 +1121,7 @@ class DungeonService:
                 await session.scalars(
                     select(DungeonLobbyMember).where(
                         DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_(("joined", "matched", "confirmed")),
+                        DungeonLobbyMember.status.in_(OPEN_LOBBY_MEMBER_STATUSES),
                     )
                 )
             ).all()
@@ -1237,7 +1227,7 @@ class DungeonService:
                     session, character, lobby, None, kind="invite_declined"
                 )
             family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
-            reason = await self._eligibility_reason(session, character, family, lobby.difficulty)
+            reason = await self._eligibility_reason(session, character, family)
             if reason:
                 invite.status = "expired"
                 return await self._lobby_view(
@@ -1248,7 +1238,7 @@ class DungeonService:
                     select(DungeonLobbyMember)
                     .where(
                         DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_({"joined", "queued", "matched", "confirmed"}),
+                        DungeonLobbyMember.status.in_(OPEN_LOBBY_MEMBER_STATUSES),
                     )
                     .order_by(DungeonLobbyMember.position)
                     .with_for_update()
@@ -1270,6 +1260,7 @@ class DungeonService:
                 status="joined",
             )
             session.add(member)
+            self._reset_lobby_confirmations(members)
             invite.status = "accepted"
             invite.state_version += 1
             lobby.state_version += 1
@@ -1280,9 +1271,8 @@ class DungeonService:
             )
             return await self._lobby_view(session, character, lobby, member)
 
-    async def open_entry_confirmation(
-        self, actor: int, lobby_id: UUID, version: int
-    ) -> DungeonView | None:
+    async def confirm_entry(self, actor: int, lobby_id: UUID, version: int) -> DungeonView | None:
+        """Mark one member ready; the last confirmation (minimum two) enters directly."""
         async with self.sessions.begin() as session:
             character = await self._locked_character(session, actor)
             if character is None:
@@ -1292,296 +1282,79 @@ class DungeonService:
             )
             if lobby is None or lobby.state_version != version or lobby.status != "forming":
                 return await self._view_for_lobby(session, character, lobby_id, kind="stale")
-            if lobby.leader_character_id != character.id:
-                return await self._lobby_view(session, character, lobby, None, reason="leader")
-            members = (
-                await session.scalars(
-                    select(DungeonLobbyMember)
-                    .where(
-                        DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_({"joined", "queued"}),
-                    )
-                    .order_by(DungeonLobbyMember.position)
-                    .with_for_update()
+            now = datetime.now(UTC)
+            if lobby.expires_at <= now:
+                await self._cancel_lobby(session, lobby, expired=True)
+                return await self._lobby_view(session, character, lobby, None, kind="expired")
+            members = await self._open_lobby_members(session, lobby.id, lock=True)
+            member = next((row for row in members if row.character_id == character.id), None)
+            if member is None:
+                return await self._lobby_view(
+                    session, character, lobby, None, reason="membership"
                 )
-            ).all()
-            if not 2 <= len(members) <= 4:
-                return await self._lobby_view(session, character, lobby, None, reason="group_size")
+            if member.status != "confirmed":
+                member.status = "confirmed"
+                member.confirmed_at = now
+            lobby.state_version += 1
+            lobby.expires_at = now + LOBBY_IDLE_LIMIT
+            if len(members) < 2 or any(row.status != "confirmed" for row in members):
+                return await self._lobby_view(session, character, lobby, member)
             family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
-            for candidate in members:
-                candidate_character = await session.scalar(
-                    select(Character)
-                    .where(Character.id == candidate.character_id)
-                    .with_for_update()
+            for row in members:
+                candidate = await session.scalar(
+                    select(Character).where(Character.id == row.character_id).with_for_update()
                 )
-                if candidate_character is None:
-                    return await self._lobby_view(
-                        session, character, lobby, None, reason="eligibility"
+                reason = (
+                    "eligibility"
+                    if candidate is None
+                    else await self._eligibility_reason(
+                        session,
+                        candidate,
+                        family,
+                        allowed_activity_id=row.foreground_activity_id,
+                        allowed_lobby_id=lobby.id,
                     )
-                reason = await self._eligibility_reason(
-                    session,
-                    candidate_character,
-                    family,
-                    lobby.difficulty,
-                    allowed_activity_id=candidate.foreground_activity_id,
-                    allowed_lobby_id=lobby.id,
                 )
                 if reason:
-                    return await self._lobby_view(session, character, lobby, None, reason=reason)
-            lobby.status = "confirming"
-            lobby.confirmation_deadline = datetime.now(UTC) + READY_CHECK_LIMIT
-            lobby.expires_at = lobby.confirmation_deadline
-            lobby.state_version += 1
-            for member in members:
-                member.status = "matched"
-            queue_rows = (
-                await session.scalars(
-                    select(DungeonMatchQueue)
-                    .where(DungeonMatchQueue.lobby_id == lobby.id)
-                    .with_for_update()
-                )
-            ).all()
-            for row in queue_rows:
-                if row.status == "queued":
-                    row.status = "matched"
-            return await self._lobby_view(session, character, lobby, None)
-
-    async def confirm_entry(
-        self, actor: int, lobby_id: UUID, version: int, *, confirm: bool
-    ) -> DungeonView | None:
-        async with self.sessions.begin() as session:
-            character = await self._locked_character(session, actor)
-            if character is None:
-                return None
-            lobby = await session.scalar(
-                select(DungeonLobby).where(DungeonLobby.id == lobby_id).with_for_update()
-            )
-            if (
-                lobby is None
-                or lobby.status != "confirming"
-                or lobby.state_version != version
-                or lobby.confirmation_deadline is None
-                or lobby.confirmation_deadline <= datetime.now(UTC)
-            ):
-                if lobby is not None and lobby.status == "confirming":
-                    await self._cancel_lobby(session, lobby, expired=True)
-                return await self._view_for_lobby(session, character, lobby_id, kind="stale")
-            member = await session.scalar(
-                select(DungeonLobbyMember)
-                .where(
-                    DungeonLobbyMember.lobby_id == lobby.id,
-                    DungeonLobbyMember.character_id == character.id,
-                )
-                .with_for_update()
-            )
-            if member is None or member.status not in {"matched", "confirmed"}:
+                    self._reset_lobby_confirmations(members)
+                    return await self._lobby_view(
+                        session, character, lobby, member, reason=reason
+                    )
+            run = await self._materialize_lobby_run(session, lobby, members)
+            if run is None:
+                self._reset_lobby_confirmations(members)
                 return await self._lobby_view(
-                    session, character, lobby, member, reason="membership"
+                    session, character, lobby, member, reason="eligibility"
                 )
-            if not confirm:
-                await self._cancel_lobby(session, lobby)
-                return await self._lobby_view(session, character, lobby, member, kind="cancelled")
-            member.status = "confirmed"
-            member.confirmed_at = datetime.now(UTC)
-            members = (
-                await session.scalars(
-                    select(DungeonLobbyMember)
-                    .where(
-                        DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_({"matched", "confirmed"}),
-                    )
-                    .order_by(DungeonLobbyMember.position)
-                    .with_for_update()
-                )
-            ).all()
-            if all(row.status == "confirmed" for row in members):
-                run = await self._materialize_lobby_run(session, lobby, members)
-                if run is None:
-                    await self._cancel_lobby(session, lobby)
-                    return await self._lobby_view(
-                        session, character, lobby, member, kind="cancelled", reason="eligibility"
-                    )
-                lobby.status = "started"
-                lobby.run_id = run.id
-                lobby.state_version += 1
-                run_member = await session.scalar(
-                    select(DungeonRunMember).where(
-                        DungeonRunMember.run_id == run.id,
-                        DungeonRunMember.character_id == character.id,
-                    )
-                )
-                return await self._run_view(session, character, run, run_member)
-            return await self._lobby_view(session, character, lobby, member)
-
-    async def join_matchmaking(
-        self, actor: int, family_id: str, difficulty: str
-    ) -> DungeonView | None:
-        """Join a persistent, family/difficulty-specific two-to-four-player queue."""
-        async with self.sessions.begin() as session:
-            character = await self._locked_character(session, actor)
-            if character is None:
-                return None
-            family = DUNGEON_FAMILIES.get(family_id)
-            reason = await self._eligibility_reason(session, character, family, difficulty)
-            if reason:
-                return self._view(character, kind="detail", reason=reason, family_id=family_id)
-            await session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
-                {"key": f"dungeon-match:{family_id}:{difficulty}"},
-            )
-            existing = await session.scalar(
-                select(DungeonMatchQueue).where(DungeonMatchQueue.character_id == character.id)
-            )
-            if existing is not None and existing.status in {"queued", "matched"}:
-                lobby = await session.get(DungeonLobby, existing.lobby_id)
-                if lobby is not None and lobby.status in {"forming", "confirming"}:
-                    lobby_member = await session.scalar(
-                        select(DungeonLobbyMember).where(
-                            DungeonLobbyMember.lobby_id == lobby.id,
-                            DungeonLobbyMember.character_id == character.id,
-                        )
-                    )
-                    kind = "confirming" if lobby.status == "confirming" else "queue"
-                    return await self._lobby_view(
-                        session, character, lobby, lobby_member, kind=kind
-                    )
-            queue = await session.scalars(
-                select(DungeonMatchQueue)
-                .where(
-                    DungeonMatchQueue.dungeon_family_id == family_id,
-                    DungeonMatchQueue.difficulty == difficulty,
-                    DungeonMatchQueue.status == "queued",
-                )
-                .order_by(DungeonMatchQueue.created_at, DungeonMatchQueue.character_id)
-                .limit(3)
-                .with_for_update()
-            )
-            queued = list(queue.all())
-            lobby = await session.get(DungeonLobby, queued[0].lobby_id) if queued else None
-            if lobby is None:
-                lobby = DungeonLobby(
-                    id=uuid4(),
-                    dungeon_family_id=family_id,
-                    difficulty=difficulty,
-                    mode="matchmaking",
-                    status="forming",
-                    leader_character_id=character.id,
-                    state_version=0,
-                    expires_at=datetime.now(UTC) + LOBBY_IDLE_LIMIT,
-                )
-                session.add(lobby)
-                await session.flush()
-            rows = (
-                await session.scalars(
-                    select(DungeonLobbyMember)
-                    .where(
-                        DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_({"joined", "queued", "matched", "confirmed"}),
-                    )
-                    .order_by(DungeonLobbyMember.position)
-                    .with_for_update()
-                )
-            ).all()
-            if any(row.character_id == character.id for row in rows):
-                return await self._lobby_view(session, character, lobby, None, kind="queue")
-            lobby_member = DungeonLobbyMember(
-                lobby_id=lobby.id,
-                character_id=character.id,
-                position=next(
-                    position
-                    for position in range(1, 5)
-                    if position not in {row.position for row in rows}
-                ),
-                status="queued",
-            )
-            session.add(lobby_member)
-            queue_row = existing or DungeonMatchQueue(
-                character_id=character.id,
-                dungeon_family_id=family_id,
-                difficulty=difficulty,
-                status="queued",
-                lobby_id=lobby.id,
-            )
-            queue_row.dungeon_family_id = family_id
-            queue_row.difficulty = difficulty
-            queue_row.status = "queued"
-            queue_row.lobby_id = lobby.id
-            session.add(queue_row)
+            lobby.status = "started"
+            lobby.run_id = run.id
             lobby.state_version += 1
-            lobby.expires_at = datetime.now(UTC) + LOBBY_IDLE_LIMIT
-            for existing_member in rows:
-                if existing_member.foreground_activity_id is None:
-                    continue
-                existing_shell = await session.get(
-                    GameActivity, existing_member.foreground_activity_id
+            run_member = await session.scalar(
+                select(DungeonRunMember).where(
+                    DungeonRunMember.run_id == run.id,
+                    DungeonRunMember.character_id == character.id,
                 )
-                if existing_shell is not None and existing_shell.status == "active":
-                    existing_shell.state_version = lobby.state_version
-            await session.flush()
-            lobby_member.foreground_activity_id = await self._new_lobby_foreground(
-                session, character, family, lobby.id, lobby.state_version
             )
-            for other in queued:
-                other.lobby_id = lobby.id
-            members = (
-                await session.scalars(
-                    select(DungeonLobbyMember)
-                    .where(
-                        DungeonLobbyMember.lobby_id == lobby.id,
-                        DungeonLobbyMember.status.in_({"joined", "queued", "matched", "confirmed"}),
-                    )
-                    .order_by(DungeonLobbyMember.position)
-                    .with_for_update()
-                )
-            ).all()
-            if len(members) == 4:
-                lobby.status = "confirming"
-                lobby.confirmation_deadline = datetime.now(UTC) + READY_CHECK_LIMIT
-                lobby.expires_at = lobby.confirmation_deadline
-                lobby.state_version += 1
-                for row in members:
-                    row.status = "matched"
-                queue_rows = (
-                    await session.scalars(
-                        select(DungeonMatchQueue)
-                        .where(DungeonMatchQueue.lobby_id == lobby.id)
-                        .with_for_update()
-                    )
-                ).all()
-                for row in queue_rows:
-                    if row.status == "queued":
-                        row.status = "matched"
-            return await self._lobby_view(session, character, lobby, lobby_member)
+            return await self._run_view(session, character, run, run_member)
 
-    async def cancel_queue_or_lobby(
-        self, actor: int, lobby_id: UUID | None, version: int
-    ) -> DungeonView | None:
+    async def leave_lobby(self, actor: int, lobby_id: UUID, version: int) -> DungeonView | None:
+        """Leader closes the lobby; any other member leaves alone and confirmations reset."""
         async with self.sessions.begin() as session:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
-            if lobby_id is None:
-                return self._view(character, kind="stale")
             lobby = await session.scalar(
                 select(DungeonLobby).where(DungeonLobby.id == lobby_id).with_for_update()
             )
-            if (
-                lobby is None
-                or lobby.state_version != version
-                or lobby.status not in {"forming", "confirming"}
-            ):
+            if lobby is None or lobby.state_version != version or lobby.status != "forming":
                 return await self._view_for_lobby(session, character, lobby_id, kind="stale")
-            participant = await session.scalar(
-                select(DungeonLobbyMember).where(
-                    DungeonLobbyMember.lobby_id == lobby.id,
-                    DungeonLobbyMember.character_id == character.id,
-                )
+            members = await self._open_lobby_members(session, lobby.id, lock=True)
+            participant = next(
+                (row for row in members if row.character_id == character.id), None
             )
             if participant is None:
                 return self._view(character, kind="stale")
-            if lobby.status == "confirming" or (
-                lobby.mode != "matchmaking" and lobby.leader_character_id == character.id
-            ):
+            if lobby.leader_character_id == character.id:
                 await self._cancel_lobby(session, lobby)
                 return await self._lobby_view(
                     session, character, lobby, participant, kind="cancelled"
@@ -1589,37 +1362,37 @@ class DungeonService:
             participant.status = "left"
             await self._finish_lobby_foreground(session, participant)
             await session.delete(participant)
-            if lobby.mode == "matchmaking":
-                queue_row = await session.scalar(
-                    select(DungeonMatchQueue)
-                    .where(DungeonMatchQueue.character_id == character.id)
-                    .with_for_update()
-                )
-                if queue_row is not None and queue_row.status in {"queued", "matched"}:
-                    queue_row.status = "cancelled"
-                remaining = (
-                    await session.scalars(
-                        select(DungeonLobbyMember)
-                        .where(
-                            DungeonLobbyMember.lobby_id == lobby.id,
-                            DungeonLobbyMember.status.in_(
-                                {"joined", "queued", "matched", "confirmed"}
-                            ),
-                        )
-                        .order_by(DungeonLobbyMember.position)
-                    )
-                ).all()
-                if not remaining:
-                    lobby.status = "cancelled"
-                elif lobby.leader_character_id == character.id:
-                    lobby.leader_character_id = remaining[0].character_id
+            self._reset_lobby_confirmations(
+                [row for row in members if row.character_id != character.id]
+            )
             lobby.state_version += 1
+            lobby.expires_at = datetime.now(UTC) + LOBBY_IDLE_LIMIT
             return await self._lobby_view(session, character, lobby, participant, kind="cancelled")
+
+    async def _open_lobby_members(self, session, lobby_id, *, lock=False):
+        query = (
+            select(DungeonLobbyMember)
+            .where(
+                DungeonLobbyMember.lobby_id == lobby_id,
+                DungeonLobbyMember.status.in_(OPEN_LOBBY_MEMBER_STATUSES),
+            )
+            .order_by(DungeonLobbyMember.position)
+        )
+        if lock:
+            query = query.with_for_update()
+        return list((await session.scalars(query)).all())
+
+    @staticmethod
+    def _reset_lobby_confirmations(members) -> None:
+        """Masmorras v1.0 §4: any entry or exit clears every confirmation."""
+        for row in members:
+            if row.status == "confirmed":
+                row.status = "joined"
+                row.confirmed_at = None
 
     async def start_solo(
         self,
         actor: int,
-        difficulty: str,
         family_id: str = CRYPT_FAMILY_ID,
     ) -> DungeonView | None:
         async with self.sessions.begin() as session:
@@ -1638,35 +1411,14 @@ class DungeonService:
             world = await session.scalar(
                 select(WorldState).where(WorldState.character_id == character.id).with_for_update()
             )
+            difficulty = DEFAULT_DIFFICULTY
             if (
-                difficulty not in DIFFICULTIES
-                or world is None
+                world is None
                 or world.location != family.entry_location
                 or not await self._has_unlock(session, character.id, family.discovery_unlock)
                 or not await self._has_required_quests(session, character.id, family)
             ):
                 return self._view(character, kind="detail", reason="gate", family_id=family_id)
-            stable = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "stable"
-            )
-            fractured = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "fractured"
-            )
-            gates = difficulty_gate(
-                level=character.level,
-                discovered=True,
-                stable_first_clear=stable,
-                fractured_first_clear=fractured,
-                minimum_level=family.minimum_level,
-            )
-            if gates.get(difficulty) != "available":
-                return self._view(
-                    character,
-                    kind="detail",
-                    difficulty_gates=tuple(gates.items()),
-                    reason="level" if gates.get(difficulty) == "level" else "gate",
-                    family_id=family.family_id,
-                )
             active_activity = await session.scalar(
                 select(GameActivity.id)
                 .where(GameActivity.character_id == character.id, GameActivity.status == "active")
@@ -1675,8 +1427,7 @@ class DungeonService:
             if active_activity is not None:
                 return self._view(character, kind="detail", reason="foreground")
             profile = DIFFICULTIES[difficulty]
-            if character.vigor < profile.vigor:
-                return self._view(character, kind="detail", reason="vigor")
+            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
             arts = await load_active_art_configuration(session, character)
@@ -1684,7 +1435,6 @@ class DungeonService:
             run_id = uuid4()
             seed = uuid4().hex
             now = datetime.now(UTC)
-            character.vigor -= profile.vigor
             run = DungeonRun(
                 id=run_id,
                 dungeon_family_id=family.family_id,
@@ -1716,8 +1466,7 @@ class DungeonService:
                 character_id=character.id,
                 position=1,
                 status="active",
-                vigor_reserved=profile.vigor,
-                vigor_refunded=False,
+                vigor_short=vigor_short,
                 consumable_uses=0,
                 combat_configuration=snapshot,
                 hp=character.hp,
@@ -1784,8 +1533,10 @@ class DungeonService:
                     .join(DungeonLobby, DungeonLobby.id == DungeonLobbyMember.lobby_id)
                     .where(
                         DungeonLobbyMember.character_id == character.id,
-                        DungeonLobbyMember.status.in_(("joined", "queued", "matched", "confirmed")),
-                        DungeonLobby.status.in_(("forming", "confirming")),
+                        DungeonLobbyMember.status.in_(
+                            (*OPEN_LOBBY_MEMBER_STATUSES, *LEGACY_LOBBY_MEMBER_STATUSES)
+                        ),
+                        DungeonLobby.status.in_(("forming", *LEGACY_LOBBY_STATUSES)),
                     )
                     .order_by(DungeonLobby.created_at.desc())
                     .with_for_update(of=DungeonLobbyMember)
@@ -1796,28 +1547,18 @@ class DungeonService:
                         .where(DungeonLobby.id == lobby_member.lobby_id)
                         .with_for_update()
                     )
-                    if lobby.expires_at <= now:
+                    # Lobbies de Pareamento/"Confirmar Grupo" anteriores à v1.0 expiram.
+                    legacy = (
+                        lobby.status in LEGACY_LOBBY_STATUSES
+                        or lobby.mode == "matchmaking"
+                        or lobby_member.status in LEGACY_LOBBY_MEMBER_STATUSES
+                    )
+                    if legacy or lobby.expires_at <= now:
                         await self._cancel_lobby(session, lobby, expired=True)
                         return await self._lobby_view(
                             session, character, lobby, lobby_member, kind="expired"
                         )
-                    if (
-                        lobby.status == "confirming"
-                        and lobby.confirmation_deadline is not None
-                        and lobby.confirmation_deadline <= now
-                    ):
-                        await self._cancel_lobby(session, lobby, expired=True)
-                        return await self._lobby_view(
-                            session, character, lobby, lobby_member, kind="expired"
-                        )
-                    kind = (
-                        "queue"
-                        if lobby.mode == "matchmaking" and lobby.status == "forming"
-                        else None
-                    )
-                    return await self._lobby_view(
-                        session, character, lobby, lobby_member, kind=kind
-                    )
+                    return await self._lobby_view(session, character, lobby, lobby_member)
                 return None
             now = datetime.now(UTC)
             if (
@@ -1845,7 +1586,9 @@ class DungeonService:
             if run.state_version != state_version or (run.progress or {}).get("awaiting_brazier"):
                 activity = await self._active_activity(session, character.id)
                 return await self._run_view(session, character, run, member, activity=activity)
-            if member.status != "active":
+            if member.status != "active" or not await self._is_run_leader(
+                session, run, character.id
+            ):
                 return await self._run_view(session, character, run, member)
             encounter = await session.scalar(
                 select(DungeonRunEncounter)
@@ -2430,6 +2173,7 @@ class DungeonService:
                 or run.brazier_activated
                 or not progress.get("awaiting_brazier")
                 or run.current_encounter_ordinal != 4
+                or not await self._is_run_leader(session, run, character.id)
             ):
                 return await self._run_view(session, character, run, member)
             members = (
@@ -2480,6 +2224,7 @@ class DungeonService:
                 run.state_version != state_version
                 or not run.brazier_activated
                 or not progress.get("retry_available")
+                or not await self._is_run_leader(session, run, character.id)
             ):
                 return await self._run_view(session, character, run, member)
             progress["retry_available"] = False
@@ -2527,42 +2272,96 @@ class DungeonService:
             )
             if run.state_version != state_version or active_encounter is not None:
                 return await self._run_view(session, character, run, member)
+            # Masmorras v1.0 §6: abandono individual; sem votação.
+            now = datetime.now(UTC)
+            member.status = "left"
+            shell = await session.get(GameActivity, member.foreground_activity_id)
+            if shell is not None and shell.status == "active":
+                shell.status = "failed"
+            await self._return_to_entry(session, member.character_id, run.dungeon_family_id)
             progress = dict(run.progress or {})
-            votes = set(progress.get("abandon_votes", ()))
-            votes.add(str(character.id))
-            participant_ids = {str(row.character_id) for row in members if row.status != "left"}
-            if votes != participant_ids:
-                progress["abandon_votes"] = sorted(votes)
-                run.progress = progress
-                run.state_version += 1
-                for run_member in members:
-                    shell = await session.get(GameActivity, run_member.foreground_activity_id)
-                    if shell is not None and shell.status == "active":
-                        shell.state_version = run.state_version
-                return await self._run_view(session, character, run, member, kind="abandon_pending")
-            for run_member in members:
-                if run_member.status == "left":
-                    continue
-                run_member.status = "left"
-                await self._refund_vigor(
-                    session, character_by_id[run_member.character_id], run_member
-                )
-                shell = await session.get(GameActivity, run_member.foreground_activity_id)
-                if shell is not None and shell.status == "active":
-                    shell.status = "failed"
-                await self._return_to_entry(session, run_member.character_id, run.dungeon_family_id)
-            run.status = "failed"
-            run.failed_at = datetime.now(UTC)
+            progress.pop("abandon_votes", None)
+            remaining = [row for row in members if row.status in {"active", "defeated"}]
             run.state_version += 1
-            progress["internal_xp"] = 0
-            progress["abandoned"] = True
-            progress["abandon_votes"] = []
+            run.last_activity_at = now
+            if not any(row.status == "active" for row in remaining):
+                for run_member in remaining:
+                    run_member.status = "left"
+                    other_shell = await session.get(
+                        GameActivity, run_member.foreground_activity_id
+                    )
+                    if other_shell is not None and other_shell.status == "active":
+                        other_shell.status = "failed"
+                    await self._return_to_entry(
+                        session, run_member.character_id, run.dungeon_family_id
+                    )
+                run.status = "failed"
+                run.failed_at = now
+                progress["internal_xp"] = 0
+                progress["abandoned"] = True
+                run.progress = progress
+                return await self._run_view(session, character, run, member, kind="failed")
             run.progress = progress
-            return await self._run_view(session, character, run, member, kind="failed")
+            for run_member in remaining:
+                other_shell = await session.get(GameActivity, run_member.foreground_activity_id)
+                if other_shell is not None and other_shell.status == "active":
+                    other_shell.state_version = run.state_version
+            return self._view(character, kind="left", family_id=run.dungeon_family_id)
+
+    async def pass_brazier(
+        self, actor: int, run_id: UUID, state_version: int
+    ) -> DungeonView | None:
+        """Masmorras v1.0 §6: Prosseguir segue sem acender o Braseiro e sem curar."""
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return None
+            run, member = await self._active_run(session, character.id, run_id=run_id, lock=True)
+            if run is None:
+                return self._view(character, kind="stale")
+            if self._expired(run):
+                await self._expire(session, character, run, member)
+                return await self._run_view(session, character, run, member, kind="expired")
+            progress = dict(run.progress or {})
+            if (
+                run.state_version != state_version
+                or not progress.get("awaiting_brazier")
+                or not await self._is_run_leader(session, run, character.id)
+            ):
+                return await self._run_view(session, character, run, member)
+            progress["awaiting_brazier"] = False
+            run.progress = progress
+            run.state_version += 1
+            run.last_activity_at = datetime.now(UTC)
+            return await self._run_view(session, character, run, member)
+
+    async def _run_party(self, session, run):
+        """Membros que seguem na run (ativos e derrotados), na ordem do Grupo."""
+        return (
+            await session.execute(
+                select(DungeonRunMember, Character)
+                .join(Character, Character.id == DungeonRunMember.character_id)
+                .where(
+                    DungeonRunMember.run_id == run.id,
+                    DungeonRunMember.status.in_(("active", "defeated")),
+                )
+                .order_by(DungeonRunMember.position)
+            )
+        ).all()
+
+    @staticmethod
+    def _run_leader_id(members):
+        """Líder = primeiro membro ativo na ordem do Grupo; passa adiante quando ele sai."""
+        return next((row.character_id for row in members if row.status == "active"), None)
+
+    async def _is_run_leader(self, session, run, character_id) -> bool:
+        party = await self._run_party(session, run)
+        return self._run_leader_id([row for row, _ in party]) == character_id
 
     async def _encounter_victory(
         self, session, character, run, members, character_by_id, encounter, activity, combat
     ) -> None:
+        members = [row for row in members if row.status != "left"]
         ordinal = encounter.encounter_ordinal
         for participant in members:
             participant_character = character_by_id[participant.character_id]
@@ -2696,6 +2495,7 @@ class DungeonService:
     async def _encounter_defeat(
         self, session, character, run, members, character_by_id, encounter, activity, combat
     ) -> None:
+        members = [row for row in members if row.status != "left"]
         for participant in members:
             participant_character = character_by_id[participant.character_id]
             await self._record_combat_events(
@@ -2717,9 +2517,6 @@ class DungeonService:
                 if shell is not None and shell.status == "active":
                     shell.status = "failed"
                 participant.status = "left"
-                await self._refund_vigor(
-                    session, character_by_id[participant.character_id], participant
-                )
                 await self._return_to_entry(
                     session, participant.character_id, run.dungeon_family_id
                 )
@@ -2764,7 +2561,7 @@ class DungeonService:
         reward_lines_by_character = dict(progress.get("reward_lines_by_character", {}))
         first_clear_by_character = dict(progress.get("first_clear_by_character", {}))
         participation_by_character = dict(progress.get("participation_by_character", {}))
-        consumed_vigor = {str(row.character_id): row.vigor_reserved for row in members}
+        vigor_short_by_character = {str(row.character_id): row.vigor_short for row in members}
         raw_internal_rewards = tuple(progress.get("internal_rewards", ()))
         profile = DIFFICULTIES[run.difficulty]
         # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
@@ -2786,7 +2583,9 @@ class DungeonService:
                 )
                 .with_for_update()
             )
-            member.vigor_reserved = 0
+            # Regra geral de Vigor (2026-11-30): entrada com Vigor insuficiente paga
+            # XP, Coroas e chance de drops x0,5.
+            penalized = member.vigor_short
             member.status = "left"
             if participation <= 0:
                 continue
@@ -2857,9 +2656,12 @@ class DungeonService:
                 )
                 for row in raw_internal_rewards
             )
-            total_xp = internal_xp + completion_xp
-            crown_reward = dict(family.crowns_by_difficulty).get(
-                run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+            total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
+            crown_reward = vigor_scaled(
+                dict(family.crowns_by_difficulty).get(
+                    run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+                ),
+                penalized,
             )
             character.xp += total_xp
             character.crowns += crown_reward
@@ -2907,7 +2709,12 @@ class DungeonService:
             material_counts[catalyst_id] = profile.catalysts
             material_counts[family.core_id] = profile.cores
             material_counts[fragment_id] = profile.fragments
-            for material_id, quantity in sorted(material_counts.items()):
+            delivered_materials: dict[str, int] = {}
+            for material_id, full_quantity in sorted(material_counts.items()):
+                quantity = vigor_units(full_quantity, f"{member_seed}:{material_id}", penalized)
+                if quantity <= 0:
+                    continue
+                delivered_materials[material_id] = quantity
                 material_source = f"{source}:material:{material_id}"
                 if len(material_source) > 96:
                     material_digest = hashlib.sha256(material_id.encode("utf-8")).hexdigest()[:16]
@@ -2929,45 +2736,51 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            pity = await session.scalar(
-                select(DungeonPityState)
-                .where(DungeonPityState.character_id == character.id)
-                .with_for_update()
-            )
-            if pity is None:
-                pity = DungeonPityState(
-                    character_id=character.id, legendary_plus_points=0, mythic_points=0
+            equipment_payload = None
+            if vigor_keep_drop(member_seed, "equipment", penalized):
+                pity = await session.scalar(
+                    select(DungeonPityState)
+                    .where(DungeonPityState.character_id == character.id)
+                    .with_for_update()
                 )
-                session.add(pity)
-                await session.flush()
-            rarity, legendary_points, mythic_points = rarity_with_pity(
-                member_seed,
-                run.difficulty,
-                pity.legendary_plus_points,
-                pity.mythic_points,
-            )
-            pity.legendary_plus_points = legendary_points
-            pity.mythic_points = mythic_points
-            equipment_payload = materialize_equipment(
-                f"{source}:equipment",
-                rarity,
-                run.reference_level,
-                bound=False,
-                region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
-            )
-            components.append(
-                RewardComponent(
-                    reward_event_id=event.id,
-                    kind="equipment",
-                    item_id=None,
-                    quantity=1,
-                    payload=equipment_payload,
+                if pity is None:
+                    pity = DungeonPityState(
+                        character_id=character.id, legendary_plus_points=0, mythic_points=0
+                    )
+                    session.add(pity)
+                    await session.flush()
+                rarity, legendary_points, mythic_points = rarity_with_pity(
+                    member_seed,
+                    run.difficulty,
+                    pity.legendary_plus_points,
+                    pity.mythic_points,
                 )
-            )
-            await self._deliver_equipment(
-                session, character.id, f"{source}:equipment", equipment_payload
-            )
+                pity.legendary_plus_points = legendary_points
+                pity.mythic_points = mythic_points
+                equipment_payload = materialize_equipment(
+                    f"{source}:equipment",
+                    rarity,
+                    run.reference_level,
+                    bound=False,
+                    region_key=REGION_KEY_BY_DISPLAY[
+                        _family(run.dungeon_family_id).region_display
+                    ],
+                )
+                components.append(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="equipment",
+                        item_id=None,
+                        quantity=1,
+                        payload=equipment_payload,
+                    )
+                )
+                await self._deliver_equipment(
+                    session, character.id, f"{source}:equipment", equipment_payload
+                )
             rune_payload = self._roll_rune(run, seed=member_seed)
+            if not vigor_keep_drop(member_seed, "rune", penalized):
+                rune_payload = None
             if rune_payload is not None:
                 components.append(
                     RewardComponent(
@@ -2984,6 +2797,7 @@ class DungeonService:
                 not has_recipe
                 and stable_draw(member_seed, "recipe.discovery", 10_000)
                 < profile.recipe_chance * 100
+                and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
                 await self._ensure_unlock(session, character.id, family.recipe_unlock)
@@ -3104,7 +2918,7 @@ class DungeonService:
             reward_lines_by_character[str(character.id)] = self._reward_lines(
                 total_xp,
                 crown_reward,
-                material_counts,
+                delivered_materials,
                 equipment_payload,
                 rune_payload,
                 recipe_revealed,
@@ -3130,7 +2944,7 @@ class DungeonService:
             participation_by_character=participation_by_character,
             reward_lines=reward_lines_by_character.get(str(character.id), ()),
             first_clear=first_clear_by_character.get(str(character.id), False),
-            consumed_vigor_by_character=consumed_vigor,
+            vigor_short_by_character=vigor_short_by_character,
         )
         run.progress = progress
         run.status = "completed"
@@ -3200,9 +3014,11 @@ class DungeonService:
         }
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
-        lines.append(
-            f"🛡️ {equipment['item_name']} · {equipment['rarity']} · Nv.{equipment['item_level']}"
-        )
+        if equipment:
+            lines.append(
+                f"🛡️ {equipment['item_name']} · {equipment['rarity']} · "
+                f"Nv.{equipment['item_level']}"
+            )
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
@@ -4235,31 +4051,17 @@ class DungeonService:
         session,
         character,
         family,
-        difficulty,
         *,
         allowed_activity_id=None,
         allowed_lobby_id=None,
     ):
-        if family is None or difficulty not in DIFFICULTIES:
+        if family is None:
             return "gate"
         await reconcile_character_vigor(session, character)
         if not await self._has_unlock(session, character.id, family.discovery_unlock):
             return "discovery"
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
-        stable = await self._has_unlock(session, character.id, family.first_clear_prefix + "stable")
-        fractured = await self._has_unlock(
-            session, character.id, family.first_clear_prefix + "fractured"
-        )
-        gate = difficulty_gate(
-            level=character.level,
-            discovered=True,
-            stable_first_clear=stable,
-            fractured_first_clear=fractured,
-            minimum_level=family.minimum_level,
-        ).get(difficulty)
-        if gate != "available":
-            return gate or "gate"
         world = await session.get(WorldState, character.id)
         if world is None or world.location != family.entry_location:
             return "location"
@@ -4273,11 +4075,9 @@ class DungeonService:
         run, _member = await self._active_run(session, character.id)
         if run is not None:
             return "foreground"
-        if character.vigor < DIFFICULTIES[difficulty].vigor:
-            return "vigor"
         lobby_membership = select(DungeonLobbyMember.character_id).where(
             DungeonLobbyMember.character_id == character.id,
-            DungeonLobbyMember.status.in_(("invited", "joined", "queued", "matched", "confirmed")),
+            DungeonLobbyMember.status.in_(("invited", *OPEN_LOBBY_MEMBER_STATUSES)),
         )
         if allowed_lobby_id is not None:
             lobby_membership = lobby_membership.where(
@@ -4313,7 +4113,7 @@ class DungeonService:
                 .join(Character, Character.id == DungeonLobbyMember.character_id)
                 .where(
                     DungeonLobbyMember.lobby_id == lobby.id,
-                    DungeonLobbyMember.status.in_({"joined", "queued", "matched", "confirmed"}),
+                    DungeonLobbyMember.status.in_(OPEN_LOBBY_MEMBER_STATUSES),
                 )
                 .order_by(DungeonLobbyMember.position)
             )
@@ -4330,11 +4130,7 @@ class DungeonService:
             for lobby_member, member_character in rows
         )
         if kind is None:
-            kind = (
-                "confirming"
-                if lobby.status == "confirming"
-                else ("queue" if lobby.mode == "matchmaking" else "lobby")
-            )
+            kind = "lobby"
         view = self._view(
             character,
             kind=kind,
@@ -4367,7 +4163,7 @@ class DungeonService:
             activity.status = "failed"
 
     async def _cancel_lobby(self, session, lobby, *, expired=False):
-        if lobby.status not in {"forming", "confirming"}:
+        if lobby.status not in {"forming", *LEGACY_LOBBY_STATUSES}:
             return
         lobby.status = "expired" if expired else "cancelled"
         lobby.state_version += 1
@@ -4393,14 +4189,6 @@ class DungeonService:
         for invite in invites:
             invite.status = "expired" if expired else "cancelled"
             invite.state_version += 1
-        queue_rows = (
-            await session.scalars(
-                select(DungeonMatchQueue).where(DungeonMatchQueue.lobby_id == lobby.id)
-            )
-        ).all()
-        for queue_row in queue_rows:
-            if queue_row.status in {"queued", "matched"}:
-                queue_row.status = "expired" if expired else "cancelled"
 
     async def _materialize_lobby_run(self, session, lobby, lobby_members):
         family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
@@ -4427,7 +4215,6 @@ class DungeonService:
                 session,
                 character,
                 family,
-                lobby.difficulty,
                 allowed_activity_id=lobby_member.foreground_activity_id,
                 allowed_lobby_id=lobby.id,
             )
@@ -4458,22 +4245,21 @@ class DungeonService:
         run_id = uuid4()
         seed = uuid4().hex
         now = datetime.now(UTC)
-        profile = DIFFICULTIES[lobby.difficulty]
+        difficulty = DEFAULT_DIFFICULTY
+        profile = DIFFICULTIES[difficulty]
         run = DungeonRun(
             id=run_id,
             dungeon_family_id=family.family_id,
-            difficulty=lobby.difficulty,
+            difficulty=difficulty,
             status="active",
             ruleset_version=family.ruleset_version,
             content_version=family.content_version,
-            reference_level=(
-                family.reference_level if lobby.difficulty != "rupture" else profile.reference_level
-            ),
+            reference_level=family.reference_level,
             initial_group_size=len(ordered_members),
             current_encounter_ordinal=1,
             state_version=0,
             seed=seed,
-            has_brazier=roll_brazier(seed, lobby.difficulty),
+            has_brazier=roll_brazier(seed, difficulty),
             brazier_activated=False,
             brazier_after_encounter=3,
             active_checkpoint_encounter=None,
@@ -4485,7 +4271,7 @@ class DungeonService:
         for position, lobby_member in enumerate(ordered_members, 1):
             character = by_id[lobby_member.character_id]
             shell = shell_by_id[lobby_member.foreground_activity_id]
-            character.vigor -= profile.vigor
+            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
             shell.content_id = f"{DUNGEON_ACTIVITY_PREFIX}{run_id.hex}"
             shell.state_version = run.state_version
             shell.ruleset_version = family.ruleset_version
@@ -4502,8 +4288,7 @@ class DungeonService:
                     character_id=character.id,
                     position=position,
                     status="active",
-                    vigor_reserved=profile.vigor,
-                    vigor_refunded=False,
+                    vigor_short=vigor_short,
                     consumable_uses=0,
                     combat_configuration=configs[character.id],
                     hp=character.hp,
@@ -4671,11 +4456,54 @@ class DungeonService:
                 kind = "brazier"
             elif progress.get("retry_available"):
                 kind = "retry"
-            elif member is not None and member.status == "defeated":
-                kind = "spectating"
             else:
+                # Masmorras v1.0 §6: derrotado vê a mesma tela, sem ações.
                 kind = "ready"
-        return self._view(character, kind=kind, run=run, member=member)
+        party = await self._run_party(session, run) if run.status == "active" else ()
+        party_members = tuple(
+            (
+                member_character.name,
+                member_character.level,
+                D(run_member.hp) if run_member.status == "active" else D(0),
+                D(run_member.max_hp),
+                member_character.vigor,
+                run_member.status,
+            )
+            for run_member, member_character in party
+        )
+        tags = (
+            dict(
+                (
+                    await session.execute(
+                        select(GuildMember.character_id, Guild.tag)
+                        .join(Guild, Guild.id == GuildMember.guild_id)
+                        .where(
+                            GuildMember.character_id.in_(
+                                [row.id for _, row in party]
+                            ),
+                            Guild.status == "active",
+                        )
+                    )
+                ).all()
+            )
+            if party
+            else {}
+        )
+        view = self._view(
+            character,
+            kind=kind,
+            run=run,
+            member=member,
+            party_members=party_members,
+            member_status=member.status if member is not None else None,
+            run_leader=self._run_leader_id([row for row, _ in party]) == character.id,
+        )
+        return replace(
+            view,
+            party_identity=tuple(
+                (row.character_class, tags.get(row.id)) for _, row in party
+            ),
+        )
 
     def _view(
         self,
@@ -4701,6 +4529,7 @@ class DungeonService:
         lobby_version=0,
         invite_id=None,
         member_status=None,
+        run_leader=False,
     ):
         ordinal = run.current_encounter_ordinal if run is not None else 0
         family_id = run.dungeon_family_id if run is not None else family_id
@@ -4770,6 +4599,7 @@ class DungeonService:
             lobby_version=lobby_version,
             invite_id=invite_id,
             member_status=member_status,
+            run_leader=run_leader,
         )
 
     @staticmethod
@@ -4793,15 +4623,6 @@ class DungeonService:
                 .with_for_update()
             )
         ).all()
-        characters = (
-            await session.scalars(
-                select(Character)
-                .where(Character.id.in_([row.character_id for row in members]))
-                .order_by(Character.id)
-                .with_for_update()
-            )
-        ).all()
-        character_by_id = {row.id: row for row in characters}
         run.status = "expired"
         run.expired_at = datetime.now(UTC)
         run.state_version += 1
@@ -4810,20 +4631,20 @@ class DungeonService:
             if run_member.status == "left":
                 continue
             run_member.status = "left"
-            await self._refund_vigor(session, character_by_id[run_member.character_id], run_member)
             shell = await session.get(GameActivity, run_member.foreground_activity_id)
             if shell is not None and shell.status == "active":
                 shell.status = "failed"
             await self._return_to_entry(session, run_member.character_id, run.dungeon_family_id)
 
-    async def _refund_vigor(self, session, character, member):
-        if member.vigor_refunded or member.vigor_reserved <= 0:
-            return
-        now = utcnow()
-        await reconcile_character_vigor(session, character, now=now)
-        add_vigor_state(character, member.vigor_reserved, now=now)
-        member.vigor_refunded = True
-        member.vigor_reserved = 0
+    async def _consume_entry_vigor(self, session, character, cost: int) -> bool:
+        """Masmorras v1.0 §5: Vigor não bloqueia; consome na entrada, sem reembolso.
+
+        Devolve ``True`` quando o personagem entrou com Vigor insuficiente.
+        """
+        await reconcile_character_vigor(session, character)
+        vigor_short = character.vigor < cost
+        character.vigor = max(0, character.vigor - cost)
+        return vigor_short
 
     async def _active_run(self, session, character_id, *, run_id=None, lock=False):
         statement = (

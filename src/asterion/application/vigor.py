@@ -7,9 +7,16 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.domain.vigor import (
+    BASE_REGEN_INTERVAL_SECONDS,
+    VIGOR_COST_PER_ACTION,
+    max_vigor_for,
+    regen_interval,
+)
 from asterion.infrastructure.db.models import Character
 
-REGEN_INTERVAL_SECONDS = 14 * 60 + 24
+# Intervalo padrão (600 s). O cálculo real passa por ``regen_interval(personagem)``.
+REGEN_INTERVAL_SECONDS = BASE_REGEN_INTERVAL_SECONDS
 
 
 def utcnow() -> datetime:
@@ -48,8 +55,9 @@ def reconcile_vigor_state(character: Character, *, now: datetime | None = None) 
         character.vigor_regen_at = current_time
         return 0
 
+    interval = regen_interval(character)
     elapsed_seconds = (current_time - anchor).total_seconds()
-    ticks = int(elapsed_seconds // REGEN_INTERVAL_SECONDS)
+    ticks = int(elapsed_seconds // interval)
     if ticks <= 0:
         return 0
 
@@ -60,7 +68,7 @@ def reconcile_vigor_state(character: Character, *, now: datetime | None = None) 
         character.vigor_regen_at = current_time
     else:
         # Carry only the sub-interval remainder into the next window.
-        character.vigor_regen_at = anchor + timedelta(seconds=ticks * REGEN_INTERVAL_SECONDS)
+        character.vigor_regen_at = anchor + timedelta(seconds=ticks * interval)
     return gained
 
 
@@ -76,6 +84,37 @@ def add_vigor_state(character: Character, amount: int, *, now: datetime | None =
         # A potion/refund that reaches cap cannot leave old time banked.
         character.vigor_regen_at = current_time
     return gained
+
+
+def spend_action_vigor(character: Character, cost: int = VIGOR_COST_PER_ACTION) -> bool:
+    """Debita até ``cost`` de Vigor, sem nunca passar de zero e sem bloquear a ação.
+
+    Devolve ``True`` quando o custo inteiro estava disponível. O chamador deve ter
+    reconciliado a regeneração antes e segurar o lock da linha.
+    """
+    available = max(0, int(character.vigor))
+    character.vigor = max(0, available - cost)
+    return available >= cost
+
+
+def sync_max_vigor(character: Character, *, now: datetime | None = None) -> bool:
+    """Alinha ``max_vigor`` à classe e ao nível atuais (decisão de 2026-11-30).
+
+    Aplica antes a regeneração pendente com o máximo antigo, para que subir o
+    máximo nunca libere tempo que estava descartado no cap. O Vigor atual não
+    sobe sozinho; se o máximo cair (Ascensão volta ao Nv.1), o Vigor é limitado
+    ao novo máximo. Devolve ``True`` quando o máximo mudou.
+    """
+    new_max = max_vigor_for(character.character_class, int(character.level))
+    if character.max_vigor == new_max:
+        return False
+    current_time = _aware(now or utcnow())
+    reconcile_vigor_state(character, now=current_time)
+    character.max_vigor = new_max
+    character.vigor = min(int(character.vigor), new_max)
+    if character.vigor >= new_max:
+        character.vigor_regen_at = current_time
+    return True
 
 
 async def reconcile_character_vigor(

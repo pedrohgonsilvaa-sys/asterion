@@ -11,7 +11,6 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
-from asterion.domain.combat import turn_seconds_left
 from asterion.domain.prologue import prologue_enemy_for_name
 
 SCENE_PREFIX = "pl:"
@@ -126,9 +125,9 @@ def scene_id_from_callback(data: str) -> str | None:
     return node if node in SCENE_IDS else None
 
 
-def hp_bar9(current: Decimal, maximum: Decimal) -> str:
+def hp_bar9(current: Decimal, maximum: Decimal, color: str = "🟩") -> str:
     filled = min(BAR_SEGMENTS, max(0, int(current * BAR_SEGMENTS / maximum))) if maximum else 0
-    return "🟩" * filled + "⬜" * (BAR_SEGMENTS - filled)
+    return color * filled + "⬜" * (BAR_SEGMENTS - filled)
 
 
 def class_emoji(character_class: str | None) -> str:
@@ -231,8 +230,7 @@ def _history_lines(combat, player, enemy, enemy_emoji: str) -> list[str]:
 # cada criatura do primeiro combate (decisão fechada do autor, Prólogo §8).
 PERSISTENT_NARRATION = {
     "dog_cinereo": (
-        "🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos. Um rosnado "
-        "baixo acompanha seus movimentos."
+        "🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos."
     ),
     "corvo_fuligem": (
         "🐦 O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os "
@@ -249,16 +247,18 @@ OPENING_HISTORY = {
         "antes de se preparar para avançar.</i>"
     ),
 }
-HISTORY_HEADING = "<b>📜 Histórico de Combate:</b>"
+HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
-def _prologue_card(emoji: str, name: str, hp: Decimal, maximum: Decimal) -> list[str]:
+def _prologue_card(
+    emoji: str, name: str, hp: Decimal, maximum: Decimal, color: str = "🟩"
+) -> list[str]:
     from asterion.bot.combat_ui import number
 
     return [
         f"<b>{emoji} {escape(name)}</b>",
         f"❤️ <code>{number(hp)}/{number(maximum)}</code>",
-        hp_bar9(hp, maximum),
+        hp_bar9(hp, maximum, color),
     ]
 
 
@@ -268,30 +268,35 @@ def prologue_turn_text(turn: int, seconds_left: float | None = None) -> str:
 
 
 def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Screen:
-    """Imagem, narração persistente, HUD do inimigo, HUD do personagem, turno e Histórico.
+    """Molde 1x1: Estado A (limpo) e Estado B (efeitos + Histórico com Turno)."""
+    from asterion.bot import combat_duel_hud as duel
 
-    As ações chegam do motor, uma por linha.
-    """
     combat = view.combat
-    player = combat.fighters["player"]
     enemy = combat.fighters["enemy"]
     creature = prologue_enemy_for_name(enemy.name)
-    turn = max(1, player.opportunity)
-    history = _history_lines(combat, player, enemy, creature.emoji)
+    resolved = duel.has_resolved_action(combat)
+    player = combat.fighters["player"]
     lines = [
         f"<i>{escape(PERSISTENT_NARRATION[creature.creature_id])}</i>",
         "",
-        *_prologue_card(creature.emoji, enemy.name, enemy.hp, enemy.stats.hp),
+        *duel.fighter_card(combat, "enemy", "player", icon=creature.emoji, with_effects=resolved),
         "",
-        *_prologue_card(
-            class_emoji(player.character_class), player.name, player.hp, player.stats.hp
+        *duel.fighter_card(
+            combat,
+            "player",
+            "player",
+            icon=class_emoji(player.character_class),
+            with_effects=resolved,
         ),
-        "",
-        prologue_turn_text(turn, turn_seconds_left(combat)),
-        "",
-        HISTORY_HEADING,
-        *(history or [OPENING_HISTORY[creature.creature_id]]),
     ]
+    if resolved:
+        lines.extend(
+            [
+                "",
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                *duel.history_lines(combat, "player"),
+            ]
+        )
     return Screen("\n".join(lines), "prologue", keyboard, "HTML")
 
 
@@ -311,10 +316,10 @@ def render_standard_hud(
 
     The history sits directly under its heading, with no blank line between them.
     """
-    lines = [f"<b>{title}</b>", "", prologue_turn_line(turn, seconds_left), ""]
+    lines = [f"<b>{title}</b>", ""]
     lines += _hud(enemy_emoji, enemy.name, enemy.hp, enemy.stats.hp)
     lines += _hud(class_emoji(player.character_class), player.name, player.hp, player.stats.hp)
-    lines.append("<b>📜 Histórico:</b>")
+    lines.append(f"<b>📜 Histórico</b> · 🌐 <code>Turno {turn}</code>")
     lines.extend(history or [opening_line])
     return Screen(chr(10).join(lines), image_key, keyboard, "HTML")
 

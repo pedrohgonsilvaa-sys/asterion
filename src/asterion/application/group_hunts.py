@@ -19,6 +19,7 @@ from asterion.application.equipment_configuration import (
     reconcile_character_hp,
 )
 from asterion.application.groups import ActivityEligibility, GroupError
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.combat import (
     act,
     active_player_key,
@@ -1046,6 +1047,8 @@ class GroupHuntService:
             else:
                 activity.status = "failed"
                 member.result = "defeat"
+                await reconcile_character_vigor(session, character)
+                spend_action_vigor(character)
                 if context is not None and context.pvpve_collision_id is not None:
                     await self.road.pvpve.finish_prey_member(
                         session,
@@ -1106,6 +1109,8 @@ class GroupHuntService:
             if activity.status == "active":
                 activity.status = "failed"
                 activity.last_valid_action_at = now
+                await reconcile_character_vigor(session, character, now=now)
+                spend_action_vigor(character)
                 context = await session.scalar(
                     select(HuntContext)
                     .where(HuntContext.game_activity_id == activity.id)

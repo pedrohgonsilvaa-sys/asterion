@@ -595,7 +595,12 @@ async def test_nareth_canais_combat_exploration_resolves_creature_by_result_id(
         )
         assert context is not None
         assert context.character_id == character_id
-        assert context.creature_id == "galgo_meridiano"
+        # Decisão do autor 2026-11-29: a luta do Desbravar sorteia na tabela completa
+        # de criaturas do Local (com alfas e elites), não na criatura do resultado.
+        from asterion.domain.road import HUNT_PROFILES
+
+        canais_pool = {cid for cid, _ in HUNT_PROFILES[context.local_id].creature_weights}
+        assert context.creature_id in canais_pool
 
 
 @pytest.mark.asyncio

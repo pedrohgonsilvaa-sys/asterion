@@ -114,16 +114,20 @@ def region_image_key(region_key: str | None) -> str:
 
 
 def render_adventure(region_key: str | None = None) -> Screen:
-    """Submenu ⚔️ Aventura (fluxo de UI aprovado §1.5): Desbravar e Masmorras.
-    Só navegação: abrir o submenu não move o personagem. A imagem é o mapa da Região
-    atual (decisão do autor 2026-11-29 §3)."""
+    """Submenu ⚔️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
+
+    Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
+    Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
+    personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     return Screen(
         blocks("<b>⚔️ Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
-            [button("⛰️ Desbravar", DESBRAVAR_ENTRY), button("🗝️ Masmorras", "dungeon:known")],
+            [button("⛰️ Desbravar", DESBRAVAR_ENTRY)],
+            [button("🗝️ Masmorras", "dungeon:known")],
+            [button("🌒 Refúgio do Ocaso", "refuge:local")],
             back("menu:back"),
         ),
         "HTML",
@@ -173,7 +177,6 @@ def render_world(view: WorldView) -> Screen:
     )
     action_labels = [
         ("🧭 Desbravar", "road:explore:start"),
-        ("🗡️ Caçada", "road:hunt"),
         ("🗝️ Masmorra", "dungeon:known"),
         ("🗺️ Mapa", "world:map"),
         ("📜 Missões", "world:missions"),
@@ -222,48 +225,15 @@ REFUGE_MENU = (
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
 )
 
-DESBRAVAR_TEXT = (
-    "As Terras do Ocaso se estendem além das trilhas conhecidas. Estradas cobertas de "
-    "cinza, campos de fuligem, bosques consumidos pelo fogo e antigas estruturas de pedra "
-    "guardam caminhos que ainda não revelaram tudo o que escondem.\n\n"
-    "Entre rotas conhecidas e passagens esquecidas, cada descoberta pode levar a um novo "
-    "lugar, um encontro inesperado ou uma ameaça à espreita."
+# Decisão do autor 2026-11-29 (Entrega 2c): ⛰️ Desbravar é um clique só e sorteia um
+# destes Locais já descobertos; o menu com um botão por Local saiu.
+DESBRAVAR_LOCATIONS = (
+    "Estrada das Cinzas",
+    "Charneca da Fuligem",
+    "Bosque Calcinado",
+    "Ruínas do Vigia",
+    "Câmara do Poente",
 )
-DESBRAVAR_LOCAL_PREFIX = "tdo:desb:"
-# Botão, rótulo do Local e chave de callback, na ordem fechada pelo autor (UI aprovada §1.6).
-DESBRAVAR_LOCALS = (
-    ("🔥 Estrada", "Estrada das Cinzas", "road"),
-    ("🌑 Charneca", "Charneca da Fuligem", "charneca"),
-    ("🌲 Bosque", "Bosque Calcinado", "bosque"),
-    ("🏚️ Ruínas", "Ruínas do Vigia", "ruinas"),
-    ("🕯️ Câmara", "Câmara do Poente", "camara"),
-)
-DESBRAVAR_LOCAL_BY_KEY = {key: label for _button, label, key in DESBRAVAR_LOCALS}
-
-
-def render_desbravar(region_key: str | None = None) -> Screen:
-    """Menu ⛰️ Desbravar (UI aprovada §1.6): Refúgio e os cinco Locais da Região.
-
-    A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §4)."""
-    from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
-
-    locals_ = [
-        button(text, f"{DESBRAVAR_LOCAL_PREFIX}{key}") for text, _label, key in DESBRAVAR_LOCALS
-    ]
-    return Screen(
-        blocks(
-            "<b>⛰️ Desbravar</b>",
-            *(narrative(part) for part in DESBRAVAR_TEXT.split("\n\n")),
-        ),
-        region_image_key(region_key),
-        keyboard(
-            [button("🌒 Refúgio", "refuge:local"), locals_[0]],
-            [locals_[1], locals_[2]],
-            [locals_[3], locals_[4]],
-            back(ADVENTURE_ENTRY),
-        ),
-        "HTML",
-    )
 
 
 def roman(value: int) -> str:

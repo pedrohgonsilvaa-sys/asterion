@@ -1313,6 +1313,8 @@ class RoundService(RoadService):
             evidence,
             equipment_configuration=frozen_configuration,
             now=due_at,
+            # A Ronda (em remoção) mantém o custo antigo de 2 Vigor por encontro.
+            vigor_cost=2,
         )
         state.completed_encounters += 1
         state.next_resolution_at = None

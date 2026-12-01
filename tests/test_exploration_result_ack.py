@@ -209,8 +209,12 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
     )
     result_screen = _last_method(bot)
     assert "Resultado persistido." in result_screen.text
+    result_callbacks = _callbacks(result_screen)
+    # O resultado do Desbravar não usa mais o retorno antigo (Local Atual / Grupo).
+    assert not any(callback.startswith("road:local") for callback in result_callbacks)
+    assert "group:root" not in result_callbacks
     result_callback = next(
-        callback for callback in _callbacks(result_screen) if callback.startswith("road:local:")
+        callback for callback in result_callbacks if callback.startswith("tdo:explore:ack:")
     )
     attempt_id = UUID(hex=result_callback.rsplit(":", 1)[1])
     async with database[1]() as session:
@@ -227,7 +231,10 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
         bot, callback_update(result_callback, update_id=actor + 20, actor=actor)
     )
     local_screen = _last_method(bot)
-    assert location in local_screen.text
+    # O retorno do Desbravar vai direto à ⚔️ Aventura, sem passar por Local Atual nem Grupo.
+    assert "Aventura" in local_screen.text
+    assert "Local Atual" not in local_screen.text
+    assert "group:root" not in _callbacks(local_screen)
     assert "Resultado persistido." not in local_screen.text
     async with database[1]() as session:
         attempt = await session.get(ExplorationAttempt, attempt_id)
@@ -248,7 +255,7 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
         bot, callback_update(result_callback, update_id=actor + 30, actor=actor)
     )
     duplicate = _last_method(bot)
-    assert location in duplicate.text
+    assert "Local Atual" not in duplicate.text
     assert "Resultado persistido." not in duplicate.text
     await dispatcher.feed_raw_update(
         bot, _command_update("/menu", update_id=actor + 40, actor=actor)
@@ -275,7 +282,7 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
     next_callback = next(
         callback
         for callback in _callbacks(next_result)
-        if callback.startswith("road:local:")
+        if callback.startswith("tdo:explore:ack:")
     )
     next_attempt_id = UUID(hex=next_callback.rsplit(":", 1)[1])
     assert next_attempt_id != attempt_id
@@ -338,12 +345,13 @@ async def test_explore_result_has_no_retry_and_stale_return_is_safe(
     ]
     assert not any(callback.startswith("road:explore:") for callback in callbacks)
     return_callback = next(
-        callback for callback in callbacks if callback.startswith("road:local:")
+        callback for callback in callbacks if callback.startswith("tdo:explore:ack:")
     )
     await dispatcher.feed_raw_update(
         bot, callback_update(return_callback, update_id=actor + 2, actor=actor)
     )
-    assert "Local Atual" in _last_method(bot).text
+    assert "Aventura" in _last_method(bot).text
+    assert "Local Atual" not in _last_method(bot).text
     async with database[1]() as session:
         attempt = await session.get(ExplorationAttempt, attempt_id)
         assert attempt is not None and attempt.result_acknowledged is True
@@ -356,7 +364,7 @@ async def test_explore_result_has_no_retry_and_stale_return_is_safe(
     await dispatcher.feed_raw_update(
         bot, callback_update(return_callback, update_id=actor + 3, actor=actor)
     )
-    assert "Local Atual" in _last_method(bot).text
+    assert "Local Atual" not in _last_method(bot).text
     async with database[1]() as session:
         assert await session.scalar(
             select(func.count(ExplorationAttempt.id)).where(
@@ -412,3 +420,68 @@ async def test_active_explore_combat_remains_foreground_and_reconnects_same_atte
         ) == 1
         activity = await session.get(GameActivity, activity_id)
         assert activity is not None and activity.status == "active"
+
+
+@pytest.mark.parametrize("location", [BOSQUE, CHARNECA, ROAD])
+@pytest.mark.asyncio
+async def test_desbravar_button_after_a_lost_explore_fight_starts_the_next_event(
+    database, monkeypatch, location
+):
+    """Derrota no Desbravar: o botão ⛰️ Desbravar confirma os resultados e segue."""
+    from copy import deepcopy
+
+    actor = 881601 + [BOSQUE, CHARNECA, ROAD].index(location) * 10
+    road = await _seed_local(database, actor, location)
+    _force_result(
+        monkeypatch,
+        "combat",
+        "explore.tdo.bosque.combat.carnical_fuligem",
+        "Um Carniçal de Fuligem bloqueia o caminho.",
+    )
+    dispatcher = _dispatcher(database, road)
+    bot = _telegram()
+    await dispatcher.feed_raw_update(
+        bot, callback_update("road:explore", update_id=actor, actor=actor)
+    )
+    await dispatcher.feed_raw_update(
+        bot, callback_update("road:explore:start", update_id=actor + 1, actor=actor)
+    )
+    active = await road.resume(actor)
+    assert active is not None and active.kind == "combat"
+
+    def lose(combat, action, **_kwargs):
+        updated = deepcopy(combat)
+        updated.version += 1
+        updated.result = "defeat"
+        updated.fighters["player"].hp = Decimal(0)
+        return updated
+
+    monkeypatch.setattr(road_application, "act", lose)
+    await road.action(actor, active.activity_id, active.combat.version, "attack")
+
+    # Passa o anti-spam técnico de 3 s e o intervalo entre eventos.
+    from sqlalchemy import delete, update
+
+    async with database[1].begin() as session:
+        await session.execute(delete(CharacterActionThrottle))
+        await session.execute(
+            update(ExplorationAttempt).values(
+                created_at=datetime.now(UTC) - timedelta(minutes=30)
+            )
+        )
+    # Reinicia o sorteio: o próximo evento é uma narrativa simples.
+    _force_result(monkeypatch, "narrative", "explore.tdo.bosque.vento", "Um vento passa.")
+    await dispatcher.feed_raw_update(
+        bot, callback_update("tdo:explore", update_id=actor + 3, actor=actor)
+    )
+    answers = [
+        call.args[1]
+        for call in bot.session.make_request.call_args_list
+        if type(call.args[1]).__name__ == "AnswerCallbackQuery"
+    ]
+    assert not any(
+        "não está disponível" in (getattr(answer, "text", None) or "") for answer in answers
+    )
+    async with database[1]() as session:
+        attempts = await session.scalar(select(func.count(ExplorationAttempt.id)))
+    assert attempts == 2

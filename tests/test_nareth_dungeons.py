@@ -502,14 +502,14 @@ async def test_nareth_dungeon_discovery_gate_run_start_and_reconnect(
         world.region = NARETH_REGION
         world.location = entry_location
 
-    blocked = await service.start_solo(actor, "stable", family_id=family_id)
+    blocked = await service.start_solo(actor, family_id=family_id)
     assert blocked is not None and blocked.reason == "gate"
     async with sessions.begin() as session:
         session.add(Unlock(character_id=character_id, unlock_id=family_id))
 
     detail = await service.detail(actor, family_id)
-    assert detail is not None and dict(detail.difficulty_gates)["stable"] == "available"
-    started = await service.start_solo(actor, "stable", family_id=family_id)
+    assert detail is not None and detail.reason is None
+    started = await service.start_solo(actor, family_id=family_id)
     assert started is not None and started.run_id is not None
     combat = await service.begin_encounter(actor, started.run_id, started.state_version)
     assert combat is not None and combat.kind == "combat"
@@ -525,7 +525,7 @@ async def test_nareth_dungeon_discovery_gate_run_start_and_reconnect(
             select(DungeonRunMember).where(DungeonRunMember.run_id == started.run_id)
         )
         assert run is not None and run.dungeon_family_id == family_id
-        assert member is not None and member.vigor_reserved == DIFFICULTIES["stable"].vigor
+        assert member is not None and member.vigor_short is False
 
 
 @pytest.mark.asyncio
@@ -558,7 +558,7 @@ async def test_nareth_dungeon_invited_group_uses_shared_global_run(
             session.add(Unlock(character_id=character_id, unlock_id=family_id))
 
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], family_id, "stable")
+    lobby = await service.prepare_group(actors[0], family_id)
     assert lobby is not None and lobby.lobby_id is not None
     async with sessions() as session:
         invitee = await session.get(Character, character_ids[1])
@@ -572,17 +572,9 @@ async def test_nareth_dungeon_invited_group_uses_shared_global_run(
     assert pending is not None and pending.invite_id is not None
     accepted = await service.respond_invite(actors[1], pending.invite_id, accept=True)
     assert accepted is not None and accepted.kind == "lobby"
-    confirmation = await service.open_entry_confirmation(
-        actors[0], lobby.lobby_id, accepted.lobby_version
-    )
-    assert confirmation is not None and confirmation.kind == "confirming"
-    waiting = await service.confirm_entry(
-        actors[0], lobby.lobby_id, confirmation.lobby_version, confirm=True
-    )
-    assert waiting is not None and waiting.kind == "confirming"
-    entered = await service.confirm_entry(
-        actors[1], lobby.lobby_id, confirmation.lobby_version, confirm=True
-    )
+    waiting = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
+    assert waiting is not None and waiting.kind == "lobby"
+    entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
     assert entered is not None and entered.kind == "ready" and entered.run_id is not None
 
     async with sessions() as session:
@@ -672,7 +664,7 @@ async def test_nareth_dungeon_full_run_uses_global_settlement_and_run_scoped_bra
         return updated
 
     monkeypatch.setattr("asterion.application.dungeons.act", controlled_victory)
-    created = await service.start_solo(actor, "stable", family_id=family_id)
+    created = await service.start_solo(actor, family_id=family_id)
     assert created is not None and created.run_id is not None
     run_id = created.run_id
     async with sessions.begin() as session:

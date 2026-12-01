@@ -1,4 +1,4 @@
-"""Bloco UI 1 §7: turno + timer real de 10 s, lido do prazo autoritativo do motor."""
+"""Bloco UI 1 §7: turno + timer real de 30 s, lido do prazo autoritativo do motor."""
 
 from types import SimpleNamespace
 
@@ -39,7 +39,7 @@ def clock(_frozen_turn_clock):
 
 
 def test_turn_line_shows_only_the_turn_number():
-    """The 10 s rule still applies, but the HUD no longer shows a countdown."""
+    """The 30 s rule still applies, but the HUD no longer shows a countdown."""
     assert turn_line(1, None) == "🌐 <b>Turno 1</b>"
     assert turn_line(2, 8.6) == "🌐 <b>Turno 2</b>"
     assert turn_line(3, 0) == "🌐 <b>Turno 3</b>"

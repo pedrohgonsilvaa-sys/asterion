@@ -26,8 +26,8 @@ async def test_real_hunt_victory_screen_and_back_to_hunt_screen(database, monkey
     # Bloco UI 1 §4: Vitória → narrativa → Recompensas → Caçar novamente / Voltar.
     assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
     assert ("🎁 <b>Recompensas:</b>" in screen.text) == bool(victory.reward_lines)
-    back = screen.keyboard.inline_keyboard[-1][0]
-    assert (back.text, back.callback_data) == ("↩️ Retornar", "tdo:hunt")
+    rows = [(b.text, b.callback_data) for r in screen.keyboard.inline_keyboard for b in r]
+    assert rows == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
 
     # O que o handler de [← Caçada] faz: confirma o resultado e abre a tela de Caçada.
     await service.acknowledge_result(actor)

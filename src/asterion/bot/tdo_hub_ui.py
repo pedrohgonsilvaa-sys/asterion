@@ -14,7 +14,6 @@ from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
 from asterion.domain.tdo_hub import (
     CAMARA_LABEL,
-    HUNT_LABELS,
     REFUGE_LABEL,
     TEXTO_CAMARA_DESCOBERTA,
     camara_entry_text,
@@ -103,8 +102,6 @@ def refuge_hub_rows(
     first_row.append(InlineKeyboardButton(text="Mapa", callback_data="world:map"))
     rows.append(first_row)
     activities_row: list[InlineKeyboardButton] = []
-    if can_hunt and any(label in HUNT_LABELS for label in route_destinations):
-        activities_row.append(InlineKeyboardButton(text="Caçar", callback_data="tdo:hunt"))
     if known_dungeons:
         activities_row.append(InlineKeyboardButton(text="Masmorra", callback_data="dungeon:known"))
     if activities_row:
@@ -147,25 +144,6 @@ def render_camara(p6_completed: bool) -> Screen:
     text = f"{CAMARA_ICON} {CAMARA_LABEL}\n\n{camara_entry_text(p6_completed)}"
     keyboard = InlineKeyboardMarkup(inline_keyboard=[back_to_refuge_row()])
     return Screen(text, location_key(CAMARA_LABEL), keyboard)
-
-
-def render_hunt_choice(route_destinations: tuple[str, ...]) -> Screen:
-    """Caçar no Refúgio: só Locais descobertos com Caçada (66.1 item 2)."""
-    choices = [label for label in route_destinations if label in HUNT_LABELS]
-    lines = ["🦌 Caçar", "", "Escolha onde caçar."]
-    rows: list[list[InlineKeyboardButton]] = []
-    for label in choices:
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text=f"{hub_icon(label)} {label}",
-                    callback_data=f"road:route:{hub_route_key(label)}",
-                )
-            ]
-        )
-    rows.append([InlineKeyboardButton(text=BACK_TO_REFUGE, callback_data="world:local")])
-    keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
-    return Screen("\n".join(lines), location_key(REFUGE_LABEL), keyboard)
 
 
 EXPLORE_TEXT = (
@@ -216,7 +194,7 @@ def _explore_status(view) -> str:
 
 
 def render_explore_entry(view, *, remaining: int | None) -> Screen:
-    """Entrada de Explorar. Explorar custa 0 Vigor (TDO v1.0.18 §33.2): sem custo exibido."""
+    """Entrada de Explorar. Custa 1 Vigor (decisão de 2026-11-30); a tela não exibe o custo."""
     from asterion.bot.ui_format import back, blocks, button, column, keyboard, narrative
 
     parts = ["🧭 <b>Explorar</b>", narrative(EXPLORE_TEXT), _explore_status(view)]

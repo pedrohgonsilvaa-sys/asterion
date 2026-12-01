@@ -111,7 +111,7 @@ class Character(Base):
         CheckConstraint("legacy_level BETWEEN 0 AND 5", name="ck_character_legacy_level"),
         CheckConstraint("hp >= 0 AND hp <= max_hp AND max_hp > 0", name="ck_character_hp"),
         CheckConstraint(
-            "vigor BETWEEN 0 AND max_vigor AND max_vigor = 100", name="ck_character_vigor"
+            "vigor BETWEEN 0 AND max_vigor AND max_vigor >= 1", name="ck_character_vigor"
         ),
         CheckConstraint("crowns >= 0", name="ck_character_crowns"),
         CheckConstraint(
@@ -917,6 +917,24 @@ class Brazier(Base):
     )
 
 
+class RegionPassage(Base):
+    """Passagem achada no Desbravar (decisão do autor 2026-11-29, Entrega 3).
+
+    ``region_key`` é a Região liberada pela Passagem (a seguinte à do Desbravar).
+    """
+
+    __tablename__ = "region_passages"
+    __table_args__ = (
+        UniqueConstraint("character_id", "region_key", name="uq_character_region_passage"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    character_id: Mapped[UUID] = mapped_column(ForeignKey("characters.id"), nullable=False)
+    region_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    found_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class Achievement(Base):
     __tablename__ = "achievements"
     __table_args__ = (
@@ -1426,8 +1444,13 @@ class DungeonRunMember(Base):
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
-    vigor_reserved: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Masmorras v1.0: colunas legadas, sem leitura nem escrita no código (remoção futura).
+    vigor_reserved: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     vigor_refunded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Masmorras v1.0 §5: entrou com Vigor insuficiente; recompensa econômica x0,5.
+    vigor_short: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     consumable_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     combat_configuration: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")

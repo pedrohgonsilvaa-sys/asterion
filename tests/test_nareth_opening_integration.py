@@ -551,7 +551,7 @@ async def test_nareth_hunt_and_round_unlock_after_p13_and_desbravar_is_unchanged
         for row in render_road(local).keyboard.inline_keyboard
         for button in row
     }
-    assert "road:hunt" in callbacks
+    assert "road:hunt" not in callbacks
     assert "world:round" not in callbacks
 
     # Keep the integration focused on settlement, while forcing an eligible

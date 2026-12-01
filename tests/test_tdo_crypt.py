@@ -53,7 +53,7 @@ async def _seed(database, *, actor: int, level: int = 4, vigor: int = 100):
 
 
 @pytest.mark.asyncio
-async def test_discovered_crypt_detail_opens_with_stable_available(database):
+async def test_discovered_crypt_detail_opens_without_difficulty_selection(database):
     actor = 774400
     _character_id, sessions = await _seed(database, actor=actor, level=4)
     service = DungeonService(sessions, "ocaso")
@@ -61,21 +61,21 @@ async def test_discovered_crypt_detail_opens_with_stable_available(database):
     view = await service.detail(actor)
 
     assert view is not None and view.kind == "detail"
-    assert dict(view.difficulty_gates)["stable"] == "available"
-    assert dict(view.difficulty_gates)["fractured"] == "first_stable"
+    assert view.reason is None
+    assert view.difficulty_gates == ()
     assert view.first_clear is False
 
 
 @pytest.mark.asyncio
-async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounter(database):
+async def test_solo_run_consumes_vigor_snapshots_and_reconnects_to_same_encounter(database):
     actor = 774401
     _character_id, sessions = await _seed(database, actor=actor)
     service = DungeonService(sessions, "ocaso")
 
-    view = await service.start_solo(actor, "stable")
+    view = await service.start_solo(actor)
     assert view is not None and view.kind == "ready"
     assert view.run_id is not None
-    assert view.vigor == 75
+    assert view.vigor == 99
     run_id = view.run_id
 
     async with sessions() as session:
@@ -85,7 +85,7 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
         )
         assert run.initial_group_size == 1
         assert member.position == 1
-        assert member.vigor_reserved == 25
+        assert member.vigor_short is False
         assert "combat_configuration_version" in member.combat_configuration
         lobby_count = await session.scalar(
             select(__import__("sqlalchemy").func.count(GameActivity.id)).where(
@@ -108,26 +108,29 @@ async def test_solo_run_reserves_vigor_snapshots_and_reconnects_to_same_encounte
 
 
 @pytest.mark.asyncio
-async def test_entry_rejects_low_vigor_without_creating_run(database):
+async def test_entry_with_low_vigor_is_allowed_and_marks_vigor_short(database):
+    """Masmorras v1.0 §5: Vigor não bloqueia; consome até zero e marca a entrada."""
     actor = 774402
-    character_id, sessions = await _seed(database, actor=actor, vigor=24)
+    character_id, sessions = await _seed(database, actor=actor, vigor=0)
     service = DungeonService(sessions, "ocaso")
-    view = await service.start_solo(actor, "stable")
-    assert view is not None and view.reason == "vigor"
+    view = await service.start_solo(actor)
+    assert view is not None and view.kind == "ready" and view.run_id is not None
+    assert view.vigor == 0
     async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
+        member = await session.scalar(
+            select(DungeonRunMember).where(DungeonRunMember.run_id == view.run_id)
+        )
+        assert member is not None and member.vigor_short is True
         character = await session.get(Character, character_id)
-        assert character.vigor == 24
+        assert character.vigor == 0
 
 
 @pytest.mark.asyncio
-async def test_rupture_requires_level_60_and_fractured_first_clear(database):
+async def test_new_runs_always_use_the_default_difficulty(database):
+    """Masmorras v1.0 §2: sem seleção; mesmo com Fraturada liberada, a run é Estável."""
     actor = 774407
     _character_id, sessions = await _seed(database, actor=actor, level=60)
     service = DungeonService(sessions, "ocaso")
-
-    locked = await service.start_solo(actor, "rupture")
-    assert locked is not None and locked.kind == "detail" and locked.reason == "gate"
 
     async with sessions.begin() as session:
         character_id = await session.scalar(
@@ -141,10 +144,10 @@ async def test_rupture_requires_level_60_and_fractured_first_clear(database):
             )
         )
 
-    available = await service.start_solo(actor, "rupture")
+    available = await service.start_solo(actor)
     assert available is not None and available.kind == "ready"
-    assert available.difficulty == "rupture"
-    assert available.vigor == 50
+    assert available.difficulty == "stable"
+    assert available.vigor == 99
 
 
 @pytest.mark.asyncio

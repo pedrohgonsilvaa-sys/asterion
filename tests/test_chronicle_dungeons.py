@@ -102,13 +102,15 @@ async def test_released_masmorra_replaces_the_alternative(database):
     }
 
 
-async def test_masmorra_below_its_minimum_level_is_not_released(database):
+async def test_masmorra_is_released_at_any_level(database):
     await _make(database, location=ROAD, level=3)
     await _schedule(database)
     await _complete(database, "cap_01_obj_02", "cap_02_obj_01")
     await _unlock(database, CRYPT)
     offer = await _offer(database, now=WEEK2)
-    assert _narrative(offer) == [DEEP_VESTIGIO_RESULT]
+    # Sem trava de nível: a masmorra descoberta já substitui a alternativa.
+    assert VESTIGIO_RESULT in _narrative(offer)
+    assert DEEP_VESTIGIO_RESULT not in _narrative(offer)
 
 
 async def test_mirror_accepts_any_released_masmorra(database):

@@ -282,13 +282,15 @@ VDE_CLAUSTRO_ROUND_FAMILIARITY = "hunt_round.vde.claustro_das_raizes"
 VDE_BAIXIOS_CLAUSTRO_ROUTE = "route.vde.baixios_claustro"
 VDE_CLAUSTRO_BERCO_ROUTE = "route.vde.claustro_berco"
 VDE_SANCTUARY_UNLOCK = "dungeon.vde.santuario_no_antigo"
+# Decisão do autor 2026-11-29 (Entrega 2 do Desbravar): luta = 70%; os 30% restantes
+# mantêm a proporção anterior 8:22:15:10:20 (antes, luta = 25 de 100). Pesos em milésimos.
 EXPLORATION_CATEGORY_WEIGHTS = {
-    "great_discovery": 8,
-    "knowledge": 22,
-    "narrative": 15,
-    "combat": 25,
-    "resource": 10,
-    "atmospheric": 20,
+    "great_discovery": 32,
+    "knowledge": 88,
+    "narrative": 60,
+    "combat": 700,
+    "resource": 40,
+    "atmospheric": 80,
 }
 EXPLORATION_SUBWEIGHTS = {
     "great_discovery": (("marco_viajantes", 100),),
@@ -4109,6 +4111,7 @@ def create_road_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=True,
     )
 
 
@@ -4127,6 +4130,7 @@ def create_creature_combat(
     flavor: str = "",
     opening_log: str = "",
     active_art_ids: tuple[str, ...] | None = None,
+    player_first: bool = False,
 ) -> Combat:
     return create_creature_party_combat(
         combat_id,
@@ -4141,6 +4145,7 @@ def create_creature_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=player_first,
     )
 
 
@@ -4379,6 +4384,7 @@ def create_creature_party_combat(
     pressure_cap: int = 0,
     party: tuple[PlayerCombatantSpec, ...] | None = None,
     configure_combat=None,
+    player_first: bool = False,
 ) -> Combat:
     """Create a shared-engine combat with independent AI schedules per enemy."""
     if not enemies:
@@ -4543,7 +4549,7 @@ def create_creature_party_combat(
         )
     if configure_combat is not None:
         configure_combat(state)
-    return start_combat(state)
+    return start_combat(state, player_first=player_first)
 
 
 ALTOS_PEDREIRA_CREATURES = (

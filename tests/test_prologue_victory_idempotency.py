@@ -28,7 +28,7 @@ from asterion.bot.prologue_ui import (
     render_prologue_ending,
     render_scene,
 )
-from asterion.bot.world_ui import render_adventure, render_desbravar
+from asterion.bot.world_ui import render_adventure
 from asterion.domain.prologue import POST_COMBAT_STAGE, PROFILE, REWARD_XP
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -281,22 +281,7 @@ def test_aventura_screen_has_only_desbravar_masmorras_and_retornar():
     screen = render_adventure()
     assert screen.text.startswith("<b>⚔️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [["⛰️ Desbravar", "🗝️ Masmorras"], ["↩️ Retornar"]]
-
-
-def test_desbravar_screen_has_the_approved_two_paragraphs_and_buttons():
-    screen = render_desbravar()
-    head, first, second = screen.text.split("\n\n")
-    assert head == "<b>⛰️ Desbravar</b>"
-    assert first.startswith("<i>As Terras do Ocaso se estendem") and first.endswith("</i>")
-    assert second.startswith("<i>Entre rotas conhecidas") and second.endswith("</i>")
-    rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [
-        ["🌒 Refúgio", "🔥 Estrada"],
-        ["🌑 Charneca", "🌲 Bosque"],
-        ["🏚️ Ruínas", "🕯️ Câmara"],
-        ["↩️ Retornar"],
-    ]
+    assert rows == [["⛰️ Desbravar"], ["🗝️ Masmorras"], ["🌒 Refúgio do Ocaso"], ["↩️ Retornar"]]
 
 
 def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso", **extra):
@@ -316,7 +301,7 @@ def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso
     )
 
 
-def test_masmorras_selection_uses_short_names_and_opens_full_name_screens():
+def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
     known = _dungeon_view(
         "known",
         known_dungeons=(
@@ -325,30 +310,25 @@ def test_masmorras_selection_uses_short_names_and_opens_full_name_screens():
         ),
     )
     screen = render_dungeons(known)
-    assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Alguns caminhos não terminam")
+    assert screen.text.startswith("⛓️ <b>Masmorras</b>\n\n<i>Alguns caminhos não foram")
     rows = [[(b.text, b.callback_data) for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        [("🏚️ Cripta", "dungeon:crypt"), ("🏛️ Galerias", "dungeon:galleries")],
+        [("⛓️ Cripta do Ocaso", "dungeon:m:c")],
+        [("🏛️ Galerias do Vigia", "dungeon:m:g")],
         [("↩️ Retornar", "adv:hub")],
+        [("🏠 Menu Principal", "menu:back")],
     ]
     assert "Alcázar" not in screen.text
 
     for family, name, emoji in (
-        ("dungeon.tdo.cripta_ocaso", "Cripta do Ocaso", "🏚️"),
+        ("dungeon.tdo.cripta_ocaso", "Cripta do Ocaso", "⛓️"),
         ("dungeon.tdo.galerias_vigia", "Galerias do Vigia", "🏛️"),
     ):
         intro = render_dungeons(_dungeon_view("detail", family, name))
         assert intro.text.startswith(f"{emoji} <b>{name}</b>\n\n<i>Uma passagem esquecida")
         assert intro.image_key == family  # the dungeon's own art
         rows = [[b.text for b in row] for row in intro.keyboard.inline_keyboard]
-        assert rows == [["⚔️ Entrar"], ["↩️ Retornar"]]
-        # ⚔️ Entrar opens the difficulty choice of the same dungeon, back returns to the intro.
-        levels = render_dungeons(_dungeon_view("detail", family, name), difficulties=True)
-        assert name in levels.text
-        assert levels.keyboard.inline_keyboard[-1][0].callback_data in {
-            "dungeon:crypt",
-            "dungeon:galleries",
-        }
+        assert rows == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 # ------------------------------------------------------------------ Prologue art

@@ -28,8 +28,8 @@ from asterion.infrastructure.db.models import (
     Character,
     CombatRecord,
     DungeonInvite,
+    DungeonLobby,
     DungeonLobbyMember,
-    DungeonMatchQueue,
     DungeonPityState,
     DungeonRun,
     DungeonRunMember,
@@ -80,27 +80,27 @@ async def _seed_party(database, actors, *, family_id="dungeon.tdo.cripta_ocaso")
 
 
 async def _form_matchmade_party(service, actors, family_id):
-    views = []
-    for actor in actors:
-        views.append(await service.join_matchmaking(actor, family_id, "stable"))
-    latest = views[-1]
-    assert latest is not None
-    if latest.kind == "queue":
-        latest = await service.open_entry_confirmation(
-            actors[0], latest.lobby_id, latest.lobby_version
+    """Masmorras v1.0 §4: convite, ✅ Confirmar de cada membro, entrada direta."""
+    lobby = await service.prepare_group(actors[0], family_id)
+    assert lobby is not None and lobby.kind == "lobby"
+    for index, actor in enumerate(actors[1:], start=2):
+        sent = await service.invite_by_name(
+            actors[0], lobby.lobby_id, lobby.lobby_version, f"Hero{chr(96 + index)}"
         )
-    assert latest is not None and latest.kind == "confirming"
-    version = latest.lobby_version
-    lobby_id = latest.lobby_id
+        assert sent.reason.startswith("invited:")
+        pending = await service.pending_invite(actor)
+        lobby = await service.respond_invite(actor, pending.invite_id, accept=True)
+        assert lobby.kind == "lobby"
+    latest = lobby
     for actor in actors:
-        latest = await service.confirm_entry(actor, lobby_id, version, confirm=True)
+        latest = await service.confirm_entry(actor, lobby.lobby_id, latest.lobby_version)
     assert latest is not None and latest.run_id is not None
     return latest
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("group_size", (2, 3, 4))
-async def test_matchmaking_forms_one_shared_run_and_one_shared_combat(
+async def test_group_lobby_forms_one_shared_run_and_one_shared_combat(
     database, group_size
 ):
     actors = tuple(781000 + index for index in range(group_size))
@@ -126,7 +126,7 @@ async def test_matchmaking_forms_one_shared_run_and_one_shared_combat(
         assert run.initial_group_size == group_size
         assert len(members) == group_size
         assert active_shells == group_size
-        assert all(member.vigor_reserved == 25 for member in members)
+        assert all(member.vigor_short is False for member in members)
 
     first = await service.begin_encounter(actors[0], ready.run_id, ready.state_version)
     assert first is not None and first.kind == "combat"
@@ -166,40 +166,38 @@ async def test_matchmaking_forms_one_shared_run_and_one_shared_combat(
 
 
 @pytest.mark.asyncio
-async def test_group_lobby_invitation_acceptance_and_ready_check_reserve_vigor_last(database):
+async def test_group_lobby_last_confirmation_enters_and_consumes_vigor(database):
     actors = (781010, 781011)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso", "stable")
+    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso")
+    alone = await service.confirm_entry(actors[0], lobby.lobby_id, lobby.lobby_version)
+    assert alone.kind == "lobby" and alone.run_id is None
     invite = await service.invite_by_name(
-        actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"
+        actors[0], lobby.lobby_id, alone.lobby_version, "Herob"
     )
     assert invite.reason == "invited:Herob"
     pending = await service.pending_invite(actors[1])
     accepted = await service.respond_invite(actors[1], pending.invite_id, accept=True)
     assert accepted.kind == "lobby"
-    confirmation = await service.open_entry_confirmation(
-        actors[0], lobby.lobby_id, accepted.lobby_version
-    )
-    assert confirmation.kind == "confirming"
-    waiting = await service.confirm_entry(
-        actors[0], confirmation.lobby_id, confirmation.lobby_version, confirm=True
-    )
-    assert waiting.kind == "confirming"
+    assert all(member[5] == "joined" for member in accepted.party_members)
+    waiting = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
+    assert waiting.kind == "lobby" and waiting.run_id is None
+    assert [member[5] for member in waiting.party_members] == ["confirmed", "joined"]
     async with sessions() as session:
         characters = (
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
         assert sorted(character.vigor for character in characters) == [100, 100]
-    entered = await service.confirm_entry(
-        actors[1], confirmation.lobby_id, confirmation.lobby_version, confirm=True
-    )
+    entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
     assert entered.run_id is not None and entered.kind == "ready"
     async with sessions() as session:
         characters = (
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
-        assert sorted(character.vigor for character in characters) == [75, 75]
+        assert sorted(character.vigor for character in characters) == [99, 99]
+        lobby_row = await session.get(DungeonLobby, lobby.lobby_id)
+        assert lobby_row.status == "started" and lobby_row.run_id == entered.run_id
 
 
 @pytest.mark.asyncio
@@ -207,7 +205,7 @@ async def test_invitation_rechecks_eligibility_before_acceptance(database):
     actors = (781012, 781013)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso", "stable")
+    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso")
     invited = await service.invite_by_name(
         actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"
     )
@@ -244,37 +242,32 @@ async def test_invitation_rechecks_eligibility_before_acceptance(database):
 
 
 @pytest.mark.asyncio
-async def test_matchmaking_keeps_difficulty_queues_separate_and_cancellable(database):
-    actors = (781014, 781015)
-    sessions, character_ids = await _seed_party(database, actors)
+async def test_member_entry_and_exit_reset_lobby_confirmations(database):
+    actors = (781014, 781015, 781016)
+    sessions, _character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
-    async with sessions.begin() as session:
-        for character_id in character_ids:
-            session.add(
-                Unlock(
-                    character_id=character_id,
-                    unlock_id="dungeon.tdo.cripta_ocaso.first_clear.stable",
-                )
-            )
-    stable = await service.join_matchmaking(
-        actors[0], "dungeon.tdo.cripta_ocaso", "stable"
+    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso")
+    sent = await service.invite_by_name(actors[0], lobby.lobby_id, lobby.lobby_version, "Herob")
+    pending = await service.pending_invite(actors[1])
+    joined = await service.respond_invite(actors[1], pending.invite_id, accept=True)
+    confirmed = await service.confirm_entry(actors[0], lobby.lobby_id, joined.lobby_version)
+    assert [member[5] for member in confirmed.party_members] == ["confirmed", "joined"]
+
+    sent = await service.invite_by_name(
+        actors[0], lobby.lobby_id, confirmed.lobby_version, "Heroc"
     )
-    fractured = await service.join_matchmaking(
-        actors[1], "dungeon.tdo.cripta_ocaso", "fractured"
-    )
-    assert stable.lobby_id != fractured.lobby_id
-    assert fractured.difficulty == "fractured"
-    left = await service.cancel_queue_or_lobby(
-        actors[0], stable.lobby_id, stable.lobby_version
-    )
+    assert sent.reason == "invited:Heroc"
+    pending = await service.pending_invite(actors[2])
+    third = await service.respond_invite(actors[2], pending.invite_id, accept=True)
+    assert [member[5] for member in third.party_members] == ["joined"] * 3
+
+    again = await service.confirm_entry(actors[0], lobby.lobby_id, third.lobby_version)
+    left = await service.leave_lobby(actors[2], lobby.lobby_id, again.lobby_version)
     assert left.kind == "cancelled"
-    still_waiting = await service.resume(actors[1])
-    assert still_waiting.kind == "queue"
-    async with sessions() as session:
-        first_row = await session.get(DungeonMatchQueue, character_ids[0])
-        second_row = await session.get(DungeonMatchQueue, character_ids[1])
-        assert first_row.status == "cancelled"
-        assert second_row.status == "queued"
+    remaining = await service.resume(actors[0])
+    assert remaining.kind == "lobby"
+    assert [member[5] for member in remaining.party_members] == ["joined", "joined"]
+    assert await service.resume(actors[2]) is None
 
 
 def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
@@ -376,7 +369,7 @@ def test_crypt_encounters_use_one_shared_multiplayer_combat(ordinal):
 
 
 @pytest.mark.asyncio
-async def test_brazier_revives_every_member_and_group_abandon_refunds_each_member(database):
+async def test_brazier_revives_every_member_and_abandon_is_individual(database):
     actors = (781020, 781021)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
@@ -399,8 +392,11 @@ async def test_brazier_revives_every_member_and_group_abandon_refunds_each_membe
         member.hp = D(0)
         character = await session.get(Character, member.character_id)
         character.hp = D(0)
+    # Só o líder decide o Braseiro.
+    ignored = await service.activate_brazier(actors[1], ready.run_id, ready.state_version)
+    assert ignored.kind == "brazier" and ignored.run_leader is False
     brazier = await service.activate_brazier(actors[0], ready.run_id, ready.state_version)
-    assert brazier.kind == "ready"
+    assert brazier.kind == "ready" and brazier.run_leader is True
     async with sessions() as session:
         members = (
             await session.scalars(
@@ -413,9 +409,14 @@ async def test_brazier_revives_every_member_and_group_abandon_refunds_each_membe
         assert all(member.status == "active" and member.hp == member.max_hp for member in members)
         assert all(character.hp == character.max_hp for character in characters)
 
-    votes = await service.abandon(actors[0], ready.run_id, brazier.state_version)
-    assert votes.kind == "abandon_pending"
-    failed = await service.abandon(actors[1], ready.run_id, votes.state_version)
+    # Líder sai sozinho: a run continua e a liderança passa ao próximo ativo.
+    left = await service.abandon(actors[0], ready.run_id, brazier.state_version)
+    assert left.kind == "left" and left.run_id is None
+    assert await service.resume(actors[0]) is None
+    successor = await service.resume(actors[1])
+    assert successor.kind == "ready" and successor.run_leader is True
+    assert [member[0] for member in successor.party_members] == ["Herob"]
+    failed = await service.abandon(actors[1], ready.run_id, successor.state_version)
     assert failed.kind == "failed"
     async with sessions() as session:
         run = await session.get(DungeonRun, ready.run_id)
@@ -428,8 +429,44 @@ async def test_brazier_revives_every_member_and_group_abandon_refunds_each_membe
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
         assert run.status == "failed"
-        assert all(member.vigor_reserved == 0 and member.vigor_refunded for member in members)
-        assert all(character.vigor == 100 for character in characters)
+        assert "abandon_votes" not in run.progress
+        assert all(member.status == "left" for member in members)
+        # Masmorras v1.0 §5: abandono não devolve o Vigor da entrada.
+        assert all(member.vigor_short is False for member in members)
+        assert all(character.vigor == 99 for character in characters)
+
+
+@pytest.mark.asyncio
+async def test_brazier_pass_continues_without_healing(database):
+    actors = (781022, 781023)
+    sessions, _character_ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    ready = await _form_matchmade_party(service, actors, "dungeon.tdo.cripta_ocaso")
+    async with sessions.begin() as session:
+        run = await session.get(DungeonRun, ready.run_id)
+        run.has_brazier = True
+        run.current_encounter_ordinal = 4
+        run.progress = {**run.progress, "awaiting_brazier": True}
+        member = await session.scalar(
+            select(DungeonRunMember).where(
+                DungeonRunMember.run_id == ready.run_id, DungeonRunMember.position == 1
+            )
+        )
+        member.hp = D(100)
+    ignored = await service.pass_brazier(actors[1], ready.run_id, ready.state_version)
+    assert ignored.kind == "brazier"
+    passed = await service.pass_brazier(actors[0], ready.run_id, ready.state_version)
+    assert passed.kind == "ready"
+    async with sessions() as session:
+        run = await session.get(DungeonRun, ready.run_id)
+        member = await session.scalar(
+            select(DungeonRunMember).where(
+                DungeonRunMember.run_id == ready.run_id, DungeonRunMember.position == 1
+            )
+        )
+        assert run.brazier_activated is False
+        assert run.progress["awaiting_brazier"] is False
+        assert member.hp == D(100)
 
 
 async def _force_party_wipe(sessions, run_id, fight):
@@ -445,7 +482,7 @@ async def _force_party_wipe(sessions, run_id, fight):
 
 
 @pytest.mark.asyncio
-async def test_individually_defeated_member_spectates_while_other_member_continues(database):
+async def test_individually_defeated_member_stays_without_actions_while_other_continues(database):
     actors = (781030, 781031)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
@@ -561,15 +598,13 @@ async def test_party_wipe_refunds_or_retries_as_a_unit(database, brazier_active)
                 member.status == "active" and member.hp == member.max_hp
                 for member in members
             )
-            assert all(
-                member.vigor_reserved == 25 and not member.vigor_refunded
-                for member in members
-            )
+            assert all(member.vigor_short is False for member in members)
         else:
             assert run.status == "failed"
             assert result.kind == "failed"
-            assert all(member.status == "left" and member.vigor_refunded for member in members)
-            assert all(character.vigor == 100 for character in characters)
+            assert all(member.status == "left" for member in members)
+            # Masmorras v1.0 §5: derrota não devolve o Vigor da entrada.
+            assert all(character.vigor == 99 for character in characters)
     if brazier_active:
         retried = await service.retry(actors[0], ready.run_id, result.state_version)
         assert retried.kind == "ready"
@@ -594,39 +629,11 @@ async def test_group_galleries_attack_callback_routes_to_shared_combat(database)
             callback_update(callback, update_id=update_id, actor=actor),
         )
 
-    await click(actors[0], "dungeon:queue:g:s", 781052)
-    await click(actors[1], "dungeon:queue:g:s", 781053)
-    queue = await service.resume(actors[0])
-    confirm_group = next(
-        button
-        for row in render_dungeons(queue).keyboard.inline_keyboard
-        for button in row
-        if button.text == "Confirmar Grupo"
-    )
-    await click(actors[0], confirm_group.callback_data, 781054)
-    confirming = await service.resume(actors[0])
-    assert confirming.kind == "confirming"
-    ready_button = next(
-        button
-        for row in render_dungeons(confirming).keyboard.inline_keyboard
-        for button in row
-        if button.text == "Confirmar Entrada"
-    )
-    await click(actors[0], ready_button.callback_data, 781055)
-    confirming_other = await service.resume(actors[1])
-    await click(
-        actors[1],
-        next(
-            button.callback_data
-            for row in render_dungeons(confirming_other).keyboard.inline_keyboard
-            for button in row
-            if button.text == "Confirmar Entrada"
-        ),
-        781056,
-    )
+    # Masmorras v1.0 §4: o lobby se forma pelo serviço; a UI do lobby é a parte 3.
+    await _form_matchmade_party(service, actors, GALLERIES_FAMILY_ID)
     ready = await service.resume(actors[0])
     assert ready.kind == "ready" and ready.run_id is not None
-    assert ready.vigor == 75
+    assert ready.vigor == 99
     enter = next(
         button
         for row in render_dungeons(ready).keyboard.inline_keyboard
@@ -749,51 +756,13 @@ async def test_group_settlement_has_individual_contribution_first_clear_and_pity
 
 
 @pytest.mark.asyncio
-async def test_matchmaking_reentry_updates_persisted_family_and_difficulty(database):
-    actor = 781070
-    sessions, character_ids = await _seed_party(database, (actor,))
-    service = DungeonService(sessions, "ocaso")
-
-    first = await service.join_matchmaking(
-        actor, "dungeon.tdo.cripta_ocaso", "stable"
-    )
-    assert first is not None and first.kind == "queue"
-    cancelled = await service.cancel_queue_or_lobby(
-        actor, first.lobby_id, first.lobby_version
-    )
-    assert cancelled is not None and cancelled.kind == "cancelled"
-
-    async with sessions.begin() as session:
-        character = await session.get(Character, character_ids[0])
-        character.level = 8
-        world = await session.get(WorldState, character_ids[0])
-        world.location = RUINS
-        session.add(
-            Unlock(
-                character_id=character_ids[0],
-                unlock_id=GALLERIES_FAMILY_ID,
-            )
-        )
-
-    second = await service.join_matchmaking(
-        actor, GALLERIES_FAMILY_ID, "stable"
-    )
-    assert second is not None and second.kind == "queue"
-    async with sessions() as session:
-        row = await session.get(DungeonMatchQueue, character_ids[0])
-        assert row.dungeon_family_id == GALLERIES_FAMILY_ID
-        assert row.difficulty == "stable"
-        assert row.lobby_id == second.lobby_id
-
-
-@pytest.mark.asyncio
 async def test_ready_check_revalidates_every_group_member_before_confirmation(database):
     actors = (781071, 781072)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
 
     lobby = await service.prepare_group(
-        actors[0], "dungeon.tdo.cripta_ocaso", "stable"
+        actors[0], "dungeon.tdo.cripta_ocaso"
     )
     sent = await service.invite_by_name(
         actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"
@@ -814,12 +783,12 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
         )
         await session.delete(unlock)
 
-    blocked = await service.open_entry_confirmation(
-        actors[0], lobby.lobby_id, accepted.lobby_version
-    )
+    first = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
+    blocked = await service.confirm_entry(actors[1], lobby.lobby_id, first.lobby_version)
     assert blocked is not None
-    assert blocked.kind == "lobby"
+    assert blocked.kind == "lobby" and blocked.run_id is None
     assert blocked.reason == "discovery"
+    assert [member[5] for member in blocked.party_members] == ["joined", "joined"]
     async with sessions() as session:
         characters = (
             await session.scalars(
@@ -827,3 +796,48 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
             )
         ).all()
         assert all(character.vigor == 100 for character in characters)
+
+
+@pytest.mark.asyncio
+async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database):
+    actors = (781070, 781071)
+    sessions, character_ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    ready = await _form_matchmade_party(service, actors, "dungeon.tdo.cripta_ocaso")
+    async with sessions.begin() as session:
+        run = await session.get(DungeonRun, ready.run_id)
+        members = (
+            await session.scalars(
+                select(DungeonRunMember)
+                .where(DungeonRunMember.run_id == ready.run_id)
+                .order_by(DungeonRunMember.position)
+            )
+        ).all()
+        characters = (
+            await session.scalars(select(Character).where(Character.id.in_(character_ids)))
+        ).all()
+        for member in members:
+            member.contribution = {"points": "100", "actions": 4}
+        # O segundo membro entrou sem Vigor: nada foi reservado para ele.
+        members[1].vigor_short = True
+        by_id = {character.id: character for character in characters}
+        await service._settle_run(session, characters[0], run, members, by_id)
+        full_id, penalized_id = members[0].character_id, members[1].character_id
+
+    async with sessions() as session:
+        async def component(character_id, kind):
+            event = await session.scalar(
+                select(RewardEvent).where(RewardEvent.character_id == character_id)
+            )
+            return await session.scalar(
+                select(RewardComponent).where(
+                    RewardComponent.reward_event_id == event.id, RewardComponent.kind == kind
+                )
+            )
+
+        full_crowns = (await component(full_id, "crowns")).quantity
+        half_crowns = (await component(penalized_id, "crowns")).quantity
+        assert half_crowns == (full_crowns + 1) // 2
+        full_xp = (await component(full_id, "xp")).quantity
+        half_xp = (await component(penalized_id, "xp")).quantity
+        assert half_xp == (full_xp + 1) // 2

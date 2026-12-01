@@ -447,7 +447,7 @@ async def test_failed_combat_snapshot_write_rolls_back_stock_and_character(datab
 @pytest.mark.asyncio
 async def test_vigor_consumable_is_once_per_daily_cycle_under_concurrency(database):
     actor = 770305
-    _, service = await _seed_road(database, actor=actor, vigor=80)
+    _, service = await _seed_road(database, actor=actor, vigor=40)
     await _stock(database, actor, {"consumable.vigor.tdo.i": 1})
     consumables = ConsumableService(database[1], "ocaso")
     now = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
@@ -463,14 +463,14 @@ async def test_vigor_consumable_is_once_per_daily_cycle_under_concurrency(databa
             select(Character).where(Character.telegram_id == actor)
         )
         assert character is not None
-        assert character.vigor == 100
+        assert character.vigor == 65  # 40 + 25% de 100
         assert character.vigor_consumable_cycle == date(2026, 9, 24)
 
 
 @pytest.mark.asyncio
-async def test_vigor_rejects_combat_or_more_than_eighty_without_consuming(database):
+async def test_vigor_rejects_combat_or_half_or_more_without_consuming(database):
     actor = 770306
-    _, service = await _seed_road(database, actor=actor, vigor=80)
+    _, service = await _seed_road(database, actor=actor, vigor=40)
     await _stock(database, actor, {"consumable.vigor.tdo.i": 2})
     consumables = ConsumableService(database[1], "ocaso")
     now = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
@@ -488,7 +488,7 @@ async def test_vigor_rejects_combat_or_more_than_eighty_without_consuming(databa
             select(Character).where(Character.telegram_id == actor)
         )
         assert character is not None
-        character.vigor = 81
+        character.vigor = 50  # a Poção exige Vigor abaixo de 50% do máximo
         context = await session.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == combat.activity_id)
         )
@@ -837,7 +837,8 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     assert await _stack_quantity(database, actor, "consumable.heal") == 0
 
     reconnected = render_road(await service.resume(actor))
-    assert "<b>📜 Histórico:</b>" in reconnected.text
+    # Molde 1x1: cabeçalho único "Histórico · Turno N".
+    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in reconnected.text
     assert reconnected.text.count("usa <b>Poção de Cura</b>") == 1
     assert not any(
         button.text == "Consumível"

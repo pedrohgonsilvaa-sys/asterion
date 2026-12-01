@@ -261,12 +261,12 @@ def test_ariete_resolves_135_percent_with_ten_per_points_and_cd2():
     assert event.effective_damage == direct_damage(
         D(100), D("1.35"), D(100), 20, penetration=D(10)
     )
-    assert updated.fighters["player"].cooldowns[ARIETE_ID] == opportunity_before + 2
+    assert updated.fighters["player"].cooldowns[ARIETE_ID] == opportunity_before + 2 + 1
     assert ARIETE_ID not in allowed_actions(updated)
     assert updated.fighters["player"].opportunity == opportunity_before + 1
     restored = decode(encode(updated), updated.id, updated.ruleset, updated.version)
     assert restored.player_actions[ARIETE_ID].actor_per_bonus == D(10)
-    assert restored.fighters["player"].cooldowns[ARIETE_ID] == opportunity_before + 2
+    assert restored.fighters["player"].cooldowns[ARIETE_ID] == opportunity_before + 2 + 1
 
 
 def test_ariete_uses_retaliation_and_consumes_impacto_doloroso_only_on_valid_commit():
@@ -312,7 +312,7 @@ def test_bastiao_escudo_de_cinzas_uses_fortaleza_barrier_pipeline_and_codec():
     assert event.barrier_power_multiplier == D("1.10")
     assert updated.fighters["player"].barrier == D(104)
     assert updated.fighters["player"].barriers[0].effect_definition_id == art_id
-    assert updated.fighters["player"].cooldowns[art_id] == opportunity_before + 3
+    assert updated.fighters["player"].cooldowns[art_id] == opportunity_before + 3 + 1
 
     restored = decode(encode(updated), updated.id, updated.ruleset, updated.version)
     assert restored.fighters["player"].barrier == D(104)
@@ -341,7 +341,7 @@ def test_corte_de_execucao_uses_action_start_hp_threshold_and_separate_sentenca(
     assert eligible_event.damage_power_multiplier == D(1)
     assert (
         eligible_result.fighters["player"].cooldowns[art_id]
-        == opportunity_before + 3
+        == opportunity_before + 3 + 1
     )
 
 
@@ -360,7 +360,7 @@ def test_sabotador_veneno_velado_applies_normal_poison_and_reconnects():
     assert poison.stacks == 1
     assert poison.remaining == 3
     assert poison.snapshot_attack == D(100)
-    assert updated.fighters["player"].cooldowns[art_id] == opportunity_before + 2
+    assert updated.fighters["player"].cooldowns[art_id] == opportunity_before + 2 + 1
 
     restored = decode(encode(updated), updated.id, updated.ruleset, updated.version)
     assert restored.dot_states["enemy"][0].instance_id == poison.instance_id
@@ -383,7 +383,7 @@ def test_atirador_tiro_perfurante_adds_action_precision_and_uses_mira_perfeita()
     assert event.calculated_damage == direct_damage(
         D(100), D("1.30"), D(100), 20, penetration=D(16)
     )
-    assert updated.fighters["player"].cooldowns[art_id] == 3
+    assert updated.fighters["player"].cooldowns[art_id] == 3 + 1
 
 
 def test_rastreador_flecha_serrilhada_applies_bleed_and_one_valid_mira():
@@ -397,7 +397,7 @@ def test_rastreador_flecha_serrilhada_applies_bleed_and_one_valid_mira():
     assert updated.dot_states["enemy"][0].kind == "bleed"
     assert updated.fighters["enemy"].path_state["aim_from"]["player"]["stacks"] == 1
     assert "vigia.mira_gerada" in event.path_triggers
-    assert updated.fighters["player"].cooldowns[art_id] == 3
+    assert updated.fighters["player"].cooldowns[art_id] == 3 + 1
 
     blocked = _path_battle("vigia", "rastreador", art_id)
     blocked.fighters["enemy"].ward_charges = 1

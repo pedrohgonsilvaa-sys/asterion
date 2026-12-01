@@ -8,7 +8,7 @@ from sqlalchemy import select
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonService, DungeonView
 from asterion.application.knowledge_catalog import CODEX_BY_ID, CODEX_FRAGMENTS
-from asterion.bot.dungeon_ui import render_dungeon_difficulty, render_dungeons
+from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.combat import (
     _damage_aura_reduction,
     _enemy_action,
@@ -352,7 +352,7 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         ),
     )
     screen = render_dungeons(view)
-    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:sanctuary"
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:m:s"
 
     detail = DungeonView(
         kind="detail",
@@ -377,20 +377,14 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         ),
     )
     detail_screen = render_dungeons(detail)
-    # Bloco UI 1 §5: a tela da Masmorra escolhe a dificuldade; Iniciar, Grupo e
-    # Pareamento ficam nos Detalhes de cada dificuldade.
+    # Masmorras v1.0: a Masmorra escolhida leva direto a Solo ou Grupo.
     callbacks = {
         button.callback_data
-        for screen in (
-            detail_screen,
-            *(render_dungeon_difficulty(detail, suffix) for suffix in "sfr"),
-        )
-        for row in screen.keyboard.inline_keyboard
+        for row in detail_screen.keyboard.inline_keyboard
         for button in row
     }
-    assert "dungeon:start:s:s" in callbacks
-    assert "dungeon:group:s:s" in callbacks
-    assert "dungeon:queue:s:s" in callbacks
+    assert "dungeon:solo:s" in callbacks
+    assert "dungeon:group:s" in callbacks
 
     unknown_screen = render_dungeons(
         replace(detail, family_id="dungeon.vde.not_a_real_family")
@@ -405,7 +399,7 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
 
 
 @pytest.mark.asyncio
-async def test_sanctuary_level_gate_preserves_reason_and_does_not_create_a_run(database):
+async def test_sanctuary_has_no_level_gate(database):
     actor = 991801
     character_id, sessions = await _seed_vde_ready(database, actor, level=17, round_ready=False)
     async with sessions.begin() as session:
@@ -416,11 +410,9 @@ async def test_sanctuary_level_gate_preserves_reason_and_does_not_create_a_run(d
         session.add(Unlock(character_id=character_id, unlock_id=SANCTUARY_DISCOVERY_UNLOCK))
 
     service = DungeonService(sessions, "ocaso")
-    view = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
-    assert view is not None and view.reason == "level"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        assert await session.scalar(select(DungeonRunMember.run_id)) is None
+    view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
+    # Sem trava de nível: o nível 17 entra normalmente.
+    assert view is not None and view.reason != "level" and view.run_id is not None
 
 
 @pytest.mark.asyncio
@@ -439,8 +431,8 @@ async def test_sanctuary_solo_start_persists_and_reconnects_the_same_encounter(d
     assert known is not None and known.kind == "known"
     assert tuple(row[0] for row in known.known_dungeons) == (SANCTUARY_FAMILY_ID,)
     detail = await service.detail(actor, SANCTUARY_FAMILY_ID)
-    assert detail is not None and dict(detail.difficulty_gates)["stable"] == "available"
-    run_view = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
+    assert detail is not None and detail.reason is None
+    run_view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
     assert run_view is not None and run_view.kind == "ready" and run_view.run_id is not None
     first = await service.begin_encounter(actor, run_view.run_id, run_view.state_version)
     assert first is not None and first.kind == "combat"
@@ -459,7 +451,7 @@ async def test_sanctuary_solo_start_persists_and_reconnects_the_same_encounter(d
             select(DungeonRunMember).where(DungeonRunMember.run_id == run_view.run_id)
         )
         assert run is not None and run.dungeon_family_id == SANCTUARY_FAMILY_ID
-        assert member is not None and member.vigor_reserved == DIFFICULTIES["stable"].vigor
+        assert member is not None and member.vigor_short is False
 
 
 @pytest.mark.asyncio
@@ -474,7 +466,7 @@ async def test_sanctuary_settlement_is_idempotent_and_awards_its_core_and_codex(
         session.add(Unlock(character_id=character_id, unlock_id=SANCTUARY_DISCOVERY_UNLOCK))
 
     service = DungeonService(sessions, "ocaso")
-    created = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
+    created = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
     assert created is not None and created.run_id is not None
     async with sessions.begin() as session:
         run = await session.get(DungeonRun, created.run_id)

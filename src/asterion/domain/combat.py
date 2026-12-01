@@ -878,6 +878,7 @@ class CombatEvent:
     path_power_multiplier: Decimal = D(1)
     path_final_damage_bonus: Decimal = ZERO
     aim_stacks: int = 0
+    aim_gained: int = 0
     path_per_bonus: Decimal = ZERO
     path_crit_bonus: Decimal = ZERO
     pressure_stacks: int = 0
@@ -2434,9 +2435,16 @@ def _clear_prepared_action(state: Combat) -> None:
     state.response_window_seen = False
 
 
-def _cooldown_deadline(actor: Fighter, action: Action) -> int:
+def _cooldown_deadline(
+    state: Combat, actor_key: str, actor: Fighter, action: Action
+) -> int:
+    # Contagem visível = contagem real: uma Arte de CD N usada na oportunidade T mostra
+    # (N) em T+1, (N-1) em T+2... e volta a ficar disponível em T+N+1. É a mesma regra
+    # de ``blocked_opportunities`` (N oportunidades bloqueadas depois do uso).
     if action.cooldown is not None:
-        return actor.opportunity + action.cooldown
+        # Só as Artes do lado do jogador: inimigos/chefes mantêm o ritmo canônico.
+        extra = 1 if _is_player_turn_actor(state, actor_key) else 0
+        return actor.opportunity + action.cooldown + extra
     return actor.opportunity + action.blocked_opportunities + 1
 
 
@@ -4717,7 +4725,28 @@ def _perform(
             recoil = (sum(snapshots, D(0)) * D("0.03")).to_integral_value(
                 rounding=ROUND_FLOOR
             )
-            _deal_combat_damage(state, actor_id, recoil, source_key=actor_id)
+            recoil_damage, recoil_absorbed = _deal_combat_damage(
+                state, actor_id, recoil, source_key=actor_id
+            )
+            # Parcela de ação agressiva do Sangramento: consequência separada do tick.
+            state.mechanic_events.append(
+                CombatEvent(
+                    len(state.mechanic_events),
+                    state.round,
+                    actor_id,
+                    "dot:bleed:recoil",
+                    actor.id,
+                    int(recoil_damage),
+                    actor_entity_id=actor.id,
+                    calculated_damage=int(recoil),
+                    effective_damage=int(recoil_damage),
+                    barrier_absorbed=recoil_absorbed,
+                    internal=True,
+                    dot_kind="bleed",
+                    dot_application_event_id=dot.application_event,
+                    dot_source_id=dot.source,
+                )
+            )
     if actor.hp == 0:
         _refresh_result(state)
         return True
@@ -4898,7 +4927,7 @@ def _perform(
         )
         state.response_window_seen = False
         actor.last_action = f"prepare:{action_id}"
-        actor.cooldowns[action_id] = _cooldown_deadline(actor, action)
+        actor.cooldowns[action_id] = _cooldown_deadline(state, actor_id, actor, action)
         actor.action_use_counts[action_id] = actor.action_use_counts.get(action_id, 0) + 1
         state.events.append(
             CombatEvent(
@@ -5174,7 +5203,7 @@ def _perform(
         if _hit_index is None:
             actor.action_use_counts[action_id] = actor.action_use_counts.get(action_id, 0) + 1
         if (action.cooldown or action.blocked_opportunities) and not state.resolving_prepared:
-            actor.cooldowns[action_id] = _cooldown_deadline(actor, action)
+            actor.cooldowns[action_id] = _cooldown_deadline(state, actor_id, actor, action)
         state.events.append(
             CombatEvent(
                 len(state.events),
@@ -6270,6 +6299,11 @@ def _perform(
                     aim_stacks=int(
                         target_path.get("aim_stacks_after", target_path.get("aim_stacks", 0))
                     ),
+                    aim_gained=max(
+                        0,
+                        int(target_path.get("aim_stacks_after", 0))
+                        - int(target_path.get("aim_stacks", 0)),
+                    ),
                 path_per_bonus=D(target_path.get("per_bonus", ZERO)),
                 path_crit_bonus=D(target_path.get("crit_bonus", ZERO)),
                 trigger_scope=action.effect_trigger_scope,
@@ -6461,7 +6495,7 @@ def _perform(
     if _hit_index is None and not prepared_resolution:
         actor.action_use_counts[action_id] = actor.action_use_counts.get(action_id, 0) + 1
     if (action.cooldown or action.blocked_opportunities) and not state.resolving_prepared:
-        actor.cooldowns[action_id] = _cooldown_deadline(actor, action)
+        actor.cooldowns[action_id] = _cooldown_deadline(state, actor_id, actor, action)
     if action.next_direct_crit_bonus > ZERO:
         actor.next_direct_crit_bonus = action.next_direct_crit_bonus
         actor.next_direct_crit_expires_opportunity = (
@@ -6791,7 +6825,7 @@ def _advance_to_player(state: Combat) -> None:
 
 
 
-def start_combat(state: Combat) -> Combat:
+def start_combat(state: Combat, *, player_first: bool = False) -> Combat:
     with localcontext() as ctx:
         ctx.prec = PRECISION
         state = deepcopy(state)
@@ -6819,6 +6853,11 @@ def start_combat(state: Combat) -> Combat:
             state.turn_index = 0
             return state
         state.order = initiative(state)
+        if player_first and "player" in state.fighters:
+            state.order = (
+                "player",
+                *tuple(key for key in state.order if key != "player"),
+            )
         state.turn_index = 0
         _begin_turn(state)
         _advance_to_player(state)
@@ -7148,7 +7187,10 @@ def use_combat_consumable(
     """Apply a valid PvE Consumable as one normal, versioned combat action."""
     actor_key = actor_key or active_player_key(state) or "player"
     if actor_key == active_player_key(state) and turn_expired(state):
-        return pass_turn(state, actor_key)
+        # Turno esgotado: recusa sem agir. Passar o turno aqui mudava a versão, e os
+        # serviços liam isso como "consumível usado" e descontavam o item sem curar.
+        # A oportunidade vencida é gasta uma única vez por act/expire_turn.
+        return state
     if not combat_consumable_usable(
         state,
         item_id,

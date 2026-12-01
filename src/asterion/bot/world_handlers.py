@@ -76,7 +76,6 @@ from asterion.application.road import (
     RoadService,
     region_key_of,
 )
-from asterion.application.round import HEAL_CONSUMABLE, PURIFY_CONSUMABLE
 from asterion.application.s1 import S1Service
 from asterion.application.s2 import S2Service
 from asterion.application.s3 import S3Service
@@ -134,6 +133,7 @@ from asterion.bot.inventory_ui import (
     render_material_detail,
     render_rune_detail,
 )
+from asterion.bot.map_ui import MAP_GO_PREFIX
 from asterion.bot.map_ui import TDO_LOCAL_BY_KEY as TDO_MAP_LOCALS
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.map_ui import render_tdo_local as render_tdo_map_local
@@ -156,17 +156,19 @@ from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
     REFUGE_BRAZIER_ID,
     render_alda,
+    render_corvin,
     render_darian,
     render_oren,
     render_refuge_brazier,
     render_refuge_local,
+    render_sila,
+    render_torren,
+    render_vael,
 )
 from asterion.bot.road_ui import (
     render_current_local,
-    render_hunt_entry,
     render_invalid_location_menu,
     render_road,
-    render_round_selection,
 )
 from asterion.bot.s2_ui import render_s2
 from asterion.bot.s3_ui import render_s3
@@ -188,20 +190,17 @@ from asterion.bot.varzeas_missions_ui import render_varzeas_mission
 from asterion.bot.vde_missions_ui import render_vde_mission
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
-    DESBRAVAR_LOCAL_BY_KEY,
-    DESBRAVAR_LOCAL_PREFIX,
+    DESBRAVAR_LOCATIONS,
     render_adventure,
     render_campaign,
-    render_desbravar,
     render_legacy,
     render_refuge_dashboard,
     render_world,
 )
-from asterion.domain.tdo_hub import HUB_LOCATION_LABELS, HUNT_LABELS
+from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 from asterion.domain.weapon_proficiency import ProficiencyFamily, learnable_families
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
-HUNT_RANDOM = random.SystemRandom()
 
 
 def _discard_error(code: str) -> str:
@@ -235,6 +234,9 @@ def _warehouse_error(code: str) -> str:
 def _callback_page(data: str | None) -> int:
     token = (data or "").rsplit(":", 1)[-1]
     return int(token) if token.isdecimal() else 0
+
+
+DESBRAVAR_RANDOM = random.SystemRandom()
 
 
 def world_router(
@@ -742,6 +744,8 @@ def world_router(
             raw_id = parts[2]
         elif len(parts) == 4 and parts[:2] == ["road", "route"]:
             raw_id = parts[3]
+        elif len(parts) == 4 and parts[:3] == ["tdo", "explore", "ack"]:
+            raw_id = parts[3]
         else:
             return None
         try:
@@ -1038,7 +1042,8 @@ def world_router(
         )
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
-                                       "refuge:alda", "refuge:oren"}))
+                                       "refuge:alda", "refuge:oren", "refuge:torren",
+                                       "refuge:sila", "refuge:vael", "refuge:corvin"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
@@ -1059,6 +1064,14 @@ def world_router(
             screen = render_alda()
         elif data == "refuge:oren":
             screen = render_oren()
+        elif data == "refuge:torren":
+            screen = render_torren()
+        elif data == "refuge:sila":
+            screen = render_sila()
+        elif data == "refuge:vael":
+            screen = render_vael()
+        elif data == "refuge:corvin":
+            screen = render_corvin()
         else:
             screen = render_refuge_local()
         await present(query.message, screen, images, edit=True)
@@ -1087,34 +1100,12 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """Menu ⛰️ Desbravar (decisão do autor): Masmorras, Refúgio e os Locais.
+        """⛰️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
 
-        É navegação de interface: abrir o menu não move o personagem.
-        """
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if not isinstance(query.message, Message):
-            return
-        view = await service.resume(query.from_user.id)
-        if view is None or view.location not in HUB_LOCATION_LABELS:
-            await restore_context(query)
-            return
-        await present(
-            query.message,
-            render_desbravar(region_key_of(view.location)),
-            images,
-            edit=True,
-        )
-
-    @router.callback_query(F.data.startswith(DESBRAVAR_LOCAL_PREFIX))
-    async def tdo_desbravar_local(query: CallbackQuery):
-        """Toque num Local do Desbravar: vai ao Local pelo hub e gera um evento dele.
-
-        A ida segue o hub (TDO v1.0.18 §33.1): de outro Local, primeiro o Refúgio; ida e
-        volta custam 0. O evento é o Desbravar canônico do Local (combate, missão,
-        descoberta ou narrativa). A Câmara do Poente ainda não tem evento: abre a entrada.
+        Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
+        Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
+        Local, primeiro o Refúgio; ida e volta custam 0) e gera o evento do Desbravar.
+        A Câmara do Poente usa os monstros e eventos das Ruínas do Vigia.
         """
         if await foreground(query):
             await query.answer()
@@ -1122,26 +1113,27 @@ def world_router(
         if road is None or not isinstance(query.message, Message):
             await query.answer()
             return
-        destination = DESBRAVAR_LOCAL_BY_KEY.get(
-            (query.data or "").removeprefix(DESBRAVAR_LOCAL_PREFIX)
-        )
-        view = await acknowledged_road_view(query.from_user.id)
-        if destination is None or view is None or view.location not in HUB_LOCATION_LABELS:
+        actor = query.from_user.id
+        view = await acknowledged_road_view(actor)
+        if view is None or view.location not in HUB_LOCATION_LABELS:
             await query.answer()
             await restore_context(query)
             return
-        if view.location != destination and view.location != REFUGE:
-            view = await road.travel_route(query.from_user.id, REFUGE)
-        if view is not None and view.location != destination:
-            view = await road.travel_route(query.from_user.id, destination)
+        if view.location != REFUGE:
+            view = await road.travel_route(actor, REFUGE)
+        if view is None or view.location != REFUGE:
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
+            return
+        pool = tuple(label for label in view.route_destinations if label in DESBRAVAR_LOCATIONS)
+        if not pool:
+            await query.answer("Nenhum Local descoberto para desbravar.", show_alert=True)
+            return
+        destination = DESBRAVAR_RANDOM.choice(pool)
+        view = await road.travel_route(actor, destination)
         if view is None or view.location != destination:
-            await query.answer("Este Local não está disponível neste momento.", show_alert=True)
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
             return
-        if destination == CAMARA:
-            await query.answer()
-            await present(query.message, render_current_local(view), images, edit=True)
-            return
-        event = await road.explore(query.from_user.id)
+        event = await road.explore(actor)
         if event is not None and event.kind == "explore_throttle":
             # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
             await query.answer("Aguarde um instante.")
@@ -1149,6 +1141,53 @@ def world_router(
             return
         await query.answer()
         await present(query.message, render_road(event or view), images, edit=True)
+
+    @router.callback_query(F.data.regexp(r"^tdo:explore:ack:[0-9a-fA-F]{32}$"))
+    async def tdo_explore_after_combat(query: CallbackQuery):
+        """[← Aventura] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
+
+        Confirma o resultado e abre o menu ⚔️ Aventura.
+        """
+        if await foreground(query):
+            await query.answer()
+            return
+        await query.answer()
+        if road is None or not isinstance(query.message, Message):
+            return
+        attempt_id = exploration_callback_attempt_id(query)
+        current = await road.resume(query.from_user.id)
+        if (
+            attempt_id is None
+            or current is None
+            or current.kind != "exploration"
+            or current.attempt_id != attempt_id
+        ):
+            # Clique repetido ou antigo: sem atividade pendente, volta à Aventura (nunca
+            # a Local Atual); havendo combate ou resultado novo, mostra esse contexto.
+            pending = current is not None and (
+                current.kind in {"invalid_location", "combat", "exploration", "hunt_victory", "hunt_defeat"}
+                or current.kind.startswith("round_")
+            )
+            if pending or current is None or current.location not in HUB_LOCATION_LABELS:
+                await restore_context(query)
+                return
+            await present(
+                query.message,
+                render_adventure(region_key_of(current.location)),
+                images,
+                edit=True,
+            )
+            return
+        view = await road.acknowledge_result(query.from_user.id, attempt_id)
+        if view is None or view.location not in HUB_LOCATION_LABELS:
+            await restore_context(query)
+            return
+        await present(
+            query.message,
+            render_adventure(region_key_of(view.location)),
+            images,
+            edit=True,
+        )
 
     @router.callback_query(F.data == "tdo:explore:go")
     async def tdo_explore_action(query: CallbackQuery):
@@ -1166,127 +1205,25 @@ def world_router(
         await query.answer()
         await present(query.message, render_explore_result(result), images, edit=True)
 
-    @router.callback_query(F.data == "tdo:hunt")
-    async def tdo_hunt_entry(query: CallbackQuery):
-        """Entrada de Caçadas (Bloco UI 1 §4)."""
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        view = await acknowledged_road_view(query.from_user.id)
-        if view is None or view.location not in HUB_LOCATION_LABELS:
-            await restore_context(query)
-            return
-        await present(query.message, render_hunt_entry(), images, edit=True)
-
     async def acknowledged_road_view(actor: int):
-        """Confirma um resultado de Caçada pendente, como ``road:local`` já faz."""
-        view = await road.resume(actor)
-        if view is not None and view.kind == "hunt_defeat":
-            view = await road.acknowledge_defeat(actor)
-        elif view is not None and view.kind == "hunt_victory":
-            view = await road.acknowledge_result(actor)
-        return view
+        """Confirma os resultados pendentes (Caçada e/ou Desbravar), como ``road:local`` já faz.
 
-    async def tdo_hunt_destination(query: CallbackQuery, *, round_only: bool):
-        """Sorteia, com peso igual, um Local descoberto com Caçada e viaja até ele.
-
-        Decisão do autor (2026-11-24): Manual e Ronda não escolhem Local; cada início
-        sorteia de novo entre os Locais descobertos elegíveis. Ida e volta seguem o hub
-        (TDO v1.0.18 §33.1): de outro Local, primeiro o Refúgio.
+        Uma luta do Desbravar deixa dois resultados a confirmar (o da luta e o da tentativa);
+        cada confirmação pode revelar o próximo, então confirma em sequência.
         """
-        view = await acknowledged_road_view(query.from_user.id)
-        if view is None or view.location not in HUB_LOCATION_LABELS:
-            return None, "unavailable"
-        if view.location != REFUGE:
-            view = await road.travel_route(query.from_user.id, REFUGE)
-            if view is None or view.location != REFUGE:
-                return None, "unavailable"
-        pool = tuple(label for label in view.route_destinations if label in HUNT_LABELS)
-        if round_only:
-            pool = await road.round_familiar_locations(query.from_user.id, pool)
-        if not pool:
-            return None, "empty"
-        destination = HUNT_RANDOM.choice(pool)
-        arrived = await road.travel_route(query.from_user.id, destination)
-        if arrived is None or arrived.location != destination:
-            return None, "unavailable"
-        return arrived, None
-
-    @router.callback_query(F.data == "tdo:hunt:manual")
-    async def tdo_hunt_manual(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        arrived, problem = await tdo_hunt_destination(query, round_only=False)
-        if arrived is None:
-            await query.answer(
-                "Nenhum Local descoberto com Caçada disponível."
-                if problem == "empty"
-                else "A Caçada não está disponível neste momento.",
-                show_alert=True,
-            )
-            return
-        await query.answer()
-        view = await road.start_hunt(query.from_user.id)
-        await present(query.message, render_road(view or arrived), images, edit=True)
-
-    @router.callback_query(F.data == "tdo:hunt:round")
-    async def tdo_hunt_round(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        arrived, problem = await tdo_hunt_destination(query, round_only=True)
-        if arrived is None:
-            await query.answer(
-                "Vença uma Caçada Manual em um Local para liberar a Ronda."
-                if problem == "empty"
-                else "A Ronda não está disponível neste momento.",
-                show_alert=True,
-            )
-            return
-        await query.answer()
-        settings = await road.last_round_settings(query.from_user.id)
-        if settings is None:
-            # Primeira Ronda: a configuração é escolhida uma vez e depois reaproveitada.
-            await present(query.message, render_round_selection(arrived), images, edit=True)
-            return
-        batch_size, heal, purify = settings
-        view = await road.prepare_round(query.from_user.id, batch_size)
-        if view is None or getattr(view, "kind", None) != "round_prepare":
-            await present(query.message, render_road(view or arrived), images, edit=True)
-            return
-        for wanted, current, item in (
-            (heal, view.prepared_heal, HEAL_CONSUMABLE),
-            (purify, view.prepared_purify, PURIFY_CONSUMABLE),
-        ):
-            if wanted != current:
-                toggled = await road.toggle_round_consumable(
-                    query.from_user.id, view.round_id, view.state_version, item
-                )
-                if toggled is not None and getattr(toggled, "round_id", None) == view.round_id:
-                    view = toggled
-        started = await road.start_round(query.from_user.id, view.round_id, view.state_version)
-        await present(query.message, render_road(started or view), images, edit=True)
-
-    @router.callback_query(F.data == "road:hunt")
-    async def hunt(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is not None and isinstance(query.message, Message):
-            view = await road.start_hunt(query.from_user.id)
-            if view is not None:
-                await present(query.message, render_road(view), images, edit=True)
+        view = await road.resume(actor)
+        for _ in range(4):
+            if view is None:
+                break
+            if view.kind == "hunt_defeat":
+                view = await road.acknowledge_defeat(actor)
+            elif view.kind == "hunt_victory":
+                view = await road.acknowledge_result(actor)
+            elif view.kind == "exploration" and view.attempt_id is not None:
+                view = await road.acknowledge_result(actor, view.attempt_id)
+            else:
+                break
+        return view
 
     @router.callback_query(
         F.data.regexp(r"^road:pvpve:refresh:(?:q:)?[0-9a-fA-F]{32}$")
@@ -1375,35 +1312,6 @@ def world_router(
             view = await road.start_hunt(query.from_user.id)
             if view is not None:
                 await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.regexp(r"^road:repeat:[0-9a-fA-F]{32}$"))
-    async def repeat_hunt(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            expected_activity = UUID(hex=(query.data or "").rsplit(":", 1)[1])
-        except (TypeError, ValueError):
-            await restore_context(query)
-            return
-        current = await road.resume(query.from_user.id)
-        if (
-            current is None
-            or current.kind != "hunt_victory"
-            or current.activity_id != expected_activity
-        ):
-            if current is not None:
-                await present(query.message, render_road(current), images, edit=True)
-            else:
-                await restore_context(query)
-            return
-        await road.acknowledge_result(query.from_user.id)
-        view = await road.start_hunt(query.from_user.id)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
 
     @router.callback_query(F.data.regexp(r"^road:hunt_screen:[0-9a-fA-F]{32}$"))
     async def hunt_screen_from_victory(query: CallbackQuery):
@@ -1524,154 +1432,6 @@ def world_router(
         await query.answer()
         if view is not None:
             await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:new:"))
-    async def round_prepare(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            batch_size = int((query.data or "").rsplit(":", 1)[1])
-        except (TypeError, ValueError):
-            return
-        view = await road.prepare_round(query.from_user.id, batch_size)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:prepare:view:"))
-    async def round_prepare_view(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, _, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-        except (TypeError, ValueError):
-            return
-        view = await road.round_prepare_view(query.from_user.id, round_id, version)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:cons:"))
-    async def round_consumables(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-        except (TypeError, ValueError):
-            return
-        view = await road.round_consumables(query.from_user.id, round_id, version)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:toggle:"))
-    async def round_toggle_consumable(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, raw_kind, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-            consumable = (
-                "consumable.heal" if raw_kind == "h"
-                else "consumable.purification" if raw_kind == "p"
-                else ""
-            )
-        except (TypeError, ValueError):
-            return
-        if not consumable:
-            return
-        view = await road.toggle_round_consumable(
-            query.from_user.id, round_id, version, consumable
-        )
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:start:"))
-    async def round_start(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-        except (TypeError, ValueError):
-            return
-        view = await road.start_round(query.from_user.id, round_id, version)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:cancel:"))
-    async def round_cancel(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-        except (TypeError, ValueError):
-            return
-        view = await road.cancel_round(query.from_user.id, round_id, version)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:elite:"))
-    async def round_elite(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            _, _, _, token, raw_version = (query.data or "").split(":")
-            round_id, version = UUID(hex=token), int(raw_version)
-        except (TypeError, ValueError):
-            return
-        view = await road.engage_round_elite(query.from_user.id, round_id, version)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("road:round:back:"))
-    async def round_back(query: CallbackQuery):
-        if await s2_combat_foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            token = (query.data or "").rsplit(":", 1)[1]
-            round_id = UUID(hex=token)
-        except (TypeError, ValueError):
-            return
-        view = await road.round_back(query.from_user.id, round_id)
-        if view is not None:
-            if view.kind == "round_select":
-                await present(query.message, render_road(view), images, edit=True)
-                return
-            local_screen = await current_local_screen(query.from_user.id, view)
-            await present(query.message, local_screen or render_road(view), images, edit=True)
 
     # Origem do Armazém por usuário: aberto pelo Refúgio, Voltar retorna ao Refúgio;
     # abrir o Inventário devolve o Armazém ao retorno padrão (Inventário).
@@ -2044,7 +1804,8 @@ def world_router(
                 f"Poção de Vigor indisponível.{current}", show_alert=True
             )
         else:
-            await query.answer(f"Vigor recuperado · {value}/100.")
+            maximum = view.max_vigor if view is not None else value
+            await query.answer(f"Vigor recuperado · {value}/{maximum}.")
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 
@@ -3729,6 +3490,10 @@ def world_router(
             known.update(await varzeas_missions.known_locations(actor))
         if altos_missions is not None:
             known.update(await altos_missions.known_locations(actor))
+        if road is not None:
+            # Decisão do autor 2026-11-29 (Entrega 3): a Passagem achada no Desbravar
+            # libera a Região seguinte no Mapa, somada à liberação pela história.
+            known.update(await road.passage_known_locations(actor))
         current = None
         road_view = None
         if road is not None:
@@ -3775,24 +3540,24 @@ def world_router(
                     explore_message = explore_view.result_text
         dungeon = None
         family_by_location = {
-            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:crypt"),
-            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:galleries"),
-            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:sanctuary"),
+            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:m:c"),
+            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:m:g"),
+            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:m:s"),
             NARETH_CANAIS: (
                 "dungeon.nareth.galerias_meridiano",
-                "dungeon:nareth-galleries",
+                "dungeon:m:n",
             ),
             NARETH_OBSERVATORIO: (
                 "dungeon.nareth.observatorio_afundado",
-                "dungeon:nareth-observatory",
+                "dungeon:m:o",
             ),
             CONFINS_ESTRADAS_AUSENTES_LABEL: (
                 "dungeon.confins.arquivo_retorno",
-                "dungeon:confins-arquivo",
+                "dungeon:m:a",
             ),
             CONFINS_NO_CENTRAL_LABEL: (
                 "dungeon.confins.camara_contradicoes",
-                "dungeon:confins-contradicoes",
+                "dungeon:m:v",
             ),
         }
         family = family_by_location.get(view.location)
@@ -4070,35 +3835,6 @@ def world_router(
             edit=True,
         )
 
-    @router.callback_query(F.data == "world:round")
-    async def round_menu(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if not isinstance(query.message, Message) or road is None:
-            return
-        view = await road.resume(query.from_user.id)
-        if view is None or view.kind not in {
-            "road", "charneca", "bosque", "ruinas", "vde_garganta", "vde_mata",
-            "vde_baixios", "vde_claustro", "nareth_campinas", "nareth_canais",
-            "nareth_campos", "nareth_observatorio",
-            "varzeas_brejos",
-            "varzeas_hortos",
-            "varzeas_galerias",
-            "altos_escarpa",
-            "altos_pedreiras",
-            "altos_bastilha",
-        } or not view.hunt_enabled:
-            await restore_context(query)
-            return
-        await present(
-            query.message,
-            render_round_selection(view),
-            images,
-            edit=True,
-        )
-
     async def map_local_detail(actor: int, key: str, *, from_local: bool) -> Screen | None:
         names = {
             "road": ROAD, "refuge": REFUGE, "charneca": CHARNECA,
@@ -4218,11 +3954,11 @@ def world_router(
         elif key == "refuge":
             lines.extend(["", "🔥 Braseiro do Refúgio · Descoberto"])
         elif key == "camara":
-            lines.extend(["", "Sem Caçada, Desbravar, Ronda ou Braseiro. Volta ao Refúgio."])
+            lines.extend(["", "Sem Desbravar ou Braseiro. Volta ao Refúgio."])
         elif key == "nareth_camara":
             lines.extend(["", "Local de clímax · Acesso aberto pela Campanha."])
         elif key == "varzeas_camara":
-            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
 
         fast_travel_allowed = (
             (p2_view is None or p2_view.status != "active")
@@ -4544,6 +4280,54 @@ def world_router(
             images,
             edit=True,
         )
+
+    # A chegada preferida em cada Região (abrigo/hub) fica em MAP_REGION_HUBS
+    # (application/road.py), dentro de travel_map_region.
+    @router.callback_query(F.data.startswith(MAP_GO_PREFIX))
+    async def map_region_go(query: CallbackQuery):
+        """Decisão do autor 2026-11-29: tocar na Região do Mapa teleporta até ela.
+
+        Só Regiões liberadas; na Região atual nada acontece. Nível abaixo do de
+        referência não bloqueia: o risco da Região fica com o jogador.
+        """
+        if await foreground(query):
+            await query.answer()
+            return
+        if road is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        key = (query.data or "").removeprefix(MAP_GO_PREFIX)
+        known, current, road_view, p2_view, p3_view, p4_view = await map_state(
+            query.from_user.id
+        )
+        if current is not None and region_key_of(current) == key:
+            await query.answer()
+            return
+        blocked = any(
+            view is not None and view.status == "active"
+            for view in (p2_view, p3_view, p4_view)
+        )
+        # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região liberada
+        # (história ou Passagem), inclusive saindo das Terras do Ocaso.
+        view = None if blocked else await road.travel_map_region(query.from_user.id, key)
+        if view is None:
+            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
+            return
+        if await open_region_home(query):
+            return
+        await query.answer()
+        if view.location in {
+            ALTOS_ESCARPA_LABEL, ALTOS_ABRIGO_LABEL, ALTOS_PONTES_LABEL,
+            ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, ALTOS_CORACAO_LABEL,
+            CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
+            CONFINS_ESTRADAS_AUSENTES_LABEL,
+        }:
+            if altos_missions is not None:
+                await altos_missions.on_location(query.from_user.id)
+            if await resume_altos(query.message, query.from_user.id, edit=True):
+                return
+        local_screen = await current_local_screen(query.from_user.id, view)
+        await present(query.message, local_screen or render_road(view), images, edit=True)
 
     @router.callback_query(
         F.data.in_({"world:map:region:tdo", "world:map:region:tdo:fromlocal"})

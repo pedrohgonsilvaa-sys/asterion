@@ -20,6 +20,7 @@ from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
 )
+from asterion.application.combat_names import combat_display_name
 from asterion.application.contracts import record_hunt_victory, record_material_gain
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
@@ -34,13 +35,14 @@ from asterion.application.inventory_capacity import (
     pending_capacity,
 )
 from asterion.application.progression import consolidate_character_level, level_xp
-from asterion.application.vigor import reconcile_character_vigor
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
     CombatConsumableOption,
     act,
     active_player_key,
     combat_consumable_options,
+    turn_expired,
     use_combat_consumable,
 )
 from asterion.domain.consumables import (
@@ -52,6 +54,15 @@ from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
 from asterion.domain.legacy import legacy_xp_factor
+from asterion.domain.region_passage import (
+    NEXT_REGION,
+    PASSAGE_ARRIVAL_LOCAL,
+    PASSAGE_BRAZIER,
+    PASSAGE_PERCENT,
+    REGION_NAMES,
+    passage_result_id,
+    passage_text,
+)
 from asterion.domain.road import (
     ALTOS_ABRIGO,
     ALTOS_ABRIGO_ACCESS_UNLOCK,
@@ -92,17 +103,12 @@ from asterion.domain.road import (
     BOSQUE_LOCATION,
     CHARNECA_BRAZIER,
     CHARNECA_LOCATION,
-    CONFINS_ANDARILHO_REPETIDO,
-    CONFINS_ARANHA_LIMIAR,
     CONFINS_ARQUIVO_RETORNO_DUNGEON_UNLOCK,
     CONFINS_BASIC_MATERIAL_CREATURE_IDS,
     CONFINS_CAMARA_CONTRADICOES_DUNGEON_UNLOCK,
     CONFINS_CAMARA_REGENCIA,
     CONFINS_CAMARA_REGENCIA_ACCESS_UNLOCK,
     CONFINS_CAMARA_REGENCIA_LOCATION,
-    CONFINS_CAO_NEVOA,
-    CONFINS_CASCA_REFLEXO,
-    CONFINS_CERVO_PASSO_DUPLO,
     CONFINS_COURO_MARCHA,
     CONFINS_ESTRADA_CONFERIDA_BRAZIER,
     CONFINS_ESTRADAS_ACCESS_UNLOCK,
@@ -116,7 +122,6 @@ from asterion.domain.road import (
     CONFINS_FRATURAS_HUNT_UNLOCK,
     CONFINS_FRATURAS_LIMIAR,
     CONFINS_FRATURAS_LIMIAR_LOCATION,
-    CONFINS_GRALHA_DUAS_SOMBRAS,
     CONFINS_LIMIAR_FIRME_BRAZIER,
     CONFINS_MARCHA,
     CONFINS_MARCHA_ACCESS_UNLOCK,
@@ -124,7 +129,6 @@ from asterion.domain.road import (
     CONFINS_MARCHA_HUNT_UNLOCK,
     CONFINS_MARCHA_LOCATION,
     CONFINS_MARCO_DUPLO_BRAZIER,
-    CONFINS_MARIPOSA_SEM_HORIZONTE,
     CONFINS_MUSGO_LIMIAR,
     CONFINS_NO_CENTRAL,
     CONFINS_NO_CENTRAL_ACCESS_UNLOCK,
@@ -135,12 +139,10 @@ from asterion.domain.road import (
     CONFINS_PO_REFERENCIA,
     CONFINS_REGION,
     CONFINS_REGION_UNLOCK,
-    CONFINS_SANGUESSUGA_PALIDA,
     CONFINS_TESTEMUNHA_BRAZIER,
     CONFINS_ULTIMO_REFUGIO,
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
-    CONFINS_VIGIA_DESFASADO,
     EXPLORATION_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
@@ -173,6 +175,7 @@ from asterion.domain.road import (
     ROAD_LOCATION,
     RUINS_BRAZIER,
     RUINS_LOCATION,
+    RUINS_PROFILE,
     RULESET,
     VARZEAS_BASIC_MATERIAL_CREATURE_IDS,
     VARZEAS_BREJOS,
@@ -227,6 +230,7 @@ from asterion.domain.road import (
     create_road_combat,
     creature_for,
     crowns,
+    eligible_creature_weights,
     enemy_xp,
     equipment_rarity,
     hunt_enemy_level,
@@ -252,6 +256,13 @@ from asterion.domain.tdo_hub import (
 )
 from asterion.domain.vde_fosso import (
     FOSSO_DISCOVERY_UNLOCK,
+)
+from asterion.domain.vigor import (
+    VIGOR_COST_PER_ACTION,
+    VIGOR_XP_PENALTY_FACTOR,
+    vigor_keep_drop,
+    vigor_scaled,
+    vigor_units,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
@@ -280,6 +291,7 @@ from asterion.infrastructure.db.models import (
     PvpveCollision,
     PvpveCollisionMember,
     Quest,
+    RegionPassage,
     RewardComponent,
     RewardEvent,
     RuneStack,
@@ -727,6 +739,8 @@ class RoadView:
     attempt_id: UUID | None = None
     result_id: str | None = None
     result_text: str | None = None
+    # Categoria do Desbravar (combat, narrative...): a luta volta ao menu Desbravar.
+    exploration_category: str | None = None
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -780,6 +794,27 @@ def _exploration_local_id(profile) -> str:
 _TDO_DESBRAVAR_LOCAL_IDS = frozenset(
     {ROAD, CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}
 )
+
+
+# Decisão do autor 2026-11-29 (Entrega 2b): metade das lutas do Desbravar abre a
+# trilha para um encontro PvPvE na Região.
+DESBRAVAR_ENCOUNTER_PERCENT = 50
+
+
+# Decisão do autor 2026-11-29 (Entrega 3): 5% de cada Desbravar acha a Passagem
+# para a Região seguinte. Os testes fixam 0% salvo override.
+REGION_PASSAGE_PERCENT = PASSAGE_PERCENT
+
+# Chegada preferida do teleporte do Mapa em cada Região (o abrigo/hub); sem o
+# Braseiro dele, o primeiro Braseiro conhecido da Região.
+MAP_REGION_HUBS = {
+    "tdo": REFUGE,
+    "vde": VDE_VIGILIA,
+    "nareth": NARETH_POSTO_LABEL,
+    "varzeas": VARZEAS_PORTO_LABEL,
+    "altos": ALTOS_ABRIGO_LABEL,
+    "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
+}
 
 
 def _tdo_desbravar_unrestricted(attempt_local_id: str) -> bool:
@@ -1343,7 +1378,7 @@ class RoadService:
             opened_routes = set(
                 (await s.scalars(select(Unlock.unlock_id).where(Unlock.character_id == c.id))).all()
             )
-            if active_p4 is not None and mode == "brazier":
+            if active_p4 is not None and mode in {"brazier", "map"}:
                 return None
             hub_route = mode == "route" and is_hub_step(world.location, destination)
             if hub_route:
@@ -1748,6 +1783,18 @@ class RoadService:
                 )
                 if source_known is None or target_known is None:
                     return None
+            elif mode == "map":
+                # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região
+                # liberada (história ou Passagem), inclusive saindo das Terras do Ocaso.
+                if (
+                    brazier_id not in BRAZIER_DETAILS
+                    or BRAZIER_DETAILS[brazier_id][0] != destination
+                    or brazier_id
+                    not in await self._map_region_braziers(
+                        s, c, world, self._travel_region(destination)
+                    )
+                ):
+                    return None
             else:
                 return None
             active = await s.scalar(
@@ -1907,7 +1954,7 @@ class RoadService:
         reconcile_character_hp(c, equipment_configuration)
         combat = create_road_combat(
             combat_id,
-            c.name,
+            await combat_display_name(s, c),
             c.character_class,
             c.race,
             c.hp,
@@ -2057,7 +2104,8 @@ class RoadService:
                         current,
                         consumable_notice=self._consumable_rejection_notice(
                             current.combat, current.consumable_budget_limit
-                        ),
+                        )
+                        or "⚠️ Consumível · A tela ficou desatualizada.",
                     )
                 return current
             encounter, record = await CombatRepository(s).combat(activity)
@@ -2146,6 +2194,15 @@ class RoadService:
                         attempt.status = "completed"
                         attempt.state_version += 1
                         await self._settle_exploration(s, c, attempt)
+                        if context is not None:
+                            # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
+                            # solo do Desbravar passa a contar para os Contratos de Caça.
+                            await record_hunt_victory(
+                                s,
+                                c,
+                                local_id=context.local_id,
+                                action_started_at=context.started_at,
+                            )
                     return (
                         await self._attempt_view(s, c, attempt)
                         if attempt is not None
@@ -2212,20 +2269,27 @@ class RoadService:
                 return await self._expire_activity(s, c, activity)
 
             current = await self._combat_view(s, c, activity)
+            # Abrir a lista é só leitura: reconstrói a partir do estado atual, então uma
+            # tela velha não pode "voltar" em silêncio. Só a ação (action) exige a versão.
+            if screen == "combat":
+                return current
+            if screen == "items":
+                if current.consumable_options:
+                    return replace(current, consumable_screen="items")
+                return replace(
+                    current,
+                    consumable_notice=self._consumable_rejection_notice(
+                        current.combat, current.consumable_budget_limit
+                    )
+                    or "⚠️ Consumível · Nenhum disponível agora.",
+                )
             if activity.state_version != version:
                 return replace(
                     current,
                     consumable_notice=self._consumable_rejection_notice(
                         current.combat, current.consumable_budget_limit
-                    ),
-                )
-            if screen == "combat":
-                return current
-            if screen == "items":
-                return (
-                    replace(current, consumable_screen="items")
-                    if current.consumable_options
-                    else current
+                    )
+                    or "⚠️ Consumível · A tela ficou desatualizada.",
                 )
 
             item = consumable_definition(item_id or "")
@@ -2346,6 +2410,8 @@ class RoadService:
         player = combat.fighters.get(key) or combat.fighters.get("player")
         if player is None:
             return None
+        if turn_expired(combat):
+            return "⏳ Consumíveis · Turno Esgotado"
         if player.cooldowns.get("consumable", 0) > player.opportunity:
             return "⏳ Consumíveis · Em Recarga"
         if budget_limit and combat.consumable_uses >= budget_limit:
@@ -2466,7 +2532,12 @@ class RoadService:
             blocking = await self._road_blocking_view(s, c)
             if blocking is not None:
                 return blocking
-            hunt_profile = await self._available_local_profile(s, c, world, "explore")
+            if world.location == CAMARA:
+                # Decisão do autor 2026-11-29 (Entrega 2): a Câmara do Poente desbrava
+                # com os monstros e eventos das Ruínas do Vigia.
+                hunt_profile = RUINS_PROFILE
+            else:
+                hunt_profile = await self._available_local_profile(s, c, world, "explore")
             if hunt_profile is None:
                 return None
             explore_profile = EXPLORATION_PROFILES[hunt_profile.local_id]
@@ -2542,6 +2613,14 @@ class RoadService:
                 if last and last.created_at and last.created_at > now - timedelta(minutes=5):
                     return self._explore_limit_view(c, recent, last, now, location=hunt_profile.label)
             seed = uuid4().hex
+            # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
+            # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
+            if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
+                passage_region = await self._region_passage_candidate(s, c, world)
+                if passage_region is not None:
+                    return await self._grant_region_passage(
+                        s, c, attempt_local_id, seed, passage_region, hunt_profile.label
+                    )
             recent_rows = (
                 await s.scalars(
                     select(ExplorationAttempt.result_id)
@@ -2617,82 +2696,27 @@ class RoadService:
                     offer.profile,
                 )
             category, result_id, result_text = result
-            selected_creature_id = None
             if (
                 category == "combat"
-                and hunt_profile.local_id == CONFINS_MARCHA_LOCATION
+                and offer.forced is None
+                and _tdo_desbravar_unrestricted(attempt_local_id)
+                and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
             ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_CAO_NEVOA, 45),
-                        (CONFINS_GRALHA_DUAS_SOMBRAS, 35),
-                        (CONFINS_CERVO_PASSO_DUPLO, 20),
-                    )
-                    if c.level >= creature_for(creature_id).min_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif (
-                category == "combat"
-                and hunt_profile.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
-            ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_ANDARILHO_REPETIDO, 30),
-                        (CONFINS_ARANHA_LIMIAR, 30),
-                        (CONFINS_GRALHA_DUAS_SOMBRAS, 20),
-                        (CONFINS_CAO_NEVOA, 20),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif (
-                category == "combat"
-                and hunt_profile.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
-            ):
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_ARANHA_LIMIAR, 20),
-                        (CONFINS_CERVO_PASSO_DUPLO, 20),
-                        (CONFINS_SANGUESSUGA_PALIDA, 20),
-                        (CONFINS_CASCA_REFLEXO, 20),
-                        (CONFINS_MARIPOSA_SEM_HORIZONTE, 20),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            elif category == "combat" and hunt_profile.local_id == CONFINS_NO_CENTRAL_LOCATION:
-                candidates = tuple(
-                    (creature_id, weight)
-                    for creature_id, weight in (
-                        (CONFINS_SANGUESSUGA_PALIDA, 20),
-                        (CONFINS_CASCA_REFLEXO, 25),
-                        (CONFINS_MARIPOSA_SEM_HORIZONTE, 20),
-                        (CONFINS_VIGIA_DESFASADO, 35),
-                    )
-                    if creature_for(creature_id).min_level
-                    <= c.level
-                    <= creature_for(creature_id).max_level
-                )
-                if not candidates:
-                    raise RuntimeError("Confins exploration combat has no level-eligible creature")
-                selected_creature_id = weighted_choice(seed, candidates)
-                result_text = f"Combate · {creature_for(selected_creature_id).name}"
+                # A luta do Desbravar pode cruzar caminhos com outro jogador da mesma
+                # Região (PvPvE), mas só se houver rival naquele instante. Sem rival, não
+                # há fila nem espera: segue direto para o resultado normal abaixo.
+                pvp_view = await self.pvpve.try_desbravar_match(s, c, world, hunt_profile)
+                if pvp_view is not None:
+                    return pvp_view
+            selected_creature_id = None
+            if category == "combat" and offer.forced is None:
+                # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
+                # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
+                # elites, nos mesmos pesos e filtros de nível da Caçada.
+                candidates = eligible_creature_weights(hunt_profile, c.level)
+                if candidates:
+                    selected_creature_id = weighted_choice(f"{seed}:creature", candidates)
+                    result_text = f"Combate · {creature_for(selected_creature_id).name}"
             attempt = ExplorationAttempt(
                 character_id=c.id,
                 local_id=attempt_local_id,
@@ -2732,7 +2756,7 @@ class RoadService:
                 reconcile_character_hp(c, equipment_configuration)
                 combat = create_road_combat(
                     uuid4(),
-                    c.name,
+                    await combat_display_name(s, c),
                     c.character_class,
                     c.race,
                     c.hp,
@@ -2879,8 +2903,13 @@ class RoadService:
         equipment_configuration: EquipmentConfigurationSnapshot | None = None,
         now: datetime | None = None,
         level_gap: int = 0,
+        vigor_cost: int = VIGOR_COST_PER_ACTION,
     ):
-        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795)."""
+        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795).
+
+        ``vigor_cost``: só a Ronda (em remoção) passa outro valor, para manter o
+        comportamento dela inalterado.
+        """
         await reconcile_character_vigor(s, c, now=now)
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id).with_for_update()
@@ -2909,8 +2938,9 @@ class RoadService:
             "group_hunt" if activity.content_id == GROUP_HUNT_CONTENT else "hunt",
             f"activity:{activity.id}",
         )
-        enough = c.vigor >= 2
-        factor = Decimal(1) if enough else Decimal("0.25")
+        enough = c.vigor >= vigor_cost
+        penalized = not enough
+        factor = Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR
         xp = enemy_xp(
             context.enemy_level,
             context.category,
@@ -2920,71 +2950,77 @@ class RoadService:
             legacy_factor=legacy_xp_factor(c.legacy_level),
         )
         c.xp += xp
-        crowns_award = (
+        crowns_award = vigor_scaled(
             with_bonus(
                 crowns(context.enemy_level, context.category),
                 # Posto dos Caçadores of the current Guilda (domain/guild_works.py).
                 (await character_work_levels(s, c.id)).hunt_crown_bonus,
-            )
-            if enough
-            else 0
+            ),
+            penalized,
         )
         c.crowns += crowns_award
         components = [("xp", None, xp, {})]
         if crowns_award:
             components.append(("crowns", None, crowns_award, {}))
         if enough:
-            c.vigor -= 2
-            material_count = (
-                0
-                if context.category == "common"
-                and _draw_int(context.seed, "material-roll", 100) >= 80
-                else 1
-                if context.category == "common"
-                else 1 + _draw_int(context.seed, "uncommon-materials", 2)
-                if context.category == "uncommon"
-                else 3 + _draw_int(context.seed, "elite-materials", 2)
+            c.vigor -= vigor_cost
+        material_count = (
+            0
+            if context.category == "common"
+            and _draw_int(context.seed, "material-roll", 100) >= 80
+            else 1
+            if context.category == "common"
+            else 1 + _draw_int(context.seed, "uncommon-materials", 2)
+            if context.category == "uncommon"
+            else 3 + _draw_int(context.seed, "elite-materials", 2)
+        )
+        for ordinal in range(vigor_units(material_count, context.seed, penalized)):
+            # Regional source tables select each already-awarded basic
+            # material unit with its own persisted-seed ordinal.
+            if (
+                context.creature_id in VDE_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in NARETH_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in VARZEAS_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in ALTOS_BASIC_MATERIAL_CREATURE_IDS
+                or context.creature_id in CONFINS_BASIC_MATERIAL_CREATURE_IDS
+            ):
+                material_seed = f"{context.seed}:material.basic.{ordinal}"
+            elif context.category == "common" and ordinal == 0:
+                material_seed = context.seed
+            else:
+                material_seed = f"{context.seed}:material:{ordinal}"
+            material = material_for(context.creature_id, material_seed)
+            components.append(
+                ("material", material, 1, {"material_id": material, "bound": False})
             )
-            for ordinal in range(material_count):
-                # Regional source tables select each already-awarded basic
-                # material unit with its own persisted-seed ordinal.
-                if (
-                    context.creature_id in VDE_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in NARETH_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in VARZEAS_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in ALTOS_BASIC_MATERIAL_CREATURE_IDS
-                    or context.creature_id in CONFINS_BASIC_MATERIAL_CREATURE_IDS
-                ):
-                    material_seed = f"{context.seed}:material.basic.{ordinal}"
-                elif context.category == "common" and ordinal == 0:
-                    material_seed = context.seed
-                else:
-                    material_seed = f"{context.seed}:material:{ordinal}"
-                material = material_for(context.creature_id, material_seed)
-                components.append(
-                    ("material", material, 1, {"material_id": material, "bound": False})
-                )
-                await self._deliver_material(
-                    s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
-                )
-            if context.category == "elite":
+            await self._deliver_material(
+                s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
+            )
+        if context.category == "elite":
+            if vigor_keep_drop(context.seed, "catalyst", penalized):
                 components.append(
                     ("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {})
                 )
-                if _draw_int(context.seed, "fragment", 100) < 40:
-                    components.append(
-                        ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-                    )
-            elif context.category == "uncommon" and _draw_int(context.seed, "fragment", 100) < 5:
+            if _draw_int(context.seed, "fragment", 100) < 40 and vigor_keep_drop(
+                context.seed, "fragment", penalized
+            ):
                 components.append(
                     ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
                 )
-            await self._materialize_optional_loot(s, c, context, components)
-            for kind, item_id, quantity, *_ in components:
-                if kind in {"catalyst", "fragment"}:
-                    await self._deliver_material(
-                        s, c, item_id, quantity, f"activity:{activity.id}:{kind}"
-                    )
+        elif (
+            context.category == "uncommon"
+            and _draw_int(context.seed, "fragment", 100) < 5
+            and vigor_keep_drop(context.seed, "fragment", penalized)
+        ):
+            components.append(
+                ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
+            )
+        await self._materialize_optional_loot(s, c, context, components, penalized)
+        for kind, item_id, quantity, *_ in components:
+            if kind in {"catalyst", "fragment"}:
+                await self._deliver_material(
+                    s, c, item_id, quantity, f"activity:{activity.id}:{kind}"
+                )
         bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
         if bestiary_update is None and bestiary_evidence_ids:
             entry = await s.scalar(
@@ -3051,10 +3087,12 @@ class RoadService:
             )
         return xp
 
-    async def _materialize_optional_loot(self, s, c, context, components):
+    async def _materialize_optional_loot(self, s, c, context, components, penalized=False):
         equipment_chance = {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}[context.category]
         rune_chance = {"common": 5, "uncommon": 15, "elite": 50}.get(context.category, 0)
-        if _draw_int(context.seed, "equipment", 100) < equipment_chance:
+        if _draw_int(
+            context.seed, "equipment", 100
+        ) < equipment_chance and vigor_keep_drop(context.seed, "equipment", penalized):
             rarity = equipment_rarity(
                 context.seed,
                 context.category,
@@ -3094,7 +3132,9 @@ class RoadService:
                     s, c.id, f"activity:{context.game_activity_id}:equipment", "equipment", item
                 )
             components.append(("equipment", item["item_name"], 1, dict(item)))
-        if _draw_int(context.seed, "rune", 1000) < rune_chance:
+        if _draw_int(
+            context.seed, "rune", 1000
+        ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
             rarity = _rarity(context.seed, context.category, "rune")
             families = (
                 "Brasa",
@@ -3245,7 +3285,7 @@ class RoadService:
                 event = RewardEvent(character_id=c.id, source_id=source_id)
                 s.add(event)
                 await s.flush()
-                factor = Decimal(1) if c.vigor >= 4 else Decimal("0.25")
+                factor = Decimal(1) if c.vigor >= VIGOR_COST_PER_ACTION else VIGOR_XP_PENALTY_FACTOR
                 xp = enemy_xp(
                     context.enemy_level,
                     context.category,
@@ -3256,37 +3296,37 @@ class RoadService:
                 c.xp += xp
                 components = [("xp", None, xp, {})]
                 receipt_lines = [base_text, f"✨ XP · {xp}"]
-                if c.vigor >= 4:
-                    c.vigor -= 4
-                    # Exploration combat pays the normal repeatable currency
-                    # coefficient, independently of the full Hunt reward.
-                    crowns_award = int(
-                        ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                            Decimal(1), rounding=ROUND_HALF_EVEN
-                        )
-                        * 10
+                penalized = not spend_action_vigor(c)
+                # Exploration combat pays the normal repeatable currency
+                # coefficient, independently of the full Hunt reward.
+                crowns_award = int(
+                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                        Decimal(1), rounding=ROUND_HALF_EVEN
                     )
-                    c.crowns += crowns_award
-                    components.append(("crowns", None, crowns_award, {}))
-                    receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                    pool = (
-                        ("material.tdo.ferro_de_fuligem", 30),
-                        ("material.tdo.couro_escoriado", 30),
-                        ("material.tdo.erva_cinzenta", 20),
-                        ("material.tdo.residuo_ocaso", 20),
+                    * 10
+                )
+                crowns_award = vigor_scaled(crowns_award, penalized)
+                c.crowns += crowns_award
+                components.append(("crowns", None, crowns_award, {}))
+                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+                pool = (
+                    ("material.tdo.ferro_de_fuligem", 30),
+                    ("material.tdo.couro_escoriado", 30),
+                    ("material.tdo.erva_cinzenta", 20),
+                    ("material.tdo.residuo_ocaso", 20),
+                )
+                units = 1 + (
+                    1 if _draw_int(attempt.seed, "exploration-material-extra", 100) < 20 else 0
+                )
+                for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                    material = weighted_choice(
+                        f"{attempt.seed}:exploration-material:{ordinal}", pool
                     )
-                    units = 1 + (
-                        1 if _draw_int(attempt.seed, "exploration-material-extra", 100) < 20 else 0
+                    components.append(("material", material, 1, {"material_id": material}))
+                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                    await self._deliver_material(
+                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                     )
-                    for ordinal in range(units):
-                        material = weighted_choice(
-                            f"{attempt.seed}:exploration-material:{ordinal}", pool
-                        )
-                        components.append(("material", material, 1, {"material_id": material}))
-                        receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                        await self._deliver_material(
-                            s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                        )
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -3314,28 +3354,31 @@ class RoadService:
             return
         if attempt.category == "resource":
             receipt_lines = [base_text]
-            if c.vigor >= 4:
-                c.vigor -= 4
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding="ROUND_HALF_EVEN"
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding="ROUND_HALF_EVEN"
                 )
-                c.crowns += crowns_award
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                material_ids = {
-                    "ferro": "material.tdo.ferro_de_fuligem",
-                    "couro": "material.tdo.couro_escoriado",
-                    "erva": "material.tdo.erva_cinzenta",
-                    "residuo": "material.tdo.residuo_ocaso",
-                }
-                material = material_ids.get(attempt.result_id.rsplit(".", 1)[-1])
-                if material:
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                * 10
+            )
+            crowns_award = vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            material_ids = {
+                "ferro": "material.tdo.ferro_de_fuligem",
+                "couro": "material.tdo.couro_escoriado",
+                "erva": "material.tdo.erva_cinzenta",
+                "residuo": "material.tdo.residuo_ocaso",
+            }
+            material = material_ids.get(attempt.result_id.rsplit(".", 1)[-1])
+            if material:
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                if vigor_keep_drop(attempt.seed, "resource", penalized):
                     await self._deliver_material(
                         s, c, material, 1, f"explore:{attempt.id}:resource"
                     )
+                else:
+                    _drop_material_entries([], receipt_lines)
             attempt.progress = {
                 **(attempt.progress or {}),
                 "receipt_text": "\n\n".join(receipt_lines),
@@ -3463,29 +3506,29 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Vales exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3507,28 +3550,31 @@ class RoadService:
                 raise RuntimeError(
                     f"unknown Vales exploration resource result {attempt.result_id!r}"
                 )
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
+            )
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
 
         else:
             xp = VDE_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
@@ -3627,27 +3673,27 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Nareth exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3664,22 +3710,25 @@ class RoadService:
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Nareth exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = NARETH_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -3788,27 +3837,27 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Varzeas exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -3825,19 +3874,22 @@ class RoadService:
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Varzeas exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                    .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.extend(
-                    (("crowns", None, award, {}), ("material", material_id, 1, {"material_id": material_id}))
-                )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
+                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (("crowns", None, award, {}), ("material", material_id, 1, {"material_id": material_id}))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = VARZEAS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if (
@@ -4012,29 +4064,29 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Altos exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
-                )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4053,27 +4105,30 @@ class RoadService:
             material_id = ALTOS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Altos exploration resource {attempt.result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1")
+            )
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = ALTOS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -4244,48 +4299,48 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Confins exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                        / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
+                    / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
+            units = 1 + (
+                1
+                if _draw_int(
+                    attempt.seed, "exploration-material-extra", 100
+                ) < 20
+                else 0
+            )
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
                 )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
-                units = 1 + (
-                    1
-                    if _draw_int(
-                        attempt.seed, "exploration-material-extra", 100
-                    ) < 20
-                    else 0
+                components.append(
+                    ("material", material, 1, {"material_id": material})
                 )
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(
-                        ("material", material, 1, {"material_id": material})
-                    )
-                    lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary = await self._bestiary(
                 s, c.id, context.creature_id, victory=True, observation_category=context.category
             )
@@ -4296,39 +4351,42 @@ class RoadService:
                 )
             should_consolidate = True
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    (
-                        (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                    ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                (
+                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
+                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
+                * 10
+            )
+            resource_pool = (
+                CONFINS_NO_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_NO_CENTRAL_LOCATION
+                else CONFINS_FRATURAS_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
+                else CONFINS_ESTRADAS_EXPLORATION_RESOURCE_POOL
+                if attempt.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
+                else CONFINS_EXPLORATION_RESOURCE_POOL
+            )
+            material = weighted_choice(
+                f"{attempt.seed}:exploration-resource:0", resource_pool
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material, 1, {"material_id": material}),
                 )
-                resource_pool = (
-                    CONFINS_NO_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_NO_CENTRAL_LOCATION
-                    else CONFINS_FRATURAS_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_FRATURAS_LIMIAR_LOCATION
-                    else CONFINS_ESTRADAS_EXPLORATION_RESOURCE_POOL
-                    if attempt.local_id == CONFINS_ESTRADAS_AUSENTES_LOCATION
-                    else CONFINS_EXPLORATION_RESOURCE_POOL
-                )
-                material = weighted_choice(
-                    f"{attempt.seed}:exploration-resource:0", resource_pool
-                )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material, 1, {"material_id": material}),
-                    )
-                )
-                lines.extend(
-                    (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material]} · 1")
-                )
+            )
+            lines.extend(
+                (f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material]} · 1")
+            )
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:resource"
                 )
+            else:
+                _drop_material_entries(components, lines)
         else:
             xp = CONFINS_EXPLORATION_UNIQUE_XP.get(attempt.result_id, 0)
             if xp:
@@ -4528,43 +4586,43 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Charneca exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                crowns_award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material, 1, {"material_id": material}))
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s,
-                        c,
-                        material,
-                        1,
-                        f"explore:{attempt.id}:material:{ordinal}",
-                    )
+                * 10
+            )
+            crowns_award = vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s,
+                    c,
+                    material,
+                    1,
+                    f"explore:{attempt.id}:material:{ordinal}",
+                )
             bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -4575,27 +4633,30 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                material_id = {
-                    "explore.tdo.charneca.erva": "material.tdo.erva_cinzenta",
-                    "explore.tdo.charneca.residuo": "material.tdo.residuo_ocaso",
-                    "explore.tdo.charneca.couro": "material.tdo.couro_escoriado",
-                }.get(attempt.result_id)
-                if material_id is None:
-                    raise RuntimeError(f"unknown Charneca resource result {attempt.result_id!r}")
-                components.append(("material", material_id, 1, {"material_id": material_id}))
-                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                * 10
+            )
+            crowns_award = vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            material_id = {
+                "explore.tdo.charneca.erva": "material.tdo.erva_cinzenta",
+                "explore.tdo.charneca.residuo": "material.tdo.residuo_ocaso",
+                "explore.tdo.charneca.couro": "material.tdo.couro_escoriado",
+            }.get(attempt.result_id)
+            if material_id is None:
+                raise RuntimeError(f"unknown Charneca resource result {attempt.result_id!r}")
+            components.append(("material", material_id, 1, {"material_id": material_id}))
+            receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.charneca.braseiro":
             xp = _fixed_percent_xp(4, "0.08")
@@ -4744,39 +4805,39 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Bosque exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                crowns_award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material, 1, {"material_id": material}))
-                    receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
-                    await self._deliver_material(
-                        s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                * 10
+            )
+            crowns_award = vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material, material)} · 1")
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary_update = await self._bestiary(
                 s,
                 c.id,
@@ -4794,28 +4855,31 @@ class RoadService:
             should_consolidate = True
 
         elif attempt.category == "resource":
-            if c.vigor >= 4:
-                c.vigor -= 4
-                crowns_award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            crowns_award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += crowns_award
-                components.append(("crowns", None, crowns_award, {}))
-                receipt_lines.append(f"🪙 Coroas · {crowns_award}")
-                resource_materials = {
-                    "explore.tdo.bosque.couro": "material.tdo.couro_escoriado",
-                    "explore.tdo.bosque.erva": "material.tdo.erva_cinzenta",
-                    "explore.tdo.bosque.residuo": "material.tdo.residuo_ocaso",
-                }
-                material_id = resource_materials.get(attempt.result_id)
-                if material_id is None:
-                    raise RuntimeError(f"unknown Bosque resource result {attempt.result_id!r}")
-                components.append(("material", material_id, 1, {"material_id": material_id}))
-                receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                * 10
+            )
+            crowns_award = vigor_scaled(crowns_award, penalized)
+            c.crowns += crowns_award
+            components.append(("crowns", None, crowns_award, {}))
+            receipt_lines.append(f"🪙 Coroas · {crowns_award}")
+            resource_materials = {
+                "explore.tdo.bosque.couro": "material.tdo.couro_escoriado",
+                "explore.tdo.bosque.erva": "material.tdo.erva_cinzenta",
+                "explore.tdo.bosque.residuo": "material.tdo.residuo_ocaso",
+            }
+            material_id = resource_materials.get(attempt.result_id)
+            if material_id is None:
+                raise RuntimeError(f"unknown Bosque resource result {attempt.result_id!r}")
+            components.append(("material", material_id, 1, {"material_id": material_id}))
+            receipt_lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, receipt_lines)
 
         elif attempt.result_id == "explore.tdo.bosque.braseiro":
             xp = _fixed_percent_xp(6, "0.08")
@@ -4971,39 +5035,39 @@ class RoadService:
             )
             if context is None:
                 raise RuntimeError("Ruins exploration combat is missing HuntContext")
-            enough = c.vigor >= 4
+            enough = c.vigor >= VIGOR_COST_PER_ACTION
             xp = enemy_xp(
                 context.enemy_level,
                 context.category,
-                Decimal(1) if enough else Decimal("0.25"),
+                Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR,
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
-            if enough:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += award
-                components.append(("crowns", None, award, {}))
-                lines.append(f"🪙 Coroas · {award}")
-                units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
-                for ordinal in range(units):
-                    material_id = material_for(
-                        context.creature_id,
-                        f"{attempt.seed}:exploration-material:{ordinal}",
-                    )
-                    components.append(("material", material_id, 1, {"material_id": material_id}))
-                    lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
-                    await self._deliver_material(
-                        s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
-                    )
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.append(("crowns", None, award, {}))
+            lines.append(f"🪙 Coroas · {award}")
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material_id = material_for(
+                    context.creature_id,
+                    f"{attempt.seed}:exploration-material:{ordinal}",
+                )
+                components.append(("material", material_id, 1, {"material_id": material_id}))
+                lines.append(f"📦 {MATERIAL_LABELS.get(material_id, material_id)} · 1")
+                await self._deliver_material(
+                    s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -5028,23 +5092,26 @@ class RoadService:
             material_id = materials.get(result_id)
             if material_id is None:
                 raise RuntimeError(f"unknown Ruins resource result {result_id!r}")
-            if c.vigor >= 4:
-                c.vigor -= 4
-                award = int(
-                    ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
+            penalized = not spend_action_vigor(c)
+            award = int(
+                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
+                    Decimal(1), rounding=ROUND_HALF_EVEN
                 )
-                c.crowns += award
-                components.extend(
-                    (
-                        ("crowns", None, award, {}),
-                        ("material", material_id, 1, {"material_id": material_id}),
-                    )
+                * 10
+            )
+            award = vigor_scaled(award, penalized)
+            c.crowns += award
+            components.extend(
+                (
+                    ("crowns", None, award, {}),
+                    ("material", material_id, 1, {"material_id": material_id}),
                 )
-                lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            )
+            lines.extend((f"🪙 Coroas · {award}", f"📦 {MATERIAL_LABELS[material_id]} · 1"))
+            if vigor_keep_drop(attempt.seed, "resource", penalized):
                 await self._deliver_material(s, c, material_id, 1, f"explore:{attempt.id}:resource")
+            else:
+                _drop_material_entries(components, lines)
         elif result_id in {"explore.tdo.ruinas.braseiro", "explore.tdo.ruinas.galerias"}:
             xp = _fixed_percent_xp(9, "0.08")
             c.xp += xp
@@ -5341,6 +5408,229 @@ class RoadService:
             )
         )
 
+    async def travel_map_region(self, actor: int, region_key: str) -> RoadView | None:
+        """Teleporte do Mapa para outra Região liberada (decisão do autor 2026-11-29).
+
+        Destino: o Braseiro do hub da Região, se conhecido; senão o primeiro Braseiro
+        conhecido dela. Viagem por Braseiro dentro da Região segue a regra própria.
+        """
+        async with self.sessions() as s:
+            c = await s.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            world = (
+                await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
+                if c is not None
+                else None
+            )
+            if c is None or world is None:
+                return None
+            candidates = await self._map_region_braziers(s, c, world, region_key)
+        if not candidates:
+            return None
+        brazier_id = candidates[0]
+        return await self._travel(
+            actor, BRAZIER_DETAILS[brazier_id][0], mode="map", brazier_id=brazier_id
+        )
+
+    async def passage_known_locations(self, actor: int) -> set[str]:
+        """Locais de chegada das Passagens achadas: entram no Mapa como conhecidos."""
+        async with self.sessions() as s:
+            c = await s.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if c is None:
+                return set()
+            regions = (
+                await s.scalars(
+                    select(RegionPassage.region_key).where(RegionPassage.character_id == c.id)
+                )
+            ).all()
+            return {
+                BRAZIER_DETAILS[PASSAGE_BRAZIER[key]][0]
+                for key in regions
+                if key in PASSAGE_BRAZIER
+            }
+
+    async def _region_passage_found(self, s, character_id, region_key: str) -> bool:
+        return bool(
+            await s.scalar(
+                select(RegionPassage.id).where(
+                    RegionPassage.character_id == character_id,
+                    RegionPassage.region_key == region_key,
+                )
+            )
+        )
+
+    async def _passage_arrival_open(self, s, c, world, local_id: str) -> bool:
+        """Desbravar no Local de chegada da Passagem, sem Missões nem nível."""
+        region_key = self._travel_region(world.location)
+        return PASSAGE_ARRIVAL_LOCAL.get(region_key) == local_id and (
+            await self._region_passage_found(s, c.id, region_key)
+        )
+
+    async def _region_story_open(self, s, c, region_key: str) -> bool:
+        """Região liberada pela história (Missões/Prólogo), como o Mapa já mostra."""
+        if region_key == "tdo":
+            return True
+        if region_key == "vde":
+            return await self._p7_completed(s, c.id)
+        if region_key == "nareth":
+            return await self._nareth_region_open(s, c.id)
+        if region_key == "varzeas":
+            return bool(
+                await s.scalar(
+                    select(Unlock.id).where(
+                        Unlock.character_id == c.id,
+                        Unlock.unlock_id == VARZEAS_REGION_ENTRY_UNLOCK,
+                    )
+                )
+            )
+        location_ids = {
+            "altos": (
+                ALTOS_ESCARPA_LOCATION,
+                ALTOS_ABRIGO_LOCATION,
+                ALTOS_PONTES_LOCATION,
+                ALTOS_PEDREIRAS_LOCATION,
+                ALTOS_BASTILHA_LOCATION,
+                ALTOS_CORACAO_LOCATION,
+            ),
+            "confins": (
+                CONFINS_MARCHA_LOCATION,
+                CONFINS_ULTIMO_REFUGIO_LOCATION,
+                CONFINS_ESTRADAS_AUSENTES_LOCATION,
+                CONFINS_FRATURAS_LIMIAR_LOCATION,
+                CONFINS_NO_CENTRAL_LOCATION,
+                CONFINS_CAMARA_REGENCIA_LOCATION,
+            ),
+        }.get(region_key)
+        if location_ids is None:
+            return False
+        return bool(
+            await s.scalar(
+                select(LocationDiscovery.id)
+                .where(
+                    LocationDiscovery.character_id == c.id,
+                    LocationDiscovery.location_id.in_(location_ids),
+                )
+                .limit(1)
+            )
+        )
+
+    async def _region_passage_candidate(self, s, c, world) -> str | None:
+        """Região seguinte, se a Passagem ainda pode ser achada (Confins não tem)."""
+        following = NEXT_REGION.get(self._travel_region(world.location))
+        if following is None:
+            return None
+        if await self._region_passage_found(s, c.id, following):
+            return None
+        if await self._region_story_open(s, c, following):
+            return None
+        return following
+
+    async def _grant_region_passage(
+        self, s, c, attempt_local_id: str, seed: str, region_key: str, location: str
+    ):
+        """Registra a Passagem e concede o Braseiro do 1º Local, sem trava de nível."""
+        s.add(RegionPassage(character_id=c.id, region_key=region_key))
+        await self._ensure(s, Brazier, character_id=c.id, brazier_id=PASSAGE_BRAZIER[region_key])
+        text = passage_text(region_key)
+        attempt = ExplorationAttempt(
+            character_id=c.id,
+            local_id=attempt_local_id,
+            ruleset_version=RULESET,
+            seed=seed,
+            category="great_discovery",
+            result_id=passage_result_id(region_key),
+            status="completed",
+            state_version=1,
+            completed_at=datetime.now(UTC),
+            progress={"result_text": text, "region_passage": region_key, "settled": True},
+        )
+        s.add(attempt)
+        await s.flush()
+        # O Despertar dos Flagelos §4.2: Desbravar concluído +1, uma vez por tentativa.
+        await record_contribution(s, c, "desbravar", f"desbravar:{attempt.id}")
+        return await self._attempt_view(s, c, attempt, location=location)
+
+    async def _map_brazier_gate(self, s, c, location: str) -> bool:
+        """Travas de Missão do Braseiro de destino, as mesmas da Travessia."""
+        if location in {CHARNECA, BOSQUE, RUINS}:
+            location_id = location_id_for_label(location)
+            return location_id is not None and await self._has_location(s, c.id, location_id)
+        if location in {VDE_GARGANTA, VDE_VIGILIA, VDE_MATA, VDE_BAIXIOS}:
+            if not await self._p7_completed(s, c.id):
+                return False
+        if location == VDE_MATA:
+            return await self._p8_started_or_completed(s, c.id)
+        if location == VDE_BAIXIOS:
+            return await self._p9_started_or_completed(s, c.id)
+        if location == VDE_CLAUSTRO:
+            return await self._p10_started_or_completed(s, c.id)
+        nareth_mission = {
+            NARETH_CANAIS: "P14",
+            NARETH_CAMPOS: "P15",
+            NARETH_OBSERVATORIO: "P16",
+        }.get(location)
+        if nareth_mission is not None:
+            return await self._nareth_mission_started_or_completed(s, c.id, nareth_mission)
+        if location == ALTOS_ESCARPA_LABEL:
+            return bool(
+                c.level >= 41 and await self._nareth_mission_completed(s, c.id, "P24")
+            )
+        discovered = {
+            ALTOS_ABRIGO_LABEL: ALTOS_ABRIGO_LOCATION,
+            ALTOS_PONTES_LABEL: ALTOS_PONTES_LOCATION,
+            ALTOS_PEDREIRAS_LABEL: ALTOS_PEDREIRAS_LOCATION,
+            ALTOS_BASTILHA_LABEL: ALTOS_BASTILHA_LOCATION,
+            CONFINS_MARCHA_LABEL: CONFINS_MARCHA_LOCATION,
+            CONFINS_ULTIMO_REFUGIO_LABEL: CONFINS_ULTIMO_REFUGIO_LOCATION,
+            CONFINS_ESTRADAS_AUSENTES_LABEL: CONFINS_ESTRADAS_AUSENTES_LOCATION,
+            CONFINS_FRATURAS_LIMIAR_LABEL: CONFINS_FRATURAS_LIMIAR_LOCATION,
+            CONFINS_NO_CENTRAL_LABEL: CONFINS_NO_CENTRAL_LOCATION,
+        }.get(location)
+        if discovered is not None:
+            return await self._has_location(s, c.id, discovered)
+        return True
+
+    async def _map_region_braziers(self, s, c, world, region_key: str) -> list[str]:
+        """Braseiros de chegada do teleporte do Mapa, o do hub primeiro.
+
+        Só Regiões liberadas pela história ou pela Passagem, e nunca a Região atual.
+        O Braseiro concedido pela Passagem dispensa as travas de Missão do Local.
+        """
+        if (
+            region_key not in REGION_NAMES
+            or world.location not in TRAVEL_LOCATIONS
+            or world.location in {VDE_BERCO, NARETH_CAMARA_LABEL}
+            or self._travel_region(world.location) == region_key
+            or not await self._p1_completed(s, c.id)
+        ):
+            return []
+        passage = await self._region_passage_found(s, c.id, region_key)
+        if not passage and not await self._region_story_open(s, c, region_key):
+            return []
+        known = set(
+            (
+                await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))
+            ).all()
+        )
+        candidates: list[str] = []
+        for brazier_id, (location, _label) in BRAZIER_DETAILS.items():
+            if brazier_id not in known or self._travel_region(location) != region_key:
+                continue
+            if passage and brazier_id == PASSAGE_BRAZIER.get(region_key):
+                candidates.append(brazier_id)
+            elif await self._map_brazier_gate(s, c, location):
+                candidates.append(brazier_id)
+        hub = MAP_REGION_HUBS.get(region_key)
+        candidates.sort(key=lambda item: BRAZIER_DETAILS[item][0] != hub)
+        return candidates
+
     @staticmethod
     def _travel_region(location: str) -> str:
         if location in CONFINS_LOCATIONS or location == CONFINS_CAMARA_REGENCIA_LABEL:
@@ -5460,10 +5750,26 @@ class RoadService:
                 return local_id
         return None
 
+    async def _pvpve_local_profile(self, s, c, world, source_type: str):
+        """Perfil do Local de quem está numa fila PvPvE.
+
+        A fila ``manual`` agora só nasce do Desbravar (Entrega 2b): vale o portão do
+        Desbravar, e a Câmara do Poente usa as Ruínas do Vigia.
+        """
+        if source_type == "manual":
+            if world is not None and world.location == CAMARA:
+                return RUINS_PROFILE
+            return await self._available_local_profile(s, c, world, "explore")
+        return await self._available_local_profile(s, c, world, "hunt")
+
     async def _available_local_profile(self, s, c, world, activity_kind: str):
         profile = hunt_profile_for_location(world.location) if world is not None else None
         if profile is None:
             return None
+        if activity_kind == "explore" and await self._passage_arrival_open(
+            s, c, world, profile.local_id
+        ):
+            return profile
         if profile.local_id == ROAD_LOCATION:
             if not await self._p1_completed(s, c.id):
                 return None
@@ -5762,6 +6068,10 @@ class RoadService:
             record.snapshot = encode(combat)
         activity.status = "failed"
         activity.state_version = combat.version
+        if activity.content_id == HUNT_CONTENT:
+            # Caçada debita 1 Vigor sempre, inclusive na derrota (decisão de 2026-11-30).
+            await reconcile_character_vigor(s, c)
+            spend_action_vigor(c)
         activity.last_valid_action_at = datetime.now(UTC)
         c.hp = combat.fighters["player"].hp
         if context is None:
@@ -5974,6 +6284,9 @@ class RoadService:
             return await self._result_view_for_activity(s, c, activity, world)
         activity.status = "failed"
         activity.last_valid_action_at = datetime.now(UTC)
+        if activity.content_id == HUNT_CONTENT:
+            await reconcile_character_vigor(s, c)
+            spend_action_vigor(c)
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id)
         )
@@ -7114,6 +7427,13 @@ class RoadService:
         else:
             # Every other known travel location must be handled explicitly above.
             return self._invalid_location_view(c, world)
+        if (
+            not explore_enabled
+            and hunt_profile is not None
+            and await self._passage_arrival_open(s, c, world, hunt_profile.local_id)
+        ):
+            # Decisão do autor 2026-11-29: a Passagem libera o Desbravar no Local de chegada.
+            explore_enabled = True
         kind_by_location = {
             ROAD: "road",
             REFUGE: "refuge",
@@ -7639,8 +7959,8 @@ class RoadService:
                 )
             elif row.kind == "bestiary":
                 reward_lines.append(
-                    f"📖 Bestiário · {payload.get('creature_name', 'Atualização registrada')} · "
-                    f"{payload.get('stage_label', payload.get('stage', 'Atualizado'))}"
+                    f"📖 <b>{html_escape(str(payload.get('creature_name', 'Atualização registrada')))}</b>"
+                    f" · <code>{html_escape(str(payload.get('stage_label', payload.get('stage', 'Atualizado'))))}</code>"
                 )
             else:
                 label = html_escape(str(labels.get(row.item_id, row.item_id or row.kind)))
@@ -7747,6 +8067,7 @@ class RoadService:
             attempt_id=attempt.id if attempt else None,
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
+            exploration_category=attempt.category if attempt else None,
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
@@ -7778,6 +8099,12 @@ def _explore_result(
 
 def _draw_int(seed: str, purpose: str, modulo: int) -> int:
     return int.from_bytes(sha256(f"{seed}:{purpose}".encode()).digest(), "big") % modulo
+
+
+def _drop_material_entries(components: list, lines: list) -> None:
+    """Remove do recibo e dos componentes o material que a penalidade de Vigor descartou."""
+    components[:] = [entry for entry in components if entry[0] != "material"]
+    lines[:] = [line for line in lines if not line.startswith("📦")]
 
 
 def _fixed_percent_xp(reference_level: int, percent: str) -> int:

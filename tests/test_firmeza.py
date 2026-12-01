@@ -399,7 +399,7 @@ def test_firmeza_is_a_self_buff_with_exact_stat_duration_cooldown_and_snapshot()
     assert effect.stackable is False
     assert player.stat("defense") == base_defense * D("1.12")
     assert player.stats.defense == base_defense
-    assert player.cooldowns[FIRMEZA] == 4
+    assert player.cooldowns[FIRMEZA] == 4 + 1
     assert player.retaliation_charges == original_retaliation
     assert player.path_state["devastador_charge"] == original_devastador_charge
     firm_event = next(event for event in state.events if event.action == FIRMEZA)
@@ -429,6 +429,9 @@ def test_firmeza_is_a_self_buff_with_exact_stat_duration_cooldown_and_snapshot()
     state = act(state, "attack")
     assert not any(effect.id == "sentinel.firmeza" for effect in state.fighters["player"].effects)
     assert state.fighters["player"].stat("defense") == base_defense
+    # CD visível = real: usada em T, em recarga em T+1..T+CD, disponível em T+CD+1.
+    assert FIRMEZA not in allowed_actions(state)
+    state = act(state, "attack")
     assert FIRMEZA in allowed_actions(state)
 
 
@@ -457,6 +460,6 @@ def test_firmeza_is_described_and_targeted_to_self_in_telegram_combat_ui():
     state = act(state, "a2")
     view = CombatView(uuid4(), uuid4(), uuid4(), state, "combat", 0, context="road")
     screen = render_combat(view)
-    assert "Firmeza · DEF +<code>12%</code> · <code>2T</code>" in screen.text
+    assert "🛡️ +12% (2)" in screen.text  # barra de efeitos do molde 1x1
     firmeza_event = next(event for event in state.events if event.action == FIRMEZA)
     assert "eleva a própria DEF" in event_line(state, firmeza_event)

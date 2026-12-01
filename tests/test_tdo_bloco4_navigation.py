@@ -19,7 +19,7 @@ from asterion.bot.p3_ui import render_p3
 from asterion.bot.p4_ui import render_p4
 from asterion.bot.p6_ui import render_p6
 from asterion.bot.road_ui import render_current_local, render_road
-from asterion.bot.tdo_hub_ui import TEXT_EXPLORE_FOR_PLACE, render_hunt_choice
+from asterion.bot.tdo_hub_ui import TEXT_EXPLORE_FOR_PLACE
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
     TDO_REGION,
@@ -199,16 +199,6 @@ def test_outside_tdo_local_screen_keeps_campanha_return():
 # --- Caçar (66.1 item 3, 66.4) ---------------------------------------------
 
 
-def test_hunt_choice_lists_hunt_locals_then_back_to_refuge():
-    screen = render_hunt_choice((ROAD, CHARNECA, CAMARA))
-    pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [
-        ("🔥 Estrada das Cinzas", "road:route:road"),
-        ("🌫️ Charneca da Fuligem", "road:route:charneca"),
-        (BACK_TO_REFUGE_LABEL, "world:local"),
-    ]
-
-
 def test_group_hunt_block_cites_every_member_without_level_number():
     one = render_hunt_unlock_blocked(["Ana"]).text
     many = render_hunt_unlock_blocked(["Ana", "Bia", "Caio"]).text
@@ -269,10 +259,12 @@ def test_hunt_victory_follows_47_3_structure():
     view = _victory()
     screen = render_road(view)
     # Bloco UI 1 §4 substitui a 47.3: narrativa + Recompensas sem linha vazia.
-    assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>O confronto chega ao fim")
+    assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
+    assert "Cão Cinéreo" in screen.text  # narração imersiva com a criatura do evento
     assert screen.text.endswith("🎁 <b>Recompensas:</b>\n✨ XP · 120\n🪙 Coroas · 15")
+    assert screen.image_key.startswith("creature:")
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert pairs == [("🎯 Caçar novamente", "tdo:hunt:manual"), ("↩️ Retornar", "tdo:hunt")]
+    assert pairs == [("⛰️ Desbravar", "tdo:explore"), ("🏠 Menu Principal", "menu:back")]
     # nada de texto inventado: sem "Caçada concluída" nem flavor
     assert "Caçada concluída" not in screen.text
 
@@ -292,3 +284,23 @@ def test_hunt_victory_back_button_leaves_other_screens_untouched():
     # o botão do Local em derrota continua sendo o retorno ao Local
     screen = render_road(RoadView("hunt_defeat", uuid4(), CHARNECA))
     assert "Vitória" not in screen.text
+
+
+def test_main_menu_shortcut_goes_below_every_return():
+    """Decisão do autor 2026-11-29: ``🏠 Menu Principal`` logo abaixo do Retornar."""
+    from asterion.bot.tdo_navigation_labels import needs_main_menu, with_main_menu
+
+    markup = _markup([("⚔️ Armas", "wpt:root")], [("↩️ Retornar", "refuge:darian")])
+    assert needs_main_menu(markup)
+    rows = with_main_menu(markup).inline_keyboard
+    assert [[(b.text, b.callback_data) for b in row] for row in rows] == [
+        [("⚔️ Armas", "wpt:root")],
+        [("↩️ Retornar", "refuge:darian")],
+        [("🏠 Menu Principal", "menu:back")],
+    ]
+    for region in (TDO_REGION, "Vales dos Enforcados"):
+        sent = asyncio.run(_run(region, _send(markup)))
+        assert _pairs(sent.reply_markup)[-1] == ("🏠 Menu Principal", "menu:back")
+    # Sem personagem (criação) e quando o Retornar já leva ao Menu Principal: nada muda.
+    assert asyncio.run(_run(None, _send(markup))).reply_markup is markup
+    assert not needs_main_menu(_markup([("↩️ Retornar", "menu:back")]))

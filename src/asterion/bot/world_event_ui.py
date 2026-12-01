@@ -36,7 +36,6 @@ _ERRORS = {
     "withdrawn": "Você encerrou sua participação neste Evento.",
     "busy": "Conclua sua atividade atual antes de entrar no Evento.",
     "no_hp": "Recupere sua vida antes de entrar no Evento.",
-    "vigor": f"Você precisa de {VIGOR_COST} Vigor para entrar no Evento.",
     "not_joined": "Você não está participando deste Evento.",
     "gathering": "O Evento ainda está reunindo participantes.",
     "reentry_wait": "Sua reentrada ainda não abriu.",

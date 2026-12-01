@@ -139,9 +139,9 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ("material.confins.musgo_limiar", 1_500),
         ("material.confins.po_referencia", 3_500),
     )
-    assert DIFFICULTIES["stable"].vigor == 25
-    assert DIFFICULTIES["fractured"].vigor == 35
-    assert DIFFICULTIES["rupture"].vigor == 50
+    assert DIFFICULTIES["stable"].vigor == 1
+    assert DIFFICULTIES["fractured"].vigor == 1
+    assert DIFFICULTIES["rupture"].vigor == 1
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,
         5,
@@ -444,10 +444,9 @@ async def _clear_chamber_run(
 
     monkeypatch.setattr("asterion.application.dungeons.roll_brazier", roll_brazier)
     monkeypatch.setattr("asterion.application.dungeons.act", scripted_action)
-    current = await service.start_solo(
-        actor, difficulty, family_id=CONFINS_CONTRADICOES_FAMILY_ID
-    )
+    current = await service.start_solo(actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID)
     assert current is not None and current.run_id is not None
+    assert current.difficulty == difficulty
     run_id = current.run_id
     assert current.has_brazier is None
     for ordinal in range(1, 6):
@@ -526,7 +525,7 @@ async def test_confins_contradicoes_discovery_and_level_gates_postgres(database)
     service = DungeonService(sessions, "ocaso")
     assert (await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)).kind == "hidden"
     blocked = await service.start_solo(
-        actor, "stable", family_id=CONFINS_CONTRADICOES_FAMILY_ID
+        actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID
     )
     assert blocked is not None and blocked.reason == "gate"
 
@@ -539,20 +538,17 @@ async def test_confins_contradicoes_discovery_and_level_gates_postgres(database)
         )
     detail = await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)
     assert detail is not None and detail.kind == "detail"
-    assert dict(detail.difficulty_gates)["stable"] == "level"
-    blocked = await service.start_solo(
-        actor, "stable", family_id=CONFINS_CONTRADICOES_FAMILY_ID
-    )
-    assert blocked is not None and blocked.reason == "level"
+    # Sem trava de nível: abaixo do nível mínimo a masmorra continua liberada.
+    assert detail.reason is None
 
     async with sessions.begin() as session:
         character = await session.get(Character, character_id)
         assert character is not None
         character.level = 58
     detail = await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)
-    assert detail is not None and dict(detail.difficulty_gates)["stable"] == "available"
+    assert detail is not None and detail.reason is None
     created = await service.start_solo(
-        actor, "stable", family_id=CONFINS_CONTRADICOES_FAMILY_ID
+        actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID
     )
     assert created is not None and created.run_id is not None
     async with sessions() as session:
@@ -594,7 +590,7 @@ async def test_confins_contradicoes_group_invitation_rejects_individually_inelig
         )
     service = DungeonService(sessions, "ocaso")
     lobby = await service.prepare_group(
-        leader_actor, CONFINS_CONTRADICOES_FAMILY_ID, "stable"
+        leader_actor, CONFINS_CONTRADICOES_FAMILY_ID
     )
     assert lobby is not None and lobby.lobby_id is not None
     rejected = await service.invite_by_name(
@@ -740,7 +736,7 @@ async def test_confins_contradicoes_stable_run_retry_settlement_codex_and_bestia
 
 
 @pytest.mark.asyncio
-async def test_confins_contradicoes_wipe_without_brazier_fails_run_and_refunds_vigor(
+async def test_confins_contradicoes_wipe_without_brazier_fails_run_without_vigor_refund(
     database, monkeypatch
 ):
     actor = 992_103
@@ -763,8 +759,9 @@ async def test_confins_contradicoes_wipe_without_brazier_fails_run_and_refunds_v
         character = await session.get(Character, character_id)
         assert run is not None and run.status == "failed"
         assert encounter is not None and encounter.status != "completed"
-        assert member is not None and member.vigor_refunded
-        assert character is not None and character.vigor == character.max_vigor
+        # Masmorras v1.0 §5: o custo de entrada não volta na derrota.
+        assert member is not None and member.vigor_short is False
+        assert character is not None and character.vigor == character.max_vigor - 1
         assert await session.scalar(
             select(func.count(RewardEvent.id)).where(
                 RewardEvent.character_id == character_id,
@@ -780,18 +777,15 @@ async def test_confins_contradicoes_wipe_without_brazier_fails_run_and_refunds_v
 
 
 @pytest.mark.asyncio
-async def test_confins_contradicoes_difficulty_progression_stable_fractured_rupture_postgres(
+async def test_confins_contradicoes_single_difficulty_rewards_postgres(
     database, monkeypatch
 ):
     actor = 992_104
     character_id, sessions = await _seed_chamber_actor(database, actor, level=60)
     service = DungeonService(sessions, "ocaso")
     references = []
-    for difficulty, expected_xp, expected_crowns in (
-        ("stable", 24_880, 800),
-        ("fractured", 30_480, 1_200),
-        ("rupture", 38_784, 1_800),
-    ):
+    # Masmorras v1.0 §2: sem seleção; toda run nova usa o perfil Estável.
+    for difficulty, expected_xp, expected_crowns in (("stable", 24_880, 800),):
         async with sessions.begin() as session:
             character = await session.get(Character, character_id)
             assert character is not None
@@ -827,15 +821,15 @@ async def test_confins_contradicoes_difficulty_progression_stable_fractured_rupt
             )
             assert xp.payload["completion"] == expected_xp
             assert crowns.quantity == expected_crowns
-    assert references == [60, 60, 60]
+    assert references == [60]
     async with sessions() as session:
         assert await session.scalar(
             select(func.count(RewardEvent.id)).where(
                 RewardEvent.character_id == character_id,
                 RewardEvent.source_id.startswith(CONFINS_CONTRADICOES_REWARD_PREFIX),
             )
-        ) == 3
-        for difficulty in ("stable", "fractured", "rupture"):
+        ) == 1
+        for difficulty in ("stable",):
             assert await session.scalar(
                 select(Unlock.id).where(
                     Unlock.character_id == character_id,

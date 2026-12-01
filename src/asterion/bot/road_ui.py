@@ -1,6 +1,7 @@
 """Player-facing screens for the Estrada loop."""
 # ruff: noqa: E501
 
+import re
 from datetime import UTC, datetime
 from html import escape
 
@@ -57,6 +58,7 @@ from asterion.bot.asset_catalog import location_key, with_creature_art
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
+from asterion.bot.ui_format import blocks
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -202,296 +204,20 @@ def _local_return(location: str, attempt_id=None) -> InlineKeyboardButton:
 
 
 def _round_screen(view) -> Screen | None:
+    """A Ronda de Caça saiu do jogo (decisão do autor 2026-11-29, Entrega 2).
+
+    Uma Ronda que ainda estava aberta termina sozinha na próxima fronteira; a tela só
+    avisa e leva ao Menu Principal.
+    """
     if not getattr(view, "kind", "").startswith("round_"):
         return None
-    if view.kind == "round_select":
-        return render_round_selection(view)
-    token = _round_token(view)
-    if view.location == VDE_GARGANTA:
-        place = "Garganta dos Laços\nVales dos Enforcados · Nv. 11–14"
-        local_line = "Garganta dos Laços · Vales dos Enforcados"
-    elif view.location == VDE_MATA:
-        place = "Mata Suspensa\nVales dos Enforcados · Nv. 13–17"
-        local_line = "Mata Suspensa · Vales dos Enforcados"
-    elif view.location == VDE_BAIXIOS:
-        place = "Baixios Enredados\nVales dos Enforcados · Nv. 15–18"
-        local_line = "Baixios Enredados · Vales dos Enforcados"
-    elif view.location == VDE_CLAUSTRO:
-        place = "Claustro das Raízes\nVales dos Enforcados · Nv. 18–20"
-        local_line = "Claustro das Raízes · Vales dos Enforcados"
-    elif view.location == CHARNECA:
-        place = "🌑 Charneca da Fuligem\nTerras do Ocaso · Nv. 3–5"
-        local_line = "Charneca da Fuligem · Terras do Ocaso"
-    elif view.location == BOSQUE:
-        place = "🌲 Bosque Calcinado\nTerras do Ocaso · Nv. 5–8"
-        local_line = "Bosque Calcinado · Terras do Ocaso"
-    elif view.location == RUINS:
-        place = "🪨 Ruínas do Vigia\nTerras do Ocaso · Nv. 8–10"
-        local_line = "Ruínas do Vigia · Terras do Ocaso"
-    else:
-        # Preserve the established Estrada copy while using the Round snapshot.
-        place = "Estrada das Cinzas\nTerras do Ocaso · Nv. 1–10"
-        local_line = "Estrada das Cinzas · Terras do Ocaso"
-    if view.kind == "round_prepare":
-        text = (
-            "🏕️ Ronda de Caça\n"
-            f"{place}\n\n"
-            f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n"
-            f"⚡ Vigor · <code>{view.vigor}/{view.max_vigor}</code>\n\n"
-            f"🎯 Ronda · {view.batch_size} Encontros\n"
-            "⏱️ Cadência · 3 min por Encontro\n"
-            f"🧪 Consumíveis · {_round_consumable_state(view)}"
-        )
-        keyboard = [
-            [
-                InlineKeyboardButton(
-                    text="Consumíveis",
-                    callback_data=f"road:round:cons:{token}:{view.state_version}",
-                )
-            ],
-            [
-                InlineKeyboardButton(
-                    text="Iniciar Ronda",
-                    callback_data=f"road:round:start:{token}:{view.state_version}",
-                )
-            ],
-            [InlineKeyboardButton(text=f"← {view.location}", callback_data=f"road:round:back:{token}")],
-        ]
-        return Screen(
-            text,
-            "road_round_prepare",
-            InlineKeyboardMarkup(inline_keyboard=keyboard),
-            parse_mode="HTML",
-        )
-    if view.kind == "round_consumables":
-        lines = [
-            "🧪 Consumíveis da Ronda",
-            f"{view.location} · Terras do Ocaso",
-            "",
-        ]
-        buttons = []
-        if view.heal_quantity > 0 or view.purify_quantity > 0:
-            lines.append("🎒 Consumíveis Elegíveis")
-            lines.append("")
-            if view.heal_quantity > 0:
-                lines.extend(
-                    [
-                        f"1 🧪 Poção de Cura · {view.heal_quantity}",
-                        (
-                            "🟢 Uso Automático · Ativo"
-                            if view.prepared_heal
-                            else "⚪ Uso Automático · Inativo"
-                        ),
-                        "",
-                    ]
-                )
-                buttons.append(
-                    InlineKeyboardButton(
-                        text="1",
-                        callback_data=(
-                            f"road:round:toggle:h:{token}:{view.state_version}"
-                        ),
-                    )
-                )
-            if view.purify_quantity > 0:
-                lines.extend(
-                    [
-                        f"2 🧪 Preparado de Purificação · {view.purify_quantity}",
-                        (
-                            "🟢 Uso Automático · Ativo"
-                            if view.prepared_purify
-                            else "⚪ Uso Automático · Inativo"
-                        ),
-                        "",
-                    ]
-                )
-                buttons.append(
-                    InlineKeyboardButton(
-                        text="2",
-                        callback_data=(
-                            f"road:round:toggle:p:{token}:{view.state_version}"
-                        ),
-                    )
-                )
-            lines.append(
-                "⚠️ Somente Consumíveis com Uso Automático ativo poderão ser utilizados durante este lote."
-            )
-        else:
-            lines.append(
-                "⚠️ Nenhum Consumível elegível está disponível no Inventário para esta Ronda."
-            )
-        keyboard = []
-        if buttons:
-            keyboard.append(buttons)
-        keyboard.append(
-            [
-                InlineKeyboardButton(
-                    text="← Ronda",
-                    callback_data=f"road:round:prepare:view:{token}:{view.state_version}",
-                )
-            ]
-        )
-        return Screen(
-            "\n".join(lines),
-            "road_round_consumables",
-            InlineKeyboardMarkup(inline_keyboard=keyboard),
-        )
-    if view.kind == "round_active":
-        text = (
-            "🏕️ Ronda de Caça · Andamento\n"
-            f"{local_line}\n\n"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}\n\n"
-            f"❤️ HP · {view.hp}\n"
-            f"⚡ Vigor · {view.vigor}\n\n"
-            f"⏱️ Próximo Encontro · {_round_timer(view)}"
-        )
-        if view.cancel_requested:
-            text += "\n\n⏳ Cancelamento · Após o Encontro Atual"
-            keyboard = []
-        else:
-            keyboard = [
-                [
-                    InlineKeyboardButton(
-                        text="Cancelar Ronda",
-                        callback_data=f"road:round:cancel:{token}:{view.state_version}",
-                    )
-                ]
-            ]
-        return Screen(
-            text,
-            "road_round_active",
-            InlineKeyboardMarkup(inline_keyboard=keyboard) if keyboard else None,
-        )
-    if view.kind == "round_interrupted":
-        creature = escape(view.creature or "Elite")
-        flavor = f"\n\n{escape(view.result_text)}" if view.result_text else ""
-        text = (
-            "🏕️ Ronda de Caça · Interrompida\n"
-            f"{local_line}\n\n"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}\n"
-            "⚠️ Motivo · Elite Encontrado\n\n"
-            f"🐺 {creature} · Nv. {view.enemy_level}"
-            f"{flavor}"
-        )
-        keyboard = [[
-            InlineKeyboardButton(
-                text="Enfrentar Elite",
-                callback_data=f"road:round:elite:{token}:{view.state_version}",
-            )
-        ]]
-        return Screen(
-            text,
-            "road_round_elite",
-            InlineKeyboardMarkup(inline_keyboard=keyboard),
-            parse_mode="HTML",
-        )
-    if view.kind == "round_completed":
-        text = (
-            "🏆 Ronda de Caça · Concluída\n"
-            f"{view.location} · Terras do Ocaso\n\n"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}"
-            f"{_reward_block(view)}"
-        )
-        return Screen(
-            text,
-            "road_round_result",
-            InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(text=f"← {view.location}", callback_data=f"road:round:back:{token}")
-                    ]
-                ]
-            ),
-        )
-    if view.kind == "round_cancelled":
-        text = (
-            "🏕️ Ronda de Caça · Cancelada\n"
-            f"{view.location} · Terras do Ocaso\n\n"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}\n\n"
-            "✅ A Ronda foi encerrada. Os encontros já concluídos permanecem registrados."
-            f"{_reward_block(view)}"
-        )
-        return Screen(
-            text,
-            "road_round_result",
-            InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(text=f"← {view.location}", callback_data=f"road:round:back:{token}")
-                    ]
-                ]
-            ),
-        )
-    if view.kind == "round_defeated":
-        recovery = (
-            f"🔥 {view.recovery_brazier}\n"
-            f"{view.recovery_location} · Terras do Ocaso\n\n"
-            if view.recovery_brazier and view.recovery_location
-            else "🔥 Braseiro da Estrada\nEstrada das Cinzas · Terras do Ocaso\n\n"
-        )
-        text = (
-            "💀 Ronda de Caça · Derrota\n\n"
-            f"{recovery}"
-            f"{'⚔️ PvPvE · Derrota\n' if view.end_reason == 'pvpve_defeat' else ''}"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}\n"
-            "❤️ HP · Restaurado"
-            f"{_reward_block(view)}"
-        )
-        keyboard = []
-        route_button = _recovery_route(view)
-        if route_button is not None:
-            keyboard.append([route_button])
-        keyboard.append([InlineKeyboardButton(text=f"← {view.recovery_location or view.location}", callback_data=f"road:round:back:{token}")])
-        return Screen(
-            text,
-            "brazier_estrada" if view.recovery_location in {None, ROAD} else "road_defeat",
-            InlineKeyboardMarkup(inline_keyboard=keyboard),
-        )
-    if view.kind == "round_ended":
-        reason = ""
-        if view.end_reason == "hp":
-            reason = "❤️ HP · Abaixo do Limite Seguro"
-        elif view.end_reason == "vigor":
-            reason = "⚡ Vigor · Insuficiente"
-        elif view.end_reason == "pvpve_context_changed":
-            reason = "⚠️ Contexto da busca por rival indisponível"
-        elif view.end_reason in {"inventory", "pending", "inventory_pending"}:
-            parts = []
-            if view.inventory_blocked:
-                parts.append("🎒 Inventário · Espaço Insuficiente")
-            if view.pending_blocked:
-                parts.append("📦 Entregas Pendentes · Limite Atingido")
-            reason = "\n".join(parts)
-        text = (
-            "🏕️ Ronda de Caça · Encerrada\n"
-            f"{view.location} · Terras do Ocaso\n\n"
-            f"⚔️ Encontros · {view.completed_encounters}/{view.batch_size}\n\n"
-            f"{reason}"
-            f"{_reward_block(view)}"
-        )
-        keyboard = []
-        corrective = []
-        if view.inventory_blocked:
-            corrective.append(
-                InlineKeyboardButton(text="Inventário", callback_data="inventory:root")
-            )
-        if view.pending_blocked:
-            corrective.append(
-                InlineKeyboardButton(
-                    text="Entregas Pendentes", callback_data="pending:root"
-                )
-            )
-        if corrective:
-            keyboard.append(corrective)
-        keyboard.append(
-            [InlineKeyboardButton(text=f"← {view.location}", callback_data=f"road:round:back:{token}")]
-        )
-        return Screen(
-            text,
-            "road_round_result",
-            InlineKeyboardMarkup(inline_keyboard=keyboard),
-        )
-    return None
+    return Screen(
+        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⛰️ Desbravar.",
+        "road",
+        InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
+        ),
+    )
 
 
 def render_road(view: RoadView) -> Screen:
@@ -513,14 +239,15 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "🛡️ Ronda · Exposta ao PvPvE"
             if view.pvpve_round_queue
-            else "🦌 Caçada · Exposta ao PvPvE"
+            # O Desbravar não usa mais fila visível; só a Caçada manual chega aqui.
+            else "🦌 Caçada · Trilha Aberta ao PvPvE"
         )
         text = (
             f"{heading}\n\n"
             f"{_location_copy(view.location)[0]} · Terras do Ocaso\n\n"
             f"{escape(view.result_text or 'Procurando um grupo compatível…')}\n\n"
             "Sem rival compatível, a jornada segue para a presa PvE.\n"
-            "⚡ Vigor · Será verificado ao formar o encontro"
+            "⚡ Vigor · 1 por encontro"
         )
         keyboard = InlineKeyboardMarkup(
             inline_keyboard=[
@@ -541,7 +268,7 @@ def render_road(view: RoadView) -> Screen:
                     if view.pvpve_round_queue
                     else [[
                         InlineKeyboardButton(
-                            text="Cancelar Caçada",
+                            text="Cancelar",
                             callback_data=f"road:pvpve:cancel:q:{view.pvpve_queue_id.hex}",
                         )
                     ]]
@@ -605,7 +332,7 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "💀 PvPvE · Derrota"
             if view.combat_context == "pvpve"
-            else "💀 Caçada · Derrota"
+            else "💀 Derrota"
         )
         result_line = f"\n\n{escape(view.result_text)}" if view.result_text else ""
         if view.recovery_brazier and view.recovery_location:
@@ -637,7 +364,6 @@ def render_road(view: RoadView) -> Screen:
             f"⚡ Vigor · <code>{view.vigor}/{view.max_vigor}</code>"
         )
         keyboard = [
-            [InlineKeyboardButton(text="Caçar", callback_data="road:hunt")],
             [InlineKeyboardButton(text="Grupo", callback_data="group:root")],
             [_local_return(view.location)],
         ]
@@ -657,15 +383,19 @@ def render_road(view: RoadView) -> Screen:
             if view.activity_id is not None
             else _local_return(view.location)
         )
-        keyboard = [
-            *(
-                [[InlineKeyboardButton(text="Caçar Novamente", callback_data=f"road:repeat:{view.activity_id.hex}")]]
-                if view.activity_id is not None and view.combat_context != "group_hunt"
-                else []
-            ),
-            [back_to_hunt],
-        ]
+        keyboard = [[back_to_hunt]]
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
+    if view.kind == "exploration" and _is_tdo_desbravar_result(view):
+        if view.recovery_brazier and view.recovery_location:
+            # Derrota no Desbravar: mesmo shell da Derrota de combate.
+            return Screen(
+                blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
+                location_key(view.recovery_location or view.location),
+                _result_keyboard(),
+                parse_mode="HTML",
+            )
+        if view.result_id == "explore.tdo.charneca.cripta":
+            return render_crypt_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -687,6 +417,23 @@ def render_road(view: RoadView) -> Screen:
             elif view.result_id == "explore.tdo.bosque.estrutura_enterrada":
                 text += "\n\n📖 Códice · Antigos Asterianos atualizado"
         buttons = []
+        if _is_tdo_desbravar_result(view):
+            # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
+            # (luta, evento ou descoberta) volta direto ao menu ⚔️ Aventura, sem Local Atual.
+            buttons.append(
+                [
+                    InlineKeyboardButton(
+                        text="← Aventura",
+                        callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
+                    )
+                ]
+            )
+            return Screen(
+                text,
+                "exploration",
+                InlineKeyboardMarkup(inline_keyboard=buttons),
+                parse_mode="HTML",
+            )
         route_button = _recovery_route(view)
         if route_button is not None:
             buttons.append([route_button])
@@ -827,17 +574,10 @@ def render_current_local(
         CONFINS_CAMARA_REGENCIA_LABEL,
     }:
         lines.append("")
+        # Decisão do autor 2026-11-29 (Entrega 2): Caçada e Ronda saíram do jogo; a luta
+        # só acontece pelo Desbravar. A Caçada em Grupo segue com a tela própria.
         if view.hunt_enabled:
-            lines.append("🦌 Caçada · Disponível")
-            keyboard.append([InlineKeyboardButton(text="Caçar", callback_data="road:hunt")])
             keyboard.append([InlineKeyboardButton(text="Grupo", callback_data="group:root")])
-        else:
-            lines.append("🔒 Caçada · Indisponível no momento")
-        if view.familiar and view.hunt_enabled:
-            lines.append("🏕️ Ronda de Caça · Disponível")
-            keyboard.append([InlineKeyboardButton(text="Ronda", callback_data="world:round")])
-        elif view.hunt_enabled:
-            lines.append("🔒 Ronda de Caça · Vença uma Caçada neste Local")
         if not view.explore_enabled:
             lines.append("🔒 Desbravar · Indisponível no momento")
         elif explore_state == "available":
@@ -960,7 +700,7 @@ def render_current_local(
                 [InlineKeyboardButton(text="Missões", callback_data="world:missions")]
             )
     elif view.location == VDE_VIGILIA:
-        lines.extend(["", "🏘️ Hub seguro", "🚫 Caçadas · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro", "🚫 Desbravar · Indisponível neste Local"])
         for destination in view.route_destinations:
             route_key, label = {
                 (VDE_VIGILIA, VDE_GARGANTA): ("vde_garganta", "Retornar à Garganta dos Laços"),
@@ -993,7 +733,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_CAMARA_LABEL:
-        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
         for destination in view.route_destinations:
             if destination == VARZEAS_GALERIAS:
                 keyboard.append(
@@ -1017,7 +757,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_PORTO:
-        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Caçada, Ronda e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Desbravar · Indisponível neste Local"])
         if VARZEAS_DIQUES in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar aos Diques Rubros", callback_data="road:route:varzeas_diques")])
         if VARZEAS_BREJOS in view.route_destinations:
@@ -1035,7 +775,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_ABRIGO_LABEL:
-        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Caçada e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Desbravar · Indisponível neste Local"])
         if ALTOS_ESCARPA_LABEL in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar à Escarpa da Cinza", callback_data="road:route:altos_escarpa")])
         if ALTOS_PONTES_LABEL in view.route_destinations:
@@ -1097,7 +837,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Caçada, Desbravar e Ronda · Indisponíveis neste Local"])
+        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Desbravar · Indisponível neste Local"])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         if mission_available:
@@ -1198,8 +938,19 @@ HUNT_DEFEAT_TEXT = (
     "Nenhuma recompensa de vitória é concedida. Uma nova tentativa poderá ser iniciada "
     "quando houver condições para um novo confronto.",
 )
-HUNT_MANUAL_CALLBACK = "tdo:hunt:manual"
-HUNT_ENTRY_CALLBACK = "tdo:hunt"
+
+
+DESBRAVAR_RETURN_PREFIX = "tdo:explore:ack:"
+
+
+def _is_tdo_desbravar_result(view: RoadView) -> bool:
+    """Resultado do Desbravar num Local das Terras do Ocaso (luta, evento ou descoberta)."""
+    from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
+
+    return (
+        view.attempt_id is not None
+        and view.location in HUB_LOCATION_LABELS
+    )
 
 
 def _is_tdo_hunt(view: RoadView) -> bool:
@@ -1211,82 +962,109 @@ def _is_tdo_hunt(view: RoadView) -> bool:
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
 
+def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
+    """Variação estável (mesma atividade, mesmo texto) para as narrações de resultado."""
+    seed = view.activity_id.int if view.activity_id is not None else len(view.location)
+    return options[seed % len(options)]
+
+
+def _victory_narration(view: RoadView) -> str:
+    creature = escape(view.creature) if view.creature else "a criatura"
+    place = escape(view.location)
+    options = (
+        f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
+        "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
+        "a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas "
+        "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
+        "caminho está livre.",
+        f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
+        "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
+        "já não parece tão hostil. Você limpa a lâmina, observa os vestígios da luta e guarda "
+        "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
+        f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
+        f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
+        "fraco das brasas ao longe. A vitória é pequena diante da vastidão da região, mas "
+        "basta para que cada passo seguinte seja dado com mais firmeza.",
+    )
+    return _result_variant(view, options)
+
+
+def _defeat_narration(view: RoadView) -> str:
+    brazier = escape(view.recovery_brazier) if view.recovery_brazier else "um braseiro da região"
+    options = (
+        "As forças se esvaem e o mundo se estreita num clarão de cinza e dor. O último "
+        "pensamento é o de um chão frio sob o rosto, enquanto o combate se perde ao longe. "
+        f"Quando a consciência volta, há o calor de {brazier} e o corpo, refeito, ainda "
+        "guarda o peso da derrota.",
+        "O golpe final chega antes que a guarda se refaça. A escuridão cobre a vista e o "
+        "som da luta some como se tivesse sido engolido pela fuligem. Aos poucos, o frio "
+        f"cede ao calor de {brazier}: você sobrevive, mas a lembrança da queda acompanha "
+        "cada respiração.",
+        "Os joelhos cedem, e a estrada parece subir de encontro ao rosto. Entre o zumbido "
+        "nos ouvidos e o gosto de cinza, resta a certeza de que não foi hoje. Quando os "
+        f"olhos voltam a abrir, é {brazier} quem ilumina o caminho de volta, e a aventura "
+        "ainda espera por você.",
+    )
+    return _result_variant(view, options)
+
+
+CRYPT_DISCOVERY_TEXT = (
+    "Entre pedras úmidas e corredores onde a fuligem parece ter sido enterrada junto com "
+    "os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da passagem é "
+    "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
+    "tempo."
+)
+_XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
+
+
+def render_crypt_discovery(view: RoadView) -> Screen:
+    """Descoberta da Cripta do Ocaso: só apresentação; gates e registro não mudam."""
+    from asterion.bot.ui_format import blocks
+
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append("🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>")
+    text = blocks(
+        "🏰 <b>Cripta do Ocaso</b>",
+        f"<i>{CRYPT_DISCOVERY_TEXT}</i>",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    return Screen(text, "dungeon.tdo.cripta_ocaso", _result_keyboard(), parse_mode="HTML")
+
+
+def _result_keyboard():
+    from asterion.bot.ui_format import button, keyboard
+
+    # Desbravar (⛰️) segue para outro evento; Menu Principal fica separado.
+    return keyboard(
+        [button("⛰️ Desbravar", "tdo:explore")],
+        [button("🏠 Menu Principal", "menu:back")],
+    )
+
+
 def render_tdo_hunt_result(view: RoadView) -> Screen:
-    """Vitória ou Derrota de Caçada: título → narrativa → Recompensas → próxima etapa."""
-    from asterion.bot.ui_format import back, blocks, button, keyboard, narrative, rewards
+    """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
+    from asterion.bot.asset_catalog import creature_result_image_key
+    from asterion.bot.ui_format import blocks, rewards
 
     victory = view.kind == "hunt_victory"
-    first, second = HUNT_VICTORY_TEXT if victory else HUNT_DEFEAT_TEXT
-    # Derrota: a recuperação no Braseiro já aconteceu no serviço; a tela só a mostra.
-    recovery = None
-    if not victory:
-        brazier = view.recovery_brazier or "Braseiro da Estrada"
-        recovery = f"🔥 <b>{escape(brazier)}</b> · ❤️ HP restaurado"
-    text = blocks(
-        "🏆 <b>Vitória</b>" if victory else "💀 <b>Derrota</b>",
-        narrative(first),
-        narrative(second),
-        rewards(view.reward_lines) if victory else recovery,
-    )
-    again = "🎯 Caçar novamente" if victory else "🎯 Tentar novamente"
-    return Screen(
-        text,
-        "road_victory" if victory else "road_defeat",
-        keyboard([button(again, HUNT_MANUAL_CALLBACK)], back(HUNT_ENTRY_CALLBACK)),
-        parse_mode="HTML",
-    )
-
-
-def render_hunt_entry() -> Screen:
-    """Entrada de Caçadas (Bloco UI 1 §4): Manual e Ronda, sem escolher Local."""
-    from asterion.bot.ui_format import back, blocks, button, column, keyboard, narrative
-    from asterion.domain.tdo_hub import REFUGE_LABEL
-
-    text = blocks(
-        "🐺 <b>Caçadas</b>",
-        narrative(
-            "As Terras do Ocaso se estendem entre cinzas, florestas queimadas e ruínas "
-            "deixadas por tempos antigos. Por essas terras, criaturas se escondem entre a "
-            "vegetação, os caminhos abandonados e os vestígios de antigas construções."
-        ),
-        narrative(
-            "Cada região guarda seus próprios perigos e sinais de vida, tornando as caçadas "
-            "diferentes conforme os caminhos já conhecidos."
-        ),
-    )
-    rows = column(
-        button("🎯 Caçada Manual", HUNT_MANUAL_CALLBACK),
-        button("🔄 Ronda de Caça", "tdo:hunt:round"),
-    )
-    return Screen(
-        text, location_key(REFUGE_LABEL), keyboard(*rows, back("menu:back")), parse_mode="HTML"
-    )
-
-
-def render_round_selection(view: RoadView) -> Screen:
-    if not view.familiar:
-        text = (
-            "🏕️ Ronda de Caça\n\n"
-            f"{escape(view.location)}\n\n"
-            "🔒 Vença uma Caçada manual neste Local para liberar a Ronda."
+    if victory:
+        text = blocks(
+            "🏆 <b>Vitória</b>",
+            f"<i>{_victory_narration(view)}</i>",
+            rewards(view.reward_lines),
         )
-        keyboard = [[InlineKeyboardButton(text=f"← {view.location}", callback_data="world:local")]]
+        image = creature_result_image_key(view.creature, view.location, view.variant) or (
+            "road_victory"
+        )
     else:
-        text = (
-            f"🏕️ Ronda de Caça\n{escape(view.location)} · Terras do Ocaso\n\n"
-            "Escolha o tamanho do lote.\n\n"
-            "1 · 5 Encontros\n2 · 10 Encontros\n3 · 20 Encontros"
+        text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
+        image = (
+            creature_result_image_key(view.creature, view.location, view.variant)
+            or location_key(view.recovery_location or view.location)
         )
-        keyboard = [
-            [
-                InlineKeyboardButton(text="1", callback_data="road:round:new:5"),
-                InlineKeyboardButton(text="2", callback_data="road:round:new:10"),
-                InlineKeyboardButton(text="3", callback_data="road:round:new:20"),
-            ],
-            [InlineKeyboardButton(text=f"← {view.location}", callback_data="world:local")],
-        ]
-    return Screen(
-        text,
-        "round_selection",
-        InlineKeyboardMarkup(inline_keyboard=keyboard),
-    )
+    return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+
+
