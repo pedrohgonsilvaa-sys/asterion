@@ -390,7 +390,7 @@ def render_road(view: RoadView) -> Screen:
             # Derrota no Desbravar: mesmo shell da Derrota de combate.
             return Screen(
                 blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
-                location_key(view.recovery_location or view.location),
+                location_key(view.location or view.recovery_location),
                 _result_keyboard(),
                 parse_mode="HTML",
             )
@@ -1046,25 +1046,18 @@ def _result_keyboard():
 
 def render_tdo_hunt_result(view: RoadView) -> Screen:
     """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
-    from asterion.bot.asset_catalog import creature_result_image_key
     from asterion.bot.ui_format import blocks, rewards
 
-    victory = view.kind == "hunt_victory"
-    if victory:
+    # Vitória e Derrota mostram a arte do local onde a luta aconteceu.
+    image = location_key(view.location) if view.location else "road_victory"
+    if view.kind == "hunt_victory":
         text = blocks(
             "🏆 <b>Vitória</b>",
             f"<i>{_victory_narration(view)}</i>",
             rewards(view.reward_lines),
         )
-        image = creature_result_image_key(view.creature, view.location, view.variant) or (
-            "road_victory"
-        )
     else:
         text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
-        image = (
-            creature_result_image_key(view.creature, view.location, view.variant)
-            or location_key(view.recovery_location or view.location)
-        )
     return Screen(text, image, _result_keyboard(), parse_mode="HTML")
 
 
