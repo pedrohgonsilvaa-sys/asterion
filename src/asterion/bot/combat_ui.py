@@ -897,13 +897,19 @@ def event_line(
     )
     actor_name = escape(actor.name)
     if event.action.startswith("prepare:"):
-        action_id = event.action.split(":", 1)[1]
-        action = state.enemy_actions.get(action_id)
-        label = escape(action.name if action else "ataque")
-        return f"☄️ <b>{actor_name}</b> prepara <b>{label}</b>."
+        # Só existe evento de preparação quando o domínio guardou a Ação Preparada
+        # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto.
+        target = _fighter_for_event(state, event.target)
+        target_part = f" contra <b>{escape(target.name)}</b>" if target is not None else ""
+        return f"☄️ <b>{actor_name}</b> prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"🛡️ <b>{actor_name}</b> usa Defender."
+        return f"🛡️ <b>{actor_name}</b> usou Defender."
     if event.action == "hold":
+        if compact and event.actor != "player":
+            # Espera do motor sem consequência para o jogador: não vira ruído no Histórico.
+            return ""
+        if compact:
+            return f"⏳ <b>{actor_name}</b> perdeu a oportunidade."
         return f"✨ <b>{actor_name}</b> aguarda."
     if event.action == "resguardo:block":
         effect = _effect_label(state, event.effect_id, target_id=event.target)
@@ -929,7 +935,7 @@ def event_line(
     target = _fighter_for_event(state, event.target) or actor
     target_name = escape(target.name)
     if event.barrier_value and compact:
-        return f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> em <b>{target_name}</b>."
+        return ""  # a Barreira tem linha própria no Histórico (sem o nome da Arte)
     if event.barrier_value:
         duration = (
             action.target_barrier_duration
@@ -973,17 +979,21 @@ def event_line(
                 f"<b>{number(event.damage)} de dano.</b>"
             )
     elif action.heal_coefficient and event.healed and compact:
-        line = f"✨ <b>{actor_name}</b> usa <b>{escape(label)}</b> em <b>{target_name}</b>."
+        return ""  # a cura tem linha própria no Histórico
     elif action.heal_coefficient and event.healed:
         line = (
             f"❤️ <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
             f"<b>{target_name}</b> e recupera <code>{number(event.healed)}</code> HP."
         )
+    elif action.target_effects and not action.coefficient and compact:
+        return ""  # os efeitos têm linhas próprias no Histórico
     elif action.target_effects and not action.coefficient:
         line = (
             f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> "
             f"em <b>{target_name}</b>."
         )
+    elif compact:
+        line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
         line = (
             f"{emoji} <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
@@ -1018,7 +1028,7 @@ def event_line(
             line += f" {target_name} recebe o efeito <b>{escape(event.effect_id)}</b>."
     if event.actor_effect_id and compact:
         if action.self_effect_kind == "buff":
-            line = f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b>."
+            return ""  # o buff próprio tem linha própria no Histórico
     elif event.actor_effect_id:
         stat_label = {"attack": "ATQ", "defense": "DEF", "agility": "AGI"}.get(
             action.self_effect_stat or "attack",
@@ -1621,7 +1631,14 @@ def art_cooldown_notice(state: Combat, action: str) -> str | None:
 
     Só informa: quem executa (ou recusa) a Arte continua sendo o domínio.
     """
-    if state.result or not action.startswith("a") or action[1:] not in {"1", "2", "3"}:
+    if state.result:
+        return None
+    if action == "defend":
+        player = state.fighters.get("player")
+        if player is None or player.last_action != "defend":
+            return None
+        return "Defender está em tempo de recarga, falta 1 turno."
+    if not action.startswith("a") or action[1:] not in {"1", "2", "3"}:
         return None
     active = (
         state.configuration_snapshot.get("active_arts", ())
@@ -1644,7 +1661,8 @@ def art_cooldown_notice(state: Combat, action: str) -> str | None:
         return None
     definition = player_actions_for(state, "player").get(art_id)
     name = art_label(definition.name, art_id) if definition is not None else "Arte"
-    return f"{name} está em tempo de recarga · faltam {remaining} turno(s)."
+    faltam = "falta 1 turno" if remaining == 1 else f"faltam {remaining} turnos"
+    return f"{name} está em tempo de recarga, {faltam}."
 
 
 def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) -> list[str] | None:
@@ -2013,8 +2031,12 @@ def _render_combat(view: CombatView) -> Screen:
             and player.cooldowns.get(key, 0) > player.opportunity
         ]
         order = {key: index for index, key in enumerate(player_actions)}
+        # Defender usado na oportunidade anterior: continua visível como recarga (1).
+        defend_cooldown = (
+            ["defend"] if "defend" not in available and player.last_action == "defend" else []
+        )
         available = sorted(
-            [*available, *arts_in_cooldown],
+            [*available, *arts_in_cooldown, *defend_cooldown],
             key=lambda key: (basics_first.get(key, 2), order.get(key, len(order))),
         )
     else:
@@ -2024,6 +2046,8 @@ def _render_combat(view: CombatView) -> Screen:
             label, hint = "⚔️ Atacar", ""
         elif action == "defend":
             label, hint = "🛡️ Defender", ""
+            if view.context == "road" and player.last_action == "defend":
+                label = "⏳🛡️ Defender (1)"
         else:
             art = player_actions[action]
             clean = art.name.removeprefix("🎴 ").strip().removeprefix("🗡️ ")

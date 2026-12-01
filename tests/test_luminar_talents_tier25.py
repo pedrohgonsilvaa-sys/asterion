@@ -235,7 +235,7 @@ def test_egide_densa_strengthens_luminar_barrier_on_self_and_ally_only():
     own_actor = own_result.fighters["player"]
     assert own_event.barrier_value == D(93)  # floor(100 ATQ × 90% × 104%)
     assert own_event.barrier_duration == 2
-    assert own_actor.cooldowns[EGIDE_SOLAR] == opportunity + 3
+    assert own_actor.cooldowns[EGIDE_SOLAR] == opportunity + 3 + 1
     assert "luminar.egide_densa" in own_event.path_triggers
 
     ally_state = _combat(

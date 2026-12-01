@@ -43,6 +43,7 @@ STAT_LABEL = {
     "precision": "PRE",
 }
 DOT_EMOJI = {"poison": "☣️", "bleed": "🩸", "burn": "🔥"}
+DOT_LABEL = {"poison": "Veneno", "bleed": "Sangramento", "burn": "Queimadura"}
 DOT_CAUSE = {"poison": "veneno", "bleed": "sangramento", "burn": "queimadura"}
 
 # Narrativas de pareamento (>= 3 variações por contexto). A primeira de cada lista é o
@@ -261,8 +262,34 @@ def _name(state, identifier) -> str:
     return escape(fighter.name) if fighter is not None else ""
 
 
+def _entity_key(state, identifier) -> str | None:
+    for key, fighter in state.fighters.items():
+        if identifier in {key, fighter.id}:
+            return key
+    return None
+
+
+def _dot_tick_line(state, tick, number) -> str | None:
+    emoji, cause = DOT_EMOJI.get(tick.dot_kind), DOT_CAUSE.get(tick.dot_kind)
+    victim = _name(state, tick.target)
+    if not (emoji and victim and tick.damage > 0):
+        return None
+    return f"{emoji} {victim} sofreu <b>{number(tick.damage)} de dano</b> por {cause}."
+
+
+def _dot_recoil_line(state, tick, number) -> str | None:
+    victim = _name(state, tick.target)
+    if not victim or tick.damage <= 0:
+        return None
+    return f"🩸 {victim} sofreu <b>{number(tick.damage)} de dano</b> por sangramento ao agir."
+
+
 def history_lines(state, viewer_key: str) -> list[str]:
-    """Linhas do Histórico do último turno, na convenção do molde."""
+    """Linhas do Histórico do último turno, na convenção do molde.
+
+    Cada tick de DoT (e o dano extra do Sangramento ao agir) aparece uma única vez, logo
+    depois do último evento do afetado na mesma rodada, e não mais agrupado no topo.
+    """
     from asterion.bot.combat_ui import event_line, number
 
     visible = [event for event in state.events if not event.internal]
@@ -270,26 +297,61 @@ def history_lines(state, viewer_key: str) -> list[str]:
         return []
     shown = visible[-HISTORY_EVENTS:]
     first_round = shown[0].round
+    ticks = [
+        tick
+        for tick in state.mechanic_events
+        if tick.round >= first_round and tick.action.startswith("dot:")
+    ]
     lines: list[str] = []
-    for tick in state.mechanic_events:
-        if tick.round < first_round or not tick.action.endswith(":tick"):
-            continue
-        emoji, cause = DOT_EMOJI.get(tick.dot_kind), DOT_CAUSE.get(tick.dot_kind)
-        victim = _name(state, tick.target)
-        if emoji and victim and tick.damage > 0:
-            lines.append(
-                f"{emoji} {victim} sofreu <b>{number(tick.damage)} de dano</b> por {cause}."
+    placed: set[int] = set()
+
+    def flush_ticks(after_event, *, last: bool):
+        for tick in ticks:
+            if tick.sequence in placed or not tick.action.endswith(":tick"):
+                continue
+            same_actor = (
+                after_event is not None
+                and tick.round == after_event.round
+                and _entity_key(state, tick.target)
+                == _entity_key(state, after_event.actor_entity_id or after_event.actor)
             )
+            if same_actor or (last and tick.round >= (after_event.round if after_event else 0)):
+                line = _dot_tick_line(state, tick, number)
+                placed.add(tick.sequence)
+                if line:
+                    lines.append(line)
+
     for event in shown:
+        for tick in ticks:
+            if (
+                tick.action.endswith(":recoil")
+                and tick.sequence not in placed
+                and tick.round == event.round
+                and _entity_key(state, tick.target)
+                == _entity_key(state, event.actor_entity_id or event.actor)
+            ):
+                placed.add(tick.sequence)
+                line = _dot_recoil_line(state, tick, number)
+                if line:
+                    lines.append(line)
         lines.extend(_event_lines(state, event, viewer_key, event_line, number))
-    return lines
+        flush_ticks(event, last=event is shown[-1])
+    return [line for line in lines if line]
+
+
+def actor_icon(state, actor, actor_key: str) -> str:
+    """Emoji do ator no Histórico: criatura usa o próprio emoji; jogador/rival, ``⚔️``."""
+    from asterion.bot.road_combat_text import creature_emoji_for_name
+
+    if getattr(actor, "character_class", ""):
+        return "⚔️"
+    return creature_emoji_for_name(actor.name) or "⚔️"
 
 
 def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     from asterion.bot.combat_ui import (
         _class_resource_update_line,
         _fighter_for_event,
-        art_label,
         player_actions_for,
     )
 
@@ -323,32 +385,29 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and event.action not in {"defend", "hold"}
     )
     lines: list[str] = []
-    if is_art:
-        art_emoji, _, art_name = art_label(action.name, event.action).partition(" ")
-        art_name = escape(art_name)
-        if event.damage > 0 and not action.heal_coefficient:
-            if event.critical:
-                lines.append(
-                    f"💥 <b>CRÍTICO!</b> {actor_name} usou <b>{art_name}</b> e causou "
-                    f"<b>{number(event.damage)} de dano!</b>"
-                )
-            else:
-                lines.append(
-                    f"{art_emoji} {actor_name} usou <b>{art_name}</b> e causou "
-                    f"<b>{number(event.damage)} de dano.</b>"
-                )
-        else:
-            lines.append(f"{art_emoji} {actor_name} usou <b>{art_name}</b>.")
-        spent = _class_resource_update_line(state, event, viewer_key)
-        if spent:
-            lines.append(spent)
-    elif plain_attack and event.damage > 0:
+    icon = actor_icon(state, actor, actor_key)
+    if event.dodged and not event.action.startswith(("prepare:", "consumable:", "dot:")):
+        lines.append(f"⚡️ {target_name} esquivou do ataque de {actor_name}.")
+    elif (is_art or plain_attack) and event.damage > 0 and not (
+        action is not None and action.heal_coefficient
+    ):
+        # O Histórico mostra o resultado, nunca o nome da Arte ou do golpe.
         if event.critical:
             lines.append(
-                f"💥 <b>CRÍTICO!</b> {actor_name} causou <b>{number(event.damage)} de dano!</b>"
+                f"💥 CRÍTICO! {actor_name} causou <b>{number(event.damage)} de dano!</b>"
             )
         else:
-            lines.append(f"⚔️ {actor_name} causou <b>{number(event.damage)} de dano.</b>")
+            lines.append(f"{icon} {actor_name} causou <b>{number(event.damage)} de dano.</b>")
+        if is_art:
+            spent = _class_resource_update_line(state, event, viewer_key)
+            if spent:
+                lines.append(spent)
+    elif is_art or plain_attack:
+        # Arte/golpe sem dano: os efeitos, Barreira e cura abaixo explicam o resultado.
+        if is_art:
+            spent = _class_resource_update_line(state, event, viewer_key)
+            if spent:
+                lines.append(spent)
     else:
         lines.append(event_line(state, event, viewer_key=viewer_key, compact=True))
     # Efeitos aplicados no alvo / em si mesmo.
@@ -376,6 +435,13 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         lines.append(
             f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de vida.</b>"
         )
+    if event.dot_kind and event.dot_application_event_id and not event.action.startswith("dot:"):
+        dot_emoji = DOT_EMOJI.get(event.dot_kind)
+        dot_label = DOT_LABEL.get(event.dot_kind)
+        if dot_emoji and dot_label:
+            lines.append(
+                f"{dot_emoji} {actor_name} aplicou <b>{dot_label}</b> em {target_name}."
+            )
     if event.aim_gained > 0 and (
         "vigia.mira_gerada" in event.path_triggers
         or "rastreador.mira_gerada" in event.path_triggers

@@ -352,7 +352,7 @@ def test_campaign_solo_path_art_uses_short_frozen_slot_callback():
         0,
         context="p12",
     )
-    assert "Aríete · CD<code>1</code>" in render_combat(cooldown_view).text
+    assert "Aríete · CD<code>2</code>" in render_combat(cooldown_view).text
 
 
 def test_competitive_hud_hides_opponent_owned_class_state():

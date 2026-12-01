@@ -513,7 +513,7 @@ def test_golpe_de_rechaco_resolves_145_percent_with_snapshot_per_and_shared_caps
     assert event.path_final_damage_bonus == final_bonus
     assert event.retaliation_used is retaliation
     assert resolved.fighters["player"].retaliation_charges == 0
-    assert resolved.fighters["player"].cooldowns[RECHACO_ID] == opportunity + 4
+    assert resolved.fighters["player"].cooldowns[RECHACO_ID] == opportunity + 4 + 1
     assert RECHACO_ID not in allowed_actions(resolved)
     assert sum(
         entry.retaliation_event == "consumed" for entry in resolved.mechanic_events
@@ -628,7 +628,7 @@ def test_golpe_de_rechaco_target_callback_ui_and_reconnect_preserve_action_conte
     assert restored_after.fighters["player"].retaliation_charges == 0
     assert (
         restored_after.fighters["player"].cooldowns[RECHACO_ID]
-        == action_opportunity + 4
+        == action_opportunity + 4 + 1
     )
     assert _art_event(restored_after).path_per_bonus == D(10)
     duplicate = act(restored_after, "a2", target_id="enemy")

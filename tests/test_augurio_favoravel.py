@@ -159,7 +159,7 @@ def test_augurio_can_target_self_in_solo_and_persists_buff_pressagio_and_cooldow
     assert event.applied_effect_magnitude == D("0.10")
     assert event.applied_effect_duration == 2
     assert event.applied_effect_kind == "buff"
-    assert result.cooldowns[AUGURIO] == opportunity + 4
+    assert result.cooldowns[AUGURIO] == opportunity + 4 + 1
     assert result.action_use_counts[AUGURIO] == 1
     assert result.path_state["omen_defensive"][result.id] == {
         "remaining": 2,
@@ -175,7 +175,7 @@ def test_augurio_can_target_self_in_solo_and_persists_buff_pressagio_and_cooldow
     assert restored_effect == effect
     assert restored_actor.stats.attack == D("100")
     assert restored_actor.stat("attack") == D("110.00")
-    assert restored_actor.cooldowns[AUGURIO] == opportunity + 4
+    assert restored_actor.cooldowns[AUGURIO] == opportunity + 4 + 1
     assert restored_actor.path_state["omen_defensive"][restored_actor.id] == {
         "remaining": 2,
         "applied_opportunity": opportunity,
