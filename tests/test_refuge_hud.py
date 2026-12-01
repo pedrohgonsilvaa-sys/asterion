@@ -173,7 +173,7 @@ def test_flagelo_button_alone_after_arena_and_guild():
     screen = _screen(RefugeHud(flagelo=status))
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🔥 Varkhenn, o Flagelo das Cinzas"],
@@ -202,7 +202,7 @@ def test_menu_layout_two_columns():
     screen = _screen()
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -211,7 +211,7 @@ def test_menu_layout_two_columns():
     ]
     pairs = {b.text: b.callback_data for b in _buttons(screen)}
     assert pairs["🌌 Eventos"] == "wev:hub"
-    assert pairs["⚔️ Aventura"] == "adv:hub"  # só navegação: não move o personagem
+    assert pairs["⛰️ Aventura"] == "adv:hub"  # só navegação: não move o personagem
 
 
 def test_daily_gift_button_only_when_available_and_alone_on_first_row():
@@ -356,5 +356,5 @@ async def test_real_flow_open_gift_claim_and_return_to_refuge(database):
     await dispatcher.feed_raw_update(bot, callback_update("menu:back", update_id=5, actor=actor))
     assert "🌘 Terras do Ocaso" in _last_screen(bot).text
     assert "✨ Resgatar Dádiva Diária" not in labels()
-    assert labels()[0] == "⚔️ Aventura"
+    assert labels()[0] == "⛰️ Aventura"
     await bot.session.close()

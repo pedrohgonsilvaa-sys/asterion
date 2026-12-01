@@ -231,7 +231,7 @@ async def test_explore_result_return_acknowledges_once_in_each_local(
         bot, callback_update(result_callback, update_id=actor + 20, actor=actor)
     )
     local_screen = _last_method(bot)
-    # O retorno do Desbravar vai direto à ⚔️ Aventura, sem passar por Local Atual nem Grupo.
+    # O retorno do Desbravar vai direto à ⛰️ Aventura, sem passar por Local Atual nem Grupo.
     assert "Aventura" in local_screen.text
     assert "Local Atual" not in local_screen.text
     assert "group:root" not in _callbacks(local_screen)
@@ -427,7 +427,7 @@ async def test_active_explore_combat_remains_foreground_and_reconnects_same_atte
 async def test_desbravar_button_after_a_lost_explore_fight_starts_the_next_event(
     database, monkeypatch, location
 ):
-    """Derrota no Desbravar: o botão ⛰️ Desbravar confirma os resultados e segue."""
+    """Derrota no Desbravar: o botão ⚔️ Desbravar confirma os resultados e segue."""
     from copy import deepcopy
 
     actor = 881601 + [BOSQUE, CHARNECA, ROAD].index(location) * 10

@@ -511,7 +511,7 @@ def render_hall(view: HallView) -> Screen:
     if view.chronicle_id is None:
         lines.append("Nenhuma Crônica foi encerrada ainda.")
     else:
-        lines.extend([f"Crônica I · {CHRONICLE_NAME}", "", "⚔️ Arena da Vigília"])
+        lines.extend([f"Crônica I · {CHRONICLE_NAME}", "", "🏟️ Arena da Vigília"])
         lines.extend(_hall_line(row, arena=True) for row in view.arena)
         if not view.arena:
             lines.append("Ninguém completou a Colocação neste ciclo.")

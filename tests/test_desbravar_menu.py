@@ -1,4 +1,4 @@
-"""Menu Principal com ⛰️ Desbravar, menu Desbravar e evento ao tocar num Local.
+"""Menu Principal com ⚔️ Desbravar, menu Desbravar e evento ao tocar num Local.
 
 Decisões fechadas do autor: Desbravar é o novo nome de Explorar; todos os Locais
 nascem descobertos e clicáveis; Desbravar sorteia um Local descoberto, leva o personagem
@@ -34,7 +34,7 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
     rows = _labels(refuge_menu_keyboard(gift_available=True))
     assert rows == [
         ["✨ Resgatar Dádiva Diária"],
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -49,7 +49,7 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
         for row in refuge_menu_keyboard(gift_available=False).inline_keyboard
         for b in row
     }
-    assert callbacks["⚔️ Aventura"] == "adv:hub"
+    assert callbacks["⛰️ Aventura"] == "adv:hub"
     assert callbacks["🗺️ Mapa"] == "world:map"
 
 
@@ -82,7 +82,7 @@ def test_adventure_menu_has_desbravar_masmorras_and_refugio():
 
     screen = render_adventure()
     assert _labels(screen.keyboard) == [
-        ["⛰️ Desbravar"],
+        ["⚔️ Desbravar"],
         ["🗝️ Masmorras"],
         ["🌒 Refúgio do Ocaso"],
         ["↩️ Retornar"],
@@ -238,6 +238,6 @@ def test_desbravar_combat_result_returns_to_the_adventure_menu():
         else:
             # Derrota: shell aprovado (Desbravar continua a aventura; Menu Principal à parte).
             assert [(b.text, b.callback_data) for b in buttons] == [
-                ("⛰️ Desbravar", "tdo:explore"),
+                ("⚔️ Desbravar", "tdo:explore"),
                 ("🏠 Menu Principal", "menu:back"),
             ]

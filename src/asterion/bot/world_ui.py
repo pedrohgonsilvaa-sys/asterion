@@ -114,7 +114,7 @@ def region_image_key(region_key: str | None) -> str:
 
 
 def render_adventure(region_key: str | None = None) -> Screen:
-    """Submenu ⚔️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
+    """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
@@ -122,10 +122,10 @@ def render_adventure(region_key: str | None = None) -> Screen:
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     return Screen(
-        blocks("<b>⚔️ Aventura</b>", narrative(ADVENTURE_TEXT)),
+        blocks("<b>⛰️ Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
-            [button("⛰️ Desbravar", DESBRAVAR_ENTRY)],
+            [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
             [button("🌒 Refúgio do Ocaso", "refuge:local")],
             back("menu:back"),
@@ -214,10 +214,10 @@ TDO_REGION_IMAGE_KEY = "region.tdo"
 DAILY_GIFT_BUTTON = "✨ Resgatar Dádiva Diária"
 DESBRAVAR_ENTRY = "tdo:explore"
 # Menu Principal (decisão do autor 2026-11-26 §3): Dádiva Diária em largura total, depois
-# duas colunas. ⚔️ Aventura substitui ⛰️ Desbravar e reúne Refúgio, Desbravar, Caçadas e
+# duas colunas. ⛰️ Aventura substitui ⚔️ Desbravar e reúne Refúgio, Desbravar, Caçadas e
 # Masmorras. A Forja fica dentro do Mercado.
 REFUGE_MENU = (
-    (("⚔️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
+    (("⛰️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
@@ -225,7 +225,7 @@ REFUGE_MENU = (
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
 )
 
-# Decisão do autor 2026-11-29 (Entrega 2c): ⛰️ Desbravar é um clique só e sorteia um
+# Decisão do autor 2026-11-29 (Entrega 2c): ⚔️ Desbravar é um clique só e sorteia um
 # destes Locais já descobertos; o menu com um botão por Local saiu.
 DESBRAVAR_LOCATIONS = (
     "Estrada das Cinzas",

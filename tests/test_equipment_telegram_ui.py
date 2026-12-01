@@ -196,7 +196,7 @@ def test_character_hub_follows_approved_layout():
     assert _texts(screen) == [
         ["⚔️ Equipamentos", "💼 Inventário"],
         ["🧿 Artes", "🌳 Talentos"],
-        ["🔱 Doutrinas", "📖 História"],
+        ["🗂️ Doutrinas", "📖 História"],
         ["🎨 Cosméticos", "🏆 Feitos"],
         ["↩️ Retornar"],
     ]
