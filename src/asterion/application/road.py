@@ -2104,7 +2104,8 @@ class RoadService:
                         current,
                         consumable_notice=self._consumable_rejection_notice(
                             current.combat, current.consumable_budget_limit
-                        ),
+                        )
+                        or "⚠️ Consumível · A tela ficou desatualizada.",
                     )
                 return current
             encounter, record = await CombatRepository(s).combat(activity)
@@ -2268,20 +2269,27 @@ class RoadService:
                 return await self._expire_activity(s, c, activity)
 
             current = await self._combat_view(s, c, activity)
+            # Abrir a lista é só leitura: reconstrói a partir do estado atual, então uma
+            # tela velha não pode "voltar" em silêncio. Só a ação (action) exige a versão.
+            if screen == "combat":
+                return current
+            if screen == "items":
+                if current.consumable_options:
+                    return replace(current, consumable_screen="items")
+                return replace(
+                    current,
+                    consumable_notice=self._consumable_rejection_notice(
+                        current.combat, current.consumable_budget_limit
+                    )
+                    or "⚠️ Consumível · Nenhum disponível agora.",
+                )
             if activity.state_version != version:
                 return replace(
                     current,
                     consumable_notice=self._consumable_rejection_notice(
                         current.combat, current.consumable_budget_limit
-                    ),
-                )
-            if screen == "combat":
-                return current
-            if screen == "items":
-                return (
-                    replace(current, consumable_screen="items")
-                    if current.consumable_options
-                    else current
+                    )
+                    or "⚠️ Consumível · A tela ficou desatualizada.",
                 )
 
             item = consumable_definition(item_id or "")

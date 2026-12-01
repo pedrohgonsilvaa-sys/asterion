@@ -20,3 +20,18 @@ async def test_heal_after_turn_deadline_is_refused_without_burning_potion(databa
         turn_clock.set_clock(None)
     assert after.consumable_notice == "⏳ Consumíveis · Turno Esgotado"
     assert await _stack_quantity(database, actor, HEAL) == 2
+
+
+@pytest.mark.asyncio
+async def test_opening_items_with_old_screen_still_lists_and_explains(database):
+    actor = 9302
+    service, view = await _combat(database, actor, {HEAL: 1}, hp=100)
+    stale = await service.consumable_selection(
+        actor, view.activity_id, view.combat.version + 7, screen="items"
+    )
+    assert stale.consumable_screen == "items"
+    old = await service.action(
+        actor, view.activity_id, view.combat.version + 7, consumable_id=HEAL, target_id="player"
+    )
+    assert old.consumable_notice == "⚠️ Consumível · A tela ficou desatualizada."
+    assert await _stack_quantity(database, actor, HEAL) == 1
