@@ -898,25 +898,20 @@ def event_line(
     actor_name = escape(actor.name)
     if event.action.startswith("prepare:"):
         # Só existe evento de preparação quando o domínio guardou a Ação Preparada
-        # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto.
-        if not compact:
-            # Telas de missão/chefe mantêm o telégrafo com o nome da Arte.
-            action_id = event.action.split(":", 1)[1]
-            prepared = state.enemy_actions.get(action_id)
-            label = escape(prepared.name if prepared else "ataque")
-            return f"☄️ <b>{actor_name}</b> prepara <b>{label}</b>."
+        # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto
+        # em nenhum Histórico (nem nas telas de missão/chefe).
         target = _fighter_for_event(state, event.target)
         target_part = f" contra <b>{escape(target.name)}</b>" if target is not None else ""
         return f"☄️ <b>{actor_name}</b> prepara um golpe pesado{target_part}."
     if event.action == "defend":
         return f"🛡️ <b>{actor_name}</b> usou Defender."
     if event.action == "hold":
-        if compact and event.actor != "player":
-            # Espera do motor sem consequência para o jogador: não vira ruído no Histórico.
+        side = _fighter_side(state, actor_key) if actor_key else event.actor
+        if side != "player":
+            # Espera do motor sem consequência mecânica: não vira ruído no Histórico
+            # (nada de "aguarda" opaco).
             return ""
-        if compact:
-            return f"⏳ <b>{actor_name}</b> perdeu a oportunidade."
-        return f"✨ <b>{actor_name}</b> aguarda."
+        return f"⏳ <b>{actor_name}</b> perdeu a oportunidade."
     if event.action == "resguardo:block":
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         target = _fighter_for_event(state, event.target)
@@ -950,22 +945,21 @@ def event_line(
             and (target.id != actor.id or action.target_mode in {"ally", "ally_or_self"})
             else action.self_barrier_duration
         )
+        # O Histórico mostra o resultado, nunca o nome da Arte.
         if action.heal_coefficient:
             line = (
-                f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> "
-                f"em <b>{target_name}</b>. Cura efetiva · "
+                f"✨ <b>{actor_name}</b> cura <b>{target_name}</b>. Cura efetiva · "
                 f"<code>{number(event.effective_healing)}</code> HP. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         else:
             line = (
-                f"🛡️ <b>{actor_name}</b> ergue <b>{escape(action.name)}</b> "
+                f"🛡️ <b>{actor_name}</b> ergue uma Barreira "
                 f"em <b>{target_name}</b>. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         update = _class_resource_update_line(state, event, viewer_key)
         return f"{line}{' ' + update if update else ''}"
-    label = action.name
     emoji = (
         "⚔️"
         if event.actor == "player" and event.action == "attack"
@@ -988,22 +982,22 @@ def event_line(
         return ""  # a cura tem linha própria no Histórico
     elif action.heal_coefficient and event.healed:
         line = (
-            f"❤️ <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
-            f"<b>{target_name}</b> e recupera <code>{number(event.healed)}</code> HP."
+            f"❤️ <b>{actor_name}</b> cura <b>{target_name}</b> em "
+            f"<code>{number(event.healed)}</code> HP."
         )
     elif action.target_effects and not action.coefficient and compact:
         return ""  # os efeitos têm linhas próprias no Histórico
     elif action.target_effects and not action.coefficient:
         line = (
-            f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> "
-            f"em <b>{target_name}</b>."
+            f"✨ <b>{actor_name}</b> aplicou um efeito em <b>{target_name}</b> "
+            "através de uma habilidade."
         )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
         line = (
-            f"{emoji} <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
-            f"<b>{target_name}</b> e causa <b>{number(event.damage)} de dano</b>."
+            f"{emoji} <b>{actor_name}</b> causou <b>{number(event.damage)} de dano</b> "
+            f"em <b>{target_name}</b>."
         )
     if event.critical and not (event.actor == "player" and event.action == "attack"):
         line = "💥 <b>CRÍTICO!</b> " + line
@@ -1031,7 +1025,7 @@ def event_line(
                 f"{stat_label}</code> por <code>{action.duration}T</code>."
             )
         else:
-            line += f" {target_name} recebe o efeito <b>{escape(event.effect_id)}</b>."
+            line += f" {target_name} recebe um efeito."
     if event.actor_effect_id and compact:
         if action.self_effect_kind == "buff":
             return ""  # o buff próprio tem linha própria no Histórico
@@ -1044,8 +1038,9 @@ def event_line(
         duration = f"<code>{action.self_effect_duration}T</code>"
         if action.self_effect_kind == "buff":
             line = (
-                f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> e eleva a própria "
-                f"{stat_label} em <code>{magnitude}%</code> por {duration}."
+                f"✨ <b>{actor_name}</b> eleva a própria "
+                f"{stat_label} em <code>{magnitude}%</code> por {duration} "
+                "através de uma habilidade."
             )
         else:
             line += (
@@ -1715,6 +1710,7 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
         lines.extend(
             [
                 f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                "",
                 *duel.history_lines(state, player_key),
                 "",
             ]
@@ -1856,12 +1852,9 @@ def _render_combat(view: CombatView) -> Screen:
             prepared = state.enemy_actions.get(state.prepared_action)
             source = _fighter_for_event(state, state.prepared_source)
             if prepared is not None and source is not None:
+                # Estado preparado visível, sem o nome da Arte.
                 lines.extend(
-                    [
-                        f"☄️ <b>{escape(source.name)}</b> prepara "
-                        f"<b>{escape(prepared.name)}</b>.",
-                        "",
-                    ]
+                    [f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""]
                 )
         if state.flavor:
             lines.extend([escape(state.flavor), ""])
@@ -1877,6 +1870,7 @@ def _render_combat(view: CombatView) -> Screen:
         lines.extend(
             [
                 f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                "",
                 "\n".join(recent[-4:]),
                 "",
             ]
@@ -1911,6 +1905,7 @@ def _render_combat(view: CombatView) -> Screen:
                     ),
                     "",
                     f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                    "",
                     "\n".join(recent[-4:]) or opening,
                     "",
                 ]
@@ -1941,6 +1936,7 @@ def _render_combat(view: CombatView) -> Screen:
                 [
                     "",
                     f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                    "",
                     "\n".join(recent[-4:]),
                     "",
                 ]

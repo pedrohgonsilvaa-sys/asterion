@@ -866,8 +866,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         ),
     )
     assert damage == (
-        "🐺 <b>Cão Cinéreo</b> usa <b>Garra</b> em <b>Luiken</b> "
-        "e causa <b>12 de dano</b>."
+        "🐺 <b>Cão Cinéreo</b> causou <b>12 de dano</b> em <b>Luiken</b>."
     )
     assert blocked == "🛡️ Resguardo bloqueia <b>Fraqueza</b> em <b>Luiken</b>."
     assert "weak" not in blocked

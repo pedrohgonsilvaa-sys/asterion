@@ -312,12 +312,12 @@ def render_standard_hud(
 ) -> Screen:
     """The shared combat HUD: title, turn+timer, both cards, then the history.
 
-    The history sits directly under its heading, with no blank line between them.
+    Uma linha em branco separa o cabeçalho do Histórico do primeiro evento.
     """
     lines = [f"<b>{title}</b>", ""]
     lines += _hud(enemy_emoji, enemy.name, enemy.hp, enemy.stats.hp)
     lines += _hud(class_emoji(player.character_class), player.name, player.hp, player.stats.hp)
-    lines.append(f"<b>📜 Histórico</b> · 🌐 <code>Turno {turn}</code>")
+    lines.extend([f"<b>📜 Histórico</b> · 🌐 <code>Turno {turn}</code>", ""])
     lines.extend(history or [opening_line])
     return Screen(chr(10).join(lines), image_key, keyboard, "HTML")
 

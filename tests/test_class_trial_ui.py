@@ -314,7 +314,9 @@ def test_prepared_action_is_visible_and_trial_actions_are_only_equipped_arts():
         active=True,
     )
     screen = render_trial_combat(view, combat)
-    assert "☄️ <b>Eco da Antevisão</b> prepara <b>Impacto Anunciado</b>." in screen.text
+    # Estado preparado visível, sem expor o nome da Arte.
+    assert "☄️ <b>Eco da Antevisão</b> prepara um golpe pesado." in screen.text
+    assert "Impacto Anunciado" not in screen.text
     assert set(class_trial_action_ids(combat)) == {
         "attack",
         "defend",
