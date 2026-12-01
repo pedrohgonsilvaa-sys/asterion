@@ -1212,6 +1212,10 @@ def world_router(
             view = await road.acknowledge_defeat(actor)
         elif view is not None and view.kind == "hunt_victory":
             view = await road.acknowledge_result(actor)
+        elif view is not None and view.kind == "exploration" and view.attempt_id is not None:
+            # Resultado do Desbravar (luta, evento, descoberta) ainda pendente: o botão
+            # ⛰️ Desbravar da tela de resultado o confirma antes de sortear o próximo Local.
+            view = await road.acknowledge_result(actor, view.attempt_id)
         return view
 
     @router.callback_query(
