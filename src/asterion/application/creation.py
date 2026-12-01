@@ -10,7 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.character_names import lock_character_name, name_available
 from asterion.application.recruitment import link_pending_invite
-from asterion.domain.armor_proficiency import STARTING_ARMOR_CLASS, STARTING_ARMOR_REGION
+from asterion.domain.armor_proficiency import (
+    INITIAL_ARMOR_CLASS,
+    STARTING_ARMOR_CLASS,
+    STARTING_ARMOR_REGION,
+)
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.consumables import STARTING_CONSUMABLES
 from asterion.domain.creation import (
@@ -34,6 +38,7 @@ from asterion.domain.weapon_proficiency import (
 from asterion.infrastructure.db.models import (
     Account,
     Character,
+    CharacterArmorProficiency,
     CharacterEquipmentSlot,
     CharacterWeaponProficiency,
     ConsumableStack,
@@ -128,6 +133,13 @@ async def seed_starting_loadout(
         )
         piece["template_id"] = template.template_id
         await _seed_equipped_piece(session, character_id, piece_key, piece)
+    if armor_class != INITIAL_ARMOR_CLASS:
+        # Free Proficiência for the kit's armor class; Veste is implicit (no row).
+        await session.execute(
+            insert(CharacterArmorProficiency)
+            .values(character_id=character_id, armor_class=armor_class, cost_crowns=0)
+            .on_conflict_do_nothing()
+        )
 
     for consumable_id, quantity in STARTING_CONSUMABLES.items():
         await session.execute(

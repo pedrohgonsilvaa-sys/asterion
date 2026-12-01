@@ -32,6 +32,7 @@ from asterion.domain.weapon_proficiency import (
 from asterion.infrastructure.db.models import (
     Account,
     Character,
+    CharacterArmorProficiency,
     CharacterEquipmentSlot,
     CharacterWeaponProficiency,
     ConsumableStack,
@@ -181,6 +182,17 @@ async def test_every_class_starts_with_one_proficiency_and_only_its_weapon(datab
                                 if t.template_id == piece.payload["template_id"])
                 assert template.slot == armor_slot
                 assert template.armor_class == STARTING_ARMOR_CLASS[character_class]
+            armor_rows = (
+                await session.scalars(
+                    select(CharacterArmorProficiency.armor_class).where(
+                        CharacterArmorProficiency.character_id == state.id
+                    )
+                )
+            ).all()
+            expected_armor = [] if STARTING_ARMOR_CLASS[character_class] == "veste" else [
+                STARTING_ARMOR_CLASS[character_class]
+            ]
+            assert list(armor_rows) == expected_armor
             healing = await session.scalar(
                 select(ConsumableStack.quantity).where(
                     ConsumableStack.character_id == state.id,

@@ -71,12 +71,7 @@ def render_armor_class(
         details = field("📜", "Proficiência", "Adquirida")
         rows = []
     else:
-        details = "\n".join(
-            (
-                field("⭐", "Nível", str(terms.min_level)),
-                field("💰", "Custo", f"{number(terms.cost_crowns)} Coroas"),
-            )
-        )
+        details = field("💰", "Custo", f"{number(terms.cost_crowns)} Coroas")
         rows = (
             [[button("🥋 Adquirir Proficiência", f"apt:ok:{armor_class}")]]
             if view.at_trainer
