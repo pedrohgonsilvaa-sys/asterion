@@ -35,3 +35,18 @@ async def test_opening_items_with_old_screen_still_lists_and_explains(database):
     )
     assert old.consumable_notice == "⚠️ Consumível · A tela ficou desatualizada."
     assert await _stack_quantity(database, actor, HEAL) == 1
+
+
+@pytest.mark.asyncio
+async def test_items_screen_renders_with_regional_protection_in_inventory(database):
+    from asterion.bot.road_ui import render_road
+
+    actor = 9303
+    service, view = await _combat(
+        database, actor, {HEAL: 1, "consumable.protection.nareth.iii": 1}, hp=100
+    )
+    items = await service.consumable_selection(
+        actor, view.activity_id, view.combat.version, screen="items"
+    )
+    buttons = [b.text for row in render_road(items).keyboard.inline_keyboard for b in row]
+    assert "Poção de Cura" in buttons
