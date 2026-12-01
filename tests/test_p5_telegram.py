@@ -72,7 +72,7 @@ async def test_alda_offer_and_missions_menu_do_not_create_p5_until_accept(databa
         bot, callback_update("p2:alda", update_id=998712, actor=actor)
     )
     alda = _last_method(bot)
-    assert "Alda Veyr" in alda.text and "Refúgio do Ocaso" in alda.text
+    assert "Alda" in alda.text and "Refúgio do Ocaso" in alda.text
     mission_button = _button(
         type("ScreenRef", (), {"keyboard": alda.reply_markup})(), "A Porta do Poente"
     )
@@ -310,7 +310,7 @@ async def test_p5_stage_and_report_screens_follow_real_callbacks(database, monke
     await dispatcher.feed_raw_update(
         bot,
         callback_update(
-            _button(render_p5(oren), "Reportar a Oren Cal").callback_data,
+            _button(render_p5(oren), "Reportar a Oren").callback_data,
             update_id=998735,
             actor=actor,
         ),
@@ -321,7 +321,7 @@ async def test_p5_stage_and_report_screens_follow_real_callbacks(database, monke
     await dispatcher.feed_raw_update(
         bot,
         callback_update(
-            _button(render_p5(alda), "Reportar a Alda Veyr").callback_data,
+            _button(render_p5(alda), "Reportar a Alda").callback_data,
             update_id=998736,
             actor=actor,
         ),

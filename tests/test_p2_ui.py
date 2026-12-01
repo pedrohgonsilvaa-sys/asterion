@@ -47,7 +47,7 @@ def test_offer_renders_canonical_mission_and_explicit_accept():
 
     assert "Fuligem sem Fogo" in screen.text
     assert "Missão Principal · Terras do Ocaso" in screen.text
-    assert "Alda Veyr" in screen.text
+    assert "Alda" in screen.text
     assert "Fuligem sem fogo significa" in screen.text
     assert "Investigar a fuligem sem queima recente na Charneca da Fuligem" in screen.text
     assert "XP · 3.300" in screen.text and "Coroas · 140" in screen.text
@@ -130,8 +130,8 @@ def test_refuge_keeps_oren_and_adds_local_alda_interaction():
     screen = render_road(RoadView("refuge", uuid4(), "Refúgio do Ocaso"))
     callbacks = {button.text: button.callback_data for button in _buttons(screen)}
 
-    assert callbacks["Alda Veyr"] == "p2:alda"
-    assert callbacks["Oren Cal"] == "world:oren"
+    assert callbacks["Alda"] == "p2:alda"
+    assert callbacks["Oren"] == "world:oren"
 
 
 @pytest.mark.parametrize(
@@ -199,7 +199,7 @@ def test_stone_oren_alda_and_completion_use_versioned_actions():
     assert _buttons(stone)[0].callback_data == "p2:21:stone"
     assert "Examinar a Pedra Marcada" in stone.text
     assert _buttons(examined)[0].callback_data == "p2:22:refuge"
-    assert "Levar o registro a Oren Cal" in examined.text
+    assert "Levar o registro a Oren" in examined.text
     assert _buttons(oren)[0].callback_data == "p2:23:oren"
     assert "Entregar o registro da Pedra Marcada" in oren.text
     assert _buttons(alda)[0].callback_data == "p2:24:report"
@@ -220,9 +220,9 @@ def test_stone_oren_alda_and_completion_use_versioned_actions():
         (3, {}, "Derrotar a Aranha de Cinza"),
         (3, {"awaiting_retry": True}, "Retornar à Charneca"),
         (4, {}, "Examinar a Pedra Marcada"),
-        (4, {"stone_examined": True}, "Levar o registro a Oren Cal"),
-        (5, {}, "Falar com Oren Cal"),
-        (6, {}, "Reportar a situação a Alda Veyr"),
+        (4, {"stone_examined": True}, "Levar o registro a Oren"),
+        (5, {}, "Falar com Oren"),
+        (6, {}, "Reportar a situação a Alda"),
     ],
 )
 def test_mission_detail_objective_is_derived_from_current_progress(step, progress, expected):

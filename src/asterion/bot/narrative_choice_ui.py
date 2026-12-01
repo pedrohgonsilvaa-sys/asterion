@@ -37,6 +37,14 @@ def immediate_reaction(node: NarrativeNodeView | None) -> str | None:
     return IMMEDIATE_REACTIONS.get((node.choice_id, node.selected_option))
 
 
+# Falantes que já têm alcunha na apresentação: mostram só o primeiro nome.
+_SPEAKER_FIRST_NAME = {
+    "Alda Veyr": "Alda",
+    "Oren Cal": "Oren",
+}
+
+
 def future_reaction(line: ReactionLine) -> str:
     """Speaker and approved line, plain text (callers escape for HTML)."""
-    return f"{line.speaker_name}: “{line.text}”"
+    speaker = _SPEAKER_FIRST_NAME.get(line.speaker_name, line.speaker_name)
+    return f"{speaker}: “{line.text}”"

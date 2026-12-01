@@ -30,7 +30,7 @@ def test_refuge_keeps_oren_accessible_after_p1():
         for row in screen.keyboard.inline_keyboard
         for button in row
     ]
-    assert "Oren Cal" in labels
+    assert "Oren" in labels
     assert "world:oren" in callbacks
 
 

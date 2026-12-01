@@ -65,7 +65,7 @@ def _objective(view: S4View) -> str:
         return "Localizar onde a patrulha muda de direção"
     if view.step == 5:
         return "Examinar o ponto de mudança"
-    return "Retornar a Oren Cal no Refúgio do Ocaso"
+    return "Retornar a Oren no Refúgio do Ocaso"
 
 
 def render_s4_detail(view: S4View) -> Screen:
@@ -93,7 +93,7 @@ def render_s4(view: S4View) -> Screen:
         accept_action = "reaccept" if view.reacceptable else "accept"
         accept_label = "Reaceitar Missão" if view.reacceptable else "Aceitar Missão"
         return Screen(
-            f"📜 {S4_TITLE}\nMissão Secundária · Terras do Ocaso\nOren Cal · Refúgio do Ocaso\n\n"
+            f"📜 {S4_TITLE}\nMissão Secundária · Terras do Ocaso\nOren · Refúgio do Ocaso\n\n"
             "Investigue antigos pontos de vigia e compare as marcas deixadas nas Ruínas.",
             "s4", _keyboard([
                 [_button(accept_label, f"s4:{version}:{accept_action}")],
@@ -104,7 +104,7 @@ def render_s4(view: S4View) -> Screen:
         rows = []
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
         return Screen(
-            f"✒️ Oren Cal\n\n📜 {S4_TITLE} · Indisponível no momento\n"
+            f"✒️ Oren, o Cronista das Cinzas\n\n📜 {S4_TITLE} · Indisponível no momento\n"
             "Requer Pedras que Ainda Vigiam concluída.",
             "s4", _keyboard(rows),
         )
@@ -213,18 +213,18 @@ def render_s4(view: S4View) -> Screen:
             rows.append([back])
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
-            f"📜 {S4_TITLE} · Em Andamento\n🎯 Retornar a Oren Cal\n📍 {view.location}",
+            f"📜 {S4_TITLE} · Em Andamento\n🎯 Retornar a Oren\n📍 {view.location}",
             "s4", _keyboard(rows),
         )
     if view.kind == "report":
         return Screen(
-            f"✒️ Oren Cal\n\n📜 {S4_TITLE}\n\n"
+            f"✒️ Oren, o Cronista das Cinzas\n\n📜 {S4_TITLE}\n\n"
             "— Eles não patrulham ao acaso. Isso não prova vontade. Prova que houve uma ordem bastante precisa para sobreviver a quem a deu.",
             "s4", _keyboard([
-                [_button("Reportar a Oren Cal", f"s4:{version}:report")],
+                [_button("Reportar a Oren", f"s4:{version}:report")],
                 [_button("← Missões", "world:missions")],
             ]),
         )
     if view.kind == "oren":
-        return Screen("✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso", "oren_cal", _keyboard([]))
+        return Screen("✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso", "oren_cal", _keyboard([]))
     return render_s4_detail(view)

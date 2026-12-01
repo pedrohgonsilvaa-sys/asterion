@@ -3140,7 +3140,7 @@ def world_router(
             screen = render_p3(p3_view)
         else:
             screen = Screen(
-                "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
                 "Não há uma missão disponível para conversar no momento.",
                 "oren_cal",
                 InlineKeyboardMarkup(
@@ -3175,7 +3175,7 @@ def world_router(
             rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
             if p3_view.status == "active":
                 p3_label = (
-                    "Falar com Oren Cal · Sob Galhos Calcinados"
+                    "Falar com Oren · Sob Galhos Calcinados"
                     if p3_view.step == 5
                     else "Sob Galhos Calcinados · Em Andamento"
                 )
@@ -3396,10 +3396,10 @@ def world_router(
             objective, local = "Alcançar o Refúgio do Ocaso", "Refúgio do Ocaso"
             context = "Mais adiante, a estrada deixa de ser apenas ruína. Pedras empilhadas, madeira reaproveitada e pontos de luz surgem através da fuligem."
         elif p1_view.step == 5:
-            objective, local = "Falar com Alda Veyr", "Refúgio do Ocaso"
+            objective, local = "Falar com Alda", "Refúgio do Ocaso"
             context = "Uma mulher observa a estrada antes mesmo de olhar para você. Sua atenção passa primeiro pelas marcas da fuligem, depois por suas armas e só então pelo seu rosto."
         elif p1_view.step == 6:
-            objective, local = "Conhecer Oren Cal", "Refúgio do Ocaso"
+            objective, local = "Conhecer Oren", "Refúgio do Ocaso"
             context = "Alda indica um homem cercado por folhas, tábuas riscadas e fragmentos trazidos das estradas. Ele organiza cada peça como se perder uma palavra fosse tão grave quanto perder uma pessoa."
         else:
             objective, local = "Ativar o Braseiro do Refúgio", "Refúgio do Ocaso"

@@ -782,7 +782,7 @@ def render_current_local(
             keyboard.append([InlineKeyboardButton(text="Seguir para Pontes de Fuligem", callback_data="road:route:altos_pontes")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         keyboard.append([InlineKeyboardButton(text="Maro Keln", callback_data="s28:maro")])
         keyboard.append([InlineKeyboardButton(text="Os que Disseram Não", callback_data="s29:maro")])
         if mission_available:
@@ -795,7 +795,7 @@ def render_current_local(
                 keyboard.append([InlineKeyboardButton(text="Retornar à Câmara da Matriz", callback_data="road:route:varzeas_camara")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s25:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s25:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PONTES_LABEL:
@@ -804,7 +804,7 @@ def render_current_local(
             keyboard.append([InlineKeyboardButton(text="Retornar ao Abrigo do Peso", callback_data="road:route:altos_abrigo")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PEDREIRAS_LABEL:
@@ -815,7 +815,7 @@ def render_current_local(
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         elif ALTOS_PEDREIRAS_LABEL in view.route_destinations:
             lines.append("🔥 Braseiro da Pedreira Velha · Ainda não descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s27:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s27:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_BASTILHA_LABEL:
@@ -876,8 +876,8 @@ def render_current_local(
                 )
             keyboard.extend(
                 [
-                    [InlineKeyboardButton(text="Alda Veyr", callback_data="p2:alda")],
-                    [InlineKeyboardButton(text="Oren Cal", callback_data="world:oren")],
+                    [InlineKeyboardButton(text="Alda", callback_data="p2:alda")],
+                    [InlineKeyboardButton(text="Oren", callback_data="world:oren")],
                     [
                         InlineKeyboardButton(
                             text="Treinador de Armas", callback_data="wpt:root"
