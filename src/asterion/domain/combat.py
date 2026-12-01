@@ -7187,7 +7187,10 @@ def use_combat_consumable(
     """Apply a valid PvE Consumable as one normal, versioned combat action."""
     actor_key = actor_key or active_player_key(state) or "player"
     if actor_key == active_player_key(state) and turn_expired(state):
-        return pass_turn(state, actor_key)
+        # Turno esgotado: recusa sem agir. Passar o turno aqui mudava a versão, e os
+        # serviços liam isso como "consumível usado" e descontavam o item sem curar.
+        # A oportunidade vencida é gasta uma única vez por act/expire_turn.
+        return state
     if not combat_consumable_usable(
         state,
         item_id,

@@ -391,6 +391,13 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.purification.nareth.iii": "n",
     "consumable.heal.varzeas.iv": "W",
     "consumable.purification.varzeas.iv": "w",
+    "consumable.antidote.nareth.iii": "an",
+    "consumable.protection.nareth.iii": "pn",
+    "consumable.dispeller.nareth.iii": "dn",
+    "consumable.antidote.varzeas.iv": "av",
+    "consumable.protection.varzeas.iv": "pv",
+    "consumable.dispeller.varzeas.iv": "dv",
+    "consumable.warding.varzeas.iv": "rv",
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 
