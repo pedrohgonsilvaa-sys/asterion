@@ -56,7 +56,7 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
     screen = render_combat(view)
     # Prólogo §8: narração persistente, HUD do inimigo, HUD do personagem, turno, Histórico.
     assert screen.text.startswith(
-        "<i>🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos.</i>\n\n"
+        "<i>🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos.</i>\n\n"
         "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
     )
     assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text

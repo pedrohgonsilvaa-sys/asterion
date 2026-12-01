@@ -226,7 +226,7 @@ def p1_party_combat_profile(combat_id: UUID, members: tuple[P1PartyMember, ...])
         ai_cycle=("bite", "bite", "charge"),
         tutorial=None,
         flavor=P1_FLAVOR,
-        opening_log="🐺 Cão Cinéreo bloqueia o caminho.",
+        opening_log="🐺 Um cão bloqueia o caminho.",
         configuration_snapshot=configurations[members[0].actor_key],
         player_actions_by_fighter=actions_by_fighter,
         player_configuration_snapshots=configurations,
@@ -243,7 +243,7 @@ P1_CONTENT_ID = "p1_step3_scripted_dog"
 P1_FLAVOR = (
     "Os sulcos desaparecem onde a estrada se estreita entre pedras partidas. "
     "Antes que você possa seguir as marcas, um rosnado baixo rompe o silêncio. "
-    "Um Cão Cinéreo emerge da fuligem e fecha a passagem."
+    "Um vulto de pelo cinza emerge da fuligem e fecha a passagem."
 )
 
 
@@ -297,7 +297,7 @@ def p1_combat_profile(
         ai_cycle=("bite", "bite", "charge"),
         tutorial=None,
         flavor=P1_FLAVOR,
-        opening_log="🐺 Cão Cinéreo bloqueia o caminho.",
+        opening_log="🐺 Um cão bloqueia o caminho.",
         configuration_snapshot=(
             equipment_configuration.to_data(RULESET)
             if equipment_configuration is not None

@@ -499,3 +499,9 @@ Para este bloco, esse documento também registra as decisões adicionais já apr
 Este consolidado é suficiente como autoridade de **design, Lore, direção visual e produção de assets** quando usado com Fonte Mestra, Fontes Regionais e Visual/UI do pacote essencial. Referências históricas a `REPASSE_TECNICO.md` e referências de implementação a `docs/specs/OPTIONAL_SIDE_QUEST_BOSSES_V2.md` permanecem externas: elas não foram fornecidas neste conjunto e não são reconstruídas por inferência. Para tarefas estritamente de estado de código/implementação ou da regra técnica específica de Chefe opcional de S18, anexar a especificação correspondente.
 
 ---
+
+---
+
+#### Override regional — Braseiros do Desbravar (decisão do autor, 2026-12-01)
+
+> **Override regional — Braseiros do Desbravar.** Por decisão do autor (2026-12-01), os três Braseiros encontrados pelo Desbravar (Vento Morto, Galhos Mortos e Poente) deixam de ser descobertas únicas e passam a ser **repetíveis**. Cada um continua registrando o Braseiro para o personagem, que pode Descansar nele sempre que quiser. Só a **primeira** descoberta dá XP; as seguintes não dão XP. O peso no sorteio dos Braseiros sobe de 50 para 100 (a porcentagem exata é decisão do próprio código, ver `domain/road.py`). Nada além disto é sobrescrito; a Cripta, as Galerias e as demais descobertas seguem como estão.

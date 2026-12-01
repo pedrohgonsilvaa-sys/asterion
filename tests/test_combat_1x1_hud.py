@@ -287,7 +287,7 @@ def test_every_creature_has_three_distinct_narratives():
 
     for creature in CREATURE_CATALOG:
         if creature.creature_id in ROAD_CREATURE_TEXT:
-            options = road_narrations_for_name(creature.name)
+            options = road_narrations_for_name(creature.name, "")
             assert len(set(options)) == 3, creature.creature_id
 
 

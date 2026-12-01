@@ -22,386 +22,659 @@ _FALLBACK = RoadCreatureText(
 )
 
 ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
-    # Estrada das Cinzas, Charneca, Bosque, Ruínas (Terras do Ocaso)
     "dog_cinereo": RoadCreatureText(
         "🐺",
-        "O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos.",
-        "O Cão Cinéreo avança alguns passos, testa a distância e baixa o corpo, pronto "
-        "para atacar.",
+        (
+        "Em {local}, um rosnado grave vem da fuligem. Um cão de pelo cinza, costelas"
+        "à mostra e focinho sujo, avança sem pressa, farejando o ar como quem já"
+        "conhece o seu cheiro."
+    ),
+        (
+        "O animal avança alguns passos, testa a distância e baixa o corpo, pronto"
+        "para atacar."
+    ),
     ),
     "corvo_fuligem": RoadCreatureText(
         "🐦",
-        "O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os "
-        "olhos acompanham cada movimento.",
-        "O Corvo de Fuligem abre as asas por um instante, deslocando a fuligem ao redor "
-        "antes de se preparar para avançar.",
+        (
+        "Em {local}, um corvo de penas acinzentadas inclina a cabeça e te observa com"
+        "um olho só, como quem calcula o peso da sua mochila."
+    ),
+        "O pássaro abre as asas, espalhando fuligem, e se prepara para avançar.",
     ),
     "alfa_cinereo": RoadCreatureText(
         "🐺",
-        "O Alfa Cinéreo surge à frente do bando, maior e mais atento que os outros. Ele "
-        "não rosna: apenas observa.",
-        "O Alfa Cinéreo ergue a cabeça, reconhece o perigo e avança com o corpo baixo.",
+        (
+        "Em {local}, o bando inteiro se cala ao mesmo tempo. Entre os vultos, um cão"
+        "maior sai da fumaça, com cicatrizes brancas cruzando o focinho, e se"
+        "posiciona no meio da estrada sem nenhum rosnado. Ele já sabe que vai vencer."
+    ),
+        "O líder ergue a cabeça, reconhece o perigo e avança com o corpo baixo.",
     ),
     "peregrino_calcinado": RoadCreatureText(
         "🧍",
-        "O Peregrino Calcinado bloqueia a passagem, com a pele queimada e os passos lentos.",
-        "O Peregrino Calcinado ergue o cajado e avança, sem dizer uma palavra.",
+        (
+        "Em {local}, um homem de pele queimada arrasta o cajado pela estrada. Ele não"
+        "olha para você; murmura uma prece rouca, como se você fosse parte de um"
+        "castigo que já viu chegar."
+    ),
+        "A figura ergue o cajado e avança, sem dizer uma palavra.",
     ),
     "aranha_cinza": RoadCreatureText(
         "🕷️",
-        "A Aranha de Cinza desce dos galhos, deixando um fio cinzento que balança no ar.",
-        "A Aranha de Cinza se firma nas patas e prepara o bote sobre a estrada.",
+        (
+        "Em {local}, um fio cinzento cruza o caminho, balançando no vento. Logo as"
+        "patas finas aparecem nos galhos, uma a uma, medindo o espaço entre você e a"
+        "estrada."
+    ),
+        "A aranha firma as patas e prepara o bote sobre a estrada.",
     ),
     "cervo_escoriado": RoadCreatureText(
         "🦌",
-        "O Cervo Escoriado surge entre as raízes, com a pele arranhada e a cabeça baixa.",
-        "O Cervo Escoriado bate as patas no chão e avança com os chifres baixos.",
+        (
+        "Em {local}, entre as raízes, a pelagem arranhada de um cervo aparece coberta"
+        "de cortes e sangue seco. Ele não foge: baixa a cabeça e mostra os chifres,"
+        "como quem já lutou muito hoje."
+    ),
+        "O cervo bate as patas no chão e avança com os chifres baixos.",
     ),
     "carnical_fuligem": RoadCreatureText(
         "🦴",
-        "O Carniçal de Fuligem se arrasta pelo caminho, coberto de cinza e com cheiro de "
-        "carne queimada.",
-        "O Carniçal de Fuligem cambaleia em sua direção, sem hesitar.",
+        (
+        "Em {local}, um corpo quase sem pelos se arrasta pela cinza, deixando um"
+        "rastro de pó. Ele levanta a cabeça devagar, com um estalo seco no pescoço, e"
+        "fareja o ar em sua direção."
+    ),
+        "A criatura cambaleia em sua direção, sem hesitar.",
     ),
     "mariposa_brasa": RoadCreatureText(
         "🦋",
-        "A Mariposa de Brasa se aproxima, com as asas que brilham como carvão aceso.",
-        "A Mariposa de Brasa bate as asas e espalha fagulhas ao avançar.",
+        (
+        "Em {local}, uma mariposa pousa à sua frente, e as asas pulsam em um brilho"
+        "que lembra brasa soprada. Cada batida espalha fagulhas que caem sobre a"
+        "estrada e somem na cinza."
+    ),
+        "A mariposa bate as asas e espalha fagulhas ao avançar.",
     ),
     "vigia_rachado": RoadCreatureText(
         "🗿",
-        "O Vigia Rachado bloqueia o caminho, com o corpo de pedra cheio de fendas.",
-        "O Vigia Rachado ergue o braço rachado e avança devagar, mas firme.",
+        (
+        "Em {local}, uma estátua de pedra se move com um rangido longo. Poeira cai"
+        "das fendas do corpo enquanto ela vira a cabeça lentamente em sua direção,"
+        "como se tivesse esperado por você desde antes da estrada existir."
+    ),
+        "A pedra estala quando a criatura ergue o braço e avança devagar, mas firme.",
     ),
     "custodio_sem_rosto": RoadCreatureText(
         "🕯️",
-        "O Custódio Sem Rosto se aproxima devagar, com um capuz vazio e passos firmes.",
-        "O Custódio Sem Rosto ergue a arma e avança sem emitir som.",
+        (
+        "Em {local}, um capuz vazio se volta para você, sem nenhum rosto por trás. O"
+        "guardião não respira nem emite som; apenas se posiciona no caminho, com a"
+        "mão erguida como um aviso."
+    ),
+        "O guardião de capuz ergue a arma e avança sem emitir som.",
     ),
     "custodio_poente": RoadCreatureText(
         "🕯️",
-        "O Custódio do Poente aparece na luz vermelha do fim de tarde, com a armadura "
-        "riscada pelo sol.",
-        "O Custódio do Poente firma a lança e avança na direção do caminho.",
+        (
+        "Em {local}, a luz do fim de tarde escorre pela armadura de um guardião alto,"
+        "que avança contra o sol como se o próprio poente fosse seu inimigo. A cada"
+        "passo, a placa de metal solta um clarão vermelho que cega por um instante."
+        "Ele não ergue a voz: basta a lança se firmar no chão para você entender que"
+        "não há como passar sem lutar."
+    ),
+        "O guardião firma a lança e avança na direção do caminho.",
     ),
     "viuva_fuligem": RoadCreatureText(
         "🕷️",
-        "A Viúva da Fuligem desce pelo fio de cinza, com as patas finas tocando o chão "
-        "sem pressa.",
-        "A Viúva da Fuligem se move de lado e avança com o bote.",
+        (
+        "Em {local}, um fio cinzento pende na sua frente, balançando devagar. Ao"
+        "final dele, uma aranha de patas finas gira o corpo para você, paciente, como"
+        "quem já sabe que a rede está pronta."
     ),
-    # Várzeas e Nareth (região Brejos, Campinas, Campos, Canais e Observatório)
+        "A aranha se move de lado e avança com o bote.",
+    ),
     "abutre_marco": RoadCreatureText(
         "🦅",
-        "O Abutre de Marco desce em círculos sobre a estrada, acompanhando cada movimento "
-        "seu com o olhar.",
-        "O Abutre de Marco dobra as asas e mergulha de uma vez, sem dar tempo de reação.",
+        (
+        "Em {local}, um abutre pousa sobre o marco de pedra da estrada e abre as asas"
+        "devagar, avaliando você de cima a baixo. Ele não tem pressa: sabe que a"
+        "estrada sempre leva a alguém que vai cair."
+    ),
+        "O abutre dobra as asas e mergulha de uma vez, sem dar tempo de reação.",
     ),
     "alfa_horizonte": RoadCreatureText(
         "🐺",
-        "O Alfa do Horizonte aparece na linha do campo, com o pelo pálido e os passos "
-        "calculados.",
-        "O Alfa do Horizonte firma as patas e mede a distância antes do primeiro ataque.",
+        (
+        "Em {local}, no alto da colina, uma silhueta pálida se destaca contra o céu."
+        "Ela desce devagar, e cada passo deixa uma marca firme no capim, como se o"
+        "campo inteiro reconhecesse quem comanda aquela caçada."
+    ),
+        "O líder firma as patas e mede a distância antes do primeiro ataque.",
     ),
     "alfa_salmoura": RoadCreatureText(
         "🐺",
-        "O Alfa de Salmoura emerge da água rasa, com o pelo encharcado e os olhos fixos "
-        "em você.",
-        "O Alfa de Salmoura sacode a água do corpo e avança pelo lodo.",
+        (
+        "Em {local}, a água da várzea se agita, e um animal enorme se ergue com o"
+        "pelo encharcado de sal e lama. Ele sacode o corpo sem pressa, espalhando"
+        "gotas que ardem nos olhos, e rosna baixo, sem tirar o olhar de você."
+    ),
+        "O líder sacode a água do corpo e avança pelo lodo.",
     ),
     "aranha_junco": RoadCreatureText(
         "🕷️",
-        "A Aranha de Junco se esconde entre os caules secos, movendo-se sem fazer barulho.",
-        "A Aranha de Junco surge do meio dos juncos, pronta para o bote.",
+        (
+        "Em {local}, os juncos se abrem sem barulho, e uma aranha de patas longas"
+        "aparece entre os caules, quieta, quase transparente contra o verde do"
+        "pântano."
+    ),
+        "A aranha surge do meio dos juncos, pronta para o bote.",
     ),
     "cao_salmoura": RoadCreatureText(
         "🐺",
-        "O Cão de Salmoura surge da lama com o focinho manchado de sal e um rosnado grave.",
-        "O Cão de Salmoura baixa o corpo e avança, deixando um rastro de água suja.",
+        (
+        "Em {local}, um latido rouco ecoa pela várzea. Um cão encharcado surge da"
+        "lama, com os dentes manchados de sal e o pelo colado ao corpo, furioso e sem"
+        "hesitar."
+    ),
+        "O cão baixa o corpo e avança, deixando um rastro de água suja.",
     ),
     "cervo_ferrugem": RoadCreatureText(
         "🦌",
-        "O Cervo Ferrugem aparece entre os juncos, com a pelagem coberta de ferrugem.",
-        "O Cervo Ferrugem baixa a cabeça e se prepara para investir.",
+        (
+        "Em {local}, entre os juncos, um cervo ergue a cabeça devagar. A pelagem"
+        "range como metal velho a cada movimento, e a galhada desce gotejando"
+        "ferrugem sobre a água."
+    ),
+        "O cervo baixa a cabeça e se prepara para investir.",
     ),
     "coletor_hematico": RoadCreatureText(
         "🩸",
-        "O Coletor Hemático caminha entre os tubos da várzea, carregando recipientes "
-        "manchados.",
-        "O Coletor Hemático estende as mãos com as ferramentas de coleta e avança.",
+        (
+        "Em {local}, entre os tubos da várzea, uma figura de vestes manchadas para"
+        "junto aos recipientes e vira o rosto devagar. Ela carrega o vermelho seco"
+        "das mãos como quem coleta algo há muito tempo, e agora o olhar recai sobre"
+        "você, com a calma de quem já decidiu que você será a próxima amostra."
+    ),
+        "O coletor estende as ferramentas de coleta e avança.",
     ),
     "enxerto_horto": RoadCreatureText(
         "🌱",
-        "O Enxerto de Horto cresce entre as mudas, com raízes que se esticam em sua direção.",
-        "O Enxerto de Horto estende os galhos e avança arrastando raízes pelo chão.",
+        (
+        "Em {local}, as mudas se agitam nos canteiros, e uma massa de raízes se"
+        "levanta do chão. Os galhos se esticam em sua direção, devagar, como braços"
+        "que aprenderam a caminhar."
+    ),
+        "A criatura estende os galhos e avança arrastando raízes pelo chão.",
     ),
     "errante_valas": RoadCreatureText(
         "🚶",
-        "A Errante das Valas caminha pelo fundo do canal, com a roupa encharcada e o passo "
-        "arrastado.",
-        "A Errante das Valas ergue os braços e avança pela lama.",
+        (
+        "Em {local}, uma figura encharcada sobe do canal, pingando água suja. Ela"
+        "para na estrada, em silêncio, e ergue o rosto como quem reconhece você de"
+        "algum lugar, ou de algum afogamento."
+    ),
+        "A figura ergue os braços e avança pela lama.",
     ),
     "escaravelho_canal": RoadCreatureText(
         "🪲",
-        "O Escaravelho de Canal rasteja pela margem, com a carapaça molhada brilhando.",
-        "O Escaravelho de Canal se ergue nas patas traseiras e avança.",
+        (
+        "Em {local}, uma carapaça molhada sobe pela margem, brilhando sob a luz"
+        "fraca. O besouro para, mede você com as antenas e prepara as patas"
+        "dianteiras, pronto para investir."
+    ),
+        "O escaravelho se ergue nas patas traseiras e avança.",
     ),
     "galgo_meridiano": RoadCreatureText(
         "🐺",
-        "O Galgo do Meridiano surge correndo pela linha do campo, veloz e sem pausa.",
-        "O Galgo do Meridiano freia de repente e se lança sobre você.",
+        (
+        "Em {local}, uma sombra veloz corta o campo em linha reta. Ela para de"
+        "repente, a poucos passos de você, levantando poeira, e a silhueta magra de"
+        "um galgo se mostra, com os músculos tensos."
+    ),
+        "O galgo freia de repente e se lança sobre você.",
     ),
     "garca_ferruginosa": RoadCreatureText(
         "🦩",
-        "A Garça Ferruginosa levanta voo entre os juncos, com as penas enferrujadas.",
-        "A Garça Ferruginosa abre o bico e mergulha em sua direção.",
+        (
+        "Em {local}, a garça pousa nos juncos com o bico longo e enferrujado apontado"
+        "para você. As penas rangem ao vento, e ela fixa o olhar, imóvel, como uma"
+        "lança esperando a hora certa."
+    ),
+        "A garça abre o bico e mergulha em sua direção.",
     ),
     "lampreia_varzea": RoadCreatureText(
         "🪱",
-        "A Lampreia de Várzea se arrasta pela água com a boca circular aberta.",
-        "A Lampreia de Várzea se enrola e avança, buscando se prender a você.",
+        (
+        "Em {local}, algo se ergue da água turva: uma boca circular, aberta e cheia"
+        "de dentes miúdos, que se fecha e se abre devagar, buscando o calor da sua"
+        "pele."
+    ),
+        "A criatura se enrola e avança, buscando se prender a você.",
     ),
     "mariposa_breu_verde": RoadCreatureText(
         "🦋",
-        "A Mariposa do Breu Verde pousa no tronco, com as asas escuras e um brilho esverdeado.",
-        "A Mariposa do Breu Verde se solta do tronco e avança em voo rasante.",
+        (
+        "Em {local}, uma mariposa de asas escuras bate devagar no tronco, e um brilho"
+        "esverdeado paira no ar em volta dela. O ar fica pesado de cheiro doce e"
+        "resina."
+    ),
+        "A mariposa se solta do tronco e avança em voo rasante.",
     ),
     "mariposa_eixo": RoadCreatureText(
         "🦋",
-        "A Mariposa do Eixo gira em torno de um ponto invisível, marcando o campo com o voo.",
-        "A Mariposa do Eixo muda de direção e avança de repente.",
+        (
+        "Em {local}, a mariposa traça círculos cada vez mais fechados ao seu redor,"
+        "como se desenhasse no ar uma marca que só ela consegue ler. O zumbido vai"
+        "ficando mais próximo."
+    ),
+        "A mariposa muda de direção e avança de repente.",
     ),
     "mariposa_soro": RoadCreatureText(
         "🦋",
-        "A Mariposa de Soro flutua sobre a poça, deixando gotas pálidas no ar.",
-        "A Mariposa de Soro desce em espiral e avança sobre você.",
+        (
+        "Em {local}, a mariposa paira sobre a poça, e gotas pálidas escorrem das asas"
+        "finas. Ao tocar o chão, deixam um rastro claro que cheira a sal e a algo"
+        "azedo."
+    ),
+        "A mariposa desce em espiral e avança sobre você.",
     ),
     "portador_rubro": RoadCreatureText(
         "🏺",
-        "O Portador Rubro carrega um recipiente vermelho que escorre pelas mãos.",
-        "O Portador Rubro ergue o recipiente e avança, deixando um rastro vermelho.",
+        (
+        "Em {local}, um homem de mãos tingidas de vermelho segura um recipiente junto"
+        "ao peito e avança, pingando a cada passo. O cheiro de ferro chega antes"
+        "dele, denso e doce."
+    ),
+        "O portador ergue o recipiente e avança, deixando um rastro vermelho.",
     ),
     "carrasco_casca": RoadCreatureText(
         "🪓",
-        "O Carrasco de Casca surge entre as árvores, com uma carapaça rachada e o corpo tenso.",
-        "O Carrasco de Casca ergue a carapaça e se prepara para golpear.",
+        (
+        "Em {local}, um golpe seco ecoa na mata. Da sombra de um tronco sai uma"
+        "figura de carapaça rachada, que range a cada movimento. Ela se posiciona à"
+        "sua frente de ombros tensos, e o silêncio que se segue é pior que qualquer"
+        "grito."
+    ),
+        "A criatura ergue a carapaça e se prepara para golpear.",
     ),
     "serpe_campinas": RoadCreatureText(
         "🐍",
-        "A Serpe das Campinas se levanta da grama alta, com o corpo longo e as escamas "
-        "empoeiradas.",
-        "A Serpe das Campinas arqueia o pescoço e ataca em um bote rápido.",
+        (
+        "Em {local}, a grama alta se abre em linha e uma serpe longa desliza entre os"
+        "caules, deixando um rastro de poeira. O corpo se move sem ruído, com a"
+        "cabeça sempre baixa, perto do chão."
+    ),
+        "A serpe arqueia o pescoço e ataca em um bote rápido.",
     ),
     "serpe_eixo": RoadCreatureText(
         "🐍",
-        "A Serpe do Eixo desliza em linha reta pelo campo, sem desviar o olhar de você.",
-        "A Serpe do Eixo se enrola e ataca num bote certeiro.",
+        (
+        "Em {local}, a serpe avança sem curvas, em linha reta, como se a estrada"
+        "inteira tivesse sido traçada para ela. Quando para a poucos passos de você,"
+        "a língua bifurcada corta o ar e o silêncio fica pesado como chumbo."
+    ),
+        "A serpe se enrola e ataca num bote certeiro.",
     ),
     "vigia_meridiano": RoadCreatureText(
         "🗿",
-        "O Vigia do Meridiano observa a linha do horizonte, sem piscar.",
-        "O Vigia do Meridiano gira o corpo e avança em sua direção.",
+        (
+        "Em {local}, uma figura de pedra gira devagar o corpo, com um rangido longo,"
+        "e passa a mirar você. A linha do horizonte atrás dela parece ter sido feita"
+        "para emoldurar o seu fim."
+    ),
+        "A estátua gira o corpo e avança em sua direção.",
     ),
     "vigia_hemaris": RoadCreatureText(
         "🗿",
-        "O Vigia Hemaris está de guarda entre as galerias, com marcas de sangue seco no corpo.",
-        "O Vigia Hemaris dá um passo à frente e ergue a guarda.",
+        (
+        "Em {local}, um guardião de pedra se desprende da parede da galeria, com"
+        "marcas de sangue seco escorrendo pelo corpo. Ele dá um passo à frente, e o"
+        "estalo ecoa por todo o corredor."
+    ),
+        "O guardião dá um passo à frente e ergue a guarda.",
     ),
     "viuva_rubra": RoadCreatureText(
         "🕷️",
-        "A Viúva Rubra se esconde sob as folhas, com o abdômen vermelho à mostra.",
-        "A Viúva Rubra salta de sob as folhas e avança.",
+        (
+        "Em {local}, uma pata afasta as folhas com cuidado, e um abdômen vermelho"
+        "vivo aparece no meio da sombra. A aranha se ergue em alerta, e cada pelo do"
+        "corpo parece vibrar com a intenção de atacar."
+    ),
+        "A aranha salta de sob as folhas e avança.",
     ),
     "cervo_horizonte": RoadCreatureText(
         "🦌",
-        "O Cervo do Horizonte surge no limite do campo, quase transparente contra o céu.",
-        "O Cervo do Horizonte se move devagar e então investe de repente.",
+        (
+        "Em {local}, o cervo cruza o campo quase sem peso, e o contorno some contra o"
+        "céu. Você só o nota quando ele se move, e então ele já está parado diante de"
+        "você, como se sempre tivesse estado ali."
+    ),
+        "O cervo se move devagar e então investe de repente.",
     ),
     "casca_errante": RoadCreatureText(
         "🪵",
-        "A Casca Errante avança pela estrada como um tronco vivo, rangendo a cada passo.",
-        "A Casca Errante range e se inclina, pronta para atacar.",
+        (
+        "Em {local}, a casca range e se endireita na estrada, como um tronco que"
+        "decidiu caminhar. A madeira estala a cada passo, e cada nó do corpo parece"
+        "um olho antigo fixo em você."
+    ),
+        "A casca range e se inclina, pronta para atacar.",
     ),
     "casco_invertido": RoadCreatureText(
         "🐴",
-        "O Casco Invertido surge do campo com a cabeça virada para trás e um passo estranho.",
-        "O Casco Invertido fica parado por um instante e avança com passos invertidos.",
+        (
+        "Em {local}, o casco bate no chão com a cabeça virada para trás, e o animal"
+        "avança de lado, num trote que não deveria existir. Cada passo é estranho,"
+        "como se o corpo tivesse sido montado ao contrário."
+    ),
+        "A criatura fica parada por um instante e avança com passos invertidos.",
     ),
     "custodio_invertido": RoadCreatureText(
         "🕯️",
-        "O Custódio Invertido surge de costas, carregando uma lanterna apagada.",
-        "O Custódio Invertido gira a lanterna e avança sem olhar para trás.",
+        (
+        "Em {local}, uma figura caminha de costas na sua direção, balançando uma"
+        "lanterna apagada. Cada passo é firme e sem hesitação, e ela só para quando a"
+        "sombra dela cobre seus pés."
     ),
-    # Vale do Escoadouro (VDE): Garganta, Mata, Baixios, Claustro
+        "O guardião gira a lanterna e avança sem olhar para trás.",
+    ),
     "gralha_vale": RoadCreatureText(
         "🐦",
-        "A Gralha do Vale cruza a névoa com um grasnado agudo, observando cada passo seu.",
-        "A Gralha do Vale desce sobre a estrada e ataca com as garras.",
+        (
+        "Em {local}, um grasnado agudo corta a névoa, e a gralha desce até um galho"
+        "baixo, de olho em cada gesto seu. As penas ficam úmidas, e o bico se abre"
+        "como quem já sabe o que quer."
+    ),
+        "A gralha desce sobre a estrada e ataca com as garras.",
     ),
     "lobo_musgoso": RoadCreatureText(
         "🐺",
-        "O Lobo Musgoso surge entre as raízes, com o pelo coberto de musgo e os olhos "
-        "fixos em você.",
-        "O Lobo Musgoso rosna baixo, abaixa o corpo e avança.",
+        (
+        "Em {local}, o lobo se ergue entre as raízes, e o musgo escorre do pelo a"
+        "cada passo. Ele fixa os olhos em você sem pressa, como um caçador que"
+        "cresceu junto com a própria mata."
+    ),
+        "O lobo rosna baixo, abaixa o corpo e avança.",
     ),
     "peregrino_enredado": RoadCreatureText(
         "🧍",
-        "O Peregrino Enredado bloqueia a passagem, preso em cipós que se mexem a cada passo.",
-        "O Peregrino Enredado puxa os cipós e avança em sua direção.",
+        (
+        "Em {local}, o peregrino se debate contra os cipós e, mesmo preso, avança"
+        "para você, arrastando o corpo pela trilha. Cada passo é uma luta, mas o"
+        "olhar não se afasta do seu."
+    ),
+        "O peregrino puxa os cipós e avança em sua direção.",
     ),
     "aranha_cipo": RoadCreatureText(
         "🕷️",
-        "A Aranha de Cipó desliza entre as trepadeiras, com as patas presas em fios verdes.",
-        "A Aranha de Cipó solta um fio e se lança em sua direção.",
+        (
+        "Em {local}, a aranha se solta de uma trepadeira e cai no caminho, com as"
+        "patas verdes abertas como uma armadilha. Ela se firma no chão e fica imóvel,"
+        "esperando."
+    ),
+        "A aranha solta um fio e se lança em sua direção.",
     ),
     "cervo_no": RoadCreatureText(
         "🦌",
-        "O Cervo do Nó aparece com a galhada entrelaçada por cipós.",
-        "O Cervo do Nó sacode a cabeça e avança com a galhada à frente.",
+        (
+        "Em {local}, os cipós se movem sem vento, e o cervo sai da mata com a galhada"
+        "entrelaçada e cheia de nós. Ele avança puxando cipós atrás de si, de cabeça"
+        "baixa."
+    ),
+        "O cervo sacode a cabeça e avança com a galhada à frente.",
     ),
     "no_feroz": RoadCreatureText(
         "🌿",
-        "O Nó-Feroz se enrola na trilha, com os nós tensos, prontos para se desfazer em golpe.",
-        "O Nó-Feroz se desenrola de uma vez e avança.",
+        (
+        "Em {local}, a trilha parece se enrolar sobre si mesma, e cada nó da"
+        "vegetação aperta um pouco mais ao redor do caminho. A criatura se ergue no"
+        "centro, tensa como uma corda prestes a arrebentar, e cada movimento seu faz"
+        "os nós estalarem."
+    ),
+        "A criatura se desenrola de uma vez e avança.",
     ),
     "sanguessuga_turfa": RoadCreatureText(
         "🪱",
-        "A Sanguessuga de Turfa se ergue da lama, com a boca circular cheia de pequenos dentes.",
-        "A Sanguessuga de Turfa se lança do chão e tenta se prender a você.",
+        (
+        "Em {local}, uma massa escura sai da lama com um estalo molhado e se vira"
+        "para você. A boca circular se abre, cheia de dentes miúdos, e o corpo se"
+        "estica em sua direção."
+    ),
+        "A criatura se lança do chão e tenta se prender a você.",
     ),
     "viuva_cipos": RoadCreatureText(
         "🕷️",
-        "A Viúva dos Cipós tece fios entre as trepadeiras, esperando sua aproximação.",
-        "A Viúva dos Cipós se solta do fio e avança em sua direção.",
+        (
+        "Em {local}, a aranha desce por um fio verde e para diante de você,"
+        "balançando no ar com as patas longas e curvas. Ela não se apressa: a teia"
+        "inteira já é território dela, e cada vibração denuncia a sua presença."
+    ),
+        "A aranha se solta do fio e avança em sua direção.",
     ),
     "vigia_enraizado": RoadCreatureText(
         "🗿",
-        "O Vigia Enraizado permanece imóvel no centro do claustro, com as raízes presas ao chão.",
-        "O Vigia Enraizado solta as raízes do chão e avança.",
+        (
+        "Em {local}, um braço de pedra se ergue no centro do claustro, e as raízes do"
+        "chão estalam ao redor. A estátua desperta devagar e fecha a passagem com a"
+        "calma de quem nunca precisou correr."
     ),
-    # Altos do Crânio: Escarpa, Pontes, Pedreiras, Bastilha
+        "A estátua solta as raízes do chão e avança.",
+    ),
     "creature.altos.abutre_fuligem": RoadCreatureText(
         "🦅",
-        "O Abutre da Fuligem desce das torres de cinza, batendo as asas contra o vento da escarpa.",
-        "O Abutre da Fuligem fecha as asas e mergulha sobre você.",
+        (
+        "Em {local}, o abutre pousa na escarpa, sacudindo as asas cobertas de cinza."
+        "Ele fixa o olhar no alto da encosta, e cada batida de asa levanta uma nuvem"
+        "que cobre a trilha."
+    ),
+        "O abutre fecha as asas e mergulha sobre você.",
     ),
     "creature.altos.carcaca_mineral": RoadCreatureText(
         "🪨",
-        "A Carcaça Mineral se levanta dos escombros, com placas de rocha soltas a cada passo.",
-        "A Carcaça Mineral range e avança, arrastando pedaços de rocha.",
+        (
+        "Em {local}, a carcaça se levanta entre os escombros com um estalo de pedra."
+        "Placas de rocha se ajeitam sobre o corpo, e cada passo faz o chão tremer."
+    ),
+        "A carcaça range e avança, arrastando pedaços de rocha.",
     ),
     "creature.altos.carneiro_peso": RoadCreatureText(
         "🐏",
-        "O Carneiro do Peso aparece na encosta, com a cabeça pesada e os olhos firmes.",
-        "O Carneiro do Peso baixa a cabeça e investe com toda a força.",
+        (
+        "Em {local}, o carneiro baixa a cabeça pesada e crava as patas na encosta. O"
+        "pelo cinzento parece feito de pedra, e os olhos fixam você com uma calma que"
+        "não é de paz."
+    ),
+        "O carneiro baixa a cabeça e investe com toda a força.",
     ),
     "creature.altos.escaravelho_basalto": RoadCreatureText(
         "🪲",
-        "O Escaravelho de Basalto rasteja pelas pedras negras, com a carapaça dura como rocha.",
-        "O Escaravelho de Basalto se ergue e avança com as patas firmes.",
+        (
+        "Em {local}, o escaravelho estala a carapaça negra e avança por entre as"
+        "pedras. Cada passo ecoa como uma batida de martelo, duro e silencioso."
+    ),
+        "O escaravelho se ergue e avança com as patas firmes.",
     ),
     "creature.altos.lagarto_escoria": RoadCreatureText(
         "🦎",
-        "O Lagarto de Escória se aquece sobre as pedras, com o corpo coberto de resíduo.",
-        "O Lagarto de Escória se impulsiona e avança com a cauda batendo no chão.",
+        (
+        "Em {local}, o lagarto se ergue das pedras mornas, soltando fagulhas de"
+        "resíduo a cada movimento. A pele coberta de escória raspa a rocha, e o olhar"
+        "é de quem já sentiu o calor antes de você."
+    ),
+        "O lagarto se impulsiona e avança com a cauda batendo no chão.",
     ),
     "creature.altos.lobo_escarpa": RoadCreatureText(
         "🐺",
-        "O Lobo de Escarpa surge na beira do penhasco, com o pelo cinzento e o olhar atento.",
-        "O Lobo de Escarpa rosna e avança pela trilha estreita.",
+        (
+        "Em {local}, o lobo desce pelas pedras soltas, sem tirar os olhos de você. O"
+        "pelo cinza se mistura à poeira da escarpa, e cada passo é firme, como quem"
+        "conhece cada pedra do caminho."
+    ),
+        "O lobo rosna e avança pela trilha estreita.",
     ),
     "creature.altos.morcego_chamine": RoadCreatureText(
         "🦇",
-        "O Morcego de Chaminé desce da fumaça, com as asas cheias de fuligem.",
-        "O Morcego de Chaminé mergulha em voo rápido sobre você.",
+        (
+        "Em {local}, o morcego cai da fumaça, batendo asas sujas de fuligem. Um"
+        "guincho agudo ecoa, e ele se lança em direção ao seu rosto com a precisão de"
+        "quem já voou em chaminés."
+    ),
+        "O morcego mergulha em voo rápido sobre você.",
     ),
     "creature.altos.quebra_cabos": RoadCreatureText(
         "⛓️",
-        "O Quebra-Cabos aparece entre os cabos de ferro, puxando correntes que rangem.",
-        "O Quebra-Cabos arranca um cabo do chão e avança contra você.",
+        (
+        "Em {local}, as correntes rangem e a criatura se posta entre os cabos de"
+        "ferro, arrastando elos soltos. O metal geme sob seu peso, e cada passo faz"
+        "um estalo metálico na escarpa."
+    ),
+        "A criatura arranca um cabo do chão e avança contra você.",
     ),
     "creature.altos.vigia_carga": RoadCreatureText(
         "🗿",
-        "O Vigia de Carga permanece de guarda junto aos fardos, com o olhar fixo na estrada.",
-        "O Vigia de Carga ergue a lança e avança sem pressa.",
+        (
+        "Em {local}, a figura ergue o olhar dos fardos e se vira, devagar, para você."
+        "A postura é de quem passou horas de guarda e não tem paciência para visitas."
+    ),
+        "O guarda ergue a lança e avança sem pressa.",
     ),
     "elite.altos.devorador_escoria": RoadCreatureText(
         "👹",
-        "O Devorador de Escória emerge do monte de rejeitos, com as mandíbulas cobertas "
-        "de resíduo.",
-        "O Devorador de Escória abre a boca e avança, arrastando pedaços de escória.",
+        (
+        "Em {local}, os rejeitos do monte começam a se mover sozinhos. Uma massa"
+        "enorme se levanta do lixo de metal e pedra, pingando resíduo das mandíbulas,"
+        "e a fome que emana dela faz a escarpa inteira ficar em silêncio. Ela não tem"
+        "pressa: sabe que tudo que cai ali acaba sendo devorado."
+    ),
+        "A criatura abre a boca e avança, arrastando pedaços de escória.",
     ),
     "elite.altos.quebra_escarpas": RoadCreatureText(
         "🪨",
-        "O Quebra-Escarpas desce a encosta batendo pedras no chão a cada passo.",
-        "O Quebra-Escarpas levanta um bloco de pedra e se lança contra você.",
+        (
+        "Em {local}, duas pedras batem uma na outra, e o estrondo faz a encosta"
+        "tremer. A criatura se ergue no meio dos rolamentos, com braços de rocha que"
+        "se fecham como um torno, e avança sem pressa, abrindo caminho."
+    ),
+        "A criatura levanta um bloco de pedra e se lança contra você.",
     ),
     "elite.altos.supervisor_carga": RoadCreatureText(
         "🦺",
-        "O Supervisor de Carga aparece com um bastão de ferro e o olhar de quem cobra cada passo.",
-        "O Supervisor de Carga bate o bastão no chão e avança para cima de você.",
+        (
+        "Em {local}, o bastão de ferro bate na palma da mão a cada passo, marcando um"
+        "ritmo que parece cobrar cada movimento seu. A figura se aproxima com a"
+        "postura de quem já anotou tudo no livro de carga."
     ),
-    # Confins do Ocaso: Marcha, Estradas Ausentes, Fraturas do Limiar, Nó Central
+        "O supervisor bate o bastão no chão e avança para cima de você.",
+    ),
     "creature.confins.andarilho_repetido": RoadCreatureText(
         "🚶",
-        "O Andarilho Repetido aparece no mesmo ponto da estrada, de novo e de novo.",
-        "O Andarilho Repetido para, vira-se devagar e avança em sua direção.",
+        (
+        "Em {local}, ele surge de novo, com o mesmo passo, na mesma curva da estrada."
+        "O corpo parece idêntico ao de antes, e ainda assim você sente que ele nunca"
+        "esteve tão perto."
+    ),
+        "O andarilho para, vira-se devagar e avança em sua direção.",
     ),
     "creature.confins.aranha_limiar": RoadCreatureText(
         "🕷️",
-        "A Aranha de Limiar surge na fronteira entre a estrada e a névoa, com fios que brilham.",
-        "A Aranha de Limiar atravessa o fio num salto e ataca.",
+        (
+        "Em {local}, os fios brilham na fronteira entre a estrada e a névoa. A aranha"
+        "se firma no meio deles, quieta e atenta, medindo o limite entre os dois"
+        "mundos."
+    ),
+        "A aranha atravessa o fio num salto e ataca.",
     ),
     "creature.confins.cao_nevoa": RoadCreatureText(
         "🐺",
-        "O Cão de Névoa surge das brumas com o corpo quase invisível e os olhos brilhando.",
-        "O Cão de Névoa se dissolve por um instante e reaparece ao seu lado, pronto para atacar.",
+        (
+        "Em {local}, o cão se desenha aos poucos na névoa, e só os olhos brilhantes"
+        "denunciam o corpo. Cada passo parece levá-lo para longe, e ainda assim ele"
+        "está ao seu lado."
+    ),
+        (
+        "O cão se dissolve por um instante e reaparece ao seu lado, pronto para"
+        "atacar."
+    ),
     ),
     "creature.confins.casca_reflexo": RoadCreatureText(
         "🪵",
-        "A Casca de Reflexo se move no espelho da poça, como se tivesse duas imagens.",
-        "A Casca de Reflexo gira e avança, com a imagem refletida se movendo antes dela.",
+        (
+        "Em {local}, a casca se move na poça, e a imagem dela chega antes do corpo."
+        "Você vê o reflexo se mexer, e só depois a madeira real se levanta, devagar."
+    ),
+        "A casca gira e avança, com a imagem refletida se movendo antes dela.",
     ),
     "creature.confins.cervo_passo_duplo": RoadCreatureText(
         "🦌",
-        "O Cervo de Passo Duplo deixa pegadas em dois tempos, como se caminhasse duas vezes.",
-        "O Cervo de Passo Duplo dá dois passos e investe antes que você reaja.",
+        (
+        "Em {local}, o cervo caminha, e as pegadas aparecem duas vezes, uma atrás da"
+        "outra. Ele se move em dois tempos, como se cada passo fosse dado em dois"
+        "lugares ao mesmo tempo."
+    ),
+        "O cervo dá dois passos e investe antes que você reaja.",
     ),
     "creature.confins.gralha_duas_sombras": RoadCreatureText(
         "🐦",
-        "A Gralha de Duas Sombras pousa na estrada, projetando duas sombras no chão.",
-        "A Gralha de Duas Sombras levanta voo e ataca em rasante.",
+        (
+        "Em {local}, a gralha grasna, e cada sombra no chão se move por conta"
+        "própria. A ave pousa entre as duas e observa você com olhos que não parecem"
+        "obedecer à luz."
+    ),
+        "A gralha levanta voo e ataca em rasante.",
     ),
     "creature.confins.mariposa_sem_horizonte": RoadCreatureText(
         "🦋",
-        "A Mariposa sem Horizonte voa em círculos que não parecem ter fim.",
-        "A Mariposa sem Horizonte muda de direção e avança sobre você.",
+        (
+        "Em {local}, a mariposa voa em círculos que não parecem ter fim. Ao redor"
+        "dela, o ar não tem limite, e de repente ela passa a voar em sua direção."
+    ),
+        "A mariposa muda de direção e avança sobre você.",
     ),
     "creature.confins.sanguessuga_palida": RoadCreatureText(
         "🪱",
-        "A Sanguessuga Pálida se arrasta pelo chão úmido, deixando um rastro claro.",
-        "A Sanguessuga Pálida se ergue e tenta se prender a você.",
+        (
+        "Em {local}, um rastro claro surge na terra molhada, e a sanguessuga rasteja"
+        "em sua direção, com o corpo mole se contraindo a cada passo. Ela não tem"
+        "pressa, e a terra parece reconhecer o seu peso."
+    ),
+        "A sanguessuga se ergue e tenta se prender a você.",
     ),
     "creature.confins.vigia_desfasado": RoadCreatureText(
         "🗿",
-        "O Vigia Desfasado aparece num ponto da estrada e logo em outro, sem se mover de fato.",
-        "O Vigia Desfasado surge à sua frente e avança com a guarda erguida.",
+        (
+        "Em {local}, a figura aparece diante de você e, no mesmo instante, atrás de"
+        "você. Dois pares de olhos vazios se fixam no seu corpo, e a estrada parece"
+        "ter se dobrado em torno de vocês."
+    ),
+        "A figura surge à sua frente e avança com a guarda erguida.",
     ),
     "elite.confins.custodio_desfasado": RoadCreatureText(
         "🕯️",
-        "O Custódio Desfasado se move um instante atrás da própria sombra, como se o tempo "
-        "o tivesse separado.",
-        "O Custódio Desfasado surge à sua frente e ataca antes que você perceba o movimento.",
+        (
+        "Em {local}, o guardião avança, e a sombra dele chega um instante depois do"
+        "corpo. O tempo parece se partir ao meio, e cada passo ecoa em dois momentos"
+        "diferentes, como se ele caminhasse em dois dias ao mesmo tempo."
+    ),
+        "O guardião surge à sua frente e ataca antes que você perceba o movimento.",
     ),
     "elite.confins.predador_duas_pegadas": RoadCreatureText(
         "🐾",
-        "O Predador de Duas Pegadas deixa marcas que parecem de dois animais ao mesmo tempo.",
-        "O Predador de Duas Pegadas salta de dois lugares ao mesmo tempo e ataca.",
+        (
+        "Em {local}, um rosnado baixo chega de dois lugares ao mesmo tempo. Marcas"
+        "duplas surgem na terra, e o predador se mostra enorme e calmo, como se a"
+        "estrada inteira fosse o território dele e você apenas um visitante."
+    ),
+        "O predador salta de dois lugares ao mesmo tempo e ataca.",
     ),
     "elite.confins.viuva_intervalo": RoadCreatureText(
         "🕷️",
-        "A Viúva de Intervalo tece fios entre dois instantes, e cada pausa parece durar mais.",
-        "A Viúva de Intervalo se contrai e lança um fio em sua direção.",
+        (
+        "Em {local}, a aranha estica um fio de uma pausa a outra e desce por ele,"
+        "devagar, como se o intervalo entre dois instantes fosse uma teia. Cada"
+        "respiração sua parece alongar o tempo em volta dela."
+    ),
+        "A aranha se contrai e lança um fio em sua direção.",
     ),
 }
 
@@ -427,14 +700,22 @@ def creature_emoji_for_name(name: str | None) -> str | None:
     return ROAD_CREATURE_TEXT[creature_id].emoji
 
 
-def road_narrations_for_name(name: str | None) -> tuple[str, ...] | None:
-    """As 3 narrações de pareamento da criatura (``None`` se não há texto próprio)."""
+def fill_local(text: str, location: str) -> str:
+    """Troca o ``{local}`` do texto pelo nome do local da luta."""
+    return text.replace("{local}", location)
+
+
+def road_narrations_for_name(name: str | None, location: str) -> tuple[str, ...] | None:
+    """As 3 narrações de pareamento da criatura, com o local (``None`` sem texto próprio)."""
     from asterion.bot.road_narrative_variants import EXTRA_NARRATIONS
 
     creature_id = _CREATURE_ID_BY_NAME.get(name or "")
     if creature_id is None or creature_id not in ROAD_CREATURE_TEXT:
         return None
-    return (
-        ROAD_CREATURE_TEXT[creature_id].narration,
-        *EXTRA_NARRATIONS.get(creature_id, ()),
+    return tuple(
+        fill_local(text, location)
+        for text in (
+            ROAD_CREATURE_TEXT[creature_id].narration,
+            *EXTRA_NARRATIONS.get(creature_id, ()),
+        )
     )

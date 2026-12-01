@@ -230,7 +230,7 @@ def _history_lines(combat, player, enemy, enemy_emoji: str) -> list[str]:
 # cada criatura do primeiro combate (decisão fechada do autor, Prólogo §8).
 PERSISTENT_NARRATION = {
     "dog_cinereo": (
-        "🐺 O Cão Cinéreo surge entre a fuligem, corpo baixo e olhos atentos."
+        "🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos."
     ),
     "corvo_fuligem": (
         "🐦 O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os "
@@ -239,7 +239,7 @@ PERSISTENT_NARRATION = {
 }
 OPENING_HISTORY = {
     "dog_cinereo": (
-        "🐺 <i>O Cão Cinéreo avança alguns passos, testa a distância e baixa o corpo, pronto "
+        "🐺 <i>O animal avança alguns passos, testa a distância e baixa o corpo, pronto "
         "para atacar.</i>"
     ),
     "corvo_fuligem": (

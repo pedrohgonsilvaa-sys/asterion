@@ -136,7 +136,7 @@ def test_first_turn_hud_has_no_level_and_one_narrative_line(enemy_id, emoji, ene
         "🟩" * 10,
     ]
     assert "Histórico" not in screen.text and "Turno" not in screen.text
-    assert PERSISTENT_NARRATION[enemy_id].startswith(f"{emoji} O {enemy_name} ")
+    assert PERSISTENT_NARRATION[enemy_id].startswith(f"{emoji} ")  # narração sem o nome da criatura
     assert "combate começa" not in screen.text
     assert "Nv." not in screen.text and "Nível" not in screen.text
     # As ações ficam uma por linha.

@@ -286,6 +286,7 @@ def render_road(view: RoadView) -> Screen:
                 "road",
                 0,
                 context=view.combat_context,
+                location=view.location,
                 combat_actor_key=view.combat_actor_key,
                 consumable_options=view.consumable_options,
                 consumable_screen=view.consumable_screen,
@@ -390,12 +391,14 @@ def render_road(view: RoadView) -> Screen:
             # Derrota no Desbravar: mesmo shell da Derrota de combate.
             return Screen(
                 blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
-                location_key(view.recovery_location or view.location),
+                location_key(view.location or view.recovery_location),
                 _result_keyboard(),
                 parse_mode="HTML",
             )
-        if view.result_id in LOCAL_DISCOVERIES:
-            return render_local_discovery(view)
+        if view.result_id in DISCOVERY_MOLDES:
+            return render_crypt_discovery(view)
+        if view.result_id in BRAZIER_DISCOVERY:
+            return render_brazier_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -1018,50 +1021,186 @@ CRYPT_DISCOVERY_TEXT = (
     "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
     "tempo."
 )
-GALLERIES_DISCOVERY_TEXT = (
-    "Entre as ruínas silenciosas, uma passagem esquecida surge entre pedras partidas e "
-    "estruturas consumidas pelo tempo. O caminho revela sinais de que aquele lugar "
-    "permaneceu oculto por muito tempo."
+MARCO_DISCOVERY_TEXT = (
+    "Sob a cinza, uma pedra fincada na beira da estrada traz marcas de mãos que passaram por "
+    "ali há muito tempo. Entre os entalhes quase apagados, ainda se lê uma seta apontando "
+    "para dentro da névoa, como se outros viajantes tivessem seguido por esse caminho antes "
+    "de você."
 )
-# Descobertas de Local do Desbravar: resultado → (Local, chave da Masmorra, narrativa).
-# Emoji e imagem vêm do catálogo oficial das Masmorras (decisão do autor 2026-12-01).
-LOCAL_DISCOVERIES = {
+LUZES_DISCOVERY_TEXT = (
+    "Ao longe, na beira da estrada, uma luz pálida pisca entre a fuligem. Não há fogo que a "
+    "explique, nem sombra de quem a acendeu. Ela some quando você se aproxima e reaparece "
+    "logo atrás."
+)
+PEDRA_DISCOVERY_TEXT = (
+    "Uma pedra chata, no meio da fuligem, traz sulcos feitos por mãos que não deixaram nome. "
+    "O padrão não se decifra à primeira vista, mas você tem a sensação de já tê-lo visto em "
+    "algum lugar."
+)
+ESTRUTURA_DISCOVERY_TEXT = (
+    "Sob as raízes, a terra cede e revela o contorno de uma construção de pedra coberta de "
+    "fuligem. Símbolos gastos cobrem as paredes, e o silêncio ao redor faz parecer que a "
+    "estrutura espera por alguém capaz de lê-los."
+)
+CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
+    "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
+    "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
+    "galhos."
+)
+GALERIAS_DISCOVERY_TEXT = (
+    "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
+    "carregado de cinza e silêncio. Degraus desgastados descem até uma escuridão que parece "
+    "guardada há muito tempo."
+)
+# Descobertas com o molde da Cripta: result_id -> (título, texto, arte, nome da Descoberta).
+DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
     "explore.tdo.charneca.cripta": (
-        "Cripta do Ocaso", "dungeon.tdo.cripta_ocaso", CRYPT_DISCOVERY_TEXT
+        "🏰 <b>Cripta do Ocaso</b>",
+        CRYPT_DISCOVERY_TEXT,
+        "dungeon.tdo.cripta_ocaso",
+        "Cripta do Ocaso",
     ),
     "explore.tdo.ruinas.galerias": (
-        "Galerias do Vigia", "dungeon.tdo.galerias_vigia", GALLERIES_DISCOVERY_TEXT
+        "🕳️ <b>Galerias do Vigia</b>",
+        GALERIAS_DISCOVERY_TEXT,
+        "dungeon.tdo.galerias_vigia",
+        "Galerias do Vigia",
+    ),
+    "explore.tdo.bosque.caminho_ocidental": (
+        "🧭 <b>Caminho Ocidental</b>",
+        CAMINHO_OCIDENTAL_DISCOVERY_TEXT,
+        None,  # sem arte própria: usa a arte do local da luta
+        "Caminho Ocidental",
+    ),
+    "explore.tdo.estrada.marco_viajantes": (
+        "🛣️ <b>Marco dos Viajantes</b>",
+        MARCO_DISCOVERY_TEXT,
+        None,
+        "Marco dos Viajantes",
+    ),
+    "explore.tdo.estrada.luzes": (
+        "🌫️ <b>Luzes na Estrada</b>",
+        LUZES_DISCOVERY_TEXT,
+        None,
+        "Luzes na Estrada",
+    ),
+    "explore.tdo.charneca.pedra_marcada": (
+        "🪨 <b>Pedra Marcada</b>",
+        PEDRA_DISCOVERY_TEXT,
+        None,
+        "Pedra Marcada",
+    ),
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "🏚️ <b>Estrutura Enterrada</b>",
+        ESTRUTURA_DISCOVERY_TEXT,
+        None,
+        "Estrutura Enterrada",
+    ),
+}
+# Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
+EXTRA_REWARD_LINES = {
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "📖 <b>Códice</b> · <code>Antigos Asterianos atualizado</code>"
     ),
 }
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 
-def render_local_discovery(view: RoadView, result_id: str | None = None) -> Screen:
-    """Molde global da Descoberta de Local: só apresentação; gates e registro não mudam."""
+def render_crypt_discovery(view: RoadView) -> Screen:
+    """Descoberta com o molde da Cripta: só apresentação; gates e registro não mudam."""
     from asterion.bot.dungeon_ui import FAMILY_EMOJI
     from asterion.bot.ui_format import blocks
 
-    name, dungeon_key, narration = LOCAL_DISCOVERIES[result_id or view.result_id]
+    title, body, image, discovery_name = DISCOVERY_MOLDES[view.result_id]
+    image = image or location_key(view.location)
+    if image in FAMILY_EMOJI:
+        title = f"{FAMILY_EMOJI[image]} <b>{discovery_name}</b>"
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{name}</code>")
+    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+    if view.result_id in EXTRA_REWARD_LINES:
+        reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
     text = blocks(
-        f"{FAMILY_EMOJI[dungeon_key]} <b>{name}</b>",
-        f"<i>{narration}</i>",
+        title,
+        f"<i>{body}</i>",
         "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
     )
-    return Screen(text, dungeon_key, _result_keyboard(), parse_mode="HTML")
+    return Screen(text, image, _discovery_keyboard(view), parse_mode="HTML")
 
 
-def render_crypt_discovery(view: RoadView) -> Screen:
-    """Descoberta da Cripta do Ocaso (mesmo molde global das descobertas de Local)."""
-    return render_local_discovery(view, "explore.tdo.charneca.cripta")
+# Braseiros encontrados no Desbravar: molde do Prólogo (HP, Descansar e narrativa).
+# Repetíveis: só a primeira descoberta dá XP; depois o Braseiro fica disponível para Descansar.
+BRAZIER_DISCOVERY: dict[str, tuple[str, str, str]] = {
+    "explore.tdo.charneca.braseiro": (
+        "Braseiro do Vento Morto",
+        "tdo.brazier.vento_morto",
+        "No meio da charneca, o vento para por um instante. Entre as pedras, restos de uma "
+        "fogueira ainda guardam brasa sob a cinza, como se alguém tivesse deixado o calor "
+        "aceso à espera de quem voltasse.",
+    ),
+    "explore.tdo.bosque.braseiro": (
+        "Braseiro dos Galhos Mortos",
+        "tdo.brazier.galhos_mortos",
+        "Entre os galhos secos, uma brasa ainda respira sob a casca escurecida. O calor é "
+        "pequeno, mas constante, e parece ter sido mantido vivo por muito tempo, mesmo sem "
+        "ninguém por perto.",
+    ),
+    "explore.tdo.ruinas.braseiro": (
+        "Braseiro do Poente",
+        "tdo.brazier.poente",
+        "Entre as colunas partidas, o último sol da tarde incide sobre um braseiro de pedra "
+        "que nunca se apagou. O brilho avermelhado sobe pelas paredes e marca o caminho de "
+        "quem chega às Ruínas.",
+    ),
+}
+
+
+def _hp_bar(hp, max_hp) -> str:
+    filled = int(round(10 * hp / max_hp)) if max_hp else 0
+    filled = max(0, min(10, filled))
+    return "🟩" * filled + "⬜" * (10 - filled)
+
+
+def render_brazier_discovery(view: RoadView) -> Screen:
+    """Braseiro do Desbravar com o molde do Prólogo: HP, Descansar e narrativa."""
+    from asterion.bot.ui_format import blocks
+
+    name, brazier_id, body = BRAZIER_DISCOVERY[view.result_id]
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append(f"🔥 <b>Braseiro</b> · <code>{name.removeprefix('Braseiro ')}</code>")
+    text = blocks(
+        f"<b>🔥 {name}</b>",
+        f"<i>{body}</i>",
+        f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+    rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
+    return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
 # ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
 DESBRAVAR_BACK = "tdo:explore:back"
+
+
+def _discovery_keyboard(view: RoadView):
+    """Botões do molde: Desbravar, Retornar (volta ao ⛰️ Aventura) e Menu Principal."""
+    from asterion.bot.ui_format import button
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [button("⚔️ Desbravar", "tdo:explore")],
+            [
+                InlineKeyboardButton(text="↩️ Retornar", callback_data=DESBRAVAR_BACK)
+            ],
+            [button("🏠 Menu Principal", "menu:back")],
+        ]
+    )
 
 
 def _result_keyboard():
@@ -1078,25 +1217,18 @@ def _result_keyboard():
 
 def render_tdo_hunt_result(view: RoadView) -> Screen:
     """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
-    from asterion.bot.asset_catalog import creature_result_image_key
     from asterion.bot.ui_format import blocks, rewards
 
-    victory = view.kind == "hunt_victory"
-    if victory:
+    # Vitória e Derrota mostram a arte do local onde a luta aconteceu.
+    image = location_key(view.location) if view.location else "road_victory"
+    if view.kind == "hunt_victory":
         text = blocks(
             "🏆 <b>Vitória</b>",
             f"<i>{_victory_narration(view)}</i>",
             rewards(view.reward_lines),
         )
-        image = creature_result_image_key(view.creature, view.location, view.variant) or (
-            "road_victory"
-        )
     else:
         text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
-        image = (
-            creature_result_image_key(view.creature, view.location, view.variant)
-            or location_key(view.recovery_location or view.location)
-        )
     return Screen(text, image, _result_keyboard(), parse_mode="HTML")
 
 
