@@ -1014,6 +1014,27 @@ CRYPT_DISCOVERY_TEXT = (
     "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
     "tempo."
 )
+MARCO_DISCOVERY_TEXT = (
+    "Sob a cinza, uma pedra fincada na beira da estrada traz marcas de mãos que passaram por "
+    "ali há muito tempo. Entre os entalhes quase apagados, ainda se lê uma seta apontando "
+    "para dentro da névoa, como se outros viajantes tivessem seguido por esse caminho antes "
+    "de você."
+)
+LUZES_DISCOVERY_TEXT = (
+    "Ao longe, na beira da estrada, uma luz pálida pisca entre a fuligem. Não há fogo que a "
+    "explique, nem sombra de quem a acendeu. Ela some quando você se aproxima e reaparece "
+    "logo atrás."
+)
+PEDRA_DISCOVERY_TEXT = (
+    "Uma pedra chata, no meio da fuligem, traz sulcos feitos por mãos que não deixaram nome. "
+    "O padrão não se decifra à primeira vista, mas você tem a sensação de já tê-lo visto em "
+    "algum lugar."
+)
+ESTRUTURA_DISCOVERY_TEXT = (
+    "Sob as raízes, a terra cede e revela o contorno de uma construção de pedra coberta de "
+    "fuligem. Símbolos gastos cobrem as paredes, e o silêncio ao redor faz parecer que a "
+    "estrutura espera por alguém capaz de lê-los."
+)
 CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
     "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
     "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
@@ -1044,6 +1065,36 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
         None,  # sem arte própria: usa a arte do local da luta
         "Caminho Ocidental",
     ),
+    "explore.tdo.estrada.marco_viajantes": (
+        "🛣️ <b>Marco dos Viajantes</b>",
+        MARCO_DISCOVERY_TEXT,
+        None,
+        "Marco dos Viajantes",
+    ),
+    "explore.tdo.estrada.luzes": (
+        "🌫️ <b>Luzes na Estrada</b>",
+        LUZES_DISCOVERY_TEXT,
+        None,
+        "Luzes na Estrada",
+    ),
+    "explore.tdo.charneca.pedra_marcada": (
+        "🪨 <b>Pedra Marcada</b>",
+        PEDRA_DISCOVERY_TEXT,
+        None,
+        "Pedra Marcada",
+    ),
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "🏚️ <b>Estrutura Enterrada</b>",
+        ESTRUTURA_DISCOVERY_TEXT,
+        None,
+        "Estrutura Enterrada",
+    ),
+}
+# Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
+EXTRA_REWARD_LINES = {
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "📖 <b>Códice</b> · <code>Antigos Asterianos atualizado</code>"
+    ),
 }
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
@@ -1059,6 +1110,8 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
     reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+    if view.result_id in EXTRA_REWARD_LINES:
+        reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
     text = blocks(
         title,
         f"<i>{body}</i>",
