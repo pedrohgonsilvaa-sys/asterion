@@ -194,7 +194,7 @@ def _explore_status(view) -> str:
 
 
 def render_explore_entry(view, *, remaining: int | None) -> Screen:
-    """Entrada de Explorar. Explorar custa 0 Vigor (TDO v1.0.18 §33.2): sem custo exibido."""
+    """Entrada de Explorar. Custa 1 Vigor (decisão de 2026-11-30); a tela não exibe o custo."""
     from asterion.bot.ui_format import back, blocks, button, column, keyboard, narrative
 
     parts = ["🧭 <b>Explorar</b>", narrative(EXPLORE_TEXT), _explore_status(view)]

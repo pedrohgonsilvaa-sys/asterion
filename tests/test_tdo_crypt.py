@@ -75,7 +75,7 @@ async def test_solo_run_consumes_vigor_snapshots_and_reconnects_to_same_encounte
     view = await service.start_solo(actor)
     assert view is not None and view.kind == "ready"
     assert view.run_id is not None
-    assert view.vigor == 75
+    assert view.vigor == 99
     run_id = view.run_id
 
     async with sessions() as session:
@@ -111,7 +111,7 @@ async def test_solo_run_consumes_vigor_snapshots_and_reconnects_to_same_encounte
 async def test_entry_with_low_vigor_is_allowed_and_marks_vigor_short(database):
     """Masmorras v1.0 §5: Vigor não bloqueia; consome até zero e marca a entrada."""
     actor = 774402
-    character_id, sessions = await _seed(database, actor=actor, vigor=24)
+    character_id, sessions = await _seed(database, actor=actor, vigor=0)
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor)
     assert view is not None and view.kind == "ready" and view.run_id is not None
@@ -147,7 +147,7 @@ async def test_new_runs_always_use_the_default_difficulty(database):
     available = await service.start_solo(actor)
     assert available is not None and available.kind == "ready"
     assert available.difficulty == "stable"
-    assert available.vigor == 75
+    assert available.vigor == 99
 
 
 @pytest.mark.asyncio

@@ -791,7 +791,7 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp == 3000  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 20
-        assert character.vigor == 96
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(RewardEvent.id)).where(
@@ -855,10 +855,10 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
 
 
 @pytest.mark.asyncio
-async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, monkeypatch):
+async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, monkeypatch):
     import asterion.application.road as road_module
 
-    actor, service = await _seed_road(database, 771103, vigor=3)
+    actor, service = await _seed_road(database, 771103, vigor=0)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,
@@ -877,20 +877,22 @@ async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, 
         view = await service.action(actor, view.activity_id, view.combat.version, action)
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp == 2790  # v1.0.18 crit. 14: Cão Nv.3
-        assert character.crowns == 0
-        assert character.vigor == 3
+        # Vigor 0 não bloqueia: XP ×0,5 (2720 + 140) e Coroas ×0,5 (20 -> 10).
+        assert character.xp == 2860  # v1.0.18 crit. 14: Cão Nv.3
+        assert character.crowns == 10
+        assert character.vigor == 0
+        # Material com chance ×0,5: sorteado pela semente, então 0 ou 1.
         assert (
             await session.scalar(
                 select(func.count(MaterialStack.id)).where(
                     MaterialStack.character_id == character.id
                 )
             )
-        ) == 0
+        ) in (0, 1)
 
 
 @pytest.mark.asyncio
-async def test_manual_hunt_with_insufficient_vigor_receives_quarter_xp_only(database, monkeypatch):
+async def test_manual_hunt_with_insufficient_vigor_pays_half_economy(database, monkeypatch):
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for
 
@@ -940,14 +942,19 @@ async def test_manual_hunt_with_insufficient_vigor_receives_quarter_xp_only(data
         expected = enemy_xp(
             context.enemy_level,
             context.category,
-            Decimal("0.25"),
+            Decimal("0.5"),
             player_level=character.level,
         )
         assert xp == expected
         assert xp < enemy_xp(
             context.enemy_level, context.category, player_level=character.level
         )
-        assert crowns == 0
+        # Coroas pagas a ×0,5, arredondando para cima.
+        from asterion.domain.road import crowns as full_crowns
+
+        full = full_crowns(context.enemy_level, context.category)
+        assert crowns == 1
+        assert character.crowns == (full + 1) // 2
         assert character.vigor == 0
 
 
@@ -1001,7 +1008,7 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
             legacy_factor=Decimal("1.75"),
         )
         assert crowns_paid == crowns(context.enemy_level, context.category)
-        assert character.vigor == 98
+        assert character.vigor == 99
 
 
 @pytest.mark.asyncio
@@ -1387,6 +1394,9 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
         race="remanescente",
         hp=Decimal("100"),
         max_hp=Decimal("999"),
+        vigor=35,
+        max_vigor=35,
+        vigor_regen_at=None,
     )
     assert consolidate_level(character) == 1
     assert (character.level, character.xp) == (2, 123)
@@ -1689,7 +1699,7 @@ async def test_road_activity_expires_once_without_vigor_or_economy(database):
     assert stale.kind == "hunt_defeat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 100
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(GameActivity.id)).where(

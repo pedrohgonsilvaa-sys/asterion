@@ -41,9 +41,9 @@ def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
 def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():
     assert roll_brazier("same-run", "stable") == roll_brazier("same-run", "stable")
     assert material_for_ordinal("same-run", 0) == material_for_ordinal("same-run", 0)
-    assert DIFFICULTIES["stable"].vigor == 25
-    assert DIFFICULTIES["fractured"].vigor == 35
-    assert DIFFICULTIES["rupture"].vigor == 50
+    assert DIFFICULTIES["stable"].vigor == 1
+    assert DIFFICULTIES["fractured"].vigor == 1
+    assert DIFFICULTIES["rupture"].vigor == 1
     assert DIFFICULTIES["stable"].consumable_limit == 6
     assert DIFFICULTIES["fractured"].consumable_limit == 5
     assert DIFFICULTIES["rupture"].consumable_limit == 4

@@ -153,7 +153,7 @@ async def test_full_victory_settles_rewards_once_and_closes(svc, database):
         after = await session.scalar(select(Character).where(Character.id == hero))
         participant = await session.get(VeuEventParticipant, (occurrence, hero))
         row = await session.get(VeuEventOccurrence, occurrence)
-    assert participant.eligible and participant.reward["vigor"] == 10
+    assert participant.eligible and participant.reward["vigor"] == 1
     assert after.crowns - crowns == participant.reward["crowns"] > 0
     assert after.xp != xp or after.level > level
     assert row.state == "ENCERRADO" and row.closed_at is not None

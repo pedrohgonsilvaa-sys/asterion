@@ -84,7 +84,7 @@ def test_gathering_offers_entry_with_the_vigor_cost():
     )
     screen = render_world_event(view)
     assert "Reunindo participantes · 90s" in screen.text
-    assert "Entrar · 10 Vigor" in str(screen.keyboard)
+    assert "Entrar · 1 Vigor" in str(screen.keyboard)
     assert f"wev:in:{pack(OCCURRENCE)}" in _callbacks(screen)
 
 

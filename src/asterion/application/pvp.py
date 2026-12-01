@@ -34,6 +34,7 @@ from asterion.application.combat_names import combat_display_name
 from asterion.application.competitive_cycle import entry_closed
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.prologue import CombatView
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.arena import (
     AFK_CONSECUTIVE_TIMEOUTS,
     AFK_TOTAL_TIMEOUTS,
@@ -1121,6 +1122,10 @@ class PvpService:
             opening_log="⚔️ O combate começa.",
             full_hp=True,
         )
+        for member in members:
+            # Partida de PvP custa 1 Vigor por jogador; falta de Vigor não bloqueia.
+            await reconcile_character_vigor(session, by_id[member.character_id], now=now)
+            spend_action_vigor(by_id[member.character_id])
         match.status = "active"
         match.combat_id = combat.id
         match.ruleset_version = RULESET

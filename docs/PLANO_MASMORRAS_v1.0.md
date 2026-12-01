@@ -1,13 +1,13 @@
 # Plano técnico — Masmorras v1.0
 
-Fonte: `C:\Users\teste\Downloads\ASTERION_MASMORRAS_VISUAL_E_DECISOES_v1.0.md` + briefing de implementação (2026-11-30).
+Fonte: `ASTERION_MASMORRAS_VISUAL_E_DECISOES_v1.0.md` (raiz do repo) + briefing de implementação (2026-11-30).
 Base: `origin/main` (não a branch `wip/backup-checkout-2026-11-13`). Trabalhar em worktree `feat/masmorras-v1`.
 
 ## 0. Fonte
-- Copiar o doc para a raiz do repo e registrar no `SOURCE_AUTHORITY.md` como substituto de §38.1, §38.2, §38.3 e §38.5 de `ASTERION_UI_DECISOES_2026-11-14_FINAL_SYNC_v1.6.1_TDO_v1.0.18_VALES_v1.0.6.md`. §38.4 (elegibilidade preventiva, `Grupo · x/4`, HP/Vigor no lobby) continua valendo.
+- O doc já está na raiz do repo. Registrar no `SOURCE_AUTHORITY.md` como substituto de §38.1, §38.2, §38.3 e §38.5 de `ASTERION_UI_DECISOES_2026-11-14_FINAL_SYNC_v1.6.1_TDO_v1.0.18_VALES_v1.0.6.md`. §38.4 (elegibilidade preventiva, `Grupo · x/4`, HP/Vigor no lobby) continua valendo.
 
 ## 1. Decisões do autor
-1. Entrada com Vigor insuficiente/zero: ×0,5 em Coroas, materiais, Núcleo, equipamento/runa. XP, receita e Feito inteiros. Quantidades arredondam para baixo.
+1. Entrada com Vigor insuficiente/zero: vale a regra geral de Vigor (decisão do autor, 2026-11-30, ao juntar com o PR #243): XP ×0,5, Coroas ×0,5 e chance de materiais e drops (equipamento, runa, receita) ×0,5. Custo de entrada 1 Vigor, consumido na entrada, sem reembolso.
 2. `🧭 Explorar`: REMOVIDO (decisão do autor, 2026-11-30). Entrada/Progressão tem só `⚔️ Avançar`.
 3. Migration: só adicionar `dungeon_run_members.vigor_short BOOLEAN NOT NULL DEFAULT false`. `vigor_reserved`/`vigor_refunded` ficam no banco, sem leitura/escrita no código.
 

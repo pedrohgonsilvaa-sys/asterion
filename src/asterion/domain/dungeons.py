@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from hashlib import sha256
 
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
+
 D = Decimal
 CRYPT_FAMILY_ID = "dungeon.tdo.cripta_ocaso"
 CRYPT_CONTENT_VERSION = "tdo-1.0.11"
@@ -53,7 +55,7 @@ DIFFICULTIES = {
     "stable": DungeonDifficulty(
         "stable",
         "Estável",
-        25,
+        VIGOR_COST_PER_ACTION,
         6,
         70,
         6,
@@ -76,7 +78,7 @@ DIFFICULTIES = {
     "fractured": DungeonDifficulty(
         "fractured",
         "Fraturada",
-        35,
+        VIGOR_COST_PER_ACTION,
         5,
         40,
         6,
@@ -99,7 +101,7 @@ DIFFICULTIES = {
     "rupture": DungeonDifficulty(
         "rupture",
         "Ruptura",
-        50,
+        VIGOR_COST_PER_ACTION,
         4,
         20,
         60,
@@ -130,13 +132,6 @@ def stable_draw(seed: str, purpose: str, modulo: int) -> int:
 
 def stable_percent(seed: str, purpose: str) -> bool:
     return stable_draw(seed, purpose, 10_000) < 100
-
-
-def vigor_short_quantity(quantity: int, vigor_short: bool) -> int:
-    """Masmorras v1.0 §5: entrada com Vigor insuficiente paga metade, arredondada para baixo."""
-    if not vigor_short:
-        return quantity
-    return quantity // 2
 
 
 def dungeon_completion_xp(

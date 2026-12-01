@@ -139,9 +139,9 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         ("material.confins.musgo_limiar", 1_500),
         ("material.confins.po_referencia", 3_500),
     )
-    assert DIFFICULTIES["stable"].vigor == 25
-    assert DIFFICULTIES["fractured"].vigor == 35
-    assert DIFFICULTIES["rupture"].vigor == 50
+    assert DIFFICULTIES["stable"].vigor == 1
+    assert DIFFICULTIES["fractured"].vigor == 1
+    assert DIFFICULTIES["rupture"].vigor == 1
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,
         5,
@@ -764,7 +764,7 @@ async def test_confins_contradicoes_wipe_without_brazier_fails_run_without_vigor
         assert encounter is not None and encounter.status != "completed"
         # Masmorras v1.0 §5: o custo de entrada não volta na derrota.
         assert member is not None and member.vigor_short is False
-        assert character is not None and character.vigor == character.max_vigor - 25
+        assert character is not None and character.vigor == character.max_vigor - 1
         assert await session.scalar(
             select(func.count(RewardEvent.id)).where(
                 RewardEvent.character_id == character_id,

@@ -144,7 +144,6 @@ from asterion.domain.dungeons import (
     roll_brazier,
     roll_weighted,
     stable_draw,
-    vigor_short_quantity,
     weighted_material_for_ordinal,
 )
 from asterion.domain.equipment_stats import (
@@ -310,6 +309,7 @@ from asterion.domain.vde_santuario import (
     sanctuary_encounter_specs,
     sanctuary_enemy_rewards,
 )
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.combat_repository import CombatRepository
 from asterion.infrastructure.db.models import (
@@ -2590,6 +2590,9 @@ class DungeonService:
                 )
                 .with_for_update()
             )
+            # Regra geral de Vigor (2026-11-30): entrada com Vigor insuficiente paga
+            # XP, Coroas e chance de drops x0,5.
+            penalized = member.vigor_short
             member.status = "left"
             if participation <= 0:
                 continue
@@ -2660,15 +2663,12 @@ class DungeonService:
                 )
                 for row in raw_internal_rewards
             )
-            total_xp = internal_xp + completion_xp
-            # Masmorras v1.0 §5: Vigor insuficiente na entrada paga metade do econômico.
-            # XP, Receita e Feito ficam inteiros.
-            vigor_short = member.vigor_short
-            crown_reward = vigor_short_quantity(
+            total_xp = vigor_scaled(internal_xp + completion_xp, penalized)
+            crown_reward = vigor_scaled(
                 dict(family.crowns_by_difficulty).get(
                     run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
                 ),
-                vigor_short,
+                penalized,
             )
             character.xp += total_xp
             character.crowns += crown_reward
@@ -2718,7 +2718,7 @@ class DungeonService:
             material_counts[fragment_id] = profile.fragments
             delivered_materials: dict[str, int] = {}
             for material_id, full_quantity in sorted(material_counts.items()):
-                quantity = vigor_short_quantity(full_quantity, vigor_short)
+                quantity = vigor_units(full_quantity, f"{member_seed}:{material_id}", penalized)
                 if quantity <= 0:
                     continue
                 delivered_materials[material_id] = quantity
@@ -2743,9 +2743,8 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            # Equipamento e runa valem 1 unidade: com Vigor insuficiente, 1 x 0,5 vira 0.
             equipment_payload = None
-            if vigor_short_quantity(1, vigor_short) > 0:
+            if vigor_keep_drop(member_seed, "equipment", penalized):
                 pity = await session.scalar(
                     select(DungeonPityState)
                     .where(DungeonPityState.character_id == character.id)
@@ -2786,11 +2785,9 @@ class DungeonService:
                 await self._deliver_equipment(
                     session, character.id, f"{source}:equipment", equipment_payload
                 )
-            rune_payload = (
-                self._roll_rune(run, seed=member_seed)
-                if vigor_short_quantity(1, vigor_short) > 0
-                else None
-            )
+            rune_payload = self._roll_rune(run, seed=member_seed)
+            if not vigor_keep_drop(member_seed, "rune", penalized):
+                rune_payload = None
             if rune_payload is not None:
                 components.append(
                     RewardComponent(
@@ -2807,6 +2804,7 @@ class DungeonService:
                 not has_recipe
                 and stable_draw(member_seed, "recipe.discovery", 10_000)
                 < profile.recipe_chance * 100
+                and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
                 await self._ensure_unlock(session, character.id, family.recipe_unlock)

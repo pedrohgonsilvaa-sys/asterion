@@ -31,7 +31,7 @@ def _vigor_state(vigor: int, anchor: datetime):
 
 @pytest.mark.parametrize(
     ("seconds", "expected"),
-    ((0, 0), (863, 0), (864, 1), (1728, 2)),
+    ((0, 0), (599, 0), (600, 1), (1200, 2)),
 )
 def test_regeneration_ticks_at_exact_interval(seconds, expected):
     anchor = datetime(2026, 10, 5, tzinfo=UTC)
@@ -79,7 +79,8 @@ def test_cap_discards_banked_ticks_and_spend_starts_new_window():
     assert full.vigor_regen_at == at_cap
     full.vigor -= 1
 
-    assert vigor_module.reconcile_vigor_state(full, now=at_cap + timedelta(seconds=863)) == 0
+    just_before = at_cap + INTERVAL - timedelta(seconds=1)
+    assert vigor_module.reconcile_vigor_state(full, now=just_before) == 0
     assert full.vigor == 99
     assert vigor_module.reconcile_vigor_state(full, now=at_cap + INTERVAL) == 1
     assert full.vigor == 100
@@ -241,44 +242,25 @@ async def _seed_galleries(database, actor: int, vigor: int):
 
 
 @pytest.mark.asyncio
-async def test_galleries_entry_one_microsecond_before_tick_enters_vigor_short(
-    database, monkeypatch
-):
-    """Masmorras v1.0 §5: sem bloqueio; entra com 24 de 25 e fica marcado."""
-    actor = 772899
-    _character_id, sessions = await _seed_galleries(database, actor, vigor=24)
-    anchor = datetime(2026, 10, 5, tzinfo=UTC)
-    async with sessions.begin() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        character.vigor_regen_at = anchor
-
-    before_tick = anchor + INTERVAL - timedelta(microseconds=1)
-    monkeypatch.setattr(vigor_module, "utcnow", lambda: before_tick)
-    started = await DungeonService(sessions, "ocaso").start_solo(actor, GALLERIES_FAMILY_ID)
-    assert started is not None and started.kind == "ready" and started.vigor == 0
-    async with sessions() as session:
-        member = await session.scalar(
-            select(DungeonRunMember).where(DungeonRunMember.run_id == started.run_id)
-        )
-        assert member is not None and member.vigor_short is True
-
-
-@pytest.mark.asyncio
-async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
-    database, monkeypatch
+@pytest.mark.parametrize(
+    ("offset", "expected_reserved"),
+    # Um instante antes do tick não bloqueia, mas não reserva Vigor; no tick reserva 1.
+    ((-timedelta(microseconds=1), 0), (timedelta(0), 1)),
+)
+async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
+    database, monkeypatch, offset, expected_reserved
 ):
     actor = 772804
-    character_id, sessions = await _seed_galleries(database, actor, vigor=24)
+    character_id, sessions = await _seed_galleries(database, actor, vigor=0)
     anchor = datetime(2026, 10, 5, tzinfo=UTC)
     async with sessions.begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         character.vigor_regen_at = anchor
 
-    clock = {"now": anchor + INTERVAL - timedelta(microseconds=1)}
+    clock = {"now": anchor + INTERVAL + offset}
     monkeypatch.setattr(vigor_module, "utcnow", lambda: clock["now"])
     service = DungeonService(sessions, "ocaso")
 
-    clock["now"] = anchor + INTERVAL
     started = await service.start_solo(actor, GALLERIES_FAMILY_ID)
     assert started is not None and started.kind == "ready"
     run_id = started.run_id
@@ -294,7 +276,7 @@ async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert run_count == 1
-        assert member.vigor_short is False
+        assert member.vigor_short is (expected_reserved == 0)
         assert character.vigor == 0
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
@@ -318,7 +300,7 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
     )
 
     assert view is not None and view.kind == "ready"
-    assert view.vigor == 0
+    assert view.vigor == 24
     async with sessions() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         run_count = await session.scalar(
@@ -327,5 +309,19 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
                 DungeonRun.status == "active",
             )
         )
-        assert character.vigor == 0
+        assert character.vigor == 24
         assert run_count == 1
+
+
+def test_regeneration_uses_regen_interval_and_character_max(monkeypatch):
+    anchor = datetime(2026, 10, 5, tzinfo=UTC)
+    # Máximo variável: 35 (Sentinela Nv.1). 10 horas enchem até o cap sem passar dele.
+    character = SimpleNamespace(vigor=0, max_vigor=35, vigor_regen_at=anchor)
+    now = anchor + timedelta(hours=10)
+    assert vigor_module.reconcile_vigor_state(character, now=now) == 35
+    assert character.vigor == 35
+
+    # O intervalo vem de regen_interval(personagem): trocá-lo muda o ritmo.
+    monkeypatch.setattr(vigor_module, "regen_interval", lambda _character: 300)
+    character = SimpleNamespace(vigor=0, max_vigor=35, vigor_regen_at=anchor)
+    assert vigor_module.reconcile_vigor_state(character, now=anchor + timedelta(seconds=900)) == 3

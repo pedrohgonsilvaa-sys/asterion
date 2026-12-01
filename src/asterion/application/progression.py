@@ -3,6 +3,7 @@
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.vigor import sync_max_vigor
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
@@ -51,6 +52,8 @@ def consolidate_level(
     if character.level >= 60:
         character.level = 60
         character.xp = 0
+    if advanced:
+        sync_max_vigor(character)
     return advanced
 
 

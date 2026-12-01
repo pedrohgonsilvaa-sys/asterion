@@ -135,7 +135,7 @@ CONSUMABLE_DETAILS = {
         "⚔️ Uso · Somente em Combate PvE",
     ),
     "vigor": (
-        "⚡ Vigor · +20",
+        "⚡ Vigor · +25%",
         "🎯 Alvo · Próprio",
         "🌙 Uso · Fora de Combate",
     ),

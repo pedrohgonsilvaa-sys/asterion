@@ -119,8 +119,8 @@ class SimulatedJourneyClock:
         if not missing:
             return 0
         anchor = anchor.replace(tzinfo=UTC) if anchor.tzinfo is None else anchor.astimezone(UTC)
-        remainder = max(0.0, (self.instant - anchor).total_seconds()) % 864
-        seconds = max(0.0, missing * 864 - remainder)
+        remainder = max(0.0, (self.instant - anchor).total_seconds()) % 600
+        seconds = max(0.0, missing * 600 - remainder)
         self.advance(seconds, reason)
         return seconds
 

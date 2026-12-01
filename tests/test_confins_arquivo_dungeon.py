@@ -47,6 +47,7 @@ from asterion.domain.road import (
     CONFINS_ARQUIVO_GUARDIAN,
     CONFINS_ESTRADAS_AUSENTES,
 )
+from asterion.domain.vigor import vigor_scaled
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Achievement,
@@ -149,9 +150,9 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     }
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
     assert [DIFFICULTIES[key].vigor for key in ("stable", "fractured", "rupture")] == [
-        25,
-        35,
-        50,
+        1,
+        1,
+        1,
     ]
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,
@@ -803,7 +804,7 @@ async def test_confins_arquivo_defeat_without_brazier_fails_without_vigor_refund
         assert run.progress["internal_xp"] == 0 and run.progress["internal_rewards"] == []
         # Masmorras v1.0 §5: o custo de entrada não volta na derrota.
         assert member is not None and member.vigor_short is False
-        assert character is not None and character.vigor == 75
+        assert character is not None and character.vigor == 99
         assert await session.scalar(
             select(RewardEvent.id).where(
                 RewardEvent.character_id == character_id,
@@ -887,15 +888,17 @@ async def test_confins_arquivo_single_difficulty_vigor_short_rewards_and_group_g
 
     # Repetição com Vigor cheio, para comparar a XP.
     _full, _full_member, full_rewards = await clear_with_vigor(100)
-    # Repetição com Vigor zero: entra, e o econômico cai pela metade (para baixo).
+    # Repetição com Vigor zero: entra e paga a regra geral de Vigor (XP e Coroas x0,5,
+    # chance de materiais e drops x0,5).
     short, short_member, short_rewards = await clear_with_vigor(0)
     assert short.kind == "completed" and short_member.vigor_short is True
-    assert short_rewards["crowns"][0].quantity == 770 // 2
-    assert (
-        short_rewards["xp"][0].payload["completion"]
-        == full_rewards["xp"][0].payload["completion"]
+    assert short_rewards["crowns"][0].quantity == vigor_scaled(770, True)
+    short_xp = short_rewards["xp"][0]
+    assert short_xp.quantity == vigor_scaled(
+        short_xp.payload["internal"] + short_xp.payload["completion"], True
     )
-    assert "equipment" not in short_rewards and "rune" not in short_rewards
+    assert short_xp.payload["completion"] == full_rewards["xp"][0].payload["completion"]
+    assert len(short_rewards.get("equipment", ())) <= 1
     family = DUNGEON_FAMILIES[CONFINS_ARQUIVO_FAMILY_ID]
     profile = DIFFICULTIES["stable"]
     full_materials = {row.item_id: row.quantity for row in full_rewards["material"]}
@@ -904,17 +907,16 @@ async def test_confins_arquivo_single_difficulty_vigor_short_rewards_and_group_g
         family.catalyst_material or catalyst_material_id(57),
         family.fragment_material or fragment_material_id(57),
     }
-    # Catalisador e Fragmento: 2 x 0,5 = 1. Núcleo: 1 x 0,5 = 0.
+    # Cada unidade de material tem 50% de chance de sair; nunca passa do cheio.
     for item_id in fixed_ids:
         assert full_materials[item_id] == 2
-        assert short_materials[item_id] == 1
+        assert short_materials.get(item_id, 0) <= 2
     assert full_materials[family.core_id] == profile.cores == 1
-    assert family.core_id not in short_materials
-    # Básicos: cada material sorteado cai pela metade, para baixo (8 viram no máximo 4).
+    assert short_materials.get(family.core_id, 0) <= 1
     short_basic = {
         item_id: quantity
         for item_id, quantity in short_materials.items()
         if item_id not in fixed_ids
     }
-    assert 0 < sum(short_basic.values()) <= profile.basic_materials // 2
+    assert sum(short_basic.values()) <= profile.basic_materials
     assert len(brazier_rolls) == 3

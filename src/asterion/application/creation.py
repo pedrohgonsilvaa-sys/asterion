@@ -21,6 +21,7 @@ from asterion.domain.creation import (
 )
 from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot
 from asterion.domain.road import materialize_equipment
+from asterion.domain.vigor import max_vigor_for
 from asterion.domain.weapon_proficiency import (
     INITIAL_PROFICIENCY,
     STARTING_WEAPON_LEVEL,
@@ -279,6 +280,8 @@ class CreationService:
         character_id = None
         if allowed:
             stats = resolve_combat_stats(state.character_class, 1, state.race)
+            # Personagem novo começa com Vigor cheio (máximo por classe no Nv.1).
+            starting_vigor = max_vigor_for(state.character_class, 1)
             # Unique index arbitrates players racing for the same name. DO NOTHING
             # keeps the transaction usable to persist the loser's editable name page.
             character_id = await session.scalar(
@@ -294,6 +297,8 @@ class CreationService:
                     ruleset_version=RULESET,
                     hp=stats.hp,
                     max_hp=stats.hp,
+                    max_vigor=starting_vigor,
+                    vigor=starting_vigor,
                 )
                 .on_conflict_do_nothing()
                 .returning(Character.id)

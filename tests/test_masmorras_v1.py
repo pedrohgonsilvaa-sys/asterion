@@ -215,7 +215,7 @@ async def test_b_no_difficulty_choice_and_solo_enters_directly(database):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("vigor", "after", "short"), ((100, 75, False), (10, 0, True), (0, 0, True))
+    ("vigor", "after", "short"), ((100, 99, False), (1, 0, False), (0, 0, True))
 )
 async def test_c_any_vigor_enters_and_consumes_cost(database, vigor, after, short):
     actor = 790120 + vigor
@@ -241,14 +241,14 @@ async def test_c_no_refund_on_abandon_defeat_or_expiration(database):
     # Abandono.
     run = await service.start_solo(actor, CRYPT)
     await service.abandon(actor, run.run_id, run.state_version)
-    assert await _vigor(sessions, character_id) == 75
+    assert await _vigor(sessions, character_id) == 99
 
     # Derrota.
     run = await service.start_solo(actor, CRYPT)
     fight = await service.begin_encounter(actor, run.run_id, run.state_version)
     failed = await _wipe_solo(service, sessions, actor, fight)
     assert failed.kind == "failed"
-    assert await _vigor(sessions, character_id) == 50
+    assert await _vigor(sessions, character_id) == 98
 
     # Expiração.
     run = await service.start_solo(actor, CRYPT)
@@ -257,11 +257,11 @@ async def test_c_no_refund_on_abandon_defeat_or_expiration(database):
         row.last_activity_at = datetime.now(UTC) - timedelta(hours=5)
     expired = await service.resume(actor)
     assert expired.kind == "expired"
-    assert await _vigor(sessions, character_id) == 25
+    assert await _vigor(sessions, character_id) == 97
 
 
 @pytest.mark.asyncio
-async def test_c_short_vigor_entry_halves_crowns(database):
+async def test_c_short_vigor_entry_follows_general_vigor_penalty(database):
     full_actor, short_actor = 790140, 790141
     sessions, (full_id, short_id) = await _seed_party(database, (full_actor, short_actor))
     async with sessions.begin() as session:
@@ -275,7 +275,7 @@ async def test_c_short_vigor_entry_halves_crowns(database):
 
     (full,) = await _crowns(sessions, full_id)
     (short,) = await _crowns(sessions, short_id)
-    assert full > 0 and short == full // 2
+    assert full > 0 and short == (full + 1) // 2
 
 
 # ---- D. Grupo -----------------------------------------------------------------------
@@ -477,7 +477,7 @@ async def test_h_run_expires_with_narrative_screen_and_no_refund(database):
     assert expired.kind == "expired"
     async with sessions() as session:
         assert (await session.get(DungeonRun, entered.run_id)).status == "expired"
-    assert await _vigor(sessions, character_id) == 75
+    assert await _vigor(sessions, character_id) == 99
     screen = render_dungeons(expired)
     assert screen.text.startswith("⌛ <b>Masmorra Expirada</b>\n\n<i>O silêncio tomou")
     assert "Vigor" not in screen.text and "devolvido" not in screen.text

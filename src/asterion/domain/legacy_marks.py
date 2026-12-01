@@ -105,7 +105,7 @@ LEGACY_MARKS: tuple[LegacyMark, ...] = (
         LegacyMarkId.VIGIA_DO_VIGOR,
         "Vigia do Vigor",
         "Aviso",
-        "Aviso quando o Vigor chega a 100.",
+        "Aviso quando o Vigor chega ao máximo.",
         False,
     ),
     LegacyMark(

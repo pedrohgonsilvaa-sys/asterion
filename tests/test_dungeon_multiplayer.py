@@ -195,7 +195,7 @@ async def test_group_lobby_last_confirmation_enters_and_consumes_vigor(database)
         characters = (
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
-        assert sorted(character.vigor for character in characters) == [75, 75]
+        assert sorted(character.vigor for character in characters) == [99, 99]
         lobby_row = await session.get(DungeonLobby, lobby.lobby_id)
         assert lobby_row.status == "started" and lobby_row.run_id == entered.run_id
 
@@ -433,7 +433,7 @@ async def test_brazier_revives_every_member_and_abandon_is_individual(database):
         assert all(member.status == "left" for member in members)
         # Masmorras v1.0 §5: abandono não devolve o Vigor da entrada.
         assert all(member.vigor_short is False for member in members)
-        assert all(character.vigor == 75 for character in characters)
+        assert all(character.vigor == 99 for character in characters)
 
 
 @pytest.mark.asyncio
@@ -604,7 +604,7 @@ async def test_party_wipe_refunds_or_retries_as_a_unit(database, brazier_active)
             assert result.kind == "failed"
             assert all(member.status == "left" for member in members)
             # Masmorras v1.0 §5: derrota não devolve o Vigor da entrada.
-            assert all(character.vigor == 75 for character in characters)
+            assert all(character.vigor == 99 for character in characters)
     if brazier_active:
         retried = await service.retry(actors[0], ready.run_id, result.state_version)
         assert retried.kind == "ready"
@@ -633,7 +633,7 @@ async def test_group_galleries_attack_callback_routes_to_shared_combat(database)
     await _form_matchmade_party(service, actors, GALLERIES_FAMILY_ID)
     ready = await service.resume(actors[0])
     assert ready.kind == "ready" and ready.run_id is not None
-    assert ready.vigor == 75
+    assert ready.vigor == 99
     enter = next(
         button
         for row in render_dungeons(ready).keyboard.inline_keyboard
@@ -796,3 +796,48 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
             )
         ).all()
         assert all(character.vigor == 100 for character in characters)
+
+
+@pytest.mark.asyncio
+async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database):
+    actors = (781070, 781071)
+    sessions, character_ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    ready = await _form_matchmade_party(service, actors, "dungeon.tdo.cripta_ocaso")
+    async with sessions.begin() as session:
+        run = await session.get(DungeonRun, ready.run_id)
+        members = (
+            await session.scalars(
+                select(DungeonRunMember)
+                .where(DungeonRunMember.run_id == ready.run_id)
+                .order_by(DungeonRunMember.position)
+            )
+        ).all()
+        characters = (
+            await session.scalars(select(Character).where(Character.id.in_(character_ids)))
+        ).all()
+        for member in members:
+            member.contribution = {"points": "100", "actions": 4}
+        # O segundo membro entrou sem Vigor: nada foi reservado para ele.
+        members[1].vigor_short = True
+        by_id = {character.id: character for character in characters}
+        await service._settle_run(session, characters[0], run, members, by_id)
+        full_id, penalized_id = members[0].character_id, members[1].character_id
+
+    async with sessions() as session:
+        async def component(character_id, kind):
+            event = await session.scalar(
+                select(RewardEvent).where(RewardEvent.character_id == character_id)
+            )
+            return await session.scalar(
+                select(RewardComponent).where(
+                    RewardComponent.reward_event_id == event.id, RewardComponent.kind == kind
+                )
+            )
+
+        full_crowns = (await component(full_id, "crowns")).quantity
+        half_crowns = (await component(penalized_id, "crowns")).quantity
+        assert half_crowns == (full_crowns + 1) // 2
+        full_xp = (await component(full_id, "xp")).quantity
+        half_xp = (await component(penalized_id, "xp")).quantity
+        assert half_xp == (full_xp + 1) // 2

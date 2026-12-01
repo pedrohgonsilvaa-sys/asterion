@@ -16,9 +16,6 @@ from asterion.domain.consumables import (
     OTHER_CONSUMABLE_LIMITS,
     VIGOR_CYCLE_TIMEZONE,
     VIGOR_DAILY_RESET_HOUR,
-    VIGOR_MAXIMUM,
-    VIGOR_RESTORE,
-    VIGOR_USABLE_AT_OR_BELOW,
     ConsumableFamily,
     ConsumableTarget,
     UseContext,
@@ -27,6 +24,8 @@ from asterion.domain.consumables import (
     family_definitions,
     grade_label,
     round_eligible,
+    vigor_potion_restore,
+    vigor_potion_usable,
 )
 
 
@@ -223,9 +222,11 @@ def test_official_recipe_and_cycle_metadata():
         ("Ervas de Turfa", 3),
         ("Resinas Enredadas", 2),
     ]
-    assert VIGOR_RESTORE == 20
-    assert VIGOR_USABLE_AT_OR_BELOW == 80
-    assert VIGOR_MAXIMUM == 100
+    assert vigor_potion_restore(35) == 9  # 8,75 sobe para 9
+    assert vigor_potion_restore(140) == 35
+    assert vigor_potion_restore(121) == 31  # 30,25 sobe para 31
+    assert vigor_potion_usable(17, 35) and not vigor_potion_usable(18, 35)  # < 50%
+    assert not vigor_potion_usable(70, 140) and vigor_potion_usable(69, 140)
     assert VIGOR_DAILY_RESET_HOUR == 6
     assert VIGOR_CYCLE_TIMEZONE == "America/Sao_Paulo"
     assert grade_label(1) == "I"

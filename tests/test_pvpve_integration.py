@@ -422,7 +422,7 @@ async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(d
         assert character is not None
         assert character.xp > xp_before
         assert character.crowns > crowns_before
-        assert character.vigor == vigor_before - 2
+        assert character.vigor == vigor_before - 1
         assert domain_grant is not None
         assert domain_grant.status == "locked"
         assert domain_grant.crowns == 0 and domain_grant.material_id is None

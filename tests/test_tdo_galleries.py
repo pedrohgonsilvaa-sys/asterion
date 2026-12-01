@@ -58,9 +58,14 @@ def _combat(ordinal: int, *, difficulty: str = "stable", group_size: int = 1):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("actor", "initial_vigor"), ((775420, 24), (775421, 0)))
+@pytest.mark.parametrize(
+    ("actor", "initial_vigor", "elapsed_seconds", "expected_reserved"),
+    # Um segundo antes do tick natural a entrada não é bloqueada, mas não reserva nada;
+    # no tick exato a regeneração é reconciliada e 1 Vigor é reservado.
+    ((775420, 0, 599, 0), (775421, 0, 600, 1)),
+)
 async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
-    database, monkeypatch, actor, initial_vigor
+    database, monkeypatch, actor, initial_vigor, elapsed_seconds, expected_reserved
 ):
     import asterion.application.dungeons as dungeons_module
     import asterion.application.road as road_module
@@ -139,10 +144,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         ) is not None
 
     service = DungeonService(sessions, "ocaso")
-    threshold_seconds = (25 - initial_vigor) * 864
-    # Masmorras v1.0 §5: Vigor não bloqueia. A regeneração offline é reconciliada
-    # na entrada, então quem espera o tick exato entra sem a marca de Vigor curto.
-    clock.current += timedelta(seconds=threshold_seconds)
+    clock.current += timedelta(seconds=elapsed_seconds)
     accepted = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
     assert accepted is not None and accepted.kind == "ready"
     assert accepted.run_id is not None and accepted.vigor == 0
@@ -165,7 +167,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         )
         character = await session.get(Character, character_id)
         assert len(runs) == 1 and runs[0].id == run_id and runs[0].status == "active"
-        assert member is not None and member.vigor_short is False
+        assert member is not None and member.vigor_short is (expected_reserved == 0)
         assert character is not None and character.vigor == 0
 
 

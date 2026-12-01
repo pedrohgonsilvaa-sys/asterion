@@ -892,7 +892,7 @@ async def test_vde_pvpve_domain_adds_a_separate_material_after_normal_prey_settl
         assert grant.material_id == material_for(
             "peregrino_enredado", f"pvpve-domain:{collision_id.hex}:{winner.id.hex}"
         )
-        assert winner.vigor == vigor_before - 2
+        assert winner.vigor == vigor_before - 1
 
         # Repeating the same settlement cannot add a prey unit or Domain unit.
         await road._settle_hunt(

@@ -3,8 +3,8 @@
 Decisão do autor 2026-11-30: só adiciona `vigor_short`. As colunas
 `vigor_reserved` e `vigor_refunded` ficam no banco, sem uso no código.
 
-Revision ID: 20261130_0068
-Revises: 20261129_0067
+Revision ID: 20261130_0069
+Revises: 20261130_0068
 Create Date: 2026-11-30 00:00:00
 """
 
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "20261130_0068"
-down_revision: str | None = "20261129_0067"
+revision: str = "20261130_0069"
+down_revision: str | None = "20261130_0068"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
