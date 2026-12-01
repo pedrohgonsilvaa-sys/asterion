@@ -165,10 +165,10 @@ def test_refuge_keyboard_follows_source_order_and_grouping():
     )
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     # HUD congelado: Menu Principal em duas colunas, sem Locais avulsos nem NPCs.
-    assert rows[0] == ["⚔️ Aventura", "🗺️ Mapa"]
+    assert rows[0] == ["⛰️ Aventura", "🗺️ Mapa"]
     assert rows[-1] == ["🌐 Comunidade", "⚙️ Configurações"]
     flat = [text for row in rows for text in row]
-    for absent in ("Campanha", "← Menu", "Local Atual", "Alda Veyr"):
+    for absent in ("Campanha", "← Menu", "Local Atual", "Alda"):
         assert absent not in flat
     assert "Travessia" not in screen.text
 
@@ -182,7 +182,7 @@ def test_menu_principal_rendering_is_not_used_inside_tdo_refuge_screen():
         known_dungeons=False,
     )
     callbacks = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    # Campanha não existe no Refúgio; ⚔️ Aventura é entrada do Menu (decisão 2026-11-26).
+    # Campanha não existe no Refúgio; ⛰️ Aventura é entrada do Menu (decisão 2026-11-26).
     assert "world:adventure" not in callbacks
     assert "adv:hub" in callbacks
     assert screen.image_key == "region.tdo"
@@ -265,7 +265,7 @@ def test_hunt_victory_follows_47_3_structure():
     assert screen.image_key.startswith("creature:")
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
     assert pairs == [
-        ("⛰️ Continuar Desbravando", "tdo:explore"),
+        ("⚔️ Continuar Desbravando", "tdo:explore"),
         ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
     ]

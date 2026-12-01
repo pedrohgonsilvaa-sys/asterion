@@ -295,10 +295,9 @@ def test_sanctuary_family_codex_and_recipe_are_canonical():
         family.name,
         family.region_display,
         family.entry_location,
-        family.minimum_level,
         family.reference_level,
         family.encounter_count,
-    ) == ("Santuário do Nó Antigo", VDE_REGION, CLAUSTRO, 18, 19, 5)
+    ) == ("Santuário do Nó Antigo", VDE_REGION, CLAUSTRO, 19, 5)
     assert family.discovery_unlock == SANCTUARY_DISCOVERY_UNLOCK
     assert family.known_path_unlock == SANCTUARY_DISCOVERY_UNLOCK
     assert family.core_id == "material.vde.nucleo_no_antigo"
@@ -369,7 +368,6 @@ def test_sanctuary_is_player_visible_with_a_live_callback():
         range_label="Nv.18–20",
         region_display=VDE_REGION,
         entry_display=CLAUSTRO,
-        minimum_level=18,
         difficulty_gates=(
             ("stable", "available"),
             ("fractured", "first_stable"),

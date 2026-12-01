@@ -114,7 +114,7 @@ def region_image_key(region_key: str | None) -> str:
 
 
 def render_adventure(region_key: str | None = None) -> Screen:
-    """Submenu ⚔️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
+    """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
@@ -122,10 +122,10 @@ def render_adventure(region_key: str | None = None) -> Screen:
     from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
 
     return Screen(
-        blocks("<b>⚔️ Aventura</b>", narrative(ADVENTURE_TEXT)),
+        blocks("<b>⛰️ Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
-            [button("⛰️ Desbravar", DESBRAVAR_ENTRY)],
+            [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
             [button("🌒 Refúgio do Ocaso", "refuge:local")],
             back("menu:back"),
@@ -160,7 +160,7 @@ def render_world(view: WorldView) -> Screen:
     )
     stats = "\n".join(
         (
-            f"❤️ HP · {view.hp}/{view.max_hp}\n{bar(view.hp, view.max_hp, '🟥')}",
+            f"❤️ HP · {view.hp}/{view.max_hp}\n{bar(view.hp, view.max_hp, '🟩')}",
             f"⚡ Vigor · {view.vigor}/{view.max_vigor}\n"
             f"{bar(view.vigor, view.max_vigor, '🟨')}",
             f"✨ XP · {number(view.xp)}/{number(view.xp_required)}\n"
@@ -214,10 +214,10 @@ TDO_REGION_IMAGE_KEY = "region.tdo"
 DAILY_GIFT_BUTTON = "✨ Resgatar Dádiva Diária"
 DESBRAVAR_ENTRY = "tdo:explore"
 # Menu Principal (decisão do autor 2026-11-26 §3): Dádiva Diária em largura total, depois
-# duas colunas. ⚔️ Aventura substitui ⛰️ Desbravar e reúne Refúgio, Desbravar, Caçadas e
+# duas colunas. ⛰️ Aventura substitui ⚔️ Desbravar e reúne Refúgio, Desbravar, Caçadas e
 # Masmorras. A Forja fica dentro do Mercado.
 REFUGE_MENU = (
-    (("⚔️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
+    (("⛰️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
@@ -225,7 +225,7 @@ REFUGE_MENU = (
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
 )
 
-# Decisão do autor 2026-11-29 (Entrega 2c): ⛰️ Desbravar é um clique só e sorteia um
+# Decisão do autor 2026-11-29 (Entrega 2c): ⚔️ Desbravar é um clique só e sorteia um
 # destes Locais já descobertos; o menu com um botão por Local saiu.
 DESBRAVAR_LOCATIONS = (
     "Estrada das Cinzas",
@@ -242,7 +242,7 @@ def roman(value: int) -> str:
     return _roman(value)
 
 
-FLAGELO_FILL = "🟪"
+FLAGELO_FILL = "🟥"
 # Decisão do autor 2026-11-26 §5.2: emoji exclusivo de cada Flagelo.
 FLAGELO_EMOJI = {
     "varkhenn": "🔥",
@@ -320,10 +320,10 @@ def awakening_alert(region_id: str, percent: int) -> str | None:
 
 
 def awakening_bar(points: int, threshold: int) -> str:
-    """Barra do Despertar: 🟥 enquanto progride; em 100%, toda 🟪 (decisão 2026-11-26)."""
+    """Barra do Despertar: 🟪 enquanto progride; em 100%, toda 🟥."""
     if threshold and points >= threshold:
-        return FLAGELO_FILL * 10
-    return bar(points, threshold, "🟥")
+        return "🟥" * 10
+    return bar(points, threshold, "🟪")
 
 
 def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
@@ -409,7 +409,7 @@ def render_refuge_dashboard(
 
     Os parâmetros de rotas, exploração, caçada e masmorra ficam por compatibilidade com
     os chamadores; o menu fixo não depende deles (cada destino trata a própria
-    indisponibilidade). Alda Veyr, Oren Cal e o Treinador de Armas saíram desta tela, mas
+    indisponibilidade). Alda, Oren e o Treinador de Armas saíram desta tela, mas
     seus callbacks (``p2:alda``, ``world:oren``, ``wpt:root``) seguem nos handlers.
     """
     if view.kind == "brazier":

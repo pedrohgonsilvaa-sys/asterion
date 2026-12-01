@@ -212,7 +212,7 @@ def _round_screen(view) -> Screen | None:
     if not getattr(view, "kind", "").startswith("round_"):
         return None
     return Screen(
-        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⛰️ Desbravar.",
+        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⚔️ Desbravar.",
         "road",
         InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
@@ -419,7 +419,7 @@ def render_road(view: RoadView) -> Screen:
         buttons = []
         if _is_tdo_desbravar_result(view):
             # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
-            # (luta, evento ou descoberta) volta direto ao menu ⚔️ Aventura, sem Local Atual.
+            # (luta, evento ou descoberta) volta direto ao menu ⛰️ Aventura, sem Local Atual.
             buttons.append(
                 [
                     InlineKeyboardButton(
@@ -782,7 +782,7 @@ def render_current_local(
             keyboard.append([InlineKeyboardButton(text="Seguir para Pontes de Fuligem", callback_data="road:route:altos_pontes")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         keyboard.append([InlineKeyboardButton(text="Maro Keln", callback_data="s28:maro")])
         keyboard.append([InlineKeyboardButton(text="Os que Disseram Não", callback_data="s29:maro")])
         if mission_available:
@@ -795,7 +795,7 @@ def render_current_local(
                 keyboard.append([InlineKeyboardButton(text="Retornar à Câmara da Matriz", callback_data="road:route:varzeas_camara")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s25:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s25:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PONTES_LABEL:
@@ -804,7 +804,7 @@ def render_current_local(
             keyboard.append([InlineKeyboardButton(text="Retornar ao Abrigo do Peso", callback_data="road:route:altos_abrigo")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PEDREIRAS_LABEL:
@@ -815,7 +815,7 @@ def render_current_local(
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         elif ALTOS_PEDREIRAS_LABEL in view.route_destinations:
             lines.append("🔥 Braseiro da Pedreira Velha · Ainda não descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s27:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s27:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_BASTILHA_LABEL:
@@ -876,8 +876,8 @@ def render_current_local(
                 )
             keyboard.extend(
                 [
-                    [InlineKeyboardButton(text="Alda Veyr", callback_data="p2:alda")],
-                    [InlineKeyboardButton(text="Oren Cal", callback_data="world:oren")],
+                    [InlineKeyboardButton(text="Alda", callback_data="p2:alda")],
+                    [InlineKeyboardButton(text="Oren", callback_data="world:oren")],
                     [
                         InlineKeyboardButton(
                             text="Treinador de Armas", callback_data="wpt:root"
@@ -1070,7 +1070,7 @@ def _result_keyboard():
     # Molde global dos resultados do Desbravar: Continuar Desbravando segue para outro
     # evento sem passar pela Aventura; Retornar leva à Aventura; Menu Principal abaixo.
     return keyboard(
-        [button("⛰️ Continuar Desbravando", "tdo:explore")],
+        [button("⚔️ Continuar Desbravando", "tdo:explore")],
         [button("↩️ Retornar", DESBRAVAR_BACK)],
         [button("🏠 Menu Principal", "menu:back")],
     )

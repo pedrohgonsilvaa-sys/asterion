@@ -391,6 +391,13 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.purification.nareth.iii": "n",
     "consumable.heal.varzeas.iv": "W",
     "consumable.purification.varzeas.iv": "w",
+    "consumable.antidote.nareth.iii": "an",
+    "consumable.protection.nareth.iii": "pn",
+    "consumable.dispeller.nareth.iii": "dn",
+    "consumable.antidote.varzeas.iv": "av",
+    "consumable.protection.varzeas.iv": "pv",
+    "consumable.dispeller.varzeas.iv": "dv",
+    "consumable.warding.varzeas.iv": "rv",
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 
@@ -1888,7 +1895,9 @@ def _render_combat(view: CombatView) -> Screen:
             lines = [
                 f"<i>{escape(road_text.narration)}</i>",
                 "",
-                *_prologue_card(road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp),
+                *_prologue_card(
+                    road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥"
+                ),
                 "",
             ]
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
@@ -1917,7 +1926,7 @@ def _render_combat(view: CombatView) -> Screen:
             lines = [
                 f"<b>🐺 {escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-                hp_bar(enemy.hp, enemy.stats.hp),
+                hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
             ]
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
             if enemy_class_lines:

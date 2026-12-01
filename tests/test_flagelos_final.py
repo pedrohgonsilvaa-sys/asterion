@@ -325,7 +325,7 @@ async def test_region_hud_shows_bar_and_face_button(service, database):
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(flagelo=status))
     assert (
-        "🔥 <b>Despertar de Varkhenn</b>\n🟥🟥⬜⬜⬜⬜⬜⬜⬜⬜ <code>24%</code>"
+        "🔥 <b>Despertar de Varkhenn</b>\n🟪🟪⬜⬜⬜⬜⬜⬜⬜⬜ <code>24%</code>"
     ) in screen.text
     buttons = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert not any(text.endswith(" Despertar") for text in buttons)

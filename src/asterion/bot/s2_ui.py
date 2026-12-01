@@ -23,7 +23,7 @@ def _objective(view: S2View) -> str:
         return "🎯 Derrotar o Peregrino Calcinado"
     if view.step == 5:
         return "🎯 Recuperar o fragmento de registro carbonizado"
-    return "🎯 Retornar a Oren Cal"
+    return "🎯 Retornar a Oren"
 
 
 def render_s2(view: S2View) -> Screen:
@@ -44,11 +44,11 @@ def render_s2(view: S2View) -> Screen:
         label = "Reaceitar Missão" if view.reacceptable else "Aceitar Missão"
         action = "reaccept" if view.reacceptable else "accept"
         keyboard.append([_button(label, f"s2:{version}:{action}")])
-        keyboard.append([_button("← Oren Cal", "s2:oren")])
+        keyboard.append([_button("← Oren", "s2:oren")])
         return Screen(
             "📖 Os Nomes Esquecidos\n"
             "Missão Secundária · Terras do Ocaso\n"
-            "Oren Cal\n\n"
+            "Oren\n\n"
             "<i>Não preciso saber quem eram todos eles. Preciso apenas provar que foram pessoas antes de virarem aquilo que encontramos.</i>\n\n"
             "🎯 Investigar o acampamento abandonado na Charneca da Fuligem.\n\n"
             "🎁 Recompensas\n\n"
@@ -63,7 +63,7 @@ def render_s2(view: S2View) -> Screen:
 
     if view.kind == "unavailable":
         return Screen(
-            "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+            "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
             "📖 Os Nomes Esquecidos · Indisponível no momento",
             "oren_cal",
             InlineKeyboardMarkup(
@@ -72,7 +72,7 @@ def render_s2(view: S2View) -> Screen:
         )
 
     if view.kind == "oren":
-        lines = ["✒️ Oren Cal", "Refúgio do Ocaso · Terras do Ocaso"]
+        lines = ["✒️ Oren, o Cronista das Cinzas", "Refúgio do Ocaso · Terras do Ocaso"]
         if view.status == "active":
             lines.extend(["", "📖 Os Nomes Esquecidos · Em Andamento"])
             if view.step == 6:
@@ -117,7 +117,7 @@ def render_s2(view: S2View) -> Screen:
             "Missão Secundária · Terras do Ocaso",
             "s2_detail",
             InlineKeyboardMarkup(
-                inline_keyboard=[[_button("← Oren Cal", "s2:oren")]]
+                inline_keyboard=[[_button("← Oren", "s2:oren")]]
             ),
         )
 
@@ -209,7 +209,7 @@ def render_s2(view: S2View) -> Screen:
 
     if view.kind == "return" or (view.step == 6 and view.status == "active"):
         if view.location == REFUGE:
-            keyboard.append([_button("Falar com Oren Cal", "world:oren")])
+            keyboard.append([_button("Falar com Oren", "world:oren")])
         elif view.location == CHARNECA:
             keyboard.append([_button("Retornar ao Refúgio", "road:route:refuge")])
         else:
@@ -218,7 +218,7 @@ def render_s2(view: S2View) -> Screen:
         return Screen(
             "📖 Os Nomes Esquecidos · Em Andamento\n"
             f"{view.location} · Terras do Ocaso\n\n"
-            "🎯 Retornar a Oren Cal no Refúgio do Ocaso",
+            "🎯 Retornar a Oren no Refúgio do Ocaso",
             "s2_objective",
             InlineKeyboardMarkup(inline_keyboard=keyboard),
         )

@@ -18,14 +18,14 @@ _STEP_COPY = {
         "Verificar estruturalmente que a ponte não deve ser aberta pela missão.",
         "verify_structure",
     ),
-    5: ("Retornar a Doren Vask.", "return_to_doren"),
+    5: ("Retornar a Doren.", "return_to_doren"),
     6: ("Registrar no Códice o trecho Autorização que Nunca Veio.", "record_codex"),
 }
 
 
 def render_s25(view: S25View) -> Screen:
     if view.kind == "giver":
-        lines = ["✒️ Doren Vask", "Escarpa da Cinza · Altos Cinéreos", ""]
+        lines = ["✒️ Doren, o Mantenedor de Pontes", "Escarpa da Cinza · Altos Cinéreos", ""]
         rows: list[list[InlineKeyboardButton]] = []
         if view.status == "active":
             lines.append("📜 A Ponte que Espera · Em Andamento")
@@ -58,7 +58,7 @@ def render_s25(view: S25View) -> Screen:
                 "Requer P25 concluída, Nv.42 e presença na Escarpa da Cinza.",
                 "s25_offer",
                 InlineKeyboardMarkup(
-                    inline_keyboard=[[_button("← Doren Vask", "s25:doren")]]
+                    inline_keyboard=[[_button("← Doren", "s25:doren")]]
                 ),
             )
         action = (
@@ -69,7 +69,7 @@ def render_s25(view: S25View) -> Screen:
         text = (
             "📜 A Ponte que Espera\n"
             "Missão Secundária · Altos Cinéreos\n\n"
-            "Doren Vask · Escarpa da Cinza\n\n"
+            "Doren · Escarpa da Cinza\n\n"
             "🎯 Examinar a ponte interditada pelo lado acessível da Escarpa, "
             "comparar os registros e registrar o trecho no Códice.\n\n"
             "📍 Ponto de observação da aproximação da ponte\n\n"
@@ -81,7 +81,7 @@ def render_s25(view: S25View) -> Screen:
             text,
             "s25_offer",
             InlineKeyboardMarkup(
-                inline_keyboard=[[action], [_button("← Doren Vask", "s25:doren")]]
+                inline_keyboard=[[action], [_button("← Doren", "s25:doren")]]
             ),
         )
 
@@ -120,7 +120,7 @@ def render_s25(view: S25View) -> Screen:
             "📜 A Ponte que Espera · Abandonada\n\n"
             "Os registros permanentes já obtidos permanecem preservados.",
             "s25_abandoned",
-            InlineKeyboardMarkup(inline_keyboard=[[_button("← Doren Vask", "s25:doren")]]),
+            InlineKeyboardMarkup(inline_keyboard=[[_button("← Doren", "s25:doren")]]),
         )
 
     objective = _STEP_COPY.get(view.step)

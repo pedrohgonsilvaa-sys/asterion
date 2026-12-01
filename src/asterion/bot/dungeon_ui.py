@@ -137,8 +137,6 @@ def _entry_text(view: DungeonView) -> str:
 
 
 def _notice(view: DungeonView) -> str | None:
-    if view.reason == "level":
-        return f"🔒 Requer Nv.{view.minimum_level}"
     if view.reason == "foreground":
         return "🔒 Atividade · Conclua o primeiro plano atual"
     return None

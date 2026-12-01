@@ -254,7 +254,7 @@ def _nav(prefix: str, page: int, pages: int) -> list[InlineKeyboardButton]:
 def render_arena() -> Screen:
     """Arena — raiz (MD §3)."""
     return Screen(
-        "\n\n".join(("<b>⚔️ Arena</b>", _italic(ARENA_TEXT))),
+        "\n\n".join(("<b>🏟️ Arena</b>", _italic(ARENA_TEXT))),
         _IMAGE,
         _keyboard(
             [_button("🏆 Arena da Vigília", "pvp:vig")],
@@ -535,7 +535,7 @@ def _render_preview(view: DuelPreviewView) -> Screen:
 
 def _render_queue(view: QueueView) -> Screen:
     text = (
-        "⚔️ Arena da Vigília · Fila\n\n"
+        "🏟️ Arena da Vigília · Fila\n\n"
         f"⏳ Procurando oponente há {view.waited_seconds}s.\n\n"
         "Sua Configuração de Combate fica travada enquanto você estiver na fila."
     )
@@ -551,13 +551,13 @@ def _render_confirmation(view: ConfirmationView) -> Screen:
     token = pack(view.match_id)
     if view.accepted:
         text = (
-            "⚔️ Arena da Vigília · Confirmação de Entrada\n\n"
+            "🏟️ Arena da Vigília · Confirmação de Entrada\n\n"
             f"✅ Você confirmou. Aguardando o oponente ({view.seconds_left}s)."
         )
         rows = [[_button("Atualizar", "pvp:ref")]]
     else:
         text = (
-            "⚔️ Arena da Vigília · Confirmação de Entrada\n\n"
+            "🏟️ Arena da Vigília · Confirmação de Entrada\n\n"
             f"Um oponente foi encontrado. Confirme em {view.seconds_left}s.\n"
             "O oponente é revelado quando os dois aceitarem."
         )

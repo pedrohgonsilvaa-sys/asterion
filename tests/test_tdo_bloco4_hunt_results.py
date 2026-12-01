@@ -28,7 +28,7 @@ async def test_real_hunt_victory_screen_and_back_to_hunt_screen(database, monkey
     assert ("🎁 <b>Recompensas:</b>" in screen.text) == bool(victory.reward_lines)
     rows = [(b.text, b.callback_data) for r in screen.keyboard.inline_keyboard for b in r]
     assert rows == [
-        ("⛰️ Continuar Desbravando", "tdo:explore"),
+        ("⚔️ Continuar Desbravando", "tdo:explore"),
         ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
     ]

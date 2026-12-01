@@ -254,7 +254,7 @@ def test_reaction_line_needs_the_speaker_to_hold_the_memory():
     )
     line = legitimate_reaction(node, hook, alda_knows)
     assert line is not None and line.speaker_name == "Alda Veyr"
-    assert future_reaction(line).startswith("Alda Veyr: “Você não enfeitou o relato.")
+    assert future_reaction(line).startswith("Alda: “Você não enfeitou o relato.")
     assert legitimate_reaction(node, hook, None) is None
     # P14: only Nera received the memory, so Nera speaks; with Talen's memory alone it stays hidden.
     node, hook = catalog.hook("P14_map_vs_world->P15")

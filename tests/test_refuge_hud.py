@@ -107,7 +107,7 @@ def test_title_is_html_escaped():
 def test_status_block_is_compact_bold_and_monospaced():
     text = _screen().text
     assert (
-        "❤️ <b>Vida</b> · <code>631/631</code>\n" + "🟥" * 10 + "\n"
+        "❤️ <b>Vida</b> · <code>631/631</code>\n" + "🟩" * 10 + "\n"
         "⚡ <b>Vigor</b> · <code>100/100</code>\n" + "🟨" * 10 + "\n"
         "✨ <b>XP</b> · <code>320/4.800</code>\n🟦"
     ) in text
@@ -138,7 +138,7 @@ def test_flagelo_block_has_bold_name_then_bar_and_percent():
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", 21, 500, 4, False), False)
     text = _screen(RefugeHud(flagelo=status)).text
     assert text.split("\n\n")[-1] == (
-        "🔥 <b>Despertar de Varkhenn</b>\n🟥" + "⬜" * 9 + " <code>4%</code>"
+        "🔥 <b>Despertar de Varkhenn</b>\n🟪" + "⬜" * 9 + " <code>4%</code>"
     )
 
 
@@ -163,7 +163,7 @@ def test_flagelo_alert_by_percent(points, percent, alert):
     assert block[-2] == "🔥 <b>Despertar de Varkhenn</b>"
     assert block[-1].endswith(f" <code>{percent}%</code>")
     if percent >= 100:
-        assert block[-1].startswith("🟪" * 10)
+        assert block[-1].startswith("🟥" * 10)
 
 
 def test_flagelo_button_alone_after_arena_and_guild():
@@ -173,7 +173,7 @@ def test_flagelo_button_alone_after_arena_and_guild():
     screen = _screen(RefugeHud(flagelo=status))
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🔥 Varkhenn, o Flagelo das Cinzas"],
@@ -189,7 +189,7 @@ def test_removed_items_do_not_appear():
     everything = screen.text + " ".join(b.text for b in _buttons(screen))
     for gone in (
         "Poç", "Energia", "Calendário", "Locais descobertos", "Estrada das Cinzas",
-        "Alda Veyr", "Oren Cal", "Treinador de Armas", "Título", "━", "Missões",
+        "Alda", "Oren", "Treinador de Armas", "Título", "━", "Missões",
     ):
         assert gone not in everything
     callbacks = {b.callback_data for b in _buttons(screen)}
@@ -202,7 +202,7 @@ def test_menu_layout_two_columns():
     screen = _screen()
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -211,7 +211,7 @@ def test_menu_layout_two_columns():
     ]
     pairs = {b.text: b.callback_data for b in _buttons(screen)}
     assert pairs["🌌 Eventos"] == "wev:hub"
-    assert pairs["⚔️ Aventura"] == "adv:hub"  # só navegação: não move o personagem
+    assert pairs["⛰️ Aventura"] == "adv:hub"  # só navegação: não move o personagem
 
 
 def test_daily_gift_button_only_when_available_and_alone_on_first_row():
@@ -356,5 +356,5 @@ async def test_real_flow_open_gift_claim_and_return_to_refuge(database):
     await dispatcher.feed_raw_update(bot, callback_update("menu:back", update_id=5, actor=actor))
     assert "🌘 Terras do Ocaso" in _last_screen(bot).text
     assert "✨ Resgatar Dádiva Diária" not in labels()
-    assert labels()[0] == "⚔️ Aventura"
+    assert labels()[0] == "⛰️ Aventura"
     await bot.session.close()

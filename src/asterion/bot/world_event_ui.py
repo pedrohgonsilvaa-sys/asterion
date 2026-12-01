@@ -112,7 +112,7 @@ def _status_lines(status: WorldEventStatus) -> list[str]:
         lines.extend(
             [
                 f"⚔️ Fase {status.phase}/{PHASE_COUNT} · {escape(status.boss_name or '')}",
-                f"{hp_bar(status.boss_hp, status.boss_max_hp)} "
+                f"{hp_bar(status.boss_hp, status.boss_max_hp, color='🟥')} "
                 f"{number(status.boss_hp)}/{number(status.boss_max_hp)}",
             ]
         )

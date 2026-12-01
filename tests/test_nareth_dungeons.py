@@ -420,7 +420,6 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
             "Nv.24–27",
             "Canais Secos",
             26,
-            24,
             "recipe.nareth.galerias.relicario_circuito_retornado",
         ),
         NARETH_OBSERVATORY_FAMILY_ID: (
@@ -428,7 +427,6 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
             "Nv.28–30",
             "Observatório do Eixo",
             29,
-            28,
             "recipe.nareth.observatorio.guarda_referencia",
         ),
     }
@@ -439,7 +437,6 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
             family.range_label,
             family.entry_location,
             family.reference_level,
-            family.minimum_level,
             family.recipe_unlock,
         ) == values
 
@@ -470,7 +467,7 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("family_id", "entry_location", "minimum_level", "first_creature"),
+    ("family_id", "entry_location", "level", "first_creature"),
     (
         (
             NARETH_GALLERIES_FAMILY_ID,
@@ -487,13 +484,13 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
     ),
 )
 async def test_nareth_dungeon_discovery_gate_run_start_and_reconnect(
-    database, family_id, entry_location, minimum_level, first_creature
+    database, family_id, entry_location, level, first_creature
 ):
     from asterion.application.road import NARETH_REGION
 
-    actor = 993000 + minimum_level
+    actor = 993000 + level
     character_id, sessions = await _seed_final_campaign(
-        database, actor, level=minimum_level
+        database, actor, level=level
     )
     service = DungeonService(sessions, "ocaso")
     async with sessions.begin() as session:
@@ -530,21 +527,21 @@ async def test_nareth_dungeon_discovery_gate_run_start_and_reconnect(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("family_id", "entry_location", "minimum_level"),
+    ("family_id", "entry_location", "level"),
     (
         (NARETH_GALLERIES_FAMILY_ID, "Canais Secos", 24),
         (NARETH_OBSERVATORY_FAMILY_ID, "Observatório do Eixo", 28),
     ),
 )
 async def test_nareth_dungeon_invited_group_uses_shared_global_run(
-    database, family_id, entry_location, minimum_level
+    database, family_id, entry_location, level
 ):
     from asterion.application.road import NARETH_REGION
     from asterion.infrastructure.db.models import DungeonRun
 
-    actors = (993400 + minimum_level, 993500 + minimum_level)
+    actors = (993400 + level, 993500 + level)
     seeded = [
-        await _seed_final_campaign(database, actor, level=minimum_level)
+        await _seed_final_campaign(database, actor, level=level)
         for actor in actors
     ]
     character_ids = [row[0] for row in seeded]
@@ -593,21 +590,21 @@ async def test_nareth_dungeon_invited_group_uses_shared_global_run(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("family_id", "entry_location", "minimum_level"),
+    ("family_id", "entry_location", "level"),
     (
         (NARETH_GALLERIES_FAMILY_ID, "Canais Secos", 24),
         (NARETH_OBSERVATORY_FAMILY_ID, "Observatório do Eixo", 28),
     ),
 )
 async def test_nareth_dungeon_full_run_uses_global_settlement_and_run_scoped_brazier(
-    database, monkeypatch, family_id, entry_location, minimum_level
+    database, monkeypatch, family_id, entry_location, level
 ):
     """Exercise the public run lifecycle with controlled combat outcomes, not a bot QA win."""
     from asterion.application.road import NARETH_REGION
 
-    actor = 993200 + minimum_level
+    actor = 993200 + level
     character_id, sessions = await _seed_final_campaign(
-        database, actor, level=minimum_level
+        database, actor, level=level
     )
     service = DungeonService(sessions, "ocaso")
     async with sessions.begin() as session:

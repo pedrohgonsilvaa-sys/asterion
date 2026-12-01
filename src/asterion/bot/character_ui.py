@@ -11,7 +11,6 @@ from decimal import Decimal
 from asterion.application.character_surfaces import AttributesView, IdentityView
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
-    HP_FILL,
     VIGOR_FILL,
     XP_FILL,
     back,
@@ -37,7 +36,7 @@ CHARACTER_BUTTONS = (
     ("💼 Inventário", "inventory:root"),
     ("🧿 Artes", "character:arts"),
     ("🌳 Talentos", "character:talents"),
-    ("🔱 Doutrinas", "character:doctrines"),
+    ("🗂️ Doutrinas", "character:doctrines"),
     ("📖 História", "character:profile"),
     ("🎨 Cosméticos", "character:cosmetics"),
     ("🏆 Feitos", "kb:a"),
@@ -65,7 +64,7 @@ def resource_bars(hp, max_hp, vigor, max_vigor, xp, xp_required, life_label="HP"
     return "\n".join(
         (
             f"❤️ <b>{life_label}</b> · {mono(f'{_value(hp)}/{_value(max_hp)}')}",
-            bar(hp, max_hp, HP_FILL),
+            bar(hp, max_hp, "🟩"),
             f"⚡ <b>Vigor</b> · {mono(f'{vigor}/{max_vigor}')}",
             bar(vigor, max_vigor, VIGOR_FILL),
             f"✨ <b>XP</b> · {mono(f'{number(xp)}/{number(xp_required)}')}",

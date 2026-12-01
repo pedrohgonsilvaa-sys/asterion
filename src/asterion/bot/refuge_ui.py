@@ -67,12 +67,12 @@ BRAZIER_RECOVERED_TEXT = (
 )
 # Decisão do autor 2026-11-29: todo NPC do Refúgio se apresenta como Edran. Título em
 # negrito, narração normal e fala em itálico. Botões levam só o primeiro nome.
-DARIAN = "⚔️ Darian Veyr, o Mestre de Armas"
-ALDA = "🧭 Alda Veyr, a Guardiã do Refúgio"
-OREN = "🖋️ Oren Cal, o Cronista das Cinzas"
-TORREN = "🔨 Torren Vhal, o Ferreiro"
-SILA = "🧪 Sila Renn, a Alquimista"
-VAEL = "🎖️ Vael Orin, o Veterano"
+DARIAN = "⚔️ Darian, o Mestre de Armas"
+ALDA = "🧭 Alda, a Guardiã do Refúgio"
+OREN = "🖋️ Oren, o Cronista das Cinzas"
+TORREN = "🔨 Torren, o Ferreiro"
+SILA = "🧪 Sila, a Alquimista"
+VAEL = "🎖️ Vael, o Veterano"
 CORVIN = "📜 Corvin, o Arauto do Mural"
 
 # Cada fala é (narração, fala): narração em texto normal, fala em itálico.
@@ -238,13 +238,13 @@ def render_refuge_brazier(
 
 
 def render_darian(*, shields: bool) -> Screen:
-    """Darian Veyr: treinamento de armas, armaduras e escudos."""
+    """Darian: treinamento de armas, armaduras e escudos."""
     options = [button("⚔️ Armas", "wpt:root"), button("🥋 Armaduras", "apt:root")]
     if shields:
         options.append(button("🛡️ Escudos", "wpt:shield"))
     return Screen(
         npc_text(DARIAN, DARIAN_LINES),
-        REFUGE_IMAGE_KEY,
+        npc_key("darian veyr"),
         keyboard(*column(*options), back(CB_LOCAL)),
         "HTML",
     )
@@ -265,20 +265,20 @@ def render_oren() -> Screen:
 
 
 def render_torren() -> Screen:
-    """Torren Vhal, Ferreiro: a Forja Pública sai do Mercado e entra no Refúgio."""
+    """Torren, Ferreiro: a Forja Pública sai do Mercado e entra no Refúgio."""
     return _npc(TORREN, TORREN_LINES, npc_key("torren vhal"), button("🔨 Forja Pública", CB_FORGE))
 
 
 def render_sila() -> Screen:
-    """Sila Renn, Alquimista: vende poções básicas; a loja ainda não está implementada."""
+    """Sila, Alquimista: vende poções básicas; a loja ainda não está implementada."""
     return _npc(SILA, SILA_LINES, npc_key("sila renn"))
 
 
 def render_vael() -> Screen:
-    """Vael Orin conduz as Provações de Classe (Bíblia v4.0.7), que ficam no Caminho."""
+    """Vael conduz as Provações de Classe (Bíblia v4.0.7), que ficam no Caminho."""
     return _npc(VAEL, VAEL_LINES, npc_key("vael orin"), button("🎖️ Provações", CB_PATH))
 
 
 def render_corvin() -> Screen:
     """Corvin abre as Missões (decisão do autor 2026-11-29: Missões virou NPC)."""
-    return _npc(CORVIN, CORVIN_LINES, REFUGE_IMAGE_KEY, button("📜 Missões", CB_MISSIONS))
+    return _npc(CORVIN, CORVIN_LINES, npc_key("corvin brumn"), button("📜 Missões", CB_MISSIONS))

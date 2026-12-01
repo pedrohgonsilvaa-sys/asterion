@@ -50,7 +50,7 @@ def test_s1_offer_requires_explicit_official_accept_button():
     )
     assert "— Luz é uma coisa simples quando há fogo." in screen.text
     assert "✨ XP · 1.140" in screen.text
-    assert labels(screen) == ["Aceitar Missão", "← Oren Cal"]
+    assert labels(screen) == ["Aceitar Missão", "← Oren"]
     assert "Continuar" not in labels(screen)
 
 
@@ -131,7 +131,7 @@ def test_s1_oren_states_available_active_return_reacceptable_completed():
     returning = render_s1(
         view(kind="oren", step=4, location="Refúgio do Ocaso")
     )
-    assert "🎯 Objetivo · Retornar a Oren Cal" in returning.text
+    assert "🎯 Objetivo · Retornar a Oren" in returning.text
     assert labels(returning) == ["Falar com Oren", "← Refúgio do Ocaso"]
 
     reacceptable = render_s1(
@@ -155,7 +155,7 @@ def test_s1_oren_states_available_active_return_reacceptable_completed():
 def test_s1_abandon_confirmation_uses_reiniciado_wording():
     screen = render_s1(view(kind="abandon_confirm", step=3))
     assert "Progresso · Reiniciado" in screen.text
-    assert "Reaceitação · Disponível com Oren Cal" in screen.text
+    assert "Reaceitação · Disponível com Oren" in screen.text
     assert "Perdido" not in screen.text
     assert labels(screen) == ["Confirmar Abandono", "← Luzes sob as Cinzas"]
 

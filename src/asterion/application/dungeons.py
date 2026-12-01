@@ -375,7 +375,6 @@ class DungeonFamily:
     content_version: str
     ruleset_version: str
     reference_level: int
-    minimum_level: int
     codex_entry: str
     core_id: str
     core_name: str
@@ -409,7 +408,6 @@ DUNGEON_FAMILIES = {
         "tdo-1.0.11",
         CRYPT_RULESET_VERSION,
         6,
-        4,
         CRYPT_CODEX_ENTRY,
         "material.tdo.nucleo_cripta_ocaso",
         "Núcleo da Cripta do Ocaso",
@@ -430,7 +428,6 @@ DUNGEON_FAMILIES = {
         GALLERIES_CONTENT_VERSION,
         GALLERIES_RULESET_VERSION,
         9,
-        8,
         "codex.location.galerias_do_vigia",
         GALLERIES_CORE_ID,
         "Núcleo das Galerias do Vigia",
@@ -451,7 +448,6 @@ DUNGEON_FAMILIES = {
         FOSSO_CONTENT_VERSION,
         FOSSO_RULESET_VERSION,
         16,
-        14,
         FOSSO_CODEX_ENTRY,
         FOSSO_CORE_ID,
         FOSSO_CORE_NAME,
@@ -478,7 +474,6 @@ DUNGEON_FAMILIES = {
         SANCTUARY_CONTENT_VERSION,
         SANCTUARY_RULESET_VERSION,
         19,
-        18,
         SANCTUARY_CODEX_ENTRY,
         SANCTUARY_CORE_ID,
         SANCTUARY_CORE_NAME,
@@ -505,7 +500,6 @@ DUNGEON_FAMILIES = {
         NARETH_GALLERIES_CONTENT_VERSION,
         NARETH_GALLERIES_RULESET_VERSION,
         26,
-        24,
         "codex.location.galerias_do_meridiano",
         NARETH_GALLERIES_CORE_ID,
         NARETH_GALLERIES_CORE_NAME,
@@ -532,7 +526,6 @@ DUNGEON_FAMILIES = {
         NARETH_OBSERVATORY_CONTENT_VERSION,
         NARETH_OBSERVATORY_RULESET_VERSION,
         29,
-        28,
         "codex.location.observatorio_afundado",
         NARETH_OBSERVATORY_CORE_ID,
         NARETH_OBSERVATORY_CORE_NAME,
@@ -559,7 +552,6 @@ DUNGEON_FAMILIES = {
         VARZEAS_INFIRMARY_CONTENT_VERSION,
         VARZEAS_INFIRMARY_RULESET_VERSION,
         37,
-        34,
         VARZEAS_INFIRMARY_CODEX_ENTRY,
         VARZEAS_INFIRMARY_CORE_ID,
         VARZEAS_INFIRMARY_CORE_NAME,
@@ -586,7 +578,6 @@ DUNGEON_FAMILIES = {
         VARZEAS_CISTERN_CONTENT_VERSION,
         VARZEAS_CISTERN_RULESET_VERSION,
         40,
-        38,
         VARZEAS_CISTERN_CODEX_ENTRY,
         VARZEAS_CISTERN_CORE_ID,
         VARZEAS_CISTERN_CORE_NAME,
@@ -613,7 +604,6 @@ DUNGEON_FAMILIES = {
         ALTOS_PEDREIRA_CONTENT_VERSION,
         ALTOS_PEDREIRA_RULESET_VERSION,
         47,
-        45,
         "codex.altos.dungeon.pedreira_contrapeso",
         ALTOS_PEDREIRA_CORE_ID,
         ALTOS_PEDREIRA_CORE_NAME,
@@ -659,7 +649,6 @@ DUNGEON_FAMILIES = {
         ALTOS_BASTILHA_CONTENT_VERSION,
         ALTOS_BASTILHA_RULESET_VERSION,
         50,
-        48,
         ALTOS_BASTILHA_CODEX_ENTRY,
         ALTOS_BASTILHA_CORE_ID,
         ALTOS_BASTILHA_CORE_NAME,
@@ -701,7 +690,6 @@ DUNGEON_FAMILIES = {
         CONFINS_ARQUIVO_CONTENT_VERSION,
         CONFINS_ARQUIVO_RULESET_VERSION,
         57,
-        54,
         CONFINS_ARQUIVO_CODEX_ENTRY,
         CONFINS_ARQUIVO_CORE_ID,
         CONFINS_ARQUIVO_CORE_NAME,
@@ -742,7 +730,6 @@ DUNGEON_FAMILIES = {
         CONFINS_CONTRADICOES_CONTENT_VERSION,
         CONFINS_CONTRADICOES_RULESET_VERSION,
         60,
-        58,
         CONFINS_CONTRADICOES_CODEX_ENTRY,
         CONFINS_CONTRADICOES_CORE_ID,
         CONFINS_CONTRADICOES_CORE_NAME,
@@ -979,7 +966,6 @@ class DungeonView:
     range_label: str = "Nv.4–7"
     entry_display: str = "Charneca da Fuligem"
     region_display: str = "Terras do Ocaso"
-    minimum_level: int = 4
     brazier_label: str = "Braseiro do Silêncio"
     known_dungeons: tuple[tuple[str, str, str, str, str], ...] = ()
     lobby_id: UUID | None = None
@@ -4589,7 +4575,6 @@ class DungeonService:
             range_label=family.range_label,
             entry_display=family.entry_display,
             region_display=family.region_display,
-            minimum_level=family.minimum_level,
             brazier_label=family.brazier_label,
             known_dungeons=tuple(known_dungeons),
             lobby_id=lobby_id,

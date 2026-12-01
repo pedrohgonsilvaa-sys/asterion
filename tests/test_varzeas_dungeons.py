@@ -78,18 +78,16 @@ def _combat(family_id, ordinal, *, difficulty="stable", group_size=1):
 def test_varzeas_dungeon_families_and_encounters_use_regional_reference_levels():
     infirmary = DUNGEON_FAMILIES[VARZEAS_INFIRMARY_FAMILY_ID]
     cistern = DUNGEON_FAMILIES[VARZEAS_CISTERN_FAMILY_ID]
-    assert (infirmary.range_label, infirmary.minimum_level, infirmary.reference_level) == (
+    assert (infirmary.range_label, infirmary.reference_level) == (
         "Nv.34–37",
-        34,
         37,
     )
     assert (infirmary.entry_location, infirmary.region_display) == (
         "Brejos do Pulso",
         "Várzeas Carmesins",
     )
-    assert (cistern.range_label, cistern.minimum_level, cistern.reference_level) == (
+    assert (cistern.range_label, cistern.reference_level) == (
         "Nv.38–40",
-        38,
         40,
     )
     assert cistern.entry_location == "Galerias de Transferência"
@@ -236,7 +234,6 @@ def test_varzeas_dungeon_known_and_detail_screens_expose_their_family_callbacks(
             range_label="Nv.34–40",
             entry_display="Local de Entrada",
             region_display="Várzeas Carmesins",
-            minimum_level=34,
             difficulty_gates=(
                 ("stable", "available"),
                 ("fractured", "available"),
@@ -426,20 +423,20 @@ def test_varzeas_dungeon_self_effect_exclusion_survives_combat_codec():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("family_id", "entry_location", "minimum_level"),
+    ("family_id", "entry_location", "level"),
     (
         (VARZEAS_INFIRMARY_FAMILY_ID, VARZEAS_BREJOS, 34),
         (VARZEAS_CISTERN_FAMILY_ID, VARZEAS_GALERIAS, 38),
     ),
 )
 async def test_varzeas_dungeons_use_global_run_settlement_and_run_scoped_checkpoint(
-    database, monkeypatch, family_id, entry_location, minimum_level
+    database, monkeypatch, family_id, entry_location, level
 ):
     from asterion.application.dungeons import DungeonService
 
-    actor = 994100 + minimum_level
+    actor = 994100 + level
     character_id, sessions = await _seed_final_campaign(
-        database, actor, level=minimum_level
+        database, actor, level=level
     )
     service = DungeonService(sessions, "ocaso")
     async with sessions.begin() as session:

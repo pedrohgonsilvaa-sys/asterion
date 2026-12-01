@@ -125,9 +125,9 @@ def scene_id_from_callback(data: str) -> str | None:
     return node if node in SCENE_IDS else None
 
 
-def hp_bar9(current: Decimal, maximum: Decimal) -> str:
+def hp_bar9(current: Decimal, maximum: Decimal, color: str = "🟩") -> str:
     filled = min(BAR_SEGMENTS, max(0, int(current * BAR_SEGMENTS / maximum))) if maximum else 0
-    return "🟩" * filled + "⬜" * (BAR_SEGMENTS - filled)
+    return color * filled + "⬜" * (BAR_SEGMENTS - filled)
 
 
 def class_emoji(character_class: str | None) -> str:
@@ -250,13 +250,15 @@ OPENING_HISTORY = {
 HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
-def _prologue_card(emoji: str, name: str, hp: Decimal, maximum: Decimal) -> list[str]:
+def _prologue_card(
+    emoji: str, name: str, hp: Decimal, maximum: Decimal, color: str = "🟩"
+) -> list[str]:
     from asterion.bot.combat_ui import number
 
     return [
         f"<b>{emoji} {escape(name)}</b>",
         f"❤️ <code>{number(hp)}/{number(maximum)}</code>",
-        hp_bar9(hp, maximum),
+        hp_bar9(hp, maximum, color),
     ]
 
 

@@ -231,6 +231,21 @@ def _warehouse_error(code: str) -> str:
     }.get(code, "A transferência não pôde ser concluída.")
 
 
+_FREE_NAVIGATION = frozenset(
+    {"menu:back", "world:adventure", "world:local", "refuge:local", "dungeon:known"}
+)
+
+
+def _is_free_navigation(data: str | None) -> bool:
+    """Navegação que não é bloqueada por resultado de Desbravar pendente.
+
+    O resultado fica na tela de Desbravar até ser confirmado ali.
+    """
+    if not data:
+        return False
+    return data in _FREE_NAVIGATION or data.startswith(("world:map", "refuge:"))
+
+
 def _callback_page(data: str | None) -> int:
     token = (data or "").rsplit(":", 1)[-1]
     return int(token) if token.isdecimal() else 0
@@ -645,7 +660,7 @@ def world_router(
             and isinstance(query.message, Message)
             and (
                 road_view.kind
-                in {"combat", "exploration", "hunt_queue", "hunt_defeat", "hunt_victory"}
+                in {"combat", "hunt_queue", "hunt_defeat", "hunt_victory"}
                 or road_view.kind.startswith("round_")
             )
         ):
@@ -856,7 +871,11 @@ def world_router(
             if isinstance(query.message, Message):
                 await present(query.message, render_road(road_view), images, edit=True)
             return True
-        if road_view is not None and road_view.kind == "exploration":
+        if (
+            road_view is not None
+            and road_view.kind == "exploration"
+            and not _is_free_navigation(query.data)
+        ):
             callback_attempt_id = exploration_callback_attempt_id(query)
             if (
                 callback_attempt_id == road_view.attempt_id
@@ -1120,7 +1139,7 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """⛰️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
+        """⚔️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
 
         Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
         Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
@@ -1166,7 +1185,7 @@ def world_router(
     async def tdo_explore_after_combat(query: CallbackQuery):
         """[← Aventura] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
 
-        Confirma o resultado e abre o menu ⚔️ Aventura.
+        Confirma o resultado e abre o menu ⛰️ Aventura.
         """
         if await foreground(query):
             await query.answer()
@@ -2131,7 +2150,7 @@ def world_router(
 
     @router.callback_query(F.data == "adv:hub")
     async def adventure_hub(query: CallbackQuery):
-        # Decisão do autor 2026-11-26 §3–§4: ⚔️ Aventura é entrada do Menu Principal e
+        # Decisão do autor 2026-11-26 §3–§4: ⛰️ Aventura é entrada do Menu Principal e
         # abre o próprio submenu também nas Terras do Ocaso (só navegação).
         if await foreground(query):
             await query.answer()
@@ -3170,7 +3189,7 @@ def world_router(
             screen = render_p3(p3_view)
         else:
             screen = Screen(
-                "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
                 "Não há uma missão disponível para conversar no momento.",
                 "oren_cal",
                 InlineKeyboardMarkup(
@@ -3205,7 +3224,7 @@ def world_router(
             rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
             if p3_view.status == "active":
                 p3_label = (
-                    "Falar com Oren Cal · Sob Galhos Calcinados"
+                    "Falar com Oren · Sob Galhos Calcinados"
                     if p3_view.step == 5
                     else "Sob Galhos Calcinados · Em Andamento"
                 )
@@ -3426,10 +3445,10 @@ def world_router(
             objective, local = "Alcançar o Refúgio do Ocaso", "Refúgio do Ocaso"
             context = "Mais adiante, a estrada deixa de ser apenas ruína. Pedras empilhadas, madeira reaproveitada e pontos de luz surgem através da fuligem."
         elif p1_view.step == 5:
-            objective, local = "Falar com Alda Veyr", "Refúgio do Ocaso"
+            objective, local = "Falar com Alda", "Refúgio do Ocaso"
             context = "Uma mulher observa a estrada antes mesmo de olhar para você. Sua atenção passa primeiro pelas marcas da fuligem, depois por suas armas e só então pelo seu rosto."
         elif p1_view.step == 6:
-            objective, local = "Conhecer Oren Cal", "Refúgio do Ocaso"
+            objective, local = "Conhecer Oren", "Refúgio do Ocaso"
             context = "Alda indica um homem cercado por folhas, tábuas riscadas e fragmentos trazidos das estradas. Ele organiza cada peça como se perder uma palavra fosse tão grave quanto perder uma pessoa."
         else:
             objective, local = "Ativar o Braseiro do Refúgio", "Refúgio do Ocaso"
