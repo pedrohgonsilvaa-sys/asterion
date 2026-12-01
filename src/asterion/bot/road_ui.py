@@ -1014,13 +1014,18 @@ CRYPT_DISCOVERY_TEXT = (
     "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
     "tempo."
 )
+CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
+    "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
+    "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
+    "galhos."
+)
 GALERIAS_DISCOVERY_TEXT = (
     "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
     "carregado de cinza e silêncio. Degraus desgastados descem até uma escuridão que parece "
     "guardada há muito tempo."
 )
 # Descobertas com o molde da Cripta: result_id -> (título, texto, arte, nome da Descoberta).
-DISCOVERY_MOLDES: dict[str, tuple[str, str, str, str]] = {
+DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
     "explore.tdo.charneca.cripta": (
         "🏰 <b>Cripta do Ocaso</b>",
         CRYPT_DISCOVERY_TEXT,
@@ -1033,6 +1038,12 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str, str]] = {
         "dungeon.tdo.galerias_vigia",
         "Galerias do Vigia",
     ),
+    "explore.tdo.bosque.caminho_ocidental": (
+        "🧭 <b>Caminho Ocidental</b>",
+        CAMINHO_OCIDENTAL_DISCOVERY_TEXT,
+        None,  # sem arte própria: usa a arte do local da luta
+        "Caminho Ocidental",
+    ),
 }
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
@@ -1042,6 +1053,7 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     from asterion.bot.ui_format import blocks
 
     title, body, image, discovery_name = DISCOVERY_MOLDES[view.result_id]
+    image = image or location_key(view.location)
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
     reward_lines = []
     if xp:
