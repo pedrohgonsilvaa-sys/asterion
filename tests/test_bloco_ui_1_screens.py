@@ -386,7 +386,6 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         max_vigor=100,
         family_id="dungeon.tdo.cripta_ocaso",
         dungeon_name="Cripta do Ocaso",
-        minimum_level=4,
         difficulty_gates=(("stable", "available"), ("fractured", "first_stable")),
     )
     known = render_dungeons(

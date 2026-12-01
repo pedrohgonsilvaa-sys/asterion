@@ -86,8 +86,7 @@ def test_altos_pedreira_family_and_difficulty_gates_are_canonical():
     assert family.entry_location == "Pedreiras Suspensas"
     assert family.discovery_unlock == "unlock.dungeon.altos.pedreira_contrapeso"
     assert family.required_quest_ids == ("P27",)
-    assert (family.minimum_level, family.reference_level, family.encounter_count) == (
-        45,
+    assert (family.reference_level, family.encounter_count) == (
         47,
         5,
     )
