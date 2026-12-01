@@ -394,7 +394,7 @@ def render_road(view: RoadView) -> Screen:
                 _result_keyboard(),
                 parse_mode="HTML",
             )
-        if view.result_id == "explore.tdo.charneca.cripta":
+        if view.result_id in DISCOVERY_MOLDES:
             return render_crypt_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
@@ -1014,24 +1014,63 @@ CRYPT_DISCOVERY_TEXT = (
     "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
     "tempo."
 )
+GALERIAS_DISCOVERY_TEXT = (
+    "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
+    "carregado de cinza e silêncio. Degraus desgastados descem até uma escuridão que parece "
+    "guardada há muito tempo."
+)
+# Descobertas com o molde da Cripta: result_id -> (título, texto, arte, nome da Descoberta).
+DISCOVERY_MOLDES: dict[str, tuple[str, str, str, str]] = {
+    "explore.tdo.charneca.cripta": (
+        "🏰 <b>Cripta do Ocaso</b>",
+        CRYPT_DISCOVERY_TEXT,
+        "dungeon.tdo.cripta_ocaso",
+        "Cripta do Ocaso",
+    ),
+    "explore.tdo.ruinas.galerias": (
+        "🕳️ <b>Galerias do Vigia</b>",
+        GALERIAS_DISCOVERY_TEXT,
+        "dungeon.tdo.galerias_vigia",
+        "Galerias do Vigia",
+    ),
+}
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 
 def render_crypt_discovery(view: RoadView) -> Screen:
-    """Descoberta da Cripta do Ocaso: só apresentação; gates e registro não mudam."""
+    """Descoberta com o molde da Cripta: só apresentação; gates e registro não mudam."""
     from asterion.bot.ui_format import blocks
 
+    title, body, image, discovery_name = DISCOVERY_MOLDES[view.result_id]
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append("🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>")
+    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
     text = blocks(
-        "🏰 <b>Cripta do Ocaso</b>",
-        f"<i>{CRYPT_DISCOVERY_TEXT}</i>",
+        title,
+        f"<i>{body}</i>",
         "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
     )
-    return Screen(text, "dungeon.tdo.cripta_ocaso", _result_keyboard(), parse_mode="HTML")
+    return Screen(text, image, _discovery_keyboard(view), parse_mode="HTML")
+
+
+def _discovery_keyboard(view: RoadView):
+    """Botões do molde: Desbravar, Retornar (volta ao ⛰️ Aventura) e Menu Principal."""
+    from asterion.bot.ui_format import button
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [button("⚔️ Desbravar", "tdo:explore")],
+            [
+                InlineKeyboardButton(
+                    text="↩️ Retornar",
+                    callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
+                )
+            ],
+            [button("🏠 Menu Principal", "menu:back")],
+        ]
+    )
 
 
 def _result_keyboard():
