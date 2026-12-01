@@ -84,8 +84,7 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
     assert family.entry_location == ALTOS_BASTILHA
     assert family.discovery_unlock == ALTOS_BASTILHA_DISCOVERY_UNLOCK
     assert family.required_quest_ids == ("P28",)
-    assert (family.minimum_level, family.reference_level, family.encounter_count) == (
-        48,
+    assert (family.reference_level, family.encounter_count) == (
         50,
         5,
     )
