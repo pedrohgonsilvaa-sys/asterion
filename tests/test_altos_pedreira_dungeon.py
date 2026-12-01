@@ -31,7 +31,6 @@ from asterion.domain.combat import (
 )
 from asterion.domain.dungeons import (
     DIFFICULTIES,
-    difficulty_gate,
     stable_draw,
     weighted_material_for_ordinal,
 )
@@ -91,33 +90,6 @@ def test_altos_pedreira_family_and_difficulty_gates_are_canonical():
         45,
         47,
         5,
-    )
-    assert difficulty_gate(
-        level=45,
-        discovered=True,
-        stable_first_clear=False,
-        fractured_first_clear=False,
-        minimum_level=45,
-    ) == {"stable": "available", "fractured": "first_stable", "rupture": "level"}
-    assert (
-        difficulty_gate(
-            level=47,
-            discovered=True,
-            stable_first_clear=True,
-            fractured_first_clear=False,
-            minimum_level=45,
-        )["fractured"]
-        == "available"
-    )
-    assert (
-        difficulty_gate(
-            level=60,
-            discovered=True,
-            stable_first_clear=True,
-            fractured_first_clear=True,
-            minimum_level=45,
-        )["rupture"]
-        == "available"
     )
 
 
@@ -319,7 +291,7 @@ async def test_altos_pedreira_is_discovery_and_p27_gated_and_settles_once(databa
         )
 
     assert (await service.detail(actor, ALTOS_PEDREIRA_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(actor, "stable", family_id=ALTOS_PEDREIRA_FAMILY_ID)
+    blocked = await service.start_solo(actor, family_id=ALTOS_PEDREIRA_FAMILY_ID)
     assert blocked is not None and blocked.kind == "detail" and blocked.reason == "gate"
     hidden_map = await service.known(actor)
     assert hidden_map is not None and all(
@@ -330,7 +302,7 @@ async def test_altos_pedreira_is_discovery_and_p27_gated_and_settles_once(databa
         session.add(Unlock(character_id=character_id, unlock_id=ALTOS_PEDREIRA_DISCOVERY_UNLOCK))
     detail = await service.detail(actor, ALTOS_PEDREIRA_FAMILY_ID)
     assert detail is not None and detail.kind == "detail"
-    assert dict(detail.difficulty_gates)["stable"] == "available"
+    assert detail.reason is None
     known_map = await service.known(actor)
     assert known_map is not None
     assert any(row[0] == ALTOS_PEDREIRA_FAMILY_ID for row in known_map.known_dungeons)
@@ -376,7 +348,7 @@ async def test_altos_pedreira_is_discovery_and_p27_gated_and_settles_once(databa
         return updated
 
     monkeypatch.setattr("asterion.application.dungeons.act", controlled_victory)
-    created = await service.start_solo(actor, "stable", family_id=ALTOS_PEDREIRA_FAMILY_ID)
+    created = await service.start_solo(actor, family_id=ALTOS_PEDREIRA_FAMILY_ID)
     assert created is not None and created.run_id is not None
     run_id = created.run_id
     current = created

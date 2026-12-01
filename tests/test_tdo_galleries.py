@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from asterion.application.dungeons import DungeonService
 from asterion.application.road import REGION, RUINS, RoadService
@@ -140,25 +140,17 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
 
     service = DungeonService(sessions, "ocaso")
     threshold_seconds = (25 - initial_vigor) * 864
-    refused = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
-    assert refused is not None and refused.kind == "detail" and refused.reason == "vigor"
-    clock.current += timedelta(seconds=threshold_seconds - 1)
-    refused = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
-    assert refused is not None and refused.kind == "detail" and refused.reason == "vigor"
-    async with sessions() as session:
-        character = await session.get(Character, character_id)
-        assert character is not None and character.vigor == 24
-        assert await session.scalar(select(func.count(DungeonRun.id))) == 0
-
-    clock.current += timedelta(seconds=1)
-    accepted = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
+    # Masmorras v1.0 §5: Vigor não bloqueia. A regeneração offline é reconciliada
+    # na entrada, então quem espera o tick exato entra sem a marca de Vigor curto.
+    clock.current += timedelta(seconds=threshold_seconds)
+    accepted = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
     assert accepted is not None and accepted.kind == "ready"
     assert accepted.run_id is not None and accepted.vigor == 0
     run_id = accepted.run_id
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
     assert resumed is not None and resumed.run_id == run_id
-    retried_start = await service.start_solo(actor, "stable", family_id=GALLERIES_FAMILY_ID)
+    retried_start = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
     assert retried_start is not None and retried_start.run_id == run_id
     async with sessions() as session:
         runs = (
@@ -173,7 +165,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
         )
         character = await session.get(Character, character_id)
         assert len(runs) == 1 and runs[0].id == run_id and runs[0].status == "active"
-        assert member is not None and member.vigor_reserved == 25
+        assert member is not None and member.vigor_short is False
         assert character is not None and character.vigor == 0
 
 

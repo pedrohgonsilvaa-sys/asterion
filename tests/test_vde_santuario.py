@@ -416,7 +416,7 @@ async def test_sanctuary_level_gate_preserves_reason_and_does_not_create_a_run(d
         session.add(Unlock(character_id=character_id, unlock_id=SANCTUARY_DISCOVERY_UNLOCK))
 
     service = DungeonService(sessions, "ocaso")
-    view = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
+    view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
     assert view is not None and view.reason == "level"
     async with sessions() as session:
         assert await session.scalar(select(DungeonRun.id)) is None
@@ -439,8 +439,8 @@ async def test_sanctuary_solo_start_persists_and_reconnects_the_same_encounter(d
     assert known is not None and known.kind == "known"
     assert tuple(row[0] for row in known.known_dungeons) == (SANCTUARY_FAMILY_ID,)
     detail = await service.detail(actor, SANCTUARY_FAMILY_ID)
-    assert detail is not None and dict(detail.difficulty_gates)["stable"] == "available"
-    run_view = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
+    assert detail is not None and detail.reason is None
+    run_view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
     assert run_view is not None and run_view.kind == "ready" and run_view.run_id is not None
     first = await service.begin_encounter(actor, run_view.run_id, run_view.state_version)
     assert first is not None and first.kind == "combat"
@@ -459,7 +459,7 @@ async def test_sanctuary_solo_start_persists_and_reconnects_the_same_encounter(d
             select(DungeonRunMember).where(DungeonRunMember.run_id == run_view.run_id)
         )
         assert run is not None and run.dungeon_family_id == SANCTUARY_FAMILY_ID
-        assert member is not None and member.vigor_reserved == DIFFICULTIES["stable"].vigor
+        assert member is not None and member.vigor_short is False
 
 
 @pytest.mark.asyncio
@@ -474,7 +474,7 @@ async def test_sanctuary_settlement_is_idempotent_and_awards_its_core_and_codex(
         session.add(Unlock(character_id=character_id, unlock_id=SANCTUARY_DISCOVERY_UNLOCK))
 
     service = DungeonService(sessions, "ocaso")
-    created = await service.start_solo(actor, "stable", family_id=SANCTUARY_FAMILY_ID)
+    created = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
     assert created is not None and created.run_id is not None
     async with sessions.begin() as session:
         run = await session.get(DungeonRun, created.run_id)

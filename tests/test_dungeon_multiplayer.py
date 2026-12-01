@@ -126,7 +126,7 @@ async def test_matchmaking_forms_one_shared_run_and_one_shared_combat(
         assert run.initial_group_size == group_size
         assert len(members) == group_size
         assert active_shells == group_size
-        assert all(member.vigor_reserved == 25 for member in members)
+        assert all(member.vigor_short is False for member in members)
 
     first = await service.begin_encounter(actors[0], ready.run_id, ready.state_version)
     assert first is not None and first.kind == "combat"
@@ -170,7 +170,7 @@ async def test_group_lobby_invitation_acceptance_and_ready_check_reserve_vigor_l
     actors = (781010, 781011)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso", "stable")
+    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso")
     invite = await service.invite_by_name(
         actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"
     )
@@ -207,7 +207,7 @@ async def test_invitation_rechecks_eligibility_before_acceptance(database):
     actors = (781012, 781013)
     sessions, character_ids = await _seed_party(database, actors)
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso", "stable")
+    lobby = await service.prepare_group(actors[0], "dungeon.tdo.cripta_ocaso")
     invited = await service.invite_by_name(
         actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"
     )
@@ -428,8 +428,9 @@ async def test_brazier_revives_every_member_and_group_abandon_refunds_each_membe
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
         ).all()
         assert run.status == "failed"
-        assert all(member.vigor_reserved == 0 and member.vigor_refunded for member in members)
-        assert all(character.vigor == 100 for character in characters)
+        # Masmorras v1.0 §5: abandono não devolve o Vigor da entrada.
+        assert all(member.vigor_short is False for member in members)
+        assert all(character.vigor == 75 for character in characters)
 
 
 async def _force_party_wipe(sessions, run_id, fight):
@@ -561,15 +562,13 @@ async def test_party_wipe_refunds_or_retries_as_a_unit(database, brazier_active)
                 member.status == "active" and member.hp == member.max_hp
                 for member in members
             )
-            assert all(
-                member.vigor_reserved == 25 and not member.vigor_refunded
-                for member in members
-            )
+            assert all(member.vigor_short is False for member in members)
         else:
             assert run.status == "failed"
             assert result.kind == "failed"
-            assert all(member.status == "left" and member.vigor_refunded for member in members)
-            assert all(character.vigor == 100 for character in characters)
+            assert all(member.status == "left" for member in members)
+            # Masmorras v1.0 §5: derrota não devolve o Vigor da entrada.
+            assert all(character.vigor == 75 for character in characters)
     if brazier_active:
         retried = await service.retry(actors[0], ready.run_id, result.state_version)
         assert retried.kind == "ready"
@@ -793,7 +792,7 @@ async def test_ready_check_revalidates_every_group_member_before_confirmation(da
     service = DungeonService(sessions, "ocaso")
 
     lobby = await service.prepare_group(
-        actors[0], "dungeon.tdo.cripta_ocaso", "stable"
+        actors[0], "dungeon.tdo.cripta_ocaso"
     )
     sent = await service.invite_by_name(
         actors[0], lobby.lobby_id, lobby.lobby_version, "Herob"

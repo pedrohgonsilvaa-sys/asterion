@@ -518,7 +518,7 @@ async def test_varzeas_dungeons_use_global_run_settlement_and_run_scoped_checkpo
         "asterion.application.dungeons.roll_brazier",
         lambda _seed, _difficulty: True,
     )
-    created = await service.start_solo(actor, "stable", family_id=family_id)
+    created = await service.start_solo(actor, family_id=family_id)
     assert created is not None and created.run_id is not None
     run_id = created.run_id
 

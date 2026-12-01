@@ -92,7 +92,7 @@ async def test_flagelo_blocks_dungeon(service, database):
     sessions, _ids = await _seed_party(database, [771_802])
     await _spawn(database, service)
     await service.enter(771_802, now=T0)
-    await DungeonService(sessions, SERVER).start_solo(771_802, "stable")
+    await DungeonService(sessions, SERVER).start_solo(771_802)
     async with sessions() as session:
         assert await session.scalar(select(func.count()).select_from(DungeonRun)) == 0
     assert await _active_contents(database, 771_802) == [ACTIVITY_CONTENT]

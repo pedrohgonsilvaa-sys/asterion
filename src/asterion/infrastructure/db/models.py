@@ -1444,8 +1444,13 @@ class DungeonRunMember(Base):
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
-    vigor_reserved: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Masmorras v1.0: colunas legadas, sem leitura nem escrita no código (remoção futura).
+    vigor_reserved: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     vigor_refunded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Masmorras v1.0 §5: entrou com Vigor insuficiente; recompensa econômica x0,5.
+    vigor_short: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     consumable_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     combat_configuration: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")

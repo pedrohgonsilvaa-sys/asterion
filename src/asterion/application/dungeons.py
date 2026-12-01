@@ -24,7 +24,7 @@ from asterion.application.equipment_configuration import (
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level
 from asterion.application.road import CHARNECA, RUINS, RoadService
-from asterion.application.vigor import add_vigor_state, reconcile_character_vigor, utcnow
+from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
     ALTOS_BASTILHA_BRAZIER_LABEL,
@@ -133,9 +133,9 @@ from asterion.domain.dungeons import (
     BASIC_MATERIALS,
     CRYPT_FAMILY_ID,
     CRYPT_RULESET_VERSION,
+    DEFAULT_DIFFICULTY,
     DIFFICULTIES,
     catalyst_material_id,
-    difficulty_gate,
     dungeon_completion_xp,
     dungeon_crowns,
     fragment_material_id,
@@ -144,6 +144,7 @@ from asterion.domain.dungeons import (
     roll_brazier,
     roll_weighted,
     stable_draw,
+    vigor_short_quantity,
     weighted_material_for_ordinal,
 )
 from asterion.domain.equipment_stats import (
@@ -1037,42 +1038,28 @@ class DungeonService:
                 session, character.id, family.discovery_unlock
             ) or not await self._has_required_quests(session, character.id, family):
                 return self._view(character, kind="hidden", family_id=family_id)
-            stable = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "stable"
-            )
-            fractured = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "fractured"
-            )
-            gates = difficulty_gate(
-                level=character.level,
-                discovered=True,
-                stable_first_clear=stable,
-                fractured_first_clear=fractured,
-                minimum_level=family.minimum_level,
-            )
+            reason = "level" if character.level < family.minimum_level else None
             return self._view(
                 character,
                 kind="detail",
-                difficulty_gates=tuple(gates.items()),
+                reason=reason,
                 family_id=family.family_id,
             )
 
-    async def prepare_group(
-        self, actor: int, family_id: str, difficulty: str
-    ) -> DungeonView | None:
+    async def prepare_group(self, actor: int, family_id: str) -> DungeonView | None:
         """Open a durable invitation lobby without reserving Vigor."""
         async with self.sessions.begin() as session:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
             family = DUNGEON_FAMILIES.get(family_id)
-            reason = await self._eligibility_reason(session, character, family, difficulty)
+            reason = await self._eligibility_reason(session, character, family)
             if reason:
                 return self._view(character, kind="detail", reason=reason, family_id=family_id)
             lobby = DungeonLobby(
                 id=uuid4(),
                 dungeon_family_id=family_id,
-                difficulty=difficulty,
+                difficulty=DEFAULT_DIFFICULTY,
                 mode="invite",
                 status="forming",
                 leader_character_id=character.id,
@@ -1123,7 +1110,6 @@ class DungeonService:
                 session,
                 target,
                 DUNGEON_FAMILIES.get(lobby.dungeon_family_id),
-                lobby.difficulty,
             )
             if reason:
                 return await self._lobby_view(session, leader, lobby, None, reason=reason)
@@ -1237,7 +1223,7 @@ class DungeonService:
                     session, character, lobby, None, kind="invite_declined"
                 )
             family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
-            reason = await self._eligibility_reason(session, character, family, lobby.difficulty)
+            reason = await self._eligibility_reason(session, character, family)
             if reason:
                 invite.status = "expired"
                 return await self._lobby_view(
@@ -1322,7 +1308,6 @@ class DungeonService:
                     session,
                     candidate_character,
                     family,
-                    lobby.difficulty,
                     allowed_activity_id=candidate.foreground_activity_id,
                     allowed_lobby_id=lobby.id,
                 )
@@ -1422,7 +1407,7 @@ class DungeonService:
             if character is None:
                 return None
             family = DUNGEON_FAMILIES.get(family_id)
-            reason = await self._eligibility_reason(session, character, family, difficulty)
+            reason = await self._eligibility_reason(session, character, family)
             if reason:
                 return self._view(character, kind="detail", reason=reason, family_id=family_id)
             await session.execute(
@@ -1619,7 +1604,6 @@ class DungeonService:
     async def start_solo(
         self,
         actor: int,
-        difficulty: str,
         family_id: str = CRYPT_FAMILY_ID,
     ) -> DungeonView | None:
         async with self.sessions.begin() as session:
@@ -1638,34 +1622,17 @@ class DungeonService:
             world = await session.scalar(
                 select(WorldState).where(WorldState.character_id == character.id).with_for_update()
             )
+            difficulty = DEFAULT_DIFFICULTY
             if (
-                difficulty not in DIFFICULTIES
-                or world is None
+                world is None
                 or world.location != family.entry_location
                 or not await self._has_unlock(session, character.id, family.discovery_unlock)
                 or not await self._has_required_quests(session, character.id, family)
             ):
                 return self._view(character, kind="detail", reason="gate", family_id=family_id)
-            stable = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "stable"
-            )
-            fractured = await self._has_unlock(
-                session, character.id, family.first_clear_prefix + "fractured"
-            )
-            gates = difficulty_gate(
-                level=character.level,
-                discovered=True,
-                stable_first_clear=stable,
-                fractured_first_clear=fractured,
-                minimum_level=family.minimum_level,
-            )
-            if gates.get(difficulty) != "available":
+            if character.level < family.minimum_level:
                 return self._view(
-                    character,
-                    kind="detail",
-                    difficulty_gates=tuple(gates.items()),
-                    reason="level" if gates.get(difficulty) == "level" else "gate",
-                    family_id=family.family_id,
+                    character, kind="detail", reason="level", family_id=family.family_id
                 )
             active_activity = await session.scalar(
                 select(GameActivity.id)
@@ -1675,8 +1642,7 @@ class DungeonService:
             if active_activity is not None:
                 return self._view(character, kind="detail", reason="foreground")
             profile = DIFFICULTIES[difficulty]
-            if character.vigor < profile.vigor:
-                return self._view(character, kind="detail", reason="vigor")
+            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
             equipment = await load_equipment_configuration(session, character)
             reconcile_character_hp(character, equipment)
             arts = await load_active_art_configuration(session, character)
@@ -1684,7 +1650,6 @@ class DungeonService:
             run_id = uuid4()
             seed = uuid4().hex
             now = datetime.now(UTC)
-            character.vigor -= profile.vigor
             run = DungeonRun(
                 id=run_id,
                 dungeon_family_id=family.family_id,
@@ -1716,8 +1681,7 @@ class DungeonService:
                 character_id=character.id,
                 position=1,
                 status="active",
-                vigor_reserved=profile.vigor,
-                vigor_refunded=False,
+                vigor_short=vigor_short,
                 consumable_uses=0,
                 combat_configuration=snapshot,
                 hp=character.hp,
@@ -2544,9 +2508,6 @@ class DungeonService:
                 if run_member.status == "left":
                     continue
                 run_member.status = "left"
-                await self._refund_vigor(
-                    session, character_by_id[run_member.character_id], run_member
-                )
                 shell = await session.get(GameActivity, run_member.foreground_activity_id)
                 if shell is not None and shell.status == "active":
                     shell.status = "failed"
@@ -2717,9 +2678,6 @@ class DungeonService:
                 if shell is not None and shell.status == "active":
                     shell.status = "failed"
                 participant.status = "left"
-                await self._refund_vigor(
-                    session, character_by_id[participant.character_id], participant
-                )
                 await self._return_to_entry(
                     session, participant.character_id, run.dungeon_family_id
                 )
@@ -2764,7 +2722,7 @@ class DungeonService:
         reward_lines_by_character = dict(progress.get("reward_lines_by_character", {}))
         first_clear_by_character = dict(progress.get("first_clear_by_character", {}))
         participation_by_character = dict(progress.get("participation_by_character", {}))
-        consumed_vigor = {str(row.character_id): row.vigor_reserved for row in members}
+        vigor_short_by_character = {str(row.character_id): row.vigor_short for row in members}
         raw_internal_rewards = tuple(progress.get("internal_rewards", ()))
         profile = DIFFICULTIES[run.difficulty]
         # PowerlevelFactor individual (GDD 3795): gap para o maior nível do Grupo.
@@ -2786,7 +2744,6 @@ class DungeonService:
                 )
                 .with_for_update()
             )
-            member.vigor_reserved = 0
             member.status = "left"
             if participation <= 0:
                 continue
@@ -2858,8 +2815,14 @@ class DungeonService:
                 for row in raw_internal_rewards
             )
             total_xp = internal_xp + completion_xp
-            crown_reward = dict(family.crowns_by_difficulty).get(
-                run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+            # Masmorras v1.0 §5: Vigor insuficiente na entrada paga metade do econômico.
+            # XP, Receita e Feito ficam inteiros.
+            vigor_short = member.vigor_short
+            crown_reward = vigor_short_quantity(
+                dict(family.crowns_by_difficulty).get(
+                    run.difficulty, dungeon_crowns(run.reference_level, run.difficulty)
+                ),
+                vigor_short,
             )
             character.xp += total_xp
             character.crowns += crown_reward
@@ -2907,7 +2870,12 @@ class DungeonService:
             material_counts[catalyst_id] = profile.catalysts
             material_counts[family.core_id] = profile.cores
             material_counts[fragment_id] = profile.fragments
-            for material_id, quantity in sorted(material_counts.items()):
+            delivered_materials: dict[str, int] = {}
+            for material_id, full_quantity in sorted(material_counts.items()):
+                quantity = vigor_short_quantity(full_quantity, vigor_short)
+                if quantity <= 0:
+                    continue
+                delivered_materials[material_id] = quantity
                 material_source = f"{source}:material:{material_id}"
                 if len(material_source) > 96:
                     material_digest = hashlib.sha256(material_id.encode("utf-8")).hexdigest()[:16]
@@ -2929,45 +2897,54 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            pity = await session.scalar(
-                select(DungeonPityState)
-                .where(DungeonPityState.character_id == character.id)
-                .with_for_update()
-            )
-            if pity is None:
-                pity = DungeonPityState(
-                    character_id=character.id, legendary_plus_points=0, mythic_points=0
+            # Equipamento e runa valem 1 unidade: com Vigor insuficiente, 1 x 0,5 vira 0.
+            equipment_payload = None
+            if vigor_short_quantity(1, vigor_short) > 0:
+                pity = await session.scalar(
+                    select(DungeonPityState)
+                    .where(DungeonPityState.character_id == character.id)
+                    .with_for_update()
                 )
-                session.add(pity)
-                await session.flush()
-            rarity, legendary_points, mythic_points = rarity_with_pity(
-                member_seed,
-                run.difficulty,
-                pity.legendary_plus_points,
-                pity.mythic_points,
-            )
-            pity.legendary_plus_points = legendary_points
-            pity.mythic_points = mythic_points
-            equipment_payload = materialize_equipment(
-                f"{source}:equipment",
-                rarity,
-                run.reference_level,
-                bound=False,
-                region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
-            )
-            components.append(
-                RewardComponent(
-                    reward_event_id=event.id,
-                    kind="equipment",
-                    item_id=None,
-                    quantity=1,
-                    payload=equipment_payload,
+                if pity is None:
+                    pity = DungeonPityState(
+                        character_id=character.id, legendary_plus_points=0, mythic_points=0
+                    )
+                    session.add(pity)
+                    await session.flush()
+                rarity, legendary_points, mythic_points = rarity_with_pity(
+                    member_seed,
+                    run.difficulty,
+                    pity.legendary_plus_points,
+                    pity.mythic_points,
                 )
+                pity.legendary_plus_points = legendary_points
+                pity.mythic_points = mythic_points
+                equipment_payload = materialize_equipment(
+                    f"{source}:equipment",
+                    rarity,
+                    run.reference_level,
+                    bound=False,
+                    region_key=REGION_KEY_BY_DISPLAY[
+                        _family(run.dungeon_family_id).region_display
+                    ],
+                )
+                components.append(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="equipment",
+                        item_id=None,
+                        quantity=1,
+                        payload=equipment_payload,
+                    )
+                )
+                await self._deliver_equipment(
+                    session, character.id, f"{source}:equipment", equipment_payload
+                )
+            rune_payload = (
+                self._roll_rune(run, seed=member_seed)
+                if vigor_short_quantity(1, vigor_short) > 0
+                else None
             )
-            await self._deliver_equipment(
-                session, character.id, f"{source}:equipment", equipment_payload
-            )
-            rune_payload = self._roll_rune(run, seed=member_seed)
             if rune_payload is not None:
                 components.append(
                     RewardComponent(
@@ -3104,7 +3081,7 @@ class DungeonService:
             reward_lines_by_character[str(character.id)] = self._reward_lines(
                 total_xp,
                 crown_reward,
-                material_counts,
+                delivered_materials,
                 equipment_payload,
                 rune_payload,
                 recipe_revealed,
@@ -3130,7 +3107,7 @@ class DungeonService:
             participation_by_character=participation_by_character,
             reward_lines=reward_lines_by_character.get(str(character.id), ()),
             first_clear=first_clear_by_character.get(str(character.id), False),
-            consumed_vigor_by_character=consumed_vigor,
+            vigor_short_by_character=vigor_short_by_character,
         )
         run.progress = progress
         run.status = "completed"
@@ -3200,9 +3177,11 @@ class DungeonService:
         }
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
-        lines.append(
-            f"🛡️ {equipment['item_name']} · {equipment['rarity']} · Nv.{equipment['item_level']}"
-        )
+        if equipment:
+            lines.append(
+                f"🛡️ {equipment['item_name']} · {equipment['rarity']} · "
+                f"Nv.{equipment['item_level']}"
+            )
         if rune:
             lines.append(f"🔷 Runa · {rune['family']} · {rune['rarity']} · Grau {rune['grade']}")
         if recipe:
@@ -4235,31 +4214,19 @@ class DungeonService:
         session,
         character,
         family,
-        difficulty,
         *,
         allowed_activity_id=None,
         allowed_lobby_id=None,
     ):
-        if family is None or difficulty not in DIFFICULTIES:
+        if family is None:
             return "gate"
         await reconcile_character_vigor(session, character)
         if not await self._has_unlock(session, character.id, family.discovery_unlock):
             return "discovery"
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
-        stable = await self._has_unlock(session, character.id, family.first_clear_prefix + "stable")
-        fractured = await self._has_unlock(
-            session, character.id, family.first_clear_prefix + "fractured"
-        )
-        gate = difficulty_gate(
-            level=character.level,
-            discovered=True,
-            stable_first_clear=stable,
-            fractured_first_clear=fractured,
-            minimum_level=family.minimum_level,
-        ).get(difficulty)
-        if gate != "available":
-            return gate or "gate"
+        if character.level < family.minimum_level:
+            return "level"
         world = await session.get(WorldState, character.id)
         if world is None or world.location != family.entry_location:
             return "location"
@@ -4273,8 +4240,6 @@ class DungeonService:
         run, _member = await self._active_run(session, character.id)
         if run is not None:
             return "foreground"
-        if character.vigor < DIFFICULTIES[difficulty].vigor:
-            return "vigor"
         lobby_membership = select(DungeonLobbyMember.character_id).where(
             DungeonLobbyMember.character_id == character.id,
             DungeonLobbyMember.status.in_(("invited", "joined", "queued", "matched", "confirmed")),
@@ -4427,7 +4392,6 @@ class DungeonService:
                 session,
                 character,
                 family,
-                lobby.difficulty,
                 allowed_activity_id=lobby_member.foreground_activity_id,
                 allowed_lobby_id=lobby.id,
             )
@@ -4458,22 +4422,21 @@ class DungeonService:
         run_id = uuid4()
         seed = uuid4().hex
         now = datetime.now(UTC)
-        profile = DIFFICULTIES[lobby.difficulty]
+        difficulty = DEFAULT_DIFFICULTY
+        profile = DIFFICULTIES[difficulty]
         run = DungeonRun(
             id=run_id,
             dungeon_family_id=family.family_id,
-            difficulty=lobby.difficulty,
+            difficulty=difficulty,
             status="active",
             ruleset_version=family.ruleset_version,
             content_version=family.content_version,
-            reference_level=(
-                family.reference_level if lobby.difficulty != "rupture" else profile.reference_level
-            ),
+            reference_level=family.reference_level,
             initial_group_size=len(ordered_members),
             current_encounter_ordinal=1,
             state_version=0,
             seed=seed,
-            has_brazier=roll_brazier(seed, lobby.difficulty),
+            has_brazier=roll_brazier(seed, difficulty),
             brazier_activated=False,
             brazier_after_encounter=3,
             active_checkpoint_encounter=None,
@@ -4485,7 +4448,7 @@ class DungeonService:
         for position, lobby_member in enumerate(ordered_members, 1):
             character = by_id[lobby_member.character_id]
             shell = shell_by_id[lobby_member.foreground_activity_id]
-            character.vigor -= profile.vigor
+            vigor_short = await self._consume_entry_vigor(session, character, profile.vigor)
             shell.content_id = f"{DUNGEON_ACTIVITY_PREFIX}{run_id.hex}"
             shell.state_version = run.state_version
             shell.ruleset_version = family.ruleset_version
@@ -4502,8 +4465,7 @@ class DungeonService:
                     character_id=character.id,
                     position=position,
                     status="active",
-                    vigor_reserved=profile.vigor,
-                    vigor_refunded=False,
+                    vigor_short=vigor_short,
                     consumable_uses=0,
                     combat_configuration=configs[character.id],
                     hp=character.hp,
@@ -4793,15 +4755,6 @@ class DungeonService:
                 .with_for_update()
             )
         ).all()
-        characters = (
-            await session.scalars(
-                select(Character)
-                .where(Character.id.in_([row.character_id for row in members]))
-                .order_by(Character.id)
-                .with_for_update()
-            )
-        ).all()
-        character_by_id = {row.id: row for row in characters}
         run.status = "expired"
         run.expired_at = datetime.now(UTC)
         run.state_version += 1
@@ -4810,20 +4763,20 @@ class DungeonService:
             if run_member.status == "left":
                 continue
             run_member.status = "left"
-            await self._refund_vigor(session, character_by_id[run_member.character_id], run_member)
             shell = await session.get(GameActivity, run_member.foreground_activity_id)
             if shell is not None and shell.status == "active":
                 shell.status = "failed"
             await self._return_to_entry(session, run_member.character_id, run.dungeon_family_id)
 
-    async def _refund_vigor(self, session, character, member):
-        if member.vigor_refunded or member.vigor_reserved <= 0:
-            return
-        now = utcnow()
-        await reconcile_character_vigor(session, character, now=now)
-        add_vigor_state(character, member.vigor_reserved, now=now)
-        member.vigor_refunded = True
-        member.vigor_reserved = 0
+    async def _consume_entry_vigor(self, session, character, cost: int) -> bool:
+        """Masmorras v1.0 §5: Vigor não bloqueia; consome na entrada, sem reembolso.
+
+        Devolve ``True`` quando o personagem entrou com Vigor insuficiente.
+        """
+        await reconcile_character_vigor(session, character)
+        vigor_short = character.vigor < cost
+        character.vigor = max(0, character.vigor - cost)
+        return vigor_short
 
     async def _active_run(self, session, character_id, *, run_id=None, lock=False):
         statement = (

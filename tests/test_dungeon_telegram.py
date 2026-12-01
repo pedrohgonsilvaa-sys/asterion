@@ -63,7 +63,7 @@ async def test_clicking_attack_in_crypt_routes_through_the_live_dungeon_service(
     actor = 774405
     character_id, sessions = await _seed(database, actor=actor)
     service = DungeonService(sessions, "ocaso")
-    lobby = await service.start_solo(actor, "stable")
+    lobby = await service.start_solo(actor)
     fight = await service.begin_encounter(actor, lobby.run_id, lobby.state_version)
     # Dungeon encounters use party-style turn rendering, but are not campaign
     # shared encounters. Encounter five covers the Enfermaria screen that
@@ -227,7 +227,7 @@ async def _fosso_encounter_two_fixture(database, actor):
     )
     assert equipped is not None and equipped.changed
     service = DungeonService(sessions, "ocaso")
-    ready = await service.start_solo(actor, "stable", family_id=FOSSO_FAMILY_ID)
+    ready = await service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
     assert ready is not None and ready.kind == "ready" and ready.run_id is not None
 
     # Position a test-only run fixture at the same public encounter boundary

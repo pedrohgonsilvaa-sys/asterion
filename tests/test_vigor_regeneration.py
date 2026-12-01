@@ -241,6 +241,29 @@ async def _seed_galleries(database, actor: int, vigor: int):
 
 
 @pytest.mark.asyncio
+async def test_galleries_entry_one_microsecond_before_tick_enters_vigor_short(
+    database, monkeypatch
+):
+    """Masmorras v1.0 §5: sem bloqueio; entra com 24 de 25 e fica marcado."""
+    actor = 772899
+    _character_id, sessions = await _seed_galleries(database, actor, vigor=24)
+    anchor = datetime(2026, 10, 5, tzinfo=UTC)
+    async with sessions.begin() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
+        character.vigor_regen_at = anchor
+
+    before_tick = anchor + INTERVAL - timedelta(microseconds=1)
+    monkeypatch.setattr(vigor_module, "utcnow", lambda: before_tick)
+    started = await DungeonService(sessions, "ocaso").start_solo(actor, GALLERIES_FAMILY_ID)
+    assert started is not None and started.kind == "ready" and started.vigor == 0
+    async with sessions() as session:
+        member = await session.scalar(
+            select(DungeonRunMember).where(DungeonRunMember.run_id == started.run_id)
+        )
+        assert member is not None and member.vigor_short is True
+
+
+@pytest.mark.asyncio
 async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
     database, monkeypatch
 ):
@@ -255,15 +278,8 @@ async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
     monkeypatch.setattr(vigor_module, "utcnow", lambda: clock["now"])
     service = DungeonService(sessions, "ocaso")
 
-    blocked = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
-    assert blocked is not None and blocked.reason == "vigor"
-    async with sessions() as session:
-        assert await session.scalar(select(DungeonRun.id)) is None
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 24
-
     clock["now"] = anchor + INTERVAL
-    started = await service.start_solo(actor, "stable", GALLERIES_FAMILY_ID)
+    started = await service.start_solo(actor, GALLERIES_FAMILY_ID)
     assert started is not None and started.kind == "ready"
     run_id = started.run_id
     assert run_id is not None
@@ -278,7 +294,7 @@ async def test_galleries_entry_reconciles_exact_24_to_25_tick_and_reconnects(
         )
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert run_count == 1
-        assert member.vigor_reserved == 25
+        assert member.vigor_short is False
         assert character.vigor == 0
 
     resumed = await DungeonService(sessions, "ocaso").resume(actor)
@@ -298,7 +314,7 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
 
     monkeypatch.setattr(vigor_module, "utcnow", lambda: anchor + INTERVAL * 25)
     view = await DungeonService(sessions, "ocaso").start_solo(
-        actor, "stable", GALLERIES_FAMILY_ID
+        actor, GALLERIES_FAMILY_ID
     )
 
     assert view is not None and view.kind == "ready"
