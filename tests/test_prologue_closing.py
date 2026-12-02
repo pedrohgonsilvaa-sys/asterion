@@ -88,10 +88,13 @@ def test_scene_buttons_follow_the_closed_flow(node, labels):
 
 
 def test_opening_scene_has_two_italic_paragraphs_and_rewards_stick_to_heading():
-    paragraphs = render_scene("cinzas").text.split("\n\n")
-    assert paragraphs[0] == "<b>🔥 Cinzas na Estrada</b>"
-    assert paragraphs[1].startswith("<i>O mundo desperta") and paragraphs[1].endswith("seguro.</i>")
-    assert paragraphs[2].startswith("<i>À frente,") and paragraphs[2].endswith("jornada.</i>")
+    for seed in ("a", "b", "c"):
+        paragraphs = render_scene("cinzas", seed=seed).text.split("\n\n")
+        assert paragraphs[0] == "<b>🔥 Cinzas na Estrada</b>"
+        assert len(paragraphs) == 3
+        assert all(p.startswith("<i>") and p.endswith("</i>") for p in paragraphs[1:])
+    # As três variantes de narração realmente aparecem (escolha estável por semente).
+    assert len({render_scene("cinzas", seed=i).text for i in range(50)}) == 3
     purse = render_scene("destrocos", show_objects=True).text.split("\n\n")
     assert purse[-1] == (
         "🎁 <b>Recompensas:</b>\n🪙 <code>18 Coroas</code>\n💧 <code>1 Resíduo do Ocaso</code>"
@@ -106,8 +109,9 @@ def test_purse_line_only_shows_when_really_credited():
 
 
 def test_creation_prologue_step_is_the_first_scene():
-    screen = render(Creation(uuid4(), step=PROLOGUE))
-    assert screen.text == render_scene("cinzas").text
+    state = Creation(uuid4(), step=PROLOGUE)
+    screen = render(state)
+    assert screen.text == render_scene("cinzas", seed=state.id.hex).text
     assert screen.text.startswith("<b>🔥 Cinzas na Estrada</b>")
 
 
@@ -116,16 +120,17 @@ def test_creation_prologue_step_is_the_first_scene():
 
 @pytest.mark.parametrize(("enemy_id", "emoji", "enemy_name"), ENEMIES)
 def test_first_turn_hud_has_no_level_and_one_narrative_line(enemy_id, emoji, enemy_name):
-    from asterion.bot.prologue_ui import PERSISTENT_NARRATION
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
 
     view = combat_view(enemy_id)
     screen = render_combat(view)
+    narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
     max_hp = view.combat.fighters["player"].stats.hp
     enemy_hp = view.combat.fighters["enemy"].stats.hp
     # Estado A (MD 1x1): narração, inimigo, personagem e botões. Sem Histórico nem Turno.
     assert "O Primeiro Confronto" not in screen.text
     assert screen.text.split("\n") == [
-        f"<i>{PERSISTENT_NARRATION[enemy_id]}</i>",
+        f"<i>{narration}</i>",
         "",
         f"{emoji} <b>{enemy_name}</b>",
         f"❤️ <code>{enemy_hp:.0f}/{enemy_hp:.0f}</code>",
@@ -136,7 +141,8 @@ def test_first_turn_hud_has_no_level_and_one_narrative_line(enemy_id, emoji, ene
         "🟩" * 10,
     ]
     assert "Histórico" not in screen.text and "Turno" not in screen.text
-    assert PERSISTENT_NARRATION[enemy_id].startswith(f"{emoji} ")  # narração sem o nome da criatura
+    # narração sem o nome da criatura, em todas as variantes
+    assert all(v.startswith(f"{emoji} ") for v in PERSISTENT_NARRATION[enemy_id])
     assert "combate começa" not in screen.text
     assert "Nv." not in screen.text and "Nível" not in screen.text
     # As ações ficam uma por linha.
@@ -152,12 +158,13 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     combat = act(view.combat, "attack")
     screen = render_combat(CombatView(*(view.activity_id, view.encounter_id, view.character_id,
                                         combat, view.stage, 0)))
-    from asterion.bot.prologue_ui import PERSISTENT_NARRATION
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
 
     # Estado B: cabeçalho único "Histórico · Turno N" e linhas no formato do MD.
     assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n", screen.text)
     assert "Histórico de Combate" not in screen.text
-    assert screen.text.startswith(f"<i>{PERSISTENT_NARRATION[enemy_id]}</i>\n")
+    narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
+    assert screen.text.startswith(f"<i>{narration}</i>\n")
     attack = (
         rf"(\S+ {NAME} causou <b>\d+ de dano\.</b>"
         rf"|💥 CRÍTICO! {NAME} causou <b>\d+ de dano!</b>)"
@@ -203,7 +210,7 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
     hp = Decimal(100)
     outcomes = (
         ("victory", "🏆 Caminho Aberto", "🔥 Continuar"),
-        ("defeat", "🩸 O Caminho Interrompido", "🔥 Seguir até a chama"),
+        ("defeat", "🩸 Caminho Interrompido", "🔥 Seguir"),
     )
     for result, title, flame in outcomes:
         view = combat_view("dog_cinereo", name=name)
@@ -222,8 +229,10 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
     assert brazier.text.endswith("❤️ <code>100/100</code>\n" + "🟩" * 10)
     assert [b.text for row in brazier.keyboard.inline_keyboard for b in row] == ["🔥 Descansar"]
     ending = render_prologue_ending()
-    assert "<b>🏠 O Refúgio do Ocaso</b>" in ending.text and name not in ending.text
-    assert "além da estrada recém-atravessada.</i>" in ending.text
+    assert "<b>🌘 Terras do Ocaso</b>" in ending.text and name not in ending.text
+    from asterion.bot.prologue_ui import ENDING_NARRATIONS, italic_narration, pick_variant
+
+    assert italic_narration(pick_variant(ENDING_NARRATIONS, "ending", None)) in ending.text
     assert [b.text for row in ending.keyboard.inline_keyboard for b in row] == ["🛤️ Continuar"]
 
 

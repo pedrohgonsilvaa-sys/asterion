@@ -79,7 +79,7 @@ def test_name_errors_and_confirmation_exact_copy():
     assert "👤 <b>Nome</b>" in format_screen.text
     assert "⚠️ Nome inválido. Envie outro nome no chat." in format_screen.text
     assert (
-        "✍️ Envie no chat o nome desejado. Utilize de 3 a 16 caracteres; apenas letras e "
+        "⚠️ Nome inválido. Envie outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e "
         "espaços; sem números, símbolos ou nome repetido."
     ) in format_screen.text
     unavailable_screen = render(replace(base, error="unavailable", rejected_name="Luiken"))
@@ -114,7 +114,7 @@ def test_confirmation_uses_selected_race_passive_and_class(race, cls):
         )
     )
     assert (
-        "‼️ Gênero, Raça e Classe não poderão ser alterados após a confirmação."
+        "⚠️ Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem."
         in screen.text
     )
     assert CLASS_CONTENT[cls]["name"] in screen.text
@@ -136,7 +136,7 @@ def test_creation_layout_and_navigation_follow_contract():
         ["↩️ Retornar"],
     ]
     assert "🎭 <b>Gênero</b>" in gender.text
-    assert "<i>Existe o rosto que o mundo vai reconhecer." in gender.text
+    assert "<i>Uma poça parada devolve o seu reflexo" in gender.text
     race = render(Creation(uuid4(), step="race"))
     assert [[button.text for button in row] for row in race.keyboard.inline_keyboard] == [
         ["🕯️ Remanescente", "🌘 Velado"],
@@ -380,7 +380,10 @@ async def test_real_dispatcher_uses_sender_and_backend_state(telegram):
     assert not service.callback.called
 
 
-UNAVAILABLE_INSTRUCTION = "⚠️ Nome indisponível. Digite outro nome no chat."
+UNAVAILABLE_INSTRUCTION = (
+    "⚠️ Nome indisponível. Digite outro nome no chat. Utilize de 3 a 16 caracteres; apenas "
+    "letras e espaços; sem números, símbolos ou nome repetido."
+)
 IMAGES = {"name": "official-telegram-file-id"}
 
 
@@ -528,10 +531,14 @@ async def test_telegram_failure_after_commit_is_recoverable(service, telegram):
     )
     with pytest.raises(TelegramForbiddenError):
         await dispatcher.feed_raw_update(telegram, callback_update(data))
-    assert (await service.start(10)).step == PROLOGUE
+    # Após a confirmação o rascunho vira o personagem, com outro ID: a semente da cena é esse ID.
+    prologue_state = await service.start(10)
+    assert prologue_state.step == PROLOGUE
     telegram.session.make_request.side_effect = None
     await dispatcher.feed_raw_update(telegram, message_update("/start"))
-    assert telegram.session.make_request.call_args.args[1].text == render_scene("cinzas").text
+    assert telegram.session.make_request.call_args.args[1].text == render_scene(
+        "cinzas", seed=prologue_state.id.hex
+    ).text
 
 
 def test_packaged_copy_is_valid_json():

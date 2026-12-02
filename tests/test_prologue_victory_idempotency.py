@@ -266,12 +266,13 @@ def test_victory_screen_matches_the_approved_copy():
     view = combat_view("dog_cinereo")
     done = replace(view, combat=replace(view.combat, result="victory"))
     screen = render_combat(done)
+    from asterion.bot.prologue_ui import VICTORY_NARRATIONS, italic_narration, pick_variant
+
+    narration = italic_narration(pick_variant(VICTORY_NARRATIONS, "victory", view.activity_id))
     assert screen.text == (
         "<b>🏆 Caminho Aberto</b>\n\n"
-        "<i>Você desfere o último golpe e a criatura cai. Por alguns instantes, apenas o vento "
-        "volta a ocupar a estrada.</i>\n\n"
-        "<i>O confronto chega ao fim. À sua frente, a estrada permanece aberta, coberta de "
-        "cinzas e silêncio.</i>\n\n"
+        + narration
+        + "\n\n"
         "🎁 <b>Recompensas:</b>\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     )
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == ["🔥 Continuar"]

@@ -1,13 +1,13 @@
 {
   "screens": {
-    "name": "👤 **Nome**\n\n_Todo caminho começa com um nome. É por ele que um personagem passa a ser conhecido em Asterion._\n\n✍️ Envie no chat o nome desejado. Utilize de 3 a 16 caracteres; apenas letras e espaços; sem números, símbolos ou nome repetido.",
-    "format": "👤 **Nome**\n\n_Todo caminho começa com um nome. É por ele que um personagem passa a ser conhecido em Asterion._\n\n⚠️ Nome inválido. Envie outro nome no chat.\n\n✍️ Envie no chat o nome desejado. Utilize de 3 a 16 caracteres; apenas letras e espaços; sem números, símbolos ou nome repetido.",
-    "name_unavailable": "👤 **Nome**\n\n_Todo caminho começa com um nome. É por ele que um personagem passa a ser conhecido em Asterion._\n\n⚠️ Nome indisponível. Digite outro nome no chat.",
-    "gender": "🎭 **Gênero**\n\n_Existe o rosto que o mundo vai reconhecer. O gênero define como um personagem se apresenta em Asterion._",
-    "race": "🧿 **Raça**\n\n_Povos distintos sobreviveram às marcas deixadas sobre Asterion. A origem acompanha permanentemente cada personagem e influencia, de forma sutil, a maneira como enfrenta os perigos do mundo._",
-    "class": "⚜️ **Classe**\n\n_A Classe define as bases do estilo de combate e os Caminhos que poderão ser despertados mais adiante. A escolha é permanente e acompanhará o personagem._",
-    "confirm": "📜 **Revisar Personagem**\n\n_Seu personagem está pronto para iniciar a jornada. Revise os dados abaixo antes de confirmar sua entrada em Asterion._",
-    "confirm_warning": "‼️ Gênero, Raça e Classe não poderão ser alterados após a confirmação."
+    "name": "👤 **Nome**\n\n_Você abre os olhos entre cinzas e pedras partidas. As ruínas ao redor parecem familiares, mas o seu nome escapou da memória como fuligem entre os dedos. Ele ainda existe em algum lugar, e é preciso dizê-lo em voz alta para que o mundo volte a chamá-lo por ele. Pense em algo que combine com quem você sente que é, porque esse nome vai acompanhar você por todas as estradas._\n\n✍️ Envie no chat o nome desejado. Utilize de 3 a 16 caracteres; apenas letras e espaços; sem números, símbolos ou nome repetido.",
+    "format": "👤 **Nome**\n\n_As palavras se perdem antes de tomar forma. Algo na sua memória rejeita o que você tentou dizer._\n\n⚠️ Nome inválido. Envie outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e espaços; sem números, símbolos ou nome repetido.",
+    "name_unavailable": "👤 **Nome**\n\n_Alguém já carrega esse nome nas estradas de Asterion. Ele não pertence a você, ainda._\n\n⚠️ Nome indisponível. Digite outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e espaços; sem números, símbolos ou nome repetido.",
+    "gender": "🎭 **Gênero**\n\n_Uma poça parada devolve o seu reflexo, ainda sem história. O gênero define o rosto que o mundo vai reconhecer ao cruzar com você pelas estradas de Asterion. Olhe bem para esse reflexo: é a primeira coisa que os outros vão ver de você, antes de qualquer palavra._",
+    "race": "🧿 **Raça**\n\n_Entre as ruínas, as marcas de antigas rupturas ainda sobrevivem nos povos de Asterion. Você não sabe de qual deles descende, mas o seu sangue responde ao mundo de um jeito que só você percebe. Essa herança acompanha você para sempre. Algumas linhagens carregam a memória do fogo; outras, o silêncio do Véu. A sua ainda está escondida, mas logo vai se mostrar nas suas escolhas._",
+    "class": "⚜️ **Classe**\n\n_Você sente o peso das armas antes de empunhá-las. Há quem resista na linha de frente, quem se esgueire pelas sombras e quem enxergue o perigo antes que ele chegue. O caminho escolhido molda a forma como você vai sobreviver, e nenhuma escolha volta atrás. Cada caminho ensina um jeito diferente de sobreviver, e o que você aprender com ele vai moldar o restante da jornada._",
+    "confirm": "📜 **Revisar Personagem**\n\n_Diante de você, o que restou da memória ganha forma. Confira o que as estradas vão conhecer antes de cruzar o limiar de Asterion. Nada do que está aqui pode ser refeito depois, então leia com calma._",
+    "confirm_warning": "⚠️ Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem."
   },
   "races": {
     "remanescente": {

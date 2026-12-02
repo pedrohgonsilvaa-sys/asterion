@@ -55,9 +55,11 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
     view = await prologue.enter(1)
     screen = render_combat(view)
     # Prólogo §8: narração persistente, HUD do inimigo, HUD do personagem, turno, Histórico.
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
+
+    narration = pick_variant(PERSISTENT_NARRATION["dog_cinereo"], "combat", view.activity_id)
     assert screen.text.startswith(
-        "<i>🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos.</i>\n\n"
-        "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
+        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
     )
     assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text
     # Estado A (pareamento): sem Histórico e sem Turno.
@@ -453,7 +455,7 @@ async def test_prologue_defeat_render_has_no_xp_receipt_or_retry(prologue, datab
     screen = render_combat(defeated)
     assert defeated.combat.result == "defeat"
     assert "320 XP" not in screen.text
-    assert "<b>🩸 O Caminho Interrompido</b>" in screen.text and "Heroa" not in screen.text
+    assert "<b>🩸 Caminho Interrompido</b>" in screen.text and "Heroa" not in screen.text
     assert [b.callback_data for row in screen.keyboard.inline_keyboard for b in row] == [
         "pl:chama"
     ]
@@ -478,7 +480,7 @@ async def test_terminal_prologue_defeat_dispatches_to_existing_brazier(
     await dispatcher.feed_raw_update(telegram, callback_update(callback, actor=1))
 
     sent = telegram.session.make_request.call_args.args[1]
-    assert "O Caminho Interrompido" in (getattr(sent, "text", None) or getattr(sent, "caption", ""))
+    assert "Caminho Interrompido" in (getattr(sent, "text", None) or getattr(sent, "caption", ""))
     await dispatcher.feed_raw_update(telegram, callback_update("pl:chama", actor=1))
     sent = telegram.session.make_request.call_args.args[1]
     assert "Depois da Cinza" not in sent.text
