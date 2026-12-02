@@ -519,7 +519,7 @@ async def test_varzeas_dungeons_use_global_run_settlement_and_run_scoped_checkpo
             current = await service.activate_brazier(
                 actor, run_id, current.state_version
             )
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None

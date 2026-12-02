@@ -1,0 +1,97 @@
+"""Textos das Masmorras (TEXTOS_MASMORRAS_v2): cobertura das 12 famílias, Solo x Grupo."""
+
+import re
+from types import SimpleNamespace
+
+import pytest
+
+from asterion.application.dungeons import DUNGEON_FAMILIES
+from asterion.bot.dungeon_texts import (
+    TEXT_KEYS,
+    combat_opening,
+    defeat_brazier_text,
+    enemy_emoji,
+    family_text,
+)
+from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
+
+FAMILIES = tuple(DUNGEON_FAMILIES)
+
+
+def _plain(html: str) -> str:
+    return re.sub(r"<[^>]+>", "", html)
+
+
+def test_all_twelve_families_have_texts():
+    assert len(FAMILIES) == 12
+    assert set(FAMILY_TEXTS) == set(FAMILIES)
+    assert set(CREATURE_EMOJI) == set(FAMILIES)
+
+
+@pytest.mark.parametrize("family_id", FAMILIES)
+def test_every_key_and_variant_has_text(family_id):
+    for key in TEXT_KEYS:
+        for solo in (True, False):
+            text = family_text(family_id, key, solo=solo)
+            assert text.startswith("<i>") and text.endswith("</i>"), (family_id, key, solo)
+    for solo in (True, False):
+        variants = {defeat_brazier_text(family_id, n, solo=solo) for n in (1, 2, 3)}
+        assert len(variants) == 3 and all(variants)
+        for ordinal in range(1, 6):
+            openings = {
+                combat_opening(family_id, ordinal, solo=solo),
+            }
+            assert all(openings)
+            mode = "solo" if solo else "group"
+            assert len(FAMILY_TEXTS[family_id]["openings"][ordinal][mode]) == 3
+
+
+@pytest.mark.parametrize("family_id", FAMILIES)
+def test_solo_never_says_group_and_group_differs(family_id):
+    data = FAMILY_TEXTS[family_id]
+    solo_texts = []
+    group_texts = []
+    for key in TEXT_KEYS:
+        solo_texts.append(data[key]["solo"])
+        group_texts.append(data[key]["group"])
+    solo_texts += list(data["defeat_brazier"]["solo"])
+    group_texts += list(data["defeat_brazier"]["group"])
+    for opening in data["openings"].values():
+        solo_texts += list(opening["solo"])
+        group_texts += list(opening["group"])
+    for text in solo_texts:
+        assert "grupo" not in _plain(text).lower(), (family_id, text)
+    assert len(solo_texts) == len(group_texts)
+    differing = sum(1 for a, b in zip(solo_texts, group_texts, strict=True) if a != b)
+    assert differing >= len(solo_texts) - 2
+    assert "grupo" in " ".join(group_texts).lower()
+
+
+def test_variants_rotate_by_position_not_by_chance():
+    family_id = FAMILIES[0]
+    first = defeat_brazier_text(family_id, 1, solo=True)
+    assert defeat_brazier_text(family_id, 4, solo=True) == first
+    assert defeat_brazier_text(family_id, 2, solo=True) != first
+    # Mesmo combate, mesma abertura (combate e "Escolha o Alvo" derivam da mesma função).
+    assert combat_opening(family_id, 3, solo=True) == combat_opening(family_id, 3, solo=True)
+
+
+def test_html_is_escaped():
+    for data in FAMILY_TEXTS.values():
+        for key in TEXT_KEYS:
+            for text in data[key].values():
+                inner = text.removeprefix("<i>").removesuffix("</i>")
+                assert "<" not in inner and ">" not in inner
+
+
+def test_enemy_emoji_prefers_game_then_document():
+    def fighter(name, takes_turn=True):
+        return SimpleNamespace(name=name, takes_turn=takes_turn)
+
+    cripta = "dungeon.tdo.cripta_ocaso"
+    assert enemy_emoji(fighter("Peso sem Fim"), "dungeon.altos.pedreira_contrapeso") == "⚓"
+    assert enemy_emoji(fighter("Fragmento de Guarda"), "dungeon.tdo.galerias_vigia") == "🧩"
+    contradicoes = "dungeon.confins.camara_contradicoes"
+    assert enemy_emoji(fighter("Placa de Afirmação A"), contradicoes) == "🪧"
+    assert enemy_emoji(fighter("Desconhecido"), cripta) == "🐺"
+    assert enemy_emoji(fighter("Desconhecido", takes_turn=False), cripta) == "✦"

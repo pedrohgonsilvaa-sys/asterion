@@ -10,7 +10,11 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.prologue import CombatView
-from asterion.bot.asset_catalog import with_boss_transformation_art, with_creature_art
+from asterion.bot.asset_catalog import (
+    with_boss_transformation_art,
+    with_creature_art,
+    with_dungeon_creature_art,
+)
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.bot.prologue_ui import (
     _prologue_card,
@@ -1726,6 +1730,142 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
     return lines
 
 
+def _dungeon_card(
+    state: Combat, key: str, viewer_key: str, *, icon: str, color: str, with_effects: bool
+) -> list[str]:
+    from asterion.bot import combat_duel_hud as duel
+
+    fighter = state.fighters[key]
+    lines = [
+        f"{icon} <b>{escape(fighter.name)}</b>",
+        f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
+        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+    ]
+    if with_effects:
+        lines.extend(
+            duel.chunk_effects(
+                duel.effect_tokens(state, fighter, duel.class_tokens(state, key, viewer_key))
+            )
+        )
+    return lines
+
+
+def _dungeon_living_enemy_keys(state: Combat) -> list[str]:
+    return sorted(
+        (
+            key
+            for key in state.fighters
+            if _fighter_side(state, key) == "enemy"
+            and not state.fighters[key].encounter_hidden
+            and state.fighters[key].hp > 0
+        ),
+        key=lambda key: (state.fighters[key].id, key),
+    )
+
+
+def dungeon_enemy_cards(
+    state: Combat,
+    viewer_key: str,
+    *,
+    with_effects: bool,
+    keys: list[str] | None = None,
+    family_id: str | None = None,
+) -> list[str]:
+    """Cartões 🟥 dos inimigos vivos, separados por linha em branco (combate e alvos)."""
+    prepared_source = _fighter_for_event(state, state.prepared_source)
+    lines: list[str] = []
+    for key in _dungeon_living_enemy_keys(state) if keys is None else keys:
+        fighter = state.fighters[key]
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                viewer_key,
+                icon=dungeon_enemy_icon(
+                    fighter, family_id, prepared=prepared_source is fighter
+                ),
+                color="🟥",
+                with_effects=with_effects,
+            )
+        )
+        lines.append("")
+    return lines
+
+
+def dungeon_enemy_icon(fighter, family_id: str | None = None, *, prepared: bool = False) -> str:
+    from asterion.bot.dungeon_texts import enemy_emoji
+
+    return enemy_emoji(fighter, family_id, prepared=prepared)
+
+
+def _dungeon_hud_lines(
+    view: CombatView, state: Combat, player_key: str, active_key: str | None
+) -> list[str]:
+    """Molde do Desbravar para a Masmorra: narração, inimigos, jogador(es) e Histórico."""
+    from asterion.bot import combat_duel_hud as duel
+    from asterion.bot.dungeon_texts import combat_narration
+
+    resolved = duel.has_resolved_action(state)
+    narration = combat_narration(view)
+    lines: list[str] = [narration, ""] if narration else []
+    if getattr(view, "member_status", None) == "defeated":
+        lines.extend(
+            [
+                "💀 Você foi derrotado neste encontro. "
+                "A expedição continua em modo de observação.",
+                "",
+            ]
+        )
+    lines.extend(
+        dungeon_enemy_cards(
+            state,
+            player_key,
+            with_effects=resolved,
+            family_id=getattr(view, "family_id", None),
+        )
+    )
+    if state.prepared_action:
+        prepared = state.enemy_actions.get(state.prepared_action)
+        source = _fighter_for_event(state, state.prepared_source)
+        if prepared is not None and source is not None:
+            # Estado preparado visível, sem o nome da Arte.
+            lines.extend([f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""])
+    allies = sorted(
+        (key for key in state.fighters if _fighter_side(state, key) == "player"),
+        key=lambda key: (state.fighters[key].id, key),
+    )
+    # Solo: só o cartão do jogador. Grupo: o seu primeiro, depois os aliados.
+    viewer = getattr(view, "combat_actor_key", None)
+    if viewer not in state.fighters:
+        viewer = player_key
+    allies.sort(key=lambda key: key != viewer)
+    group = len(allies) > 1
+    for key in allies:
+        fighter = state.fighters[key]
+        class_icon = class_emoji(fighter.character_class)
+        icon = (
+            f"👉 {class_icon}"
+            if group and key == active_key
+            else "✨"
+            if group
+            else class_icon
+        )
+        lines.extend(
+            _dungeon_card(state, key, player_key, icon=icon, color="🟩", with_effects=resolved)
+        )
+        lines.append("")
+    recent = duel.history_lines(state, player_key)
+    lines.extend(
+        [
+            f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+            "",
+            "\n".join(recent) if recent else escape(state.opening_log or ""),
+            "",
+        ]
+    )
+    return lines
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -1794,6 +1934,8 @@ def _render_combat(view: CombatView) -> Screen:
         lines = duel_lines
         if view.consumable_notice:
             lines[2:2] = [escape(view.consumable_notice), ""]
+    elif is_dungeon:
+        lines = _dungeon_hud_lines(view, state, player_key, active_key)
     elif is_party_combat:
         lines = []
         if is_trial and view.trial_stage_caption:
@@ -2074,9 +2216,14 @@ def _render_combat(view: CombatView) -> Screen:
                     else f"{label} · ⏳ {remaining_turns}T"
                 )
             hint = clean
-        if not is_trial and hint and duel_lines is None:
+        if not is_trial and not is_dungeon and hint and duel_lines is None:
             lines.append(hint)
-        if not is_trial and duel_lines is None and action not in {"attack", "defend"}:
+        if (
+            not is_trial
+            and not is_dungeon
+            and duel_lines is None
+            and action not in {"attack", "defend"}
+        ):
                 lines.extend(
                     _action_resource_hints(
                         state, player_key, action, player_actions[action]
@@ -2217,7 +2364,7 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         buttons.append(InlineKeyboardButton(text=label, callback_data=callback))
 
-    if not is_trial and state.tutorial_stage == "normal" and not state.result:
+    if not is_trial and not is_dungeon and state.tutorial_stage == "normal" and not state.result:
         remaining = max(0, player.cooldowns.get("art", 0) - player.opportunity)
         if remaining:
             art = player_actions.get("art")
@@ -2259,6 +2406,8 @@ def render_combat(view: CombatView) -> Screen:
         base = with_creature_art(
             render_prologue_combat(view, base.keyboard), view.combat, ENCOUNTER_LOCATION
         )
+    if view.context == "dungeon" and view.consumable_screen is None:
+        base = with_dungeon_creature_art(base, view.combat, getattr(view, "family_id", ""))
     screen = with_boss_transformation_art(base, view.combat)
     if view.encounter_id is not None:
         screen = replace(screen, media_seed=f"encounter:{view.encounter_id}")

@@ -506,7 +506,7 @@ async def test_fosso_discovery_materializes_only_the_canonical_unlock_once(datab
     detail = await dungeon_service.detail(actor, FOSSO_FAMILY_ID)
     assert detail is not None and detail.reason is None
     run = await dungeon_service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
-    assert run is not None and run.kind == "ready" and run.run_id is not None
+    assert run is not None and run.kind in {"ready", "combat"} and run.run_id is not None
     first = await dungeon_service.begin_encounter(actor, run.run_id, run.state_version)
     assert first is not None and first.kind == "combat"
     assert first.combat.fighters["enemy"].name == VDE_VINE_SPIDER.name

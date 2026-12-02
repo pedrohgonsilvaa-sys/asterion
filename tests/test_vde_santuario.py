@@ -431,7 +431,8 @@ async def test_sanctuary_solo_start_persists_and_reconnects_the_same_encounter(d
     detail = await service.detail(actor, SANCTUARY_FAMILY_ID)
     assert detail is not None and detail.reason is None
     run_view = await service.start_solo(actor, family_id=SANCTUARY_FAMILY_ID)
-    assert run_view is not None and run_view.kind == "ready" and run_view.run_id is not None
+    assert run_view is not None and run_view.kind in {"ready", "combat"}
+    assert run_view.run_id is not None
     first = await service.begin_encounter(actor, run_view.run_id, run_view.state_version)
     assert first is not None and first.kind == "combat"
     assert first.combat.fighters["enemy"].name == VDE_ROOTED_WATCHER.name

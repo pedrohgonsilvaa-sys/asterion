@@ -572,7 +572,8 @@ async def test_nareth_dungeon_invited_group_uses_shared_global_run(
     waiting = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
     assert waiting is not None and waiting.kind == "lobby"
     entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
-    assert entered is not None and entered.kind == "ready" and entered.run_id is not None
+    assert entered is not None and entered.kind in {"ready", "combat"}
+    assert entered.run_id is not None
 
     async with sessions() as session:
         run = await session.get(DungeonRun, entered.run_id)
@@ -676,7 +677,7 @@ async def test_nareth_dungeon_full_run_uses_global_settlement_and_run_scoped_bra
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None

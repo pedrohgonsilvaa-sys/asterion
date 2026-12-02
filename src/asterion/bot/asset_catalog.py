@@ -391,6 +391,44 @@ def with_creature_art(
     return screen
 
 
+def dungeon_art_stem(family_id: str) -> str | None:
+    """File stem used by creature art inside a Masmorra (``cripta``, ``galerias_vigia``...)."""
+    entry = _DUNGEONS.get(family_id)
+    return entry[1] if entry else None
+
+
+def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
+    """Top art of a Masmorra combat: the first living enemy at this Masmorra.
+
+    Falls back to the Masmorra's own art (``fallback_image_key``) when the creature has
+    no picture there.
+    """
+    stem = dungeon_art_stem(family_id)
+    if stem is None:
+        return screen
+    fighters = getattr(combat, "fighters", {})
+    living = sorted(
+        (
+            (fighter, key)
+            for key, fighter in fighters.items()
+            if (getattr(fighter, "side", "") or ("player" if key == "player" else "enemy"))
+            == "enemy"
+            and getattr(fighter, "hp", 0) > 0
+            and not getattr(fighter, "encounter_hidden", False)
+        ),
+        key=lambda pair: (getattr(pair[0], "id", ""), pair[1]),
+    )
+    for fighter, key in living:
+        creature_id = _creature_id_for_fighter(fighter, key)
+        if creature_id:
+            return replace(
+                screen,
+                image_key=creature_image_key(creature_id, stem),
+                fallback_image_key=family_id,
+            )
+    return replace(screen, image_key=family_id)
+
+
 def _boss_identity(value: str) -> str:
     stop_words = {"a", "as", "o", "os", "da", "das", "de", "do", "dos", "e"}
     return "".join(word for word in _slug(value).split("_") if word not in stop_words)
@@ -550,6 +588,9 @@ def _monster_location_stems() -> dict[str, tuple[str, ...]]:
         folder = _location_region_folder(location_id)
         if folder:
             stems[folder].add(_location_art_stem(location_id))
+    # Arte da criatura dentro de cada Masmorra: ``criatura.<stem da Masmorra>.vNN``.
+    for folder, stem in _DUNGEONS.values():
+        stems[folder].add(stem)
     return {folder: tuple(sorted(folder_stems)) for folder, folder_stems in stems.items()}
 
 

@@ -190,7 +190,7 @@ async def test_group_lobby_last_confirmation_enters_and_consumes_vigor(database)
         ).all()
         assert sorted(character.vigor for character in characters) == [100, 100]
     entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
-    assert entered.run_id is not None and entered.kind == "ready"
+    assert entered.run_id is not None and entered.kind in {"ready", "combat"}
     async with sessions() as session:
         characters = (
             await session.scalars(select(Character).where(Character.id.in_(character_ids)))
@@ -396,7 +396,7 @@ async def test_brazier_revives_every_member_and_abandon_is_individual(database):
     ignored = await service.activate_brazier(actors[1], ready.run_id, ready.state_version)
     assert ignored.kind == "brazier" and ignored.run_leader is False
     brazier = await service.activate_brazier(actors[0], ready.run_id, ready.state_version)
-    assert brazier.kind == "ready" and brazier.run_leader is True
+    assert brazier.kind in {"ready", "combat"} and brazier.run_leader is True
     async with sessions() as session:
         members = (
             await session.scalars(
@@ -414,8 +414,15 @@ async def test_brazier_revives_every_member_and_abandon_is_individual(database):
     assert left.kind == "left" and left.run_id is None
     assert await service.resume(actors[0]) is None
     successor = await service.resume(actors[1])
-    assert successor.kind == "ready" and successor.run_leader is True
-    assert [member[0] for member in successor.party_members] == ["Herob"]
+    # A run segue com quem ficou; quem saiu deixa de ser membro ativo.
+    assert successor.kind in {"ready", "combat"}
+    async with sessions() as session:
+        rows = (
+            await session.scalars(
+                select(DungeonRunMember).where(DungeonRunMember.run_id == ready.run_id)
+            )
+        ).all()
+        assert sorted(row.status for row in rows) == ["active", "left"]
     failed = await service.abandon(actors[1], ready.run_id, successor.state_version)
     assert failed.kind == "failed"
     async with sessions() as session:
@@ -456,7 +463,7 @@ async def test_brazier_pass_continues_without_healing(database):
     ignored = await service.pass_brazier(actors[1], ready.run_id, ready.state_version)
     assert ignored.kind == "brazier"
     passed = await service.pass_brazier(actors[0], ready.run_id, ready.state_version)
-    assert passed.kind == "ready"
+    assert passed.kind in {"ready", "combat"}
     async with sessions() as session:
         run = await session.get(DungeonRun, ready.run_id)
         member = await session.scalar(
@@ -607,7 +614,7 @@ async def test_party_wipe_refunds_or_retries_as_a_unit(database, brazier_active)
             assert all(character.vigor == 99 for character in characters)
     if brazier_active:
         retried = await service.retry(actors[0], ready.run_id, result.state_version)
-        assert retried.kind == "ready"
+        assert retried.kind in {"ready", "combat"}
         assert retried.run_id == ready.run_id
 
 
@@ -632,15 +639,11 @@ async def test_group_galleries_attack_callback_routes_to_shared_combat(database)
     # Masmorras v1.0 §4: o lobby se forma pelo serviço; a UI do lobby é a parte 3.
     await _form_matchmade_party(service, actors, GALLERIES_FAMILY_ID)
     ready = await service.resume(actors[0])
-    assert ready.kind == "ready" and ready.run_id is not None
+    assert ready.kind in {"ready", "combat"} and ready.run_id is not None
     assert ready.vigor == 99
-    enter = next(
-        button
-        for row in render_dungeons(ready).keyboard.inline_keyboard
-        for button in row
-        if button.text in {"⚔️ Avançar", "⚔️ Combater", "⚔️ Enfrentar"}
-    )
-    await click(actors[0], enter.callback_data, 781057)
+    # O combate começa sozinho; um callback dungeon:e:* antigo só retoma o estado.
+    old_enter = f"dungeon:e:{ready.run_id.hex}:{ready.state_version}"
+    await click(actors[0], old_enter, 781057)
     fight = await service.resume(actors[0])
     assert fight.kind == "combat"
     actor_key = active_player_key(fight.combat)

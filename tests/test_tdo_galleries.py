@@ -146,7 +146,7 @@ async def test_galleries_entry_reconciles_vigor_at_exact_natural_threshold(
     service = DungeonService(sessions, "ocaso")
     clock.current += timedelta(seconds=elapsed_seconds)
     accepted = await service.start_solo(actor, family_id=GALLERIES_FAMILY_ID)
-    assert accepted is not None and accepted.kind == "ready"
+    assert accepted is not None and accepted.kind in {"ready", "combat"}
     assert accepted.run_id is not None and accepted.vigor == 0
     run_id = accepted.run_id
 

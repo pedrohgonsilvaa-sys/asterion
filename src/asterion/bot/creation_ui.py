@@ -73,6 +73,8 @@ class Screen:
     # "<context>:<activity hex>" of an open, timed combat turn: ``present`` starts
     # the live countdown for it (Bloco UI 1 §7). None everywhere else.
     timer: str | None = None
+    # Arte usada quando ``image_key`` não tem imagem configurada (ex.: criatura sem arte).
+    fallback_image_key: str | None = None
 
 
 def render(state: Creation) -> Screen:
