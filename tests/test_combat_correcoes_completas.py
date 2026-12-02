@@ -280,7 +280,9 @@ def test_defeat_shell_is_immersive_and_keeps_adventure_open():
     )
     assert screen.text.startswith("💀 <b>Derrota</b>\n\n<i>")
     assert "A exploração foi interrompida" not in screen.text
+    assert screen.image_key == "tdo.brazier.vento_morto"
     assert _buttons(screen) == [
+        ("🔥 Descansar", "world:rest:tdo.brazier.vento_morto"),
         ("⚔️ Continuar Desbravando", "tdo:explore"),
         ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
