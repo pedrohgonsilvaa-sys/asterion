@@ -112,7 +112,12 @@ def test_charneca_hunt_and_explore_recovery_never_offer_retry():
     )
     # Bloco UI 1 §4: Derrota de Caçada nas Terras do Ocaso.
     assert hunt.text.startswith("💀 <b>Derrota</b>")
-    assert _callbacks(hunt) == ["tdo:explore", "tdo:explore:back", "menu:back"]
+    assert _callbacks(hunt) == [
+        "world:rest:tdo.brazier.refugio_do_ocaso",
+        "tdo:explore",
+        "tdo:explore:back",
+        "menu:back",
+    ]
     assert "road:prepare" not in _callbacks(hunt)
 
     explore = render_road(

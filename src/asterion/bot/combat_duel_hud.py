@@ -296,7 +296,9 @@ def history_lines(state, viewer_key: str) -> list[str]:
     visible = [event for event in state.events if not event.internal]
     if not visible:
         return []
-    shown = visible[-HISTORY_EVENTS:]
+    # Histórico mostra só o último Turno resolvido (rodada), nunca os anteriores.
+    last_round = visible[-1].round
+    shown = [event for event in visible if event.round == last_round][-HISTORY_EVENTS:]
     first_round = shown[0].round
     ticks = [
         tick

@@ -95,7 +95,10 @@ def test_enemy_acting_twice_across_turns_is_explained_by_initiative():
     enemy_events = [e for e in combat.events if e.actor == "enemy" and not e.internal]
     assert len({e.action_instance_id or e.sequence for e in enemy_events}) == len(enemy_events)
     assert [(e.actor, e.round) for e in combat.events[-2:]] == [("enemy", 1), ("enemy", 2)]
-    assert "agiu primeiro no <code>Turno 2</code> por ter mais Agilidade." in _history(combat)
+    # Histórico mostra só o último turno: o Turno 1 não aparece mais.
+    history = _history(combat)
+    assert "<code>Turno 2</code>" in history
+    assert "<code>Turno 1</code>" not in history
 
 
 def test_dot_tick_is_its_own_event_and_never_a_new_creature_attack():

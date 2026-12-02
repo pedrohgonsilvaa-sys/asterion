@@ -388,13 +388,24 @@ def render_road(view: RoadView) -> Screen:
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "exploration" and _is_tdo_desbravar_result(view):
         if view.recovery_brazier and view.recovery_location:
-            # Derrota no Desbravar: mesmo shell da Derrota de combate.
+            # Derrota no Desbravar: molde do Prólogo com a arte do braseiro e Descansar.
+            from asterion.application.road import BRAZIER_FOR_LOCATION
+
+            brazier_id = BRAZIER_FOR_LOCATION.get(view.recovery_location)
+            rest_row = (
+                [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+                if brazier_id
+                else None
+            )
             return Screen(
                 blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
-                location_key(view.location or view.recovery_location),
-                _result_keyboard(),
+                brazier_id or location_key(view.location or view.recovery_location),
+                _result_keyboard(rest_row),
                 parse_mode="HTML",
             )
+        if view.exploration_category == "combat" and view.result_text:
+            # Vitória de luta do Desbravar: molde global (arte do Local, Recompensas).
+            return _desbravar_combat_victory(view)
         if view.result_id in DISCOVERY_MOLDES:
             return render_crypt_discovery(view)
         if view.result_id in BRAZIER_DISCOVERY:
@@ -1203,15 +1214,56 @@ def _discovery_keyboard(view: RoadView):
     )
 
 
-def _result_keyboard():
+def _result_keyboard(rest_row=None):
     from asterion.bot.ui_format import button, keyboard
 
-    # Molde global dos resultados do Desbravar: Continuar Desbravando segue para outro
-    # evento sem passar pela Aventura; Retornar leva à Aventura; Menu Principal abaixo.
+    # Molde global dos resultados do Desbravar: Descansar (só na Derrota, no braseiro),
+    # Continuar Desbravando segue para outro evento sem passar pela Aventura; Retornar
+    # leva à Aventura; Menu Principal abaixo.
     return keyboard(
+        rest_row,
         [button("⚔️ Continuar Desbravando", "tdo:explore")],
         [button("↩️ Retornar", DESBRAVAR_BACK)],
         [button("🏠 Menu Principal", "menu:back")],
+    )
+
+
+_RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
+_RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
+_RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
+_RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+
+
+def _desbravar_combat_victory(view: RoadView) -> Screen:
+    """Vitória de luta do Desbravar no molde do Prólogo: arte do Local, narração e Recompensas."""
+    from dataclasses import replace
+
+    from asterion.bot.ui_format import rewards
+
+    receipt = view.result_text or ""
+    creature = _RECEIPT_CREATURE.search(receipt)
+    reward_lines = []
+    for raw in receipt.splitlines():
+        line = raw.strip()
+        if (xp := _RECEIPT_XP.fullmatch(line)) is not None:
+            reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+        elif (coroas := _RECEIPT_COROAS.fullmatch(line)) is not None:
+            reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
+        elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
+            reward_lines.append(f"📦 <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif line.startswith("📖 "):
+            reward_lines.append(escape(line))
+    named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
+    text = blocks(
+        "🏆 <b>Vitória</b>",
+        f"<i>{_victory_narration(named)}</i>",
+        rewards(reward_lines),
+    )
+    return Screen(
+        text,
+        location_key(view.location),
+        _result_keyboard(),
+        parse_mode="HTML",
     )
 
 
@@ -1219,7 +1271,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
     from asterion.bot.ui_format import blocks, rewards
 
-    # Vitória e Derrota mostram a arte do local onde a luta aconteceu.
+    # Vitória mostra a arte do local onde a luta aconteceu.
     image = location_key(view.location) if view.location else "road_victory"
     if view.kind == "hunt_victory":
         text = blocks(
@@ -1227,8 +1279,18 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
             f"<i>{_victory_narration(view)}</i>",
             rewards(view.reward_lines),
         )
-    else:
-        text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
-    return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+        return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+    text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
+    # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
+    from asterion.application.road import BRAZIER_DETAILS
+
+    brazier_id = next(
+        (key for key, (_loc, label) in BRAZIER_DETAILS.items() if label == view.recovery_brazier),
+        None,
+    )
+    if brazier_id is None:
+        return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+    rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+    return Screen(text, brazier_id, _result_keyboard(rest_row), parse_mode="HTML")
 
 

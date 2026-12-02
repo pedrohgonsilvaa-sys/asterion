@@ -1717,7 +1717,7 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
     if resolved:
         lines.extend(
             [
-                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
                 "",
                 *duel.history_lines(state, player_key),
                 "",
@@ -1877,7 +1877,7 @@ def _render_combat(view: CombatView) -> Screen:
             )
         lines.extend(
             [
-                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
                 "",
                 "\n".join(recent[-4:]),
                 "",
@@ -1914,14 +1914,14 @@ def _render_combat(view: CombatView) -> Screen:
                         player.stats.hp,
                     ),
                     "",
-                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>",
                     "",
                     "\n".join(recent[-4:]) or opening,
                     "",
                 ]
             )
             history_heading = (
-                f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, player.opportunity)}</code>"
+                f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
             )
         else:
             lines = [
@@ -1945,14 +1945,14 @@ def _render_combat(view: CombatView) -> Screen:
             lines.extend(
                 [
                     "",
-                    f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                    f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
                     "",
                     "\n".join(recent[-4:]),
                     "",
                 ]
             )
             history_heading = (
-                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>"
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>"
             )
         status_lines: list[str] = []
         if enemy.barrier > 0 and enemy.barrier_remaining != 0:
