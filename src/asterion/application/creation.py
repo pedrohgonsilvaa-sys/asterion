@@ -232,6 +232,11 @@ class CreationService:
             row = await self._load(session, actor, create=False)
             return self.snapshot(row) if row is not None else None
 
+    async def has_character(self, actor: int) -> bool:
+        async with self.sessions.begin() as session:
+            row = await self._load(session, actor, create=False)
+            return isinstance(row, Character)
+
     async def remember_screen(self, actor: int, draft_id: UUID, message_id: int) -> None:
         """Store which Telegram message shows the draft's current screen.
 

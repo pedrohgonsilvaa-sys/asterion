@@ -46,7 +46,8 @@ from asterion.bot.s3_ui import render_s3
 from asterion.bot.s4_ui import render_s4
 from asterion.bot.s5_ui import render_s5
 from asterion.bot.s6_ui import render_s6
-from asterion.bot.world_ui import render_refuge_dashboard, render_world
+from asterion.bot.world_ui import render_adventure, render_refuge_dashboard, render_world
+from asterion.domain.creation import PROLOGUE
 from asterion.infrastructure.db.models import TelegramMediaCache
 from asterion.infrastructure.db.session import SessionFactory
 
@@ -513,6 +514,9 @@ def creation_router(
             or world_view.location != "Refúgio do Ocaso"
         ):
             return None
+        return await main_menu_dashboard(actor, world_view)
+
+    async def main_menu_dashboard(actor, world_view):
         road_view = await road.resume(actor) if road is not None else None
         p1_view = await p1.resume(actor) if p1 is not None else None
         dungeon_view = await dungeons.known(actor) if dungeons is not None else None
@@ -527,7 +531,7 @@ def creation_router(
             hud=await refuge_hud(actor) if refuge_hud is not None else None,
         )
 
-    async def current_screen(actor, state):
+    async def current_screen(actor, state, *, world_fallback: bool = True):
         dungeon_view = await dungeons.resume(actor) if dungeons is not None else None
         if dungeon_view is not None:
             return render_dungeons(dungeon_view)
@@ -611,18 +615,20 @@ def creation_router(
             from asterion.bot.road_ui import render_road
 
             return render_road(road_view)
-        if world is not None:
+        if world is not None and world_fallback:
             world_view = await world.resume(actor)
             if world_view is not None:
                 return await tdo_refuge_screen(actor, world_view) or render_world(world_view)
         if prologue is not None:
             view = await prologue.resume(actor)
             if view is not None:
-                if world is not None:
+                if world is not None and world_fallback:
                     world_view = await world.resume(actor)
                     if world_view is not None:
                         return render_world(world_view)
                 return render_combat(view)
+        if not world_fallback:
+            return None
         return render(state)
 
     async def remember(actor: int, state, message_id: int | None) -> None:
@@ -635,7 +641,20 @@ def creation_router(
         if message.from_user:
             actor = message.from_user.id
             state = await service.start(actor)
-            message_id = await present(message, await current_screen(actor, state), images)
+            if await service.has_character(actor):
+                # Finished character: /start resumes only real activities (combat, dungeon,
+                # expedition...). Otherwise it shows the Menu Principal, never "Local Atual".
+                screen = await current_screen(actor, state, world_fallback=False)
+                if screen is None and state.step == PROLOGUE:
+                    # Prologue not entered yet: keep its "Seguir pela Estrada" screen.
+                    screen = render(state)
+                if screen is None:
+                    world_view = await world.resume(actor) if world is not None else None
+                    screen = await main_menu_dashboard(actor, world_view) if world_view else None
+                    screen = screen or render_adventure()
+                message_id = await present(message, screen, images)
+            else:
+                message_id = await present(message, await current_screen(actor, state), images)
             await remember(actor, state, message_id)
 
     @router.callback_query(F.data.startswith("cc:"))
