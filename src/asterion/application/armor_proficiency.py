@@ -13,6 +13,7 @@ from asterion.application.weapon_proficiency import TRAINER_LOCATION
 from asterion.domain.armor_proficiency import (
     ARMOR_TERMS,
     INITIAL_ARMOR_CLASS,
+    NATURAL_ARMOR_BY_CLASS,
     VESTE_STARTING_CLASSES,
     ArmorTerms,
     parse_armor_class,
@@ -36,7 +37,9 @@ async def owned_armor_classes(session: AsyncSession, character_id: UUID) -> froz
         select(Character.character_class).where(Character.id == character_id)
     )
     implicit = {INITIAL_ARMOR_CLASS} if character_class in VESTE_STARTING_CLASSES else set()
-    return frozenset(rows.all()) | implicit
+    # Errante: Armadura Leve é Proficiência natural (sem compra, sem nível), derivada da Classe.
+    natural = NATURAL_ARMOR_BY_CLASS.get(character_class or "", frozenset())
+    return frozenset(rows.all()) | implicit | natural
 
 
 def item_armor_class(item: EquipmentItem) -> str | None:
@@ -66,7 +69,6 @@ async def armor_proficiency_missing(
 class ArmorTrainingRejected(StrEnum):
     UNKNOWN_CLASS = "unknown_class"
     LOCATION_REQUIRED = "location_required"
-    LEVEL_REQUIRED = "level_required"
     NOT_ENOUGH_CROWNS = "not_enough_crowns"
 
 
@@ -126,9 +128,7 @@ class ArmorTrainerService:
                 reason = ArmorTrainingRejected.LOCATION_REQUIRED
             else:
                 terms = ARMOR_TERMS[armor_class]
-                if character.level < terms.min_level:
-                    reason = ArmorTrainingRejected.LEVEL_REQUIRED
-                elif character.crowns < terms.cost_crowns:
+                if character.crowns < terms.cost_crowns:
                     reason = ArmorTrainingRejected.NOT_ENOUGH_CROWNS
                 else:
                     character.crowns -= terms.cost_crowns

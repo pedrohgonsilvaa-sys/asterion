@@ -17,6 +17,9 @@ INITIAL_ARMOR_CLASS = "veste"
 # Only these Classes start with Veste (SOURCE_AUTHORITY.md, 2026-12-01); the others buy it.
 VESTE_STARTING_CLASSES = frozenset({"tecelao", "oraculo"})
 
+# Proficiência natural por Classe: concedida sem compra e sem nível (Errante → Leve).
+NATURAL_ARMOR_BY_CLASS = MappingProxyType({"errante": frozenset({"leve"})})
+
 ARMOR_CLASS_LABELS = MappingProxyType(
     {"veste": "Veste", "leve": "Leve", "media": "Média", "pesada": "Pesada"}
 )

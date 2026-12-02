@@ -364,9 +364,6 @@ async def test_trainer_charges_progression_and_has_no_cap(database):
 
 async def test_trainer_level_crowns_location_and_class_rules(database):
     trainer = WeaponTrainerService(database[1], "ocaso")
-    low = await _seed(database, 9911, "errante", families=(F.BLADES,), level=9, crowns=50_000)
-    outcome = await trainer.learn(9911, F.SWORDS.value)
-    assert outcome.reason == TrainingRejected.LEVEL_REQUIRED
     poor = await _seed(database, 9912, "errante", families=(F.BLADES,), level=10, crowns=999)
     outcome = await trainer.learn(9912, F.SWORDS.value)
     assert outcome.reason == TrainingRejected.NOT_ENOUGH_CROWNS
@@ -382,7 +379,7 @@ async def test_trainer_level_crowns_location_and_class_rules(database):
     assert F.BLUNT not in {entry.family for entry in outcome.view.entries}
     outcome = await trainer.learn(9914, "proficiency.dual_wield")
     assert outcome.reason == TrainingRejected.UNKNOWN_FAMILY
-    for character_id, crowns in ((low, 50_000), (poor, 999), (away, 5_000), (wrong, 5_000)):
+    for character_id, crowns in ((poor, 999), (away, 5_000), (wrong, 5_000)):
         assert await _owned(database, character_id) == {F.BLADES}
         assert await _crowns(database, character_id) == crowns
 

@@ -334,15 +334,16 @@ def test_weapon_training_lists_class_families_and_family_shows_canonical_terms()
         ),
     )
     root = render_weapon_trainer(view)
-    assert _labels(root) == [["🏹 Arcos", "🗡️ Espadas"], ["↩️ Retornar"]]
+    assert _labels(root) == [["🏹 Arcos", "🗡️ Espadas"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert "Coroas" not in root.text
     family = render_weapon_family(view, ProficiencyFamily.SWORDS)
-    assert f"⭐ <b>Nível</b> · <code>{terms.min_level}</code>" in family.text
+    assert "⭐" not in family.text and "Nível" not in family.text
+    assert "Darian pousa duas lâminas" in family.text
     assert "💰 <b>Custo</b> · <code>" in family.text and "1.500" not in family.text
-    assert _labels(family) == [["⚔️ Adquirir Proficiência"], ["↩️ Retornar"]]
+    assert _labels(family) == [["⚔️ Adquirir Proficiência"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     owned = render_weapon_family(view, ProficiencyFamily.BOWS)
     assert "📜 <b>Proficiência</b> · <code>Adquirida</code>" in owned.text
-    assert _labels(owned) == [["↩️ Retornar"]]
+    assert _labels(owned) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     shield = render_weapon_family(view, ProficiencyFamily.SHIELD)
     assert shield.text.startswith("🛡️ <b>Treinamento de Escudos</b>")
     assert _labels(shield)[0] == ["🛡️ Adquirir Proficiência"]
@@ -360,7 +361,7 @@ def test_armor_training_uses_canonical_terms():
         tuple(ArmorTrainerEntry(t, t.armor_class == "veste") for t in ARMOR_TERMS.values()),
     )
     assert _labels(render_armor_trainer(view)) == [
-        ["👘 Vestes"], ["🥋 Leve"], ["🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"]
+        ["👘 Vestes", "🥋 Leve"], ["🦺 Média", "⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
