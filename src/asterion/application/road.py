@@ -2809,6 +2809,39 @@ class RoadService:
             await self._settle_exploration(s, c, attempt)
             return await self._attempt_view(s, c, attempt)
 
+    async def explore_diagnosis(self, actor: int) -> str:
+        """Diagnóstico somente leitura: por que o Desbravar não gerou evento agora.
+
+        Não altera nada no banco. Serve para mostrar ao jogador/autor o motivo
+        quando ``explore()`` devolve ``None`` (que hoje aparece só como tela do Local).
+        """
+        async with self.sessions.begin() as s:
+            c = await s.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if c is None:
+                return "Desbravar: personagem não encontrado."
+            world = await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
+            if world is None:
+                return "Desbravar: estado do mundo ausente."
+            if world.location not in TRAVEL_LOCATIONS:
+                return f"Desbravar: local atual não é de viagem ({world.location})."
+            active = await s.scalar(
+                select(GameActivity).where(
+                    GameActivity.character_id == c.id, GameActivity.status == "active"
+                )
+            )
+            if active is not None and active.content_id not in {HUNT_CONTENT, EXPLORE_CONTENT}:
+                return f"Desbravar travado por atividade ativa: {active.content_id}."
+            if active is not None and active.content_id == HUNT_CONTENT:
+                return "Desbravar travado: luta de Caçada em andamento."
+            profile = await self._available_local_profile(s, c, world, "explore")
+            if profile is None:
+                return f"Desbravar bloqueado neste Local ({world.location}) pelas regras de progresso."
+            return f"Desbravar sem motivo identificado (Local {profile.local_id})."
+
     async def prepare_explore(self, actor: int) -> RoadView | None:
         async with self.sessions.begin() as s:
             c, world = await self._locked_world(s, actor)

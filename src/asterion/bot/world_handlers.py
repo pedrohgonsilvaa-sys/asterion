@@ -1172,6 +1172,12 @@ def world_router(
             await query.answer("Aguarde um instante.")
             await present(query.message, render_road(view), images, edit=True)
             return
+        if event is None:
+            # Diagnóstico: sem evento, mostra o motivo em vez de só a tela do Local.
+            reason = await road.explore_diagnosis(actor)
+            await query.answer(reason[:190], show_alert=True)
+            await present(query.message, render_road(view), images, edit=True)
+            return
         await query.answer()
         await present(query.message, render_road(event or view), images, edit=True)
 
