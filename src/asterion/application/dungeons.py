@@ -1400,7 +1400,6 @@ class DungeonService:
             difficulty = DEFAULT_DIFFICULTY
             if (
                 world is None
-                or world.location != family.entry_location
                 or not await self._has_unlock(session, character.id, family.discovery_unlock)
                 or not await self._has_required_quests(session, character.id, family)
             ):
@@ -4049,7 +4048,7 @@ class DungeonService:
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
         world = await session.get(WorldState, character.id)
-        if world is None or world.location != family.entry_location:
+        if world is None:
             return "location"
         active = await session.scalar(
             select(GameActivity)
