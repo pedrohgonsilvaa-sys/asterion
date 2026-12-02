@@ -228,7 +228,7 @@ async def test_s2_defeat_recovers_to_refuge_and_retry_uses_new_same_encounter(
         character = await session.scalar(
             select(Character).where(Character.telegram_id == 997105)
         )
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert character.vigor == 30
         assert await session.scalar(
             select(RewardEvent).where(

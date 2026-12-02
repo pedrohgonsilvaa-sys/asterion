@@ -398,11 +398,17 @@ def render_road(view: RoadView) -> Screen:
                 else None
             )
             return Screen(
-                blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>"),
+                blocks(
+                    "💀 <b>Derrota</b>",
+                    f"<i>{_defeat_narration(view)}</i>",
+                    _hp_line(view),
+                ),
                 brazier_id or location_key(view.location or view.recovery_location),
-                _result_keyboard(rest_row),
+                _defeat_keyboard(rest_row),
                 parse_mode="HTML",
             )
+        if (view.result_id or "").startswith("explore.passage."):
+            return render_passage_discovery(view)
         if view.exploration_category == "combat" and view.result_text:
             # Vitória de luta do Desbravar: molde global (arte do Local, Recompensas).
             return _desbravar_combat_victory(view)
@@ -1168,6 +1174,39 @@ BRAZIER_DISCOVERY: dict[str, tuple[str, str, str]] = {
 }
 
 
+def render_passage_discovery(view: RoadView) -> Screen:
+    """Passagem para outra Região: molde da descoberta, com a arte da Região de destino."""
+    from asterion.application.road import BRAZIER_DETAILS
+    from asterion.bot.ui_format import blocks
+    from asterion.domain.region_passage import PASSAGE_BRAZIER, REGION_NAMES
+
+    region_key = view.result_id.removeprefix("explore.passage.")
+    region_name = REGION_NAMES[region_key]
+    brazier_name = BRAZIER_DETAILS[PASSAGE_BRAZIER[region_key]][1]
+    body = (
+        f"Uma trilha esquecida se abre diante de você. Do outro lado, {region_name} espera, "
+        "e não promete misericórdia. Agora você sabe o caminho até lá e pode segui-lo pelo "
+        "Mapa quando quiser."
+    )
+    text = blocks(
+        "<b>🗺️ Passagem</b>",
+        f"<i>{body}</i>",
+        "\n".join(
+            [
+                "🎁 <b>Recompensas:</b>",
+                f"🔍 <b>Descoberta</b> · <code>Passagem para {region_name}</code>",
+                f"🔥 <code>{brazier_name}</code>",
+            ]
+        ),
+    )
+    return Screen(
+        text,
+        f"region.{region_key}",
+        _discovery_keyboard(view),
+        parse_mode="HTML",
+    )
+
+
 def _hp_bar(hp, max_hp) -> str:
     filled = int(round(10 * hp / max_hp)) if max_hp else 0
     filled = max(0, min(10, filled))
@@ -1214,6 +1253,18 @@ def _discovery_keyboard(view: RoadView):
     )
 
 
+def _hp_line(view) -> str:
+    """HP abaixo da narração: número e barra."""
+    return f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}"
+
+
+def _defeat_keyboard(rest_row=None):
+    """Derrota: só Descansar (no Braseiro usado) e Menu Principal."""
+    from asterion.bot.ui_format import button, keyboard
+
+    return keyboard(rest_row, [button("🏠 Menu Principal", "menu:back")])
+
+
 def _result_keyboard(rest_row=None):
     from asterion.bot.ui_format import button, keyboard
 
@@ -1222,7 +1273,7 @@ def _result_keyboard(rest_row=None):
     # leva à Aventura; Menu Principal abaixo.
     return keyboard(
         rest_row,
-        [button("⚔️ Continuar Desbravando", "tdo:explore")],
+        [button("⚔️ Desbravar", "tdo:explore")],
         [button("↩️ Retornar", DESBRAVAR_BACK)],
         [button("🏠 Menu Principal", "menu:back")],
     )
@@ -1280,7 +1331,11 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
             rewards(view.reward_lines),
         )
         return Screen(text, image, _result_keyboard(), parse_mode="HTML")
-    text = blocks("💀 <b>Derrota</b>", f"<i>{_defeat_narration(view)}</i>")
+    text = blocks(
+        "💀 <b>Derrota</b>",
+        f"<i>{_defeat_narration(view)}</i>",
+        _hp_line(view),
+    )
     # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
     from asterion.application.road import BRAZIER_DETAILS
 
@@ -1289,8 +1344,8 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
         None,
     )
     if brazier_id is None:
-        return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+        return Screen(text, image, _defeat_keyboard(), parse_mode="HTML")
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
-    return Screen(text, brazier_id, _result_keyboard(rest_row), parse_mode="HTML")
+    return Screen(text, brazier_id, _defeat_keyboard(rest_row), parse_mode="HTML")
 
 

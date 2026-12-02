@@ -368,7 +368,7 @@ async def test_p3_defeat_uses_bosque_recovery_and_explicit_new_attempt(database,
     assert defeated.location == REFUGE and defeated.progress["awaiting_retry"]
     async with database[1]() as session:
         character = await session.get(Character, character_id)
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert character.vigor == 61
         assert (
             await session.scalar(

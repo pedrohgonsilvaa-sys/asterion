@@ -303,7 +303,7 @@ async def test_s4_defeat_retries_same_vigia_without_advancing_or_rerolling(datab
     assert defeat.progress["awaiting_retry"] is True
     async with sessions() as session:
         character = await session.get(Character, character_id)
-        assert character is not None and character.hp == character.max_hp
+        assert character is not None and character.hp == 1
         assert character.vigor == 61
         failed = await session.get(GameActivity, first_activity)
         assert failed is not None and failed.status == "failed"

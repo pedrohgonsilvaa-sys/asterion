@@ -278,7 +278,7 @@ async def test_bosque_hunt_defeat_uses_regional_recovery_priority(
             select(WorldState).where(WorldState.character_id == character_id)
         )
         assert world.location == expected_location
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert character.vigor == 76
         assert await session.scalar(
             select(func.count(RewardEvent.id)).where(

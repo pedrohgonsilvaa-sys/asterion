@@ -188,7 +188,7 @@ async def test_s6_gate_checkpoint_retry_rewards_and_codex_are_idempotent(databas
         character = await session.get(Character, character_id)
         failed_activity = await session.get(GameActivity, combat.activity_id)
         assert character is not None and character.xp == xp_before_defeat
-        assert character.hp == character.max_hp and character.vigor == vigor_before
+        assert character.hp == 1 and character.vigor == vigor_before
         assert failed_activity is not None and failed_activity.status == "failed"
         assert await session.scalar(
             select(RewardEvent.id).where(
@@ -405,7 +405,7 @@ async def test_p6_chamber_boss_retry_codex_and_campaign_reward(database, monkeyp
         character = await session.get(Character, character_id)
         failed = await session.get(GameActivity, fight.activity_id)
         assert character is not None and character.xp == xp_before_boss
-        assert character.hp == character.max_hp and character.vigor == vigor_before_boss
+        assert character.hp == 1 and character.vigor == vigor_before_boss
         assert failed is not None and failed.status == "failed"
 
     await _set_location(sessions, character_id, REFUGE)

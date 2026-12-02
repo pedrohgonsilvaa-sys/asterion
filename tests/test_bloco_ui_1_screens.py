@@ -228,7 +228,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
-    assert _labels(victory) == [["⚔️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(victory) == [["⚔️ Desbravar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     defeat = render_road(
         RoadView("hunt_defeat", uuid4(), REFUGE, recovery_location=REFUGE)
     )
@@ -236,7 +236,7 @@ def test_hunt_victory_and_defeat_molds():
     assert "Recompensas" not in defeat.text
     # Shell aprovado: a recuperação (já feita no serviço) vai na narração imersiva.
     assert "<i>" in defeat.text and "Desbravar" not in defeat.text
-    assert _labels(defeat) == [["⚔️ Continuar Desbravando"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(defeat) == [["🏠 Menu Principal"]]
 
 
 # ---- §6 Missões -----------------------------------------------------------------------

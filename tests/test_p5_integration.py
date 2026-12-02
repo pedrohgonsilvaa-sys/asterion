@@ -335,7 +335,7 @@ async def test_p5_defeat_uses_ruins_recovery_and_retry_keeps_fixed_creature(data
         character = await session.get(Character, character_id)
         failed_activity = await session.get(GameActivity, combat.activity_id)
         assert character is not None
-        assert character.hp == character.max_hp and character.vigor == vigor
+        assert character.hp == 1 and character.vigor == vigor
         assert failed_activity is not None and failed_activity.status == "failed"
         assert await session.scalar(
             select(RewardEvent.id).where(

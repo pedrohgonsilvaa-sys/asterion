@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moldes do Desbravar: Terras do Ocaso (Telegram v4)</title>
+<style>
+  body { margin: 0; background: #0e1621; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #e6edf3; }
+  header { padding: 14px 16px; background: #17212b; font-weight: 600; position: sticky; top: 0; }
+  header small { display: block; font-weight: 400; color: #8b98a5; margin-top: 2px; }
+  main { max-width: 480px; margin: 0 auto; padding: 12px 10px 40px; }
+  .tag { font-size: 11px; color: #8b98a5; text-align: center; margin: 26px 0 8px; text-transform: uppercase; letter-spacing: .08em; }
+  .bubble { background: #182533; border-radius: 12px 12px 12px 4px; padding: 10px 10px 8px; }
+  .art { height: 130px; border-radius: 8px; background: linear-gradient(160deg, #3a2f2a, #1c1a1f 60%, #0b0b0d); display: flex; align-items: flex-end; padding: 8px; box-sizing: border-box; color: #c9b8a3; font-size: 12px; }
+  .title { font-size: 16px; margin: 12px 4px 10px; }
+  .body { font-style: italic; color: #d6dde4; font-size: 14.5px; line-height: 1.45; margin: 0 4px 12px; }
+  .meta { font-size: 13.5px; color: #c7d1db; margin: 0 4px 10px; line-height: 1.6; }
+  .meta code { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: #0e1621; padding: 1px 4px; border-radius: 4px; color: #9fd3ff; }
+  .bar { letter-spacing: 1px; }
+  .note { font-size: 12px; color: #8b98a5; margin: 0 4px 10px; }
+  .time { font-size: 11px; color: #6c7883; text-align: right; margin-top: 4px; }
+  .kb { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; }
+  .btn { flex: 1; background: #232e3c; border-radius: 8px; text-align: center; padding: 9px 6px; font-size: 13.5px; color: #6ab3f3; }
+</style>
+</head>
+<body>
+<header>Asterion · Desbravar · Terras do Ocaso<small>Moldes para revisão (como aparecem no Telegram)</small></header>
+<main id="chat"></main>
+<script>
+// {chaves} = placeholders. Nenhum número de jogo foi definido aqui.
+const DESBRAVAR = ["⚔️ Desbravar"];
+const RETORNAR = ["↩️ Retornar"];
+const MENU = ["🏠 Menu Principal"];
+const DESCANSAR = ["🔥 Descansar"];
+const HP_CHEIO = "🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩";
+const HP_BAR = "🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜";
+
+const SCREENS = [
+  { tag: "Vitória · luta do Desbravar", art: "Arte do Local da luta",
+    title: "<b>🏆 Vitória</b>",
+    body: "O último golpe encontra o alvo e {criatura} tomba entre as cinzas de {local}. O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o caminho está livre.",
+    rewards: ["✨ <code>{xp} XP</code>", "🪙 <code>{coroas} Coroas</code>", "📦 <code>{qtd} {item}</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Derrota · luta do Desbravar", art: "Arte do Braseiro usado",
+    title: "<b>💀 Derrota</b>",
+    body: "As forças se esvaem e o mundo se estreita num clarão de cinza e dor. O último pensamento é o de um chão frio sob o rosto, enquanto o combate se perde ao longe. Quando a consciência volta, há o calor de {braseiro} e o corpo, refeito, ainda guarda o peso da derrota.",
+    hp: "❤️ HP · <code>1/{max_hp}</code>", bar: "🟩⬜⬜⬜⬜⬜⬜⬜⬜⬜",
+    kb: [DESCANSAR, MENU],
+    note: "Derrota deixa o HP em 1 e não restaura sozinha. Descansar (no Braseiro usado) recupera o HP todo e volta ao menu ⛰️ Aventura. Menu Principal volta à tela inicial, também com 1 de HP." },
+
+  { tag: "Passagem · descoberta · Vales dos Enforcados", art: "Arte do Mapa dos Vales dos Enforcados",
+    title: "🗺️ <b>Passagem</b>",
+    body: "Uma trilha esquecida se abre diante de você. Do outro lado, Vales dos Enforcados espera, e não promete misericórdia. Agora você sabe o caminho até lá e pode segui-lo pelo Mapa quando quiser.",
+    rewards: ["🔍 <b>Descoberta</b> · <code>Passagem para Vales dos Enforcados</code>", "🔥 <code>Braseiro dos Laços</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · Descansar (fica na tela)", art: "Arte do Braseiro",
+    title: "🔥 <b>{braseiro}</b>",
+    body: "O calor de {braseiro} percorre o corpo devagar. A dor se dissolve, a respiração volta ao ritmo e as forças retornam por inteiro. Você se levanta com a cabeça limpa, pronto para a estrada outra vez.",
+    hp: "❤️ HP · <code>{max_hp}/{max_hp}</code>", bar: HP_CHEIO,
+    kb: [DESBRAVAR, RETORNAR, MENU],
+    note: "Descansar em braseiro: a tela permanece, o HP volta ao máximo e o botão Descansar some. Nada é desbravado automaticamente." },
+
+  { tag: "Descoberta · Cripta do Ocaso", art: "Arte da Cripta do Ocaso",
+    title: "⛓️ <b>Cripta do Ocaso</b>",
+    body: "Entre pedras úmidas e corredores onde a fuligem parece ter sido enterrada junto com os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da passagem é frio e antigo. Agora você sabe o caminho até a entrada e pode voltar a ela quando quiser.",
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Cripta do Ocaso</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Galerias do Vigia", art: "Arte das Galerias do Vigia",
+    title: "🏛️ <b>Galerias do Vigia</b>",
+    body: "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, carregado de cinza e silêncio. Degraus desgastados descem até uma escuridão que parece guardada há muito tempo. Agora você sabe por onde descer e pode voltar sempre que quiser.",
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Galerias do Vigia</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Caminho Ocidental", art: "Arte do Local da descoberta",
+    title: "🧭 <b>Caminho Ocidental</b>",
+    body: "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de galhos. Agora você sabe seguir esse caminho entre as árvores.",
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Caminho Ocidental</code>", "📖 <b>Códice</b> · <code>Antigos Asterianos</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Marco dos Viajantes", art: "Arte do Local da descoberta",
+    title: "🪧 <b>Marco dos Viajantes</b>",
+    body: "Sob a cinza, uma pedra fincada na beira da estrada traz marcas de mãos que passaram por ali há muito tempo. Entre os entalhes quase apagados, ainda se lê uma seta apontando para dentro da névoa. Agora você sabe o que a seta aponta: um caminho que outros já seguiram.",
+    rewards: ["✨ <code>456 XP</code>", "🔍 <b>Descoberta</b> · <code>Marco dos Viajantes</code>", "📖 <b>Códice</b> · <code>Estrada das Cinzas</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Luzes na Estrada", art: "Arte do Local da descoberta",
+    title: "🕯️ <b>Luzes na Estrada</b>",
+    body: "Ao longe, na beira da estrada, uma luz pálida pisca entre a fuligem. Não há fogo que a explique, nem sombra de quem a acendeu. Ela some quando você se aproxima e reaparece logo atrás. Agora você sabe que essa luz aparece sempre nesse trecho da estrada.",
+    rewards: ["✨ <code>143 XP</code>", "🔍 <b>Descoberta</b> · <code>Luzes na Estrada</code>", "📖 <b>Códice</b> · <code>Estrada das Cinzas</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Pedra Marcada", art: "Arte do Local da descoberta",
+    title: "🪨 <b>Pedra Marcada</b>",
+    body: "Uma pedra chata, no meio da fuligem, traz sulcos feitos por mãos que não deixaram nome. O padrão não se decifra à primeira vista, mas você tem a sensação de já tê-lo visto em algum lugar. Agora você sabe reconhecer esse padrão quando o vir de novo.",
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Pedra Marcada</code>", "📖 <b>Códice</b> · <code>Marcas da Charneca</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Descoberta · Estrutura Enterrada", art: "Arte do Local da descoberta",
+    title: "🏚️ <b>Estrutura Enterrada</b>",
+    body: "Sob as raízes, a terra cede e revela o contorno de uma construção de pedra coberta de fuligem. Símbolos gastos cobrem as paredes, e o silêncio ao redor faz parecer que a estrutura espera por alguém capaz de lê-los. Agora você sabe que esses símbolos guardam algo antigo.",
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Estrutura Enterrada</code>", "📖 <b>Códice</b> · <code>Antigos Asterianos</code>"],
+    kb: [DESBRAVAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · descoberta · Vento Morto", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro do Vento Morto</b>",
+    body: "No meio da charneca, o vento para por um instante. Entre as pedras, restos de uma fogueira ainda guardam brasa sob a cinza, como se alguém tivesse deixado o calor aceso à espera de quem voltasse. Agora você sabe onde esse braseiro fica e pode descansar aqui sempre que precisar.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Braseiro do Vento Morto</code>"],
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · já conhecido · Vento Morto", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro do Vento Morto</b>",
+    body: "A charneca segue em silêncio, e o vento volta a parar diante das pedras. A brasa ainda guarda calor, à sua espera. Você reconhece o lugar e sabe exatamente onde se sentar para descansar.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · descoberta · Galhos Mortos", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro dos Galhos Mortos</b>",
+    body: "Entre os galhos secos, uma brasa ainda respira sob a casca escurecida. O calor é pequeno, mas constante, e parece ter sido mantido vivo por muito tempo, mesmo sem ninguém por perto. Agora você sabe onde esse braseiro fica e pode descansar aqui sempre que precisar.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Braseiro dos Galhos Mortos</code>"],
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · já conhecido · Galhos Mortos", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro dos Galhos Mortos</b>",
+    body: "A brasa sob a casca escurecida ainda respira, como se lembrasse de você. Você já conhece o caminho até ela, e sabe que o calor vai esperar o tempo que for preciso.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · descoberta · Poente", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro do Poente</b>",
+    body: "Entre as colunas partidas, o último sol da tarde incide sobre um braseiro de pedra que nunca se apagou. O brilho avermelhado sobe pelas paredes e marca o caminho de quem chega às Ruínas. Agora você sabe onde esse braseiro fica e pode descansar aqui sempre que precisar.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    rewards: ["✨ <code>{xp} XP</code>", "🔍 <b>Descoberta</b> · <code>Braseiro do Poente</code>"],
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] },
+
+  { tag: "Braseiro · já conhecido · Poente", art: "Arte do Braseiro",
+    title: "🔥 <b>Braseiro do Poente</b>",
+    body: "O último sol ainda incide sobre o braseiro de pedra, no mesmo ponto de sempre. Você reconhece a coluna partida e as marcas de brilho nas paredes, e sabe onde descansar.",
+    hp: "❤️ HP · <code>{hp}/{max_hp}</code>", bar: HP_BAR,
+    kb: [DESBRAVAR, DESCANSAR, RETORNAR, MENU] }
+];
+
+const chat = document.getElementById("chat");
+for (const s of SCREENS) {
+  const tag = document.createElement("div");
+  tag.className = "tag";
+  tag.textContent = s.tag;
+  chat.appendChild(tag);
+
+  const b = document.createElement("div");
+  b.className = "bubble";
+  let html = `<div class="art">${s.art}</div>`;
+  html += `<div class="title">${s.title}</div>`;
+  html += `<div class="body">${s.body}</div>`;
+  if (s.hp) html += `<div class="meta">${s.hp}<br><span class="bar">${s.bar}</span></div>`;
+  if (s.rewards) html += `<div class="meta">🎁 <b>Recompensas:</b><br>${s.rewards.join("<br>")}</div>`;
+  if (s.note) html += `<div class="note">${s.note}</div>`;
+  html += `<div class="time">12:00</div>`;
+  b.innerHTML = html;
+  chat.appendChild(b);
+
+  const kb = document.createElement("div");
+  kb.className = "kb";
+  for (const label of s.kb) {
+    const btn = document.createElement("div");
+    btn.className = "btn";
+    btn.textContent = label;
+    kb.appendChild(btn);
+  }
+  chat.appendChild(kb);
+}
+</script>
+</body>
+</html>
