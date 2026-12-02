@@ -33,7 +33,7 @@ from asterion.domain.combat import (
     action_target_ids,
     allowed_actions,
 )
-from asterion.domain.dungeons import DIFFICULTIES, difficulty_gate, stable_draw
+from asterion.domain.dungeons import DIFFICULTIES, stable_draw
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import ALTOS_BASTILHA_CORE, canonical_recipe
 from asterion.domain.road import (
@@ -84,27 +84,9 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
     assert family.entry_location == ALTOS_BASTILHA
     assert family.discovery_unlock == ALTOS_BASTILHA_DISCOVERY_UNLOCK
     assert family.required_quest_ids == ("P28",)
-    assert (family.minimum_level, family.reference_level, family.encounter_count) == (
-        48,
+    assert (family.reference_level, family.encounter_count) == (
         50,
         5,
-    )
-    assert difficulty_gate(
-        level=48,
-        discovered=True,
-        stable_first_clear=False,
-        fractured_first_clear=False,
-        minimum_level=48,
-    ) == {"stable": "available", "fractured": "first_stable", "rupture": "level"}
-    assert (
-        difficulty_gate(
-            level=60,
-            discovered=True,
-            stable_first_clear=True,
-            fractured_first_clear=True,
-            minimum_level=48,
-        )["rupture"]
-        == "available"
     )
 
     expected = {
@@ -283,7 +265,7 @@ async def test_altos_bastilha_is_hidden_until_discovery_and_settles_on_shared_en
         world.location = ALTOS_BASTILHA
 
     assert (await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(actor, "stable", family_id=ALTOS_BASTILHA_FAMILY_ID)
+    blocked = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
     assert blocked is not None and blocked.reason == "gate"
     async with sessions.begin() as session:
         session.add(
@@ -298,14 +280,14 @@ async def test_altos_bastilha_is_hidden_until_discovery_and_settles_on_shared_en
             )
         )
     assert (await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(actor, "stable", family_id=ALTOS_BASTILHA_FAMILY_ID)
+    blocked = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
     assert blocked is not None and blocked.reason == "gate"
     async with sessions.begin() as session:
         session.add(Unlock(character_id=character_id, unlock_id=ALTOS_BASTILHA_DISCOVERY_UNLOCK))
 
     detail = await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)
     assert detail is not None and detail.kind == "detail"
-    assert dict(detail.difficulty_gates)["stable"] == "available"
+    assert detail.reason is None
     known = await service.known(actor)
     assert known is not None and any(
         row[0] == ALTOS_BASTILHA_FAMILY_ID for row in known.known_dungeons
@@ -352,7 +334,7 @@ async def test_altos_bastilha_is_hidden_until_discovery_and_settles_on_shared_en
         return updated
 
     monkeypatch.setattr("asterion.application.dungeons.act", controlled_victory)
-    current = await service.start_solo(actor, "stable", family_id=ALTOS_BASTILHA_FAMILY_ID)
+    current = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
     assert current is not None and current.run_id is not None
     run_id = current.run_id
     assert len(brazier_rolls) == 1
@@ -360,7 +342,7 @@ async def test_altos_bastilha_is_hidden_until_discovery_and_settles_on_shared_en
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None

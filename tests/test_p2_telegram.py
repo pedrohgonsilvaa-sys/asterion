@@ -124,7 +124,7 @@ async def test_p2_callbacks_run_mission_and_route_combat_hud(database, monkeypat
     assert stale_ash.encounter_id == current.encounter_id
     assert stale_ash.combat_id == current.combat_id
     hud = render_p2(current)
-    assert "<b>📜 Histórico:</b>" in hud.text
+    assert "<b>📜 Histórico</b> · 🌐" in hud.text
     assert "Aranha de Cinza" in hud.text
     assert "Enfrentar" not in hud.text
     defense = next(
@@ -229,7 +229,7 @@ async def test_p2_callbacks_run_mission_and_route_combat_hud(database, monkeypat
         button
         for row in render_p2(alda).keyboard.inline_keyboard
         for button in row
-        if button.text == "Alda Veyr"
+        if button.text == "Alda"
     )
     await dispatcher.feed_raw_update(
         bot, callback_update(report_button.callback_data, update_id=984015, actor=actor)
@@ -556,7 +556,7 @@ async def test_menu_during_active_p2_combat_reconstructs_same_foreground(databas
     )
 
     menu_method = _last_method(bot)
-    assert "<b>📜 Histórico:</b>" in menu_method.text
+    assert "<b>📜 Histórico</b> · 🌐" in menu_method.text
     assert "Aranha de Cinza" in menu_method.text
     assert "Examinar Pontos de Fuligem" not in menu_method.text
     assert any(
@@ -619,7 +619,7 @@ async def test_refuge_map_does_not_offer_remote_npc_interaction(database):
         for row in screen.reply_markup.inline_keyboard
         for button in row
     ]
-    assert "Alda Veyr" not in labels and "Oren Cal" not in labels
+    assert "Alda" not in labels and "Oren" not in labels
 
 
 @pytest.mark.asyncio
@@ -688,7 +688,7 @@ async def test_start_restores_same_p2_combat_and_does_not_reopen_completed_p2(
         bot, message_update("/start", update_id=984061, actor=actor)
     )
     restored = _last_method(bot)
-    assert "📜 Histórico:" in restored.text
+    assert "📜 Histórico" in restored.text
     current = await p2_service.resume(actor)
     assert current is not None and current.activity_id == active.activity_id
     assert current.encounter_id == active.encounter_id
@@ -735,11 +735,11 @@ async def test_start_reconstructs_every_active_p2_narrative_state(database, monk
     states = (
         ("travel", "Viajar até a Charneca da Fuligem"),
         ("ash", "Examinar Pontos de Fuligem · 1/3"),
-        ("combat", "📜 Histórico:"),
+        ("combat", "📜 Histórico"),
         ("recovery", "💀 Derrota"),
         ("stone", "Examinar a Pedra Marcada"),
         ("oren", "Entregar o registro da Pedra Marcada"),
-        ("alda", "Reportar a situação a Alda Veyr"),
+        ("alda", "Reportar a situação a Alda"),
     )
     update_id = 984070
     for index, (state, expected_text) in enumerate(states):

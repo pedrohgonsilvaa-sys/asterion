@@ -17,7 +17,7 @@ from asterion.application.inventory_capacity import (
     pending_capacity,
 )
 from asterion.application.vigor import reconcile_character_vigor, utcnow
-from asterion.domain.consumables import VIGOR_USABLE_AT_OR_BELOW, ConsumableFamily
+from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot
 from asterion.infrastructure.db.models import (
@@ -303,7 +303,7 @@ class InventoryService:
                 )
                 vigor_usable = bool(
                     entry.quantity > 0
-                    and character.vigor <= VIGOR_USABLE_AT_OR_BELOW
+                    and vigor_potion_usable(character.vigor, character.max_vigor)
                     and character.vigor_consumable_cycle
                     != daily_consumable_cycle(utcnow())
                     and active is None

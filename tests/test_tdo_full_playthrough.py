@@ -910,29 +910,21 @@ async def run_tdo_full_playthrough(database, monkeypatch):
         service = DungeonService(sessions, "ocaso")
         detail = await service.detail(actor, family_id)
         assert detail is not None and detail.kind == "detail", (detail, driver.diagnostic())
-        assert dict(detail.difficulty_gates).get("stable") == "available", (
+        assert detail.reason is None, (
             detail,
             driver.diagnostic(),
         )
-        current = await service.start_solo(actor, "stable", family_id)
-        while (
-            current is not None
-            and current.kind == "detail"
-            and current.reason == "vigor"
-        ):
-            assert current.run_id is None and current.vigor < 25, current
+        # Masmorras v1.0 §5: Vigor não bloqueia, mas entrar sem ele corta o econômico
+        # pela metade. O jogador do roteiro espera a regeneração natural antes.
+        if detail.vigor < 25:
             seconds = await driver.clock.wait_for_vigor(
                 sessions, actor, 25, f"offline natural regeneration before {label}"
             )
-            assert seconds > 0
-            await driver.snapshot(f"{label} · espera legítima de Vigor · {seconds:.0f}s")
+            if seconds > 0:
+                await driver.snapshot(f"{label} · espera legítima de Vigor · {seconds:.0f}s")
             refreshed = await service.detail(actor, family_id)
             assert refreshed is not None and refreshed.kind == "detail"
-            assert refreshed.vigor >= 25, (
-                f"{label}: relógio avançou {seconds}s mas o serviço público não reconciliou "
-                f"Vigor suficiente: {refreshed!r}; {driver.diagnostic()}"
-            )
-            current = await service.start_solo(actor, "stable", family_id)
+        current = await service.start_solo(actor, family_id)
         assert current is not None and current.run_id is not None, (
             f"{label}: run Solo não iniciou: {current!r}; {driver.diagnostic()}"
         )

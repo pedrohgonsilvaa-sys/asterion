@@ -95,6 +95,18 @@ def _deterministic_prologue_enemy(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_desbravar_pvpve_encounter(monkeypatch):
+    """Desbravar abre trilha PvPvE em 50% das lutas; os testes fixam 0% salvo override."""
+    monkeypatch.setattr("asterion.application.road.DESBRAVAR_ENCOUNTER_PERCENT", 0)
+
+
+@pytest.fixture(autouse=True)
+def _no_region_passage(monkeypatch):
+    """Desbravar acha a Passagem em 5%; os testes fixam 0% salvo override."""
+    monkeypatch.setattr("asterion.application.road.REGION_PASSAGE_PERCENT", 0)
+
+
+@pytest.fixture(autouse=True)
 def _frozen_turn_clock():
     """Combat turn deadlines follow a controllable clock; tests do not race 10 seconds."""
     from asterion.domain import turn_clock

@@ -1,0 +1,99 @@
+"""Textos e apresentação das Masmorras.
+
+Os textos vêm de ``dungeon_texts_data`` (gerado de docs/rascunhos/TEXTOS_MASMORRAS_v2.md) e
+já estão em HTML do Telegram (escapados, em itálico). Solo = run com 1 membro; Grupo = mais.
+A variante de abertura e da Derrota com Braseiro roda 1-2-3 pela ordem, nunca por sorteio.
+"""
+
+from __future__ import annotations
+
+import re
+from html import escape
+
+from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
+
+# Emoji de criaturas que não aparecem na tabela do documento nem no Desbravar.
+_FALLBACK_EMOJI = {"takes_turn": "🐺", "passive": "✦"}
+TEXT_KEYS = (
+    "entry",
+    "brazier",
+    "defeat_final",
+    "expired",
+    "abandon",
+    "completed",
+)
+
+
+def mode_key(solo: bool) -> str:
+    return "solo" if solo else "group"
+
+
+def is_solo(view) -> bool:
+    return int(getattr(view, "group_size", 1) or 1) <= 1
+
+
+def _family(family_id: str) -> dict | None:
+    return FAMILY_TEXTS.get(family_id)
+
+
+def family_text(family_id: str, key: str, *, solo: bool) -> str:
+    """Texto único (entry, brazier, defeat_final, expired, abandon, completed); '' sem texto."""
+    family = _family(family_id)
+    return family[key][mode_key(solo)] if family else ""
+
+
+def rotating(options: tuple[str, ...], position: int) -> str:
+    """Variante pela posição da vez (1, 2, 3, 1, ...), nunca por sorteio."""
+    return options[(max(1, position) - 1) % len(options)]
+
+
+def combat_opening(family_id: str, ordinal: int, *, solo: bool) -> str:
+    family = _family(family_id)
+    if not family or ordinal not in family["openings"]:
+        return ""
+    return rotating(family["openings"][ordinal][mode_key(solo)], ordinal)
+
+
+def defeat_brazier_text(family_id: str, count: int, *, solo: bool) -> str:
+    """Derrota com Braseiro: a n-ésima derrota com Braseiro da run (1-2-3-1...)."""
+    family = _family(family_id)
+    if not family:
+        return ""
+    return rotating(family["defeat_brazier"][mode_key(solo)], count)
+
+
+def combat_narration(view) -> str:
+    """Narração do encontro, em HTML itálico; igual no combate e em "Escolha o Alvo"."""
+    opening = combat_opening(
+        getattr(view, "family_id", ""), int(getattr(view, "ordinal", 0)), solo=is_solo(view)
+    )
+    if opening:
+        return opening
+    environment = str(getattr(view, "environment", "") or "")
+    return f"<i>{escape(environment)}</i>" if environment else ""
+
+
+def _creature_key(table: dict[str, str], name: str) -> str | None:
+    if name in table:
+        return name
+    for key in table:
+        base = re.sub(r"\s*\(.*\)$", "", key)
+        if base.startswith(name) or name.startswith(base):
+            return key
+    return None
+
+
+def enemy_emoji(fighter, family_id: str | None = None, *, prepared: bool = False) -> str:
+    """Emoji do cartão: o do jogo quando existe, senão o do documento, senão o marcador."""
+    from asterion.bot.road_combat_text import creature_emoji_for_name
+
+    if prepared:
+        return "☄️"
+    game = creature_emoji_for_name(fighter.name)
+    if game:
+        return game
+    table = CREATURE_EMOJI.get(family_id or "", {})
+    key = _creature_key(table, fighter.name)
+    if key:
+        return table[key]
+    return _FALLBACK_EMOJI["takes_turn"] if fighter.takes_turn else _FALLBACK_EMOJI["passive"]

@@ -414,7 +414,7 @@ async def test_group_hunt_victory_uses_individual_settlement_and_duplicate_callb
                 )
             ).all()
         )
-        assert {character.vigor for character in characters} == {98}
+        assert {character.vigor for character in characters} == {99}
 
     for name in NAMES[:2]:
         member = next(row for row in members if row.character_id == ids[name])

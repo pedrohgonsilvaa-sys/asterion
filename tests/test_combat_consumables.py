@@ -19,14 +19,15 @@ from asterion.domain.combat import (
     use_combat_consumable,
 )
 from asterion.domain.combat_math import Stats
-from asterion.domain.road import CREATURES, create_road_combat
+from asterion.domain.road import CREATURES, create_creature_combat
 from asterion.infrastructure.db.combat_codec import decode, encode
 
 D = Decimal
 
 
+# Cenário de meio de combate: a criatura já abriu (o Desbravar real abre com o jogador).
 def _combat():
-    state = create_road_combat(
+    state = create_creature_combat(
         uuid4(),
         "Luiken",
         "sentinela",

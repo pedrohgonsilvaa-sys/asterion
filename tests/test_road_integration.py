@@ -45,8 +45,6 @@ from asterion.infrastructure.db.models import (
     Brazier,
     Character,
     CharacterTalentChoice,
-    CombatRecord,
-    Encounter,
     EquipmentItem,
     ExplorationAttempt,
     GameActivity,
@@ -668,7 +666,7 @@ async def test_blocking_hunt_receipt_uses_latest_timestamp_not_largest_uuid(data
 
 
 @pytest.mark.asyncio
-async def test_hunt_start_settles_opening_defeat_when_enemy_acts_first(database, monkeypatch):
+async def test_hunt_start_opens_on_the_player_turn_even_with_low_hp(database, monkeypatch):
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for
 
@@ -689,47 +687,13 @@ async def test_hunt_start_settles_opening_defeat_when_enemy_acts_first(database,
 
     view = await service.start_hunt(actor)
 
-    assert view.kind == "hunt_defeat"
-    async with sessions() as session:
-        activity = await session.scalar(
-            select(GameActivity).where(GameActivity.id == view.activity_id)
-        )
-        assert activity.status == "failed"
-        record = await session.scalar(
-            select(CombatRecord)
-            .join(Encounter, Encounter.id == CombatRecord.encounter_id)
-            .where(Encounter.game_activity_id == activity.id)
-        )
-        assert record is not None
-        assert record.snapshot["result"] == "defeat"
-        assert not await session.scalar(
-            select(RewardEvent.id).where(
-                RewardEvent.character_id == activity.character_id,
-                RewardEvent.source_id == f"activity:{activity.id}",
-            )
-        )
-        character = await session.get(Character, activity.character_id)
-        assert character.hp == character.max_hp
-        context = await session.scalar(
-            select(HuntContext).where(HuntContext.game_activity_id == activity.id)
-        )
-        assert context.result_acknowledged is False
-    resumed = await service.resume(actor)
-    assert resumed.kind == "hunt_defeat"
-    assert resumed.activity_id == view.activity_id
-    acknowledged = await service.acknowledge_defeat(actor)
-    assert acknowledged.kind == "road"
-    assert (await service.acknowledge_defeat(actor)).kind == "road"
-    assert (await service.prepare_hunt(actor)).kind == "hunt_prepare"
-    async with sessions() as session:
-        context = await session.scalar(
-            select(HuntContext).where(HuntContext.game_activity_id == view.activity_id)
-        )
-        assert context.result_acknowledged is True
-
+    # MD 1x1: Desbravar abre sempre com o jogador; a criatura não ataca antes da 1ª ação.
+    assert view.kind == "combat"
+    assert not [event for event in view.combat.events if not event.internal]
+    assert view.combat.fighters["player"].hp > 0
 
 @pytest.mark.asyncio
-async def test_exploration_start_settles_opening_defeat_and_reconnects(database, monkeypatch):
+async def test_exploration_combat_opens_on_the_player_turn_even_with_low_hp(database, monkeypatch):
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for
 
@@ -755,36 +719,9 @@ async def test_exploration_start_settles_opening_defeat_and_reconnects(database,
 
     view = await service.explore(actor)
 
-    assert view.kind == "exploration"
-    assert "interrompida" in view.result_text
-    async with sessions() as session:
-        attempt = await session.scalar(
-            select(ExplorationAttempt).where(ExplorationAttempt.id == view.attempt_id)
-        )
-        activity = await session.get(GameActivity, attempt.activity_id)
-        assert attempt.status == "failed"
-        assert attempt.completed_at is not None
-        assert attempt.progress["settled"] is True
-        assert activity.status == "failed"
-        assert activity.last_valid_action_at is not None
-        assert not await session.scalar(
-            select(RewardEvent.id).where(
-                RewardEvent.character_id == attempt.character_id,
-                RewardEvent.source_id == f"activity:{activity.id}",
-            )
-        )
-        character = await session.get(Character, attempt.character_id)
-        assert character.hp == character.max_hp
-
-    resumed = await service.resume(actor)
-    assert resumed.kind == "exploration"
-    assert resumed.attempt_id == view.attempt_id
-    assert resumed.result_text == view.result_text
-    acknowledged = await service.acknowledge_result(actor, view.attempt_id)
-    assert acknowledged.kind == "road"
-    assert (await service.acknowledge_result(actor, view.attempt_id)).kind == "road"
-    assert (await service.prepare_hunt(actor)).kind == "hunt_prepare"
-
+    # MD 1x1: o combate encontrado ao explorar também abre com o jogador.
+    assert view.kind == "combat"
+    assert not [event for event in view.combat.events if not event.internal]
 
 @pytest.mark.asyncio
 async def test_hunt_victory_receipt_reconstructs_without_duplicate_reward(database, monkeypatch):
@@ -854,7 +791,7 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp == 3000  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 20
-        assert character.vigor == 96
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(RewardEvent.id)).where(
@@ -883,10 +820,45 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
 
 
 @pytest.mark.asyncio
-async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, monkeypatch):
+async def test_exploration_combat_victory_counts_for_hunt_contracts(database, monkeypatch):
+    """Decisão do autor 2026-11-29: sem Caçada, a vitória do Desbravar avança o Contrato de Caça."""
     import asterion.application.road as road_module
 
-    actor, service = await _seed_road(database, 771103, vigor=3)
+    actor, service = await _seed_road(database, 771109, vigor=100)
+    await service.travel(actor, ROAD)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+    monkeypatch.setattr(
+        road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
+    calls = []
+
+    async def spy(session, character, *, local_id, action_started_at):
+        calls.append((character.telegram_id, local_id, action_started_at))
+        return True
+
+    monkeypatch.setattr(road_module, "record_hunt_victory", spy)
+    view = await service.explore(actor)
+    assert view.kind == "combat"
+    for _ in range(100):
+        if view.kind != "combat":
+            break
+        action = "art" if "art" in allowed_actions(view.combat) else "attack"
+        view = await service.action(actor, view.activity_id, view.combat.version, action)
+    assert view.kind == "exploration"
+    assert len(calls) == 1
+    assert calls[0][0] == actor
+    assert calls[0][2] is not None
+
+
+@pytest.mark.asyncio
+async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, monkeypatch):
+    import asterion.application.road as road_module
+
+    actor, service = await _seed_road(database, 771103, vigor=0)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,
@@ -905,20 +877,22 @@ async def test_exploration_combat_with_low_vigor_only_pays_quarter_xp(database, 
         view = await service.action(actor, view.activity_id, view.combat.version, action)
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp == 2790  # v1.0.18 crit. 14: Cão Nv.3
-        assert character.crowns == 0
-        assert character.vigor == 3
+        # Vigor 0 não bloqueia: XP ×0,5 (2720 + 140) e Coroas ×0,5 (20 -> 10).
+        assert character.xp == 2860  # v1.0.18 crit. 14: Cão Nv.3
+        assert character.crowns == 10
+        assert character.vigor == 0
+        # Material com chance ×0,5: sorteado pela semente, então 0 ou 1.
         assert (
             await session.scalar(
                 select(func.count(MaterialStack.id)).where(
                     MaterialStack.character_id == character.id
                 )
             )
-        ) == 0
+        ) in (0, 1)
 
 
 @pytest.mark.asyncio
-async def test_manual_hunt_with_insufficient_vigor_receives_quarter_xp_only(database, monkeypatch):
+async def test_manual_hunt_with_insufficient_vigor_pays_half_economy(database, monkeypatch):
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for
 
@@ -968,14 +942,19 @@ async def test_manual_hunt_with_insufficient_vigor_receives_quarter_xp_only(data
         expected = enemy_xp(
             context.enemy_level,
             context.category,
-            Decimal("0.25"),
+            Decimal("0.5"),
             player_level=character.level,
         )
         assert xp == expected
         assert xp < enemy_xp(
             context.enemy_level, context.category, player_level=character.level
         )
-        assert crowns == 0
+        # Coroas pagas a ×0,5, arredondando para cima.
+        from asterion.domain.road import crowns as full_crowns
+
+        full = full_crowns(context.enemy_level, context.category)
+        assert crowns == 1
+        assert character.crowns == (full + 1) // 2
         assert character.vigor == 0
 
 
@@ -1029,7 +1008,7 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
             legacy_factor=Decimal("1.75"),
         )
         assert crowns_paid == crowns(context.enemy_level, context.category)
-        assert character.vigor == 98
+        assert character.vigor == 99
 
 
 @pytest.mark.asyncio
@@ -1307,7 +1286,10 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
     assert any(
         "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
-    assert any("📖 Bestiário · Cão Cinéreo · Conhecido" == line for line in immediate.reward_lines)
+    assert any(
+        "📖 <b>Cão Cinéreo</b> · <code>Conhecido</code>" == line
+        for line in immediate.reward_lines
+    )
 
 
 @pytest.mark.asyncio
@@ -1415,6 +1397,9 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
         race="remanescente",
         hp=Decimal("100"),
         max_hp=Decimal("999"),
+        vigor=35,
+        max_vigor=35,
+        vigor_regen_at=None,
     )
     assert consolidate_level(character) == 1
     assert (character.level, character.xp) == (2, 123)
@@ -1717,7 +1702,7 @@ async def test_road_activity_expires_once_without_vigor_or_economy(database):
     assert stale.kind == "hunt_defeat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.vigor == 100
+        assert character.vigor == 99
         assert (
             await session.scalar(
                 select(func.count(GameActivity.id)).where(

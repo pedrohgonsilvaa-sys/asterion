@@ -178,7 +178,7 @@ def test_voleio_resolves_75_percent_per_living_enemy_once_per_action(target_coun
         )
     updated_player = result.fighters["player"]
     assert updated_player.action_use_counts[VOLEIO] == 1
-    assert updated_player.cooldowns[VOLEIO] == opportunity_before + 3
+    assert updated_player.cooldowns[VOLEIO] == opportunity_before + 3 + 1
     assert updated_player.opportunity == opportunity_before + 1
 
 

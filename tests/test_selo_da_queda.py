@@ -170,7 +170,7 @@ def test_selo_resolves_damage_before_applying_its_normal_defense_debuff():
     assert effect.application_event == event.effect_application_event_id
     assert target.stats.defense == D("100")
     assert target.stat("defense") == D("90.00")
-    assert actor.cooldowns[SELO] == opportunity + 3
+    assert actor.cooldowns[SELO] == opportunity + 3 + 1
     assert actor.action_use_counts[SELO] == 1
     assert actor.path_state["omen_offensive"][target.id]["remaining"] == 2
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers

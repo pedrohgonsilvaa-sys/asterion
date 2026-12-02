@@ -254,7 +254,7 @@ def _nav(prefix: str, page: int, pages: int) -> list[InlineKeyboardButton]:
 def render_arena() -> Screen:
     """Arena — raiz (MD §3)."""
     return Screen(
-        "\n\n".join(("<b>⚔️ Arena</b>", _italic(ARENA_TEXT))),
+        "\n\n".join(("<b>🏟️ Arena</b>", _italic(ARENA_TEXT))),
         _IMAGE,
         _keyboard(
             [_button("🏆 Arena da Vigília", "pvp:vig")],
@@ -535,7 +535,7 @@ def _render_preview(view: DuelPreviewView) -> Screen:
 
 def _render_queue(view: QueueView) -> Screen:
     text = (
-        "⚔️ Arena da Vigília · Fila\n\n"
+        "🏟️ Arena da Vigília · Fila\n\n"
         f"⏳ Procurando oponente há {view.waited_seconds}s.\n\n"
         "Sua Configuração de Combate fica travada enquanto você estiver na fila."
     )
@@ -551,13 +551,13 @@ def _render_confirmation(view: ConfirmationView) -> Screen:
     token = pack(view.match_id)
     if view.accepted:
         text = (
-            "⚔️ Arena da Vigília · Confirmação de Entrada\n\n"
+            "🏟️ Arena da Vigília · Confirmação de Entrada\n\n"
             f"✅ Você confirmou. Aguardando o oponente ({view.seconds_left}s)."
         )
         rows = [[_button("Atualizar", "pvp:ref")]]
     else:
         text = (
-            "⚔️ Arena da Vigília · Confirmação de Entrada\n\n"
+            "🏟️ Arena da Vigília · Confirmação de Entrada\n\n"
             f"Um oponente foi encontrado. Confirme em {view.seconds_left}s.\n"
             "O oponente é revelado quando os dois aceitarem."
         )
@@ -577,8 +577,17 @@ def _render_combat(view: PvpCombatView) -> Screen:
     rows.append([_button("Atualizar", "pvp:ref")])
     if view.can_surrender:
         rows.append([_button("Render-se", f"pvp:sur:{token}")])
+    # Molde 1x1: a tela de pareamento (nenhuma ação resolvida) não imprime a contagem;
+    # o prazo do turno segue valendo no motor/timer.
+    from asterion.bot.combat_duel_hud import has_resolved_action
+
+    text = (
+        f"{screen.text}\n\n{timer}"
+        if has_resolved_action(view.battle.combat)
+        else screen.text
+    )
     return Screen(
-        f"{screen.text}\n\n{timer}",
+        text,
         screen.image_key,
         _keyboard(*rows),
         screen.parse_mode,

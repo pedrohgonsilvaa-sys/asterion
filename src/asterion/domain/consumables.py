@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
 from types import MappingProxyType
 
@@ -71,13 +72,24 @@ class ConsumableDefinition:
 # Existing combat snapshots persist this cooldown key; catalog metadata keeps
 # using the same key so all combat families resolve through one runtime group.
 COMBAT_CD_GROUP = "consumable"
-VIGOR_RESTORE = 20
-VIGOR_USABLE_AT_OR_BELOW = 80
-VIGOR_MAXIMUM = 100
+# Poção de Vigor (decisão do autor de 2026-11-30): restaura 25% do Vigor máximo,
+# arredondado sempre para cima, e só pode ser usada com Vigor abaixo de 50% do máximo.
+VIGOR_RESTORE_FRACTION = Decimal("0.25")
+VIGOR_USABLE_BELOW_FRACTION = Decimal("0.5")
 VIGOR_DAILY_RESET_HOUR = 6
 VIGOR_CYCLE_TIMEZONE = "America/Sao_Paulo"
 
 CONSUMABLE_FAMILIES = tuple(ConsumableFamily)
+
+
+def vigor_potion_restore(max_vigor: int) -> int:
+    """Vigor restaurado pela Poção: 25% do máximo, sempre arredondado para cima."""
+    return int((Decimal(max_vigor) * VIGOR_RESTORE_FRACTION).to_integral_value(ROUND_CEILING))
+
+
+def vigor_potion_usable(vigor: int, max_vigor: int) -> bool:
+    """A Poção só é usável com Vigor estritamente abaixo de 50% do máximo."""
+    return Decimal(vigor) < Decimal(max_vigor) * VIGOR_USABLE_BELOW_FRACTION
 
 FAMILY_POLICIES = MappingProxyType(
     {
@@ -485,6 +497,9 @@ _CATALOG = (
 )
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
+
+# Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): granted once at creation, same for all Classes.
+STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 
 ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
     {"common": 1, "uncommon": 1, "elite": 2, "boss": 3}

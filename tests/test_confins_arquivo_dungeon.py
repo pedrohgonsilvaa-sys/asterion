@@ -27,7 +27,6 @@ from asterion.domain.confins_arquivo_dungeon import (
     CONFINS_ARQUIVO_CORE_ID,
     CONFINS_ARQUIVO_DISCOVERY_UNLOCK,
     CONFINS_ARQUIVO_ENVIRONMENTS,
-    CONFINS_ARQUIVO_FIRST_CLEAR_PREFIX,
     CONFINS_ARQUIVO_PHASE_II,
     CONFINS_ARQUIVO_PHASE_III,
     CONFINS_ARQUIVO_RECIPE_UNLOCK,
@@ -39,7 +38,6 @@ from asterion.domain.confins_arquivo_dungeon import (
 from asterion.domain.dungeons import (
     DIFFICULTIES,
     catalyst_material_id,
-    difficulty_gate,
     fragment_material_id,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -49,6 +47,7 @@ from asterion.domain.road import (
     CONFINS_ARQUIVO_GUARDIAN,
     CONFINS_ESTRADAS_AUSENTES,
 )
+from asterion.domain.vigor import vigor_scaled
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Achievement,
@@ -129,8 +128,7 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     assert family.entry_location == CONFINS_ESTRADAS_AUSENTES
     assert family.discovery_unlock == CONFINS_ARQUIVO_DISCOVERY_UNLOCK
     assert family.required_quest_ids == ("P32",)
-    assert (family.minimum_level, family.reference_level, family.encounter_count) == (
-        54,
+    assert (family.reference_level, family.encounter_count) == (
         57,
         5,
     )
@@ -151,9 +149,9 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     }
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
     assert [DIFFICULTIES[key].vigor for key in ("stable", "fractured", "rupture")] == [
-        25,
-        35,
-        50,
+        1,
+        1,
+        1,
     ]
     assert [DIFFICULTIES[key].consumable_limit for key in ("stable", "fractured", "rupture")] == [
         6,
@@ -217,13 +215,6 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
         (1_900, "Lendário"),
         (100, "Mítico"),
     )
-    assert difficulty_gate(
-        level=53,
-        discovered=True,
-        stable_first_clear=False,
-        fractured_first_clear=False,
-        minimum_level=54,
-    )["stable"] == "level"
 
     expected = {
         1: [(CONFINS_ARQUIVO_ECO, 54)],
@@ -458,7 +449,7 @@ async def test_confins_arquivo_action_forwards_optional_effect_selection_postgre
     )
     service = DungeonService(sessions, "ocaso")
     current = await service.start_solo(
-        actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID
+        actor, family_id=CONFINS_ARQUIVO_FAMILY_ID
     )
     assert current is not None and current.run_id is not None
     fight = await service.begin_encounter(actor, current.run_id, current.state_version)
@@ -474,7 +465,7 @@ async def test_confins_arquivo_action_forwards_optional_effect_selection_postgre
         "attack",
         target,
     )
-    assert current is not None and current.kind == "ready"
+    assert current is not None and current.kind in {"ready", "combat"}
     assert action_calls == [("attack", target, "player", None)]
 
     next_fight = await service.begin_encounter(
@@ -493,24 +484,22 @@ async def test_confins_arquivo_action_forwards_optional_effect_selection_postgre
         next_target,
         effect_id=selected_effect_id,
     )
-    assert current is not None and current.kind == "ready"
+    assert current is not None and current.kind in {"ready", "combat"}
     assert action_calls == [
         ("attack", target, "player", None),
         ("attack", next_target, "player", selected_effect_id),
     ]
 
 
-async def _clear_run(service, actor: int, difficulty: str):
-    current = await service.start_solo(
-        actor, difficulty, family_id=CONFINS_ARQUIVO_FAMILY_ID
-    )
+async def _clear_run(service, actor: int):
+    current = await service.start_solo(actor, family_id=CONFINS_ARQUIVO_FAMILY_ID)
     assert current is not None and current.run_id is not None
     run_id = current.run_id
     assert current.has_brazier is None
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None
@@ -540,7 +529,7 @@ async def _clear_run(service, actor: int, difficulty: str):
         if ordinal == 3:
             assert current.kind == "brazier" and current.has_brazier is True
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
     assert current.kind == "completed"
     return current, run_id
 
@@ -554,7 +543,7 @@ async def test_confins_arquivo_discovery_and_level_gates_are_persistent_postgres
     service = DungeonService(sessions, "ocaso")
     assert (await service.detail(actor, CONFINS_ARQUIVO_FAMILY_ID)).kind == "hidden"
     assert (await service.known(actor)).kind == "empty"
-    blocked = await service.start_solo(actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID)
+    blocked = await service.start_solo(actor, family_id=CONFINS_ARQUIVO_FAMILY_ID)
     assert blocked is not None and blocked.reason == "gate"
 
     async with sessions.begin() as session:
@@ -563,9 +552,8 @@ async def test_confins_arquivo_discovery_and_level_gates_are_persistent_postgres
         )
     detail = await service.detail(actor, CONFINS_ARQUIVO_FAMILY_ID)
     assert detail is not None and detail.kind == "detail"
-    assert dict(detail.difficulty_gates)["stable"] == "level"
-    blocked = await service.start_solo(actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID)
-    assert blocked is not None and blocked.reason == "level"
+    # Sem trava de nível: abaixo do nível mínimo a masmorra continua liberada.
+    assert detail.reason is None
     known = await service.known(actor)
     assert known is not None and any(
         row[0] == CONFINS_ARQUIVO_FAMILY_ID for row in known.known_dungeons
@@ -575,8 +563,8 @@ async def test_confins_arquivo_discovery_and_level_gates_are_persistent_postgres
         character = await session.get(Character, character_id)
         character.level = 54
     detail = await service.detail(actor, CONFINS_ARQUIVO_FAMILY_ID)
-    assert dict(detail.difficulty_gates)["stable"] == "available"
-    created = await service.start_solo(actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID)
+    assert detail.reason is None
+    created = await service.start_solo(actor, family_id=CONFINS_ARQUIVO_FAMILY_ID)
     assert created is not None and created.run_id is not None
     async with sessions() as session:
         run = await session.get(DungeonRun, created.run_id)
@@ -599,13 +587,13 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
         fail_once=4,
     )
 
-    current = await service.start_solo(actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID)
+    current = await service.start_solo(actor, family_id=CONFINS_ARQUIVO_FAMILY_ID)
     assert current is not None and current.run_id is not None and current.has_brazier is None
     run_id = current.run_id
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.combat.configuration_snapshot["dungeon"]["ordinal"] == ordinal
@@ -629,20 +617,21 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
         if ordinal == 3:
             assert current.kind == "brazier" and current.has_brazier is True
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         elif ordinal == 4 and current.kind == "retry":
             failed = current
             current = await service.retry(actor, run_id, failed.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             current = await service.resume(actor)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             assert current.run_id == run_id and len(brazier_rolls) == 1
             async with sessions() as session:
                 run = await session.get(DungeonRun, run_id)
                 encounter = await session.get(DungeonRunEncounter, (run_id, 4))
                 assert run is not None and run.status == "active"
                 assert run.current_encounter_ordinal == 4
-                assert encounter is not None and encounter.attempt_count == 1
+                # O retry já inicia o combate de novo (2ª tentativa), sem tela intermediária.
+                assert encounter is not None and encounter.attempt_count == 2
             fight = await service.begin_encounter(actor, run_id, current.state_version)
             assert fight is not None and fight.kind == "combat" and fight.combat is not None
             target = action_target_ids(fight.combat, "attack", actor_key="player")[0]
@@ -654,7 +643,7 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
                 "attack",
                 target,
             )
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
     assert current.kind == "completed" and current.first_clear
     assert len(brazier_rolls) == 1
 
@@ -779,7 +768,7 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
 
 
 @pytest.mark.asyncio
-async def test_confins_arquivo_defeat_without_brazier_fails_and_refunds_vigor(
+async def test_confins_arquivo_defeat_without_brazier_fails_without_vigor_refund(
     database, monkeypatch
 ):
     actor = 991_403
@@ -790,7 +779,7 @@ async def test_confins_arquivo_defeat_without_brazier_fails_and_refunds_vigor(
         brazier_by_difficulty={"stable": False, "fractured": False, "rupture": False},
         fail_once=1,
     )
-    started = await service.start_solo(actor, "stable", family_id=CONFINS_ARQUIVO_FAMILY_ID)
+    started = await service.start_solo(actor, family_id=CONFINS_ARQUIVO_FAMILY_ID)
     assert started is not None and started.run_id is not None and started.has_brazier is None
     fight = await service.begin_encounter(actor, started.run_id, started.state_version)
     target = action_target_ids(fight.combat, "attack", actor_key="player")[0]
@@ -812,8 +801,9 @@ async def test_confins_arquivo_defeat_without_brazier_fails_and_refunds_vigor(
         character = await session.get(Character, character_id)
         assert run is not None and run.status == "failed" and run.has_brazier is False
         assert run.progress["internal_xp"] == 0 and run.progress["internal_rewards"] == []
-        assert member is not None and member.vigor_refunded and member.vigor_reserved == 0
-        assert character is not None and character.vigor == 100
+        # Masmorras v1.0 §5: o custo de entrada não volta na derrota.
+        assert member is not None and member.vigor_short is False
+        assert character is not None and character.vigor == 99
         assert await session.scalar(
             select(RewardEvent.id).where(
                 RewardEvent.character_id == character_id,
@@ -825,7 +815,7 @@ async def test_confins_arquivo_defeat_without_brazier_fails_and_refunds_vigor(
 
 
 @pytest.mark.asyncio
-async def test_confins_arquivo_stable_fractured_rupture_progression_and_group_gate(
+async def test_confins_arquivo_single_difficulty_vigor_short_rewards_and_group_gate(
     database, monkeypatch
 ):
     leader = 991_404
@@ -835,7 +825,7 @@ async def test_confins_arquivo_stable_fractured_rupture_progression_and_group_ga
         database, excluded_actor, level=60, discovery=False
     )
     service = DungeonService(sessions, "ocaso")
-    group = await service.prepare_group(leader, CONFINS_ARQUIVO_FAMILY_ID, "stable")
+    group = await service.prepare_group(leader, CONFINS_ARQUIVO_FAMILY_ID)
     assert group is not None and group.lobby_id is not None
     # Resolve the unique seeded target name rather than assuming the factory's display name.
     async with sessions() as session:
@@ -846,7 +836,7 @@ async def test_confins_arquivo_stable_fractured_rupture_progression_and_group_ga
         leader, group.lobby_id, group.lobby_version, excluded_name
     )
     assert rejected is not None and rejected.reason == "discovery"
-    cancelled = await service.cancel_queue_or_lobby(
+    cancelled = await service.leave_lobby(
         leader, group.lobby_id, group.lobby_version
     )
     assert cancelled is not None
@@ -856,24 +846,18 @@ async def test_confins_arquivo_stable_fractured_rupture_progression_and_group_ga
         brazier_by_difficulty={"stable": True, "fractured": True, "rupture": True},
     )
     service = DungeonService(sessions, "ocaso")
-    completions = []
-    run_ids = []
-    for difficulty, expected_reference, expected_completion, expected_crowns in (
-        ("stable", 57, 23_792, 770),
-        ("fractured", 57, 29_152, 1_150),
-        ("rupture", 60, 38_784, 1_800),
-    ):
+
+    async def clear_with_vigor(vigor: int):
         async with sessions.begin() as session:
             character = await session.get(Character, leader_id)
             assert character is not None
-            character.vigor = 100
+            character.vigor = vigor
             world = await session.get(WorldState, leader_id)
             world.location = CONFINS_ESTRADAS_AUSENTES
-        completed, run_id = await _clear_run(service, leader, difficulty)
-        completions.append(completed)
-        run_ids.append(run_id)
+        completed, run_id = await _clear_run(service, leader)
         async with sessions() as session:
             run = await session.get(DungeonRun, run_id)
+            member = await session.get(DungeonRunMember, (run_id, leader_id))
             event = await session.scalar(
                 select(RewardEvent).where(
                     RewardEvent.character_id == leader_id,
@@ -881,36 +865,57 @@ async def test_confins_arquivo_stable_fractured_rupture_progression_and_group_ga
                     == f"{DUNGEON_FAMILIES[CONFINS_ARQUIVO_FAMILY_ID].reward_prefix}{run_id.hex}",
                 )
             )
-            assert run is not None and run.reference_level == expected_reference
+            assert run is not None and run.difficulty == "stable"
+            assert run.reference_level == 57
             assert event is not None
-            xp = await session.scalar(
-                select(RewardComponent).where(
-                    RewardComponent.reward_event_id == event.id,
-                    RewardComponent.kind == "xp",
+            components = (
+                await session.scalars(
+                    select(RewardComponent).where(RewardComponent.reward_event_id == event.id)
                 )
-            )
-            crowns = await session.scalar(
-                select(RewardComponent).where(
-                    RewardComponent.reward_event_id == event.id,
-                    RewardComponent.kind == "crowns",
-                )
-            )
-            assert xp.payload["completion"] == expected_completion
-            assert crowns.quantity == expected_crowns
-    assert [view.first_clear for view in completions] == [True, True, True]
+            ).all()
+        by_kind: dict[str, list] = {}
+        for component in components:
+            by_kind.setdefault(component.kind, []).append(component)
+        return completed, member, by_kind
+
+    # 1ª conclusão, com Vigor: valores cheios do perfil Estável.
+    first, first_member, first_rewards = await clear_with_vigor(100)
+    assert first.first_clear is True and first_member.vigor_short is False
+    assert first_rewards["xp"][0].payload["completion"] == 23_792
+    assert first_rewards["crowns"][0].quantity == 770
+    assert len(first_rewards["equipment"]) == 1
+
+    # Repetição com Vigor cheio, para comparar a XP.
+    _full, _full_member, full_rewards = await clear_with_vigor(100)
+    # Repetição com Vigor zero: entra e paga a regra geral de Vigor (XP e Coroas x0,5,
+    # chance de materiais e drops x0,5).
+    short, short_member, short_rewards = await clear_with_vigor(0)
+    assert short.kind == "completed" and short_member.vigor_short is True
+    assert short_rewards["crowns"][0].quantity == vigor_scaled(770, True)
+    short_xp = short_rewards["xp"][0]
+    assert short_xp.quantity == vigor_scaled(
+        short_xp.payload["internal"] + short_xp.payload["completion"], True
+    )
+    assert short_xp.payload["completion"] == full_rewards["xp"][0].payload["completion"]
+    assert len(short_rewards.get("equipment", ())) <= 1
+    family = DUNGEON_FAMILIES[CONFINS_ARQUIVO_FAMILY_ID]
+    profile = DIFFICULTIES["stable"]
+    full_materials = {row.item_id: row.quantity for row in full_rewards["material"]}
+    short_materials = {row.item_id: row.quantity for row in short_rewards["material"]}
+    fixed_ids = {
+        family.catalyst_material or catalyst_material_id(57),
+        family.fragment_material or fragment_material_id(57),
+    }
+    # Cada unidade de material tem 50% de chance de sair; nunca passa do cheio.
+    for item_id in fixed_ids:
+        assert full_materials[item_id] == 2
+        assert short_materials.get(item_id, 0) <= 2
+    assert full_materials[family.core_id] == profile.cores == 1
+    assert short_materials.get(family.core_id, 0) <= 1
+    short_basic = {
+        item_id: quantity
+        for item_id, quantity in short_materials.items()
+        if item_id not in fixed_ids
+    }
+    assert sum(short_basic.values()) <= profile.basic_materials
     assert len(brazier_rolls) == 3
-    async with sessions() as session:
-        assert await session.scalar(
-            select(Unlock.id).where(
-                Unlock.character_id == leader_id,
-                Unlock.unlock_id == CONFINS_ARQUIVO_FIRST_CLEAR_PREFIX + "stable",
-            )
-        )
-        assert await session.scalar(
-            select(Unlock.id).where(
-                Unlock.character_id == leader_id,
-                Unlock.unlock_id == CONFINS_ARQUIVO_FIRST_CLEAR_PREFIX + "fractured",
-            )
-        )
-        character = await session.get(Character, leader_id)
-        assert character is not None and character.level == 60

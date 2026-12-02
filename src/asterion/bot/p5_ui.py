@@ -71,7 +71,7 @@ def _objective(view: P5View) -> str:
         return "Registrar o símbolo recorrente"
     if view.step == 6:
         reports = set(progress.get("reports", ()))
-        return f"Reportar a Alda Veyr e Oren Cal · {len(reports)}/2"
+        return f"Reportar a Alda e Oren · {len(reports)}/2"
     return "Concluída"
 
 
@@ -103,7 +103,7 @@ def render_p5(view: P5View) -> Screen:
     if view.kind == "offer":
         return Screen(
             f"📜 {P5_TITLE}\nMissão Principal · Terras do Ocaso\n"
-            "Alda Veyr · Refúgio do Ocaso\n\n"
+            "Alda · Refúgio do Ocaso\n\n"
             "🎯 Investigar as estruturas mais profundas das Ruínas do Vigia e registrar o que foi encontrado.",
             "p5",
             _keyboard(
@@ -135,7 +135,7 @@ def render_p5(view: P5View) -> Screen:
                 reports = set(progress.get("reports", ()))
                 person = view.kind
                 if person not in reports:
-                    name = "Alda Veyr" if person == "alda" else "Oren Cal"
+                    name = "Alda" if person == "alda" else "Oren"
                     rows.append([_button(f"Reportar a {name}", f"p5:{version}:report:{person}")])
             else:
                 rows.append([_button(f"Ver {P5_TITLE}", "p5:resume")])
@@ -144,7 +144,7 @@ def render_p5(view: P5View) -> Screen:
         elif view.available and view.kind == "alda":
             rows.append([_button(P5_TITLE, "p5:offer")])
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
-        npc = "Alda Veyr" if view.kind == "alda" else "Oren Cal"
+        npc = "Alda" if view.kind == "alda" else "Oren"
         return Screen(
             f"🪖 {npc}\nRefúgio do Ocaso · Terras do Ocaso",
             "p5",
@@ -252,15 +252,15 @@ def render_p5(view: P5View) -> Screen:
         reports = set(progress.get("reports", ()))
         rows = []
         if "alda" not in reports:
-            rows.append([_button("Reportar a Alda Veyr", f"p5:{version}:report:alda")])
+            rows.append([_button("Reportar a Alda", f"p5:{version}:report:alda")])
         if "oren" not in reports:
-            rows.append([_button("Reportar a Oren Cal", f"p5:{version}:report:oren")])
+            rows.append([_button("Reportar a Oren", f"p5:{version}:report:oren")])
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
             f"📜 {P5_TITLE} · Em Andamento\nRefúgio do Ocaso\n\n"
-            f"🎯 Reportar a Alda Veyr e Oren Cal · {len(reports)}/2"
+            f"🎯 Reportar a Alda e Oren · {len(reports)}/2"
             + (
-                "\n\nAlda Veyr\n<i>— Se puseram um guardião diante dessa porta, então o que existe depois dela importava mais do que estas ruínas inteiras.</i>"
+                "\n\nAlda\n<i>— Se puseram um guardião diante dessa porta, então o que existe depois dela importava mais do que estas ruínas inteiras.</i>"
                 if "alda" in reports
                 else ""
             ),

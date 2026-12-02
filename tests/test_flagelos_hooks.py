@@ -64,7 +64,8 @@ async def test_manual_hunt_victory_contributes_one_in_the_current_region(databas
     assert await _contributions(database, actor, "hunt") == [("hunt", "tdo", 1)]
 
 
-async def test_desbravar_contributes_once_per_attempt(database):
+async def test_desbravar_contributes_once_per_attempt(database, monkeypatch):
+    _harmless_road_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771302)
     await service.travel(actor, ROAD)
     view = await service.explore(actor)

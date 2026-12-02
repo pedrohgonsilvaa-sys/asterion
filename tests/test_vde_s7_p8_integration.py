@@ -892,7 +892,7 @@ async def test_vde_pvpve_domain_adds_a_separate_material_after_normal_prey_settl
         assert grant.material_id == material_for(
             "peregrino_enredado", f"pvpve-domain:{collision_id.hex}:{winner.id.hex}"
         )
-        assert winner.vigor == vigor_before - 2
+        assert winner.vigor == vigor_before - 1
 
         # Repeating the same settlement cannot add a prey unit or Domain unit.
         await road._settle_hunt(
@@ -964,7 +964,7 @@ async def test_vigilia_is_safe_hub_without_hunt_or_round(database):
     assert view.hunt_enabled is False and view.explore_enabled is False
     screen = render_current_local(view)
     callbacks = [button.callback_data for row in screen.keyboard.inline_keyboard for button in row]
-    assert "Caçadas · Indisponíveis neste Local" in screen.text
+    assert "Desbravar · Indisponível neste Local" in screen.text
     assert "road:hunt" not in callbacks
     assert "road:explore:start" not in callbacks
     assert "world:round" not in callbacks

@@ -30,7 +30,7 @@ def test_reference_level_and_global_constants():
     assert ev.ENTRY_WINDOW == timedelta(minutes=15)
     assert ev.DEADLINE == timedelta(minutes=60)
     assert ev.REENTRY_DELAY == timedelta(minutes=2)
-    assert ev.VIGOR_COST == 10
+    assert ev.VIGOR_COST == 1
 
 
 def test_decision_timer_is_an_event_override_not_a_global_one():

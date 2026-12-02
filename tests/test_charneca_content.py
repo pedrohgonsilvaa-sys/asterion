@@ -218,7 +218,7 @@ def test_charneca_explore_profile_gates_and_shared_category_weights():
         (result.key, result.weight)
         for result in CHARNECA_EXPLORATION_PROFILE.results
         if result.category == "great_discovery"
-    } == {("braseiro", 50), ("cripta", 50)}
+    } == {("braseiro", 100), ("cripta", 50)}
     assert {
         (result.key, result.weight)
         for result in CHARNECA_EXPLORATION_PROFILE.results
@@ -550,8 +550,8 @@ async def test_charneca_hunt_defeat_recovers_at_discovered_brazier_and_persists(
             )
         )
         assert world.location == expected_location
-        assert character.hp == character.max_hp
-        assert character.vigor == 100
+        assert character.hp == 1
+        assert character.vigor == 99
         assert stack.quantity == 1
         assert activity.status == "failed"
         assert await session.scalar(
@@ -607,7 +607,7 @@ async def test_charneca_exploration_defeat_keeps_failed_attempt_and_recovery(dat
         assert attempt.progress["settled"] is True
         assert attempt.progress["recovery_brazier"] == "Braseiro do Refúgio"
         assert world.location == REFUGE
-        assert character.hp == character.max_hp
+        assert character.hp == 1
 
 
 @pytest.mark.asyncio
@@ -677,7 +677,7 @@ async def test_charneca_round_defeat_recovers_without_restarting_and_preparing_r
         assert state.status == "defeated"
         assert state.config_snapshot["recovery_location"] == REFUGE
         assert world.location == REFUGE
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert len(encounters) == 1
         assert encounters[0].status == "defeated"
 
@@ -778,7 +778,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
         ).all()
         assert state.status == "defeated"
         assert world.location == CHARNECA
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert len(encounters) == 2
         assert encounters[0].status == "completed"
         assert encounters[1].status == "defeated"
@@ -812,7 +812,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
             select(WorldState).where(WorldState.character_id == character.id)
         )
         assert world.location == CHARNECA
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert await session.scalar(
             select(func.count(HuntRound.id)).where(
                 HuntRound.character_id == character.id
@@ -911,7 +911,7 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        assert character.vigor == 0
+        assert character.vigor == 3
         assert character.crowns == 20
         assert await session.scalar(
             select(func.sum(MaterialStack.quantity)).where(
@@ -922,10 +922,10 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
 
 
 @pytest.mark.asyncio
-async def test_charneca_resource_without_vigor_has_no_partial_economy(database, monkeypatch):
+async def test_charneca_resource_without_vigor_pays_half_economy(database, monkeypatch):
     actor = 880306
     service = await _seed_charneca(
-        database, actor=actor, level=4, vigor=3, location=CHARNECA
+        database, actor=actor, level=4, vigor=0, location=CHARNECA
     )
     monkeypatch.setattr(
         road_application,
@@ -942,12 +942,13 @@ async def test_charneca_resource_without_vigor_has_no_partial_economy(database, 
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        assert (character.vigor, character.crowns) == (3, 0)
+        # Vigor 0 não bloqueia: Coroas ×0,5 (20 -> 10) e o material tem chance ×0,5.
+        assert (character.vigor, character.crowns) == (0, 10)
         assert await session.scalar(
             select(func.count(MaterialStack.id)).where(
                 MaterialStack.character_id == character.id
             )
-        ) == 0
+        ) in (0, 1)
 
 
 @pytest.mark.asyncio
@@ -1164,7 +1165,7 @@ async def test_charneca_exploration_combat_uses_only_thematic_economy(database, 
                 .where(RewardEvent.source_id == f"explore:{attempt.id}")
             )
         ).all()
-        assert character.vigor == 96
+        assert character.vigor == 99
         assert character.crowns == 20
         assert len([row for row in components if row.kind == "material"]) == 2
         assert all(

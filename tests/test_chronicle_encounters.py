@@ -401,7 +401,7 @@ async def test_defeat_costs_nothing_and_the_retry_keeps_the_frozen_level(databas
     assert isinstance(result, EncounterResultView) and not result.victory
     after = await _character(database)
     assert (after.xp, after.crowns, after.level) == (before.xp, before.crowns, before.level)
-    assert after.hp == after.max_hp
+    assert after.hp == 1
     assert await _trail(database) == 0
     assert await service.foreground(ANA) is None
     assert "não perdeu nada" in render_encounter(result).text

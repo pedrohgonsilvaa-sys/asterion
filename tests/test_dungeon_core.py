@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 from asterion.domain.dungeons import (
     DIFFICULTIES,
-    difficulty_gate,
     dungeon_completion_xp,
     dungeon_crowns,
     fragment_material_id,
@@ -14,39 +13,6 @@ from asterion.domain.dungeons import (
 )
 from asterion.domain.road import RUNE_FAMILIES, enemy_xp
 from asterion.domain.tdo_crypt import CRYPT_ENCOUNTERS, encounter_specs, enemy_rewards
-
-
-def test_crypt_discovery_and_difficulty_gates():
-    assert (
-        difficulty_gate(
-            level=3, discovered=False, stable_first_clear=False, fractured_first_clear=False
-        )
-        == {}
-    )
-    assert difficulty_gate(
-        level=3, discovered=True, stable_first_clear=False, fractured_first_clear=False
-    ) == {"stable": "level", "fractured": "level", "rupture": "level"}
-    assert difficulty_gate(
-        level=4, discovered=True, stable_first_clear=False, fractured_first_clear=False
-    ) == {"stable": "available", "fractured": "first_stable", "rupture": "level"}
-    assert (
-        difficulty_gate(
-            level=59, discovered=True, stable_first_clear=True, fractured_first_clear=False
-        )["fractured"]
-        == "available"
-    )
-    assert (
-        difficulty_gate(
-            level=60, discovered=True, stable_first_clear=True, fractured_first_clear=False
-        )["rupture"]
-        == "first_fractured"
-    )
-    assert (
-        difficulty_gate(
-            level=60, discovered=True, stable_first_clear=True, fractured_first_clear=True
-        )["rupture"]
-        == "available"
-    )
 
 
 def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
@@ -75,9 +41,9 @@ def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
 def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():
     assert roll_brazier("same-run", "stable") == roll_brazier("same-run", "stable")
     assert material_for_ordinal("same-run", 0) == material_for_ordinal("same-run", 0)
-    assert DIFFICULTIES["stable"].vigor == 25
-    assert DIFFICULTIES["fractured"].vigor == 35
-    assert DIFFICULTIES["rupture"].vigor == 50
+    assert DIFFICULTIES["stable"].vigor == 1
+    assert DIFFICULTIES["fractured"].vigor == 1
+    assert DIFFICULTIES["rupture"].vigor == 1
     assert DIFFICULTIES["stable"].consumable_limit == 6
     assert DIFFICULTIES["fractured"].consumable_limit == 5
     assert DIFFICULTIES["rupture"].consumable_limit == 4

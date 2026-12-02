@@ -248,11 +248,21 @@ async def test_enter_leave_reentry_and_capacity(service, database):
     event = await _spawn(database, service)
     (actor, _), (other, _) = players
     await service.enter(actor, now=T0)
+    async with database[1]() as session:
+        first_vigor = await session.scalar(
+            select(Character.vigor).where(Character.id == players[0][1])
+        )
+    # A primeira entrada custa 1 Vigor; reentrar não cobra de novo (decisão de 2026-11-30).
+    assert first_vigor == 99
     await service.leave(actor, now=T0 + timedelta(seconds=5))
     with pytest.raises(FlageloError) as wait:
         await service.enter(actor, now=T0 + timedelta(seconds=60))
     assert wait.value.code == "reentry_wait"
     await service.enter(actor, now=T0 + timedelta(minutes=2, seconds=5))
+    async with database[1]() as session:
+        assert await session.scalar(
+            select(Character.vigor).where(Character.id == players[0][1])
+        ) == 99
     async with database[1].begin() as session:
         fillers = await _characters(database, fl.PARTICIPANT_CAP - 1, base=990000)
         for _, character_id in fillers:

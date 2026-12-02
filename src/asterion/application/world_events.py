@@ -66,6 +66,7 @@ from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import equipment_configuration_from_data
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import CreatureCombatantSpec, create_creature_party_combat
+from asterion.domain.vigor import vigor_scaled, vigor_units
 from asterion.domain.world_events import (
     DEADLINE,
     ENTRY_WINDOW,
@@ -317,11 +318,12 @@ class WorldEventService:
             if character.hp <= 0:
                 raise WorldEventError("no_hp")
             await reconcile_character_vigor(session, character, now=now)
-            if character.vigor < VIGOR_COST:
-                raise WorldEventError("vigor")
+            # Vigor insuficiente não bloqueia a entrada: reserva só o que há e a
+            # recompensa sai ×0,5 (decisão de 2026-11-30).
+            reserved_vigor = min(max(int(character.vigor), 0), VIGOR_COST)
             equipment = await load_equipment_configuration(session, character)
             arts = await load_active_art_configuration(session, character)
-            character.vigor -= VIGOR_COST
+            character.vigor -= reserved_vigor
             session.add(
                 WorldEventParticipation(
                     occurrence_id=occurrence.id,
@@ -329,7 +331,7 @@ class WorldEventService:
                     status="active",
                     combat_configuration=equipment.to_data(COMBAT_RULESET) | arts.to_data(),
                     hp=character.hp,
-                    vigor_reserved=VIGOR_COST,
+                    vigor_reserved=reserved_vigor,
                     vigor_refunded=False,
                     consumable_uses=0,
                     significant_actions=0,
@@ -776,14 +778,24 @@ class WorldEventService:
                 )
             )
             if eligible:
+                penalized = participation.vigor_reserved < VIGOR_COST
+                reward_seed = f"world_event:{occurrence.id.hex}:{character.id.hex}"
+                base_bundle = reward_bundle(definition.reference_level)
                 granted = await grant_bundle(
                     session,
                     character,
-                    reward_bundle(definition.reference_level),
-                    f"world_event:{occurrence.id.hex}:{character.id.hex}",
+                    replace(
+                        base_bundle,
+                        crowns=vigor_scaled(base_bundle.crowns, penalized),
+                        basics=vigor_units(base_bundle.basics, f"{reward_seed}:basics", penalized),
+                        fragments=vigor_units(
+                            base_bundle.fragments, f"{reward_seed}:fragments", penalized
+                        ),
+                    ),
+                    reward_seed,
                     region=definition.region,
                 )
-                xp = reward_xp(level_xp(definition.reference_level))
+                xp = vigor_scaled(reward_xp(level_xp(definition.reference_level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)
                 if definition.family:

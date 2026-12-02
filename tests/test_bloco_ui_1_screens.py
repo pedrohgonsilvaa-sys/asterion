@@ -87,7 +87,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert blocks[2].splitlines() == [
         "❤️ <b>Vida</b> · <code>631/631</code>",
-        "🟥" * 10,
+        "🟩" * 10,
         "⚡ <b>Vigor</b> · <code>100/100</code>",
         "🟨" * 10,
         "✨ <b>XP</b> · <code>320/4.800</code>",
@@ -95,7 +95,7 @@ def test_hud_layout_and_menu_order():
     ]
     assert len(blocks) == 3
     assert _labels(screen) == [
-        ["⚔️ Aventura", "🗺️ Mapa"],
+        ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🌌 Eventos", "📖 Códice"],
@@ -109,7 +109,7 @@ def test_hud_daily_gift_is_full_width_first_row():
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(gift_available=True))
     assert _labels(screen)[0] == ["✨ Resgatar Dádiva Diária"]
-    assert _labels(screen)[1] == ["⚔️ Aventura", "🗺️ Mapa"]
+    assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
 def test_refuge_local_uses_refuge_art_and_lists_services():
@@ -157,20 +157,20 @@ def test_darian_and_npcs():
         assert _callbacks(npc) == ["refuge:local"]
     # Decisão do autor 2026-11-29: título em negrito, fala em itálico, narração normal.
     oren = refuge_ui.render_oren().text
-    assert oren.startswith("<b>🖋️ Oren Cal, o Cronista das Cinzas</b>\n\nOren não ergue")
+    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\nOren não ergue")
     assert "<i>— Todo viajante" in oren
     assert refuge_ui.render_darian(shields=False).text.startswith(
-        "<b>⚔️ Darian Veyr, o Mestre de Armas</b>"
+        "<b>⚔️ Darian, o Mestre de Armas</b>"
     )
     torren = refuge_ui.render_torren()
-    assert torren.text.startswith("<b>🔨 Torren Vhal, o Ferreiro</b>")
+    assert torren.text.startswith("<b>🔨 Torren, o Ferreiro</b>")
     assert _labels(torren) == [["🔨 Forja Pública"], ["↩️ Retornar"]]
     assert _callbacks(torren) == ["forge:root", "refuge:local"]
     sila = refuge_ui.render_sila()
-    assert sila.text.startswith("<b>🧪 Sila Renn, a Alquimista</b>")
+    assert sila.text.startswith("<b>🧪 Sila, a Alquimista</b>")
     assert _labels(sila) == [["↩️ Retornar"]]
     vael = refuge_ui.render_vael()
-    assert vael.text.startswith("<b>🎖️ Vael Orin, o Veterano</b>")
+    assert vael.text.startswith("<b>🎖️ Vael, o Veterano</b>")
     assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
     assert _callbacks(vael) == ["character:path", "refuge:local"]
     corvin = refuge_ui.render_corvin()
@@ -228,15 +228,15 @@ def test_hunt_victory_and_defeat_molds():
     assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
-    assert _labels(victory) == [["↩️ Retornar"]]
+    assert _labels(victory) == [["⚔️ Desbravar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     defeat = render_road(
         RoadView("hunt_defeat", uuid4(), REFUGE, recovery_location=REFUGE)
     )
     assert defeat.text.startswith("💀 <b>Derrota</b>")
     assert "Recompensas" not in defeat.text
-    # A recuperação real (Braseiro + HP restaurado) continua visível.
-    assert "🔥 <b>Braseiro da Estrada</b> · ❤️ HP restaurado" in defeat.text
-    assert _labels(defeat) == [["↩️ Retornar"]]
+    # Shell aprovado: a recuperação (já feita no serviço) vai na narração imersiva.
+    assert "<i>" in defeat.text and "Desbravar" not in defeat.text
+    assert _labels(defeat) == [["🏠 Menu Principal"]]
 
 
 # ---- §6 Missões -----------------------------------------------------------------------
@@ -312,7 +312,7 @@ def test_creation_review_and_class_texts_are_objective():
         assert "Seu " not in text and "Sua " not in text and "seu " not in text
 
 
-# ---- §2 Darian Veyr: treinamentos ---------------------------------------------------
+# ---- §2 Darian: treinamentos ---------------------------------------------------
 
 
 def test_weapon_training_lists_class_families_and_family_shows_canonical_terms():
@@ -364,7 +364,7 @@ def test_armor_training_uses_canonical_terms():
         ["👘 Vestes", "🥋 Leve"], ["🦺 Média", "⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
-    assert "Nível" not in media.text and "⭐" not in media.text
+    assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
     assert "💰 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
     assert "Adquirida" in render_armor_class(view, "veste").text
 
@@ -374,7 +374,7 @@ def test_armor_training_uses_canonical_terms():
 
 def test_dungeon_screens_follow_the_mold_with_canonical_values():
     from asterion.application.dungeons import DungeonView
-    from asterion.bot.dungeon_ui import render_dungeon_difficulty, render_dungeons
+    from asterion.bot.dungeon_ui import render_dungeons
 
     base = dict(
         character_id=uuid4(),
@@ -387,7 +387,6 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         max_vigor=100,
         family_id="dungeon.tdo.cripta_ocaso",
         dungeon_name="Cripta do Ocaso",
-        minimum_level=4,
         difficulty_gates=(("stable", "available"), ("fractured", "first_stable")),
     )
     known = render_dungeons(
@@ -400,21 +399,14 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
             **base,
         )
     )
-    assert _labels(known) == [["🏚️ Cripta", "🏛️ Galerias"], ["↩️ Retornar"]]
-    detail_view = DungeonView("detail", **base)
-    intro = render_dungeons(detail_view)
-    assert _labels(intro) == [["⚔️ Entrar"], ["↩️ Retornar"]]
-    detail = render_dungeons(detail_view, difficulties=True)
-    assert _labels(detail) == [["🟢 Estável"], ["🟠 Fraturada"], ["🔴 Ruptura"], ["↩️ Retornar"]]
-    assert "Estável" not in detail.text.split("\n")[0]
-    stable = render_dungeon_difficulty(detail_view, "s")
-    assert "⭐ <b>Nível</b> · <code>4</code>" in stable.text
-    assert "⚔️ <b>Encontros</b> · <code>5</code>" in stable.text
-    assert "⚡ <b>Vigor</b> · <code>25</code>" in stable.text
-    assert _labels(stable)[0] == ["🗝️ Iniciar Masmorra"]
-    assert "⚡ <b>Vigor</b> · <code>35</code>" in render_dungeon_difficulty(detail_view, "f").text
-    assert _labels(render_dungeon_difficulty(detail_view, "f"))[0] == ["🔒 Concluir Estável"]
-    assert "⚡ <b>Vigor</b> · <code>50</code>" in render_dungeon_difficulty(detail_view, "r").text
+    assert _labels(known) == [
+        ["⛓️ Cripta do Ocaso"],
+        ["🏛️ Galerias do Vigia"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    intro = render_dungeons(DungeonView("detail", **base))
+    assert _labels(intro) == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )
@@ -428,5 +420,5 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         )
         assert "Recompensas" not in ready.text and "XP" not in ready.text
     failed = render_dungeons(DungeonView("failed", **base))
-    assert failed.text.startswith("💀 <b>Masmorra Falhada</b>")
+    assert failed.text.startswith("💀 <b>Masmorra Fracassada</b>")
     assert "Tentar" not in str(_labels(failed))

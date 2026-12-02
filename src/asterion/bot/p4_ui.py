@@ -70,7 +70,7 @@ def _objective(view: P4View) -> str:
         return "Identificar uma rota segura de retorno"
     if view.step == 6:
         reports = set(view.progress.get("reports", []))
-        return "Reportar a Alda Veyr e Oren Cal · " + f"{len(reports)}/2"
+        return "Reportar a Alda e Oren · " + f"{len(reports)}/2"
     return "Concluída"
 
 
@@ -91,13 +91,13 @@ def render_p4(view: P4View) -> Screen:
     if view.kind == "offer":
         return Screen(
             "📜 Pedras que Ainda Vigiam\nMissão Principal · Terras do Ocaso\n"
-            "Alda Veyr · Refúgio do Ocaso\n\n"
+            "Alda · Refúgio do Ocaso\n\n"
             "🎯 Seguir os vestígios até os limites das Ruínas do Vigia e reportar o que foi observado.",
             "p4",
             _keyboard([[_button("Aceitar Missão", f"p4:{version}:accept")], [_button("← Refúgio do Ocaso", "road:local")]]),
         )
     if view.kind == "unavailable":
-        return Screen("🪖 Alda Veyr\n\n📜 Pedras que Ainda Vigiam · Indisponível no momento", "p4", _keyboard([[_button("← Refúgio do Ocaso", "road:local")]]))
+        return Screen("🪖 Alda, a Guardiã do Refúgio\n\n📜 Pedras que Ainda Vigiam · Indisponível no momento", "p4", _keyboard([[_button("← Refúgio do Ocaso", "road:local")]]))
     if view.kind == "completed" or view.status == "completed":
         return Screen(
             "✅ Pedras que Ainda Vigiam · Concluída\nMissão Principal · Terras do Ocaso\n\n"
@@ -110,13 +110,13 @@ def render_p4(view: P4View) -> Screen:
         rows = []
         if view.status == "active":
             if view.step == 6:
-                rows.append([_button("Reportar a Alda Veyr", f"p4:{view.state_version}:report:alda")])
+                rows.append([_button("Reportar a Alda", f"p4:{view.state_version}:report:alda")])
             else:
                 rows.append([_button("Ver Pedras que Ainda Vigiam", "p4:resume")])
         elif view.available:
             rows.append([_button("Pedras que Ainda Vigiam", "p4:offer")])
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
-        return Screen("🪖 Alda Veyr\nRefúgio do Ocaso · Terras do Ocaso", "p4", _keyboard(rows))
+        return Screen("🪖 Alda, a Guardiã do Refúgio\nRefúgio do Ocaso · Terras do Ocaso", "p4", _keyboard(rows))
     if view.kind == "path":
         rows = []
         if view.location in {BOSQUE, REFUGE}:
@@ -217,16 +217,16 @@ def render_p4(view: P4View) -> Screen:
         elif view.location in {BOSQUE, CHARNECA}:
             rows.append([_button("Retornar ao Refúgio", f"p4:{version}:route:refuge")])
         else:
-            rows.append([_button("Falar com Alda Veyr", f"p4:{version}:report_alda")])
+            rows.append([_button("Falar com Alda", f"p4:{version}:report_alda")])
         rows.append([_button("← Missões", "world:missions")])
-        return Screen("📜 Pedras que Ainda Vigiam · Em Andamento\n🎯 Retornar a Alda Veyr e Oren Cal no Refúgio do Ocaso.", "p4", _keyboard(rows))
+        return Screen("📜 Pedras que Ainda Vigiam · Em Andamento\n🎯 Retornar a Alda e Oren no Refúgio do Ocaso.", "p4", _keyboard(rows))
     if view.kind == "reports":
         reports = set(progress.get("reports", ()))
         rows = []
         if "alda" not in reports:
-            rows.append([_button("Reportar a Alda Veyr", f"p4:{version}:report_alda")])
+            rows.append([_button("Reportar a Alda", f"p4:{version}:report_alda")])
         if "oren" not in reports:
-            rows.append([_button("Reportar a Oren Cal", f"p4:{version}:report_oren")])
+            rows.append([_button("Reportar a Oren", f"p4:{version}:report_oren")])
         rows.append([_button("← Missões", "world:missions")])
-        return Screen(f"📜 Pedras que Ainda Vigiam · Em Andamento\nRefúgio do Ocaso\n\n🎯 Reportar a Alda Veyr e Oren Cal · {len(reports)}/2", "p4", _keyboard(rows))
+        return Screen(f"📜 Pedras que Ainda Vigiam · Em Andamento\nRefúgio do Ocaso\n\n🎯 Reportar a Alda e Oren · {len(reports)}/2", "p4", _keyboard(rows))
     return render_p4_detail(view)

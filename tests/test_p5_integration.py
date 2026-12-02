@@ -179,7 +179,8 @@ async def test_p5_full_mission_uses_canonical_custodian_and_rewards_once(databas
     from asterion.bot.p5_ui import render_p5
 
     telegraph = render_p5(combat)
-    assert "prepara" in telegraph.text and "Queda do Poente" in telegraph.text
+    assert "<b>Custódio do Poente</b> prepara um golpe pesado." in telegraph.text
+    assert "Queda do Poente" not in telegraph.text
     prepared_instance = combat.combat.prepared_action_instance_id
     resumed = await service.resume(actor)
     assert resumed is not None and resumed.kind == "combat"
@@ -334,7 +335,7 @@ async def test_p5_defeat_uses_ruins_recovery_and_retry_keeps_fixed_creature(data
         character = await session.get(Character, character_id)
         failed_activity = await session.get(GameActivity, combat.activity_id)
         assert character is not None
-        assert character.hp == character.max_hp and character.vigor == vigor
+        assert character.hp == 1 and character.vigor == vigor
         assert failed_activity is not None and failed_activity.status == "failed"
         assert await session.scalar(
             select(RewardEvent.id).where(

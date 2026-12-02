@@ -17,7 +17,7 @@ from asterion.domain.creation import STARTING_CHARACTER_TITLE
 
 BACK_LABEL = "↩️ Retornar"
 BAR_SEGMENTS = 10
-HP_FILL, VIGOR_FILL, XP_FILL = "🟥", "🟨", "🟦"
+HP_FILL, VIGOR_FILL, XP_FILL = "🟩", "🟨", "🟦"
 REWARDS_HEADING = "🎁 <b>Recompensas:</b>"
 
 

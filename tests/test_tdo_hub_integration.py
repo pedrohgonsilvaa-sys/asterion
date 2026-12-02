@@ -303,7 +303,7 @@ async def test_recovery_uses_own_local_brazier_and_never_discovery(database):
     for local_id in (CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION):
         (_, recovery), location, hp = await _recover(database, cid, local_id)
         assert recovery == REFUGE and location == REFUGE
-        assert hp == Decimal("900")
+        assert hp == Decimal("1")
 
     # Com o Braseiro do proprio Local, volta nele.
     actor = 920202
@@ -340,4 +340,4 @@ async def test_camara_recovery_is_the_refuge(database):
     )
     (brazier_label, recovery), location, hp = await _recover(database, cid, CAMARA_LOCATION_ID)
     assert brazier_label and recovery == REFUGE and location == REFUGE
-    assert hp == Decimal("900")
+    assert hp == Decimal("1")

@@ -2383,7 +2383,7 @@ CHARNECA_EXPLORATION_PROFILE = ExplorationLocationProfile(
     local_id=CHARNECA_LOCATION,
     category_weights=tuple(EXPLORATION_CATEGORY_WEIGHTS.items()),
     results=(
-        ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.charneca.braseiro", 50, "Braseiro do Vento Morto encontrado.", unique=True),
+        ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.charneca.braseiro", 100, "Braseiro do Vento Morto encontrado.", unique=False),
         ExplorationResultDefinition("cripta", "great_discovery", "explore.tdo.charneca.cripta", 50, "Entrada da Cripta do Ocaso encontrada.", unique=True),
         ExplorationResultDefinition("pedra_marcada", "knowledge", "explore.tdo.charneca.pedra_marcada", 60, "A Pedra Marcada foi examinada.", unique=True),
         ExplorationResultDefinition("vestigios_fuligem", "knowledge", "explore.tdo.charneca.vestigios_fuligem", 40, "Vestígios de criaturas foram observados na fuligem."),
@@ -2405,7 +2405,7 @@ BOSQUE_EXPLORATION_PROFILE = ExplorationLocationProfile(
     local_id=BOSQUE_LOCATION,
     category_weights=tuple(EXPLORATION_CATEGORY_WEIGHTS.items()),
     results=(
-        ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.bosque.braseiro", 50, "Braseiro dos Galhos Mortos encontrado.", unique=True),
+        ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.bosque.braseiro", 100, "Braseiro dos Galhos Mortos encontrado.", unique=False),
         ExplorationResultDefinition("estrutura_enterrada", "great_discovery", "explore.tdo.bosque.estrutura_enterrada", 50, "Uma estrutura enterrada foi encontrada sob as raízes.", unique=True),
         ExplorationResultDefinition("caminho_ocidental", "knowledge", "explore.tdo.bosque.caminho_ocidental", 60, "O Caminho Ocidental foi reconhecido entre as árvores.", unique=True),
         ExplorationResultDefinition("rastros_galhos", "knowledge", "explore.tdo.bosque.rastros_galhos", 40, "Rastros entre os galhos indicam a passagem de criaturas conhecidas."),
@@ -2428,7 +2428,7 @@ RUINS_EXPLORATION_PROFILE = ExplorationLocationProfile(
     local_id=RUINS_LOCATION,
     category_weights=tuple(EXPLORATION_CATEGORY_WEIGHTS.items()),
     results=(
-        ExplorationResultDefinition("braseiro_poente", "great_discovery", "explore.tdo.ruinas.braseiro", 50, "Braseiro do Poente encontrado.", unique=True),
+        ExplorationResultDefinition("braseiro_poente", "great_discovery", "explore.tdo.ruinas.braseiro", 100, "Braseiro do Poente encontrado.", unique=False),
         ExplorationResultDefinition("galerias_vigia", "great_discovery", "explore.tdo.ruinas.galerias", 50, "A entrada das Galerias do Vigia foi descoberta.", unique=True),
         ExplorationResultDefinition("estruturas_guarda", "knowledge", "explore.tdo.ruinas.estruturas_guarda", 40, "Estruturas de guarda foram registradas.", unique=True),
         ExplorationResultDefinition("ocupacao_posterior", "knowledge", "explore.tdo.ruinas.ocupacao_posterior", 40, "Sinais de ocupação posterior foram encontrados.", unique=True),
@@ -4111,6 +4111,7 @@ def create_road_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=True,
     )
 
 
@@ -4129,6 +4130,7 @@ def create_creature_combat(
     flavor: str = "",
     opening_log: str = "",
     active_art_ids: tuple[str, ...] | None = None,
+    player_first: bool = False,
 ) -> Combat:
     return create_creature_party_combat(
         combat_id,
@@ -4143,6 +4145,7 @@ def create_creature_combat(
         flavor=flavor,
         opening_log=opening_log,
         active_art_ids=active_art_ids,
+        player_first=player_first,
     )
 
 
@@ -4381,6 +4384,7 @@ def create_creature_party_combat(
     pressure_cap: int = 0,
     party: tuple[PlayerCombatantSpec, ...] | None = None,
     configure_combat=None,
+    player_first: bool = False,
 ) -> Combat:
     """Create a shared-engine combat with independent AI schedules per enemy."""
     if not enemies:
@@ -4545,7 +4549,7 @@ def create_creature_party_combat(
         )
     if configure_combat is not None:
         configure_combat(state)
-    return start_combat(state)
+    return start_combat(state, player_first=player_first)
 
 
 ALTOS_PEDREIRA_CREATURES = (

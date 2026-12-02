@@ -89,7 +89,7 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
     )
     assert "🧪 <b>Poção de Vigor</b>" in usable.text
     assert "<code>Consumível · Vigor</code>" in usable.text
-    assert "⚡ <b>Vigor</b> · <code>+20</code>" in usable.text
+    assert "⚡ <b>Vigor</b> · <code>+25%</code>" in usable.text
     assert "🌙 <b>Uso</b> · <code>Fora de Combate</code>" in usable.text
     assert [button.text for row in usable.keyboard.inline_keyboard for button in row] == [
         "Usar",

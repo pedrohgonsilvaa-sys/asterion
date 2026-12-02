@@ -85,8 +85,8 @@ def test_npc_dungeon_region_and_character_keys():
     from asterion.bot.asset_catalog import npc_key_from_text
     from asterion.bot.media import assets_root
 
-    assert npc_key_from_text("✒️ Oren Cal\nRefúgio") == "npc.oren_cal"
-    assert npc_key_from_text("✒️ Oren Cal · Refúgio do Ocaso\nx") == "npc.oren_cal"
+    assert npc_key_from_text("✒️ Oren, o Cronista das Cinzas\nRefúgio") == "npc.oren_cal"
+    assert npc_key_from_text("✒️ Oren, o Cronista das Cinzas · Refúgio\nx") == "npc.oren_cal"
     assert npc_key_from_text("📜 Missões") is None
     if not (assets_root() / "npcs").is_dir():
         pytest.skip("assets/ not present")

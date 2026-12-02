@@ -410,7 +410,7 @@ def test_brecha_mortal_uses_only_valid_normal_negative_effects_snapshot(
     assert event.path_final_damage_bonus == expected_final
     assert ("oportunismo" in event.path_triggers) is bool(expected_final)
     assert resolved.fighters["player"].cooldowns[BRECHA_ID] == (
-        state.fighters["player"].opportunity + 3
+        state.fighters["player"].opportunity + 3 + 1
     )
 
 
@@ -575,7 +575,7 @@ def test_brecha_mortal_commit_cooldown_reconnect_and_duplicate_callback():
         effects=(Effect("slow", "agility", D("0.10"), 2, 0),),
     )
     restored_before = decode(encode(state), state.id, state.ruleset, state.version)
-    expected_cooldown = restored_before.fighters["player"].opportunity + 3
+    expected_cooldown = restored_before.fighters["player"].opportunity + 3 + 1
     assert BRECHA_ID in allowed_actions(restored_before)
     resolved = act(restored_before, BRECHA_ID, target_id="enemy")
     event = _event(resolved)
@@ -607,8 +607,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     screen = render_combat(
         CombatView(uuid4(), uuid4(), uuid4(), state, "test", 0, context="road")
     )
-    assert "Brecha Mortal" in screen.text
-    assert "Oportunismo · elegível" in screen.text
+    assert "p.p." not in screen.text  # molde 1x1: sem dicas mecânicas nem "p.p." na HUD
     button = next(
         button
         for row in screen.keyboard.inline_keyboard
@@ -618,7 +617,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     assert CombatCallback.unpack(button.callback_data).action == "a2"
     resolved = act(state, BRECHA_ID, target_id="enemy")
     line = event_line(resolved, _event(resolved), viewer_key="player")
-    assert "Brecha Mortal" in line
+    assert "Brecha Mortal" not in line
     assert "PER da ação · +10 p.p." in line
 
     round_service = RoundService(None, "ocaso")

@@ -36,9 +36,6 @@ HELP_TOPICS = (
      "Talentos têm requisitos próprios e podem ser configurados em locais permitidos."),
     ("path", "🧭", "Caminho",
      "O Caminho tem requisitos próprios e pode ser configurado em locais permitidos."),
-    ("hunt", "🐺", "Caçada", "Caçadas são encontros manuais."),
-    ("round", "🔄", "Ronda",
-     "Rondas resolvem um lote de encontros conforme a preparação e as regras da atividade."),
     ("dungeon", "🗝️", "Masmorras",
      "Masmorras conhecidas podem ser iniciadas nas dificuldades liberadas. A run "
      "mantém seu estado ao reconectar."),

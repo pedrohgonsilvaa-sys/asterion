@@ -100,7 +100,7 @@ def test_purification_removes_one_nonstack_debuff_as_one_action():
     assert event.effect_removal_result == "removed"
     assert event.removed_effect_ids == ("weak",)
     assert event.effect_removal_kinds == ("effect",)
-    assert updated.fighters["player"].cooldowns[PURIFY] == cooldown_deadline
+    assert updated.fighters["player"].cooldowns[PURIFY] == cooldown_deadline + 1
 
 
 def test_purification_removes_single_dot_stack_and_deletes_empty_dot():

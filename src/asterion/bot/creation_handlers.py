@@ -46,7 +46,8 @@ from asterion.bot.s3_ui import render_s3
 from asterion.bot.s4_ui import render_s4
 from asterion.bot.s5_ui import render_s5
 from asterion.bot.s6_ui import render_s6
-from asterion.bot.world_ui import render_refuge_dashboard, render_world
+from asterion.bot.world_ui import render_adventure, render_refuge_dashboard, render_world
+from asterion.domain.creation import PROLOGUE
 from asterion.infrastructure.db.models import TelegramMediaCache
 from asterion.infrastructure.db.session import SessionFactory
 
@@ -58,6 +59,30 @@ logger = logging.getLogger(__name__)
 # random selection among the configured variants.
 _PHOTO_FILE_IDS: dict[str, str] = {}
 _PHOTO_CACHE_LOOKED_UP: set[str] = set()
+# ``file_unique_id`` of each local asset already shown. The ``file_id`` of the same
+# picture can differ between messages; comparing only ``file_id`` made every combat
+# click swap the whole photo (edit_media) instead of the caption, so the image
+# reloaded and the message flickered.
+_PHOTO_UNIQUE_IDS: dict[str, str] = {}
+
+
+def _remember_unique(cache_key: str | None, shown) -> None:
+    photos = getattr(shown, "photo", None)
+    if cache_key and isinstance(photos, list | tuple) and photos:
+        unique = getattr(photos[-1], "file_unique_id", None)
+        if isinstance(unique, str) and unique:
+            _PHOTO_UNIQUE_IDS[cache_key] = unique
+
+
+def _shows_same_photo(message: Message, media, cache_key: str | None) -> bool:
+    photos = getattr(message, "photo", None)
+    if not photos:
+        return False
+    current = photos[-1]
+    if isinstance(media, str) and current.file_id == media:
+        return True
+    unique = _PHOTO_UNIQUE_IDS.get(cache_key) if cache_key else None
+    return unique is not None and getattr(current, "file_unique_id", None) == unique
 
 # Looks up (race, gender, class) of the player's character; set once at startup.
 CharacterArtLookup = Callable[[int], Awaitable[tuple[str, str | None, str] | None]]
@@ -210,7 +235,11 @@ def _sent_message_id(sent) -> int | None:
 
 async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
     npc = npc_key_from_text(screen.text)
-    image = (npc and images.get(npc)) or images.get(screen.image_key)
+    image = (
+        (npc and images.get(npc))
+        or images.get(screen.image_key)
+        or (screen.fallback_image_key and images.get(screen.fallback_image_key))
+    )
     if not image and screen.image_key == "character" and chat.type == "private":
         image = await _player_character_image(images, chat.id)
     cache_key: str | None = None
@@ -278,11 +307,10 @@ async def _present(
     if edit:
         try:
             if media:
-                if (
-                    isinstance(media, str)
-                    and message.photo
-                    and message.photo[-1].file_id == media
-                ):
+                if _shows_same_photo(message, media, cache_key):
+                    # Mesma imagem: troca só legenda e botões (uma edição, sem recarregar
+                    # a foto).
+                    _remember_unique(cache_key, message)
                     await message.edit_caption(
                         caption=screen.text,
                         reply_markup=screen.keyboard,
@@ -293,6 +321,7 @@ async def _present(
                     InputMediaPhoto(media=media, caption=screen.text, parse_mode=screen.parse_mode),
                     reply_markup=screen.keyboard,
                 )
+                _remember_unique(cache_key, edited)
                 if cache_key and isinstance(media, FSInputFile) and edited.photo:
                     file_id = edited.photo[-1].file_id
                     _PHOTO_FILE_IDS[cache_key] = file_id
@@ -358,6 +387,7 @@ async def _present(
                 reply_markup=screen.keyboard,
                 parse_mode=screen.parse_mode,
             )
+            _remember_unique(cache_key, sent)
             if cache_key and isinstance(media, FSInputFile) and sent.photo:
                 file_id = sent.photo[-1].file_id
                 _PHOTO_FILE_IDS[cache_key] = file_id
@@ -488,6 +518,9 @@ def creation_router(
             or world_view.location != "Refúgio do Ocaso"
         ):
             return None
+        return await main_menu_dashboard(actor, world_view)
+
+    async def main_menu_dashboard(actor, world_view):
         road_view = await road.resume(actor) if road is not None else None
         p1_view = await p1.resume(actor) if p1 is not None else None
         dungeon_view = await dungeons.known(actor) if dungeons is not None else None
@@ -502,7 +535,7 @@ def creation_router(
             hud=await refuge_hud(actor) if refuge_hud is not None else None,
         )
 
-    async def current_screen(actor, state):
+    async def current_screen(actor, state, *, world_fallback: bool = True):
         dungeon_view = await dungeons.resume(actor) if dungeons is not None else None
         if dungeon_view is not None:
             return render_dungeons(dungeon_view)
@@ -586,18 +619,21 @@ def creation_router(
             from asterion.bot.road_ui import render_road
 
             return render_road(road_view)
-        if world is not None:
+        if world is not None and world_fallback:
             world_view = await world.resume(actor)
             if world_view is not None:
                 return await tdo_refuge_screen(actor, world_view) or render_world(world_view)
         if prologue is not None:
             view = await prologue.resume(actor)
-            if view is not None:
-                if world is not None:
+            # /start only resumes a fight still in progress; a settled victory is not replayed.
+            if view is not None and (world_fallback or view.combat.result is None):
+                if world is not None and world_fallback:
                     world_view = await world.resume(actor)
                     if world_view is not None:
                         return render_world(world_view)
                 return render_combat(view)
+        if not world_fallback:
+            return None
         return render(state)
 
     async def remember(actor: int, state, message_id: int | None) -> None:
@@ -610,7 +646,20 @@ def creation_router(
         if message.from_user:
             actor = message.from_user.id
             state = await service.start(actor)
-            message_id = await present(message, await current_screen(actor, state), images)
+            if await service.has_character(actor):
+                # Finished character: /start resumes only real activities (combat, dungeon,
+                # expedition...). Otherwise it shows the Menu Principal, never "Local Atual".
+                screen = await current_screen(actor, state, world_fallback=False)
+                if screen is None and state.step == PROLOGUE:
+                    # Prologue not entered yet: keep its "Seguir pela Estrada" screen.
+                    screen = render(state)
+                if screen is None:
+                    world_view = await world.resume(actor) if world is not None else None
+                    screen = await main_menu_dashboard(actor, world_view) if world_view else None
+                    screen = screen or render_adventure()
+                message_id = await present(message, screen, images)
+            else:
+                message_id = await present(message, await current_screen(actor, state), images)
             await remember(actor, state, message_id)
 
     @router.callback_query(F.data.startswith("cc:"))

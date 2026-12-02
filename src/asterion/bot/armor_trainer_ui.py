@@ -41,7 +41,7 @@ def _bonus(armor_class: str) -> str:
     return " · ".join(parts)
 
 
-# Bloco UI 1 §2 · Treinamento de Armaduras (apresentação de Darian Veyr).
+# Bloco UI 1 §2 · Treinamento de Armaduras (apresentação de Darian).
 ARMOR_BUTTONS = {
     "veste": "👘 Vestes",
     "leve": "🥋 Leve",

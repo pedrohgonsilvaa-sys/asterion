@@ -20,7 +20,9 @@ from asterion.application.weapon_proficiency import (
     WeaponTrainerService,
     owned_families,
 )
+from asterion.domain.armor_proficiency import STARTING_ARMOR_CLASS
 from asterion.domain.creation import CLASSES
+from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templates
 from asterion.domain.road import materialize_equipment
 from asterion.domain.weapon_proficiency import (
     INITIAL_PROFICIENCY,
@@ -30,8 +32,10 @@ from asterion.domain.weapon_proficiency import (
 from asterion.infrastructure.db.models import (
     Account,
     Character,
+    CharacterArmorProficiency,
     CharacterEquipmentSlot,
     CharacterWeaponProficiency,
+    ConsumableStack,
     EquipmentItem,
     WorldState,
 )
@@ -167,9 +171,36 @@ async def test_every_class_starts_with_one_proficiency_and_only_its_weapon(datab
                     .where(CharacterEquipmentSlot.character_id == state.id)
                 )
             ).all()
-            assert len(slots) == 1
-            slot, item = slots[0]
-            assert slot == "Principal"
+            # Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): weapon + 4 armor pieces, equipped.
+            by_slot = {slot: item for slot, item in slots}
+            assert set(by_slot) == {"Principal", *ARMOR_SLOTS}
+            armor_ids = {t.template_id for t in regional_armor_templates("tdo")}
+            for armor_slot in ARMOR_SLOTS:
+                piece = by_slot[armor_slot]
+                assert piece.bound and piece.payload["template_id"] in armor_ids
+                template = next(t for t in regional_armor_templates("tdo")
+                                if t.template_id == piece.payload["template_id"])
+                assert template.slot == armor_slot
+                assert template.armor_class == STARTING_ARMOR_CLASS[character_class]
+            armor_rows = (
+                await session.scalars(
+                    select(CharacterArmorProficiency.armor_class).where(
+                        CharacterArmorProficiency.character_id == state.id
+                    )
+                )
+            ).all()
+            expected_armor = [] if STARTING_ARMOR_CLASS[character_class] == "veste" else [
+                STARTING_ARMOR_CLASS[character_class]
+            ]
+            assert list(armor_rows) == expected_armor
+            healing = await session.scalar(
+                select(ConsumableStack.quantity).where(
+                    ConsumableStack.character_id == state.id,
+                    ConsumableStack.consumable_id == "consumable.heal",
+                )
+            )
+            assert healing == 3
+            item = by_slot["Principal"]
             assert item.payload["weapon_type_id"] == STARTING_WEAPON_TYPE_IDS[character_class]
             assert (item.rarity, item.item_level, item.payload["enhancement"]) == ("Comum", 1, 0)
             assert item.payload["rune"] is None and item.payload["enchantment"] is None
@@ -177,7 +208,7 @@ async def test_every_class_starts_with_one_proficiency_and_only_its_weapon(datab
                 select(func.count()).select_from(EquipmentItem).where(
                     EquipmentItem.character_id == state.id
                 )
-            ) == 1
+            ) == 5
 
 
 async def test_starting_weapon_and_proficiency_survive_restart(database):

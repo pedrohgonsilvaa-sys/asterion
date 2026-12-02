@@ -1,6 +1,7 @@
 """Player-facing screens for the Estrada loop."""
 # ruff: noqa: E501
 
+import re
 from datetime import UTC, datetime
 from html import escape
 
@@ -57,6 +58,7 @@ from asterion.bot.asset_catalog import location_key, with_creature_art
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
+from asterion.bot.ui_format import blocks
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -210,7 +212,7 @@ def _round_screen(view) -> Screen | None:
     if not getattr(view, "kind", "").startswith("round_"):
         return None
     return Screen(
-        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⛰️ Desbravar.",
+        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⚔️ Desbravar.",
         "road",
         InlineKeyboardMarkup(
             inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
@@ -237,14 +239,15 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "🛡️ Ronda · Exposta ao PvPvE"
             if view.pvpve_round_queue
-            else "🦌 Caçada · Exposta ao PvPvE"
+            # O Desbravar não usa mais fila visível; só a Caçada manual chega aqui.
+            else "🦌 Caçada · Trilha Aberta ao PvPvE"
         )
         text = (
             f"{heading}\n\n"
             f"{_location_copy(view.location)[0]} · Terras do Ocaso\n\n"
             f"{escape(view.result_text or 'Procurando um grupo compatível…')}\n\n"
             "Sem rival compatível, a jornada segue para a presa PvE.\n"
-            "⚡ Vigor · Será verificado ao formar o encontro"
+            "⚡ Vigor · 1 por encontro"
         )
         keyboard = InlineKeyboardMarkup(
             inline_keyboard=[
@@ -265,7 +268,7 @@ def render_road(view: RoadView) -> Screen:
                     if view.pvpve_round_queue
                     else [[
                         InlineKeyboardButton(
-                            text="Cancelar Caçada",
+                            text="Cancelar",
                             callback_data=f"road:pvpve:cancel:q:{view.pvpve_queue_id.hex}",
                         )
                     ]]
@@ -283,6 +286,7 @@ def render_road(view: RoadView) -> Screen:
                 "road",
                 0,
                 context=view.combat_context,
+                location=view.location,
                 combat_actor_key=view.combat_actor_key,
                 consumable_options=view.consumable_options,
                 consumable_screen=view.consumable_screen,
@@ -329,7 +333,7 @@ def render_road(view: RoadView) -> Screen:
         heading = (
             "💀 PvPvE · Derrota"
             if view.combat_context == "pvpve"
-            else "💀 Caçada · Derrota"
+            else "💀 Derrota"
         )
         result_line = f"\n\n{escape(view.result_text)}" if view.result_text else ""
         if view.recovery_brazier and view.recovery_location:
@@ -382,6 +386,36 @@ def render_road(view: RoadView) -> Screen:
         )
         keyboard = [[back_to_hunt]]
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
+    if view.kind == "exploration" and _is_tdo_desbravar_result(view):
+        if view.recovery_brazier and view.recovery_location:
+            # Derrota no Desbravar: molde do Prólogo com a arte do braseiro e Descansar.
+            from asterion.application.road import BRAZIER_FOR_LOCATION
+
+            brazier_id = BRAZIER_FOR_LOCATION.get(view.recovery_location)
+            rest_row = (
+                [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+                if brazier_id
+                else None
+            )
+            return Screen(
+                blocks(
+                    "💀 <b>Derrota</b>",
+                    f"<i>{_defeat_narration(view)}</i>",
+                    _hp_line(view),
+                ),
+                brazier_id or location_key(view.location or view.recovery_location),
+                _defeat_keyboard(rest_row),
+                parse_mode="HTML",
+            )
+        if (view.result_id or "").startswith("explore.passage."):
+            return render_passage_discovery(view)
+        if view.exploration_category == "combat" and view.result_text:
+            # Vitória de luta do Desbravar: molde global (arte do Local, Recompensas).
+            return _desbravar_combat_victory(view)
+        if view.result_id in DISCOVERY_MOLDES:
+            return render_crypt_discovery(view)
+        if view.result_id in BRAZIER_DISCOVERY:
+            return render_brazier_discovery(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -403,13 +437,13 @@ def render_road(view: RoadView) -> Screen:
             elif view.result_id == "explore.tdo.bosque.estrutura_enterrada":
                 text += "\n\n📖 Códice · Antigos Asterianos atualizado"
         buttons = []
-        if _is_tdo_desbravar_combat(view):
-            # Decisão do autor 2026-11-29 (Entrega 2): vitória e derrota de luta do
-            # Desbravar voltam ao menu ⛰️ Desbravar.
+        if _is_tdo_desbravar_result(view):
+            # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
+            # (luta, evento ou descoberta) volta direto ao menu ⛰️ Aventura, sem Local Atual.
             buttons.append(
                 [
                     InlineKeyboardButton(
-                        text="← Desbravar",
+                        text="← Aventura",
                         callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
                     )
                 ]
@@ -686,7 +720,7 @@ def render_current_local(
                 [InlineKeyboardButton(text="Missões", callback_data="world:missions")]
             )
     elif view.location == VDE_VIGILIA:
-        lines.extend(["", "🏘️ Hub seguro", "🚫 Caçadas · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro", "🚫 Desbravar · Indisponível neste Local"])
         for destination in view.route_destinations:
             route_key, label = {
                 (VDE_VIGILIA, VDE_GARGANTA): ("vde_garganta", "Retornar à Garganta dos Laços"),
@@ -719,7 +753,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_CAMARA_LABEL:
-        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+        lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
         for destination in view.route_destinations:
             if destination == VARZEAS_GALERIAS:
                 keyboard.append(
@@ -743,7 +777,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == VARZEAS_PORTO:
-        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Caçada, Ronda e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Desbravar · Indisponível neste Local"])
         if VARZEAS_DIQUES in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar aos Diques Rubros", callback_data="road:route:varzeas_diques")])
         if VARZEAS_BREJOS in view.route_destinations:
@@ -761,14 +795,14 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_ABRIGO_LABEL:
-        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Caçada e Desbravar · Indisponíveis neste Local"])
+        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Desbravar · Indisponível neste Local"])
         if ALTOS_ESCARPA_LABEL in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar à Escarpa da Cinza", callback_data="road:route:altos_escarpa")])
         if ALTOS_PONTES_LABEL in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Seguir para Pontes de Fuligem", callback_data="road:route:altos_pontes")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         keyboard.append([InlineKeyboardButton(text="Maro Keln", callback_data="s28:maro")])
         keyboard.append([InlineKeyboardButton(text="Os que Disseram Não", callback_data="s29:maro")])
         if mission_available:
@@ -781,7 +815,7 @@ def render_current_local(
                 keyboard.append([InlineKeyboardButton(text="Retornar à Câmara da Matriz", callback_data="road:route:varzeas_camara")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s25:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s25:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PONTES_LABEL:
@@ -790,7 +824,7 @@ def render_current_local(
             keyboard.append([InlineKeyboardButton(text="Retornar ao Abrigo do Peso", callback_data="road:route:altos_abrigo")])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
-        keyboard.append([InlineKeyboardButton(text="Hesa Tor", callback_data="s26:hesa")])
+        keyboard.append([InlineKeyboardButton(text="Hesa", callback_data="s26:hesa")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_PEDREIRAS_LABEL:
@@ -801,7 +835,7 @@ def render_current_local(
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         elif ALTOS_PEDREIRAS_LABEL in view.route_destinations:
             lines.append("🔥 Braseiro da Pedreira Velha · Ainda não descoberto")
-        keyboard.append([InlineKeyboardButton(text="Doren Vask", callback_data="s27:doren")])
+        keyboard.append([InlineKeyboardButton(text="Doren", callback_data="s27:doren")])
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == ALTOS_BASTILHA_LABEL:
@@ -823,7 +857,7 @@ def render_current_local(
         if mission_available:
             keyboard.append([InlineKeyboardButton(text="Missões", callback_data="world:missions")])
     elif view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Caçada, Desbravar e Ronda · Indisponíveis neste Local"])
+        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Desbravar · Indisponível neste Local"])
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
         if mission_available:
@@ -862,8 +896,8 @@ def render_current_local(
                 )
             keyboard.extend(
                 [
-                    [InlineKeyboardButton(text="Alda Veyr", callback_data="p2:alda")],
-                    [InlineKeyboardButton(text="Oren Cal", callback_data="world:oren")],
+                    [InlineKeyboardButton(text="Alda", callback_data="p2:alda")],
+                    [InlineKeyboardButton(text="Oren", callback_data="world:oren")],
                     [
                         InlineKeyboardButton(
                             text="Treinador de Armas", callback_data="wpt:root"
@@ -929,49 +963,389 @@ HUNT_DEFEAT_TEXT = (
 DESBRAVAR_RETURN_PREFIX = "tdo:explore:ack:"
 
 
-def _is_tdo_desbravar_combat(view: RoadView) -> bool:
-    """Luta vinda do Desbravar num Local das Terras do Ocaso (vitória ou derrota)."""
+def _is_tdo_desbravar_result(view: RoadView) -> bool:
+    """Resultado do Desbravar num Local das Terras do Ocaso (luta, evento ou descoberta)."""
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
     return (
-        view.exploration_category == "combat"
-        and view.attempt_id is not None
+        view.attempt_id is not None
         and view.location in HUB_LOCATION_LABELS
     )
 
 
 def _is_tdo_hunt(view: RoadView) -> bool:
-    """Caçada solo das Terras do Ocaso (Bloco UI 1 §4); PvPvE e Grupo mantêm a tela própria."""
+    """Combate do Desbravar nas Terras do Ocaso (PvE e o encontro PvPvE da Região).
+
+    Todo resultado de combate originado pelo Desbravar usa o mesmo molde global; o Grupo
+    mantém a tela própria.
+    """
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
-    if view.combat_context != "road":
+    if view.combat_context not in {"road", "pvpve"}:
         return False
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
 
-def render_tdo_hunt_result(view: RoadView) -> Screen:
-    """Vitória ou Derrota de Caçada: título → narrativa → Recompensas → próxima etapa."""
-    from asterion.bot.ui_format import back, blocks, keyboard, narrative, rewards
+def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
+    """Variação estável (mesma atividade, mesmo texto) para as narrações de resultado."""
+    seed = view.activity_id.int if view.activity_id is not None else len(view.location)
+    return options[seed % len(options)]
 
-    victory = view.kind == "hunt_victory"
-    first, second = HUNT_VICTORY_TEXT if victory else HUNT_DEFEAT_TEXT
-    # Derrota: a recuperação no Braseiro já aconteceu no serviço; a tela só a mostra.
-    recovery = None
-    if not victory:
-        brazier = view.recovery_brazier or "Braseiro da Estrada"
-        recovery = f"🔥 <b>{escape(brazier)}</b> · ❤️ HP restaurado"
-    text = blocks(
-        "🏆 <b>Vitória</b>" if victory else "💀 <b>Derrota</b>",
-        narrative(first),
-        narrative(second),
-        rewards(view.reward_lines) if victory else recovery,
+
+def _victory_narration(view: RoadView) -> str:
+    creature = escape(view.creature) if view.creature else "a criatura"
+    place = escape(view.location)
+    options = (
+        f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
+        "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
+        "a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas "
+        "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
+        "caminho está livre.",
+        f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
+        "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
+        "já não parece tão hostil. Você limpa a lâmina, observa os vestígios da luta e guarda "
+        "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
+        f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
+        f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
+        "fraco das brasas ao longe. A vitória é pequena diante da vastidão da região, mas "
+        "basta para que cada passo seguinte seja dado com mais firmeza.",
     )
-    # Decisão do autor 2026-11-29 (Entrega 2): sem Caçada, o resultado volta ao Desbravar.
+    return _result_variant(view, options)
+
+
+def _defeat_narration(view: RoadView) -> str:
+    brazier = escape(view.recovery_brazier) if view.recovery_brazier else "um braseiro da região"
+    options = (
+        "As forças se esvaem e o mundo se estreita num clarão de cinza e dor. O último "
+        "pensamento é o de um chão frio sob o rosto, enquanto o combate se perde ao longe. "
+        f"Quando a consciência volta, há o calor de {brazier} e o corpo, refeito, ainda "
+        "guarda o peso da derrota.",
+        "O golpe final chega antes que a guarda se refaça. A escuridão cobre a vista e o "
+        "som da luta some como se tivesse sido engolido pela fuligem. Aos poucos, o frio "
+        f"cede ao calor de {brazier}: você sobrevive, mas a lembrança da queda acompanha "
+        "cada respiração.",
+        "Os joelhos cedem, e a estrada parece subir de encontro ao rosto. Entre o zumbido "
+        "nos ouvidos e o gosto de cinza, resta a certeza de que não foi hoje. Quando os "
+        f"olhos voltam a abrir, é {brazier} quem ilumina o caminho de volta, e a aventura "
+        "ainda espera por você.",
+    )
+    return _result_variant(view, options)
+
+
+CRYPT_DISCOVERY_TEXT = (
+    "Entre pedras úmidas e corredores onde a fuligem parece ter sido enterrada junto com "
+    "os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da passagem é "
+    "frio e antigo, carregando a sensação de que aquele lugar permaneceu oculto por muito "
+    "tempo."
+)
+MARCO_DISCOVERY_TEXT = (
+    "Sob a cinza, uma pedra fincada na beira da estrada traz marcas de mãos que passaram por "
+    "ali há muito tempo. Entre os entalhes quase apagados, ainda se lê uma seta apontando "
+    "para dentro da névoa, como se outros viajantes tivessem seguido por esse caminho antes "
+    "de você."
+)
+LUZES_DISCOVERY_TEXT = (
+    "Ao longe, na beira da estrada, uma luz pálida pisca entre a fuligem. Não há fogo que a "
+    "explique, nem sombra de quem a acendeu. Ela some quando você se aproxima e reaparece "
+    "logo atrás."
+)
+PEDRA_DISCOVERY_TEXT = (
+    "Uma pedra chata, no meio da fuligem, traz sulcos feitos por mãos que não deixaram nome. "
+    "O padrão não se decifra à primeira vista, mas você tem a sensação de já tê-lo visto em "
+    "algum lugar."
+)
+ESTRUTURA_DISCOVERY_TEXT = (
+    "Sob as raízes, a terra cede e revela o contorno de uma construção de pedra coberta de "
+    "fuligem. Símbolos gastos cobrem as paredes, e o silêncio ao redor faz parecer que a "
+    "estrutura espera por alguém capaz de lê-los."
+)
+CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
+    "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
+    "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
+    "galhos."
+)
+GALERIAS_DISCOVERY_TEXT = (
+    "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
+    "carregado de cinza e silêncio. Degraus desgastados descem até uma escuridão que parece "
+    "guardada há muito tempo."
+)
+# Descobertas com o molde da Cripta: result_id -> (título, texto, arte, nome da Descoberta).
+DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
+    "explore.tdo.charneca.cripta": (
+        "🏰 <b>Cripta do Ocaso</b>",
+        CRYPT_DISCOVERY_TEXT,
+        "dungeon.tdo.cripta_ocaso",
+        "Cripta do Ocaso",
+    ),
+    "explore.tdo.ruinas.galerias": (
+        "🕳️ <b>Galerias do Vigia</b>",
+        GALERIAS_DISCOVERY_TEXT,
+        "dungeon.tdo.galerias_vigia",
+        "Galerias do Vigia",
+    ),
+    "explore.tdo.bosque.caminho_ocidental": (
+        "🧭 <b>Caminho Ocidental</b>",
+        CAMINHO_OCIDENTAL_DISCOVERY_TEXT,
+        None,  # sem arte própria: usa a arte do local da luta
+        "Caminho Ocidental",
+    ),
+    "explore.tdo.estrada.marco_viajantes": (
+        "🛣️ <b>Marco dos Viajantes</b>",
+        MARCO_DISCOVERY_TEXT,
+        None,
+        "Marco dos Viajantes",
+    ),
+    "explore.tdo.estrada.luzes": (
+        "🌫️ <b>Luzes na Estrada</b>",
+        LUZES_DISCOVERY_TEXT,
+        None,
+        "Luzes na Estrada",
+    ),
+    "explore.tdo.charneca.pedra_marcada": (
+        "🪨 <b>Pedra Marcada</b>",
+        PEDRA_DISCOVERY_TEXT,
+        None,
+        "Pedra Marcada",
+    ),
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "🏚️ <b>Estrutura Enterrada</b>",
+        ESTRUTURA_DISCOVERY_TEXT,
+        None,
+        "Estrutura Enterrada",
+    ),
+}
+# Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
+EXTRA_REWARD_LINES = {
+    "explore.tdo.bosque.estrutura_enterrada": (
+        "📖 <b>Códice</b> · <code>Antigos Asterianos atualizado</code>"
+    ),
+}
+_XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
+
+
+def render_crypt_discovery(view: RoadView) -> Screen:
+    """Descoberta com o molde da Cripta: só apresentação; gates e registro não mudam."""
+    from asterion.bot.dungeon_ui import FAMILY_EMOJI
+    from asterion.bot.ui_format import blocks
+
+    title, body, image, discovery_name = DISCOVERY_MOLDES[view.result_id]
+    image = image or location_key(view.location)
+    if image in FAMILY_EMOJI:
+        title = f"{FAMILY_EMOJI[image]} <b>{discovery_name}</b>"
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+    if view.result_id in EXTRA_REWARD_LINES:
+        reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
+    text = blocks(
+        title,
+        f"<i>{body}</i>",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    return Screen(text, image, _discovery_keyboard(view), parse_mode="HTML")
+
+
+# Braseiros encontrados no Desbravar: molde do Prólogo (HP, Descansar e narrativa).
+# Repetíveis: só a primeira descoberta dá XP; depois o Braseiro fica disponível para Descansar.
+BRAZIER_DISCOVERY: dict[str, tuple[str, str, str]] = {
+    "explore.tdo.charneca.braseiro": (
+        "Braseiro do Vento Morto",
+        "tdo.brazier.vento_morto",
+        "No meio da charneca, o vento para por um instante. Entre as pedras, restos de uma "
+        "fogueira ainda guardam brasa sob a cinza, como se alguém tivesse deixado o calor "
+        "aceso à espera de quem voltasse.",
+    ),
+    "explore.tdo.bosque.braseiro": (
+        "Braseiro dos Galhos Mortos",
+        "tdo.brazier.galhos_mortos",
+        "Entre os galhos secos, uma brasa ainda respira sob a casca escurecida. O calor é "
+        "pequeno, mas constante, e parece ter sido mantido vivo por muito tempo, mesmo sem "
+        "ninguém por perto.",
+    ),
+    "explore.tdo.ruinas.braseiro": (
+        "Braseiro do Poente",
+        "tdo.brazier.poente",
+        "Entre as colunas partidas, o último sol da tarde incide sobre um braseiro de pedra "
+        "que nunca se apagou. O brilho avermelhado sobe pelas paredes e marca o caminho de "
+        "quem chega às Ruínas.",
+    ),
+}
+
+
+def render_passage_discovery(view: RoadView) -> Screen:
+    """Passagem para outra Região: molde da descoberta, com a arte da Região de destino."""
+    from asterion.application.road import BRAZIER_DETAILS
+    from asterion.bot.ui_format import blocks
+    from asterion.domain.region_passage import PASSAGE_BRAZIER, REGION_NAMES
+
+    region_key = view.result_id.removeprefix("explore.passage.")
+    region_name = REGION_NAMES[region_key]
+    brazier_name = BRAZIER_DETAILS[PASSAGE_BRAZIER[region_key]][1]
+    body = (
+        f"Uma trilha esquecida se abre diante de você. Do outro lado, {region_name} espera, "
+        "e não promete misericórdia. Agora você sabe o caminho até lá e pode segui-lo pelo "
+        "Mapa quando quiser."
+    )
+    text = blocks(
+        "<b>🗺️ Passagem</b>",
+        f"<i>{body}</i>",
+        "\n".join(
+            [
+                "🎁 <b>Recompensas:</b>",
+                f"🔍 <b>Descoberta</b> · <code>Passagem para {region_name}</code>",
+                f"🔥 <code>{brazier_name}</code>",
+            ]
+        ),
+    )
     return Screen(
         text,
-        "road_victory" if victory else "road_defeat",
-        keyboard(back("tdo:explore")),
+        f"region.{region_key}",
+        _discovery_keyboard(view),
         parse_mode="HTML",
     )
+
+
+def _hp_bar(hp, max_hp) -> str:
+    filled = int(round(10 * hp / max_hp)) if max_hp else 0
+    filled = max(0, min(10, filled))
+    return "🟩" * filled + "⬜" * (10 - filled)
+
+
+def render_brazier_discovery(view: RoadView) -> Screen:
+    """Braseiro do Desbravar com o molde do Prólogo: HP, Descansar e narrativa."""
+    from asterion.bot.ui_format import blocks
+
+    name, brazier_id, body = BRAZIER_DISCOVERY[view.result_id]
+    xp = _XP_IN_RECEIPT.search(view.result_text or "")
+    reward_lines = []
+    if xp:
+        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+    reward_lines.append(f"🔥 <b>Braseiro</b> · <code>{name.removeprefix('Braseiro ')}</code>")
+    text = blocks(
+        f"<b>🔥 {name}</b>",
+        f"<i>{body}</i>",
+        f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+    )
+    rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+    rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
+    return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+
+
+# ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
+DESBRAVAR_BACK = "tdo:explore:back"
+
+
+def _discovery_keyboard(view: RoadView):
+    """Botões do molde: Desbravar, Retornar (volta ao ⛰️ Aventura) e Menu Principal."""
+    from asterion.bot.ui_format import button
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [button("⚔️ Desbravar", "tdo:explore")],
+            [
+                InlineKeyboardButton(text="↩️ Retornar", callback_data=DESBRAVAR_BACK)
+            ],
+            [button("🏠 Menu Principal", "menu:back")],
+        ]
+    )
+
+
+def _hp_line(view) -> str:
+    """HP abaixo da narração: número e barra."""
+    return f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}"
+
+
+def _defeat_keyboard(rest_row=None):
+    """Derrota: só Descansar (no Braseiro usado) e Menu Principal."""
+    from asterion.bot.ui_format import button, keyboard
+
+    return keyboard(rest_row, [button("🏠 Menu Principal", "menu:back")])
+
+
+def _result_keyboard(rest_row=None):
+    from asterion.bot.ui_format import button, keyboard
+
+    # Molde global dos resultados do Desbravar: Descansar (só na Derrota, no braseiro),
+    # Continuar Desbravando segue para outro evento sem passar pela Aventura; Retornar
+    # leva à Aventura; Menu Principal abaixo.
+    return keyboard(
+        rest_row,
+        [button("⚔️ Desbravar", "tdo:explore")],
+        [button("↩️ Retornar", DESBRAVAR_BACK)],
+        [button("🏠 Menu Principal", "menu:back")],
+    )
+
+
+_RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
+_RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
+_RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
+_RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+
+
+def _desbravar_combat_victory(view: RoadView) -> Screen:
+    """Vitória de luta do Desbravar no molde do Prólogo: arte do Local, narração e Recompensas."""
+    from dataclasses import replace
+
+    from asterion.bot.ui_format import rewards
+
+    receipt = view.result_text or ""
+    creature = _RECEIPT_CREATURE.search(receipt)
+    reward_lines = []
+    for raw in receipt.splitlines():
+        line = raw.strip()
+        if (xp := _RECEIPT_XP.fullmatch(line)) is not None:
+            reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+        elif (coroas := _RECEIPT_COROAS.fullmatch(line)) is not None:
+            reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
+        elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
+            reward_lines.append(f"📦 <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif line.startswith("📖 "):
+            reward_lines.append(escape(line))
+    named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
+    text = blocks(
+        "🏆 <b>Vitória</b>",
+        f"<i>{_victory_narration(named)}</i>",
+        rewards(reward_lines),
+    )
+    return Screen(
+        text,
+        location_key(view.location),
+        _result_keyboard(),
+        parse_mode="HTML",
+    )
+
+
+def render_tdo_hunt_result(view: RoadView) -> Screen:
+    """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
+    from asterion.bot.ui_format import blocks, rewards
+
+    # Vitória mostra a arte do local onde a luta aconteceu.
+    image = location_key(view.location) if view.location else "road_victory"
+    if view.kind == "hunt_victory":
+        text = blocks(
+            "🏆 <b>Vitória</b>",
+            f"<i>{_victory_narration(view)}</i>",
+            rewards(view.reward_lines),
+        )
+        return Screen(text, image, _result_keyboard(), parse_mode="HTML")
+    text = blocks(
+        "💀 <b>Derrota</b>",
+        f"<i>{_defeat_narration(view)}</i>",
+        _hp_line(view),
+    )
+    # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
+    from asterion.application.road import BRAZIER_DETAILS
+
+    brazier_id = next(
+        (key for key, (_loc, label) in BRAZIER_DETAILS.items() if label == view.recovery_brazier),
+        None,
+    )
+    if brazier_id is None:
+        return Screen(text, image, _defeat_keyboard(), parse_mode="HTML")
+    rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
+    return Screen(text, brazier_id, _defeat_keyboard(rest_row), parse_mode="HTML")
 
 

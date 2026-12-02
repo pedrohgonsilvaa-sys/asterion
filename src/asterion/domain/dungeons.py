@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from hashlib import sha256
 
+from asterion.domain.vigor import VIGOR_COST_PER_ACTION
+
 D = Decimal
 CRYPT_FAMILY_ID = "dungeon.tdo.cripta_ocaso"
 CRYPT_CONTENT_VERSION = "tdo-1.0.11"
@@ -19,6 +21,9 @@ BASIC_MATERIALS = (
     "material.tdo.erva_cinzenta",
     "material.tdo.residuo_ocaso",
 )
+# Masmorras v1.0 §2: dificuldade única. Runs novas sempre usam este perfil;
+# "fractured" e "rupture" ficam só para resolver runs antigas.
+DEFAULT_DIFFICULTY = "stable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +55,7 @@ DIFFICULTIES = {
     "stable": DungeonDifficulty(
         "stable",
         "Estável",
-        25,
+        VIGOR_COST_PER_ACTION,
         6,
         70,
         6,
@@ -73,7 +78,7 @@ DIFFICULTIES = {
     "fractured": DungeonDifficulty(
         "fractured",
         "Fraturada",
-        35,
+        VIGOR_COST_PER_ACTION,
         5,
         40,
         6,
@@ -96,7 +101,7 @@ DIFFICULTIES = {
     "rupture": DungeonDifficulty(
         "rupture",
         "Ruptura",
-        50,
+        VIGOR_COST_PER_ACTION,
         4,
         20,
         60,
@@ -127,36 +132,6 @@ def stable_draw(seed: str, purpose: str, modulo: int) -> int:
 
 def stable_percent(seed: str, purpose: str) -> bool:
     return stable_draw(seed, purpose, 10_000) < 100
-
-
-def difficulty_gate(
-    *,
-    level: int,
-    discovered: bool,
-    stable_first_clear: bool,
-    fractured_first_clear: bool,
-    minimum_level: int = 4,
-) -> dict[str, str]:
-    """Return player-facing eligibility without exposing undiscovered content."""
-    if not discovered:
-        return {}
-    return {
-        "stable": "available" if level >= minimum_level else "level",
-        "fractured": (
-            "level"
-            if level < minimum_level
-            else "available"
-            if stable_first_clear
-            else "first_stable"
-        ),
-        "rupture": (
-            "available"
-            if level >= 60 and fractured_first_clear
-            else "level"
-            if level < 60
-            else "first_fractured"
-        ),
-    }
 
 
 def dungeon_completion_xp(

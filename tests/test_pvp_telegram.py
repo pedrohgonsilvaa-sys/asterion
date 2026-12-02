@@ -184,7 +184,7 @@ def test_hub_states():
 
     arena = render_arena()
     assert arena.text == (
-        "<b>⚔️ Arena</b>\n\n<i>Na Arena, você pode disputar confrontos ranqueados ou criar "
+        "<b>🏟️ Arena</b>\n\n<i>Na Arena, você pode disputar confrontos ranqueados ou criar "
         "batalhas privadas para enfrentar outros aventureiros nos diferentes formatos de "
         "combate.</i>"
     )
@@ -391,7 +391,7 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     await _seed(database)
     client = _Client(database)
     hub = await client.click(A, "pvp:hub")
-    assert hub.text.startswith("<b>⚔️ Arena</b>")
+    assert hub.text.startswith("<b>🏟️ Arena</b>")
     await client.click(A, "pvp:duel")
     assert "Digite o nome do personagem que deseja desafiar." in client.screen_of(A).text
     preview = await client.say(A, "Beta")
@@ -402,16 +402,27 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     assert "Desafio de Duelo" in incoming.text and "Alfa" in incoming.text
 
     started = await client.click(B, _button(incoming, "Aceitar"))
-    assert "⚔️ Duelo" in started.text
+    # Molde 1x1: narrativa do Duelo Amistoso, sem Histórico/Turno/contagem no pareamento.
+    assert "🤝" in started.text
+    for forbidden in ("Histórico", "Turno", "⏳", "Arena"):
+        assert forbidden not in started.text
     notified = client.screen_of(A)
-    assert "⚔️ Duelo" in notified.text
+    assert "🤝" in notified.text
 
     resumed = await client.say(A, "/menu")
-    assert "⚔️ Duelo" in resumed.text
+    assert "🤝" in resumed.text
     resumed = await client.say(B, "/start")
-    assert "⚔️ Duelo" in resumed.text
+    assert "🤝" in resumed.text
 
-    turn_holder, waiting = (A, B) if "Seu turno" in client.screen_of(A).text else (B, A)
+    def _has_actions(user):
+        markup = client.screen_of(user).reply_markup
+        return any(
+            button.callback_data.startswith("pv:")
+            for row in markup.inline_keyboard
+            for button in row
+        )
+
+    turn_holder, waiting = (A, B) if _has_actions(A) else (B, A)
     screen = client.screen_of(turn_holder)
     attack = next(
         button.callback_data
@@ -422,7 +433,8 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     before = screen.text
     after = await client.click(turn_holder, attack)
     assert after.text != before and "Turno do oponente" in after.text
-    assert "Seu turno" in client.screen_of(waiting).text
+    assert "Histórico" in after.text  # Estado B: a primeira ação foi resolvida
+    assert _has_actions(waiting)
     waiting_labels = [b.text for r in after.reply_markup.inline_keyboard for b in r]
     assert not any(
         b.callback_data.startswith("pv:") for r in after.reply_markup.inline_keyboard for b in r
@@ -453,8 +465,8 @@ async def test_room_1x1_through_buttons_edits_the_same_message(database):
     assert "👥 <b>Jogadores</b> · <code>2/2</code>" in client.screen_of(A).text
     await client.click(B, "pvp:rm:ready")
     started = await client.click(A, "pvp:rm:start")
-    assert "⚔️ Sala PvP" in started.text
-    assert "⚔️ Sala PvP" in client.screen_of(B).text
+    assert "🤝" in started.text and "Histórico" not in started.text
+    assert "🤝" in client.screen_of(B).text
 
 
 @pytest.mark.asyncio

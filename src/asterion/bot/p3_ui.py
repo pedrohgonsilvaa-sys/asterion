@@ -69,7 +69,7 @@ def _objective(view: P3View) -> str:
     if view.step == 4:
         return "Examinar o Fragmento Entalhado"
     if view.step == 5:
-        return "Retornar a Oren Cal no Refúgio do Ocaso"
+        return "Retornar a Oren no Refúgio do Ocaso"
     return "Escolher um Equipamento Raro de Campanha"
 
 
@@ -107,7 +107,7 @@ def render_p3(view: P3View) -> Screen:
         return Screen(
             "🌿 Sob Galhos Calcinados\n"
             "Missão Principal · Terras do Ocaso\n"
-            "Oren Cal · Refúgio do Ocaso\n\n"
+            "Oren · Refúgio do Ocaso\n\n"
             "🎯 Investigar os fragmentos de construção sob as raízes do Bosque Calcinado.\n\n"
             "<i>— Pedra trabalhada debaixo de árvores queimadas. Isto estava aqui antes "
             "do Bosque ser como o conhecemos.</i>",
@@ -120,7 +120,7 @@ def render_p3(view: P3View) -> Screen:
         )
     if view.kind == "unavailable":
         return Screen(
-            "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+            "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
             "🌿 Sob Galhos Calcinados · Indisponível no momento",
             "oren_cal",
             _keyboard([_button("← Refúgio do Ocaso", "road:local")]),
@@ -142,29 +142,29 @@ def render_p3(view: P3View) -> Screen:
         rows: list[list[InlineKeyboardButton]] = []
         if view.status == "active" and view.step == 5:
             text = (
-                "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
                 "<i>— Pedra trabalhada debaixo de árvores queimadas. Isto estava aqui antes "
                 "do Bosque ser como o conhecemos.</i>\n\n"
                 "🎯 Entregar o registro e escolher um Equipamento de Campanha."
             )
-            rows.append([_button("Falar com Oren Cal", f"p3:{version}:oren")])
+            rows.append([_button("Falar com Oren", f"p3:{version}:oren")])
         elif view.status == "active" and view.step == 6:
             return render_p3(
                 P3View(**{**view.__dict__, "kind": "choice"})
             )
         elif view.status == "active":
             text = (
-                "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
                 "📜 Sob Galhos Calcinados · Em Andamento"
             )
             rows.append([_button("Ver Objetivo", "p3:resume")])
         elif view.status == "completed":
             return render_p3(P3View(**{**view.__dict__, "kind": "completed"}))
         elif view.available:
-            text = "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso"
+            text = "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso"
             rows.append([_button("Sob Galhos Calcinados", "p3:offer")])
         else:
-            text = "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso"
+            text = "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso"
         rows.append([_button("← Refúgio do Ocaso", "road:local")])
         return Screen(text, "oren_cal", InlineKeyboardMarkup(inline_keyboard=rows))
     if view.kind == "travel" and view.awaiting_exploration:
@@ -286,11 +286,11 @@ def render_p3(view: P3View) -> Screen:
         if view.location in {BOSQUE, CHARNECA}:
             label, callback = "Retornar ao Refúgio", f"p3:{version}:route:refuge"
         else:
-            label, callback = "Falar com Oren Cal", "p3:oren"
+            label, callback = "Falar com Oren", "p3:oren"
         return Screen(
             "🌿 Sob Galhos Calcinados · Em Andamento\n"
             f"📍 {view.location} · Terras do Ocaso\n\n"
-            "🎯 Retornar a Oren Cal no Refúgio do Ocaso.",
+            "🎯 Retornar a Oren no Refúgio do Ocaso.",
             "p3",
             _keyboard(
                 [_button(label, callback)],
@@ -305,7 +305,7 @@ def render_p3(view: P3View) -> Screen:
             )
         rows.append([_button("← Missões", "world:missions")])
         return Screen(
-            "✒️ Oren Cal · Refúgio do Ocaso\n"
+            "✒️ Oren, o Cronista das Cinzas · Refúgio do Ocaso\n"
             "🌿 Sob Galhos Calcinados\n\n"
             "🎯 Escolher exatamente um Equipamento Raro de Campanha.\n"
             "A escolha conclui a missão e não pode ser trocada.",

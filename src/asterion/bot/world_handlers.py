@@ -1,4 +1,5 @@
 # ruff: noqa: E501
+import random
 from uuid import UUID
 
 from aiogram import F, Router
@@ -189,11 +190,9 @@ from asterion.bot.varzeas_missions_ui import render_varzeas_mission
 from asterion.bot.vde_missions_ui import render_vde_mission
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
-    DESBRAVAR_LOCAL_BY_KEY,
-    DESBRAVAR_LOCAL_PREFIX,
+    DESBRAVAR_LOCATIONS,
     render_adventure,
     render_campaign,
-    render_desbravar,
     render_legacy,
     render_refuge_dashboard,
     render_world,
@@ -232,9 +231,27 @@ def _warehouse_error(code: str) -> str:
     }.get(code, "A transferência não pôde ser concluída.")
 
 
+_FREE_NAVIGATION = frozenset(
+    {"menu:back", "world:adventure", "world:local", "refuge:local", "dungeon:known"}
+)
+
+
+def _is_free_navigation(data: str | None) -> bool:
+    """Navegação que não é bloqueada por resultado de Desbravar pendente.
+
+    O resultado fica na tela de Desbravar até ser confirmado ali.
+    """
+    if not data:
+        return False
+    return data in _FREE_NAVIGATION or data.startswith(("world:map", "refuge:"))
+
+
 def _callback_page(data: str | None) -> int:
     token = (data or "").rsplit(":", 1)[-1]
     return int(token) if token.isdecimal() else 0
+
+
+DESBRAVAR_RANDOM = random.SystemRandom()
 
 
 def world_router(
@@ -643,7 +660,7 @@ def world_router(
             and isinstance(query.message, Message)
             and (
                 road_view.kind
-                in {"combat", "exploration", "hunt_queue", "hunt_defeat", "hunt_victory"}
+                in {"combat", "hunt_queue", "hunt_defeat", "hunt_victory"}
                 or road_view.kind.startswith("round_")
             )
         ):
@@ -854,7 +871,11 @@ def world_router(
             if isinstance(query.message, Message):
                 await present(query.message, render_road(road_view), images, edit=True)
             return True
-        if road_view is not None and road_view.kind == "exploration":
+        if (
+            road_view is not None
+            and road_view.kind == "exploration"
+            and not _is_free_navigation(query.data)
+        ):
             callback_attempt_id = exploration_callback_attempt_id(query)
             if (
                 callback_attempt_id == road_view.attempt_id
@@ -1028,6 +1049,20 @@ def world_router(
             return None
         return view
 
+    async def return_to_refuge(query: CallbackQuery):
+        """Move o personagem de um Local das Terras do Ocaso para o Refúgio (hub)."""
+        if road is None or not isinstance(query.message, Message):
+            return None
+        actor = query.from_user.id
+        current = await acknowledged_road_view(actor)
+        if current is None or current.location not in HUB_LOCATION_LABELS:
+            return None
+        if current.location != REFUGE:
+            moved = await road.travel_route(actor, REFUGE)
+            if moved is None or moved.location != REFUGE:
+                return None
+        return await refuge_world_view(query)
+
     async def refuge_brazier_screen(actor: int, view, *, recovered: bool = False):
         tag = await guilds.tag_of(actor) if guilds is not None else None
         return render_refuge_brazier(
@@ -1048,6 +1083,12 @@ def world_router(
             return
         await query.answer()
         view = await refuge_world_view(query)
+        if view is None and query.data == "refuge:local":
+            # ⚔️ Aventura → 🌒 Refúgio do Ocaso: depois de um Desbravar o personagem fica
+            # no Local sorteado. O Refúgio é o hub (TDO v1.0.18 §33.1, volta custa 0):
+            # confirma os resultados pendentes, leva o personagem ao Refúgio e abre o hub.
+            # Nunca cai na tela antiga de Local (``Local Atual · Charneca da Fuligem``).
+            view = await return_to_refuge(query)
         if view is None:
             await restore_context(query)
             return
@@ -1098,32 +1139,53 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """Menu ⛰️ Desbravar (decisão do autor): Masmorras, Refúgio e os Locais.
+        """⚔️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
 
-        É navegação de interface: abrir o menu não move o personagem.
+        Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
+        Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
+        Local, primeiro o Refúgio; ida e volta custam 0) e gera o evento do Desbravar.
+        A Câmara do Poente usa os monstros e eventos das Ruínas do Vigia.
         """
         if await foreground(query):
             await query.answer()
             return
-        await query.answer()
-        if not isinstance(query.message, Message):
+        if road is None or not isinstance(query.message, Message):
+            await query.answer()
             return
-        view = await service.resume(query.from_user.id)
+        actor = query.from_user.id
+        view = await acknowledged_road_view(actor)
         if view is None or view.location not in HUB_LOCATION_LABELS:
+            await query.answer()
             await restore_context(query)
             return
-        await present(
-            query.message,
-            render_desbravar(region_key_of(view.location)),
-            images,
-            edit=True,
-        )
+        if view.location != REFUGE:
+            view = await road.travel_route(actor, REFUGE)
+        if view is None or view.location != REFUGE:
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
+            return
+        pool = tuple(label for label in view.route_destinations if label in DESBRAVAR_LOCATIONS)
+        if not pool:
+            await query.answer("Nenhum Local descoberto para desbravar.", show_alert=True)
+            return
+        destination = DESBRAVAR_RANDOM.choice(pool)
+        view = await road.travel_route(actor, destination)
+        if view is None or view.location != destination:
+            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
+            return
+        event = await road.explore(actor)
+        if event is not None and event.kind == "explore_throttle":
+            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
+            await query.answer("Aguarde um instante.")
+            await present(query.message, render_road(view), images, edit=True)
+            return
+        await query.answer()
+        await present(query.message, render_road(event or view), images, edit=True)
 
     @router.callback_query(F.data.regexp(r"^tdo:explore:ack:[0-9a-fA-F]{32}$"))
     async def tdo_explore_after_combat(query: CallbackQuery):
-        """[← Desbravar] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
+        """[← Aventura] da vitória ou derrota de luta do Desbravar (decisão 2026-11-29).
 
-        Confirma o resultado e abre o menu ⛰️ Desbravar.
+        Confirma o resultado e abre o menu ⛰️ Aventura.
         """
         if await foreground(query):
             await query.answer()
@@ -1139,7 +1201,21 @@ def world_router(
             or current.kind != "exploration"
             or current.attempt_id != attempt_id
         ):
-            await restore_context(query)
+            # Clique repetido ou antigo: sem atividade pendente, volta à Aventura (nunca
+            # a Local Atual); havendo combate ou resultado novo, mostra esse contexto.
+            pending = current is not None and (
+                current.kind in {"invalid_location", "combat", "exploration", "hunt_victory", "hunt_defeat"}
+                or current.kind.startswith("round_")
+            )
+            if pending or current is None or current.location not in HUB_LOCATION_LABELS:
+                await restore_context(query)
+                return
+            await present(
+                query.message,
+                render_adventure(region_key_of(current.location)),
+                images,
+                edit=True,
+            )
             return
         view = await road.acknowledge_result(query.from_user.id, attempt_id)
         if view is None or view.location not in HUB_LOCATION_LABELS:
@@ -1147,49 +1223,39 @@ def world_router(
             return
         await present(
             query.message,
-            render_desbravar(region_key_of(view.location)),
+            render_adventure(region_key_of(view.location)),
             images,
             edit=True,
         )
 
-    @router.callback_query(F.data.startswith(DESBRAVAR_LOCAL_PREFIX))
-    async def tdo_desbravar_local(query: CallbackQuery):
-        """Toque num Local do Desbravar: vai ao Local pelo hub e gera um evento dele.
+    @router.callback_query(F.data == "tdo:explore:back")
+    async def tdo_explore_back(query: CallbackQuery):
+        """↩️ Retornar do molde de resultado do Desbravar (Vitória, Derrota e Descoberta).
 
-        A ida segue o hub (TDO v1.0.18 §33.1): de outro Local, primeiro o Refúgio; ida e
-        volta custam 0. O evento é o Desbravar canônico do Local (combate, missão,
-        descoberta ou narrativa). A Câmara do Poente usa os monstros e eventos das Ruínas
-        do Vigia (decisão do autor 2026-11-29).
+        Confirma os resultados pendentes e abre a ⚔️ Aventura; com combate ou outro
+        contexto ativo, mostra esse contexto.
         """
         if await foreground(query):
             await query.answer()
             return
+        await query.answer()
         if road is None or not isinstance(query.message, Message):
-            await query.answer()
             return
-        destination = DESBRAVAR_LOCAL_BY_KEY.get(
-            (query.data or "").removeprefix(DESBRAVAR_LOCAL_PREFIX)
-        )
         view = await acknowledged_road_view(query.from_user.id)
-        if destination is None or view is None or view.location not in HUB_LOCATION_LABELS:
-            await query.answer()
+        if (
+            view is None
+            or view.location not in HUB_LOCATION_LABELS
+            or view.kind in {"combat", "hunt_victory", "hunt_defeat", "exploration"}
+            or view.kind.startswith("round_")
+        ):
             await restore_context(query)
             return
-        if view.location != destination and view.location != REFUGE:
-            view = await road.travel_route(query.from_user.id, REFUGE)
-        if view is not None and view.location != destination:
-            view = await road.travel_route(query.from_user.id, destination)
-        if view is None or view.location != destination:
-            await query.answer("Este Local não está disponível neste momento.", show_alert=True)
-            return
-        event = await road.explore(query.from_user.id)
-        if event is not None and event.kind == "explore_throttle":
-            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
-            await query.answer("Aguarde um instante.")
-            await present(query.message, render_road(view), images, edit=True)
-            return
-        await query.answer()
-        await present(query.message, render_road(event or view), images, edit=True)
+        await present(
+            query.message,
+            render_adventure(region_key_of(view.location)),
+            images,
+            edit=True,
+        )
 
     @router.callback_query(F.data == "tdo:explore:go")
     async def tdo_explore_action(query: CallbackQuery):
@@ -1208,12 +1274,23 @@ def world_router(
         await present(query.message, render_explore_result(result), images, edit=True)
 
     async def acknowledged_road_view(actor: int):
-        """Confirma um resultado de Caçada pendente, como ``road:local`` já faz."""
+        """Confirma os resultados pendentes (Caçada e/ou Desbravar), como ``road:local`` já faz.
+
+        Uma luta do Desbravar deixa dois resultados a confirmar (o da luta e o da tentativa);
+        cada confirmação pode revelar o próximo, então confirma em sequência.
+        """
         view = await road.resume(actor)
-        if view is not None and view.kind == "hunt_defeat":
-            view = await road.acknowledge_defeat(actor)
-        elif view is not None and view.kind == "hunt_victory":
-            view = await road.acknowledge_result(actor)
+        for _ in range(4):
+            if view is None:
+                break
+            if view.kind == "hunt_defeat":
+                view = await road.acknowledge_defeat(actor)
+            elif view.kind == "hunt_victory":
+                view = await road.acknowledge_result(actor)
+            elif view.kind == "exploration" and view.attempt_id is not None:
+                view = await road.acknowledge_result(actor, view.attempt_id)
+            else:
+                break
         return view
 
     @router.callback_query(
@@ -1795,7 +1872,8 @@ def world_router(
                 f"Poção de Vigor indisponível.{current}", show_alert=True
             )
         else:
-            await query.answer(f"Vigor recuperado · {value}/100.")
+            maximum = view.max_vigor if view is not None else value
+            await query.answer(f"Vigor recuperado · {value}/{maximum}.")
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 
@@ -2072,7 +2150,7 @@ def world_router(
 
     @router.callback_query(F.data == "adv:hub")
     async def adventure_hub(query: CallbackQuery):
-        # Decisão do autor 2026-11-26 §3–§4: ⚔️ Aventura é entrada do Menu Principal e
+        # Decisão do autor 2026-11-26 §3–§4: ⛰️ Aventura é entrada do Menu Principal e
         # abre o próprio submenu também nas Terras do Ocaso (só navegação).
         if await foreground(query):
             await query.answer()
@@ -3111,7 +3189,7 @@ def world_router(
             screen = render_p3(p3_view)
         else:
             screen = Screen(
-                "✒️ Oren Cal\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
                 "Não há uma missão disponível para conversar no momento.",
                 "oren_cal",
                 InlineKeyboardMarkup(
@@ -3146,7 +3224,7 @@ def world_router(
             rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
             if p3_view.status == "active":
                 p3_label = (
-                    "Falar com Oren Cal · Sob Galhos Calcinados"
+                    "Falar com Oren · Sob Galhos Calcinados"
                     if p3_view.step == 5
                     else "Sob Galhos Calcinados · Em Andamento"
                 )
@@ -3367,10 +3445,10 @@ def world_router(
             objective, local = "Alcançar o Refúgio do Ocaso", "Refúgio do Ocaso"
             context = "Mais adiante, a estrada deixa de ser apenas ruína. Pedras empilhadas, madeira reaproveitada e pontos de luz surgem através da fuligem."
         elif p1_view.step == 5:
-            objective, local = "Falar com Alda Veyr", "Refúgio do Ocaso"
+            objective, local = "Falar com Alda", "Refúgio do Ocaso"
             context = "Uma mulher observa a estrada antes mesmo de olhar para você. Sua atenção passa primeiro pelas marcas da fuligem, depois por suas armas e só então pelo seu rosto."
         elif p1_view.step == 6:
-            objective, local = "Conhecer Oren Cal", "Refúgio do Ocaso"
+            objective, local = "Conhecer Oren", "Refúgio do Ocaso"
             context = "Alda indica um homem cercado por folhas, tábuas riscadas e fragmentos trazidos das estradas. Ele organiza cada peça como se perder uma palavra fosse tão grave quanto perder uma pessoa."
         else:
             objective, local = "Ativar o Braseiro do Refúgio", "Refúgio do Ocaso"
@@ -3480,6 +3558,10 @@ def world_router(
             known.update(await varzeas_missions.known_locations(actor))
         if altos_missions is not None:
             known.update(await altos_missions.known_locations(actor))
+        if road is not None:
+            # Decisão do autor 2026-11-29 (Entrega 3): a Passagem achada no Desbravar
+            # libera a Região seguinte no Mapa, somada à liberação pela história.
+            known.update(await road.passage_known_locations(actor))
         current = None
         road_view = None
         if road is not None:
@@ -3526,24 +3608,24 @@ def world_router(
                     explore_message = explore_view.result_text
         dungeon = None
         family_by_location = {
-            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:crypt"),
-            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:galleries"),
-            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:sanctuary"),
+            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:m:c"),
+            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:m:g"),
+            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:m:s"),
             NARETH_CANAIS: (
                 "dungeon.nareth.galerias_meridiano",
-                "dungeon:nareth-galleries",
+                "dungeon:m:n",
             ),
             NARETH_OBSERVATORIO: (
                 "dungeon.nareth.observatorio_afundado",
-                "dungeon:nareth-observatory",
+                "dungeon:m:o",
             ),
             CONFINS_ESTRADAS_AUSENTES_LABEL: (
                 "dungeon.confins.arquivo_retorno",
-                "dungeon:confins-arquivo",
+                "dungeon:m:a",
             ),
             CONFINS_NO_CENTRAL_LABEL: (
                 "dungeon.confins.camara_contradicoes",
-                "dungeon:confins-contradicoes",
+                "dungeon:m:v",
             ),
         }
         family = family_by_location.get(view.location)
@@ -3940,11 +4022,11 @@ def world_router(
         elif key == "refuge":
             lines.extend(["", "🔥 Braseiro do Refúgio · Descoberto"])
         elif key == "camara":
-            lines.extend(["", "Sem Caçada, Desbravar, Ronda ou Braseiro. Volta ao Refúgio."])
+            lines.extend(["", "Sem Desbravar ou Braseiro. Volta ao Refúgio."])
         elif key == "nareth_camara":
             lines.extend(["", "Local de clímax · Acesso aberto pela Campanha."])
         elif key == "varzeas_camara":
-            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Caçada, Ronda ou Braseiro permanente."])
+            lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
 
         fast_travel_allowed = (
             (p2_view is None or p2_view.status != "active")
@@ -4267,17 +4349,8 @@ def world_router(
             edit=True,
         )
 
-    # Chegada preferida em cada Região (o abrigo/hub); sem ela, o primeiro Braseiro
-    # conhecido da Região.
-    region_hubs = {
-        "tdo": REFUGE,
-        "vde": VDE_VIGILIA,
-        "nareth": NARETH_POSTO,
-        "varzeas": VARZEAS_PORTO,
-        "altos": ALTOS_ABRIGO_LABEL,
-        "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
-    }
-
+    # A chegada preferida em cada Região (abrigo/hub) fica em MAP_REGION_HUBS
+    # (application/road.py), dentro de travel_map_region.
     @router.callback_query(F.data.startswith(MAP_GO_PREFIX))
     async def map_region_go(query: CallbackQuery):
         """Decisão do autor 2026-11-29: tocar na Região do Mapa teleporta até ela.
@@ -4298,27 +4371,13 @@ def world_router(
         if current is not None and region_key_of(current) == key:
             await query.answer()
             return
-        candidates = [
-            (brazier_id, location)
-            for brazier_id, _label, location in (
-                road_view.brazier_destinations if road_view is not None else ()
-            )
-            if location in known and region_key_of(location) == key
-        ]
-        candidates.sort(key=lambda item: item[1] != region_hubs.get(key))
-        blocked = (
-            not candidates
-            or road_view is None
-            or road_view.brazier_id is None
-            or any(
-                view is not None and view.status == "active"
-                for view in (p2_view, p3_view, p4_view)
-            )
+        blocked = any(
+            view is not None and view.status == "active"
+            for view in (p2_view, p3_view, p4_view)
         )
-        if blocked:
-            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
-            return
-        view = await road.travel_brazier(query.from_user.id, candidates[0][0])
+        # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região liberada
+        # (história ou Passagem), inclusive saindo das Terras do Ocaso.
+        view = None if blocked else await road.travel_map_region(query.from_user.id, key)
         if view is None:
             await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
             return

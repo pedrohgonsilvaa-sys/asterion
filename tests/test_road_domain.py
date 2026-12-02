@@ -135,14 +135,16 @@ def assert_prepared_action_cleared(state):
 def test_prepared_action_commits_cooldown_once_and_expires_by_enemy_opportunity():
     state = prepared_alpha()
     enemy = state.fighters["enemy"]
-    preparation_opportunity = enemy.opportunity
+    # Desbravar abre com o jogador: a criatura prepara na 1ª oportunidade dela e já
+    # espera (hold) na 2ª, dentro da mesma rodada da primeira ação do jogador.
+    preparation_opportunity = enemy.opportunity - 1
     committed_cooldown = enemy.cooldowns["leap"]
 
     assert committed_cooldown == preparation_opportunity + 4
 
     state = act(state, "defend")
     enemy = state.fighters["enemy"]
-    assert enemy.opportunity == preparation_opportunity + 1
+    assert enemy.opportunity == preparation_opportunity + 2
     assert enemy.cooldowns["leap"] == committed_cooldown
     assert [event.action for event in state.events].count("leap") == 1
 

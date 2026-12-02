@@ -14,6 +14,7 @@ from asterion.domain.armor_proficiency import (
     ARMOR_TERMS,
     INITIAL_ARMOR_CLASS,
     NATURAL_ARMOR_BY_CLASS,
+    VESTE_STARTING_CLASSES,
     ArmorTerms,
     parse_armor_class,
 )
@@ -32,12 +33,13 @@ async def owned_armor_classes(session: AsyncSession, character_id: UUID) -> froz
             CharacterArmorProficiency.character_id == character_id
         )
     )
-    # Errante: Armadura Leve é Proficiência natural (sem compra, sem nível), derivada da Classe.
     character_class = await session.scalar(
         select(Character.character_class).where(Character.id == character_id)
     )
+    implicit = {INITIAL_ARMOR_CLASS} if character_class in VESTE_STARTING_CLASSES else set()
+    # Errante: Armadura Leve é Proficiência natural (sem compra, sem nível), derivada da Classe.
     natural = NATURAL_ARMOR_BY_CLASS.get(character_class or "", frozenset())
-    return frozenset(rows.all()) | {INITIAL_ARMOR_CLASS} | natural
+    return frozenset(rows.all()) | implicit | natural
 
 
 def item_armor_class(item: EquipmentItem) -> str | None:

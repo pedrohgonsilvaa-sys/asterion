@@ -260,12 +260,35 @@ def npc_key(name: str) -> str:
     return f"npc.{_slug(name)}"
 
 
+# First name shown in presentations -> file name (without extension) in assets/npcs.
+_NPC_FILE_BY_FIRST_NAME = {
+    "Alda": "alda veyr",
+    "Corvin": "corvin brumn",
+    "Darian": "darian veyr",
+    "Doren": "doren vask",
+    "Edran": "edran vhalor",
+    "Hesa": "hesa tor",
+    "Oren": "oren cal",
+    "Sila": "sila renn",
+    "Torren": "torren vhal",
+    "Vael": "vael orin",
+}
+_NPC_PRESENTATION_MARKS = ("✒", "🪖", "⚒")
+
+
 def npc_key_from_text(text: str) -> str | None:
-    """Key of the NPC speaking on a screen whose first line is "✒️ <Name>"."""
+    """Key of the NPC speaking on a screen whose first line starts with a presentation mark.
+
+    Presentations show "Nome, a Alcunha" (no surname), so the first name picks the file.
+    """
     first = text.splitlines()[0].strip() if text else ""
-    if not first.startswith("✒"):
+    if not first.startswith(_NPC_PRESENTATION_MARKS):
         return None
-    name = first.lstrip("✒️ ").split(" · ")[0].strip()
+    body = re.sub(r"^[^\w]+", "", first)
+    head = re.split(r",| · ", body, maxsplit=1)[0].strip()
+    if head in _NPC_FILE_BY_FIRST_NAME:
+        return npc_key(_NPC_FILE_BY_FIRST_NAME[head])
+    name = body.split(" · ")[0].strip()
     return npc_key(name) if name else None
 
 
@@ -329,6 +352,20 @@ def _creature_id_for_fighter(fighter, key: str) -> str | None:
     return None
 
 
+def creature_result_image_key(
+    name: str | None, location: str | None, variant: str | None = None
+) -> str | None:
+    """Arte da criatura (mapa + estado) para as telas de resultado; ``None`` sem criatura."""
+    if not name:
+        return None
+    creature_id = next(
+        (cid for cid, creature in _CREATURES_BY_ID.items() if creature.name == name), None
+    )
+    if creature_id is None:
+        return None
+    return creature_image_key(creature_id, location, variant)
+
+
 def with_creature_art(
     screen: Screen,
     combat,
@@ -352,6 +389,44 @@ def with_creature_art(
                 ),
             )
     return screen
+
+
+def dungeon_art_stem(family_id: str) -> str | None:
+    """File stem used by creature art inside a Masmorra (``cripta``, ``galerias_vigia``...)."""
+    entry = _DUNGEONS.get(family_id)
+    return entry[1] if entry else None
+
+
+def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
+    """Top art of a Masmorra combat: the first living enemy at this Masmorra.
+
+    Falls back to the Masmorra's own art (``fallback_image_key``) when the creature has
+    no picture there.
+    """
+    stem = dungeon_art_stem(family_id)
+    if stem is None:
+        return screen
+    fighters = getattr(combat, "fighters", {})
+    living = sorted(
+        (
+            (fighter, key)
+            for key, fighter in fighters.items()
+            if (getattr(fighter, "side", "") or ("player" if key == "player" else "enemy"))
+            == "enemy"
+            and getattr(fighter, "hp", 0) > 0
+            and not getattr(fighter, "encounter_hidden", False)
+        ),
+        key=lambda pair: (getattr(pair[0], "id", ""), pair[1]),
+    )
+    for fighter, key in living:
+        creature_id = _creature_id_for_fighter(fighter, key)
+        if creature_id:
+            return replace(
+                screen,
+                image_key=creature_image_key(creature_id, stem),
+                fallback_image_key=family_id,
+            )
+    return replace(screen, image_key=family_id)
 
 
 def _boss_identity(value: str) -> str:
@@ -513,6 +588,9 @@ def _monster_location_stems() -> dict[str, tuple[str, ...]]:
         folder = _location_region_folder(location_id)
         if folder:
             stems[folder].add(_location_art_stem(location_id))
+    # Arte da criatura dentro de cada Masmorra: ``criatura.<stem da Masmorra>.vNN``.
+    for folder, stem in _DUNGEONS.values():
+        stems[folder].add(stem)
     return {folder: tuple(sorted(folder_stems)) for folder, folder_stems in stems.items()}
 
 

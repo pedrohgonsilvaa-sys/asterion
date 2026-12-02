@@ -10,9 +10,22 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.prologue import CombatView
-from asterion.bot.asset_catalog import with_boss_transformation_art, with_creature_art
+from asterion.bot.asset_catalog import (
+    with_boss_transformation_art,
+    with_creature_art,
+    with_dungeon_creature_art,
+)
 from asterion.bot.creation_ui import COPY, Screen
-from asterion.bot.prologue_ui import art_label
+from asterion.bot.prologue_ui import (
+    _prologue_card,
+    art_label,
+    class_emoji,
+)
+from asterion.bot.road_combat_text import (
+    fill_local,
+    road_creature_text_for_name,
+    road_narrations_for_name,
+)
 from asterion.domain.combat import (
     Combat,
     CombatConsumableOption,
@@ -383,6 +396,13 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.purification.nareth.iii": "n",
     "consumable.heal.varzeas.iv": "W",
     "consumable.purification.varzeas.iv": "w",
+    "consumable.antidote.nareth.iii": "an",
+    "consumable.protection.nareth.iii": "pn",
+    "consumable.dispeller.nareth.iii": "dn",
+    "consumable.antidote.varzeas.iv": "av",
+    "consumable.protection.varzeas.iv": "pv",
+    "consumable.dispeller.varzeas.iv": "dv",
+    "consumable.warding.varzeas.iv": "rv",
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 
@@ -541,7 +561,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
         return {"c": "combat", "i": "items", "t": "targets"}.get(self.parent)
 
 
-HISTORY_HEADING = "<b>📜 Histórico:</b>"
+HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
 def number(value: Decimal | int) -> str:
@@ -870,7 +890,10 @@ def event_line(
     event: CombatEvent,
     *,
     viewer_key: str | None = None,
+    compact: bool = False,
 ) -> str:
+    """Linha do Histórico. ``compact`` (molde 1x1) deixa efeitos/barreira/cura para as
+    linhas próprias do HUD 1x1 e não repete anotações de classe no fim da linha."""
     actor = _fighter_for_event(
         state, event.actor_entity_id or event.actor
     )
@@ -886,14 +909,21 @@ def event_line(
     )
     actor_name = escape(actor.name)
     if event.action.startswith("prepare:"):
-        action_id = event.action.split(":", 1)[1]
-        action = state.enemy_actions.get(action_id)
-        label = escape(action.name if action else "ataque")
-        return f"☄️ <b>{actor_name}</b> prepara <b>{label}</b>."
+        # Só existe evento de preparação quando o domínio guardou a Ação Preparada
+        # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto
+        # em nenhum Histórico (nem nas telas de missão/chefe).
+        target = _fighter_for_event(state, event.target)
+        target_part = f" contra <b>{escape(target.name)}</b>" if target is not None else ""
+        return f"☄️ <b>{actor_name}</b> prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"🛡️ <b>{actor_name}</b> usa Defender."
+        return f"🛡️ <b>{actor_name}</b> usou Defender."
     if event.action == "hold":
-        return f"✨ <b>{actor_name}</b> aguarda."
+        side = _fighter_side(state, actor_key) if actor_key else event.actor
+        if side != "player":
+            # Espera do motor sem consequência mecânica: não vira ruído no Histórico
+            # (nada de "aguarda" opaco).
+            return ""
+        return f"⏳ <b>{actor_name}</b> perdeu a oportunidade."
     if event.action == "resguardo:block":
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         target = _fighter_for_event(state, event.target)
@@ -917,6 +947,8 @@ def event_line(
         return f"{line}{' ' + removal if removal else ''}"
     target = _fighter_for_event(state, event.target) or actor
     target_name = escape(target.name)
+    if event.barrier_value and compact:
+        return ""  # a Barreira tem linha própria no Histórico (sem o nome da Arte)
     if event.barrier_value:
         duration = (
             action.target_barrier_duration
@@ -925,22 +957,21 @@ def event_line(
             and (target.id != actor.id or action.target_mode in {"ally", "ally_or_self"})
             else action.self_barrier_duration
         )
+        # O Histórico mostra o resultado, nunca o nome da Arte.
         if action.heal_coefficient:
             line = (
-                f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> "
-                f"em <b>{target_name}</b>. Cura efetiva · "
+                f"✨ <b>{actor_name}</b> cura <b>{target_name}</b>. Cura efetiva · "
                 f"<code>{number(event.effective_healing)}</code> HP. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         else:
             line = (
-                f"🛡️ <b>{actor_name}</b> ergue <b>{escape(action.name)}</b> "
+                f"🛡️ <b>{actor_name}</b> ergue uma Barreira "
                 f"em <b>{target_name}</b>. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         update = _class_resource_update_line(state, event, viewer_key)
         return f"{line}{' ' + update if update else ''}"
-    label = action.name
     emoji = (
         "⚔️"
         if event.actor == "player" and event.action == "attack"
@@ -949,30 +980,42 @@ def event_line(
         else "🐺"
     )
     if event.actor == "player" and event.action == "attack":
-        line = (
-            f"{emoji} <b>{actor_name}</b> ataca <b>{target_name}</b> "
-            f"e causa <b>{number(event.damage)} de dano</b>."
-        )
+        if event.critical:
+            line = (
+                f"💥 <b>CRÍTICO!</b> <b>{actor_name}</b> causou "
+                f"<b>{number(event.damage)} de dano!</b>"
+            )
+        else:
+            line = (
+                f"⚔️ <b>{actor_name}</b> causou "
+                f"<b>{number(event.damage)} de dano.</b>"
+            )
+    elif action.heal_coefficient and event.healed and compact:
+        return ""  # a cura tem linha própria no Histórico
     elif action.heal_coefficient and event.healed:
         line = (
-            f"❤️ <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
-            f"<b>{target_name}</b> e recupera <code>{number(event.healed)}</code> HP."
+            f"❤️ <b>{actor_name}</b> cura <b>{target_name}</b> em "
+            f"<code>{number(event.healed)}</code> HP."
         )
+    elif action.target_effects and not action.coefficient and compact:
+        return ""  # os efeitos têm linhas próprias no Histórico
     elif action.target_effects and not action.coefficient:
         line = (
-            f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> "
-            f"em <b>{target_name}</b>."
+            f"✨ <b>{actor_name}</b> aplicou um efeito em <b>{target_name}</b> "
+            "através de uma habilidade."
         )
+    elif compact:
+        line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
         line = (
-            f"{emoji} <b>{actor_name}</b> usa <b>{escape(label)}</b> em "
-            f"<b>{target_name}</b> e causa <b>{number(event.damage)} de dano</b>."
+            f"{emoji} <b>{actor_name}</b> causou <b>{number(event.damage)} de dano</b> "
+            f"em <b>{target_name}</b>."
         )
-    if event.critical:
-        line += " Crítico."
+    if event.critical and not (event.actor == "player" and event.action == "attack"):
+        line = "💥 <b>CRÍTICO!</b> " + line
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
-    if event.effect_id:
+    if event.effect_id and not compact:
         effect_stat = event.applied_effect_stat or action.effect_stat or "attack"
         if event.applied_effect_stat:
             stat_label = {"attack": "ATQ", "defense": "DEF", "agility": "AGI"}.get(
@@ -994,8 +1037,11 @@ def event_line(
                 f"{stat_label}</code> por <code>{action.duration}T</code>."
             )
         else:
-            line += f" {target_name} recebe o efeito <b>{escape(event.effect_id)}</b>."
-    if event.actor_effect_id:
+            line += f" {target_name} recebe um efeito."
+    if event.actor_effect_id and compact:
+        if action.self_effect_kind == "buff":
+            return ""  # o buff próprio tem linha própria no Histórico
+    elif event.actor_effect_id:
         stat_label = {"attack": "ATQ", "defense": "DEF", "agility": "AGI"}.get(
             action.self_effect_stat or "attack",
             action.self_effect_stat or "ATQ",
@@ -1004,15 +1050,16 @@ def event_line(
         duration = f"<code>{action.self_effect_duration}T</code>"
         if action.self_effect_kind == "buff":
             line = (
-                f"✨ <b>{actor_name}</b> usa <b>{escape(action.name)}</b> e eleva a própria "
-                f"{stat_label} em <code>{magnitude}%</code> por {duration}."
+                f"✨ <b>{actor_name}</b> eleva a própria "
+                f"{stat_label} em <code>{magnitude}%</code> por {duration} "
+                "através de uma habilidade."
             )
         else:
             line += (
                 f" <b>{actor_name}</b> reduz a própria {stat_label} em "
                 f"<code>{magnitude}%</code> por {duration}."
             )
-    if event.path_per_bonus > 0:
+    if event.path_per_bonus > 0 and not compact:
         owner_key = next(
             (
                 key
@@ -1037,7 +1084,8 @@ def event_line(
     if update:
         line += f" {update}"
     if (
-        "luminar.fulgor_gerado" in event.path_triggers
+        not compact
+        and "luminar.fulgor_gerado" in event.path_triggers
         and viewer_key in state.fighters
         and _fighter_side(state, actor_key) == _fighter_side(state, viewer_key)
     ):
@@ -1052,7 +1100,8 @@ def event_line(
                 f"<code>{int(luminar['remaining'])}T</code>."
             )
     if (
-        "tecelao.trama_gerada" in event.path_triggers
+        not compact
+        and "tecelao.trama_gerada" in event.path_triggers
         and viewer_key in state.fighters
     ):
         owner_key = next(
@@ -1077,7 +1126,8 @@ def event_line(
                 f"<b>{escape(origin_name)}</b>."
             )
     if (
-        "oraculo.pressagio_offensive_criado" in event.path_triggers
+        not compact
+        and "oraculo.pressagio_offensive_criado" in event.path_triggers
         and viewer_key in state.fighters
     ):
         owner_key = next(
@@ -1102,7 +1152,8 @@ def event_line(
                     f"· <code>{int(mark['remaining'])}T</code>."
                 )
     if (
-        "oraculo.pressagio_defensive_criado" in event.path_triggers
+        not compact
+        and "oraculo.pressagio_defensive_criado" in event.path_triggers
         and viewer_key in state.fighters
     ):
         owner_key = next(
@@ -1588,6 +1639,233 @@ def _turn_line(state: Combat, turn: int) -> str:
     return turn_line(turn, turn_seconds_left(state))
 
 
+def art_cooldown_notice(state: Combat, action: str) -> str | None:
+    """Aviso do clique numa Arte em recarga (``a1``..``a3``); ``None`` se ela pode agir.
+
+    Só informa: quem executa (ou recusa) a Arte continua sendo o domínio.
+    """
+    if state.result:
+        return None
+    if action == "defend":
+        player = state.fighters.get("player")
+        if player is None or player.last_action != "defend":
+            return None
+        return "Defender está em tempo de recarga, falta 1 turno."
+    if not action.startswith("a") or action[1:] not in {"1", "2", "3"}:
+        return None
+    active = (
+        state.configuration_snapshot.get("active_arts", ())
+        if isinstance(state.configuration_snapshot, dict)
+        else ()
+    )
+    art_id = next(
+        (
+            entry.get("art_id")
+            for entry in active
+            if isinstance(entry, dict) and str(entry.get("slot")) == action[1:]
+        ),
+        None,
+    )
+    player = state.fighters.get("player")
+    if art_id is None or player is None:
+        return None
+    remaining = player.cooldowns.get(art_id, 0) - player.opportunity
+    if remaining <= 0:
+        return None
+    definition = player_actions_for(state, "player").get(art_id)
+    name = art_label(definition.name, art_id) if definition is not None else "Arte"
+    faltam = "falta 1 turno" if remaining == 1 else f"faltam {remaining} turnos"
+    return f"{name} está em tempo de recarga, {faltam}."
+
+
+def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) -> list[str] | None:
+    """Molde 1x1 (Estado A limpo / Estado B com efeitos e Histórico); ``None`` fora dele."""
+    from asterion.bot import combat_duel_hud as duel
+
+    if view.context not in duel.DUEL_CONTEXTS or len(state.fighters) != 2:
+        return None
+    rival_key = next((key for key in state.fighters if key != player_key), None)
+    if rival_key is None:
+        return None
+    pve = view.context == "road"
+    if pve:
+        enemy = state.fighters[rival_key]
+        road_text = road_creature_text_for_name(enemy.name)
+        variants = road_narrations_for_name(enemy.name, view.location or "")
+        if variants is None:
+            narrative = duel.to_html(duel.choose_narrative("pve_fallback", state.id))
+        else:
+            chosen = variants[state.id.int % len(variants)]
+            narrative = f"{road_text.emoji} <i>{escape(chosen)}</i>"
+        rival_icon = road_text.emoji
+    else:
+        narrative = duel.to_html(duel.choose_narrative(
+                duel.NARRATIVE_KEY.get(view.context, view.context), state.id
+            ))
+        rival_icon = class_emoji(state.fighters[rival_key].character_class)
+    resolved = duel.has_resolved_action(state)
+    lines = [
+        narrative,
+        "",
+        *duel.fighter_card(state, rival_key, player_key, icon=rival_icon, with_effects=resolved),
+        "",
+        *duel.fighter_card(
+            state,
+            player_key,
+            player_key,
+            icon=class_emoji(player.character_class),
+            with_effects=resolved,
+        ),
+        "",
+    ]
+    if resolved:
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                "",
+                *duel.history_lines(state, player_key),
+                "",
+            ]
+        )
+    return lines
+
+
+def _dungeon_card(
+    state: Combat, key: str, viewer_key: str, *, icon: str, color: str, with_effects: bool
+) -> list[str]:
+    from asterion.bot import combat_duel_hud as duel
+
+    fighter = state.fighters[key]
+    lines = [
+        f"{icon} <b>{escape(fighter.name)}</b>",
+        f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
+        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+    ]
+    if with_effects:
+        lines.extend(
+            duel.chunk_effects(
+                duel.effect_tokens(state, fighter, duel.class_tokens(state, key, viewer_key))
+            )
+        )
+    return lines
+
+
+def _dungeon_living_enemy_keys(state: Combat) -> list[str]:
+    return sorted(
+        (
+            key
+            for key in state.fighters
+            if _fighter_side(state, key) == "enemy"
+            and not state.fighters[key].encounter_hidden
+            and state.fighters[key].hp > 0
+        ),
+        key=lambda key: (state.fighters[key].id, key),
+    )
+
+
+def dungeon_enemy_cards(
+    state: Combat,
+    viewer_key: str,
+    *,
+    with_effects: bool,
+    keys: list[str] | None = None,
+    family_id: str | None = None,
+) -> list[str]:
+    """Cartões 🟥 dos inimigos vivos, separados por linha em branco (combate e alvos)."""
+    prepared_source = _fighter_for_event(state, state.prepared_source)
+    lines: list[str] = []
+    for key in _dungeon_living_enemy_keys(state) if keys is None else keys:
+        fighter = state.fighters[key]
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                viewer_key,
+                icon=dungeon_enemy_icon(
+                    fighter, family_id, prepared=prepared_source is fighter
+                ),
+                color="🟥",
+                with_effects=with_effects,
+            )
+        )
+        lines.append("")
+    return lines
+
+
+def dungeon_enemy_icon(fighter, family_id: str | None = None, *, prepared: bool = False) -> str:
+    from asterion.bot.dungeon_texts import enemy_emoji
+
+    return enemy_emoji(fighter, family_id, prepared=prepared)
+
+
+def _dungeon_hud_lines(
+    view: CombatView, state: Combat, player_key: str, active_key: str | None
+) -> list[str]:
+    """Molde do Desbravar para a Masmorra: narração, inimigos, jogador(es) e Histórico."""
+    from asterion.bot import combat_duel_hud as duel
+    from asterion.bot.dungeon_texts import combat_narration
+
+    resolved = duel.has_resolved_action(state)
+    narration = combat_narration(view)
+    lines: list[str] = [narration, ""] if narration else []
+    if getattr(view, "member_status", None) == "defeated":
+        lines.extend(
+            [
+                "💀 Você foi derrotado neste encontro. "
+                "A expedição continua em modo de observação.",
+                "",
+            ]
+        )
+    lines.extend(
+        dungeon_enemy_cards(
+            state,
+            player_key,
+            with_effects=resolved,
+            family_id=getattr(view, "family_id", None),
+        )
+    )
+    if state.prepared_action:
+        prepared = state.enemy_actions.get(state.prepared_action)
+        source = _fighter_for_event(state, state.prepared_source)
+        if prepared is not None and source is not None:
+            # Estado preparado visível, sem o nome da Arte.
+            lines.extend([f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""])
+    allies = sorted(
+        (key for key in state.fighters if _fighter_side(state, key) == "player"),
+        key=lambda key: (state.fighters[key].id, key),
+    )
+    # Solo: só o cartão do jogador. Grupo: o seu primeiro, depois os aliados.
+    viewer = getattr(view, "combat_actor_key", None)
+    if viewer not in state.fighters:
+        viewer = player_key
+    allies.sort(key=lambda key: key != viewer)
+    group = len(allies) > 1
+    for key in allies:
+        fighter = state.fighters[key]
+        class_icon = class_emoji(fighter.character_class)
+        icon = (
+            f"👉 {class_icon}"
+            if group and key == active_key
+            else "✨"
+            if group
+            else class_icon
+        )
+        lines.extend(
+            _dungeon_card(state, key, player_key, icon=icon, color="🟩", with_effects=resolved)
+        )
+        lines.append("")
+    recent = duel.history_lines(state, player_key)
+    lines.extend(
+        [
+            f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+            "",
+            "\n".join(recent) if recent else escape(state.opening_log or ""),
+            "",
+        ]
+    )
+    return lines
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -1651,7 +1929,14 @@ def _render_combat(view: CombatView) -> Screen:
     recent = [state.opening_log] + [
         event_line(state, event, viewer_key=player_key) for event in state.events
     ]
-    if is_party_combat:
+    duel_lines = _duel_hud_lines(view, state, player_key, player)
+    if duel_lines is not None:
+        lines = duel_lines
+        if view.consumable_notice:
+            lines[2:2] = [escape(view.consumable_notice), ""]
+    elif is_dungeon:
+        lines = _dungeon_hud_lines(view, state, player_key, active_key)
+    elif is_party_combat:
         lines = []
         if is_trial and view.trial_stage_caption:
             lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
@@ -1676,7 +1961,6 @@ def _render_combat(view: CombatView) -> Screen:
                 )
         lines.extend(
             [
-                _turn_line(state, player.opportunity),
                 f"<b>{escape(player.name)}</b>",
                 "",
             ]
@@ -1718,12 +2002,9 @@ def _render_combat(view: CombatView) -> Screen:
             prepared = state.enemy_actions.get(state.prepared_action)
             source = _fighter_for_event(state, state.prepared_source)
             if prepared is not None and source is not None:
+                # Estado preparado visível, sem o nome da Arte.
                 lines.extend(
-                    [
-                        f"☄️ <b>{escape(source.name)}</b> prepara "
-                        f"<b>{escape(prepared.name)}</b>.",
-                        "",
-                    ]
+                    [f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""]
                 )
         if state.flavor:
             lines.extend([escape(state.flavor), ""])
@@ -1736,30 +2017,85 @@ def _render_combat(view: CombatView) -> Screen:
             lines.extend(
                 _trial_fighter_card(state, key, icon=fighter_icon, viewer_key=player_key)
             )
-        lines.extend([HISTORY_HEADING, "\n".join(recent[-4:]), ""])
-    else:
-        enemy = state.fighters["enemy"]
-        lines = [
-            _turn_line(state, player.opportunity),
-            "",
-            f"<b>🐺 {escape(enemy.name)}</b>",
-            f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
-            hp_bar(enemy.hp, enemy.stats.hp),
-        ]
-        enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
-        if enemy_class_lines:
-            lines.extend(enemy_class_lines)
         lines.extend(
             [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
                 "",
-                state.flavor,
+                "\n".join(recent[-4:]),
                 "",
-                f"👉 {icon} <b>{escape(player.name)}</b>",
-                f"❤️ <code>{number(player.hp)}/{number(player.stats.hp)}</code>",
-                hp_bar(player.hp, player.stats.hp),
             ]
         )
-        lines.extend(["", HISTORY_HEADING, "\n".join(recent[-4:]), ""])
+    else:
+        enemy = state.fighters["enemy"]
+        road_text = (
+            road_creature_text_for_name(enemy.name)
+            if view.context == "road"
+            else None
+        )
+        if road_text is not None:
+            # Molde do Prólogo: narração fixa, cartão do inimigo, cartão do personagem,
+            # turno e histórico (sem marcador de turno nem texto de cena do Desbravar).
+            lines = [
+                f"<i>{escape(fill_local(road_text.narration, view.location or ''))}</i>",
+                "",
+                *_prologue_card(
+                    road_text.emoji, enemy.name, enemy.hp, enemy.stats.hp, color="🟥"
+                ),
+                "",
+            ]
+            enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
+            if enemy_class_lines:
+                lines.extend([*enemy_class_lines, ""])
+            opening = f"{road_text.emoji} <i>{escape(road_text.opening)}</i>"
+            lines.extend(
+                [
+                    *_prologue_card(
+                        class_emoji(player.character_class),
+                        player.name,
+                        player.hp,
+                        player.stats.hp,
+                    ),
+                    "",
+                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>",
+                    "",
+                    "\n".join(recent[-4:]) or opening,
+                    "",
+                ]
+            )
+            history_heading = (
+                f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
+            )
+        else:
+            lines = [
+                f"<b>🐺 {escape(enemy.name)}</b>",
+                f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
+                hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
+            ]
+            enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
+            if enemy_class_lines:
+                lines.extend(enemy_class_lines)
+            lines.extend(
+                [
+                    "",
+                    state.flavor,
+                    "",
+                    f"👉 {icon} <b>{escape(player.name)}</b>",
+                    f"❤️ <code>{number(player.hp)}/{number(player.stats.hp)}</code>",
+                    hp_bar(player.hp, player.stats.hp),
+                ]
+            )
+            lines.extend(
+                [
+                    "",
+                    f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                    "",
+                    "\n".join(recent[-4:]),
+                    "",
+                ]
+            )
+            history_heading = (
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>"
+            )
         status_lines: list[str] = []
         if enemy.barrier > 0 and enemy.barrier_remaining != 0:
             duration = _barrier_duration_summary(enemy)
@@ -1812,7 +2148,8 @@ def _render_combat(view: CombatView) -> Screen:
                 0,
                 player.cooldowns.get(action_id, 0) - player.opportunity,
             )
-            if remaining:
+            # Combate da estrada (Desbravar): a Arte em recarga fica no botão, sem CD no texto.
+            if remaining and view.context != "road":
                 active_art_cooldowns.append(
                     f"⏳ {escape(action.name)} · CD<code>{remaining}</code>"
                 )
@@ -1821,7 +2158,7 @@ def _render_combat(view: CombatView) -> Screen:
                 status_lines.append("")
             status_lines.extend(active_art_cooldowns)
         if status_lines:
-            insert_at = lines.index(HISTORY_HEADING)
+            insert_at = lines.index(history_heading)
             lines[insert_at:insert_at] = status_lines
         if view.consumable_notice:
             lines[8:8] = [escape(view.consumable_notice), ""]
@@ -1837,21 +2174,56 @@ def _render_combat(view: CombatView) -> Screen:
     target_button_rows = []
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
-    available = sorted(available, key=lambda key: basics_first.get(key, 2))
+    if view.context == "road" and available:
+        # Arte em recarga continua como botão, na mesma posição; o clique é barrado no
+        # handler com um aviso (a validação de recarga do domínio segue valendo).
+        arts_in_cooldown = [
+            key
+            for key in player_actions
+            if key.startswith(("class_art.", "path_art."))
+            and key not in available
+            and player.cooldowns.get(key, 0) > player.opportunity
+        ]
+        order = {key: index for index, key in enumerate(player_actions)}
+        # Defender usado na oportunidade anterior: continua visível como recarga (1).
+        defend_cooldown = (
+            ["defend"] if "defend" not in available and player.last_action == "defend" else []
+        )
+        available = sorted(
+            [*available, *arts_in_cooldown, *defend_cooldown],
+            key=lambda key: (basics_first.get(key, 2), order.get(key, len(order))),
+        )
+    else:
+        available = sorted(available, key=lambda key: basics_first.get(key, 2))
     for action in available:
         if action == "attack":
-            label, hint = "⚔️ Atacar", "⚔️ Atacar · Causa Dano"
+            label, hint = "⚔️ Atacar", ""
         elif action == "defend":
-            label, hint = "🛡️ Defender", "🛡️ Defender · Reduz Dano até seu próximo Turno"
+            label, hint = "🛡️ Defender", ""
+            if view.context == "road" and player.last_action == "defend":
+                label = "⏳🛡️ Defender (1)"
         else:
             art = player_actions[action]
             clean = art.name.removeprefix("🎴 ").strip().removeprefix("🗡️ ")
             # Bloco UI 1 §7: the button is the character's real Art, emoji + name.
             label = art_label(art.name, action)
+            # Arte em recarga: o nome do botão mostra quantos turnos faltam.
+            remaining_turns = player.cooldowns.get(action, 0) - player.opportunity
+            if remaining_turns > 0:
+                label = (
+                    f"⏳{label} ({remaining_turns})"
+                    if duel_lines is not None
+                    else f"{label} · ⏳ {remaining_turns}T"
+                )
             hint = clean
-        if not is_trial:
+        if not is_trial and not is_dungeon and hint and duel_lines is None:
             lines.append(hint)
-            if action not in {"attack", "defend"}:
+        if (
+            not is_trial
+            and not is_dungeon
+            and duel_lines is None
+            and action not in {"attack", "defend"}
+        ):
                 lines.extend(
                     _action_resource_hints(
                         state, player_key, action, player_actions[action]
@@ -1992,7 +2364,7 @@ def _render_combat(view: CombatView) -> Screen:
             ).pack()
         buttons.append(InlineKeyboardButton(text=label, callback_data=callback))
 
-    if not is_trial and state.tutorial_stage == "normal" and not state.result:
+    if not is_trial and not is_dungeon and state.tutorial_stage == "normal" and not state.result:
         remaining = max(0, player.cooldowns.get("art", 0) - player.opportunity)
         if remaining:
             art = player_actions.get("art")
@@ -2034,6 +2406,8 @@ def render_combat(view: CombatView) -> Screen:
         base = with_creature_art(
             render_prologue_combat(view, base.keyboard), view.combat, ENCOUNTER_LOCATION
         )
+    if view.context == "dungeon" and view.consumable_screen is None:
+        base = with_dungeon_creature_art(base, view.combat, getattr(view, "family_id", ""))
     screen = with_boss_transformation_art(base, view.combat)
     if view.encounter_id is not None:
         screen = replace(screen, media_seed=f"encounter:{view.encounter_id}")
