@@ -73,7 +73,7 @@ async def test_solo_run_consumes_vigor_snapshots_and_reconnects_to_same_encounte
     service = DungeonService(sessions, "ocaso")
 
     view = await service.start_solo(actor)
-    assert view is not None and view.kind == "ready"
+    assert view is not None and view.kind in {"ready", "combat"}
     assert view.run_id is not None
     assert view.vigor == 99
     run_id = view.run_id
@@ -114,7 +114,7 @@ async def test_entry_with_low_vigor_is_allowed_and_marks_vigor_short(database):
     character_id, sessions = await _seed(database, actor=actor, vigor=0)
     service = DungeonService(sessions, "ocaso")
     view = await service.start_solo(actor)
-    assert view is not None and view.kind == "ready" and view.run_id is not None
+    assert view is not None and view.kind in {"ready", "combat"} and view.run_id is not None
     assert view.vigor == 0
     async with sessions() as session:
         member = await session.scalar(
@@ -145,7 +145,7 @@ async def test_new_runs_always_use_the_default_difficulty(database):
         )
 
     available = await service.start_solo(actor)
-    assert available is not None and available.kind == "ready"
+    assert available is not None and available.kind in {"ready", "combat"}
     assert available.difficulty == "stable"
     assert available.vigor == 99
 

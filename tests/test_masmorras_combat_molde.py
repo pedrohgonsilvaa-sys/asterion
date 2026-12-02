@@ -8,6 +8,7 @@ from asterion.bot.combat_ui import class_trial_action_ids
 from asterion.bot.dungeon_texts import combat_narration
 from asterion.bot.dungeon_ui import render_dungeon_targets, render_dungeons
 from asterion.infrastructure.db.models import DungeonRun, WorldState
+from tests.test_dungeon_multiplayer import _form_matchmade_party, _seed_party
 from tests.test_masmorras_v1 import CRYPT, _callbacks, _labels, _seed, _win_current_encounter
 
 
@@ -85,3 +86,24 @@ async def test_solo_abandon_during_combat_ends_the_run(database):
         run = await session.scalar(select(DungeonRun).where(DungeonRun.id == view.run_id))
         assert run.status == "failed"
     assert await service.resume(actor) is None
+
+
+@pytest.mark.asyncio
+async def test_group_leader_abandon_during_combat_hands_combat_to_next_member(database):
+    actors = (791040, 791041)
+    sessions, _ids = await _seed_party(database, actors)
+    service = DungeonService(sessions, "ocaso")
+    entered = await _form_matchmade_party(service, actors, CRYPT)
+    assert entered.kind == "combat"
+
+    left = await service.abandon(actors[0], entered.run_id, entered.state_version)
+
+    assert left.kind == "left"
+    assert await service.resume(actors[0]) is None
+    heir = await service.resume(actors[1])
+    assert heir.kind == "combat" and heir.run_id == entered.run_id
+    assert heir.combat.fighters["member_1"].hp == 0
+    assert heir.combat.fighters["member_2"].hp > 0
+    async with sessions() as session:
+        run = await session.get(DungeonRun, entered.run_id)
+        assert run.status == "active"

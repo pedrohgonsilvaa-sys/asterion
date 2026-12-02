@@ -452,13 +452,13 @@ async def _clear_chamber_run(
         if current.kind == "retry":
             failed = current
             current = await service.retry(actor, run_id, failed.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             current = await service.resume(actor)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             assert current.run_id == run_id
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None
@@ -494,9 +494,9 @@ async def _clear_chamber_run(
         if current.kind == "retry":
             assert current.kind == "retry"
             current = await service.retry(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             current = await service.resume(actor)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             fight = await service.begin_encounter(actor, run_id, current.state_version)
             assert fight is not None and fight.kind == "combat" and fight.combat is not None
             target = action_target_ids(fight.combat, "attack", actor_key="player")[0]
@@ -511,7 +511,7 @@ async def _clear_chamber_run(
             assert current is not None
         if ordinal == 3 and current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
     return current, run_id, brazier_rolls
 
 

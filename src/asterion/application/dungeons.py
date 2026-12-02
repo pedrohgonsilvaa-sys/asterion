@@ -2316,8 +2316,9 @@ class DungeonService:
                             heir_shell.status = "completed"
                         await session.flush()
                         canonical.character_id = heir.character_id
-                        heir.foreground_activity_id = canonical.id
                         member.foreground_activity_id = None
+                        await session.flush()
+                        heir.foreground_activity_id = canonical.id
                         await session.flush()
                     for row in others_active:
                         row_shell = await session.get(GameActivity, row.foreground_activity_id)

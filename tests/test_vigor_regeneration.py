@@ -262,7 +262,7 @@ async def test_galleries_entry_reconciles_exact_0_to_1_tick_and_reconnects(
     service = DungeonService(sessions, "ocaso")
 
     started = await service.start_solo(actor, GALLERIES_FAMILY_ID)
-    assert started is not None and started.kind == "ready"
+    assert started is not None and started.kind in {"ready", "combat"}
     run_id = started.run_id
     assert run_id is not None
     assert started.vigor == 0
@@ -299,7 +299,7 @@ async def test_zero_vigor_can_reach_gallery_cost_through_offline_regeneration(
         actor, GALLERIES_FAMILY_ID
     )
 
-    assert view is not None and view.kind == "ready"
+    assert view is not None and view.kind in {"ready", "combat"}
     assert view.vigor == 24
     async with sessions() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))

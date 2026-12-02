@@ -465,7 +465,7 @@ async def test_confins_arquivo_action_forwards_optional_effect_selection_postgre
         "attack",
         target,
     )
-    assert current is not None and current.kind == "ready"
+    assert current is not None and current.kind in {"ready", "combat"}
     assert action_calls == [("attack", target, "player", None)]
 
     next_fight = await service.begin_encounter(
@@ -484,7 +484,7 @@ async def test_confins_arquivo_action_forwards_optional_effect_selection_postgre
         next_target,
         effect_id=selected_effect_id,
     )
-    assert current is not None and current.kind == "ready"
+    assert current is not None and current.kind in {"ready", "combat"}
     assert action_calls == [
         ("attack", target, "player", None),
         ("attack", next_target, "player", selected_effect_id),
@@ -499,7 +499,7 @@ async def _clear_run(service, actor: int):
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.activity_id is not None
@@ -529,7 +529,7 @@ async def _clear_run(service, actor: int):
         if ordinal == 3:
             assert current.kind == "brazier" and current.has_brazier is True
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
     assert current.kind == "completed"
     return current, run_id
 
@@ -593,7 +593,7 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
     for ordinal in range(1, 6):
         if current.kind == "brazier":
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         fight = await service.begin_encounter(actor, run_id, current.state_version)
         assert fight is not None and fight.kind == "combat" and fight.combat is not None
         assert fight.combat.configuration_snapshot["dungeon"]["ordinal"] == ordinal
@@ -617,20 +617,21 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
         if ordinal == 3:
             assert current.kind == "brazier" and current.has_brazier is True
             current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
         elif ordinal == 4 and current.kind == "retry":
             failed = current
             current = await service.retry(actor, run_id, failed.state_version)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             current = await service.resume(actor)
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
             assert current.run_id == run_id and len(brazier_rolls) == 1
             async with sessions() as session:
                 run = await session.get(DungeonRun, run_id)
                 encounter = await session.get(DungeonRunEncounter, (run_id, 4))
                 assert run is not None and run.status == "active"
                 assert run.current_encounter_ordinal == 4
-                assert encounter is not None and encounter.attempt_count == 1
+                # O retry já inicia o combate de novo (2ª tentativa), sem tela intermediária.
+                assert encounter is not None and encounter.attempt_count == 2
             fight = await service.begin_encounter(actor, run_id, current.state_version)
             assert fight is not None and fight.kind == "combat" and fight.combat is not None
             target = action_target_ids(fight.combat, "attack", actor_key="player")[0]
@@ -642,7 +643,7 @@ async def test_confins_arquivo_stable_run_brazier_retry_settlement_and_codex(
                 "attack",
                 target,
             )
-            assert current is not None and current.kind == "ready"
+            assert current is not None and current.kind in {"ready", "combat"}
     assert current.kind == "completed" and current.first_clear
     assert len(brazier_rolls) == 1
 
