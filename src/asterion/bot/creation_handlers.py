@@ -621,7 +621,8 @@ def creation_router(
                 return await tdo_refuge_screen(actor, world_view) or render_world(world_view)
         if prologue is not None:
             view = await prologue.resume(actor)
-            if view is not None:
+            # /start only resumes a fight still in progress; a settled victory is not replayed.
+            if view is not None and (world_fallback or view.combat.result is None):
                 if world is not None and world_fallback:
                     world_view = await world.resume(actor)
                     if world_view is not None:
