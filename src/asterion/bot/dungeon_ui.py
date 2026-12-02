@@ -17,7 +17,12 @@ from asterion.bot.combat_ui import (
     render_combat,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.dungeon_texts import combat_narration
+from asterion.bot.dungeon_texts import (
+    combat_narration,
+    defeat_brazier_text,
+    family_text,
+    is_solo,
+)
 from asterion.bot.tdo_navigation_labels import MAIN_MENU_CALLBACK, MAIN_MENU_LABEL
 from asterion.bot.ui_format import (
     back,
@@ -68,21 +73,6 @@ DUNGEON_INTRO_TEXT = (
     "avança. As paredes guardam marcas de quem esteve aqui antes — e nem todas parecem ter "
     "partido."
 )
-# Contração "de + artigo" de cada nome, para o texto de Entrada da fonte (§6).
-FAMILY_CONTRACTION = {
-    "dungeon.tdo.cripta_ocaso": "da",
-    "dungeon.tdo.galerias_vigia": "das",
-    "dungeon.vde.fosso_raizes": "do",
-    "dungeon.vde.santuario_no_antigo": "do",
-    "dungeon.nareth.galerias_meridiano": "das",
-    "dungeon.nareth.observatorio_afundado": "do",
-    "dungeon.varzeas.enfermaria_afundada": "da",
-    "dungeon.varzeas.cisterna_transferencia": "da",
-    "dungeon.altos.pedreira_contrapeso": "da",
-    "dungeon.altos.bastilha_profunda": "da",
-    "dungeon.confins.arquivo_retorno": "do",
-    "dungeon.confins.camara_contradicoes": "da",
-}
 # Feito de primeira conclusão de cada Masmorra (knowledge_catalog). Sem Feito: sem linha.
 FIRST_CLEAR_FEATS = {
     "dungeon.tdo.cripta_ocaso": "Silêncio entre os Nomes",
@@ -94,27 +84,6 @@ FIRST_CLEAR_FEATS = {
     "dungeon.varzeas.enfermaria_afundada": "Sem Paciente",
     "dungeon.varzeas.cisterna_transferencia": "Fluxo Contido",
 }
-ABANDON_TEXT = (
-    "Ainda é possível voltar. Mas uma expedição abandonada não espera por quem escolhe "
-    "deixá-la para trás. Você deixará esta Masmorra agora. Seu progresso nesta incursão será "
-    "encerrado, enquanto a expedição dos demais participantes continuará."
-)
-FAILED_TEXT = (
-    "O último aventureiro cai, e o silêncio toma os corredores. Sem um Braseiro para sustentar "
-    "o retorno, a incursão termina ali — as portas da Cripta permanecem fechadas atrás dos "
-    "derrotados. As recompensas provisórias da incursão foram perdidas. O que foi descoberto, "
-    "observado e registrado permanece na memória dos aventureiros."
-)
-EXPIRED_TEXT = (
-    "O silêncio tomou os corredores antes que a incursão pudesse chegar ao fim. A passagem "
-    "perdeu seu ritmo, e a expedição foi encerrada. As antigas pedras voltaram a se fechar "
-    "sobre o caminho, deixando para trás apenas o eco dos passos que não chegaram ao fim."
-)
-COMPLETED_TEXT = (
-    "O último guardião enfim silencia. A pressão que ocupava os corredores desaparece pouco a "
-    "pouco, e as pedras da Cripta voltam a carregar apenas o peso do tempo. O grupo sobreviveu "
-    "às profundezas do Ocaso."
-)
 EXIT_LABEL = "🚪 Sair da Masmorra"
 ABANDON_LABEL = "🚪 Abandonar"
 LOBBY_STATUS = {"joined": "No grupo", "confirmed": "Confirmado", "invited": "Convidado"}
@@ -130,15 +99,6 @@ def _emoji(family_id: str) -> str:
 
 def _dungeon_title(view: DungeonView) -> str:
     return f"{_emoji(view.family_id)} <b>{escape(view.dungeon_name)}</b>"
-
-
-def _entry_text(view: DungeonView) -> str:
-    contraction = FAMILY_CONTRACTION.get(view.family_id, "da")
-    return (
-        f"As portas de pedra {contraction} {view.dungeon_name} se fecham atrás do grupo. "
-        "O som do lado de fora desaparece, e o corredor devolve apenas o peso dos próprios "
-        "passos."
-    )
 
 
 def _notice(view: DungeonView) -> str | None:
@@ -225,9 +185,14 @@ def _lobby(view: DungeonView) -> Screen:
     return Screen(text, "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows))
 
 
-def _closed(view: DungeonView, title: str, text: str) -> Screen:
+def _story(view: DungeonView, key: str) -> str:
+    """Texto da Masmorra (já em HTML itálico) na variante Solo/Grupo da run."""
+    return family_text(view.family_id, key, solo=is_solo(view))
+
+
+def _closed(view: DungeonView, title: str, key: str) -> Screen:
     return Screen(
-        blocks(title, narrative(text)),
+        blocks(title, _story(view, key)),
         "dungeon_crypt",
         _kb([button(EXIT_LABEL, "dungeon:known")], _main_menu()),
         "HTML",
@@ -305,10 +270,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
     if view.kind == "brazier":
         text = blocks(
             "🔥 <b>Braseiro da Masmorra</b>",
-            narrative(
-                "O fogo permanece aceso entre as pedras e oferece um ponto seguro dentro da "
-                "incursão."
-            ),
+            _story(view, "brazier"),
             _members(view),
         )
         rows = (
@@ -324,32 +286,29 @@ def _render_dungeons(view: DungeonView) -> Screen:
         # Derrota com Braseiro ativo: a incursão continua no mesmo run_id.
         text = blocks(
             "💀 <b>Derrota</b>",
-            narrative(
-                "O grupo retorna ao último Braseiro ativo. Os personagens derrotados são "
-                "recuperados e a incursão continua."
-            ),
+            defeat_brazier_text(view.family_id, view.brazier_defeats, solo=is_solo(view)),
             _members(view),
         )
         rows = [[button("🔄 Retornar ao Braseiro", f"dungeon:r:{run}")]] if view.run_leader else []
         return Screen(text, "dungeon_crypt", _kb(*rows, abandon), "HTML")
     if view.kind == "ready":
-        story = _entry_text(view) if view.ordinal <= 1 else view.environment
+        story = _story(view, "entry") if view.ordinal <= 1 else combat_narration(view)
         rows = [[button("⚔️ Avançar", f"dungeon:e:{run}")]] if view.run_leader else []
         return Screen(
-            blocks(_dungeon_title(view), narrative(story) if story else None, _members(view)),
+            blocks(_dungeon_title(view), story or None, _members(view)),
             "dungeon_crypt",
             _kb(*rows, abandon),
             "HTML",
         )
     if view.kind == "failed":
-        return _closed(view, "💀 <b>Masmorra Fracassada</b>", FAILED_TEXT)
+        return _closed(view, "💀 <b>Masmorra Fracassada</b>", "defeat_final")
     if view.kind == "expired":
-        return _closed(view, "⌛ <b>Masmorra Expirada</b>", EXPIRED_TEXT)
+        return _closed(view, "⌛ <b>Masmorra Expirada</b>", "expired")
     if view.kind == "completed":
         feat = FIRST_CLEAR_FEATS.get(view.family_id) if view.first_clear else None
         text = blocks(
             "🏆 <b>Masmorra Concluída</b>",
-            narrative(COMPLETED_TEXT),
+            _story(view, "completed"),
             rewards(_reward(line, view) for line in view.reward_lines),
             f"✅ <b>Feito Desbloqueado</b> · {mono(feat)}" if feat else None,
         )
@@ -361,7 +320,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
         )
     if view.kind == "confirm_abandon" and view.run_id is not None:
         return Screen(
-            blocks(_dungeon_title(view), narrative(ABANDON_TEXT)),
+            blocks(_dungeon_title(view), _story(view, "abandon")),
             "dungeon_crypt",
             _kb(
                 [button("❌ Abandonar Masmorra", f"dungeon:a:{run}")],
@@ -422,7 +381,7 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
         callback = DungeonCombatCallback.for_intent(
             view.run_id, view.activity_id, state.version, action_index, f"d{index:x}"
         ).pack()
-        icon = dungeon_enemy_icon(fighter) if fighter.side == "enemy" else "✨"
+        icon = dungeon_enemy_icon(fighter, view.family_id) if fighter.side == "enemy" else "✨"
         rows.append([_button(f"{icon} {fighter.name}", callback)])
     rows.append(
         [
@@ -435,12 +394,14 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
         ]
     )
     narration = combat_narration(view)
-    cards = dungeon_enemy_cards(state, viewer, with_effects=False, keys=target_keys)
+    cards = dungeon_enemy_cards(
+        state, viewer, with_effects=False, keys=target_keys, family_id=view.family_id
+    )
     text = "\n".join(
         [
             "🎯 <b>Escolha o Alvo</b>",
             "",
-            *([f"<i>{escape(narration)}</i>", ""] if narration else []),
+            *([narration, ""] if narration else []),
             *cards,
         ]
     ).rstrip()

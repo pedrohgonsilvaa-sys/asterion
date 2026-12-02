@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from asterion.application.dungeons import DungeonService
 from asterion.bot.combat_ui import class_trial_action_ids
+from asterion.bot.dungeon_texts import combat_narration
 from asterion.bot.dungeon_ui import render_dungeon_targets, render_dungeons
 from asterion.infrastructure.db.models import DungeonRun, WorldState
 from tests.test_masmorras_v1 import CRYPT, _callbacks, _labels, _seed, _win_current_encounter
@@ -57,7 +58,10 @@ async def test_target_screen_has_cards_buttons_and_return(database):
     actions = class_trial_action_ids(second.combat, actor_key=second.combat_actor_key)
     screen = render_dungeon_targets(second, actions.index("attack"))
 
+    narration = combat_narration(second)
+    assert narration.startswith("<i>") and narration in render_dungeons(second).text
     assert screen.text.startswith("🎯 <b>Escolha o Alvo</b>")
+    assert narration in screen.text
     assert screen.text.count("🟥" * 10) >= 1 and screen.text.count("❤️") == 2
     labels = _labels(screen)
     assert len(labels) == 3 and labels[-1] == "↩️ Retornar"

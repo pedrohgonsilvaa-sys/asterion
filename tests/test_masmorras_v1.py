@@ -393,7 +393,7 @@ async def test_f_last_defeat_ends_run_with_failed_screen(database):
     async with sessions() as session:
         assert (await session.get(DungeonRun, entered.run_id)).status == "failed"
     screen = render_dungeons(failed)
-    assert screen.text.startswith("💀 <b>Masmorra Fracassada</b>\n\n<i>O último aventureiro cai")
+    assert screen.text.startswith("💀 <b>Masmorra Fracassada</b>\n\n<i>Você cai, e o silêncio")
     assert _labels(screen) == ["🚪 Sair da Masmorra", "🏠 Menu Principal"]
     assert _callbacks(screen)[0] == "dungeon:known"
 
@@ -428,7 +428,8 @@ async def test_g_individual_abandon_keeps_group_running(database):
     follower = await service.resume(actors[1])
 
     confirm = render_dungeons(replace(follower, kind="confirm_abandon"))
-    assert "<i>Ainda é possível voltar." in confirm.text
+    assert "<i>Ainda dá para voltar. Mas a Cripta não espera" in confirm.text
+    assert "a expedição dos demais continua sem você" in confirm.text
     assert _labels(confirm) == ["❌ Abandonar Masmorra", "↩️ Retornar"]
 
     left = await service.abandon(actors[1], follower.run_id, follower.state_version)
@@ -483,7 +484,7 @@ async def test_h_run_expires_with_narrative_screen_and_no_refund(database):
         assert (await session.get(DungeonRun, entered.run_id)).status == "expired"
     assert await _vigor(sessions, character_id) == 99
     screen = render_dungeons(expired)
-    assert screen.text.startswith("⌛ <b>Masmorra Expirada</b>\n\n<i>O silêncio tomou")
+    assert screen.text.startswith("⌛ <b>Masmorra Expirada</b>\n\n<i>A Cripta esperou, e o tempo")
     assert "Vigor" not in screen.text and "devolvido" not in screen.text
     assert _callbacks(screen) == ["dungeon:known", "menu:back"]
 
@@ -531,9 +532,10 @@ def test_i_completion_screen_recipe_optional_and_feat_on_first_clear():
     first = render_dungeons(_view("completed", reward_lines=lines, first_clear=True))
     assert first.text == (
         "🏆 <b>Masmorra Concluída</b>\n\n"
-        "<i>O último guardião enfim silencia. A pressão que ocupava os corredores desaparece "
-        "pouco a pouco, e as pedras da Cripta voltam a carregar apenas o peso do tempo. O grupo "
-        "sobreviveu às profundezas do Ocaso.</i>\n\n"
+        "<i>A figura da última câmara silencia. A pressão que ocupava os corredores se desfaz "
+        "aos poucos. A cinza assenta, e as pedras da Cripta voltam a pesar só o que pesa o "
+        "tempo. Nenhum nome foi devolvido, mas o caminho ficou livre. Você atravessou o Ocaso "
+        "e saiu.</i>\n\n"
         "🎁 <b>Recompensas:</b>\n"
         "✨ <code>3.240 XP</code>\n"
         "🪙 <code>140 Coroas</code>\n"

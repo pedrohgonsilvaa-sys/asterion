@@ -981,6 +981,10 @@ class DungeonView:
     run_leader: bool = False
     # (classe, tag de guilda) de cada linha de party_members, na mesma ordem.
     party_identity: tuple[tuple[str, str | None], ...] = ()
+    # Solo = 1 membro na entrada; escolhe a variante dos textos (Solo/Grupo).
+    group_size: int = 1
+    # Derrotas com Braseiro da run (escolhe a variante 1-2-3 do texto de Derrota).
+    brazier_defeats: int = 0
 
 
 class DungeonService:
@@ -2600,6 +2604,7 @@ class DungeonService:
             participant.status = "active"
             participant_character.hp = participant.max_hp
         progress["retry_available"] = True
+        progress["brazier_defeats"] = int(progress.get("brazier_defeats", 0)) + 1
         run.progress = progress
         run.state_version += 1
         run.last_activity_at = datetime.now(UTC)
@@ -4672,6 +4677,8 @@ class DungeonService:
             invite_id=invite_id,
             member_status=member_status,
             run_leader=run_leader,
+            group_size=run.initial_group_size if run is not None else 1,
+            brazier_defeats=int(progress.get("brazier_defeats", 0)),
         )
 
     @staticmethod

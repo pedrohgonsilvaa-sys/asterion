@@ -1769,6 +1769,7 @@ def dungeon_enemy_cards(
     *,
     with_effects: bool,
     keys: list[str] | None = None,
+    family_id: str | None = None,
 ) -> list[str]:
     """Cartões 🟥 dos inimigos vivos, separados por linha em branco (combate e alvos)."""
     prepared_source = _fighter_for_event(state, state.prepared_source)
@@ -1780,7 +1781,9 @@ def dungeon_enemy_cards(
                 state,
                 key,
                 viewer_key,
-                icon=dungeon_enemy_icon(fighter, prepared=prepared_source is fighter),
+                icon=dungeon_enemy_icon(
+                    fighter, family_id, prepared=prepared_source is fighter
+                ),
                 color="🟥",
                 with_effects=with_effects,
             )
@@ -1789,10 +1792,10 @@ def dungeon_enemy_cards(
     return lines
 
 
-def dungeon_enemy_icon(fighter, *, prepared: bool = False) -> str:
+def dungeon_enemy_icon(fighter, family_id: str | None = None, *, prepared: bool = False) -> str:
     from asterion.bot.dungeon_texts import enemy_emoji
 
-    return enemy_emoji(fighter, prepared=prepared)
+    return enemy_emoji(fighter, family_id, prepared=prepared)
 
 
 def _dungeon_hud_lines(
@@ -1804,7 +1807,7 @@ def _dungeon_hud_lines(
 
     resolved = duel.has_resolved_action(state)
     narration = combat_narration(view)
-    lines: list[str] = [f"<i>{escape(narration)}</i>", ""] if narration else []
+    lines: list[str] = [narration, ""] if narration else []
     if getattr(view, "member_status", None) == "defeated":
         lines.extend(
             [
@@ -1813,7 +1816,14 @@ def _dungeon_hud_lines(
                 "",
             ]
         )
-    lines.extend(dungeon_enemy_cards(state, player_key, with_effects=resolved))
+    lines.extend(
+        dungeon_enemy_cards(
+            state,
+            player_key,
+            with_effects=resolved,
+            family_id=getattr(view, "family_id", None),
+        )
+    )
     if state.prepared_action:
         prepared = state.enemy_actions.get(state.prepared_action)
         source = _fighter_for_event(state, state.prepared_source)
