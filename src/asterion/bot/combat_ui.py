@@ -2046,7 +2046,8 @@ def _render_combat(view: CombatView) -> Screen:
             enemy_class_lines = _class_mechanic_status_lines(state, "enemy", player_key)
             if enemy_class_lines:
                 lines.extend([*enemy_class_lines, ""])
-            opening = f"{road_text.emoji} <i>{escape(road_text.opening)}</i>"
+            from asterion.bot import combat_duel_hud as duel
+
             lines.extend(
                 [
                     *_prologue_card(
@@ -2056,15 +2057,16 @@ def _render_combat(view: CombatView) -> Screen:
                         player.stats.hp,
                     ),
                     "",
-                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>",
-                    "",
-                    "\n".join(recent[-4:]) or opening,
-                    "",
                 ]
             )
-            history_heading = (
-                f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
-            )
+            # Decisão do autor: sem Histórico até a primeira ação; depois mostra o último turno.
+            if duel.has_resolved_action(state):
+                history_heading = (
+                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
+                )
+                lines.extend([history_heading, "", "\n".join(recent[-4:]), ""])
+            else:
+                history_heading = None
         else:
             lines = [
                 f"<b>🐺 {escape(enemy.name)}</b>",
@@ -2149,7 +2151,7 @@ def _render_combat(view: CombatView) -> Screen:
                 player.cooldowns.get(action_id, 0) - player.opportunity,
             )
             # Combate da estrada (Desbravar): a Arte em recarga fica no botão, sem CD no texto.
-            if remaining and view.context != "road":
+            if remaining and view.context not in {"road", "prologue"}:
                 active_art_cooldowns.append(
                     f"⏳ {escape(action.name)} · CD<code>{remaining}</code>"
                 )
@@ -2158,7 +2160,7 @@ def _render_combat(view: CombatView) -> Screen:
                 status_lines.append("")
             status_lines.extend(active_art_cooldowns)
         if status_lines:
-            insert_at = lines.index(history_heading)
+            insert_at = lines.index(history_heading) if history_heading else len(lines)
             lines[insert_at:insert_at] = status_lines
         if view.consumable_notice:
             lines[8:8] = [escape(view.consumable_notice), ""]
@@ -2174,7 +2176,7 @@ def _render_combat(view: CombatView) -> Screen:
     target_button_rows = []
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
-    if view.context == "road" and available:
+    if view.context in {"road", "prologue"} and available:
         # Arte em recarga continua como botão, na mesma posição; o clique é barrado no
         # handler com um aviso (a validação de recarga do domínio segue valendo).
         arts_in_cooldown = [
@@ -2200,7 +2202,7 @@ def _render_combat(view: CombatView) -> Screen:
             label, hint = "⚔️ Atacar", ""
         elif action == "defend":
             label, hint = "🛡️ Defender", ""
-            if view.context == "road" and player.last_action == "defend":
+            if view.context in {"road", "prologue"} and player.last_action == "defend":
                 label = "⏳🛡️ Defender (1)"
         else:
             art = player_actions[action]

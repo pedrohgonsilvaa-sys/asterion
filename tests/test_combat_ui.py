@@ -402,8 +402,9 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
     assert "O som se aproxima" not in screen.text
     view = await prologue.action(1, view.activity_id, view.combat.version, "defend")
     screen = render_combat(view)
+    # Defender em recarga continua visível no prólogo, com os turnos restantes no botão.
     assert [row[0].text for row in screen.keyboard.inline_keyboard] == [
-        "⚔️ Atacar", "🗡️ Golpe de Guarda"
+        "⚔️ Atacar", "⏳🛡️ Defender (1)", "🗡️ Golpe de Guarda"
     ]
     assert "· 🌐 <code>Turno 3</code>" in screen.text
     assert "usou Defender." in screen.text

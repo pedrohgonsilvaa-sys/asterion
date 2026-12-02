@@ -451,6 +451,18 @@ def combat_router(
                 if notice is not None:
                     await query.answer(notice, show_alert=True)
                     return
+        if road is None and data.action.startswith(("a", "defend")):
+            # Prólogo: mesma regra do Desbravar; o botão em recarga só avisa no clique.
+            current_prologue = await service.resume(query.from_user.id)
+            if (
+                current_prologue is not None
+                and current_prologue.context == "prologue"
+                and current_prologue.activity_id == activity_id
+            ):
+                notice = art_cooldown_notice(current_prologue.combat, data.action)
+                if notice is not None:
+                    await query.answer(notice, show_alert=True)
+                    return
         view = (
             await road.action(query.from_user.id, activity_id, data.version, data.action)
             if road
