@@ -293,7 +293,7 @@ async def test_s3_defeat_keeps_tracks_and_retry_materializes_new_cervo(database,
     assert defeated.progress["awaiting_retry"] is True
     async with sessions() as session:
         character = await session.get(Character, character_id)
-        assert character is not None and character.hp == character.max_hp
+        assert character is not None and character.hp == 1
         assert character.vigor == 61
         assert await session.scalar(
             select(RewardEvent.id).where(
@@ -331,7 +331,7 @@ async def test_p4_defeat_recovery_retry_uses_new_fixed_vigia(database, monkeypat
     assert defeated.progress["ruins_discovered"] is True
     async with sessions() as session:
         character = await session.get(Character, character_id)
-        assert character is not None and character.hp == character.max_hp
+        assert character is not None and character.hp == 1
         assert character.vigor == 61
         assert await session.scalar(
             select(RewardEvent.id).where(

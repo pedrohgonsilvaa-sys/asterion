@@ -265,7 +265,7 @@ def test_hunt_victory_follows_47_3_structure():
     assert screen.image_key == "local:Charneca da Fuligem"  # arte do local da luta
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
     assert pairs == [
-        ("⚔️ Continuar Desbravando", "tdo:explore"),
+        ("⚔️ Desbravar", "tdo:explore"),
         ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
     ]

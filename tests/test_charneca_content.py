@@ -550,7 +550,7 @@ async def test_charneca_hunt_defeat_recovers_at_discovered_brazier_and_persists(
             )
         )
         assert world.location == expected_location
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert character.vigor == 99
         assert stack.quantity == 1
         assert activity.status == "failed"
@@ -607,7 +607,7 @@ async def test_charneca_exploration_defeat_keeps_failed_attempt_and_recovery(dat
         assert attempt.progress["settled"] is True
         assert attempt.progress["recovery_brazier"] == "Braseiro do Refúgio"
         assert world.location == REFUGE
-        assert character.hp == character.max_hp
+        assert character.hp == 1
 
 
 @pytest.mark.asyncio
@@ -677,7 +677,7 @@ async def test_charneca_round_defeat_recovers_without_restarting_and_preparing_r
         assert state.status == "defeated"
         assert state.config_snapshot["recovery_location"] == REFUGE
         assert world.location == REFUGE
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert len(encounters) == 1
         assert encounters[0].status == "defeated"
 
@@ -778,7 +778,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
         ).all()
         assert state.status == "defeated"
         assert world.location == CHARNECA
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert len(encounters) == 2
         assert encounters[0].status == "completed"
         assert encounters[1].status == "defeated"
@@ -812,7 +812,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
             select(WorldState).where(WorldState.character_id == character.id)
         )
         assert world.location == CHARNECA
-        assert character.hp == character.max_hp
+        assert character.hp == 1
         assert await session.scalar(
             select(func.count(HuntRound.id)).where(
                 HuntRound.character_id == character.id
