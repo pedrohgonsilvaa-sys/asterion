@@ -2,30 +2,36 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 from asterion.bot import polling
-from asterion.bot.polling import clear_native_commands
+from asterion.bot.polling import BOT_COMMANDS, register_bot_commands
 
 
-async def test_clear_native_commands_removes_telegram_menu_entry():
+def test_start_is_the_only_native_command_with_friendly_description():
+    assert [(c.command, c.description) for c in BOT_COMMANDS] == [
+        ("start", "Abrir o Asterion")
+    ]
+
+
+async def test_register_bot_commands_publishes_start_to_native_menu():
     bot = MagicMock()
-    bot.delete_my_commands = AsyncMock()
+    bot.set_my_commands = AsyncMock()
 
-    await clear_native_commands(bot)
+    await register_bot_commands(bot)
 
-    bot.delete_my_commands.assert_awaited_once_with()
+    bot.set_my_commands.assert_awaited_once_with(BOT_COMMANDS)
 
 
-async def test_polling_clears_native_commands_before_starting_polling(monkeypatch):
+async def test_polling_registers_native_commands_before_starting_polling(monkeypatch):
     calls: list[str] = []
     bot = MagicMock()
     bot.session.close = AsyncMock()
 
-    async def delete_my_commands():
-        calls.append("delete_my_commands")
+    async def set_my_commands(commands):
+        calls.append("set_my_commands")
 
     async def start_polling(_bot):
         calls.append("start_polling")
 
-    bot.delete_my_commands = delete_my_commands
+    bot.set_my_commands = set_my_commands
     dispatcher = SimpleNamespace(start_polling=start_polling)
     runtime = SimpleNamespace(bot=bot, dispatcher=dispatcher)
     settings = SimpleNamespace(
@@ -40,4 +46,4 @@ async def test_polling_clears_native_commands_before_starting_polling(monkeypatc
 
     await polling._run()
 
-    assert calls == ["delete_my_commands", "start_polling"]
+    assert calls == ["set_my_commands", "start_polling"]
