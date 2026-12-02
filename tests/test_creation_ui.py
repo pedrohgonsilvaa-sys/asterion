@@ -531,11 +531,13 @@ async def test_telegram_failure_after_commit_is_recoverable(service, telegram):
     )
     with pytest.raises(TelegramForbiddenError):
         await dispatcher.feed_raw_update(telegram, callback_update(data))
-    assert (await service.start(10)).step == PROLOGUE
+    # Após a confirmação o rascunho vira o personagem, com outro ID: a semente da cena é esse ID.
+    prologue_state = await service.start(10)
+    assert prologue_state.step == PROLOGUE
     telegram.session.make_request.side_effect = None
     await dispatcher.feed_raw_update(telegram, message_update("/start"))
     assert telegram.session.make_request.call_args.args[1].text == render_scene(
-        "cinzas", seed=state.id.hex
+        "cinzas", seed=prologue_state.id.hex
     ).text
 
 
