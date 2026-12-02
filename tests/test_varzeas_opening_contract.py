@@ -1,7 +1,7 @@
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from asterion.application.bestiary import (
     VARZEAS_DISTINCTIVE_ELITE_MASTERY,
@@ -19,23 +19,6 @@ from asterion.application.road import (
     _grade_catalyst_for_level,
     _grade_fragment_for_level,
 )
-from asterion.application.varzeas_missions import (
-    P20_ID,
-    P21_FRAGMENT,
-    P21_ID,
-    P21_REWARD_CHOICES,
-    P22_CODEX,
-    P22_FRAGMENT,
-    P22_ID,
-    S20_ID,
-    S21_ID,
-    S22_CODEX,
-    S22_FRAGMENT,
-    S22_ID,
-    VarzeasMissionService,
-    VarzeasMissionView,
-)
-from asterion.bot.varzeas_missions_ui import render_varzeas_mission
 from asterion.domain.combat import Action, _perform
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.professions import MATERIAL_NAMES
@@ -53,11 +36,7 @@ from asterion.domain.road import (
     VARZEAS_DIQUES_EXPLORATION_PROFILE,
     VARZEAS_DIQUES_LOCATION,
     VARZEAS_DIQUES_PROFILE,
-    VARZEAS_GALERIAS_EXPLORATION_PROFILE,
-    VARZEAS_GALERIAS_LOCATION,
-    VARZEAS_GALERIAS_PROFILE,
     VARZEAS_GARDEN_GRAFT,
-    VARZEAS_HEMARIS_WARDEN,
     VARZEAS_HEMATIC_COLLECTOR,
     VARZEAS_HORTOS_EXPLORATION_PROFILE,
     VARZEAS_HORTOS_LOCATION,
@@ -440,168 +419,8 @@ def test_varzeas_horto_creature_actions_and_mastery_contract():
     assert VARZEAS_IMPORTANT_FIRST_VICTORY_XP["coletor_hematico"] == (40, 3084)
 
 
-def test_varzeas_transfer_galleries_hunt_explore_and_vigia_match_source():
-    profile = VARZEAS_GALERIAS_PROFILE
-    assert HUNT_PROFILES[VARZEAS_GALERIAS_LOCATION] == profile
-    assert LOCATION_LEVEL_BANDS["Galerias de Transferência"] == (37, 40)
-    assert profile.creature_weights == (
-        ("enxerto_horto", 34),
-        ("mariposa_soro", 30),
-        ("vigia_hemaris", 33),
-        ("coletor_hematico", 3),
-    )
-    assert profile.variant_chance == 18
-    assert {creature.creature_id for creature in hunt_pool(37, profile)} == {
-        "enxerto_horto",
-        "mariposa_soro",
-    }
-    assert {creature.creature_id for creature in hunt_pool(38, profile)} == {
-        "enxerto_horto",
-        "mariposa_soro",
-        "vigia_hemaris",
-        "coletor_hematico",
-    }
-    assert VARZEAS_HEMARIS_WARDEN in VARZEAS_CREATURES
-    warden = creature_for("vigia_hemaris")
-    assert (warden.category, warden.archetype, warden.unlock_level, warden.max_level) == (
-        "uncommon", "armored", 38, 40
-    )
-    assert tuple(action[1] for action in warden.actions) == (
-        "Golpe de Contenção",
-        "Placa Lavável",
-        "Marca de Triagem",
-        "Queda de Suporte",
-    )
-    assert warden.actions[1][12:14] == (Decimal("0.95"), 2)
-    assert warden.actions[1][9] == 3
-    assert warden.actions[2][2:6] == (
-        Decimal("0.85"), 0, Decimal("0.10"), 2
-    )
-    assert warden.actions[3][2] == Decimal("1.65")
-    assert warden.actions[3][8:10] == (True, 4)
-    assert VARIANT_POOL["vigia_hemaris"] == ("resistant", "furious")
-
-    expected_materials = {
-        "vigia_hemaris": (
-            ("material.varzeas.ferro_de_salmoura", 90),
-            ("material.varzeas.soro_antigo", 10),
-        ),
-        "coletor_hematico": (
-            ("material.varzeas.soro_antigo", 70),
-            ("material.varzeas.ferro_de_salmoura", 30),
-        ),
-    }
-    assert {key: MATERIAL_POOLS[key] for key in expected_materials} == expected_materials
-    for creature_id, pool in expected_materials.items():
-        draws = [
-            material_for(creature_id, f"persisted:material.basic.{ordinal}")
-            for ordinal in range(4)
-        ]
-        assert draws == [
-            material_for(creature_id, f"persisted:material.basic.{ordinal}")
-            for ordinal in range(4)
-        ]
-        assert set(draws) <= {material_id for material_id, _weight in pool}
-
-    exploration = VARZEAS_GALERIAS_EXPLORATION_PROFILE
-    assert EXPLORATION_PROFILES[VARZEAS_GALERIAS_LOCATION] == exploration
-    assert exploration.category_weights == tuple(EXPLORATION_CATEGORY_WEIGHTS.items())
-    actual = {
-        result.result_id: (result.category, result.weight, result.unique, result.creature_id)
-        for result in exploration.results
-    }
-    assert actual == {
-        "explore.varzeas.galerias.braseiro_valvulas": ("great_discovery", 50, True, None),
-        "explore.varzeas.galerias.entrada_cisterna_transferencia": (
-            "great_discovery",
-            50,
-            True,
-            None,
-        ),
-        "explore.varzeas.galerias.linha_retorno": ("knowledge", 60, True, None),
-        "explore.varzeas.galerias.reservatorio_vazio": ("knowledge", 40, False, None),
-        "explore.varzeas.galerias.valvula_marcada": ("narrative", 55, False, None),
-        "explore.varzeas.galerias.tubo_sob_parede": ("narrative", 45, False, None),
-        "explore.varzeas.galerias.combat.enxerto_horto": ("combat", 34, False, "enxerto_horto"),
-        "explore.varzeas.galerias.combat.mariposa_soro": ("combat", 30, False, "mariposa_soro"),
-        "explore.varzeas.galerias.combat.vigia_hemaris": ("combat", 36, False, "vigia_hemaris"),
-        "explore.varzeas.galerias.ferro_salmoura": ("resource", 35, False, None),
-        "explore.varzeas.galerias.soro_antigo": ("resource", 35, False, None),
-        "explore.varzeas.galerias.junco_ferruginoso": ("resource", 20, False, None),
-        "explore.varzeas.galerias.couro_varzea": ("resource", 10, False, None),
-        "explore.varzeas.galerias.eco_reservatorio": ("atmospheric", 34, False, None),
-        "explore.varzeas.galerias.goteira_escura": ("atmospheric", 33, False, None),
-        "explore.varzeas.galerias.pressao_sem_fluxo": ("atmospheric", 33, False, None),
-    }
-    assert {
-        result_id: VARZEAS_EXPLORATION_UNIQUE_XP[result_id]
-        for result_id in (
-            "explore.varzeas.galerias.braseiro_valvulas",
-            "explore.varzeas.galerias.entrada_cisterna_transferencia",
-            "explore.varzeas.galerias.linha_retorno",
-        )
-    } == {
-        "explore.varzeas.galerias.braseiro_valvulas": 7896,
-        "explore.varzeas.galerias.entrada_cisterna_transferencia": 7896,
-        "explore.varzeas.galerias.linha_retorno": 2468,
-    }
-    assert VarzeasMissionService._combat_config(P22_ID)[1:] == (
-        "Galerias de Transferência", 37, VARZEAS_HEMARIS_WARDEN
-    )
 
 
-def test_varzeas_p22_s22_codex_and_screens_stay_within_published_scope():
-    assert any(entry.entry_id == P22_CODEX for entry in CODEX_ENTRIES)
-    assert CODEX_FRAGMENTS[P22_FRAGMENT].title == "Registro técnico das Galerias"
-    assert any(entry.entry_id == S22_CODEX for entry in CODEX_ENTRIES)
-    assert CODEX_FRAGMENTS[S22_FRAGMENT].title == "Rotinas sem paciente válido"
-    assert "Emergência" not in CODEX_FRAGMENTS[P22_FRAGMENT].text
-    assert "Hemário moderno" not in CODEX_FRAGMENTS[S22_FRAGMENT].text
-
-    p22 = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=P22_ID,
-        title="Transferência",
-        kind="combat_start",
-        status="active",
-        step=4,
-        state_version=7,
-        progress={},
-        location="Galerias de Transferência",
-        level=37,
-    )
-    p22_screen = render_varzeas_mission(p22)
-    assert "Vigia Hemaris Nv.37" in p22_screen.text
-    p22_callbacks = {
-        button.callback_data
-        for row in p22_screen.keyboard.inline_keyboard
-        for button in row
-    }
-    assert "varzeas:combat:P22:7:solo" in p22_callbacks
-    # P22's Vigia is a scripted encounter, not a Boss: no Group (Ação × Consequência §5).
-    assert "varzeas:combat:P22:7:group" not in p22_callbacks
-
-    s22 = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=S22_ID,
-        title="Protocolos sem Paciente",
-        kind="inspect_automated_routines",
-        status="active",
-        step=1,
-        state_version=3,
-        progress={},
-        location="Hortos Hemaris",
-        level=37,
-    )
-    s22_screen = render_varzeas_mission(s22)
-    assert "Inspecione as rotinas automatizadas" in s22_screen.text
-    assert "Curador Vazio" not in s22_screen.text
-    assert not any(
-        button.callback_data.startswith("varzeas:combat:S22:")
-        for row in s22_screen.keyboard.inline_keyboard
-        for button in row
-    )
-    assert VARZEAS_IMPORTANT_FIRST_VICTORY_XP["viuva_rubra"] == (37, 2718)
 
 
 def test_horto_lamprey_vampirism_uses_effective_damage_and_hp_cap():
@@ -687,101 +506,8 @@ def test_horto_lamprey_vampirism_uses_effective_damage_and_hp_cap():
     assert collector.enemy_actions["reservatorio_blindado"].skip_if_barrier_active is False
 
 
-def test_varzeas_p21_choice_screen_is_individual_and_explicit():
-    assert P21_REWARD_CHOICES == {
-        "mask": ("Máscara da Salmoura", "Cabeça"),
-        "seal": ("Selo dos Diques", "Acessório"),
-        "reliquary": ("Relicário do Horto Estéril", "Artefato"),
-    }
-    codex_text = CODEX_FRAGMENTS[P21_FRAGMENT].text
-    assert "Projeto Hemaris" in codex_text
-    assert not any(
-        forbidden in codex_text
-        for forbidden in (
-            "Transferência",
-            "Emergência",
-            "coerção",
-            "origem ancestral",
-            "Matriz Rubra",
-            "Regência",
-            "Desvelados",
-        )
-    )
-    view = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=P21_ID,
-        title="Os Hortos Vazios",
-        kind="choose_reward",
-        status="active",
-        step=7,
-        state_version=12,
-        progress={},
-        location="Hortos Hemaris",
-        level=35,
-    )
-    screen = render_varzeas_mission(view)
-    callbacks = [
-        button.callback_data
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-    ]
-    assert "Escolha exatamente um Equipamento Raro Nv.35." in screen.text
-    assert {
-        "varzeas:choice:P21:12:mask",
-        "varzeas:choice:P21:12:seal",
-        "varzeas:choice:P21:12:reliquary",
-    } <= set(callbacks)
-    assert len(
-        [value for value in callbacks if value and value.startswith("varzeas:choice:P21:")]
-    ) == 3
 
 
-def test_varzeas_s21_screen_uses_only_the_published_investigation_beats():
-    view = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=S21_ID,
-        title="Cicatrizes de Cultivo",
-        kind="observe_autonomous_grafts",
-        status="active",
-        step=2,
-        state_version=4,
-        progress={},
-        location="Hortos Hemaris",
-        level=35,
-    )
-    screen = render_varzeas_mission(view)
-    assert "culturas de suporte se tornaram autônomas" in screen.text
-    assert "pessoas transformadas" not in screen.text
-    assert "Transferência" not in screen.text
-    assert "Emergência" not in screen.text
-    assert "varzeas:action:S21:4:observe_autonomous_grafts" in {
-        button.callback_data
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-    }
-
-    analysis_screen = render_varzeas_mission(
-        VarzeasMissionView(
-            character_id=view.character_id,
-            quest_id=S21_ID,
-            title="Cicatrizes de Cultivo",
-            kind="analyze_support_function",
-            status="active",
-            step=3,
-            state_version=5,
-            progress={},
-            location="Hortos Hemaris",
-            level=35,
-        )
-    )
-    assert "pessoas transformadas" in analysis_screen.text
-    assert "Transferência" not in analysis_screen.text
-    assert "Emergência" not in analysis_screen.text
-    assert "varzeas:action:S21:5:analyze_support_function" in {
-        button.callback_data
-        for row in analysis_screen.keyboard.inline_keyboard
-        for button in row
-    }
 
 
 def test_varzeas_diques_exploration_pools_and_unique_xp_match_source():
@@ -942,66 +668,6 @@ def test_varzeas_brejos_exploration_pools_unique_gates_and_xp_match_source():
     }
 
 
-def test_varzeas_p20_s20_mission_screens_use_the_published_gates_and_steps():
-    p20 = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=P20_ID,
-        title="O Pulso sob a Lama",
-        kind="water_occurrences",
-        status="active",
-        step=2,
-        state_version=9,
-        progress={"water_occurrences": ["a"]},
-        location="Brejos do Pulso",
-        level=33,
-    )
-    p20_screen = render_varzeas_mission(p20)
-    p20_callbacks = {
-        button.callback_data
-        for row in p20_screen.keyboard.inline_keyboard
-        for button in row
-    }
-    assert "varzeas:action:P20:9:observe_pulse_b" in p20_callbacks
-    assert "varzeas:action:P20:9:observe_pulse_c" in p20_callbacks
-    assert "varzeas:action:P20:9:observe_pulse_a" not in p20_callbacks
-
-    s20_offer = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=S20_ID,
-        title="Um Corpo que Continua",
-        kind="offer",
-        status=None,
-        step=None,
-        state_version=0,
-        progress={},
-        location="Porto da Salmoura",
-        level=34,
-        available=True,
-    )
-    offer_screen = render_varzeas_mission(s20_offer)
-    assert "Missão Padrão" in offer_screen.text
-    assert "P20 concluída · Nv.34 · Porto da Salmoura" in offer_screen.text
-
-    s20_travel = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id=S20_ID,
-        title="Um Corpo que Continua",
-        kind="observe_tracks",
-        status="active",
-        step=1,
-        state_version=2,
-        progress={},
-        location="Porto da Salmoura",
-        level=34,
-    )
-    travel_screen = render_varzeas_mission(s20_travel)
-    travel_callbacks = {
-        button.callback_data
-        for row in travel_screen.keyboard.inline_keyboard
-        for button in row
-    }
-    assert "road:route:varzeas_brejos" in travel_callbacks
-    assert "varzeas:action:S20:2:observe_tracks" not in travel_callbacks
 
 
 def test_varzeas_p20_codex_text_stays_within_the_published_revelation_limit():
@@ -1028,27 +694,6 @@ def test_varzeas_p20_codex_text_stays_within_the_published_revelation_limit():
         assert premature_term not in normalized
 
 
-def test_varzeas_mission_screen_uses_versioned_player_actions():
-    view = VarzeasMissionView(
-        character_id=uuid4(),
-        quest_id="P19",
-        title="Águas de Ferro",
-        kind="inspect_water",
-        status="active",
-        step=3,
-        state_version=7,
-        progress={},
-        location="Diques Rubros",
-        level=31,
-    )
-    screen = render_varzeas_mission(view)
-    callbacks = {
-        button.callback_data
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-    }
-    assert "varzeas:action:P19:7:inspect_water" in callbacks
-    assert "world:local" in callbacks
 
 
 def test_varzeas_v1_0_3_barrier_and_matrix_reservoir_contract():

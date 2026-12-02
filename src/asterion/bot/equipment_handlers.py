@@ -16,7 +16,6 @@ from asterion.application.equipment_view import (
     EquipmentViewUnavailable,
 )
 from asterion.application.inventory import InventoryService
-from asterion.application.p1 import P1Service
 from asterion.application.road import RoadService
 from asterion.bot.character_ui import render_character
 from asterion.bot.creation_handlers import present
@@ -26,7 +25,6 @@ from asterion.bot.equipment_ui import (
     render_equipment_detail,
     render_equipment_root,
 )
-from asterion.bot.p1_ui import render_p1
 from asterion.bot.road_ui import render_road
 
 ERROR_COPY = {
@@ -70,7 +68,6 @@ def equipment_router(
     inventory: InventoryService,
     images: dict[str, str],
     *,
-    p1: P1Service | None = None,
     road: RoadService | None = None,
 ) -> Router:
     router = Router(name="character_equipment")
@@ -85,12 +82,6 @@ def equipment_router(
             ):
                 if isinstance(query.message, Message):
                     await present(query.message, render_road(road_view), images, edit=True)
-                return True
-        if p1 is not None:
-            p1_view = await p1.resume(query.from_user.id)
-            if p1_view is not None and p1_view.combat is not None:
-                if isinstance(query.message, Message):
-                    await present(query.message, render_p1(p1_view), images, edit=True)
                 return True
         return False
 

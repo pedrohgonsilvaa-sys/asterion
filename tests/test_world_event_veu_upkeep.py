@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select
 
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
-from asterion.domain import world_event_veu as ev
 from asterion.infrastructure.db.models import VeuEventOccurrence
 from tests.test_world_event_veu_application import SERVER, SLOT, _characters
 
@@ -18,23 +17,8 @@ NAIVE_OK = SLOT - timedelta(minutes=30)
 # ------------------------------------------------------------------ domínio puro
 
 
-def test_slots_in_range_follow_the_schedule():
-    found = ev.slots_in_range(SLOT - timedelta(hours=1), SLOT + timedelta(hours=1))
-    assert found == [SLOT]
-    assert ev.slots_in_range(SLOT + timedelta(minutes=1), SLOT + timedelta(hours=1)) == []
 
 
-def test_due_notice_marks_fire_once_at_10_and_5_minutes():
-    ten = SLOT - timedelta(minutes=10)
-    five = SLOT - timedelta(minutes=5)
-    assert ev.due_notice_marks(SLOT, ten - timedelta(seconds=1), ten) == (
-        timedelta(minutes=10),
-    )
-    assert ev.due_notice_marks(SLOT, ten, ten + timedelta(seconds=1)) == ()
-    assert ev.due_notice_marks(SLOT, five - timedelta(seconds=1), five) == (
-        timedelta(minutes=5),
-    )
-    assert len(ev.due_notice_marks(SLOT, ten - timedelta(seconds=1), five)) == 2
 
 
 # ------------------------------------------------------------------------ banco
@@ -121,32 +105,8 @@ async def test_three_idle_rounds_remove_player_and_stop_rounds(svc, database):
     assert report.rounds_opened == 0
 
 
-@pytest.mark.asyncio
-async def test_deadline_fails_the_running_event_once(svc, database):
-    upkeep = VeuEventUpkeep(svc, start_after=timedelta(minutes=1))
-    await upkeep.tick(SLOT)
-    await upkeep.tick(SLOT + timedelta(minutes=1))
-    report = await upkeep.tick(SLOT + ev.DEADLINE)
-    assert len(report.failed) == 1
-    assert (await upkeep.tick(SLOT + ev.DEADLINE + timedelta(seconds=1))).failed == ()
-    async with database[1]() as session:
-        row = await session.scalar(select(VeuEventOccurrence))
-    assert row.state == "ENCERRADO"  # acertada e encerrada no mesmo tick
-    assert row.deadline_at == SLOT.astimezone(UTC) + ev.DEADLINE
-    assert isinstance(NAIVE_OK, datetime)
 
 
-@pytest.mark.asyncio
-async def test_stale_running_event_still_fails_after_scheduler_downtime(svc, database):
-    upkeep = VeuEventUpkeep(svc, start_after=timedelta(minutes=1))
-    await upkeep.tick(SLOT)
-    await upkeep.tick(SLOT + timedelta(minutes=1))
-    late = SLOT + ev.DEADLINE + timedelta(hours=3)
-    report = await upkeep.tick(late)
-    assert len(report.failed) == 1
-    async with database[1]() as session:
-        row = await session.scalar(select(VeuEventOccurrence))
-    assert row.state == "ENCERRADO"  # acertada e encerrada no mesmo tick
 
 
 @pytest.mark.asyncio

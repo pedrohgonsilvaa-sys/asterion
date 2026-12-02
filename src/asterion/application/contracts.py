@@ -26,7 +26,6 @@ from asterion.domain.contracts_catalog import BY_ID, ContractDefinition, definit
 from asterion.infrastructure.db.models import (
     Character,
     ContractInstance,
-    Quest,
     RewardComponent,
     RewardEvent,
     WorldState,
@@ -148,14 +147,8 @@ async def _eligibility(session: AsyncSession, character: Character, region: str)
     minimum, _ = cfg.LEVEL_BAND[region]
     if character.level < minimum:
         return "level_low"
-    done = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == cfg.GATE_QUEST[region],
-            Quest.status == "completed",
-        )
-    )
-    return None if done is not None else "gate_locked"
+    # Missões removidas (decisão do autor 2026-12-02): sem trava de Missão Principal.
+    return None
 
 
 def _apply_progress(instance: ContractInstance, amount: int, now: datetime) -> None:
@@ -309,9 +302,7 @@ class ContractService:
             materials=reward.materials,
             material_id=reward_material(definition),
             eligible=reason is None,
-            requirement=(
-                f"Nível {minimum}+ · Missão Principal {cfg.GATE_QUEST[row.region_id]} concluída"
-            ),
+            requirement=f"Nível {minimum}+",
             place=place_name(definition),
         )
 

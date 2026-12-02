@@ -13,19 +13,8 @@ from sqlalchemy.dialects.postgresql import insert
 from asterion.application.class_trials import ClassTrialService
 from asterion.application.creation import CreationService
 from asterion.application.dungeons import DungeonService
-from asterion.application.p1 import P1Service
-from asterion.application.p2 import P2Service
-from asterion.application.p3 import P3Service
-from asterion.application.p4 import P4Service
-from asterion.application.p5 import P5Service
-from asterion.application.p6 import P6Service
 from asterion.application.prologue import PrologueService
 from asterion.application.road import RoadService
-from asterion.application.s2 import S2Service
-from asterion.application.s3 import S3Service
-from asterion.application.s4 import S4Service
-from asterion.application.s5 import S5Service
-from asterion.application.s6 import S6Service
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.world import WorldService
 from asterion.bot.asset_catalog import character_key, npc_key_from_text
@@ -34,18 +23,7 @@ from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import CreationCallback, Screen, render
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.media import assets_root, resolve_asset_file
-from asterion.bot.p1_ui import render_p1
-from asterion.bot.p2_ui import render_p2
-from asterion.bot.p3_ui import render_p3
-from asterion.bot.p4_ui import render_p4
-from asterion.bot.p5_ui import render_p5
-from asterion.bot.p6_ui import render_p6
 from asterion.bot.refuge_hud import RefugeHudLoader
-from asterion.bot.s2_ui import render_s2
-from asterion.bot.s3_ui import render_s3
-from asterion.bot.s4_ui import render_s4
-from asterion.bot.s5_ui import render_s5
-from asterion.bot.s6_ui import render_s6
 from asterion.bot.world_ui import render_adventure, render_refuge_dashboard, render_world
 from asterion.domain.creation import PROLOGUE
 from asterion.infrastructure.db.models import TelegramMediaCache
@@ -490,19 +468,8 @@ def creation_router(
     images: dict[str, str],
     prologue: PrologueService | None = None,
     world: WorldService | None = None,
-    p1: P1Service | None = None,
     road: RoadService | None = None,
-    p2: P2Service | None = None,
-    s2: S2Service | None = None,
-    p3: P3Service | None = None,
-    s3: S3Service | None = None,
-    p4: P4Service | None = None,
     class_trials: ClassTrialService | None = None,
-    p5: P5Service | None = None,
-    s4: S4Service | None = None,
-    s5: S5Service | None = None,
-    s6: S6Service | None = None,
-    p6: P6Service | None = None,
     dungeons: DungeonService | None = None,
     tdo_explore: TdoExploreService | None = None,
     refuge_hud: RefugeHudLoader | None = None,
@@ -522,7 +489,6 @@ def creation_router(
 
     async def main_menu_dashboard(actor, world_view):
         road_view = await road.resume(actor) if road is not None else None
-        p1_view = await p1.resume(actor) if p1 is not None else None
         dungeon_view = await dungeons.known(actor) if dungeons is not None else None
         remaining = await tdo_explore.remaining(actor) if tdo_explore is not None else None
         routes = road_view.route_destinations if road_view is not None else ()
@@ -530,7 +496,7 @@ def creation_router(
             world_view,
             route_destinations=routes,
             explore_remaining=len(remaining) if remaining is not None else None,
-            can_hunt=bool(routes) and not (p1_view is not None and p1_view.status == "active"),
+            can_hunt=bool(routes),
             known_dungeons=bool(dungeon_view and dungeon_view.known_dungeons),
             hud=await refuge_hud(actor) if refuge_hud is not None else None,
         )
@@ -539,53 +505,11 @@ def creation_router(
         dungeon_view = await dungeons.resume(actor) if dungeons is not None else None
         if dungeon_view is not None:
             return render_dungeons(dungeon_view)
-        p2_view = await p2.resume(actor) if p2 is not None else None
-        if p2_view is not None and p2_view.status == "active" and p2_view.kind == "combat":
-            return render_p2(p2_view)
         trial_view = (
             await class_trials.resume(actor) if class_trials is not None else None
         )
         if trial_view is not None and trial_view.kind == "active":
             return await render_class_trial_view(class_trials, actor, trial_view)
-        p4_view = await p4.resume(actor) if p4 is not None else None
-        if p4_view is not None and p4_view.status == "active" and p4_view.kind == "combat":
-            return render_p4(p4_view)
-        p5_view = await p5.resume(actor) if p5 is not None else None
-        if p5_view is not None and p5_view.status == "active" and p5_view.kind == "combat":
-            return render_p5(p5_view)
-        p6_view = await p6.resume(actor) if p6 is not None else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat":
-            return render_p6(p6_view)
-        s6_view = await s6.resume(actor) if s6 is not None else None
-        if s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat":
-            return render_s6(s6_view)
-        s4_view = await s4.resume(actor) if s4 is not None else None
-        if s4_view is not None and s4_view.status == "active" and s4_view.kind == "combat":
-            return render_s4(s4_view)
-        s5_view = await s5.resume(actor) if s5 is not None else None
-        if s5_view is not None and s5_view.status == "active" and s5_view.kind == "combat":
-            return render_s5(s5_view)
-        s3_view = await s3.resume(actor) if s3 is not None else None
-        if s3_view is not None and s3_view.status == "active" and s3_view.kind == "combat":
-            return render_s3(s3_view)
-        s2_view = await s2.resume(actor) if s2 is not None else None
-        if s2_view is not None and s2_view.status == "active" and s2_view.kind == "combat":
-            return render_s2(s2_view)
-        p3_view = await p3.resume(actor) if p3 is not None else None
-        if p3_view is not None and p3_view.status == "active" and p3_view.kind == "combat":
-            return render_p3(p3_view)
-        if p1 is not None:
-            p1_view = await p1.resume(actor)
-            if p1_view is not None and (p1_view.status == "active" or p1_view.combat is not None):
-                if p1_view.combat is not None:
-                    return render_p1(p1_view)
-                world_view = await world.resume(actor) if world is not None else None
-                refuge_screen = await tdo_refuge_screen(actor, world_view)
-                if refuge_screen is not None:
-                    return refuge_screen
-                return render_p1(p1_view)
-        if p2_view is not None and p2_view.status == "active":
-            return render_p2(p2_view)
         road_view = None
         if road is not None:
             road_view = await road.resume(actor)
@@ -601,20 +525,6 @@ def creation_router(
                 from asterion.bot.road_ui import render_road
 
                 return render_road(road_view)
-        if p6_view is not None and p6_view.status == "active":
-            return render_p6(p6_view)
-        if s6_view is not None and s6_view.status == "active":
-            return render_s6(s6_view)
-        if p3_view is not None and p3_view.status == "active":
-            return render_p3(p3_view)
-        if p4_view is not None and p4_view.status == "active":
-            return render_p4(p4_view)
-        if p5_view is not None and p5_view.status == "active":
-            return render_p5(p5_view)
-        if s3_view is not None and s3_view.status == "active":
-            return render_s3(s3_view)
-        if s2_view is not None and s2_view.status == "active":
-            return render_s2(s2_view)
         if road_view is not None:
             from asterion.bot.road_ui import render_road
 

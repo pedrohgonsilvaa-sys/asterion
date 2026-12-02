@@ -5,12 +5,9 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import uuid4
 
-from aiogram.types import InlineKeyboardButton
-
 from asterion.application.road import REFUGE, RoadView
 from asterion.application.tdo_explore import ExploreResult
 from asterion.application.world import WorldView
-from asterion.bot import missions_ui, refuge_ui
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import COPY
 from asterion.bot.prologue_ui import (
@@ -112,65 +109,10 @@ def test_hud_daily_gift_is_full_width_first_row():
     assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
-def test_refuge_local_uses_refuge_art_and_lists_services():
-    screen = refuge_ui.render_refuge_local()
-    assert screen.image_key == location_key(REFUGE)
-    assert screen.image_key != refuge_ui.REFUGE_BRAZIER_ID
-    assert _labels(screen) == [
-        ["🧭 Alda", "🖋️ Oren"],
-        ["⚔️ Darian", "⚒️ Thorin"],
-        ["🧪 Sila", "🎖️ Vael"],
-        ["↩️ Retornar"],
-    ]
-    # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
-    # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
-    assert _callbacks(screen) == [
-        "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:sila", "refuge:vael", "tdo:explore",
-    ]
-    assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
 
-def test_brazier_shows_only_hp_and_hides_recover_when_full():
-    hurt = refuge_ui.render_refuge_brazier(
-        "Ornn", Decimal(420), Decimal(631), emoji="🏹", guild_tag="CIN"
-    )
-    assert "<b>🏹 [CIN] Ornn</b>\n❤️ <b>HP</b> · <code>420/631</code>\n" in hurt.text
-    assert "Vigor" not in hurt.text
-    assert _labels(hurt) == [["🔥 Recuperar-se"], ["↩️ Retornar"]]
-    full = refuge_ui.render_refuge_brazier("Ornn", Decimal(631), Decimal(631), emoji="🏹")
-    assert _labels(full) == [["↩️ Retornar"]]
-    recovered = refuge_ui.render_refuge_brazier(
-        "Ornn", Decimal(631), Decimal(631), emoji="🏹", recovered=True
-    )
-    assert "o calor devolve suas forças" in recovered.text
-    assert "Ornn" not in recovered.text.split("\n\n")[1]
 
 
-def test_darian_and_npcs():
-    darian = refuge_ui.render_darian(shields=True)
-    assert _labels(darian) == [["⚔️ Armas"], ["🥋 Armaduras"], ["🛡️ Escudos"], ["↩️ Retornar"]]
-    assert ["🛡️ Escudos"] not in _labels(refuge_ui.render_darian(shields=False))
-    # Bloco UI 1 §2: só descrição + Voltar (sem Missões nem Conversar).
-    assert _labels(refuge_ui.render_alda()) == [["↩️ Retornar"]]
-    assert _callbacks(refuge_ui.render_alda()) == ["refuge:local"]
-    # Decisão do autor 2026-12-02: Oren é o NPC de Missões.
-    assert _labels(refuge_ui.render_oren()) == [["📜 Missões"], ["↩️ Retornar"]]
-    assert _callbacks(refuge_ui.render_oren()) == ["world:missions", "refuge:local"]
-    # Decisão do autor 2026-12-02: título em negrito, narração em itálico, fala normal.
-    oren = refuge_ui.render_oren().text
-    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\n<i>Oren não ergue")
-    assert "— Todo viajante" in oren and "<i>— Todo" not in oren
-    assert refuge_ui.render_darian(shields=False).text.startswith(
-        "<b>⚔️ Darian, o Mestre de Armas</b>"
-    )
-    sila = refuge_ui.render_sila()
-    assert sila.text.startswith("<b>🧪 Sila, a Alquimista</b>")
-    assert _labels(sila) == [["↩️ Retornar"]]
-    vael = refuge_ui.render_vael()
-    assert vael.text.startswith("<b>🎖️ Vael, o Veterano</b>")
-    assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
-    assert _callbacks(vael) == ["character:path", "refuge:local"]
 
 
 # ---- §3 Explorar ----------------------------------------------------------------------
@@ -237,41 +179,6 @@ def test_hunt_victory_and_defeat_molds():
 # ---- §6 Missões -----------------------------------------------------------------------
 
 
-def test_missions_board_is_split_in_entry_main_and_side():
-    principal = [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-    side = [InlineKeyboardButton(text="1", callback_data="s1:detail")]
-    text = (
-        "📜 Missões\n\nAcompanhe sua Missão Principal e as Missões Secundárias conhecidas."
-        "\n\n🔥 Missão Principal\n\n📜 Vozes na Estrada · Em Andamento\nTerras do Ocaso"
-        "\n\n📖 Missões Secundárias\n\n1 🕯️ Luzes sob as Cinzas · Em Andamento"
-        "\n\n✅ Pedras que Ainda Vigiam · Concluída"
-    )
-    main_text, main_rows = missions_ui.split_board(text, [principal, side], [side])
-    assert "Luzes" not in main_text and "Pedras que Ainda Vigiam" in main_text
-    main = missions_ui.render_main(main_text, main_rows)
-    assert "<b>Em andamento</b>" in main.text
-    assert _labels(main) == [["📖 Vozes na Estrada"], ["↩️ Retornar"]]
-    side_screen = missions_ui.render_side(
-        [
-            ("🕯️ Luzes sob as Cinzas · Em Andamento", "s1:detail"),
-            ("📖 Os Nomes Esquecidos · Disponível para reaceite", "s2:offer"),
-            ("📜 Vigília sem Voz · Bloqueada · Requer P4", None),
-        ]
-    )
-    assert "<b>Ativas</b>" in side_screen.text
-    assert _labels(side_screen) == [
-        ["📜 Luzes sob as Cinzas"],
-        ["▶️ Os Nomes Esquecidos"],
-        ["↩️ Retornar"],
-    ]
-    entry = missions_ui.render_entry(any_mission=True)
-    assert _labels(entry) == [
-        ["📖 Missões Principais"],
-        ["🗺️ Missões Secundárias"],
-        ["📜 Contratos"],
-        ["↩️ Retornar"],
-    ]
-    assert "Ainda não há novas missões" in missions_ui.render_entry(any_mission=False).text
 
 
 # ---- §7/§8 Combate e Prólogo ----------------------------------------------------------

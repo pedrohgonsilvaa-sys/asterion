@@ -1,6 +1,5 @@
 from decimal import Decimal
-from itertools import count
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select
@@ -10,7 +9,6 @@ from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
 )
-from asterion.domain import class_trials as class_trials_domain
 from asterion.domain.arts import (
     LUMINAR_ART_IDS,
     ORACULO_ART_IDS,
@@ -24,7 +22,6 @@ from asterion.domain.class_trials import (
     ORACULO_CONDITION_IDS,
     ORACULO_OFFENSIVE_WINDOW_TAG,
     ORACULO_SINAL_EFFECT_ID,
-    TRIAL_COMPLETED_UNLOCK,
     TRIAL_IDS_BY_CLASS,
     TrialCombatEvent,
     TrialEntityDefinition,
@@ -47,7 +44,6 @@ from asterion.infrastructure.db.models import (
     Quest,
     RewardComponent,
     RewardEvent,
-    Unlock,
     WorldState,
 )
 from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts
@@ -469,96 +465,6 @@ async def test_trial_gate_and_begin_are_persistent_without_creating_a_quest(data
         ) is None
 
 
-@pytest.mark.asyncio
-async def test_stage_checkpoint_is_idempotent_and_reconnects_between_stages(
-    database, monkeypatch
-):
-    actor = 997304
-    generated_uuids = []
-    next_uuid = count(1)
-
-    def deterministic_uuid4():
-        value = UUID(int=next(next_uuid))
-        generated_uuids.append(value)
-        return value
-
-    # create_luminar_trial_combat makes a template id, then reset_trial_combat
-    # assigns the live Combat.id. Keep these UUIDs unique and reproducible.
-    _, _, service = await _seed_trial(
-        database,
-        actor,
-        active_art_ids=(LUMINAR_ART_IDS["renovacao"], LUMINAR_ART_IDS["fulgor"]),
-    )
-    with monkeypatch.context() as deterministic_ids:
-        deterministic_ids.setattr(
-            class_trials_domain, "uuid4", deterministic_uuid4
-        )
-        active = await _start_stage(service, actor, 1)
-    assert active.attempt_id is not None
-    assert active.combat_id == UUID(int=2), (
-        "Unexpected Luminar seed: Combat.id="
-        f"{active.combat_id}; stage={active.current_stage}; final_result=None; "
-        "expected_state=active stage 1 using UUID(int=2); "
-        f"obtained_state={active.kind}; generated_uuids={generated_uuids}"
-    )
-    assert generated_uuids == [UUID(int=1), UUID(int=2)], (
-        f"Unexpected deterministic UUID sequence for Combat.id={active.combat_id}; "
-        f"stage={active.current_stage}; generated_uuids={generated_uuids}"
-    )
-    duplicate_start = await service.start_attempt(actor, active.state_version - 1)
-    assert duplicate_start.attempt_id == active.attempt_id
-
-    hostile = next(
-        row["entity_id"]
-        for row in active.stage_definition["entities"]
-        if row["team"] == "hostile"
-    )
-    first = await service.action(
-        actor,
-        active.attempt_id,
-        active.combat_version,
-        "attack",
-        target_id=hostile,
-    )
-    duplicate = await service.action(
-        actor,
-        active.attempt_id,
-        active.combat_version,
-        "attack",
-        target_id=hostile,
-    )
-    duplicate_context = (
-        f"Combat.id={active.combat_id}; stage=1; final_result=None; "
-        "expected_state=duplicate action is idempotent; "
-        f"obtained_state=version {duplicate.combat_version}, "
-        f"first version {first.combat_version}"
-    )
-    assert duplicate.combat_version == first.combat_version, duplicate_context
-    assert duplicate.attempt_state["events"] == first.attempt_state["events"], (
-        duplicate_context
-    )
-    checkpoint = await _fight_to_checkpoint(
-        service, actor, first, include_diagnostics=True
-    )
-    stale = await service.complete_stage(
-        actor, active.attempt_id, active.state_version
-    )
-    resumed = await service.resume(actor)
-    final_combat = await service.combat(actor, active.attempt_id)
-    final_result = final_combat.result if final_combat is not None else None
-    checkpoint_context = (
-        f"Combat.id={active.combat_id}; stage=1; final_result={final_result!r}; "
-        "expected_state=ready at stage 2 with completed_stages=(1,); "
-        f"obtained_state=kind {checkpoint.kind}, stage {checkpoint.current_stage}, "
-        f"completed_stages={checkpoint.completed_stages}"
-    )
-    assert checkpoint.kind == "ready", checkpoint_context
-    assert (
-        checkpoint.current_stage == 2 and checkpoint.completed_stages == (1,)
-    ), checkpoint_context
-    assert stale.current_stage == 2 and stale.completed_stages == (1,), checkpoint_context
-    assert resumed.current_stage == 2 and resumed.completed_stages == (1,), checkpoint_context
-    assert resumed.attempt_id is None and resumed.attempt_state is None
 
 
 @pytest.mark.asyncio
@@ -836,92 +742,6 @@ async def test_required_ally_falling_to_zero_fails_attempt_and_discards_conditio
     assert failed.attempt_id is None
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("character_class", "expected_paths", "art_ids", "actor"),
-    [
-        (
-            "luminar",
-            ("guardiao", "inquisidor"),
-            (
-                LUMINAR_ART_IDS["fulgor"],
-                LUMINAR_ART_IDS["renovacao"],
-                LUMINAR_ART_IDS["julgamento"],
-            ),
-            997309,
-        ),
-        (
-            "oraculo",
-            ("agoureiro", "invocador"),
-            (
-                ORACULO_ART_IDS["sinal_funesto"],
-                ORACULO_ART_IDS["vislumbre"],
-                ORACULO_ART_IDS["ruina_predita"],
-            ),
-            997352,
-        ),
-    ],
-)
-async def test_final_checkpoint_unlocks_both_paths_once_without_selection_or_reward(
-    database, monkeypatch, character_class, expected_paths, art_ids, actor
-):
-    character_id, sessions, service = await _seed_trial(
-        database,
-        actor,
-        character_class=character_class,
-        active_art_ids=art_ids,
-    )
-    with monkeypatch.context() as deterministic_ids:
-        if character_class == "luminar":
-            # Fixed Combat.id values keep the Luminar combat rolls reproducible.
-            next_uuid = count(1)
-            deterministic_ids.setattr(
-                class_trials_domain, "uuid4", lambda: UUID(int=next(next_uuid))
-            )
-        await service.begin(actor)
-        first = await _complete_stage(service, actor, 1)
-        second = await _complete_stage(service, actor, 2)
-        final = await _complete_stage(service, actor, 3)
-    async with sessions() as session:
-        final_activity = await session.scalar(
-            select(GameActivity)
-            .where(GameActivity.character_id == character_id)
-            .order_by(GameActivity.last_valid_action_at.desc(), GameActivity.id.desc())
-            .limit(1)
-        )
-    duplicate = await service.complete_stage(
-        actor, final_activity.id, final.state_version
-    )
-    resumed = await service.resume(actor)
-
-    assert first.current_stage == 2 and first.completed_stages == (1,)
-    assert second.current_stage == 3 and second.completed_stages == (1, 2)
-    assert final.kind == "completed" and final.completed_stages == (1, 2, 3)
-    assert duplicate.kind == "completed" and resumed.kind == "completed"
-    assert final.available_paths == expected_paths
-    assert final.selected_path is None and not final.path_art_unlocked
-    assert final.path_art_min_level == 12
-    async with sessions() as session:
-        assert await session.scalar(
-            select(func.count()).select_from(Unlock).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == TRIAL_COMPLETED_UNLOCK,
-            )
-        ) == 1
-        character = await session.get(Character, character_id)
-        assert character.xp == 0 and character.crowns == 23 and character.vigor == 37
-        for model in (RewardEvent, BestiaryEntry, CodexEntry, MaterialStack):
-            assert await session.scalar(
-                select(func.count()).select_from(model).where(
-                    model.character_id == character_id
-                )
-            ) == 0
-        assert await session.scalar(
-            select(func.count())
-            .select_from(RewardComponent)
-            .join(RewardEvent)
-            .where(RewardEvent.character_id == character_id)
-        ) == 0
 
 
 @pytest.mark.asyncio

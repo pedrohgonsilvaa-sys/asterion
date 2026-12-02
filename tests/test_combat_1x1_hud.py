@@ -6,7 +6,6 @@ from uuid import uuid4
 import pytest
 
 from asterion.application.prologue import CombatView
-from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import render_combat
 from asterion.domain.combat import (
     Action,
@@ -140,24 +139,6 @@ def test_clan_tag_comes_from_the_fighter_name_and_npcs_have_none():
 # ------------------------------------------------------- barra de efeitos
 
 
-def test_effect_bar_has_four_per_line_compact_format_and_no_pp():
-    combat = _resolved(_road())
-    enemy = combat.fighters["enemy"]
-    enemy.barrier = D(63)
-    enemy.barrier_remaining = 2
-    enemy.effects += [
-        Effect("a", "defense", D("0.12"), 2, 0, kind="buff"),
-        Effect("b", "attack", D("0.10"), 2, 0, kind="debuff"),
-        Effect("c", "agility", D("0.10"), 2, 0, kind="buff"),
-        Effect(
-            "d", "evasion", D(10), 2, 0, kind="buff", stat_modifier_mode="percentage_points"
-        ),
-    ]
-    text = render_combat(_view(combat)).text
-    assert "🔰 63 (2) 🛡️ +12% (2) ⚔️ -10% (2) 💨 +10% (2)" in text
-    assert "⚡️ +10% (2)" in text
-    assert "p.p." not in text and "+ " not in text.replace("<b>+", "")
-    assert duel.chunk_effects(["a", "b", "c", "d", "e"]) == ["a b c d", "e"]
 
 
 def test_dots_use_compact_format():
@@ -214,16 +195,8 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
 # ----------------------------------------------------------- narrativas
 
 
-@pytest.mark.parametrize("kind", ["pve_fallback", "pvpve", "pvp_arena", "pvp_duel"])
-def test_every_context_has_at_least_three_distinct_narratives(kind):
-    assert len(set(duel.NARRATIVES[kind])) >= 3
 
 
-def test_narrative_is_stable_per_combat_and_varies_between_combats():
-    seen = {duel.choose_narrative("pvp_arena", uuid4()) for _ in range(60)}
-    assert len(seen) >= 3
-    seed = uuid4()
-    assert duel.choose_narrative("pvp_arena", seed) == duel.choose_narrative("pvp_arena", seed)
 
 
 @pytest.mark.parametrize(

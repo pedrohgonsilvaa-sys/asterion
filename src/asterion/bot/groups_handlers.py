@@ -35,17 +35,6 @@ def _parse_revision(value: str) -> int:
 def groups_router(
     service: GroupService,
     images: dict[str, str],
-    p1=None,
-    p2=None,
-    p3=None,
-    p4=None,
-    p5=None,
-    p6=None,
-    s2=None,
-    s3=None,
-    s4=None,
-    s5=None,
-    s6=None,
     road=None,
     oaths=None,
     chronicle=None,
@@ -466,76 +455,10 @@ def groups_router(
                 if isinstance(query.message, Message):
                     await present(query.message, render_encounter(fight), images, edit=True)
                 return
-            service_by_type = {
-                "campaign_p1": p1,
-                "campaign_p2": p2,
-                "campaign_p3": p3,
-                "campaign_p4": p4,
-                "campaign_p5": p5,
-                "campaign_p6": p6,
-                "campaign_s2": s2,
-                "campaign_s3": s3,
-                "campaign_s4": s4,
-                "campaign_s5": s5,
-                "campaign_s6": s6,
-            }
-            campaign_service = service_by_type.get(proposal.activity_type)
-            if campaign_service is None:
-                await query.answer(
-                    "Esta atividade não pode ser iniciada por esta tela.", show_alert=True
-                )
-                return
-            await campaign_service.start_group_combat(
-                query.from_user.id, proposal_id, expected_revision=revision
+            await query.answer(
+                "Esta atividade não pode ser iniciada por esta tela.", show_alert=True
             )
-            await query.answer("Confronto da Jornada iniciado.")
-            if isinstance(query.message, Message):
-                view = await campaign_service.resume(query.from_user.id)
-                if proposal.activity_type == "campaign_p1":
-                    from asterion.bot.p1_ui import render_p1
-
-                    screen = render_p1(view)
-                elif proposal.activity_type == "campaign_p2":
-                    from asterion.bot.p2_ui import render_p2
-
-                    screen = render_p2(view)
-                elif proposal.activity_type == "campaign_p3":
-                    from asterion.bot.p3_ui import render_p3
-
-                    screen = render_p3(view)
-                elif proposal.activity_type == "campaign_p4":
-                    from asterion.bot.p4_ui import render_p4
-
-                    screen = render_p4(view)
-                elif proposal.activity_type == "campaign_p5":
-                    from asterion.bot.p5_ui import render_p5
-
-                    screen = render_p5(view)
-                elif proposal.activity_type == "campaign_p6":
-                    from asterion.bot.p6_ui import render_p6
-
-                    screen = render_p6(view)
-                elif proposal.activity_type == "campaign_s2":
-                    from asterion.bot.s2_ui import render_s2
-
-                    screen = render_s2(view)
-                elif proposal.activity_type == "campaign_s3":
-                    from asterion.bot.s3_ui import render_s3
-
-                    screen = render_s3(view)
-                elif proposal.activity_type == "campaign_s4":
-                    from asterion.bot.s4_ui import render_s4
-
-                    screen = render_s4(view)
-                elif proposal.activity_type == "campaign_s5":
-                    from asterion.bot.s5_ui import render_s5
-
-                    screen = render_s5(view)
-                else:
-                    from asterion.bot.s6_ui import render_s6
-
-                    screen = render_s6(view)
-                await present(query.message, screen, images, edit=True)
+            return
         except GroupHuntUnlockBlocked as exc:
             await query.answer()
             if isinstance(query.message, Message):

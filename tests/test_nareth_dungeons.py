@@ -1,13 +1,10 @@
-from copy import deepcopy
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
 
 from asterion.application.dungeons import (
     DUNGEON_FAMILIES,
-    DungeonService,
 )
 from asterion.application.knowledge_catalog import (
     CODEX_BY_ID,
@@ -15,14 +12,12 @@ from asterion.application.knowledge_catalog import (
     LOCATION_LABELS,
 )
 from asterion.domain.combat import (
-    CombatEvent,
     _damage_aura_reduction,
     _enemy_action,
     _fighter_stat,
     _perform,
     _resolve_phase_triggers,
     action_target_ids,
-    allowed_actions,
 )
 from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -48,17 +43,6 @@ from asterion.domain.road import (
     creature_for,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
-from asterion.infrastructure.db.models import (
-    Brazier,
-    Character,
-    DungeonRun,
-    DungeonRunMember,
-    RewardComponent,
-    RewardEvent,
-    Unlock,
-    WorldState,
-)
-from tests.test_s6_p6_integration import _seed_final_campaign
 
 D = Decimal
 
@@ -465,281 +449,7 @@ def test_nareth_dungeon_families_recipes_codex_and_bestiary_habitats_are_registe
         )
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("family_id", "entry_location", "level", "first_creature"),
-    (
-        (
-            NARETH_GALLERIES_FAMILY_ID,
-            "Canais Secos",
-            24,
-            "Escaravelho de Canal",
-        ),
-        (
-            NARETH_OBSERVATORY_FAMILY_ID,
-            "Observatório do Eixo",
-            28,
-            "Vigia do Meridiano",
-        ),
-    ),
-)
-async def test_nareth_dungeon_discovery_gate_run_start_and_reconnect(
-    database, family_id, entry_location, level, first_creature
-):
-    from asterion.application.road import NARETH_REGION
-
-    actor = 993000 + level
-    character_id, sessions = await _seed_final_campaign(
-        database, actor, level=level
-    )
-    service = DungeonService(sessions, "ocaso")
-    async with sessions.begin() as session:
-        world = await session.get(WorldState, character_id)
-        assert world is not None
-        world.region = NARETH_REGION
-        world.location = entry_location
-
-    blocked = await service.start_solo(actor, family_id=family_id)
-    assert blocked is not None and blocked.reason == "gate"
-    async with sessions.begin() as session:
-        session.add(Unlock(character_id=character_id, unlock_id=family_id))
-
-    detail = await service.detail(actor, family_id)
-    assert detail is not None and detail.reason is None
-    started = await service.start_solo(actor, family_id=family_id)
-    assert started is not None and started.run_id is not None
-    combat = await service.begin_encounter(actor, started.run_id, started.state_version)
-    assert combat is not None and combat.kind == "combat"
-    assert combat.combat is not None and combat.combat.fighters["enemy"].name == first_creature
-    resumed = await service.resume(actor)
-    assert resumed is not None and resumed.kind == "combat"
-    assert resumed.run_id == started.run_id
-    assert resumed.combat is not None and resumed.combat.id == combat.combat.id
-
-    async with sessions() as session:
-        run = await session.get(DungeonRun, started.run_id)
-        member = await session.scalar(
-            select(DungeonRunMember).where(DungeonRunMember.run_id == started.run_id)
-        )
-        assert run is not None and run.dungeon_family_id == family_id
-        assert member is not None and member.vigor_short is False
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("family_id", "entry_location", "level"),
-    (
-        (NARETH_GALLERIES_FAMILY_ID, "Canais Secos", 24),
-        (NARETH_OBSERVATORY_FAMILY_ID, "Observatório do Eixo", 28),
-    ),
-)
-async def test_nareth_dungeon_invited_group_uses_shared_global_run(
-    database, family_id, entry_location, level
-):
-    from asterion.application.road import NARETH_REGION
-    from asterion.infrastructure.db.models import DungeonRun
-
-    actors = (993400 + level, 993500 + level)
-    seeded = [
-        await _seed_final_campaign(database, actor, level=level)
-        for actor in actors
-    ]
-    character_ids = [row[0] for row in seeded]
-    sessions = seeded[0][1]
-    async with sessions.begin() as session:
-        for character_id in character_ids:
-            world = await session.get(WorldState, character_id)
-            assert world is not None
-            world.region = NARETH_REGION
-            world.location = entry_location
-            session.add(Unlock(character_id=character_id, unlock_id=family_id))
-
-    service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(actors[0], family_id)
-    assert lobby is not None and lobby.lobby_id is not None
-    async with sessions() as session:
-        invitee = await session.get(Character, character_ids[1])
-        assert invitee is not None
-        invitee_name = invitee.name
-    invited = await service.invite_by_name(
-        actors[0], lobby.lobby_id, lobby.lobby_version, invitee_name
-    )
-    assert invited is not None and invited.reason == f"invited:{invitee_name}"
-    pending = await service.pending_invite(actors[1])
-    assert pending is not None and pending.invite_id is not None
-    accepted = await service.respond_invite(actors[1], pending.invite_id, accept=True)
-    assert accepted is not None and accepted.kind == "lobby"
-    waiting = await service.confirm_entry(actors[0], lobby.lobby_id, accepted.lobby_version)
-    assert waiting is not None and waiting.kind == "lobby"
-    entered = await service.confirm_entry(actors[1], lobby.lobby_id, waiting.lobby_version)
-    assert entered is not None and entered.kind in {"ready", "combat"}
-    assert entered.run_id is not None
-
-    async with sessions() as session:
-        run = await session.get(DungeonRun, entered.run_id)
-        assert run is not None and run.initial_group_size == 2
-    encounter = await service.begin_encounter(
-        actors[0], entered.run_id, entered.state_version
-    )
-    assert encounter is not None and encounter.kind == "combat"
-    assert encounter.combat is not None
-    assert {key for key in encounter.combat.fighters if key.startswith("member_")} == {
-        "member_1",
-        "member_2",
-    }
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("family_id", "entry_location", "level"),
-    (
-        (NARETH_GALLERIES_FAMILY_ID, "Canais Secos", 24),
-        (NARETH_OBSERVATORY_FAMILY_ID, "Observatório do Eixo", 28),
-    ),
-)
-async def test_nareth_dungeon_full_run_uses_global_settlement_and_run_scoped_brazier(
-    database, monkeypatch, family_id, entry_location, level
-):
-    """Exercise the public run lifecycle with controlled combat outcomes, not a bot QA win."""
-    from asterion.application.road import NARETH_REGION
-
-    actor = 993200 + level
-    character_id, sessions = await _seed_final_campaign(
-        database, actor, level=level
-    )
-    service = DungeonService(sessions, "ocaso")
-    async with sessions.begin() as session:
-        world = await session.get(WorldState, character_id)
-        character = await session.get(Character, character_id)
-        assert world is not None and character is not None
-        world.region = NARETH_REGION
-        world.location = entry_location
-        session.add(Unlock(character_id=character_id, unlock_id=family_id))
-        xp_before = character.xp
-        crowns_before = character.crowns
-        braziers_before = set(
-            (
-                await session.scalars(
-                    select(Brazier.brazier_id).where(Brazier.character_id == character_id)
-                )
-            ).all()
-        )
-
-    def controlled_victory(
-        state,
-        action_id,
-        *,
-        target_id=None,
-        actor_key=None,
-        effect_id: str | None = None,
-    ):
-        assert effect_id is None
-        actor_key = actor_key or "player"
-        if action_id not in allowed_actions(state, actor_key):
-            return state
-        valid_targets = action_target_ids(state, action_id, actor_key=actor_key)
-        if target_id not in valid_targets:
-            return state
-        # This harness verifies service progression and settlement. Encounter mechanics
-        # and targetability are asserted separately against the real combat engine.
-        updated = deepcopy(state)
-        actor_fighter = updated.fighters[actor_key]
-        updated.events.append(
-            CombatEvent(
-                len(updated.events),
-                updated.round,
-                actor_key,
-                action_id,
-                target=target_id,
-                actor_entity_id=actor_fighter.id,
-            )
-        )
-        for fighter in updated.fighters.values():
-            if fighter.side == "enemy" and fighter.required_for_victory:
-                fighter.hp = D(0)
-        updated.result = "victory"
-        updated.version += 1
-        return updated
-
-    monkeypatch.setattr("asterion.application.dungeons.act", controlled_victory)
-    created = await service.start_solo(actor, family_id=family_id)
-    assert created is not None and created.run_id is not None
-    run_id = created.run_id
-    async with sessions.begin() as session:
-        run = await session.get(DungeonRun, run_id)
-        assert run is not None
-        # Force the deterministic test case to represent a run whose global roll
-        # awarded the temporary brazier after encounter three.
-        run.has_brazier = True
-
-    current = created
-    final_fight = None
-    for ordinal in range(1, 6):
-        if current.kind == "brazier":
-            current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind in {"ready", "combat"}
-        fight = await service.begin_encounter(actor, run_id, current.state_version)
-        assert fight is not None and fight.kind == "combat" and fight.combat is not None
-        assert fight.activity_id is not None
-        targets = action_target_ids(fight.combat, "attack", actor_key="player")
-        assert targets
-        final_fight = fight
-        current = await service.action(
-            actor,
-            run_id,
-            fight.activity_id,
-            fight.combat.version,
-            "attack",
-            targets[0],
-        )
-        assert current is not None
-        if ordinal == 3:
-            assert current.kind == "brazier"
-    assert current.kind == "completed"
-
-    stale = await service.action(
-        actor,
-        run_id,
-        final_fight.activity_id,
-        final_fight.combat.version,
-        "attack",
-        "enemy",
-    )
-    assert stale is not None and stale.kind == "stale"
-
-    async with sessions() as session:
-        run = await session.get(DungeonRun, run_id)
-        character = await session.get(Character, character_id)
-        events = (
-            await session.scalars(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id == f"{family_id}.run.{run_id.hex}",
-                )
-            )
-        ).all()
-        assert run is not None and run.status == "completed"
-        assert character is not None
-        assert len(events) == 1
-        components = (
-            await session.scalars(
-                select(RewardComponent).where(RewardComponent.reward_event_id == events[0].id)
-            )
-        ).all()
-        core = [
-            row
-            for row in components
-            if row.kind == "material" and row.item_id == DUNGEON_FAMILIES[family_id].core_id
-        ]
-        assert len(core) == 1
-        assert core[0].quantity == DIFFICULTIES["stable"].cores
-        assert character.xp >= xp_before
-        assert character.crowns >= crowns_before
-        braziers_after = set(
-            (
-                await session.scalars(
-                    select(Brazier.brazier_id).where(Brazier.character_id == character_id)
-                )
-            ).all()
-        )
-        assert braziers_after == braziers_before

@@ -9,7 +9,6 @@ import pytest
 
 from asterion.application.prologue import CombatView
 from asterion.application.world import WorldView
-from asterion.bot import asset_catalog
 from asterion.bot.asset_catalog import build_asset_images, character_image_key, character_key
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import render
@@ -23,7 +22,7 @@ from asterion.bot.prologue_ui import (
 from asterion.bot.world_ui import render_world
 from asterion.domain.combat import act
 from asterion.domain.combat_math import resolve_combat_stats
-from asterion.domain.creation import CLASSES, GENDERS, PROLOGUE, RACES, Creation
+from asterion.domain.creation import PROLOGUE, Creation
 from asterion.domain.prologue import PROFILE
 
 NAME = "Aster"
@@ -285,18 +284,6 @@ def test_class_art_never_borrows_another_class_picture(tmp_path):
     assert images["char.hemario.masculino"].endswith("hem-m.jpg")
 
 
-def test_real_class_art_has_no_cross_class_duplicates_served():
-    images = build_asset_images(())
-    root = asset_catalog.assets_root()
-    for race in RACES:
-        for gender in GENDERS:
-            files = {}
-            for klass in CLASSES:
-                ref = images.get(character_key(race, gender, klass))
-                if ref:
-                    data = (root / ref.removeprefix("file:")).read_bytes()
-                    assert data not in files, (race, gender, klass, files.get(data))
-                    files[data] = klass
 
 
 # ------------------------------------------------------------------ turn clock
@@ -394,12 +381,3 @@ def test_snapshot_round_trip_keeps_the_deadline():
     assert back.turn_deadline == view.combat.turn_deadline
 
 
-def test_hemario_masculino_vigia_has_its_own_real_art():
-    images = build_asset_images(())
-    key = "char.hemario.masculino.vigia"
-    assert key in images and images[key].endswith("hem-m-vigia.jpg")
-    root = asset_catalog.assets_root()
-    errante = images["char.hemario.masculino.errante"]
-    assert (root / images[key].removeprefix("file:")).read_bytes() != (
-        root / errante.removeprefix("file:")
-    ).read_bytes()

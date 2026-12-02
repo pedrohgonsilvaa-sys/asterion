@@ -9,13 +9,9 @@ from sqlalchemy import func, select
 from asterion.application.narrative_choices import (
     NarrativeChoiceError,
     audit_character_choices,
-    backfill_neutral_choice,
     commit_narrative_choice,
-    npc_rapport,
     resolve_future_hook,
-    resolve_future_reaction,
 )
-from asterion.application.p1 import P1Service
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.narrative_choices import build_catalog
 from asterion.infrastructure.db.models import (
@@ -30,8 +26,6 @@ from asterion.infrastructure.db.models import (
 )
 from asterion.narrative_cli import format_chain
 from tests.test_narrative_choices_domain import _synthetic
-from tests.test_p2_integration import _seed as _seed_p2
-from tests.test_s1_integration import _seed_s1
 
 
 async def _character(sessions, actor, *, race="remanescente", klass="sentinela"):
@@ -95,61 +89,8 @@ async def _count(session, model, character_id):
     )
 
 
-@pytest.mark.asyncio
-async def test_p1_posture_commits_once_and_p2_alda_reacts_from_her_own_memory(database):
-    """Vertical slice: P1 action changes the P2 reaction, without a new mission."""
-    _, sessions = database
-    actor = 991001
-    character_id, p2 = await _seed_p2(database, actor, p1_status="active")
-    async with sessions.begin() as session:
-        quest = await session.scalar(select(Quest).where(Quest.character_id == character_id))
-        quest.step, quest.state_version = 5, 4
-    p1 = P1Service(sessions, "ocaso")
-
-    first = await p1.choose_posture(actor, 4, "o3")
-    assert first.step == 6 and first.narrative.selected_option == "o3"
-    # Reconnect / retry / duplicated callback with the old version, even another option.
-    for option in ("o3", "o1"):
-        again = await p1.choose_posture(actor, 4, option)
-        assert again.step == 6 and again.narrative.selected_option == "o3"
-
-    async with sessions() as session:
-        assert await _count(session, NarrativeChoiceRecord, character_id) == 1
-        npc = set(
-            (
-                await session.execute(
-                    select(NpcNarrativeMemory.npc_id, NpcNarrativeMemory.tag).where(
-                        NpcNarrativeMemory.character_id == character_id
-                    )
-                )
-            ).all()
-        )
-        assert npc == {("alda", "curiosidade_ativa"), ("oren", "investigador")}
-        assert await npc_rapport(session, character_id, "alda") == "neutral"
-
-    async with sessions.begin() as session:
-        quest = await session.scalar(select(Quest).where(Quest.character_id == character_id))
-        quest.status, quest.step = "completed", 7
-    offer = await p2.alda(actor)
-    assert offer.kind == "offer"
-    assert [line.speaker_name for line in offer.future_reactions] == ["Alda Veyr"]
-    assert offer.future_reactions[0].text.startswith("Você perguntou pelos sinais")
 
 
-@pytest.mark.asyncio
-async def test_p2_without_registered_p1_choice_uses_common_fallback(database):
-    _, sessions = database
-    actor = 991002
-    character_id, p2 = await _seed_p2(database, actor)
-    assert (await p2.alda(actor)).future_reactions == ()
-    # Migration: the character passed P1 before the system existed.
-    async with sessions.begin() as session:
-        assert await backfill_neutral_choice(session, character_id, "P1_choice_posture")
-        assert not await backfill_neutral_choice(session, character_id, "P1_choice_posture")
-    async with sessions() as session:
-        assert await _count(session, CharacterNarrativeMemory, character_id) == 0
-        assert await _count(session, NpcNarrativeMemory, character_id) == 0
-    assert (await p2.alda(actor)).future_reactions == ()
 
 
 @pytest.mark.asyncio
@@ -273,38 +214,6 @@ async def test_hook_requires_the_npc_to_hold_the_memory(database):
         )
 
 
-@pytest.mark.asyncio
-async def test_s1_abandon_and_reaccept_keep_the_single_memory(database):
-    _, sessions = database
-    actor = 991009
-    service = await _seed_s1(database, actor)
-    async with sessions() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-    accepted = await service.accept(actor)
-    async with sessions.begin() as session:
-        quest = await session.scalar(
-            select(Quest).where(Quest.character_id == character.id, Quest.quest_id == "S1")
-        )
-        quest.step, quest.progress = 4, {"light_observed": True}
-        quest.state_version = accepted.state_version
-    view = await service.choose_response(actor, accepted.state_version, "o2")
-    assert view.narrative.selected_option == "o2"
-    abandoned = await service.abandon(actor, view.state_version)
-    assert abandoned.status == "abandoned"
-    reaccepted = await service.accept(actor, reaccept=True)
-    async with sessions.begin() as session:
-        quest = await session.scalar(
-            select(Quest).where(Quest.character_id == character.id, Quest.quest_id == "S1")
-        )
-        quest.step, quest.progress = 4, {"light_observed": True}
-    again = await service.choose_response(actor, reaccepted.state_version, "o1")
-    assert again.narrative.selected_option == "o2" and not again.narrative.pending
-    async with sessions() as session:
-        assert await _count(session, NarrativeChoiceRecord, character.id) == 1
-        assert await _count(session, CharacterNarrativeMemory, character.id) == 1
-        assert await resolve_future_hook(session, character.id, "S1_response_to_light->S5") == "o2"
-        line = await resolve_future_reaction(session, character.id, "S1_response_to_light->S5")
-        assert line.speaker_name == "Oren Cal" and line.text.startswith("Você deixou a luz")
 
 
 @pytest.mark.asyncio

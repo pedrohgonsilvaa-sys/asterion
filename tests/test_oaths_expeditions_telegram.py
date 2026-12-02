@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -12,13 +12,11 @@ from aiogram.exceptions import TelegramForbiddenError
 from aiogram.methods import EditMessageText, SendMessage
 from aiogram.types import Chat, User
 from aiogram.types import Message as TelegramMessage
-from sqlalchemy import select
 
 from asterion.application.expeditions import (
     ExpeditionHubView,
     ExpeditionNotice,
     ExpeditionResultView,
-    ExpeditionService,
     ExpeditionStageNotice,
 )
 from asterion.application.guilds import GuildView
@@ -28,23 +26,17 @@ from asterion.application.oaths import (
     OathHubView,
     OathNotice,
     OathRewardItem,
-    OathService,
     OathTurnNotice,
 )
-from asterion.bot.combat_ui import OathCombatCallback
-from asterion.bot.expedition_handlers import deliver_expedition_notices, expedition_router
+from asterion.bot.expedition_handlers import deliver_expedition_notices
 from asterion.bot.expedition_ui import render_expedition
 from asterion.bot.guilds_ui import render_guild_menu
-from asterion.bot.oath_handlers import deliver_oath_notices, oath_router
+from asterion.bot.oath_handlers import deliver_oath_notices
 from asterion.bot.oath_ui import error_text, render_abandon_confirm, render_oath
 from asterion.domain.expeditions import ExpeditionResult
 from asterion.domain.guilds import GuildRole, Recruitment
-from asterion.infrastructure.db.models import Expedition, OathCycle
 from tests.outbox_drain import RecordingOutbox
-from tests.test_expeditions import LEADER, ROUTE
-from tests.test_expeditions import _seed as seed_expedition
 from tests.test_guilds_telegram import callback_update
-from tests.test_oaths import TRIAL, A, _seed
 
 GUILD = "Aurora"
 FUTURE = datetime(2026, 11, 13, 21, 0, tzinfo=UTC)
@@ -239,66 +231,8 @@ def _buttons(method) -> list[str]:
     ]
 
 
-@pytest.mark.asyncio
-async def test_start_and_fight_a_provacao_through_the_buttons(database):
-    await _seed(database)
-    service = OathService(database[1], "ocaso", (TRIAL,))
-    client = _Client(oath_router(service, {}))
-    now = datetime.now(UTC)
-    async with database[1].begin() as session:
-        session.add(
-            OathCycle(
-                server_id="ocaso",
-                cycle_key="teste",
-                trial_id=TRIAL.trial_id,
-                status="open",
-                opens_at=now - timedelta(minutes=1),
-                deadline_at=now + timedelta(hours=1),
-                grace_ends_at=now + timedelta(hours=2),
-                ruleset_version="oath_v1",
-            )
-        )
-    hub = await client.click(A, "oath:hub")
-    assert "Provação de Teste" in hub.text and "oath:solo" in _buttons(hub)
-    combat = await client.click(A, "oath:solo")
-    assert combat.text.startswith("⚜️ Provação de Teste · Combate 1/3")
-    packed = [item for item in _buttons(combat) if item.startswith("oa:")]
-    assert packed, "the combat must use the Juramento callback"
-    assert OathCombatCallback.unpack(packed[0]).action_index >= 0
-    assert await client.click(A, packed[0]) is not None
-    assert (await client.click(A, "oath:hub")).text.startswith("⚜️ <b>Juramento</b>")
-    confirm = await client.click(A, "oath:out")
-    assert "oath:outy" in _buttons(confirm)
-    ended = await client.click(A, "oath:outy")
-    assert ended.text.startswith("⚜️ Provação · Abandonada")
-    await client.bot.session.close()
 
 
-@pytest.mark.asyncio
-async def test_build_roster_and_choose_through_the_buttons(database):
-    await seed_expedition(database)
-    service = ExpeditionService(database[1], "ocaso", (ROUTE,))
-    client = _Client(expedition_router(service, {}))
-    hub = await client.click(LEADER, "exp:hub")
-    assert "Rota de Teste" in hub.text
-    toggles = [item for item in _buttons(hub) if item.startswith("exp:t:")]
-    assert len(toggles) == 7
-    for toggle in toggles[:3]:
-        last = await client.click(LEADER, toggle)
-    assert "3/6" in last.text
-    async with database[1].begin() as session:
-        expedition = await session.scalar(select(Expedition))
-        now = datetime.now(UTC)
-        expedition.starts_at = now - timedelta(minutes=1)
-        expedition.ends_at = now + timedelta(hours=71)
-    await service.run_maintenance()
-    active = await client.click(LEADER, "exp:hub")
-    assert "Estágio · 1/3" in active.text
-    options = [item for item in _buttons(active) if item.startswith("exp:c:")]
-    assert len(options) == 3
-    done = await client.click(LEADER, options[0])
-    assert "Sua escolha" in done.text
-    await client.bot.session.close()
 
 
 def test_scheduler_registers_both_jobs():

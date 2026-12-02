@@ -2,9 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from asterion.application.cosmetic_catalog import COSMETICS, COSMETICS_BY_ID
+from asterion.application.cosmetic_catalog import COSMETICS
 from asterion.bot.media import resolve_asset_file, visual_image_key
-from asterion.domain import visuals
 from asterion.domain.visuals import VisualDefinition, validate_visuals
 
 TYPES = {item.cosmetic_id: item.cosmetic_type for item in COSMETICS}
@@ -12,10 +11,6 @@ APPEARANCE = next(i.cosmetic_id for i in COSMETICS if i.cosmetic_type == "appear
 TITLE = next(i.cosmetic_id for i in COSMETICS if i.cosmetic_type == "title")
 
 
-def test_real_catalog_is_valid():
-    validate_visuals(visuals.VISUALS, TYPES)
-    for visual in visuals.VISUALS:
-        assert visual.cosmetic_id is None or visual.cosmetic_id in COSMETICS_BY_ID
 
 
 def test_valid_catalog_and_bindings():

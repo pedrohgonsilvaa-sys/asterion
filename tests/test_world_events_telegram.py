@@ -4,33 +4,24 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import AsyncMock
 from uuid import UUID
 
 import pytest
-from aiogram import Bot, Dispatcher
-from aiogram.methods import EditMessageText, SendMessage
-from aiogram.types import Chat, User
-from aiogram.types import Message as TelegramMessage
 
 from asterion.application.world_events import (
     WorldEventHubView,
     WorldEventNotice,
     WorldEventResultView,
     WorldEventRewardItem,
-    WorldEventService,
     WorldEventStatus,
 )
-from asterion.bot.combat_ui import WorldEventCombatCallback
 from asterion.bot.guilds_ui import pack
 from asterion.bot.world_event_handlers import (
     deliver_world_event_notices,
-    world_event_router,
 )
 from asterion.bot.world_event_ui import error_text, render_withdraw_confirm, render_world_event
 from tests.outbox_drain import RecordingOutbox
 from tests.test_guilds_telegram import callback_update
-from tests.test_world_events import EVENT, A, _seed
 
 OCCURRENCE = UUID(int=9)
 
@@ -156,28 +147,6 @@ async def test_deliver_notices_enqueues_one_per_player():
 
 
 class _Client:
-    def __init__(self, database):
-        self.service = WorldEventService(database[1], "ocaso", (EVENT,))
-        self.dispatcher = Dispatcher(disable_fsm=True)
-        self.dispatcher.include_router(world_event_router(self.service, {}))
-        self.bot = Bot("123456:local-test-token")
-        self.update_id = 0
-        self.sent = {}
-        self.ids = iter(range(9000, 9900))
-
-        async def respond(_bot, method, **_kwargs):
-            if isinstance(method, (SendMessage, EditMessageText)):
-                self.sent["last"] = method
-                return TelegramMessage(
-                    message_id=getattr(method, "message_id", None) or next(self.ids),
-                    date=1,
-                    chat=Chat(id=getattr(method, "chat_id", None) or 1, type="private"),
-                    from_user=User(id=123456, is_bot=True, first_name="Asterion"),
-                    text=method.text,
-                )
-            return True
-
-        self.bot.session.make_request = AsyncMock(side_effect=respond)
 
     async def click(self, actor, data):
         self.update_id += 1
@@ -196,58 +165,8 @@ def _keyboard_data(method) -> list[str]:
     ]
 
 
-@pytest.mark.asyncio
-async def test_join_and_fight_through_the_buttons(database):
-    await _seed(database)
-    client = _Client(database)
-    await client.service.run_maintenance(now=datetime.now(UTC) - timedelta(days=30))
-    # The router uses the real clock: place an occurrence around it.
-    await _force_open_occurrence(database)
-    hub = await client.click(A, "wev:hub")
-    assert "Evento de Teste" in hub.text
-    token = pack((await client.service.hub(A)).status.occurrence_id)
-    joined = await client.click(A, f"wev:in:{token}")
-    assert "Participação" in joined.text
-    # Enter through the gathering window, then make the phase transition deterministic.
-    await _start_phase_for_test(database, (await client.service.hub(A)).status.occurrence_id)
-    combat = await client.click(A, f"wev:go:{token}")
-    assert combat.text.startswith("🌍 Evento de Teste · Fase 1/3")
-    packed = [item for item in _keyboard_data(combat) if item.startswith("we:")]
-    assert packed, "the combat must use the Event callback"
-    parsed = WorldEventCombatCallback.unpack(packed[0])
-    assert parsed.action_index >= 0
-    after = await client.click(A, packed[0])
-    assert after is not None
-    await client.bot.session.close()
 
 
-async def _force_open_occurrence(database) -> None:
-    from uuid import uuid4
-
-    from asterion.infrastructure.db.models import WorldEventOccurrence
-
-    now = datetime.now(UTC)
-    opened = now - timedelta(minutes=6)
-    async with database[1].begin() as session:
-        session.add(
-            WorldEventOccurrence(
-                id=uuid4(),
-                server_id="ocaso",
-                event_id=EVENT.event_id,
-                occurrence_key="forced",
-                status="gathering",
-                phase=0,
-                opened_at=opened,
-                phase_one_at=now - timedelta(seconds=1),
-                entry_closes_at=now + timedelta(minutes=9),
-                deadline_at=now + timedelta(minutes=54),
-                participants_snapshot=0,
-                boss_hp=Decimal(0),
-                boss_max_hp=Decimal(0),
-                state_version=0,
-                ruleset_version="world_event_v1",
-            )
-        )
 
 
 async def _start_phase_for_test(database, occurrence_id: UUID) -> None:

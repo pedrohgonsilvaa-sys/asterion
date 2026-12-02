@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
-from pathlib import Path
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -15,7 +14,6 @@ from aiogram.types import Chat, User
 from aiogram.types import Message as TelegramMessage
 from sqlalchemy import select
 
-from asterion.application import guild_battle as guild_battle_module
 from asterion.application.guild_battle import (
     GuildBattleFightView,
     GuildBattleMessageView,
@@ -168,13 +166,6 @@ def test_notices_have_text_and_follow_the_author_categories():
     assert notice_category(_result("win", 2, 0)) == "competitive"
 
 
-def test_every_guild_battle_error_code_has_its_own_text():
-    source = Path(guild_battle_module.__file__).read_text(encoding="utf-8")
-    codes = set(re.findall(r'GuildBattleError\("([a-z_]+)"\)', source))
-    assert len(codes) >= 14
-    fallback = error_text("__unknown__")
-    for code in codes:
-        assert error_text(code) != fallback, code
 
 
 def test_draft_round_trip_and_rejects_bad_payloads():

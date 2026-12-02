@@ -18,8 +18,6 @@ from asterion.application.character_names import name_available
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.chronicle import ChronicleService
 from asterion.application.creation import CreationService
-from asterion.application.p1 import P1Service
-from asterion.application.road import ROAD, RoadService
 from asterion.application.world import WorldService
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.chronicle_handlers import chronicle_router
@@ -37,8 +35,6 @@ from asterion.infrastructure.db.models import (
     CharacterProfile,
     CharacterRenameHistory,
     GameActivity,
-    Quest,
-    WorldState,
 )
 from tests.test_character_surfaces_telegram import _button, _last_screen, _message_update
 from tests.test_creation_ui import callback_update
@@ -49,66 +45,6 @@ def _service(sessions):
     return AccountService(sessions, "ocaso", NamePolicy())
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("callback_data", ["world:adventure", "menu:back"])
-async def test_legacy_callbacks_from_active_p1_road_show_refuge_without_moving(
-    database, callback_data
-):
-    actor = 893099
-    await _seed_road(database, actor=actor)
-    sessions = database[1]
-    async with sessions.begin() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        quest = await session.scalar(select(Quest).where(Quest.character_id == character.id))
-        quest.status = "active"
-        quest.step = 1
-        session.add(
-            Achievement(
-                character_id=character.id,
-                achievement_id="feat.tdo.cinzas_na_estrada",
-            )
-        )
-        world = await session.scalar(
-            select(WorldState).where(WorldState.character_id == character.id)
-        )
-        world.location = ROAD
-
-    starting_world = await WorldService(sessions, "ocaso").resume(actor)
-    assert starting_world is not None
-    assert starting_world.region == "Terras do Ocaso"
-    assert starting_world.location == ROAD
-
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(
-        world_router(
-            WorldService(sessions, "ocaso"),
-            {},
-            p1=P1Service(sessions, "ocaso"),
-            road=RoadService(sessions, "ocaso"),
-        )
-    )
-    bot = Bot("123456:local-test-token")
-
-    async def telegram_response(_bot, method, **_kwargs):
-        if isinstance(method, EditMessageText):
-            return TelegramMessage(
-                message_id=method.message_id,
-                date=1,
-                chat=Chat(id=actor, type="private"),
-                from_user=User(id=123456, is_bot=True, first_name="Asterion"),
-                text=method.text,
-            )
-        return True
-
-    bot.session.make_request = AsyncMock(side_effect=telegram_response)
-    await dispatcher.feed_raw_update(bot, callback_update(callback_data, actor=actor))
-
-    await bot.session.close()
-    screen = _last_screen(bot)
-    assert "Terras do Ocaso" in screen.text
-    async with sessions() as session:
-        world = await session.scalar(select(WorldState))
-        assert world.location == ROAD
 
 
 @pytest.mark.asyncio

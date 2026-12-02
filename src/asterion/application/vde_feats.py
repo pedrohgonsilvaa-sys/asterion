@@ -15,7 +15,6 @@ from asterion.infrastructure.db.models import (
     CodexEntry,
     CodexFragment,
     LocationDiscovery,
-    Quest,
     Unlock,
 )
 
@@ -103,27 +102,9 @@ async def reconcile_vde_feats(
             )
         ).all()
     )
-    p12 = await session.scalar(
-        select(Quest).where(
-            Quest.character_id == character_id,
-            Quest.quest_id == P12_ID,
-            Quest.status == "completed",
-        )
-    )
-    s10 = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character_id,
-            Quest.quest_id == S10_ID,
-            Quest.status == "completed",
-        )
-    )
-    s12 = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character_id,
-            Quest.quest_id == S12_ID,
-            Quest.status == "completed",
-        )
-    )
+    p12 = None
+    s10 = None
+    s12 = None
     names_fragments = set(
         (
             await session.scalars(

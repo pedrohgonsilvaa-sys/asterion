@@ -54,16 +54,6 @@ class CombatCallback(CallbackData, prefix="fight"):
         return UUID(hex=self.activity)
 
 
-class P1CombatCallback(CallbackData, prefix="p1fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
 class PvpCombatCallback(CallbackData, prefix="pv"):
     activity: str
     version: str
@@ -196,106 +186,6 @@ class ChronicleCombatCallback(CallbackData, prefix="crf"):
 
 class ChronicleIntentCallback(CampaignCombatCallback, prefix="cri"):
     """An Encontro with a target choice: a Chefe with its add, or a Group fight."""
-
-
-class P2CombatCallback(CallbackData, prefix="p2fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class S2CombatCallback(CallbackData, prefix="s2fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class P3CombatCallback(CallbackData, prefix="p3fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class S3CombatCallback(CallbackData, prefix="s3fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class P4CombatCallback(CallbackData, prefix="p4fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class P5CombatCallback(CallbackData, prefix="p5fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class S6CombatCallback(CallbackData, prefix="s6fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class P6CombatCallback(CallbackData, prefix="p6fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class S4CombatCallback(CallbackData, prefix="s4fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
-
-
-class S5CombatCallback(CallbackData, prefix="s5fight"):
-    activity: str
-    version: int
-    action: str
-
-    @property
-    def activity_id(self) -> UUID:
-        return UUID(hex=self.activity)
 
 
 class DungeonCombatCallback(CallbackData, prefix="df"):
@@ -2334,29 +2224,7 @@ def _render_combat(view: CombatView) -> Screen:
                 if slot in {1, 2, 3}:
                     callback_action = f"a{slot}"
             callback = (
-                P1CombatCallback
-                if view.context == "p1"
-                else P2CombatCallback
-                if view.context == "p2"
-                else S2CombatCallback
-                if view.context == "s2"
-                else P3CombatCallback
-                if view.context == "p3"
-                else S3CombatCallback
-                if view.context == "s3"
-                else P4CombatCallback
-                if view.context == "p4"
-                else P5CombatCallback
-                if view.context == "p5"
-                else S6CombatCallback
-                if view.context == "s6"
-                else P6CombatCallback
-                if view.context == "p6"
-                else S4CombatCallback
-                if view.context == "s4"
-                else S5CombatCallback
-                if view.context == "s5"
-                else ChronicleCombatCallback
+                ChronicleCombatCallback
                 if view.context == "chronicle"
                 else CombatCallback
             )(

@@ -18,7 +18,6 @@ from asterion.infrastructure.db.models import (
     CodexFragment,
     GameActivity,
     LocationDiscovery,
-    Quest,
     Unlock,
 )
 
@@ -113,17 +112,7 @@ async def reconcile_tdo_feats(session: AsyncSession, character: Character) -> tu
             )
         ).all()
     )
-    quests = {
-        row.quest_id: row.status
-        for row in (
-            await session.scalars(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id.in_({"P1", "P6", "S2", "S6"}),
-                )
-            )
-        ).all()
-    }
+    quests: dict[str, str] = {}  # Missões removidas (2026-12-02).
     completed_prologue = await session.scalar(
         select(GameActivity.id)
         .where(

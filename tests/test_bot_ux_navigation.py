@@ -6,8 +6,7 @@ import pytest
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
 
-from asterion.application.p1 import P1Service
-from asterion.application.road import CHARNECA, REFUGE, ROAD, RoadView
+from asterion.application.road import CHARNECA, REFUGE, RoadView
 from asterion.application.world import WorldService, WorldView
 from asterion.bot.character_ui import render_character
 from asterion.bot.road_ui import (
@@ -15,7 +14,7 @@ from asterion.bot.road_ui import (
 )
 from asterion.bot.world_handlers import world_router
 from asterion.bot.world_ui import render_adventure, render_campaign, render_world
-from asterion.infrastructure.db.models import Character, LocationDiscovery, WorldState
+from asterion.infrastructure.db.models import Character, WorldState
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
 
@@ -184,81 +183,6 @@ def test_refuge_does_not_offer_combat_or_exploration_actions():
     assert "world:oren" in _callbacks(local)
 
 
-@pytest.mark.asyncio
-async def test_telegram_adventure_local_hunt_and_map_callbacks_use_real_services(database):
-    actor = 883401
-    _, service = await _seed_road(database, actor=actor)
-    start_hunt = service.start_hunt
-    start_hunt_results = []
-
-    async def record_start_hunt(request_actor):
-        result = await start_hunt(request_actor)
-        start_hunt_results.append(result.kind if result is not None else None)
-        return result
-
-    service.start_hunt = record_start_hunt
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        session.add_all(
-            [
-                LocationDiscovery(
-                    character_id=character.id,
-                    location_id="tdo.location.estrada_das_cinzas",
-                ),
-                LocationDiscovery(
-                    character_id=character.id,
-                    location_id="tdo.location.refugio_do_ocaso",
-                ),
-            ]
-        )
-        await session.commit()
-    await service.travel(actor, ROAD)
-    world = WorldService(database[1], "ocaso")
-    dispatcher = Dispatcher(disable_fsm=True)
-    p1 = P1Service(database[1], "ocaso")
-    dispatcher.include_router(world_router(world, {}, p1=p1, road=service))
-    bot = Bot("123456:local-test-token")
-    bot.session.make_request = AsyncMock(return_value=True)
-
-    async def click(data: str, update_id: int):
-        await dispatcher.feed_raw_update(
-            bot,
-            callback_update(data, update_id=update_id, actor=actor),
-        )
-        return bot.session.make_request.call_args.args[1]
-
-    adventure = await click("world:adventure", 883402)
-    assert "Campanha" in adventure.text
-    assert "world:local" in {
-        button.callback_data
-        for row in adventure.reply_markup.inline_keyboard
-        for button in row
-    }
-
-    map_screen = await click("world:map:fromlocal", 883405)
-    map_region_callback = next(
-        button.callback_data
-        for row in map_screen.reply_markup.inline_keyboard
-        for button in row
-        if button.text == "🌘 Terras do Ocaso"
-    )
-    # Decisão do autor 2026-11-29: a Região teleporta; na Região atual nada acontece.
-    assert map_region_callback == "world:map:go:tdo"
-    calls = bot.session.make_request.call_count
-    await click(map_region_callback, 883406)
-    assert bot.session.make_request.call_count == calls + 1
-    assert type(bot.session.make_request.call_args.args[1]).__name__ == "AnswerCallbackQuery"
-
-    local = await click("world:local", 883408)
-    local_buttons = {
-        button.callback_data: button.text
-        for row in local.reply_markup.inline_keyboard
-        for button in row
-    }
-    # Decisão do autor 2026-11-29: Caçada saiu do jogo; a luta vem do Desbravar.
-    assert "road:hunt" not in local_buttons
 
 
 @pytest.mark.asyncio

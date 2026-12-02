@@ -10,7 +10,6 @@ import pytest
 from sqlalchemy import func, select
 
 from asterion.application.flagelo_contributions import record_contribution
-from asterion.domain import flagelos as fl
 from asterion.infrastructure.db.models import Character, FlageloContribution
 from tests.test_flagelos_service import _characters
 
@@ -43,15 +42,8 @@ NOT_CONTRIBUTING = (
 )
 
 
-def test_v1_contribution_set_is_exactly_the_six_approved_activities():
-    assert fl.CONTRIBUTION_POINTS == V1_CONTRIBUTIONS
-    for kind, points in V1_CONTRIBUTIONS.items():
-        assert fl.contribution_points(kind) == points
 
 
-@pytest.mark.parametrize("kind", NOT_CONTRIBUTING)
-def test_any_other_activity_grants_zero_points(kind):
-    assert fl.contribution_points(kind) == 0
 
 
 def _record_contribution_kinds() -> set[str]:

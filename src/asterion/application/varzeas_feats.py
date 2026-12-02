@@ -7,7 +7,6 @@ from asterion.infrastructure.db.models import (
     BestiaryEntry,
     CodexEntry,
     ExplorationAttempt,
-    Quest,
     Unlock,
 )
 
@@ -41,69 +40,25 @@ VARZEAS_BASE_CREATURES = (
 
 
 async def reconcile_varzeas_feats(session, character) -> None:
-    p19_complete = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == "P19",
-            Quest.status == "completed",
-        )
-    )
+    p19_complete = None
     if p19_complete:
         await _ensure(session, character.id, "feat.varzeas.agua_de_ferro")
 
-    p20_complete = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == "P20",
-            Quest.status == "completed",
-        )
-    )
+    p20_complete = None
     if p20_complete:
         await _ensure(session, character.id, "feat.varzeas.o_pulso_sob_a_lama")
 
-    p21_complete = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == "P21",
-            Quest.status == "completed",
-        )
-    )
+    p21_complete = None
     if p21_complete:
         await _ensure(session, character.id, "feat.varzeas.hortos_vazios")
 
-    p22_complete = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == "P22",
-            Quest.status == "completed",
-        )
-    )
+    p22_complete = None
     if p22_complete:
         await _ensure(session, character.id, "feat.varzeas.transferencia")
 
-    p23_complete = await session.scalar(
-        select(Quest.id).where(
-            Quest.character_id == character.id,
-            Quest.quest_id == "P23",
-            Quest.status == "completed",
-        )
-    )
+    p23_complete = None
     if p23_complete:
         await _ensure(session, character.id, "feat.varzeas.persistencia_tem_preco")
-
-    for quest_id, feat_id in (
-        ("P24", "feat.varzeas.matriz_silenciada"),
-        ("S24", "feat.varzeas.quarentena_encerrada"),
-    ):
-        complete = await session.scalar(
-            select(Quest.id).where(
-                Quest.character_id == character.id,
-                Quest.quest_id == quest_id,
-                Quest.status == "completed",
-            )
-        )
-        if complete:
-            await _ensure(session, character.id, feat_id)
 
     for family_id, feat_id in (
         (

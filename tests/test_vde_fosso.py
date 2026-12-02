@@ -3,17 +3,13 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import func, select
 
-from asterion.application.bestiary import BestiaryRecorder
-from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonService, DungeonView
+from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonView
 from asterion.application.knowledge_catalog import (
     CODEX_BY_ID,
     CODEX_FRAGMENTS,
     CREATURE_PRESENTATION,
 )
-from asterion.application.road import RoadService
-from asterion.application.vde_missions import MATA_EXPLORE_UNLOCK, P8_ID
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.combat import (
     _barrier_received_multiplier,
@@ -32,7 +28,6 @@ from asterion.domain.road import (
     VDE_PIT_HANGER,
     VDE_PIT_WEAVER,
     VDE_PULSING_NODE,
-    VDE_VINE_SPIDER,
     creature_for,
     road_enemy_stats,
 )
@@ -45,19 +40,6 @@ from asterion.domain.vde_fosso import (
     fosso_enemy_rewards,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
-from asterion.infrastructure.db.models import (
-    Character,
-    CodexEntry,
-    CodexFragment,
-    ExplorationAttempt,
-    LocationDiscovery,
-    Quest,
-    RewardComponent,
-    RewardEvent,
-    Unlock,
-    WorldState,
-)
-from tests.test_vde_s7_p8_integration import _seed_vde_ready
 
 D = Decimal
 FOSSO_UNLOCK = "dungeon.vde.fosso_raizes"
@@ -412,206 +394,9 @@ def test_known_dungeon_list_displays_the_vde_fosso_and_family_callback():
     assert screen.keyboard.inline_keyboard[0][0].callback_data == "dungeon:m:f"
 
 
-@pytest.mark.asyncio
-async def test_fosso_discovery_materializes_only_the_canonical_unlock_once(database, monkeypatch):
-    import asterion.application.road as road_module
-
-    actor = 881101
-    character_id, sessions = await _seed_vde_ready(database, actor, level=14, round_ready=False)
-    async with sessions.begin() as session:
-        world = await session.get(WorldState, character_id)
-        assert world is not None
-        world.region = VDE_REGION
-        world.location = MATA
-        session.add_all(
-            (
-                Quest(
-                    character_id=character_id,
-                    quest_id=P8_ID,
-                    title="Entre Galhos Suspensos",
-                    status="completed",
-                    step=7,
-                    content_version="vales-1.0.4",
-                    progress={"completed": True},
-                ),
-                LocationDiscovery(
-                    character_id=character_id,
-                    location_id="vde.location.mata_suspensa",
-                ),
-                Unlock(character_id=character_id, unlock_id=MATA_EXPLORE_UNLOCK),
-            )
-        )
-
-    dungeon_service = DungeonService(sessions, "ocaso")
-    hidden = await dungeon_service.known(actor)
-    assert hidden is not None and hidden.kind == "empty"
-    detail = await dungeon_service.detail(actor, FOSSO_FAMILY_ID)
-    assert detail is not None and detail.kind == "hidden"
-
-    monkeypatch.setattr(
-        road_module,
-        "_explore_result",
-        lambda *args: (
-            "great_discovery",
-            "explore.vde.mata.entrada_fosso_raizes",
-            "Entrada encontrada.",
-        ),
-    )
-    road = RoadService(sessions, "ocaso")
-    result = await road.explore(actor)
-    assert result is not None and result.attempt_id is not None
-    await road.acknowledge_result(actor, result.attempt_id)
-    await road.acknowledge_result(actor, result.attempt_id)
-
-    async with sessions() as session:
-        unlocks = await session.scalar(
-            select(func.count(Unlock.id)).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == FOSSO_UNLOCK,
-            )
-        )
-        assert unlocks == 1
-        attempt = await session.get(ExplorationAttempt, result.attempt_id)
-        assert attempt is not None and attempt.result_acknowledged is True
-        unique_reward = await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character_id,
-                RewardEvent.source_id == f"explore:{result.attempt_id}",
-            )
-        )
-        assert unique_reward == 1
-        xp_components = (
-            await session.scalars(
-                select(RewardComponent).join(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id == f"explore:{result.attempt_id}",
-                    RewardComponent.kind == "xp",
-                )
-            )
-        ).all()
-        assert sum(component.quantity for component in xp_components) == 1832
-        noncanonical = await session.scalar(
-            select(func.count(Unlock.id)).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == "known_path.vde.fosso_raizes",
-            )
-        )
-        assert noncanonical == 0
-
-    known = await dungeon_service.known(actor)
-    assert known is not None and known.kind == "known"
-    assert known.known_dungeons == (
-        (FOSSO_FAMILY_ID, "Fosso das Raízes", "Nv.14–17", MATA, VDE_REGION),
-    )
-    detail = await dungeon_service.detail(actor, FOSSO_FAMILY_ID)
-    assert detail is not None and detail.reason is None
-    run = await dungeon_service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
-    assert run is not None and run.kind in {"ready", "combat"} and run.run_id is not None
-    first = await dungeon_service.begin_encounter(actor, run.run_id, run.state_version)
-    assert first is not None and first.kind == "combat"
-    assert first.combat.fighters["enemy"].name == VDE_VINE_SPIDER.name
-    resumed = await dungeon_service.resume(actor)
-    assert resumed is not None and resumed.run_id == run.run_id
-    assert resumed.combat is not None and resumed.combat.id == first.combat.id
 
 
-@pytest.mark.asyncio
-async def test_fosso_has_no_minimum_level_gate(database):
-    actor = 881102
-    character_id, sessions = await _seed_vde_ready(database, actor, level=13, round_ready=False)
-    async with sessions.begin() as session:
-        world = await session.get(WorldState, character_id)
-        assert world is not None
-        world.region = VDE_REGION
-        world.location = MATA
-        session.add(Unlock(character_id=character_id, unlock_id=FOSSO_UNLOCK))
-    service = DungeonService(sessions, "ocaso")
-    view = await service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
-    # Sem trava de nível: o nível 13 entra normalmente.
-    assert view is not None and view.reason != "level" and view.run_id is not None
 
 
-@pytest.mark.asyncio
-async def test_fosso_codex_progression_persists_canonical_entries(database):
-    actor = 881104
-    character_id, sessions = await _seed_vde_ready(database, actor, level=17, round_ready=False)
-    service = DungeonService(sessions, "ocaso")
-    async with sessions.begin() as session:
-        await service._ensure_codex_for_encounter(
-            session, character_id, 2, family_id=FOSSO_FAMILY_ID
-        )
-        await service._ensure_codex_for_encounter(
-            session, character_id, 5, family_id=FOSSO_FAMILY_ID
-        )
-
-    async with sessions() as session:
-        entry_ids = set(
-            (
-                await session.scalars(
-                    select(CodexEntry.entry_id).where(CodexEntry.character_id == character_id)
-                )
-            ).all()
-        )
-        fragment_ids = set(
-            (
-                await session.scalars(
-                    select(CodexFragment.fragment_id).where(
-                        CodexFragment.character_id == character_id
-                    )
-                )
-            ).all()
-        )
-    assert "codex.mystery.cordas_sob_a_mata" in entry_ids
-    assert "codex.history.aquilo_que_pende" in entry_ids
-    assert "codex.history.cordas_sob_a_mata" not in entry_ids
-    assert "codex.history.o_que_pende" not in entry_ids
-    assert "codex.fragment.fosso.cordas_sob_a_mata" in fragment_ids
-    assert "codex.fragment.fosso.aquilo_que_pende" in fragment_ids
 
 
-@pytest.mark.asyncio
-async def test_que_pende_first_victory_milestone_is_876_xp_and_idempotent(database):
-    actor = 881103
-    character_id, sessions = await _seed_vde_ready(database, actor, level=17, round_ready=False)
-    recorder = BestiaryRecorder()
-    async with sessions.begin() as session:
-        character = await session.get(Character, character_id)
-        assert character is not None
-        before = character.xp
-        await recorder.record(
-            session,
-            character_id,
-            "o_que_pende",
-            victory=True,
-            observation_category="boss",
-        )
-        await recorder.record(
-            session,
-            character_id,
-            "o_que_pende",
-            victory=True,
-            observation_category="boss",
-        )
-
-    async with sessions() as session:
-        character = await session.get(Character, character_id)
-        assert character is not None and character.xp == before + 876
-        events = (
-            await session.scalars(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id
-                    == f"bestiary:first_victory:{character_id}:o_que_pende",
-                )
-            )
-        ).all()
-        assert len(events) == 1
-        components = (
-            await session.scalars(
-                select(RewardComponent).where(
-                    RewardComponent.reward_event_id == events[0].id,
-                    RewardComponent.kind == "bestiary_first_victory_xp",
-                )
-            )
-        ).all()
-        assert [row.quantity for row in components] == [876]

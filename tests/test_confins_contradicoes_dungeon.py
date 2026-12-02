@@ -7,13 +7,11 @@ from sqlalchemy import func, select
 
 from asterion.application.bestiary import (
     CONFINS_CONTRADICOES_BOSS_MASTERY,
-    _reward_source_id,
 )
 from asterion.application.crafting import CraftingService
 from asterion.application.dungeons import (
     CONFINS_CONTRADICOES_FAMILY_ID,
     DUNGEON_FAMILIES,
-    DungeonService,
     _enemy_rewards_for,
 )
 from asterion.domain.combat import (
@@ -27,18 +25,13 @@ from asterion.domain.combat import (
 from asterion.domain.confins_contradictions_dungeon import (
     CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS,
     CONFINS_CONTRADICOES_BOSS,
-    CONFINS_CONTRADICOES_BOSS_CODEX_ENTRY,
-    CONFINS_CONTRADICOES_CODEX_ENTRY,
     CONFINS_CONTRADICOES_CORE_ID,
     CONFINS_CONTRADICOES_DISCOVERY_UNLOCK,
-    CONFINS_CONTRADICOES_FIRST_CLEAR_PREFIX,
     CONFINS_CONTRADICOES_PHASE_II,
     CONFINS_CONTRADICOES_PHASE_III,
     CONFINS_CONTRADICOES_PLATE_IDS,
     CONFINS_CONTRADICOES_PLATE_KEYS,
     CONFINS_CONTRADICOES_RECIPE_UNLOCK,
-    CONFINS_CONTRADICOES_RECORD_CODEX_ENTRY,
-    CONFINS_CONTRADICOES_REWARD_PREFIX,
     confins_contradicoes_encounter_specs,
     confins_contradicoes_enemy_rewards,
     create_confins_contradicoes_combat,
@@ -61,21 +54,11 @@ from asterion.domain.road import (
 from asterion.domain.weapon_metadata import weapon_definition, weapon_type_id_for_recipe
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
-    Achievement,
-    BestiaryEntry,
-    BestiaryEvidence,
     Character,
-    CodexEntry,
-    DungeonRun,
     DungeonRunEncounter,
-    DungeonRunMember,
     EquipmentItem,
     MaterialStack,
-    Quest,
-    RewardComponent,
-    RewardEvent,
     Unlock,
-    WorldState,
 )
 from tests.test_confins_arquivo_dungeon import _scripted_result
 from tests.test_professions_crafting_integration import (
@@ -83,7 +66,6 @@ from tests.test_professions_crafting_integration import (
     _seed_active_professions,
     _set_profession_level,
 )
-from tests.test_s6_p6_integration import _seed_final_campaign
 
 D = Decimal
 
@@ -353,35 +335,6 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     }
 
 
-async def _seed_chamber_actor(database, actor: int, *, level=60, discovered=True):
-    character_id, sessions = await _seed_final_campaign(database, actor, level=level)
-    async with sessions.begin() as session:
-        character = await session.get(Character, character_id)
-        assert character is not None
-        character.vigor = 100
-        world = await session.get(WorldState, character_id)
-        assert world is not None
-        world.region = "Confins do Véu"
-        world.location = CONFINS_NO_CENTRAL
-        session.add(
-            Quest(
-                character_id=character_id,
-                quest_id="P34",
-                title="A Âncora Central",
-                status="completed",
-                step=6,
-                content_version="confins-1.0.0",
-                progress={"completed": True},
-            )
-        )
-        if discovered:
-            session.add(
-                Unlock(
-                    character_id=character_id,
-                    unlock_id=CONFINS_CONTRADICOES_DISCOVERY_UNLOCK,
-                )
-            )
-    return character_id, sessions
 
 
 async def _clear_chamber_run(
@@ -515,326 +468,14 @@ async def _clear_chamber_run(
     return current, run_id, brazier_rolls
 
 
-@pytest.mark.asyncio
-async def test_confins_contradicoes_discovery_and_level_gates_postgres(database):
-    actor = 992_101
-    character_id, sessions = await _seed_chamber_actor(
-        database, actor, level=57, discovered=False
-    )
-    service = DungeonService(sessions, "ocaso")
-    assert (await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(
-        actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID
-    )
-    assert blocked is not None and blocked.reason == "gate"
-
-    async with sessions.begin() as session:
-        session.add(
-            Unlock(
-                character_id=character_id,
-                unlock_id=CONFINS_CONTRADICOES_DISCOVERY_UNLOCK,
-            )
-        )
-    detail = await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)
-    assert detail is not None and detail.kind == "detail"
-    # Sem trava de nível: abaixo do nível mínimo a masmorra continua liberada.
-    assert detail.reason is None
-
-    async with sessions.begin() as session:
-        character = await session.get(Character, character_id)
-        assert character is not None
-        character.level = 58
-    detail = await service.detail(actor, CONFINS_CONTRADICOES_FAMILY_ID)
-    assert detail is not None and detail.reason is None
-    created = await service.start_solo(
-        actor, family_id=CONFINS_CONTRADICOES_FAMILY_ID
-    )
-    assert created is not None and created.run_id is not None
-    async with sessions() as session:
-        run = await session.get(DungeonRun, created.run_id)
-        assert run is not None and run.reference_level == 60
-        assert run.has_brazier in {True, False}
-        assert await session.scalar(
-            select(func.count(Unlock.id)).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == CONFINS_CONTRADICOES_FIRST_CLEAR_PREFIX + "stable",
-            )
-        ) == 0
 
 
-@pytest.mark.asyncio
-async def test_confins_contradicoes_group_invitation_rejects_individually_ineligible_member(
-    database,
-):
-    leader_actor = 992_105
-    target_actor = 992_106
-    _leader_id, sessions = await _seed_chamber_actor(database, leader_actor, level=60)
-    target_id, _target_sessions = await _seed_final_campaign(
-        database, target_actor, level=60
-    )
-    async with sessions.begin() as session:
-        target = await session.get(Character, target_id)
-        assert target is not None
-        target_name = target.name
-        target.vigor = 100
-        world = await session.get(WorldState, target_id)
-        assert world is not None
-        world.region = "Confins do Véu"
-        world.location = CONFINS_NO_CENTRAL
-        session.add(
-            Unlock(
-                character_id=target_id,
-                unlock_id=CONFINS_CONTRADICOES_DISCOVERY_UNLOCK,
-            )
-        )
-    service = DungeonService(sessions, "ocaso")
-    lobby = await service.prepare_group(
-        leader_actor, CONFINS_CONTRADICOES_FAMILY_ID
-    )
-    assert lobby is not None and lobby.lobby_id is not None
-    rejected = await service.invite_by_name(
-        leader_actor, lobby.lobby_id, lobby.lobby_version, target_name
-    )
-    assert rejected is not None and rejected.reason
-    async with sessions() as session:
-        target = await session.get(Character, target_id)
-        assert target is not None and target.vigor == 100
-        assert await session.scalar(select(func.count(DungeonRun.id))) == 0
 
 
-@pytest.mark.asyncio
-async def test_confins_contradicoes_stable_run_retry_settlement_codex_and_bestiary_postgres(
-    database, monkeypatch
-):
-    actor = 992_102
-    character_id, sessions = await _seed_chamber_actor(database, actor, level=58)
-    service = DungeonService(sessions, "ocaso")
-    completed, run_id, brazier_rolls = await _clear_chamber_run(
-        service, actor, "stable", monkeypatch, fail_once=4
-    )
-    assert completed.kind == "completed" and completed.first_clear
-    assert len(brazier_rolls) == 1 and brazier_rolls[0][1] == "stable"
-
-    async with sessions() as session:
-        run = await session.get(DungeonRun, run_id)
-        assert run is not None and run.status == "completed"
-        assert run.has_brazier is True and run.brazier_activated is True
-        encounters = (
-            await session.scalars(
-                select(DungeonRunEncounter)
-                .where(DungeonRunEncounter.run_id == run_id)
-                .order_by(DungeonRunEncounter.encounter_ordinal)
-            )
-        ).all()
-        assert len(encounters) == 5 and all(row.status == "completed" for row in encounters)
-        assert encounters[3].attempt_count == 2
-        rewards = (
-            await session.scalars(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id == f"{CONFINS_CONTRADICOES_REWARD_PREFIX}{run_id.hex}",
-                )
-            )
-        ).all()
-        assert len(rewards) == 1
-        components = (
-            await session.scalars(
-                select(RewardComponent).where(RewardComponent.reward_event_id == rewards[0].id)
-            )
-        ).all()
-        xp = next(row for row in components if row.kind == "xp")
-        crowns = next(row for row in components if row.kind == "crowns")
-        assert xp.payload["completion"] == 24_880
-        assert xp.payload["first_clear"] is True
-        assert crowns.quantity == 800
-        materials = {row.item_id: row.quantity for row in components if row.kind == "material"}
-        assert sum(
-            materials.get(item_id, 0)
-            for item_id, _weight in CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS
-        ) == 8
-        assert materials[CONFINS_CONTRADICOES_CORE_ID] == 1
-        assert materials[catalyst_material_id(60)] == 2
-        assert materials[fragment_material_id(60)] == 2
-        assert sum(row.quantity for row in components if row.kind == "equipment") == 1
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character_id,
-                RewardEvent.source_id
-                == _reward_source_id(
-                    "first_victory", character_id, CONFINS_CONTRADICOES_BOSS
-                ),
-            )
-        ) == 1
-        milestone = await session.scalar(
-            select(RewardComponent)
-            .join(RewardEvent, RewardComponent.reward_event_id == RewardEvent.id)
-            .where(
-                RewardEvent.character_id == character_id,
-                RewardEvent.source_id
-                == _reward_source_id(
-                    "first_victory", character_id, CONFINS_CONTRADICOES_BOSS
-                ),
-                RewardComponent.kind == "bestiary_first_victory_xp",
-                RewardComponent.item_id == CONFINS_CONTRADICOES_BOSS,
-            )
-        )
-        assert milestone is not None and milestone.quantity == 6_114
-        codex = set(
-            (
-                await session.scalars(
-                    select(CodexEntry.entry_id).where(
-                        CodexEntry.character_id == character_id,
-                        CodexEntry.entry_id.in_(
-                            {
-                                CONFINS_CONTRADICOES_CODEX_ENTRY,
-                                CONFINS_CONTRADICOES_RECORD_CODEX_ENTRY,
-                                CONFINS_CONTRADICOES_BOSS_CODEX_ENTRY,
-                            }
-                        ),
-                    )
-                )
-            ).all()
-        )
-        assert codex == {
-            CONFINS_CONTRADICOES_CODEX_ENTRY,
-            CONFINS_CONTRADICOES_RECORD_CODEX_ENTRY,
-            CONFINS_CONTRADICOES_BOSS_CODEX_ENTRY,
-        }
-        assert await session.scalar(
-            select(Achievement.id).where(
-                Achievement.character_id == character_id,
-                Achievement.achievement_id == "achievement.confins.contradicoes_estavel",
-            )
-        ) is not None
-        boss = await session.scalar(
-            select(BestiaryEntry).where(
-                BestiaryEntry.character_id == character_id,
-                BestiaryEntry.creature_id == CONFINS_CONTRADICOES_BOSS,
-            )
-        )
-        assert boss is not None
-        observed = set(
-            (
-                await session.scalars(
-                    select(BestiaryEvidence.evidence_id).where(
-                        BestiaryEvidence.character_id == character_id,
-                        BestiaryEvidence.creature_id == CONFINS_CONTRADICOES_BOSS,
-                    )
-                )
-            ).all()
-        )
-        assert {
-            "first_victory",
-            "phase:afirmacoes_incompativeis",
-            "phase:afirmacao_final",
-            "mechanic:placas_consumidas",
-            "mechanic:affirmation_plates_observed",
-            "action:revisao_contraditoria",
-            "stable_first_clear",
-        }.issubset(observed)
 
 
-@pytest.mark.asyncio
-async def test_confins_contradicoes_wipe_without_brazier_fails_run_without_vigor_refund(
-    database, monkeypatch
-):
-    actor = 992_103
-    character_id, sessions = await _seed_chamber_actor(database, actor, level=58)
-    service = DungeonService(sessions, "ocaso")
-    current, run_id, brazier_rolls = await _clear_chamber_run(
-        service,
-        actor,
-        "stable",
-        monkeypatch,
-        fail_once=1,
-        brazier_exists=False,
-    )
-    assert current.kind == "failed" and not current.brazier_activated
-    assert len(brazier_rolls) == 1
-    async with sessions() as session:
-        run = await session.get(DungeonRun, run_id)
-        encounter = await session.get(DungeonRunEncounter, (run_id, 1))
-        member = await session.get(DungeonRunMember, (run_id, character_id))
-        character = await session.get(Character, character_id)
-        assert run is not None and run.status == "failed"
-        assert encounter is not None and encounter.status != "completed"
-        # Masmorras v1.0 §5: o custo de entrada não volta na derrota.
-        assert member is not None and member.vigor_short is False
-        assert character is not None and character.vigor == character.max_vigor - 1
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character_id,
-                RewardEvent.source_id.startswith(CONFINS_CONTRADICOES_REWARD_PREFIX),
-            )
-        ) == 0
-        assert await session.scalar(
-            select(Unlock.id).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == CONFINS_CONTRADICOES_FIRST_CLEAR_PREFIX + "stable",
-            )
-        ) is None
 
 
-@pytest.mark.asyncio
-async def test_confins_contradicoes_single_difficulty_rewards_postgres(
-    database, monkeypatch
-):
-    actor = 992_104
-    character_id, sessions = await _seed_chamber_actor(database, actor, level=60)
-    service = DungeonService(sessions, "ocaso")
-    references = []
-    # Masmorras v1.0 §2: sem seleção; toda run nova usa o perfil Estável.
-    for difficulty, expected_xp, expected_crowns in (("stable", 24_880, 800),):
-        async with sessions.begin() as session:
-            character = await session.get(Character, character_id)
-            assert character is not None
-            character.vigor = 100
-            world = await session.get(WorldState, character_id)
-            assert world is not None
-            world.location = CONFINS_NO_CENTRAL
-        completed, run_id, _rolls = await _clear_chamber_run(
-            service, actor, difficulty, monkeypatch
-        )
-        assert completed.kind == "completed" and completed.first_clear
-        async with sessions() as session:
-            run = await session.get(DungeonRun, run_id)
-            event = await session.scalar(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id == f"{CONFINS_CONTRADICOES_REWARD_PREFIX}{run_id.hex}",
-                )
-            )
-            assert run is not None and event is not None
-            references.append(run.reference_level)
-            xp = await session.scalar(
-                select(RewardComponent).where(
-                    RewardComponent.reward_event_id == event.id,
-                    RewardComponent.kind == "xp",
-                )
-            )
-            crowns = await session.scalar(
-                select(RewardComponent).where(
-                    RewardComponent.reward_event_id == event.id,
-                    RewardComponent.kind == "crowns",
-                )
-            )
-            assert xp.payload["completion"] == expected_xp
-            assert crowns.quantity == expected_crowns
-    assert references == [60]
-    async with sessions() as session:
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character_id,
-                RewardEvent.source_id.startswith(CONFINS_CONTRADICOES_REWARD_PREFIX),
-            )
-        ) == 1
-        for difficulty in ("stable",):
-            assert await session.scalar(
-                select(Unlock.id).where(
-                    Unlock.character_id == character_id,
-                    Unlock.unlock_id == CONFINS_CONTRADICOES_FIRST_CLEAR_PREFIX + difficulty,
-                )
-            ) is not None
 
 
 @pytest.mark.asyncio
