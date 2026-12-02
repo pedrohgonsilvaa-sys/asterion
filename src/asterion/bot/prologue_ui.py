@@ -64,21 +64,27 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
         (
             "Você abre os olhos sobre uma estrada coberta de cinzas, sem saber onde está nem como "
             "chegou até ali. Um céu sem cor pesa sobre pedras, árvores retorcidas e os restos de "
-            "algo que um dia foi um caminho seguro.\n\n"
-            "Você reconhece essas ruínas, como se elas já tivessem feito parte da sua vida. Mas o "
-            "seu nome não vem à memória. Adiante, entre a névoa e o silêncio, marcas recentes "
-            "cortam a fuligem.",
+            "algo que um dia foi um caminho seguro. O ar tem gosto de ferro e fumaça, e cada "
+            "respiração arranha a garganta.\n\n"
+            "Você reconhece essas ruínas, como se elas já tivessem feito parte da sua vida. Ao "
+            "olhar em volta, vê os contornos de uma torre desmoronada, de um muro baixo e de um "
+            "portão partido. Mas o seu nome não vem à memória. Adiante, entre a névoa e o "
+            "silêncio, marcas recentes cortam a fuligem.",
             "O primeiro sinal é o frio, depois o cheiro de madeira queimada. Ao abrir os olhos, "
             "você vê a estrada se estender entre cinzas e pedras partidas. Não sabe como veio "
             "parar aqui, e, a cada tentativa de lembrar o próprio nome, a memória escorrega como "
-            "fuligem entre os dedos.\n\n"
+            "fuligem entre os dedos. Um zumbido distante parece vir de muito longe.\n\n"
             "Alguém passou por este caminho antes de você. As marcas na fuligem apontam para a "
-            "frente, e a estrada não oferece outra direção.",
+            "frente, e a estrada não oferece outra direção. Ao seu redor, o vento levanta "
+            "espirais de cinza que dançam sobre os destroços, como se a própria terra estivesse "
+            "de luto.",
             "Não há vento, nem pássaros, nem vozes. Você desperta deitado sobre a estrada, com a "
-            "fuligem fina grudada no rosto. As ruínas ao redor parecem familiares, como lembranças "
-            "pela metade. Quem você era? Não sabe. Só sabe que precisa seguir.\n\n"
-            "Sob a névoa, a estrada se perde entre as pedras. Alguém passou por aqui não faz "
-            "muito tempo, e talvez ainda esteja por perto.",
+            "fuligem fina grudada no rosto e nas mãos. As ruínas ao redor parecem familiares, como "
+            "lembranças pela metade. Quem você era? Não sabe. Só sabe que precisa seguir. Ao se "
+            "levantar, as pernas tremem, como se estivessem paradas por muito tempo.\n\n"
+            "Sob a névoa, a estrada se perde entre as pedras. Alguém passou por aqui não faz muito "
+            "tempo, e talvez ainda esteja por perto. O céu parece mais baixo a cada passo, e as "
+            "sombras se alongam sem motivo aparente.",
         ),
         (),
         (
@@ -92,15 +98,22 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
         (
             "As pegadas atravessam a estrada, duas marcas estreitas entre as pedras. A fuligem "
             "ainda guarda o calor da passagem, como se quem as deixou tivesse acabado de virar a "
-            "esquina.\n\n"
+            "esquina. Pequenos fragmentos de osso e pelo ficam presos nas bordas das marcas.\n\n"
             "Você segue as marcas com a respiração presa. Cada passo levanta uma nuvem cinzenta, "
-            "e o silêncio parece observar.",
+            "e o silêncio parece observar cada movimento seu. Sob a palma das mãos, o chão ainda "
+            "está morno.",
             "Você se abaixa perto das pegadas. São recentes, mais fundas do que deveriam ser para "
-            "um caminhante comum. Algo pesado passou por aqui, e não tinha pressa.\n\n"
-            "Mesmo sem lembrar quem é, você entende que não deve se afastar do rastro.",
+            "um caminhante comum. Algo pesado passou por aqui, e não tinha pressa. Uma trilha de "
+            "arranhões se estende sobre a pedra, como se algo tivesse arrastado as garras ao longo "
+            "do caminho.\n\n"
+            "Mesmo sem lembrar quem é, você entende que não deve se afastar do rastro. Seguir "
+            "essas "
+            "marcas pode levar a uma resposta, ou a algo que não quer ser encontrado.",
             "Os rastros somem e reaparecem entre as pedras, como uma trilha deixada de propósito. "
-            "Você não sabe quem as deixou, mas sente que o caminho foi feito para ser visto.\n\n"
-            "Ao seguir em frente, o ar fica mais pesado, e a estrada parece prender a respiração.",
+            "Você não sabe quem as deixou, mas sente que o caminho foi feito para ser visto. Em "
+            "cada pedra marcada há um risco de carvão, como um sinal.\n\n"
+            "Ao seguir em frente, o ar fica mais pesado, e a estrada parece prender a respiração. "
+            "Lá longe, um farfalhar de asas corta o silêncio e some de novo na névoa.",
         ),
         (),
         ((_CONTINUE, COMBAT_ENTRY),),
@@ -108,17 +121,24 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
     "destrocos": (
         "🔎 Entre os Destroços",
         (
-            "Uma carroça tombada jaz parcialmente coberta pela cinza. A madeira está quebrada e o "
-            "ferro, retorcido. Entre as tábuas, algo pequeno e pesado ainda está preso sob uma das "
-            "peças.\n\n"
-            "Pode ser útil. Pode ser de alguém que nunca voltará para buscá-lo.",
+            "Uma carroça tombada jaz parcialmente coberta pela cinza. A madeira está quebrada, e o "
+            "ferro, retorcido. Um cheiro de óleo queimado ainda paira no ar. Entre as tábuas, algo "
+            "pequeno e pesado está preso sob uma das peças.\n\n"
+            "Pode ser útil. Pode ser de alguém que nunca voltará para buscá-lo. Antes de decidir, "
+            "você observa o interior da carroça, onde ainda restam cordas soltas e um cobertor "
+            "rasgado.",
             "Ninguém cuidou destes destroços desde o incêndio. Você vasculha a madeira com "
             "cuidado, e um tilintar abafado responde ao seu toque. Uma bolsa de couro está presa "
-            "sob uma "
-            "tábua, ainda fechada, como se esperasse por você.",
+            "sob uma tábua, ainda fechada, como se esperasse por você. Os dedos ficam sujos de "
+            "carvão ao tocá-la.\n\n"
+            "Ao puxá-la, a cinza cai em nuvem sobre o seu rosto. Você tosse, mas segura firme, "
+            "decidido a não deixar a bolsa para trás.",
             "A carroça tombou com pressa, e quem a conduzia não teve tempo de levar o que trazia. "
-            "Você afasta a cinza e encontra uma bolsa escondida sob a madeira partida.\n\n"
-            "Talvez seja a última coisa que alguém quis manter a salvo.",
+            "Você afasta a cinza e encontra uma bolsa escondida sob a madeira partida. Há "
+            "marcas de "
+            "dedos no couro, como se alguém a tivesse apertado com medo.\n\n"
+            "Talvez seja a última coisa que alguém quis manter a salvo. Ao guardá-la, você sente o "
+            "peso de uma decisão que não lembra ter tomado.",
         ),
         (PURSE_LINE, RESIDUE_LINE),
         (("🔎 Examinar", "queimada"), (_CONTINUE, COMBAT_ENTRY)),
@@ -127,16 +147,23 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
         "👂 O Silêncio",
         (
             "O vento some de repente, e a estrada fica imóvel entre as pedras e os destroços. Não "
-            "há passos, vozes nem madeira rangendo ao longe.\n\n"
+            "há passos, vozes nem madeira rangendo ao longe. Até a cinza parece ter parado de cair "
+            "no ar.\n\n"
             "Então, um ruído baixo surge em algum ponto adiante, abafado pela fuligem e difícil de "
-            "localizar. Você prende a respiração e escuta.",
+            "localizar. Você prende a respiração e escuta, tentando separar o som do próprio "
+            "coração, que bate forte no peito.",
             "Por um instante, nem a cinza se move. Parece que o próprio mundo parou para ouvir "
             "você. Depois, um som arrastado, quase um suspiro, atravessa a névoa vindo de algum "
-            "lugar à frente.\n\n"
-            "Você não sabe se é perigo ou apenas o vento voltando.",
+            "lugar à frente. As pedras ecoam o som como se fossem feitas de madeira oca.\n\n"
+            "Você não sabe se é perigo ou apenas o vento voltando. Mas algo na sua postura, "
+            "tensa e "
+            "alerta, diz que é melhor não ficar parado por muito tempo.",
             "O silêncio é tão completo que você ouve o próprio coração. Não há aves, não há vento. "
             "Então um ruído grave nasce entre as pedras, longe o bastante para você duvidar do que "
-            "ouviu, perto o bastante para não ser imaginação.",
+            "ouviu, perto o bastante para não ser imaginação. O ar fica mais frio de repente.\n\n"
+            "Você recua meio passo, sem tirar os olhos da névoa. Cada músculo do corpo parece "
+            "saber "
+            "o que fazer antes de você decidir.",
         ),
         (),
         (("🐾 Seguir", "pedras"), (_CONTINUE, COMBAT_ENTRY)),
@@ -145,14 +172,21 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
         "🔎 A Estrada Queimada",
         (
             "Os destroços revelam apenas madeira quebrada, ferro retorcido e cinza acumulada. Não "
-            "há nada mais escondido entre as peças queimadas.\n\n"
-            "A estrada segue adiante entre as ruínas, silenciosa como antes.",
+            "há nada mais escondido entre as peças queimadas. Uma roda de carroça, presa sob um "
+            "tronco, range de leve quando o vento passa.\n\n"
+            "A estrada segue adiante entre as ruínas, silenciosa como antes. Você olha para trás "
+            "uma última vez antes de seguir em frente.",
             "Você revira o que restou de um carro e de uma cerca. Só carvão, cinza e ferro torto. "
-            "Quem passou por aqui levou tudo o que tinha algum valor.\n\n"
-            "A estrada continua à frente, e você percebe que não há mais nada para encontrar aqui.",
-            "Você vasculha cada peça queimada, mas só encontra carvão frio e metal retorcido. "
-            "Nada mais se esconde entre as ruínas.\n\n"
-            "A estrada se estende adiante, indiferente ao que ficou para trás.",
+            "Quem passou por aqui levou tudo o que tinha algum valor. Entre os escombros, um "
+            "fio de "
+            "lã tingido de vermelho escuro se prende a um prego.\n\n"
+            "A estrada continua à frente, e você percebe que não há mais nada para encontrar aqui. "
+            "A marca de uma vida que existiu neste lugar fica registrada apenas nos seus restos.",
+            "Você vasculha cada peça queimada, mas só encontra carvão frio e metal retorcido. Nada "
+            "mais se esconde entre as ruínas. Em um canto, a cinza forma um desenho quase humano, "
+            "desfeito pelo vento assim que você o nota.\n\n"
+            "A estrada se estende adiante, indiferente ao que ficou para trás. Você sente que cada "
+            "passo a partir daqui é uma escolha só sua.",
         ),
         (),
         ((_CONTINUE, COMBAT_ENTRY),),
@@ -161,16 +195,23 @@ SCENES: dict[str, tuple[str, tuple[str, ...], tuple[str, ...], tuple[tuple[str, 
         "🐾 Entre as Pedras",
         (
             "O som vem de mais perto. A fuligem se move entre as pedras quando um ruído baixo "
-            "rompe o silêncio da estrada.\n\n"
+            "rompe o silêncio da estrada. Um cheiro forte de fumaça úmida sobe no ar, misturado à "
+            "poeira.\n\n"
             "Não há nada à vista, mas o som está próximo o bastante para deixar claro que algo "
-            "espreita entre as sombras.",
+            "espreita entre as sombras. Você sente o coração acelerar, e a mão procura algo "
+            "para se "
+            "defender.",
             "Você dá mais um passo e as pedras parecem se fechar ao seu redor. Uma sombra se move "
-            "num relance, e então o silêncio volta.\n\n"
-            "Algo está escondido ali, observando cada um dos seus gestos.",
+            "num relance, e então o silêncio volta. O chão de cinza mostra marcas recentes de "
+            "patas "
+            "e garras, cada uma mais perto da outra.\n\n"
+            "Algo está escondido ali, observando cada um dos seus gestos. Você sabe que não pode "
+            "fugir sem antes entender com o que está lidando.",
             "As pedras formam um corredor estreito, e o ar fica pesado de fuligem. Você sente a "
             "presença antes de vê-la: um olhar fixo e atento, que não piscou desde que você "
-            "chegou.\n\n"
-            "Ainda não há ataque, mas já não há como voltar.",
+            "chegou. Uma pedra solta rola pelo caminho, e o eco se perde na névoa.\n\n"
+            "Ainda não há ataque, mas já não há como voltar. Você firma os pés na pedra e encara a "
+            "escuridão entre as rochas.",
         ),
         (),
         ((_CONTINUE, COMBAT_ENTRY),),
@@ -319,19 +360,24 @@ def _history_lines(combat, player, enemy, enemy_emoji: str) -> list[str]:
 # durante todo o combate (semente = ID da atividade).
 PERSISTENT_NARRATION: dict[str, tuple[str, ...]] = {
     "dog_cinereo": (
-        "🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos.",
+        "🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos. O focinho "
+        "se move devagar, farejando o ar carregado de cinza.",
         "🐺 O cão de pelo cinza se ergue entre as pedras, o focinho quase colado ao chão. Ele "
-        "observa você como quem já decidiu quem será a presa.",
-        "🐺 Um cão magro e cinzento sai da névoa sem fazer barulho. Os olhos brilham na "
-        "fuligem, e cada músculo do corpo está pronto para o salto.",
+        "observa você como quem já decidiu quem será a presa, e os músculos do dorso se contraem "
+        "devagar.",
+        "🐺 Um cão magro e cinzento sai da névoa sem fazer barulho. Os olhos brilham na fuligem, e "
+        "cada músculo do corpo está pronto para o salto. Uma respiração curta e ofegante denuncia "
+        "que ele está faminto.",
     ),
     "corvo_fuligem": (
-        "🐦 O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os "
-        "olhos acompanham cada movimento.",
-        "🐦 Um corvo enorme pousa sobre uma pedra próxima, as penas sujas de cinza. Ele inclina "
-        "a cabeça e acompanha cada um dos seus movimentos.",
-        "🐦 Das sombras de um destroço, um corvo se ergue com um grasnado seco. Suas penas "
-        "espalham fuligem no ar, e os olhos não deixam você escapar.",
+        "🐦 O Corvo de Fuligem pousa entre as pedras, com as penas cobertas de fuligem. Os olhos "
+        "acompanham cada movimento, e ele inclina a cabeça de um lado para o outro, medindo você.",
+        "🐦 Um corvo enorme pousa sobre uma pedra próxima, as penas sujas de cinza. Ele inclina a "
+        "cabeça e acompanha cada um dos seus movimentos, sem piscar. Quando abre as asas, o ar se "
+        "enche de fuligem.",
+        "🐦 Das sombras de um destroço, um corvo se ergue com um grasnado seco. As penas espalham "
+        "fuligem no ar, e os olhos não deixam você escapar. Ele dá um passo para a frente, como "
+        "quem anuncia o início da luta.",
     ),
 }
 OPENING_HISTORY: dict[str, tuple[str, ...]] = {
@@ -434,27 +480,33 @@ def render_standard_hud(
 
 VICTORY_NARRATIONS = (
     "Você desfere o último golpe e a criatura cai. Por alguns instantes, apenas o vento volta "
-    "a ocupar a estrada.\n\n"
+    "a ocupar a estrada. Suas mãos tremem, e o corpo pesa como se tivesse carregado as cinzas "
+    "do caminho inteiro.\n\n"
     "O confronto chega ao fim. À sua frente, a estrada permanece aberta, coberta de cinzas e "
-    "silêncio.",
+    "silêncio. Ao longe, o céu escurece sobre as terras que se estendem adiante.",
     "A criatura tomba entre as pedras, e o silêncio que se segue pesa mais do que a própria "
-    "luta. Seu coração ainda bate forte.\n\n"
-    "Quando o fôlego volta, a estrada segue adiante, livre de qualquer sombra por enquanto.",
+    "luta. Seu coração ainda bate forte, e o gosto de ferro na boca não some. Você demora a "
+    "perceber que sobreviveu.\n\n"
+    "Quando o fôlego volta, a estrada segue adiante, livre de qualquer sombra por enquanto. "
+    "Você limpa as mãos na cinza e segue em frente.",
     "Com o último golpe, a fera cede e some na fuligem. Você se mantém de pé, ofegante, enquanto "
-    "as cinzas voltam a cair devagar.\n\n"
-    "Por ora, o caminho é seu.",
+    "as cinzas voltam a cair devagar. Em cada respiração, o ar parece um pouco mais leve.\n\n"
+    "Por ora, o caminho é seu. Ainda não se sabe o que virá depois, mas a estrada não parece mais "
+    "tão vazia.",
 )
 DEFEAT_NARRATIONS = (
-    "As forças se esgotam, e a estrada desaparece por alguns instantes atrás da fuligem.\n\n"
+    "As forças se esgotam, e a estrada desaparece por alguns instantes atrás da fuligem. Os "
+    "joelhos cedem, e o mundo se afunda em um silêncio pesado.\n\n"
     "Quando a visão retorna, uma pequena chama permanece acesa entre as ruínas, iluminando o "
-    "caminho adiante.",
+    "caminho adiante. Você se arrasta em direção a ela, sem saber se ela é real.",
     "Seu corpo cede antes que você perceba. O mundo escurece em cinza, e por um tempo não há "
-    "nada além de silêncio.\n\n"
+    "nada além de silêncio. Você sente gosto de sangue e poeira na boca.\n\n"
     "Quando volta a enxergar, uma chama fraca tremula entre os destroços, como se esperasse por "
-    "você.",
-    "O golpe final lança você contra as pedras, e a estrada some num borrão cinzento.\n\n"
+    "você. Cada músculo dói, mas há calor naquela luz.",
+    "O golpe final lança você contra as pedras, e a estrada some num borrão cinzento. O ar sai "
+    "dos pulmões de uma vez, e a cabeça gira.\n\n"
     "Ao despertar, ainda ofegante, você vê uma chama baixa queimando entre as ruínas. Ela não "
-    "promete nada, mas indica o caminho.",
+    "promete nada, mas indica o caminho. Você entende que ainda pode seguir.",
 )
 
 
@@ -472,19 +524,19 @@ def render_prologue_outcome(view) -> Screen:
             text, OUTCOME_VICTORY_IMAGE, _column([("🔥 Continuar", FLAME_CALLBACK)]), "HTML"
         )
     narration = pick_variant(DEFEAT_NARRATIONS, "defeat", view.activity_id)
-    text = "<b>🩸 O Caminho Interrompido</b>\n\n" + italic_narration(narration)
-    return Screen(
-        text, OUTCOME_DEFEAT_IMAGE, _column([("🔥 Seguir até a chama", FLAME_CALLBACK)]), "HTML"
-    )
+    text = "<b>🩸 Caminho Interrompido</b>\n\n" + italic_narration(narration)
+    return Screen(text, OUTCOME_DEFEAT_IMAGE, _column([("🔥 Seguir", FLAME_CALLBACK)]), "HTML")
 
 
 BRAZIER_NARRATIONS = (
     "O fogo permanece aceso entre as pedras. O calor atravessa o corpo, enquanto a estrada "
-    "permanece à frente, pronta para ser seguida.",
+    "permanece à frente, pronta para ser seguida. Os dedos voltam a sentir o próprio toque.",
     "Você se aproxima das chamas e sente o frio da cinza se afastar do corpo. O braseiro crepita "
-    "baixo, como se estivesse ali à sua espera, e a estrada aguarda o próximo passo.",
+    "baixo, como se estivesse ali à sua espera, e a estrada aguarda o próximo passo. Por um "
+    "instante, o cansaço parece menor.",
     "Um braseiro de ferro, quase apagado, ainda guarda brasas vivas. Você se senta ao lado dele, "
-    "e por um instante o mundo parece menos hostil.",
+    "e por um instante o mundo parece menos hostil. Ao redor, a névoa recua um pouco, como se "
+    "também precisasse de descanso.",
 )
 
 
@@ -513,15 +565,20 @@ def render_brazier(name: str, hp: Decimal, max_hp: Decimal) -> Screen:
 
 
 ENDING_NARRATIONS = (
-    "As chamas diminuem lentamente enquanto a estrada continua entre ruínas e campos de cinza. "
-    "O primeiro trecho da jornada ficou para trás, mas o caminho adiante permanece aberto, "
-    "levando para além da estrada recém-atravessada.",
-    "As chamas do braseiro diminuem enquanto você se afasta. Ao longe, as luzes de um refúgio de "
-    "pedra e madeira surgem entre a cinza. O primeiro trecho ficou para trás, e a estrada segue, "
-    "cada vez mais longe de onde você acordou.",
-    "Você chega a um refúgio erguido contra o vento de cinzas. Lá dentro, o fogo é baixo, mas "
-    "acolhedor. O primeiro trecho da jornada está completo.\n\n"
-    "Ainda não se lembra de quem era, mas agora tem um lugar para voltar.",
+    "As chamas diminuem lentamente, e você ergue os olhos para o horizonte. Diante de você se "
+    "estendem as Terras do Ocaso: campos de cinza, ruínas silenciosas e um céu sem cor que parece "
+    "engolir a luz.\n\n"
+    "O primeiro trecho da jornada ficou para trás. Ainda não sabe quem era, mas o caminho adiante "
+    "permanece aberto, levando para além da estrada recém-atravessada.",
+    "Você se afasta do braseiro e olha para trás. Ao longe, a névoa cobre os vales, e as Terras "
+    "do Ocaso se mostram em toda a sua imensidão: montes escuros, árvores queimadas e estradas "
+    "que se perdem no cinza.\n\n"
+    "O primeiro trecho ficou para trás, e a estrada segue, cada vez mais longe de onde você "
+    "acordou.",
+    "Quando a névoa finalmente se abre, você vê as Terras do Ocaso pela primeira vez. Há ruínas, "
+    "campos de cinza e torres distantes que parecem antigas demais para pertencer ao presente.\n\n"
+    "O primeiro trecho da jornada está completo. Ainda não se lembra de quem era, mas agora tem "
+    "um mundo inteiro para descobrir.",
 )
 
 
@@ -531,5 +588,5 @@ def render_prologue_ending(seed: object = None) -> Screen:
     ``seed`` (por exemplo, o ID de quem joga) escolhe uma das variantes de narração.
     """
     narration = pick_variant(ENDING_NARRATIONS, "ending", seed)
-    text = "<b>🏠 O Refúgio do Ocaso</b>\n\n" + italic_narration(narration)
+    text = "<b>🌘 Terras do Ocaso</b>\n\n" + italic_narration(narration)
     return Screen(text, ENDING_IMAGE, _column([("🛤️ Continuar", ENDING_CALLBACK)]), "HTML")

@@ -210,7 +210,7 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
     hp = Decimal(100)
     outcomes = (
         ("victory", "🏆 Caminho Aberto", "🔥 Continuar"),
-        ("defeat", "🩸 O Caminho Interrompido", "🔥 Seguir até a chama"),
+        ("defeat", "🩸 Caminho Interrompido", "🔥 Seguir"),
     )
     for result, title, flame in outcomes:
         view = combat_view("dog_cinereo", name=name)
@@ -229,7 +229,7 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
     assert brazier.text.endswith("❤️ <code>100/100</code>\n" + "🟩" * 10)
     assert [b.text for row in brazier.keyboard.inline_keyboard for b in row] == ["🔥 Descansar"]
     ending = render_prologue_ending()
-    assert "<b>🏠 O Refúgio do Ocaso</b>" in ending.text and name not in ending.text
+    assert "<b>🌘 Terras do Ocaso</b>" in ending.text and name not in ending.text
     from asterion.bot.prologue_ui import ENDING_NARRATIONS, italic_narration, pick_variant
 
     assert italic_narration(pick_variant(ENDING_NARRATIONS, "ending", None)) in ending.text

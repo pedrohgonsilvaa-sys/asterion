@@ -79,7 +79,7 @@ def test_name_errors_and_confirmation_exact_copy():
     assert "👤 <b>Nome</b>" in format_screen.text
     assert "⚠️ Nome inválido. Envie outro nome no chat." in format_screen.text
     assert (
-        "✍️ Envie no chat o nome desejado. Utilize de 3 a 16 caracteres; apenas letras e "
+        "⚠️ Nome inválido. Envie outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e "
         "espaços; sem números, símbolos ou nome repetido."
     ) in format_screen.text
     unavailable_screen = render(replace(base, error="unavailable", rejected_name="Luiken"))
@@ -114,7 +114,7 @@ def test_confirmation_uses_selected_race_passive_and_class(race, cls):
         )
     )
     assert (
-        "‼️ Gênero, Raça e Classe não poderão ser alterados após a confirmação."
+        "⚠️ Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem."
         in screen.text
     )
     assert CLASS_CONTENT[cls]["name"] in screen.text
@@ -380,7 +380,10 @@ async def test_real_dispatcher_uses_sender_and_backend_state(telegram):
     assert not service.callback.called
 
 
-UNAVAILABLE_INSTRUCTION = "⚠️ Nome indisponível. Digite outro nome no chat."
+UNAVAILABLE_INSTRUCTION = (
+    "⚠️ Nome indisponível. Digite outro nome no chat. Utilize de 3 a 16 caracteres; apenas "
+    "letras e espaços; sem números, símbolos ou nome repetido."
+)
 IMAGES = {"name": "official-telegram-file-id"}
 
 
