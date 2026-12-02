@@ -53,14 +53,17 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
     assert callbacks["🗺️ Mapa"] == "world:map"
 
 
-def test_forge_moved_from_market_to_torren_in_refuge():
-    # Decisão do autor 2026-11-29: a Forja Pública sai do Mercado e é o Torren, no Refúgio.
+def test_forge_left_market_and_is_not_in_refuge():
+    # Decisão do autor 2026-11-29: a Forja Pública sai do Mercado. Decisão do autor 2026-12-02:
+    # o Torren saiu do Refúgio e o botão da Forja Pública também.
     callbacks = {
         b.text: b.callback_data for row in render_root(None).keyboard.inline_keyboard for b in row
     }
     assert "🔨 Forja Pública" not in callbacks
     assert "forge:root" not in callbacks.values()
-    assert refuge_ui.render_torren().keyboard.inline_keyboard[0][0].callback_data == "forge:root"
+    refuge_rows = refuge_ui.render_refuge_local().keyboard.inline_keyboard
+    refuge_callbacks = {b.callback_data for row in refuge_rows for b in row}
+    assert "forge:root" not in refuge_callbacks
     # Decisão do autor 2026-11-29: Ofícios e Armazém saem do Mercado.
     assert "craft:root" not in callbacks.values()
     assert "warehouse:root:market" not in callbacks.values()

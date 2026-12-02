@@ -156,13 +156,11 @@ from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
     REFUGE_BRAZIER_ID,
     render_alda,
-    render_corvin,
     render_darian,
     render_oren,
     render_refuge_brazier,
     render_refuge_local,
     render_sila,
-    render_torren,
     render_vael,
 )
 from asterion.bot.road_ui import (
@@ -1075,8 +1073,8 @@ def world_router(
         )
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
-                                       "refuge:alda", "refuge:oren", "refuge:torren",
-                                       "refuge:sila", "refuge:vael", "refuge:corvin"}))
+                                       "refuge:alda", "refuge:oren",
+                                       "refuge:sila", "refuge:vael"}))
     async def refuge_local(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
@@ -1103,14 +1101,10 @@ def world_router(
             screen = render_alda()
         elif data == "refuge:oren":
             screen = render_oren()
-        elif data == "refuge:torren":
-            screen = render_torren()
         elif data == "refuge:sila":
             screen = render_sila()
         elif data == "refuge:vael":
             screen = render_vael()
-        elif data == "refuge:corvin":
-            screen = render_corvin()
         else:
             screen = render_refuge_local()
         await present(query.message, screen, images, edit=True)

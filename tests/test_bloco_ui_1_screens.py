@@ -118,15 +118,15 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     assert screen.image_key != refuge_ui.REFUGE_BRAZIER_ID
     assert _labels(screen) == [
         ["🧭 Alda", "🖋️ Oren"],
-        ["⚔️ Darian", "⚒️ Edran"],
-        ["🔨 Torren", "🧪 Sila"],
-        ["🎖️ Vael", "📜 Corvin"],
+        ["⚔️ Darian", "⚒️ Thorin"],
+        ["🧪 Sila", "🎖️ Vael"],
         ["↩️ Retornar"],
     ]
     # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
+    # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:torren", "refuge:sila", "refuge:vael", "refuge:corvin", "tdo:explore",
+        "refuge:sila", "refuge:vael", "tdo:explore",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -152,20 +152,18 @@ def test_darian_and_npcs():
     assert _labels(darian) == [["⚔️ Armas"], ["🥋 Armaduras"], ["🛡️ Escudos"], ["↩️ Retornar"]]
     assert ["🛡️ Escudos"] not in _labels(refuge_ui.render_darian(shields=False))
     # Bloco UI 1 §2: só descrição + Voltar (sem Missões nem Conversar).
-    for npc in (refuge_ui.render_alda(), refuge_ui.render_oren()):
-        assert _labels(npc) == [["↩️ Retornar"]]
-        assert _callbacks(npc) == ["refuge:local"]
-    # Decisão do autor 2026-11-29: título em negrito, fala em itálico, narração normal.
+    assert _labels(refuge_ui.render_alda()) == [["↩️ Retornar"]]
+    assert _callbacks(refuge_ui.render_alda()) == ["refuge:local"]
+    # Decisão do autor 2026-12-02: Oren é o NPC de Missões.
+    assert _labels(refuge_ui.render_oren()) == [["📜 Missões"], ["↩️ Retornar"]]
+    assert _callbacks(refuge_ui.render_oren()) == ["world:missions", "refuge:local"]
+    # Decisão do autor 2026-12-02: título em negrito, narração em itálico, fala normal.
     oren = refuge_ui.render_oren().text
-    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\nOren não ergue")
-    assert "<i>— Todo viajante" in oren
+    assert oren.startswith("<b>🖋️ Oren, o Cronista das Cinzas</b>\n\n<i>Oren não ergue")
+    assert "— Todo viajante" in oren and "<i>— Todo" not in oren
     assert refuge_ui.render_darian(shields=False).text.startswith(
         "<b>⚔️ Darian, o Mestre de Armas</b>"
     )
-    torren = refuge_ui.render_torren()
-    assert torren.text.startswith("<b>🔨 Torren, o Ferreiro</b>")
-    assert _labels(torren) == [["🔨 Forja Pública"], ["↩️ Retornar"]]
-    assert _callbacks(torren) == ["forge:root", "refuge:local"]
     sila = refuge_ui.render_sila()
     assert sila.text.startswith("<b>🧪 Sila, a Alquimista</b>")
     assert _labels(sila) == [["↩️ Retornar"]]
@@ -173,9 +171,6 @@ def test_darian_and_npcs():
     assert vael.text.startswith("<b>🎖️ Vael, o Veterano</b>")
     assert _labels(vael) == [["🎖️ Provações"], ["↩️ Retornar"]]
     assert _callbacks(vael) == ["character:path", "refuge:local"]
-    corvin = refuge_ui.render_corvin()
-    assert _labels(corvin) == [["📜 Missões"], ["↩️ Retornar"]]
-    assert _callbacks(corvin) == ["world:missions", "refuge:local"]
 
 
 # ---- §3 Explorar ----------------------------------------------------------------------

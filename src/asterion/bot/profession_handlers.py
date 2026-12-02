@@ -21,21 +21,23 @@ from asterion.bot.professions_ui import (
     FILTER_ALL,
     change_block_reason,
     craft_block_reason,
-    render_after_initial_choice,
+    render_craft_preview,
+    render_craft_result,
+    render_recipe_detail,
+    render_recipe_list,
+)
+from asterion.bot.thorin_ui import (
     render_change_preview,
     render_change_root,
     render_choose_primary,
     render_choose_secondary,
     render_confirm_initial,
-    render_craft_preview,
-    render_craft_result,
+    render_owned_detail,
     render_primary_detail,
     render_profession_home,
-    render_recipe_detail,
-    render_recipe_list,
     render_replace_profession,
     render_secondary_detail,
-    replacement_options,
+    slot_options,
 )
 from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS, ProfessionSlot
 
@@ -226,7 +228,35 @@ def profession_router(
             return
         await query.answer()
         if result is not None:
-            await show(query, render_after_initial_choice())
+            # Depois da escolha, Thorin volta à tela de quem já possui os Ofícios.
+            await show_home(query)
+
+    # --- Ofícios já possuídos --------------------------------------------------------------
+
+    @router.callback_query(F.data.startswith("prof:own:"))
+    async def owned_detail(query: CallbackQuery):
+        values = _ints(query.data, "prof:own:", 1)
+        view = await professions.view(query.from_user.id)
+        if (
+            values is None
+            or view is None
+            or not view.configured
+            or not _profession_index(values[0])
+        ):
+            await query.answer(STALE)
+            await show_home(query)
+            return
+        profession_id = PROFESSION_IDS[values[0]]
+        if view.primary is not None and view.primary.profession_id == profession_id:
+            progress, primary = view.primary, True
+        elif view.secondary is not None and view.secondary.profession_id == profession_id:
+            progress, primary = view.secondary, False
+        else:
+            await query.answer(STALE)
+            await show_home(query)
+            return
+        await query.answer()
+        await show(query, render_owned_detail(progress, primary=primary))
 
     # --- Trocar Ofícios --------------------------------------------------------------------
 
@@ -256,7 +286,7 @@ def profession_router(
             await show(query, render_profession_home(view))
             return
         await query.answer()
-        await show(query, render_replace_profession(slot, replacement_options(view)))
+        await show(query, render_replace_profession(slot, slot_options(view, slot)))
 
     @router.callback_query(F.data.startswith("prof:replace:"))
     async def replace_preview(query: CallbackQuery):
@@ -273,10 +303,15 @@ def profession_router(
         if (
             slot is None
             or not _profession_index(index)
-            or PROFESSION_IDS[index] not in replacement_options(view)
+            or PROFESSION_IDS[index] not in slot_options(view, slot)
         ):
             await query.answer(STALE)
             await show(query, render_profession_home(view))
+            return
+        other = view.secondary if slot == ProfessionSlot.PRIMARY.value else view.primary
+        if other is not None and other.profession_id == PROFESSION_IDS[index]:
+            # Escolher o Ofício da outra posição é só trocar as posições (sem tela extra).
+            await show_swap(query)
             return
         try:
             preview = await professions.change_preview(
@@ -290,8 +325,7 @@ def profession_router(
         if preview is not None:
             await show(query, render_change_preview(preview))
 
-    @router.callback_query(F.data == "prof:swap")
-    async def swap_preview(query: CallbackQuery):
+    async def show_swap(query: CallbackQuery) -> None:
         try:
             preview = await professions.change_preview(query.from_user.id, "swap")
         except ProfessionMutationRejected:
