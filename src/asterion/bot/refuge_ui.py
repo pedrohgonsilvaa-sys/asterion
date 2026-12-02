@@ -38,9 +38,7 @@ CB_DARIAN = "refuge:darian"
 CB_ALDA = "refuge:alda"
 CB_OREN = "refuge:oren"
 CB_VAEL = "refuge:vael"
-CB_TORREN = "refuge:torren"
 CB_SILA = "refuge:sila"
-CB_CORVIN = "refuge:corvin"
 CB_HUD = "menu:back"
 CB_ADVENTURE = "adv:hub"
 # Decisão do autor 2026-11-29: o Refúgio é aberto pelo Desbravar e volta para ele.
@@ -65,15 +63,13 @@ BRAZIER_RECOVERED_TEXT = (
     "vitalidade se recupera e o cansaço diminui, deixando o personagem pronto para "
     "seguir novamente."
 )
-# Decisão do autor 2026-11-29: todo NPC do Refúgio se apresenta como Edran. Título em
-# negrito, narração normal e fala em itálico. Botões levam só o primeiro nome.
+# Decisão do autor 2026-11-29: título em negrito. Botões levam só o primeiro nome.
+# Decisão do autor 2026-12-02: narração em itálico e fala em texto normal.
 DARIAN = "⚔️ Darian, o Mestre de Armas"
 ALDA = "🧭 Alda, a Guardiã do Refúgio"
 OREN = "🖋️ Oren, o Cronista das Cinzas"
-TORREN = "🔨 Torren, o Ferreiro"
 SILA = "🧪 Sila, a Alquimista"
 VAEL = "🎖️ Vael, o Veterano"
-CORVIN = "📜 Corvin, o Arauto do Mural"
 
 # Cada fala é (narração, fala): narração em texto normal, fala em itálico.
 DARIAN_LINES = (
@@ -103,26 +99,17 @@ ALDA_LINES = (
 )
 OREN_LINES = (
     (
-        "Oren não ergue a pena de imediato. Termina a linha que escrevia, sopra a tinta e "
-        "só então olha para você, por cima de uma pilha de registros amarelados."
+        "Oren não ergue a pena de imediato. Termina a linha que escrevia, sopra a tinta e só "
+        "então olha para você, por cima de uma pilha de registros amarelados. Atrás dele, no "
+        "mural de madeira, pedidos de socorro e recompensas disputam espaço com nomes riscados."
     ),
-    "— Todo viajante que passa por aquela porta vira uma linha nestes livros.",
+    "— Todo viajante que passa por aquela porta vira uma linha nestes livros. E o que a estrada "
+    "pede agora, eu também anoto no mural.",
     "Ele vira algumas páginas, marcadas por nomes riscados e datas que ninguém mais lembra.",
     (
-        "— Alguns viram capítulos. Outros, só uma nota à margem. Volte inteiro da estrada "
-        "e eu me certifico de que a sua história não se perca nas cinzas."
-    ),
-)
-TORREN_LINES = (
-    (
-        "Torren não levanta a cabeça do cabo de martelo que ajusta. Olha para as suas "
-        "armas e armaduras antes de olhar para você, como quem já sabe o que vai consertar."
-    ),
-    "— Quebrou onde? Mostre. Quase tudo que chega aqui precisa de reparo, não de troca.",
-    "Ele passa o polegar pela lâmina da sua arma e franze o cenho.",
-    (
-        "— Eu consigo manter o que você tem de pé. Se for para fabricar algo novo, precisa "
-        "de material e de tempo. Não me apresse."
+        "— Alguns viram capítulos. Outros, só uma nota à margem. Se quiser saber o que ainda "
+        "precisa ser feito lá fora, as missões estão aqui. Volte inteiro e eu me certifico de que "
+        "a sua história não se perca nas cinzas."
     ),
 )
 SILA_LINES = (
@@ -152,19 +139,6 @@ VAEL_LINES = (
         "pronto para ser avaliado, fale comigo. Eu corrijo só o essencial."
     ),
 )
-CORVIN_LINES = (
-    (
-        "Corvin prega mais um aviso no mural de madeira, já tomado por pedidos de socorro, "
-        "recompensas e nomes de desaparecidos. O martelo para no meio do golpe quando você "
-        "se aproxima."
-    ),
-    "— Precisa de trabalho ou de notícia? Aqui tem os dois, e quase nunca são boas.",
-    "Ele bate com os nós dos dedos sobre os papéis mais recentes.",
-    (
-        "— Cada aviso neste mural é alguém esperando que outro faça o que ele não pôde. "
-        "Escolha um e veja se consegue voltar para contar."
-    ),
-)
 
 # As etapas de Missão com Alda e Oren seguem no fluxo de Missão existente (``p2:alda``,
 # ``world:oren``, alcançados pelas telas de Missão via ``road:local``); as telas do
@@ -172,10 +146,10 @@ CORVIN_LINES = (
 
 
 def npc_text(title: str, lines: tuple[str, ...]) -> str:
-    """Título em negrito; fala (``— ...``) em itálico; narração em texto normal."""
+    """Título em negrito; narração em itálico; fala (``— ...``) em texto normal."""
     parts = [f"<b>{escape(title)}</b>"]
     parts.extend(
-        f"<i>{escape(line)}</i>" if line.startswith("— ") else escape(line) for line in lines
+        escape(line) if line.startswith("— ") else f"<i>{escape(line)}</i>" for line in lines
     )
     return blocks(*parts)
 
@@ -183,7 +157,7 @@ def npc_text(title: str, lines: tuple[str, ...]) -> str:
 def render_refuge_local() -> Screen:
     """Refúgio-local (Contrato Mestre de Telas UI v1.0.0 §7): serviços e pessoas do abrigo.
 
-    Sem Travessia (deslocamento regional é pelo Mapa); Missões entram pelo Mural; Ofícios,
+    Sem Travessia (deslocamento regional é pelo Mapa); Missões ficam com Oren; Ofícios,
     Caminho e Armazém abrem os sistemas existentes.
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
@@ -194,11 +168,9 @@ def render_refuge_local() -> Screen:
             button("🧭 Alda", CB_ALDA),
             button("🖋️ Oren", CB_OREN),
             button("⚔️ Darian", CB_DARIAN),
-            button("⚒️ Edran", CB_PROFESSIONS),
-            button("🔨 Torren", CB_TORREN),
+            button("⚒️ Thorin", CB_PROFESSIONS),
             button("🧪 Sila", CB_SILA),
             button("🎖️ Vael", CB_VAEL),
-            button("📜 Corvin", CB_CORVIN),
         ]
     )
     return Screen(text, REFUGE_IMAGE_KEY, keyboard(*rows, back(CB_DESBRAVAR)), "HTML")
@@ -261,12 +233,10 @@ def render_alda() -> Screen:
 
 
 def render_oren() -> Screen:
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"))
+    """Oren é o NPC de Missões desde 2026-12-02 (o Corvin saiu do Refúgio)."""
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"), button("📜 Missões", CB_MISSIONS))
 
 
-def render_torren() -> Screen:
-    """Torren, Ferreiro: a Forja Pública sai do Mercado e entra no Refúgio."""
-    return _npc(TORREN, TORREN_LINES, npc_key("torren vhal"), button("🔨 Forja Pública", CB_FORGE))
 
 
 def render_sila() -> Screen:
@@ -279,6 +249,3 @@ def render_vael() -> Screen:
     return _npc(VAEL, VAEL_LINES, npc_key("vael orin"), button("🎖️ Provações", CB_PATH))
 
 
-def render_corvin() -> Screen:
-    """Corvin abre as Missões (decisão do autor 2026-11-29: Missões virou NPC)."""
-    return _npc(CORVIN, CORVIN_LINES, npc_key("corvin brumn"), button("📜 Missões", CB_MISSIONS))

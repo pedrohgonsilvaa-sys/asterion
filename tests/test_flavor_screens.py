@@ -21,7 +21,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.equipment_ui import render_equipment_root
 from asterion.bot.flavor_ui import CAPTION_LIMIT, with_flavor
 from asterion.bot.inventory_ui import render_inventory
-from asterion.bot.professions_ui import render_profession_home
+from asterion.bot.thorin_ui import render_profession_home
 from asterion.bot.world_handlers import world_router
 from asterion.bot.world_ui import render_legacy
 from asterion.domain.chronicle import Phase

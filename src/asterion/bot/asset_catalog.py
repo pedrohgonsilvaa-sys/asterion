@@ -266,11 +266,10 @@ _NPC_FILE_BY_FIRST_NAME = {
     "Corvin": "corvin brumn",
     "Darian": "darian veyr",
     "Doren": "doren vask",
-    "Edran": "edran vhalor",
     "Hesa": "hesa tor",
     "Oren": "oren cal",
     "Sila": "sila renn",
-    "Torren": "torren vhal",
+    "Thorin": "torren vhal",
     "Vael": "vael orin",
 }
 _NPC_PRESENTATION_MARKS = ("✒", "🪖", "⚒")
