@@ -506,3 +506,20 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 #### Override regional — Braseiros do Desbravar (decisão do autor, 2026-12-01)
 
 > **Override regional — Braseiros do Desbravar.** Por decisão do autor (2026-12-01), os três Braseiros encontrados pelo Desbravar (Vento Morto, Galhos Mortos e Poente) deixam de ser descobertas únicas e passam a ser **repetíveis**. Cada um continua registrando o Braseiro para o personagem, que pode Descansar nele sempre que quiser. Só a **primeira** descoberta dá XP; as seguintes não dão XP. O peso no sorteio dos Braseiros sobe de 50 para 100 (a porcentagem exata é decisão do próprio código, ver `domain/road.py`). Nada além disto é sobrescrito; a Cripta, as Galerias e as demais descobertas seguem como estão.
+
+
+---
+
+#### Remoção de missões e locais — decisão do autor (2026-12-02)
+
+> **Remoção de missões e locais.** Por decisão do autor (2026-12-02), saem do jogo as **missões principais P1–P36** e as **missões secundárias S1–S36**, com todo o seu código, tela e fluxo. As missões serão refeitas no futuro, por nova decisão do autor. Até lá, nenhuma fonte deste índice vale como regra de jogo para P1–P36 e S1–S36; as seções que as descrevem (inclusive os Overrides de Coop de Missão, Legado e Contratos que citam essas missões) ficam **suspensas** nessa parte.
+>
+> **Locais.** Somem os locais que não são cidade. Permanecem o **Refúgio do Ocaso** e os hubs de região já definidos no código (`MAP_REGION_HUBS`, `domain/road.py`): Vigília (VDE), Posto (Nareth), Porto (Várzeas), Abrigo (Altos) e Último Refúgio (Confins). Não há mais "Estrada das Cinzas" como local; ela só aparece como texto de Desbravar, se a nova implementação mantiver.
+>
+> **Desbravar.** Continua existindo, sem depender de nenhuma missão. Fica disponível no Refúgio e nos hubs, e gera eventos aleatórios, com ênfase em lutas. Os percentuais de sorteio seguem o código existente, sem números novos.
+>
+> **Prólogo.** Permanece como entrada do personagem. Não é missão principal nem secundária, e não é afetado por esta decisão.
+>
+> **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
+>
+> Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
