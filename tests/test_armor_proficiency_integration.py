@@ -167,9 +167,6 @@ async def test_legacy_pieces_keep_their_class_and_equipped_piece_stays(database)
 
 async def test_trainer_charges_once_and_rejects_without_spending(database):
     trainer = ArmorTrainerService(database[1], "ocaso")
-    low = await _seed(database, 9460, level=9, crowns=50_000)
-    outcome = await trainer.learn(9460, "leve")
-    assert outcome.reason == ArmorTrainingRejected.LEVEL_REQUIRED
     poor = await _seed(database, 9461, level=10, crowns=999)
     outcome = await trainer.learn(9461, "leve")
     assert outcome.reason == ArmorTrainingRejected.NOT_ENOUGH_CROWNS
@@ -177,25 +174,21 @@ async def test_trainer_charges_once_and_rejects_without_spending(database):
     outcome = await trainer.learn(9462, "leve")
     assert outcome.reason == ArmorTrainingRejected.LOCATION_REQUIRED
     assert (await trainer.learn(9462, "ferro")).reason == ArmorTrainingRejected.UNKNOWN_CLASS
-    for character_id, crowns in ((low, 50_000), (poor, 999), (away, 5_000)):
+    for character_id, crowns in ((poor, 999), (away, 5_000)):
         assert await _owned(database, character_id) == {"veste"}
         assert await _crowns(database, character_id) == crowns
 
 
-async def test_trainer_prices_levels_and_veste_is_free(database):
+async def test_trainer_prices_by_crowns_only_no_level_gate(database):
     trainer = ArmorTrainerService(database[1], "ocaso")
-    for actor, armor_class, min_level, cost in (
-        (9470, "leve", 10, 1_000),
-        (9471, "media", 20, 4_000),
-        (9472, "pesada", 30, 10_000),
+    for actor, armor_class, cost in (
+        (9470, "leve", 1_000),
+        (9471, "media", 4_000),
+        (9472, "pesada", 10_000),
     ):
-        too_low = await _seed(database, actor, level=min_level - 1, crowns=cost)
-        assert (await trainer.learn(actor, armor_class)).reason == (
-            ArmorTrainingRejected.LEVEL_REQUIRED
-        )
-        assert await _crowns(database, too_low) == cost
-        ok = await _seed(database, actor + 10, level=min_level, crowns=cost + 7)
-        assert (await trainer.learn(actor + 10, armor_class)).learned
+        # Nível baixo não impede mais a compra; só Coroas contam.
+        ok = await _seed(database, actor, level=1, crowns=cost + 7)
+        assert (await trainer.learn(actor, armor_class)).learned
         assert await _crowns(database, ok) == 7
         assert await _owned(database, ok) == {"veste", armor_class}
     free = await _seed(database, 9490, crowns=3)

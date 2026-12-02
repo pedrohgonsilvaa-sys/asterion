@@ -111,7 +111,6 @@ class TrainingRejected(StrEnum):
     UNKNOWN_FAMILY = "unknown_family"
     NOT_LEARNABLE = "not_learnable"
     LOCATION_REQUIRED = "location_required"
-    LEVEL_REQUIRED = "level_required"
     NOT_ENOUGH_CROWNS = "not_enough_crowns"
 
 
@@ -175,9 +174,7 @@ class WeaponTrainerService:
                 reason = TrainingRejected.LOCATION_REQUIRED
             else:
                 terms = acquisition_terms(len(owned) + 1)
-                if character.level < terms.min_level:
-                    reason = TrainingRejected.LEVEL_REQUIRED
-                elif character.crowns < terms.cost_crowns:
+                if character.crowns < terms.cost_crowns:
                     reason = TrainingRejected.NOT_ENOUGH_CROWNS
                 else:
                     character.crowns -= terms.cost_crowns

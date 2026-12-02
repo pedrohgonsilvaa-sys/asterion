@@ -15,6 +15,9 @@ from asterion.domain.regional_equipment import ARMOR_CLASSES
 
 INITIAL_ARMOR_CLASS = "veste"
 
+# Proficiência natural por Classe: concedida sem compra e sem nível (Errante → Leve).
+NATURAL_ARMOR_BY_CLASS = MappingProxyType({"errante": frozenset({"leve"})})
+
 ARMOR_CLASS_LABELS = MappingProxyType(
     {"veste": "Veste", "leve": "Leve", "media": "Média", "pesada": "Pesada"}
 )

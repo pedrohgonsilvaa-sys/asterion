@@ -10,6 +10,7 @@ from asterion.application.weapon_proficiency import (
     TrainingRejected,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.tdo_navigation_labels import MAIN_MENU_CALLBACK, MAIN_MENU_LABEL
 from asterion.bot.ui_format import (
     back,
     blocks,
@@ -31,7 +32,6 @@ REJECTION_TEXT = {
     TrainingRejected.UNKNOWN_FAMILY: "Essa Proficiência não existe.",
     TrainingRejected.NOT_LEARNABLE: "Sua Classe não pode aprender essa Proficiência.",
     TrainingRejected.LOCATION_REQUIRED: f"O Treinador de Armas fica no {TRAINER_LOCATION}.",
-    TrainingRejected.LEVEL_REQUIRED: "Nível insuficiente para a próxima Proficiência.",
     TrainingRejected.NOT_ENOUGH_CROWNS: "Coroas insuficientes.",
 }
 
@@ -73,11 +73,14 @@ SHIELD_TEXT = (
 )
 # Texto de Espadas e de Escudos: Bloco UI 1. Demais famílias: descrição objetiva no
 # mesmo molde, a revisar pelo autor (nenhuma regra nasce daqui).
+# Espadas: cena de Darian (narração, fala). Demais famílias seguem o texto objetivo.
+SWORDS_SCENE = (
+    "Darian pousa duas lâminas sobre a bancada e passa os dedos pelo fio, examinando o "
+    "equilíbrio antes de olhar para você.",
+    "— Espada não perdoa mão indecisa. Se vai aprender a usá-la, primeiro aprenda a "
+    "controlar onde termina cada golpe.",
+)
 FAMILY_TEXT = {
-    ProficiencyFamily.SWORDS: (
-        "Armas equilibradas, voltadas ao controle dos movimentos, precisão e "
-        "versatilidade em combate."
-    ),
     ProficiencyFamily.BLADES: (
         "Armas curtas e leves, voltadas à rapidez dos golpes, usadas de perto ou "
         "arremessadas."
@@ -125,7 +128,11 @@ def render_weapon_trainer(view: TrainerView, notice: str | None = None) -> Scree
     return Screen(
         _with_notice(text, notice),
         "menu",
-        keyboard(*pairs(options), back("refuge:darian")),
+        keyboard(
+            *pairs(options),
+            back("refuge:darian"),
+            [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)],
+        ),
         "HTML",
     )
 
@@ -144,17 +151,17 @@ def render_weapon_family(
         rows = []
     else:
         terms = view.next_terms
-        details = "\n".join(
-            (
-                field("⭐", "Nível", str(terms.min_level)),
-                field("💰", "Custo", f"{number(terms.cost_crowns)} Coroas"),
-            )
-        )
+        details = field("💰", "Custo", f"{number(terms.cost_crowns)} Coroas")
         rows = (
             [[button(ACQUIRE_LABEL.get(family, "⚔️ Adquirir Proficiência"),
                      f"wpt:ok:{family.value}")]]
             if view.at_trainer
             else []
         )
-    text = blocks(heading, narrative(FAMILY_TEXT[family]), details)
-    return Screen(_with_notice(text, notice), "menu", keyboard(*rows, back(back_to)), "HTML")
+    if family == ProficiencyFamily.SWORDS:
+        body = f"<i>{escape(SWORDS_SCENE[0])}</i>\n\n{escape(SWORDS_SCENE[1])}"
+    else:
+        body = narrative(FAMILY_TEXT[family])
+    text = blocks(heading, body, details)
+    keyboard_rows = keyboard(*rows, back(back_to), [button(MAIN_MENU_LABEL, MAIN_MENU_CALLBACK)])
+    return Screen(_with_notice(text, notice), "menu", keyboard_rows, "HTML")
