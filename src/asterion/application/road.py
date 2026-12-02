@@ -5969,7 +5969,8 @@ class RoadService:
 
     async def _recover_normal_pve_defeat(self, s, c, local_id, world=None):
         """Apply the regional destination rule for normal open-world PvE defeats."""
-        c.hp = c.max_hp
+        # Derrota não restaura o HP: o personagem fica com 1 e recupera em Braseiro ou Poção.
+        c.hp = 1
         if local_id == CAMARA_LOCATION:
             # 33.4: a Câmara não tem Braseiro; a recuperação é no Refúgio do Ocaso.
             if world is None:

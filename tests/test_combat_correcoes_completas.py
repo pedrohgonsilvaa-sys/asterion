@@ -265,7 +265,7 @@ def test_victory_shell():
     assert "O resultado da caçada é registrado" not in screen.text
     assert screen.image_key == "local:Charneca da Fuligem"
     assert _buttons(screen) == [
-        ("⚔️ Continuar Desbravando", "tdo:explore"),
+        ("⚔️ Desbravar", "tdo:explore"),
         ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
     ]
@@ -283,8 +283,6 @@ def test_defeat_shell_is_immersive_and_keeps_adventure_open():
     assert screen.image_key == "tdo.brazier.vento_morto"
     assert _buttons(screen) == [
         ("🔥 Descansar", "world:rest:tdo.brazier.vento_morto"),
-        ("⚔️ Continuar Desbravando", "tdo:explore"),
-        ("↩️ Retornar", "tdo:explore:back"),
         ("🏠 Menu Principal", "menu:back"),
     ]
 

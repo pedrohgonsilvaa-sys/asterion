@@ -234,17 +234,15 @@ def test_desbravar_combat_result_returns_to_the_adventure_menu():
         if recovery is None:
             # Vitória: molde global (sem recibo cru).
             assert [(b.text, b.callback_data) for b in buttons] == [
-                ("⚔️ Continuar Desbravando", "tdo:explore"),
+                ("⚔️ Desbravar", "tdo:explore"),
                 ("↩️ Retornar", "tdo:explore:back"),
                 ("🏠 Menu Principal", "menu:back"),
             ]
         else:
-            # Derrota: Descansar primeiro, depois o shell aprovado.
+            # Derrota: Descansar primeiro, depois só Menu Principal.
             assert buttons[0].text == "🔥 Descansar"
             assert buttons[0].callback_data.startswith("world:rest:")
             assert [(b.text, b.callback_data) for b in buttons[1:]] == [
-                ("⚔️ Continuar Desbravando", "tdo:explore"),
-                ("↩️ Retornar", "tdo:explore:back"),
                 ("🏠 Menu Principal", "menu:back"),
             ]
 

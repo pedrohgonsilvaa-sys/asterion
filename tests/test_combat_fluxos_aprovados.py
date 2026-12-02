@@ -36,10 +36,12 @@ def _buttons(screen):
 
 
 THREE_BUTTONS = [
-    ("⚔️ Continuar Desbravando", "tdo:explore"),
+    ("⚔️ Desbravar", "tdo:explore"),
     ("↩️ Retornar", "tdo:explore:back"),
     ("🏠 Menu Principal", "menu:back"),
 ]
+# Derrota (sem Braseiro usado): só Menu Principal.
+DEFEAT_BUTTONS = [("🏠 Menu Principal", "menu:back")]
 
 
 # ------------------------------------------------------------------- Histórico
@@ -131,7 +133,7 @@ def test_victory_and_defeat_use_the_three_button_shell():
     assert victory.text.startswith("🏆 <b>Vitória</b>")
     assert defeat.text.startswith("💀 <b>Derrota</b>")
     assert _buttons(victory) == THREE_BUTTONS
-    assert _buttons(defeat) == THREE_BUTTONS
+    assert _buttons(defeat) == DEFEAT_BUTTONS
 
 
 def test_pvpve_defeat_in_desbravar_uses_the_same_shell():
@@ -142,7 +144,7 @@ def test_pvpve_defeat_in_desbravar_uses_the_same_shell():
         )
     )
     assert defeat.text.startswith("💀 <b>Derrota</b>")
-    assert _buttons(defeat) == THREE_BUTTONS
+    assert _buttons(defeat) == DEFEAT_BUTTONS
 
 
 def test_galleries_discovery_reuses_the_discovery_shell():
