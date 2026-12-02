@@ -55,9 +55,11 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
     view = await prologue.enter(1)
     screen = render_combat(view)
     # Prólogo §8: narração persistente, HUD do inimigo, HUD do personagem, turno, Histórico.
+    from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
+
+    narration = pick_variant(PERSISTENT_NARRATION["dog_cinereo"], "combat", view.activity_id)
     assert screen.text.startswith(
-        "<i>🐺 Um cão de pelo cinza surge entre a fuligem, corpo baixo e olhos atentos.</i>\n\n"
-        "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
+        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
     )
     assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text
     # Estado A (pareamento): sem Histórico e sem Turno.

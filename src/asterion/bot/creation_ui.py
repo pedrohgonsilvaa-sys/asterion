@@ -93,7 +93,7 @@ def render(state: Creation) -> Screen:
     if step == PROLOGUE:
         from asterion.bot.prologue_ui import render_scene
 
-        return render_scene("cinzas")
+        return render_scene("cinzas", seed=state.id.hex)
     # Race/class detail steps ("race:<key>", "class:<key>") are built below
     # from the catalog, so they have no entry in SCREENS.
     text = SCREENS.get(step, "")

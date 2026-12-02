@@ -403,7 +403,10 @@ def combat_router(
                 query.from_user.id
             )
             await present(
-                query.message, render_scene(node, show_objects=granted), images, edit=True
+                query.message,
+                render_scene(node, show_objects=granted, seed=query.from_user.id),
+                images,
+                edit=True,
             )
 
     @router.callback_query(F.data == "prologue:continue")

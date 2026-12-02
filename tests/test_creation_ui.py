@@ -136,7 +136,7 @@ def test_creation_layout_and_navigation_follow_contract():
         ["↩️ Retornar"],
     ]
     assert "🎭 <b>Gênero</b>" in gender.text
-    assert "<i>Existe o rosto que o mundo vai reconhecer." in gender.text
+    assert "<i>Uma poça parada devolve o seu reflexo" in gender.text
     race = render(Creation(uuid4(), step="race"))
     assert [[button.text for button in row] for row in race.keyboard.inline_keyboard] == [
         ["🕯️ Remanescente", "🌘 Velado"],
@@ -531,7 +531,9 @@ async def test_telegram_failure_after_commit_is_recoverable(service, telegram):
     assert (await service.start(10)).step == PROLOGUE
     telegram.session.make_request.side_effect = None
     await dispatcher.feed_raw_update(telegram, message_update("/start"))
-    assert telegram.session.make_request.call_args.args[1].text == render_scene("cinzas").text
+    assert telegram.session.make_request.call_args.args[1].text == render_scene(
+        "cinzas", seed=state.id.hex
+    ).text
 
 
 def test_packaged_copy_is_valid_json():

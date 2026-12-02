@@ -162,10 +162,9 @@ def test_brazier_shows_arrival_hp_and_uses_approved_narration():
     screen = render_brazier(name, Decimal(80), Decimal(100))
     assert "<code>80/100</code>" in screen.text
     assert "<code>100/100</code>" not in screen.text
-    assert (
-        "<i>O fogo permanece aceso entre as pedras. O calor atravessa o corpo, enquanto "
-        "a estrada permanece à frente, pronta para ser seguida.</i>"
-    ) in screen.text
+    from asterion.bot.prologue_ui import BRAZIER_NARRATIONS, pick_variant
+
+    assert f"<i>{pick_variant(BRAZIER_NARRATIONS, 'brazier', name)}</i>" in screen.text
     assert name not in screen.text
     assert "devolve as forças" not in screen.text
 
