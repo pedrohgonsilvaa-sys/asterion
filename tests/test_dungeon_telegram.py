@@ -71,7 +71,7 @@ async def test_clicking_attack_in_crypt_routes_through_the_live_dungeon_service(
     fight = replace(fight, ordinal=5, dungeon_name="Enfermaria Afundada")
     screen = render_dungeons(fight)
     attack = _button(screen, "⚔️ Atacar")
-    assert "Masmorra ·" in screen.text
+    assert "Masmorra ·" not in screen.text and "📜 Histórico" in screen.text
     assert attack.callback_data.startswith("df:")
     assert len(attack.callback_data.encode("utf-8")) <= 64
     callback = DungeonCombatCallback.unpack(attack.callback_data)
@@ -243,7 +243,7 @@ async def _fosso_encounter_two_fixture(database, actor):
     assert equipped is not None and equipped.changed
     service = DungeonService(sessions, "ocaso")
     ready = await service.start_solo(actor, family_id=FOSSO_FAMILY_ID)
-    assert ready is not None and ready.kind == "ready" and ready.run_id is not None
+    assert ready is not None and ready.kind == "combat" and ready.run_id is not None
 
     # Position a test-only run fixture at the same public encounter boundary
     # as the supplied checkpoint. The next encounter is still created by the

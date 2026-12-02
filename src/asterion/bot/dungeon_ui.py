@@ -1,19 +1,23 @@
 """Telas de Masmorras (ASTERION_MASMORRAS_VISUAL_E_DECISOES_v1.0)."""
 
+from dataclasses import replace
 from decimal import Decimal
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonView
-from asterion.bot.asset_catalog import with_dungeon_art
+from asterion.bot.asset_catalog import with_dungeon_art, with_dungeon_creature_art
 from asterion.bot.combat_ui import (
     DungeonCombatCallback,
     class_trial_action_ids,
+    dungeon_enemy_cards,
+    dungeon_enemy_icon,
     hp_bar,
     render_combat,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.dungeon_texts import combat_narration
 from asterion.bot.tdo_navigation_labels import MAIN_MENU_CALLBACK, MAIN_MENU_LABEL
 from asterion.bot.ui_format import (
     back,
@@ -112,6 +116,7 @@ COMPLETED_TEXT = (
     "às profundezas do Ocaso."
 )
 EXIT_LABEL = "🚪 Sair da Masmorra"
+ABANDON_LABEL = "🚪 Abandonar"
 LOBBY_STATUS = {"joined": "No grupo", "confirmed": "Confirmado", "invited": "Convidado"}
 
 
@@ -283,9 +288,18 @@ def _render_dungeons(view: DungeonView) -> Screen:
             "dungeon_lobby",
             _kb(back("dungeon:known")),
         )
-    if view.kind == "combat" and view.combat is not None:
-        return render_combat(view)
     run = f"{view.run_id.hex}:{view.state_version}" if view.run_id is not None else ""
+    if view.kind == "combat" and view.combat is not None:
+        screen = render_combat(view)
+        if (
+            view.consumable_screen is None
+            and view.member_status == "active"
+            and run
+        ):
+            abandon_row = [button(ABANDON_LABEL, f"dungeon:confirm:{run}")]
+            rows = [*(screen.keyboard.inline_keyboard if screen.keyboard else []), abandon_row]
+            screen = replace(screen, keyboard=InlineKeyboardMarkup(inline_keyboard=rows))
+        return screen
     active = view.member_status == "active"
     abandon = [button("❌ Abandonar Masmorra", f"dungeon:confirm:{run}")] if active else []
     if view.kind == "brazier":
@@ -400,31 +414,38 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
                 ]
             ),
         )
+    key_by_id = {fighter.id: key for key, fighter in state.fighters.items()}
+    target_keys = [key_by_id[target_id] for target_id in targets]
+    viewer = actor_key if actor_key in state.fighters else "player"
     rows = []
     for index, fighter in enumerate(target_fighters):
         callback = DungeonCombatCallback.for_intent(
             view.run_id, view.activity_id, state.version, action_index, f"d{index:x}"
         ).pack()
-        rows.append([_button(f"{index + 1} · {fighter.name}", callback)])
+        icon = dungeon_enemy_icon(fighter) if fighter.side == "enemy" else "✨"
+        rows.append([_button(f"{icon} {fighter.name}", callback)])
     rows.append(
         [
             _button(
-                "← Combate",
+                "↩️ Retornar",
                 DungeonCombatCallback.for_intent(
                     view.run_id, view.activity_id, state.version, action_index, "b"
                 ).pack(),
             )
         ]
     )
-    text = "🎯 Escolha o Alvo\n\n" + "\n".join(
-        f"{index + 1} · {fighter.name}"
-        for index, fighter in enumerate(target_fighters)
-    )
-    return Screen(
-        text,
-        "dungeon",
-        InlineKeyboardMarkup(inline_keyboard=rows),
-    )
+    narration = combat_narration(view)
+    cards = dungeon_enemy_cards(state, viewer, with_effects=False, keys=target_keys)
+    text = "\n".join(
+        [
+            "🎯 <b>Escolha o Alvo</b>",
+            "",
+            *([f"<i>{escape(narration)}</i>", ""] if narration else []),
+            *cards,
+        ]
+    ).rstrip()
+    screen = Screen(text, "dungeon", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return with_dungeon_creature_art(screen, state, view.family_id)
 
 
 def render_dungeons(view: DungeonView) -> Screen:

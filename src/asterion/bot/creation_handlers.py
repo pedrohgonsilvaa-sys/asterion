@@ -235,7 +235,11 @@ def _sent_message_id(sent) -> int | None:
 
 async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
     npc = npc_key_from_text(screen.text)
-    image = (npc and images.get(npc)) or images.get(screen.image_key)
+    image = (
+        (npc and images.get(npc))
+        or images.get(screen.image_key)
+        or (screen.fallback_image_key and images.get(screen.fallback_image_key))
+    )
     if not image and screen.image_key == "character" and chat.type == "private":
         image = await _player_character_image(images, chat.id)
     cache_key: str | None = None

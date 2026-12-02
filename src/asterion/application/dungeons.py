@@ -76,6 +76,7 @@ from asterion.domain.combat import (
     active_player_key,
     combat_consumable_options,
     use_combat_consumable,
+    withdraw_fighter,
 )
 from asterion.domain.confins_arquivo_dungeon import (
     CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS,
@@ -1321,7 +1322,7 @@ class DungeonService:
                     DungeonRunMember.character_id == character.id,
                 )
             )
-            return await self._run_view(session, character, run, run_member)
+            return await self._start_current_encounter(session, character, run, run_member)
 
     async def leave_lobby(self, actor: int, lobby_id: UUID, version: int) -> DungeonView | None:
         """Leader closes the lobby; any other member leaves alone and confirmations reset."""
@@ -1478,7 +1479,7 @@ class DungeonService:
             await self._ensure_codex_entry(session, character.id, family.codex_entry)
             world.region = family.region_display
             world.location = family.name
-            return await self._run_view(session, character, run, member)
+            return await self._start_current_encounter(session, character, run, member)
 
     async def resume(self, actor: int) -> DungeonView | None:
         async with self.sessions.begin() as session:
@@ -1575,332 +1576,349 @@ class DungeonService:
                 session, run, character.id
             ):
                 return await self._run_view(session, character, run, member)
-            encounter = await session.scalar(
-                select(DungeonRunEncounter)
-                .where(
-                    DungeonRunEncounter.run_id == run.id,
-                    DungeonRunEncounter.encounter_ordinal == run.current_encounter_ordinal,
+            return await self._start_current_encounter(session, character, run, member)
+
+    async def _chain_next_encounter(self, session, character, run, member):
+        """Masmorras v1.0: o próximo combate começa sozinho; só Braseiro/retry/fim interrompem."""
+        progress = run.progress or {}
+        if (
+            run.status != "active"
+            or progress.get("awaiting_brazier")
+            or progress.get("retry_available")
+            or member is None
+            or member.status != "active"
+        ):
+            return await self._run_view(session, character, run, member)
+        return await self._start_current_encounter(session, character, run, member)
+
+    async def _start_current_encounter(self, session, character, run, member):
+        """Cria o combate do encontro atual (idempotente: reusa combate ativo)."""
+        encounter = await session.scalar(
+            select(DungeonRunEncounter)
+            .where(
+                DungeonRunEncounter.run_id == run.id,
+                DungeonRunEncounter.encounter_ordinal == run.current_encounter_ordinal,
+            )
+            .with_for_update()
+        )
+        if encounter is None or encounter.status == "completed":
+            return await self._run_view(session, character, run, member, kind="stale")
+        if encounter.status == "active" and encounter.activity_id is not None:
+            canonical_activity = await session.get(GameActivity, encounter.activity_id)
+            if canonical_activity is not None and canonical_activity.status == "active":
+                return await self._run_view(
+                    session,
+                    character,
+                    run,
+                    member,
+                    activity=canonical_activity,
+                    encounter=encounter,
                 )
+        current = await self._active_activity(session, character.id)
+        if current is not None:
+            linked = await session.scalar(
+                select(DungeonRunEncounter).where(DungeonRunEncounter.activity_id == current.id)
+            )
+            if linked is not None:
+                if linked.status == "active":
+                    return await self._run_view(
+                        session, character, run, member, activity=current
+                    )
+            current.status = "completed"
+            await session.flush()
+        family = _family(run.dungeon_family_id)
+        run_members = (
+            await session.scalars(
+                select(DungeonRunMember)
+                .where(DungeonRunMember.run_id == run.id)
+                .order_by(DungeonRunMember.position)
                 .with_for_update()
             )
-            if encounter is None or encounter.status == "completed":
-                return await self._run_view(session, character, run, member, kind="stale")
-            if encounter.status == "active" and encounter.activity_id is not None:
-                canonical_activity = await session.get(GameActivity, encounter.activity_id)
-                if canonical_activity is not None and canonical_activity.status == "active":
-                    return await self._run_view(
-                        session,
-                        character,
-                        run,
-                        member,
-                        activity=canonical_activity,
-                        encounter=encounter,
-                    )
-            current = await self._active_activity(session, character.id)
-            if current is not None:
-                linked = await session.scalar(
-                    select(DungeonRunEncounter).where(DungeonRunEncounter.activity_id == current.id)
-                )
-                if linked is not None:
-                    if linked.status == "active":
-                        return await self._run_view(
-                            session, character, run, member, activity=current
-                        )
-                current.status = "completed"
-                await session.flush()
-            family = _family(run.dungeon_family_id)
-            run_members = (
+        ).all()
+        member_characters = list(
+            (
                 await session.scalars(
-                    select(DungeonRunMember)
-                    .where(DungeonRunMember.run_id == run.id)
-                    .order_by(DungeonRunMember.position)
+                    select(Character)
+                    .where(Character.id.in_(row.character_id for row in run_members))
+                    .order_by(Character.id)
                     .with_for_update()
                 )
             ).all()
-            member_characters = list(
-                (
-                    await session.scalars(
-                        select(Character)
-                        .where(Character.id.in_(row.character_id for row in run_members))
-                        .order_by(Character.id)
-                        .with_for_update()
-                    )
-                ).all()
+        )
+        character_by_id = {row.id: row for row in member_characters}
+        active_members = [row for row in run_members if row.status == "active"]
+        if not active_members:
+            return await self._run_view(session, character, run, member, kind="failed")
+        party_specs = []
+        for run_member in run_members:
+            member_character = character_by_id[run_member.character_id]
+            config = equipment_configuration_from_data(run_member.combat_configuration)
+            art_ids = tuple(
+                str(entry["art_id"])
+                for entry in run_member.combat_configuration.get("active_arts", ())
+                if isinstance(entry, dict) and entry.get("art_id")
             )
-            character_by_id = {row.id: row for row in member_characters}
-            active_members = [row for row in run_members if row.status == "active"]
-            if not active_members:
-                return await self._run_view(session, character, run, member, kind="failed")
-            party_specs = []
-            for run_member in run_members:
-                member_character = character_by_id[run_member.character_id]
-                config = equipment_configuration_from_data(run_member.combat_configuration)
-                art_ids = tuple(
-                    str(entry["art_id"])
-                    for entry in run_member.combat_configuration.get("active_arts", ())
-                    if isinstance(entry, dict) and entry.get("art_id")
+            party_specs.append(
+                PlayerCombatantSpec(
+                    f"member_{run_member.position}",
+                    str(member_character.id),
+                    member_character.name,
+                    member_character.character_class,
+                    member_character.race,
+                    member_character.level,
+                    run_member.hp if run_member.status == "active" else D(0),
+                    config,
+                    art_ids,
+                    active=run_member.status == "active",
                 )
-                party_specs.append(
-                    PlayerCombatantSpec(
-                        f"member_{run_member.position}",
-                        str(member_character.id),
-                        member_character.name,
-                        member_character.character_class,
-                        member_character.race,
-                        member_character.level,
-                        run_member.hp if run_member.status == "active" else D(0),
-                        config,
-                        art_ids,
-                        active=run_member.status == "active",
-                    )
+            )
+        primary_member = active_members[0]
+        primary_character = character_by_id[primary_member.character_id]
+        equipment = equipment_configuration_from_data(primary_member.combat_configuration)
+        active_arts = party_specs[primary_member.position - 1].active_art_ids
+        group = tuple(party_specs) if run.initial_group_size > 1 else None
+        if run.dungeon_family_id == CRYPT_FAMILY_ID:
+            combat = create_crypt_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == FOSSO_FAMILY_ID:
+            combat = create_fosso_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                reference_level=run.reference_level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == SANCTUARY_FAMILY_ID:
+            combat = create_sanctuary_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                reference_level=run.reference_level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == GALLERIES_FAMILY_ID:
+            combat = create_galleries_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                reference_level=run.reference_level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id in {
+            NARETH_GALLERIES_FAMILY_ID,
+            NARETH_OBSERVATORY_FAMILY_ID,
+        }:
+            combat = create_nareth_dungeon_combat(
+                uuid4(),
+                family_id=run.dungeon_family_id,
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                reference_level=run.reference_level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id in {
+            VARZEAS_INFIRMARY_FAMILY_ID,
+            VARZEAS_CISTERN_FAMILY_ID,
+        }:
+            combat = create_varzeas_dungeon_combat(
+                uuid4(),
+                family_id=run.dungeon_family_id,
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                reference_level=family.reference_level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == ALTOS_PEDREIRA_FAMILY_ID:
+            combat = create_altos_pedreira_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == ALTOS_BASTILHA_FAMILY_ID:
+            combat = create_altos_bastilha_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == CONFINS_ARQUIVO_FAMILY_ID:
+            combat = create_confins_arquivo_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == CONFINS_CONTRADICOES_FAMILY_ID:
+            combat = create_confins_contradicoes_combat(
+                uuid4(),
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                difficulty=run.difficulty,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                ordinal=run.current_encounter_ordinal,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        else:
+            raise ValueError(f"Unknown dungeon family: {run.dungeon_family_id}")
+        combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
+            "members": [
+                {
+                    "fighter_key": f"member_{row.position}",
+                    "character_id": str(row.character_id),
+                    "configuration": row.combat_configuration,
+                }
+                for row in run_members
+            ],
+        }
+        for run_member in run_members:
+            old_shell = await session.get(GameActivity, run_member.foreground_activity_id)
+            if old_shell is not None and old_shell.status == "active":
+                old_shell.status = "completed"
+        activity, _, record = await CombatRepository(session).create(
+            primary_character, family.content_id, combat
+        )
+        primary_member.foreground_activity_id = activity.id
+        for run_member in run_members:
+            shell = await session.get(GameActivity, run_member.foreground_activity_id)
+            if run_member.character_id == primary_character.id:
+                continue
+            if shell is None or shell.status != "active":
+                shell = GameActivity(
+                    id=uuid4(),
+                    character_id=run_member.character_id,
+                    content_id=f"{DUNGEON_ACTIVITY_PREFIX}{run.id.hex}",
+                    status="active",
+                    state_version=combat.version,
+                    ruleset_version=family.ruleset_version,
+                    last_valid_action_at=datetime.now(UTC),
                 )
-            primary_member = active_members[0]
-            primary_character = character_by_id[primary_member.character_id]
-            equipment = equipment_configuration_from_data(primary_member.combat_configuration)
-            active_arts = party_specs[primary_member.position - 1].active_art_ids
-            group = tuple(party_specs) if run.initial_group_size > 1 else None
-            if run.dungeon_family_id == CRYPT_FAMILY_ID:
-                combat = create_crypt_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == FOSSO_FAMILY_ID:
-                combat = create_fosso_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    reference_level=run.reference_level,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == SANCTUARY_FAMILY_ID:
-                combat = create_sanctuary_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    reference_level=run.reference_level,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == GALLERIES_FAMILY_ID:
-                combat = create_galleries_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    reference_level=run.reference_level,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id in {
-                NARETH_GALLERIES_FAMILY_ID,
-                NARETH_OBSERVATORY_FAMILY_ID,
-            }:
-                combat = create_nareth_dungeon_combat(
-                    uuid4(),
-                    family_id=run.dungeon_family_id,
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    reference_level=run.reference_level,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id in {
-                VARZEAS_INFIRMARY_FAMILY_ID,
-                VARZEAS_CISTERN_FAMILY_ID,
-            }:
-                combat = create_varzeas_dungeon_combat(
-                    uuid4(),
-                    family_id=run.dungeon_family_id,
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    reference_level=family.reference_level,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == ALTOS_PEDREIRA_FAMILY_ID:
-                combat = create_altos_pedreira_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == ALTOS_BASTILHA_FAMILY_ID:
-                combat = create_altos_bastilha_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == CONFINS_ARQUIVO_FAMILY_ID:
-                combat = create_confins_arquivo_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
-            elif run.dungeon_family_id == CONFINS_CONTRADICOES_FAMILY_ID:
-                combat = create_confins_contradicoes_combat(
-                    uuid4(),
-                    name=primary_character.name,
-                    character_class=primary_character.character_class,
-                    race=primary_character.race,
-                    hp=primary_member.hp,
-                    level=primary_character.level,
-                    difficulty=run.difficulty,
-                    equipment=equipment,
-                    active_art_ids=active_arts,
-                    ordinal=run.current_encounter_ordinal,
-                    run_seed=run.seed,
-                    initial_group_size=run.initial_group_size,
-                    party=group,
-                )
+                session.add(shell)
+                await session.flush()
+                run_member.foreground_activity_id = shell.id
             else:
-                raise ValueError(f"Unknown dungeon family: {run.dungeon_family_id}")
-            combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
-                "members": [
-                    {
-                        "fighter_key": f"member_{row.position}",
-                        "character_id": str(row.character_id),
-                        "configuration": row.combat_configuration,
-                    }
-                    for row in run_members
-                ],
-            }
-            for run_member in run_members:
-                old_shell = await session.get(GameActivity, run_member.foreground_activity_id)
-                if old_shell is not None and old_shell.status == "active":
-                    old_shell.status = "completed"
-            activity, _, record = await CombatRepository(session).create(
-                primary_character, family.content_id, combat
-            )
-            primary_member.foreground_activity_id = activity.id
-            for run_member in run_members:
-                shell = await session.get(GameActivity, run_member.foreground_activity_id)
-                if run_member.character_id == primary_character.id:
-                    continue
-                if shell is None or shell.status != "active":
-                    shell = GameActivity(
-                        id=uuid4(),
-                        character_id=run_member.character_id,
-                        content_id=f"{DUNGEON_ACTIVITY_PREFIX}{run.id.hex}",
-                        status="active",
-                        state_version=combat.version,
-                        ruleset_version=family.ruleset_version,
-                        last_valid_action_at=datetime.now(UTC),
-                    )
-                    session.add(shell)
-                    await session.flush()
-                    run_member.foreground_activity_id = shell.id
-                else:
-                    shell.state_version = combat.version
-            encounter.activity_id = activity.id
-            encounter.status = "active"
-            encounter.attempt_count += 1
-            encounter.progress = {"event_cursor": 0}
-            run.state_version += 1
-            run.last_activity_at = datetime.now(UTC)
-            for participant in run_members:
-                participant_character = character_by_id[participant.character_id]
-                await self._record_encounter_observations(
-                    session,
-                    participant_character,
-                    run.current_encounter_ordinal,
-                    family_id=run.dungeon_family_id,
-                )
-                await self._ensure_codex_for_encounter(
-                    session,
-                    participant_character.id,
-                    run.current_encounter_ordinal,
-                    family_id=run.dungeon_family_id,
-                )
-            return await self._run_view(
+                shell.state_version = combat.version
+        encounter.activity_id = activity.id
+        encounter.status = "active"
+        encounter.attempt_count += 1
+        encounter.progress = {"event_cursor": 0}
+        run.state_version += 1
+        run.last_activity_at = datetime.now(UTC)
+        for participant in run_members:
+            participant_character = character_by_id[participant.character_id]
+            await self._record_encounter_observations(
                 session,
-                character,
-                run,
-                member,
-                activity=activity,
-                combat=combat,
-                record=record,
-                encounter=encounter,
+                participant_character,
+                run.current_encounter_ordinal,
+                family_id=run.dungeon_family_id,
             )
+            await self._ensure_codex_for_encounter(
+                session,
+                participant_character.id,
+                run.current_encounter_ordinal,
+                family_id=run.dungeon_family_id,
+            )
+        return await self._run_view(
+            session,
+            character,
+            run,
+            member,
+            activity=activity,
+            combat=combat,
+            record=record,
+            encounter=encounter,
+        )
 
     async def action(
         self,
@@ -2091,7 +2109,7 @@ class DungeonService:
                     canonical_activity,
                     updated,
                 )
-                return await self._run_view(session, character, run, member)
+                return await self._chain_next_encounter(session, character, run, member)
             if updated.result == "defeat":
                 await self._encounter_defeat(
                     session,
@@ -2191,7 +2209,7 @@ class DungeonService:
             progress["awaiting_brazier"] = False
             progress["retry_available"] = False
             run.progress = progress
-            return await self._run_view(session, character, run, member)
+            return await self._chain_next_encounter(session, character, run, member)
 
     async def retry(self, actor: int, run_id: UUID, state_version: int) -> DungeonView | None:
         async with self.sessions.begin() as session:
@@ -2216,7 +2234,7 @@ class DungeonService:
             run.progress = progress
             run.state_version += 1
             run.last_activity_at = datetime.now(UTC)
-            return await self._run_view(session, character, run, member)
+            return await self._chain_next_encounter(session, character, run, member)
 
     async def abandon(self, actor: int, run_id: UUID, state_version: int) -> DungeonView | None:
         async with self.sessions.begin() as session:
@@ -2250,17 +2268,72 @@ class DungeonService:
             if character is None:
                 return None
             active_encounter = await session.scalar(
-                select(DungeonRunEncounter.encounter_ordinal).where(
+                select(DungeonRunEncounter).where(
                     DungeonRunEncounter.run_id == run.id,
                     DungeonRunEncounter.status == "active",
                 )
             )
-            if run.state_version != state_version or active_encounter is not None:
+            if run.state_version != state_version:
                 return await self._run_view(session, character, run, member)
+            combat_after = None
+            if active_encounter is not None:
+                others_active = [
+                    row
+                    for row in members
+                    if row.status == "active" and row.character_id != member.character_id
+                ]
+                canonical = (
+                    await session.get(GameActivity, active_encounter.activity_id)
+                    if active_encounter.activity_id is not None
+                    else None
+                )
+                if not others_active or canonical is None or canonical.status != "active":
+                    # Último ativo (Solo): a incursão falha e o encontro volta a pendente.
+                    active_encounter.status = "pending"
+                else:
+                    # Grupo: quem sai deixa o combate como derrotado, sem dano nem gatilhos;
+                    # os demais seguem lutando.
+                    _combat_row, record = await CombatRepository(session).combat(canonical)
+                    state = decode(
+                        record.snapshot,
+                        record.id,
+                        canonical.ruleset_version,
+                        canonical.state_version,
+                    )
+                    combat_after = withdraw_fighter(state, f"member_{member.position}")
+                    record.snapshot = encode(combat_after)
+                    canonical.state_version = combat_after.version
+                    canonical.last_valid_action_at = datetime.now(UTC)
+                    if member.foreground_activity_id == canonical.id:
+                        # O combate pertencia a quem sai: passa para o próximo ativo.
+                        heir = others_active[0]
+                        heir_shell = await session.get(GameActivity, heir.foreground_activity_id)
+                        if heir_shell is not None and heir_shell.status == "active":
+                            heir_shell.status = "completed"
+                        await session.flush()
+                        canonical.character_id = heir.character_id
+                        heir.foreground_activity_id = canonical.id
+                        member.foreground_activity_id = None
+                        await session.flush()
+                    for row in others_active:
+                        row_shell = await session.get(GameActivity, row.foreground_activity_id)
+                        if row_shell is not None and row_shell.status == "active":
+                            row_shell.state_version = combat_after.version
+                    for row in members:
+                        fighter = combat_after.fighters.get(f"member_{row.position}")
+                        if fighter is not None and row.character_id != member.character_id:
+                            row.hp = fighter.hp
+                            character_by_id[row.character_id].hp = fighter.hp
+                            if fighter.hp <= 0 and row.status == "active":
+                                row.status = "defeated"
             # Masmorras v1.0 §6: abandono individual; sem votação.
             now = datetime.now(UTC)
             member.status = "left"
-            shell = await session.get(GameActivity, member.foreground_activity_id)
+            shell = (
+                await session.get(GameActivity, member.foreground_activity_id)
+                if member.foreground_activity_id is not None
+                else None
+            )
             if shell is not None and shell.status == "active":
                 shell.status = "failed"
             await self._return_to_entry(session, member.character_id, run.dungeon_family_id)
@@ -2287,10 +2360,25 @@ class DungeonService:
                 run.progress = progress
                 return await self._run_view(session, character, run, member, kind="failed")
             run.progress = progress
-            for run_member in remaining:
-                other_shell = await session.get(GameActivity, run_member.foreground_activity_id)
-                if other_shell is not None and other_shell.status == "active":
-                    other_shell.state_version = run.state_version
+            if combat_after is not None:
+                if combat_after.result == "defeat":
+                    await self._encounter_defeat(
+                        session,
+                        character,
+                        run,
+                        [row for row in members if row.status != "left"],
+                        character_by_id,
+                        active_encounter,
+                        canonical,
+                        combat_after,
+                    )
+            else:
+                for run_member in remaining:
+                    other_shell = await session.get(
+                        GameActivity, run_member.foreground_activity_id
+                    )
+                    if other_shell is not None and other_shell.status == "active":
+                        other_shell.state_version = run.state_version
             return self._view(character, kind="left", family_id=run.dungeon_family_id)
 
     async def pass_brazier(
@@ -2318,7 +2406,7 @@ class DungeonService:
             run.progress = progress
             run.state_version += 1
             run.last_activity_at = datetime.now(UTC)
-            return await self._run_view(session, character, run, member)
+            return await self._chain_next_encounter(session, character, run, member)
 
     async def _run_party(self, session, run):
         """Membros que seguem na run (ativos e derrotados), na ordem do Grupo."""

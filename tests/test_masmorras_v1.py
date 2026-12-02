@@ -98,7 +98,7 @@ async def _win_current_encounter(service, sessions, actor, view):
             "attack",
             targets[0],
         )
-        if result.kind != "combat":
+        if result.kind != "combat" or result.ordinal != view.ordinal:
             return result
     raise AssertionError("o combate não terminou")
 
@@ -201,9 +201,10 @@ async def test_b_no_difficulty_choice_and_solo_enters_directly(database):
     assert _callbacks(detail)[:2] == ["dungeon:solo:c", "dungeon:group:c"]
 
     entered = await service.start_solo(actor, CRYPT)
-    assert entered.kind == "ready" and entered.difficulty == "stable"
+    assert entered.kind == "combat" and entered.difficulty == "stable"
     entry = render_dungeons(entered)
-    assert _labels(entry) == ["⚔️ Avançar", "❌ Abandonar Masmorra"]
+    assert "⚔️ Avançar" not in _labels(entry)
+    assert _labels(entry)[-1] == "🚪 Abandonar"
     assert "🧭 Explorar" not in _labels(entry)
     for screen in (detail, entry):
         text = screen.text + " ".join(_labels(screen))
@@ -224,7 +225,7 @@ async def test_c_any_vigor_enters_and_consumes_cost(database, vigor, after, shor
 
     entered = await service.start_solo(actor, CRYPT)
 
-    assert entered.kind == "ready"
+    assert entered.kind == "combat"
     assert await _vigor(sessions, character_id) == after
     async with sessions() as session:
         member = await session.get(DungeonRunMember, (entered.run_id, character_id))
@@ -328,7 +329,7 @@ async def test_d_invite_rejects_ineligible_and_final_check_blocks_invalid_run(da
     first = await service.confirm_entry(actors[0], lobby.lobby_id, joined.lobby_version)
     blocked = await service.confirm_entry(actors[1], lobby.lobby_id, first.lobby_version)
     # Sem trava de nível: o membro de nível 1 entra e a masmorra começa.
-    assert blocked.kind == "ready" and blocked.run_id is not None
+    assert blocked.kind == "combat" and blocked.run_id is not None
 
 
 @pytest.mark.asyncio
@@ -339,21 +340,22 @@ async def test_d_all_confirmed_enter_automatically(database):
 
     entered = await _form_matchmade_party(service, actors, CRYPT)
 
-    assert entered.kind == "ready" and entered.ordinal == 1
+    assert entered.kind == "combat" and entered.ordinal == 1
     screen = render_dungeons(entered)
-    assert "<i>As portas de pedra da Cripta do Ocaso se fecham atrás do grupo." in screen.text
-    hp = f"{entered.party_members[0][3]:f}".split(".")[0]
-    assert f"🛡️ <b>Heroa</b>\n❤️ <code>{hp}/{hp}</code>\n" + "🟩" * 10 in screen.text
-    assert "🛡️ <b>Herob</b>" in screen.text
-    follower = render_dungeons(await service.resume(actors[1]))
-    assert "⚔️ Avançar" not in _labels(follower)
+    assert "Heroa" in screen.text and "Herob" in screen.text
+    follower = await service.resume(actors[1])
+    assert follower.kind == "combat"
+    follower_screen = render_dungeons(follower)
+    assert "⚔️ Avançar" not in (
+        _labels(follower_screen) if follower_screen.keyboard else []
+    )
 
 
 # ---- E. Progressão ------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_e_victory_returns_to_progression_without_next_combat(database):
+async def test_e_victory_starts_next_combat_automatically(database):
     actor = 790180
     _character_id, sessions = await _seed(database, actor=actor)
     service = DungeonService(sessions, "ocaso")
@@ -363,15 +365,15 @@ async def test_e_victory_returns_to_progression_without_next_combat(database):
 
     after = await _win_current_encounter(service, sessions, actor, fight)
 
-    assert after.kind == "ready" and after.ordinal == 2
+    # Sem tela "ready": o combate 2 já começou.
+    assert after.kind == "combat" and after.ordinal == 2
     resumed = await service.resume(actor)
-    assert resumed.kind == "ready" and resumed.combat is None
-    screen = render_dungeons(resumed)
-    assert "Encontro" not in screen.text and "Combater" not in " ".join(_labels(screen))
-    advance = next(cb for cb in _callbacks(screen) if cb.startswith("dungeon:e:"))
-    assert advance == f"dungeon:e:{resumed.run_id.hex}:{resumed.state_version}"
-    nxt = await service.begin_encounter(actor, resumed.run_id, resumed.state_version)
-    assert nxt.kind == "combat" and nxt.ordinal == 2
+    assert resumed.kind == "combat" and resumed.ordinal == 2
+    assert not any(cb.startswith("dungeon:e:") for cb in _callbacks(render_dungeons(resumed)))
+    # Callback antigo dungeon:e:* continua seguro: retoma o mesmo combate, sem duplicar.
+    old = await service.begin_encounter(actor, entered.run_id, entered.state_version)
+    assert old.kind == "combat" and old.ordinal == 2
+    assert old.activity_id == resumed.activity_id
 
 
 # ---- F. Derrota ---------------------------------------------------------------------
@@ -433,8 +435,11 @@ async def test_g_individual_abandon_keeps_group_running(database):
 
     assert left.kind == "left"
     leader = await service.resume(actors[0])
-    assert leader.kind == "ready" and leader.run_id == entered.run_id
-    assert [member[0] for member in leader.party_members] == ["Heroa"]
+    assert leader.kind == "combat" and leader.run_id == entered.run_id
+    # O combate seguiu sem quem saiu: o lutador dele ficou a 0 de HP e o leader age.
+    assert leader.combat.fighters["member_2"].hp == 0
+    assert leader.combat.fighters["member_1"].hp > 0
+    assert render_dungeons(leader).keyboard is not None or leader.combat_actor_key is not None
     async with sessions() as session:
         run = await session.get(DungeonRun, entered.run_id)
         assert run.status == "active"
@@ -510,7 +515,7 @@ async def test_i_reward_is_granted_once_and_first_clear_only_once(database):
         # A conclusão real devolve o personagem à entrada; aqui o acerto é chamado direto.
         (await session.get(WorldState, character_id)).location = "Charneca da Fuligem"
     second_run = await service.start_solo(actor, CRYPT)
-    assert second_run.kind == "ready", second_run.reason
+    assert second_run.kind == "combat", second_run.reason
     second = await _settle(service, sessions, second_run.run_id, character_id)
     assert second["first_clear_by_character"][str(character_id)] is False
     assert len(await _crowns(sessions, character_id)) == 2

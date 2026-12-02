@@ -147,7 +147,7 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
             and view.run_id == run_id
             and view.state_version == version
             and view.member_status == "active"
-            and view.kind in {"ready", "brazier", "retry"}
+            and view.kind in {"ready", "brazier", "retry", "combat"}
         ):
             view = replace(view, kind="confirm_abandon")
         await show(query, view)
