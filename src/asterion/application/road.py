@@ -1130,7 +1130,15 @@ class RoadService:
                 )
                 .with_for_update()
             )
-            if known_brazier is None:
+            if known_brazier is None and brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
+                # O Refúgio do Ocaso é o hub inicial: quem chega nele já passou pelo
+                # primeiro Braseiro, mas o prólogo só grava o Braseiro da Estrada.
+                # Sem esta linha o Descansar do Refúgio (e o da tela de Derrota, que
+                # recua para ele) era recusado com "descanso não está disponível".
+                await self._ensure(
+                    s, Brazier, character_id=c.id, brazier_id=brazier_id
+                )
+            elif known_brazier is None:
                 return None
 
             # Combat effects live in the encounter snapshot, not on Character.
