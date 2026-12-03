@@ -409,6 +409,8 @@ def render_road(view: RoadView) -> Screen:
             )
         if (view.result_id or "").startswith("explore.passage."):
             return render_passage_discovery(view)
+        if (view.result_id or "").startswith("explore.hub."):
+            return render_hub_discovery(view)
         if view.exploration_category == "combat" and view.result_text:
             # Vitória de luta do Desbravar: molde global (arte do Local, Recompensas).
             return _desbravar_combat_victory(view)
@@ -1172,6 +1174,37 @@ def render_passage_discovery(view: RoadView) -> Screen:
         text,
         f"region.{region_key}",
         _discovery_keyboard(view),
+        parse_mode="HTML",
+    )
+
+
+def render_hub_discovery(view: RoadView) -> Screen:
+    """Braseiro e/ou Masmorra achados no Desbravar do hub (decisão do autor 2026-12-02)."""
+    from asterion.application.road import BRAZIER_DETAILS
+    from asterion.bot.ui_format import blocks
+
+    kind = view.result_id.split(".")[2]
+    found = [line for line in (view.result_text or "").split("\n") if line.strip()]
+    rows = list(_discovery_keyboard(view).inline_keyboard)
+    brazier_id = None
+    if kind == "brazier":
+        brazier_id = view.result_id.removeprefix("explore.hub.brazier.")
+    title = "<b>🔥 Braseiro</b>" if kind == "brazier" else "<b>🗝️ Masmorra</b>"
+    parts = [
+        title,
+        "<i>O caminho se abre diante de você. Agora você sabe onde fica.</i>",
+        _hp_line(view),
+        "\n".join(["🎁 <b>Recompensas:</b>", *(escape(line) for line in found)]),
+    ]
+    if brazier_id in BRAZIER_DETAILS:
+        rows.insert(
+            0,
+            [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")],
+        )
+    return Screen(
+        blocks(*parts),
+        location_key(view.location),
+        InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
 

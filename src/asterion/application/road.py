@@ -55,6 +55,12 @@ from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
 from asterion.domain.legacy import legacy_xp_factor
+from asterion.domain.hub_discovery import (
+    REGION_DISCOVERABLE_BRAZIERS,
+    REGION_DISCOVERABLE_DUNGEONS,
+    brazier_find_percent,
+    dungeon_find_percent,
+)
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_ARRIVAL_LOCAL,
@@ -1055,14 +1061,16 @@ class RoadService:
             )
             if world is None or world.location not in TRAVEL_LOCATIONS:
                 return None
-            brazier_id = BRAZIER_FOR_LOCATION.get(world.location)
+            # Decisão do autor 2026-12-02: sem Locais navegáveis, o personagem descansa
+            # no Braseiro do hub da Região ou em qualquer Braseiro já descoberto nela.
+            region_key = self._travel_region(world.location)
+            hub_location = MAP_REGION_HUBS[region_key]
+            brazier_id = expected_brazier_id or BRAZIER_FOR_LOCATION.get(hub_location)
             detail = BRAZIER_DETAILS.get(brazier_id) if brazier_id is not None else None
             if (
                 brazier_id is None
                 or detail is None
-                or detail[0] != world.location
-                or (expected_brazier_id is not None and expected_brazier_id != brazier_id)
-                or not await self._permanent_brazier_rest_gate(s, c, world)
+                or self._travel_region(detail[0]) != region_key
             ):
                 return None
 
@@ -2567,12 +2575,25 @@ class RoadService:
             seed = uuid4().hex
             # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
             # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
+            # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
+            # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
+            hub_found = await self._roll_hub_discoveries(s, c, world, seed)
             if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
                 passage_region = await self._region_passage_candidate(s, c, world)
                 if passage_region is not None:
                     return await self._grant_region_passage(
-                        s, c, attempt_local_id, seed, passage_region, hunt_profile.label
+                        s,
+                        c,
+                        attempt_local_id,
+                        seed,
+                        passage_region,
+                        hunt_profile.label,
+                        extra_lines=[line for _kind, _key, line in hub_found],
                     )
+            if hub_found:
+                return await self._grant_hub_discovery(
+                    s, c, attempt_local_id, seed, hub_found, hunt_profile.label
+                )
             recent_rows = (
                 await s.scalars(
                     select(ExplorationAttempt.result_id)
@@ -5400,13 +5421,101 @@ class RoadService:
             return None
         return following
 
+    async def _roll_hub_discoveries(self, s, c, world, seed: str) -> list[tuple[str, str, str]]:
+        """Sorteios separados de Braseiro e Masmorra do Desbravar no hub.
+
+        Devolve (tipo, id, linha de recibo) do que foi achado e já gravado. A chance
+        sobe conforme o que a Região já tem (domain/hub_discovery.py).
+        """
+        from asterion.application.dungeons import DUNGEON_FAMILIES
+
+        region_key = self._travel_region(world.location)
+        found: list[tuple[str, str, str]] = []
+
+        braziers = REGION_DISCOVERABLE_BRAZIERS.get(region_key, ())
+        known_braziers = set(
+            (
+                await s.scalars(
+                    select(Brazier.brazier_id).where(
+                        Brazier.character_id == c.id, Brazier.brazier_id.in_(braziers)
+                    )
+                )
+            ).all()
+        )
+        missing = [b for b in braziers if b not in known_braziers]
+        if missing and _draw_int(seed, "hub-brazier", 100) < brazier_find_percent(
+            len(known_braziers)
+        ):
+            brazier_id = missing[_draw_int(seed, "hub-brazier-pick", len(missing))]
+            await self._ensure(s, Brazier, character_id=c.id, brazier_id=brazier_id)
+            name = BRAZIER_DETAILS[brazier_id][1]
+            found.append(("brazier", brazier_id, f"🔥 {name} descoberto."))
+
+        families = REGION_DISCOVERABLE_DUNGEONS.get(region_key, ())
+        unlock_of = {f: DUNGEON_FAMILIES[f].discovery_unlock for f in families}
+        known_unlocks = set(
+            (
+                await s.scalars(
+                    select(Unlock.unlock_id).where(
+                        Unlock.character_id == c.id,
+                        Unlock.unlock_id.in_(tuple(unlock_of.values())),
+                    )
+                )
+            ).all()
+        )
+        known_count = sum(1 for f in families if unlock_of[f] in known_unlocks)
+        missing_dungeons = [f for f in families if unlock_of[f] not in known_unlocks]
+        if missing_dungeons and _draw_int(seed, "hub-dungeon", 100) < dungeon_find_percent(
+            known_count
+        ):
+            family_id = missing_dungeons[_draw_int(seed, "hub-dungeon-pick", len(missing_dungeons))]
+            await self._ensure(s, Unlock, character_id=c.id, unlock_id=unlock_of[family_id])
+            found.append(
+                ("dungeon", family_id, f"🗝️ Masmorra descoberta: {DUNGEON_FAMILIES[family_id].name}.")
+            )
+        return found
+
+    async def _grant_hub_discovery(
+        self, s, c, attempt_local_id: str, seed: str, found, location: str
+    ):
+        """Resultado do Desbravar quando só Braseiro e/ou Masmorra foram achados."""
+        kind, key, _line = found[0]
+        text = "\n".join(line for _k, _i, line in found)
+        attempt = ExplorationAttempt(
+            character_id=c.id,
+            local_id=attempt_local_id,
+            ruleset_version=RULESET,
+            seed=seed,
+            category="great_discovery",
+            result_id=f"explore.hub.{kind}.{key}",
+            status="completed",
+            state_version=1,
+            completed_at=datetime.now(UTC),
+            progress={
+                "result_text": text,
+                "hub_discoveries": [[k, i] for k, i, _l in found],
+                "settled": True,
+            },
+        )
+        s.add(attempt)
+        await s.flush()
+        await record_contribution(s, c, "desbravar", f"desbravar:{attempt.id}")
+        return await self._attempt_view(s, c, attempt, location=location)
+
     async def _grant_region_passage(
-        self, s, c, attempt_local_id: str, seed: str, region_key: str, location: str
+        self,
+        s,
+        c,
+        attempt_local_id: str,
+        seed: str,
+        region_key: str,
+        location: str,
+        extra_lines: list[str] | None = None,
     ):
         """Registra a Passagem e concede o Braseiro do 1º Local, sem trava de nível."""
         s.add(RegionPassage(character_id=c.id, region_key=region_key))
         await self._ensure(s, Brazier, character_id=c.id, brazier_id=PASSAGE_BRAZIER[region_key])
-        text = passage_text(region_key)
+        text = "\n".join([passage_text(region_key), *(extra_lines or [])])
         attempt = ExplorationAttempt(
             character_id=c.id,
             local_id=attempt_local_id,
