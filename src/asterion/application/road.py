@@ -1130,15 +1130,7 @@ class RoadService:
                 )
                 .with_for_update()
             )
-            if known_brazier is None and brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
-                # O Refúgio do Ocaso é o hub inicial: quem chega nele já passou pelo
-                # primeiro Braseiro, mas o prólogo só grava o Braseiro da Estrada.
-                # Sem esta linha o Descansar do Refúgio (e o da tela de Derrota, que
-                # recua para ele) era recusado com "descanso não está disponível".
-                await self._ensure(
-                    s, Brazier, character_id=c.id, brazier_id=brazier_id
-                )
-            elif known_brazier is None:
+            if known_brazier is None:
                 return None
 
             # Combat effects live in the encounter snapshot, not on Character.
@@ -5885,6 +5877,7 @@ class RoadService:
             if world is not None:
                 world.region = REGION
                 world.location = REFUGE
+            await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
         if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             return None, None
@@ -5954,7 +5947,19 @@ class RoadService:
         if world is not None:
             world.region = REGION
             world.location = recovery_location
+        if brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
+            await self._ensure_refuge_brazier(s, c)
         return BRAZIER_DETAILS[brazier_id][1], recovery_location
+
+    async def _ensure_refuge_brazier(self, s, c) -> None:
+        """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
+
+        O prólogo só grava o Braseiro da Estrada; sem esta linha o Descansar da tela
+        de Derrota era recusado ("descanso não está disponível neste Braseiro").
+        """
+        await self._ensure(
+            s, Brazier, character_id=c.id, brazier_id=BRAZIER_FOR_LOCATION[REFUGE]
+        )
 
     async def _settle_road_defeat(
         self, s, c, activity, combat, world, *, context=None, record=None
