@@ -1038,9 +1038,17 @@ class RoadService:
         return await self._travel(actor, detail[0], mode="brazier", brazier_id=brazier_id)
 
     async def rest(
-        self, actor: int, *, expected_brazier_id: str | None = None
+        self,
+        actor: int,
+        *,
+        expected_brazier_id: str | None = None,
+        acknowledge_defeat: bool = False,
     ) -> RoadView | None:
-        """Restore only this character at their currently discovered world Brazier."""
+        """Restore only this character at their currently discovered world Brazier.
+
+        ``acknowledge_defeat`` é o Descansar da tela de Derrota: confirma o resultado
+        pendente na mesma transação, para que o personagem saia da tela de Derrota.
+        """
         location: str | None = None
         async with self.sessions.begin() as s:
             c = await s.scalar(
@@ -1130,6 +1138,8 @@ class RoadService:
             # state could be mutated or resumed after the rest.
             c.hp = c.max_hp
             location = world.location
+            if acknowledge_defeat:
+                await self._acknowledge_failed_results(s, c)
 
         view = await self.resume(actor)
         if view is None or view.location != location:
@@ -2415,6 +2425,34 @@ class RoadService:
             if context is not None:
                 context.result_acknowledged = True
             return await self._view_for_world(s, c, world) if world else None
+
+    async def _acknowledge_failed_results(self, s, c) -> None:
+        """Confirma as Derrotas pendentes (Desbravar, Caçada e PvPvE) de um personagem."""
+        await self.pvpve.acknowledge_defeat(s, c)
+        attempts = await s.scalars(
+            select(ExplorationAttempt)
+            .where(
+                ExplorationAttempt.character_id == c.id,
+                ExplorationAttempt.status == "failed",
+                ExplorationAttempt.result_acknowledged.is_(False),
+            )
+            .with_for_update()
+        )
+        for attempt in attempts:
+            attempt.result_acknowledged = True
+        contexts = await s.scalars(
+            select(HuntContext)
+            .join(GameActivity, HuntContext.game_activity_id == GameActivity.id)
+            .where(
+                HuntContext.character_id == c.id,
+                GameActivity.content_id.in_((HUNT_CONTENT, GROUP_HUNT_CONTENT)),
+                GameActivity.status == "failed",
+                HuntContext.result_acknowledged.is_(False),
+            )
+            .with_for_update()
+        )
+        for context in contexts:
+            context.result_acknowledged = True
 
     async def acknowledge_result(
         self, actor: int, attempt_id: UUID | None = None
@@ -7889,6 +7927,8 @@ class RoadService:
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
+            hp=c.hp,
+            max_hp=c.max_hp,
             retry_available=await self._explore_retry_available(s, c, attempt),
             recovery_brazier=(attempt.progress or {}).get("recovery_brazier"),
             recovery_location=(attempt.progress or {}).get("recovery_location"),
