@@ -161,13 +161,13 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
 
     # Estado B: cabeçalho único "Histórico · Turno N" e linhas no formato do MD.
-    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n", screen.text)
+    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n\n", screen.text)
     assert "Histórico de Combate" not in screen.text
     narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
     assert screen.text.startswith(f"<i>{narration}</i>\n")
     attack = (
         rf"(\S+ {NAME} causou <b>\d+ de dano\.</b>"
-        rf"|💥 CRÍTICO! {NAME} causou <b>\d+ de dano!</b>)"
+        rf"|💥 <b>Crítico!</b> {NAME} causou <b>\d+ de dano!</b>)"
     )
     assert re.search(attack, screen.text)
     # Emoji oficial da classe do ator, nunca a espada genérica.

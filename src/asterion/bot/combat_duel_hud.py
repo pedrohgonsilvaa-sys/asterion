@@ -472,7 +472,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
                 else f"<b>{number(event.damage)} de dano</b>"
             )
             end = "" if not tail and not suffix else "!"
-            lines.append(f"💥 CRÍTICO! {actor_name} causou {amount}{tail}{suffix}{end}")
+            lines.append(f"💥 <b>Crítico!</b> {actor_name} causou {amount}{tail}{suffix}{end}")
         elif tail or suffix:
             lines.append(
                 f"{icon} {actor_name} causou <b>{number(event.damage)} de dano</b>"

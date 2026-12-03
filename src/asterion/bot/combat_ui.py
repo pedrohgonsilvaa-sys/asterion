@@ -982,7 +982,7 @@ def event_line(
     if event.actor == "player" and event.action == "attack":
         if event.critical:
             line = (
-                f"💥 <b>CRÍTICO!</b> <b>{actor_name}</b> causou "
+                f"💥 <b>Crítico!</b> <b>{actor_name}</b> causou "
                 f"<b>{number(event.damage)} de dano!</b>"
             )
         else:
@@ -1012,7 +1012,7 @@ def event_line(
             f"em <b>{target_name}</b>."
         )
     if event.critical and not (event.actor == "player" and event.action == "attack"):
-        line = "💥 <b>CRÍTICO!</b> " + line
+        line = "💥 <b>Crítico!</b> " + line
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
     if event.effect_id and not compact:
