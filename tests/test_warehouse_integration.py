@@ -1687,9 +1687,14 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     assert "🧱 <b>Tipo</b> · <code>Material</code>" in material.text
     labels = [b.text for row in material.reply_markup.inline_keyboard for b in row]
     assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar"]
-    assert material.reply_markup.inline_keyboard[-1][0].callback_data == (
-        "inventory:category:materials"
+    assert material.reply_markup.inline_keyboard[-1][0].callback_data == "inventory:back"
+    # Retornar volta ao filtro e à página escolhidos pelo jogador.
+    await dispatcher.feed_raw_update(
+        bot, callback_update("inventory:back", update_id=5, actor=actor)
     )
+    back = bot.session.make_request.call_args.args[1]
+    assert "🔎 <b>Filtro</b> · <code>Materiais</code>" in back.text
+    assert back.text.count("Couro Escoriado") == 4
 
 
 @pytest.mark.asyncio

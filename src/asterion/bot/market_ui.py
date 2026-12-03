@@ -237,9 +237,8 @@ NEW_LISTING_TEXT = (
     "item e a quantidade selecionada serão reservados para a Loja quando o anúncio for "
     "confirmado."
 )
-NEW_LISTING_PROMPT = (
-    "✏️ Primeiro envie no chat a quantidade desejada. Depois, informe o preço por unidade."
-)
+LISTING_QUANTITY_PROMPT = "✏️ Envie no chat a quantidade desejada."
+LISTING_PRICE_PROMPT = "✏️ Envie no chat o preço por unidade, em Coroas."
 CONFIRM_LISTING_TEXT = (
     "Confira os termos da oferta antes de colocá-la à venda. Ao confirmar, a quantidade será "
     "reservada na sua Loja e o anúncio ficará ativo pelo período definido."
@@ -368,30 +367,38 @@ def render_my_ads(shop: ShopView) -> Screen:
 
 
 def render_new_listing(
-    kind: str, source_id: UUID, entry: NegotiableEntry, quantity: int | None = None
+    kind: str,
+    source_id: UUID,
+    entry: NegotiableEntry,
+    quantity: int | None = None,
+    error: str | None = None,
 ) -> Screen:
-    """Novo Anúncio (MD §2): o item escolhido e o convite para enviar quantidade e preço."""
-    shown = quantity
+    """Novo Anúncio (MD §2): o jogador digita a quantidade e depois o preço, na mesma tela.
+
+    Não há botão de avançar: cada valor enviado no chat edita esta tela, e o Confirmar
+    só aparece na tela seguinte (Confirmar Anúncio).
+    """
     lines = [f"{_entry_icon(entry)} {escape(entry.title)}"]
     if entry.contribution is not None:
         for icon, label, value in stat_parts(entry.contribution):
             lines.append(f"{icon} {escape(label)} · {escape(value.lstrip('+'))}")
-    if shown is not None:
-        lines.append(f"📦 Quantidade · {shown}")
+    if quantity is None:
+        lines.append(f"📦 Disponível · {entry.quantity}")
+        prompt = LISTING_QUANTITY_PROMPT
+    else:
+        lines.append(f"📦 Quantidade · {quantity}")
+        prompt = LISTING_PRICE_PROMPT
     lines.append(f"⏳ Validade · {LISTING_VALIDITY}")
-    token = pack(source_id)
     return Screen(
         _html(
             "📋 <b>Novo Anúncio</b>",
             _i(NEW_LISTING_TEXT),
             "\n".join(lines),
-            NEW_LISTING_PROMPT,
+            f"⚠️ {escape(error)}" if error else None,
+            prompt,
         ),
         IMAGE_KEY,
-        _keyboard(
-            [_button("✅ Continuar", f"mkt:cont:{KIND_CODES[kind]}:{token}:{entry.quantity}")],
-            [_button("↩️ Retornar", "mkt:add")],
-        ),
+        _keyboard([_button("↩️ Retornar", "mkt:add")]),
         "HTML",
     )
 

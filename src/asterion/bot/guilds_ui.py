@@ -42,7 +42,9 @@ from asterion.domain.guilds import (
     project_cost,
 )
 
-IMAGE = "links"
+# Todas as telas da Guilda mostram o asset da Guilda: editar a mesma mensagem com
+# foto exige que a tela seguinte também tenha foto (sem ela, o Telegram abre outra).
+IMAGE = "menu.guilda"
 CANCEL_LABEL = "↩️ Cancelar"
 
 GUILD_TEXT = (

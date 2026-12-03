@@ -800,7 +800,7 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
         button.callback_data
         for row in hud.keyboard.inline_keyboard
         for button in row
-        if button.text == "Consumível"
+        if button.text == "🧪 Consumível"
     )
     await dispatcher.feed_raw_update(
         telegram,
@@ -844,7 +844,7 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     assert "<code>Turno 2</code>" in reconnected.text
     assert reconnected.text.count("usa <b>Poção de Cura</b>") == 0
     assert not any(
-        button.text == "Consumível"
+        button.text == "🧪 Consumível"
         for row in reconnected.keyboard.inline_keyboard
         for button in row
     )

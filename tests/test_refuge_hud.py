@@ -180,7 +180,7 @@ def test_flagelo_button_alone_after_arena_and_guild():
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
     ]
-    assert screen.keyboard.inline_keyboard[3][0].callback_data == "flg:hub"
+    assert screen.keyboard.inline_keyboard[3][0].callback_data == "flg:enter"
 
 
 def test_removed_items_do_not_appear():

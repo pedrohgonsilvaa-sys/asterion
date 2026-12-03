@@ -334,8 +334,9 @@ async def test_region_hud_shows_bar_and_face_button(service, database):
     assert status.flagelo_awake is True
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(flagelo=status))
     pairs = {b.text: b.callback_data for row in screen.keyboard.inline_keyboard for b in row}
-    # O botão do Flagelo leva o nome completo dele (ex.: "🔥 Varkhenn, o Flagelo das Cinzas").
-    assert [text for text, data in pairs.items() if data == "flg:hub"]
+    # O botão do Flagelo leva o nome completo dele (ex.: "🔥 Varkhenn, o Flagelo das Cinzas")
+    # e entra direto no combate (auditoria visual 2026-12-03).
+    assert [text for text, data in pairs.items() if data == "flg:enter"]
 
 
 # ------------------------------------------------------------------ Crafting global

@@ -38,7 +38,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "⚔️ <b>Uso</b> · <code>Somente em Combate PvE</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
-    assert _callbacks(screen) == ["inventory:category:consumables"]
+    assert _callbacks(screen) == ["inventory:back"]
 
 
 def test_all_seven_families_resolve_names_grades_and_context_in_details():

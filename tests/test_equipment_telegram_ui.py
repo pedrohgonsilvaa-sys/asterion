@@ -374,7 +374,7 @@ def test_unequipped_detail_offers_trocar_favoritar_and_returns_to_inventory():
     item = _item(level=25, eligible=False)
     screen = render_equipment_detail(EquipmentDetailView(uuid4(), 10, 9, item), context="i")
     assert _texts(screen) == [["🔄 Trocar"], ["⭐ Favoritar"], ["↩️ Retornar"]]
-    assert _buttons(screen)[-1].callback_data == "inventory:category:equipment"
+    assert _buttons(screen)[-1].callback_data == "inventory:back"
     equipped = render_equipment_detail(
         EquipmentDetailView(uuid4(), 10, 9, replace_item(item, equipped_slot=EquipmentSlot.CABECA)),
         context="i",

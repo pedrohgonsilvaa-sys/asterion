@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import CallbackQuery, ForceReply, Message
+from aiogram.types import CallbackQuery, Message
 
 from asterion.application.craft_services import CraftServiceError, CraftServiceService
 from asterion.bot.craft_service_ui import (
-    edit_price_prompt,
     error_text,
     parse_ref,
-    price_prompt,
     render_confirm_cancel,
     render_my_services,
     render_offerable,
@@ -19,6 +17,7 @@ from asterion.bot.craft_service_ui import (
     render_order_preview,
     render_own_offer,
     render_pick_profession,
+    render_price_request,
     render_shop_services,
     service_notice,
 )
@@ -26,6 +25,13 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import unpack
 from asterion.bot.market_ui import parse_whole
+from asterion.bot.text_prompt import (
+    PROMPTS,
+    HasPrompt,
+    PendingPrompt,
+    consume_reply,
+    show_on_prompt,
+)
 from asterion.domain.professions import PROFESSION_IDS, RECIPE_DEFINITIONS
 
 
@@ -36,9 +42,11 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
         if isinstance(query.message, Message):
             await present(query.message, screen, images, edit=True)
 
-    async def ask(query: CallbackQuery, text: str) -> None:
+    async def ask(query: CallbackQuery, screen: Screen, **data) -> None:
+        """Edita a tela atual para pedir o preço; o valor digitado edita a mesma mensagem."""
         if isinstance(query.message, Message):
-            await query.message.answer(text, reply_markup=ForceReply(selective=True))
+            await present(query.message, screen, images, edit=True)
+            PROMPTS.open(query.from_user.id, "svc:price", query.message, data)
 
     async def notify(bot: Bot, telegram_id: int | None, text: str) -> None:
         if telegram_id is None:
@@ -62,11 +70,12 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             index = int(parts[2])
             if not 0 <= index < len(RECIPE_DEFINITIONS):
                 raise ValueError(index)
-            await ask(query, price_prompt(index))
+            await ask(query, render_price_request(index), recipe=index)
         elif action == "own":
             await show(query, render_own_offer(await services.offer(actor, unpack(parts[2]))))
         elif action == "eprice":
-            await ask(query, edit_price_prompt(await services.offer(actor, unpack(parts[2]))))
+            row = await services.offer(actor, unpack(parts[2]))
+            await ask(query, render_price_request(row=row), offer=parts[2])
         elif action == "x":
             await show(query, render_confirm_cancel(await services.offer(actor, unpack(parts[2]))))
         elif action == "xok":
@@ -116,6 +125,45 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             await query.answer(error_text("unknown"), show_alert=True)
             return
         await query.answer()
+
+    @router.message(F.text, HasPrompt("svc:price"))
+    async def price_text(message: Message, prompt: PendingPrompt) -> None:
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        recipe_index = prompt.data.get("recipe")
+        offer_token = prompt.data.get("offer")
+        try:
+            row = await services.offer(actor, unpack(offer_token)) if offer_token else None
+            price = parse_whole(message.text or "")
+            if price is None:
+                raise CraftServiceError("invalid_price")
+            if row is not None:
+                await services.edit_price(actor, row.offer_id, price)
+                notice = "Preço atualizado."
+            else:
+                recipe = RECIPE_DEFINITIONS[int(recipe_index)]
+                await services.create_offer(actor, recipe.recipe_id, price)
+                notice = "✅ Serviço publicado por 7 dias."
+        except CraftServiceError as exc:
+            if exc.code == "invalid_price" or exc.code.startswith("price"):
+                screen = render_price_request(
+                    None if row is not None else int(recipe_index),
+                    row,
+                    error=error_text(exc.code),
+                )
+                message_id = await show_on_prompt(message, prompt, screen, images)
+                PROMPTS.follow(actor, prompt, message_id=message_id)
+                return
+            screen = render_my_services(await services.my_services(actor), error_text(exc.code))
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        except (IndexError, KeyError, ValueError, TypeError):
+            screen = render_my_services(await services.my_services(actor), error_text("unknown"))
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        screen = render_my_services(await services.my_services(actor), notice)
+        await show_on_prompt(message, prompt, screen, images)
 
     @router.message(
         F.text,

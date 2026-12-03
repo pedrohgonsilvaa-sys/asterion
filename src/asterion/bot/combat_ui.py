@@ -2249,7 +2249,7 @@ def _render_combat(view: CombatView) -> Screen:
         keyboard_rows.append(
             [
                 InlineKeyboardButton(
-                    text="Consumível",
+                    text="🧪 Consumível",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "o"
                     ).pack(),

@@ -197,7 +197,17 @@ def market_router(
             entry = next((item for item in entries if item.id == source_id), None)
             if entry is None or not entry.eligible:
                 raise MarketError("item_unavailable")
-            await show(query, render_new_listing(kind, source_id, entry))
+            # Quantidade e preço são digitados no chat e editam esta mesma tela.
+            if entry.quantity == 1:
+                await show(query, render_new_listing(kind, source_id, entry, quantity=1))
+                step, data = "mkt:lprice", {"quantity": 1}
+            else:
+                await show(query, render_new_listing(kind, source_id, entry))
+                step, data = "mkt:lqty", {}
+            if isinstance(query.message, Message):
+                PROMPTS.open(
+                    actor, step, query.message, {"kind": kind, "source": source_id, **data}
+                )
         elif action == "cont":
             kind, source_id, available = KIND_BY_CODE[parts[2]], unpack(parts[3]), int(parts[4])
             await ask(query, quantity_prompt(kind, source_id, available))
@@ -404,6 +414,62 @@ def market_router(
         await show_on_prompt(
             message, prompt, await shop_screen(shop, message.from_user.id), images
         )
+
+    async def listing_entry(actor: int, prompt: PendingPrompt):
+        kind, source_id = prompt.data["kind"], prompt.data["source"]
+        entry = next(
+            (item for item in await market.sources(actor, kind) if item.id == source_id), None
+        )
+        if entry is None or not entry.eligible:
+            raise MarketError("item_unavailable")
+        return kind, source_id, entry
+
+    @router.message(F.text, HasPrompt("mkt:lqty"))
+    async def listing_quantity_text(message: Message, prompt: PendingPrompt) -> None:
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        try:
+            kind, source_id, entry = await listing_entry(actor, prompt)
+        except _Failure as exc:
+            await show_on_prompt(message, prompt, await my_shop_screen(actor, error_text(exc.code)), images)  # noqa: E501
+            return
+        quantity = parse_whole(message.text or "")
+        if quantity is None or not 1 <= quantity <= entry.quantity:
+            screen = render_new_listing(
+                kind, source_id, entry, error=error_text("invalid_quantity")
+            )
+            message_id = await show_on_prompt(message, prompt, screen, images)
+            PROMPTS.follow(actor, prompt, message_id=message_id)
+            return
+        prompt.data["quantity"] = quantity
+        screen = render_new_listing(kind, source_id, entry, quantity=quantity)
+        message_id = await show_on_prompt(message, prompt, screen, images)
+        PROMPTS.follow(actor, prompt, kind="mkt:lprice", message_id=message_id)
+
+    @router.message(F.text, HasPrompt("mkt:lprice"))
+    async def listing_price_text(message: Message, prompt: PendingPrompt) -> None:
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        quantity = int(prompt.data["quantity"])
+        try:
+            kind, source_id, entry = await listing_entry(actor, prompt)
+            if quantity > entry.quantity:
+                raise MarketError("item_unavailable")
+        except _Failure as exc:
+            await show_on_prompt(message, prompt, await my_shop_screen(actor, error_text(exc.code)), images)  # noqa: E501
+            return
+        price = parse_whole(message.text or "")
+        if price is None:
+            screen = render_new_listing(
+                kind, source_id, entry, quantity=quantity, error=error_text("invalid_price")
+            )
+            message_id = await show_on_prompt(message, prompt, screen, images)
+            PROMPTS.follow(actor, prompt, message_id=message_id)
+            return
+        screen = render_confirm_listing(kind, source_id, entry, quantity, price)
+        await show_on_prompt(message, prompt, screen, images)
 
     @router.message(F.text, HasPrompt("trd:invite"))
     async def invite_text(message: Message, prompt: PendingPrompt) -> None:
