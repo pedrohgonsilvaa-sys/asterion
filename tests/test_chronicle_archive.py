@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.application.chronicle import (
@@ -25,7 +25,6 @@ from asterion.application.scripted_combat import current_combat
 from asterion.bot.character_surfaces_ui import (
     render_bestiary_root,
     render_codex_category,
-    render_codex_root,
 )
 from asterion.bot.chronicle_ui import ARCHIVED_TEXT, render_chapter, render_chronicle
 from asterion.domain.chronicle import Layer, Outcome, Phase, calendar_for, required_objectives
@@ -44,7 +43,6 @@ from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
     ChronicleCompletion,
-    ChronicleCycle,
     ChroniclePointGrant,
     CodexFragment,
     GameActivity,
@@ -231,48 +229,6 @@ async def test_archived_elite_still_grants_its_feito(database):
             select(Achievement.achievement_id).where(Achievement.character_id == character_id)
         ) == "feito_cr01_multidao"
 
-
-async def test_conclusion_registers_codex_and_later_layers_and_desfecho(database):
-    character_id = await _make(database)
-    await _schedule(database)
-    for objective_id in sorted(required_objectives(1)):
-        assert await _record(database, objective_id, WEEK1)
-    view = await ChronicleService(database[1], SERVER).conclude_chapter(ANA, 1, now=WEEK1)
-    assert view.chapters[0].concluded
-    assert await _fragments(database, character_id) == {
-        "codex_cr01_ecos_t01",
-        "codex_cr01_o_pulso_texto",
-        "codex_cr01_formas_do_pulso_texto",
-    }
-    # P6 reached later: the C1 Trecho shows up the next time the Códice opens.
-    async with database[1].begin() as session:
-        session.add(Quest(character_id=character_id, quest_id="P6", title="P6", status="completed"))
-        await session.execute(
-            update(ChronicleCycle)
-            .where(ChronicleCycle.server_id == SERVER)
-            .values(outcome=Outcome.SELAR.value)
-        )
-    surfaces = CharacterSurfacesService(database[1], SERVER)
-    knowledge = await surfaces.knowledge(ANA)
-    held = await _fragments(database, character_id)
-    assert "codex_cr01_o_pulso_c1" in held
-    # The result is only published at T.
-    assert not {item for item in held if item.startswith("codex_cr01_desfecho")}
-    async with database[1].begin() as session:
-        await session.execute(
-            update(ChronicleCycle)
-            .where(ChronicleCycle.server_id == SERVER)
-            .values(end_at=datetime.now(UTC) - timedelta(hours=1))
-        )
-    knowledge = await surfaces.knowledge(ANA)
-    held = await _fragments(database, character_id)
-    assert "codex_cr01_desfecho_selar" in held
-    assert "codex_cr01_desfecho_selar_c3" not in held
-    titles = {entry.title for entry in knowledge.codex_entries}
-    assert {"Ecos da Convergência", "O Pulso", "O Que Foi Respondido"} <= titles
-    root = render_codex_root(knowledge)
-    labels = [b.text for row in root.keyboard.inline_keyboard for b in row]
-    assert "📖 Crônicas" in labels and "🌀 Mistérios" in labels
 
 
 async def test_archived_conclusion_registers_codex_without_points(database):

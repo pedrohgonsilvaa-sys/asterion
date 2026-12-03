@@ -172,28 +172,22 @@ class RoundService(RoadService):
         profile = hunt_profile_for_location(world.location) if world is not None else None
         if profile is None:
             return None
-        if profile.local_id == ROAD_LOCATION:
-            if not await self._p1_completed(s, c.id):
-                return None
-        elif profile.local_id in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
+        if profile.local_id in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             # v1.0.18 (33.16 crit. 5): so a descoberta abre o Local; a Ronda depende da
             # primeira vitória manual (Unlock round_familiarity), checada por quem chama.
             if not await self._has_location(s, c.id, profile.local_id):
                 return None
-        elif profile.local_id == VDE_GARGANTA_LOCATION:
-            if not await self._p7_completed(s, c.id):
-                return None
         elif profile.local_id == VDE_MATA_LOCATION:
-            if c.level < 13 or not await self._p8_completed(s, c.id):
+            if c.level < 13:
                 return None
         elif profile.local_id == VDE_BAIXIOS_LOCATION:
-            if c.level < 15 or not await self._p9_started_or_completed(s, c.id):
+            if c.level < 15:
                 return None
         elif profile.local_id == VDE_CLAUSTRO_LOCATION:
-            if c.level < 18 or not await self._p10_completed(s, c.id):
+            if c.level < 18:
                 return None
         elif profile.local_id == NARETH_CAMPINAS_LOCATION:
-            if c.level < 21 or not await self._p12_completed(s, c.id):
+            if c.level < 21:
                 return None
             if not await s.scalar(
                 select(Unlock.id).where(
@@ -202,20 +196,16 @@ class RoundService(RoadService):
                 )
             ):
                 return None
-            if not await self._nareth_p13_completed(s, c.id):
-                return None
         elif profile.local_id == VARZEAS_GALERIAS_LOCATION:
             if (
                 world.region != VARZEAS_REGION
                 or c.level < 37
-                or not await self._nareth_mission_completed(s, c.id, "P22")
             ):
                 return None
         elif profile.local_id == ALTOS_ESCARPA_LOCATION:
             if (
                 world.region != ALTOS_REGION
                 or c.level < 41
-                or not await self._nareth_mission_completed(s, c.id, "P25")
                 or not await self._has_location(s, c.id, ALTOS_ESCARPA_LOCATION)
             ):
                 return None
@@ -223,8 +213,6 @@ class RoundService(RoadService):
             if (
                 world.region != ALTOS_REGION
                 or c.level < 43
-                or not await self._nareth_mission_completed(s, c.id, "P25")
-                or not await self._nareth_mission_completed(s, c.id, "P26")
                 or not await self._has_location(s, c.id, ALTOS_PONTES_LOCATION)
             ):
                 return None
@@ -232,8 +220,6 @@ class RoundService(RoadService):
             if (
                 world.region != ALTOS_REGION
                 or c.level < 45
-                or not await self._nareth_mission_completed(s, c.id, "P26")
-                or not await self._nareth_mission_completed(s, c.id, "P27")
                 or not await self._has_location(s, c.id, ALTOS_PEDREIRAS_LOCATION)
             ):
                 return None
@@ -241,8 +227,6 @@ class RoundService(RoadService):
             if (
                 world.region != ALTOS_REGION
                 or c.level < 47
-                or not await self._nareth_mission_completed(s, c.id, "P27")
-                or not await self._nareth_mission_completed(s, c.id, "P28")
                 or not await self._has_location(s, c.id, ALTOS_BASTILHA_LOCATION)
             ):
                 return None

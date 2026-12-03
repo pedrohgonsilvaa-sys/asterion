@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from asterion.application.prologue import CombatView
 from asterion.application.road import RoadView
+from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import art_cooldown_notice, render_combat
 from asterion.bot.road_ui import render_road
 from asterion.domain.arts import SENTINEL_ART_IDS
@@ -170,6 +171,22 @@ def test_player_lost_opportunity_is_reported():
     assert "perdeu a oportunidade" in _history(combat)
 
 
+def test_dot_tick_appears_once_after_the_affected_actors_turn():
+    combat = _road()
+    player = combat.fighters["player"]
+    _event(combat, actor="player", action="attack", target="enemy", damage=10)
+    for index in range(2):  # dois ticks da mesma rodada em vítimas diferentes
+        combat.mechanic_events.append(
+            CombatEvent(
+                sequence=index, round=1, actor="enemy" if index else "player",
+                action="dot:poison:tick", target=player.id if index == 0 else "enemy",
+                damage=12, internal=True, dot_kind="poison",
+            )
+        )
+    lines = duel.history_lines(combat, "player")
+    ticks = [line for line in lines if line.startswith("☣️ Veneno causou")]
+    assert len(ticks) == len(set(ticks))
+    assert "☣️ Veneno causou <b>12 de dano</b> em Oblek." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():

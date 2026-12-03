@@ -15,7 +15,6 @@ from asterion.application.road import (
     EXPLORE_CONTENT,
     HUNT_CONTENT,
     REFUGE,
-    ROAD,
     RoadService,
 )
 from asterion.application.round import RoundService
@@ -397,63 +396,6 @@ async def test_charneca_overland_route_and_hunt_freeze_local(database, monkeypat
             )
         ) == 0
 
-
-@pytest.mark.asyncio
-async def test_overland_and_brazier_travel_are_distinct_and_free(database):
-    actor = 880311
-    service = await _seed_charneca(
-        database,
-        actor=actor,
-        location=REFUGE,
-        permanent_braziers=(
-            "tdo.brazier.estrada",
-            "tdo.brazier.refugio_do_ocaso",
-            "tdo.brazier.vento_morto",
-        ),
-    )
-
-    charneca = await service.travel_route(actor, CHARNECA)
-    assert charneca is not None and charneca.location == CHARNECA
-    assert charneca.brazier_id == "tdo.brazier.vento_morto"
-    # v1.0.18 (33.4): sem Travessia dos Braseiros nas Terras do Ocaso; o hub leva ao Refúgio.
-    assert charneca.brazier_destinations == ()
-    assert charneca.route_destinations == (REFUGE,)
-    assert await service.travel_brazier(actor, "tdo.brazier.refugio_do_ocaso") is None
-
-    refuge = await service.travel_route(actor, REFUGE)
-    assert refuge is not None and refuge.location == REFUGE
-    assert refuge.brazier_id == "tdo.brazier.refugio_do_ocaso"
-    assert refuge.brazier_destinations == ()
-
-    road_view = await service.travel_route(actor, ROAD)
-    assert road_view is not None and road_view.location == ROAD
-    assert await service.travel_route(actor, CHARNECA) is None  # nunca Local-Local
-    assert (await service.travel_route(actor, REFUGE)).location == REFUGE
-    assert await service.travel_brazier(actor, "tdo.brazier.not_discovered") is None
-
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character.id
-            )
-        ) == 0
-        assert await session.scalar(
-            select(func.count(GameActivity.id)).where(
-                GameActivity.character_id == character.id
-            )
-        ) == 0
-        p2 = await session.scalar(
-            select(Quest).where(
-                Quest.character_id == character.id,
-                Quest.quest_id == "P2",
-            )
-        )
-        p2.status = "active"
-        await session.commit()
-    assert await service.travel_route(actor, CHARNECA) is None
 
 
 def _forced_defeat(combat, _action, **_kwargs):

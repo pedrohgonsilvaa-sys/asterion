@@ -9,10 +9,13 @@ import pytest
 from sqlalchemy import select
 
 from asterion.application.world_event_veu import (
+    RoundInputs,
     VeuEventError,
     VeuEventService,
     VeuEventUpkeep,
 )
+from asterion.domain import veu_combat as vc
+from asterion.domain import world_event_veu as ev
 from asterion.infrastructure.db.models import (
     Character,
     VeuEventNucleus,
@@ -29,6 +32,27 @@ class FakeSimulator:
         self.damage = damage
         self.player_hp = player_hp
 
+    async def prepare(self, session, participants, actions, enemies, combat_key):
+        players = {
+            p.character_id: vc.PlayerUnit(
+                p.character_id,
+                Decimal(p.hp if p.hp is not None else self.player_hp),
+                Decimal(self.player_hp),
+                Decimal(10),
+            )
+            for p in participants
+        }
+        alive = sorted(code for code, unit in enemies.items() if not unit.defeated)
+        intents = [
+            vc.PlayerIntent(
+                a.character_id,
+                a.action_type,
+                alive[0] if alive else None,
+                0 if a.action_type == "defend" else self.damage,
+            )
+            for a in actions
+        ]
+        return RoundInputs(intents, players)
 
 
 @pytest.fixture
@@ -135,6 +159,17 @@ async def test_full_victory_settles_rewards_once_and_closes(svc, database):
     assert row.state == "ENCERRADO" and row.closed_at is not None
 
 
+@pytest.mark.asyncio
+async def test_failure_pays_no_completion_reward(svc, database):
+    occurrence, (hero,) = await _start(svc, database)
+    await _play_nucleus(svc, occurrence, hero, "A", SLOT + timedelta(seconds=2))
+    report = await VeuEventUpkeep(svc).tick(SLOT + ev.DEADLINE)
+    assert len(report.failed) == 1
+    async with database[1]() as session:
+        row = await session.get(VeuEventOccurrence, occurrence)
+        participant = await session.get(VeuEventParticipant, (occurrence, hero))
+    assert row.state == "ENCERRADO"  # o mesmo tick acerta e encerra
+    assert participant.eligible is False and participant.reward == {}
 
 
 @pytest.mark.asyncio
@@ -156,6 +191,26 @@ async def test_switch_makes_the_player_wait_one_round(svc, database):
     assert action.created
 
 
+@pytest.mark.asyncio
+async def test_defeat_removes_from_nucleus_and_allows_reentry_after_two_minutes(database):
+    svc = VeuEventService(database[1], SERVER, FakeSimulator(damage=1, player_hp=1))
+    occurrence, (hero,) = await _start(svc, database, base=781000)
+    now = SLOT + timedelta(seconds=2)
+    await svc.enter_nucleus(occurrence, hero, "A", now=now)
+    round_ = await svc.open_round(occurrence, "A", now=now)
+    await svc.commit_enemy_decisions(round_.id, now=now)
+    await svc.register_action(round_.id, hero, "attack", now=now)
+    done = round_.decision_deadline
+    await svc.resolve_round(round_.id, now=done)
+    (participant,) = await svc.list_participants(occurrence)
+    assert participant.current_nucleus is None and not participant.voluntary_exit
+    with pytest.raises(VeuEventError) as error:
+        await svc.enter_nucleus(occurrence, hero, "A", now=done + timedelta(seconds=119))
+    assert error.value.code == "reentry_pending"
+    again = await svc.enter_nucleus(occurrence, hero, "A", now=done + ev.REENTRY_DELAY)
+    assert again.current_nucleus == "A"
+    # Mesma participação: o personagem não vira outra linha.
+    assert len(await svc.list_participants(occurrence)) == 1
 
 
 @pytest.mark.asyncio

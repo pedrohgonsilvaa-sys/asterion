@@ -1,5 +1,4 @@
 # ruff: noqa: E501
-import random
 from uuid import UUID
 
 from aiogram import F, Router
@@ -108,7 +107,6 @@ from asterion.bot.road_ui import (
 from asterion.bot.tdo_hub_ui import render_explore_result
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
-    DESBRAVAR_LOCATIONS,
     render_adventure,
     render_campaign,
     render_legacy,
@@ -169,7 +167,6 @@ def _callback_page(data: str | None) -> int:
     return int(token) if token.isdecimal() else 0
 
 
-DESBRAVAR_RANDOM = random.SystemRandom()
 
 
 def world_router(
@@ -614,12 +611,10 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """⚔️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
+        """⚔️ Desbravar em um clique, direto no hub (decisão do autor 2026-12-02).
 
-        Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
-        Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
-        Local, primeiro o Refúgio; ida e volta custam 0) e gera o evento do Desbravar.
-        A Câmara do Poente usa os monstros e eventos das Ruínas do Vigia.
+        O personagem não muda de Local: o evento (luta, NPC ou descoberta) sai das
+        listas dos Locais da Região do hub.
         """
         if await foreground(query):
             await query.answer()
@@ -633,20 +628,8 @@ def world_router(
             await query.answer()
             await restore_context(query)
             return
-        if view.location != REFUGE:
-            view = await road.travel_route(actor, REFUGE)
-        if view is None or view.location != REFUGE:
-            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
-            return
-        pool = tuple(label for label in view.route_destinations if label in DESBRAVAR_LOCATIONS)
-        if not pool:
-            await query.answer("Nenhum Local descoberto para desbravar.", show_alert=True)
-            return
-        destination = DESBRAVAR_RANDOM.choice(pool)
-        view = await road.travel_route(actor, destination)
-        if view is None or view.location != destination:
-            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
-            return
+        # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
+        # com as listas de criaturas e eventos dos Locais da Região.
         event = await road.explore(actor)
         if event is not None and event.kind == "explore_throttle":
             # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
@@ -1734,7 +1717,7 @@ def world_router(
             return None
         explore_state = None
         explore_message = None
-        if view.location in {ROAD, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, NARETH_CAMPINAS, VARZEAS_DIQUES, VARZEAS_BREJOS, VARZEAS_HORTOS, VARZEAS_GALERIAS, ALTOS_ESCARPA_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, CONFINS_MARCHA_LABEL} and view.explore_enabled:
+        if view.location in {ROAD, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, NARETH_CAMPINAS, VARZEAS_DIQUES, VARZEAS_BREJOS, VARZEAS_HORTOS, VARZEAS_GALERIAS, ALTOS_ESCARPA_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, CONFINS_MARCHA_LABEL, VDE_VIGILIA, NARETH_POSTO, VARZEAS_PORTO, ALTOS_ABRIGO_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL} and view.explore_enabled:
             explore_view = await road.prepare_explore(actor)
             if explore_view is not None:
                 if explore_view.kind == "explore_prepare":

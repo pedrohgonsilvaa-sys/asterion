@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
+from asterion.application import group_hunts as group_hunts_module
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.application.groups import GroupError, GroupService
 from asterion.application.road import ROAD, RoadService
@@ -574,6 +575,33 @@ async def test_new_active_group_hunt_gets_180_second_deadline(database):
     )
 
 
+@pytest.mark.asyncio
+async def test_new_group_hunt_with_terminal_combat_gets_no_deadline(database, monkeypatch):
+    actors, ids = await _seed_hunters(database, count=2)
+    groups = GroupService(database[1], "ocaso")
+    road = RoadService(database[1], "ocaso")
+    group = await _join_group(groups, actors, count=2)
+
+    original = group_hunts_module.create_creature_party_combat
+
+    def terminal_combat(*args, **kwargs):
+        combat = original(*args, **kwargs)
+        combat.result = "victory"
+        return combat
+
+    monkeypatch.setattr(
+        "asterion.application.group_hunts.create_creature_party_combat", terminal_combat
+    )
+    started = await _ready_group_hunt(groups, road, actors, ids, group)
+
+    async with database[1]() as session:
+        encounter = await session.scalar(
+            select(GroupHuntEncounter).where(
+                GroupHuntEncounter.proposal_id == started.proposal.proposal_id
+            )
+        )
+    assert encounter is not None
+    assert encounter.deadline_at is None
 
 
 async def _start_weak_pve_hunt(database, monkeypatch, *, count: int = 2):

@@ -2,10 +2,12 @@
 
 import re
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import uuid4
 
 from asterion.application.prologue import CombatView
 from asterion.application.road import RoadView
+from asterion.bot import creation_handlers
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.road_ui import render_road
 from asterion.domain.combat import CombatEvent, act
@@ -168,3 +170,17 @@ def test_galleries_discovery_reuses_the_discovery_shell():
 # ------------------------------------------------------------------- Flicker
 
 
+def test_same_picture_with_a_new_file_id_only_edits_the_caption():
+    key = "test-asset"
+    creation_handlers._PHOTO_UNIQUE_IDS[key] = "unique-1"
+    message = SimpleNamespace(
+        photo=[SimpleNamespace(file_id="old-file-id", file_unique_id="unique-1")]
+    )
+    try:
+        assert creation_handlers._shows_same_photo(message, "new-file-id", key)
+        other = SimpleNamespace(
+            photo=[SimpleNamespace(file_id="x", file_unique_id="unique-2")]
+        )
+        assert not creation_handlers._shows_same_photo(other, "new-file-id", key)
+    finally:
+        creation_handlers._PHOTO_UNIQUE_IDS.pop(key, None)

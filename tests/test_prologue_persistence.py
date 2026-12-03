@@ -31,7 +31,6 @@ from asterion.infrastructure.db.models import (
     Encounter,
     GameActivity,
     LocationDiscovery,
-    Quest,
     RewardGrant,
     WorldState,
 )
@@ -426,26 +425,6 @@ async def test_legacy_failed_prologue_is_reconciled_once_without_xp(prologue, da
         # Estrada + os quatro Locais que nascem descobertos (decisão do autor).
         assert await session.scalar(select(func.count()).select_from(LocationDiscovery)) == 5
 
-
-async def test_rest_after_prologue_defeat_restores_hp_and_starts_p1(prologue, database):
-    await character(database)
-    defeated = await lose(prologue, await prologue.enter(1), database)
-    assert defeated.combat.fighters["player"].hp == 0
-    world = WorldService(database[1], "ocaso")
-    menu = await world.rest(1)
-    assert menu is not None and menu.kind == "menu"
-    assert (await world.resume(1)).kind == "menu"
-
-    async with database[1]() as session:
-        stored = await session.scalar(select(Character))
-        quest = await session.scalar(select(Quest))
-        achievement = await session.scalar(select(Achievement))
-        assert stored.hp == stored.max_hp
-        assert stored.stage == "menu:ready"
-        assert stored.xp == 0
-        assert quest.quest_id == "P1" and quest.status == "active"
-        assert achievement.achievement_id == "feat.tdo.cinzas_na_estrada"
-        assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 0
 
 
 async def test_only_exact_legacy_failed_defeat_is_reconciled(prologue, database):

@@ -1,12 +1,9 @@
-import asyncio
 from copy import deepcopy
 from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot, Dispatcher
-from aiogram.exceptions import TelegramForbiddenError
-from aiogram.methods import EditMessageText
 from sqlalchemy import select
 
 from asterion.application.creation import CreationService
@@ -25,7 +22,7 @@ from asterion.infrastructure.db.models import (
     Quest,
     WorldState,
 )
-from tests.test_creation_ui import callback_update, message_update
+from tests.test_creation_ui import message_update
 from tests.test_prologue_persistence import character, mark_legacy_defeat, win
 
 
@@ -43,7 +40,6 @@ def world_view(**changes):
         xp=320,
         region="Terras do Ocaso",
         location="Estrada das Cinzas",
-        quest_title="Vozes na Estrada",
     )
     values.update(changes)
     return WorldView(**values)
@@ -71,10 +67,6 @@ def test_brazier_screen_has_discovered_state_and_rest_only():
     assert [button.text for button in screen.keyboard.inline_keyboard[0]] == ["🔥 Descansar"]
 
 
-def test_menu_does_not_invent_missing_quest():
-    # The compact home HUD routes to Missões instead of rendering a quest block.
-    text = render_world(world_view(quest_title="Vozes na Estrada")).text
-    assert "Vozes na Estrada" not in text
 
 
 async def test_victory_creates_only_brazier_and_world_state(database):
@@ -91,49 +83,6 @@ async def test_victory_creates_only_brazier_and_world_state(database):
         assert await session.scalar(select(Quest)) is None
 
 
-async def test_rest_creates_p1_and_achievement_once(database):
-    await character(database)
-    # Seed the post-victory boundary as a migration/backfill would.
-    async with database[1].begin() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        row.stage = "cinzas_na_estrada:ready_for_first_brazier"
-        session.add(Brazier(character_id=row.id, brazier_id="tdo.brazier.estrada"))
-        session.add(
-            WorldState(character_id=row.id, region="Terras do Ocaso", location="Estrada das Cinzas")
-        )
-    service = WorldService(database[1], "ocaso")
-    view = await service.rest(1)
-    assert view is not None and view.kind == "menu"
-    # §32.3: the Community invite is sent once, when the Menu opens for the first time.
-    assert view.first_menu is True
-    assert (await service.rest(1)).first_menu is False
-    async with database[1]() as session:
-        assert len((await session.scalars(select(Achievement))).all()) == 1
-        assert len((await session.scalars(select(Quest))).all()) == 1
-
-
-async def test_two_rest_calls_are_idempotent_and_both_reconstruct_menu(database):
-    await character(database)
-    async with database[1].begin() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        row.stage = "cinzas_na_estrada:ready_for_first_brazier"
-        session.add(Brazier(character_id=row.id, brazier_id="tdo.brazier.estrada"))
-        session.add(
-            WorldState(character_id=row.id, region="Terras do Ocaso", location="Estrada das Cinzas")
-        )
-    first, second = await asyncio.gather(
-        WorldService(database[1], "ocaso").rest(1),
-        WorldService(database[1], "ocaso").rest(1),
-    )
-    assert first is not None and second is not None
-    assert first.kind == second.kind == "menu"
-    async with database[1]() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        assert row.stage == "menu:ready" and row.vigor == 100 and row.xp == 0
-        assert len((await session.scalars(select(Achievement))).all()) == 1
-        assert len((await session.scalars(select(Quest))).all()) == 1
-        assert len((await session.scalars(select(Brazier))).all()) == 1
-        assert len((await session.scalars(select(WorldState))).all()) == 1
 
 
 async def test_old_rest_callback_after_menu_does_not_heal(database):
@@ -176,18 +125,6 @@ async def test_rest_requires_persisted_brazier(database):
         assert await session.scalar(select(Achievement)) is None
         assert await session.scalar(select(Quest)) is None
 
-
-async def test_menu_without_p1_is_inconsistent(database):
-    await character(database)
-    async with database[1].begin() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        row.stage = "menu:ready"
-        session.add(Brazier(character_id=row.id, brazier_id="tdo.brazier.estrada"))
-        session.add(
-            WorldState(character_id=row.id, region="Terras do Ocaso", location="Estrada das Cinzas")
-        )
-        session.add(Achievement(character_id=row.id, achievement_id="feat.tdo.cinzas_na_estrada"))
-    assert await WorldService(database[1], "ocaso").resume(1) is None
 
 
 @pytest.mark.parametrize(
@@ -296,49 +233,3 @@ async def test_start_and_menu_reconcile_legacy_prologue_defeat(database):
     async with database[1]() as session:
         assert (await session.scalar(select(GameActivity))).status == "completed"
 
-
-async def test_telegram_failure_after_rest_commit_recovers_menu(database):
-    await character(database)
-    async with database[1].begin() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        row.stage = "cinzas_na_estrada:ready_for_first_brazier"
-        row.xp = 320
-        session.add(Brazier(character_id=row.id, brazier_id="tdo.brazier.estrada"))
-        session.add(
-            WorldState(character_id=row.id, region="Terras do Ocaso", location="Estrada das Cinzas")
-        )
-    bot = Bot("123456:local-test-token")
-    bot.session.make_request = AsyncMock(
-        side_effect=[
-            True,
-            TelegramForbiddenError(method=EditMessageText(text="x"), message="bot blocked"),
-        ]
-    )
-    dispatcher = Dispatcher(disable_fsm=True)
-    world = WorldService(database[1], "ocaso")
-    dispatcher.include_router(world_router(world, {}))
-    dispatcher.include_router(
-        creation_router(CreationService(database[1], "ocaso"), {}, world=world)
-    )
-    with pytest.raises(TelegramForbiddenError):
-        await dispatcher.feed_raw_update(bot, callback_update("world:rest", actor=1))
-    async with database[1]() as session:
-        row = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        assert (
-            row.stage == "menu:ready"
-            and row.hp == row.max_hp
-            and row.xp == 320
-            and row.vigor == 100
-        )
-        assert len((await session.scalars(select(Achievement))).all()) == 1
-        assert len((await session.scalars(select(Quest))).all()) == 1
-    bot.session.make_request = AsyncMock(return_value=True)
-    await dispatcher.feed_raw_update(bot, message_update("/start", actor=1, update_id=5))
-    sent = bot.session.make_request.call_args.args[1]
-    assert "🌘 Terras do Ocaso" in sent.text
-    await dispatcher.feed_raw_update(bot, message_update("/menu", actor=1, update_id=6))
-    sent = bot.session.make_request.call_args.args[1]
-    assert "🌘 Terras do Ocaso" in sent.text
-    await dispatcher.feed_raw_update(bot, message_update("/menu", actor=1, update_id=4))
-    sent = bot.session.make_request.call_args.args[1]
-    assert "🌘 Terras do Ocaso" in sent.text

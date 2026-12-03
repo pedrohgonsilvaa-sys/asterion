@@ -23,9 +23,11 @@ from asterion.application.pvp import (
     RankingRow,
     RankingView,
 )
+from asterion.bot.guilds_ui import pack
 from asterion.bot.pvp_handlers import deliver_notices, pvp_router
 from asterion.bot.pvp_ui import error_text, render_pvp, render_ranking
-from tests.test_guilds_telegram import _message_update, callback_update
+from tests.test_guilds_telegram import _button, _message_update, callback_update
+from tests.test_pvp import A, B, _seed
 
 MATCH = UUID(int=7)
 
@@ -384,9 +386,105 @@ async def test_delivery_survives_a_blocked_player():
     assert bot.send_message.await_count == 2
 
 
+@pytest.mark.asyncio
+async def test_duel_through_buttons_and_resume_with_menu(database):
+    await _seed(database)
+    client = _Client(database)
+    hub = await client.click(A, "pvp:hub")
+    assert hub.text.startswith("<b>🏟️ Arena</b>")
+    await client.click(A, "pvp:duel")
+    assert "Digite o nome do personagem que deseja desafiar." in client.screen_of(A).text
+    preview = await client.say(A, "Beta")
+    assert "Nv. 30 · Sentinela" in preview.text
+    sent = await client.click(A, _button(preview, "Enviar Desafio"))
+    assert "Duelo enviado" in sent.text
+    incoming = client.screen_of(B)
+    assert "Desafio de Duelo" in incoming.text and "Alfa" in incoming.text
+
+    started = await client.click(B, _button(incoming, "Aceitar"))
+    # Molde 1x1: narrativa do Duelo Amistoso, sem Histórico/Turno/contagem no pareamento.
+    assert "🤝" in started.text
+    for forbidden in ("Histórico", "Turno", "⏳", "Arena"):
+        assert forbidden not in started.text
+    notified = client.screen_of(A)
+    assert "🤝" in notified.text
+
+    resumed = await client.say(A, "/menu")
+    assert "🤝" in resumed.text
+    resumed = await client.say(B, "/start")
+    assert "🤝" in resumed.text
+
+    def _has_actions(user):
+        markup = client.screen_of(user).reply_markup
+        return any(
+            button.callback_data.startswith("pv:")
+            for row in markup.inline_keyboard
+            for button in row
+        )
+
+    turn_holder, waiting = (A, B) if _has_actions(A) else (B, A)
+    screen = client.screen_of(turn_holder)
+    attack = next(
+        button.callback_data
+        for row in screen.reply_markup.inline_keyboard
+        for button in row
+        if button.callback_data.startswith("pv:")
+    )
+    before = screen.text
+    after = await client.click(turn_holder, attack)
+    assert after.text != before and "Turno do oponente" in after.text
+    assert "Histórico" in after.text  # Estado B: a primeira ação foi resolvida
+    assert _has_actions(waiting)
+    waiting_labels = [b.text for r in after.reply_markup.inline_keyboard for b in r]
+    assert not any(
+        b.callback_data.startswith("pv:") for r in after.reply_markup.inline_keyboard for b in r
+    )
+    assert "Atualizar" in waiting_labels
 
 
+@pytest.mark.asyncio
+async def test_room_1x1_through_buttons_edits_the_same_message(database):
+    await _seed(database)
+    client = _Client(database)
+    create = await client.click(A, "pvp:rm:new")
+    assert create.text.startswith("<b>⚔️ Criar Sala</b>")
+    room = await client.click(A, "pvp:rm:mk:1")
+    assert isinstance(room, EditMessageText)
+    assert "👥 <b>Jogadores</b> · <code>1/2</code>" in room.text
+    code = room.text.split("🔑 <b>Código</b> · <code>")[1].split("</code>")[0]
+    # Criar Sala de novo devolve a Sala aberta, sem criar outra.
+    again = await client.click(A, "pvp:rm:new")
+    assert f"<code>{code}</code>" in again.text
+
+    prompt = await client.click(B, "pvp:rm:join")
+    assert prompt.text.endswith("📝 Envie no chat o código da sala para entrar.")
+    wrong = await client.say(B, "ZZZZZZ")
+    assert "Sala não encontrada." in wrong.text
+    joined = await client.say(B, code.lower())
+    assert "<i>Você entrou na sala." in joined.text
+    assert "👥 <b>Jogadores</b> · <code>2/2</code>" in client.screen_of(A).text
+    await client.click(B, "pvp:rm:ready")
+    started = await client.click(A, "pvp:rm:start")
+    assert "🤝" in started.text and "Histórico" not in started.text
+    assert "🤝" in client.screen_of(B).text
 
 
+@pytest.mark.asyncio
+async def test_menu_passes_through_without_a_pvp_activity(database):
+    await _seed(database)
+    client = _Client(database)
+    assert await client.say(A, "/menu") is None
 
 
+@pytest.mark.asyncio
+async def test_bad_tokens_do_not_crash(database):
+    await _seed(database)
+    client = _Client(database)
+    await client.click(A, "pvp:ok:notatoken")
+    await client.click(A, f"pvp:ok:{pack(MATCH)}")
+    answers = [
+        call.args[1]
+        for call in client.bot.session.make_request.call_args_list
+        if type(call.args[1]).__name__ == "AnswerCallbackQuery"
+    ]
+    assert len(answers) == 2 and all(item.show_alert for item in answers)

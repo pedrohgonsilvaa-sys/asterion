@@ -54,7 +54,7 @@ _ERRORS = {
     "chronicle_chapter_locked": "Este capítulo ainda não foi liberado.",
     "chronicle_already_concluded": "Você já concluiu este capítulo.",
     "chronicle_objectives_missing": "Ainda faltam objetivos obrigatórios deste capítulo.",
-    "chronicle_gate": "Conclua P1 · Vozes na Estrada para participar da Crônica.",
+    "chronicle_gate": "A Crônica ainda não está disponível.",
     "chronicle_claim_closed": "O período de resgate da Trilha está encerrado.",
     "chronicle_vote_closed": "A votação não está aberta agora.",
     "chronicle_vote_counting": "A votação principal está sendo apurada. Tente em instantes.",
@@ -181,7 +181,7 @@ def render_chronicle(view: ChronicleView) -> Screen:
         else:
             lines.append(ARCHIVED_TEXT)
         if not view.gate_ok and view.phase is Phase.ACTIVE:
-            lines.extend(["", "Conclua P1 · Vozes na Estrada para participar."])
+            lines.extend(["", "A Crônica ainda não está disponível."])
         for chapter in view.chapters:
             mark = "✅" if chapter.concluded else "▫️"
             label = f"{mark} {chapter.number} · {chapter.title}"

@@ -36,7 +36,6 @@ def _view(**overrides) -> WorldView:
         xp=320,
         region="Terras do Ocaso",
         location=REFUGE,
-        quest_title=None,
         xp_required=4800,
         crowns=1500,
     )

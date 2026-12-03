@@ -169,28 +169,6 @@ async def test_found_passage_is_not_drawn_again(database, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_region_released_by_the_story_is_not_drawn(database, monkeypatch):
-    _pin_passage_draw(monkeypatch, 0)
-    characters, road = await _seed_hunters(database, 1)
-    async with database[1].begin() as session:
-        session.add(
-            Quest(
-                character_id=characters[ACTOR],
-                quest_id="P7",
-                title="P7",
-                status="completed",
-                step=1,
-                content_version="test",
-            )
-        )
-
-    view = await road.explore(ACTOR)
-
-    assert view is not None and view.result_text != passage_text("vde")
-    assert await _passages(database, characters[ACTOR]) == []
-
-
-@pytest.mark.asyncio
 async def test_confins_has_no_next_region_to_draw(database):
     from asterion.application.road import CONFINS_MARCHA_LABEL
 
@@ -258,35 +236,6 @@ async def test_map_teleports_to_the_passage_brazier_from_the_terras_do_ocaso(
 
 
 @pytest.mark.asyncio
-async def test_map_teleports_to_a_story_region_hub_from_the_terras_do_ocaso(database):
-    from asterion.application.road import VDE_VIGILIA
-
-    characters, road = await _seed_hunters(database, 1)
-    character_id = characters[ACTOR]
-    async with database[1].begin() as session:
-        session.add_all(
-            [
-                Quest(
-                    character_id=character_id,
-                    quest_id="P7",
-                    title="P7",
-                    status="completed",
-                    step=1,
-                    content_version="test",
-                ),
-                Brazier(character_id=character_id, brazier_id=VDE_GARGANTA_BRAZIER),
-                Brazier(character_id=character_id, brazier_id=VIGILIA_BRAZIER),
-            ]
-        )
-
-    view = await road.travel_map_region(ACTOR, "vde")
-
-    # O hub da Região (Vigília) vem antes do 1º Braseiro conhecido.
-    assert view is not None and view.location == VDE_VIGILIA
-    assert await _location(database, character_id) == VDE_VIGILIA
-
-
-@pytest.mark.asyncio
 async def test_map_refuses_a_region_released_by_neither_story_nor_passage(database):
     characters, road = await _seed_hunters(database, 1)
     character_id = characters[ACTOR]
@@ -297,24 +246,6 @@ async def test_map_refuses_a_region_released_by_neither_story_nor_passage(databa
     assert await road.travel_map_region(ACTOR, "vde") is None
     assert await road.travel_map_region(ACTOR, "nareth") is None
     assert await _location(database, character_id) == "Estrada das Cinzas"
-
-
-@pytest.mark.asyncio
-async def test_passage_brazier_only_skips_the_mission_lock_of_its_own_local(
-    database, monkeypatch
-):
-    _pin_passage_draw(monkeypatch, 0)
-    characters, road = await _seed_hunters(database, 1)
-    character_id = characters[ACTOR]
-    await road.explore(ACTOR)
-    # Vigília conhecida, mas sem P7: só o Braseiro da Passagem passa.
-    async with database[1].begin() as session:
-        session.add(Brazier(character_id=character_id, brazier_id=VIGILIA_BRAZIER))
-        character = await session.get(Character, character_id)
-        world = await session.get(WorldState, character_id)
-        assert await road._map_region_braziers(session, character, world, "vde") == [
-            VDE_GARGANTA_BRAZIER
-        ]
 
 
 @pytest.mark.asyncio

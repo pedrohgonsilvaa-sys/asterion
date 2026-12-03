@@ -8,16 +8,20 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from asterion.application.world_event_veu import (
     VeuEventError,
     VeuEventService,
 )
+from asterion.domain import world_event_veu as ev
 from asterion.infrastructure.db.models import (
     Account,
     Character,
     VeuEventAction,
+    VeuEventEnemyDecision,
+    VeuEventNucleus,
+    VeuEventOccurrence,
     VeuEventParticipant,
 )
 
@@ -72,11 +76,32 @@ async def _running(svc, database, players: int = 2):
     return occurrence.id, characters
 
 
+async def _set_nuclei(database, occurrence_id: UUID, keys: str, state: ev.NucleusState):
+    async with database[1].begin() as session:
+        await session.execute(
+            update(VeuEventNucleus)
+            .where(
+                VeuEventNucleus.occurrence_id == occurrence_id,
+                VeuEventNucleus.nucleus_key.in_(list(keys)),
+            )
+            .values(state=state.value)
+        )
 
 
 # ----------------------------------------------------------------- ocorrência
 
 
+@pytest.mark.asyncio
+async def test_occurrence_is_get_or_create_once_per_slot(svc, database):
+    first = await svc.get_or_create_occurrence(SLOT)
+    second = await svc.get_or_create_occurrence(SLOT)
+    assert first.id == second.id
+    assert first.state == "AGENDADO" and first.phase == 1
+    assert first.nuclei == {} and first.snapshots == {}
+    async with database[1]() as session:
+        row = await session.scalar(select(VeuEventOccurrence))
+    assert row.event_id == ev.EVENT_ID and row.ruleset_version == ev.RULESET
+    assert row.deadline_at - row.scheduled_at == ev.DEADLINE
 
 
 @pytest.mark.asyncio
@@ -149,6 +174,17 @@ async def test_join_is_idempotent_and_records_the_phase(svc, database):
     assert len(await svc.list_participants(occurrence.id)) == 1
 
 
+@pytest.mark.asyncio
+async def test_join_respects_the_entry_window_and_the_character(svc, database):
+    (character,) = await _characters(database, 1)
+    occurrence = await svc.get_or_create_occurrence(SLOT)
+    await svc.open_occurrence(occurrence.id, now=SLOT)
+    with pytest.raises(VeuEventError) as error:
+        await svc.join(occurrence.id, character, now=SLOT + ev.ENTRY_WINDOW + timedelta(seconds=1))
+    assert error.value.code == "entry_window_closed"
+    with pytest.raises(VeuEventError) as error:
+        await svc.join(occurrence.id, UUID(int=1), now=SLOT)
+    assert error.value.code == "character_not_found"
 
 
 @pytest.mark.asyncio
@@ -164,13 +200,67 @@ async def test_voluntary_exit_blocks_rejoin_and_leaves_the_nucleus(svc, database
         await svc.enter_nucleus(occurrence_id, alfa, "B", now=SLOT)
 
 
+@pytest.mark.asyncio
+async def test_enter_nucleus_and_switch_follow_the_closed_rules(svc, database):
+    occurrence_id, (alfa, beta) = await _running(svc, database)
+    entered = await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    assert entered.current_nucleus == "A"
+    assert (await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)).current_nucleus == "A"
+    switched = await svc.enter_nucleus(occurrence_id, alfa, "B", now=SLOT)
+    assert switched.current_nucleus == "B"
+    async with database[1]() as session:
+        row = await session.get(VeuEventParticipant, (occurrence_id, alfa))
+    assert row.acts_from_round == 2  # trocar: 1 rodada sem agir no destino
+    with pytest.raises(VeuEventError) as error:
+        await svc.enter_nucleus(occurrence_id, beta, "D", now=SLOT)
+    assert error.value.code == "nucleus_not_available"
+    await _set_nuclei(database, occurrence_id, "B", ev.NucleusState.RESOLVIDA)
+    with pytest.raises(VeuEventError) as error:
+        await svc.enter_nucleus(occurrence_id, beta, "B", now=SLOT)
+    assert error.value.code == "nucleus_not_active"
 
 
 # ---------------------------------------------------------------------- rodadas
 
 
+@pytest.mark.asyncio
+async def test_open_round_uses_the_ten_second_window_and_one_unresolved_round(svc, database):
+    occurrence_id, _ = await _running(svc, database)
+    opened_at = SLOT + timedelta(minutes=2)
+    first = await svc.open_round(occurrence_id, "A", now=opened_at)
+    again = await svc.open_round(occurrence_id, "A", now=opened_at + timedelta(seconds=3))
+    assert first.id == again.id and first.round_number == 1 and first.state == "OPEN"
+    assert first.decision_deadline - first.opened_at == timedelta(seconds=10)
+    other = await svc.open_round(occurrence_id, "B", now=opened_at)
+    assert other.id != first.id and other.round_number == 1
+    await svc.resolve_round(first.id, now=first.decision_deadline)
+    second = await svc.open_round(occurrence_id, "A", now=first.decision_deadline)
+    assert second.round_number == 2
+    await _set_nuclei(database, occurrence_id, "C", ev.NucleusState.RESOLVIDA)
+    with pytest.raises(VeuEventError) as error:
+        await svc.open_round(occurrence_id, "C", now=opened_at)
+    assert error.value.code == "nucleus_not_active"
 
 
+@pytest.mark.asyncio
+async def test_action_is_deterministic_idempotent_and_validated(svc, database):
+    occurrence_id, (alfa, beta) = await _running(svc, database)
+    await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
+    first = await svc.register_action(round_.id, alfa, "attack", now=SLOT)
+    again = await svc.register_action(round_.id, alfa, "attack", now=SLOT + timedelta(seconds=2))
+    key = ev.occurrence_key(SLOT)
+    assert first.id == again.id == ev.action_id(key, "A", 1, alfa)
+    assert first.created and not again.created
+    with pytest.raises(VeuEventError) as error:
+        await svc.register_action(round_.id, alfa, "defend", now=SLOT)
+    assert error.value.code == "action_already_registered"
+    with pytest.raises(VeuEventError) as error:
+        await svc.register_action(round_.id, beta, "attack", now=SLOT)
+    assert error.value.code == "not_in_nucleus"
+    async with database[1]() as session:
+        count = len((await session.scalars(select(VeuEventAction))).all())
+    assert count == 1
 
 
 @pytest.mark.asyncio
@@ -198,6 +288,40 @@ async def test_action_input_and_window_are_rejected(svc, database):
     assert error.value.code == "decision_window_closed"
 
 
+@pytest.mark.asyncio
+async def test_enemy_decision_is_seeded_idempotent_and_validated(svc, database):
+    occurrence_id, (alfa, beta) = await _running(svc, database)
+    await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
+    first = await svc.register_enemy_decision(
+        round_.id, "VEU-02", "pulsacao_irregular", target_ids=[alfa], now=SLOT
+    )
+    again = await svc.register_enemy_decision(
+        round_.id, "VEU-02", "pulsacao_irregular", target_ids=[alfa], now=SLOT
+    )
+    assert first.seed == ev.enemy_seed(ev.occurrence_key(SLOT), "A", 1)
+    assert first.created and not again.created and first.target_ids == (str(alfa),)
+    with pytest.raises(VeuEventError) as error:
+        await svc.register_enemy_decision(round_.id, "VEU-02", "pulso_de_carne", now=SLOT)
+    assert error.value.code == "decision_already_committed"
+    for enemy, action, code, targets in (
+        ("VEU-18", "golpe_da_margem", "enemy_not_in_nucleus", ()),
+        ("VEU-01", "inexistente", "enemy_action_unknown", ()),
+        ("VEU-01", "mordida_vertical", "target_not_in_nucleus", (beta,)),
+        ("VEU-02", "pulsacao_irregular", "too_many_targets", (alfa, alfa, alfa)),
+    ):
+        with pytest.raises(VeuEventError) as error:
+            await svc.register_enemy_decision(
+                round_.id, enemy, action, target_ids=targets, now=SLOT
+            )
+        assert error.value.code == code
+    barrier = await svc.register_enemy_decision(
+        round_.id, "VEU-03", "fechamento_toracico", now=SLOT
+    )
+    assert barrier.created and barrier.action_key == "fechamento_toracico"
+    async with database[1]() as session:
+        rows = (await session.scalars(select(VeuEventEnemyDecision))).all()
+    assert sorted(row.enemy_key for row in rows) == ["VEU-02", "VEU-03"]
 
 
 @pytest.mark.asyncio
@@ -267,9 +391,83 @@ async def test_action_resets_the_afk_counter(svc, database):
 # ---------------------------------------------------------------------- fases
 
 
+@pytest.mark.asyncio
+async def test_phase_advances_with_two_of_three_resolved_and_freezes_a_new_n(svc, database):
+    occurrence_id, (alfa, beta) = await _running(svc, database)
+    await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    await svc.enter_nucleus(occurrence_id, beta, "C", now=SLOT)
+    await _set_nuclei(database, occurrence_id, "A", ev.NucleusState.RESOLVIDA)
+    one = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert one.phase == 1 and set(one.nuclei) == {"A", "B", "C"}
+    # Núcleo resolvido solta o participante, sem punição.
+    participants = {p.character_id: p for p in await svc.list_participants(occurrence_id)}
+    assert participants[alfa].current_nucleus is None and not participants[alfa].nucleus_removed
+    await svc.leave_event(occurrence_id, beta, now=SLOT)
+    await _set_nuclei(database, occurrence_id, "B", ev.NucleusState.RESOLVIDA)
+    later = SLOT + timedelta(minutes=10)
+    two = await svc.reevaluate_progress(occurrence_id, now=later)
+    assert two.phase == 2 and two.snapshots == {1: 2, 2: 1}  # N da Fase II sem quem saiu
+    assert two.nuclei["D"] == two.nuclei["E"] == two.nuclei["F"] == "ATIVA"
+    assert two.nuclei["C"] == "ATIVA"  # destino do remanescente não é decidido aqui
+    again = await svc.reevaluate_progress(occurrence_id, now=later)
+    assert again.phase == 2 and again.state_version == two.state_version
 
 
+@pytest.mark.asyncio
+async def test_concurrent_reevaluation_advances_the_phase_once(svc, database):
+    occurrence_id, _ = await _running(svc, database)
+    await _set_nuclei(database, occurrence_id, "AB", ev.NucleusState.RESOLVIDA)
+    views = await asyncio.gather(
+        *(svc.reevaluate_progress(occurrence_id, now=SLOT) for _ in range(4))
+    )
+    assert {view.phase for view in views} == {2}
+    final = await svc.get_occurrence(occurrence_id)
+    assert final.phase == 2 and final.snapshots.keys() == {2}  # ninguém entrou na Fase I
+    assert set(final.nuclei) == set("ABCDEF") and final.state_version == 3
 
 
+@pytest.mark.asyncio
+async def test_final_nucleus_completes_the_event_without_the_other_eight(svc, database):
+    occurrence_id, _ = await _running(svc, database)
+    await _set_nuclei(database, occurrence_id, "AB", ev.NucleusState.RESOLVIDA)
+    await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    await _set_nuclei(database, occurrence_id, "DE", ev.NucleusState.RESOLVIDA)
+    third = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert third.phase == 3 and set(third.nuclei) == set("ABCDEFGHI")
+    assert third.snapshots.keys() == {2, 3}
+    await _set_nuclei(database, occurrence_id, "GH", ev.NucleusState.RESOLVIDA)
+    still = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert still.state == "EM_ANDAMENTO" and still.phase == 3
+    await _set_nuclei(database, occurrence_id, "I", ev.NucleusState.RESOLVIDA)
+    done = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert done.state == "CONCLUIDO"
+    with pytest.raises(VeuEventError) as error:
+        await svc.open_round(occurrence_id, "I", now=SLOT)
+    assert error.value.code == "event_not_running"
+    final = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert final.state == "CONCLUIDO" and final.state_version == done.state_version
 
 
+@pytest.mark.asyncio
+async def test_boss_prepared_action_needs_telegraph_and_is_not_consecutive(svc, database):
+    occurrence_id, (alfa, _beta) = await _running(svc, database)
+    for keys in ("AB", "DE"):
+        await _set_nuclei(database, occurrence_id, keys, ev.NucleusState.RESOLVIDA)
+        await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    await svc.enter_nucleus(occurrence_id, alfa, "I", now=SLOT)
+    first = await svc.open_round(occurrence_id, "I", now=SLOT)
+    with pytest.raises(VeuEventError) as error:
+        await svc.register_enemy_decision(first.id, "VEU-18", "preparar_a_ruptura", now=SLOT)
+    assert error.value.code == "telegraph_required"
+    await svc.register_enemy_decision(
+        first.id, "VEU-18", "preparar_a_ruptura", telegraph_key="veu18.ruptura", now=SLOT
+    )
+    await svc.resolve_round(first.id, now=first.decision_deadline)
+    second = await svc.open_round(occurrence_id, "I", now=first.decision_deadline)
+    with pytest.raises(VeuEventError) as error:
+        await svc.register_enemy_decision(
+            second.id, "VEU-18", "preparar_a_ruptura", telegraph_key="t", now=SLOT
+        )
+    assert error.value.code == "action_not_consecutive"
+    ok = await svc.register_enemy_decision(second.id, "VEU-18", "golpe_da_margem", now=SLOT)
+    assert ok.seed == ev.enemy_seed(ev.occurrence_key(SLOT), "I", 2)

@@ -92,7 +92,6 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
     assert family.name == "Câmara das Contradições"
     assert family.entry_location == CONFINS_NO_CENTRAL
     assert family.discovery_unlock == CONFINS_CONTRADICOES_DISCOVERY_UNLOCK
-    assert family.required_quest_ids == ("P34",)
     assert (family.reference_level, family.encounter_count) == (
         60,
         5,

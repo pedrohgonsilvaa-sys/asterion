@@ -6,7 +6,6 @@ all of them, and that a helper in a host's fight inherits nothing narrative.
 """
 
 
-import pytest
 from sqlalchemy import select
 
 from asterion.application.narrative_identity import (
@@ -19,7 +18,7 @@ from asterion.domain.narrative_identity import (
     NarrativeOption,
     NarrativeScene,
 )
-from asterion.infrastructure.db.models import Character, Quest
+from asterion.infrastructure.db.models import Character
 
 HANDED = "test.alda.entregar"
 HELPED = "test.alda.ajudar"
@@ -110,32 +109,3 @@ async def _p2_offer_for(database, actor, race, klass):
         character.character_class = klass
     return character_id, service
 
-
-@pytest.mark.asyncio
-async def test_p2_alda_offer_recognizes_each_character_without_touching_the_quest(database):
-    plain_id, plain = await _p2_offer_for(database, 993301, "remanescente", "sentinela")
-    pair_id, pair = await _p2_offer_for(database, 993302, "cinereo", "vigia")
-
-    plain_offer = await plain.alda(993301)
-    pair_offer = await pair.alda(993302)
-    assert plain_offer.kind == pair_offer.kind == "offer"
-    assert plain_offer.identity_lines == () and plain_offer.identity_options == ()
-    assert pair_offer.identity_lines[0].startswith("— O nome que você carrega")
-    assert pair_offer.identity_options == (("rotas", "Perguntar pelas rotas antigas"),)
-
-    answered = await pair.ask_alda(993302, "rotas")
-    retried = await pair.ask_alda(993302, "rotas")
-    assert answered.identity_reply.startswith("— Rotas de cinza")
-    assert retried == answered
-    # Another character cannot use an option that is not theirs.
-    refused = await plain.ask_alda(993301, "rotas")
-    assert refused.identity_reply is None
-    async with database[1]() as session:
-        p2_rows = (
-            await session.scalars(
-                select(Quest).where(
-                    Quest.character_id.in_((plain_id, pair_id)), Quest.quest_id == "P2"
-                )
-            )
-        ).all()
-    assert p2_rows == []

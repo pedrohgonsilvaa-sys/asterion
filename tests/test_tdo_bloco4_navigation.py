@@ -146,7 +146,6 @@ def _world_view():
         xp=0,
         region=TDO_REGION,
         location=REFUGE,
-        quest_title=None,
     )
 
 

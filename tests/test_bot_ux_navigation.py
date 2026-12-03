@@ -1,4 +1,3 @@
-from decimal import Decimal
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -6,14 +5,13 @@ import pytest
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
 
-from asterion.application.road import CHARNECA, REFUGE, RoadView
-from asterion.application.world import WorldService, WorldView
-from asterion.bot.character_ui import render_character
+from asterion.application.road import CHARNECA, RoadView
+from asterion.application.world import WorldService
 from asterion.bot.road_ui import (
     render_current_local,
 )
 from asterion.bot.world_handlers import world_router
-from asterion.bot.world_ui import render_adventure, render_campaign, render_world
+from asterion.bot.world_ui import render_adventure
 from asterion.infrastructure.db.models import Character, WorldState
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
@@ -51,92 +49,8 @@ def test_adventure_hub_exposes_only_shared_activities():
     assert set(_callbacks(screen)) == {"tdo:explore", "dungeon:known", "refuge:local", "menu:back"}
 
 
-def test_campaign_root_only_exposes_navigation_and_contextual_activities():
-    screen = render_campaign(CHARNECA)
-    assert "📍 Local Atual\n🌑 Charneca da Fuligem\nTerras do Ocaso" in screen.text
-    assert set(_callbacks(screen)) == {
-        "world:local",
-        "world:map",
-        "world:missions",
-        "menu:back",
-    }
-    assert not any(
-        callback in {"road:hunt", "road:explore", "road:prepare"}
-        for callback in _callbacks(screen)
-    )
 
 
-def test_adventure_root_displays_only_supplied_current_principal_quest():
-    screen = render_campaign(CHARNECA, "Fuligem sem Fogo")
-    assert "📜 Missão Principal\nFuligem sem Fogo · Em Andamento" in screen.text
-    assert "P2" not in screen.text
-
-
-def test_other_regions_keep_main_menu_entries():
-    world = WorldView(
-        kind="menu",
-        character_id=uuid4(),
-        name="Aster",
-        race="remanescente",
-        character_class="sentinela",
-        hp=Decimal("100"),
-        max_hp=Decimal("100"),
-        vigor=80,
-        max_vigor=100,
-        xp=200,
-        region="Vales dos Enforcados",
-        location="Garganta dos Laços",
-        quest_title=None,
-    )
-    labels = {
-        button.text
-        for row in render_world(world).keyboard.inline_keyboard
-        for button in row
-    }
-    # HUD layout (ff58e7b): Campanha/Aventura hubs no longer have menu buttons.
-    assert {"🧭 Desbravar", "🗺️ Mapa", "📜 Missões"} <= labels
-
-
-def test_primary_telegram_screens_have_live_compact_callbacks_and_exits():
-    world = WorldView(
-        kind="menu",
-        character_id=uuid4(),
-        name="Aster",
-        race="remanescente",
-        character_class="sentinela",
-        hp=Decimal("100"),
-        max_hp=Decimal("100"),
-        vigor=80,
-        max_vigor=100,
-        xp=200,
-        region="Terras do Ocaso",
-        location=CHARNECA,
-        quest_title="Fuligem sem Fogo",
-    )
-    screens = [
-        render_world(world),
-        render_campaign(CHARNECA, "Fuligem sem Fogo"),
-        render_adventure(),
-        render_character(),
-        render_current_local(
-            RoadView(
-                "charneca",
-                uuid4(),
-                CHARNECA,
-                name="Aster",
-                hp=Decimal("100"),
-                max_hp=Decimal("100"),
-                vigor=80,
-                max_vigor=100,
-            )
-        ),
-    ]
-    for screen in screens:
-        callbacks = _callbacks(screen)
-        assert callbacks, screen.image_key
-        assert all(len(callback.encode("utf-8")) <= 64 for callback in callbacks)
-        assert all(callback != "menu:noop" for callback in callbacks)
-        assert all(not callback.startswith("road:unavailable:") for callback in callbacks)
 
 
 def test_local_is_the_entry_for_explore_without_hunt_or_round():
@@ -167,20 +81,6 @@ def test_local_is_the_entry_for_explore_without_hunt_or_round():
     assert "⚡ Vigor · 75/100" in local.text
 
 
-
-def test_refuge_does_not_offer_combat_or_exploration_actions():
-    local = render_current_local(
-        RoadView("refuge", uuid4(), REFUGE, name="Aster", hp=100, max_hp=100),
-        mission_available=True,
-    )
-    assert "Local narrativo seguro." in local.text
-    assert not any(
-        callback in {"road:hunt", "road:explore:start", "world:round"}
-        for callback in _callbacks(local)
-    )
-    assert "world:missions" in _callbacks(local)
-    assert "p2:alda" in _callbacks(local)
-    assert "world:oren" in _callbacks(local)
 
 
 

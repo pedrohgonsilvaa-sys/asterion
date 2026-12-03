@@ -1331,33 +1331,6 @@ async def test_bestiary_variant_repetition_and_alpha_requirements(database):
         assert alpha.stage == "dominated"
 
 
-@pytest.mark.asyncio
-async def test_refuge_exposes_road_route_during_first_p1_step(database):
-    actor, service = await _seed_road(database, 771110, include_p1=False)
-    assert await service.resume(actor) is None
-    assert await service.travel(actor, ROAD) is None
-    async with database[1]() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        session.add(
-            Quest(
-                character_id=character.id,
-                quest_id="P1",
-                title="Vozes na Estrada",
-                status="active",
-                step=1,
-                content_version="tdo-1.0.2",
-            )
-        )
-        await session.commit()
-    refuge = await service.resume(actor)
-    assert refuge is not None and refuge.kind == "refuge"
-    assert refuge.route_destinations == (ROAD,)
-    async with database[1]() as session:
-        quest = await session.scalar(select(Quest).where(Quest.quest_id == "P1"))
-        quest.status = "completed"
-        await session.commit()
-    assert (await service.resume(actor)).kind == "refuge"
-
 
 @pytest.mark.asyncio
 async def test_active_p1_on_road_can_return_to_refuge(database):

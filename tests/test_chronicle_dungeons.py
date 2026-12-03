@@ -144,21 +144,6 @@ async def test_run_completes_the_oldest_accepted_objective_once(database):
     assert await _points(database) == 140
 
 
-async def test_run_counts_nothing_without_the_entry_gate(database):
-    await _make(database, location=ROAD, p1=False)
-    await _schedule(database)
-    async with database[1].begin() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == ANA).with_for_update()
-        )
-        assert (
-            await record_dungeon_run(
-                session, character, CRYPT, _resolver(**_OCASO_ONLY), now=WEEK3
-            )
-            is None
-        )
-    assert await _points(database) == 0
-
 
 def _live_day1():
     """A Day 1 that leaves chapter 2 open now, for the services that read the clock."""

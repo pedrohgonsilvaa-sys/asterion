@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from html import escape
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -11,8 +12,8 @@ from asterion.application.active_arts import ActiveArtCharacterView
 from asterion.application.inventory import InventoryView
 from asterion.application.legacy import LegacyView
 from asterion.application.professions import ProfessionHomeView, ProfessionProgress
-from asterion.application.road import ALTOS_ESCARPA_LABEL, CONFINS_MARCHA_LABEL
 from asterion.application.talents import TalentView
+from asterion.bot import flavor_ui, world_handlers
 from asterion.bot.character_progression_ui import render_art_root
 from asterion.bot.chronicle_ui import render_calendar
 from asterion.bot.creation_ui import Screen
@@ -27,6 +28,8 @@ from asterion.domain.flavor import FlavorContext, FlavorKind, select_flavor
 from asterion.domain.flavor_catalog import FLAVOR_CATALOG
 from asterion.domain.guilds import GuildRole
 from tests.test_calendar_screen import _view as _chronicle_view
+from tests.test_charneca_player_facing import _last_method, _telegram
+from tests.test_creation_ui import callback_update
 from tests.test_equipment_telegram_ui import _root as _equipment_root
 from tests.test_guilds_telegram import _view as _guild_view
 
@@ -94,10 +97,31 @@ def _body(plain: Screen) -> str:
     return plain.text if plain.parse_mode == "HTML" else escape(plain.text, quote=False)
 
 
+@pytest.fixture
+def fixed_clock(monkeypatch):
+    monkeypatch.setattr(flavor_ui, "time", SimpleNamespace(time=lambda: NOW_EPOCH + 0.7))
 
 
+@pytest.mark.parametrize("name", SYSTEM_SCREENS)
+def test_system_screen_ends_with_one_italic_flavor_line(name, fixed_clock, monkeypatch):
+    key = name.removesuffix("_sem_guilda")
+    now_epoch = int(CALENDAR_NOW.timestamp()) if key == "calendario" else NOW_EPOCH
+    screen = SYSTEM_SCREENS[name]()
+    monkeypatch.setattr(flavor_ui, "FLAVOR_CATALOG", ())
+    plain = SYSTEM_SCREENS[name]()
+
+    assert screen.parse_mode == "HTML"
+    assert screen.text == _body(plain) + _expected(key, now_epoch=now_epoch)
+    assert screen.text.count("<i>") == 1
+    assert (screen.image_key, screen.keyboard) == (plain.image_key, plain.keyboard)
 
 
+@pytest.mark.parametrize("name", SYSTEM_SCREENS)
+def test_system_screen_without_flavor_is_unchanged(name, monkeypatch):
+    monkeypatch.setattr(flavor_ui, "FLAVOR_CATALOG", ())
+    screen = SYSTEM_SCREENS[name]()
+    assert "<i>" not in screen.text
+    assert screen.parse_mode in (None, "HTML")
 
 
 @pytest.mark.parametrize("name", SPEC_SCREENS)
@@ -132,19 +156,6 @@ def test_flavor_is_skipped_when_it_would_pass_the_caption_limit():
     assert with_flavor(screen, "personagem", now_epoch=NOW_EPOCH) is screen
 
 
-class _Missions:
-    def __init__(self, known=()):
-        self._known = set(known)
-
-    async def region_access(self, actor):
-        return True
-
-    async def resume(self, actor, *args):
-        return None
-
-    async def known_locations(self, actor):
-        return set(self._known)
-
 
 class _World:
     sessions = None  # never used: the foreground probe is stubbed below
@@ -154,25 +165,48 @@ class _World:
         return None
 
 
+@pytest.fixture(autouse=True)
+def _no_foreground_activity(monkeypatch):
+    # world_router probes the database for active foreground work; this file
+    # uses in-memory fakes with no database, so report "no foreground".
+    async def _none(*args, **kwargs):
+        return False
+
+    monkeypatch.setattr(world_handlers, "has_foreground_for_actor", _none)
 
 
 def _region_dispatcher() -> Dispatcher:
-    missions = _Missions()
     dispatcher = Dispatcher(disable_fsm=True)
     dispatcher.include_router(
         world_router(
             _World(),
             {},
-            vde_missions=missions,
-            nareth_missions=missions,
-            varzeas_missions=missions,
-            altos_missions=_Missions({ALTOS_ESCARPA_LABEL, CONFINS_MARCHA_LABEL}),
         )
     )
     return dispatcher
 
 
 # Terras do Ocaso: a tela da Região segue o Contrato Mestre de Telas UI v1.0.0 §15.
-REGIONS = ("vde", "nareth", "varzeas", "altos", "confins")
+REGIONS = ("vde", "nareth", "varzeas")
 
 
+@pytest.mark.parametrize("region", REGIONS)
+async def test_region_screen_ends_with_one_italic_flavor_line(region, fixed_clock, monkeypatch):
+    bot = _telegram()
+    dispatcher = _region_dispatcher()
+    await dispatcher.feed_raw_update(
+        bot, callback_update(f"world:map:region:{region}", update_id=990001, actor=990001)
+    )
+    method = _last_method(bot)
+
+    monkeypatch.setattr(flavor_ui, "FLAVOR_CATALOG", ())
+    await dispatcher.feed_raw_update(
+        bot, callback_update(f"world:map:region:{region}", update_id=990002, actor=990001)
+    )
+    plain = _last_method(bot)
+
+    assert plain.parse_mode is None
+    assert "<i>" not in plain.text
+    assert method.parse_mode == "HTML"
+    expected = _expected(region, kind=FlavorKind.NARRATIVE, scope="region")
+    assert method.text == escape(plain.text, quote=False) + expected

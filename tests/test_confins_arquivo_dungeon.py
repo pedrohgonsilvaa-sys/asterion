@@ -73,7 +73,6 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
     assert family.name == "Arquivo do Retorno"
     assert family.entry_location == CONFINS_ESTRADAS_AUSENTES
     assert family.discovery_unlock == CONFINS_ARQUIVO_DISCOVERY_UNLOCK
-    assert family.required_quest_ids == ("P32",)
     assert (family.reference_level, family.encounter_count) == (
         57,
         5,

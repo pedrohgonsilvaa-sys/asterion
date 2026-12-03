@@ -8,7 +8,8 @@ from uuid import uuid4
 
 from sqlalchemy import select, update
 
-from asterion.application.outbox import OutboxDispatcher
+from asterion.application import outbox
+from asterion.application.outbox import MAX_ATTEMPTS, OutboxDispatcher
 from asterion.infrastructure.db.models import OutboxMessage
 
 
@@ -58,6 +59,28 @@ async def test_delivers_pending_once(database):
     assert row.attempt_count == 1
 
 
+async def test_failure_backs_off_then_dies(database):
+    sessions = database[1]
+
+    async def handler(_payload):
+        raise RuntimeError("telegram down")
+
+    id_ = await _add(sessions)
+    dispatcher = OutboxDispatcher(sessions, {"t": handler})
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        report = await dispatcher.run_maintenance()
+        row = await _get(sessions, id_)
+        assert row.attempt_count == attempt
+        assert "telegram down" in row.last_error
+        if attempt < MAX_ATTEMPTS:
+            assert (report.retried, row.status) == (1, "pending")
+            assert row.available_at > datetime.now(UTC)
+            # Not due yet: nothing is claimed.
+            assert (await dispatcher.run_maintenance()) == outbox.OutboxReport()
+            await _make_due(sessions, id_)
+    assert (report.dead, row.status) == (1, "dead")
+    await _make_due(sessions, id_)
+    assert (await dispatcher.run_maintenance()) == outbox.OutboxReport()
 
 
 async def test_unknown_topic_is_a_failure_not_a_loss(database):

@@ -163,19 +163,6 @@ async def _road_view(database, service, actor):
         return await service._view_for_world(session, character, world)
 
 
-@pytest.mark.asyncio
-async def test_road_hides_hunt_and_desbravar_while_p1_is_active(database):
-    actor = 880202
-    _, service = await _seed_road(database, actor, p1_status="active")
-    view = await _road_view(database, service, actor)
-    assert view.location == ROAD
-    assert view.activities_hidden is True
-    screen = render_current_local(view)
-    assert "Caçada" not in screen.text
-    assert "Desbravar" not in screen.text
-    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert "Caçar" not in labels
-    assert "Desbravar" not in labels
 
 
 @pytest.mark.asyncio
@@ -183,7 +170,6 @@ async def test_road_shows_hunt_and_desbravar_after_p1(database):
     actor = 880203
     _, service = await _seed_road(database, actor)
     view = await _road_view(database, service, actor)
-    assert view.activities_hidden is False
     screen = render_current_local(view, explore_state="available")
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert "Caçar" not in labels

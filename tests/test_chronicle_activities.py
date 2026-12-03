@@ -16,7 +16,6 @@ from asterion.application.chronicle_activities import (
 from asterion.application.road import RoadService
 from asterion.domain.chronicle import calendar_for
 from asterion.domain.chronicle_content import (
-    NARETH,
     OCASO,
     VALES,
     VESTIGIO_RESULT,
@@ -24,7 +23,6 @@ from asterion.domain.chronicle_content import (
 from asterion.domain.road import (
     EXPLORATION_PROFILES,
     EXPLORE_UNLOCK,
-    NARETH_CAMPINAS_LOCATION,
     ROAD_LOCATION,
     VDE_GARGANTA_LOCATION,
 )
@@ -140,17 +138,6 @@ async def test_talk_needs_the_hub_and_pays_once(database):
     assert await _points(database) == 50
 
 
-async def test_talk_is_gated_by_chapter_date_and_p1(database):
-    await _make(database, p1=False)
-    await _schedule(database)
-    service = _service(database, **_OCASO_ONLY)
-    with pytest.raises(ChronicleError) as error:
-        await service.talk(ANA, 1, 1, now=WEEK1)
-    assert error.value.code == "chronicle_gate"
-    with pytest.raises(ChronicleError) as error:
-        await service.talk(ANA, 2, 3, now=WEEK1)
-    assert error.value.code == "chronicle_chapter_locked"
-
 
 async def test_talk_uses_mirror_without_the_focus_region(database):
     await _make(database)
@@ -177,20 +164,6 @@ async def test_resonance_ignores_regions_above_the_character_level(database):
     ).talk(ANA, 1, 1, now=WEEK1)
     assert talk.npc == "Oren Cal"
 
-
-async def test_complement_only_with_the_layer(database):
-    await _make(database, level=25, location="Posto de Nareth", region=NARETH)
-    await _schedule(database)
-    resolver = {OCASO: ROAD_LOCATION, NARETH: NARETH_CAMPINAS_LOCATION}
-    without = await _service(database, **resolver).talk(ANA, 4, 2, now=WEEK4)
-    assert "comparação de referências" not in without.text
-    async with database[1].begin() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == ANA))
-        session.add(
-            Quest(character_id=character.id, quest_id="P18", title="P18", status="completed")
-        )
-    with_layer = await _service(database, **resolver).talk(ANA, 4, 2, now=WEEK4)
-    assert "comparação de referências" in with_layer.text
 
 
 async def test_readings_complete_the_objective_only_with_every_point(database):

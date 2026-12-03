@@ -8,6 +8,7 @@ from uuid import uuid4
 from asterion.application.road import REFUGE, RoadView
 from asterion.application.tdo_explore import ExploreResult
 from asterion.application.world import WorldView
+from asterion.bot import refuge_ui
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import COPY
 from asterion.bot.prologue_ui import (
@@ -35,7 +36,6 @@ def _view(**overrides) -> WorldView:
         xp=320,
         region="Terras do Ocaso",
         location=REFUGE,
-        quest_title=None,
         xp_required=4800,
         crowns=1250,
     )
@@ -109,9 +109,39 @@ def test_hud_daily_gift_is_full_width_first_row():
     assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 
+def test_refuge_local_uses_refuge_art_and_lists_services():
+    screen = refuge_ui.render_refuge_local()
+    assert screen.image_key == location_key(REFUGE)
+    assert screen.image_key != refuge_ui.REFUGE_BRAZIER_ID
+    assert _labels(screen) == [
+        ["🧭 Alda", "🖋️ Oren"],
+        ["⚔️ Darian", "⚒️ Thorin"],
+        ["🧪 Sila", "🎖️ Vael"],
+        ["↩️ Retornar"],
+    ]
+    # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
+    # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
+    assert _callbacks(screen) == [
+        "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
+        "refuge:sila", "refuge:vael", "tdo:explore",
+    ]
+    assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
 
-
+def test_brazier_shows_only_hp_and_hides_recover_when_full():
+    hurt = refuge_ui.render_refuge_brazier(
+        "Ornn", Decimal(420), Decimal(631), emoji="🏹", guild_tag="CIN"
+    )
+    assert "<b>🏹 [CIN] Ornn</b>\n❤️ <b>HP</b> · <code>420/631</code>\n" in hurt.text
+    assert "Vigor" not in hurt.text
+    assert _labels(hurt) == [["🔥 Recuperar-se"], ["↩️ Retornar"]]
+    full = refuge_ui.render_refuge_brazier("Ornn", Decimal(631), Decimal(631), emoji="🏹")
+    assert _labels(full) == [["↩️ Retornar"]]
+    recovered = refuge_ui.render_refuge_brazier(
+        "Ornn", Decimal(631), Decimal(631), emoji="🏹", recovered=True
+    )
+    assert "o calor devolve suas forças" in recovered.text
+    assert "Ornn" not in recovered.text.split("\n\n")[1]
 
 
 

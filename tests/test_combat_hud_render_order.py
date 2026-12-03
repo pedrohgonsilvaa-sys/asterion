@@ -14,10 +14,13 @@ from uuid import uuid4
 import pytest
 from aiogram.types import InlineKeyboardMarkup
 
-from asterion.bot.combat_timer import SKIPPED, CombatTicker, fingerprint, ticker
+from asterion.bot import creation_handlers
+from asterion.bot.combat_timer import SKIPPED, CombatTicker, Tick, fingerprint, ticker
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import turn_line
+from asterion.domain import turn_clock
+from asterion.domain.combat import turn_seconds_left
 
 
 class Clock:
@@ -28,6 +31,11 @@ class Clock:
         return self.now
 
 
+@pytest.fixture
+def clock(_frozen_turn_clock):
+    fake = Clock()
+    turn_clock.set_clock(fake)
+    return fake
 
 
 @pytest.fixture
@@ -62,6 +70,31 @@ def _no_duplicate_in_a_row(items: list[str]) -> bool:
     return all(a != b for a, b in zip(items, items[1:], strict=False))
 
 
+async def test_countdown_restart_after_an_action_does_not_resend_the_same_hud(clock, ids):
+    """The action's render is already on the message; the restarted countdown must not repeat it."""
+    state = SimpleNamespace(result=None, turn_deadline=clock.now + 10)
+    bot = CaptionBot()
+    ticker_under_test = CombatTicker(sleep=lambda s: _advance(clock, s))
+    key = (ids.chat, ids.message)
+    hud = turn_line(1, 10)
+
+    # The action's own render, drawn at 10s before the countdown restarts.
+    await ticker_under_test.write(
+        *key, ticker_under_test.begin(), _screen(hud), lambda: _caption(bot, hud)
+    )
+
+    ticks = {"n": 0}
+
+    async def refresh():
+        ticks["n"] += 1
+        if ticks["n"] > 1:
+            return None
+        return Tick(_screen(turn_line(1, turn_seconds_left(state))), state)
+
+    await ticker_under_test._run(bot, *key, refresh, _never_expire)
+
+    assert bot.captions.count(hud) == 1, "the restarted countdown resent the action's HUD"
+    assert _no_duplicate_in_a_row(bot.captions)
 
 
 async def test_stale_countdown_read_cannot_overwrite_a_newer_action_render(clock, ids):
@@ -100,6 +133,29 @@ async def test_writes_to_one_message_never_overlap_in_telegram(ids):
     assert bot.captions[-1] == "new"
 
 
+async def test_countdown_edits_only_when_the_turn_changes(clock, ids):
+    """No per-second edits: the watch sleeps to the deadline and redraws on turn change."""
+    state = SimpleNamespace(result=None, turn_deadline=clock.now + 10, turn=1)
+    bot = CaptionBot()
+    ticker_under_test = CombatTicker(sleep=lambda s: _advance(clock, s))
+    key = (ids.chat, ids.message)
+    expired: list[int] = []
+
+    async def refresh():
+        if state.turn > 2:
+            return None
+        return Tick(_screen(turn_line(state.turn)), state)
+
+    async def expire():
+        expired.append(state.turn)
+        state.turn += 1
+        state.turn_deadline = clock.now + 10
+
+    await ticker_under_test._run(bot, *key, refresh, expire)
+
+    assert expired == [1, 2]
+    assert bot.captions == [turn_line(1), turn_line(2)]
+    assert bot.max_inflight == 1
 
 
 async def test_present_redraws_on_every_tap_like_before(ids):
@@ -143,11 +199,36 @@ async def test_present_does_not_regress_to_an_older_read(ids):
     assert message.edits == ["Turno 2"]
 
 
+async def test_timed_combat_keeps_one_picture_for_the_whole_activity(tmp_path, monkeypatch):
+    """Without a seed each action re-drew a random variant (a photo swap every action)."""
+    art = tmp_path / "combat"
+    art.mkdir()
+    for index in range(8):
+        (art / f"var{index}.png").write_bytes(b"png")
+    monkeypatch.setenv("ASTERION_ASSETS_DIR", str(tmp_path))
+
+    async def no_persisted_file_id(_path):
+        return None
+
+    monkeypatch.setattr(creation_handlers, "_load_persisted_file_id", no_persisted_file_id)
+    images = {"combat": "file:combat/*.png"}
+    chat = SimpleNamespace(type="private", id=1)
+    timed = _screen("Turno 1", timer=f"road:{uuid4().hex}")
+
+    paths = set()
+    for _ in range(6):
+        _media, _key, path = await creation_handlers._screen_media(timed, images, chat)
+        paths.add(path)
+
+    assert len(paths) == 1
 
 
 # ---- helpers -------------------------------------------------------------
 
 
+async def _advance(clock, seconds):
+    clock.now += seconds
+    await asyncio.sleep(0)
 
 
 async def _never_expire():

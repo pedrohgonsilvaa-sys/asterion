@@ -529,6 +529,27 @@ def render_road(view: RoadView) -> Screen:
         ),
     )
 
+
+def _hub_desbravar(lines, keyboard, explore_state, explore_message) -> None:
+    """Desbravar nas vilas: o botão aparece quando o Desbravar está liberado."""
+    if explore_state == "available":
+        lines.append("🧭 Desbravar · Disponível")
+        keyboard.append(
+            [InlineKeyboardButton(text="Desbravar", callback_data="road:explore:start")]
+        )
+    elif explore_state == "cooldown":
+        lines.append(
+            "⏳ Desbravar · Em recarga"
+            + (f" · {escape(explore_message)}" if explore_message else "")
+        )
+    elif explore_state == "limit":
+        lines.append(
+            "🔒 Desbravar · Limite recente atingido"
+            + (f" · {escape(explore_message)}" if explore_message else "")
+        )
+    else:
+        lines.append("🚫 Desbravar · Indisponível neste Local")
+
 def render_current_local(
     view: RoadView,
     *,
@@ -714,7 +735,8 @@ def render_current_local(
                 [InlineKeyboardButton(text=dungeon_name, callback_data=dungeon_callback)]
             )
     elif view.location == VDE_VIGILIA:
-        lines.extend(["", "🏘️ Hub seguro", "🚫 Desbravar · Indisponível neste Local"])
+        lines.extend(["", "🏘️ Hub seguro"])
+        _hub_desbravar(lines, keyboard, explore_state, explore_message)
         for destination in view.route_destinations:
             route_key, label = {
                 (VDE_VIGILIA, VDE_GARGANTA): ("vde_garganta", "Retornar à Garganta dos Laços"),
@@ -761,7 +783,8 @@ def render_current_local(
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
     elif view.location == VARZEAS_PORTO:
-        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura", "🚫 Desbravar · Indisponível neste Local"])
+        lines.extend(["", "⚓ Hub seguro · Porto da Salmoura"])
+        _hub_desbravar(lines, keyboard, explore_state, explore_message)
         if VARZEAS_DIQUES in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar aos Diques Rubros", callback_data="road:route:varzeas_diques")])
         if VARZEAS_BREJOS in view.route_destinations:
@@ -775,7 +798,8 @@ def render_current_local(
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
     elif view.location == ALTOS_ABRIGO_LABEL:
-        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso", "🚫 Desbravar · Indisponível neste Local"])
+        lines.extend(["", "🏘️ Hub seguro · Abrigo do Peso"])
+        _hub_desbravar(lines, keyboard, explore_state, explore_message)
         if ALTOS_ESCARPA_LABEL in view.route_destinations:
             keyboard.append([InlineKeyboardButton(text="Retornar à Escarpa da Cinza", callback_data="road:route:altos_escarpa")])
         if ALTOS_PONTES_LABEL in view.route_destinations:
@@ -817,7 +841,8 @@ def render_current_local(
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
     elif view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-        lines.extend(["", "🏚️ Hub seguro · Último Refúgio", "🚫 Desbravar · Indisponível neste Local"])
+        lines.extend(["", "🏚️ Hub seguro · Último Refúgio"])
+        _hub_desbravar(lines, keyboard, explore_state, explore_message)
         if view.brazier_label:
             lines.append(f"🔥 {escape(view.brazier_label)} · Descoberto")
     elif view.location == CONFINS_ESTRADAS_AUSENTES_LABEL:

@@ -45,7 +45,6 @@ def test_menu_has_no_vinculos_entry_and_no_root_group_button():
         xp=0,
         region="Terras do Ocaso",
         location="Refúgio do Ocaso",
-        quest_title=None,
     )
     screen = render_world(view)
     labels = {button.text for row in screen.keyboard.inline_keyboard for button in row}

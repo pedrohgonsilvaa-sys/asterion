@@ -1,6 +1,7 @@
 """Application services for the post-P1 Road hunt and exploration loop."""
 # ruff: noqa: E501
 
+import random
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
@@ -144,6 +145,7 @@ from asterion.domain.road import (
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
     EXPLORATION_PROFILES,
+    HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
     NARETH_BASIC_MATERIAL_CREATURE_IDS,
@@ -810,6 +812,47 @@ MAP_REGION_HUBS = {
     "varzeas": VARZEAS_PORTO_LABEL,
     "altos": ALTOS_ABRIGO_LABEL,
     "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
+}
+
+
+# Hub -> (Local cujas listas o Desbravar usa, nível mínimo que o Local já exigia).
+HUB_DESBRAVAR_DELEGATES = {
+    REFUGE: (
+        (ROAD_LOCATION, 0),
+        (CHARNECA_LOCATION, 0),
+        (BOSQUE_LOCATION, 0),
+        (RUINS_LOCATION, 0),
+    ),
+    VDE_VIGILIA: (
+        (VDE_GARGANTA_LOCATION, 0),
+        (VDE_MATA_LOCATION, 13),
+        (VDE_BAIXIOS_LOCATION, 15),
+        (VDE_CLAUSTRO_LOCATION, 18),
+    ),
+    NARETH_POSTO_LABEL: (
+        (NARETH_CAMPINAS_LOCATION, 21),
+        (NARETH_CANAIS_LOCATION, 0),
+        (NARETH_CAMPOS_LOCATION, 0),
+        (NARETH_OBSERVATORIO_LOCATION, 0),
+    ),
+    VARZEAS_PORTO_LABEL: (
+        (VARZEAS_DIQUES_LOCATION, 31),
+        (VARZEAS_BREJOS_LOCATION, 33),
+        (VARZEAS_HORTOS_LOCATION, 35),
+        (VARZEAS_GALERIAS_LOCATION, 37),
+    ),
+    ALTOS_ABRIGO_LABEL: (
+        (ALTOS_ESCARPA_LOCATION, 41),
+        (ALTOS_PONTES_LOCATION, 43),
+        (ALTOS_PEDREIRAS_LOCATION, 45),
+        (ALTOS_BASTILHA_LOCATION, 47),
+    ),
+    CONFINS_ULTIMO_REFUGIO_LABEL: (
+        (CONFINS_MARCHA_LOCATION, 51),
+        (CONFINS_ESTRADAS_AUSENTES_LOCATION, 53),
+        (CONFINS_FRATURAS_LIMIAR_LOCATION, 55),
+        (CONFINS_NO_CENTRAL_LOCATION, 57),
+    ),
 }
 
 
@@ -5301,7 +5344,8 @@ class RoadService:
         if region_key == "tdo":
             return True
         if region_key == "vde":
-            return await self._p7_completed(s, c.id)
+            # Missões removidas (2026-12-02): a história não libera mais os Vales.
+            return False
         if region_key == "nareth":
             return await self._nareth_region_open(s, c.id)
         if region_key == "varzeas":
@@ -5559,8 +5603,26 @@ class RoadService:
             return await self._available_local_profile(s, c, world, "explore")
         return await self._available_local_profile(s, c, world, "hunt")
 
+    async def _hub_desbravar_profile(self, c, world):
+        """Desbravar no Refúgio e nas vilas (decisão do autor 2026-12-02).
+
+        O hub usa as listas de criaturas e eventos dos Locais da própria Região.
+        Vale só o nível que cada Local já exigia; nenhum número novo.
+        """
+        delegates = HUB_DESBRAVAR_DELEGATES.get(world.location)
+        if not delegates:
+            return None
+        eligible = [
+            HUNT_PROFILES[local_id]
+            for local_id, min_level in delegates
+            if c.level >= min_level and local_id in HUNT_PROFILES
+        ]
+        return random.choice(eligible) if eligible else None
+
     async def _available_local_profile(self, s, c, world, activity_kind: str):
         profile = hunt_profile_for_location(world.location) if world is not None else None
+        if profile is None and world is not None and activity_kind == "explore":
+            return await self._hub_desbravar_profile(c, world)
         if profile is None:
             return None
         if activity_kind == "explore" and await self._passage_arrival_open(

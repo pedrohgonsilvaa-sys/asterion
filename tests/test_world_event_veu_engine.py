@@ -11,10 +11,12 @@ from sqlalchemy import select, update
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
+from asterion.domain import veu_combat as vc
 from asterion.infrastructure.db.models import (
     Character,
     CharacterActiveArtSlot,
     VeuEventAction,
+    VeuEventNucleus,
     VeuEventParticipant,
 )
 from tests.test_world_event_veu_application import SERVER, SLOT, _characters
@@ -101,8 +103,68 @@ async def test_kit_debuff_lands_through_the_engine_round_lasts_two_rounds_and_ex
         assert (effects[0]["remaining"] if effects else None) == expected
 
 
+@pytest.mark.asyncio
+async def test_an_attack_debuff_changes_the_damage_the_engine_measures(svc, database):
+    occurrence, (clean, hurt, _c) = await _arena(svc, database, 791000)
+    for character in (clean, hurt):
+        await svc.enter_nucleus(occurrence, character, "A", now=NOW)
+    await _set_participant(
+        database, occurrence, hurt,
+        combat_state=vc.PlayerUnit(
+            hurt, Decimal(1), Decimal(1), Decimal(1),
+            effects=[vc.PlayerEffect("veu:test", "attack", Decimal("0.50"), 2)],
+        ).state_data(),
+    )
+    round_ = await svc.open_round(occurrence, "A", now=NOW)
+    for character in (clean, hurt):
+        await svc.register_action(round_.id, character, "attack", target_ref="VEU-02", now=NOW)
+    async with database[1].begin() as session:
+        nucleus = await session.scalar(
+            select(VeuEventNucleus).where(VeuEventNucleus.nucleus_key == "A")
+        )
+        participants = (
+            await session.scalars(
+                select(VeuEventParticipant).where(
+                    VeuEventParticipant.character_id.in_([clean, hurt])
+                )
+            )
+        ).all()
+        actions = (await session.scalars(select(VeuEventAction))).all()
+        enemies = {c: vc.EnemyUnit.from_data(c, d) for c, d in nucleus.enemy_state.items()}
+        inputs = await EngineRoundSimulator().prepare(session, participants, actions, enemies, "k")
+    damage = {intent.character_id: intent.damage for intent in inputs.intents}
+    assert damage[clean] > damage[hurt] > 0  # ATQ −50% pelo Fighter.stat do motor
 
 
+@pytest.mark.asyncio
+async def test_defense_debuff_is_read_by_the_engine_stat_for_incoming_damage(svc, database):
+    occurrence, (hero, _a, _b) = await _arena(svc, database, 792000)
+    await svc.enter_nucleus(occurrence, hero, "A", now=NOW)
+    await _set_participant(
+        database, occurrence, hero,
+        combat_state=vc.PlayerUnit(
+            hero, Decimal(1), Decimal(1), Decimal(1),
+            effects=[vc.PlayerEffect("veu:test", "defense", Decimal("0.50"), 2)],
+        ).state_data(),
+    )
+    round_ = await svc.open_round(occurrence, "A", now=NOW)
+    async with database[1].begin() as session:
+        participants = (await session.scalars(select(VeuEventParticipant))).all()
+        nucleus = await session.scalar(select(VeuEventNucleus))
+        enemies = {c: vc.EnemyUnit.from_data(c, d) for c, d in nucleus.enemy_state.items()}
+        inputs = await EngineRoundSimulator().prepare(session, participants, [], enemies, "k")
+    reduced = inputs.players[hero].defense
+    async with database[1].begin() as session:
+        await session.execute(
+            update(VeuEventParticipant).values(combat_state={})
+        )
+    async with database[1].begin() as session:
+        participants = (await session.scalars(select(VeuEventParticipant))).all()
+        nucleus = await session.scalar(select(VeuEventNucleus))
+        enemies = {c: vc.EnemyUnit.from_data(c, d) for c, d in nucleus.enemy_state.items()}
+        clean = await EngineRoundSimulator().prepare(session, participants, [], enemies, "k")
+    assert reduced == clean.players[hero].defense * Decimal("0.5")
+    assert round_.round_number == 1
 
 
 @pytest.mark.asyncio
