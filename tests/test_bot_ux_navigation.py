@@ -107,7 +107,7 @@ async def test_stale_road_callbacks_on_unknown_location_only_restore_safe_menu(d
     bot.session.make_request = AsyncMock(return_value=True)
 
     for update_id, callback in enumerate(
-        ("road:route:charneca", "road:explore:start"),
+        ("road:explore:start", "road:explore:start"),
         start=883411,
     ):
         await dispatcher.feed_raw_update(

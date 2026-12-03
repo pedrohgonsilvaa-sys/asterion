@@ -1,24 +1,20 @@
 """Passagens para outras Regiões (decisão do autor 2026-11-29, Entrega 3).
 
 Cada Desbravar numa Região tem 5% de chance de achar a Passagem para a Região
-seguinte. A Passagem libera a Região no Mapa (soma à liberação pela história)
-e concede o Braseiro do 1º Local dela, sem trava de nível.
+seguinte. A Passagem libera a Região no Mapa e concede o Braseiro da vila dela
+(decisão do autor 2026-12-02: sem Locais navegáveis), sem trava de nível.
 """
 
 from asterion.domain.road import (
-    ALTOS_ESCARPA_BRAZIER,
-    ALTOS_ESCARPA_LOCATION,
+    ALTOS_ABRIGO_BRAZIER,
     ALTOS_REGION,
-    CONFINS_MARCHA_LOCATION,
-    CONFINS_MARCO_DUPLO_BRAZIER,
     CONFINS_REGION,
-    NARETH_BRAZIER_HORIZONTE,
-    NARETH_CAMPINAS_LOCATION,
-    VARZEAS_DIQUES_BRAZIER,
-    VARZEAS_DIQUES_LOCATION,
-    VDE_GARGANTA_BRAZIER,
-    VDE_GARGANTA_LOCATION,
+    CONFINS_TESTEMUNHA_BRAZIER,
+    NARETH_BRAZIER_POSTO,
+    VARZEAS_PORTO_BRAZIER,
 )
+
+VDE_VIGILIA_BRAZIER = "vde.brazier.vigilia_do_vale"
 
 PASSAGE_PERCENT = 5
 
@@ -37,23 +33,13 @@ REGION_NAMES = {
     "confins": CONFINS_REGION,
 }
 
-# Decisão do autor 2026-11-29: o Braseiro de chegada é o do 1º Local da Região.
+# Decisão do autor 2026-12-02: a Passagem libera a vila da Região de chegada.
 PASSAGE_BRAZIER = {
-    "vde": VDE_GARGANTA_BRAZIER,
-    "nareth": NARETH_BRAZIER_HORIZONTE,
-    "varzeas": VARZEAS_DIQUES_BRAZIER,
-    "altos": ALTOS_ESCARPA_BRAZIER,
-    "confins": CONFINS_MARCO_DUPLO_BRAZIER,
-}
-
-# Decisão do autor 2026-11-29: com a Passagem, o Desbravar fica liberado no Local
-# de chegada (só nele), sem as Missões da Região, para a corrente seguir até os Confins.
-PASSAGE_ARRIVAL_LOCAL = {
-    "vde": VDE_GARGANTA_LOCATION,
-    "nareth": NARETH_CAMPINAS_LOCATION,
-    "varzeas": VARZEAS_DIQUES_LOCATION,
-    "altos": ALTOS_ESCARPA_LOCATION,
-    "confins": CONFINS_MARCHA_LOCATION,
+    "vde": VDE_VIGILIA_BRAZIER,
+    "nareth": NARETH_BRAZIER_POSTO,
+    "varzeas": VARZEAS_PORTO_BRAZIER,
+    "altos": ALTOS_ABRIGO_BRAZIER,
+    "confins": CONFINS_TESTEMUNHA_BRAZIER,
 }
 
 PASSAGE_RESULT_PREFIX = "explore.passage."

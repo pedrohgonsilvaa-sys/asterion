@@ -214,7 +214,7 @@ async def test_permanent_brazier_rest_recovers_individual_without_economic_chang
         1, expected_brazier_id=brazier_id
     )
     assert view is not None
-    assert view.location == location
+    assert view.location == _hub_of(location)
     assert view.hp == Decimal("100")
     async with database[1]() as session:
         c = await session.scalar(select(Character).where(Character.id == character_id))
@@ -228,7 +228,14 @@ async def test_permanent_brazier_rest_recovers_individual_without_economic_chang
         assert [(row.consumable_id, row.quantity) for row in consumables] == [
             ("consumable.heal.vde.ii", 3)
         ]
-        assert world.region == region_name and world.location == location
+        assert world.region == region_name and world.location == _hub_of(location)
+
+
+def _hub_of(location):
+    """Sem Locais navegáveis, o personagem descansa e volta ao hub da Região."""
+    from asterion.application.road import MAP_REGION_HUBS
+
+    return MAP_REGION_HUBS[RoadService._travel_region(location)]
 
 
 async def test_all_five_vales_permanent_braziers_allow_individual_rest(database):
@@ -238,7 +245,7 @@ async def test_all_five_vales_permanent_braziers_allow_individual_rest(database)
         brazier_id = BRAZIER_FOR_LOCATION[location]
         await _seed_brazier_character(database, actor, location, brazier_id)
         view = await service.rest(actor, expected_brazier_id=brazier_id)
-        assert view is not None and view.location == location
+        assert view is not None and view.location == _hub_of(location)
         assert view.hp == Decimal("100")
 
 
@@ -257,7 +264,7 @@ async def test_every_catalogued_permanent_brazier_allows_rest(database):
             )
         view = await service.rest(actor, expected_brazier_id=brazier_id)
         assert view is not None, (brazier_id, location)
-        assert view.location == location
+        assert view.location == _hub_of(location)
         assert view.hp == Decimal("100")
 
 
@@ -287,11 +294,11 @@ async def test_rest_rejects_unknown_brazier_wrong_server_level_and_stale_callbac
     assert await RoadService(database[1], "other-server").rest(
         1, expected_brazier_id=brazier_id
     ) is None
+    # Braseiro de outra Região não serve para descansar (decisão do autor 2026-12-02).
     async with database[1].begin() as session:
         c = await session.get(Character, character_id)
-        c.level = 50
         c.hp = Decimal("20")
-    assert await service.rest(1, expected_brazier_id=brazier_id) is None
+    assert await service.rest(1, expected_brazier_id=BRAZIER_FOR_LOCATION[REFUGE]) is None
     async with database[1]() as session:
         c = await session.get(Character, character_id)
         assert c.hp == Decimal("20")

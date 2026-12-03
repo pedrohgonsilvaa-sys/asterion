@@ -54,16 +54,15 @@ from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
-from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.hub_discovery import (
     REGION_DISCOVERABLE_BRAZIERS,
     REGION_DISCOVERABLE_DUNGEONS,
     brazier_find_percent,
     dungeon_find_percent,
 )
+from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.region_passage import (
     NEXT_REGION,
-    PASSAGE_ARRIVAL_LOCAL,
     PASSAGE_BRAZIER,
     PASSAGE_PERCENT,
     REGION_NAMES,
@@ -949,6 +948,11 @@ class RoadService:
             )
             if active is not None:
                 return None
+            # Decisão do autor 2026-12-02: sem Locais navegáveis. Quem estava num Local
+            # antigo volta ao hub da Região (menu principal); nada é apagado do banco.
+            hub_location = MAP_REGION_HUBS[self._travel_region(world.location)]
+            if world.location != hub_location:
+                world.location = hub_location
             if world.location in {CHARNECA, BOSQUE, RUINS}:
                 if not await self._tdo_local_open(s, c, world.location):
                     return None
@@ -1137,7 +1141,7 @@ class RoadService:
             # Reaching this point guarantees there is no active encounter whose
             # state could be mutated or resumed after the rest.
             c.hp = c.max_hp
-            location = world.location
+            location = hub_location
 
         view = await self.resume(actor)
         if view is None or view.location != location:
@@ -5354,13 +5358,6 @@ class RoadService:
             )
         )
 
-    async def _passage_arrival_open(self, s, c, world, local_id: str) -> bool:
-        """Desbravar no Local de chegada da Passagem, sem Missões nem nível."""
-        region_key = self._travel_region(world.location)
-        return PASSAGE_ARRIVAL_LOCAL.get(region_key) == local_id and (
-            await self._region_passage_found(s, c.id, region_key)
-        )
-
     async def _region_story_open(self, s, c, region_key: str) -> bool:
         """Região liberada pela história (Missões/Prólogo), como o Mapa já mostra."""
         if region_key == "tdo":
@@ -5713,7 +5710,7 @@ class RoadService:
             return await self._available_local_profile(s, c, world, "explore")
         return await self._available_local_profile(s, c, world, "hunt")
 
-    async def _hub_desbravar_profile(self, c, world):
+    async def _hub_desbravar_profile(self, s, c, world):
         """Desbravar no Refúgio e nas vilas (decisão do autor 2026-12-02).
 
         O hub usa as listas de criaturas e eventos dos Locais da própria Região.
@@ -5727,18 +5724,23 @@ class RoadService:
             for local_id, min_level in delegates
             if c.level >= min_level and local_id in HUNT_PROFILES
         ]
+        if not eligible and await self._region_passage_found(
+            s, c.id, self._travel_region(world.location)
+        ):
+            # A Passagem libera o Desbravar na vila de chegada, sem trava de nível.
+            eligible = [HUNT_PROFILES[delegates[0][0]]]
         return random.choice(eligible) if eligible else None
 
     async def _available_local_profile(self, s, c, world, activity_kind: str):
         profile = hunt_profile_for_location(world.location) if world is not None else None
-        if profile is None and world is not None and activity_kind == "explore":
-            return await self._hub_desbravar_profile(c, world)
+        if (
+            world is not None
+            and activity_kind == "explore"
+            and world.location in HUB_DESBRAVAR_DELEGATES
+        ):
+            return await self._hub_desbravar_profile(s, c, world)
         if profile is None:
             return None
-        if activity_kind == "explore" and await self._passage_arrival_open(
-            s, c, world, profile.local_id
-        ):
-            return profile
         if profile.local_id in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             # v1.0.18 (33.16 crit. 5): Local descoberto tem Caçada e Desbravar sem Missão
             # nem nível mínimo; o portão é só a descoberta.
@@ -7348,13 +7350,10 @@ class RoadService:
         else:
             # Every other known travel location must be handled explicitly above.
             return self._invalid_location_view(c, world)
-        if (
-            not explore_enabled
-            and hunt_profile is not None
-            and await self._passage_arrival_open(s, c, world, hunt_profile.local_id)
-        ):
-            # Decisão do autor 2026-11-29: a Passagem libera o Desbravar no Local de chegada.
-            explore_enabled = True
+        if world.location in HUB_DESBRAVAR_DELEGATES:
+            # Decisão do autor 2026-12-02: o Desbravar do hub vale pelas listas dos Locais
+            # da Região, sem as travas de Missão que os Locais tinham.
+            explore_enabled = await self._hub_desbravar_profile(s, c, world) is not None
         kind_by_location = {
             ROAD: "road",
             REFUGE: "refuge",

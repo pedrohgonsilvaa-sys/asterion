@@ -12,11 +12,10 @@ from asterion.domain.region_passage import (
     passage_text,
 )
 from asterion.domain.road import (
-    ALTOS_ESCARPA_BRAZIER,
-    CONFINS_MARCO_DUPLO_BRAZIER,
-    NARETH_BRAZIER_HORIZONTE,
-    VARZEAS_DIQUES_BRAZIER,
-    VDE_GARGANTA_BRAZIER,
+    ALTOS_ABRIGO_BRAZIER,
+    CONFINS_TESTEMUNHA_BRAZIER,
+    NARETH_BRAZIER_POSTO,
+    VARZEAS_PORTO_BRAZIER,
 )
 from asterion.infrastructure.db.models import (
     Brazier,
@@ -44,13 +43,13 @@ def test_passage_rules_follow_the_author_decision():
         "altos": "confins",
     }
     assert "confins" not in NEXT_REGION
-    # Braseiro de chegada = o do 1º Local da Região seguinte.
+    # Braseiro de chegada = o da vila da Região seguinte (decisão do autor 2026-12-02).
     assert PASSAGE_BRAZIER == {
-        "vde": VDE_GARGANTA_BRAZIER,
-        "nareth": NARETH_BRAZIER_HORIZONTE,
-        "varzeas": VARZEAS_DIQUES_BRAZIER,
-        "altos": ALTOS_ESCARPA_BRAZIER,
-        "confins": CONFINS_MARCO_DUPLO_BRAZIER,
+        "vde": VIGILIA_BRAZIER,
+        "nareth": NARETH_BRAZIER_POSTO,
+        "varzeas": VARZEAS_PORTO_BRAZIER,
+        "altos": ALTOS_ABRIGO_BRAZIER,
+        "confins": CONFINS_TESTEMUNHA_BRAZIER,
     }
     assert passage_text("vde") == (
         "Uma trilha esquecida se abre diante de você. Do outro lado, Vales dos Enforcados "
@@ -122,7 +121,7 @@ async def test_desbravar_finds_the_passage_on_a_roll_below_five_percent(database
     assert view.result_id == "explore.passage.vde"
     assert await _passages(database, character_id) == ["vde"]
     # Braseiro de chegada concedido no Nv. 1, sem trava de nível.
-    assert VDE_GARGANTA_BRAZIER in await _braziers(database, character_id)
+    assert VIGILIA_BRAZIER in await _braziers(database, character_id)
     async with database[1]() as session:
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character_id)
@@ -141,7 +140,7 @@ async def test_desbravar_misses_the_passage_on_a_roll_of_five_or_more(database, 
     assert view is not None
     assert view.result_text != passage_text("vde")
     assert await _passages(database, characters[ACTOR]) == []
-    assert VDE_GARGANTA_BRAZIER not in await _braziers(database, characters[ACTOR])
+    assert VIGILIA_BRAZIER not in await _braziers(database, characters[ACTOR])
 
 
 @pytest.mark.asyncio
@@ -185,7 +184,7 @@ async def test_confins_has_no_next_region_to_draw(database):
 async def test_passage_region_shows_on_the_map_and_story_stays_untouched(
     database, monkeypatch
 ):
-    from asterion.application.road import VDE_GARGANTA
+    from asterion.application.road import VDE_VIGILIA
 
     _pin_passage_draw(monkeypatch, 0)
     characters, road = await _seed_hunters(database, 1)
@@ -193,7 +192,7 @@ async def test_passage_region_shows_on_the_map_and_story_stays_untouched(
 
     await road.explore(ACTOR)
 
-    assert await road.passage_known_locations(ACTOR) == {VDE_GARGANTA}
+    assert await road.passage_known_locations(ACTOR) == {VDE_VIGILIA}
     # A Passagem não conclui Missão nem grava Unlock de história.
     async with database[1]() as session:
         assert await session.scalar(
@@ -215,7 +214,7 @@ async def test_passage_region_shows_on_the_map_and_story_stays_untouched(
 async def test_map_teleports_to_the_passage_brazier_from_the_terras_do_ocaso(
     database, monkeypatch
 ):
-    from asterion.application.road import REFUGE, VDE_GARGANTA
+    from asterion.application.road import REFUGE, VDE_VIGILIA
 
     _pin_passage_draw(monkeypatch, 0)
     characters, road = await _seed_hunters(database, 1)
@@ -225,8 +224,8 @@ async def test_map_teleports_to_the_passage_brazier_from_the_terras_do_ocaso(
 
     view = await road.travel_map_region(ACTOR, "vde")
 
-    assert view is not None and view.location == VDE_GARGANTA
-    assert await _location(database, character_id) == VDE_GARGANTA
+    assert view is not None and view.location == VDE_VIGILIA
+    assert await _location(database, character_id) == VDE_VIGILIA
 
     # E volta pelo Mapa para as Terras do Ocaso (Braseiro do Refúgio conhecido).
     async with database[1].begin() as session:
@@ -241,7 +240,7 @@ async def test_map_refuses_a_region_released_by_neither_story_nor_passage(databa
     character_id = characters[ACTOR]
     # Mesmo com o Braseiro conhecido, sem P7 nem Passagem a Região segue travada.
     async with database[1].begin() as session:
-        session.add(Brazier(character_id=character_id, brazier_id=VDE_GARGANTA_BRAZIER))
+        session.add(Brazier(character_id=character_id, brazier_id=VIGILIA_BRAZIER))
 
     assert await road.travel_map_region(ACTOR, "vde") is None
     assert await road.travel_map_region(ACTOR, "nareth") is None
@@ -249,17 +248,17 @@ async def test_map_refuses_a_region_released_by_neither_story_nor_passage(databa
 
 
 @pytest.mark.asyncio
-async def test_passage_releases_desbravar_at_the_arrival_local_without_missions(
+async def test_passage_releases_the_arrival_village_without_missions(
     database, monkeypatch
 ):
-    from asterion.application.road import VDE_GARGANTA
+    from asterion.application.road import VDE_VIGILIA
 
     _pin_passage_draw(monkeypatch, 0)
     characters, road = await _seed_hunters(database, 1)
     found = await road.explore(ACTOR)
     await road.acknowledge_result(ACTOR, found.attempt_id)
     arrived = await road.travel_map_region(ACTOR, "vde")
-    assert arrived is not None and arrived.location == VDE_GARGANTA
+    assert arrived is not None and arrived.location == VDE_VIGILIA
     assert arrived.explore_enabled is True
 
     # Sem rolagem de Passagem: Desbravar comum na Garganta, sem a P7.
@@ -277,23 +276,8 @@ async def test_passage_releases_desbravar_at_the_arrival_local_without_missions(
 
 
 @pytest.mark.asyncio
-async def test_arrival_local_without_passage_keeps_desbravar_locked(database):
-    from asterion.application.road import VDE_GARGANTA
-
-    characters, road = await _seed_hunters(database, 1)
-    async with database[1].begin() as session:
-        world = await session.get(WorldState, characters[ACTOR])
-        world.location = VDE_GARGANTA
-        world.region = "Vales dos Enforcados"
-
-    assert await road.explore(ACTOR) is None
-    view = await road.resume(ACTOR)
-    assert view is None or not view.explore_enabled
-
-
-@pytest.mark.asyncio
 async def test_passage_chain_reaches_the_next_passage(database, monkeypatch):
-    from asterion.application.road import NARETH_CAMPINAS_LABEL, VDE_GARGANTA
+    from asterion.application.road import NARETH_POSTO_LABEL, VDE_VIGILIA
 
     _pin_passage_draw(monkeypatch, 0)
     characters, road = await _seed_hunters(database, 1)
@@ -301,12 +285,12 @@ async def test_passage_chain_reaches_the_next_passage(database, monkeypatch):
     to_vde = await road.explore(ACTOR)
     assert to_vde.result_text == passage_text("vde")
     await road.acknowledge_result(ACTOR, to_vde.attempt_id)
-    assert (await road.travel_map_region(ACTOR, "vde")).location == VDE_GARGANTA
+    assert (await road.travel_map_region(ACTOR, "vde")).location == VDE_VIGILIA
 
     to_nareth = await road.explore(ACTOR)
     assert to_nareth.result_text == passage_text("nareth")
     await road.acknowledge_result(ACTOR, to_nareth.attempt_id)
-    assert (await road.travel_map_region(ACTOR, "nareth")).location == NARETH_CAMPINAS_LABEL
+    assert (await road.travel_map_region(ACTOR, "nareth")).location == NARETH_POSTO_LABEL
 
     to_varzeas = await road.explore(ACTOR)
     assert to_varzeas.result_text == passage_text("varzeas")
@@ -315,6 +299,6 @@ async def test_passage_chain_reaches_the_next_passage(database, monkeypatch):
         "varzeas",
         "vde",
     ]
-    assert {VDE_GARGANTA_BRAZIER, NARETH_BRAZIER_HORIZONTE, VARZEAS_DIQUES_BRAZIER} <= (
+    assert {VIGILIA_BRAZIER, NARETH_BRAZIER_POSTO, VARZEAS_PORTO_BRAZIER} <= (
         await _braziers(database, characters[ACTOR])
     )

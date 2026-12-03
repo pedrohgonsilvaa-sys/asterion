@@ -6,7 +6,6 @@ from asterion.application.character_surfaces import KnowledgeView
 from asterion.bot import map_ui
 from asterion.bot.character_surfaces_ui import render_codex_category, render_codex_root
 from asterion.bot.ui_format import identity
-from asterion.domain.tdo_hub import TEXTO_CAMARA_POS_P6, TEXTO_CAMARA_PRE_P6
 
 
 def _labels(screen) -> list[list[str]]:
@@ -43,43 +42,6 @@ def test_map_root_lists_known_regions_and_returns_to_menu():
     assert _labels(screen) == [["🌘 Terras do Ocaso"], ["↩️ Retornar"]]
     # Decisão do autor 2026-11-29: tocar na Região teleporta até ela.
     assert _callbacks(screen) == ["world:map:go:tdo", "menu:back"]
-
-
-def test_tdo_region_lists_only_known_locals_without_level_or_brazier():
-    known = {"Refúgio do Ocaso", "Charneca da Fuligem", "Câmara do Poente", "Estrada das Cinzas"}
-    screen = map_ui.render_tdo_region(known)
-    assert screen.text.startswith("🌘 <b>Terras do Ocaso</b>\n\n<i>Uma região marcada")
-    assert _labels(screen) == [
-        ["🛖 Refúgio do Ocaso"],
-        ["🌫️ Charneca da Fuligem"],
-        ["🕯️ Câmara do Poente"],
-        ["↩️ Retornar"],
-    ]
-    assert "Nv." not in screen.text and "Braseiro" not in screen.text
-    assert _callbacks(screen)[-1] == "world:map"
-    everything = {"Refúgio do Ocaso", "Charneca da Fuligem", "Bosque Calcinado",
-                  "Ruínas do Vigia", "Câmara do Poente"}
-    assert [row[0] for row in _labels(map_ui.render_tdo_region(everything))][:-1] == [
-        "🛖 Refúgio do Ocaso",
-        "🌫️ Charneca da Fuligem",
-        "🌲 Bosque Calcinado",
-        "🏚️ Ruínas do Vigia",
-        "🕯️ Câmara do Poente",
-    ]
-
-
-def test_tdo_local_is_title_description_and_back_only():
-    charneca = map_ui.render_tdo_local("charneca")
-    assert charneca.text == (
-        "🌫️ <b>Charneca da Fuligem</b>\n\n<i>" + map_ui.CHARNECA_TEXT + "</i>"
-    )
-    assert _labels(charneca) == [["↩️ Retornar"]]
-    assert _callbacks(charneca) == ["world:map:region:tdo"]
-    assert "Ir para o Local" not in str(_labels(charneca))
-    assert TEXTO_CAMARA_PRE_P6 in map_ui.render_tdo_local("camara").text
-    assert TEXTO_CAMARA_POS_P6 in map_ui.render_tdo_local("camara", p6_completed=True).text
-    # Sem texto canônico, nenhuma descrição é inventada.
-    assert map_ui.render_tdo_local("bosque").text == "🌲 <b>Bosque Calcinado</b>"
 
 
 # ---- §19 Missões ---------------------------------------------------------------------
