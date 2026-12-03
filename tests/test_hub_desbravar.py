@@ -30,7 +30,7 @@ async def test_desbravar_at_the_refuge_does_not_move_the_character(database):
 
 
 @pytest.mark.asyncio
-async def test_vila_needs_the_level_each_local_already_required(database):
+async def test_vila_has_no_minimum_level(database):
     characters, road = await _seed_hunters(database, 1)
     async with database[1].begin() as session:
         world = await session.get(WorldState, characters[ACTOR])

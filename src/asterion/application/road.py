@@ -815,7 +815,8 @@ MAP_REGION_HUBS = {
 }
 
 
-# Hub -> (Local cujas listas o Desbravar usa, nível mínimo que o Local já exigia).
+# Hub -> (Local cujas listas o Desbravar usa, nível mínimo). Decisão do autor 2026-12-03:
+# sem nível mínimo nos hubs; qualquer nível pode desbravar em qualquer Região.
 HUB_DESBRAVAR_DELEGATES = {
     REFUGE: (
         (ROAD_LOCATION, 0),
@@ -825,33 +826,33 @@ HUB_DESBRAVAR_DELEGATES = {
     ),
     VDE_VIGILIA: (
         (VDE_GARGANTA_LOCATION, 0),
-        (VDE_MATA_LOCATION, 13),
-        (VDE_BAIXIOS_LOCATION, 15),
-        (VDE_CLAUSTRO_LOCATION, 18),
+        (VDE_MATA_LOCATION, 0),
+        (VDE_BAIXIOS_LOCATION, 0),
+        (VDE_CLAUSTRO_LOCATION, 0),
     ),
     NARETH_POSTO_LABEL: (
-        (NARETH_CAMPINAS_LOCATION, 21),
+        (NARETH_CAMPINAS_LOCATION, 0),
         (NARETH_CANAIS_LOCATION, 0),
         (NARETH_CAMPOS_LOCATION, 0),
         (NARETH_OBSERVATORIO_LOCATION, 0),
     ),
     VARZEAS_PORTO_LABEL: (
-        (VARZEAS_DIQUES_LOCATION, 31),
-        (VARZEAS_BREJOS_LOCATION, 33),
-        (VARZEAS_HORTOS_LOCATION, 35),
-        (VARZEAS_GALERIAS_LOCATION, 37),
+        (VARZEAS_DIQUES_LOCATION, 0),
+        (VARZEAS_BREJOS_LOCATION, 0),
+        (VARZEAS_HORTOS_LOCATION, 0),
+        (VARZEAS_GALERIAS_LOCATION, 0),
     ),
     ALTOS_ABRIGO_LABEL: (
-        (ALTOS_ESCARPA_LOCATION, 41),
-        (ALTOS_PONTES_LOCATION, 43),
-        (ALTOS_PEDREIRAS_LOCATION, 45),
-        (ALTOS_BASTILHA_LOCATION, 47),
+        (ALTOS_ESCARPA_LOCATION, 0),
+        (ALTOS_PONTES_LOCATION, 0),
+        (ALTOS_PEDREIRAS_LOCATION, 0),
+        (ALTOS_BASTILHA_LOCATION, 0),
     ),
     CONFINS_ULTIMO_REFUGIO_LABEL: (
-        (CONFINS_MARCHA_LOCATION, 51),
-        (CONFINS_ESTRADAS_AUSENTES_LOCATION, 53),
-        (CONFINS_FRATURAS_LIMIAR_LOCATION, 55),
-        (CONFINS_NO_CENTRAL_LOCATION, 57),
+        (CONFINS_MARCHA_LOCATION, 0),
+        (CONFINS_ESTRADAS_AUSENTES_LOCATION, 0),
+        (CONFINS_FRATURAS_LIMIAR_LOCATION, 0),
+        (CONFINS_NO_CENTRAL_LOCATION, 0),
     ),
 }
 
@@ -5607,7 +5608,7 @@ class RoadService:
         """Desbravar no Refúgio e nas vilas (decisão do autor 2026-12-02).
 
         O hub usa as listas de criaturas e eventos dos Locais da própria Região.
-        Vale só o nível que cada Local já exigia; nenhum número novo.
+        Sem nível mínimo (decisão do autor 2026-12-03); nenhum número novo.
         """
         delegates = HUB_DESBRAVAR_DELEGATES.get(world.location)
         if not delegates:
