@@ -1,6 +1,7 @@
 """Application services for the post-P1 Road hunt and exploration loop."""
 # ruff: noqa: E501
 
+import random
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
@@ -144,6 +145,7 @@ from asterion.domain.road import (
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_LOCATION,
     EXPLORATION_PROFILES,
+    HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
     MATERIAL_POOLS,
     NARETH_BASIC_MATERIAL_CREATURE_IDS,
@@ -290,7 +292,6 @@ from asterion.infrastructure.db.models import (
     PendingItem,
     PvpveCollision,
     PvpveCollisionMember,
-    Quest,
     RegionPassage,
     RewardComponent,
     RewardEvent,
@@ -779,9 +780,6 @@ class RoadView:
     pvpve_queue_id: UUID | None = None
     # v1.0.18 (33.3): a tela da Câmara lê a P6 de quem vê (progresso individual).
     camara_p6_completed: bool = False
-    # v1.0.18 (UI 66.1 item 6): durante P1 em andamento, Caçada e Desbravar da
-    # Estrada ficam escondidos (nem linha de "indisponível" aparece).
-    activities_hidden: bool = False
 
 
 def _exploration_local_id(profile) -> str:
@@ -814,6 +812,48 @@ MAP_REGION_HUBS = {
     "varzeas": VARZEAS_PORTO_LABEL,
     "altos": ALTOS_ABRIGO_LABEL,
     "confins": CONFINS_ULTIMO_REFUGIO_LABEL,
+}
+
+
+# Hub -> (Local cujas listas o Desbravar usa, nível mínimo). Decisão do autor 2026-12-03:
+# sem nível mínimo nos hubs; qualquer nível pode desbravar em qualquer Região.
+HUB_DESBRAVAR_DELEGATES = {
+    REFUGE: (
+        (ROAD_LOCATION, 0),
+        (CHARNECA_LOCATION, 0),
+        (BOSQUE_LOCATION, 0),
+        (RUINS_LOCATION, 0),
+    ),
+    VDE_VIGILIA: (
+        (VDE_GARGANTA_LOCATION, 0),
+        (VDE_MATA_LOCATION, 0),
+        (VDE_BAIXIOS_LOCATION, 0),
+        (VDE_CLAUSTRO_LOCATION, 0),
+    ),
+    NARETH_POSTO_LABEL: (
+        (NARETH_CAMPINAS_LOCATION, 0),
+        (NARETH_CANAIS_LOCATION, 0),
+        (NARETH_CAMPOS_LOCATION, 0),
+        (NARETH_OBSERVATORIO_LOCATION, 0),
+    ),
+    VARZEAS_PORTO_LABEL: (
+        (VARZEAS_DIQUES_LOCATION, 0),
+        (VARZEAS_BREJOS_LOCATION, 0),
+        (VARZEAS_HORTOS_LOCATION, 0),
+        (VARZEAS_GALERIAS_LOCATION, 0),
+    ),
+    ALTOS_ABRIGO_LABEL: (
+        (ALTOS_ESCARPA_LOCATION, 0),
+        (ALTOS_PONTES_LOCATION, 0),
+        (ALTOS_PEDREIRAS_LOCATION, 0),
+        (ALTOS_BASTILHA_LOCATION, 0),
+    ),
+    CONFINS_ULTIMO_REFUGIO_LABEL: (
+        (CONFINS_MARCHA_LOCATION, 0),
+        (CONFINS_ESTRADAS_AUSENTES_LOCATION, 0),
+        (CONFINS_FRATURAS_LIMIAR_LOCATION, 0),
+        (CONFINS_NO_CENTRAL_LOCATION, 0),
+    ),
 }
 
 
@@ -903,16 +943,6 @@ class RoadService:
             )
             if active is not None:
                 return None
-            if world.location == REFUGE:
-                p1_step = await s.scalar(
-                    select(Quest.step).where(
-                        Quest.character_id == c.id,
-                        Quest.quest_id == "P1",
-                        Quest.status == "active",
-                    )
-                )
-                if p1_step == 1:
-                    return await self._view_for_world(s, c, world)
             if world.location in {CHARNECA, BOSQUE, RUINS}:
                 if not await self._tdo_local_open(s, c, world.location):
                     return None
@@ -937,13 +967,7 @@ class RoadService:
                             Unlock.unlock_id == VDE_CLAUSTRO_BERCO_ROUTE,
                         )
                     )
-                    and await s.scalar(
-                        select(Quest.id).where(
-                            Quest.character_id == c.id,
-                            Quest.quest_id == "P11",
-                            Quest.status == "completed",
-                        )
-                    )
+                    and True
                 ):
                     return None
             elif world.location in NARETH_LOCATIONS:
@@ -972,16 +996,6 @@ class RoadService:
                         )
                     )
                 ):
-                    return None
-            elif not await self._p1_completed(s, c.id):
-                p1_step = await s.scalar(
-                    select(Quest.step).where(
-                        Quest.character_id == c.id,
-                        Quest.quest_id == "P1",
-                        Quest.status == "active",
-                    )
-                )
-                if world.location != REFUGE or p1_step != 1:
                     return None
             return await self._view_for_world(s, c, world)
 
@@ -1161,8 +1175,6 @@ class RoadService:
             )
 
         if region == "tdo":
-            if not await self._p1_completed(s, character.id):
-                return False
             # FINAL v1.0.18: acesso normal = Local descoberto por Explorar,
             # sem P4 nem Nv.8+ (so a descoberta vale).
             if location in {CHARNECA, BOSQUE, RUINS}:
@@ -1350,31 +1362,13 @@ class RoadService:
                 or self._travel_region(world.location) == "tdo"
             ):
                 return None
-            active_p2 = await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == P2_QUEST_ID,
-                    Quest.status == "active",
-                )
-            )
+            active_p2 = None
             if active_p2 is not None:
                 return None
-            active_p3 = await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == P3_QUEST_ID,
-                    Quest.status == "active",
-                )
-            )
+            active_p3 = None
             if active_p3 is not None:
                 return None
-            active_p4 = await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == P4_QUEST_ID,
-                    Quest.status == "active",
-                )
-            )
+            active_p4 = None
             opened_routes = set(
                 (await s.scalars(select(Unlock.unlock_id).where(Unlock.character_id == c.id))).all()
             )
@@ -1417,13 +1411,7 @@ class RoadService:
                 elif pair == VDE_CLAUSTRO_BERCO_ROUTE_ENDPOINTS:
                     gate_ok = bool(
                         await self._has_location(s, c.id, VDE_BERCO_LOCATION)
-                        and await s.scalar(
-                            select(Quest.id).where(
-                                Quest.character_id == c.id,
-                                Quest.quest_id == "P11",
-                                Quest.status == "completed",
-                            )
-                        )
+                        and True
                     )
                     route_unlock = VDE_CLAUSTRO_BERCO_ROUTE
                 elif pair == NARETH_REGION_ROUTE_ENDPOINTS:
@@ -1513,14 +1501,7 @@ class RoadService:
                         route_unlock = VARZEAS_REGION_ENTRY_UNLOCK
                 elif pair == ALTOS_ESCARPA_ABRIGO_ROUTE_ENDPOINTS:
                     if destination == ALTOS_ABRIGO_LABEL:
-                        active_p25_step = await s.scalar(
-                            select(Quest.id).where(
-                                Quest.character_id == c.id,
-                                Quest.quest_id == "P25",
-                                Quest.status == "active",
-                                Quest.step == 6,
-                            )
-                        )
+                        active_p25_step = None
                         gate_ok = bool(
                             active_p25_step
                             or await s.scalar(
@@ -1601,14 +1582,7 @@ class RoadService:
                         )
                 elif pair == CONFINS_MARCHA_REFUGIO_ROUTE_ENDPOINTS:
                     if destination == CONFINS_ULTIMO_REFUGIO_LABEL:
-                        p31 = await s.scalar(
-                            select(Quest).where(
-                                Quest.character_id == c.id,
-                                Quest.quest_id == "P31",
-                                Quest.status == "active",
-                                Quest.step == 5,
-                            )
-                        )
+                        p31 = None
                         already_open = await self._has_location(
                             s, c.id, CONFINS_ULTIMO_REFUGIO_LOCATION
                         )
@@ -1629,13 +1603,7 @@ class RoadService:
                         )
                         route_unlock = CONFINS_MARCHA_ACCESS_UNLOCK
                 elif pair == CONFINS_REFUGIO_ESTRADAS_ROUTE_ENDPOINTS:
-                    p32 = await s.scalar(
-                        select(Quest).where(
-                            Quest.character_id == c.id,
-                            Quest.quest_id == "P32",
-                            Quest.status.in_(("active", "completed")),
-                        )
-                    )
+                    p32 = True
                     if destination == CONFINS_ESTRADAS_AUSENTES_LABEL:
                         gate_ok = bool(
                             world.region == CONFINS_REGION
@@ -1659,13 +1627,7 @@ class RoadService:
                         )
                     route_unlock = CONFINS_ESTRADAS_ACCESS_UNLOCK
                 elif pair == CONFINS_ESTRADAS_FRATURAS_ROUTE_ENDPOINTS:
-                    p33 = await s.scalar(
-                        select(Quest).where(
-                            Quest.character_id == c.id,
-                            Quest.quest_id == "P33",
-                            Quest.status.in_(("active", "completed")),
-                        )
-                    )
+                    p33 = True
                     if destination == CONFINS_FRATURAS_LIMIAR_LABEL:
                         gate_ok = bool(
                             world.region == CONFINS_REGION
@@ -1695,13 +1657,7 @@ class RoadService:
                         )
                     route_unlock = CONFINS_FRATURAS_ACCESS_UNLOCK
                 elif pair == CONFINS_FRATURAS_NO_ROUTE_ENDPOINTS:
-                    p34 = await s.scalar(
-                        select(Quest).where(
-                            Quest.character_id == c.id,
-                            Quest.quest_id == "P34",
-                            Quest.status.in_(("active", "completed")),
-                        )
-                    )
+                    p34 = True
                     gate_ok = bool(
                         world.region == CONFINS_REGION
                         and (c.level >= 57 or CONFINS_NO_CENTRAL_ACCESS_UNLOCK in opened_routes)
@@ -1767,8 +1723,6 @@ class RoadService:
                 if world.location == VDE_CLAUSTRO or destination == VDE_CLAUSTRO:
                     if not await self._p10_started_or_completed(s, c.id):
                         return None
-                elif not await self._p1_completed(s, c.id):
-                    return None
                 source_known = await s.scalar(
                     select(Brazier).where(
                         Brazier.character_id == c.id,
@@ -2080,8 +2034,6 @@ class RoadService:
             c, world = await self._locked_world(s, actor)
             if c is None:
                 return None
-            if not await self._p1_completed(s, c.id):
-                return None
             activity = await s.scalar(
                 select(GameActivity)
                 .where(
@@ -2250,7 +2202,7 @@ class RoadService:
             return group_view
         async with self.sessions.begin() as s:
             c, world = await self._locked_world(s, actor)
-            if c is None or not await self._p1_completed(s, c.id):
+            if c is None:
                 return None
             activity = await s.scalar(
                 select(GameActivity)
@@ -5243,137 +5195,49 @@ class RoadService:
             s, entry, character_id, creature_id, evidence_id, category, points
         )
 
-    async def _p1_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P1",
-                    Quest.status == "completed",
-                )
-            )
-        )
-
     async def _p2_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == P2_QUEST_ID,
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p3_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == P3_QUEST_ID,
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p4_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == P4_QUEST_ID,
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p7_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P7",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p8_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P8",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p8_started_or_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P8",
-                    Quest.status.in_(("active", "completed")),
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p9_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P9",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p9_started_or_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P9",
-                    Quest.status.in_(("active", "completed")),
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p10_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P10",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p10_started_or_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P10",
-                    Quest.status.in_(("active", "completed")),
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _p12_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P12",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _nareth_region_open(self, s, character_id) -> bool:
         return bool(
@@ -5386,26 +5250,12 @@ class RoadService:
         )
 
     async def _nareth_p13_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P13",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _nareth_p13_started_or_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P13",
-                    Quest.status.in_(("active", "completed")),
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _nareth_p13_route_open(self, s, character_id) -> bool:
         return bool(
@@ -5418,26 +5268,12 @@ class RoadService:
         )
 
     async def _nareth_mission_completed(self, s, character_id, quest_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == quest_id,
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _nareth_mission_started_or_completed(self, s, character_id, quest_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == quest_id,
-                    Quest.status.in_(("active", "completed")),
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def travel_map_region(self, actor: int, region_key: str) -> RoadView | None:
         """Teleporte do Mapa para outra Região liberada (decisão do autor 2026-11-29).
@@ -5509,7 +5345,8 @@ class RoadService:
         if region_key == "tdo":
             return True
         if region_key == "vde":
-            return await self._p7_completed(s, c.id)
+            # Missões removidas (2026-12-02): a história não libera mais os Vales.
+            return False
         if region_key == "nareth":
             return await self._nareth_region_open(s, c.id)
         if region_key == "varzeas":
@@ -5639,7 +5476,6 @@ class RoadService:
             or world.location not in TRAVEL_LOCATIONS
             or world.location in {VDE_BERCO, NARETH_CAMARA_LABEL}
             or self._travel_region(world.location) == region_key
-            or not await self._p1_completed(s, c.id)
         ):
             return []
         passage = await self._region_passage_found(s, c.id, region_key)
@@ -5695,13 +5531,7 @@ class RoadService:
         location_id = location_id_for_label(location)
         if location_id is None or not await self._has_location(s, c.id, location_id):
             return False
-        active_mission = await s.scalar(
-            select(Quest.id).where(
-                Quest.character_id == c.id,
-                Quest.quest_id.in_((P2_QUEST_ID, P3_QUEST_ID, P4_QUEST_ID)),
-                Quest.status == "active",
-            )
-        )
+        active_mission = None
         return active_mission is None
 
     async def _tdo_discovered_ids(self, s, character_id) -> set[str]:
@@ -5735,31 +5565,12 @@ class RoadService:
         """
         if destination == REFUGE:
             return origin in HUB_DESTINATION_LABELS and origin != REFUGE
-        if origin == REFUGE and destination == ROAD:
-            p1_step = await s.scalar(
-                select(Quest.step).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == "P1",
-                    Quest.status == "active",
-                )
-            )
-            if p1_step == 1:
-                return True
-        if not await self._p1_completed(s, c.id):
-            return False
         ids = await self._tdo_discovered_ids(s, c.id)
         return destination in hub_destinations(origin, ids)
 
     async def _p6_completed(self, s, character_id) -> bool:
-        return bool(
-            await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == character_id,
-                    Quest.quest_id == "P6",
-                    Quest.status == "completed",
-                )
-            )
-        )
+        # Missões removidas (decisão do autor 2026-12-02): sem trava de missão.
+        return True
 
     async def _has_location(self, s, character_id, location_id) -> bool:
         return bool(
@@ -5793,18 +5604,33 @@ class RoadService:
             return await self._available_local_profile(s, c, world, "explore")
         return await self._available_local_profile(s, c, world, "hunt")
 
+    async def _hub_desbravar_profile(self, c, world):
+        """Desbravar no Refúgio e nas vilas (decisão do autor 2026-12-02).
+
+        O hub usa as listas de criaturas e eventos dos Locais da própria Região.
+        Sem nível mínimo (decisão do autor 2026-12-03); nenhum número novo.
+        """
+        delegates = HUB_DESBRAVAR_DELEGATES.get(world.location)
+        if not delegates:
+            return None
+        eligible = [
+            HUNT_PROFILES[local_id]
+            for local_id, min_level in delegates
+            if c.level >= min_level and local_id in HUNT_PROFILES
+        ]
+        return random.choice(eligible) if eligible else None
+
     async def _available_local_profile(self, s, c, world, activity_kind: str):
         profile = hunt_profile_for_location(world.location) if world is not None else None
+        if profile is None and world is not None and activity_kind == "explore":
+            return await self._hub_desbravar_profile(c, world)
         if profile is None:
             return None
         if activity_kind == "explore" and await self._passage_arrival_open(
             s, c, world, profile.local_id
         ):
             return profile
-        if profile.local_id == ROAD_LOCATION:
-            if not await self._p1_completed(s, c.id):
-                return None
-        elif profile.local_id in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
+        if profile.local_id in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             # v1.0.18 (33.16 crit. 5): Local descoberto tem Caçada e Desbravar sem Missão
             # nem nível mínimo; o portão é só a descoberta.
             if not await self._has_location(s, c.id, profile.local_id):
@@ -6511,13 +6337,7 @@ class RoadService:
                     Unlock.unlock_id == VDE_CLAUSTRO_BERCO_ROUTE,
                 )
             )
-            and await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == "P11",
-                    Quest.status == "completed",
-                )
-            )
+            and True
         )
         p12_complete = await self._p12_completed(s, c.id)
         nareth_access = c.level >= 21 and p12_complete
@@ -6756,20 +6576,8 @@ class RoadService:
             and (location != CONFINS_FRATURAS_LIMIAR_LABEL or confins_fraturas_discovered)
             and (location != CONFINS_NO_CENTRAL_LABEL or confins_no_discovered)
         ) if world.location not in {VDE_BERCO, NARETH_CAMARA_LABEL} else ()
-        active_p3 = await s.scalar(
-            select(Quest.id).where(
-                Quest.character_id == c.id,
-                Quest.quest_id == P3_QUEST_ID,
-                Quest.status == "active",
-            )
-        )
-        active_p4 = await s.scalar(
-            select(Quest.id).where(
-                Quest.character_id == c.id,
-                Quest.quest_id == P4_QUEST_ID,
-                Quest.status == "active",
-            )
-        )
+        active_p3 = None
+        active_p4 = None
         if active_p3 or active_p4:
             brazier_id = None
             brazier_label = None
@@ -6952,35 +6760,12 @@ class RoadService:
             # v1.0.18 (33.1/33.4): hub do Refúgio; sem Travessia dos Braseiros.
             brazier_destinations = ()
             route_destinations = []
-            active_p1 = await s.scalar(
-                select(Quest).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == "P1",
-                    Quest.status == "active",
-                )
-            )
-            active_p2 = await s.scalar(
-                select(Quest.id).where(
-                    Quest.character_id == c.id,
-                    Quest.quest_id == P2_QUEST_ID,
-                    Quest.status == "active",
-                )
-            )
-            if (
-                world.location == REFUGE
-                and active_p1 is not None
-                and active_p1.step == 1
-                and not active_p2
-                and not active_p3
-            ):
-                route_destinations = [ROAD]
-            elif not active_p2 and not active_p3 and await self._p1_completed(s, c.id):
+            if not active_p3:
                 route_destinations = list(
                     hub_destinations(
                         world.location, await self._tdo_discovered_ids(s, c.id)
                     )
                 )
-        activities_hidden = False
         route_available = bool(route_destinations)
         material_table_ready = bool(
             hunt_profile
@@ -7076,11 +6861,6 @@ class RoadService:
         elif world.location in {ROAD, REFUGE, CHARNECA, BOSQUE, RUINS}:
             hunt_enabled = True
             explore_enabled = True
-            if world.location == ROAD and not await self._p1_completed(s, c.id):
-                # UI 66.1 item 6 (L3): escondidos durante P1 em andamento.
-                hunt_enabled = False
-                explore_enabled = False
-                activities_hidden = True
         elif world.location == CAMARA:
             # 33.3: sem Caçada, Desbravar, Ronda, pool próprio nem Braseiro.
             hunt_enabled = False
@@ -7525,7 +7305,6 @@ class RoadService:
             camara_p6_completed=(
                 await self._p6_completed(s, c.id) if world.location == CAMARA else False
             ),
-            activities_hidden=activities_hidden,
         )
 
     async def _locked_world(self, s, actor):

@@ -17,7 +17,6 @@ from asterion.application.action_throttle import (
     release_action_slot,
 )
 from asterion.application.campaign_objectives import lock_campaign_roster
-from asterion.application.p1 import REFUGE, REGION
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.tdo_explore import (
@@ -41,6 +40,9 @@ EXPLORE_ACTION = ACTION_EXPLORE  # L7: nome técnico da ação
 EXPLORE_REWARD_SOURCE = "tdo.explore.discovery."  # + location_id
 CAMARA_CODEX_ENTRY = "codex.location.camara_do_poente"  # §16, L9
 _LABEL_TO_TARGET = {t.label: t for t in EXPLORE_TARGETS}
+
+REGION = "Terras do Ocaso"
+REFUGE = "Refúgio do Ocaso"
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,7 @@
 """Telas locais do Refúgio do Ocaso (Contrato Mestre de Telas UI v1.0.0 §7–§14).
 
 Refúgio-local, Braseiro do Refúgio e os NPCs do abrigo. O HUD principal fica em
-``world_ui.refuge_hud_text``. Regras (descanso, Proficiências, Missões) seguem nos
+``world_ui.refuge_hud_text``. Regras (descanso, Proficiências) seguem nos
 serviços existentes; aqui só há apresentação.
 """
 
@@ -46,7 +46,6 @@ CB_DESBRAVAR = "tdo:explore"
 CB_PROFESSIONS = "character:professions"
 CB_PATH = "character:path"
 CB_FORGE = "forge:root"
-CB_MISSIONS = "world:missions"
 CB_WAREHOUSE = "warehouse:root:refuge"
 
 REFUGE_TEXT = (
@@ -140,9 +139,6 @@ VAEL_LINES = (
     ),
 )
 
-# As etapas de Missão com Alda e Oren seguem no fluxo de Missão existente (``p2:alda``,
-# ``world:oren``, alcançados pelas telas de Missão via ``road:local``); as telas do
-# Refúgio mostram só a descrição e ``↩️ Retornar``.
 
 
 def npc_text(title: str, lines: tuple[str, ...]) -> str:
@@ -157,7 +153,7 @@ def npc_text(title: str, lines: tuple[str, ...]) -> str:
 def render_refuge_local() -> Screen:
     """Refúgio-local (Contrato Mestre de Telas UI v1.0.0 §7): serviços e pessoas do abrigo.
 
-    Sem Travessia (deslocamento regional é pelo Mapa); Missões ficam com Oren; Ofícios,
+    Sem Travessia (deslocamento regional é pelo Mapa); Ofícios,
     Caminho e Armazém abrem os sistemas existentes.
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
@@ -233,8 +229,7 @@ def render_alda() -> Screen:
 
 
 def render_oren() -> Screen:
-    """Oren é o NPC de Missões desde 2026-12-02 (o Corvin saiu do Refúgio)."""
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"), button("📜 Missões", CB_MISSIONS))
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"))
 
 
 

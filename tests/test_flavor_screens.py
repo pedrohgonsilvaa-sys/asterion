@@ -12,7 +12,6 @@ from asterion.application.active_arts import ActiveArtCharacterView
 from asterion.application.inventory import InventoryView
 from asterion.application.legacy import LegacyView
 from asterion.application.professions import ProfessionHomeView, ProfessionProgress
-from asterion.application.road import ALTOS_ESCARPA_LABEL, CONFINS_MARCHA_LABEL
 from asterion.application.talents import TalentView
 from asterion.bot import flavor_ui, world_handlers
 from asterion.bot.character_progression_ui import render_art_root
@@ -157,19 +156,6 @@ def test_flavor_is_skipped_when_it_would_pass_the_caption_limit():
     assert with_flavor(screen, "personagem", now_epoch=NOW_EPOCH) is screen
 
 
-class _Missions:
-    def __init__(self, known=()):
-        self._known = set(known)
-
-    async def region_access(self, actor):
-        return True
-
-    async def resume(self, actor, *args):
-        return None
-
-    async def known_locations(self, actor):
-        return set(self._known)
-
 
 class _World:
     sessions = None  # never used: the foreground probe is stubbed below
@@ -190,23 +176,18 @@ def _no_foreground_activity(monkeypatch):
 
 
 def _region_dispatcher() -> Dispatcher:
-    missions = _Missions()
     dispatcher = Dispatcher(disable_fsm=True)
     dispatcher.include_router(
         world_router(
             _World(),
             {},
-            vde_missions=missions,
-            nareth_missions=missions,
-            varzeas_missions=missions,
-            altos_missions=_Missions({ALTOS_ESCARPA_LABEL, CONFINS_MARCHA_LABEL}),
         )
     )
     return dispatcher
 
 
 # Terras do Ocaso: a tela da Região segue o Contrato Mestre de Telas UI v1.0.0 §15.
-REGIONS = ("vde", "nareth", "varzeas", "altos", "confins")
+REGIONS = ("vde", "nareth", "varzeas")
 
 
 @pytest.mark.parametrize("region", REGIONS)

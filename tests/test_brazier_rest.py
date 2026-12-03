@@ -15,7 +15,6 @@ from asterion.application.road import (
     BRAZIER_DETAILS,
     BRAZIER_FOR_LOCATION,
     CHARNECA_LOCATION,
-    CONFINS_ESTRADAS_AUSENTES_LABEL,
     CONFINS_REGION_LABEL,
     CONFINS_REGION_UNLOCK,
     CONFINS_ULTIMO_REFUGIO_ACCESS_UNLOCK,
@@ -297,20 +296,6 @@ async def test_rest_rejects_unknown_brazier_wrong_server_level_and_stale_callbac
         c = await session.get(Character, character_id)
         assert c.hp == Decimal("20")
 
-
-async def test_rest_rejects_brazier_record_in_a_region_local_location_not_yet_open(database):
-    location = CONFINS_ESTRADAS_AUSENTES_LABEL
-    brazier_id = BRAZIER_FOR_LOCATION[location]
-    await _seed_brazier_character(database, 1, location, brazier_id)
-    async with database[1].begin() as session:
-        c = await session.scalar(select(Character).where(Character.telegram_id == 1))
-        quest = await session.scalar(
-            select(Quest).where(Quest.character_id == c.id, Quest.quest_id == "P32")
-        )
-        await session.delete(quest)
-    assert await RoadService(database[1], "ocaso").rest(
-        1, expected_brazier_id=brazier_id
-    ) is None
 
 
 async def test_rest_requires_discovered_brazier_and_blocks_foreground_or_dungeon(database):

@@ -52,9 +52,7 @@ LEGACY_LABELS = {
 }
 
 
-def render_campaign(
-    location: str | None = None, principal_quest_title: str | None = None
-) -> Screen:
+def render_campaign(location: str | None = None) -> Screen:
     location_icon = {
         "Estrada das Cinzas": "🔥",
         "Refúgio do Ocaso": "🏚️",
@@ -67,23 +65,16 @@ def render_campaign(
         if location
         else ""
     )
-    principal_quest = (
-        f"📜 Missão Principal\n{escape(principal_quest_title)} · Em Andamento\n\n"
-        if principal_quest_title
-        else ""
-    )
     text = (
         "📖 Campanha\n\n"
         f"{current}"
-        f"{principal_quest}"
-        "Siga a história: veja o Local Atual, abra o Mapa ou as Missões."
+        "Siga a história: veja o Local Atual ou abra o Mapa."
     )
     keyboard = [
         [
             InlineKeyboardButton(text="Local Atual", callback_data="world:local"),
             InlineKeyboardButton(text="Mapa", callback_data="world:map"),
         ],
-        [InlineKeyboardButton(text="Missões", callback_data="world:missions")],
         [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
     ]
     if contracts_enabled():
@@ -179,7 +170,6 @@ def render_world(view: WorldView) -> Screen:
         ("🧭 Desbravar", "road:explore:start"),
         ("🗝️ Masmorra", "dungeon:known"),
         ("🗺️ Mapa", "world:map"),
-        ("📜 Missões", "world:missions"),
         ("👤 Personagem", "character:root"),
         ("🏰 Guilda", "guild:root"),
         ("🏟️ Arena", "pvp:hub"),

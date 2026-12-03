@@ -332,7 +332,6 @@ from asterion.infrastructure.db.models import (
     GameActivity,
     Guild,
     GuildMember,
-    Quest,
     RewardComponent,
     RewardEvent,
     RuneStack,
@@ -387,7 +386,6 @@ class DungeonFamily:
     catalyst_material: str | None = None
     fragment_material: str | None = None
     recipe_name: str | None = None
-    required_quest_ids: tuple[str, ...] = ()
     completion_xp_by_difficulty: tuple[tuple[str, int], ...] = ()
     first_clear_xp_by_difficulty: tuple[tuple[str, int], ...] = ()
     crowns_by_difficulty: tuple[tuple[str, int], ...] = ()
@@ -613,7 +611,6 @@ DUNGEON_FAMILIES = {
         region_display="Altos Cinéreos",
         encounter_count=5,
         recipe_name=ALTOS_PEDREIRA_RECIPE_NAME,
-        required_quest_ids=("P27",),
         completion_xp_by_difficulty=(
             ("stable", 12_590),
             ("fractured", 15_430),
@@ -658,7 +655,6 @@ DUNGEON_FAMILIES = {
         region_display="Altos Cinéreos",
         encounter_count=5,
         recipe_name=ALTOS_BASTILHA_RECIPE_NAME,
-        required_quest_ids=("P28",),
         completion_xp_by_difficulty=(
             ("stable", 13_280),
             ("fractured", 16_270),
@@ -699,7 +695,6 @@ DUNGEON_FAMILIES = {
         region_display="Confins do Véu",
         encounter_count=5,
         recipe_name=CONFINS_ARQUIVO_RECIPE_NAME,
-        required_quest_ids=("P32",),
         completion_xp_by_difficulty=(
             ("stable", 14_870),
             ("fractured", 18_220),
@@ -739,7 +734,6 @@ DUNGEON_FAMILIES = {
         region_display="Confins do Véu",
         encounter_count=5,
         recipe_name=CONFINS_CONTRADICOES_RECIPE_NAME,
-        required_quest_ids=("P34",),
         completion_xp_by_difficulty=(
             ("stable", 15_550),
             ("fractured", 19_050),
@@ -778,20 +772,7 @@ async def stable_released(session: AsyncSession, character, family_id: str) -> b
     )
     if discovered is None:
         return False
-    if not family.required_quest_ids:
-        return True
-    completed = set(
-        (
-            await session.scalars(
-                select(Quest.quest_id).where(
-                    Quest.character_id == character.id,
-                    Quest.quest_id.in_(family.required_quest_ids),
-                    Quest.status == "completed",
-                )
-            )
-        ).all()
-    )
-    return set(family.required_quest_ids) <= completed
+    return True
 
 
 def _encounter_count(family_id: str) -> int:
@@ -4785,20 +4766,8 @@ class DungeonService:
         )
 
     async def _has_required_quests(self, session, character_id, family):
-        if not family.required_quest_ids:
-            return True
-        completed = set(
-            (
-                await session.scalars(
-                    select(Quest.quest_id).where(
-                        Quest.character_id == character_id,
-                        Quest.quest_id.in_(family.required_quest_ids),
-                        Quest.status == "completed",
-                    )
-                )
-            ).all()
-        )
-        return set(family.required_quest_ids).issubset(completed)
+        # Missões removidas (decisão do autor 2026-12-02): sem requisito de missão.
+        return True
 
     async def _ensure_unlock(self, session, character_id, unlock_id):
         existing = await session.scalar(

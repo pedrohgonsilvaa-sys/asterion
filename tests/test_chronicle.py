@@ -131,27 +131,6 @@ async def test_day1_changes_until_start_then_only_extension(database):
     assert sorted(actions) == ["extend", "set_day1", "set_day1"]
 
 
-async def test_points_are_unique_per_account_and_need_p1(database):
-    await _schedule(database)
-    await _make(database, ANA, "Ana")
-    await _make(database, BEA, "Bea", p1=False)
-    service = ChronicleService(database[1], SERVER)
-    assert not await _record(database, ANA, "cap_02_obj_01", WEEK1)  # chapter 2 not open
-    assert await _record(database, ANA, "cap_01_obj_01", WEEK1)
-    assert not await _record(database, ANA, "cap_01_obj_01", WEEK1)
-    assert not await _record(database, BEA, "cap_01_obj_01", WEEK1)
-    assert (await service.view(ANA, now=WEEK1)).points == 50
-    assert (await service.view(BEA, now=WEEK1)).gate_ok is False
-    # A recreated character replays the story but never pays the account again.
-    async with database[1].begin() as session:
-        old = await session.scalar(select(Character.id).where(Character.telegram_id == ANA))
-        await delete_character_owned_data(session, old)
-    await _make(database, ANA, "Anova")
-    assert await _record(database, ANA, "cap_01_obj_01", WEEK1)
-    view = await service.view(ANA, now=WEEK1)
-    assert view.points == 50
-    assert view.chapters[0].objectives[0].done
-
 
 async def test_level_gates_elite_and_boss_objectives(database):
     await _schedule(database)

@@ -121,7 +121,6 @@ def test_main_menu_personagem_button_has_real_character_destination():
             xp=0,
             region="Terras do Ocaso",
             location="Refúgio do Ocaso",
-            quest_title=None,
         )
     )
     button = next(

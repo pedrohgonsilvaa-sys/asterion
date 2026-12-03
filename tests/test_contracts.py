@@ -233,23 +233,6 @@ async def test_ac_01_board_lists_only_available_eligible_contracts(database):
     assert all(o.eligible and o.definition.region == "R1" for o in board.offers)
 
 
-async def test_ac_02_ineligible_character_cannot_accept(database):
-    await _seed(database, A, gate=False)
-    service = _service(database)
-    board = await service.board(A, now=NOW)
-    assert not board.eligible and board.offers == ()
-    async with database[1].begin() as session:
-        char = (await session.scalars(select(Character))).one()
-        session.add(Quest(character_id=char.id, quest_id="P1", title="P1", status="completed"))
-    offer = await _offer(service, CACA)
-    async with database[1].begin() as session:
-        await session.execute(Quest.__table__.delete())
-    with pytest.raises(ContractError) as error:
-        await service.accept(A, offer.instance_id, offer.version, now=NOW)
-    assert error.value.code == "not_eligible"
-    assert (await _row(database, offer.instance_id)).state == "DISPONIVEL"
-
-
 async def test_ac_03_accept_creates_persistent_accepted_instance(database):
     await _seed(database, A)
     view = await _accept(_service(database), CACA)
@@ -460,29 +443,6 @@ async def test_ac_16_deleted_character_leaves_no_playable_contract(database):
         await service.claim(A, view.instance_id, 3, now=NOW)
     async with database[1]() as session:
         assert await session.scalar(select(func.count()).select_from(RewardEvent)) == 0
-
-
-async def test_ac_17_blocked_region_rejects_action_without_bypassing_gate(database):
-    await _seed(database, A)
-    service = _service(database)
-    caca = await _accept(service, CACA)
-    entrega = await _accept(service, ENTREGA)
-    char = await _char(database, A)
-    async with database[1].begin() as session:
-        await session.execute(Quest.__table__.delete())
-    with pytest.raises(ContractError) as error:
-        await service.act(A, entrega.instance_id, entrega.version, now=NOW)
-    assert error.value.code == "not_eligible"
-    async with database[1].begin() as session:
-        await record_hunt_victory(
-            session,
-            await session.get(Character, char.id),
-            local_id=OCASO.locals[0],
-            action_started_at=NOW,
-            now=NOW,
-        )
-    row = await _row(database, caca.instance_id)
-    assert row.state == "ACEITO" and row.progress == 0
 
 
 async def test_ac_18_contract_never_grants_equipment(database):

@@ -1,16 +1,11 @@
-from copy import deepcopy
 from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
-
-import pytest
-from sqlalchemy import func, select
 
 from asterion.application.bestiary import ALTOS_BASTILHA_DISTINCTIVE_BOSS_MASTERY
 from asterion.application.dungeons import (
     ALTOS_BASTILHA_FAMILY_ID,
     DUNGEON_FAMILIES,
-    DungeonService,
     _encounter_specs,
     _enemy_rewards_for,
 )
@@ -18,7 +13,6 @@ from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BASIC_MATERIAL_WEIGHTS,
     ALTOS_BASTILHA_CORE_ID,
     ALTOS_BASTILHA_DISCOVERY_UNLOCK,
-    ALTOS_BASTILHA_FIRST_CLEAR_PREFIX,
     ALTOS_BASTILHA_GUARDIAN,
     ALTOS_BASTILHA_PHASE_II,
     ALTOS_BASTILHA_PHASE_III,
@@ -27,13 +21,10 @@ from asterion.domain.altos_bastilha_dungeon import (
     create_altos_bastilha_combat,
 )
 from asterion.domain.combat import (
-    CombatEvent,
     _damage_aura_reduction,
     _resolve_phase_triggers,
-    action_target_ids,
-    allowed_actions,
 )
-from asterion.domain.dungeons import DIFFICULTIES, stable_draw
+from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import ALTOS_BASTILHA_CORE, canonical_recipe
 from asterion.domain.road import (
@@ -41,23 +32,9 @@ from asterion.domain.road import (
     ALTOS_BASTILHA_COORDENADOR_CARGA,
     ALTOS_BASTILHA_CUSTODIO_PONTE,
     ALTOS_QUEBRA_CABOS,
-    ALTOS_REGION,
     ALTOS_VIGIA_CARGA,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
-from asterion.infrastructure.db.models import (
-    Achievement,
-    BestiaryEntry,
-    CodexEntry,
-    DungeonRun,
-    DungeonRunEncounter,
-    Quest,
-    RewardComponent,
-    RewardEvent,
-    Unlock,
-    WorldState,
-)
-from tests.test_s6_p6_integration import _seed_final_campaign
 
 D = Decimal
 
@@ -83,7 +60,6 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
     family = DUNGEON_FAMILIES[ALTOS_BASTILHA_FAMILY_ID]
     assert family.entry_location == ALTOS_BASTILHA
     assert family.discovery_unlock == ALTOS_BASTILHA_DISCOVERY_UNLOCK
-    assert family.required_quest_ids == ("P28",)
     assert (family.reference_level, family.encounter_count) == (
         50,
         5,
@@ -251,225 +227,3 @@ def test_altos_bastilha_elites_and_guardian_use_canonical_actions_and_phases():
     assert restored.fighters["ponto_ancoragem_1"].hp == 0
 
 
-@pytest.mark.asyncio
-async def test_altos_bastilha_is_hidden_until_discovery_and_settles_on_shared_engine(
-    database, monkeypatch
-):
-    actor = 994_701
-    character_id, sessions = await _seed_final_campaign(database, actor, level=48)
-    service = DungeonService(sessions, "ocaso")
-    async with sessions.begin() as session:
-        world = await session.get(WorldState, character_id)
-        assert world is not None
-        world.region = ALTOS_REGION
-        world.location = ALTOS_BASTILHA
-
-    assert (await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
-    assert blocked is not None and blocked.reason == "gate"
-    async with sessions.begin() as session:
-        session.add(
-            Quest(
-                character_id=character_id,
-                quest_id="P28",
-                title="Os Desvelados",
-                status="completed",
-                step=7,
-                content_version="altos-1.0.1",
-                progress={"completed": True},
-            )
-        )
-    assert (await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)).kind == "hidden"
-    blocked = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
-    assert blocked is not None and blocked.reason == "gate"
-    async with sessions.begin() as session:
-        session.add(Unlock(character_id=character_id, unlock_id=ALTOS_BASTILHA_DISCOVERY_UNLOCK))
-
-    detail = await service.detail(actor, ALTOS_BASTILHA_FAMILY_ID)
-    assert detail is not None and detail.kind == "detail"
-    assert detail.reason is None
-    known = await service.known(actor)
-    assert known is not None and any(
-        row[0] == ALTOS_BASTILHA_FAMILY_ID for row in known.known_dungeons
-    )
-
-    brazier_rolls = []
-    monkeypatch.setattr(
-        "asterion.application.dungeons.roll_brazier",
-        lambda seed, difficulty: brazier_rolls.append((seed, difficulty)) or True,
-    )
-
-    def controlled_victory(
-        state,
-        action_id,
-        *,
-        target_id=None,
-        actor_key=None,
-        effect_id: str | None = None,
-    ):
-        assert effect_id is None
-        actor_key = actor_key or "player"
-        if action_id not in allowed_actions(state, actor_key):
-            return state
-        targets = action_target_ids(state, action_id, actor_key=actor_key)
-        if target_id not in targets:
-            return state
-        updated = deepcopy(state)
-        active = updated.fighters[actor_key]
-        updated.events.append(
-            CombatEvent(
-                len(updated.events),
-                updated.round,
-                actor_key,
-                action_id,
-                target=target_id,
-                actor_entity_id=active.id,
-            )
-        )
-        for fighter in updated.fighters.values():
-            if fighter.side == "enemy" and fighter.required_for_victory:
-                fighter.hp = D(0)
-        updated.result = "victory"
-        updated.version += 1
-        return updated
-
-    monkeypatch.setattr("asterion.application.dungeons.act", controlled_victory)
-    current = await service.start_solo(actor, family_id=ALTOS_BASTILHA_FAMILY_ID)
-    assert current is not None and current.run_id is not None
-    run_id = current.run_id
-    assert len(brazier_rolls) == 1
-
-    for ordinal in range(1, 6):
-        if current.kind == "brazier":
-            current = await service.activate_brazier(actor, run_id, current.state_version)
-            assert current is not None and current.kind in {"ready", "combat"}
-        fight = await service.begin_encounter(actor, run_id, current.state_version)
-        assert fight is not None and fight.kind == "combat" and fight.combat is not None
-        assert fight.activity_id is not None
-        assert fight.combat.configuration_snapshot["dungeon"]["ordinal"] == ordinal
-        enemies = [fighter for fighter in fight.combat.fighters.values() if fighter.side == "enemy"]
-        if ordinal == 1:
-            assert [fighter.name for fighter in enemies] == ["Vigia de Carga"]
-        if ordinal == 2:
-            assert {fighter.name for fighter in enemies} == {"Vigia de Carga", "Quebra-Cabos"}
-        if ordinal == 5:
-            assert {fighter.name for fighter in enemies} == {
-                "Guardião do Contrapeso",
-                "Ponto de Ancoragem",
-            }
-            assert sum(fighter.required_for_victory for fighter in enemies) == 1
-            anchors = [fighter for fighter in enemies if fighter.name == "Ponto de Ancoragem"]
-            assert len(anchors) == 2
-        target = action_target_ids(fight.combat, "attack", actor_key="player")[0]
-        current = await service.action(
-            actor,
-            run_id,
-            fight.activity_id,
-            fight.combat.version,
-            "attack",
-            target,
-        )
-        assert current is not None
-        if ordinal == 3:
-            assert current.kind == "brazier"
-            assert len(brazier_rolls) == 1
-    assert current.kind == "completed"
-    assert len(brazier_rolls) == 1
-
-    async with sessions() as session:
-        run = await session.get(DungeonRun, run_id)
-        assert run is not None and run.status == "completed"
-        assert run.has_brazier and run.brazier_activated
-        assert (
-            await session.scalar(
-                select(func.count(DungeonRunEncounter.run_id)).where(
-                    DungeonRunEncounter.run_id == run_id
-                )
-            )
-            == 5
-        )
-        events = (
-            await session.scalars(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == character_id,
-                    RewardEvent.source_id
-                    == f"{DUNGEON_FAMILIES[ALTOS_BASTILHA_FAMILY_ID].reward_prefix}{run_id.hex}",
-                )
-            )
-        ).all()
-        assert len(events) == 1
-        components = (
-            await session.scalars(
-                select(RewardComponent).where(RewardComponent.reward_event_id == events[0].id)
-            )
-        ).all()
-        xp = next(row for row in components if row.kind == "xp")
-        assert xp.payload["completion"] == 21_248
-        assert next(row.quantity for row in components if row.kind == "crowns") == 680
-        material_counts = {
-            row.item_id: row.quantity for row in components if row.kind == "material"
-        }
-        basic_total = sum(
-            material_counts.get(item_id, 0) for item_id, _ in ALTOS_BASTILHA_BASIC_MATERIAL_WEIGHTS
-        )
-        assert basic_total == 8
-        assert material_counts["material.tdo.catalisador_elite_v"] == 2
-        assert material_counts[ALTOS_BASTILHA_CORE_ID] == 1
-        assert material_counts["material.tdo.fragmento_aprimoramento_v"] == 2
-        assert any(row.kind == "equipment" and row.quantity == 1 for row in components)
-        assert (
-            await session.scalar(
-                select(Unlock.id).where(
-                    Unlock.character_id == character_id,
-                    Unlock.unlock_id == ALTOS_BASTILHA_FIRST_CLEAR_PREFIX + "stable",
-                )
-            )
-        ) is not None
-        assert (
-            await session.scalar(
-                select(Achievement.id).where(
-                    Achievement.character_id == character_id,
-                    Achievement.achievement_id == "achievement.altos.bastilha_primeira",
-                )
-            )
-        ) is not None
-        codex_ids = set(
-            (
-                await session.scalars(
-                    select(CodexEntry.entry_id).where(
-                        CodexEntry.character_id == character_id,
-                        CodexEntry.entry_id.in_(
-                            (
-                                "codex.altos.dungeon.bastilha_profunda",
-                                "codex.altos.dungeon.protocolos_prioridade",
-                                "codex.altos.dungeon.guardiao_contrapeso",
-                            )
-                        ),
-                    )
-                )
-            ).all()
-        )
-        assert codex_ids == {
-            "codex.altos.dungeon.bastilha_profunda",
-            "codex.altos.dungeon.protocolos_prioridade",
-            "codex.altos.dungeon.guardiao_contrapeso",
-        }
-        bestiary = await session.scalar(
-            select(BestiaryEntry).where(
-                BestiaryEntry.character_id == character_id,
-                BestiaryEntry.creature_id == ALTOS_BASTILHA_GUARDIAN,
-            )
-        )
-        assert bestiary is not None and bestiary.stage != "dominated"
-        member_seed = f"{run.seed}:member:{character_id.hex}"
-        expected_recipe = (
-            stable_draw(member_seed, "recipe.discovery", 10_000)
-            < DIFFICULTIES["stable"].recipe_chance * 100
-        )
-        recipe_unlocked = await session.scalar(
-            select(Unlock.id).where(
-                Unlock.character_id == character_id,
-                Unlock.unlock_id == ALTOS_BASTILHA_RECIPE_UNLOCK,
-            )
-        )
-        assert (recipe_unlocked is not None) is expected_recipe

@@ -215,13 +215,6 @@ async def test_travel_refused_during_foreground_activity(database):
     assert await _world_location(database, cid) == REFUGE
 
 
-@pytest.mark.asyncio
-async def test_hub_needs_p1_completed(database):
-    actor = 920006
-    cid = await _seed(database, actor, discovered=ALL_IDS, p1="active")
-    assert await _road(database).travel_route(actor, CHARNECA) is None
-    assert await _world_location(database, cid) == REFUGE
-
 
 @pytest.mark.asyncio
 async def test_camara_has_no_hunt_explore_round_or_brazier(database):
@@ -235,15 +228,6 @@ async def test_camara_has_no_hunt_explore_round_or_brazier(database):
     assert view.route_destinations == (REFUGE,)
     assert await road.start_hunt(actor) is None
 
-
-@pytest.mark.asyncio
-async def test_camara_p6_text_state_follows_the_viewer(database):
-    done, other = 920008, 920009
-    await _seed(database, done, location=CAMARA, discovered=ALL_IDS, p6="completed")
-    await _seed(database, other, location=CAMARA, discovered=ALL_IDS)
-    road = _road(database)
-    assert (await road.resume(done)).camara_p6_completed is True
-    assert (await road.resume(other)).camara_p6_completed is False
 
 
 @pytest.mark.asyncio

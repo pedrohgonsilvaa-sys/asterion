@@ -1,12 +1,10 @@
 # ruff: noqa: E501
-import random
 from uuid import UUID
 
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-from asterion.application.altos_missions import AltosMissionService, AltosMissionView
 from asterion.application.chronicle_activities import ChronicleActivityService
 from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.application.class_trials import ClassTrialService
@@ -20,16 +18,6 @@ from asterion.application.legacy import (
     LegacyActionRejected,
     LegacyService,
 )
-from asterion.application.nareth_missions import (
-    S13_ID,
-    NarethMissionService,
-)
-from asterion.application.p1 import P1Service
-from asterion.application.p2 import CHARNECA, P2Service
-from asterion.application.p3 import P3Service
-from asterion.application.p4 import P4Service
-from asterion.application.p5 import P5Service
-from asterion.application.p6 import P6Service
 from asterion.application.prologue import PrologueService
 from asterion.application.road import (
     ALTOS_ABRIGO_LABEL,
@@ -41,6 +29,7 @@ from asterion.application.road import (
     ALTOS_REGION_LABEL,
     BOSQUE,
     CAMARA,
+    CHARNECA,
     CONFINS_CAMARA_REGENCIA_LABEL,
     CONFINS_ESTRADAS_AUSENTES_LABEL,
     CONFINS_FRATURAS_LIMIAR_LABEL,
@@ -76,48 +65,9 @@ from asterion.application.road import (
     RoadService,
     region_key_of,
 )
-from asterion.application.s1 import S1Service
-from asterion.application.s2 import S2Service
-from asterion.application.s3 import S3Service
-from asterion.application.s4 import S4Service
-from asterion.application.s5 import S5Service
-from asterion.application.s6 import S6Service
-from asterion.application.s25 import S25Service
-from asterion.application.s26 import S26Service
-from asterion.application.s27 import S27Service
-from asterion.application.s28 import S28Service
-from asterion.application.s29 import S29Service
-from asterion.application.s30 import S30Service
-from asterion.application.s31 import S31Service
-from asterion.application.s32 import S32Service
-from asterion.application.s33 import S33Service
-from asterion.application.s34 import S34Service
-from asterion.application.s35 import S35Service
-from asterion.application.s36 import S36Service
 from asterion.application.tdo_explore import TdoExploreService
-from asterion.application.varzeas_missions import (
-    S19_ID,
-    S20_ID,
-    S22_ID,
-    S23_ID,
-    S24_ID,
-    VarzeasMissionService,
-)
-from asterion.application.vde_missions import (
-    P8_ID,
-    P9_ID,
-    P10_ID,
-    P11_ID,
-    P12_ID,
-    S7_ID,
-    S10_ID,
-    S11_ID,
-    S12_ID,
-    VDEMissionService,
-)
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
-from asterion.bot.altos_missions_ui import render_altos_mission
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.benefits_ui import community_invite_text, community_keyboard
 from asterion.bot.class_trial_ui import render_class_trial_view
@@ -138,20 +88,6 @@ from asterion.bot.map_ui import TDO_LOCAL_BY_KEY as TDO_MAP_LOCALS
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.map_ui import render_tdo_local as render_tdo_map_local
 from asterion.bot.map_ui import render_tdo_region as render_tdo_map_region
-from asterion.bot.missions_ui import MAIN as MISSIONS_MAIN
-from asterion.bot.missions_ui import SECTIONS as MISSION_SECTIONS
-from asterion.bot.missions_ui import SIDE as MISSIONS_SIDE
-from asterion.bot.missions_ui import has_missions, split_board
-from asterion.bot.missions_ui import render_entry as render_missions_entry
-from asterion.bot.missions_ui import render_main as render_missions_main
-from asterion.bot.missions_ui import render_side as render_missions_side
-from asterion.bot.nareth_missions_ui import render_nareth_mission
-from asterion.bot.p1_ui import render_p1
-from asterion.bot.p2_ui import render_p2, render_p2_mission_detail
-from asterion.bot.p3_ui import render_p3, render_p3_detail
-from asterion.bot.p4_ui import render_p4, render_p4_detail
-from asterion.bot.p5_ui import render_p5, render_p5_detail
-from asterion.bot.p6_ui import render_p6
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
     REFUGE_BRAZIER_ID,
@@ -168,27 +104,9 @@ from asterion.bot.road_ui import (
     render_invalid_location_menu,
     render_road,
 )
-from asterion.bot.s2_ui import render_s2
-from asterion.bot.s3_ui import render_s3
-from asterion.bot.s4_ui import render_s4
-from asterion.bot.s5_ui import render_s5
-from asterion.bot.s6_ui import render_s6
-from asterion.bot.s26_ui import render_s26
-from asterion.bot.s28_ui import render_s28
-from asterion.bot.s29_ui import render_s29
-from asterion.bot.s30_ui import render_s30
-from asterion.bot.s31_ui import render_s31
-from asterion.bot.s32_ui import render_s32
-from asterion.bot.s33_ui import render_s33
-from asterion.bot.s34_ui import render_s34
-from asterion.bot.s35_ui import render_s35
-from asterion.bot.s36_ui import render_s36
 from asterion.bot.tdo_hub_ui import render_explore_result
-from asterion.bot.varzeas_missions_ui import render_varzeas_mission
-from asterion.bot.vde_missions_ui import render_vde_mission
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
-    DESBRAVAR_LOCATIONS,
     render_adventure,
     render_campaign,
     render_legacy,
@@ -249,46 +167,17 @@ def _callback_page(data: str | None) -> int:
     return int(token) if token.isdecimal() else 0
 
 
-DESBRAVAR_RANDOM = random.SystemRandom()
 
 
 def world_router(
     service: WorldService,
     images: dict[str, str],
-    p1: P1Service | None = None,
     road: RoadService | None = None,
     inventory: InventoryService | None = None,
-    s1: S1Service | None = None,
     consumables: ConsumableService | None = None,
     prologue: PrologueService | None = None,
-    p2: P2Service | None = None,
-    s2: S2Service | None = None,
-    p3: P3Service | None = None,
-    s3: S3Service | None = None,
-    p4: P4Service | None = None,
-    p5: P5Service | None = None,
     class_trials: ClassTrialService | None = None,
-    s4: S4Service | None = None,
-    s5: S5Service | None = None,
-    s6: S6Service | None = None,
-    p6: P6Service | None = None,
     dungeons: DungeonService | None = None,
-    vde_missions: VDEMissionService | None = None,
-    nareth_missions: NarethMissionService | None = None,
-    varzeas_missions: VarzeasMissionService | None = None,
-    altos_missions: AltosMissionService | None = None,
-    s25: S25Service | None = None,
-    s26: S26Service | None = None,
-    s27: S27Service | None = None,
-    s28: S28Service | None = None,
-    s29: S29Service | None = None,
-    s30: S30Service | None = None,
-    s31: S31Service | None = None,
-    s32: S32Service | None = None,
-    s33: S33Service | None = None,
-    s34: S34Service | None = None,
-    s35: S35Service | None = None,
-    s36: S36Service | None = None,
     legacy: LegacyService | None = None,
     warehouse: WarehouseService | None = None,
     discard: DiscardService | None = None,
@@ -312,16 +201,13 @@ def world_router(
             return None
         road_view = await road.resume(actor) if road is not None else None
         routes = road_view.route_destinations if road_view is not None else ()
-        p1_view = await p1.resume(actor) if p1 is not None else None
-        if p1_view is not None and p1_view.status == "active" and p1_view.step == 1:
-            routes = (ROAD,)
         remaining = await tdo_explore.remaining(actor) if tdo_explore is not None else None
         dungeon_view = await dungeons.known(actor) if dungeons is not None else None
         return render_refuge_dashboard(
             view,
             route_destinations=routes,
             explore_remaining=len(remaining) if remaining is not None else None,
-            can_hunt=bool(routes) and not (p1_view is not None and p1_view.status == "active"),
+            can_hunt=bool(routes),
             known_dungeons=bool(dungeon_view and dungeon_view.known_dungeons),
             hud=await refuge_hud(actor) if refuge_hud is not None else None,
         )
@@ -376,110 +262,12 @@ def world_router(
         return render_combat(combat_view) if combat_view is not None else None
 
     async def resume_altos(message: Message, actor: int, *, edit: bool = False) -> bool:
-        if s36 is not None:
-            secondary = await s36.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if isinstance(secondary, AltosMissionView)
-                    else render_s36(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if s35 is not None:
-            secondary = await s35.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if isinstance(secondary, AltosMissionView)
-                    else render_s35(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if s34 is not None:
-            secondary = await s34.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if isinstance(secondary, AltosMissionView)
-                    else render_s34(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if s33 is not None:
-            secondary = await s33.resume_active(actor)
-            if secondary is not None:
-                await present(message, render_s33(secondary), images, edit=edit)
-                return True
-        if s32 is not None:
-            secondary = await s32.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if hasattr(secondary, "quest_id")
-                    else render_s32(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if s31 is not None:
-            secondary = await s31.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if hasattr(secondary, "quest_id")
-                    else render_s31(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if altos_missions is not None:
-            view = await altos_missions.resume_active(actor)
-            if view is not None and view.status == "active":
-                await present(message, render_altos_mission(view), images, edit=edit)
-                return True
-        if s26 is not None:
-            secondary = await s26.resume_active(actor)
-            if secondary is not None and secondary.status == "active":
-                screen = (
-                    render_altos_mission(secondary)
-                    if hasattr(secondary, "quest_id")
-                    else render_s26(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
-        if s28 is not None:
-            secondary = await s28.resume_active(actor)
-            if secondary is not None:
-                await present(message, render_s28(secondary), images, edit=edit)
-                return True
-        if s29 is not None:
-            secondary = await s29.resume_active(actor)
-            if secondary is not None:
-                await present(message, render_s29(secondary), images, edit=edit)
-                return True
-        if s30 is not None:
-            secondary = await s30.resume_active(actor)
-            if secondary is not None:
-                screen = (
-                    render_altos_mission(secondary)
-                    if hasattr(secondary, "quest_id")
-                    else render_s30(secondary)
-                )
-                await present(message, screen, images, edit=edit)
-                return True
         return False
 
     async def show(message: Message):
         dungeon_view = await dungeons.resume(message.from_user.id) if dungeons and message.from_user else None
         if dungeon_view is not None:
             await present(message, render_dungeons(dungeon_view), images)
-            return
-        p2_view = await p2.resume(message.from_user.id) if p2 and message.from_user else None
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.kind == "combat"
-        ):
-            await present(message, render_p2(p2_view), images)
             return
         trial_view = (
             await class_trials.resume(message.from_user.id)
@@ -493,48 +281,9 @@ def world_router(
                 images,
             )
             return
-        p6_view = await p6.resume(message.from_user.id) if p6 and message.from_user else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat":
-            await present(message, render_p6(p6_view), images)
-            return
-        s6_view = await s6.resume(message.from_user.id) if s6 and message.from_user else None
-        if s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat":
-            await present(message, render_s6(s6_view), images)
-            return
-        p4_view = await p4.resume(message.from_user.id) if p4 and message.from_user else None
-        if p4_view is not None and p4_view.status == "active" and p4_view.kind == "combat":
-            await present(message, render_p4(p4_view), images)
-            return
-        p5_view = await p5.resume(message.from_user.id) if p5 and message.from_user else None
-        if p5_view is not None and p5_view.status == "active" and p5_view.kind == "combat":
-            await present(message, render_p5(p5_view), images)
-            return
-        s4_view = await s4.resume(message.from_user.id) if s4 and message.from_user else None
-        if s4_view is not None and s4_view.status == "active" and s4_view.kind == "combat":
-            await present(message, render_s4(s4_view), images)
-            return
-        s5_view = await s5.resume(message.from_user.id) if s5 and message.from_user else None
-        if s5_view is not None and s5_view.status == "active" and s5_view.kind == "combat":
-            await present(message, render_s5(s5_view), images)
-            return
-        s3_view = await s3.resume(message.from_user.id) if s3 and message.from_user else None
-        if s3_view is not None and s3_view.status == "active" and s3_view.kind == "combat":
-            await present(message, render_s3(s3_view), images)
-            return
-        s2_view = await s2.resume(message.from_user.id) if s2 and message.from_user else None
-        if s2_view is not None and s2_view.status == "active" and s2_view.kind == "combat":
-            await present(message, render_s2(s2_view), images)
-            return
-        p3_view = await p3.resume(message.from_user.id) if p3 and message.from_user else None
-        if p3_view is not None and p3_view.status == "active" and p3_view.kind == "combat":
-            await present(message, render_p3(p3_view), images)
-            return
         if message.from_user and await resume_altos(message, message.from_user.id):
             return
         road_view = await road.resume(message.from_user.id) if road and message.from_user else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.location == "Câmara do Poente":
-            await present(message, render_p6(p6_view), images)
-            return
         if road_view is not None:
             refuge_screen = await refuge_home(message.from_user.id)
             if refuge_screen is not None:
@@ -542,17 +291,6 @@ def world_router(
                 return
             local_screen = await current_local_screen(message.from_user.id, road_view)
             await present(message, local_screen or render_road(road_view), images)
-            return
-        p1_view = await p1.resume(message.from_user.id) if p1 and message.from_user else None
-        if p1_view is not None and p1_view.combat is not None:
-            await present(message, render_p1(p1_view), images)
-            return
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.location == CHARNECA
-        ):
-            await present(message, render_p2(p2_view), images)
             return
         screen = (
             await resume_world_or_prologue(message.from_user.id)
@@ -567,15 +305,6 @@ def world_router(
         if dungeon_view is not None and isinstance(query.message, Message):
             await present(query.message, render_dungeons(dungeon_view), images, edit=True)
             return
-        p2_view = await p2.resume(query.from_user.id) if p2 else None
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p2(p2_view), images, edit=True)
-            return
         trial_view = await class_trials.resume(query.from_user.id) if class_trials else None
         if (
             trial_view is not None
@@ -589,69 +318,6 @@ def world_router(
                 edit=True,
             )
             return
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        if (p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat"
-                and isinstance(query.message, Message)):
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return
-        s6_view = await s6.resume(query.from_user.id) if s6 else None
-        if (s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat"
-                and isinstance(query.message, Message)):
-            await present(query.message, render_s6(s6_view), images, edit=True)
-            return
-        p4_view = await p4.resume(query.from_user.id) if p4 else None
-        if (
-            p4_view is not None and p4_view.status == "active"
-            and p4_view.kind == "combat" and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p4(p4_view), images, edit=True)
-            return
-        p5_view = await p5.resume(query.from_user.id) if p5 else None
-        if (
-            p5_view is not None and p5_view.status == "active"
-            and p5_view.kind == "combat" and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p5(p5_view), images, edit=True)
-            return
-        s4_view = await s4.resume(query.from_user.id) if s4 else None
-        if (
-            s4_view is not None and s4_view.status == "active"
-            and s4_view.kind == "combat" and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s4(s4_view), images, edit=True)
-            return
-        s5_view = await s5.resume(query.from_user.id) if s5 else None
-        if (
-            s5_view is not None and s5_view.status == "active"
-            and s5_view.kind == "combat" and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s5(s5_view), images, edit=True)
-            return
-        s3_view = await s3.resume(query.from_user.id) if s3 else None
-        if (
-            s3_view is not None and s3_view.status == "active"
-            and s3_view.kind == "combat" and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s3(s3_view), images, edit=True)
-            return
-        s2_view = await s2.resume(query.from_user.id) if s2 else None
-        if (
-            s2_view is not None
-            and s2_view.status == "active"
-            and s2_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s2(s2_view), images, edit=True)
-            return
-        p3_view = await p3.resume(query.from_user.id) if p3 else None
-        if (
-            p3_view is not None
-            and p3_view.status == "active"
-            and p3_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p3(p3_view), images, edit=True)
-            return
         road_view = await road.resume(query.from_user.id) if road else None
         if (
             road_view is not None
@@ -664,87 +330,11 @@ def world_router(
         ):
             await present(query.message, render_road(road_view), images, edit=True)
             return
-        if (p6_view is not None and p6_view.status == "active"
-                and p6_view.location == "Câmara do Poente"
-                and isinstance(query.message, Message)):
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return
-        p1_view = await p1.resume(query.from_user.id) if p1 else None
-        if (
-            p1_view is not None
-            and p1_view.combat is not None
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p1(p1_view), images, edit=True)
-            return
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.location == CHARNECA
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p2(p2_view), images, edit=True)
-            return
         screen = await resume_world_or_prologue(query.from_user.id)
         if screen is not None and isinstance(query.message, Message):
             await present(query.message, screen, images, edit=True)
 
     async def s2_combat_foreground(query: CallbackQuery) -> bool:
-        p2_view = await p2.resume(query.from_user.id) if p2 is not None else None
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p2(p2_view), images, edit=True)
-            return True
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return True
-        s6_view = await s6.resume(query.from_user.id) if s6 else None
-        if s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s6(s6_view), images, edit=True)
-            return True
-        view = await s2.resume(query.from_user.id) if s2 is not None else None
-        if (
-            view is not None
-            and view.status == "active"
-            and view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s2(view), images, edit=True)
-            return True
-        p3_view = await p3.resume(query.from_user.id) if p3 is not None else None
-        if (
-            p3_view is not None
-            and p3_view.status == "active"
-            and p3_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p3(p3_view), images, edit=True)
-            return True
-        p4_view = await p4.resume(query.from_user.id) if p4 is not None else None
-        if p4_view is not None and p4_view.status == "active" and p4_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p4(p4_view), images, edit=True)
-            return True
-        p5_view = await p5.resume(query.from_user.id) if p5 is not None else None
-        if p5_view is not None and p5_view.status == "active" and p5_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p5(p5_view), images, edit=True)
-            return True
-        s4_view = await s4.resume(query.from_user.id) if s4 is not None else None
-        if s4_view is not None and s4_view.status == "active" and s4_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s4(s4_view), images, edit=True)
-            return True
-        s5_view = await s5.resume(query.from_user.id) if s5 is not None else None
-        if s5_view is not None and s5_view.status == "active" and s5_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s5(s5_view), images, edit=True)
-            return True
-        s3_view = await s3.resume(query.from_user.id) if s3 is not None else None
-        if s3_view is not None and s3_view.status == "active" and s3_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s3(s3_view), images, edit=True)
-            return True
         return False
 
     def exploration_callback_attempt_id(query: CallbackQuery) -> UUID | None:
@@ -792,15 +382,6 @@ def world_router(
         if dungeon_view is not None and isinstance(query.message, Message):
             await present(query.message, render_dungeons(dungeon_view), images, edit=True)
             return True
-        p2_view = await p2.resume(query.from_user.id) if p2 else None
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p2(p2_view), images, edit=True)
-            return True
         trial_view = await class_trials.resume(query.from_user.id) if class_trials else None
         if (
             trial_view is not None
@@ -813,52 +394,6 @@ def world_router(
                 images,
                 edit=True,
             )
-            return True
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return True
-        s6_view = await s6.resume(query.from_user.id) if s6 else None
-        if s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s6(s6_view), images, edit=True)
-            return True
-        s2_view = await s2.resume(query.from_user.id) if s2 else None
-        if (
-            s2_view is not None
-            and s2_view.status == "active"
-            and s2_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_s2(s2_view), images, edit=True)
-            return True
-        p3_view = await p3.resume(query.from_user.id) if p3 else None
-        if (
-            p3_view is not None
-            and p3_view.status == "active"
-            and p3_view.kind == "combat"
-            and isinstance(query.message, Message)
-        ):
-            await present(query.message, render_p3(p3_view), images, edit=True)
-            return True
-        p4_view = await p4.resume(query.from_user.id) if p4 else None
-        if p4_view is not None and p4_view.status == "active" and p4_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p4(p4_view), images, edit=True)
-            return True
-        p5_view = await p5.resume(query.from_user.id) if p5 else None
-        if p5_view is not None and p5_view.status == "active" and p5_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_p5(p5_view), images, edit=True)
-            return True
-        s3_view = await s3.resume(query.from_user.id) if s3 else None
-        if s3_view is not None and s3_view.status == "active" and s3_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s3(s3_view), images, edit=True)
-            return True
-        s4_view = await s4.resume(query.from_user.id) if s4 else None
-        if s4_view is not None and s4_view.status == "active" and s4_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s4(s4_view), images, edit=True)
-            return True
-        s5_view = await s5.resume(query.from_user.id) if s5 else None
-        if s5_view is not None and s5_view.status == "active" and s5_view.kind == "combat" and isinstance(query.message, Message):
-            await present(query.message, render_s5(s5_view), images, edit=True)
             return True
         road_view = await road.resume(query.from_user.id) if road else None
         if road_view is not None and road_view.kind == "invalid_location":
@@ -891,54 +426,10 @@ def world_router(
         ):
             await present(query.message, render_road(road_view), images, edit=True)
             return True
-        view = await p1.resume(query.from_user.id) if p1 else None
-        if view is not None and view.combat is not None and isinstance(query.message, Message):
-            await present(query.message, render_p1(view), images, edit=True)
-            return True
         return False
 
     async def restore_context(query: CallbackQuery):
         if not isinstance(query.message, Message):
-            return
-        p2_view = await p2.resume(query.from_user.id) if p2 is not None else None
-        if p2_view is not None and p2_view.status == "active":
-            await present(query.message, render_p2(p2_view), images, edit=True)
-            return
-        s2_view = await s2.resume(query.from_user.id) if s2 is not None else None
-        if s2_view is not None and s2_view.status == "active":
-            await present(query.message, render_s2(s2_view), images, edit=True)
-            return
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        if p6_view is not None and p6_view.status == "active" and p6_view.kind == "combat":
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return
-        s6_view = await s6.resume(query.from_user.id) if s6 else None
-        if s6_view is not None and s6_view.status == "active" and s6_view.kind == "combat":
-            await present(query.message, render_s6(s6_view), images, edit=True)
-            return
-        p3_view = await p3.resume(query.from_user.id) if p3 is not None else None
-        if p3_view is not None and p3_view.status == "active" and p3_view.kind == "combat":
-            await present(query.message, render_p3(p3_view), images, edit=True)
-            return
-        p4_view = await p4.resume(query.from_user.id) if p4 is not None else None
-        if p4_view is not None and p4_view.status == "active" and p4_view.kind == "combat":
-            await present(query.message, render_p4(p4_view), images, edit=True)
-            return
-        p5_view = await p5.resume(query.from_user.id) if p5 is not None else None
-        if p5_view is not None and p5_view.status == "active" and p5_view.kind == "combat":
-            await present(query.message, render_p5(p5_view), images, edit=True)
-            return
-        s4_view = await s4.resume(query.from_user.id) if s4 is not None else None
-        if s4_view is not None and s4_view.status == "active" and s4_view.kind == "combat":
-            await present(query.message, render_s4(s4_view), images, edit=True)
-            return
-        s5_view = await s5.resume(query.from_user.id) if s5 is not None else None
-        if s5_view is not None and s5_view.status == "active" and s5_view.kind == "combat":
-            await present(query.message, render_s5(s5_view), images, edit=True)
-            return
-        s3_view = await s3.resume(query.from_user.id) if s3 is not None else None
-        if s3_view is not None and s3_view.status == "active" and s3_view.kind == "combat":
-            await present(query.message, render_s3(s3_view), images, edit=True)
             return
         road_view = await road.resume(query.from_user.id) if road is not None else None
         if road_view is not None and (
@@ -947,19 +438,6 @@ def world_router(
             or road_view.kind.startswith("round_")
         ):
             await present(query.message, render_road(road_view), images, edit=True)
-            return
-        if p4 is not None:
-            p4_view = await p4.resume(query.from_user.id)
-            if p4_view is not None and p4_view.status == "active":
-                await present(query.message, render_p4(p4_view), images, edit=True)
-                return
-        if s3 is not None:
-            s3_view = await s3.resume(query.from_user.id)
-            if s3_view is not None and s3_view.status == "active":
-                await present(query.message, render_s3(s3_view), images, edit=True)
-                return
-        if p3_view is not None and p3_view.status == "active":
-            await present(query.message, render_p3(p3_view), images, edit=True)
             return
         if road_view is not None:
             refuge_screen = await refuge_home(query.from_user.id)
@@ -1133,12 +611,10 @@ def world_router(
 
     @router.callback_query(F.data == "tdo:explore")
     async def tdo_explore_entry(query: CallbackQuery):
-        """⚔️ Desbravar em um clique (decisão do autor 2026-11-29, Entrega 2c).
+        """⚔️ Desbravar em um clique, direto no hub (decisão do autor 2026-12-02).
 
-        Sorteia, com peso igual, um Local já descoberto da Região (Estrada, Charneca,
-        Bosque, Ruínas ou Câmara), vai até ele pelo hub (TDO v1.0.18 §33.1: de outro
-        Local, primeiro o Refúgio; ida e volta custam 0) e gera o evento do Desbravar.
-        A Câmara do Poente usa os monstros e eventos das Ruínas do Vigia.
+        O personagem não muda de Local: o evento (luta, NPC ou descoberta) sai das
+        listas dos Locais da Região do hub.
         """
         if await foreground(query):
             await query.answer()
@@ -1152,20 +628,8 @@ def world_router(
             await query.answer()
             await restore_context(query)
             return
-        if view.location != REFUGE:
-            view = await road.travel_route(actor, REFUGE)
-        if view is None or view.location != REFUGE:
-            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
-            return
-        pool = tuple(label for label in view.route_destinations if label in DESBRAVAR_LOCATIONS)
-        if not pool:
-            await query.answer("Nenhum Local descoberto para desbravar.", show_alert=True)
-            return
-        destination = DESBRAVAR_RANDOM.choice(pool)
-        view = await road.travel_route(actor, destination)
-        if view is None or view.location != destination:
-            await query.answer("O Desbravar não está disponível neste momento.", show_alert=True)
-            return
+        # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
+        # com as listas de criaturas e eventos dos Locais da Região.
         event = await road.explore(actor)
         if event is not None and event.kind == "explore_throttle":
             # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
@@ -2017,55 +1481,8 @@ def world_router(
                 CONFINS_NO_CENTRAL_LABEL,
                 CONFINS_CAMARA_REGENCIA_LABEL,
             }:
-                if altos_missions is not None:
-                    await altos_missions.on_location(query.from_user.id)
                 if await resume_altos(query.message, query.from_user.id, edit=True):
                     return
-            if nareth_missions is not None and destination in {
-                NARETH_CAMPINAS,
-                NARETH_POSTO,
-                NARETH_CANAIS,
-                NARETH_CAMPOS,
-                NARETH_OBSERVATORIO,
-                NARETH_CAMARA,
-            }:
-                await nareth_missions.on_location(query.from_user.id)
-                view = await road.resume(query.from_user.id) or view
-                nareth_mission_view = await nareth_missions.resume_active(query.from_user.id)
-                if nareth_mission_view is not None:
-                    await present(
-                        query.message,
-                        render_nareth_mission(nareth_mission_view),
-                        images,
-                        edit=True,
-                    )
-                    return
-            if varzeas_missions is not None and destination in {
-                VARZEAS_DIQUES,
-                VARZEAS_PORTO,
-                VARZEAS_BREJOS,
-                VARZEAS_HORTOS,
-                VARZEAS_GALERIAS,
-                VARZEAS_CAMARA,
-            }:
-                await varzeas_missions.on_location(query.from_user.id)
-                view = await road.resume(query.from_user.id) or view
-                varzeas_view = await varzeas_missions.resume_active(query.from_user.id)
-                if varzeas_view is not None:
-                    await present(query.message, render_varzeas_mission(varzeas_view), images, edit=True)
-                    return
-            s2_view = await s2.resume(query.from_user.id) if s2 is not None else None
-            if s2_view is not None and s2_view.status == "active":
-                await present(query.message, render_s2(s2_view), images, edit=True)
-                return
-            p4_view = await p4.resume(query.from_user.id) if p4 is not None else None
-            if p4_view is not None and p4_view.status == "active":
-                await present(query.message, render_p4(p4_view), images, edit=True)
-                return
-            s3_view = await s3.resume(query.from_user.id) if s3 is not None else None
-            if s3_view is not None and s3_view.status == "active":
-                await present(query.message, render_s3(s3_view), images, edit=True)
-                return
             local_screen = await current_local_screen(query.from_user.id, view)
             await present(query.message, local_screen or render_road(view), images, edit=True)
         else:
@@ -2114,8 +1531,6 @@ def world_router(
                 CONFINS_NO_CENTRAL_LABEL,
                 CONFINS_CAMARA_REGENCIA_LABEL,
             }:
-                if altos_missions is not None:
-                    await altos_missions.on_location(query.from_user.id)
                 if await resume_altos(query.message, query.from_user.id, edit=True):
                     return
             local_screen = await current_local_screen(query.from_user.id, view)
@@ -2139,11 +1554,10 @@ def world_router(
             return
         await query.answer()
         if isinstance(query.message, Message):
-            _, current, _, _, _, _ = await map_state(query.from_user.id)
-            principal_quest_title = await service.principal_quest_title(query.from_user.id)
+            _, current, _ = await map_state(query.from_user.id)
             await present(
                 query.message,
-                render_campaign(current, principal_quest_title),
+                render_campaign(current),
                 images,
                 edit=True,
             )
@@ -2245,910 +1659,6 @@ def world_router(
                 edit=True,
             )
 
-    @router.callback_query(F.data.in_(MISSION_SECTIONS))
-    async def missions(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if not isinstance(query.message, Message):
-            return
-        p1_view = await p1.resume(query.from_user.id) if p1 else None
-        p2_view = await p2.resume(query.from_user.id) if p2 else None
-        p3_view = await p3.resume(query.from_user.id) if p3 else None
-        s3_view = await s3.resume(query.from_user.id) if s3 else None
-        p4_view = await p4.resume(query.from_user.id) if p4 else None
-        p5_view = await p5.resume(query.from_user.id) if p5 else None
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        altos_view = (
-            await altos_missions.resume_active(query.from_user.id)
-            if altos_missions
-            else None
-        )
-        s25_view = await s25.summary(query.from_user.id) if s25 else None
-        s26_view = await s26.summary(query.from_user.id) if s26 else None
-        s27_view = await s27.summary(query.from_user.id) if s27 else None
-        s28_view = await s28.summary(query.from_user.id) if s28 else None
-        s29_view = await s29.summary(query.from_user.id) if s29 else None
-        s30_view = await s30.summary(query.from_user.id) if s30 else None
-        s31_view = await s31.summary(query.from_user.id) if s31 else None
-        s32_view = await s32.summary(query.from_user.id) if s32 else None
-        s33_view = await s33.summary(query.from_user.id) if s33 else None
-        s34_view = await s34.summary(query.from_user.id) if s34 else None
-        s35_view = await s35.summary(query.from_user.id) if s35 else None
-        s36_view = await s36.summary(query.from_user.id) if s36 else None
-        if altos_view is not None and altos_view.status == "active":
-            mission_screen = render_altos_mission(altos_view)
-            if s25_view is not None:
-                secondary_action = None
-                if s25_view.status == "active":
-                    secondary_action = "s25:resume"
-                    secondary_state = "Em Andamento"
-                elif s25_view.status == "completed":
-                    secondary_action = "s25:resume"
-                    secondary_state = "Concluída"
-                elif s25_view.reacceptable:
-                    secondary_action = "s25:doren"
-                    secondary_state = "Disponível para reaceite"
-                elif s25_view.available:
-                    secondary_action = "s25:doren"
-                    secondary_state = "Disponível"
-                else:
-                    secondary_state = "Indisponível"
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                if secondary_action is not None:
-                    rows.append([InlineKeyboardButton(text="A Ponte que Espera", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · A Ponte que Espera · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s26_view is not None and (
-                s26_view.status in {"active", "completed"}
-                or s26_view.available
-                or s26_view.reacceptable
-            ):
-                secondary_action = (
-                    "s26:resume"
-                    if s26_view.status in {"active", "completed"}
-                    else "s26:hesa"
-                )
-                secondary_state = (
-                    "Em Andamento"
-                    if s26_view.status == "active"
-                    else "Concluída"
-                    if s26_view.status == "completed"
-                    else "Disponível para reaceite"
-                    if s26_view.reacceptable
-                    else "Disponível"
-                )
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="Turno sem Fim", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Turno sem Fim · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s27_view is not None and (
-                s27_view.status in {"active", "completed"}
-                or s27_view.available
-                or s27_view.reacceptable
-            ):
-                secondary_action = (
-                    "s27:resume"
-                    if s27_view.status in {"active", "completed"}
-                    else "s27:doren"
-                )
-                secondary_state = (
-                    "Em Andamento"
-                    if s27_view.status == "active"
-                    else "Concluída"
-                    if s27_view.status == "completed"
-                    else "Disponível para reaceite"
-                    if s27_view.reacceptable
-                    else "Disponível"
-                )
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="Cabo Partido", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Cabo Partido · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s28_view is not None and (
-                s28_view.status in {"active", "completed"}
-                or s28_view.available
-                or s28_view.reacceptable
-            ):
-                secondary_action = (
-                    "s28:resume"
-                    if s28_view.status in {"active", "completed"}
-                    else "s28:maro"
-                )
-                secondary_state = (
-                    "Em Andamento"
-                    if s28_view.status == "active"
-                    else "Concluída"
-                    if s28_view.status == "completed"
-                    else "Disponível para reaceite"
-                    if s28_view.reacceptable
-                    else "Disponível"
-                )
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="Cartas de Emergência", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Cartas de Emergência · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s29_view is not None and (
-                s29_view.status in {"active", "completed"}
-                or s29_view.available
-                or s29_view.reacceptable
-            ):
-                secondary_action = (
-                    "s29:resume"
-                    if s29_view.status in {"active", "completed"}
-                    else "s29:maro"
-                )
-                secondary_state = (
-                    "Em Andamento"
-                    if s29_view.status == "active"
-                    else "Concluída"
-                    if s29_view.status == "completed"
-                    else "Disponível para reaceite"
-                    if s29_view.reacceptable
-                    else "Disponível"
-                )
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="Os que Disseram Não", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Os que Disseram Não · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s30_view is not None and (
-                s30_view.status in {"active", "completed"}
-                or s30_view.available
-                or s30_view.reacceptable
-            ):
-                secondary_action = (
-                    "s30:resume"
-                    if s30_view.status in {"active", "completed"}
-                    else "s30:sel"
-                )
-                secondary_state = (
-                    "Em Andamento"
-                    if s30_view.status == "active"
-                    else "Concluída"
-                    if s30_view.status == "completed"
-                    else "Disponível para reaceite"
-                    if s30_view.reacceptable
-                    else "Disponível"
-                )
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="A Ordem que Restou", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · A Ordem que Restou · {secondary_state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s31_view is not None:
-                if s31_view.status in {"active", "completed"}:
-                    state, secondary_action = (
-                        ("Em Andamento", "s31:resume")
-                        if s31_view.status == "active"
-                        else ("Concluída", "s31:resume")
-                    )
-                elif s31_view.reacceptable:
-                    state, secondary_action = "Disponível para reaceite", "s31:talen"
-                elif s31_view.available:
-                    state, secondary_action = "Disponível", "s31:talen"
-                else:
-                    state, secondary_action = "Bloqueada · requer P31 concluída + Nv.52", None
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                if secondary_action is not None:
-                    rows.append([InlineKeyboardButton(text="Duas Vezes a Mesma Estrada", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Duas Vezes a Mesma Estrada · {state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s33_view is not None:
-                if s33_view.status in {"active", "completed"}:
-                    state, secondary_action = (
-                        ("Em Andamento", "s33:resume")
-                        if s33_view.status == "active"
-                        else ("Concluída", "s33:resume")
-                    )
-                elif s33_view.reacceptable:
-                    state, secondary_action = "Disponível para reaceite", "s33:roven"
-                elif s33_view.available:
-                    state, secondary_action = "Disponível", "s33:roven"
-                else:
-                    state, secondary_action = "Bloqueada · requer P33 concluída + Nv.55", None
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                if secondary_action is not None:
-                    rows.append([InlineKeyboardButton(text="Nomes em Ordem Errada", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · Nomes em Ordem Errada · {state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s34_view is not None:
-                if s34_view.status in {"active", "completed"}:
-                    state, secondary_action = (
-                        ("Em Andamento", "s34:resume")
-                        if s34_view.status == "active"
-                        else ("Concluída", "s34:resume")
-                    )
-                elif s34_view.reacceptable:
-                    state, secondary_action = "Disponível para reaceite", "s34:talen"
-                elif s34_view.available:
-                    state, secondary_action = "Disponível", "s34:talen"
-                else:
-                    state, secondary_action = "Bloqueada · requer P34 concluída + Nv.57", None
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                if secondary_action is not None:
-                    rows.append([InlineKeyboardButton(text="A Testemunha de Ontem", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · A Testemunha de Ontem · {state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            if s35_view is not None:
-                if s35_view.status in {"active", "completed"}:
-                    state, secondary_action = (
-                        ("Em Andamento", "s35:resume")
-                        if s35_view.status == "active"
-                        else ("Concluída", "s35:resume")
-                    )
-                elif s35_view.reacceptable:
-                    state, secondary_action = "Disponível para reaceite", "s35:roven"
-                elif s35_view.available:
-                    state, secondary_action = "Disponível", "s35:roven"
-                else:
-                    state, secondary_action = "Bloqueada · requer P34 concluída + Nv.58", None
-                rows = list(mission_screen.keyboard.inline_keyboard) if mission_screen.keyboard else []
-                if secondary_action is not None:
-                    rows.append([InlineKeyboardButton(text="O Registro que Discorda", callback_data=secondary_action)])
-                mission_screen = Screen(
-                    mission_screen.text + f"\n\n📜 Missão Secundária · O Registro que Discorda · {state}",
-                    mission_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=mission_screen.parse_mode,
-                )
-            await present(query.message, mission_screen, images, edit=True)
-            return
-        s6_view = await s6.summary(query.from_user.id) if s6 else None
-        if s3_view is None and s3 is not None:
-            s3_view = await s3.offer(query.from_user.id)
-        if p4_view is None and p4 is not None:
-            p4_view = await p4.offer(query.from_user.id)
-        if p5_view is None and p5 is not None:
-            p5_view = await p5.offer(query.from_user.id)
-        s4_view = await s4.summary(query.from_user.id) if s4 else None
-        s5_view = await s5.summary(query.from_user.id) if s5 else None
-        s1_view = await s1.resume(query.from_user.id) if s1 else None
-        s2_view = await s2.resume(query.from_user.id) if s2 else None
-        if s2_view is None and s2 is not None:
-            s2_view = await s2.offer(query.from_user.id)
-        vde_s7_view = vde_p8_view = vde_s8_view = vde_p9_view = vde_s9_view = None
-        vde_p10_view = vde_s10_view = vde_s11_view = vde_p11_view = vde_p12_view = None
-        vde_s12_view = None
-        nareth_views = (None,) * 8
-        varzeas_views = (None,) * 12
-        if varzeas_missions is not None and await varzeas_missions.region_access(query.from_user.id):
-            varzeas_views = await varzeas_missions.board(query.from_user.id)
-        (
-            varzeas_p19_view,
-            varzeas_s19_view,
-            varzeas_p20_view,
-            varzeas_s20_view,
-            varzeas_p21_view,
-            varzeas_s21_view,
-            varzeas_p22_view,
-            varzeas_s22_view,
-            varzeas_p23_view,
-            varzeas_s23_view,
-            varzeas_p24_view,
-            varzeas_s24_view,
-        ) = varzeas_views
-        if vde_missions is not None and await vde_missions.region_access(query.from_user.id):
-            (
-                vde_s7_view,
-                vde_p8_view,
-                vde_s8_view,
-                vde_p9_view,
-                vde_s9_view,
-                vde_p10_view,
-                vde_s10_view,
-                vde_s11_view,
-                vde_p11_view,
-                vde_p12_view,
-                vde_s12_view,
-            ) = await vde_missions.board(query.from_user.id)
-        if nareth_missions is not None and await nareth_missions.region_access(query.from_user.id):
-            nareth_views = await nareth_missions.board(query.from_user.id)
-        (
-            nareth_p13_view,
-            nareth_s13_view,
-            nareth_p14_view,
-            nareth_s14_view,
-            nareth_p15_view,
-            nareth_s15_view,
-            nareth_p16_view,
-            nareth_s16_view,
-        ) = nareth_views
-        text = "📜 Missões\n\nAcompanhe sua Missão Principal e as Missões Secundárias conhecidas."
-        keyboard = []
-        if p1_view is not None and p1_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 Vozes na Estrada · Em Andamento\nTerras do Ocaso · Nv. 1–10"
-            )
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif p2_view is not None and p2_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 Fuligem sem Fogo · Em Andamento\nTerras do Ocaso · Nv. recomendado 3"
-            )
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif p6_view is not None and p6_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 O Vigia Partido · Em Andamento\nTerras do Ocaso · Nv.10"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="p6:resume")])
-        elif varzeas_p24_view is not None and varzeas_p24_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n📜 A Matriz Rubra · Em Andamento"
-                "\nVárzeas Carmesins · Nv.40"
-            )
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif varzeas_p24_view is not None and varzeas_p24_view.available:
-            text += (
-                "\n\n🔥 Missão Principal\n\n📜 A Matriz Rubra · Disponível"
-                "\nVárzeas Carmesins · Nv.40"
-            )
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif varzeas_p24_view is not None and varzeas_p24_view.status == "completed":
-            text += "\n\n🔥 Missão Principal\n\n✅ Campanha das Várzeas · Concluída"
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif varzeas_p23_view is not None and varzeas_p23_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 O Custo da Persistência · Em Andamento\nVárzeas Carmesins · Nv.39"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif varzeas_p22_view is not None and varzeas_p22_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 Transferência · Em Andamento\nVárzeas Carmesins · Nv.37"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif varzeas_p21_view is not None and varzeas_p21_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 Os Hortos Vazios · Em Andamento\nVárzeas Carmesins · Nv.35"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif varzeas_p20_view is not None and varzeas_p20_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 O Pulso sob a Lama · Em Andamento\nVárzeas Carmesins · Nv.33"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif varzeas_p19_view is not None and varzeas_p19_view.status == "active":
-            text += "\n\n🔥 Missão Principal\n\n📜 Águas de Ferro · Em Andamento\nVárzeas Carmesins · Nv.31"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif any(
-            view is not None and view.status == "active"
-            for view in (nareth_p16_view, nareth_p15_view, nareth_p14_view, nareth_p13_view)
-        ):
-            active_nareth = next(
-                view for view in (nareth_p16_view, nareth_p15_view, nareth_p14_view, nareth_p13_view)
-                if view is not None and view.status == "active"
-            )
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                f"📜 {active_nareth.title} · Em Andamento\nPlanícies de Nareth"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif any(
-            view is not None and view.available
-            for view in (nareth_p16_view, nareth_p15_view, nareth_p14_view)
-        ):
-            available_nareth = next(
-                view for view in (nareth_p16_view, nareth_p15_view, nareth_p14_view)
-                if view is not None and view.available
-            )
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                f"📜 {available_nareth.title} · Disponível\nPlanícies de Nareth"
-            )
-            keyboard.append([
-                InlineKeyboardButton(
-                    text="Iniciar Missão",
-                    callback_data=f"nareth:start:{available_nareth.quest_id}",
-                )
-            ])
-        elif vde_p12_view is not None and vde_p12_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 A Matriarca das Raízes · Em Andamento\nVales dos Enforcados · Nv.20"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif vde_p12_view is not None and vde_p12_view.status == "completed":
-            text += "\n\n🔥 Missão Principal\n\n✅ Campanha dos Vales · Concluída"
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif p4_view is not None and p4_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 Pedras que Ainda Vigiam · Em Andamento\nTerras do Ocaso · Nv. recomendado 7"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif p5_view is not None and p5_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 A Porta do Poente · Em Andamento\nTerras do Ocaso · Nv. recomendado 9"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-        elif p3_view is not None and p3_view.status == "active":
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "🌿 Sob Galhos Calcinados · Em Andamento\nTerras do Ocaso · Nv. recomendado 5"
-            )
-            keyboard.append(
-                [InlineKeyboardButton(text="Principal", callback_data="world:principal")]
-            )
-        elif p4_view is not None and p4_view.available:
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 Pedras que Ainda Vigiam · Disponível\nTerras do Ocaso · Nv. recomendado 7"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="p4:offer")])
-        elif p5_view is not None and p5_view.available:
-            text += (
-                "\n\n🔥 Missão Principal\n\n"
-                "📜 A Porta do Poente · Disponível\nTerras do Ocaso · Nv. recomendado 9"
-            )
-            keyboard.append([InlineKeyboardButton(text="Principal", callback_data="p5:offer")])
-        secondary_entries: list[tuple[str, str | None]] = []
-        if s1_view is not None and s1_view.status == "active":
-            secondary_entries.append(("🕯️ Luzes sob as Cinzas · Em Andamento", "s1:detail"))
-        if s2_view is not None:
-            if s2_view.status == "active":
-                secondary_entries.append(("📖 Os Nomes Esquecidos · Em Andamento", "s2:detail"))
-            elif s2_view.status == "completed":
-                secondary_entries.append(("✅ Os Nomes Esquecidos · Concluída", "s2:detail"))
-            elif s2_view.reacceptable:
-                secondary_entries.append(("📖 Os Nomes Esquecidos · Disponível para reaceite", "s2:offer"))
-            elif s2_view.available:
-                secondary_entries.append(("📖 Os Nomes Esquecidos · Disponível", "s2:offer"))
-        if s3_view is not None:
-            if s3_view.status == "active":
-                secondary_entries.append(("📜 Rastros sob os Galhos · Em Andamento", "s3:detail"))
-            elif s3_view.status == "completed":
-                secondary_entries.append(("✅ Rastros sob os Galhos · Concluída", "s3:detail"))
-            elif s3_view.reacceptable:
-                secondary_entries.append(("📜 Rastros sob os Galhos · Disponível para reaceite", "s3:offer"))
-            elif s3_view.available:
-                secondary_entries.append(("📜 Rastros sob os Galhos · Disponível", "s3:offer"))
-        for mission_view, title, callback, requirement in (
-            (s4_view, "Vigília sem Voz", "s4", "Pedras que Ainda Vigiam concluída"),
-            (s5_view, "A Luz que Não Aquece", "s5", "Pedras que Ainda Vigiam concluída"),
-        ):
-            if mission_view is None:
-                continue
-            if mission_view.status == "active":
-                state, action = "Em Andamento", "detail"
-            elif mission_view.status == "completed":
-                state, action = "Concluída", "detail"
-            elif mission_view.reacceptable:
-                state, action = "Disponível para reaceite", "offer"
-            elif mission_view.available:
-                state, action = "Disponível", "offer"
-            else:
-                state, action = f"Bloqueada · Requer {requirement}", None
-            secondary_entries.append(
-                (f"📜 {title} · {state}", f"{callback}:{action}" if action else None)
-            )
-        if s6_view is not None:
-            if s6_view.status == "active":
-                state, action = "Em Andamento", "detail"
-            elif s6_view.status == "completed":
-                state, action = "Concluída", "detail"
-            elif s6_view.reacceptable:
-                state, action = "Disponível para reaceite", "offer"
-            elif s6_view.available:
-                state, action = "Disponível", "offer"
-            else:
-                state, action = "Bloqueada · Requer S2 + P5 concluídas", None
-            secondary_entries.append(
-                (f"📜 Onde os Nomes Terminaram · {state}", f"s6:{action}" if action else None)
-            )
-        if vde_s7_view is not None:
-            if vde_s7_view.status == "active":
-                state, action = "Em Andamento", f"vde:{S7_ID}:resume"
-            elif vde_s7_view.status == "completed":
-                state, action = "Concluída", f"vde:{S7_ID}:resume"
-            elif vde_s7_view.available:
-                state, action = "Disponível", f"vde:{S7_ID}:start"
-            else:
-                state, action = "Requer Nv.12 · Garganta dos Laços", None
-            secondary_entries.append((f"📜 Cordas na Névoa · {state}", action))
-        for mission_view in (vde_s8_view, vde_s9_view):
-            if mission_view is None:
-                continue
-            if mission_view.status == "active":
-                state, action = "Em Andamento", f"vde:{mission_view.quest_id}:resume"
-            elif mission_view.status == "completed":
-                state, action = "Concluída", f"vde:{mission_view.quest_id}:resume"
-            elif mission_view.available:
-                state, action = "Disponível", f"vde:{mission_view.quest_id}:start"
-            else:
-                state, action = "Bloqueada", None
-            secondary_entries.append((f"📜 {mission_view.title} · {state}", action))
-        if vde_s10_view is not None:
-            if vde_s10_view.status == "active":
-                state, action = "Em Andamento", f"vde:{S10_ID}:resume"
-            elif vde_s10_view.status == "completed":
-                state, action = "Concluída", f"vde:{S10_ID}:resume"
-            elif vde_s10_view.available:
-                state, action = "Disponível", f"vde:{S10_ID}:start"
-            else:
-                state, action = "Bloqueada · Requer P10 e Nv.17", None
-            secondary_entries.append((f"📜 {vde_s10_view.title} · {state}", action))
-        if vde_s11_view is not None:
-            if vde_s11_view.status == "active":
-                state, action = "Em Andamento", f"vde:{S11_ID}:resume"
-            elif vde_s11_view.status == "completed":
-                state, action = "Concluída", f"vde:{S11_ID}:resume"
-            elif vde_s11_view.available:
-                state, action = "Disponível", f"vde:{S11_ID}:start"
-            else:
-                state, action = "Bloqueada · Requer Claustro descoberto e Nv.18", None
-            secondary_entries.append((f"📜 {vde_s11_view.title} · {state}", action))
-        if vde_s12_view is not None:
-            if vde_s12_view.status == "active":
-                state, action = "Em Andamento", f"vde:{S12_ID}:resume"
-            elif vde_s12_view.status == "completed":
-                state, action = "Concluída", f"vde:{S12_ID}:resume"
-            elif vde_s12_view.available:
-                state, action = "Disponível", f"vde:{S12_ID}:start"
-            else:
-                state, action = "Bloqueada · Requer S10, P11 e Nv.20", None
-            secondary_entries.append((f"📜 {vde_s12_view.title} · {state}", action))
-        if nareth_s13_view is not None:
-            if nareth_s13_view.status == "active":
-                state, action = "Em Andamento", f"nareth:mission:{S13_ID}"
-            elif nareth_s13_view.status == "completed":
-                state, action = "Concluída", f"nareth:mission:{S13_ID}"
-            elif nareth_s13_view.available:
-                state, action = "Disponível", f"nareth:start:{S13_ID}"
-            else:
-                state, action = "Bloqueada · Requer P13 e Nv.22 no Posto", None
-            secondary_entries.append((f"📜 {nareth_s13_view.title} · {state}", action))
-        for mission_view in (nareth_s14_view, nareth_s15_view, nareth_s16_view):
-            if mission_view is None:
-                continue
-            if mission_view.status == "active":
-                state, action = "Em Andamento", f"nareth:mission:{mission_view.quest_id}"
-            elif mission_view.status == "completed":
-                state, action = "Concluída", f"nareth:mission:{mission_view.quest_id}"
-            elif mission_view.available:
-                state, action = "Disponível", f"nareth:start:{mission_view.quest_id}"
-            else:
-                state, action = "Indisponível", None
-            secondary_entries.append((f"📜 {mission_view.title} · {state}", action))
-        if varzeas_s19_view is not None:
-            if varzeas_s19_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{S19_ID}"
-            elif varzeas_s19_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{S19_ID}"
-            elif varzeas_s19_view.available:
-                state, action = "Disponível", f"varzeas:start:{S19_ID}"
-            else:
-                state, action = "Requer P19 concluída e Nv.32", None
-            secondary_entries.append((f"📜 {varzeas_s19_view.title} · {state}", action))
-        if varzeas_s20_view is not None:
-            if varzeas_s20_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{S20_ID}"
-            elif varzeas_s20_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{S20_ID}"
-            elif varzeas_s20_view.available:
-                state, action = "Disponível", f"varzeas:start:{S20_ID}"
-            else:
-                state, action = "Requer P20 concluída e Nv.34", None
-            secondary_entries.append((f"📜 {varzeas_s20_view.title} · {state}", action))
-        if varzeas_s21_view is not None:
-            if varzeas_s21_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{varzeas_s21_view.quest_id}"
-            elif varzeas_s21_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{varzeas_s21_view.quest_id}"
-            elif varzeas_s21_view.available:
-                state, action = "Disponível", f"varzeas:start:{varzeas_s21_view.quest_id}"
-            else:
-                state, action = "Requer acesso aos Hortos, P21 ativa ou concluída e Nv.35", None
-            secondary_entries.append((f"📜 {varzeas_s21_view.title} · {state}", action))
-        if varzeas_s22_view is not None:
-            if varzeas_s22_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{S22_ID}"
-            elif varzeas_s22_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{S22_ID}"
-            elif varzeas_s22_view.available:
-                state, action = "Disponível", f"varzeas:start:{S22_ID}"
-            else:
-                state, action = "Requer P22 ativa/concluída, Enfermaria descoberta e Nv.37", None
-            secondary_entries.append((f"📜 {varzeas_s22_view.title} · {state}", action))
-        if varzeas_s23_view is not None:
-            if varzeas_s23_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{S23_ID}"
-            elif varzeas_s23_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{S23_ID}"
-            elif varzeas_s23_view.available:
-                state, action = "Disponível", f"varzeas:start:{S23_ID}"
-            else:
-                state, action = "Requer P22 concluída e Nv.38 no Porto", None
-            secondary_entries.append((f"📜 {varzeas_s23_view.title} · {state}", action))
-        if varzeas_s24_view is not None:
-            if varzeas_s24_view.status == "active":
-                state, action = "Em Andamento", f"varzeas:mission:{S24_ID}"
-            elif varzeas_s24_view.status == "completed":
-                state, action = "Concluída", f"varzeas:mission:{S24_ID}"
-            elif varzeas_s24_view.available:
-                state, action = "Disponível", f"varzeas:start:{S24_ID}"
-            else:
-                state, action = "Bloqueada · Requer S22, P23 e Nv.40", None
-            secondary_entries.append((f"📜 {varzeas_s24_view.title} · {state}", action))
-        if s25_view is not None:
-            if s25_view.status == "active":
-                state, action = "Em Andamento", "s25:resume"
-            elif s25_view.status == "completed":
-                state, action = "Concluída", "s25:resume"
-            elif s25_view.reacceptable:
-                state, action = "Disponível para reaceite", "s25:doren"
-            elif s25_view.available:
-                state, action = "Disponível", "s25:doren"
-            else:
-                state, action = "Indisponível", None
-            secondary_entries.append((f"📜 A Ponte que Espera · {state}", action))
-        if s26_view is not None and (
-            s26_view.status in {"active", "completed"}
-            or s26_view.available
-            or s26_view.reacceptable
-        ):
-            if s26_view.status == "active":
-                state, action = "Em Andamento", "s26:resume"
-            elif s26_view.status == "completed":
-                state, action = "Concluída", "s26:resume"
-            elif s26_view.reacceptable:
-                state, action = "Disponível para reaceite", "s26:hesa"
-            else:
-                state, action = "Disponível", "s26:hesa"
-            secondary_entries.append((f"📜 Turno sem Fim · {state}", action))
-        if s27_view is not None and (
-            s27_view.status in {"active", "completed"}
-            or s27_view.available
-            or s27_view.reacceptable
-        ):
-            if s27_view.status == "active":
-                state, action = "Em Andamento", "s27:resume"
-            elif s27_view.status == "completed":
-                state, action = "Concluída", "s27:resume"
-            elif s27_view.reacceptable:
-                state, action = "Disponível para reaceite", "s27:doren"
-            else:
-                state, action = "Disponível", "s27:doren"
-            secondary_entries.append((f"📜 Cabo Partido · {state}", action))
-        if s28_view is not None and (
-            s28_view.status in {"active", "completed"}
-            or s28_view.available
-            or s28_view.reacceptable
-        ):
-            if s28_view.status == "active":
-                state, action = "Em Andamento", "s28:resume"
-            elif s28_view.status == "completed":
-                state, action = "Concluída", "s28:resume"
-            elif s28_view.reacceptable:
-                state, action = "Disponível para reaceite", "s28:maro"
-            else:
-                state, action = "Disponível", "s28:maro"
-            secondary_entries.append((f"📜 Cartas de Emergência · {state}", action))
-        if s29_view is not None and (
-            s29_view.status in {"active", "completed"}
-            or s29_view.available
-            or s29_view.reacceptable
-        ):
-            if s29_view.status == "active":
-                state, action = "Em Andamento", "s29:resume"
-            elif s29_view.status == "completed":
-                state, action = "Concluída", "s29:resume"
-            elif s29_view.reacceptable:
-                state, action = "Disponível para reaceite", "s29:maro"
-            else:
-                state, action = "Disponível", "s29:maro"
-            secondary_entries.append((f"📜 Os que Disseram Não · {state}", action))
-        if s30_view is not None and (
-            s30_view.status in {"active", "completed"}
-            or s30_view.available
-            or s30_view.reacceptable
-        ):
-            if s30_view.status == "active":
-                state, action = "Em Andamento", "s30:resume"
-            elif s30_view.status == "completed":
-                state, action = "Concluída", "s30:resume"
-            elif s30_view.reacceptable:
-                state, action = "Disponível para reaceite", "s30:sel"
-            else:
-                state, action = "Disponível", "s30:sel"
-            secondary_entries.append((f"📜 A Ordem que Restou · {state}", action))
-        if s31_view is not None:
-            if s31_view.status == "active":
-                state, action = "Em Andamento", "s31:resume"
-            elif s31_view.status == "completed":
-                state, action = "Concluída", "s31:resume"
-            elif s31_view.reacceptable:
-                state, action = "Disponível para reaceite", "s31:talen"
-            elif s31_view.available:
-                state, action = "Disponível", "s31:talen"
-            else:
-                state, action = "Bloqueada · requer P31 concluída + Nv.52", None
-            secondary_entries.append((f"📜 Duas Vezes a Mesma Estrada · {state}", action))
-        if s32_view is not None:
-            if s32_view.status == "active":
-                state, action = "Em Andamento", "s32:resume"
-            elif s32_view.status == "completed":
-                state, action = "Concluída", "s32:resume"
-            elif s32_view.reacceptable:
-                state, action = "Disponível para reaceite", "s32:haro"
-            elif s32_view.available:
-                state, action = "Disponível", "s32:haro"
-            else:
-                state, action = "Bloqueada · requer P32 concluída + Nv.54", None
-            secondary_entries.append((f"📜 A Casa que Não Chegou · {state}", action))
-        if s33_view is not None:
-            if s33_view.status == "active":
-                state, action = "Em Andamento", "s33:resume"
-            elif s33_view.status == "completed":
-                state, action = "Concluída", "s33:resume"
-            elif s33_view.reacceptable:
-                state, action = "Disponível para reaceite", "s33:roven"
-            elif s33_view.available:
-                state, action = "Disponível", "s33:roven"
-            else:
-                state, action = "Bloqueada · requer P33 concluída + Nv.55", None
-            secondary_entries.append((f"📜 Nomes em Ordem Errada · {state}", action))
-        if s34_view is not None:
-            if s34_view.status == "active":
-                state, action = "Em Andamento", "s34:resume"
-            elif s34_view.status == "completed":
-                state, action = "Concluída", "s34:resume"
-            elif s34_view.reacceptable:
-                state, action = "Disponível para reaceite", "s34:talen"
-            elif s34_view.available:
-                state, action = "Disponível", "s34:talen"
-            else:
-                state, action = "Bloqueada · requer P34 concluída + Nv.57", None
-            secondary_entries.append((f"📜 A Testemunha de Ontem · {state}", action))
-        if s35_view is not None:
-            if s35_view.status == "active":
-                state, action = "Em Andamento", "s35:resume"
-            elif s35_view.status == "completed":
-                state, action = "Concluída", "s35:resume"
-            elif s35_view.reacceptable:
-                state, action = "Disponível para reaceite", "s35:roven"
-            elif s35_view.available:
-                state, action = "Disponível", "s35:roven"
-            else:
-                state, action = "Bloqueada · requer P34 concluída + Nv.58", None
-            secondary_entries.append((f"📜 O Registro que Discorda · {state}", action))
-        if s36_view is not None:
-            if s36_view.status == "active":
-                state, action = "Em Andamento", "s36:resume"
-            elif s36_view.status == "completed":
-                state, action = "Concluída", "s36:resume"
-            elif s36_view.reacceptable:
-                state, action = "Disponível para reaceite", "s36:haro"
-            elif s36_view.available:
-                state, action = "Disponível", "s36:haro"
-            else:
-                state, action = "Bloqueada · requer P36 concluída + Nv.60 atual", None
-            secondary_entries.append((f"📜 Depois da Última Ordem · {state}", action))
-        secondary_buttons: list[list[InlineKeyboardButton]] = []
-        if secondary_entries:
-            secondary_lines = []
-            choice_number = 0
-            for line, action_callback in secondary_entries:
-                if action_callback is None:
-                    secondary_lines.append(line)
-                    continue
-                choice_number += 1
-                secondary_lines.append(f"{choice_number} {line}")
-                secondary_buttons.append(
-                    [
-                        InlineKeyboardButton(
-                            text=str(choice_number), callback_data=action_callback
-                        )
-                    ]
-                )
-            text += "\n\n📖 Missões Secundárias\n\n" + "\n".join(secondary_lines)
-            keyboard.extend(secondary_buttons)
-        if p4_view is not None and p4_view.status == "completed":
-            text += "\n\n✅ Pedras que Ainda Vigiam · Concluída"
-        if p5_view is not None and p5_view.status == "completed":
-            text += "\n\n✅ A Porta do Poente · Concluída"
-            keyboard.append([InlineKeyboardButton(text="A Porta do Poente", callback_data="p5:resume")])
-        elif p5_view is not None and p5_view.status != "active" and not p5_view.available:
-            text += "\n\n🔒 A Porta do Poente · Bloqueada · Requer P4 concluída e Nv.9"
-        if p6_view is not None and p6_view.status == "completed":
-            text += "\n\n✅ O Vigia Partido · Concluída"
-            keyboard.append([InlineKeyboardButton(text="O Vigia Partido", callback_data="p6:resume")])
-        if vde_p8_view is not None:
-            if vde_p8_view.status == "active":
-                text += "\n\n🔥 Missão Principal · Entre Galhos Suspensos · Em Andamento"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            elif vde_p8_view.status == "completed":
-                text += "\n\n✅ Entre Galhos Suspensos · Concluída"
-                keyboard.append([InlineKeyboardButton(text="Entre Galhos Suspensos", callback_data=f"vde:{P8_ID}:resume")])
-            elif vde_p8_view.available:
-                text += "\n\n🔥 Missão Principal · Entre Galhos Suspensos · Disponível"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            else:
-                text += "\n\n🔒 Entre Galhos Suspensos · Requer Nv.13 · Vigília do Vale"
-        if vde_p9_view is not None:
-            if vde_p9_view.status == "active":
-                text += "\n\n🔥 Missão Principal · Sob a Madeira Morta · Em Andamento"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            elif vde_p9_view.status == "completed":
-                text += "\n\n✅ Sob a Madeira Morta · Concluída"
-            elif vde_p9_view.available:
-                text += "\n\n🔥 Missão Principal · Sob a Madeira Morta · Disponível"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            else:
-                text += "\n\n🔒 Sob a Madeira Morta · Requer Nv.15 e P8 concluída"
-        if vde_p10_view is not None:
-            if vde_p10_view.status == "active":
-                text += "\n\n🔥 Missão Principal · Pedra sob as Raízes · Em Andamento"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            elif vde_p10_view.status == "completed":
-                text += "\n\n✅ Pedra sob as Raízes · Concluída"
-                keyboard.append([InlineKeyboardButton(text="Pedra sob as Raízes", callback_data=f"vde:{P10_ID}:resume")])
-            elif vde_p10_view.available:
-                text += "\n\n🔥 Missão Principal · Pedra sob as Raízes · Disponível"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            else:
-                text += "\n\n🔒 Pedra sob as Raízes · Requer P9 concluída, Nv.17 e Baixios Enredados"
-        if vde_p11_view is not None:
-            if vde_p11_view.status == "active":
-                text += "\n\n🔥 Missão Principal · Onde Tudo se Enreda · Em Andamento"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            elif vde_p11_view.status == "completed":
-                text += "\n\n✅ Onde Tudo se Enreda · Concluída"
-                keyboard.append([InlineKeyboardButton(text="Onde Tudo se Enreda", callback_data=f"vde:{P11_ID}:resume")])
-            elif vde_p11_view.available:
-                text += "\n\n🔥 Missão Principal · Onde Tudo se Enreda · Disponível"
-                keyboard.append([InlineKeyboardButton(text="Principal", callback_data="world:principal")])
-            else:
-                text += "\n\n🔒 Onde Tudo se Enreda · Requer P10 concluída, Nv.19 e Claustro das Raízes"
-        # Bloco UI 1 §6: o quadro calculado acima é repartido em entrada, Principais e
-        # Secundárias; cada Missão segue com a própria tela (objetivos, acompanhar...).
-        principal_text, principal_rows = split_board(text, keyboard, secondary_buttons)
-        if query.data == MISSIONS_MAIN:
-            screen = render_missions_main(principal_text, principal_rows)
-        elif query.data == MISSIONS_SIDE:
-            screen = render_missions_side(secondary_entries)
-        else:
-            screen = render_missions_entry(
-                any_mission=has_missions(principal_rows, secondary_entries)
-            )
-        await present(query.message, screen, images, edit=True)
-
     @router.callback_query(F.data == "world:oren")
     async def oren_npc(query: CallbackQuery):
         if await foreground(query):
@@ -3157,407 +1667,25 @@ def world_router(
         await query.answer()
         if not isinstance(query.message, Message):
             return
-        p2_view = await p2.resume(query.from_user.id) if p2 else None
-        if (
-            p2_view is not None
-            and p2_view.status == "active"
-            and p2_view.step == 5
-        ):
-            view = await p2.oren(query.from_user.id, p2_view.state_version)
-            if view is not None:
-                await present(query.message, render_p2(view), images, edit=True)
-            return
-        p4_view = await p4.resume(query.from_user.id) if p4 else None
-        if p4_view is not None and p4_view.status == "active":
-            if p4_view.step == 6:
-                p4_view = await p4.action(
-                    query.from_user.id, p4_view.state_version, "report_oren"
-                )
-            if p4_view is not None:
-                await present(query.message, render_p4(p4_view), images, edit=True)
-            return
-        s2_view = await s2.oren(query.from_user.id) if s2 else None
-        view = await s1.oren(query.from_user.id) if s1 else None
-        p3_view = await p3.oren(query.from_user.id) if p3 else None
-        if view is not None:
-            from asterion.bot.s1_ui import render_s1
-
-            screen = render_s1(view)
-        elif s2_view is not None:
-            screen = render_s2(s2_view)
-        elif p3_view is not None:
-            screen = render_p3(p3_view)
-        else:
-            screen = Screen(
-                "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
-                "Não há uma missão disponível para conversar no momento.",
-                "oren_cal",
-                InlineKeyboardMarkup(
-                    inline_keyboard=[
-                        [InlineKeyboardButton(text="← Local Atual", callback_data="world:local")]
-                    ]
-                ),
-            )
-        if s2_view is not None and view is not None:
-            rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
-            if s2_view.status == "active":
-                if s2_view.step == 6:
-                    s2_action = f"s2:{s2_view.state_version}:complete"
-                    s2_label = "Entregar o fragmento a Oren"
-                else:
-                    s2_action = "s2:objective"
-                    s2_label = "Ver Os Nomes Esquecidos"
-                rows.append([InlineKeyboardButton(text=s2_label, callback_data=s2_action)])
-            elif s2_view.status == "completed":
-                rows.append([InlineKeyboardButton(text="Os Nomes Esquecidos · Concluída", callback_data="s2:detail")])
-            elif s2_view.reacceptable or s2_view.available:
-                rows.append([InlineKeyboardButton(text="Os Nomes Esquecidos", callback_data="s2:offer")])
-            text = screen.text + "\n\n📖 Os Nomes Esquecidos · " + (
-                "Em Andamento" if s2_view.status == "active" else
-                "Concluída" if s2_view.status == "completed" else
-                "Disponível para reaceite" if s2_view.reacceptable else
-                "Disponível" if s2_view.available else
-                "Indisponível no momento"
-            )
-            screen = Screen(text, screen.image_key, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode=screen.parse_mode)
-        if p3_view is not None and (view is not None or s2_view is not None):
-            rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
-            if p3_view.status == "active":
-                p3_label = (
-                    "Falar com Oren · Sob Galhos Calcinados"
-                    if p3_view.step == 5
-                    else "Sob Galhos Calcinados · Em Andamento"
-                )
-                rows.append([InlineKeyboardButton(text=p3_label, callback_data="p3:oren")])
-            elif p3_view.status == "completed":
-                rows.append([InlineKeyboardButton(text="Sob Galhos Calcinados · Concluída", callback_data="p3:oren")])
-            elif p3_view.available:
-                rows.append([InlineKeyboardButton(text="Sob Galhos Calcinados", callback_data="p3:offer")])
-            text = screen.text + "\n\n🌿 Sob Galhos Calcinados · " + (
-                "Em Andamento" if p3_view.status == "active" else
-                "Concluída" if p3_view.status == "completed" else
-                "Disponível" if p3_view.available else
-                "Indisponível no momento"
-            )
-            screen = Screen(text, screen.image_key, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode=screen.parse_mode)
-        elif p3_view is not None and view is None and s2_view is None:
-            screen = render_p3(p3_view)
-        s4_view = await s4.oren(query.from_user.id) if s4 else None
-        s5_view = await s5.oren(query.from_user.id) if s5 else None
-        p5_view = await p5.oren(query.from_user.id) if p5 else None
-        s6_view = await s6.resume(query.from_user.id) if s6 else None
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        additions = []
-        rows = list(screen.keyboard.inline_keyboard) if screen.keyboard else []
-        for mission_view, title, callback in (
-            (s4_view, "Vigília sem Voz", "s4"),
-            (s5_view, "A Luz que Não Aquece", "s5"),
-        ):
-            if mission_view is None:
-                continue
-            if mission_view.status == "active":
-                status = "Em Andamento"
-                action = "resume" if mission_view.kind == "report" else "detail"
-            elif mission_view.status == "completed":
-                status, action = "Concluída", "detail"
-            elif mission_view.reacceptable:
-                status, action = "Disponível para reaceite", "offer"
-            elif mission_view.available:
-                status, action = "Disponível", "offer"
-            else:
-                status, action = "Indisponível no momento", None
-            additions.append(f"📜 {title} · {status}")
-            if action is not None:
-                rows.append([InlineKeyboardButton(text=title, callback_data=f"{callback}:{action}")])
-        if p5_view is not None and p5_view.status == "active":
-            reports = set(p5_view.progress.get("reports", ()))
-            action = (
-                f"p5:{p5_view.state_version}:report:oren"
-                if p5_view.step == 6 and "oren" not in reports
-                else "p5:resume"
-            )
-            additions.append("📜 A Porta do Poente · Em Andamento")
-            rows.append([InlineKeyboardButton(text="A Porta do Poente", callback_data=action)])
-        elif p5_view is not None and p5_view.status == "completed":
-            additions.append("✅ A Porta do Poente · Concluída")
-            rows.append([InlineKeyboardButton(text="A Porta do Poente", callback_data="p5:resume")])
-        if s6_view is not None:
-            if s6_view.status in {"active", "completed"}:
-                label = "Onde os Nomes Terminaram · " + ("Concluída" if s6_view.status == "completed" else "Em Andamento")
-                action = "resume"
-            elif s6_view.reacceptable:
-                label, action = "Onde os Nomes Terminaram · Reaceitar", "offer"
-            elif s6_view.available:
-                label, action = "Onde os Nomes Terminaram · Disponível", "offer"
-            else:
-                label, action = "Onde os Nomes Terminaram · Indisponível", None
-            additions.append(f"📜 {label}")
-            if action is not None:
-                rows.append([InlineKeyboardButton(text=label, callback_data=f"s6:{action}")])
-        if p6_view is not None and p6_view.status == "active":
-            label = "O Vigia Partido · Em Andamento"
-            additions.append(f"📜 {label}")
-            rows.append([InlineKeyboardButton(text="Relato de P6", callback_data="p6:resume")])
-        elif p6_view is not None and p6_view.status == "completed":
-            additions.append("✅ O Vigia Partido · Concluída")
-            rows.append([InlineKeyboardButton(text="O Vigia Partido", callback_data="p6:resume")])
-        if additions:
-            screen = Screen(
-                screen.text + "\n\n" + "\n".join(additions),
-                screen.image_key,
-                InlineKeyboardMarkup(inline_keyboard=rows),
-                parse_mode=screen.parse_mode,
-            )
-        await present(query.message, screen, images, edit=True)
-
-    @router.callback_query(F.data == "world:principal")
-    async def principal(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if not isinstance(query.message, Message):
-            return
-        p1_view = await p1.resume(query.from_user.id) if p1 else None
-        if p1_view is not None and p1_view.status == "active":
-            await _present_p1_principal(query, p1_view)
-            return
-        p2_view = await p2.resume(query.from_user.id) if p2 else None
-        if p2_view is not None and p2_view.status == "active":
-            await present(
-                query.message,
-                render_p2_mission_detail(p2_view),
-                images,
-                edit=True,
-            )
-            return
-        p4_view = await p4.resume(query.from_user.id) if p4 else None
-        if p4_view is not None and p4_view.status == "active":
-            await present(query.message, render_p4_detail(p4_view), images, edit=True)
-            return
-        p6_view = await p6.resume(query.from_user.id) if p6 else None
-        if p6_view is not None and p6_view.status == "active":
-            await present(query.message, render_p6(p6_view), images, edit=True)
-            return
-        if varzeas_missions is not None:
-            varzeas_view = await varzeas_missions.resume_active(query.from_user.id)
-            if varzeas_view is not None:
-                await present(query.message, render_varzeas_mission(varzeas_view), images, edit=True)
-                return
-        if nareth_missions is not None:
-            nareth_view = await nareth_missions.resume_active(query.from_user.id)
-            if nareth_view is not None:
-                await present(
-                    query.message,
-                    render_nareth_mission(nareth_view),
-                    images,
-                    edit=True,
-                )
-                return
-        if vde_missions is not None:
-            vde_p12_view = await vde_missions.resume(query.from_user.id, P12_ID)
-            if vde_p12_view is not None and vde_p12_view.status in {"active", "completed"}:
-                await present(
-                    query.message,
-                    render_vde_mission(vde_p12_view),
-                    images,
-                    edit=True,
-                )
-                return
-            vde_p11_view = await vde_missions.resume(query.from_user.id, P11_ID)
-            if vde_p11_view is not None and (
-                vde_p11_view.status == "active" or vde_p11_view.available
-            ):
-                await present(query.message, render_vde_mission(vde_p11_view), images, edit=True)
-                return
-            vde_p10_view = await vde_missions.resume(query.from_user.id, P10_ID)
-            if vde_p10_view is not None and (
-                vde_p10_view.status == "active" or vde_p10_view.available
-            ):
-                await present(query.message, render_vde_mission(vde_p10_view), images, edit=True)
-                return
-            vde_p9_view = await vde_missions.resume(query.from_user.id, P9_ID)
-            if vde_p9_view is not None and (
-                vde_p9_view.status == "active" or vde_p9_view.available
-            ):
-                await present(query.message, render_vde_mission(vde_p9_view), images, edit=True)
-                return
-            vde_p8_view = await vde_missions.resume(query.from_user.id, P8_ID)
-            if vde_p8_view is not None and (
-                vde_p8_view.status in {"active", "completed"} or vde_p8_view.available
-            ):
-                await present(query.message, render_vde_mission(vde_p8_view), images, edit=True)
-                return
-        p5_view = await p5.resume(query.from_user.id) if p5 else None
-        if p5_view is not None and p5_view.status == "active":
-            await present(query.message, render_p5_detail(p5_view), images, edit=True)
-            return
-        if p5_view is not None and p5_view.status == "completed":
-            await present(query.message, render_p5(p5_view), images, edit=True)
-            return
-        if p5 is not None:
-            p5_view = await p5.offer(query.from_user.id)
-            if p5_view is not None and p5_view.available:
-                await present(query.message, render_p5(p5_view), images, edit=True)
-                return
-        p3_view = await p3.resume(query.from_user.id) if p3 else None
-        if p3_view is not None and p3_view.status == "active":
-            await present(
-                query.message,
-                render_p3_detail(p3_view),
-                images,
-                edit=True,
-            )
-            return
-        if p1_view is None or p1_view.status != "active":
-            await present(
-                query.message,
-                Screen(
-                    "📜 Missões\n\nObjetivos, promessas e caminhos ainda inacabados acompanham sua jornada por Asterion.",
-                    "missions",
-                    InlineKeyboardMarkup(
-                        inline_keyboard=[
-                            [
-                                await region_return_button(query.from_user.id, "← Campanha")
-                            ]
-                        ]
-                    ),
-                ),
-                images,
-                edit=True,
-            )
-            return
-    async def _present_p1_principal(query: CallbackQuery, p1_view) -> None:
-        if not isinstance(query.message, Message):
-            return
-        progress = p1_view.progress or {}
-        if p1_view.step == 1:
-            objective, local = "Seguir pela Estrada das Cinzas", "Estrada das Cinzas"
-        elif p1_view.step == 2:
-            objective, local = (
-                f"Examinar Sinais · {'1/2' if progress.get('pegadas') else '0/2'}",
-                "Estrada das Cinzas",
-            )
-        elif p1_view.step == 3:
-            objective, local = "Sobreviver ao encontro na Estrada", "Estrada das Cinzas"
-            context = "Os sulcos desaparecem onde a estrada se estreita entre pedras partidas. Antes que você possa seguir as marcas, um rosnado baixo rompe o silêncio. Um Cão Cinéreo emerge da fuligem e fecha a passagem."
-        elif p1_view.step == 4:
-            objective, local = "Alcançar o Refúgio do Ocaso", "Refúgio do Ocaso"
-            context = "Mais adiante, a estrada deixa de ser apenas ruína. Pedras empilhadas, madeira reaproveitada e pontos de luz surgem através da fuligem."
-        elif p1_view.step == 5:
-            objective, local = "Falar com Alda", "Refúgio do Ocaso"
-            context = "Uma mulher observa a estrada antes mesmo de olhar para você. Sua atenção passa primeiro pelas marcas da fuligem, depois por suas armas e só então pelo seu rosto."
-        elif p1_view.step == 6:
-            objective, local = "Conhecer Oren", "Refúgio do Ocaso"
-            context = "Alda indica um homem cercado por folhas, tábuas riscadas e fragmentos trazidos das estradas. Ele organiza cada peça como se perder uma palavra fosse tão grave quanto perder uma pessoa."
-        else:
-            objective, local = "Ativar o Braseiro do Refúgio", "Refúgio do Ocaso"
-            context = "No centro do Refúgio, uma chama resiste entre pedras marcadas pelo uso. Pessoas passam por ela sem cerimônia, mas nenhuma ignora completamente sua presença."
-        if p1_view.step == 1:
-            context = "A chama deixada para trás desaparece pouco a pouco entre a fuligem. A Estrada das Cinzas segue adiante, irregular e silenciosa, mas desta vez há marcas recentes onde antes havia apenas abandono."
-        elif p1_view.step == 2 and not progress.get("pegadas"):
-            context = "Marcas de botas cortam a fuligem em uma única direção. As bordas ainda estão nítidas demais para terem permanecido ali por muito tempo."
-        elif p1_view.step == 2:
-            context = "Duas marcas estreitas atravessam a cinza ao lado das pegadas. A fuligem ainda não voltou a cobrir completamente os sulcos deixados pelas rodas."
-        elif p1_view.step == 3 and progress.get("defeat"):
-            context = "Recuperado no Braseiro da Estrada, você precisará retornar ao encontro e vencê-lo antes de seguir viagem."
-        text = (
-            f"📜 Vozes na Estrada · Em Andamento\nMissão Principal · Terras do Ocaso\n\n<i>{context}</i>\n\n🎯 Objetivo · {objective}\n\n"
-            f"Local · {local}\n\n🎁 Recompensas\n\n✨ XP · 2.400\n🪙 Coroas · 120\n📦 Ferro de Fuligem · 1 · Vinculado\n📦 Couro Escoriado · 1 · Vinculado"
-        )
-        buttons = [[InlineKeyboardButton(text="Ver Objetivo", callback_data="world:objective")]]
-        road_known = "tdo.location.estrada_das_cinzas" in p1_view.known_locations
-        refuge_known = "tdo.location.refugio_do_ocaso" in p1_view.known_locations
-        if (local == "Estrada das Cinzas" and road_known) or (
-            local == "Refúgio do Ocaso" and refuge_known
-        ):
-            buttons.append([InlineKeyboardButton(text="Ver no Mapa", callback_data="world:map")])
-        buttons.append([InlineKeyboardButton(text="← Missões", callback_data="world:missions")])
-        await present(
-            query.message,
-            Screen(
-                text, "mission_p1", InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML"
+        screen = Screen(
+            "✒️ Oren, o Cronista das Cinzas\nRefúgio do Ocaso · Terras do Ocaso\n\n"
+            "Não há uma missão disponível para conversar no momento.",
+            "oren_cal",
+            InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [InlineKeyboardButton(text="← Local Atual", callback_data="world:local")]
+                ]
             ),
-            images,
-            edit=True,
         )
-
-    @router.callback_query(F.data == "world:objective")
-    async def objective(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if isinstance(query.message, Message) and p2 is not None:
-            p2_view = await p2.resume(query.from_user.id)
-            if p2_view is not None and p2_view.status == "active":
-                await present(query.message, render_p2(p2_view), images, edit=True)
-                return
-        if isinstance(query.message, Message) and p3 is not None:
-            p3_view = await p3.objective(query.from_user.id)
-            if p3_view is not None and p3_view.status == "active":
-                await present(query.message, render_p3(p3_view), images, edit=True)
-                return
-        if isinstance(query.message, Message) and p1 is not None:
-            view = await p1.resume(query.from_user.id)
-            if view is not None:
-                await present(query.message, render_p1(view), images, edit=True)
+        await present(query.message, screen, images, edit=True)
 
     async def map_state(actor: int):
         known: set[str] = set()
-        if p1 is not None:
-            p1_view = await p1.resume(actor)
-            if p1_view is not None:
-                ids = set(p1_view.known_locations)
-                if "tdo.location.estrada_das_cinzas" in ids:
-                    known.add("Estrada das Cinzas")
-                if "tdo.location.refugio_do_ocaso" in ids:
-                    known.add("Refúgio do Ocaso")
-                if "tdo.location.charneca_da_fuligem" in ids:
-                    known.add(CHARNECA)
-        p2_view = await p2.resume(actor) if p2 is not None else None
-        if p2_view is not None and p2_view.status == "active" and p2_view.location == CHARNECA:
-            known.add(CHARNECA)
-        p3_view = await p3.resume(actor) if p3 is not None else None
-        if p3_view is not None and (
-            p3_view.status == "completed"
-            or (p3_view.status == "active" and (p3_view.progress or {}).get("bosque_entered"))
-        ):
-            known.add(BOSQUE)
-        p4_view = await p4.resume(actor) if p4 is not None else None
-        if p4_view is not None and (
-            p4_view.status == "completed"
-            or (p4_view.status == "active" and (p4_view.progress or {}).get("ruins_discovered"))
-        ):
-            known.add(RUINS)
         if road is not None:
             # v1.0.18: Locais descobertos por Explorar (LocationDiscovery) aparecem no mapa.
             known.update(
                 label for label in await road.tdo_known_locations(actor) if label != ROAD
             )
-        if vde_missions is not None and await vde_missions.region_access(actor):
-            known.update((VDE_GARGANTA, VDE_VIGILIA))
-            vde_p8_view = await vde_missions.resume(actor, P8_ID)
-            if vde_p8_view is not None and vde_p8_view.status in {"active", "completed"}:
-                known.add(VDE_MATA)
-            vde_p9_view = await vde_missions.resume(actor, P9_ID)
-            if vde_p9_view is not None and vde_p9_view.status in {"active", "completed"}:
-                known.add(VDE_BAIXIOS)
-            vde_p10_view = await vde_missions.resume(actor, P10_ID)
-            if vde_p10_view is not None and (
-                vde_p10_view.status == "completed"
-                or (vde_p10_view.status == "active" and vde_p10_view.step >= 3)
-            ):
-                known.add(VDE_CLAUSTRO)
-            vde_p11_view = await vde_missions.resume(actor, P11_ID)
-            if vde_p11_view is not None and vde_p11_view.status == "completed":
-                known.add(VDE_BERCO)
-        if nareth_missions is not None and await nareth_missions.region_access(actor):
-            known.update(await nareth_missions.known_locations(actor))
-        if varzeas_missions is not None and await varzeas_missions.region_access(actor):
-            known.update(await varzeas_missions.known_locations(actor))
-        if altos_missions is not None:
-            known.update(await altos_missions.known_locations(actor))
         if road is not None:
             # Decisão do autor 2026-11-29 (Entrega 3): a Passagem achada no Desbravar
             # libera a Região seguinte no Mapa, somada à liberação pela história.
@@ -3568,17 +1696,11 @@ def world_router(
             road_view = await road.resume(actor)
             if road_view is not None:
                 current = getattr(road_view, "recovery_location", None) or road_view.location
-        if current is None and p2_view is not None and p2_view.status == "active":
-            current = p2_view.location
-        if current is None and p3_view is not None and p3_view.status == "active":
-            current = p3_view.location
-        if current is None and p4_view is not None and p4_view.status == "active":
-            current = p4_view.location
         if current is None:
             world_view = await service.resume(actor)
             if world_view is not None:
                 current = world_view.location
-        return known, current, road_view, p2_view, p3_view, p4_view
+        return known, current, road_view
 
     async def current_local_screen(actor: int, view=None) -> Screen | None:
         local_kinds = {
@@ -3595,7 +1717,7 @@ def world_router(
             return None
         explore_state = None
         explore_message = None
-        if view.location in {ROAD, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, NARETH_CAMPINAS, VARZEAS_DIQUES, VARZEAS_BREJOS, VARZEAS_HORTOS, VARZEAS_GALERIAS, ALTOS_ESCARPA_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, CONFINS_MARCHA_LABEL} and view.explore_enabled:
+        if view.location in {ROAD, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, NARETH_CAMPINAS, VARZEAS_DIQUES, VARZEAS_BREJOS, VARZEAS_HORTOS, VARZEAS_GALERIAS, ALTOS_ESCARPA_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, CONFINS_MARCHA_LABEL, VDE_VIGILIA, NARETH_POSTO, VARZEAS_PORTO, ALTOS_ABRIGO_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL} and view.explore_enabled:
             explore_view = await road.prepare_explore(actor)
             if explore_view is not None:
                 if explore_view.kind == "explore_prepare":
@@ -3642,215 +1764,8 @@ def world_router(
             explore_state=explore_state,
             explore_message=explore_message,
             dungeon=dungeon,
-            mission_available=True,
             explore_remaining=explore_remaining,
         )
-        if s31 is not None and view.location == CONFINS_MARCHA_LABEL:
-            contact = await s31.giver(actor)
-            if contact is not None:
-                if contact.status == "active":
-                    state, callback = "Em Andamento", "s31:resume"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s31:talen"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s31:talen"
-                elif contact.available:
-                    state, callback = "Disponível", "s31:talen"
-                else:
-                    state, callback = "Requer P31 concluída + Nv.52", None
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text="Talen Nyr · Duas Vezes a Mesma Estrada", callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n📜 Talen Nyr · Duas Vezes a Mesma Estrada · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        if s32 is not None and view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-            contact = await s32.giver(actor)
-            if contact is not None:
-                contact_name = (
-                    "Roven Pell"
-                    if contact.status == "active" and contact.step == 5
-                    else "Haro Sen"
-                )
-                if contact.status == "active" and contact.step == 5:
-                    state, callback = "Comparação pessoal disponível", "s32:resume"
-                    button_label = "Roven Pell · Comparar as duas fichas"
-                elif contact.status == "active":
-                    state, callback = "Em Andamento", "s32:resume"
-                    button_label = "Haro Sen · A Casa que Não Chegou"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s32:haro"
-                    button_label = "Haro Sen · A Casa que Não Chegou"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s32:haro"
-                    button_label = "Haro Sen · A Casa que Não Chegou"
-                elif contact.available:
-                    state, callback = "Disponível", "s32:haro"
-                    button_label = "Haro Sen · A Casa que Não Chegou"
-                else:
-                    state, callback = "Requer P32 concluída + Nv.54", None
-                    button_label = "Haro Sen · A Casa que Não Chegou"
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text=button_label, callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n📜 {contact_name} · A Casa que Não Chegou · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        elif s32 is not None and view.location == CONFINS_ESTRADAS_AUSENTES_LABEL:
-            active_s32 = await s32.summary(actor)
-            if active_s32 is not None and active_s32.status == "active":
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="S32 · Retomar A Casa que Não Chegou", callback_data="s32:resume")])
-                local_screen = Screen(
-                    local_screen.text + "\n\n📜 S32 · A Casa que Não Chegou · Em andamento",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        if s33 is not None and view.location == CONFINS_ULTIMO_REFUGIO_LABEL:
-            contact = await s33.giver(actor)
-            if contact is not None:
-                if contact.status == "active":
-                    state, callback = "Em Andamento", "s33:resume"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s33:resume"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s33:roven"
-                elif contact.available:
-                    state, callback = "Disponível", "s33:roven"
-                else:
-                    state, callback = "Requer P33 concluída + Nv.55", None
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text="Roven Pell · Nomes em Ordem Errada", callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n📜 Roven Pell · Nomes em Ordem Errada · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        elif s33 is not None and view.location == CONFINS_FRATURAS_LIMIAR_LABEL:
-            active_s33 = await s33.summary(actor)
-            if active_s33 is not None and active_s33.status == "active":
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="S33 · Retomar Nomes em Ordem Errada", callback_data="s33:resume")])
-                local_screen = Screen(
-                    local_screen.text + "\n\n📜 S33 · Nomes em Ordem Errada · Em andamento",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        if s34 is not None and view.location in {
-            CONFINS_FRATURAS_LIMIAR_LABEL,
-            CONFINS_NO_CENTRAL_LABEL,
-        }:
-            contact = await s34.giver(actor)
-            if contact is not None:
-                if contact.status == "active":
-                    state, callback = "Em Andamento", "s34:resume"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s34:resume"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s34:talen"
-                elif contact.available:
-                    state, callback = "Disponível", "s34:talen"
-                else:
-                    state, callback = "Requer P34 concluída + Nv.57", None
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text="Talen Nyr · A Testemunha de Ontem", callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n🧭 Talen Nyr · A Testemunha de Ontem · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-            active_s34 = await s34.summary(actor)
-            if active_s34 is not None and active_s34.status == "active":
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="S34 · Retomar A Testemunha de Ontem", callback_data="s34:resume")])
-                local_screen = Screen(
-                    local_screen.text + "\n\n📜 S34 · A Testemunha de Ontem · Em andamento",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        if s35 is not None and view.location in {
-            CONFINS_NO_CENTRAL_LABEL,
-            CONFINS_ULTIMO_REFUGIO_LABEL,
-        }:
-            contact = await s35.giver(actor)
-            if contact is not None:
-                if contact.status == "active":
-                    state, callback = "Em Andamento", "s35:resume"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s35:resume"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s35:roven"
-                elif contact.available:
-                    state, callback = "Disponível", "s35:roven"
-                else:
-                    state, callback = "Requer P34 concluída + Nv.58", None
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text="Roven Pell / Eris Val · O Registro que Discorda", callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n🧭 Roven Pell / Eris Val · O Registro que Discorda · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-            active_s35 = await s35.summary(actor)
-            if active_s35 is not None and active_s35.status == "active":
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="S35 · Retomar O Registro que Discorda", callback_data="s35:resume")])
-                local_screen = Screen(
-                    local_screen.text + "\n\n📜 S35 · O Registro que Discorda · Em andamento",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-        if s36 is not None and view.location in {
-            CONFINS_NO_CENTRAL_LABEL,
-            CONFINS_ULTIMO_REFUGIO_LABEL,
-        }:
-            contact = await s36.giver(actor)
-            if contact is not None:
-                if contact.status == "active":
-                    state, callback = "Em Andamento", "s36:resume"
-                elif contact.status == "completed":
-                    state, callback = "Concluída", "s36:resume"
-                elif contact.reacceptable:
-                    state, callback = "Disponível para reaceite", "s36:haro"
-                elif contact.available:
-                    state, callback = "Disponível", "s36:haro"
-                else:
-                    state, callback = "Requer P36 concluída + Nv.60 atual", None
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                if callback is not None:
-                    rows.append([InlineKeyboardButton(text="Haro Sen / Sera Nol · Depois da Última Ordem", callback_data=callback)])
-                local_screen = Screen(
-                    local_screen.text + f"\n\n🧭 Haro Sen / Sera Nol · Depois da Última Ordem · {state}",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
-            active_s36 = await s36.summary(actor)
-            if active_s36 is not None and active_s36.status == "active":
-                rows = list(local_screen.keyboard.inline_keyboard) if local_screen.keyboard else []
-                rows.append([InlineKeyboardButton(text="S36 · Retomar Depois da Última Ordem", callback_data="s36:resume")])
-                local_screen = Screen(
-                    local_screen.text + "\n\n📜 S36 · Depois da Última Ordem · Em andamento",
-                    local_screen.image_key,
-                    InlineKeyboardMarkup(inline_keyboard=rows),
-                    parse_mode=local_screen.parse_mode,
-                )
         if (chronicle_activities is not None and await chronicle_activities.here(actor)) or (
             chronicle_encounters is not None and await chronicle_encounters.here(actor)
         ):
@@ -3872,7 +1787,7 @@ def world_router(
         await query.answer()
         if not isinstance(query.message, Message):
             return
-        _, current, road_view, _, _, _ = await map_state(query.from_user.id)
+        _, current, road_view = await map_state(query.from_user.id)
         refuge_screen = await refuge_home(query.from_user.id)
         if current == REFUGE and refuge_screen is not None:
             await present(query.message, refuge_screen, images, edit=True)
@@ -3935,7 +1850,7 @@ def world_router(
         name = names.get(key)
         if name is None:
             return None
-        known, current, road_view, p2_view, p3_view, p4_view = await map_state(actor)
+        known, current, road_view = await map_state(actor)
         if name not in known:
             return None
         is_current = name == current
@@ -4028,11 +1943,7 @@ def world_router(
         elif key == "varzeas_camara":
             lines.extend(["", "Local de clímax · Acesso aberto pela Campanha. Sem Desbravar ou Braseiro permanente."])
 
-        fast_travel_allowed = (
-            (p2_view is None or p2_view.status != "active")
-            and (p3_view is None or p3_view.status != "active")
-            and (p4_view is None or p4_view.status != "active")
-        )
+        fast_travel_allowed = True
         if is_current:
             keyboard.append([InlineKeyboardButton(text="Abrir Local Atual", callback_data="world:local")])
             if road_view is not None and road_view.location == current:
@@ -4308,7 +2219,7 @@ def world_router(
         if not isinstance(query.message, Message):
             return
         from_local = (query.data or "") == "world:map:fromlocal"
-        known, current, _road_view, _p2_view, _p3_view, _p4_view = await map_state(
+        known, current, _road_view = await map_state(
             query.from_user.id
         )
         in_tdo = current in TDO_LOCATIONS
@@ -4365,16 +2276,13 @@ def world_router(
             await query.answer()
             return
         key = (query.data or "").removeprefix(MAP_GO_PREFIX)
-        known, current, road_view, p2_view, p3_view, p4_view = await map_state(
+        known, current, road_view = await map_state(
             query.from_user.id
         )
         if current is not None and region_key_of(current) == key:
             await query.answer()
             return
-        blocked = any(
-            view is not None and view.status == "active"
-            for view in (p2_view, p3_view, p4_view)
-        )
+        blocked = False
         # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região liberada
         # (história ou Passagem), inclusive saindo das Terras do Ocaso.
         view = None if blocked else await road.travel_map_region(query.from_user.id, key)
@@ -4390,8 +2298,6 @@ def world_router(
             CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
             CONFINS_ESTRADAS_AUSENTES_LABEL,
         }:
-            if altos_missions is not None:
-                await altos_missions.on_location(query.from_user.id)
             if await resume_altos(query.message, query.from_user.id, edit=True):
                 return
         local_screen = await current_local_screen(query.from_user.id, view)
@@ -4421,14 +2327,11 @@ def world_router(
             await query.answer()
             return
         await query.answer()
-        if not isinstance(query.message, Message) or vde_missions is None:
-            return
-        if not await vde_missions.region_access(query.from_user.id):
-            await restore_context(query)
+        if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
         map_callback = "world:map:fromlocal" if from_local else "world:map"
-        known, current, road_view, _p2_view, _p3_view, _p4_view = await map_state(query.from_user.id)
+        known, current, road_view = await map_state(query.from_user.id)
         ordered = (
             (VDE_VIGILIA, "vde_vigilia"),
             (VDE_GARGANTA, "vde_garganta"),
@@ -4470,14 +2373,11 @@ def world_router(
             await query.answer()
             return
         await query.answer()
-        if not isinstance(query.message, Message) or nareth_missions is None:
-            return
-        if not await nareth_missions.region_access(query.from_user.id):
-            await restore_context(query)
+        if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
         map_callback = "world:map:fromlocal" if from_local else "world:map"
-        known, current, road_view, _p2_view, _p3_view, _p4_view = await map_state(
+        known, current, road_view = await map_state(
             query.from_user.id
         )
         ordered = (
@@ -4534,14 +2434,11 @@ def world_router(
             await query.answer()
             return
         await query.answer()
-        if not isinstance(query.message, Message) or varzeas_missions is None:
-            return
-        if not await varzeas_missions.region_access(query.from_user.id):
-            await restore_context(query)
+        if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
         map_callback = "world:map:fromlocal" if from_local else "world:map"
-        known, current, road_view, _p2_view, _p3_view, _p4_view = await map_state(
+        known, current, road_view = await map_state(
             query.from_user.id
         )
         ordered = (
@@ -4591,11 +2488,11 @@ def world_router(
             await query.answer()
             return
         await query.answer()
-        if not isinstance(query.message, Message) or altos_missions is None:
+        if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
         map_callback = "world:map:fromlocal" if from_local else "world:map"
-        known, current, road_view, _p2_view, _p3_view, _p4_view = await map_state(
+        known, current, road_view = await map_state(
             query.from_user.id
         )
         ordered = (
@@ -4657,11 +2554,11 @@ def world_router(
             await query.answer()
             return
         await query.answer()
-        if not isinstance(query.message, Message) or altos_missions is None:
+        if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
         map_callback = "world:map:fromlocal" if from_local else "world:map"
-        known, current, road_view, _p2_view, _p3_view, _p4_view = await map_state(
+        known, current, road_view = await map_state(
             query.from_user.id
         )
         map_keys = {
@@ -4733,10 +2630,9 @@ def world_router(
         known, current, *_ = await map_state(actor)
         if current not in TDO_LOCATIONS or TDO_MAP_LOCALS[key][0] not in known:
             return None
-        p6_view = await p6.resume(actor) if p6 is not None else None
         return render_tdo_map_local(
             key,
-            p6_completed=p6_view is not None and p6_view.status == "completed",
+            p6_completed=False,
             from_local=from_local,
         )
 
@@ -4818,7 +2714,7 @@ def world_router(
         if destination is None:
             await restore_context(query)
             return
-        known, _current, road_view, p2_view, p3_view, p4_view = await map_state(
+        known, _current, road_view = await map_state(
             query.from_user.id
         )
         brazier_id = next(
@@ -4836,9 +2732,6 @@ def world_router(
             and road_view is not None
             and road_view.brazier_id is not None
             and brazier_id is not None
-            and (p2_view is None or p2_view.status != "active")
-            and (p3_view is None or p3_view.status != "active")
-            and (p4_view is None or p4_view.status != "active")
         )
         if not travel_allowed:
             screen = await map_local_detail(
@@ -4857,8 +2750,6 @@ def world_router(
                 CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
                 CONFINS_ESTRADAS_AUSENTES_LABEL,
             }:
-                if altos_missions is not None:
-                    await altos_missions.on_location(query.from_user.id)
                 if await resume_altos(query.message, query.from_user.id, edit=True):
                     return
             local_screen = await current_local_screen(query.from_user.id, view)
@@ -4878,7 +2769,7 @@ def world_router(
         if not isinstance(query.message, Message):
             return
         from_local = (query.data or "").endswith(":fromlocal")
-        _, current, road_view, _, _, _ = await map_state(query.from_user.id)
+        _, current, road_view = await map_state(query.from_user.id)
         if road_view is None or road_view.location != current or not road_view.brazier_id:
             return
         lines = [

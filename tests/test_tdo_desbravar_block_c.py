@@ -17,7 +17,6 @@ from asterion.application.action_throttle import (
     release_action_slot,
 )
 from asterion.application.road import CHARNECA, ROAD
-from asterion.application.s5 import S5_CREATURES, choose_s5_creature
 from asterion.bot.groups_ui import render_hunt_unlock_blocked
 from asterion.bot.road_ui import render_current_local
 from asterion.domain.road import (
@@ -132,21 +131,8 @@ async def test_habitat_bkp_is_granted_once_per_creature_and_local(database):
 # ---- item 4 / criterio 16: S4/S5 contam qualquer criatura do tipo ------------------------
 
 
-def test_s5_accepts_either_creature_without_member_unlock_level():
-    drawn = {choose_s5_creature(uuid4()) for _ in range(60)}
-    assert drawn == set(S5_CREATURES) == {"custodio_sem_rosto", "mariposa_brasa"}
 
 
-def test_s4_and_s5_do_not_check_member_unlock_level():
-    from pathlib import Path
-
-    import asterion.application.s4 as s4_module
-    import asterion.application.s5 as s5_module
-
-    for module in (s4_module, s5_module):
-        source = Path(module.__file__).read_text(encoding="utf-8")
-        assert "unlock_level_blockers" not in source
-        assert "eligible_creature_weights" not in source
 
 
 # ---- item 8 / UI 66.4: tela de bloqueio da Cacada em Grupo -------------------------------
@@ -177,19 +163,6 @@ async def _road_view(database, service, actor):
         return await service._view_for_world(session, character, world)
 
 
-@pytest.mark.asyncio
-async def test_road_hides_hunt_and_desbravar_while_p1_is_active(database):
-    actor = 880202
-    _, service = await _seed_road(database, actor, p1_status="active")
-    view = await _road_view(database, service, actor)
-    assert view.location == ROAD
-    assert view.activities_hidden is True
-    screen = render_current_local(view)
-    assert "Caçada" not in screen.text
-    assert "Desbravar" not in screen.text
-    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert "Caçar" not in labels
-    assert "Desbravar" not in labels
 
 
 @pytest.mark.asyncio
@@ -197,7 +170,6 @@ async def test_road_shows_hunt_and_desbravar_after_p1(database):
     actor = 880203
     _, service = await _seed_road(database, actor)
     view = await _road_view(database, service, actor)
-    assert view.activities_hidden is False
     screen = render_current_local(view, explore_state="available")
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert "Caçar" not in labels

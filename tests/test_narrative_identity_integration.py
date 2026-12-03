@@ -5,17 +5,12 @@ that each character keeps a personal consequence while the same NPC exists for
 all of them, and that a helper in a host's fight inherits nothing narrative.
 """
 
-from uuid import UUID
 
-import pytest
 from sqlalchemy import select
 
-from asterion.application.groups import GroupError, GroupService
 from asterion.application.narrative_identity import (
-    load_narrative_context,
     resolve_character_scene,
 )
-from asterion.application.p1 import P1Service
 from asterion.domain.narrative_identity import (
     NarrativeBeat,
     NarrativeCondition,
@@ -23,12 +18,7 @@ from asterion.domain.narrative_identity import (
     NarrativeOption,
     NarrativeScene,
 )
-from asterion.infrastructure.db.models import Character, Quest, RewardEvent, Unlock
-from tests.test_campaign_coop_integration import (
-    _create_group,
-    _finish_p1_solo_fight,
-    _seed_party,
-)
+from asterion.infrastructure.db.models import Character
 
 HANDED = "test.alda.entregar"
 HELPED = "test.alda.ajudar"
@@ -107,85 +97,6 @@ async def _resolved(database, character_id):
     )
 
 
-@pytest.mark.asyncio
-async def test_alda_choices_stay_individual_when_the_group_is_refused_and_host_fights_solo(
-    database, monkeypatch
-):
-    import asterion.application.p1 as p1_module
-
-    monkeypatch.setattr(p1_module, "uuid4", lambda: UUID(int=7101))
-    actors = (993201, 993202, 993203)
-    names = await _seed_party(database, actors)
-    ids = await _characters(database, actors)
-    async with database[1].begin() as session:
-        for index, actor in enumerate(actors):
-            race, klass, flag = IDENTITY[index]
-            character = await session.get(Character, ids[actor])
-            character.race = race
-            character.character_class = klass
-            session.add(Unlock(character_id=character.id, unlock_id=flag))
-            quest = await session.scalar(
-                select(Quest).where(Quest.character_id == character.id, Quest.quest_id == "P1")
-            )
-            if index == 0:
-                quest.step = 3
-                quest.state_version = 3
-                quest.progress = {"pegadas": True, "sulcos": True}
-            else:
-                quest.status = "completed"
-                quest.step = 7
-                quest.progress = {"completed": True}
-                session.add(
-                    RewardEvent(character_id=character.id, source_id="p1.vozes_na_estrada")
-                )
-
-    host, helper, third = (ids[actor] for actor in actors)
-    before = {cid: await _resolved(database, cid) for cid in (host, helper, third)}
-    assert before[host] == (("memory.handed", "recognition.common"), ("ask",))
-    assert before[helper] == (
-        ("memory.helped", "recognition.velado"),
-        ("ask", "watch_signal"),
-    )
-    assert before[third] == (("memory.abandoned", "recognition.oraculo"), ("ask",))
-    async with database[1]() as session:
-        contexts = {cid: await load_narrative_context(session, cid) for cid in before}
-    assert len({context.flags for context in contexts.values()}) == 3
-
-    # A cannot call B: P1 is not a Boss, so the Group proposal is refused and A
-    # fights alone (Ação × Consequência §5). C stays out either way.
-    groups = GroupService(database[1], "ocaso")
-    await _create_group(groups, actors[0], actors[1:2], names)
-    service = P1Service(database[1], "ocaso", groups)
-    with pytest.raises(GroupError, match="mission_coop_boss_only"):
-        await service.propose_group_combat(actors[0], 3)
-    assert not await groups.activity_proposals(actors[0])
-    started = await service.start_solo_combat(actors[0], 3)
-    assert started.combat is not None and started.group_size == 1
-    await _finish_p1_solo_fight(service, actors[0], database)
-
-    # Reconnect and retry: resolving again reads the same personal state.
-    after = {cid: await _resolved(database, cid) for cid in before}
-    assert after == before
-    assert await _resolved(database, helper) == before[helper]
-    async with database[1]() as session:
-        host_ctx = await load_narrative_context(session, host)
-        helper_ctx = await load_narrative_context(session, helper)
-        helper_rewards = (
-            await session.scalars(
-                select(RewardEvent).where(
-                    RewardEvent.character_id == helper,
-                    RewardEvent.source_id == "p1.vozes_na_estrada",
-                )
-            )
-        ).all()
-    assert host_ctx.flags == frozenset({HANDED})
-    assert helper_ctx.flags == frozenset({HELPED})
-    assert (host_ctx.race, host_ctx.character_class) == ("remanescente", "sentinela")
-    assert (helper_ctx.race, helper_ctx.character_class) == ("velado", "vigia")
-    assert host_ctx.quests["P1"].step == 4
-    assert helper_ctx.quests["P1"].status == "completed"
-    assert helper_ctx.quests["P1"].step == 7
-    assert len(helper_rewards) == 1
 
 
 async def _p2_offer_for(database, actor, race, klass):
@@ -198,32 +109,3 @@ async def _p2_offer_for(database, actor, race, klass):
         character.character_class = klass
     return character_id, service
 
-
-@pytest.mark.asyncio
-async def test_p2_alda_offer_recognizes_each_character_without_touching_the_quest(database):
-    plain_id, plain = await _p2_offer_for(database, 993301, "remanescente", "sentinela")
-    pair_id, pair = await _p2_offer_for(database, 993302, "cinereo", "vigia")
-
-    plain_offer = await plain.alda(993301)
-    pair_offer = await pair.alda(993302)
-    assert plain_offer.kind == pair_offer.kind == "offer"
-    assert plain_offer.identity_lines == () and plain_offer.identity_options == ()
-    assert pair_offer.identity_lines[0].startswith("— O nome que você carrega")
-    assert pair_offer.identity_options == (("rotas", "Perguntar pelas rotas antigas"),)
-
-    answered = await pair.ask_alda(993302, "rotas")
-    retried = await pair.ask_alda(993302, "rotas")
-    assert answered.identity_reply.startswith("— Rotas de cinza")
-    assert retried == answered
-    # Another character cannot use an option that is not theirs.
-    refused = await plain.ask_alda(993301, "rotas")
-    assert refused.identity_reply is None
-    async with database[1]() as session:
-        p2_rows = (
-            await session.scalars(
-                select(Quest).where(
-                    Quest.character_id.in_((plain_id, pair_id)), Quest.quest_id == "P2"
-                )
-            )
-        ).all()
-    assert p2_rows == []

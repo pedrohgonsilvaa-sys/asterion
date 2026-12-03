@@ -135,25 +135,6 @@ async def test_ready_brazier_legacy_backfill_then_rest(database):
         # 0067/0068 limitam o Vigor de 100 ao máximo do Nv.1 da Sentinela (34).
         assert character_row.vigor == 34 and character_row.xp == 320
         assert character_row.stage == "menu:ready"
-        quest = (
-            await session.execute(
-                text("SELECT status, step, content_version FROM quests WHERE character_id=:id"),
-                {"id": character_id},
-            )
-        ).one()
-        assert quest.status == "active" and quest.step == 1
-        assert quest.content_version == "tdo-1.0.2"
-        assert (
-            await session.execute(
-                text("SELECT count(*) FROM achievements WHERE character_id=:id"),
-                {"id": character_id},
-            )
-        ).scalar() == 1
-        assert (
-            await session.execute(
-                text("SELECT count(*) FROM quests WHERE character_id=:id"), {"id": character_id}
-            )
-        ).scalar() == 1
 
 
 async def test_brazier_migration_downgrade_blocks_populated_state(database):

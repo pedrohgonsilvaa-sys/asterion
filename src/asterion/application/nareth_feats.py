@@ -14,7 +14,6 @@ from asterion.infrastructure.db.models import (
     CharacterCosmetic,
     CodexEntry,
     LocationDiscovery,
-    Quest,
     Unlock,
 )
 
@@ -101,17 +100,7 @@ async def reconcile_nareth_feats(
         ).all()
     )
     eligible = NARETH_LOCATIONS <= locations and NARETH_BRAZIERS <= braziers
-    quests = set(
-        (
-            await session.scalars(
-                select(Quest.quest_id).where(
-                    Quest.character_id == character_id,
-                    Quest.status == "completed",
-                    Quest.quest_id.in_(("P13", "P18", "S16", "S18")),
-                )
-            )
-        ).all()
-    )
+    quests: set[str] = set()  # Missões removidas (2026-12-02).
     unlocks = set(
         (
             await session.scalars(

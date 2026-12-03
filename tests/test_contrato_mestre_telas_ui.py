@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from asterion.application.character_surfaces import KnowledgeView
-from asterion.bot import map_ui, missions_ui
+from asterion.bot import map_ui
 from asterion.bot.character_surfaces_ui import render_codex_category, render_codex_root
 from asterion.bot.ui_format import identity
 from asterion.domain.tdo_hub import TEXTO_CAMARA_POS_P6, TEXTO_CAMARA_PRE_P6
@@ -85,11 +85,6 @@ def test_tdo_local_is_title_description_and_back_only():
 # ---- §19 Missões ---------------------------------------------------------------------
 
 
-def test_missions_entry_returns_to_the_refuge_mural():
-    for any_mission in (True, False):
-        assert _callbacks(missions_ui.render_entry(any_mission=any_mission))[-1] == (
-            "refuge:local"
-        )
 
 
 # ---- §20 Códice ----------------------------------------------------------------------

@@ -24,7 +24,6 @@ from asterion.bot.creation_ui import (
     CreationCallback,
     render,
 )
-from asterion.bot.p1_handlers import p1_router
 from asterion.bot.prologue_ui import render_scene
 from asterion.domain.creation import CLASSES, PROLOGUE, RACES, Creation
 
@@ -486,19 +485,6 @@ async def test_unavailable_name_falls_back_to_new_screen_when_old_message_is_gon
     service.remember_screen.assert_awaited_once_with(10, draft, SENT_MESSAGE_ID)
 
 
-async def test_creation_buttons_pass_through_campaign_router_registered_first(telegram):
-    """Production includes p1 before creation; both use the "cc:" prefix."""
-    service = AsyncMock()
-    state = Creation(uuid4(), step="race")
-    service.callback.return_value = replace(state, step="race:remanescente")
-    campaign = AsyncMock()
-    campaign.campaign_action.return_value = None
-    dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(p1_router(campaign, {}))
-    dispatcher.include_router(creation_router(service, {}))
-    data = CreationCallback(draft=state.id.hex, version=1, action="r0").pack()
-    await dispatcher.feed_raw_update(telegram, callback_update(data))
-    service.callback.assert_awaited_once_with(10, state.id, 1, "r0")
 
 async def test_dispatcher_start_restores_each_persistent_screen(service, telegram):
     from tests.test_creation_persistence import click

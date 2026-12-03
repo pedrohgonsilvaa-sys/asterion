@@ -86,22 +86,6 @@ def test_camara_texts_match_source_and_markers_never_leak():
 # --- tela do Refugio --------------------------------------------------------
 
 
-def test_refuge_screen_shows_hub_actions_and_discovered_locals_only():
-    view = _view("refuge", REFUGE, route_available=True, route_destinations=(ROAD, CHARNECA))
-    screen = render_current_local(view, explore_remaining=3, mission_available=True)
-    callbacks = _callbacks(screen)
-    assert "tdo:explore" in callbacks and "tdo:hunt" not in callbacks
-    assert "dungeon:known" in callbacks
-    assert "world:missions" in callbacks
-    assert "road:route:road" in callbacks and "road:route:charneca" in callbacks
-    assert "road:route:bosque" not in callbacks
-    assert "road:route:ruinas" not in callbacks
-    assert "road:route:camara" not in callbacks
-    # Sem Travessia dos Braseiros / mapa de viagem nas Terras do Ocaso.
-    assert not any("world:travel" in value for value in callbacks)
-    assert "world:map:fromlocal" not in callbacks
-    assert "Travessia" not in screen.text
-
 
 def test_refuge_dashboard_has_regional_and_global_actions_without_campaign_adventure():
     from asterion.application.world import WorldView
@@ -119,7 +103,6 @@ def test_refuge_dashboard_has_regional_and_global_actions_without_campaign_adven
         xp=0,
         region="Terras do Ocaso",
         location=REFUGE,
-        quest_title=None,
     )
     screen = render_refuge_dashboard(
         view,

@@ -40,7 +40,6 @@ from asterion.domain.chronicle import (
     CHRONICLE_ID,
     ENTRY_GATE_QUEST,
     FINAL_PHASE_OBJECTIVES,
-    LAYER_QUESTS,
     OBJECTIVES_BY_ID,
     PREMIUM_TRACK,
     REPEATABLE_POINTS,
@@ -95,7 +94,6 @@ from asterion.infrastructure.db.models import (
     GuildBattleFight,
     GuildBattleFightMember,
     GuildBattleProfile,
-    Quest,
     VigilHallEntry,
 )
 
@@ -129,17 +127,9 @@ async def load_cycle(
 
 
 async def completed_quests(session: AsyncSession, character_id: UUID) -> set[str]:
-    return set(
-        (
-            await session.scalars(
-                select(Quest.quest_id).where(
-                    Quest.character_id == character_id,
-                    Quest.status == "completed",
-                    Quest.quest_id.in_([ENTRY_GATE_QUEST, *LAYER_QUESTS.values()]),
-                )
-            )
-        ).all()
-    )
+    # Missões removidas (decisão do autor 2026-12-02): só a porta de entrada da
+    # Crônica fica aberta; as camadas ligadas a missões ficam fechadas até nova decisão.
+    return {ENTRY_GATE_QUEST}
 
 
 async def pass_open(session: AsyncSession, server_id: str, now: datetime) -> bool:

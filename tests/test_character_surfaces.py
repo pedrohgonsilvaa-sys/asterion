@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 
 from asterion.application.character_surfaces import (
     MAX_HISTORY_CHARACTERS,
@@ -12,8 +12,7 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     resolve_character_combat_stats,
 )
-from asterion.application.knowledge_catalog import ACHIEVEMENT_BY_ID, CODEX_BY_ID
-from asterion.application.p2 import CHARNECA_LOCATION_ID
+from asterion.application.knowledge_catalog import CODEX_BY_ID
 from asterion.domain.equipment import EquipmentSlot, assign_equipment_instance_id
 from asterion.domain.equipment_modifications import (
     enchantment_potency_for,
@@ -22,17 +21,11 @@ from asterion.domain.equipment_modifications import (
 from asterion.domain.road import materialize_equipment
 from asterion.domain.talents import TALENTS_BY_CLASS
 from asterion.infrastructure.db.models import (
-    Achievement,
-    BestiaryEntry,
-    BestiaryEvidence,
     Character,
     CharacterEquipmentSlot,
     CharacterProfile,
     CharacterTalentChoice,
-    CodexEntry,
-    CodexFragment,
     EquipmentItem,
-    LocationDiscovery,
 )
 from tests.test_road_integration import _seed_road
 
@@ -175,150 +168,6 @@ async def test_profile_history_is_optional_persistent_escaped_and_prompt_version
         assert profile.revision == 2
 
 
-@pytest.mark.asyncio
-async def test_knowledge_appears_only_from_persisted_records_and_known_locations(database):
-    actor, _ = await _seed_road(database, actor=890103)
-    sessions = database[1]
-    async with sessions.begin() as session:
-        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        character_id = character.id
-        # This read-only surface test models a pre-prologue character; the
-        # standard road fixture otherwise carries a valid legacy prologue fact.
-        character.stage = "creation:complete"
-        await session.execute(
-            delete(BestiaryEvidence).where(BestiaryEvidence.character_id == character_id)
-        )
-        await session.execute(
-            delete(BestiaryEntry).where(BestiaryEntry.character_id == character_id)
-        )
-
-    service = CharacterSurfacesService(sessions, "ocaso")
-    empty = await service.knowledge(actor)
-    assert empty is not None
-    assert empty.bestiary == ()
-    assert empty.codex_entries == ()
-    # Feitos conhecidos e não concluídos aparecem (⏳); secretos ficam ocultos.
-    assert empty.achievements and not any(item.completed for item in empty.achievements)
-    assert not any(
-        ACHIEVEMENT_BY_ID[item.achievement_id].hidden for item in empty.achievements
-    )
-
-    async with sessions.begin() as session:
-        session.add(
-            BestiaryEntry(
-                character_id=character_id, creature_id="dog_cinereo", bkp=7, stage="observed"
-            )
-        )
-        session.add_all(
-            [
-                BestiaryEvidence(
-                    character_id=character_id,
-                    creature_id="dog_cinereo",
-                    evidence_id="first_observation",
-                    category="observation",
-                ),
-                BestiaryEvidence(
-                    character_id=character_id,
-                    creature_id="dog_cinereo",
-                    evidence_id="habitat:Charneca da Fuligem",
-                    category="habitat",
-                ),
-                BestiaryEvidence(
-                    character_id=character_id,
-                    creature_id="dog_cinereo",
-                    evidence_id="variant:furious",
-                    category="variant",
-                ),
-                BestiaryEvidence(
-                    character_id=character_id,
-                    creature_id="dog_cinereo",
-                    evidence_id="variant:future_unknown",
-                    category="variant",
-                ),
-            ]
-        )
-        session.add(
-            CodexEntry(character_id=character_id, entry_id="codex.history.antigos_asterianos")
-        )
-        session.add(
-            CodexEntry(character_id=character_id, entry_id="codex.location.camara_do_poente")
-        )
-        session.add(
-            CodexFragment(
-                character_id=character_id,
-                entry_id="codex.history.antigos_asterianos",
-                fragment_id="codex.fragment.antigos_asterianos.outras_ancoras_existiram",
-            )
-        )
-        session.add_all(
-            [
-                Achievement(character_id=character_id, achievement_id="feat.tdo.cinzas_na_estrada"),
-                Achievement(
-                    character_id=character_id, achievement_id="feat.tdo.campaign.completed"
-                ),
-            ]
-        )
-
-    observed = await service.knowledge(actor)
-    assert observed is not None
-    assert len(observed.bestiary) == 1
-    creature = observed.bestiary[0]
-    assert creature.name == "Cão Cinéreo"
-    assert creature.habitats == ()
-    assert creature.variants == ("Furioso",)
-    assert observed.codex_entries[0].entry_id == "codex.history.antigos_asterianos"
-    assert len(observed.codex_entries[0].fragments) == 1
-    assert "codex.location.camara_do_poente" not in {
-        entry.entry_id for entry in observed.codex_entries
-    }
-    assert "Âncora do Poente" not in {entry.title for entry in observed.codex_entries}
-    assert [item.name for item in observed.achievements if item.completed] == [
-        "Cinzas na Estrada"
-    ]
-
-    async with sessions.begin() as session:
-        session.add_all(
-            [
-                LocationDiscovery(character_id=character_id, location_id=CHARNECA_LOCATION_ID),
-                LocationDiscovery(
-                    character_id=character_id,
-                    location_id="tdo.location.camara_do_poente",
-                ),
-            ]
-        )
-        entry = await session.scalar(
-            select(BestiaryEntry).where(
-                BestiaryEntry.character_id == character_id,
-                BestiaryEntry.creature_id == "dog_cinereo",
-            )
-        )
-        entry.stage = "studied"
-        session.add(
-            BestiaryEvidence(
-                character_id=character_id,
-                creature_id="dog_cinereo",
-                evidence_id="material:material.tdo.couro_escoriado",
-                category="material",
-            )
-        )
-        session.add(
-            BestiaryEvidence(
-                character_id=character_id,
-                creature_id="dog_cinereo",
-                evidence_id="action:bite",
-                category="action",
-            )
-        )
-
-    studied = await service.knowledge(actor)
-    assert studied is not None
-    creature = studied.bestiary[0]
-    assert creature.habitats == (CHARNECA_LOCATION_ID,)
-    assert creature.materials == ("Couro Escoriado",)
-    assert "Mordida Faminta" in creature.observed_actions
-    assert "codex.location.camara_do_poente" in {
-        entry.entry_id for entry in studied.codex_entries
-    }
 
 
 @pytest.mark.asyncio

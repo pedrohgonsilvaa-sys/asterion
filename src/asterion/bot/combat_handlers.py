@@ -11,18 +11,8 @@ from asterion.application.oaths import (
     OathHubView,
     OathService,
 )
-from asterion.application.p2 import P2Service
-from asterion.application.p3 import P3Service
-from asterion.application.p4 import P4Service
-from asterion.application.p5 import P5Service
-from asterion.application.p6 import P6Service
 from asterion.application.prologue import PrologueService
 from asterion.application.road import RoadService
-from asterion.application.s2 import S2Service
-from asterion.application.s3 import S3Service
-from asterion.application.s4 import S4Service
-from asterion.application.s5 import S5Service
-from asterion.application.s6 import S6Service
 from asterion.application.world import WorldService
 from asterion.application.world_events import (
     WorldEventHubView,
@@ -35,26 +25,11 @@ from asterion.bot.combat_ui import (
     CombatCallback,
     CombatConsumableCallback,
     CombatConsumableFlowCallback,
-    P2CombatCallback,
-    P3CombatCallback,
-    P4CombatCallback,
-    P5CombatCallback,
-    P6CombatCallback,
-    S2CombatCallback,
-    S3CombatCallback,
-    S4CombatCallback,
-    S5CombatCallback,
-    S6CombatCallback,
     art_cooldown_notice,
     render_combat,
 )
 from asterion.bot.creation_handlers import present
 from asterion.bot.oath_ui import render_oath
-from asterion.bot.p2_ui import render_p2
-from asterion.bot.p3_ui import render_p3
-from asterion.bot.p4_ui import render_p4
-from asterion.bot.p5_ui import render_p5
-from asterion.bot.p6_ui import render_p6
 from asterion.bot.prologue_ui import (
     FLAME_CALLBACK,
     PURSE_NODE,
@@ -62,11 +37,6 @@ from asterion.bot.prologue_ui import (
     scene_id_from_callback,
 )
 from asterion.bot.road_ui import render_road
-from asterion.bot.s2_ui import render_s2
-from asterion.bot.s3_ui import render_s3
-from asterion.bot.s4_ui import render_s4
-from asterion.bot.s5_ui import render_s5
-from asterion.bot.s6_ui import render_s6
 from asterion.bot.world_event_ui import render_world_event
 from asterion.bot.world_ui import render_world
 
@@ -79,16 +49,6 @@ def combat_router(
     images: dict[str, str],
     world: WorldService | None = None,
     road: RoadService | None = None,
-    p2: P2Service | None = None,
-    s2: S2Service | None = None,
-    p3: P3Service | None = None,
-    s3: S3Service | None = None,
-    p4: P4Service | None = None,
-    p5: P5Service | None = None,
-    s4: S4Service | None = None,
-    s5: S5Service | None = None,
-    s6: S6Service | None = None,
-    p6: P6Service | None = None,
     dungeons: DungeonService | None = None,
     world_events: WorldEventService | None = None,
     oaths: OathService | None = None,
@@ -218,68 +178,6 @@ def combat_router(
                 if road is not None
                 else None
             )
-        if view is None and s2 is not None:
-            view = await s2.action(
-                actor,
-                activity_id,
-                version,
-                consumable_id=item_id,
-                target_id=target_id,
-                effect_id=effect_id,
-            )
-        if view is None and p2 is not None:
-            view = await p2.action(
-                actor,
-                activity_id,
-                version,
-                consumable_id=item_id,
-                target_id=target_id,
-                effect_id=effect_id,
-            )
-        if view is None and p3 is not None:
-            view = await p3.action(
-                actor,
-                activity_id,
-                version,
-                consumable_id=item_id,
-                target_id=target_id,
-                effect_id=effect_id,
-            )
-        if view is None and s3 is not None:
-            view = await s3.action(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and p4 is not None:
-            view = await p4.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and p5 is not None:
-            view = await p5.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and s6 is not None:
-            view = await s6.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and p6 is not None:
-            view = await p6.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and s4 is not None:
-            view = await s4.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
-        if view is None and s5 is not None:
-            view = await s5.action_combat(
-                actor, activity_id, version, consumable_id=item_id,
-                target_id=target_id, effect_id=effect_id,
-            )
         return view
 
     async def consumable_selection(actor, activity_id, version, **kwargs):
@@ -308,32 +206,6 @@ def combat_router(
         )
         if view is None and road is not None:
             view = await road.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and s2 is not None:
-            view = await s2.consumable_selection(
-                actor, activity_id, version, **kwargs
-            )
-        if view is None and p2 is not None:
-            view = await p2.consumable_selection(
-                actor, activity_id, version, **kwargs
-            )
-        if view is None and p3 is not None:
-            view = await p3.consumable_selection(
-                actor, activity_id, version, **kwargs
-            )
-        if view is None and s3 is not None:
-            view = await s3.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and p4 is not None:
-            view = await p4.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and p5 is not None:
-            view = await p5.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and s6 is not None:
-            view = await s6.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and p6 is not None:
-            view = await p6.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and s4 is not None:
-            view = await s4.consumable_selection(actor, activity_id, version, **kwargs)
-        if view is None and s5 is not None:
-            view = await s5.consumable_selection(actor, activity_id, version, **kwargs)
         return view
 
     def render_service_view(view):
@@ -351,26 +223,6 @@ def combat_router(
             from asterion.bot.dungeon_ui import render_dungeons
 
             return render_dungeons(view)
-        if getattr(view, "context", None) == "s2":
-            return render_s2(view)
-        if getattr(view, "context", None) == "p2":
-            return render_p2(view)
-        if getattr(view, "context", None) == "p3":
-            return render_p3(view)
-        if getattr(view, "context", None) == "s3":
-            return render_s3(view)
-        if getattr(view, "context", None) == "p4":
-            return render_p4(view)
-        if getattr(view, "context", None) == "p5":
-            return render_p5(view)
-        if getattr(view, "context", None) == "s6":
-            return render_s6(view)
-        if getattr(view, "context", None) == "p6":
-            return render_p6(view)
-        if getattr(view, "context", None) == "s4":
-            return render_s4(view)
-        if getattr(view, "context", None) == "s5":
-            return render_s5(view)
         if hasattr(view, "kind"):
             return render_road(view)
         return render_combat(view)
@@ -489,189 +341,6 @@ def combat_router(
                 edit=True,
             )
 
-    @router.callback_query(F.data.startswith("p2fight:"))
-    async def p2_action(query: CallbackQuery):
-        if p2 is None:
-            await query.answer()
-            return
-        try:
-            data = P2CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await p2.action(
-            query.from_user.id,
-            activity_id,
-            data.version,
-            data.action,
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_p2(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("s2fight:"))
-    async def s2_action(query: CallbackQuery):
-        if s2 is None:
-            await query.answer()
-            return
-        try:
-            data = S2CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await s2.action(
-            query.from_user.id,
-            activity_id,
-            data.version,
-            data.action,
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_s2(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("p3fight:"))
-    async def p3_action(query: CallbackQuery):
-        if p3 is None:
-            await query.answer()
-            return
-        try:
-            data = P3CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await p3.action(
-            query.from_user.id,
-            activity_id,
-            data.version,
-            data.action,
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_p3(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("s3fight:"))
-    async def s3_action(query: CallbackQuery):
-        if s3 is None:
-            await query.answer()
-            return
-        try:
-            data = S3CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await s3.action(query.from_user.id, activity_id, data.version, data.action)
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_s3(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("p4fight:"))
-    async def p4_action(query: CallbackQuery):
-        if p4 is None:
-            await query.answer()
-            return
-        try:
-            data = P4CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await p4.action_combat(query.from_user.id, activity_id, data.version, data.action)
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_p4(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("p5fight:"))
-    async def p5_action(query: CallbackQuery):
-        if p5 is None:
-            await query.answer()
-            return
-        try:
-            data = P5CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await p5.action_combat(
-            query.from_user.id, activity_id, data.version, data.action
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_p5(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("s6fight:"))
-    async def s6_action(query: CallbackQuery):
-        if s6 is None:
-            await query.answer()
-            return
-        try:
-            data = S6CombatCallback.unpack(query.data or "")
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await s6.action_combat(
-            query.from_user.id, data.activity_id, data.version, data.action
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_s6(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("p6fight:"))
-    async def p6_action(query: CallbackQuery):
-        if p6 is None:
-            await query.answer()
-            return
-        try:
-            data = P6CombatCallback.unpack(query.data or "")
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await p6.action_combat(
-            query.from_user.id, data.activity_id, data.version, data.action
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_p6(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("s4fight:"))
-    async def s4_action(query: CallbackQuery):
-        if s4 is None:
-            await query.answer()
-            return
-        try:
-            data = S4CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await s4.action_combat(
-            query.from_user.id, activity_id, data.version, data.action
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_s4(view), images, edit=True)
-
-    @router.callback_query(F.data.startswith("s5fight:"))
-    async def s5_action(query: CallbackQuery):
-        if s5 is None:
-            await query.answer()
-            return
-        try:
-            data = S5CombatCallback.unpack(query.data or "")
-            activity_id = data.activity_id
-        except (KeyError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await s5.action_combat(
-            query.from_user.id, activity_id, data.version, data.action
-        )
-        await query.answer()
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_s5(view), images, edit=True)
-
     @router.callback_query(F.data.startswith("cu:"))
     async def consumable(query: CallbackQuery):
         try:
@@ -700,16 +369,6 @@ def combat_router(
         if (
             (
                 road is None
-                and p2 is None
-                and s2 is None
-                and p3 is None
-                and s3 is None
-                and p4 is None
-                and p5 is None
-                and s4 is None
-                and s5 is None
-                and s6 is None
-                and p6 is None
                 and dungeons is None
                 and world_events is None
                 and oaths is None

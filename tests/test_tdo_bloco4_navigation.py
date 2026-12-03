@@ -14,12 +14,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.road import CAMARA, CHARNECA, REFUGE, ROAD, RoadView
 from asterion.application.world import WorldView
 from asterion.bot.groups_ui import render_hunt_unlock_blocked
-from asterion.bot.p2_ui import render_p2
-from asterion.bot.p3_ui import render_p3
-from asterion.bot.p4_ui import render_p4
-from asterion.bot.p6_ui import render_p6
 from asterion.bot.road_ui import render_current_local, render_road
-from asterion.bot.tdo_hub_ui import TEXT_EXPLORE_FOR_PLACE
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
     TDO_REGION,
@@ -151,7 +146,6 @@ def _world_view():
         xp=0,
         region=TDO_REGION,
         location=REFUGE,
-        quest_title=None,
     )
 
 
@@ -211,28 +205,6 @@ def test_group_hunt_block_cites_every_member_without_level_number():
 # --- Explorar e Missão aguardando Local (66.2) ------------------------------
 
 
-def test_waiting_texts_use_the_source_text():
-    assert TEXT_EXPLORE_FOR_PLACE == "Explore para encontrar este lugar."
-    base = dict(
-        awaiting_exploration=True,
-        state_version=1,
-        location=REFUGE,
-        status="active",
-        step=1,
-        title="x",
-    )
-    screens = {
-        "p2": render_p2(_View(kind="travel", **base)),
-        "p3": render_p3(_View(kind="travel", **base)),
-        "p4": render_p4(_View(kind="enter_ruins", **base)),
-        "p6": render_p6(_View(kind="enter_chamber", **base)),
-    }
-    for name, screen in screens.items():
-        assert TEXT_EXPLORE_FOR_PLACE in screen.text, name
-        assert "Use Explorar" not in screen.text, name
-        assert "tdo:explore" in [
-            b.callback_data for row in screen.keyboard.inline_keyboard for b in row
-        ], name
 
 
 def test_map_has_no_removed_level_lock_text():
