@@ -113,8 +113,8 @@ def test_normal_attack_and_critical_use_the_closed_conventions():
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
-    assert "💥 CRÍTICO! Oblek causou <b>110 de dano!</b>" in text
-    line = next(row for row in text.split("\n") if "CRÍTICO" in row)
+    assert "💥 <b>Crítico!</b> Oblek causou <b>110 de dano!</b>" in text
+    line = next(row for row in text.split("\n") if "Crítico!" in row)
     assert "⚔️" not in line and "Crítico." not in line
 
 
@@ -262,7 +262,7 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     assert "Disparo Preciso" not in text.split("Histórico")[1]
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
-    assert "💥 CRÍTICO! Oblek causou <b>140 de dano!</b>" in text
+    assert "💥 <b>Crítico!</b> Oblek causou <b>140 de dano!</b>" in text
 
 
 def test_aim_gain_line_and_interpor_token():

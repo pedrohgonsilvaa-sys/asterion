@@ -448,6 +448,7 @@ def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Scree
             [
                 "",
                 f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                "",
                 *duel.history_lines(combat, "player"),
             ]
         )
