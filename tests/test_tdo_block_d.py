@@ -306,7 +306,9 @@ async def test_nv1_rests_at_brazier_of_discovered_local(database, location, loca
     )
     await _know_brazier(sessions, character_id, location)
     await _hurt(sessions, character_id)
-    view = await RoadService(sessions, SERVER).rest(actor)
+    view = await RoadService(sessions, SERVER).rest(
+        actor, expected_brazier_id=BRAZIER_FOR_LOCATION[location]
+    )
     assert view is not None
     assert await _hp(sessions, character_id) > Decimal("1")
 

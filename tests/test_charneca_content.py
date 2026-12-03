@@ -745,7 +745,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
     repeated_back = await rounds.round_back(actor, started.round_id)
     assert repeated_back.kind == "charneca"
     after_ack = await RoundService(database[1], "ocaso").resume(actor)
-    assert after_ack.kind == "charneca"
+    assert after_ack.kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
@@ -753,7 +753,7 @@ async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_locatio
         world = await session.scalar(
             select(WorldState).where(WorldState.character_id == character.id)
         )
-        assert world.location == CHARNECA
+        assert world.location == REFUGE  # resume levou ao hub
         assert character.hp == 1
         assert await session.scalar(
             select(func.count(HuntRound.id)).where(

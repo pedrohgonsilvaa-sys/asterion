@@ -120,13 +120,12 @@ ALL_IDS = (CHARNECA_LOCATION_ID, BOSQUE_LOCATION_ID, RUINS_LOCATION_ID, CAMARA_L
 
 
 @pytest.mark.asyncio
-async def test_refuge_lists_only_discovered_locals(database):
+async def test_refuge_lists_no_local_routes(database):
     actor = 920001
     await _seed(database, actor, discovered=(CHARNECA_LOCATION_ID, CAMARA_LOCATION_ID))
     view = await _road(database).resume(actor)
     assert view.kind == "refuge"
-    assert view.route_destinations == (ROAD, CHARNECA, CAMARA)
-    assert BOSQUE not in view.route_destinations and RUINS not in view.route_destinations
+    assert view.route_destinations == ()  # sem rotas para Locais
     # Travessia dos Braseiros nao existe nas Terras do Ocaso.
     assert view.brazier_destinations == ()
 
@@ -140,8 +139,6 @@ async def test_hub_round_trip_costs_nothing(database):
         out = await road.travel_route(actor, label)
         assert out is not None and out.location == label
         assert await _world_location(database, cid) == label
-        # De qualquer Local so se volta ao Refugio.
-        assert out.route_destinations == (REFUGE,)
         back = await road.travel_route(actor, REFUGE)
         assert back is not None and back.location == REFUGE
         assert await _world_location(database, cid) == REFUGE
@@ -184,7 +181,7 @@ async def test_no_direct_local_to_local_travel(database):
     assert await road.travel_brazier(actor, REFUGE_BRAZIER) is None
     assert await _world_location(database, cid) == CHARNECA
     view = await road.resume(actor)
-    assert view.route_destinations == (REFUGE,)
+    assert view.route_destinations == ()
     assert view.brazier_destinations == ()
 
 
@@ -217,16 +214,13 @@ async def test_travel_refused_during_foreground_activity(database):
 
 
 @pytest.mark.asyncio
-async def test_camara_has_no_hunt_explore_round_or_brazier(database):
+async def test_camara_resumes_at_refuge_without_routes(database):
     actor = 920007
     await _seed(database, actor, location=CAMARA, discovered=ALL_IDS)
     road = _road(database)
     view = await road.resume(actor)
-    assert view.kind == "camara"
-    assert not view.hunt_enabled and not view.explore_enabled
-    assert view.brazier_id is None and view.brazier_label is None
-    assert view.route_destinations == (REFUGE,)
-    assert await road.start_hunt(actor) is None
+    assert view.kind == "refuge" and view.location == REFUGE
+    assert view.route_destinations == ()
 
 
 
@@ -259,13 +253,14 @@ async def test_p6_completion_does_not_discover_camara(database):
         (CAMARA, "camara"),
     ],
 )
-async def test_game_opens_where_the_character_was(database, label, expected_kind):
+async def test_game_opens_at_refuge_from_old_local(database, label, expected_kind):
+    # Sem Locais navegaveis: quem estava num Local antigo reabre no Refugio.
     actor = 920100 + len(label)
     cid = await _seed(database, actor, location=label, discovered=ALL_IDS)
     view = await _road(database).resume(actor)  # servico novo = jogo reaberto
     assert view is not None
-    assert view.kind == expected_kind and view.location == label
-    assert await _world_location(database, cid) == label
+    assert view.kind == "refuge" and view.location == REFUGE
+    assert await _world_location(database, cid) == REFUGE
 
 
 async def _recover(database, cid, local_id):

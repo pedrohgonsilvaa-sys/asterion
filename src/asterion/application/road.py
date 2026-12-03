@@ -7392,6 +7392,9 @@ class RoadService:
             CONFINS_NO_CENTRAL_LABEL: "confins_no_central",
             CONFINS_CAMARA_REGENCIA_LABEL: "confins_camara_regencia",
         }
+        # Sem Locais navegaveis: nenhuma rota nem travessia de Braseiro entre Locais.
+        del route_destinations
+        brazier_destinations = ()
         return RoadView(
             kind_by_location[world.location],
             c.id,
@@ -7406,7 +7409,7 @@ class RoadService:
             explore_enabled=explore_enabled,
             explore_available=explore_available,
             route_available=route_available,
-            route_destinations=tuple(route_destinations),
+            route_destinations=(),
             brazier_id=brazier_id,
             brazier_label=brazier_label,
             brazier_destinations=brazier_destinations,
