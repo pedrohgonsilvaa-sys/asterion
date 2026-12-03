@@ -492,17 +492,35 @@ def world_router(
 
     @router.callback_query(F.data.regexp(r"^world:rest:[a-zA-Z0-9_.-]{1,64}$"))
     async def rest_at_permanent_brazier(query: CallbackQuery):
-        if await foreground(query):
+        # Descansar da tela de Derrota: o resultado pendente não bloqueia o botão;
+        # o descanso o confirma e leva o personagem à ⚔️ Aventura.
+        pending = await road.resume(query.from_user.id) if road is not None else None
+        from_defeat = pending is not None and pending.kind in {"exploration", "hunt_defeat"} and bool(
+            pending.recovery_brazier
+        )
+        if not from_defeat and await foreground(query):
             await query.answer()
             return
         brazier_id = (query.data or "").removeprefix("world:rest:")
         view = (
-            await road.rest(query.from_user.id, expected_brazier_id=brazier_id)
+            await road.rest(
+                query.from_user.id,
+                expected_brazier_id=brazier_id,
+                acknowledge_defeat=from_defeat,
+            )
             if road is not None
             else None
         )
         if view is not None and isinstance(query.message, Message):
             await query.answer()
+            if from_defeat and view.location in HUB_LOCATION_LABELS:
+                await present(
+                    query.message,
+                    render_adventure(region_key_of(view.location)),
+                    images,
+                    edit=True,
+                )
+                return
             local_screen = await current_local_screen(query.from_user.id, view)
             await present(
                 query.message,
