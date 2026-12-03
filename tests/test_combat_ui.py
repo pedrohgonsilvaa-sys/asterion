@@ -605,7 +605,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     view = _combat_view_with_consumables(("consumable.heal",))
     hud = render_combat(view)
     assert hud.keyboard is not None
-    assert hud.keyboard.inline_keyboard[-1][0].text == "Consumível"
+    assert hud.keyboard.inline_keyboard[-1][0].text == "🧪 Consumível"
     open_callback = CombatConsumableFlowCallback.unpack(
         hud.keyboard.inline_keyboard[-1][0].callback_data
     )
@@ -720,7 +720,7 @@ def test_combat_button_is_absent_without_any_eligible_option():
     screen = render_combat(view)
     assert screen.keyboard is not None
     assert not any(
-        button.text == "Consumível"
+        button.text == "🧪 Consumível"
         for row in screen.keyboard.inline_keyboard
         for button in row
     )

@@ -365,6 +365,7 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
 
 
 FLAGELO_BUTTON = ("🔥 Despertar", "flg:hub")
+FLAGELO_FIGHT = "flg:enter"
 
 
 def refuge_menu_keyboard(
@@ -379,9 +380,10 @@ def refuge_menu_keyboard(
         )
         if flagelo_awake and pair[0][1] == "pvp:hub":
             # Decisão do autor 2026-11-29 §2: sozinho numa linha, logo após Arena/Guilda.
-            # Leva ao hub do evento (barras, status e acesso ao combate).
+            # Auditoria visual 2026-12-03: o nome do Flagelo leva direto ao combate (entra
+            # ou volta a ele); o hub continua acessível pelo menu de Eventos.
             rows.append(
-                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_BUTTON[1])]
+                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_FIGHT)]
             )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

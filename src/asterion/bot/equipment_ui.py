@@ -273,7 +273,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
             )
         ]
     )
-    back = "eq:r" if context == "s" else "inventory:category:equipment"
+    back = "eq:r" if context == "s" else "inventory:back"
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data=back)])
     return Screen(
         "\n\n".join(parts),

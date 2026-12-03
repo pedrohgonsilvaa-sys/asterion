@@ -108,3 +108,22 @@ def test_timeout_action_is_a_noop_while_turn_is_open_and_a_timeout_after(_frozen
     timed_out = act(combat, TIMEOUT_ACTION)
     assert timed_out.version == combat.version + 1
     assert any(event.action == "hold" for event in timed_out.events)
+
+
+async def test_watch_after_present_keeps_the_shown_sub_screen(clock):
+    """Opening Consumíveis restarts the watch: it must not redraw the HUD over it."""
+    state = SimpleNamespace(result=None, turn_deadline=clock.now + turn_clock.TURN_SECONDS)
+
+    async def refresh():
+        return Tick(Screen("hud", "combat", None), state)
+
+    async def expire():
+        state.result = "victory"
+
+    async def sleep(seconds):
+        clock.now += seconds
+
+    bot = FakeBot()
+    await CombatTicker(sleep=sleep)._run(bot, 1, 1, refresh, expire, redraw_first=False)
+    # No edit before the deadline; only the turn change (timeout) redraws.
+    assert bot.captions == ["hud"]

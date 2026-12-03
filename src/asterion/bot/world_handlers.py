@@ -1008,9 +1008,14 @@ def world_router(
         else:
             warehouse_item_origin.pop(actor, None)
 
+    # Último filtro (e página) que o jogador escolheu: o Retornar do detalhe de um
+    # item volta para ele, e não para a categoria do item.
+    inventory_filter: dict[int, tuple[str, int]] = {}
+
     @router.callback_query(F.data == "inventory:root")
     async def inventory_root(query: CallbackQuery):
         warehouse_from_refuge.discard(query.from_user.id)
+        inventory_filter[query.from_user.id] = ("all", 0)
         await query.answer()
         if inventory is None or not isinstance(query.message, Message):
             return
@@ -1032,10 +1037,24 @@ def world_router(
             return
         parts = (query.data or "").split(":")
         category = parts[2] if len(parts) > 2 else ""
+        page = _callback_page(query.data)
+        inventory_filter[query.from_user.id] = (category, page)
         view = await inventory.category(query.from_user.id, category)
         if view is not None:
-            screen = render_inventory(view, _callback_page(query.data))
+            screen = render_inventory(view, page)
             await present(query.message, screen, images, edit=True)
+
+    @router.callback_query(F.data == "inventory:back")
+    async def inventory_back(query: CallbackQuery):
+        """Retornar do detalhe de um item: volta ao filtro escolhido pelo jogador."""
+        warehouse_from_refuge.discard(query.from_user.id)
+        await query.answer()
+        if inventory is None or not isinstance(query.message, Message):
+            return
+        category, page = inventory_filter.get(query.from_user.id, ("all", 0))
+        view = await inventory.category(query.from_user.id, category)
+        if view is not None:
+            await present(query.message, render_inventory(view, page), images, edit=True)
 
     @router.callback_query(F.data.startswith("inventory:consumable:"))
     async def inventory_consumable(query: CallbackQuery):

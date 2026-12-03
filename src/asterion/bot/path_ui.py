@@ -6,9 +6,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.class_trials import ClassTrialView
 from asterion.application.path_selection import PathView
+from asterion.bot.asset_catalog import npc_key
 from asterion.bot.class_trial_ui import ClassTrialPageCallback
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.domain.paths import PATH_DEFINITIONS, paths_for_class
+
+# As Provações e o Caminho são conduzidos por Vael: a tela mostra o retrato dele.
+VAEL_IMAGE = npc_key("vael orin")
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -90,8 +94,8 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
             )
         else:
             lines.append("🔒 Provação de Classe · Indisponível")
-        rows.append([_button("↩️ Retornar", "refuge:local")])
-        return Screen("\n".join(lines), "character", _keyboard(rows))
+        rows.append([_button("↩️ Retornar", "refuge:vael")])
+        return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
     if view.selected_path is None:
         lines.extend(
@@ -103,10 +107,10 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
         rows.extend(
             [
                 [_button("Escolher Caminho", "path:choose")],
-                [_button("↩️ Retornar", "refuge:local")],
+                [_button("↩️ Retornar", "refuge:vael")],
             ]
         )
-        return Screen("\n".join(lines), "character", _keyboard(rows))
+        return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
     selected = PATH_DEFINITIONS[view.selected_path]
     class_copy = COPY.get(f"class:{view.character_class}", view.character_class)
@@ -133,8 +137,8 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
             _button("2", f"path:detail:{other}:{version}"),
         ]
     )
-    rows.append([_button("↩️ Retornar", "refuge:local")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    rows.append([_button("↩️ Retornar", "refuge:vael")])
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_choices(view: PathView) -> Screen:
@@ -156,7 +160,7 @@ def render_path_choices(view: PathView) -> Screen:
     for index, path_id in enumerate(paths, 1):
         definition = PATH_DEFINITIONS[path_id]
         lines.append(f"{index} {definition.emoji} {definition.name}")
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_preview(view: PathView, path_id: str) -> Screen:
@@ -175,7 +179,7 @@ def render_path_preview(view: PathView, path_id: str) -> Screen:
         ],
         [_button("← Escolha de Caminho", "path:choose")],
     ]
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_detail(view: PathView, path_id: str) -> Screen:
@@ -194,7 +198,7 @@ def render_path_detail(view: PathView, path_id: str) -> Screen:
             ]
         )
     rows.append([_button("← Caminho", "path:root")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_exchange(
@@ -235,4 +239,4 @@ def render_path_exchange(
             ]
         )
     rows.append([_button("← Caminho", "path:root")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))

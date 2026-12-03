@@ -219,6 +219,9 @@ FILTER_LABELS = {
     "runes": "Runas",
 }
 # MD 02: o filtro ativo não tem botão; os demais ficam em duas colunas, na ordem abaixo.
+# Retornar do detalhe de um item: volta ao último filtro escolhido pelo jogador.
+INVENTORY_BACK = "inventory:back"
+
 # ``category`` identifica o filtro; Entregas e Armazém são acessos, nunca o filtro ativo.
 FILTER_BUTTONS = (
     ("all", "📋 Todos", "inventory:category:all"),
@@ -372,8 +375,7 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
                 discard_button("material", source),
             ]
         )
-    back = "inventory:category:materials" + (f":{page}" if page else "")
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data=back)])
+    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data=INVENTORY_BACK)])
     return Screen(
         _blocks(
             f"{icon} <b>{escape(entry.title)}</b>",
@@ -469,7 +471,7 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
         _field("📦", "Quantidade", entry.quantity),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
-    rows = [[InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:category:runes")]]
+    rows = [[InlineKeyboardButton(text="↩️ Retornar", callback_data=INVENTORY_BACK)]]
     return Screen(
         _blocks(
             f"🔷 <b>{escape(entry.title)}</b>",
@@ -517,7 +519,7 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
         [
             InlineKeyboardButton(
                 text="↩️ Retornar",
-                callback_data="inventory:category:consumables",
+                callback_data=INVENTORY_BACK,
             )
         ]
     )

@@ -244,6 +244,40 @@ def edit_price_prompt(row: OfferView) -> str:
     )
 
 
+def render_price_request(
+    recipe_index: int | None = None,
+    row: OfferView | None = None,
+    *,
+    error: str | None = None,
+) -> Screen:
+    """Pede o preço do Serviço na própria tela: o valor digitado no chat edita esta mensagem."""
+    if row is not None:
+        title = "✏️ <b>Editar Preço</b>"
+        body = (
+            f"Novo preço de {escape(row.title)}. Pedidos abertos com o preço antigo precisarão "
+            "ser refeitos."
+        )
+        back = f"svc:own:{pack(row.offer_id)}"
+    else:
+        recipe = RECIPE_DEFINITIONS[recipe_index]
+        title = "🛠️ <b>Oferecer Serviço</b>"
+        body = (
+            f"Oferecer {escape(recipe.name)} como Serviço. A taxa da Receita não entra neste "
+            "preço: o cliente paga à parte."
+        )
+        back = f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}"
+    parts = [title, f"<i>{body}</i>"]
+    if error:
+        parts.append(f"⚠️ {escape(error)}")
+    parts.append("✏️ Envie no chat o preço em Coroas.")
+    return Screen(
+        "\n\n".join(parts),
+        IMAGE_KEY,
+        _keyboard([_button("↩️ Retornar", back)]),
+        "HTML",
+    )
+
+
 def render_own_offer(row: OfferView) -> Screen:
     """Editar Serviço (MD §6)."""
     token = pack(row.offer_id)

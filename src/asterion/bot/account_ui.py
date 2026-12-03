@@ -168,27 +168,6 @@ def render_help_topic(key: str) -> Screen:
     )
 
 
-def _status_block(identity, stats) -> str | None:
-    """Classe + nome + nível, Título dinâmico e HP/Vigor/XP com barras (§35.4)."""
-    from asterion.bot.character_ui import resource_bars
-    from asterion.bot.ui_format import DEFAULT_TITLE
-    from asterion.bot.world_ui import CLASS_EMOJI
-
-    if identity is None:
-        return None
-    head = (
-        f"{CLASS_EMOJI.get(identity.character_class, '👤')} <b>{escape(identity.name)}</b> · "
-        f"<code>Nv. {identity.level}</code>\n"
-        f"🎖️ <code>{escape(identity.selected_title or DEFAULT_TITLE)}</code>"
-    )
-    if stats is None:
-        return head
-    bars = resource_bars(
-        stats.hp, stats.max_hp, stats.vigor, stats.max_vigor, stats.xp, stats.xp_required
-    )
-    return f"{head}\n\n{bars}"
-
-
 def render_account(view: AccountView, identity=None, stats=None) -> Screen:
     """Conta (§35.4): imagem do personagem, status e Renomear/Apagar lado a lado."""
     if view.deletion_pending:
@@ -198,21 +177,19 @@ def render_account(view: AccountView, identity=None, stats=None) -> Screen:
                 f"{escape(view.name)} · <code>Nv. {view.level}</code>",
                 f"⏳ <b>Exclusão Pendente</b> · <code>{_remaining(view.deletion_due_at)}</code>",
             ),
-            "character",
+            "menu.configuracoes",
             _keyboard([[_button("⏳ Exclusão", "account:d:pending")], _back("settings:root")]),
             parse_mode="HTML",
         )
-    status = _status_block(identity, stats) or (
-        f"<b>{escape(view.name)}</b> · <code>Nv. {view.level}</code>"
-    )
+    # Auditoria visual 2026-12-03: a Conta mostra só a descrição, com o asset das
+    # Configurações (os status ficam na tela do Personagem).
     return Screen(
         _html(
             "👤 <b>Conta</b>",
             "<i>Aqui você gerencia a identidade da sua conta e acompanha os principais "
             "status do seu personagem.</i>",
-            status,
         ),
-        "character",
+        "menu.configuracoes",
         _keyboard(
             [
                 [_button("✏️ Renomear", "account:rename"), _button("🗑️ Apagar", "account:delete")],
@@ -232,7 +209,7 @@ def render_rename_prompt(error: str | None = None) -> Screen:
             escape(error) if error else None,
             "✏️ <b>Envie o novo nome do personagem.</b>",
         ),
-        "character",
+        "menu.configuracoes",
         _keyboard([_back("account:root")]),
         parse_mode="HTML",
     )
@@ -247,7 +224,7 @@ def render_rename_start(view: AccountView) -> Screen:
             "🔒 <b>Renome disponível em</b> · "
             f"<code>{_date(view.rename_available_at) if view.rename_available_at else '—'}</code>",
         ),
-        "character",
+        "menu.configuracoes",
         _keyboard([_back("account:root")]),
         parse_mode="HTML",
     )
@@ -262,7 +239,7 @@ def render_rename_preview(view: RenameInputView) -> Screen:
         }.get(view.error or "", "O nome não está disponível.")
         return Screen(
             f"✏️ Renomear Personagem\n\n{message}",
-            "character",
+            "menu.configuracoes",
             _keyboard(
                 [
                     [_button("✏️ Alterar", "account:rename")],
@@ -275,7 +252,7 @@ def render_rename_preview(view: RenameInputView) -> Screen:
         f"🏷️ Nome Atual · {escape(view.current_name)}\n"
         f"✨ Novo Nome · {escape(view.new_name)}\n\n"
         "🪙 Custo · 2.500 Coroas\n⏳ Recarga · 30 dias",
-        "character",
+        "menu.configuracoes",
         _keyboard(
             [
                 [_button("Confirmar Renome", f"account:r:confirm:{_base36(view.revision)}")],
@@ -291,18 +268,14 @@ def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> 
     """Apagar Personagem (§35.6). O aviso ⚠️ é texto normal, sem negrito."""
     if view.deletion_preview_id is None:
         return render_expired_action()
-    status = _status_block(identity, stats) or (
-        f"<b>{escape(view.name)}</b> · <code>Nv. {view.level}</code>"
-    )
     return Screen(
         _html(
             "🗑️ <b>Apagar Personagem</b>",
-            status,
             "<i>Apagar o personagem é uma ação definitiva. Todo o progresso, equipamentos e "
             "dados vinculados a este personagem serão removidos.</i>",
             "⚠️ Essa ação não pode ser desfeita.",
         ),
-        "character",
+        "menu.configuracoes",
         _keyboard([[_button("🗑️ Apagar", "account:d:now")], _back("account:root", "↩️ Cancelar")]),
         parse_mode="HTML",
     )
@@ -316,7 +289,7 @@ def render_deletion_pending(view: AccountView) -> Screen:
         f"{escape(view.name)}\n\n"
         f"⏳ Tempo Restante · {remaining}\n"
         "🔄 Recuperação · Disponível",
-        "character",
+        "menu.configuracoes",
         _keyboard(
             [
                 [

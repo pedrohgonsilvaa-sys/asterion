@@ -21,7 +21,6 @@ from asterion.bot.market_ui import (
     parse_ref,
     parse_whole,
     price_prompt,
-    quantity_prompt,
     with_ref,
 )
 from tests.test_guilds_telegram import _button, _message_update, callback_update
@@ -135,13 +134,17 @@ async def test_sell_search_and_buy_flow(database):
     assert "📋 <b>Anúncios Pessoais</b>" in screen.text
 
     # Novo Anúncio: item, quantidade, preço por unidade e Confirmar Anúncio.
+    # Quantidade e preço são digitados direto no chat e editam a mesma tela.
     screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
-    assert "📋 <b>Novo Anúncio</b>" in screen.text and "✅ Continuar" in str(
-        screen.reply_markup
-    )
-    await client.click(SELLER, f"mkt:cont:m:{pack(stack)}:10")
-    screen = await client.say(SELLER, "4", reply_prompt=quantity_prompt("material", stack, 10))
-    screen = await client.say(SELLER, "100", reply_prompt=price_prompt("material", stack, 4))
+    assert "📋 <b>Novo Anúncio</b>" in screen.text and "📦 Disponível · 10" in screen.text
+    assert "Confirmar" not in str(screen.reply_markup)
+    assert "Continuar" not in str(screen.reply_markup)
+    screen = await client.say(SELLER, "11")
+    assert "📦 Disponível · 10" in screen.text and "⚠️" in screen.text
+    screen = await client.say(SELLER, "4")
+    assert "📋 <b>Novo Anúncio</b>" in screen.text and "📦 Quantidade · 4" in screen.text
+    assert "preço por unidade" in screen.text
+    screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Anúncio</b>" in screen.text
     assert "📦 Quantidade · 4\n⏳ Validade · 7 Dias\n🪙 Valor · 100 Coroas" in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
