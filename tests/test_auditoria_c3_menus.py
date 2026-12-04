@@ -293,7 +293,14 @@ async def test_notifications_read_every_screen_category(database):
         )
     service = AccountService(database[1], SERVER, NamePolicy())
     views = await service.notifications(ANA)
-    assert list(views) == ["events", "competitive", "guild", "market", "chronicle"]
+    assert list(views) == [
+        "events",
+        "competitive",
+        "guild",
+        "market",
+        "chronicle",
+        "essentials",
+    ]
     assert views["guild"] == NotificationPreferenceView(False, 3)
     assert views["events"] == NotificationPreferenceView(True, 0)
 

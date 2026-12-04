@@ -99,7 +99,7 @@ def refuge_global_rows() -> list[list[InlineKeyboardButton]]:
     pairs = (
         (("Personagem", "character:root"), ("Guilda", "guild:root")),
         (("Mercado", "mkt:root"), ("Arena", "pvp:hub")),
-        (("Códice", "knowledge:codex"), ("Calendário", "calendar:root")),
+        (("Códice", "knowledge:codex"), ("Eventos", "wev:hub")),
         (("Classificação", "pvp:rank"), ("Benefícios", "bn:root")),
         (("Comunidade", "community:open"), ("Configurações", "settings:root")),
     )
