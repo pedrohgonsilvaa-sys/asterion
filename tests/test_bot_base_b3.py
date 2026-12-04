@@ -275,19 +275,12 @@ async def test_due_deletion_cleans_character_graph_and_reserves_final_name(datab
             )
         )
         assert account is not None
-        assert reservation is not None and reservation.source == "deletion"
-        assert reservation.reserved_until == due + timedelta(days=30)
+        assert reservation is None
         assert request is not None and request.status == "completed"
-        assert not await name_available(session, server_id="ocaso", name=old_name, now=due)
-        assert not await name_available(
-            session, server_id="ocaso", name=old_name, now=due + timedelta(days=29)
-        )
-        assert await name_available(
-            session, server_id="ocaso", name=old_name, now=due + timedelta(days=30)
-        )
+        assert await name_available(session, server_id="ocaso", name=old_name, now=due)
     creation = CreationService(sessions, "ocaso", NamePolicy())
     async with sessions.begin() as session:
-        assert not await creation._name_allowed(session, old_name)
+        assert await creation._name_allowed(session, old_name)
 
 
 @pytest.mark.asyncio

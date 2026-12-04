@@ -108,6 +108,7 @@ NOTIFICATION_LABELS = {
     "guild": ("🏰", "Guilda"),
     "market": ("🏪", "Mercado"),
     "chronicle": ("📜", "Crônica"),
+    "essentials": ("🔔", "Essenciais"),
 }
 
 
@@ -306,8 +307,8 @@ def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> 
     return Screen(
         _html(
             "🗑️ <b>Apagar Personagem</b>",
-            "<i>Apagar o personagem é uma ação definitiva. Todo o progresso, equipamentos e "
-            "dados vinculados a este personagem serão removidos.</i>",
+            "<i>Apagar o personagem encerra a jornada dele em Asterion. Itens, Coroas, Guilda "
+            "e progresso se perdem na hora.</i>",
             "⚠️ Essa ação não pode ser desfeita.",
         ),
         "menu.configuracoes",

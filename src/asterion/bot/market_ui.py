@@ -257,8 +257,7 @@ MARKET_TEXT = (
 )
 SEARCH_TEXT = (
     "Cada aventureiro que monta uma loja recebe um código próprio, que nunca muda. Com ele "
-    "você encontra a Loja de quem quiser, veja ela divulgada no Chat Global ou passada de "
-    "mão em mão."
+    "você encontra a Loja de quem quiser, seja divulgada em grupo ou passada de mão em mão."
 )
 SEARCH_PROMPT = "✏️ Envie no chat o código da Loja."
 PUBLIC_SHOP_TEXT = (
@@ -577,11 +576,7 @@ def render_edit_shop(shop: ShopView, prompt: str | None = None, error: str | Non
     if shop.description:
         lines.append(field("📜", "Descrição", shop.description))
     name_row = [_button("✏️ Editar Nome", "mkt:ename")]
-    if shop.has_custom_name:
-        name_row.append(_button("🗑️ Remover Nome", "mkt:cname"))
     description_row = [_button("📜 Editar Descrição", "mkt:edesc")]
-    if shop.description:
-        description_row.append(_button("🗑️ Remover Descrição", "mkt:cdesc"))
     return Screen(
         _html(
             "✏️ <b>Editar Loja</b>",
@@ -649,8 +644,6 @@ def render_sources(
     page, pages, start = page_bounds(len(eligible), page, PAGE_SIZE)
     visible = eligible[start : start + PAGE_SIZE]
     fields = [field("🔎", "Filtro", FILTER_LABELS[code])]
-    if listings is not None:
-        fields.append(field("📦", "Anúncios", f"{listings[0]}/{listings[1]}"))
     if page_line := _page_line(page, pages):
         fields.append(page_line)
     rows = [
@@ -674,8 +667,8 @@ def render_sources(
             title,
             narrative(text),
             "\n".join(fields),
-            EMPTY_FILTER if not visible else _hidden_warning(hidden),
             "\n".join(_source_line(entry) for entry in visible) or None,
+            EMPTY_FILTER if not visible else _hidden_warning(hidden),
         ),
         IMAGE_KEY,
         _keyboard(*rows, *back_home(back)),

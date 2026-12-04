@@ -154,11 +154,11 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(SELLER, "mkt:ads")
     assert "📋 <b>Anúncios</b>" in screen.text and "🚫 Nenhum item à venda." in screen.text
 
-    # Vender: filtro da Mochila, com a linha de Anúncios.
+    # Vender: filtro da Mochila, sem a linha de Anúncios (Fase C3).
     screen = await client.click(SELLER, "mkt:add")
     assert "📦 <b>Vender</b>" in screen.text
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
-    assert "📦 <b>Anúncios</b> · <code>0/6</code>" in screen.text
+    assert "📦 <b>Anúncios</b>" not in screen.text
     assert "Página" not in screen.text  # uma página só: a linha não aparece
     assert "📋 Todos" not in str(screen.reply_markup)
 
@@ -284,7 +284,7 @@ async def test_edit_shop_asks_on_the_same_screen(database):
     assert "Use até 36 caracteres." in screen.text
     screen = await client.say(SELLER, "Forja Velha")
     assert "🏷️ <b>Nome</b> · <code>Forja Velha</code>" in screen.text
-    assert "🗑️ Remover Nome" in str(screen.reply_markup)
+    assert "🗑️ Remover Nome" not in str(screen.reply_markup)
     assert not client.new_messages(SELLER)
 
 
