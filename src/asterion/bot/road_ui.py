@@ -341,7 +341,7 @@ def render_road(view: RoadView) -> Screen:
                 f"{heading}\n\n"
                 f"🔥 {view.recovery_brazier}\n"
                 f"{view.recovery_location} · Terras do Ocaso\n\n"
-                f"❤️ HP · Restaurado{result_line}"
+                f"❤️ HP · Restaurado{_damage_line(view)}{result_line}"
             )
             keyboard = []
             route_button = _recovery_route(view)
@@ -351,10 +351,10 @@ def render_road(view: RoadView) -> Screen:
         else:
             text = (
                 f"{heading}\n\n🔥 Braseiro da Estrada\nEstrada das Cinzas · Terras do Ocaso\n\n"
-                f"❤️ HP · Restaurado{result_line}"
+                f"❤️ HP · Restaurado{_damage_line(view)}{result_line}"
             )
             keyboard = [[_local_return(ROAD)]]
-        return Screen(text, "road_defeat", InlineKeyboardMarkup(inline_keyboard=keyboard))
+        return Screen(text, "road_defeat", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "hunt_prepare":
         title, subtitle = _location_copy(view.location)
         local_block = f"{title} · Local Atual\n{subtitle}"
@@ -401,7 +401,7 @@ def render_road(view: RoadView) -> Screen:
                 blocks(
                     "💀 <b>Derrota</b>",
                     f"<i>{_defeat_narration(view)}</i>",
-                    _hp_line(view),
+                    f"{_hp_line(view)}{_damage_line(view)}",
                 ),
                 brazier_id or location_key(view.location or view.recovery_location),
                 _defeat_keyboard(rest_row),
@@ -1291,6 +1291,15 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
     )
 
 
+def _damage_line(view: RoadView) -> str:
+    """Linha de dano causado nas Derrotas (vazia quando o jogador não causou dano)."""
+    dealt = view.damage_dealt
+    if not dealt:
+        return ""
+    value = f"{dealt:,}".replace(",", ".")
+    return f"\n⚔️ <code>{value} de dano causado</code>"
+
+
 def render_tdo_hunt_result(view: RoadView) -> Screen:
     """Vitória/Derrota do Desbravar: imagem, título, narração, Recompensas e botões."""
     from asterion.bot.ui_format import blocks, rewards
@@ -1307,7 +1316,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     text = blocks(
         "💀 <b>Derrota</b>",
         f"<i>{_defeat_narration(view)}</i>",
-        _hp_line(view),
+        f"{_hp_line(view)}{_damage_line(view)}",
     )
     # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
     from asterion.application.road import BRAZIER_DETAILS
