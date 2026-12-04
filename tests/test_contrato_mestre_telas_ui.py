@@ -39,27 +39,28 @@ def test_identity_variants():
 
 def test_map_root_lists_known_regions_and_returns_to_menu():
     screen = map_ui.render_map([("Terras do Ocaso", "tdo", "🌘")], back_callback="menu:back")
-    assert screen.text.startswith("🗺️ <b>Mapa</b>\n\n<i>O conhecimento das terras")
-    assert _labels(screen) == [["🌘 Terras do Ocaso"], ["↩️ Retornar"]]
+    assert screen.text.startswith("🗺️ <b>Mapa</b>\n\n<i>O mapa é um couro gasto")
+    assert _labels(screen) == [["🌘 Terras do Ocaso"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     # Decisão do autor 2026-11-29: tocar na Região teleporta até ela.
-    assert _callbacks(screen) == ["world:map:go:tdo", "menu:back"]
+    assert _callbacks(screen) == ["world:map:go:tdo", "menu:back", "menu:back"]
 
 
 def test_tdo_region_lists_only_known_locals_without_level_or_brazier():
     known = {"Refúgio do Ocaso", "Charneca da Fuligem", "Câmara do Poente", "Estrada das Cinzas"}
     screen = map_ui.render_tdo_region(known)
-    assert screen.text.startswith("🌘 <b>Terras do Ocaso</b>\n\n<i>Uma região marcada")
+    assert screen.text.startswith("🌘 <b>Terras do Ocaso</b>\n\n<i>Fuligem no céu")
     assert _labels(screen) == [
         ["🛖 Refúgio do Ocaso"],
         ["🌫️ Charneca da Fuligem"],
         ["🕯️ Câmara do Poente"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     assert "Nv." not in screen.text and "Braseiro" not in screen.text
-    assert _callbacks(screen)[-1] == "world:map"
+    assert _callbacks(screen)[-2:] == ["world:map", "menu:back"]
     everything = {"Refúgio do Ocaso", "Charneca da Fuligem", "Bosque Calcinado",
                   "Ruínas do Vigia", "Câmara do Poente"}
-    assert [row[0] for row in _labels(map_ui.render_tdo_region(everything))][:-1] == [
+    assert [row[0] for row in _labels(map_ui.render_tdo_region(everything))][:-2] == [
         "🛖 Refúgio do Ocaso",
         "🌫️ Charneca da Fuligem",
         "🌲 Bosque Calcinado",

@@ -15,6 +15,7 @@ from asterion.application.professions import (
 )
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import XP_FILL, bar, field, number
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
     PROFESSION_IDS,
@@ -41,10 +42,6 @@ def _button(label: str, callback: str) -> InlineKeyboardButton:
 
 def _code(value: str) -> str:
     return f"<code>{escape(value)}</code>"
-
-
-def _money(value: int) -> str:
-    return f"{value:,}".replace(",", ".")
 
 
 def _index(profession_id: str) -> int:
@@ -299,20 +296,48 @@ SUMMARY_TEXTS = (
 )
 
 # Trocar Ofícios e Alterar (molde aprovado de Thorin).
+# Fase C2 (moldes aprovados 2026-12-04): falas sem termos de jogo; o risco vira aviso ⚠️.
 CHANGE_ROOT_TEXTS = (
-    "Thorin reorganiza as ferramentas sobre a bancada, deixando espaço para um novo arranjo.",
-    "— Você pode mudar qual Ofício ocupa cada posição. Mas cuidado: mover um Ofício para o "
-    "segundo caminho pode fazer você perder qualquer progresso que ultrapasse o limite dele.",
+    "Thorin afasta as ferramentas de uma das bancadas e limpa o tampo com a manga, abrindo "
+    "espaço.",
+    "— Toda mão pode mudar de rumo. Mas o que se aprende na bancada principal não cabe inteiro "
+    "na outra. Pense no que quer dominar, e no que aceita deixar pela metade.",
 )
 REPLACE_PRIMARY_TEXTS = (
-    "Thorin observa você por alguns instantes antes de responder.",
-    "— Então pretende colocar outro Ofício à frente do seu caminho. Escolha aquele que deseja "
-    "desenvolver como principal.",
+    "Thorin percorre as bancadas com o olhar, uma por uma, e para diante de você.",
+    "— Então quer outro ofício à frente de todos. Diga qual deles vai ocupar suas mãos de "
+    "verdade daqui em diante.",
 )
 REPLACE_SECONDARY_TEXTS = (
-    "Thorin observa as bancadas da oficina antes de voltar os olhos para você.",
-    "— Quer acrescentar outro conhecimento ao caminho que já escolheu? Escolha o Ofício que deseja "
-    "manter como sua segunda especialidade.",
+    "Thorin bate os dedos na bancada menor, a que fica ao lado da principal.",
+    "— Uma segunda arte, para quando a primeira não bastar. Escolha qual vai ficar ao alcance "
+    "da mão.",
+)
+HUB_TEXTS = (
+    "Thorin não para o martelo quando você entra. Termina o golpe, confere a peça contra a luz "
+    "do braseiro e só então a deixa esfriar na bancada.",
+    "— Mãos que já aprenderam um ofício nunca mais ficam paradas. Escolha em que bancada vai "
+    "trabalhar hoje.",
+)
+# Tela de cada Ofício: narração curta (1 base; as 3 variantes entram na Fase D).
+WORKBENCH_TEXT = {
+    "blacksmith": "O metal espera na bigorna, ainda escuro. O fole sopra, a brasa responde, e o "
+    "martelo pesa certo na sua mão.",
+    "artificer": "Sob a lente, as runas parecem maiores do que são. Um traço fora do lugar muda "
+    "tudo, e a sua mão já sabe ficar parada.",
+    "alchemist": "Os frascos tilintam quando você puxa o banco. O cheiro de ervas e de coisas "
+    "mais estranhas sobe da bancada, e cada medida pede atenção.",
+    "leatherworker": "O couro cede devagar sob os seus dedos. A agulha atravessa a peça com um "
+    "estalo seco, e a costura segue firme, ponto a ponto.",
+    "jeweler": "A pedra gira entre a pinça e a luz até mostrar o defeito escondido. Um corte "
+    "errado e ela vira pó; um corte certo e ela guarda a luz para sempre.",
+}
+# Ferreiro e Curteiro trabalham na Forja; os demais usam o retrato de Thorin.
+FORGE_IMAGE = "menu.forja"
+FORGE_PROFESSIONS = frozenset({"blacksmith", "leatherworker"})
+SECONDARY_CAP_WARNING = (
+    "⚠️ O Ofício Secundário vai no máximo até o Nv. {cap}; níveis acima disso se perdem na "
+    "troca."
 )
 
 
@@ -412,54 +437,75 @@ def render_thorin_hub(primary: ProfessionProgress, secondary: ProfessionProgress
             _button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}"),
         ],
         [_button("🔄 Trocar Ofícios", "prof:change")],
-        [_button(RETURN, EXIT_CALLBACK), _button(MENU, MENU_CALLBACK)],
+        _back(EXIT_CALLBACK),
+        _menu(),
     ]
-    texts = (
-        "Thorin ergue os olhos das bancadas quando você se aproxima e observa as mãos que já "
-        "aprenderam um Ofício.",
-        "— Você já encontrou seus caminhos. Agora pode continuar aperfeiçoando o que aprendeu ou "
-        "mudar a direção de suas mãos.",
+    return _screen(THORIN_TITLE, HUB_TEXTS, rows)
+
+
+def _progress_lines(progress: ProfessionProgress) -> str:
+    """Nível, XP e barra de XP padrão; no teto da posição, ``Máximo`` e barra cheia."""
+    if progress.next_level_pxp is None:
+        xp, filled = "Máximo", bar(1, 1, XP_FILL)
+    else:
+        xp = f"{number(progress.pxp)}/{number(progress.next_level_pxp)}"
+        filled = bar(progress.pxp, progress.next_level_pxp, XP_FILL)
+    return "\n".join(
+        (field("📈", "Nível", f"Nv. {progress.level}"), field("✨", "XP", xp), filled)
     )
-    return _screen(THORIN_TITLE, texts, rows)
 
 
 def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Screen:
-    """Detalhe de um Ofício que o personagem já possui (abre pelo botão da tela de Thorin)."""
-    item = PROFESSION_BY_ID[progress.profession_id]
-    story = PRIMARY_STORY if primary else SECONDARY_STORY
-    rows = [_back("prof:root"), _menu()]
-    return _screen(
-        f"<b>{item.emoji} {escape(item.name)}</b>",
-        story[progress.profession_id],
-        rows,
-        extra=(f"📈 Nível · {_code(f'Nv. {progress.level}')}",),
+    """Tela do Ofício (molde da Forja): narração curta, Nível, XP e Criar.
+
+    Os botões de Forja de cada Ofício (Aprimorar, Rerrolar, Runas...) entram na Fase E2.
+    """
+    profession_id = progress.profession_id
+    item = PROFESSION_BY_ID[profession_id]
+    rows = [
+        [_button("🛠️ Criar", f"craft:list:{_index(profession_id)}:0")],
+        _back("prof:root"),
+        _menu(),
+    ]
+    text = "\n\n".join(
+        (
+            f"{item.emoji} <b>{escape(item.name)}</b>",
+            _line(WORKBENCH_TEXT[profession_id]),
+            _progress_lines(progress),
+        )
     )
+    image = FORGE_IMAGE if profession_id in FORGE_PROFESSIONS else THORIN_IMAGE
+    return Screen(text, image, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
 def render_change_root(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:
     first = PROFESSION_BY_ID[primary.profession_id]
     second = PROFESSION_BY_ID[secondary.profession_id]
     extra = (
-        f"<b>{first.emoji} Principal · {escape(first.name)} · Nv. {primary.level}</b>",
-        f"<b>{second.emoji} Secundário · {escape(second.name)} · Nv. {secondary.level}</b>",
+        f"{field(first.emoji, first.name, 'Principal')}\n{_progress_lines(primary)}",
+        f"{field(second.emoji, second.name, 'Secundário')}\n{_progress_lines(secondary)}",
+        escape(SECONDARY_CAP_WARNING.format(cap=slot_cap(ProfessionSlot.SECONDARY))),
     )
     rows = [
-        [_button("🔄 Alterar Principal", "prof:slot:p")],
-        [_button("🔄 Alterar Secundário", "prof:slot:s")],
+        [
+            _button("🔄 Alterar Principal", "prof:slot:p"),
+            _button("🔄 Alterar Secundário", "prof:slot:s"),
+        ],
         _back("prof:root"),
         _menu(),
     ]
-    return _screen("<b>🔄 Trocar Ofícios</b>", CHANGE_ROOT_TEXTS, rows, extra=extra)
+    return _screen("🔄 <b>Trocar Ofícios</b>", CHANGE_ROOT_TEXTS, rows, extra=extra)
 
 
 def render_replace_profession(slot: str, options: tuple[str, ...]) -> Screen:
     code = "p" if slot == ProfessionSlot.PRIMARY.value else "s"
     texts = REPLACE_PRIMARY_TEXTS if code == "p" else REPLACE_SECONDARY_TEXTS
-    title = "<b>🔄 Alterar Principal</b>" if code == "p" else "<b>🔄 Alterar Secundário</b>"
+    title = "🔄 <b>Alterar Principal</b>" if code == "p" else "🔄 <b>Alterar Secundário</b>"
     rows = _grid(
         [_button(_label(item), f"prof:replace:{code}:{_index(item)}") for item in options]
     )
     rows.append(_back("prof:change"))
+    rows.append(_menu())
     return _screen(title, texts, rows)
 
 
@@ -478,25 +524,25 @@ def _render_replace_preview(view: ProfessionChangePreview) -> Screen:
     old = PROFESSION_BY_ID[current.profession_id]
     new = PROFESSION_BY_ID[view.profession_id]
     texts = (
-        "Thorin passa o dedo pela ferramenta do Ofício atual, como quem avalia o que vai deixar "
-        "para trás.",
-        f"— Você está substituindo seu Ofício {label}. Confira a nova configuração e o custo "
-        "antes de confirmar. O progresso do Ofício atual será perdido ao abandoná-lo.",
+        "Thorin passa o dedo pela ferramenta do ofício antigo, como quem se despede de uma velha "
+        "conhecida.",
+        "— Largar um ofício é largar o que suas mãos sabiam dele. Tem certeza?",
     )
-    extra = (
-        f"{old.emoji} Ofício Atual · {escape(old.name)} · Nv. {current.level}",
-        f"{new.emoji} Novo {label} · {escape(new.name)} · Nv. 1",
-        f"🪙 Custo · {_money(view.cost)} Coroas",
+    details = "\n".join(
+        (
+            field(old.emoji, "Ofício Atual", f"{old.name} · Nv. {current.level}"),
+            field(new.emoji, f"Novo {label}", f"{new.name} · Nv. 1"),
+            field("🪙", "Custo", f"{number(view.cost)} Coroas"),
+        )
     )
+    extra = (details, escape(f"⚠️ O progresso do {old.name} será perdido."))
     index = _index(view.profession_id)
     rows = [
-        [
-            _button("✅ Confirmar", f"prof:ok:r:{code}:{index}:{view.token}"),
-            _button("❌ Cancelar", f"prof:slot:{code}"),
-        ],
+        [_button("✅ Confirmar", f"prof:ok:r:{code}:{index}:{view.token}")],
         _back(f"prof:slot:{code}"),
+        _menu(),
     ]
-    return _screen("<b>🔄 Confirmar Troca</b>", texts, rows, extra=extra)
+    return _screen("🔄 <b>Confirmar Troca</b>", texts, rows, extra=extra)
 
 
 def _render_swap_preview(view: ProfessionChangePreview) -> Screen:
@@ -505,31 +551,26 @@ def _render_swap_preview(view: ProfessionChangePreview) -> Screen:
     secondary = PROFESSION_BY_ID[view.secondary.profession_id]
     secondary_cap = slot_cap(ProfessionSlot.SECONDARY)
     demoted_level = min(view.primary.level, secondary_cap)
-    if view.lost_level or view.lost_pxp:
-        texts = (
-            "Thorin observa você por alguns instantes antes de responder.",
-            f"— Ao deixar de ser seu Ofício principal, o {primary.name} passará a ocupar o caminho "
-            "secundário. Seu nível atual ultrapassa o limite permitido para essa posição.",
-            "— O progresso excedente será perdido. Pense bem antes de confirmar.",
-        )
-    else:
-        texts = (
-            "Thorin observa você por alguns instantes antes de responder.",
-            f"— Ao trocar as posições, o {primary.name} passa a ocupar o caminho secundário, "
-            "sem perder nenhum progresso.",
-        )
-    extra = (
-        f"<b>{secondary.emoji} {escape(secondary.name)} · Nv. {view.secondary.level} → Principal"
-        "</b>",
-        f"<b>{primary.emoji} {escape(primary.name)} · Nv. {view.primary.level} → "
-        f"Nv. {demoted_level}</b>",
-        f"🪙 Custo · {_money(view.cost)} Coroas",
+    texts = (
+        "Thorin troca as duas bancadas de lugar com um empurrão firme, e as ferramentas "
+        "tilintam.",
+        "— O que estava à frente vai para o lado, e o que estava ao lado vem para a frente.",
     )
+    details = "\n".join(
+        (
+            field(secondary.emoji, secondary.name, f"Nv. {view.secondary.level} → Principal"),
+            field(primary.emoji, primary.name, f"Nv. {view.primary.level} → Nv. {demoted_level}"),
+            field("🪙", "Custo", f"{number(view.cost)} Coroas"),
+        )
+    )
+    extra: tuple[str, ...] = (details,)
+    if view.lost_level or view.lost_pxp:
+        extra += (
+            escape(f"⚠️ O {primary.name} perde o progresso acima do Nv. {secondary_cap}."),
+        )
     rows = [
-        [
-            _button("✅ Confirmar", f"prof:ok:s:{view.token}"),
-            _button("❌ Cancelar", "prof:change"),
-        ],
+        [_button("✅ Confirmar", f"prof:ok:s:{view.token}")],
         _back("prof:change"),
+        _menu(),
     ]
-    return _screen("<b>⚠️ Alteração de Ofício</b>", texts, rows, extra=extra)
+    return _screen("🔄 <b>Trocar Posições</b>", texts, rows, extra=extra)

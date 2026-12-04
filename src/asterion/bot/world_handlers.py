@@ -114,7 +114,6 @@ from asterion.bot.world_ui import (
     render_world,
 )
 from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
-from asterion.domain.weapon_proficiency import ProficiencyFamily, learnable_families
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
 
@@ -590,9 +589,7 @@ def world_router(
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data == "refuge:darian":
-            screen = render_darian(
-                shields=ProficiencyFamily.SHIELD in learnable_families(view.character_class)
-            )
+            screen = render_darian()
         elif data == "refuge:alda":
             screen = render_alda()
         elif data == "refuge:oren":

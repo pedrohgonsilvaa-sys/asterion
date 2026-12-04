@@ -88,9 +88,10 @@ ADVENTURE_ENTRY = "adv:hub"
 
 
 ADVENTURE_TEXT = (
-    "As Terras do Ocaso guardam caminhos que você ainda não percorreu. À medida que avança, "
-    "novas trilhas, lugares esquecidos e perigos ocultos podem surgir diante de você. Cada "
-    "caminho leva a uma nova parte da jornada."
+    "Além dos muros do Refúgio, a cinza cobre tudo por igual: estrada, ruína e osso. Há "
+    "trilhas que só aparecem para quem insiste em caminhar, portas que esperam debaixo da "
+    "terra e coisas que espreitam entre uma coisa e outra. Cada passo para fora é uma escolha, "
+    "e as Terras do Ocaso não esquecem quem as atravessa."
 )
 
 
@@ -110,16 +111,16 @@ def render_adventure(region_key: str | None = None) -> Screen:
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
-    from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
+    from asterion.bot.ui_format import back_home, blocks, button, keyboard, narrative
 
     return Screen(
-        blocks("<b>⛰️ Aventura</b>", narrative(ADVENTURE_TEXT)),
+        blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
-            [button("🌒 Refúgio do Ocaso", "refuge:local")],
-            back("menu:back"),
+            [button("🌘 Refúgio do Ocaso", "refuge:local")],
+            *back_home("menu:back"),
         ),
         "HTML",
     )

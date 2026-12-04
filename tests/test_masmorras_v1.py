@@ -179,8 +179,7 @@ async def test_a_list_shows_only_discovered_dungeons_with_narrative(database):
     screen = render_dungeons(known)
 
     assert [family for family, *_ in known.known_dungeons] == [CRYPT]
-    assert screen.text.startswith("⛓️ <b>Masmorras</b>\n\n<i>Alguns caminhos não foram feitos")
-    assert "profundezas do Ocaso.</i>" in screen.text
+    assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Você já sabe onde fica uma das portas")
     assert _labels(screen) == ["⛓️ Cripta do Ocaso", "↩️ Retornar", "🏠 Menu Principal"]
     assert "Galerias" not in screen.text + str(_labels(screen))
     hidden = await service.detail(actor, GALLERIES)

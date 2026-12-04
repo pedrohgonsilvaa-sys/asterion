@@ -79,11 +79,12 @@ def test_adventure_menu_has_desbravar_masmorras_and_refugio():
     assert _labels(screen.keyboard) == [
         ["⚔️ Desbravar"],
         ["🗝️ Masmorras"],
-        ["🌒 Refúgio do Ocaso"],
+        ["🌘 Refúgio do Ocaso"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back"]
+    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back", "menu:back"]
     assert DESBRAVAR_LOCATIONS == (ROAD, CHARNECA, BOSQUE, RUINS, CAMARA)
 
 
