@@ -199,7 +199,13 @@ async def test_benefits_menu_lists_only_what_exists_before_monetization(database
     await _seed(database)
     client = _Client(database)
     screen = await client.click(ANA, "bn:root")
-    assert _labels(screen) == {"🎁 Dádiva", "📣 Chamado", "🎟️ Códigos", "↩️ Retornar"}
+    assert _labels(screen) == {
+        "🎁 Dádiva",
+        "📣 Chamado",
+        "🎟️ Códigos",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    }
 
 
 @pytest.mark.asyncio
@@ -210,7 +216,7 @@ async def test_daily_gift_screen_claims_and_hides_the_button(database):
     assert "🎁 Resgatar" in _labels(screen) and "❌ <b>Dia 7</b>" in screen.text
     assert "✅" not in screen.text
     claimed = await client.click(ANA, "bn:gift:claim")
-    assert "✅ <b>Dia 1</b> · 🪙 <code>" in claimed.text
+    assert "✅ <b>Dia 1</b>\n🪙 <code>100 Coroas</code>" in claimed.text
     assert "🎁 Resgatar" not in _labels(claimed)
 
 
@@ -231,10 +237,12 @@ async def test_code_reply_redeems(database):
     client = _Client(database)
     await client.click(ANA, "bn:code")
     screen = await client.say(ANA, "teste-1")
-    assert "<i>Código resgatado com sucesso.</i>" in screen.text and "Coroas" in screen.text
+    assert "✅ <b>Código Resgatado</b>" in screen.text and "Coroas" in screen.text
     await client.click(ANA, "bn:code")
     again = await client.say(ANA, "teste-1")
-    assert "❌ <b>Código Inválido</b>" in again.text
+    # Fase C3, seção A: o aviso fica na tela, no lugar do pedido.
+    assert "⚠️ Você já resgatou este Código." in again.text
+    assert "✏️ Envie no chat" not in again.text
 
 
 @pytest.mark.asyncio
@@ -245,5 +253,22 @@ async def test_community_entry_uses_the_configured_link(database):
     assert screen.reply_markup.inline_keyboard[0][0].url == "https://t.me/+comunidade"
 
 
-def test_community_without_link_says_so():
-    assert "não foi configurado" in render_community(None).text
+def test_community_shows_only_configured_links():
+    """Fase C3 §32 e seção R: botão sem link configurado não aparece."""
+    empty = render_community(None)
+    assert [row[0].text for row in empty.keyboard.inline_keyboard] == [
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
+    full = render_community(
+        "https://t.me/+chat", instagram="https://ig", twitter=None, reddit="https://rd"
+    )
+    rows = full.keyboard.inline_keyboard
+    assert [row[0].text for row in rows] == [
+        "💬 Chat Global",
+        "📸 Instagram",
+        "👽 Reddit",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
+    assert [row[0].url for row in rows[:3]] == ["https://t.me/+chat", "https://ig", "https://rd"]

@@ -117,15 +117,17 @@ async def test_rename_preview_commit_reservation_cooldown_and_duplicate_callback
             )
         )
     assert character.name == "Nova" and character.crowns == 2500
-    assert reservation is not None and reservation.source == "rename"
-    assert reservation.reserved_until == now + timedelta(days=30)
+    # Fase C3, seção U: o nome antigo fica livre na hora, sem reserva.
+    assert reservation is None
+    async with sessions() as session:
+        assert await name_available(session, server_id="ocaso", name=old_name, now=now)
     assert history.old_name == old_name and history.new_name == "Nova"
     with pytest.raises(AccountRejected, match="stale_preview"):
         await service.confirm_rename(actor, preview.revision, now=now)
     view = await service.account(actor, now=now)
     assert view is not None and view.rename_available_at == now + timedelta(days=30)
     async with sessions() as session:
-        assert not await name_available(session, server_id="ocaso", name=old_name, now=now)
+        assert await name_available(session, server_id="ocaso", name=old_name, now=now)
 
 
 @pytest.mark.asyncio
@@ -393,14 +395,16 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
         bot, callback_update("settings:notifications", actor=actor, update_id=update_id)
     )
     screen = _last_screen(bot)
-    assert "Essenciais" in screen.text
-    toggle = _button(screen, "🔕 Desativar")
+    assert "🌌 <b>Eventos</b> · <code>Ativas</code>" in screen.text
+    toggle = _button(screen, "🔕 Eventos")
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update(toggle.callback_data, actor=actor, update_id=update_id)
     )
     screen = _last_screen(bot)
-    assert "Silenciadas" in screen.text
+    assert "🚫 🌌 <b>Eventos</b> · <code>Silenciadas</code>" in screen.text
+    assert "✅ 🏆 <b>Competitivo</b> · <code>Ativas</code>" in screen.text
+    assert _button(screen, "🔔 Eventos") is not None
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update("help:root", actor=actor, update_id=update_id)

@@ -175,7 +175,7 @@ def render_world(view: WorldView) -> Screen:
         ("🏰 Guilda", "guild:root"),
         ("🏟️ Arena", "pvp:hub"),
         ("🏪 Mercado", "mkt:root"),
-        ("🏆 Classificação", "pvp:rank"),
+        ("🏆 Classificação", "rk:root"),
         ("📖 Códice", "knowledge:codex"),
         ("📅 Calendário", "calendar:root"),
         ("🎁 Benefícios", "bn:root"),
@@ -212,7 +212,7 @@ REFUGE_MENU = (
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
-    (("🏆 Classificação", "rank:level"), ("🎁 Benefícios", "bn:root")),
+    (("🏆 Classificação", "rk:root"), ("🎁 Benefícios", "bn:root")),
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
 )
 

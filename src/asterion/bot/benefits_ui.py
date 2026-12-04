@@ -10,18 +10,19 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.engagement import DailyGiftResult, DailyGiftView, Granted
 from asterion.application.recruitment import RecruitmentView
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home, pairs, rewards
 from asterion.domain.engagement import (
     DAILY_GIFT,
+    RECRUIT_LINK_WINDOW,
     RECRUIT_MILESTONES,
     RECRUITER_MIN_LEVEL,
     Bundle,
+    bundle_materials,
+    material_name,
 )
+from asterion.domain.item_names import material_emoji
 
-_IMAGE = "menu"
 _REF = re.compile(r"\nRef: (bn:[\w-]+)$")
-
-CODE_PROMPT = "Envie o Código de Asterion.\n\nRef: bn:code"
-RECRUIT_PROMPT = "Envie o código de Chamado de quem convidou você.\n\nRef: bn:recruit"
 
 _ERRORS = {
     "no_character": "Crie um personagem para usar Benefícios.",
@@ -58,9 +59,6 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-_BACK = [_button("↩️ Retornar", "bn:root")]
-
-
 def _html(*parts: str | None) -> str:
     return "\n\n".join(part for part in parts if part)
 
@@ -73,39 +71,64 @@ def _n(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
+BENEFITS_TEXT = (
+    "O que Asterion dá de volta a quem volta todo dia, traz gente nova para a estrada ou "
+    "guarda um código especial. Nada aqui é comprado com sangue: é só aparecer."
+)
+GIFT_TEXT = (
+    "Todo dia o Refúgio separa alguma coisa para quem continua voltando. São sete dias "
+    "seguidos; o sétimo é o melhor, e depois a roda começa de novo."
+)
+CALL_TEXT = (
+    "Traga alguém novo para a estrada e o Refúgio paga pela companhia. Passe o seu código a "
+    "quem ainda não começou: quando essa pessoa chegar a certos níveis, você recebe Coroas "
+    "por cada marco. O código precisa ser usado nas primeiras {hours} horas do personagem "
+    "novo, antes do Nv. {level}, e quem convida precisa estar no Nv. {level} ou acima."
+)
+RECRUIT_TEXT = (
+    "Se alguém trouxe você até aqui, use o código dessa pessoa. Ela recebe Coroas quando "
+    "você alcançar os marcos; você não perde nada."
+)
+CODES_TEXT = (
+    "De vez em quando, Asterion espalha códigos em eventos, na Comunidade e em datas "
+    "especiais. Cada código vale uma vez por personagem e pode ter prazo."
+)
+COMMUNITY_TEXT = (
+    "Fora da estrada também há fogueira. No Chat Global os aventureiros trocam notícias, "
+    "divulgam Lojas, formam Guildas e avisam quando um Flagelo desperta."
+)
+
+
+def _warning(error: str | None) -> str | None:
+    return f"⚠️ {escape(error)}" if error else None
+
+
 def render_benefits(*, shop_open: bool = False) -> Screen:
-    """Benefícios (decisão do autor 2026-11-26 §32.1)."""
-    codes = [_button("🎟️ Códigos", "bn:code")]
+    """Benefícios (Fase C3 §25): botões em pares; sem o Patrono, Códigos fica sozinho."""
+    buttons = [
+        _button("🎁 Dádiva", "bn:gift"),
+        _button("📣 Chamado", "bn:call"),
+        _button("🎟️ Códigos", "bn:code"),
+    ]
     if shop_open:
-        codes.append(_button("🔱 Patrono", "pay:root"))
+        buttons.append(_button("🔱 Patrono", "pay:root"))
     return Screen(
-        _html(
-            "🎁 <b>Benefícios</b>",
-            "<i>Recompensas, recrutamento e códigos de Asterion ficam reunidos aqui.</i>",
-        ),
-        _IMAGE,
-        _keyboard(
-            [
-                [_button("🎁 Dádiva", "bn:gift"), _button("📣 Chamado", "bn:call")],
-                codes,
-                [_button("↩️ Retornar", "menu:back")],
-            ]
-        ),
+        _html("🎁 <b>Benefícios</b>", f"<i>{escape(BENEFITS_TEXT)}</i>"),
+        "menu.beneficios",
+        _keyboard([*pairs(buttons), *back_home("menu:back")]),
         "HTML",
     )
 
 
-def _bundle_values(bundle: Bundle) -> list[str]:
-    """Emoji da recompensa antes do valor configurado (§32.2)."""
-    parts = []
+def _bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
+    """Recompensas do dia com os nomes exatos dos materiais da Região atual (§26)."""
+    lines = []
     if bundle.crowns:
-        parts.append(f"🪙 {_m(f'{_n(bundle.crowns)} Coroas')}")
-    if bundle.basics:
-        parts.append(f"🧱 {_m(f'{bundle.basics} Materiais Básicos')}")
-    if bundle.fragments:
-        label = "Fragmentos" if bundle.fragments > 1 else "Fragmento"
-        parts.append(f"✨ {_m(f'{bundle.fragments} {label}')}")
-    return parts
+        lines.append(f"🪙 {_m(f'{_n(bundle.crowns)} Coroas')}")
+    for material_id, quantity in bundle_materials(bundle, region).items():
+        name = material_name(material_id)
+        lines.append(f"{material_emoji(name, '📦')} {_m(f'{quantity} {name}')}")
+    return lines
 
 
 def granted_lines(granted: Granted) -> list[str]:
@@ -122,33 +145,40 @@ def granted_html(granted: Granted) -> list[str]:
     lines = []
     if granted.crowns:
         lines.append(f"🪙 {_m(f'{_n(granted.crowns)} Coroas')}")
-    lines.extend(f"📦 {_m(f'{item.quantity} {item.name}')}" for item in granted.items)
+    lines.extend(
+        f"{material_emoji(item.name, '📦')} {_m(f'{item.quantity} {item.name}')}"
+        for item in granted.items
+    )
     return lines
 
 
 def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> Screen:
-    """Dádiva Diária (§32.2): ✅ dia resgatado, ❌ dia ainda não resgatado."""
-    lines = []
+    """Dádiva Diária (Fase C3 §26): um dia por bloco; ✅ resgatado, ❌ ainda não."""
+    days = []
     for index, bundle in enumerate(DAILY_GIFT, start=1):
         done = index < view.next_day or (view.claimed_today and index == view.next_day)
         mark = "✅" if done else "❌"
-        lines.append(f"{mark} <b>Dia {index}</b> · " + " · ".join(_bundle_values(bundle)))
+        days.append("\n".join([f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]))
     rows = []
     if not view.claimed_today:
         rows.append([_button("🎁 Resgatar", "bn:gift:claim")])
-    rows.append(_BACK)
+    rows.extend(back_home("bn:root"))
     return Screen(
-        _html("🎁 <b>Dádiva Diária</b>", "\n".join(lines)), "menu.dadiva", _keyboard(rows), "HTML"
+        _html("🎁 <b>Dádiva Diária</b>", f"<i>{escape(GIFT_TEXT)}</i>", "\n\n".join(days)),
+        "menu.dadiva",
+        _keyboard(rows),
+        "HTML",
     )
 
 
 def render_call(view: RecruitmentView, link: str | None, notice: str | None = None) -> Screen:
-    """Chamado de Asterion (§32.3)."""
+    """Chamado de Asterion (Fase C3 §27)."""
     identity = [f"🎟️ <b>Código</b> · {_m(view.code)}"]
     if link:
         identity.append(f"🔗 <b>Link</b> · {_m(link)}")
+    identity.append(f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}")
     milestones = "\n".join(
-        f"🪙 <b>Nv. {milestone}</b> · {_m(f'{crowns} Coroas por marco')}"
+        f"🪙 <b>Nv. {milestone}</b> · {_m(f'{_n(crowns)} Coroas')}"
         for milestone, crowns in RECRUIT_MILESTONES.items()
     )
     claim = (
@@ -160,18 +190,18 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
     if view.claimable_crowns:
         rows.append([_button("🪙 Resgatar", "bn:call:claim")])
     if view.can_link:
-        rows.append([_button("🎟️ Código", "bn:call:enter")])
-    rows.append(_BACK)
+        rows.append([_button("🎟️ Usar Código", "bn:call:enter")])
+    rows.extend(back_home("bn:root"))
+    hours = int(RECRUIT_LINK_WINDOW.total_seconds() // 3600)
+    text = CALL_TEXT.format(hours=hours, level=RECRUITER_MIN_LEVEL)
     return Screen(
         _html(
-            escape(notice) if notice else None,
             "📣 <b>Chamado de Asterion</b>",
-            "<i>O Chamado permite convidar novos aventureiros para Asterion e acompanhar o "
-            "progresso dos recrutados.</i>",
+            f"<i>{escape(text)}</i>",
             "\n".join(identity),
-            f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}",
             milestones,
             claim,
+            escape(notice) if notice else None,
         ),
         "menu.chamado",
         _keyboard(rows),
@@ -180,59 +210,39 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
 
 
 def render_code_prompt(error: str | None = None) -> Screen:
-    """Código de Asterion (§32.4): o pedido usa a própria tela."""
+    """Códigos (Fase C3 §28): com erro, o aviso toma o lugar do pedido (seção A)."""
     return Screen(
         _html(
-            "🎟️ <b>Código de Asterion</b>",
-            "<i>Resgate códigos promocionais para receber recompensas especiais de "
-            "Asterion.</i>",
-            escape(error) if error else None,
-            "✏️ <b>Digite o código para resgatar.</b>",
+            "🎟️ <b>Códigos de Asterion</b>",
+            f"<i>{escape(CODES_TEXT)}</i>",
+            _warning(error) or "✏️ Envie no chat o Código de Asterion.",
         ),
         "menu.codigos",
-        _keyboard([_BACK]),
+        _keyboard(back_home("bn:root")),
         "HTML",
     )
 
 
 def render_recruit_prompt(error: str | None = None) -> Screen:
+    """Usar código de convite (Fase C3 §27.1)."""
     return Screen(
         _html(
-            "📣 <b>Chamado de Asterion</b>",
-            escape(error) if error else None,
-            "✏️ <b>Digite o código de quem convidou você.</b>",
+            "🎟️ <b>Código de Convite</b>",
+            f"<i>{escape(RECRUIT_TEXT)}</i>",
+            _warning(error) or "✏️ Envie no chat o código de quem convidou você.",
         ),
-        _IMAGE,
-        _keyboard([[_button("↩️ Retornar", "bn:call")]]),
+        "menu.chamado",
+        _keyboard(back_home("bn:call")),
         "HTML",
     )
 
 
 def render_promo_result(code: str, granted: Granted) -> Screen:
-    """Código resgatado (§32.5)."""
-    lines = granted_html(granted)
+    """Código resgatado (Fase C3 §28): recompensas no padrão ``reward_line``."""
     return Screen(
-        _html(
-            "🎟️ <b>Código de Asterion</b>",
-            "<i>Código resgatado com sucesso.</i>",
-            "\n".join(["🎁 <b>Recompensas:</b>", "", *lines]) if lines else None,
-        ),
-        _IMAGE,
-        _keyboard([_BACK]),
-        "HTML",
-    )
-
-
-def render_promo_invalid() -> Screen:
-    """Código inválido (§32.6)."""
-    return Screen(
-        _html(
-            "🎟️ <b>Código</b>",
-            "❌ <b>Código Inválido</b>",
-            "<i>O código informado não existe, expirou ou já foi utilizado.</i>",
-        ),
-        _IMAGE,
-        _keyboard([[_button("🎟️ Tentar Novamente", "bn:code")], _BACK]),
+        _html("✅ <b>Código Resgatado</b>", rewards(granted_html(granted))),
+        "menu.codigos",
+        _keyboard(back_home("bn:root")),
         "HTML",
     )
 
@@ -253,6 +263,25 @@ def community_keyboard(url: str | None, *, with_menu: bool = True) -> InlineKeyb
     return _keyboard(rows)
 
 
-def render_community(url: str | None) -> Screen:
-    text = community_invite_text() if url else "🌘 O link da Comunidade ainda não foi configurado."
-    return Screen(text, "menu.comunidade", community_keyboard(url))
+def render_community(
+    url: str | None,
+    *,
+    instagram: str | None = None,
+    twitter: str | None = None,
+    reddit: str | None = None,
+) -> Screen:
+    """Comunidade (Fase C3 §32 e seção R): botão sem link configurado não aparece."""
+    links = (
+        ("💬 Chat Global", url),
+        ("📸 Instagram", instagram),
+        ("🐦 Twitter", twitter),
+        ("👽 Reddit", reddit),
+    )
+    rows = [[InlineKeyboardButton(text=label, url=link)] for label, link in links if link]
+    rows.extend(back_home("menu:back"))
+    return Screen(
+        _html("🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT)}</i>"),
+        "menu.comunidade",
+        _keyboard(rows),
+        "HTML",
+    )

@@ -8,11 +8,14 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.account import (
+    RENAME_COOLDOWN,
+    RENAME_COST,
     AccountView,
     NotificationPreferenceView,
     RenameInputView,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home, field, number
 
 # Ajuda/Wiki (decisão do autor 2026-11-26 §35.3): um assunto por botão, na ordem do molde.
 # Os textos vêm das explicações já existentes, separadas por assunto.
@@ -90,51 +93,67 @@ def _back(data: str, label: str = "↩️ Retornar") -> list[InlineKeyboardButto
     return [_button(label, data)]
 
 
+SETTINGS_TEXT = (
+    "Os ajustes da sua conta: o que Asterion avisa no privado, as explicações de cada sistema "
+    "e a identidade do seu personagem."
+)
+NOTIFICATIONS_TEXT = (
+    "Escolha o que Asterion pode avisar no privado. Avisos de algo que você mesmo começou, "
+    "como uma compra ou uma luta, sempre chegam."
+)
+# Fase C3, seção S: categoria → (emoji, nome), na ordem da tela.
+NOTIFICATION_LABELS = {
+    "events": ("🌌", "Eventos"),
+    "competitive": ("🏆", "Competitivo"),
+    "guild": ("🏰", "Guilda"),
+    "market": ("🏪", "Mercado"),
+    "chronicle": ("📜", "Crônica"),
+}
+
+
 def render_settings() -> Screen:
-    """Configurações (decisão do autor 2026-11-26 §35.1)."""
+    """Configurações (Fase C3 §33): botões um abaixo do outro."""
     return Screen(
-        _html(
-            "⚙️ <b>Configurações</b>",
-            "<i>Aqui você gerencia as preferências da sua conta, as notificações e as opções "
-            "de ajuda de Asterion.</i>",
-        ),
+        _html("⚙️ <b>Configurações</b>", f"<i>{escape(SETTINGS_TEXT)}</i>"),
         "menu.configuracoes",
         _keyboard(
             [
-                [_button("🔔 Notificações", "settings:notifications"), _button("🆘 Ajuda", "help:root")],  # noqa: E501
+                [_button("🔔 Notificações", "settings:notifications")],
+                [_button("🆘 Ajuda", "help:root")],
                 [_button("👤 Conta", "account:root")],
-                _back("menu:back"),
+                *back_home("menu:back"),
             ]
         ),
         parse_mode="HTML",
     )
 
 
-def render_notifications(view: NotificationPreferenceView) -> Screen:
-    """Notificações (§35.2)."""
-    state = "Ativas" if view.enabled else "Silenciadas"
-    toggle = "🔕 Desativar" if view.enabled else "🔔 Ativar"
-    return Screen(
-        _html(
-            "🔔 <b>Notificações</b>",
-            "<i>Controle as mensagens automáticas que Asterion envia sobre ações iniciadas "
-            "por você.</i>",
-            f"🔔 <b>Essenciais</b> · <code>{state}</code>",
-            "<i>Mensagens necessárias para concluir ou acompanhar ações iniciadas por você "
-            "continuam sendo exibidas.</i>",
-        ),
-        "menu",
-        _keyboard(
+def render_notifications(views: dict[str, NotificationPreferenceView]) -> Screen:
+    """Notificações (Fase C3 §34 e seção S): uma linha e um botão por categoria.
+
+    O botão mostra a ação: ``🔕`` silencia, ``🔔`` ativa.
+    """
+    lines = []
+    rows = []
+    for category, (emoji, label) in NOTIFICATION_LABELS.items():
+        view = views.get(category)
+        if view is None:
+            continue
+        mark, state = ("✅", "Ativas") if view.enabled else ("🚫", "Silenciadas")
+        lines.append(f"{mark} {emoji} <b>{escape(label)}</b> · <code>{state}</code>")
+        action = "🔕" if view.enabled else "🔔"
+        rows.append(
             [
-                [
-                    _button(
-                        toggle,
-                        f"settings:n:essentials:{_base36(view.revision)}:{int(view.enabled)}",
-                    )
-                ],
-                _back("settings:root"),
+                _button(
+                    f"{action} {label}",
+                    f"settings:n:{category}:{_base36(view.revision)}:{int(view.enabled)}",
+                )
             ]
-        ),
+        )
+    return Screen(
+        _html("🔔 <b>Notificações</b>", f"<i>{escape(NOTIFICATIONS_TEXT)}</i>", "\n".join(lines)),
+        "menu.configuracoes",
+        _keyboard([*rows, *back_home("settings:root")]),
         parse_mode="HTML",
     )
 
@@ -168,8 +187,18 @@ def render_help_topic(key: str) -> Screen:
     )
 
 
+ACCOUNT_TEXT = (
+    "Aqui você cuida da identidade do personagem: o nome pelo qual Asterion o conhece e, se "
+    "for o caso, o fim da sua jornada."
+)
+RENAME_TEXT = (
+    "Um nome novo não apaga o que foi feito com o antigo, mas é ele que os outros vão ler "
+    "daqui em diante."
+)
+
+
 def render_account(view: AccountView, identity=None, stats=None) -> Screen:
-    """Conta (§35.4): imagem do personagem, status e Renomear/Apagar lado a lado."""
+    """Conta (Fase C3 §36): descrição e botões um abaixo do outro."""
     if view.deletion_pending:
         return Screen(
             _html(
@@ -178,54 +207,61 @@ def render_account(view: AccountView, identity=None, stats=None) -> Screen:
                 f"⏳ <b>Exclusão Pendente</b> · <code>{_remaining(view.deletion_due_at)}</code>",
             ),
             "menu.configuracoes",
-            _keyboard([[_button("⏳ Exclusão", "account:d:pending")], _back("settings:root")]),
+            _keyboard(
+                [[_button("⏳ Exclusão", "account:d:pending")], *back_home("settings:root")]
+            ),
             parse_mode="HTML",
         )
-    # Auditoria visual 2026-12-03: a Conta mostra só a descrição, com o asset das
-    # Configurações (os status ficam na tela do Personagem).
     return Screen(
-        _html(
-            "👤 <b>Conta</b>",
-            "<i>Aqui você gerencia a identidade da sua conta e acompanha os principais "
-            "status do seu personagem.</i>",
-        ),
+        _html("👤 <b>Conta</b>", f"<i>{escape(ACCOUNT_TEXT)}</i>"),
         "menu.configuracoes",
         _keyboard(
             [
-                [_button("✏️ Renomear", "account:rename"), _button("🗑️ Apagar", "account:delete")],
-                _back("settings:root"),
+                [_button("✏️ Renomear", "account:rename")],
+                [_button("🗑️ Apagar Personagem", "account:delete")],
+                *back_home("settings:root"),
             ]
         ),
         parse_mode="HTML",
     )
 
 
-def render_rename_prompt(error: str | None = None) -> Screen:
-    """Renomear (§35.5): o pedido usa a própria tela, sem botão de Identidade."""
+def _rename_lines(name: str | None) -> str:
+    lines = [field("🏷️", "Nome Atual", name)] if name else []
+    lines.append(field("🪙", "Custo", f"{number(RENAME_COST)} Coroas"))
+    lines.append(field("⏳", "Recarga", f"{RENAME_COOLDOWN.days} Dias"))
+    return "\n".join(lines)
+
+
+def render_rename_prompt(error: str | None = None, *, name: str | None = None) -> Screen:
+    """Renomear (Fase C3 §36, seção U e 2ª revisão §9): sem reserva do nome antigo.
+
+    Com erro, o aviso toma o lugar do pedido e o jogo continua esperando (seção A).
+    """
     return Screen(
         _html(
             "✏️ <b>Renomear</b>",
-            "<i>Escolha um novo nome para o seu personagem.</i>",
-            escape(error) if error else None,
-            "✏️ <b>Envie o novo nome do personagem.</b>",
+            f"<i>{escape(RENAME_TEXT)}</i>",
+            _rename_lines(name),
+            f"⚠️ {escape(error)}" if error else "✏️ Envie no chat o novo nome do personagem.",
         ),
         "menu.configuracoes",
-        _keyboard([_back("account:root")]),
+        _keyboard(back_home("account:root")),
         parse_mode="HTML",
     )
 
 
 def render_rename_start(view: AccountView) -> Screen:
     """Renome em recarga: mostra quando volta a ficar disponível."""
+    available = _date(view.rename_available_at) if view.rename_available_at else "—"
     return Screen(
         _html(
             "✏️ <b>Renomear</b>",
-            f"🏷️ <b>Nome Atual</b> · <code>{escape(view.name)}</code>",
-            "🔒 <b>Renome disponível em</b> · "
-            f"<code>{_date(view.rename_available_at) if view.rename_available_at else '—'}</code>",
+            f"<i>{escape(RENAME_TEXT)}</i>",
+            _rename_lines(view.name) + "\n" + field("🔒", "Disponível em", available),
         ),
         "menu.configuracoes",
-        _keyboard([_back("account:root")]),
+        _keyboard(back_home("account:root")),
         parse_mode="HTML",
     )
 
@@ -238,26 +274,25 @@ def render_rename_preview(view: RenameInputView) -> Screen:
             "unavailable": "Este nome está em uso ou reservado.",
         }.get(view.error or "", "O nome não está disponível.")
         return Screen(
-            f"✏️ Renomear Personagem\n\n{message}",
+            _html("✏️ <b>Renomear</b>", f"⚠️ {escape(message)}"),
             "menu.configuracoes",
-            _keyboard(
-                [
-                    [_button("✏️ Alterar", "account:rename")],
-                    [_button("↩️ Retornar", "account:root")],
-                ]
-            ),
+            _keyboard([[_button("✏️ Alterar", "account:rename")], *back_home("account:root")]),
+            parse_mode="HTML",
         )
     return Screen(
-        "✏️ Renomear Personagem\n\n"
-        f"🏷️ Nome Atual · {escape(view.current_name)}\n"
-        f"✨ Novo Nome · {escape(view.new_name)}\n\n"
-        "🪙 Custo · 2.500 Coroas\n⏳ Recarga · 30 dias",
+        _html(
+            "✏️ <b>Renomear</b>",
+            field("🏷️", "Nome Atual", view.current_name)
+            + "\n"
+            + field("✨", "Novo Nome", view.new_name),
+            _rename_lines(None),
+        ),
         "menu.configuracoes",
         _keyboard(
             [
-                [_button("Confirmar Renome", f"account:r:confirm:{_base36(view.revision)}")],
+                [_button("✅ Confirmar", f"account:r:confirm:{_base36(view.revision)}")],
                 [_button("✏️ Alterar", "account:rename")],
-                [_button("↩️ Retornar", "account:root")],
+                *back_home("account:root"),
             ]
         ),
         parse_mode="HTML",
@@ -276,7 +311,12 @@ def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> 
             "⚠️ Essa ação não pode ser desfeita.",
         ),
         "menu.configuracoes",
-        _keyboard([[_button("🗑️ Apagar", "account:d:now")], _back("account:root", "↩️ Cancelar")]),
+        _keyboard(
+            [
+                [_button("🗑️ Apagar", "account:d:now"), _button("❌ Cancelar", "account:root")],
+                *back_home("account:root"),
+            ]
+        ),
         parse_mode="HTML",
     )
 
@@ -320,7 +360,7 @@ def render_expired_action() -> Screen:
     return Screen(
         "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Atualize a tela para continuar.",
         "menu",
-        _keyboard([[_button("Atualizar", "account:root"), _button("↩️ Retornar", "menu:back")]]),
+        _keyboard([[_button("🔄 Atualizar", "account:root")], *back_home("menu:back")]),
     )
 
 

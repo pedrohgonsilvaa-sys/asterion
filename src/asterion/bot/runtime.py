@@ -42,6 +42,7 @@ from asterion.application.professions import ProfessionService
 from asterion.application.prologue import PrologueService
 from asterion.application.promo_codes import PromoCodeService
 from asterion.application.pvp import PvpService
+from asterion.application.ranking import RankingService
 from asterion.application.recruitment import RecruitmentService
 from asterion.application.road import BRAZIER_DETAILS
 from asterion.application.round import RoundService
@@ -86,6 +87,7 @@ from asterion.bot.oath_handlers import oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.pvp_handlers import pvp_router
+from asterion.bot.ranking_handlers import ranking_router
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
 from asterion.bot.shop_handlers import shop_router
@@ -194,8 +196,14 @@ def get_bot_runtime() -> BotRuntime:
         NamePolicy(settings.blocked_character_names),
     )
     # First on purpose: /start and /menu must resume a PvP activity (39.4).
+    pvp_service = PvpService(SessionFactory, settings.server_id)
+    dispatcher.include_router(pvp_router(pvp_service, settings.creation_images))
     dispatcher.include_router(
-        pvp_router(PvpService(SessionFactory, settings.server_id), settings.creation_images)
+        ranking_router(
+            RankingService(SessionFactory, settings.server_id),
+            pvp_service,
+            settings.creation_images,
+        )
     )
     # Also before the world routers: /start must resume a Batalha de Guildas fight.
     dispatcher.include_router(
@@ -314,6 +322,11 @@ def get_bot_runtime() -> BotRuntime:
             PromoCodeService(SessionFactory, settings.server_id),
             settings.creation_images,
             community_url=settings.community_url,
+            community_links={
+                "instagram": settings.community_instagram_url,
+                "twitter": settings.community_twitter_url,
+                "reddit": settings.community_reddit_url,
+            },
             shop_open=bool(getattr(settings, "payments_enabled", False)),
         )
     )
