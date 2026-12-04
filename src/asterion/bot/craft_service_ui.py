@@ -8,7 +8,6 @@ revalidates owner, revision, price, Ofício and materials on every click.
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Sequence
 from datetime import datetime
 from html import escape
@@ -25,12 +24,19 @@ from asterion.application.craft_services import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
+from asterion.bot.item_lines import rarity_emoji, rarity_name
+from asterion.bot.ui_format import back_home, field, narrative, options, roman
 from asterion.domain.craft_services import SERVICE_SLOTS
-from asterion.domain.item_names import material_emoji
-from asterion.domain.professions import PROFESSION_BY_ID, PROFESSION_IDS, RECIPE_DEFINITIONS
+from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.professions import (
+    PROFESSION_BY_ID,
+    PROFESSION_IDS,
+    RECIPE_DEFINITIONS,
+    RecipeDefinition,
+)
+from asterion.domain.weapon_metadata import weapon_definition, weapon_type_id_for_recipe
 
 IMAGE_KEY = "market"
-_REF = re.compile(r"\nRef: (svc:[\w:-]+)$")
 
 ERROR_MESSAGES = {
     "character_missing": "Crie um personagem antes de abrir o Mercado.",
@@ -57,7 +63,7 @@ ERROR_MESSAGES = {
     "materials": "Você não tem os materiais desta Receita.",
     "wrong_location": "Peça Serviços num local seguro de Criação.",
     "delivery_blocked": "Resolva suas Entregas Pendentes antes.",
-    "inventory_full": "Seu Inventário não tem espaço para o resultado.",
+    "inventory_full": "Sua bolsa não tem espaço para o resultado.",
     "invalid_price": "O preço precisa ser de pelo menos 1 Coroa.",
     "price_out_of_range": "Esse valor não pode ser registrado.",
     "price_unchanged": "O Serviço já tem esse preço.",
@@ -77,22 +83,13 @@ def error_text(code: str) -> str:
     return ERROR_MESSAGES.get(code, ERROR_FALLBACK)
 
 
-def with_ref(text: str, ref: str) -> str:
-    return f"{text}\n\nRef: {ref}"
-
-
-def parse_ref(text: str | None) -> tuple[str, ...] | None:
-    match = _REF.search(text or "")
-    return None if match is None else tuple(match.group(1).split(":"))
-
-
 def _button(text: str, data: str) -> InlineKeyboardButton:
     assert len(data.encode("utf-8")) <= 64, data
     return InlineKeyboardButton(text=text, callback_data=data)
 
 
 def _keyboard(*rows: Sequence[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows])
+    return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows if row])
 
 
 def _crowns(value: int) -> str:
@@ -100,42 +97,104 @@ def _crowns(value: int) -> str:
     return f"{text} Coroa" if value == 1 else f"{text} Coroas"
 
 
-def _when(moment: datetime) -> str:
-    return moment.strftime("%d/%m %H:%M UTC")
+def _html(*parts: str | None) -> str:
+    return "\n\n".join(part for part in parts if part)
 
 
-def _offer_line(row: OfferView) -> str:
-    suffix = "" if row.suspended_reason is None else " · ⏸ Suspenso"
-    return f"{row.title} · {_crowns(row.price)}{suffix}"
+def _warning(text: str | None) -> str | None:
+    return f"⚠️ {escape(text)}" if text else None
 
 
 SERVICE_KINDS = {
     "enchantment": ("✨", "Encantamento"),
     "equipment": ("⚒️", "Equipamento"),
-    "rune": ("🔮", "Runa"),
+    "rune": ("🔷", "Runa"),
     "consumable": ("🧪", "Consumível"),
 }
 SERVICES_TEXT = (
-    "Ofereça Serviços de Ofício através da sua Loja. Cada oferta apresenta o resultado e o "
-    "preço cobrado pelo trabalho. O cliente fornece os materiais e o pagamento no momento da "
-    "contratação, enquanto o sistema valida novamente o Ofício, a Receita, o nível, os "
-    "materiais e o preço antes da execução."
+    "Aqui você vende o seu ofício, não os seus itens. O cliente traz os materiais e paga o seu "
+    "preço; você executa a Receita sem sair do lugar e recebe as Coroas e a experiência do "
+    "trabalho."
 )
-EDIT_SERVICE_TEXT = (
-    "Esta oferta está ativa na sua Loja. Enquanto permanecer válida, você pode alterar seu "
-    "preço. Uma alteração de preço atualiza os termos da oferta e invalida qualquer "
-    "visualização ou confirmação baseada no preço anterior."
+NO_SERVICES = (
+    "🚫 Você ainda não oferece nenhum Serviço. Escolha uma Receita que conhece e defina o preço "
+    "do seu trabalho."
 )
+PICK_PROFESSION_TEXT = (
+    "Escolha o Ofício do trabalho que vai oferecer. Só aparecem as Receitas que você já conhece "
+    "e que o seu nível de Ofício permite fazer."
+)
+OFFERABLE_TEXT = (
+    "Escolha a Receita que vai oferecer. O cliente vê o mesmo item que você faria para si."
+)
+SET_PRICE_TEXT = "A taxa da Receita não entra neste preço: o cliente paga à parte."
+EDIT_PRICE_TEXT = (
+    "O novo preço vale na hora. Quem estava prestes a contratar pelo preço antigo precisa abrir "
+    "o Serviço de novo."
+)
+PRICE_PROMPT = "✏️ Envie no chat o preço em Coroas."
+EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço em Coroas."
+PUBLIC_SERVICES_TEXT = (
+    "Você traz os materiais; o artesão executa a Receita para você e cobra pelo trabalho."
+)
+
+
+def recipe_emoji(recipe: RecipeDefinition | None, title: str = "") -> str:
+    """Emoji do item da Receita: raridade; Consumível usa o emoji próprio."""
+    if recipe is None:
+        return "🛠️"
+    if recipe.output_kind == "consumable":
+        return consumable_emoji(recipe.output_name or title or recipe.name)
+    if recipe.rarity:
+        return rarity_emoji(recipe.rarity)
+    return SERVICE_KINDS.get(recipe.output_kind, ("🛠️", ""))[0]
+
+
+def recipe_type(recipe: RecipeDefinition | None) -> tuple[str, str]:
+    """``(emoji, Tipo)``: forma da arma, parte do corpo da armadura ou tipo do item."""
+    if recipe is None:
+        return "🛠️", "Serviço"
+    if recipe.output_kind == "equipment":
+        weapon = weapon_definition(weapon_type_id_for_recipe(recipe.recipe_id))
+        if weapon is not None:
+            return "⚔️", weapon.form_label
+        return "🛡️", recipe.output_slot or "Equipamento"
+    return SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))
 
 
 def service_emoji(row: OfferView) -> str:
-    kind = row.recipe.output_kind if row.recipe is not None else ""
-    return SERVICE_KINDS.get(kind, ("🛠️", ""))[0]
+    return recipe_emoji(row.recipe, row.title)
 
 
-def service_kind_label(row: OfferView) -> str:
-    kind = row.recipe.output_kind if row.recipe is not None else ""
-    return SERVICE_KINDS.get(kind, ("🛠️", "Serviço"))[1]
+def _suspended_line(row: OfferView) -> str | None:
+    if row.suspended_reason is None:
+        return None
+    reason = _SUSPENDED.get(row.suspended_reason, row.suspended_reason)
+    return field("⏸️", "Suspenso", reason)
+
+
+def service_block(row: OfferView) -> str:
+    """Formato do Serviço (Fase C3 §10.4): item, Tipo, Preço e, se houver, Suspenso."""
+    type_emoji, type_label = recipe_type(row.recipe)
+    lines = [
+        f"{service_emoji(row)} <b>{escape(row.title)}</b>",
+        field(type_emoji, "Tipo", type_label),
+        field("🪙", "Preço", _crowns(row.price)),
+    ]
+    if suspended := _suspended_line(row):
+        lines.append(suspended)
+    return "\n".join(lines)
+
+
+def public_service_block(row: OfferView) -> str:
+    """Serviço na Loja de outro aventureiro (Fase C3, alterações 2 §1)."""
+    type_emoji, type_label = recipe_type(row.recipe)
+    lines = [f"🛠️ <b>{escape(row.title)}</b>"]
+    rarity = rarity_name(row.recipe.rarity) if row.recipe is not None else None
+    if rarity:
+        lines.append(field(rarity_emoji(rarity), "Raridade", rarity))
+    lines += [field(type_emoji, "Tipo", type_label), field("🪙", "Preço", _crowns(row.price))]
+    return "\n".join(lines)
 
 
 def days_left(moment: datetime) -> str:
@@ -145,103 +204,126 @@ def days_left(moment: datetime) -> str:
     return f"{days} Dia" if days == 1 else f"{days} Dias"
 
 
-def service_block(row: OfferView) -> str:
-    """Bloco de uma oferta de Serviço, sem linhas vazias internas (MD §5 e §6)."""
-    kind = row.recipe.output_kind if row.recipe is not None else ""
-    label = SERVICE_KINDS.get(kind, ("🛠️", "Serviço"))[1]
-    return "\n".join(
-        (
-            f"{service_emoji(row)} {row.title} · {label}",
-            f"🪙 Preço · {_crowns(row.price)}",
-            f"⏳ Duração · {days_left(row.expires_at)}",
-        )
-    )
-
-
 def recipe_token(row: OfferableRecipe | OrderPreview) -> int:
     return RECIPE_DEFINITIONS.index(row.recipe)
 
 
 def render_my_services(view: MyServicesView, notice: str | None = None) -> Screen:
-    """Serviços Pessoais (MD §5): ofertas ativas, uma por botão, e a gestão da oferta."""
-    parts = [
-        escape(notice) if notice else None,
-        "<b>🛠️ Serviços Pessoais</b>",
-        f"<i>{escape(SERVICES_TEXT)}</i>",
-        f"📄 <b>Ofertas Ativas</b> · <code>{len(view.offers)}/{SERVICE_SLOTS}</code>",
-    ]
-    if view.offers:
-        parts.append(
-            "\n\n".join(
-                escape(service_block(row))
-                + ("" if row.suspended_reason is None else "\n⏸ Suspenso")
-                for row in view.offers
-            )
+    """Serviços (Fase C3 §10): uma linha ``[item] [✏️] [🚫]`` por Serviço."""
+    rows = []
+    for row in view.offers:
+        token = pack(row.offer_id)
+        rows.append(
+            [
+                _button(f"{service_emoji(row)} {row.title}", f"svc:own:{token}"),
+                _button("✏️", f"svc:eprice:{token}"),
+                _button("🚫", f"svc:x:{token}"),
+            ]
         )
-    else:
-        parts.append("Nenhum Serviço ativo.")
-    rows = [
-        [_button(f"{service_emoji(row)} {row.title}", f"svc:own:{pack(row.offer_id)}")]
-        for row in view.offers
-    ]
     rows += [
-        [_button(f"↻ Republicar {row.title}", f"svc:rep:{pack(row.offer_id)}")]
+        [_button(f"🔁 Republicar {row.title}", f"svc:rep:{pack(row.offer_id)}")]
         for row in view.expired
     ]
     if len(view.offers) < SERVICE_SLOTS and view.professions:
         rows.append([_button("➕ Oferecer Serviço", "svc:new")])
-    rows.append([_button("↩️ Retornar", "mkt:mine")])
+    blocks = "\n\n".join(service_block(row) for row in view.offers)
     return Screen(
-        "\n\n".join(part for part in parts if part),
+        _html(
+            "🛠️ <b>Serviços</b>",
+            narrative(SERVICES_TEXT),
+            field("🛠️", "Serviços", f"{len(view.offers)}/{SERVICE_SLOTS}"),
+            blocks or NO_SERVICES,
+            _warning(notice),
+        ),
         IMAGE_KEY,
-        _keyboard(*rows),
+        _keyboard(*rows, *back_home("mkt:mine")),
         "HTML",
     )
 
 
 def render_pick_profession(view: MyServicesView) -> Screen:
-    rows = [
-        [
-            _button(
-                f"{PROFESSION_BY_ID[item].emoji} {PROFESSION_BY_ID[item].name}",
-                f"svc:prof:{PROFESSION_IDS.index(item)}",
-            )
-        ]
+    """Oferecer Serviço, escolha do Ofício (Fase C3 §10.1)."""
+    buttons = [
+        _button(
+            f"{PROFESSION_BY_ID[item].emoji} {PROFESSION_BY_ID[item].name}",
+            f"svc:prof:{PROFESSION_IDS.index(item)}",
+        )
         for item in view.professions
     ]
-    rows.append([_button("← Meus Serviços", "svc:mine")])
-    return Screen("🛠️ Oferecer Serviço\n\nEscolha o Ofício.", IMAGE_KEY, _keyboard(*rows))
-
-
-def render_offerable(profession_id: str, recipes: Sequence[OfferableRecipe]) -> Screen:
-    profession = PROFESSION_BY_ID[profession_id]
-    lines = [f"🛠️ {profession.name} · Receitas", ""]
-    rows = []
-    for row in recipes:
-        if row.reason is None:
-            rows.append([_button(row.recipe.name, f"svc:rec:{recipe_token(row)}")])
-    hidden = sum(1 for row in recipes if row.reason is not None)
-    lines.append("Escolha a Receita." if rows else "Nenhuma Receita disponível no seu nível.")
-    if hidden:
-        lines.append(f"{hidden} Receita(s) acima do seu nível de Ofício não aparecem.")
-    rows.append([_button("← Ofícios", "svc:new")])
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*rows))
-
-
-def price_prompt(recipe_index: int) -> str:
-    name = RECIPE_DEFINITIONS[recipe_index].name
-    return with_ref(
-        f"Oferecer {name} como Serviço. Envie o preço em Coroas (sem contar a taxa da Receita, "
-        "que o cliente paga à parte).",
-        f"svc:create:{recipe_index}",
+    return Screen(
+        _html("➕ <b>Oferecer Serviço</b>", narrative(PICK_PROFESSION_TEXT)),
+        IMAGE_KEY,
+        _keyboard(*options(buttons), *back_home("svc:mine")),
+        "HTML",
     )
 
 
-def edit_price_prompt(row: OfferView) -> str:
-    return with_ref(
-        f"Envie o novo preço de {row.title} em Coroas. Pedidos abertos com o preço antigo "
-        "precisarão ser refeitos.",
-        f"svc:price:{pack(row.offer_id)}",
+def render_offerable(profession_id: str, recipes: Sequence[OfferableRecipe]) -> Screen:
+    """Tela do Ofício (Fase C3 §10.2): Receitas que podem virar Serviço."""
+    profession = PROFESSION_BY_ID[profession_id]
+    rows = [
+        [_button(f"{recipe_emoji(row.recipe)} {row.recipe.name}", f"svc:rec:{recipe_token(row)}")]
+        for row in recipes
+        if row.reason is None
+    ]
+    hidden = sum(1 for row in recipes if row.reason is not None)
+    if not rows:
+        warning = "⚠️ Nenhuma Receita disponível no seu nível de Ofício."
+    elif hidden == 1:
+        warning = "⚠️ 1 Receita acima do seu nível de Ofício não aparece."
+    elif hidden:
+        warning = f"⚠️ {hidden} Receitas acima do seu nível de Ofício não aparecem."
+    else:
+        warning = None
+    return Screen(
+        _html(
+            f"{profession.emoji} <b>{escape(profession.name)}</b>",
+            narrative(OFFERABLE_TEXT),
+            warning,
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home("svc:new")),
+        "HTML",
+    )
+
+
+def _recipe_lines(recipe: RecipeDefinition) -> str:
+    type_emoji, type_label = recipe_type(recipe)
+    lines = [field(type_emoji, "Tipo", type_label)]
+    rarity = rarity_name(recipe.rarity)
+    if rarity:
+        lines.append(field(rarity_emoji(rarity), "Raridade", rarity))
+    lines.append(field("⭐", "Grau", roman(recipe.grade)))
+    return "\n".join(lines)
+
+
+def render_recipe_offer(
+    recipe_index: int, *, asking: bool = False, error: str | None = None
+) -> Screen:
+    """Detalhe da Receita e preço (Fase C3 §10.3).
+
+    Sem ``asking``, mostra o item e o botão ``🪙 Definir Preço``; com ``asking``, a mesma
+    tela ganha a descrição da taxa e o pedido de preço.
+    """
+    recipe = RECIPE_DEFINITIONS[recipe_index]
+    rows = [] if asking else [[_button("🪙 Definir Preço", f"svc:rp:{recipe_index}")]]
+    return Screen(
+        _html(
+            f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
+            _recipe_lines(recipe),
+            narrative(SET_PRICE_TEXT) if asking else None,
+            (_warning(error) or PRICE_PROMPT) if asking else None,
+        ),
+        IMAGE_KEY,
+        _keyboard(
+            *rows,
+            *back_home(
+                f"svc:rec:{recipe_index}"
+                if asking
+                else f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}"
+            ),
+        ),
+        "HTML",
     )
 
 
@@ -251,86 +333,73 @@ def render_price_request(
     *,
     error: str | None = None,
 ) -> Screen:
-    """Pede o preço do Serviço na própria tela: o valor digitado no chat edita esta mensagem."""
-    if row is not None:
-        title = "✏️ <b>Editar Preço</b>"
-        body = (
-            f"Novo preço de {escape(row.title)}. Pedidos abertos com o preço antigo precisarão "
-            "ser refeitos."
-        )
-        back = f"svc:own:{pack(row.offer_id)}"
-    else:
-        recipe = RECIPE_DEFINITIONS[recipe_index]
-        title = "🛠️ <b>Oferecer Serviço</b>"
-        body = (
-            f"Oferecer {escape(recipe.name)} como Serviço. A taxa da Receita não entra neste "
-            "preço: o cliente paga à parte."
-        )
-        back = f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}"
-    parts = [title, f"<i>{body}</i>"]
-    if error:
-        parts.append(f"⚠️ {escape(error)}")
-    parts.append("✏️ Envie no chat o preço em Coroas.")
+    """Pede o preço na própria tela: Editar Preço (com ``row``) ou novo Serviço."""
+    if row is None:
+        return render_recipe_offer(recipe_index, asking=True, error=error)
     return Screen(
-        "\n\n".join(parts),
+        _html(
+            "✏️ <b>Editar Preço</b>",
+            narrative(EDIT_PRICE_TEXT),
+            service_block(row),
+            _warning(error) or EDIT_PRICE_PROMPT,
+        ),
         IMAGE_KEY,
-        _keyboard([_button("↩️ Retornar", back)]),
+        _keyboard(*back_home("svc:mine")),
         "HTML",
     )
 
 
 def render_own_offer(row: OfferView) -> Screen:
-    """Editar Serviço (MD §6)."""
-    token = pack(row.offer_id)
-    parts = [
-        "<b>✨ Editar Serviço</b>",
-        f"<i>{escape(EDIT_SERVICE_TEXT)}</i>",
-        escape(service_block(row)),
-    ]
-    if row.suspended_reason is not None:
-        reason = _SUSPENDED.get(row.suspended_reason, row.suspended_reason)
-        parts.append(
-            f"⏸ Suspenso · {escape(reason)}. Clientes não o veem até você voltar a atender."
-        )
+    """Detalhe de um Serviço seu: o mesmo bloco que o cliente vê."""
     return Screen(
-        "\n\n".join(parts),
-        IMAGE_KEY,
-        _keyboard(
-            [_button("✏️ Alterar Preço", f"svc:eprice:{token}")],
-            [_button("❌ Remover Serviço", f"svc:x:{token}")],
-            [_button("↩️ Retornar", "svc:mine")],
+        _html(
+            f"🛠️ <b>{escape(row.title)}</b>",
+            narrative(PUBLIC_SERVICES_TEXT),
+            service_block(row),
         ),
+        IMAGE_KEY,
+        _keyboard(*back_home("svc:mine")),
         "HTML",
     )
 
 
 def render_confirm_cancel(row: OfferView) -> Screen:
+    """Remover Serviço: mesma forma do Remover Anúncio."""
     token = pack(row.offer_id)
     return Screen(
-        f"Cancelar o Serviço {row.title}? Para mudar a Receita, cancele e crie outro.",
+        _html(
+            "🚫 <b>Remover Serviço</b>",
+            service_block(row),
+            "⚠️ Para mudar a Receita, remova o Serviço e ofereça outro.",
+        ),
         IMAGE_KEY,
         _keyboard(
-            [_button("Cancelar Serviço", f"svc:xok:{token}")],
-            [_button("Voltar", f"svc:own:{token}")],
+            [_button("✅ Remover", f"svc:xok:{token}"), _button("❌ Cancelar", "svc:mine")],
+            *back_home("svc:mine"),
         ),
+        "HTML",
     )
 
 
 def render_shop_services(view: ShopServicesView, notice: str | None = None) -> Screen:
-    lines = [f"🛠️ Serviços · {view.shop_name}", ""]
-    if view.offers:
-        lines.append("Você traz os materiais; o artesão executa a Receita para você.")
-    else:
-        lines.append("Esta Loja não tem Serviços disponíveis no momento.")
-    if notice:
-        lines = [notice, "", *lines]
+    """Serviços de outra Loja, visão do cliente (Fase C3 §11)."""
+    offers = () if view.is_owner else view.offers
     rows = [
-        [_button(_offer_line(row), f"svc:o:{pack(row.offer_id)}")]
-        for row in view.offers
-        if not view.is_owner
+        [_button(f"{service_emoji(row)} {row.title}", f"svc:o:{pack(row.offer_id)}")]
+        for row in offers
     ]
-    rows.append([_button("← Mercado", "mkt:root")])
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*rows))
+    blocks = "\n\n".join(service_block(row) for row in offers)
+    return Screen(
+        _html(
+            f"🛠️ <b>Serviços · {escape(view.shop_name)}</b>",
+            narrative(PUBLIC_SERVICES_TEXT),
+            blocks or "🚫 Nenhum Serviço disponível nesta Loja.",
+            _warning(notice),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home(f"mkt:shop:{pack(view.shop_id)}")),
+        "HTML",
+    )
 
 
 HIRE_TEXT = (
@@ -368,7 +437,7 @@ def render_order_preview(preview: OrderPreview) -> Screen:
         f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · <code>×{item.required}</code>"
         for item in preview.ingredients
     )
-    back = f"svc:shop:{pack(preview.shop_id)}" if preview.shop_id else "mkt:root"
+    back = f"mkt:shop:{pack(preview.shop_id)}" if preview.shop_id else "mkt:root"
     return Screen(
         "\n\n".join(
             (
@@ -382,7 +451,7 @@ def render_order_preview(preview: OrderPreview) -> Screen:
         IMAGE_KEY,
         _keyboard(
             [_button("✅ Contratar", f"svc:cf:{pack(preview.order_id)}")],
-            [_button("↩️ Retornar", back)],
+            *back_home(back),
         ),
         "HTML",
     )
@@ -396,7 +465,7 @@ def render_order_done(result: OrderResult) -> Screen:
         f"Total pago · {_crowns(result.price + result.recipe_cost)}",
         f"🎒 Destino · {result.delivery}",
     ]
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard([_button("← Mercado", "mkt:root")]))
+    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*back_home("mkt:root")))
 
 
 def service_notice(result: OrderResult) -> str:

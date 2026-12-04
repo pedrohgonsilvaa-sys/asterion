@@ -13,11 +13,12 @@ from asterion.application.craft_services import (
 )
 from asterion.application.crafting import IngredientPreview
 from asterion.bot.craft_service_ui import (
-    parse_ref,
-    price_prompt,
+    public_service_block,
     render_my_services,
     render_order_preview,
+    render_recipe_offer,
     render_shop_services,
+    service_block,
 )
 from asterion.bot.guilds_ui import pack
 from asterion.domain.professions import RECIPE_DEFINITIONS, canonical_recipe
@@ -57,6 +58,39 @@ def test_my_services_shows_slots_republish_and_suspension():
     callbacks = _callbacks(screen)
     assert any(data.startswith("svc:rep:") for data in callbacks)
     assert "svc:new" in callbacks
+    # Fase C3 §10: linha [item] [✏️] [🚫] e os dois botões finais.
+    first = [b.text for b in screen.keyboard.inline_keyboard[0]]
+    assert first[1:] == ["✏️", "🚫"]
+    assert callbacks[-2:] == ["mkt:mine", "menu:back"]
+    assert "⏸️ <b>Suspenso</b> · <code>Nível de Ofício insuficiente</code>" in screen.text
+
+
+def test_empty_services_explain_what_to_do():
+    screen = render_my_services(MyServicesView(uuid4(), (), (), ("blacksmith",)))
+    assert "🚫 Você ainda não oferece nenhum Serviço." in screen.text
+
+
+def test_service_block_formats():
+    offer = _offer()
+    assert service_block(offer) == (
+        "⚪️ <b>Lâmina</b>\n⚔️ <b>Tipo</b> · <code>Espada</code>\n"
+        "🪙 <b>Preço</b> · <code>120 Coroas</code>"
+    )
+    assert public_service_block(offer) == (
+        "🛠️ <b>Lâmina</b>\n⚪️ <b>Raridade</b> · <code>Comum</code>\n"
+        "⚔️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
+    )
+
+
+def test_recipe_detail_comes_before_the_price():
+    index = RECIPE_DEFINITIONS.index(WEAPON)
+    detail = render_recipe_offer(index)
+    assert f"svc:rp:{index}" in _callbacks(detail)
+    assert "✏️ Envie" not in detail.text
+    asking = render_recipe_offer(index, asking=True)
+    assert asking.text.endswith("✏️ Envie no chat o preço em Coroas.")
+    failed = render_recipe_offer(index, asking=True, error="O preço precisa ser de pelo menos 1.")
+    assert "⚠️" in failed.text and "✏️ Envie" not in failed.text
 
 
 def test_public_list_and_offer_never_offer_a_suspended_service():
@@ -95,11 +129,6 @@ def test_hire_screen_follows_the_approved_template():
     assert "📦 <b>Materiais Necessários</b>\n\n🧱 <b>Ferro</b> · <code>×7</code>" in screen.text
     assert "Total" not in screen.text and "carteira" not in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
-        "✅ Contratar", "↩️ Retornar",
+        "✅ Contratar", "↩️ Retornar", "🏠 Menu Principal",
     ]  # fmt: skip
-    assert screen.keyboard.inline_keyboard[1][0].callback_data == f"svc:shop:{pack(shop)}"
-
-
-def test_price_prompt_reference_round_trips():
-    index = RECIPE_DEFINITIONS.index(WEAPON)
-    assert parse_ref(price_prompt(index)) == ("svc", "create", str(index))
+    assert screen.keyboard.inline_keyboard[1][0].callback_data == f"mkt:shop:{pack(shop)}"
