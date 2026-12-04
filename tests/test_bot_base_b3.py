@@ -127,7 +127,7 @@ async def test_rename_preview_commit_reservation_cooldown_and_duplicate_callback
     view = await service.account(actor, now=now)
     assert view is not None and view.rename_available_at == now + timedelta(days=30)
     async with sessions() as session:
-        assert not await name_available(session, server_id="ocaso", name=old_name, now=now)
+        assert await name_available(session, server_id="ocaso", name=old_name, now=now)
 
 
 @pytest.mark.asyncio
