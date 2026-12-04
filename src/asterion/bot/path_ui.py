@@ -116,7 +116,7 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
                 ]
             )
         elif view.level < TRIALS_LEVEL or (trial is not None and trial.blocker == "level"):
-            status = field("🔒", "Provação", f"Nv. {TRIALS_LEVEL}")
+            status = ""
         elif trial is not None and trial.blocker == "location":
             status = "⚠️ A Provação aguarda no Círculo da Cinza."
         elif trial is not None and trial.blocker == "foreground":

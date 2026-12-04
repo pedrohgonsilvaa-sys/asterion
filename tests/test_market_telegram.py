@@ -284,7 +284,7 @@ async def test_edit_shop_asks_on_the_same_screen(database):
     assert "Use até 36 caracteres." in screen.text
     screen = await client.say(SELLER, "Forja Velha")
     assert "🏷️ <b>Nome</b> · <code>Forja Velha</code>" in screen.text
-    assert "🗑️ Remover Nome" in str(screen.reply_markup)
+    assert "🗑️ Remover Nome" not in str(screen.reply_markup)
     assert not client.new_messages(SELLER)
 
 
