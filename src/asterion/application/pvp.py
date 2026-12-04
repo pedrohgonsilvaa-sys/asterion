@@ -1393,10 +1393,13 @@ class PvpService:
 
     # ----------------------------------------------------------------- salas
     #
-    # Sala privada (MD da Arena §6 a §11): uma ``PvpMatch`` do tipo Duelo com código e
-    # formato. ``lobby`` é a Sala PvP; ``organizing`` é a Organização de Times (2x2 a
-    # 4x4). Durante a Sala, ``actor_key`` guarda a ordem de entrada (``j1``..``j8``); o
-    # combate renumera para ``a1``.. e ``b1``... As regras do combate são as do Duelo.
+    # Arena de Duelo (MD da Arena §6 a §11; Fase C3 §15): uma ``PvpMatch`` do tipo Duelo
+    # com código e formato. Desde a criação há Time A e Time B: entrar já põe o jogador
+    # no time com vaga (sem o passo "Pronto"), cada um troca de lado enquanto o outro time
+    # tiver vaga e o líder inicia com os dois times completos. ``organizing`` só existe em
+    # Salas antigas. Durante a Arena, ``actor_key`` guarda a ordem de entrada
+    # (``j1``..``j8``); o combate renumera para ``a1``.. e ``b1``... As regras do combate
+    # são as do Duelo.
 
     async def room(self, actor: int) -> RoomView | None:
         async with self.sessions() as session:
@@ -1467,7 +1470,7 @@ class PvpService:
             on_a = sum(1 for row in members if row.side == "a")
             side = "a" if on_a <= len(members) - on_a else "b"
             order = max(int(row.actor_key[1:]) for row in members) + 1
-            session.add(self._room_member(match, character, side, order, leader=False, now=None))
+            session.add(self._room_member(match, character, side, order, leader=False, now=now))
             await session.flush()
             return await self._room_outcome(session, match, character.id)
 
@@ -1502,7 +1505,7 @@ class PvpService:
             return await self._close_room(session, match, members, actor, "room_cancelled", now)
 
     async def start_room(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
-        """⚔️ Iniciar Sala: só com a Sala cheia e todos prontos. 1x1 vai direto à luta."""
+        """⚔️ Iniciar Combate: só o líder, com os dois times completos, direto à luta."""
         now = _utcnow(now)
         async with self.sessions.begin() as session:
             character, match, members, chars, member = await self._room_context(session, actor)
@@ -1512,21 +1515,23 @@ class PvpService:
                 return await self._room_outcome(session, match, character.id)
             if len(members) != match.room_size * 2:
                 raise PvpError("room_not_full")
-            if any(row.accepted_at is None for row in members):
-                raise PvpError("room_not_ready")
-            if match.room_size == 1:
-                return await self._launch_room(session, match, members, chars, character, now)
-            match.status = "organizing"
-            await session.flush()
-            return await self._room_outcome(session, match, character.id)
+            if any(
+                sum(1 for row in members if row.side == side) != match.room_size
+                for side in ("a", "b")
+            ):
+                raise PvpError("teams_incomplete")
+            return await self._launch_room(session, match, members, chars, character, now)
 
     async def swap_team(self, actor: int, *, now: datetime | None = None) -> PvpOutcome:
-        """🔄 Trocar Time: move o próprio jogador para o outro time, sem confirmação."""
+        """🔄 Trocar Lado: move o próprio jogador para o outro time, se ele tiver vaga."""
         async with self.sessions.begin() as session:
-            character, match, _members, _chars, member = await self._room_context(session, actor)
-            if match.status != "organizing":
-                raise PvpError("expired")
-            member.side = "b" if member.side == "a" else "a"
+            character, match, members, _chars, member = await self._room_context(session, actor)
+            target = "b" if member.side == "a" else "a"
+            if match.status == "lobby" and (
+                sum(1 for row in members if row.side == target) >= match.room_size
+            ):
+                raise PvpError("team_full")
+            member.side = target
             await session.flush()
             return await self._room_outcome(session, match, character.id)
 

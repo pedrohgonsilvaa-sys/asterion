@@ -335,7 +335,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             (
                 a
                 for a in await service.my_applications(query.from_user.id)
-                if a.application_id == application_id and a.status == "pending"
+                if a.application_id == application_id and a.status in ("pending", "rejected")
             ),
             None,
         )

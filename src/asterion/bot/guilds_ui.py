@@ -11,7 +11,7 @@ from __future__ import annotations
 import base64
 from collections.abc import Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from html import escape
 from uuid import UUID
 
@@ -27,7 +27,7 @@ from asterion.application.guilds import (
     TreasuryEntryView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import BACK_LABEL, blocks, mono, narrative, number
+from asterion.bot.ui_format import BACK_LABEL, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
 from asterion.domain.guilds import (
     GUILD_FOUNDING_COST,
@@ -35,6 +35,7 @@ from asterion.domain.guilds import (
     GUILD_SYMBOLS,
     LODGING_CAPACITY,
     MAX_PROJECT_LEVEL,
+    REJECTED_APPLICATION_VISIBLE,
     GuildRole,
     ProjectKind,
     Recruitment,
@@ -52,10 +53,24 @@ GUILD_TEXT = (
     "Asterion em conjunto."
 )
 NO_GUILD_TEXT = (
-    "Encontre uma Guilda para caminhar com outros aventureiros, participe de uma comunidade "
-    "ou funde a sua própria. Uma Guilda reúne aventureiros sob um mesmo nome e cria um espaço "
-    "para enfrentar Asterion em conjunto."
+    "Ninguém atravessa as Terras do Ocaso sozinho por muito tempo. Uma Guilda junta "
+    "aventureiros sob um nome e um brasão, divide a Tesouraria, ergue Obras no Refúgio e "
+    "marcha junta para as Expedições e as Batalhas de Guildas."
 )
+# Fase C3, Alterações 2 §3: descrição base de toda Guilda sem descrição própria.
+PUBLIC_GUILD_TEXT = (
+    "Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os seus "
+    "Membros sabem. Para descobrir, peça para entrar ou procure o Líder."
+)
+FOUND_TEXT = (
+    "Fundar uma Guilda é pôr o seu nome à frente de outros. Você será o Líder: decide quem "
+    "entra, cuida da Tesouraria e escolhe as Obras que a Guilda vai erguer."
+)
+MY_APPLICATIONS_TEXT = (
+    "As Guildas para as quais você pediu para entrar. Uma resposta chega quando o Líder ou um "
+    "Oficial decidir."
+)
+APPLICATION_STATUS = {"pending": ("⏳", "Aguardando"), "rejected": ("❌", "Recusada")}
 
 # Obras: nome completo (listagem e tela da Obra), emoji e rótulo curto do botão.
 OBRAS = (
@@ -120,7 +135,7 @@ GUILD_ERROR_MESSAGES = {
         "Espere a Batalha terminar."
     ),
     "wrong_server": "Isso pertence a outro servidor.",
-    "invalid_amount": "Informe uma quantia inteira de Coroas maior que zero.",
+    "invalid_amount": "A quantia precisa ser um número inteiro de Coroas maior que zero.",
     "not_enough_crowns": "Você não tem Coroas suficientes.",
     "treasury_insufficient": "A Tesouraria não tem Coroas suficientes.",
     "guild_dissolving": "A Guilda está em dissolução. Tesouraria e Obras estão congeladas.",
@@ -166,6 +181,11 @@ def _keyboard(rows: Sequence[Sequence[InlineKeyboardButton]]) -> InlineKeyboardM
 
 def _back(data: str, label: str = BACK_LABEL) -> list[InlineKeyboardButton]:
     return [_button(label, data)]
+
+
+def _ask(prompt: str, error: str | None) -> str:
+    """Erro de texto digitado (Fase C3 §A): o aviso ⚠️ fica no lugar do pedido ✏️."""
+    return f"⚠️ {escape(error)}" if error else prompt
 
 
 def _screen(text: str, rows: Sequence[Sequence[InlineKeyboardButton]]) -> Screen:
@@ -249,6 +269,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
                 [_button("👑 Fundar", "guild:found"), _button("🏰 Guildas", "guild:browse:0")],
                 [_button("📝 Inscrições", "guild:myapps"), _button("✉️ Convites", "guild:inbox")],
                 _back("menu:back"),
+                home(),
             ],
         )
     gid = pack(guild.guild_id)
@@ -267,6 +288,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
             [_button("⚜️ Juramento", "oath:hub"), _button("🚩 Expedição", "exp:hub")],
             _back("menu:back"),
+            home(),
         ],
     )
 
@@ -341,9 +363,7 @@ def render_invite_prompt(guild: GuildView, *, error: str | None = None) -> Scree
     return _screen(
         blocks(
             "📨 <b>Convidar</b>",
-            narrative("Digite o nome do personagem que deseja convidar."),
-            escape(error) if error else None,
-            "✏️ <b>Digite o nome do personagem.</b>",
+            _ask("✏️ Envie no chat o nome do personagem que deseja convidar.", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -507,8 +527,7 @@ def render_deposit_prompt(guild: GuildView, *, error: str | None = None) -> Scre
         blocks(
             "🪙 <b>Depositar</b>",
             _field("🪙", "Saldo", f"{_crowns(guild.viewer_crowns)} Coroas"),
-            escape(error) if error else None,
-            "✏️ <b>Digite a quantia de Coroas.</b>",
+            _ask("✏️ Envie no chat a quantia de Coroas.", error),
         ),
         [_back(f"guild:dep:{pack(guild.guild_id)}")],
     )
@@ -621,8 +640,7 @@ def render_finance_prompt(
         blocks(
             f"{OBRA_EMOJI[kind]} <b>{escape(OBRA_LABELS[kind])}</b>",
             _field("🪙", label, f"{_crowns(balance)} Coroas"),
-            escape(error) if error else None,
-            "✏️ <b>Digite a quantia de Coroas.</b>",
+            _ask("✏️ Envie no chat a quantia de Coroas.", error),
         ),
         [_back(f"guild:obra:{pack(guild.guild_id)}:{kind.value}", "↩️ Obras")],
     )
@@ -648,8 +666,7 @@ def render_rename_name(guild: GuildView, *, error: str | None = None) -> Screen:
                 "Escolha um novo nome para sua Guilda. O nome será usado para identificar "
                 "sua Guilda em Asterion."
             ),
-            escape(error) if error else None,
-            "✏️ Envie o novo nome da Guilda.",
+            _ask("✏️ Envie no chat o novo nome da Guilda.", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -661,8 +678,7 @@ def render_rename_tag(guild: GuildView, new_name: str, *, error: str | None = No
             "🏷️ <b>Renomear Guilda</b>",
             "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG Atual", guild.tag))),
             narrative("Escolha uma nova TAG para identificar sua Guilda de forma abreviada."),
-            escape(error) if error else None,
-            "🏷️ Envie a nova TAG da Guilda.",
+            _ask("✏️ Envie no chat a nova TAG da Guilda.", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -770,7 +786,11 @@ def render_public_page(
         )
     info = "\n".join(
         line
-        for line in (_leader(page.leader_name), _members(page.member_count, page.capacity))
+        for line in (
+            _leader(page.leader_name),
+            _members(page.member_count, page.capacity),
+            _field("🚪", "Recrutamento", _recruitment_label(page.recruitment)),
+        )
         if line
     )
     rows: list[list[InlineKeyboardButton]] = []
@@ -778,8 +798,13 @@ def render_public_page(
         rows.append([_button("❌ Cancelar", f"guild:cancelapp:{pack(pending_application)}")])
     elif can_apply and page.accepts_applications:
         rows.append([_button("📨 Solicitar Entrada", f"guild:apply:{pack(page.guild_id)}")])
-    rows.append(_back(back))
-    return _screen(blocks(guild_title(page.symbol, page.tag, page.name), info), rows)
+    rows.extend([_back(back), home()])
+    return _screen(
+        blocks(
+            guild_title(page.symbol, page.tag, page.name), narrative(PUBLIC_GUILD_TEXT), info
+        ),
+        rows,
+    )
 
 
 # ---------------------------------------------------------------------- §13
@@ -837,15 +862,37 @@ def render_invite(invite: GuildInviteView, *, back: str = "guild:inbox") -> Scre
 APPLICATIONS_PAGE = 5
 
 
+def visible_applications(
+    applications: Sequence[GuildApplicationView], now: datetime | None = None
+) -> list[GuildApplicationView]:
+    """Pendentes e, por 7 dias, as recusadas (Fase C3 §18, decisão do autor)."""
+    now = now or datetime.now(UTC)
+    return [
+        a
+        for a in applications
+        if a.status == "pending"
+        or (
+            a.status == "rejected"
+            and a.resolved_at is not None
+            and now - a.resolved_at < REJECTED_APPLICATION_VISIBLE
+        )
+    ]
+
+
 def render_my_applications(
-    applications: Sequence[GuildApplicationView], *, page_index: int = 0
+    applications: Sequence[GuildApplicationView],
+    *,
+    page_index: int = 0,
+    now: datetime | None = None,
 ) -> Screen:
-    pending = [a for a in applications if a.status == "pending"]
+    pending = visible_applications(applications, now)
     start = page_index * APPLICATIONS_PAGE
     shown = pending[start : start + APPLICATIONS_PAGE]
     cards = [
         f"{guild_title(a.guild_symbol, a.guild_tag, a.guild_name)}\n"
-        f"{_members(a.member_count, a.capacity)}"
+        f"{_members(a.member_count, a.capacity)}\n"
+        f"{APPLICATION_STATUS[a.status][0]} {_b('Status')} · "
+        f"{mono(APPLICATION_STATUS[a.status][1])}"
         for a in shown
     ]
     rows = [
@@ -859,12 +906,10 @@ def render_my_applications(
     return _screen(
         blocks(
             "📝 <b>Inscrições</b>",
-            narrative(
-                "Aqui ficam as Guildas para as quais você enviou uma solicitação de entrada."
-            ),
+            narrative(MY_APPLICATIONS_TEXT),
             "\n\n".join(cards) if cards else None,
         ),
-        [*rows, nav, _back("guild:root")],
+        [*rows, nav, _back("guild:root"), home()],
     )
 
 
@@ -875,23 +920,18 @@ def render_found_intro() -> Screen:
     return _screen(
         blocks(
             "👑 <b>Fundar Guilda</b>",
-            narrative(
-                "Fundar uma Guilda é criar um novo grupo de aventureiros sob sua liderança. "
-                "Você será o Líder e poderá administrar seus membros, recrutamento e "
-                "atividades da Guilda."
-            ),
+            narrative(FOUND_TEXT),
             "\n".join(_founding_facts()),
-            "‼️ O custo será pago no momento da confirmação. Certifique-se de que todos os "
-            "dados estejam corretos antes de fundar sua Guilda.",
+            "⚠️ O custo é cobrado só na confirmação, depois de escolher nome, acrônimo e brasão.",
         ),
-        [[_button("✏️ Definir Nome", "guild:foundname")], _back("guild:root")],
+        [[_button("👑 Iniciar Fundação", "guild:foundname")], _back("guild:root"), home()],
     )
 
 
 def _founding_facts() -> tuple[str, ...]:
     return (
-        _field("🏰", "Nível Inicial", f"Nv. {GUILD_INITIAL_LEVEL}"),
-        _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} membros"),
+        _field("📈", "Nível Inicial", f"Nv. {GUILD_INITIAL_LEVEL}"),
+        _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} Membros"),
         _field("🪙", "Custo", f"{_crowns(GUILD_FOUNDING_COST)} Coroas"),
     )
 
@@ -904,9 +944,11 @@ def render_found_name(*, error: str | None = None) -> Screen:
                 "Escolha o nome oficial da sua Guilda. Ele será exibido para outros "
                 "aventureiros e usado para identificar sua Guilda em Asterion."
             ),
-            escape(error) if error else None,
-            "✏️ Envie o nome da Guilda no chat. O nome deve ter entre 3 e 16 letras e usar "
-            "somente letras de A–Z. Não são permitidos espaços, números, acentos ou símbolos.",
+            _ask(
+                "✏️ Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem "
+                "espaços, números ou acentos.",
+                error,
+            ),
         ),
         [_back("guild:found")],
     )
@@ -921,10 +963,7 @@ def render_found_tag(name: str = "", *, error: str | None = None) -> Screen:
                 "exibido para outros aventureiros e usado para identificar sua Guilda em "
                 "Asterion."
             ),
-            escape(error) if error else None,
-            "✏️ Envie o acrônimo da Guilda no chat. O acrônimo deve ter exatamente 3 letras "
-            "de A–Z e será exibido em letras maiúsculas. Não são permitidos números, "
-            "espaços, acentos ou símbolos.",
+            _ask("✏️ Envie no chat o acrônimo da Guilda. Use exatamente 3 letras, de A a Z.", error),
         ),
         [_back("guild:foundname")],
     )
@@ -965,7 +1004,7 @@ def render_found_confirm(name: str, tag: str, symbol: str) -> Screen:
 def _founding_facts_confirm() -> tuple[str, ...]:
     return (
         _field("📈", "Nível Inicial", f"Nv. {GUILD_INITIAL_LEVEL}"),
-        _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} membros"),
+        _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} Membros"),
         _field("🪙", "Custo de Fundação", f"{_crowns(GUILD_FOUNDING_COST)} Coroas"),
     )
 

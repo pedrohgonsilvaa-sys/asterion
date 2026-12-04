@@ -15,12 +15,14 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.flagelos import CombatScreen, HubView
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home
 from asterion.domain import flagelos as fl
+from asterion.domain.flagelo_lore import BESTIARY_TEXTS
 from asterion.domain.item_names import material_emoji
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
-FACE = "Enfrentar o Flagelo"
+FACE = "Enfrentar"
 ACTION_REGISTERED = "✅ Ação registrada."
 _CATEGORY = {"offensive": "🗡️ Ofensivo", "defensive": "🛡️ Defensivo", "support": "✨ Suporte"}
 
@@ -53,31 +55,6 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=callback)
 
 
-def _elapsed(seconds: int) -> str:
-    minutes = seconds // 60
-    if minutes < 60:
-        return f"{minutes}m"
-    return f"{minutes // 60}h {minutes % 60:02d}m"
-
-
-def _scaling_line(steps: int, paused: bool) -> str:
-    """Escala por abandono (espec. final §4): +8% HP Máx. e +3% ATQ por passo, com teto."""
-    scaling = fl.scaling_for_steps(steps)
-    hp = int(scaling.hp_bonus * 100)
-    atq = int(scaling.atq_bonus * 100)
-    state = " · pausada (há combatentes)" if paused else ""
-    return f"📈 Escala · <code>+{hp}% HP · +{atq}% ATQ</code>{state}"
-
-
-def _metric_lines(metrics: fl.ParticipationMetrics) -> list[str]:
-    defensive = metrics.defender_prevented_damage + metrics.barrier_absorbed
-    return [
-        f"🗡️ Dano efetivo · <code>{_fmt(metrics.effective_damage)}</code>",
-        f"🛡️ Defesa · <code>{_fmt(defensive)}</code>",
-        f"✨ Cura efetiva · <code>{_fmt(metrics.effective_healing)}</code>",
-    ]
-
-
 def _reward_lines(reward: dict) -> list[str]:
     lines = []
     if reward.get("xp"):
@@ -108,10 +85,25 @@ REGION_EMOJI = {
     "altos": "🏔️",
     "confins_do_veu": "⬜",
 }
-NONE_AWAKE = (
-    "Nenhum Flagelo despertou. A progressão de cada Região aumenta conforme os jogadores "
-    "realizam atividades nela."
+
+
+# Fase C3 §21 e Alterações §I/§J: textos do Despertar, da Tela do Flagelo e do combate.
+HUB_TEXT = (
+    "Os Flagelos dormem sob as Regiões e acordam com o peso de quem passa por elas. Cada "
+    "luta, cada caçada e cada passo na estrada enchem a barra; quando ela chega ao fim, a "
+    "criatura sobe à superfície e só cai se muitos aventureiros a enfrentarem juntos."
 )
+# Narração do combate (Alterações §J). Só Varkhenn tem texto aprovado; os outros Flagelos
+# entram sem narração até o autor aprovar os textos (Fase D/E3).
+COMBAT_NARRATION = {
+    "varkhenn": (
+        "Varkhenn se ergue da cinza como uma muralha que aprendeu a andar. As placas do peito "
+        "rangem, as brasas entre as fissuras acendem todas de uma vez, e o calor chega antes "
+        "do golpe. Não é uma criatura que caça: é o desgaste de uma Região inteira tomando "
+        "forma, e ele não vai embora enquanto houver alguém de pé."
+    ),
+}
+_BY_NAME = {region.flagelo.name: region for region in fl.REGIONS}
 
 
 def awakening_bar(points: int, threshold: int) -> str:
@@ -124,54 +116,37 @@ def awakening_bar(points: int, threshold: int) -> str:
     return "🟪" * filled + "⬜" * (10 - filled)
 
 
+def _bar_lines(bar, label: str, emoji: str) -> list[str]:
+    return [
+        f"{emoji} <b>{escape(label)}</b> · <code>{bar.points}/{bar.threshold}</code>",
+        f"{awakening_bar(bar.points, bar.threshold)} <code>{bar.percent}%</code>",
+    ]
+
+
 def render_hub(view: HubView) -> Screen:
-    lines = ["🔥 <b>Despertar dos Flagelos</b>", ""]
-    for bar in view.bars:
-        emoji = REGION_EMOJI.get(bar.region_id, bar.emoji)
-        lines.extend(
-            [
-                f"{emoji} <b>{escape(bar.label)}</b> · <code>{bar.points}/{bar.threshold}</code>",
-                f"{awakening_bar(bar.points, bar.threshold)} <code>{bar.percent}%</code>",
-                "",
-            ]
-        )
-    if lines[-1] == "":
-        lines.pop()
+    """Despertar dos Flagelos (Fase C3 §21): uma barra e um botão por Flagelo."""
+    blocks = ["🔥 <b>Despertar dos Flagelos</b>", f"<i>{escape(HUB_TEXT)}</i>"]
     rows: list[list[InlineKeyboardButton]] = []
-    active = view.active
-    if active is not None:
-        lines.extend(
-            [
-                "",
-                f"⚔️ <b>{escape(active.name)}</b>",
-                f"🗺️ {escape(active.region)}",
-                "",
-                f"❤️ <code>{_fmt(active.hp)}/{_fmt(active.max_hp)}</code>",
-                hp_bar(Decimal(active.hp), Decimal(active.max_hp), color="🟥"),
-                "",
-                f"⏱️ Ativo há {_elapsed(active.active_seconds)}",
-                f"👥 <code>{active.combatants}/{active.capacity}</code> em combate",
-                _scaling_line(active.scaling_steps, active.scaling_paused),
-            ]
-        )
-        me = view.me
-        if me is not None:
-            lines.append(
-                f"🎖️ Participação · <code>{me.participation_points}/{fl.PARTICIPATION_MIN}</code>"
-            )
-            if me.metrics is not None:
-                lines.extend(_metric_lines(me.metrics))
-        if me is not None and me.in_combat:
-            rows.append([_button("⚔️ Voltar ao combate", "flg:fight")])
-        elif me is not None and me.reentry_seconds > 0:
-            lines.append(f"⏳ Reentrada em <code>{me.reentry_seconds} s</code>")
-            rows.append([_button("🔄 Atualizar", "flg:hub")])
-        else:
-            rows.append([_button(f"[ {FACE} ]", "flg:enter")])
-    else:
-        lines.extend(["", f"<i>{escape(NONE_AWAKE)}</i>"])
+    for bar in view.bars:
+        region = fl.REGIONS_BY_ID.get(bar.region_id)
+        emoji = REGION_EMOJI.get(bar.region_id, bar.emoji)
+        if region is None:
+            continue
+        blocks.append("\n".join(_bar_lines(bar, region.flagelo.short_name, emoji)))
+        rows.append([_button(f"{emoji} {region.flagelo.name}", f"flg:f:{bar.region_id}")])
+    rows.extend(back_home("wev:hub"))
+    return Screen(
+        "\n\n".join(blocks),
+        "menu.despertar",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+    )
+
+
+def _last_result_lines(view: HubView) -> list[str]:
+    lines = []
     if view.last_rankings:
-        lines.extend(["", f"🏆 <b>Último Flagelo · {escape(view.last_name or '')}</b>"])
+        lines.append(f"🏆 <b>Último Flagelo · {escape(view.last_name or '')}</b>")
         for category in fl.RANKING_CATEGORIES:
             entries = [line for line in view.last_rankings if line.category == category]
             if not entries:
@@ -184,70 +159,125 @@ def render_hub(view: HubView) -> Screen:
     if view.last_reward:
         reward_lines = _reward_lines(view.last_reward)
         if reward_lines:
-            lines.extend(["", "🎁 <b>Sua recompensa</b>", *reward_lines])
-    rows.append([_button("↩️ Retornar", "wev:hub")])
+            if lines:
+                lines.append("")
+            lines.extend(["🎁 <b>Sua recompensa</b>", *reward_lines])
+    return lines
+
+
+def render_flagelo(view: HubView, region_id: str) -> Screen:
+    """Tela do Flagelo (Fase C3 §21.1 e Alterações §I): Bestiário, Região e Despertar."""
+    region = fl.REGIONS_BY_ID[region_id]
+    flagelo = region.flagelo
+    bar = next((item for item in view.bars if item.region_id == region_id), None)
+    emoji = REGION_EMOJI.get(region_id, region.emoji)
+    blocks = [
+        f"{emoji} <b>{escape(flagelo.name)}</b>",
+        f"<i>{escape(BESTIARY_TEXTS[flagelo.flagelo_id][0])}</i>",
+        f"🗺️ <b>Região</b> · <code>{escape(region.region)}</code>",
+    ]
+    if bar is not None:
+        points = f"{_fmt(bar.points)}/{_fmt(bar.threshold)}"
+        blocks.append(
+            f"👁️ <b>Despertar</b> · <code>{points}</code>\n"
+            f"{awakening_bar(bar.points, bar.threshold)} <code>{bar.percent}%</code>"
+        )
+    if view.last_name == flagelo.name:
+        last = _last_result_lines(view)
+        if last:
+            blocks.append("\n".join(last))
+    rows: list[list[InlineKeyboardButton]] = []
+    active = view.active
+    if active is not None and active.region_id == region_id:
+        me = view.me
+        target = "flg:fight" if me is not None and me.in_combat else "flg:enter"
+        rows.append([_button(f"⚔️ {FACE}", target)])
+    rows.extend(back_home("flg:hub"))
     return Screen(
-        "\n".join(lines),
+        "\n\n".join(blocks),
         "menu.despertar",
         InlineKeyboardMarkup(inline_keyboard=rows),
         "HTML",
     )
 
 
-def _history_line(item: dict, names: dict[str, str]) -> str | None:
+def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> str | None:
+    """Histórico do combate (Alterações §J): o dano do Flagelo aparece sem o nome do golpe."""
     kind = item.get("kind")
     amount = _fmt(int(item.get("amount", 0)))
+    boss = escape(boss)
     if kind == "enemy_damaged":
-        return f"⚔️ O Flagelo sofreu <b>{amount} de dano</b>."
+        return f"⚔️ {boss} sofreu <b>{amount} de dano</b>."
     if kind == "boss_dot":
-        return f"🔥 O Flagelo sofreu <b>{amount} de dano contínuo</b>."
+        return f"🔥 {boss} sofreu <b>{amount} de dano contínuo</b>."
     if kind == "enemy_healed":
-        return f"🩸 O Flagelo recuperou <b>{amount} de vida</b>."
-    if kind in {"player_damaged", "player_dot"}:
-        name = names.get(item.get("character", ""), "Um combatente")
-        return f"💥 {escape(name)} sofreu <b>{amount} de dano</b>."
+        return f"🩸 {boss} recuperou <b>{amount} de vida</b>."
+    found = names.get(item.get("character", ""))
+    target = escape(found) if found else "um combatente"
+    subject = escape(found) if found else "Um combatente"
+    if kind == "player_damaged":
+        return f"{icon} {boss} causou <b>{amount} de dano</b> em {target}."
+    if kind == "player_dot":
+        return f"🩸 {subject} sofreu <b>{amount} de dano contínuo</b>."
     if kind == "player_dodged":
-        name = names.get(item.get("character", ""), "Um combatente")
-        return f"💨 {escape(name)} <b>esquivou</b> o golpe."
+        return f"💨 {subject} <b>esquivou</b> o golpe."
     return None
 
 
 def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Screen:
-    lines = [
-        f"⚔️ <b>{escape(view.name)}</b>",
-        "",
-        f"🌐 <code>Oportunidade {view.round_number}</code> · ⏱️ <code>{view.seconds_left} s</code>",
-        "",
-        f"❤️ <code>{_fmt(view.boss_hp)}/{_fmt(view.boss_max_hp)}</code>",
-        hp_bar(Decimal(view.boss_hp), Decimal(view.boss_max_hp), color="🟥"),
-        "",
-        f"🧙 <b>{escape(view.self_name)}</b>",
-        f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
-        hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟩"),
-        f"🎖️ Participação · <code>{view.participation_points}/{fl.PARTICIPATION_MIN}</code>",
-    ]
-    if view.metrics is not None:
-        lines.extend(_metric_lines(view.metrics))
-    lines.append(_scaling_line(view.scaling_steps, True))
+    """Combate do Flagelo (Fase C3 §21.2 e Alterações §J; a regra entra na Fase E3)."""
+    region = _BY_NAME.get(view.name)
+    icon = REGION_EMOJI.get(region.region_id, region.emoji) if region is not None else "🔥"
+    boss = region.flagelo.short_name if region is not None else view.name
+    narration = COMBAT_NARRATION.get(region.flagelo.flagelo_id) if region is not None else None
+    blocks = []
+    if narration:
+        blocks.append(f"{icon} <i>{escape(narration)}</i>")
+    blocks.extend(
+        [
+            "\n".join(
+                (
+                    f"{icon} <b>{escape(view.name)}</b>",
+                    f"❤️ <code>{_fmt(view.boss_hp)}/{_fmt(view.boss_max_hp)}</code>",
+                    hp_bar(Decimal(view.boss_hp), Decimal(view.boss_max_hp), color="🟥"),
+                )
+            ),
+            "\n".join(
+                (
+                    f"🧙 <b>{escape(view.self_name)}</b>",
+                    f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
+                    hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟩"),
+                )
+            ),
+        ]
+    )
     if view.telegraph:
-        lines.extend(["", f"⚠️ <i>O Flagelo prepara {escape(view.telegraph)}.</i>"])
-    history = [line for item in view.history if (line := _history_line(item, names or {}))]
-    if history:
-        lines.extend(["", "📜 <b>Histórico:</b>", *history[:8]])
+        blocks.append(f"⚠️ <i>O Flagelo prepara {escape(view.telegraph)}.</i>")
+    history = [
+        line
+        for item in view.history
+        if (line := _history_line(item, names or {}, boss, icon))
+    ]
+    heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
+    blocks.append("\n\n".join((heading, "\n".join(history[:8]))) if history else heading)
+    status = f"⏱️ <code>{view.seconds_left} s</code>"
     if view.waiting:
-        lines.extend(["", "⏳ Você age a partir da próxima oportunidade."])
+        status += "\n⏳ Você age a partir do próximo turno."
     elif view.acted:
-        lines.extend(["", ACTION_REGISTERED])
+        status += f"\n{ACTION_REGISTERED}"
+    blocks.append(status)
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
         number = view.round_number
         rows.append([_button("⚔️ Atacar", f"flg:a:atk:{number}")])
         rows.append([_button("🛡️ Defender", f"flg:a:def:{number}")])
         for slot in view.art_slots:
-            rows.append([_button(f"Arte {slot}", f"flg:a:art{slot}:{number}")])
+            rows.append([_button(f"✨ Arte {slot}", f"flg:a:art{slot}:{number}")])
     rows.append([_button("🔄 Atualizar", "flg:fight")])
-    rows.append([_button("🚪 Sair do combate", "flg:leave")])
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    rows.append([_button("🚪 Sair do Combate", "flg:leave")])
+    return Screen(
+        "\n\n".join(blocks), "menu.despertar", InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+    )
 
 
 def render_ally_targets(rows_data, kind: str, number: int) -> Screen:

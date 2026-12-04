@@ -1833,7 +1833,7 @@ def _render_combat(view: CombatView) -> Screen:
         if is_trial and view.trial_stage_caption:
             lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
         elif is_pvp_match:
-            title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Sala PvP"}.get(
+            title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Arena de Duelo"}.get(
                 view.context, "Duelo"
             )
             lines.extend([f"⚔️ {title}", ""])

@@ -18,7 +18,7 @@ from html import escape
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
 DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel", "pvp_room"})
-# Sala PvP (duelo privado, voluntário) usa as narrativas do Duelo Amistoso.
+# Arena de Duelo (duelo privado, voluntário) usa as narrativas do Duelo Amistoso.
 NARRATIVE_KEY = {"pvp_room": "pvp_duel"}
 
 EFFECTS_PER_LINE = 4
