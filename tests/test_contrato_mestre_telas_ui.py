@@ -96,17 +96,19 @@ def _knowledge() -> KnowledgeView:
 
 
 def test_codex_root_has_seven_categories_and_no_counter():
+    """Fase C3 §23: asset próprio, Crônicas e Bestiário lado a lado, Regiões no botão."""
     screen = render_codex_root(_knowledge())
-    assert screen.text.startswith("<b>📖 Códice de Asterion</b>\n\n<i>O conhecimento")
+    assert screen.image_key == "menu.codice"
+    assert screen.text.startswith("<b>📖 Códice de Asterion</b>\n\n<i>Tudo o que você")
     assert _labels(screen) == [
-        ["🌌 Mundo", "🗺️ Locais"],
+        ["🌌 Mundo", "🗺️ Regiões"],
         ["👥 Povos", "👤 Figuras"],
         ["📜 História", "🌀 Mistérios"],
-        ["📖 Crônicas"],
-        ["🐾 Bestiário"],
+        ["📖 Crônicas", "🐾 Bestiário"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
-    assert _callbacks(screen)[-2:] == ["kb:b", "menu:back"]
+    assert _callbacks(screen)[-3:] == ["kb:b", "menu:back", "menu:back"]
     for forbidden in ("???", "%", "0/", "Nenhuma"):
         assert forbidden not in screen.text
 
@@ -114,11 +116,11 @@ def test_codex_root_has_seven_categories_and_no_counter():
 def test_empty_codex_category_shows_only_description_and_back():
     screen = render_codex_category(_knowledge(), "mysteries")
     assert screen.text == (
-        "<b>🌀 Mistérios e Fenômenos</b>\n\n<i>Registros sobre fenômenos, mistérios e "
-        "verdades ocultas que foram legitimamente descobertos pelo personagem.</i>"
+        "<b>🌀 Mistérios e Fenômenos</b>\n\n<i>O que não tem explicação simples: fenômenos, "
+        "sinais e verdades que você descobriu por conta própria.</i>"
     )
-    assert _labels(screen) == [["↩️ Retornar"]]
-    assert _callbacks(screen) == ["kb:cd"]
+    assert _labels(screen) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _callbacks(screen) == ["kb:cd", "menu:back"]
 
 
 # ---- Ajustes pós-validação: Armazém preserva a origem ---------------------------------

@@ -138,7 +138,7 @@ def character_surfaces_router(
         elif screen == "bestiary":
             rendered = render_bestiary_root(view)
         elif screen == "bestiary_region":
-            rendered = render_bestiary_region(view, key or "")
+            rendered = render_bestiary_region(view, key or "", page)
         elif screen == "creature":
             creature_key = key or ""
             record = next(
@@ -337,6 +337,10 @@ def character_surfaces_router(
         if len(parts) == 2 and parts[1] == "a":
             await query.answer()
             await show_knowledge(query, "achievements")
+            return
+        if len(parts) == 4 and parts[1] == "br" and parts[3].isdecimal():
+            await query.answer()
+            await show_knowledge(query, "bestiary_region", parts[2], int(parts[3]))
             return
         if len(parts) == 4 and parts[1] == "ac" and parts[3].isdecimal():
             await query.answer()

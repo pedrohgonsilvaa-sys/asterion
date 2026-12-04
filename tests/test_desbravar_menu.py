@@ -116,10 +116,11 @@ async def _location(sessions, actor) -> str:
 def test_market_menu_without_forja():
     rows = [[b.text for b in row] for row in render_root(None).keyboard.inline_keyboard]
     assert rows == [
-        ["🔎 Lojas do Mercado"],
+        ["🔎 Lojas"],
         ["🏪 Loja Pessoal"],
         ["🤝 Negociação"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
 
 

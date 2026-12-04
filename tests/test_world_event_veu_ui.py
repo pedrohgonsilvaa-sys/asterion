@@ -50,11 +50,54 @@ def test_panel_lists_active_nuclei_without_recommending_any():
 
 
 def test_scheduled_panel_matches_the_list_layout():
+    """Fase C3 §K: descrição da Ruptura, sem Próxima Ruptura; horários no Calendário."""
     view = PanelView("scheduled", datetime(2026, 11, 24, 23, tzinfo=UTC))
     screen = ui.render_panel(view)
-    assert screen.text.startswith("🕳️ <b>Ruptura do Véu</b>")
-    assert "🕐 <b>Próxima Ruptura</b> · <code>20:00</code>" in screen.text
-    assert _callbacks(screen) == ["wev:hub"]
+    assert screen.text.startswith("🕳️ <b>Ruptura do Véu</b>\n\n<i>Em horas marcadas, o Véu")
+    assert "Próxima Ruptura" not in screen.text
+    assert screen.image_key == "menu.ruptura"
+    assert _callbacks(screen) == ["wev:hub", "menu:back"]
+
+
+def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
+    screen = ui.render_events_menu()
+    assert screen.text.startswith("🌌 <b>Eventos</b>\n\n<i>Há dias em que Asterion")
+    assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
+        ["📅 Calendário"],
+        ["🕳️ Ruptura do Véu"],
+        ["🔥 Despertar dos Flagelos"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    assert _callbacks(screen) == ["wev:cal", "veu:hub", "flg:hub", "menu:back", "menu:back"]
+
+
+def test_calendar_shows_the_real_times_and_the_current_state():
+    """Fase C3 §22.2 (Alterações 2 §10.2): horários do código, estado de quando a tela abre."""
+    tuesday_noon = datetime(2026, 12, 1, 15, 30, tzinfo=UTC)  # terça, 12:30 em Brasília
+    screen = ui.render_calendar(tuesday_noon)
+    assert screen.text == (
+        "📅 <b>Calendário</b>\n\n"
+        "<i>Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora "
+        "certa encontra a porta aberta.</i>\n\n"
+        "🌅 <b>Novo Dia</b>\n"
+        "🕕 <code>06:00</code>\n"
+        "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
+        "🕳️ <b>Ruptura do Véu</b> · <code>TER, QUI e SÁB</code>\n"
+        "🕛 12:00 às 13:00 · <code>🟢 Aberta</code>\n"
+        "🕗 20:00 às 21:00 · <code>🔴 Fechada</code>\n\n"
+        "🏆 <b>Arena da Vigília</b> · <code>Diariamente</code>\n"
+        "🕛 12:00 às 13:00 · <code>🟢 Aberta</code>\n"
+        "🕖 19:00 às 20:00 · <code>🔴 Fechada</code>\n\n"
+        "⚔️ <b>Batalha de Guildas</b> · <code>QUA e DOM</code>\n"
+        "🕘 21:00 até 22:00\n"
+        "📝 Inscrições · <code>🔴 Fechadas</code>"
+    )
+    assert screen.image_key == "world_events"
+    assert _callbacks(screen) == ["wev:hub", "menu:back"]
+    wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
+    assert "🕛 12:00 às 13:00 · <code>🔴 Fechada</code>\n🕗" in wednesday.text
+    assert wednesday.text.endswith("📝 Inscrições · <code>🟡 Abertas</code>")
 
 
 def test_nucleus_screen_follows_the_closed_combat_pattern():
@@ -137,4 +180,5 @@ def test_router_registers_every_callback_family_used_by_the_screens():
     from asterion.bot.world_event_veu_handlers import veu_event_router
 
     router = veu_event_router(object(), object(), {})
-    assert len(router.callback_query.handlers) == 8  # wev:hub, hub, back, n, a, ta, t, p
+    # wev:hub, wev:cal, hub, back, n, a, ta, t, p
+    assert len(router.callback_query.handlers) == 9

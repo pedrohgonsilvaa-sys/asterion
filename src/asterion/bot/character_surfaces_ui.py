@@ -40,7 +40,15 @@ from asterion.application.knowledge_catalog import (
     VEU_BESTIARY_LABEL,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, number, rewards
+from asterion.bot.ui_format import (
+    BACK_LABEL,
+    back_home,
+    number,
+    options,
+    page_bounds,
+    page_nav,
+    rewards,
+)
 from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
 from asterion.domain.item_names import display_name, material_emoji
@@ -236,58 +244,58 @@ def render_profile(view: ProfileView) -> Screen:
     return render_history(view)
 
 
-# Contrato Mestre de Telas UI v1.0.0 §20: Códice de Asterion.
+# Contrato Mestre de Telas UI v1.0.0 §20 e auditoria visual, Fase C3 §23: Códice.
 CODEX_TEXT = (
-    "O conhecimento que o personagem conquista durante sua jornada permanece registrado "
-    "aqui. Cada descoberta amplia sua compreensão sobre o mundo, suas histórias e os "
-    "acontecimentos que encontrou pelo caminho."
+    "Tudo o que você aprende pelo caminho fica escrito aqui, com a sua letra. O Códice não "
+    "guarda o que você não viu: cada página nasce de um lugar pisado, de uma conversa ouvida "
+    "ou de uma criatura que você enfrentou e sobreviveu para contar."
 )
+CODEX_IMAGE = "menu.codice"
 # category_id → (botão, título, descrição)
 CODEX_CATEGORY_SCREENS = {
     "world": (
         "🌌 Mundo",
         "🌌 Mundo e Cosmologia",
-        "Registros sobre Asterion, o Véu, sua cosmologia e os princípios que moldam a "
-        "realidade conhecida.",
+        "O que se sabe sobre Asterion, o Véu e as leis que mantêm o mundo de pé, ou que um "
+        "dia mantiveram.",
     ),
     "regions": (
-        "🗺️ Locais",
+        "🗺️ Regiões",
         "🗺️ Regiões e Locais",
-        "Conhecimentos adquiridos sobre as terras percorridas, os lugares descobertos e "
-        "aquilo que o personagem aprendeu sobre cada região.",
+        "As terras que você atravessou, com os lugares que encontrou e o que aprendeu em cada "
+        "um deles.",
     ),
     "peoples": (
         "👥 Povos",
         "👥 Povos e Facções",
-        "Registros sobre povos, culturas, facções e instituições que o personagem conheceu "
-        "ou sobre os quais adquiriu conhecimento.",
+        "Gente que vive, resiste ou conspira em Asterion: os povos, as ordens e as facções "
+        "que cruzaram o seu caminho.",
     ),
     "figures": (
         "👤 Figuras",
         "👤 Figuras",
-        "Registros sobre pessoas cuja história, importância ou participação nos "
-        "acontecimentos foi conhecida durante a jornada.",
+        "Nomes que pesam. Pessoas cuja história você ouviu, ou ajudou a escrever.",
     ),
     "history": (
         "📜 História",
         "📜 História e Acontecimentos",
-        "Conhecimentos sobre acontecimentos do passado e do presente, preservados conforme "
-        "o personagem descobre suas causas, consequências e contexto.",
+        "O que aconteceu antes de você chegar e o que acontece agora, com as causas e o "
+        "preço de cada coisa.",
     ),
     "mysteries": (
         "🌀 Mistérios",
         "🌀 Mistérios e Fenômenos",
-        "Registros sobre fenômenos, mistérios e verdades ocultas que foram legitimamente "
-        "descobertos pelo personagem.",
+        "O que não tem explicação simples: fenômenos, sinais e verdades que você descobriu "
+        "por conta própria.",
     ),
     "chronicles": (
         "📖 Crônicas",
         "📖 Crônicas",
-        "Conhecimentos preservados das Crônicas vividas pelo personagem, registrando "
-        "acontecimentos e descobertas que passam a fazer parte de sua história.",
+        "O que ficou das Crônicas que você viveu: os acontecimentos que agora fazem parte da "
+        "sua história.",
     ),
 }
-CODEX_BACK = "↩️ Retornar"
+CODEX_BACK = BACK_LABEL
 CODEX_BESTIARY = "🐾 Bestiário"
 
 
@@ -303,7 +311,9 @@ CODEX_CATEGORY_ART = {
 }
 
 
-def _codex_screen(title: str, description: str | None, rows, image: str = "codex") -> Screen:
+def _codex_screen(
+    title: str, description: str | None, rows, image: str = CODEX_IMAGE
+) -> Screen:
     from html import escape
 
     parts = [f"<b>{escape(title)}</b>"]
@@ -313,20 +323,19 @@ def _codex_screen(title: str, description: str | None, rows, image: str = "codex
 
 
 def render_codex_root(view: KnowledgeView) -> Screen:
-    """Raiz do Códice: as sete categorias, sem contador nem indicação de conteúdo oculto."""
+    """Raiz do Códice: as sete categorias e o Bestiário, em pares (Fase C3 §23)."""
     buttons = [
         _button(CODEX_CATEGORY_SCREENS[category_id][0], f"kb:c:{CODEX_CATEGORY_KEYS[category_id]}")
         for category_id, _label in CODEX_CATEGORY_ORDER
     ]
-    rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
-    # Bestiário é sistema próprio, não categoria do Códice: entrada em linha separada.
-    rows.append([_button(CODEX_BESTIARY, "kb:b")])
-    rows.append([_button(CODEX_BACK, "menu:back")])
+    # Bestiário é sistema próprio, não categoria do Códice: fecha o último par.
+    buttons.append(_button(CODEX_BESTIARY, "kb:b"))
+    rows = [*options(buttons), *back_home("menu:back")]
     return _codex_screen("📖 Códice de Asterion", CODEX_TEXT, rows)
 
 
 def render_codex_category(view: KnowledgeView, category: str) -> Screen:
-    """Categoria: descrição e só o que foi descoberto; vazia, só descrição e Voltar."""
+    """Categoria: descrição e só o que foi descoberto; vazia, só descrição e os retornos."""
     if category not in CODEX_CATEGORY_SCREENS:
         return render_codex_root(view)
     _button_label, title, description = CODEX_CATEGORY_SCREENS[category]
@@ -339,11 +348,11 @@ def render_codex_category(view: KnowledgeView, category: str) -> Screen:
         if entry.category == category and entry.location_id is None
     ]
     for region_id, region_label in regions:
-        rows.append([_button(region_label, f"kb:r:{region_id}")])
+        rows.append([_button(_short_label(region_label), f"kb:r:{region_id}")])
     for entry in entries:
         rows.append([_button(entry.title, f"kb:e:{CODEX_ENTRY_KEYS[entry.entry_id]}")])
-    rows.append([_button(CODEX_BACK, "kb:cd")])
-    return _codex_screen(title, description, rows, CODEX_CATEGORY_ART.get(category, "codex"))
+    rows.extend(back_home("kb:cd"))
+    return _codex_screen(title, description, rows, CODEX_CATEGORY_ART.get(category, CODEX_IMAGE))
 
 
 def render_codex_region(view: KnowledgeView, region_id: str) -> Screen:
@@ -357,8 +366,10 @@ def render_codex_region(view: KnowledgeView, region_id: str) -> Screen:
         [_button(entry.title, f"kb:l:{CODEX_ENTRY_KEYS[entry.entry_id]}")]
         for entry in locations
     ]
-    rows.append([_button(CODEX_BACK, "kb:c:r")])
-    return _codex_screen(f"🗺️ {region_labels[region_id]}", None, rows)
+    rows.extend(back_home("kb:c:r"))
+    return _codex_screen(
+        _short_label(region_labels[region_id]), None, rows, CODEX_CATEGORY_ART["regions"]
+    )
 
 
 def render_codex_detail(view: KnowledgeView, entry: CodexEntryView) -> Screen:
@@ -377,81 +388,190 @@ def render_codex_detail(view: KnowledgeView, entry: CodexEntryView) -> Screen:
         if region_id in _region_labels()
         else f"kb:c:{CODEX_CATEGORY_KEYS[entry.category]}"
     )
-    rows = [[_button(CODEX_BACK, parent)]]
-    return Screen("\n\n".join(parts), "codex", _keyboard(rows), parse_mode="HTML")
+    return Screen("\n\n".join(parts), CODEX_IMAGE, _keyboard(back_home(parent)), parse_mode="HTML")
+
+
+# Auditoria visual, Fase C3 (seção N e 2ª revisão §6 e §10.3): Bestiário.
+BESTIARY_TITLE = "🐾 Bestiário"
+BESTIARY_TEXT = (
+    "Cada criatura que cruzou o seu caminho deixou alguma coisa para trás: um rastro, uma "
+    "cicatriz, uma lição. Aqui fica o que você aprendeu sobre elas, Região por Região. "
+    "Quanto mais você as enfrenta, mais as páginas se enchem: primeiro um vulto, depois o "
+    "nome, os hábitos e, por fim, cada golpe que elas sabem dar."
+)
+BESTIARY_EMPTY = "🚫 Nenhuma criatura registrada ainda."
+BESTIARY_IMAGE = "menu.codice.bestiario"
+BESTIARY_PER_PAGE = 5
+BESTIARY_STAGE_EMOJI = {
+    "observed": "👁️",
+    "known": "📘",
+    "studied": "🔬",
+    "dominated": "👑",
+}
+# 2ª revisão §6.2: cada Região tem a sua descrição; as outras usam a frase da seção N.1.
+BESTIARY_REGION_TEXT = {
+    TDO_REGION_ID: (
+        "Nas Terras do Ocaso, a fuligem cobre tudo, e o que vive ali aprendeu a caçar no "
+        "escuro. Estas são as criaturas que você já encontrou entre as cinzas: algumas não "
+        "passaram de vultos na fumaça, outras você já reconhece pelo cheiro antes mesmo de "
+        "vê-las."
+    ),
+    VDE_REGION_ID: (
+        "Nos Vales dos Enforcados, o vento ainda balança cordas que ninguém lembra de ter "
+        "atado. As criaturas daqui se acostumaram com os mortos e não têm pressa: esperam, "
+        "observam e só se mostram quando a presa já está cansada."
+    ),
+}
+
+
+def _creature_emoji(creature_id: str) -> str:
+    from asterion.bot.road_combat_text import ROAD_CREATURE_TEXT
+
+    text = ROAD_CREATURE_TEXT.get(creature_id)
+    return text.emoji if text else "🐾"
 
 
 def render_bestiary_root(view: KnowledgeView) -> Screen:
-    lines = ["🐾 Bestiário", ""]
+    from html import escape
+
+    parts = [f"<b>{escape(BESTIARY_TITLE)}</b>", f"<i>{escape(BESTIARY_TEXT)}</i>"]
     regions = _known_bestiary_regions(view)
     rows = []
     if not regions:
-        lines.extend(
-            [
-                "Nenhuma criatura foi registrada ainda.",
-                "Enfrente ou observe criaturas durante sua jornada para ampliar seus registros.",
-            ]
-        )
+        parts.append(BESTIARY_EMPTY)
     else:
-        for region_id, label, count in regions:
-            lines.extend([label, f"{count} Criaturas Conhecidas", ""])
-            rows.append([_button(label, f"kb:br:{region_id}")])
-    rows.extend(_knowledge_navigation("kb"))
-    return Screen("\n".join(lines).rstrip(), "menu.codice.bestiario", _keyboard(rows))
+        parts.append(
+            "\n".join(
+                _bold_label(label)
+                + f" · <code>{count} {'Criatura' if count == 1 else 'Criaturas'}</code>"
+                for _region_id, label, count in regions
+            )
+        )
+        rows = [[_button(label, f"kb:br:{region_id}")] for region_id, label, _count in regions]
+    rows.extend(back_home("kb:cd"))
+    return Screen("\n\n".join(parts), BESTIARY_IMAGE, _keyboard(rows), parse_mode="HTML")
 
 
-def render_bestiary_region(view: KnowledgeView, region_id: str) -> Screen:
+def render_bestiary_region(view: KnowledgeView, region_id: str, page: int = 0) -> Screen:
+    from html import escape
+
     region_labels = _bestiary_labels()
     if region_id not in region_labels:
         return render_bestiary_root(view)
     records = _bestiary_in_region(view, region_id)
     if not records:
         return render_bestiary_root(view)
-    lines = ["🐾 Bestiário", "", region_labels[region_id], ""]
-    rows = []
-    for record in records:
-        lines.append(f"{record.name} · {record.stage_label}")
-        rows.append([_button(record.name, f"kb:be:{_slug(record.creature_id)}")])
-    rows.append([_button("← Bestiário", "kb:b")])
-    rows.extend(_knowledge_navigation("kb"))
-    return Screen("\n".join(lines), "bestiary", _keyboard(rows))
+    page, pages, start = page_bounds(len(records), page, BESTIARY_PER_PAGE)
+    shown = records[start : start + BESTIARY_PER_PAGE]
+    label = _short_label(region_labels[region_id])
+    description = BESTIARY_REGION_TEXT.get(
+        region_id, f"As criaturas que você conheceu em {_plain_label(label)}."
+    )
+    parts = [_bold_label(label), f"<i>{escape(description)}</i>"]
+    if pages > 1:
+        parts.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
+    parts.append(
+        "\n\n".join(
+            f"{_creature_emoji(record.creature_id)} <b>{escape(record.name)}</b>\n"
+            f"{BESTIARY_STAGE_EMOJI.get(record.stage, '👁️')} "
+            f"<code>{escape(record.stage_label)}</code>"
+            for record in shown
+        )
+    )
+    rows = [
+        [
+            _button(
+                f"{_creature_emoji(record.creature_id)} {record.name}",
+                f"kb:be:{_slug(record.creature_id)}",
+            )
+        ]
+        for record in shown
+    ]
+    navigation = page_nav(page, pages, lambda target: f"kb:br:{region_id}:{target}")
+    if navigation:
+        rows.append(navigation)
+    rows.extend(back_home("kb:b"))
+    return Screen("\n\n".join(parts), BESTIARY_IMAGE, _keyboard(rows), parse_mode="HTML")
 
 
 def render_bestiary_detail(view: KnowledgeView, record: BestiaryRecordView) -> Screen:
+    from html import escape
+
     if record not in view.bestiary:
         return render_bestiary_root(view)
     presentation = CREATURE_PRESENTATION.get(record.creature_id)
     region_labels = _bestiary_labels()
     region_id = presentation.region_id if presentation else TDO_REGION_ID
-    lines = [
-        f"🐾 {record.name}",
-        record.stage_label,
-        "",
-        region_labels.get(region_id, TDO_REGION_LABEL),
-    ]
+    region = _plain_label(_short_label(region_labels.get(region_id, TDO_REGION_LABEL)))
+    parts = [f"{_creature_emoji(record.creature_id)} <b>{escape(record.name)}</b>"]
     if record.note:
-        lines.extend(["", record.note])
-    if record.habitats:
-        lines.append("Habitat conhecido")
-        lines.extend(
-            f"• {LOCATION_LABELS[location_id]}"
+        parts.append(f"<i>{escape(record.note)}</i>")
+    parts.append(
+        f"📖 <b>Registro</b> · <code>{escape(record.stage_label)}</code>\n"
+        f"🗺️ <b>Região</b> · <code>{escape(region)}</code>"
+    )
+
+    def section(heading: str, lines: list[str]) -> None:
+        if lines:
+            parts.append(f"{heading}\n\n" + "\n".join(lines))
+
+    section(
+        "🏞️ <b>Habitat:</b>",
+        [
+            f"📍 <code>{escape(LOCATION_LABELS[location_id])}</code>"
             for location_id in record.habitats
             if location_id in LOCATION_LABELS
+        ],
+    )
+    if record.stage in {"known", "studied", "dominated"}:
+        section(
+            "🧱 <b>Materiais:</b>",
+            [
+                f"{material_emoji(material)} <code>{escape(material)}</code>"
+                for material in record.materials
+            ],
         )
-    if record.materials and record.stage in {"known", "studied", "dominated"}:
-        lines.extend(["", "🧱 Materiais conhecidos"])
-        lines.extend(f"• {material}" for material in record.materials)
-    if record.observed_actions and record.stage in {"studied", "dominated"}:
-        lines.extend(
-            ["", "📓 Notas de Campo" if record.stage == "dominated" else "Artes observadas"]
+    if record.stage in {"studied", "dominated"}:
+        heading = "Notas de Campo" if record.stage == "dominated" else "Artes Observadas"
+        section(
+            f"📓 <b>{heading}:</b>",
+            [f"📝 <code>{escape(name)}</code>" for name in record.observed_actions],
         )
-        lines.extend(f"• {name}" for name in record.observed_actions)
-    if record.variants:
-        lines.extend(["", "Variantes observadas"])
-        lines.extend(f"• {variant}" for variant in record.variants)
-    rows = [[_button("← Bestiário", f"kb:br:{region_id}")]]
-    rows.extend(_knowledge_navigation("kb"))
-    return Screen("\n".join(lines), "bestiary", _keyboard(rows))
+    section(
+        "🔀 <b>Variantes:</b>",
+        [f"🧬 <code>{escape(variant)}</code>" for variant in record.variants],
+    )
+    records = _bestiary_in_region(view, region_id)
+    page = records.index(record) // BESTIARY_PER_PAGE if record in records else 0
+    parent = f"kb:br:{region_id}:{page}" if page else f"kb:br:{region_id}"
+    return Screen(
+        "\n\n".join(parts),
+        f"creature:{record.creature_id}",
+        _keyboard(back_home(parent)),
+        parse_mode="HTML",
+    )
+
+
+def _short_label(label: str) -> str:
+    """Rótulo da Região sem o nível: ``🪢 Vales dos Enforcados · Nv. 11–20`` → sem `` · Nv.``."""
+    head, separator, tail = label.partition(" · ")
+    return head if separator and tail.startswith("Nv.") else label
+
+
+def _plain_label(label: str) -> str:
+    """Sem o emoji do começo: ``🌘 Terras do Ocaso`` → ``Terras do Ocaso``."""
+    head, _, rest = label.partition(" ")
+    return rest if rest and not head[:1].isalnum() else label
+
+
+def _bold_label(label: str) -> str:
+    """``🌘 Terras do Ocaso`` → ``🌘 <b>Terras do Ocaso</b>``."""
+    from html import escape
+
+    plain = _plain_label(label)
+    if plain == label:
+        return f"<b>{escape(label)}</b>"
+    return f"{escape(label[: len(label) - len(plain)])}<b>{escape(plain)}</b>"
 
 
 # MD Feitos: raiz → categoria → lista numerada → detalhe.
@@ -617,10 +737,8 @@ def _known_bestiary_regions(view: KnowledgeView) -> list[tuple[str, str, int]]:
         presentation = CREATURE_PRESENTATION.get(record.creature_id)
         if presentation:
             counts[presentation.region_id] = counts.get(presentation.region_id, 0) + 1
-    # Short names ("🌑 Terras do Ocaso"), in Region order, the Crônica last.
-    labels = {
-        region_id: label.split(" · ", 1)[0] for region_id, label in _region_labels().items()
-    }
+    # Short names ("🌘 Terras do Ocaso"), in Region order, the Crônica last.
+    labels = {region_id: _short_label(label) for region_id, label in _region_labels().items()}
     labels[CR01_BESTIARY_GROUP] = CR01_BESTIARY_LABEL
     labels[VEU_BESTIARY_GROUP] = VEU_BESTIARY_LABEL
     return [
@@ -669,16 +787,6 @@ def _codex_region_id(location_id: str) -> str:
     if location_id.startswith("location.confins."):
         return CONFINS_REGION_ID
     return location_id.split(".", 1)[0]
-
-
-def _knowledge_navigation(prefix: str) -> list[list[InlineKeyboardButton]]:
-    return [
-        [
-            _button("Códice", f"{prefix}:cd"),
-            _button("Bestiário", f"{prefix}:b"),
-            _button("Feitos", f"{prefix}:a"),
-        ]
-    ]
 
 
 def _base36(value: int) -> str:

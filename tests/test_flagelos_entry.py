@@ -127,7 +127,8 @@ async def _snapshot(database):
 def _assert_six_bars(text: str, points: dict[str, int]) -> None:
     for region in fl.REGIONS:
         value = points.get(region.region_id, 0)
-        assert f"<b>{region.short_label}</b> · <code>{value}/{fl.THRESHOLD}</code>" in text
+        label = region.flagelo.short_name
+        assert f"<b>{label}</b> · <code>{value}/{fl.THRESHOLD}</code>" in text
 
 
 def test_main_menu_events_button_opens_the_world_events_screen():
@@ -143,16 +144,21 @@ async def test_world_events_lists_the_flagelo_and_opens_the_hub_without_one_acti
     await client.flagelos.apply_contributions(now=T0)
 
     events = await client.click(actor, "wev:hub")
-    assert _labels(events) == ["🔥 Despertar", "🕳️ Ruptura", "↩️ Retornar"]
+    assert _labels(events) == [
+        "📅 Calendário",
+        "🕳️ Ruptura do Véu",
+        "🔥 Despertar dos Flagelos",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     assert "flg:hub" in _callbacks(events)
 
     before = await _snapshot(database)
     hub = await client.click(actor, "flg:hub")
     assert f"<b>{TITLE[2:]}</b>" in hub.text
     _assert_six_bars(hub.text, {"varzeas": 412})
-    assert "Nenhum Flagelo despertou." in hub.text
     assert "flg:enter" not in _callbacks(hub)
-    assert f"[ {FACE} ]" not in _labels(hub)
+    assert f"⚔️ {FACE}" not in _labels(hub)
     assert "wev:hub" in _callbacks(hub)
     assert await _snapshot(database) == before
 
@@ -170,13 +176,17 @@ async def test_hub_with_an_active_flagelo_shows_its_region_and_the_face_button(d
     before = await _snapshot(database)
     await client.click(actor, "wev:hub")
     hub = await client.click(actor, "flg:hub")
-    assert f"<b>{region.short_label}</b> · <code>{fl.THRESHOLD}/{fl.THRESHOLD}</code>" in hub.text
+    label = region.flagelo.short_name
+    assert f"<b>{label}</b> · <code>{fl.THRESHOLD}/{fl.THRESHOLD}</code>" in hub.text
     # Em 100% a barra fica toda roxa, sem status separado de "Ativo" (2026-11-26 §33.2).
     assert "🟥" * 10 + " <code>100%</code>" in hub.text and "desperto" not in hub.text
-    assert region.flagelo.name in hub.text
-    assert region.region in hub.text
-    assert f"[ {FACE} ]" in _labels(hub)
-    assert "flg:enter" in _callbacks(hub)
+    assert f"flg:f:{region.region_id}" in _callbacks(hub)
+    # Fase C3 §21.1: o Enfrentar fica na Tela do Flagelo desperto.
+    screen = await client.click(actor, f"flg:f:{region.region_id}")
+    assert region.flagelo.name in screen.text
+    assert region.region in screen.text
+    assert f"⚔️ {FACE}" in _labels(screen)
+    assert "flg:enter" in _callbacks(screen)
     # Abrir o hub (e a tela de Eventos) não cria combate nem mexe nas barras.
     assert await _snapshot(database) == before
 
