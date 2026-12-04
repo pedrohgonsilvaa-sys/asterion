@@ -774,6 +774,8 @@ class RoadView:
     recovery_location: str | None = None
     combat_context: str = "road"
     combat_actor_key: str | None = None
+    # Derrota: dano que o jogador causou na luta (Resumo do combate).
+    damage_dealt: int = 0
     pvpve_round_queue: bool = False
     pvpve_round_ai: bool = False
     pvpve_round_takeover: bool = False
@@ -6139,6 +6141,23 @@ class RoadService:
             return await self._hunt_victory_view(s, c, activity)
         return await self._hunt_defeat_view(s, c, activity, context)
 
+    async def _damage_dealt(self, s, activity_id) -> int:
+        """Dano que o jogador causou na luta da atividade (lido do snapshot do combate)."""
+        from asterion.infrastructure.db.models import CombatRecord, Encounter, GameActivity
+
+        record = await s.scalar(
+            select(CombatRecord)
+            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
+            .where(Encounter.game_activity_id == activity_id)
+        )
+        if record is None:
+            return 0
+        activity = await s.get(GameActivity, activity_id)
+        fight = decode(
+            record.snapshot, record.id, activity.ruleset_version, activity.state_version
+        )
+        return sum(event.damage for event in fight.events if event.actor == "player")
+
     async def _hunt_defeat_view(self, s, c, activity, context=None):
         if context is None:
             context = await s.scalar(
@@ -6160,6 +6179,7 @@ class RoadService:
             c.id,
             _location_label(context.local_id if context is not None else None),
             activity_id=activity.id,
+            damage_dealt=await self._damage_dealt(s, activity.id),
             vigor=c.vigor,
             max_vigor=c.max_vigor,
             recovery_brazier=recovery_brazier,
@@ -7946,6 +7966,11 @@ class RoadService:
             c.id,
             location,
             attempt_id=attempt.id if attempt else None,
+            damage_dealt=(
+                await self._damage_dealt(s, attempt.activity_id)
+                if attempt is not None and attempt.activity_id is not None
+                else 0
+            ),
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
