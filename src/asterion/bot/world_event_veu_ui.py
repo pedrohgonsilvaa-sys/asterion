@@ -146,66 +146,102 @@ def _clock_emoji(moment: time) -> str:
     return _CLOCKS[moment.hour % 12]
 
 
-def _days(weekdays) -> str:
-    """``{1, 3, 5}`` → ``TER, QUI e SÁB``."""
-    names = [_WEEKDAY_SHORT[day] for day in sorted(weekdays)]
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} e {names[-1]}"
+_DAY_NAMES = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 
 
-def _window_line(start: time, end: time, is_open: bool) -> str:
-    state = mono(_OPEN if is_open else _CLOSED)
-    return f"{_clock_emoji(start)} {start:%H:%M} às {end:%H:%M} · {state}"
+def _state_mark(is_open: bool | None) -> str:
+    """Estado aberto/fechado só existe no dia de hoje; em outros dias é ``None``."""
+    if is_open is None:
+        return ""
+    return f" · {mono(_OPEN if is_open else _CLOSED)}"
+
+
+def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
+    """Eventos de um dia da semana (``0`` = Segunda), com horário de início para ordenar."""
+    local = now.astimezone(ev.EVENT_TIMEZONE)
+    is_today = local.weekday() == day
+    arena_local = now.astimezone(ARENA_TIMEZONE)
+    events: list[tuple[time, str]] = [
+        (
+            RESET_TIME,
+            "\n".join(
+                (
+                    f"{_clock_emoji(RESET_TIME)} {mono(f'{RESET_TIME:%H:%M}')} · "
+                    "🌅 <b>Novo Dia</b>",
+                    f"🎁 {mono('Dádiva, Vigor e Tarefas Diárias')}",
+                )
+            ),
+        )
+    ]
+    if day in ev.SCHEDULE_WEEKDAYS:
+        for start in ev.SCHEDULE_TIMES:
+            begins = datetime.combine(local.date(), start, ev.EVENT_TIMEZONE)
+            is_open = begins <= local < begins + ev.DEADLINE
+            end = _end_of(start, ev.DEADLINE)
+            events.append(
+                (
+                    start,
+                    f"{_clock_emoji(start)} {_window(start, end)} · "
+                    f"🕳️ <b>Ruptura do Véu</b>{_state_mark(is_open if is_today else None)}",
+                )
+            )
+    for start, end in ARENA_WINDOWS:
+        is_open = start <= arena_local.time() < end
+        events.append(
+            (
+                start,
+                f"{_clock_emoji(start)} {_window(start, end)} · "
+                f"🏆 <b>Arena da Vigília</b>{_state_mark(is_open if is_today else None)}",
+            )
+        )
+    if day in BATTLE_WEEKDAYS:
+        if is_today:
+            registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
+            inscription = f"📝 Inscrições · {mono(registration)}"
+        else:
+            inscription = "📝 Inscrições"
+        events.append(
+            (
+                BATTLE_START_TIME,
+                f"{_clock_emoji(BATTLE_START_TIME)} "
+                f"{_window(BATTLE_START_TIME, BATTLE_DISPLAY_END)} · "
+                f"⚔️ <b>Batalha de Guildas</b>\n{inscription}",
+            )
+        )
+    return events
+
+
+def _window(start: time, end: time) -> str:
+    return f"{start:%H:%M} às {end:%H:%M}"
 
 
 def _end_of(start: time, length: timedelta) -> time:
     return (datetime.combine(datetime.min.date(), start) + length).time()
 
 
-def render_calendar(now: datetime | None = None) -> Screen:
-    """Calendário (Fase C3 §22.2; Alterações 2 §10.2): horários reais do código.
+def render_calendar(now: datetime | None = None, weekday: int | None = None) -> Screen:
+    """Calendário (Fase C3 §22.2; Alterações 2 §10.2): um dia da semana por tela.
 
-    O estado de cada janela é o do momento em que a tela abre.
+    ``weekday`` (0 = Segunda) vem dos botões do teclado; sem ele, mostra o dia de hoje.
+    Os eventos saem em ordem de horário. O estado (Aberta/Fechada) só aparece no dia de hoje.
     """
     now = now or datetime.now(UTC)
-    rupture_local = now.astimezone(ev.EVENT_TIMEZONE)
-    rupture_day = rupture_local.weekday() in ev.SCHEDULE_WEEKDAYS
-    rupture_lines = []
-    for start in ev.SCHEDULE_TIMES:
-        begins = datetime.combine(rupture_local.date(), start, ev.EVENT_TIMEZONE)
-        is_open = rupture_day and begins <= rupture_local < begins + ev.DEADLINE
-        rupture_lines.append(_window_line(start, _end_of(start, ev.DEADLINE), is_open))
-    arena_time = now.astimezone(ARENA_TIMEZONE).time()
-    arena_lines = [
-        _window_line(start, end, start <= arena_time < end) for start, end in ARENA_WINDOWS
-    ]
-    registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
+    today = now.astimezone(ev.EVENT_TIMEZONE).weekday()
+    day = today if weekday is None else weekday
+    events = sorted(_day_events(day, now), key=lambda event: event[0])
     sections = [
         "📅 <b>Calendário</b>",
         f"<i>{escape(CALENDAR_TEXT)}</i>",
-        "\n".join(
-            (
-                "🌅 <b>Novo Dia</b>",
-                f"{_clock_emoji(RESET_TIME)} {mono(f'{RESET_TIME:%H:%M}')}",
-                f"🎁 {mono('Dádiva, Vigor e Tarefas Diárias')}",
-            )
-        ),
-        "\n".join(
-            (f"🕳️ <b>Ruptura do Véu</b> · {mono(_days(ev.SCHEDULE_WEEKDAYS))}", *rupture_lines)
-        ),
-        "\n".join((f"🏆 <b>Arena da Vigília</b> · {mono('Diariamente')}", *arena_lines)),
-        "\n".join(
-            (
-                f"⚔️ <b>Batalha de Guildas</b> · {mono(_days(BATTLE_WEEKDAYS))}",
-                f"{_clock_emoji(BATTLE_START_TIME)} {BATTLE_START_TIME:%H:%M} até "
-                f"{BATTLE_DISPLAY_END:%H:%M}",
-                f"📝 Inscrições · {mono(registration)}",
-            )
-        ),
+        f"📆 <b>{_DAY_NAMES[day]}</b>\n\n" + "\n\n".join(text for _, text in events),
+    ]
+    day_rows = [
+        [_button(_WEEKDAY_SHORT[index], f"wev:cal:{index}") for index in range(4)],
+        [_button(_WEEKDAY_SHORT[index], f"wev:cal:{index}") for index in range(4, 7)],
     ]
     return Screen(
         "\n\n".join(sections),
         IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
+        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("wev:hub")]),
         "HTML",
     )
 

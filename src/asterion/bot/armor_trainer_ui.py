@@ -7,7 +7,7 @@ from asterion.application.armor_proficiency import ArmorTrainerView, ArmorTraini
 from asterion.application.weapon_proficiency import TRAINER_LOCATION
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, blocks, button, field, keyboard, number, options
+from asterion.bot.ui_format import back_home, blocks, button, field, keyboard, number, pairs
 from asterion.domain.armor_proficiency import ARMOR_TERMS
 from asterion.domain.regional_equipment import ARMOR_CLASS_BONUS
 
@@ -105,7 +105,7 @@ def _label(armor_class: str) -> str:
 
 
 def render_armor_trainer(view: ArmorTrainerView, notice: str | None = None) -> Screen:
-    """As 4 categorias sempre na lista; a aprendida abre ``Dominada`` e Darian a comenta."""
+    """Categorias ainda não dominadas; a Proficiência dominada não ganha botão."""
     owned = [_label(e.terms.armor_class) for e in view.entries if e.owned]
     missing = [e.terms.armor_class for e in view.entries if not e.owned]
     heading = "🥋 <b>Treinamento de Armaduras</b>"
@@ -121,11 +121,12 @@ def render_armor_trainer(view: ArmorTrainerView, notice: str | None = None) -> S
     buttons = [
         button(ARMOR_BUTTONS[e.terms.armor_class], f"apt:c:{e.terms.armor_class}")
         for e in view.entries
+        if not e.owned
     ]
     return Screen(
         text,
         DARIAN_IMAGE,
-        keyboard(*options(buttons), *back_home("refuge:darian")),
+        keyboard(*pairs(buttons), *back_home("refuge:darian")),
         "HTML",
     )
 

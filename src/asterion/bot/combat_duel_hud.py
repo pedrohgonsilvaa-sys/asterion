@@ -117,7 +117,7 @@ def to_html(text: str) -> str:
 
 
 def turns_text(count: int) -> str:
-    return f"{count} turno" if count == 1 else f"{count} turnos"
+    return "<b>1 turno</b>" if count == 1 else f"{count} turnos"  # Bloco 4: 1 turno em negrito
 
 
 def percent(value) -> str:

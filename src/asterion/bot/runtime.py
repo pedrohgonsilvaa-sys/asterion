@@ -389,6 +389,7 @@ def get_bot_runtime() -> BotRuntime:
             legacy=legacy,
             warehouse=warehouse,
             discard=discard,
+            trainers=(weapon_trainer, armor_trainer),
             chronicle_activities=chronicle_activities,
             chronicle_encounters=chronicle_encounters,
             tdo_explore=tdo_explore,
