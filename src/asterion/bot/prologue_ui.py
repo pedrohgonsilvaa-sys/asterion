@@ -34,7 +34,7 @@ ENDING_IMAGE = "region.tdo"  # arte da região Terras do Ocaso (assets/maps/terr
 NARRATIVE_VARIANTS = 3
 _CONTINUE = "🛤️ Avançar"
 PURSE_LINE = "🪙 <code>18 Coroas</code>"
-RESIDUE_LINE = "🌫️ <code>1 Resíduo do Ocaso</code>"
+RESIDUE_LINE = "⚱️ <code>1 Resíduo do Ocaso</code>"
 VICTORY_REWARD_LINES = ("✨ <code>320 XP</code>", "🪙 <code>3 Coroas</code>")
 PURSE_NODE = "destrocos"
 

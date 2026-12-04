@@ -10,6 +10,7 @@ from __future__ import annotations
 from decimal import Decimal
 from html import escape
 
+from asterion.bot.armor_trainer_ui import ARMOR_ALL_SCENE
 from asterion.bot.asset_catalog import location_key, npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
@@ -27,6 +28,7 @@ from asterion.bot.ui_format import (
     options,
     pairs,
 )
+from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
 REFUGE_BRAZIER_ID = "tdo.brazier.refugio_do_ocaso"
@@ -208,8 +210,27 @@ def render_refuge_brazier(
     return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
 
 
-def render_darian() -> Screen:
-    """Darian: treinamento de armas, armaduras e escudos."""
+# Falas de "nada para ensinar" (Bloco 4): uma por categoria já esgotada, e uma quando as três
+# estão prontas. As de categoria reaproveitam a fala de cada treinador.
+DARIAN_ALL_DONE_SCENE = (
+    "Darian não corrige mais nenhum golpe. Ele pendura cada arma, cada peça e cada escudo "
+    "no lugar, sem pressa.",
+    "— Você já aprendeu tudo que eu tinha para lhe ensinar: lâmina, couro e escudo. O resto "
+    "quem ensina é a estrada. Volte inteiro.",
+)
+DARIAN_CATEGORY_SCENES = {
+    "weapons": WEAPONS_ALL_SCENE,
+    "armor": ARMOR_ALL_SCENE,
+    "shield": SHIELD_OWNED_SCENE,
+}
+
+
+def render_darian(done: frozenset[str] = frozenset(), all_done: bool = False) -> Screen:
+    """Darian: treinamento de armas, armaduras e escudos.
+
+    ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
+    liga a fala das três juntas, que substitui as falas de categoria.
+    """
     # Fase C2: os 3 treinamentos sempre aparecem; para quem não pode usar escudo, Darian
     # recusa na própria tela de Escudos.
     trainings = [
@@ -217,8 +238,17 @@ def render_darian() -> Screen:
         button("🥋 Treinamento de Armaduras", "apt:root"),
         button("🛡️ Treinamento de Escudos", "wpt:shield"),
     ]
+    if all_done:
+        extra = DARIAN_ALL_DONE_SCENE
+    else:
+        extra = tuple(
+            line
+            for key in ("weapons", "armor", "shield")
+            if key in done
+            for line in DARIAN_CATEGORY_SCENES[key]
+        )
     return Screen(
-        npc_text(DARIAN, DARIAN_LINES),
+        npc_text(DARIAN, DARIAN_LINES + extra),
         npc_key("darian veyr"),
         keyboard(*options(trainings), *back_home(CB_LOCAL)),
         "HTML",

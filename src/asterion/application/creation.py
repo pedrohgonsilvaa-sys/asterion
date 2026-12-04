@@ -15,6 +15,7 @@ from asterion.domain.armor_proficiency import (
     STARTING_ARMOR_CLASS,
     STARTING_ARMOR_REGION,
 )
+from asterion.domain.arts import FIRST_CLASS_ART_IDS
 from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.consumables import STARTING_CONSUMABLES
 from asterion.domain.creation import (
@@ -38,6 +39,7 @@ from asterion.domain.weapon_proficiency import (
 from asterion.infrastructure.db.models import (
     Account,
     Character,
+    CharacterActiveArtSlot,
     CharacterArmorProficiency,
     CharacterEquipmentSlot,
     CharacterWeaponProficiency,
@@ -91,8 +93,18 @@ async def seed_starting_loadout(
     Classe's armor class (Cabeça, Torso, Mãos, Pés; Região 1 pieces, +0, Grau I, Comum),
     no Secundária, no Acessório or Artefato. Plus 3 Poções de Cura in the Inventory.
     Each part has its own source_key, so re-running the seed is a no-op.
+    Plus the Classe's first Arte Ativa in slot 1 of the combat (no other slot is filled).
     """
     family = INITIAL_PROFICIENCY[character_class]
+    await session.execute(
+        insert(CharacterActiveArtSlot)
+        .values(
+            character_id=character_id,
+            slot=1,
+            art_id=FIRST_CLASS_ART_IDS[character_class],
+        )
+        .on_conflict_do_nothing()
+    )
     await session.execute(
         insert(CharacterWeaponProficiency)
         .values(

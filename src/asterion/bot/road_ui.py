@@ -1251,6 +1251,7 @@ _RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+_RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
 
 
 def _desbravar_combat_victory(view: RoadView) -> Screen:
@@ -1270,8 +1271,12 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
             reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
             reward_lines.append(f"📦 <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
+            reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
+        elif line.startswith("<code>📖 Bestiário Atualizado"):
+            reward_lines.append(line)  # já é HTML (Bloco 4)
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",
