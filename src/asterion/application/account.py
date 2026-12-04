@@ -39,7 +39,11 @@ NOTIFICATION_CATEGORIES = frozenset(
 )
 RENAME_COST = 2500
 RENAME_COOLDOWN = timedelta(days=30)
-NAME_RESERVATION_PERIOD = timedelta(days=30)
+# Fase C3 (seção U): quem troca de nome perde o antigo na hora. Só o nome de um
+# personagem apagado continua reservado por este período.
+DELETED_NAME_RESERVATION_PERIOD = timedelta(days=30)
+# Categorias mostradas na tela Notificações, na ordem do molde (Fase C3, seção S).
+NOTIFICATION_SCREEN_CATEGORIES = ("events", "competitive", "guild", "market", "chronicle")
 DELETION_PERIOD = timedelta(days=7)
 
 
@@ -233,7 +237,7 @@ async def finalize_due_character_deletions(
                 session,
                 server_id=server_id,
                 name=old_name,
-                until=now + NAME_RESERVATION_PERIOD,
+                until=now + DELETED_NAME_RESERVATION_PERIOD,
                 source="deletion",
                 character_id=character.id,
             )
@@ -316,6 +320,29 @@ class AccountService:
             if row is None:
                 return NotificationPreferenceView(True, 0)
             return NotificationPreferenceView(row.enabled, row.revision)
+
+    async def notifications(self, actor: int) -> dict[str, NotificationPreferenceView] | None:
+        """Every category of the Notificações screen; a missing row means enabled."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return None
+            rows = (
+                await session.scalars(
+                    select(CharacterNotificationPreference).where(
+                        CharacterNotificationPreference.character_id == character.id
+                    )
+                )
+            ).all()
+        stored = {row.category: row for row in rows}
+        return {
+            category: (
+                NotificationPreferenceView(stored[category].enabled, stored[category].revision)
+                if category in stored
+                else NotificationPreferenceView(True, 0)
+            )
+            for category in NOTIFICATION_SCREEN_CATEGORIES
+        }
 
     async def set_notification(
         self,
@@ -580,14 +607,6 @@ class AccountService:
                     origin="player",
                 )
             )
-            await _reserve_name(
-                session,
-                server_id=self.server_id,
-                name=old_name,
-                until=now + NAME_RESERVATION_PERIOD,
-                source="rename",
-                character_id=character.id,
-            )
             await session.delete(row)
             lease = await session.get(CharacterPendingInput, character.id)
             if lease and lease.input_kind == "rename":
@@ -755,7 +774,7 @@ class AccountService:
         """Immediate deletion, confirmed by typing the character name.
 
         Needs a live preview (opened by start_deletion_confirmation). Returns the
-        deleted name. The name stays reserved (NAME_RESERVATION_PERIOD) as before.
+        deleted name. The name stays reserved (DELETED_NAME_RESERVATION_PERIOD) as before.
         """
         now = now or utc_now()
         view = await self.account(actor, now=now)

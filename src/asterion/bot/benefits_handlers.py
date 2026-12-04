@@ -19,7 +19,6 @@ from asterion.bot.benefits_ui import (
     render_code_prompt,
     render_community,
     render_gift,
-    render_promo_invalid,
     render_promo_result,
     render_recruit_prompt,
 )
@@ -43,6 +42,7 @@ def benefits_router(
     images: dict[str, str],
     *,
     community_url: str | None = None,
+    community_links: dict[str, str | None] | None = None,
     shop_open: bool = False,
 ) -> Router:
     router = Router(name="benefits")
@@ -94,7 +94,7 @@ def benefits_router(
 
     @router.callback_query(F.data == "community:open")
     async def community(query: CallbackQuery) -> None:
-        await show(query, render_community(community_url))
+        await show(query, render_community(community_url, **(community_links or {})))
         await query.answer()
 
     @router.callback_query(F.data.startswith("bn:"))
@@ -105,8 +105,6 @@ def benefits_router(
             await query.answer(error_text(exc.code), show_alert=True)
             return
         await query.answer()
-
-    _PROMO_INVALID = {"promo_invalid", "promo_expired", "promo_exhausted", "promo_already_redeemed"}
 
     @router.message(F.text, HasPrompt("bn:"))
     async def prompt_reply(message: Message, prompt: PendingPrompt) -> None:
@@ -122,9 +120,8 @@ def benefits_router(
                 await recruitment.link(actor, text)
                 screen = await call_screen(message.bot, actor, "📣 Recrutador vinculado.")
         except EngagementError as exc:
-            if prompt.kind == "bn:code" and exc.code in _PROMO_INVALID:
-                screen = render_promo_invalid()
-            elif prompt.kind == "bn:code":
+            # Fase C3, seção A: o erro fica na tela e o jogo continua esperando o código.
+            if prompt.kind == "bn:code":
                 await show_on_prompt(
                     message, prompt, render_code_prompt(error_text(exc.code)), images
                 )

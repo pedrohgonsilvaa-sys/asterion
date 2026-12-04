@@ -38,6 +38,8 @@ class Granted:
 class DailyGiftView:
     next_day: int
     claimed_today: bool
+    # Região atual: define os materiais e o Pó de Têmpera de cada dia (None = Prólogo).
+    region: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,10 +90,13 @@ class DailyGiftService:
     async def view(self, actor: int, *, now: datetime | None = None) -> DailyGiftView:
         cycle = daily_consumable_cycle(now or datetime.now(UTC))
         async with self.sessions() as session:
-            await self._character(session, actor)
+            character = await self._character(session, actor)
             claimed = await session.get(DailyGiftClaim, (actor, self.server_id, cycle))
             total = await self._claim_count(session, actor)
-            return DailyGiftView(_next_day(total), claimed is not None)
+            region = await session.scalar(
+                select(WorldState.region).where(WorldState.character_id == character.id)
+            )
+            return DailyGiftView(_next_day(total), claimed is not None, region)
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> DailyGiftResult:
         """§32.1: idempotent per account, server and daily cycle; a missed day only waits."""
