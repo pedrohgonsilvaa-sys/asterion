@@ -32,7 +32,6 @@ from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.doctrines_ui import b36, render_doctrine_detail
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.arts import ART_IDS_BY_CLASS, DEVASTADOR_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.economy import crowns_per_level, path_switch_cost
 from asterion.domain.equipment import assign_equipment_instance_id
@@ -58,8 +57,6 @@ from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts
 from tests.test_character_surfaces_telegram import _button, _last_screen
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
-
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 FEAT_IDS = {item.achievement_id for item in ACHIEVEMENTS if item.player_facing}
 TDO_FEAT_IDS = {item for item in FEAT_IDS if item.startswith("feat.tdo.")}
@@ -374,8 +371,7 @@ async def test_cosmetic_selection_is_owned_stale_safe_and_profile_only(database)
             hp,
             max_hp,
         )
-        # O Perfil registra o Feito do Prólogo pendente e paga o XP dele (Fase C1).
-        assert (character.xp, character.crowns) == (xp + FEAT_XP, crowns)
+        assert (character.xp, character.crowns) == (xp, crowns)
 
 
 @pytest.mark.asyncio

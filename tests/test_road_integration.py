@@ -24,7 +24,6 @@ from asterion.application.road import (
     RoadService,
 )
 from asterion.application.round import RoundService
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.domain.arts import FIRST_CLASS_ART_IDS, SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.combat import act, action_target_ids, allowed_actions
 from asterion.domain.combat_math import resolve_combat_stats
@@ -63,9 +62,6 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts, all_proficiency_rows
-
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
-FEAT_STACKS = len(reward_materials("feat.tdo.cinzas_na_estrada"))
 
 
 async def _seed_road(
@@ -793,7 +789,7 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
     assert view.kind == "exploration"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp == 3000 + FEAT_XP  # v1.0.18 crit. 14: Cão Nv.3
+        assert character.xp == 3000  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 20
         assert character.vigor == 99
         assert (
@@ -882,7 +878,7 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         # Vigor 0 não bloqueia: XP ×0,5 (2720 + 140) e Coroas ×0,5 (20 -> 10).
-        assert character.xp == 2860 + FEAT_XP  # v1.0.18 crit. 14: Cão Nv.3
+        assert character.xp == 2860  # v1.0.18 crit. 14: Cão Nv.3
         assert character.crowns == 10
         assert character.vigor == 0
         # Material com chance ×0,5: sorteado pela semente, então 0 ou 1.
@@ -892,7 +888,7 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
                     MaterialStack.character_id == character.id
                 )
             )
-        ) in (FEAT_STACKS, FEAT_STACKS + 1)  # Feito do Prólogo entrega materiais (Fase C1)
+        ) in (0, 1)
 
 
 @pytest.mark.asyncio
@@ -1421,7 +1417,7 @@ async def test_first_observation_grants_fixed_xp_once_and_survives_reconnect(dat
     assert view.kind == "combat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 77) in (0, FEAT_XP)  # v1.0.18 crit. 14: Corvo Nv.4
+        assert character.xp == 2720 + 77  # v1.0.18 crit. 14: Corvo Nv.4
         assert (
             await session.scalar(
                 select(func.count(RewardEvent.id)).where(
@@ -1435,7 +1431,7 @@ async def test_first_observation_grants_fixed_xp_once_and_survives_reconnect(dat
     assert resumed.kind == "combat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 77) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp == 2720 + 77
 
 
 @pytest.mark.asyncio
@@ -1448,7 +1444,7 @@ async def test_alpha_first_major_victory_xp_is_unique(database):
         await session.commit()
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 198) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp == 2720 + 198
         assert (
             await session.scalar(
                 select(func.count(RewardComponent.id))
@@ -1486,7 +1482,7 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     assert (await service.resume(actor)).kind == "road"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 456) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp == 2720 + 456
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character.id)
         )

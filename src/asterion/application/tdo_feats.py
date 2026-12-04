@@ -21,8 +21,15 @@ from asterion.infrastructure.db.models import (
     CodexFragment,
     GameActivity,
     LocationDiscovery,
+    RewardEvent,
     Unlock,
 )
+
+# Fonte da recompensa da vitória no Prólogo (``application.prologue.VICTORY_SOURCE``).
+# O Feito do Prólogo é gravado na vitória e na derrota, mas só paga XP e materiais
+# na vitória (decisão do autor, Fase C1, 2026-12-04).
+PROLOGUE_FEAT = "feat.tdo.cinzas_na_estrada"
+PROLOGUE_VICTORY_SOURCE = "prologue.primeiro_confronto.vitoria"
 
 TDO_MAIN_LOCATIONS = frozenset(
     {
@@ -247,7 +254,8 @@ async def reconcile_tdo_feats(session: AsyncSession, character: Character) -> tu
         )
         existing.add(achievement_id)
         newly_earned.append(achievement_id)
-        await grant_achievement_rewards(session, character_id, achievement_id)
+        if achievement_id != PROLOGUE_FEAT or await _won_prologue(session, character_id):
+            await grant_achievement_rewards(session, character_id, achievement_id)
 
     # Existing rows can predate this evaluator. Backfill only their cosmetic
     # entitlements; no XP, Crowns, quests, first-clear or inventory reward is replayed.
@@ -284,4 +292,17 @@ async def _existing_achievement_ids(session: AsyncSession, character_id) -> set[
                 select(Achievement.achievement_id).where(Achievement.character_id == character_id)
             )
         ).all()
+    )
+
+
+async def _won_prologue(session: AsyncSession, character_id) -> bool:
+    """``True`` se o personagem recebeu a recompensa da vitória no Prólogo."""
+    return (
+        await session.scalar(
+            select(RewardEvent.id).where(
+                RewardEvent.character_id == character_id,
+                RewardEvent.source_id == PROLOGUE_VICTORY_SOURCE,
+            )
+        )
+        is not None
     )

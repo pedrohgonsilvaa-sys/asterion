@@ -6,10 +6,7 @@ from sqlalchemy import text
 
 from alembic import command
 from asterion.application.world import WorldService
-from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from tests.test_prologue_persistence import character as seed_character
-
-FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 
 async def test_v142_migration_adopts_intro_character_and_is_reversible(database):
@@ -136,7 +133,7 @@ async def test_ready_brazier_legacy_backfill_then_rest(database):
         ).one()
         assert character_row.hp == character_row.max_hp
         # 0067/0068 limitam o Vigor de 100 ao máximo do Nv.1 da Sentinela (34).
-        assert character_row.vigor == 34 and character_row.xp == 320 + FEAT_XP
+        assert character_row.vigor == 34 and character_row.xp == 320
         assert character_row.stage == "menu:ready"
 
 

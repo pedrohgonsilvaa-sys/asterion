@@ -182,7 +182,7 @@ async def test_defeat_is_resolved_once_and_never_becomes_a_second_resolution(
     defeated = await lose(prologue, initial, database)
     assert defeated.combat.result == "defeat" and defeated.resolved_now is True
     before = await _counts(database)
-    assert before["xp"] == FEAT_XP and before["grants"] == 0
+    assert before["xp"] == 0 and before["grants"] == 0
     # Even if the stored snapshot were rewound to a winnable state, the closed attempt
     # (activity completed) refuses any further action.
     await prepare_victory_snapshot(database)

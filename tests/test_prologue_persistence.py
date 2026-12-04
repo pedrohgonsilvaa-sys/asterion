@@ -355,7 +355,7 @@ async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
 
     assert defeated.combat.result == "defeat"
     assert defeated.stage == POST_COMBAT_STAGE
-    assert defeated.xp == FEAT_XP
+    assert defeated.xp == 0  # Feito do Prólogo na derrota não paga (Fase C1)
     brazier = await WorldService(database[1], "ocaso").resume(1)
     assert brazier is not None and brazier.kind == "brazier"
 
@@ -365,7 +365,7 @@ async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
         assert activity.status == "completed"
         assert stored.stage == POST_COMBAT_STAGE
         assert stored.ruleset_version == CHARACTER_RULESET
-        assert stored.xp == FEAT_XP
+        assert stored.xp == 0
         assert stored.hp == 0
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 0
         assert await session.scalar(
@@ -423,7 +423,7 @@ async def test_legacy_failed_prologue_is_reconciled_once_without_xp(prologue, da
         assert activity.status == "completed"
         assert stored.stage == POST_COMBAT_STAGE
         assert stored.ruleset_version == CHARACTER_RULESET
-        assert stored.xp == FEAT_XP and stored.hp == 0
+        assert stored.xp == 0 and stored.hp == 0
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 0
         assert await session.scalar(select(func.count()).select_from(Brazier)) == 1
         assert await session.scalar(select(func.count()).select_from(WorldState)) == 1
