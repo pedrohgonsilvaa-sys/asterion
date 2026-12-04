@@ -118,12 +118,13 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
         ["⚔️ Darian", "⚒️ Thorin"],
         ["🧪 Sila", "🎖️ Vael"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
-    # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
+    # Fase C2: o Refúgio volta à ⛰️ Aventura (antes disparava um Desbravar).
     # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:sila", "refuge:vael", "tdo:explore",
+        "refuge:sila", "refuge:vael", "adv:hub", "menu:back",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -266,19 +267,32 @@ def test_weapon_training_lists_class_families_and_family_shows_canonical_terms()
         ),
     )
     root = render_weapon_trainer(view)
-    assert _labels(root) == [["🏹 Arcos", "🗡️ Espadas"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    # Fase C2: todas as famílias na lista (8, em pares); a aprendida vai para Proficiências.
+    assert _labels(root) == [
+        ["🗡️ Espadas", "🔪 Lâminas"],
+        ["🔨 Contundentes", "🪓 Machados"],
+        ["⚔️ Hastes", "🏹 Arcos"],
+        ["🏹 Bestas", "🔮 Focos Arcanos"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     assert "Coroas" not in root.text
+    assert "Proficiências" not in root.text
     family = render_weapon_family(view, ProficiencyFamily.SWORDS)
     assert "⭐" not in family.text and "Nível" not in family.text
     assert "Darian pousa duas lâminas" in family.text
-    assert "💰 <b>Custo</b> · <code>" in family.text and "1.500" not in family.text
-    assert _labels(family) == [["⚔️ Adquirir Proficiência"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert "🪙 <b>Custo</b> · <code>" in family.text and "1.500" not in family.text
+    assert "⚔️ <b>Armas</b> · <code>Espada</code>" in family.text
+    assert _labels(family) == [["📜 Adquirir Proficiência"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     owned = render_weapon_family(view, ProficiencyFamily.BOWS)
-    assert "📜 <b>Proficiência</b> · <code>Adquirida</code>" in owned.text
+    assert "📜 <b>Proficiência</b> · <code>Dominada</code>" in owned.text
     assert _labels(owned) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    refused = render_weapon_family(view, ProficiencyFamily.ARCANE_FOCI)
+    assert "Darian olha para o cajado" in refused.text and "Custo" not in refused.text
+    assert _labels(refused) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     shield = render_weapon_family(view, ProficiencyFamily.SHIELD)
     assert shield.text.startswith("🛡️ <b>Treinamento de Escudos</b>")
-    assert _labels(shield)[0] == ["🛡️ Adquirir Proficiência"]
+    assert _labels(shield)[0] == ["📜 Adquirir Proficiência"]
 
 
 def test_armor_training_uses_canonical_terms():
@@ -297,8 +311,10 @@ def test_armor_training_uses_canonical_terms():
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
-    assert "💰 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
-    assert "Adquirida" in render_armor_class(view, "veste").text
+    assert "🪙 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
+    assert "⚡️ <b>Esquiva</b> · <code>+0,5%</code>" in media.text
+    assert "💢 <b>Bloqueio</b> · <code>+0,5%</code>" in media.text
+    assert "Dominada" in render_armor_class(view, "veste").text
 
 
 # ---- §5 Masmorras -------------------------------------------------------------------
@@ -331,9 +347,9 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
             **base,
         )
     )
+    # Fase C2: 2 Masmorras (par) lado a lado.
     assert _labels(known) == [
-        ["⛓️ Cripta do Ocaso"],
-        ["🏛️ Galerias do Vigia"],
+        ["⛓️ Cripta do Ocaso", "🏛️ Galerias do Vigia"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]

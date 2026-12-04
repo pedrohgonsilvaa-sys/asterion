@@ -118,6 +118,11 @@ def pairs(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton
     return [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
 
 
+def options(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
+    """Botões de opção (Fase C2): quantidade par lado a lado; ímpar um abaixo do outro."""
+    return pairs(buttons) if len(buttons) % 2 == 0 else column(*buttons)
+
+
 def keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row])
 

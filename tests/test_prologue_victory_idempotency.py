@@ -20,7 +20,7 @@ from asterion.bot.asset_catalog import build_asset_images, creature_image_key
 from asterion.bot.combat_handlers import combat_router
 from asterion.bot.combat_ui import CombatCallback, render_combat
 from asterion.bot.creation_handlers import creation_router
-from asterion.bot.dungeon_ui import render_dungeons
+from asterion.bot.dungeon_ui import DUNGEON_ENTRY_TEXT, render_dungeons
 from asterion.bot.prologue_ui import (
     ENCOUNTER_LOCATION,
     SCENE_IDS,
@@ -283,9 +283,15 @@ def test_victory_screen_matches_the_approved_copy():
 
 def test_aventura_screen_has_only_desbravar_masmorras_and_retornar():
     screen = render_adventure()
-    assert screen.text.startswith("<b>⛰️ Aventura</b>\n\n<i>As Terras do Ocaso guardam")
+    assert screen.text.startswith("⛰️ <b>Aventura</b>\n\n<i>Além dos muros do Refúgio")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert rows == [["⚔️ Desbravar"], ["🗝️ Masmorras"], ["🌒 Refúgio do Ocaso"], ["↩️ Retornar"]]
+    assert rows == [
+        ["⚔️ Desbravar"],
+        ["🗝️ Masmorras"],
+        ["🌘 Refúgio do Ocaso"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
 
 
 def _dungeon_view(kind, family="dungeon.tdo.cripta_ocaso", name="Cripta do Ocaso", **extra):
@@ -314,11 +320,10 @@ def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
         ),
     )
     screen = render_dungeons(known)
-    assert screen.text.startswith("⛓️ <b>Masmorras</b>\n\n<i>Alguns caminhos não foram")
+    assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Você conhece mais de um caminho")
     rows = [[(b.text, b.callback_data) for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        [("⛓️ Cripta do Ocaso", "dungeon:m:c")],
-        [("🏛️ Galerias do Vigia", "dungeon:m:g")],
+        [("⛓️ Cripta do Ocaso", "dungeon:m:c"), ("🏛️ Galerias do Vigia", "dungeon:m:g")],
         [("↩️ Retornar", "adv:hub")],
         [("🏠 Menu Principal", "menu:back")],
     ]
@@ -329,7 +334,8 @@ def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
         ("dungeon.tdo.galerias_vigia", "Galerias do Vigia", "🏛️"),
     ):
         intro = render_dungeons(_dungeon_view("detail", family, name))
-        assert intro.text.startswith(f"{emoji} <b>{name}</b>\n\n<i>Uma passagem esquecida")
+        assert intro.text.startswith(f"{emoji} <b>{name}</b>\n\n<i>")
+        assert DUNGEON_ENTRY_TEXT[family] in intro.text  # narração própria (Fase C2)
         assert intro.image_key == family  # the dungeon's own art
         rows = [[b.text for b in row] for row in intro.keyboard.inline_keyboard]
         assert rows == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]

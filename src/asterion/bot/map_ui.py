@@ -10,7 +10,7 @@ from __future__ import annotations
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.refuge_ui import REFUGE_TEXT
-from asterion.bot.ui_format import back, blocks, button, column, keyboard, narrative
+from asterion.bot.ui_format import back, back_home, blocks, button, column, keyboard, narrative
 from asterion.domain.tdo_hub import (
     BOSQUE_LABEL,
     CAMARA_LABEL,
@@ -23,14 +23,14 @@ CHARNECA_LABEL = "Charneca da Fuligem"
 RUINS_LABEL = "Ruínas do Vigia"
 
 MAP_TEXT = (
-    "O conhecimento das terras se forma pouco a pouco, conforme caminhos, regiões e "
-    "locais são descobertos. O mapa registra aquilo que já foi conhecido e permite "
-    "acompanhar as conexões entre os lugares alcançados durante a jornada."
+    "O mapa é um couro gasto, dobrado tantas vezes que as linhas quase somem nas dobras. "
+    "Cada região que você alcança ganha um traço novo a carvão; o resto ainda é mancha e "
+    "boato. Toque num nome, e a estrada até ele se abre diante de você."
 )
 TDO_REGION_TEXT = (
-    "Uma região marcada por cinzas, fuligem, pedra escurecida e vegetação calcinada. "
-    "Entre caminhos antigos e estruturas que ainda resistem, o Refúgio do Ocaso permanece "
-    "como um dos poucos pontos seguros antes das terras mais perigosas."
+    "Fuligem no céu, pedra escurecida no chão e árvores que queimaram de pé. Entre trilhas "
+    "antigas e ruínas que se recusam a cair, o Refúgio do Ocaso ainda mantém o fogo aceso, o "
+    "último lugar seguro antes das terras que ninguém mapeou direito."
 )
 CHARNECA_TEXT = (
     "Uma extensa região coberta por cinzas se estende além das árvores. O terreno "
@@ -81,7 +81,7 @@ def render_map(
     return Screen(
         blocks("🗺️ <b>Mapa</b>", narrative(MAP_TEXT)),
         map_image_key(region_key),
-        keyboard(*rows, back(back_callback)),
+        keyboard(*rows, *back_home(back_callback)),
         "HTML",
     )
 
@@ -98,7 +98,7 @@ def render_tdo_region(known: set[str], *, from_local: bool = False) -> Screen:
     return Screen(
         blocks(f"{REGION_ICONS[TDO_REGION]} <b>{TDO_REGION}</b>", narrative(TDO_REGION_TEXT)),
         "region.tdo",
-        keyboard(*rows, back(f"world:map{_suffix(from_local)}")),
+        keyboard(*rows, *back_home(f"world:map{_suffix(from_local)}")),
         "HTML",
     )
 
