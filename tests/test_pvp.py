@@ -724,17 +724,15 @@ async def test_simultaneous_death_is_a_draw_and_processes_mmr(database):
 # ------------------------------------------------------------------ Salas privadas
 
 
-async def _room(service, leader, size, *guests, ready=True):
+async def _room(service, leader, size, *guests):
     room = (await service.create_room(leader, size, now=NOW)).view
     for guest in guests:
         await service.join_room(guest, room.code.lower(), now=NOW)
-        if ready:
-            await service.ready_room(guest, now=NOW)
     return room
 
 
 @pytest.mark.asyncio
-async def test_room_1x1_needs_a_full_ready_room_and_fights_without_rating(database):
+async def test_room_1x1_needs_a_full_room_and_fights_without_rating(database):
     await _seed(database)
     service = _service(database)
     room = (await service.create_room(A, 1, now=NOW)).view
@@ -743,15 +741,14 @@ async def test_room_1x1_needs_a_full_ready_room_and_fights_without_rating(databa
     assert await _code(service.join_room(C, "ZZZZZZ", now=NOW)) == "room_not_found"
     assert await _code(service.start_room(A, now=NOW)) == "room_not_full"
     joined = await service.join_room(B, f" {room.code.lower()} ", now=NOW)
+    # Fase C3 §15: sem o passo "Pronto"; entrar já põe o jogador no time com vaga.
     assert [(m.name, m.side, m.ready) for m in joined.view.members] == [
         ("Alfa", "a", True),
-        ("Beta", "b", False),
+        ("Beta", "b", True),
     ]
     assert joined.view.leader is False and [n.telegram_id for n in joined.notices] == [A]
     assert await _code(service.join_room(C, room.code, now=NOW)) == "room_full"
     assert await _code(service.start_room(B, now=NOW)) == "room_leader"
-    assert await _code(service.start_room(A, now=NOW)) == "room_not_ready"
-    await service.ready_room(B, now=NOW)
     started = await service.start_room(A, now=NOW)
     assert isinstance(started.view, PvpCombatView) and started.view.kind == "duel"
     assert started.view.battle.context == "pvp_room"
@@ -764,19 +761,21 @@ async def test_room_1x1_needs_a_full_ready_room_and_fights_without_rating(databa
 
 
 @pytest.mark.asyncio
-async def test_room_2x2_organizes_teams_and_only_the_leader_starts(database):
+async def test_room_2x2_teams_from_creation_and_only_the_leader_starts(database):
     await _seed(database)
     service = _service(database)
-    await _room(service, A, 2, B, C, D)
-    organizing = await service.start_room(A, now=NOW)
-    assert organizing.view.status == "organizing" and organizing.view.teams_complete
-    assert {n.telegram_id for n in organizing.notices} == {B, C, D}
-    moved = await service.swap_team(B, now=NOW)
-    assert [len(moved.view.team(side)) for side in ("a", "b")] == [3, 1]
-    assert await _code(service.start_room_fight(A, now=NOW)) == "teams_incomplete"
-    await service.swap_team(B, now=NOW)
-    assert await _code(service.start_room_fight(B, now=NOW)) == "room_leader"
-    fight = await service.start_room_fight(A, now=NOW)
+    room = await _room(service, A, 2, B, C)
+    moved = await service.swap_team(C, now=NOW)
+    assert moved.view.status == "lobby"
+    assert [len(moved.view.team(side)) for side in ("a", "b")] == [1, 2]
+    assert {n.telegram_id for n in moved.notices} == {A, B}
+    assert await _code(service.start_room(A, now=NOW)) == "room_not_full"
+    joined = await service.join_room(D, room.code, now=NOW)
+    assert [len(joined.view.team(side)) for side in ("a", "b")] == [2, 2]
+    assert joined.view.teams_complete
+    assert await _code(service.swap_team(D, now=NOW)) == "team_full"
+    assert await _code(service.start_room(B, now=NOW)) == "room_leader"
+    fight = await service.start_room(A, now=NOW)
     assert isinstance(fight.view, PvpCombatView)
     assert sorted(fight.view.battle.combat.fighters) == ["a1", "a2", "b1", "b2"]
     assert {n.telegram_id for n in fight.notices} == {B, C, D}
@@ -795,7 +794,7 @@ async def test_room_2x2_organizes_teams_and_only_the_leader_starts(database):
 async def test_room_leave_cancel_and_expire(database):
     await _seed(database)
     service = _service(database)
-    room = await _room(service, A, 2, B, ready=False)
+    room = await _room(service, A, 2, B)
     # Sem nível mínimo nas Salas (decisão do autor 2026-11-29): o Nv. 9 cria e entra.
     assert isinstance((await service.create_room(LOW, 1, now=NOW)).view, RoomView)
     assert await _code(service.create_room(C, 9, now=NOW)) == "not_found"

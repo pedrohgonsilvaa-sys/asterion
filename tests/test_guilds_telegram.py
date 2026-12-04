@@ -103,6 +103,62 @@ def _public(open_=True):
     )
 
 
+def test_public_page_has_the_base_description_and_recruitment():
+    """Fase C3 §19 e Alterações 2 §3: descrição base, Líder, Membros e Recrutamento."""
+    screen = render_public_page(_public())
+    assert screen.text == (
+        "🏰 <b>[AUR] Aurora</b>\n\n"
+        "<i>Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os "
+        "seus Membros sabem. Para descobrir, peça para entrar ou procure o Líder.</i>\n\n"
+        "👥 <b>Membros</b> · <code>2/5</code>\n"
+        "🚪 <b>Recrutamento</b> · <code>Aberto</code>"
+    )
+    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
+    assert labels == ["📨 Solicitar Entrada", "↩️ Retornar", "🏠 Menu Principal"]
+
+
+def test_my_applications_show_status_and_hide_old_rejections():
+    """Fase C3 §18: Status em cada inscrição; recusadas somem depois de 7 dias."""
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime(2026, 12, 4, 12, tzinfo=UTC)
+
+    def application(name, status, resolved_at=None):
+        return GuildApplicationView(
+            application_id=_uid(),
+            guild_id=_uid(),
+            guild_name=name,
+            guild_tag=name[:3].upper(),
+            character_id=_uid(),
+            character_name="Doran",
+            character_level=3,
+            status=status,
+            closed_by=None,
+            created_at=now,
+            member_count=5,
+            capacity=5,
+            resolved_at=resolved_at,
+        )
+
+    screen = render_my_applications(
+        [
+            application("Aurora", "pending"),
+            application("Lobos", "rejected", now - timedelta(days=6)),
+            application("Velhos", "rejected", now - timedelta(days=7)),
+            application("Saidos", "cancelled", now),
+        ],
+        now=now,
+    )
+    assert "👥 <b>Membros</b> · <code>5/5</code>\n⏳ <b>Status</b> · <code>Aguardando</code>" in (
+        screen.text
+    )
+    assert "<b>[LOB] Lobos</b>" in screen.text
+    assert "❌ <b>Status</b> · <code>Recusada</code>" in screen.text
+    assert "Velhos" not in screen.text and "Saidos" not in screen.text
+    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
+    assert labels[-2:] == ["↩️ Retornar", "🏠 Menu Principal"]
+
+
 def test_pack_roundtrip_is_compact():
     value = uuid4()
     assert len(pack(value)) == 22
@@ -182,9 +238,12 @@ def test_menu_buttons_follow_the_closed_layout():
         ["👑 Fundar", "🏰 Guildas"],
         ["📝 Inscrições", "✉️ Convites"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     assert "ainda não faz parte" not in without.text
-    assert without.text.startswith("🏰 <b>Guilda</b>\n\n<i>Encontre uma Guilda")
+    assert without.text.startswith(
+        "🏰 <b>Guilda</b>\n\n<i>Ninguém atravessa as Terras do Ocaso sozinho"
+    )
 
     # §9.2: com Guilda, TAG antes do nome e botões em duas colunas.
     member = render_guild_menu(_view(GuildRole.MEMBER))
@@ -195,6 +254,7 @@ def test_menu_buttons_follow_the_closed_layout():
         ["🏗️ Obras", "⚔️ Batalha"],
         ["⚜️ Juramento", "🚩 Expedição"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
 
     # §9.3: o Líder vê o Gerenciar completo; Oficial sem Renomear/Dissolver.
@@ -302,10 +362,20 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     screen = await client.click(alpha, "guild:found")
     assert "👑 <b>Fundar Guilda</b>" in screen.text
     assert "<code>5.000 Coroas</code>" in screen.text
-    screen = await client.click(alpha, _button(screen, "✏️ Definir Nome"))
+    assert "👥 <b>Capacidade Inicial</b> · <code>5 Membros</code>" in screen.text
+    assert "⚠️ O custo é cobrado só na confirmação" in screen.text
+    screen = await client.click(alpha, _button(screen, "👑 Iniciar Fundação"))
     assert "👑 <b>Definir Nome</b>" in screen.text
+    assert screen.text.endswith(
+        "✏️ Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem espaços, "
+        "números ou acentos."
+    )
     screen = await client.say(alpha, "Au")
-    assert "3 a 16 letras" in screen.text
+    # Fase C3 §A: o erro do texto digitado fica no lugar do pedido ✏️.
+    assert screen.text.endswith(
+        "⚠️ O Nome da Guilda precisa ter de 3 a 16 letras, sem espaços ou números."
+    )
+    assert "✏️" not in screen.text
     assert await client.service.my_guild(alpha) is None
     screen = await client.say(alpha, "Aurora")
     assert "👑 <b>Definir Acrônimo</b>" in screen.text

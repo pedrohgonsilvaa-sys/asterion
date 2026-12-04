@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from html import escape
 
@@ -16,7 +16,15 @@ from asterion.application.world_event_veu_views import (
 from asterion.bot.character_surfaces_ui import CLASS_NAMES
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home, mono
 from asterion.domain import world_event_veu as ev
+from asterion.domain.arena import ARENA_TIMEZONE, ARENA_WINDOWS
+from asterion.domain.calendar_cycles import RESET_TIME
+from asterion.domain.guild_battle import (
+    BATTLE_START_TIME,
+    BATTLE_WEEKDAYS,
+    open_registration,
+)
 
 IMAGE = "world_events"
 OPENING_TEXT = "Uma ruptura surgiu no Véu.\nAlgo está atravessando."
@@ -24,7 +32,7 @@ CHOOSE_TEXT = "Uma ruptura surgiu no Véu.\nEscolha um Núcleo para participar."
 SPECIAL_ICONS = {"A": "🌫️", "D": "🦴", "E": "🕳️"}
 ACTION_REGISTERED = "✅ Ação registrada."
 # Entrada de O Despertar dos Flagelos (evento permanente) na mesma tela de Eventos.
-FLAGELO_ENTRY = ("⚔️ O Despertar dos Flagelos", "flg:hub")
+FLAGELO_ENTRY = ("🔥 Despertar dos Flagelos", "flg:hub")
 
 _ERRORS = {
     "no_character": "Crie um personagem antes de participar do Evento.",
@@ -79,31 +87,45 @@ def render_panel(view: PanelView, *, now: datetime | None = None) -> Screen:
     return _render_active(view)
 
 
+# Fase C3 §20 e §22 (Alterações §H, §K e §L; Alterações 2 §10.2).
 EVENTS_TEXT = (
-    "Eventos especiais acontecem em diferentes momentos de Asterion e podem alterar o "
-    "estado das Regiões ou abrir novas oportunidades para os aventureiros."
+    "Há dias em que Asterion não espera por ninguém. Flagelos despertam quando uma Região é "
+    "pisada demais, e o Véu se rasga em horas marcadas. Quem estiver por perto decide se "
+    "luta ou se assiste."
 )
 RUPTURE_TEXT = (
-    "Em determinados momentos do dia, uma Ruptura manifesta-se em Asterion e altera "
-    "temporariamente o comportamento do Véu. Os aventureiros podem acompanhar o horário do "
-    "evento e verificar se a última Ruptura foi concluída."
+    "Em horas marcadas, o Véu que separa Asterion do que existe por trás dele se rasga. A "
+    "fenda fica aberta por uma hora e se divide em três Fases; em cada Fase, três Núcleos de "
+    "Ruptura precisam ser contidos, e quando dois deles caem, a fenda avança para a Fase "
+    "seguinte. Os aventureiros entram juntos, cada ação custa Vigor e as decisões são "
+    "rápidas: o Véu não espera quem hesita. Quem cai pode voltar à luta depois de dois "
+    "minutos, e quem ajuda a conter pelo menos duas Fases leva a sua parte da recompensa. Se "
+    "a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
-RUPTURE_FOOTER = (
-    "Quando uma Ruptura acontece, o Véu permanece instável por um período limitado antes "
-    "de desaparecer novamente."
+CALENDAR_TEXT = (
+    "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
+    "encontra a porta aberta."
 )
+# Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
+# encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
+BATTLE_DISPLAY_END = time(22, 0)
+_WEEKDAY_SHORT = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+_CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
+_OPEN, _CLOSED = "🟢 Aberta", "🔴 Fechada"
 _BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
 
 
 def render_events_menu() -> Screen:
-    """Menu de Eventos (decisão do autor 2026-11-26 §33.1)."""
+    """Menu de Eventos (Fase C3 §20 e Alterações §H): um botão por linha."""
     return Screen(
         f"🌌 <b>Eventos</b>\n\n<i>{escape(EVENTS_TEXT)}</i>",
         IMAGE,
         InlineKeyboardMarkup(
             inline_keyboard=[
-                [_button("🔥 Despertar", "flg:hub"), _button("🕳️ Ruptura", "veu:hub")],
-                [_button("↩️ Retornar", "menu:back")],
+                [_button("📅 Calendário", "wev:cal")],
+                [_button("🕳️ Ruptura do Véu", "veu:hub")],
+                [_button(*FLAGELO_ENTRY)],
+                *back_home("menu:back"),
             ]
         ),
         "HTML",
@@ -111,16 +133,79 @@ def render_events_menu() -> Screen:
 
 
 def _render_scheduled(view: PanelView) -> Screen:
-    """Ruptura do Véu fora do horário (§33.3): só o horário real da próxima Ruptura."""
-    local = view.next_slot.astimezone(ev.EVENT_TIMEZONE) if view.next_slot else None
-    parts = ["🕳️ <b>Ruptura do Véu</b>", f"<i>{escape(RUPTURE_TEXT)}</i>"]
-    if local is not None:
-        parts.append(f"🕐 <b>Próxima Ruptura</b> · <code>{local:%H:%M}</code>")
-    parts.append(f"<i>{escape(RUPTURE_FOOTER)}</i>")
+    """Ruptura do Véu fora do horário (Fase C3 §22.1 e §K): os horários ficam no Calendário."""
     return Screen(
-        "\n\n".join(parts),
+        f"🕳️ <b>Ruptura do Véu</b>\n\n<i>{escape(RUPTURE_TEXT)}</i>",
         "menu.ruptura",
-        InlineKeyboardMarkup(inline_keyboard=[_BACK_EVENTS]),
+        InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
+        "HTML",
+    )
+
+
+def _clock_emoji(moment: time) -> str:
+    return _CLOCKS[moment.hour % 12]
+
+
+def _days(weekdays) -> str:
+    """``{1, 3, 5}`` → ``TER, QUI e SÁB``."""
+    names = [_WEEKDAY_SHORT[day] for day in sorted(weekdays)]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} e {names[-1]}"
+
+
+def _window_line(start: time, end: time, is_open: bool) -> str:
+    state = mono(_OPEN if is_open else _CLOSED)
+    return f"{_clock_emoji(start)} {start:%H:%M} às {end:%H:%M} · {state}"
+
+
+def _end_of(start: time, length: timedelta) -> time:
+    return (datetime.combine(datetime.min.date(), start) + length).time()
+
+
+def render_calendar(now: datetime | None = None) -> Screen:
+    """Calendário (Fase C3 §22.2; Alterações 2 §10.2): horários reais do código.
+
+    O estado de cada janela é o do momento em que a tela abre.
+    """
+    now = now or datetime.now(UTC)
+    rupture_local = now.astimezone(ev.EVENT_TIMEZONE)
+    rupture_day = rupture_local.weekday() in ev.SCHEDULE_WEEKDAYS
+    rupture_lines = []
+    for start in ev.SCHEDULE_TIMES:
+        begins = datetime.combine(rupture_local.date(), start, ev.EVENT_TIMEZONE)
+        is_open = rupture_day and begins <= rupture_local < begins + ev.DEADLINE
+        rupture_lines.append(_window_line(start, _end_of(start, ev.DEADLINE), is_open))
+    arena_time = now.astimezone(ARENA_TIMEZONE).time()
+    arena_lines = [
+        _window_line(start, end, start <= arena_time < end) for start, end in ARENA_WINDOWS
+    ]
+    registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
+    sections = [
+        "📅 <b>Calendário</b>",
+        f"<i>{escape(CALENDAR_TEXT)}</i>",
+        "\n".join(
+            (
+                "🌅 <b>Novo Dia</b>",
+                f"{_clock_emoji(RESET_TIME)} {mono(f'{RESET_TIME:%H:%M}')}",
+                f"🎁 {mono('Dádiva, Vigor e Tarefas Diárias')}",
+            )
+        ),
+        "\n".join(
+            (f"🕳️ <b>Ruptura do Véu</b> · {mono(_days(ev.SCHEDULE_WEEKDAYS))}", *rupture_lines)
+        ),
+        "\n".join((f"🏆 <b>Arena da Vigília</b> · {mono('Diariamente')}", *arena_lines)),
+        "\n".join(
+            (
+                f"⚔️ <b>Batalha de Guildas</b> · {mono(_days(BATTLE_WEEKDAYS))}",
+                f"{_clock_emoji(BATTLE_START_TIME)} {BATTLE_START_TIME:%H:%M} até "
+                f"{BATTLE_DISPLAY_END:%H:%M}",
+                f"📝 Inscrições · {mono(registration)}",
+            )
+        ),
+    ]
+    return Screen(
+        "\n\n".join(sections),
+        IMAGE,
+        InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
         "HTML",
     )
 

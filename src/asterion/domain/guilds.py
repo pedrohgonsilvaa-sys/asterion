@@ -38,6 +38,8 @@ GUILD_SWITCH_COOLDOWN = timedelta(hours=12)
 MAX_PENDING_APPLICATIONS = 3
 MAX_NEW_APPLICATIONS_PER_WINDOW = 6
 NEW_APPLICATIONS_WINDOW = timedelta(minutes=60)
+# Fase C3 §18 (decisão do autor 2026-12-04): a inscrição recusada fica visível por 7 dias.
+REJECTED_APPLICATION_VISIBLE = timedelta(days=7)
 SAME_GUILD_APPLICATION_INTERVAL = timedelta(minutes=10)
 
 

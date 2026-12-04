@@ -26,6 +26,7 @@ from asterion.bot.pvp_ui import (
     error_text,
     render_arena,
     render_create_room,
+    render_duel_arena,
     render_duel_prompt,
     render_hall,
     render_history,
@@ -140,7 +141,12 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
         view = await service.hall(page=int(parts[2]) if len(parts) == 3 else None)
         await show(query, render_hall(view))
 
-    # ---- Salas privadas (MD da Arena §6 a §11) ---------------------------------
+    # ---- Arena de Duelo (MD da Arena §6 a §11; Fase C3 §15) --------------------
+
+    @router.callback_query(F.data == "pvp:ad")
+    async def duel_arena(query: CallbackQuery) -> None:
+        """⚔️ Arena de Duelo: Criar Duelo e Entrar em Duelo levam à Arena aberta, se houver."""
+        await show(query, render_duel_arena())
 
     async def room_action(query: CallbackQuery, method, *args) -> None:
         try:
@@ -165,7 +171,7 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data == "pvp:rm:join")
     async def join_room_prompt(query: CallbackQuery) -> None:
-        """🔑 Entrar em Sala: edita a tela atual e espera o código digitado."""
+        """🔑 Entrar em Duelo: edita a tela atual e espera o código digitado."""
         try:
             current = await service.room(query.from_user.id)
         except PvpError as error:

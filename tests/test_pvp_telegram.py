@@ -157,7 +157,7 @@ def test_duel_and_room_results_have_no_rating_block():
     assert screen.text.startswith("🏆 Duelo · Vitória")
     assert "Renome" not in screen.text and "Elo" not in screen.text
     room = render_pvp(_result(kind="duel", room=True, renome_before=None, renome_after=None))
-    assert room.text.startswith("🏆 Sala PvP · Vitória")
+    assert room.text.startswith("🏆 Arena de Duelo · Vitória")
 
 
 def test_afk_and_surrender_are_explained_outside_the_vigil():
@@ -180,53 +180,66 @@ def test_invite_screens():
 
 
 def test_hub_states():
-    from asterion.bot.pvp_ui import render_arena, render_vigil
+    from asterion.bot.pvp_ui import render_arena, render_duel_arena, render_vigil
 
     arena = render_arena()
-    assert arena.text == (
-        "<b>🏟️ Arena</b>\n\n<i>Na Arena, você pode disputar confrontos ranqueados ou criar "
-        "batalhas privadas para enfrentar outros aventureiros nos diferentes formatos de "
-        "combate.</i>"
+    assert arena.image_key == "menu.arena_vigilia"
+    assert arena.text.startswith(
+        "🏟️ <b>Arena</b>\n\n<i>Na Arena não há criatura para culpar: do outro lado está "
     )
+    assert "as Arenas de Duelo reúnem amigos e rivais" in arena.text
     assert [[b.text for b in r] for r in arena.keyboard.inline_keyboard] == [
         ["🏆 Arena da Vigília"],
-        ["⚔️ Criar Sala"],
-        ["🔑 Entrar em Sala"],
+        ["⚔️ Arena de Duelo"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    duel = render_duel_arena()
+    assert duel.text.startswith("⚔️ <b>Arena de Duelo</b>\n\n<i>Uma Arena de Duelo é ")
+    assert [[b.text for b in r] for r in duel.keyboard.inline_keyboard] == [
+        ["⚔️ Criar Duelo"],
+        ["🔑 Entrar em Duelo"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     noon = datetime(2026, 11, 26, 15, 30, tzinfo=UTC)  # 12:30 em São Paulo
     hub = PvpHubView("Alfa", 1, 0, None, 2, 1, 1, 0, False, None, None)
     screen = render_vigil(hub, now=noon)
     assert "🏅 <b>Colocação</b> · <code>2/5</code>" in screen.text
     assert "Elo" not in screen.text.split("</i>")[-1]
-    assert "⏱️ <b>Próxima Janela</b> · <code>12:00 – 13:00</code>" in screen.text
-    assert _labels(screen) == ["⚔️ Entrar", "🏆 Classificação", "📜 Histórico", "↩️ Retornar"]
+    assert "Próxima Janela" not in screen.text
+    assert _labels(screen) == [
+        "⚔️ Entrar",
+        "🏆 Classificação",
+        "📜 Histórico",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
+    assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     placed = PvpHubView("Alfa", 30, 1420, "Forjado II", 5, 11, 7, 0, True, None, None)
     text = render_vigil(placed, position=128, now=noon).text
     assert text == (
-        "<b>🏆 Arena da Vigília</b>\n\n"
-        "<i>Uma competição ranqueada entre aventureiros. Seu desempenho determina seu "
-        "Renome, seu Elo e sua posição entre os competidores da Vigília.</i>\n\n"
+        "🏆 <b>Arena da Vigília</b>\n\n"
+        "<i>A Vigília só acende as tochas em certas horas do dia, e quem entra luta pelo "
+        "próprio nome. Cada vitória soma Renome e cada derrota cobra o seu preço; o Elo mostra "
+        "onde você está entre os que ainda estão de pé.</i>\n\n"
         "⚒️ <b>Elo</b> · <code>Forjado II</code>\n"
         "⭐ <b>Renome</b> · <code>1.420</code>\n"
         "📈 <b>Posição</b> · <code>#128</code>\n\n"
         "⚔️ <b>Partidas</b> · <code>18</code>\n"
         "🏆 <b>Vitórias</b> · <code>11</code>\n"
         "💀 <b>Derrotas</b> · <code>7</code>\n"
-        "📈 <b>Aproveitamento</b> · <code>61%</code>\n\n"
-        "⏱️ <b>Próxima Janela</b> · <code>12:00 – 13:00</code>"
+        "📈 <b>Aproveitamento</b> · <code>61%</code>"
     )
-    afternoon = datetime(2026, 11, 26, 17, 0, tzinfo=UTC)  # 14:00 em São Paulo
-    assert "<code>19:00 – 20:00</code>" in render_vigil(hub, now=afternoon).text
-    night = datetime(2026, 11, 27, 0, 30, tzinfo=UTC)  # 21:30 em São Paulo
-    assert "<code>12:00 – 13:00</code>" in render_vigil(hub, now=night).text
 
 
 def test_messages_and_errors_have_text():
     until = datetime(2026, 11, 9, 15, 35, tzinfo=UTC)
     assert "12:35" in render_pvp(PvpMessageView("dodged", until)).text
     assert render_pvp(QueueView(12)).text.count("12s") == 1
-    assert error_text("window_closed") != error_text("anything-else")
+    assert error_text("window_closed") == (
+        "A Arena da Vigília está fechada agora. Veja os horários no Calendário."
+    )
 
 
 def test_ranking_screen():
@@ -300,9 +313,13 @@ def test_room_screens_follow_the_md():
         ["⚔️ 1x1", "⚔️ 2x2"],
         ["⚔️ 3x3", "⚔️ 4x4"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     join = render_join_room()
-    assert join.text.endswith("\n\n📝 Envie no chat o código da sala para entrar.")
+    assert join.text.endswith("\n\n✏️ Envie no chat o código da Arena de Duelo.")
+    wrong = render_join_room("Arena de Duelo não encontrada.")
+    assert wrong.text.endswith("\n\n⚠️ Arena de Duelo não encontrada.")
+    assert "✏️" not in wrong.text
 
     def member(name, cls, side, *, me=False, leader=False, tag=None):
         return RoomMemberView(name, cls, tag, side, leader, leader, me)
@@ -311,19 +328,39 @@ def test_room_screens_follow_the_md():
         MATCH, "K7X4P9", 3, "lobby", (member("Oblek", "errante", "a", me=True, leader=True),), True
     )
     text = render_pvp(lobby).text
-    assert "🔑 <b>Código</b> · <code>K7X4P9</code>\n🎮 <b>Formato</b> · <code>3x3</code>\n" in text
-    assert "👥 <b>Jogadores</b> · <code>1/6</code>" in text
-    assert text.endswith("🗡️ <b>Oblek</b>\n" + "\n".join(["➖ Aguardando"] * 5))
-    assert _labels(render_pvp(lobby)) == ["❌ Cancelar Sala", "↩️ Retornar"]
+    assert text.startswith("⚔️ <b>Arena de Duelo</b>\n\n<i>Passe o código para quem vai lutar.")
+    assert (
+        "🔑 <b>Código</b> · <code>K7X4P9</code>\n🎮 <b>Formato</b> · <code>3x3</code>\n\n"
+    ) in text
+    assert text.endswith(
+        "🔴 <b>Time A</b> · <code>1/3</code>\n🗡️ <b>Oblek</b>\n🚫 Vazio\n🚫 Vazio\n\n"
+        "🔵 <b>Time B</b> · <code>0/3</code>\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio"
+    )
+    assert _labels(render_pvp(lobby)) == [
+        "🔄 Trocar Lado",
+        "❌ Encerrar Arena",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     full = RoomView(
         MATCH,
         "K7X4P9",
         1,
         "lobby",
-        (member("Oblek", "errante", "a", me=True, leader=True), member("Kael", "vigia", "b")),
+        (
+            member("Oblek", "errante", "a", me=True, leader=True),
+            member("Kael", "vigia", "b", tag="RSN"),
+        ),
         True,
     )
-    assert _labels(render_pvp(full)) == ["⚔️ Iniciar Sala", "❌ Cancelar Sala", "↩️ Retornar"]
+    assert "🔵 <b>Time B</b> · <code>1/1</code>\n🏹 <b>[RSN] Kael</b>" in render_pvp(full).text
+    assert _labels(render_pvp(full)) == [
+        "⚔️ Iniciar Combate",
+        "🔄 Trocar Lado",
+        "❌ Encerrar Arena",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     guest = RoomView(
         MATCH,
         "K7X4P9",
@@ -332,42 +369,12 @@ def test_room_screens_follow_the_md():
         (member("Oblek", "errante", "a", leader=True), member("Kael", "vigia", "b", me=True)),
         False,
     )
-    assert "<i>Você entrou na sala." in render_pvp(guest).text
-    assert _labels(render_pvp(guest)) == ["✅ Pronto", "❌ Sair da Sala", "↩️ Retornar"]
-
-    uneven = RoomView(
-        MATCH,
-        "K7X4P9",
-        2,
-        "organizing",
-        (
-            member("Oblek", "errante", "b", me=True, leader=True, tag="TAG"),
-            member("Kael", "sentinela", "a", tag="TAG"),
-            member("Mira", "vigia", "b"),
-            member("Nareth", "oraculo", "b", tag="TAG"),
-        ),
-        True,
-    )
-    teams = render_pvp(uneven)
-    assert "🔴 <b>Time A</b> · <code>1/2</code>\n🛡️ <b>[TAG] Kael</b>" in teams.text
-    assert "🔵 <b>Time B</b> · <code>3/2</code>\n🗡️ <b>[TAG] Oblek</b>\n🏹 <b>Mira</b>" in (
-        teams.text
-    )
-    assert _labels(teams) == ["🔄 Trocar Time", "↩️ Retornar"]
-    complete = RoomView(
-        MATCH,
-        "K7X4P9",
-        1,
-        "organizing",
-        (member("Oblek", "errante", "a", me=True, leader=True), member("Kael", "vigia", "b")),
-        True,
-    )
-    assert "<i>Os dois times estão completos." in render_pvp(complete).text
-    assert _labels(render_pvp(complete)) == ["⚔️ Iniciar Luta", "🔄 Trocar Time", "↩️ Retornar"]
-    not_leader = RoomView(
-        MATCH, "K7X4P9", 1, "organizing", complete.members, False
-    )
-    assert "⚔️ Iniciar Luta" not in _labels(render_pvp(not_leader))
+    assert _labels(render_pvp(guest)) == [
+        "🔄 Trocar Lado",
+        "🚪 Sair da Arena",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
 
 
 @pytest.mark.asyncio
@@ -391,9 +398,11 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     await _seed(database)
     client = _Client(database)
     hub = await client.click(A, "pvp:hub")
-    assert hub.text.startswith("<b>🏟️ Arena</b>")
+    assert hub.text.startswith("🏟️ <b>Arena</b>")
     await client.click(A, "pvp:duel")
-    assert "Digite o nome do personagem que deseja desafiar." in client.screen_of(A).text
+    assert client.screen_of(A).text.endswith(
+        "✏️ Envie no chat o nome do personagem que deseja desafiar."
+    )
     preview = await client.say(A, "Beta")
     assert "Nv. 30 · Sentinela" in preview.text
     sent = await client.click(A, _button(preview, "Enviar Desafio"))
@@ -446,24 +455,27 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
 async def test_room_1x1_through_buttons_edits_the_same_message(database):
     await _seed(database)
     client = _Client(database)
+    duel_arena = await client.click(A, "pvp:ad")
+    assert duel_arena.text.startswith("⚔️ <b>Arena de Duelo</b>")
     create = await client.click(A, "pvp:rm:new")
-    assert create.text.startswith("<b>⚔️ Criar Sala</b>")
+    assert create.text.startswith("⚔️ <b>Criar Duelo</b>")
     room = await client.click(A, "pvp:rm:mk:1")
     assert isinstance(room, EditMessageText)
-    assert "👥 <b>Jogadores</b> · <code>1/2</code>" in room.text
+    assert "🔵 <b>Time B</b> · <code>0/1</code>\n🚫 Vazio" in room.text
     code = room.text.split("🔑 <b>Código</b> · <code>")[1].split("</code>")[0]
-    # Criar Sala de novo devolve a Sala aberta, sem criar outra.
+    # Criar Duelo de novo devolve a Arena aberta, sem criar outra.
     again = await client.click(A, "pvp:rm:new")
     assert f"<code>{code}</code>" in again.text
 
     prompt = await client.click(B, "pvp:rm:join")
-    assert prompt.text.endswith("📝 Envie no chat o código da sala para entrar.")
+    assert prompt.text.endswith("✏️ Envie no chat o código da Arena de Duelo.")
     wrong = await client.say(B, "ZZZZZZ")
-    assert "Sala não encontrada." in wrong.text
+    assert wrong.text.endswith(
+        "⚠️ Arena de Duelo não encontrada. Confira o código e tente de novo."
+    )
     joined = await client.say(B, code.lower())
-    assert "<i>Você entrou na sala." in joined.text
-    assert "👥 <b>Jogadores</b> · <code>2/2</code>" in client.screen_of(A).text
-    await client.click(B, "pvp:rm:ready")
+    assert "🔵 <b>Time B</b> · <code>1/1</code>" in joined.text
+    assert "🔵 <b>Time B</b> · <code>1/1</code>" in client.screen_of(A).text
     started = await client.click(A, "pvp:rm:start")
     assert "🤝" in started.text and "Histórico" not in started.text
     assert "🤝" in client.screen_of(B).text

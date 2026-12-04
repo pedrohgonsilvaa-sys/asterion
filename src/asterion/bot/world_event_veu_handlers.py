@@ -16,6 +16,7 @@ from asterion.bot.world_event_veu_ui import (
     ACTION_REGISTERED,
     error_text,
     render_ally_targets,
+    render_calendar,
     render_events_menu,
     render_notice,
     render_nucleus,
@@ -70,6 +71,11 @@ def veu_event_router(
     async def events_menu(query: CallbackQuery) -> None:
         """🌌 Eventos (decisão do autor 2026-11-26 §33.1): Despertar e Ruptura."""
         await show(query, render_events_menu())
+
+    @router.callback_query(F.data == "wev:cal")
+    async def calendar(query: CallbackQuery) -> None:
+        """📅 Calendário dos Eventos (Fase C3 §22.2): horários reais do código."""
+        await show(query, render_calendar())
 
     @router.callback_query(F.data == "veu:hub")
     async def hub(query: CallbackQuery) -> None:
