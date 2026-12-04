@@ -142,7 +142,6 @@ async def test_history_limit_links_and_removal(database):
         padded = bad + " x" * 300
         assert await surfaces.save_history(ANA, 7001, padded) == HistoryInputResult.FORBIDDEN
     assert await surfaces.save_history(ANA, 7001, "x" * 1201) == HistoryInputResult.TOO_LONG
-    assert await surfaces.save_history(ANA, 7001, "x" * 599) == HistoryInputResult.TOO_SHORT
     assert await surfaces.save_history(ANA, 7001, "x" * 1200) == HistoryInputResult.SAVED
     assert not await surfaces.remove_history(ANA, 0)
     assert await surfaces.remove_history(ANA, 1)

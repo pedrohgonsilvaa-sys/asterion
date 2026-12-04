@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
+from asterion.domain.item_names import material_emoji
 
 
 def _value(entry: Any, key: str, default: Any = None) -> Any:
@@ -188,13 +189,10 @@ def _effect_line(attribute: str, potency: Any) -> str:
     return _field(emoji, "Efeito", _effect_text(attribute, potency))
 
 
-def rune_title(family: str) -> str:
-    from asterion.application.inventory import REGIONAL_RUNE_TITLES
-    from asterion.domain.equipment_modifications import RUNE_FAMILIES
+def rune_title(family: str, grade: int | None = None) -> str:
+    from asterion.domain.item_names import rune_title as _rune_title
 
-    if family in RUNE_FAMILIES:
-        return RUNE_FAMILIES[family][1]
-    return REGIONAL_RUNE_TITLES.get(family, f"Runa de {family}")
+    return _rune_title(family, grade)
 
 
 def rune_attribute(family: str) -> str:
@@ -502,7 +500,8 @@ def render_reroll_preview(preview: Any, *, index: int) -> Screen:
 def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Screen:
     item_id = preview.item.item_instance_id.hex
     materials = "\n".join(
-        f"🧱 <code>{_label(material)} ×{_amount(_value(material, 'quantity', 0))}</code>"
+        f"{material_emoji(_label(material))} "
+        f"<code>{_label(material)} ×{_amount(_value(material, 'quantity', 0))}</code>"
         + (" · Vinculado" if _value(material, "bound", False) else "")
         for material in _value(preview.details, "materials", ())
     )

@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.domain.arena import PLACEMENT_MATCHES, elo_for
+from asterion.domain.calendar_cycles import CYCLE_TIMEZONE
 from asterion.domain.social import (
     MAX_STORY_CHARACTERS,
     STORY_SHARE_COOLDOWN,
@@ -151,8 +152,14 @@ class SocialService:
 
     # ---------------------------------------------------------------- Relatos
 
-    async def share_story(self, actor: int, *, now: datetime | None = None) -> RelatoView:
-        """Reserve the snapshot; the caller posts it and then attaches or reverts."""
+    async def share_story(
+        self, actor: int, *, now: datetime | None = None, daily: bool = False
+    ) -> RelatoView:
+        """Reserve the snapshot; the caller posts it and then attaches or reverts.
+
+        ``daily``: Divulgar História da tela História, 1 vez por dia (Fase C1), contado
+        pelo dia de Brasília; sem ``daily`` vale a Recarga do Compartilhar.
+        """
         now = _utcnow(now)
         async with self.sessions.begin() as session:
             character = await self._actor(session, actor, lock=True)
@@ -170,7 +177,10 @@ class SocialService:
             last = await session.scalar(
                 select(func.max(Relato.created_at)).where(Relato.character_id == character.id)
             )
-            if last is not None and now < last + STORY_SHARE_COOLDOWN:
+            if daily:
+                if last is not None and _local_day(last) == _local_day(now):
+                    raise SocialError("share_daily")
+            elif last is not None and now < last + STORY_SHARE_COOLDOWN:
                 raise SocialError("share_cooldown", last + STORY_SHARE_COOLDOWN)
             relato = Relato(
                 id=uuid4(),
@@ -349,3 +359,7 @@ class ContentModerationAdmin:
 
 def _utcnow(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
+
+def _local_day(moment: datetime):
+    """Dia do calendário em Brasília (o mesmo fuso dos ciclos do jogo)."""
+    return moment.astimezone(CYCLE_TIMEZONE).date()

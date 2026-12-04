@@ -1,7 +1,7 @@
 """Padrão visual global do Bloco UI 1 (v1.1.0 §1), em HTML do Telegram.
 
 Títulos em negrito, narrativas em itálico, valores numéricos em monoespaçado,
-barras de 10 segmentos, bloco de Recompensas sem linha vazia e retorno
+barras de 10 segmentos, bloco de Recompensas com uma linha vazia após o título e retorno
 ``↩️ Retornar``. Só formatação: nenhum número de jogo nasce aqui.
 """
 
@@ -14,8 +14,11 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.domain.creation import STARTING_CHARACTER_TITLE
+from asterion.domain.item_names import material_emoji
 
 BACK_LABEL = "↩️ Retornar"
+HOME_LABEL = "🏠 Menu Principal"
+HOME_CALLBACK = "menu:back"
 BAR_SEGMENTS = 10
 HP_FILL, VIGOR_FILL, XP_FILL = "🟩", "🟨", "🟦"
 REWARDS_HEADING = "🎁 <b>Recompensas:</b>"
@@ -79,14 +82,14 @@ def reward_html(line: str) -> str:
     item = _LEGACY_ITEM.match(line)
     if item:
         name, quantity = item.groups()
-        return f"📦 {mono(f'{quantity} {name}')}"
+        return f"{material_emoji(name, '📦')} {mono(f'{quantity} {name}')}"
     return escape(line)
 
 
 def rewards(lines: Iterable[str]) -> str:
-    """``🎁 Recompensas:`` com os itens logo abaixo, sem linha em branco."""
+    """``🎁 Recompensas:``, uma linha em branco e os itens (Fase C1, vale no jogo todo)."""
     items = [line for line in lines if line]
-    return "\n".join([REWARDS_HEADING, *items]) if items else ""
+    return "\n".join([REWARDS_HEADING, "", *items]) if items else ""
 
 
 def button(label: str, callback: str) -> InlineKeyboardButton:
@@ -95,6 +98,16 @@ def button(label: str, callback: str) -> InlineKeyboardButton:
 
 def back(callback: str) -> list[InlineKeyboardButton]:
     return [button(BACK_LABEL, callback)]
+
+
+def home() -> list[InlineKeyboardButton]:
+    """``🏠 Menu Principal``: último botão das telas da Fase C1."""
+    return [button(HOME_LABEL, HOME_CALLBACK)]
+
+
+def back_home(callback: str) -> list[list[InlineKeyboardButton]]:
+    """``↩️ Retornar`` e ``🏠 Menu Principal``, um abaixo do outro."""
+    return [back(callback), home()]
 
 
 def column(*buttons: InlineKeyboardButton) -> list[list[InlineKeyboardButton]]:

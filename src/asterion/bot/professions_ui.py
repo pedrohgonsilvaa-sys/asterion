@@ -16,6 +16,7 @@ from asterion.application.crafting import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
     PROFESSION_IDS,
@@ -178,7 +179,10 @@ def render_recipe_list(
 
 
 def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
-    return [f"🧱 {escape(item.name)} · {item.owned}/{item.required}" for item in ingredients]
+    return [
+        f"{material_emoji(item.name)} {escape(item.name)} · {item.owned}/{item.required}"
+        for item in ingredients
+    ]
 
 
 def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Screen:

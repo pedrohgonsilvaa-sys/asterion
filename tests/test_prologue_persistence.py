@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from asterion.application.prologue import PrologueService
 from asterion.application.world import WorldService
+from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.creation import PROLOGUE
 from asterion.domain.creation import RULESET as CHARACTER_RULESET
 from asterion.domain.prologue import (
@@ -34,6 +35,8 @@ from asterion.infrastructure.db.models import (
     RewardGrant,
     WorldState,
 )
+
+FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 
 @pytest.fixture
@@ -263,7 +266,7 @@ async def test_victory_grants_exactly_once_and_persists_hp(prologue, database):
     await character(database)
     won = await win(prologue, await prologue.enter(1))
     remaining_hp = won.combat.fighters["player"].hp
-    assert won.stage == POST_COMBAT_STAGE and won.xp == REWARD_XP
+    assert won.stage == POST_COMBAT_STAGE and won.xp == REWARD_XP + FEAT_XP
     attempts = await asyncio.gather(
         *(
             PrologueService(database[1], "ocaso", PROFILE).action(
@@ -281,7 +284,7 @@ async def test_victory_grants_exactly_once_and_persists_hp(prologue, database):
         stored = await session.scalar(select(Character))
         activity = await session.scalar(select(GameActivity))
         grant = await session.scalar(select(RewardGrant))
-        assert stored.xp == 320 < LEVEL_TWO_XP and stored.level == 1
+        assert stored.xp == 320 + FEAT_XP < LEVEL_TWO_XP and stored.level == 1
         assert stored.hp == remaining_hp and stored.max_hp > stored.hp
         assert stored.stage == POST_COMBAT_STAGE
         assert activity.status == "completed"
@@ -336,10 +339,12 @@ async def test_concurrent_reward_attempt_has_single_grant(prologue, database):
             for service in services
         )
     )
-    assert all(result.xp == 320 and result.stage == POST_COMBAT_STAGE for result in results)
+    assert all(
+        result.xp == 320 + FEAT_XP and result.stage == POST_COMBAT_STAGE for result in results
+    )
     async with database[1]() as session:
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 1
-        assert (await session.scalar(select(Character))).xp == 320
+        assert (await session.scalar(select(Character))).xp == 320 + FEAT_XP
 
 
 async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
@@ -350,7 +355,7 @@ async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
 
     assert defeated.combat.result == "defeat"
     assert defeated.stage == POST_COMBAT_STAGE
-    assert defeated.xp == 0
+    assert defeated.xp == FEAT_XP
     brazier = await WorldService(database[1], "ocaso").resume(1)
     assert brazier is not None and brazier.kind == "brazier"
 
@@ -360,7 +365,7 @@ async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
         assert activity.status == "completed"
         assert stored.stage == POST_COMBAT_STAGE
         assert stored.ruleset_version == CHARACTER_RULESET
-        assert stored.xp == 0
+        assert stored.xp == FEAT_XP
         assert stored.hp == 0
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 0
         assert await session.scalar(
@@ -418,13 +423,12 @@ async def test_legacy_failed_prologue_is_reconciled_once_without_xp(prologue, da
         assert activity.status == "completed"
         assert stored.stage == POST_COMBAT_STAGE
         assert stored.ruleset_version == CHARACTER_RULESET
-        assert stored.xp == 0 and stored.hp == 0
+        assert stored.xp == FEAT_XP and stored.hp == 0
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 0
         assert await session.scalar(select(func.count()).select_from(Brazier)) == 1
         assert await session.scalar(select(func.count()).select_from(WorldState)) == 1
         # Estrada + os quatro Locais que nascem descobertos (decisão do autor).
         assert await session.scalar(select(func.count()).select_from(LocationDiscovery)) == 5
-
 
 
 async def test_only_exact_legacy_failed_defeat_is_reconciled(prologue, database):

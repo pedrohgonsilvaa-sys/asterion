@@ -465,7 +465,7 @@ async def test_finalization_pays_once_and_separates_collective_from_individual(d
     result = await service.last_result(A)
     assert isinstance(result, OathCycleResultView)
     assert result.tier == 2 and result.eligible and result.treasury == 4_000
-    assert any("Fragmento" in item.name for item in result.items)
+    assert any("Pó de Têmpera" in item.name for item in result.items)
     other = await service.last_result(B)
     assert other.participated and not other.eligible and other.crowns == 0
 

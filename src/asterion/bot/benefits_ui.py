@@ -215,7 +215,7 @@ def render_promo_result(code: str, granted: Granted) -> Screen:
         _html(
             "🎟️ <b>Código de Asterion</b>",
             "<i>Código resgatado com sucesso.</i>",
-            "\n".join(["🎁 <b>Recompensas:</b>", *lines]) if lines else None,
+            "\n".join(["🎁 <b>Recompensas:</b>", "", *lines]) if lines else None,
         ),
         _IMAGE,
         _keyboard([_BACK]),

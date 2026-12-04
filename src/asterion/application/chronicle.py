@@ -27,6 +27,7 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import EngagementError, Granted, GrantedItem, grant_bundle
@@ -901,11 +902,14 @@ class ChronicleService:
             )
         ).all()
         for character_id in characters:
-            await session.execute(
+            inserted = await session.scalar(
                 insert(Achievement)
                 .values(id=uuid4(), character_id=character_id, achievement_id=ANSWER_FEAT)
                 .on_conflict_do_nothing()
+                .returning(Achievement.id)
             )
+            if inserted is not None:
+                await grant_achievement_rewards(session, character_id, ANSWER_FEAT)
 
     async def _round_votes(self, session, cycle, round_: str, electorate) -> list[Outcome]:
         if not electorate:

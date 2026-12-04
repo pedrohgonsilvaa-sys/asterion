@@ -9,6 +9,7 @@ from enum import StrEnum
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.item_names import rune_title
 
 D = Decimal
 
@@ -122,31 +123,31 @@ MATERIAL_NAMES = {
     HERB: "Erva Cinzenta",
     RESIDUE: "Resíduo do Ocaso",
     CATALYST_I: "Catalisador de Elite I",
-    FRAGMENT_I: "Fragmento de Aprimoramento I",
-    CRYPT_CORE: "Núcleo da Cripta do Ocaso",
-    GALLERIES_CORE: "Núcleo das Galerias do Vigia",
-    VIGIA_CORE: "Núcleo do Vigia Partido",
-    MATRIARCH_CORE: "Núcleo da Matriarca das Raízes",
-    FOSSO_CORE: "Núcleo do Fosso das Raízes",
-    SANCTUARY_CORE: "Núcleo do Nó Antigo",
+    FRAGMENT_I: "Pó de Têmpera I",
+    CRYPT_CORE: "Brasa Sepulcral",
+    GALLERIES_CORE: "Lanterna Morta",
+    VIGIA_CORE: "Olho Partido",
+    MATRIARCH_CORE: "Semente Mãe",
+    FOSSO_CORE: "Raiz Funda",
+    SANCTUARY_CORE: "Nó Vivo",
     NARETH_BRONZE: "Bronze de Marco",
     NARETH_LEATHER: "Couro de Horizonte",
     NARETH_HERB: "Erva de Vento",
     NARETH_POWDER: "Pó de Eixo",
     NARETH_CATALYST_III: "Catalisador de Elite III",
-    NARETH_FRAGMENT_III: "Fragmento de Aprimoramento III",
-    NARETH_GALLERIES_CORE: "Núcleo das Galerias do Meridiano",
-    NARETH_OBSERVATORY_CORE: "Núcleo do Observatório Afundado",
-    NARETH_ARCHON_CORE: "Núcleo do Arconte Invertido",
+    NARETH_FRAGMENT_III: "Pó de Têmpera III",
+    NARETH_GALLERIES_CORE: "Agulha Cega",
+    NARETH_OBSERVATORY_CORE: "Lente Submersa",
+    NARETH_ARCHON_CORE: "Coroa Invertida",
     VARZEAS_IRON: "Ferro de Salmoura",
     VARZEAS_LEATHER: "Couro de Várzea",
     VARZEAS_REAGENT: "Junco Ferruginoso",
     VARZEAS_ESSENCE: "Soro Antigo",
     VARZEAS_CATALYST_IV: "Catalisador de Elite IV",
-    VARZEAS_FRAGMENT_IV: "Fragmento de Aprimoramento IV",
-    VARZEAS_INFIRMARY_CORE: "Núcleo da Enfermaria Afundada",
-    VARZEAS_CISTERN_CORE: "Núcleo da Cisterna de Transferência",
-    VARZEAS_MATRIX_CORE: "Núcleo da Matriz Rubra",
+    VARZEAS_FRAGMENT_IV: "Pó de Têmpera IV",
+    VARZEAS_INFIRMARY_CORE: "Febre Afogada",
+    VARZEAS_CISTERN_CORE: "Gota Turva",
+    VARZEAS_MATRIX_CORE: "Pulso Rubro",
     "material.altos.ferro_contrapeso": "Ferro de Contrapeso",
     "material.altos.couro_escarpa": "Couro de Escarpa",
     "material.altos.liquen_pedreira": "Líquen de Pedreira",
@@ -156,28 +157,28 @@ MATERIAL_NAMES = {
     "material.confins.musgo_limiar": "Musgo de Limiar",
     "material.confins.po_referencia": "Pó de Referência",
     "material.tdo.catalisador_elite_vi": "Catalisador de Elite VI",
-    FRAGMENT_V: "Fragmento de Aprimoramento V",
-    "material.tdo.fragmento_aprimoramento_vi": "Fragmento de Aprimoramento VI",
-    "material.special.confins.core.arquivo_retorno": "Núcleo do Arquivo do Retorno",
-    "material.special.confins.core.camara_contradicoes": "Núcleo da Câmara das Contradições",
+    FRAGMENT_V: "Pó de Têmpera V",
+    "material.tdo.fragmento_aprimoramento_vi": "Pó de Têmpera VI",
+    "material.special.confins.core.arquivo_retorno": "Folha do Retorno",
+    "material.special.confins.core.camara_contradicoes": "Eco Contrário",
     CATALYST_V: "Catalisador de Elite V",
-    ALTOS_COLOSSUS_CORE: "Núcleo do Colosso Cinéreo",
-    ALTOS_PEDREIRA_CORE: "Núcleo da Pedreira do Contrapeso",
-    ALTOS_BASTILHA_CORE: "Núcleo da Bastilha Profunda",
+    ALTOS_COLOSSUS_CORE: "Peito do Colosso",
+    ALTOS_PEDREIRA_CORE: "Pedra-Lastro",
+    ALTOS_BASTILHA_CORE: "Chave Funda",
     VDE_IRON: "Ferro Enredado",
     VDE_LEATHER: "Couro Musgoso",
     VDE_HERB: "Erva de Turfa",
     VDE_RESIN: "Resina Enredada",
     VDE_CATALYST_II: "Catalisador de Elite II",
-    VDE_FRAGMENT_II: "Fragmento de Aprimoramento II",
+    VDE_FRAGMENT_II: "Pó de Têmpera II",
     # O Despertar dos Flagelos (especificação V1.0.0 §3): material específico de cada Flagelo.
     # Mesmo texto de ``domain/flagelos.py`` (o teste de catálogo confere).
-    "material.flagelo.fragmento_cinza_condensada": "Fragmento de Cinza Condensada",
-    "material.flagelo.fibra_laco_morto": "Fibra do Laço Morto",
-    "material.flagelo.marco_meridiano_partido": "Marco do Meridiano Partido",
-    "material.flagelo.coagulo_salmoura_rubra": "Coágulo de Salmoura Rubra",
+    "material.flagelo.fragmento_cinza_condensada": "Cinza Densa",
+    "material.flagelo.fibra_laco_morto": "Laço Morto",
+    "material.flagelo.marco_meridiano_partido": "Marco Partido",
+    "material.flagelo.coagulo_salmoura_rubra": "Coágulo Rubro",
     "material.flagelo.peso_fraturado": "Peso Fraturado",
-    "material.flagelo.fragmento_leitura_incompativel": "Fragmento de Leitura Incompatível",
+    "material.flagelo.fragmento_leitura_incompativel": "Leitura Avessa",
 }
 
 SLOT_ECONOMY_SW = {
@@ -1259,7 +1260,7 @@ def _rune_recipes() -> list[RecipeDefinition]:
                 RecipeDefinition(
                     recipe_id=f"recipe.tdo.artificer.rune.{family_id}.{rarity_ids[rarity]}",
                     profession_id="artificer",
-                    name=f"Runa da {family}",
+                    name=rune_title(family, 1),
                     output_kind="rune",
                     required_level=required_level,
                     rarity=rarity,
@@ -1284,14 +1285,14 @@ def _rune_recipes() -> list[RecipeDefinition]:
 
 def _vde_rune_recipes() -> list[RecipeDefinition]:
     families = (
-        ("espinho", "Espinho", "Runa do Espinho", "ATQ"),
-        ("casca", "Casca", "Runa da Casca", "DEF"),
-        ("copas", "Copas", "Runa das Copas", "AGI"),
-        ("no", "Nó", "Runa do Nó", "PER"),
-        ("cacada", "Caçada", "Runa da Caçada", "CRIT"),
-        ("seiva", "Seiva", "Runa da Seiva", "HP"),
-        ("nevoa", "Névoa", "Runa da Névoa", "Esquiva"),
-        ("raizes", "Raízes", "Runa das Raízes", "Bloqueio"),
+        ("espinho", "Espinho", "Acúleo", "ATQ"),
+        ("casca", "Casca", "Carapaça Velha", "DEF"),
+        ("copas", "Copas", "Salto das Copas", "AGI"),
+        ("no", "Nó", "Nó Certeiro", "PER"),
+        ("cacada", "Caçada", "Presa da Forca", "CRIT"),
+        ("seiva", "Seiva", "Seiva Negra", "HP"),
+        ("nevoa", "Névoa", "Bruma Funda", "Esquiva"),
+        ("raizes", "Raízes", "Raiz Mestra", "Bloqueio"),
     )
     recipes = []
     for family_id, family, name, stat in families:
@@ -1329,14 +1330,14 @@ def _vde_rune_recipes() -> list[RecipeDefinition]:
 
 def _nareth_rune_recipes() -> list[RecipeDefinition]:
     families = (
-        ("Meridiano", "Runa do Meridiano", "ATQ"),
-        ("Prumo", "Runa do Prumo", "DEF"),
-        ("Horizonte", "Runa do Horizonte", "AGI"),
-        ("Marco", "Runa do Marco", "PER"),
-        ("Distância", "Runa da Distância", "CRIT"),
-        ("Abrigo", "Runa do Abrigo", "HP"),
-        ("Desvio", "Runa do Desvio", "Esquiva"),
-        ("Referência", "Runa da Referência", "Bloqueio"),
+        ("Meridiano", "Lança do Meridiano", "ATQ"),
+        ("Prumo", "Prumo Firme", "DEF"),
+        ("Horizonte", "Vento Aberto", "AGI"),
+        ("Marco", "Marco Zero", "PER"),
+        ("Distância", "Estrela Distante", "CRIT"),
+        ("Abrigo", "Tenda Antiga", "HP"),
+        ("Desvio", "Miragem", "Esquiva"),
+        ("Referência", "Muro de Eixo", "Bloqueio"),
     )
     recipes = []
     for family, name, stat in families:
@@ -1375,14 +1376,14 @@ def _nareth_rune_recipes() -> list[RecipeDefinition]:
 
 def _varzeas_rune_recipes() -> list[RecipeDefinition]:
     families = (
-        ("dike", "Dique", "Runa do Dique", "ATQ"),
-        ("containment", "Contenção", "Runa da Contenção", "DEF"),
-        ("reed", "Junco", "Runa do Junco", "AGI"),
-        ("triage", "Triagem", "Runa da Triagem", "PER"),
-        ("emergency", "Emergência", "Runa da Emergência", "CRIT"),
-        ("restitution", "Restituição", "Runa da Restituição", "HP"),
-        ("margin", "Margem", "Runa da Margem", "Esquiva"),
-        ("valve", "Válvula", "Runa da Válvula", "Bloqueio"),
+        ("dike", "Dique", "Rompe-Dique", "ATQ"),
+        ("containment", "Contenção", "Comporta", "DEF"),
+        ("reed", "Junco", "Junco Ligeiro", "AGI"),
+        ("triage", "Triagem", "Lanceta", "PER"),
+        ("emergency", "Emergência", "Sangria", "CRIT"),
+        ("restitution", "Restituição", "Sutura", "HP"),
+        ("margin", "Margem", "Correnteza", "Esquiva"),
+        ("valve", "Válvula", "Eclusa", "Bloqueio"),
     )
     recipes = []
     for family_id, family, name, stat in families:

@@ -1111,7 +1111,7 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     text = blocks(
         title,
         f"<i>{body}</i>",
-        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+        "\n".join(["🎁 <b>Recompensas:</b>", "", *reward_lines]),
     )
     return Screen(text, image, _discovery_keyboard(view), parse_mode="HTML")
 
@@ -1162,7 +1162,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
         f"<i>{body}</i>",
         "\n".join(
             [
-                "🎁 <b>Recompensas:</b>",
+                "🎁 <b>Recompensas:</b>", "",
                 f"🔍 <b>Descoberta</b> · <code>Passagem para {region_name}</code>",
                 f"🔥 <code>{brazier_name}</code>",
             ]
@@ -1196,7 +1196,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
         f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
-        "\n".join(["🎁 <b>Recompensas:</b>", *reward_lines]),
+        "\n".join(["🎁 <b>Recompensas:</b>", "", *reward_lines]),
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
     rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]

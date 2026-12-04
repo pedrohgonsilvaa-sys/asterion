@@ -134,14 +134,14 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
     ]
     assert len(recipes) == 16
     assert {recipe.name for recipe in recipes} == {
-        "Runa do Espinho",
-        "Runa da Casca",
-        "Runa das Copas",
-        "Runa do Nó",
-        "Runa da Caçada",
-        "Runa da Seiva",
-        "Runa da Névoa",
-        "Runa das Raízes",
+        "Acúleo",
+        "Carapaça Velha",
+        "Salto das Copas",
+        "Nó Certeiro",
+        "Presa da Forca",
+        "Seiva Negra",
+        "Bruma Funda",
+        "Raiz Mestra",
     }
     assert {recipe.grade for recipe in recipes} == {2}
     assert {recipe.rarity for recipe in recipes} == {"Rara", "Épica"}

@@ -1,7 +1,8 @@
 """Descrições dos itens exibidas no detalhe (em itálico, logo abaixo do título).
 
-A descrição da Adaga é a aprovada pelo autor (2026-11-28); as demais seguem o mesmo
-tom e foram escritas por tipo de item. Uma descrição própria do item (``lore``)
+A descrição da Adaga é a aprovada pelo autor (2026-11-28); as demais vêm dos moldes
+da Fase C1 (2026-12-03). Os Consumíveis terminam dizendo o que fazem.
+Uma descrição própria do item (``lore``)
 sempre tem prioridade sobre estas.
 """
 
@@ -13,124 +14,137 @@ WEAPON_FORM_DESCRIPTIONS = {
         "favorece movimentos ágeis em combate."
     ),
     "Espada": (
-        "Uma lâmina equilibrada, forjada para cortes firmes e respostas rápidas. Serve a "
-        "quem prefere o confronto direto."
+        "Aço reto, com o peso bem dividido entre o fio e o punho. É a arma de quem encara "
+        "o inimigo de frente e responde a cada golpe com outro."
     ),
     "Machado": (
-        "Uma lâmina larga e pesada, feita para golpes que partem a defesa do inimigo. Cada "
-        "movimento carrega o peso do aço."
+        "Uma lâmina larga presa a um cabo grosso, feita para abrir escudos e costelas. "
+        "Cada golpe carrega o peso do aço e a vontade de quem não pretende recuar."
     ),
     "Martelo": (
-        "Uma cabeça maciça presa a um cabo resistente. Seus golpes quebram a postura do "
-        "adversário pela pura força do impacto."
+        "Uma cabeça de ferro maciço que não corta, esmaga. Quando desce, a postura do "
+        "inimigo cede junto com o osso."
     ),
     "Maça": (
-        "Uma arma de cabeça reforçada, feita para esmagar armaduras. Cada pancada abala "
-        "quem a recebe, mesmo protegido."
+        "Ferro reforçado com rebites, feito para amassar armaduras por dentro. Mesmo "
+        "protegido, quem recebe a pancada sente o eco dela nos ossos."
     ),
     "Lança": (
-        "Uma haste longa com ponta afiada, feita para manter o inimigo à distância. Seu "
-        "alcance favorece estocadas precisas."
+        "Uma haste longa com ponta de ferro, feita para manter a ameaça a um passo de "
+        "distância. Quem a empunha escolhe onde a luta começa."
     ),
     "Arco": (
-        "Uma arma de disparo feita de madeira flexível e corda tensa. Exige calma e "
-        "pontaria para que cada flecha encontre o alvo."
+        "Madeira curvada e corda tensa, silenciosas como a respiração de quem mira. Cada "
+        "flecha pede calma; a pressa só acerta o vento."
     ),
     "Besta": (
-        "Uma arma de disparo de mecanismo firme e travado. Seus virotes atravessam "
-        "defesas com força constante."
+        "Um mecanismo de trava firme que dispara virotes curtos e pesados. Não exige braço "
+        "forte, só olho frio e o momento certo de soltar."
     ),
     "Cajado": (
-        "Uma haste longa que ajuda a canalizar a vontade de quem a empunha. Serve de apoio "
-        "para técnicas que pedem foco."
+        "Uma haste de madeira escura, polida pelas mãos de quem veio antes. Na ponta, o "
+        "veio se fecha num nó onde a vontade se acumula, e quem sabe escutar sente o "
+        "cajado responder antes do gesto."
     ),
     "Chakram": (
-        "Um aro de lâmina afiada, feito para ser arremessado e recolhido com precisão. "
-        "Seus giros traçam cortes inesperados."
+        "Um aro de aço com o fio voltado para fora, feito para girar no ar e voltar à mão. "
+        "O corte vem de onde o inimigo não espera."
     ),
     "Lâmina Dupla": (
-        "Duas lâminas unidas por uma única empunhadura, feitas para golpes encadeados. "
-        "Exigem ritmo e domínio do movimento."
+        "Duas lâminas presas a um mesmo punho, uma em cada ponta. Exigem ritmo: quem para "
+        "no meio do movimento abre a própria guarda."
     ),
     "Alabarda": (
-        "Uma arma de haste longa com lâmina e gancho. Combina alcance e peso para golpes "
-        "amplos e decisivos."
+        "Uma haste longa que termina em lâmina de machado e gancho. Mantém o inimigo longe "
+        "e, quando o alcança, o derruba."
     ),
     "Azagaia": (
-        "Uma lança curta e leve, equilibrada para o arremesso. Voa rápido e firme até o "
-        "ponto escolhido."
+        "Uma lança curta, equilibrada para o arremesso. Voa reta e rápida, e a ferida que "
+        "deixa costuma ser a primeira de muitas."
     ),
     "Cetro": (
-        "Uma haste curta e ornada, símbolo de autoridade e foco. Concentra a energia de "
-        "quem a conduz."
+        "Uma haste curta e ornada, mais antiga que o nome de quem a forjou. Concentra a "
+        "vontade como uma lente concentra a luz."
     ),
     "Orbe": (
-        "Uma esfera polida que reúne e guia energias instáveis. Responde à concentração de "
-        "quem a sustenta."
+        "Uma esfera de pedra polida que guarda um brilho fraco por dentro. Responde ao "
+        "foco de quem a segura e se agita quando a concentração vacila."
     ),
     "Escudo": (
-        "Uma peça firme e resistente, feita para aparar golpes e proteger quem avança. "
-        "Seu peso sustenta a postura defensiva."
+        "Madeira reforçada com ferro, marcada por golpes que não chegaram ao corpo. É a "
+        "parede que você carrega quando não há outra."
     ),
 }
+
+
 
 EQUIPMENT_SLOT_DESCRIPTIONS = {
     "Cabeça": (
-        "Uma proteção para a cabeça, feita para amortecer impactos e manter a atenção "
-        "firme em meio ao combate."
+        "Uma proteção para a cabeça, feita para aguentar a pancada que você não viu "
+        "chegar. Sob ela, o mundo fica mais estreito e mais seguro."
     ),
     "Torso": (
-        "Uma peça robusta que cobre o tronco, feita para absorver golpes sem limitar os "
-        "movimentos de quem a veste."
+        "Uma peça que cobre o peito e as costas, onde os golpes mais pesados procuram "
+        "abrigo. Pesa nos ombros, mas pesa menos que uma ferida aberta."
     ),
     "Mãos": (
-        "Uma proteção para as mãos, feita para dar firmeza à empunhadura e resguardar "
-        "contra cortes e impactos."
+        "Luvas grossas que firmam a empunhadura e guardam os dedos do fio alheio. Mãos "
+        "protegidas não tremem quando a luta aperta."
     ),
     "Pés": (
-        "Um calçado resistente, feito para sustentar longas jornadas e manter o equilíbrio "
-        "em terrenos hostis."
+        "Botas de sola grossa, feitas para estradas de pedra, lama e cinza. Quem tem os "
+        "pés firmes não cai no primeiro empurrão."
     ),
     "Acessório": (
-        "Um adorno discreto que acompanha o aventureiro em suas jornadas. Pequeno, mas "
-        "útil para quem sabe aproveitá-lo."
+        "Um adorno pequeno, quase esquecido entre as roupas. Ainda assim, nos momentos que "
+        "importam, ele pesa a seu favor."
     ),
     "Artefato": (
-        "Um objeto antigo que guarda uma força própria. Quem o carrega sente sua presença "
-        "durante os confrontos."
+        "Um objeto antigo que guarda uma força própria, morna ao toque. Ninguém sabe ao "
+        "certo quem o fez, só que ele ainda não terminou o que começou."
     ),
 }
 
+
+
 CONSUMABLE_DESCRIPTIONS = {
     "healing": (
-        "Um preparo de ervas e essências que fecha ferimentos recentes. Seu efeito é "
-        "imediato e basta o gesto de ingeri-lo."
+        "Um frasco de vidro grosso, selado com cera escura. O líquido é vermelho e "
+        "espesso, cheira a ferro e erva amarga; desce queimando e, por um instante, a "
+        "carne aberta lembra como se fechar. Recupera 22% do seu HP Máximo."
     ),
     "purification": (
         "Uma essência clara que dissolve males que ainda se agarram ao corpo. Limpa o "
-        "organismo de maldições passageiras."
+        "organismo de maldições passageiras. Remove 1 efeito negativo de você."
     ),
     "antidote": (
         "Um preparo amargo que combate venenos e queimaduras persistentes. Interrompe o "
-        "mal antes que ele consuma quem o sofre."
+        "mal antes que ele consuma quem o sofre. Remove 1 efeito de dano contínuo (Veneno, "
+        "Sangramento ou Queimadura) de você."
     ),
     "vigor": (
         "Uma infusão forte que devolve fôlego a quem já cansou de caminhar. Renova a "
-        "disposição para a jornada."
+        "disposição para a jornada. Recupera 25% do seu Vigor máximo; só pode ser usado "
+        "fora de combate e com o Vigor abaixo da metade."
     ),
     "protection": (
         "Um tônico que endurece o corpo por instantes, formando uma camada de proteção "
-        "contra o próximo golpe."
+        "contra o próximo golpe. Cria em você uma Barreira de 12% do seu HP Máximo por 2 "
+        "turnos."
     ),
     "dispeller": (
         "Um pó volátil lançado contra o inimigo, capaz de desfazer proteções e "
-        "fortalecimentos que ele sustenta."
+        "fortalecimentos que ele sustenta. Remove 1 efeito positivo removível do inimigo; "
+        "se o efeito acumular, ele perde 1 Acúmulo."
     ),
     "warding": (
         "Um amuleto de uso único que guarda o portador contra a primeira influência hostil "
-        "que o alcançar."
+        "que o alcançar. Por 2 turnos, bloqueia o primeiro efeito negativo removível que "
+        "tentar atingir você; o dano do golpe continua normalmente."
     ),
 }
+
+
 
 RUNE_DESCRIPTION = (
     "Um fragmento gravado com símbolos antigos, feito para ser encaixado em equipamentos. "

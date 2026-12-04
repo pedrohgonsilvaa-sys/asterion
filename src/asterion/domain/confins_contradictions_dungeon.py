@@ -35,7 +35,7 @@ CONFINS_CONTRADICOES_FIRST_CLEAR_PREFIX = (
 )
 CONFINS_CONTRADICOES_REWARD_PREFIX = f"{CONFINS_CONTRADICOES_FAMILY_ID}.run."
 CONFINS_CONTRADICOES_CORE_ID = "material.special.confins.core.camara_contradicoes"
-CONFINS_CONTRADICOES_CORE_NAME = "Núcleo da Câmara das Contradições"
+CONFINS_CONTRADICOES_CORE_NAME = "Eco Contrário"
 CONFINS_CONTRADICOES_RECIPE_UNLOCK = "recipe.confins.contradicoes.guarda_duas_versoes"
 CONFINS_CONTRADICOES_RECIPE_NAME = "Guarda das Duas Versões"
 CONFINS_CONTRADICOES_BRAZIER_ID = "dungeon_bonfire.confins.contradicoes.patio_referencia"

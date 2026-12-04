@@ -48,6 +48,7 @@ from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     equipment_configuration_from_data,
 )
+from asterion.domain.item_names import material_emoji
 from asterion.domain.road import (
     ALTOS_BASTILHA_LOCATION,
     ALTOS_ESCARPA_LOCATION,
@@ -1666,13 +1667,13 @@ class RoundService(RoadService):
         labels = {
             **MATERIAL_LABELS,
             "material.tdo.catalisador_elite_i": "Catalisador de Elite I",
-            "material.tdo.fragmento_aprimoramento_i": "Fragmento de Aprimoramento I",
+            "material.tdo.fragmento_aprimoramento_i": "Pó de Têmpera I",
             "material.vde.catalisador_elite_ii": "Catalisador de Elite II",
-            "material.vde.fragmento_aprimoramento_ii": "Fragmento de Aprimoramento II",
+            "material.vde.fragmento_aprimoramento_ii": "Pó de Têmpera II",
             "material.nareth.catalisador_elite_iii": "Catalisador de Elite III",
-            "material.nareth.fragmento_aprimoramento_iii": "Fragmento de Aprimoramento III",
+            "material.nareth.fragmento_aprimoramento_iii": "Pó de Têmpera III",
             "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-            "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
+            "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
         }
         resource_icons = {
             "material.tdo.ferro_de_fuligem": "⛏️",
@@ -1732,7 +1733,9 @@ class RoundService(RoadService):
                 item[0][0],
             ),
         ):
-            icon = resource_icons.get(item_id, "🧱")
+            icon = material_emoji(
+                labels.get(item_id, item_id or ""), resource_icons.get(item_id, "🧱")
+            )
             lines.append(
                 f"{icon} {labels.get(item_id, item_id or 'Recurso')} · {quantity}"
             )

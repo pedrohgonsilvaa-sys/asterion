@@ -18,6 +18,7 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
+from asterion.domain.item_names import consumable_emoji, material_emoji
 
 RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
 RARITY_NAMES = {
@@ -178,7 +179,11 @@ def _material_line(entry: Any) -> str:
 
 
 def item_icon(entry: Any) -> str:
-    """Materiais usam sempre 🧱 nas listas aprovadas."""
+    """Materiais usam o emoji próprio (Fase C1); o 🧱 fica só no filtro Materiais."""
+    if entry.kind == "material":
+        return material_emoji(getattr(entry, "title", "") or "")
+    if entry.kind == "consumable":
+        return consumable_emoji(getattr(entry, "title", "") or "")
     return KIND_ICON.get(entry.kind, "📦")
 
 
@@ -207,7 +212,8 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
             lines.append(attributes)
         return "\n".join(lines)
     if kind == "consumable":
-        lines = [f"#{position} {warning}🧪 <b>{escape(entry.title)}</b>{quantity}"]
+        icon = consumable_emoji(entry.title)
+        lines = [f"#{position} {warning}{icon} <b>{escape(entry.title)}</b>{quantity}"]
         if line := _consumable_line(entry):
             lines.append(line)
         return "\n".join(lines)

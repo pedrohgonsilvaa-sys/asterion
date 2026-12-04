@@ -8,8 +8,9 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.active_arts import ActiveArtCharacterView
 from asterion.application.talents import TalentView
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import KEYCAPS, compact_numeric_rows, page_nav
+from asterion.bot.ui_format import KEYCAPS, back_home, page_nav
 from asterion.bot.world_ui import CLASS_EMOJI
+from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import (
     ACTIVE_ART_IDS_BY_CLASS,
     ORACULO_ART_IDS,
@@ -23,7 +24,7 @@ from asterion.domain.path_arts import (
     CARRASCO_MARCA_DA_MORTE_CHAIN,
 )
 from asterion.domain.paths import PATH_DEFINITIONS
-from asterion.domain.talent_texts import TALENT_TEXTS
+from asterion.domain.talent_texts import TALENT_EMOJI, TALENT_TEXTS
 from asterion.domain.talents import IMPLEMENTED_TALENT_LEVELS, TalentDefinition
 
 
@@ -66,17 +67,23 @@ def _class_label(character_class: str) -> str:
     }.get(character_class, character_class.title())
 
 
-TALENTS_PER_PAGE = 9
+TALENTS_PER_PAGE = 6
 TALENT_CATEGORY_EMOJI = {"Pressão": "🎋", "Resistência": "🌾", "Técnica": "🎍"}
 TALENTS_TEXT = (
-    "Talentos representam aprendizados permanentes adquiridos ao longo da jornada. "
-    "Cada escolha molda a forma como você enfrenta o mundo de Asterion."
+    "Cada luta deixa alguma coisa no corpo: um reflexo mais rápido, uma pele mais dura, "
+    "um hábito que salva a vida. Talentos são essas marcas, e uma vez escolhidos passam "
+    "a ser parte de quem você é."
 )
 TALENT_TIER_SIZE = 3
 TALENT_RESPEC_TEXT = (
-    "Seus Talentos atuais serão removidos e os Pontos de Talento gastos serão devolvidos "
-    "para que você possa escolher uma nova distribuição."
+    "Desaprender custa caro. Você esquece o que o corpo aprendeu e recupera os pontos "
+    "para escolher de novo, mas a estrada cobra pela segunda chance."
 )
+
+
+def talent_emoji(talent: TalentDefinition) -> str:
+    """Emoji próprio do Talento (Fase C1): lista, detalhe, botões e Doutrinas."""
+    return TALENT_EMOJI.get(talent.talent_id, "🌿")
 
 
 def _talent_state(view: TalentView, talent: TalentDefinition) -> tuple[str, str]:
@@ -96,44 +103,44 @@ def _talent_state(view: TalentView, talent: TalentDefinition) -> tuple[str, str]
     return "🔒", "Sem Ponto disponível"
 
 
-def _talent_button_label(number: int) -> str:
-    return KEYCAPS[number - 1] if number <= len(KEYCAPS) else str(number)
-
-
 def talent_page_of(view: TalentView, talent: TalentDefinition) -> int:
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
     return index // TALENTS_PER_PAGE
 
 
 def render_talent_list(view: TalentView, page: int = 0) -> Screen:
-    """Lista paginada (9 por página, grade 3×3); é a primeira tela de Talentos."""
+    """Lista paginada (6 por página, 2 faixas de nível); é a primeira tela de Talentos.
+
+    Cada Talento ocupa duas linhas: emoji próprio e nome; estado na linha de baixo.
+    """
     talents = view.talents
     pages = max(1, -(-len(talents) // TALENTS_PER_PAGE))
     page = min(max(page, 0), pages - 1)
     start = page * TALENTS_PER_PAGE
     version = _base36(view.combat_configuration_version)
-    lines, buttons = [], []
+    blocks, rows = [], []
     for offset, talent in enumerate(talents[start : start + TALENTS_PER_PAGE]):
-        number = start + offset + 1
         icon, state = _talent_state(view, talent)
-        # MD 04: na lista, o Talento ainda bloqueado por nível mostra só ``Nv. X``.
-        state = state.removeprefix("Requer ")
-        if offset and offset % TALENT_TIER_SIZE == 0:
-            lines.append("")  # uma linha em branco entre faixas de nível
-        lines.append(f"#{number} {icon} <b>{escape(talent.name)}</b> · {escape(state)}")
-        buttons.append(
-            _button(_talent_button_label(number), f"tal:d:{_base36(start + offset)}:{version}")
+        emoji = talent_emoji(talent)
+        blocks.append(
+            f"{emoji} <b>{escape(talent.name)}</b>\n{icon} <code>{escape(state)}</code>"
         )
-    rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
+        rows.append(
+            [
+                _button(
+                    f"{emoji} {talent.name}", f"tal:d:{_base36(start + offset)}:{version}"
+                )
+            ]
+        )
+    rows.append([_button("🌿 Redistribuição de Talentos", f"tal:respec:{version}")])
     rows.append(page_nav(page, pages, lambda target: f"tal:p:{target}"))
-    rows.append([_button("🔄 Redistribuição", f"tal:respec:{version}")])
-    rows.append([_button("↩️ Retornar", "character:root")])
+    rows.extend(back_home("character:root"))
     parts = [
         "<b>🌳 Talentos</b>",
         f"<i>{escape(TALENTS_TEXT)}</i>",
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>\n"
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
-        "\n".join(lines),
+        "\n\n".join(blocks),
     ]
     if view.foreground:
         parts.append("🔒 <b>Configuração</b> · <code>Bloqueada durante a atividade</code>")
@@ -149,18 +156,16 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     icon, state = _talent_state(view, talent)
     effect, narrative = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
     category = TALENT_CATEGORY_EMOJI.get(talent.category, "🌿")
-    parts = [f"<b>🌳 {escape(talent.name)}</b>"]
+    parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
     if narrative:
         parts.append(f"<i>{escape(narrative)}</i>")
     parts.append(
-        "\n".join(
-            (
-                f"⚔️ <b>Efeito</b> · <code>{escape(effect)}</code>",
-                f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
-                f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>",
-                f"{icon} <b>Status</b> · <code>{escape(state)}</code>",
-            )
-        )
+        f"⚔️ <b>Efeito</b> · <code>{escape(effect)}</code>\n"
+        f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>"
+    )
+    parts.append(
+        f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>\n"
+        f"{icon} <b>Status</b> · <code>{escape(state)}</code>"
     )
     rows = []
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
@@ -173,7 +178,7 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
                 )
             ]
         )
-    rows.append([_button("↩️ Retornar", f"tal:p:{index // TALENTS_PER_PAGE}")])
+    rows.extend(back_home(f"tal:p:{index // TALENTS_PER_PAGE}"))
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
 
 
@@ -182,17 +187,18 @@ def render_talent_respec(view: TalentView) -> Screen:
     can_confirm = bool(view.choices) and not view.foreground and view.crowns >= cost
     cost_text = f"{cost:,} Coroas".replace(",", ".")
     parts = [
-        "<b>🌳 Redistribuição de Talentos</b>",
+        "<b>🌿 Redistribuição de Talentos</b>",
         f"<i>{escape(TALENT_RESPEC_TEXT)}</i>",
         f"🌿 <b>Pontos Recuperados</b> · <code>{len(view.choices)}</code>\n"
         f"🪙 <b>Custo</b> · <code>{escape(cost_text)}</code>",
     ]
+    # Um aviso só, quando não dá para confirmar (molde C1 §6.3).
     if view.foreground:
-        parts.append("🔒 <b>Configuração</b> · <code>Bloqueada durante a atividade</code>")
-    elif view.crowns < cost:
-        parts.append("🔒 <b>Coroas</b> · <code>Insuficientes</code>")
+        parts.append("⚠️ Você não pode mudar os Talentos durante uma atividade.")
     elif not view.choices:
-        parts.append("🔒 <b>Talentos</b> · <code>Nenhum adquirido</code>")
+        parts.append("⚠️ Você ainda não adquiriu nenhum Talento.")
+    elif view.crowns < cost:
+        parts.append("⚠️ Você não tem Coroas suficientes.")
     cancel = _button("❌ Cancelar", "tal:p:0")
     rows = [
         [
@@ -202,6 +208,7 @@ def render_talent_respec(view: TalentView) -> Screen:
         if can_confirm
         else [cancel]
     ]
+    rows.extend(back_home("tal:p:0"))
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
 
 
@@ -303,18 +310,31 @@ def _effect_lines(effects) -> list[str]:
         if effect.stat == "interpor_next_direct":
             lines.append(
                 f"🛡️ Próximo Dano Direto recebido · −{abs(effect.magnitude) * 100:g}% "
-                f"· {effect.duration}T"
+                f"({effect.duration}T)"
             )
             continue
         sign = "−" if effect.magnitude < 0 else "+"
         if effect.stat_modifier_mode == "percentage_points":
-            amount = f"{abs(effect.magnitude):g} p.p."
+            amount = f"{abs(effect.magnitude):g}%"
         else:
             amount = f"{abs(effect.magnitude) * 100:g}%"
         lines.append(
-            f"✨ {labels.get(effect.stat, effect.stat)} · {sign}{amount} · {effect.duration}T"
+            f"✨ {labels.get(effect.stat, effect.stat)} · {sign}{amount} ({effect.duration}T)"
         )
     return lines
+
+
+def _self_barrier_only(action) -> bool:
+    """Arte sem dano cuja única entrega é uma Barreira em você (bug do Alvo, Fase C1)."""
+    return bool(
+        action.self_barrier_coefficient
+        and not action.coefficient
+        and not action.target_barrier_coefficient
+        and not action.heal_coefficient
+        and not action.attack_debuff
+        and not action.target_effects
+        and not action.native_dot_kind
+    )
 
 
 def _art_mechanics_lines(action) -> list[str]:
@@ -329,12 +349,12 @@ def _art_mechanics_lines(action) -> list[str]:
     if action.self_barrier_coefficient:
         lines.append(
             f"🛡️ Barreira · {_percent(action.self_barrier_coefficient)}% ATQ "
-            f"· {action.self_barrier_duration}T"
+            f"({action.self_barrier_duration}T)"
         )
     if action.target_barrier_coefficient:
         lines.append(
             f"🛡️ Barreira · {_percent(action.target_barrier_coefficient)}% ATQ "
-            f"· {action.target_barrier_duration}T"
+            f"({action.target_barrier_duration}T)"
         )
     if action.attack_debuff:
         stat = {
@@ -344,7 +364,7 @@ def _art_mechanics_lines(action) -> list[str]:
             "healing_received": "Cura recebida",
         }.get(action.effect_stat or "attack", "ATQ")
         lines.append(
-            f"🌀 Efeito · −{_percent(action.attack_debuff)}% {stat} · {action.duration}T"
+            f"🌀 Efeito · −{_percent(action.attack_debuff)}% {stat} ({action.duration}T)"
         )
     if action.native_dot_kind:
         lines.append(f"☣️ Aplica · {action.native_dot_kind.title()}")
@@ -358,18 +378,18 @@ def _art_mechanics_lines(action) -> list[str]:
         sign = "−" if action.self_effect_kind == "debuff" else "+"
         lines.append(
             f"✨ Em si · {sign}{_percent(action.self_effect_magnitude)}% {stat} "
-            f"· {action.self_effect_duration}T"
+            f"({action.self_effect_duration}T)"
         )
     lines.extend(_effect_lines(action.self_effects))
     lines.extend(_effect_lines(action.target_effects))
     if action.next_direct_crit_bonus:
         lines.append(
-            f"🎯 Próximo Dano Direto · +{action.next_direct_crit_bonus:g} p.p. CRIT "
-            f"· {action.next_direct_crit_duration}T"
+            f"🎯 Próximo Dano Direto · +{action.next_direct_crit_bonus:g}% CRIT "
+            f"({action.next_direct_crit_duration}T)"
         )
     if action.crit_bonus_if_target_debuffed:
         lines.append(
-            f"💥 Contra alvo com Debuff · +{action.crit_bonus_if_target_debuffed:g} p.p. CRIT"
+            f"💥 Contra alvo com Debuff · +{action.crit_bonus_if_target_debuffed:g}% CRIT"
         )
     distinct_negative_power_modifiers = [
         modifier
@@ -386,7 +406,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 f"🎯 Com {modifier.condition.minimum}+ Miras no alvo no início da ação · "
-                f"+{modifier.magnitude:g} p.p. CRIT"
+                f"+{modifier.magnitude:g}% CRIT"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -395,7 +415,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🛡️ Com Retaliação ativa no início da ação · "
-                f"+{modifier.magnitude:g} p.p. PER"
+                f"+{modifier.magnitude:g}% PER"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -412,7 +432,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🎯 Contra alvo com DoT ou Debuff normal válido no início da ação · "
-                f"+{modifier.magnitude:g} p.p. PER"
+                f"+{modifier.magnitude:g}% PER"
             )
         elif (
             modifier.condition.kind == "target_has_normal_debuff"
@@ -420,7 +440,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "💥 Contra alvo com Debuff normal válido no início da ação · "
-                f"+{modifier.magnitude:g} p.p. CRIT"
+                f"+{modifier.magnitude:g}% CRIT"
             )
         elif (
             modifier.condition.kind == "class_resource_at_least"
@@ -429,7 +449,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 "🔮 Ao consumir Presságio Ofensivo do alvo · "
-                f"−{_percent(modifier.magnitude)}% Cura recebida · {action.duration}T"
+                f"−{_percent(modifier.magnitude)}% Cura recebida ({action.duration}T)"
             )
         elif (
             modifier.condition.kind == "actor_hp_fraction_below"
@@ -445,7 +465,7 @@ def _art_mechanics_lines(action) -> list[str]:
         ):
             lines.append(
                 f"💥 Contra alvo com HP ≤{_percent(modifier.condition.threshold)}% · "
-                f"+{modifier.magnitude:g} p.p. CRIT"
+                f"+{modifier.magnitude:g}% CRIT"
             )
     if distinct_negative_power_modifiers:
         per_effect = distinct_negative_power_modifiers[0].magnitude
@@ -467,10 +487,10 @@ def _art_mechanics_lines(action) -> list[str]:
             lines.append(f"🎯 Consome {resource_use.consume} Miras do alvo {timing}")
     if action.per_bonus_if_target_poisoned:
         lines.append(
-            f"🎯 Contra alvo Envenenado · +{action.per_bonus_if_target_poisoned:g} p.p. PER"
+            f"🎯 Contra alvo Envenenado · +{action.per_bonus_if_target_poisoned:g}% PER"
         )
     if action.actor_per_bonus:
-        lines.append(f"🎯 PER na ação · +{action.actor_per_bonus:g} p.p.")
+        lines.append(f"🎯 PER na ação · +{action.actor_per_bonus:g}%")
     if action.self_barrier_debuff_magnitude_reduction:
         lines.append(
             "🛡️ Barreira reduz em "
@@ -493,13 +513,13 @@ def _art_mechanics_lines(action) -> list[str]:
         lines.extend(
             (
                 "🐺 Último Lobo · Dano Direto 155% ATQ",
-                "🦉 Última Coruja · Dano Direto 95% ATQ e −20% AGI · 2T",
-                "🐻 Último Urso · Barreira 120% ATQ · 2T",
+                "🦉 Última Coruja · Dano Direto 95% ATQ e −20% AGI (2T)",
+                "🐻 Último Urso · Barreira 120% ATQ (2T)",
                 "A própria Tríade não altera a última manifestação.",
             )
         )
         target = "Forma da última manifestação válida"
-    elif action.target_mode == "self":
+    elif action.target_mode == "self" or _self_barrier_only(action):
         target = "Você"
     elif action.target_mode in {"ally", "ally_or_self"}:
         target = "Você ou Aliado"
@@ -521,21 +541,11 @@ def _art_mechanics_lines(action) -> list[str]:
 # Especificação consolidada 2026-11-26, Parte I §7–§9.
 ARTS_TITLE = "🧿 Artes"
 ARTS_TEXT = (
-    "Artes são técnicas especiais que permitem canalizar habilidades únicas durante os "
-    "confrontos de Asterion."
+    "Uma Arte é um gesto treinado até virar instinto: o corpo lembra antes da cabeça. "
+    "Você só consegue manter algumas prontas de cada vez; escolha as que vão com você "
+    "para a luta."
 )
-# Descrições de Arte definidas pela Fonte; sem descrição, a linha não aparece.
-ART_DESCRIPTIONS = {
-    "sentinela.golpe_de_guarda": (
-        "O golpe usa o peso da lâmina e a firmeza da guarda para atingir o inimigo em um "
-        "movimento direto."
-    ),
-    "errante.corte_veloz": (
-        "O Errante avança em um movimento curto e preciso, conduzindo a lâmina em um corte "
-        "rápido e direto. O golpe aproveita a abertura do inimigo e concentra toda a força "
-        "do movimento em um único ataque."
-    ),
-}
+ART_SLOT_NAMES = {1: "Arte I", 2: "Arte II", 3: "Arte III"}
 ART_CATEGORY_EMOJI = {
     "Ataque": "⚔️",
     "Efeito": "🌀",
@@ -561,9 +571,7 @@ def _art_emoji(action) -> str:
 
 
 def _art_description(art_id: str) -> str | None:
-    return next(
-        (text for key, text in ART_DESCRIPTIONS.items() if art_id.endswith(key)), None
-    )
+    return ART_DESCRIPTIONS.get(art_id)
 
 
 def _field_html(line: str) -> str:
@@ -612,7 +620,7 @@ def _equipped_slot(view: ActiveArtCharacterView, art_id: str) -> int | None:
 def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
     """Artes em 3 páginas (Classe e os dois Caminhos), com os 3 espaços equipados.
 
-    Estados: Bloqueada (🔒), Desbloqueada (emoji da categoria) e Equipado (✅).
+    Estados: Bloqueada (🔒) e Desbloqueada ou Equipada (emoji da categoria).
     """
     actions = _actions_for_view(view)
     version = _base36(view.combat_configuration_version)
@@ -620,11 +628,9 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
     for slot in (1, 2, 3):
         art_id = next((entry.art_id for entry in view.slots if entry.slot == slot), None)
         if art_id in actions:
-            equipped_lines.append(
-                f"{_art_emoji(actions[art_id])} <b>{escape(actions[art_id].name)}</b>"
-            )
+            equipped_lines.append(f"{_art_emoji(actions[art_id])} {escape(actions[art_id].name)}")
         else:
-            equipped_lines.append("➖ Vazio")
+            equipped_lines.append("🚫 Vazio")
     pages = art_pages(view.character_class)
     page = min(max(page, 0), len(pages) - 1)
     title, path_id, arts = pages[page]
@@ -635,33 +641,32 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         emoji = PATH_DEFINITIONS[path_id].emoji
         owner = PATH_DEFINITIONS[path_id].name
     art_lines = []
-    buttons = []
-    for position, art_id in enumerate(arts, start=1):
+    rows = []
+    for art_id in arts:
         action = actions[art_id]
         definition = active_art_definition(art_id)
-        if _equipped_slot(view, art_id) is not None:
-            state = "✅"
-        elif art_id in view.available_art_ids:
-            state = _art_emoji(action)
-        else:
-            state = "🔒"
+        unlocked = art_id in view.available_art_ids or _equipped_slot(view, art_id) is not None
+        state = _art_emoji(action) if unlocked else "🔒"
         art_lines.append(
-            f"#{position} {state} <b>{escape(action.name)}</b> · "
-            f"<code>Nv. {definition.min_level}</code>"
+            f"{state} <b>{escape(action.name)}</b> · <code>Nv. {definition.min_level}</code>"
         )
-        buttons.append(
-            _button(KEYCAPS[position - 1], f"art:d:{_base36(_art_index(view, art_id))}:{version}")
+        rows.append(
+            [
+                _button(
+                    f"{state} {action.name}",
+                    f"art:d:{_base36(_art_index(view, art_id))}:{version}",
+                )
+            ]
         )
-    rows = compact_numeric_rows(buttons)
     rows.append(page_nav(page, len(pages), lambda target: f"art:p:{target}"))
-    rows.append([_button("↩️ Retornar", "character:root")])
+    rows.extend(back_home("character:root"))
     parts = [
         f"<b>{escape(ARTS_TITLE)}</b>",
         f"<i>{escape(ARTS_TEXT)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>",
         f"{emoji} <b>{escape(title)}</b> · <code>{escape(owner)}</code>\n\n"
         + "\n".join(art_lines),
-        "📜 <b>Artes Equipadas</b>\n" + "\n".join(equipped_lines),
+        "📜 <b>Artes Equipadas:</b>\n\n" + "\n".join(equipped_lines),
     ]
     return Screen(
         "\n\n".join(parts), "character", _keyboard([row for row in rows if row]), parse_mode="HTML"
@@ -696,17 +701,22 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
         for slot in (1, 2, 3):
             if slot == equipped_slot:
                 rows.append(
-                    [_button(f"❌ Desequipar Arte #{slot}", f"art:u:{_base36(slot)}:{version}")]
+                    [
+                        _button(
+                            f"❌ Desequipar da {ART_SLOT_NAMES[slot]}",
+                            f"art:u:{_base36(slot)}:{version}",
+                        )
+                    ]
                 )
             else:
                 rows.append(
                     [
                         _button(
-                            f"{KEYCAPS[slot - 1]} Equipar Arte #{slot}",
+                            f"{KEYCAPS[slot - 1]} Equipar na {ART_SLOT_NAMES[slot]}",
                             f"art:s:{_base36(art_index)}:{slot}:{version}",
                         )
                     ]
                 )
     page = art_page_of(view.character_class, art_id)
-    rows.append([_button("↩️ Retornar", f"art:p:{page}" if page else "art:r")])
+    rows.extend(back_home(f"art:p:{page}" if page else "art:r"))
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")

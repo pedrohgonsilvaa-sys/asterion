@@ -603,13 +603,97 @@ _APPROVED_DESCRIPTIONS = {
     ),
     "Manto do Patrono": "Uma aparência nobre, reservada aos maiores apoiadores de Asterion.",
 }
+# Fase C1 (2026-12-03): a descrição de cada Aparência conta a história dela.
+_APPEARANCE_LORE = {
+    "Viajante de Asterion": (
+        "Ninguém sabe quem costurou a primeira destas capas. Contam que ela passou de "
+        "ombro em ombro pelas estradas, sempre deixada no último abrigo por quem não "
+        "precisava mais dela, e sempre encontrada por quem estava só começando. Vesti-la é "
+        "aceitar que você também vai deixá-la para alguém, um dia."
+    ),
+    "Sobrevivente de Nareth": (
+        "Quando os marcos de Nareth pararam de apontar o caminho, as caravanas se perderam "
+        "nas planícies por semanas. Os poucos que voltaram vinham vestidos com o que "
+        "sobrou das tendas e das bandeiras. Desde então, quem atravessa Nareth sem norte e "
+        "volta ganha o direito de usar a mesma roupa remendada."
+    ),
+    "Errante das Cinzas": (
+        "Os primeiros que cruzaram o Ocaso depois da queda do céu voltaram cobertos de "
+        "fuligem, e a fuligem nunca saiu. Os vilarejos passaram a chamá-los de Errantes "
+        "das Cinzas, metade com medo, metade com respeito. O manto é herança deles: quem o "
+        "veste prometeu não esquecer o que o fogo levou."
+    ),
+    "Sobrevivente dos Vales": (
+        "Nos Vales dos Enforcados, os condenados eram deixados nas árvores para que a mata "
+        "decidisse o fim. Alguns cortaram as cordas e fugiram pela floresta, vestidos com "
+        "o couro que arrancaram dos próprios carrascos. Os poucos que desceram vivos "
+        "guardaram um pedaço de corda, para lembrar que escaparam."
+    ),
+    "Sobrevivente das Várzeas": (
+        "Na noite em que a água das Várzeas ficou vermelha, as vilas da margem afundaram "
+        "antes do amanhecer. Quem sobreviveu passou dias agarrado aos telhados, com a "
+        "roupa encharcada de sal e lama rubra. Ninguém lavou essas roupas depois: elas são "
+        "o registro do que a várzea levou."
+    ),
+    "Capa do Porto da Salmoura": (
+        "No Porto da Salmoura, a capa encerada é dada a quem ajuda a puxar um barco da "
+        "tempestade. Não se compra nem se pede; só se recebe das mãos de um pescador, sem "
+        "cerimônia. Quem a carrega fora do porto leva junto uma dívida antiga de gratidão, "
+        "e qualquer cais da costa a reconhece."
+    ),
+    "Viajante do Véu": (
+        "Os primeiros a entrar nos Confins do Véu voltaram mudos, e as roupas deles nunca "
+        "pararam de se mexer. Os fios pálidos cresceram na trama enquanto dormiam, como se "
+        "algo do outro lado quisesse acompanhá-los. Hoje, quem volta do Véu veste o traje "
+        "por escolha, para avisar aos outros que já cruzou o limite."
+    ),
+    "Arauto de Asterion": (
+        "Quando as regiões ainda não se falavam, os Arautos levavam notícias de uma "
+        "muralha a outra, a pé e sem escolta. Muitos não chegaram. As vestes com asas "
+        "bordadas passaram a ser dadas a quem carregasse o chamado de Asterion até o fim "
+        "do caminho, custe o que custar."
+    ),
+    "Manto de Quem Respondeu": (
+        "Quando o chamado ecoou pela primeira vez, poucos atenderam. Esses poucos não "
+        "pediram brasão nem título; amarraram um nó de corda no fecho do manto e partiram. "
+        "O nó virou o único sinal entre eles, e só quem estava lá desde o começo sabe "
+        "dá-lo do jeito certo."
+    ),
+    "Vestes do Itinerante dos Ecos": (
+        "Os Itinerantes seguiam os ecos de lugar em lugar, recolhendo o que cada um "
+        "deixava para trás: uma pedra, um botão, um bilhete sem assinatura. Cada objeto ia "
+        "para um bolso costurado na hora, até as roupas pesarem mais do que a bolsa. Quem "
+        "as veste herda os bolsos e a promessa de continuar recolhendo."
+    ),
+    "Traje do Registrador de Campo": (
+        "Depois que os arquivos de Asterion queimaram, alguns decidiram anotar tudo de "
+        "novo, à mão, no próprio campo. Os Registradores andavam com tinta, cera e carvão, "
+        "e escreviam até quando o chão tremia. O casaco é deles, e lembra que o que não se "
+        "escreve some nas cinzas."
+    ),
+    "Manto da Última Leitura": (
+        "Os ecos deixaram uma frase escrita pela metade em todas as ruínas que tocaram. Só "
+        "alguns conseguiram ler a frase inteira, e quem leu nunca contou o final. O manto, "
+        "coberto de letras que mudam de lugar, é dado a quem chegou à última página e "
+        "fechou o que os ecos haviam aberto."
+    ),
+    "Manto do Patrono": (
+        "Quando a estrada ainda estava sendo aberta, alguns sustentaram Asterion com o que "
+        "tinham: ouro, abrigo, ferramentas e tempo. Não lutaram nas linhas de frente, mas "
+        "sem eles não haveria linha nenhuma. O manto leva a gratidão de quem veio depois e "
+        "o nome de quem ajudou a abrir o caminho."
+    ),
+}
 COSMETICS = tuple(
     replace(
         item,
         rarity=_RARITY_AND_EMOJI[item.name][0],
         emoji=_RARITY_AND_EMOJI[item.name][1],
-        description=_COSMETIC_DESCRIPTIONS.get(
-            item.name, _APPROVED_DESCRIPTIONS.get(item.name, item.description)
+        description=_APPEARANCE_LORE.get(
+            item.name,
+            _COSMETIC_DESCRIPTIONS.get(
+                item.name, _APPROVED_DESCRIPTIONS.get(item.name, item.description)
+            ),
         ),
     )
     for item in COSMETICS
@@ -633,11 +717,11 @@ COSMETIC_TYPE_NOUNS = {
     "title": "Título",
     "frame": "Moldura",
 }
-# Parte IV §8: ``✅ Usar`` é o padrão para equipar cosméticos.
+# Molde C1 §9.2: ``✅ Equipar`` é o padrão para equipar cosméticos.
 COSMETIC_USE_BUTTONS = {
-    "appearance": "✅ Usar",
-    "title": "✅ Usar",
-    "frame": "✅ Usar",
+    "appearance": "✅ Equipar",
+    "title": "✅ Equipar",
+    "frame": "✅ Equipar",
 }
 # Player-facing name of the starting appearance (UI 7). It is not a catalog entry:
 # it is what the character shows when no Appearance is selected.
@@ -658,8 +742,7 @@ class InitialCosmetic:
 # Textos, Raridade e Origem fechados na especificação consolidada (Parte IV §3.1, §4.1).
 INITIAL_APPEARANCE = InitialCosmetic(
     DEFAULT_APPEARANCE_NAME,
-    "O visual de quem atravessa Asterion sem pertencer a nenhum lugar, carregando "
-    "consigo apenas as marcas da estrada e o caminho que ainda permanece adiante.",
+    _APPEARANCE_LORE[DEFAULT_APPEARANCE_NAME],
     "Comum",
     "Aparência Inicial",
 )

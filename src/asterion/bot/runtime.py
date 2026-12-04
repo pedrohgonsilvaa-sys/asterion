@@ -244,7 +244,13 @@ def get_bot_runtime() -> BotRuntime:
         settings_router(account, character_surfaces, settings.creation_images)
     )
     dispatcher.include_router(
-        character_surfaces_router(character_surfaces, settings.creation_images)
+        character_surfaces_router(
+            character_surfaces,
+            settings.creation_images,
+            social=SocialService(SessionFactory, settings.server_id),
+            community_chat_id=settings.community_chat_id,
+            global_topic_id=settings.community_global_topic_id,
+        )
     )
     dispatcher.include_router(cosmetics_router(cosmetics, settings.creation_images))
     dispatcher.include_router(doctrines_router(doctrines, settings.creation_images))

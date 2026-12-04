@@ -16,6 +16,7 @@ from asterion.application.flagelos import CombatScreen, HubView
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.domain import flagelos as fl
+from asterion.domain.item_names import material_emoji
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
@@ -86,7 +87,10 @@ def _reward_lines(reward: dict) -> list[str]:
     totals: dict[str, int] = {}
     for item in reward.get("items", ()):
         totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
-    lines.extend(f"🧱 {escape(name)} × {quantity}" for name, quantity in totals.items())
+    lines.extend(
+        f"{material_emoji(name)} {escape(name)} × {quantity}"
+        for name, quantity in totals.items()
+    )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
         lines.append(f"🎁 {escape(equipment['name'])} · {escape(equipment['rarity'])}")

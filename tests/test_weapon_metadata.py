@@ -495,8 +495,8 @@ def test_weapon_incompatible_art_detail_keeps_compatibility_as_a_mechanical_rule
         for row in detail.keyboard.inline_keyboard
         for button in row
     ]
-    assert "❌ Desequipar Arte #1" in buttons
-    assert "2️⃣ Equipar Arte #2" in buttons
+    assert "❌ Desequipar da Arte I" in buttons
+    assert "2️⃣ Equipar na Arte II" in buttons
 
     unconfigured = render_art_detail(replace(view, slots=()), art_id)
     unconfigured_buttons = [

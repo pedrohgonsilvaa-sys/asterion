@@ -29,6 +29,7 @@ from asterion.bot.prologue_ui import (
     render_scene,
 )
 from asterion.bot.world_ui import render_adventure
+from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.prologue import POST_COMBAT_STAGE, PROFILE, REWARD_XP
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -41,6 +42,8 @@ from asterion.infrastructure.db.models import (
 )
 from tests.test_creation_ui import callback_update, message_update
 from tests.test_prologue_persistence import character, lose, prepare_defeat_snapshot
+
+FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 
 @pytest.fixture
@@ -114,7 +117,7 @@ async def test_victory_is_resolved_once_and_every_repeat_is_a_safe_noop(prologue
     assert won.combat.result == "victory" and won.resolved_now is True
     assert won.stage == POST_COMBAT_STAGE
     before = await _counts(database)
-    assert before["xp"] == REWARD_XP and before["grants"] == 1 and before["feats"] == 1
+    assert before["xp"] == REWARD_XP + FEAT_XP and before["grants"] == 1 and before["feats"] == 1
 
     repeats = [
         # Same callback again, old version, current version, forged action, enter, resume.
@@ -145,7 +148,7 @@ async def test_two_fast_clicks_on_the_killing_blow_produce_one_conclusion(prolog
     assert sum(1 for view in views if view.resolved_now) == 1
     assert all(view.combat.result == "victory" for view in views)
     counts = await _counts(database)
-    assert counts["xp"] == REWARD_XP and counts["grants"] == 1
+    assert counts["xp"] == REWARD_XP + FEAT_XP and counts["grants"] == 1
     assert counts["braziers"] == 1 and counts["feats"] == 1 and counts["activities"] == 1
 
 
@@ -179,7 +182,7 @@ async def test_defeat_is_resolved_once_and_never_becomes_a_second_resolution(
     defeated = await lose(prologue, initial, database)
     assert defeated.combat.result == "defeat" and defeated.resolved_now is True
     before = await _counts(database)
-    assert before["xp"] == 0 and before["grants"] == 0
+    assert before["xp"] == FEAT_XP and before["grants"] == 0
     # Even if the stored snapshot were rewound to a winnable state, the closed attempt
     # (activity completed) refuses any further action.
     await prepare_victory_snapshot(database)
@@ -228,7 +231,7 @@ async def test_dispatcher_shows_one_victory_screen_for_repeated_callbacks(databa
     assert len(victory) == 1
     assert "320 XP" in victory[0] and "3 Coroas" in victory[0]
     counts = await _counts(database)
-    assert counts["xp"] == REWARD_XP and counts["grants"] == 1 and counts["braziers"] == 1
+    assert counts["xp"] == REWARD_XP + FEAT_XP and counts["grants"] == 1 and counts["braziers"] == 1
 
 
 async def test_flame_button_leads_to_the_braseiro_and_start_does_not_replay_victory(
@@ -273,7 +276,7 @@ def test_victory_screen_matches_the_approved_copy():
         "<b>🏆 Caminho Aberto</b>\n\n"
         + narration
         + "\n\n"
-        "🎁 <b>Recompensas:</b>\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
+        "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     )
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == ["🔥 Continuar"]
 

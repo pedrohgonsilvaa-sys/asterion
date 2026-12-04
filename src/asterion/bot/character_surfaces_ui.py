@@ -40,7 +40,12 @@ from asterion.application.knowledge_catalog import (
     VEU_BESTIARY_LABEL,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home, number, rewards
+from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
+from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
+from asterion.domain.item_names import display_name, material_emoji
 from asterion.domain.paths import PATH_DEFINITIONS
+from asterion.domain.professions import MATERIAL_NAMES
 
 CLASS_NAMES = {
     "sentinela": "Sentinela",
@@ -140,28 +145,34 @@ def render_attributes(view: AttributesView) -> Screen:
 # História é a tela acessível direto pelo Personagem.
 HISTORY_TITLE = "📖 História"
 HISTORY_TEXT = (
-    "Conte quem o personagem era, o que encontrou pelo caminho e o que ainda busca em "
-    "Asterion."
+    "Toda estrada tem quem a lembre. Escreva quem você era antes das cinzas, o que perdeu "
+    "no caminho e o que ainda procura em Asterion."
 )
-HISTORY_WRITE = "✍️ Escrever"
+HISTORY_EMPTY = "⚠️ Nenhuma história escrita ainda."
+HISTORY_WRITE = "✍️ Escrever História"
+HISTORY_REWRITE = "✍️ Reescrever História"
+HISTORY_SHARE = "📣 Divulgar História"
 HISTORY_WRITE_TITLE = "✍️ Escrever História"
 HISTORY_TITLE_TEXT = (
-    "Dê um título para a história do seu personagem. Ele ajudará a identificar e apresentar "
-    "o relato."
+    "Toda história começa por um nome. Escolha o título que vai abrir o relato do seu "
+    "personagem."
 )
-HISTORY_TITLE_INPUT = "📝 Envie no chat o título desejado. Utilize de 5 a 16 caracteres."
+HISTORY_TITLE_INPUT = "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
 HISTORY_STORY_TEXT = (
-    "Conte quem seu personagem era, o que encontrou pelo caminho e o que ainda busca em "
-    "Asterion."
+    "Agora conte o resto: de onde você veio, o que as cinzas levaram e o que ainda mantém "
+    "você de pé."
 )
-HISTORY_STORY_INPUT = "📝 Envie no chat a história desejada. Utilize de 600 a 1.200 caracteres."
+HISTORY_STORY_INPUT = "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
+HISTORY_SHARED = "📣 História divulgada no Chat Global."
+HISTORY_SHARE_DAILY = "⚠️ Você já divulgou sua história hoje. Tente de novo amanhã."
+HISTORY_COPY_TEXT = "Copie o texto abaixo e publique no Chat Global da Comunidade:"
 
 
 def render_history(
     view: ProfileView, *, writing: bool = False, notice: str | None = None
 ) -> Screen:
     """História do personagem; ``writing`` é o fluxo de escrita: primeiro o título, depois
-    a História, cada um em sua própria mensagem."""
+    a História, cada um em sua própria mensagem. ``notice`` é um aviso só."""
     from html import escape
 
     if writing:
@@ -173,19 +184,51 @@ def render_history(
         if notice:
             parts.append(escape(notice))
         parts.append(escape(HISTORY_TITLE_INPUT if title_step else HISTORY_STORY_INPUT))
-        rows = [[_button(CODEX_BACK, "character:profile")]]
+        rows = back_home("character:profile")
         return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
     parts = [f"<b>{escape(HISTORY_TITLE)}</b>", f"<i>{escape(HISTORY_TEXT)}</i>"]
     if view.history:
         story = f"<blockquote>{escape(view.history)}</blockquote>"
         if view.history_title:
-            story = f"<b>{escape(view.history_title)}</b>\n{story}"
+            story = f"📜 <b>{escape(view.history_title)}</b>\n\n{story}"
         parts.append(story)
+    else:
+        parts.append(escape(HISTORY_EMPTY))
+    if notice:
+        parts.append(escape(notice))
     rows = [
-        [_button(HISTORY_WRITE, f"profile:edit:{_base36(view.revision)}")],
-        [_button(CODEX_BACK, "character:root")],
+        [
+            _button(
+                HISTORY_REWRITE if view.history else HISTORY_WRITE,
+                f"profile:edit:{_base36(view.revision)}",
+            )
+        ]
     ]
+    if view.history:
+        rows.append([_button(HISTORY_SHARE, "profile:share")])
+    rows.extend(back_home("character:root"))
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
+
+
+def history_post_text(view: ProfileView) -> str:
+    """Mensagem publicada no Chat Global: título, história e a assinatura no fim."""
+    from html import escape
+
+    head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
+    return (
+        f"{head}<blockquote>{escape(view.history or '')}</blockquote>\n\n"
+        f"✍️ <b>{escape(view.name)}</b> · Nv. {view.level}"
+    )
+
+
+def render_history_copy(view: ProfileView) -> Screen:
+    """Sem Chat Global configurado: o texto para copiar, como o Divulgar do Mercado."""
+    return Screen(
+        f"{HISTORY_COPY_TEXT}\n\n{history_post_text(view)}",
+        "character",
+        _keyboard(back_home("character:profile")),
+        parse_mode="HTML",
+    )
 
 
 def render_profile(view: ProfileView) -> Screen:
@@ -414,8 +457,9 @@ def render_bestiary_detail(view: KnowledgeView, record: BestiaryRecordView) -> S
 # MD Feitos: raiz → categoria → lista numerada → detalhe.
 ACHIEVEMENTS_TITLE = "🏆 Feitos"
 ACHIEVEMENTS_TEXT = (
-    "Registre as conquistas que marcaram sua jornada, os desafios que você superou e os "
-    "momentos que deixaram sua marca em Asterion."
+    "Algumas coisas a estrada não deixa esquecer. Aqui ficam registrados os passos que "
+    "mudaram a sua jornada: os lugares que você alcançou, o que derrotou e o que descobriu "
+    "quando ninguém olhava."
 )
 ACHIEVEMENTS_EMPTY = "Nenhum Feito conhecido nesta categoria."
 ACHIEVEMENTS_PER_PAGE = 5
@@ -451,7 +495,7 @@ def render_achievement_root(view: KnowledgeView) -> Screen:
     ]
     rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
     # Feitos fica no Personagem (Contrato Mestre de Telas UI v1.0.0 §6).
-    rows.append([_button(CODEX_BACK, "character:root")])
+    rows.extend(back_home("character:root"))
     return _achievement_screen(
         f"<b>{escape(ACHIEVEMENTS_TITLE)}</b>", f"<i>{escape(ACHIEVEMENTS_TEXT)}</i>", rows=rows
     )
@@ -473,7 +517,8 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
     for entry in shown:
         state = "✅ Concluído" if entry.completed else "⏳ Pendente"
         listing.append(
-            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b> · <code>{state}</code>"
+            f"{_achievement_emoji(entry)} <b>{escape(entry.name)}</b>\n"
+            f"{state[:1]} <code>{state[2:]}</code>"
         )
         buttons.append(
             [
@@ -492,13 +537,13 @@ def render_achievement_category(view: KnowledgeView, category: str, page: int = 
         if page < pages - 1:
             navigation.append(_button("▶️ Próxima", f"kb:ac:{key}:{page + 1}"))
         rows.append(navigation)
-    rows.append([_button(CODEX_BACK, "kb:a")])
+    rows.extend(back_home("kb:a"))
     description = ACHIEVEMENT_CATEGORY_DESCRIPTIONS.get(category)
     return _achievement_screen(
         f"<b>{emoji} Feitos de {escape(name)}</b>",
         f"<i>{escape(description)}</i>" if description else None,
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
-        "\n".join(listing) if listing else f"<i>{escape(ACHIEVEMENTS_EMPTY)}</i>",
+        "\n\n".join(listing) if listing else f"<i>{escape(ACHIEVEMENTS_EMPTY)}</i>",
         rows=rows,
     )
 
@@ -515,21 +560,29 @@ def render_achievement_detail(view: KnowledgeView, achievement_id: str) -> Scree
     metadata = []
     if entry.origin:
         metadata.append(f"🌐 <b>Origem</b> · <code>{escape(entry.origin)}</code>")
-    reward = None
+    status = "✅ Concluído" if entry.completed else "⏳ Pendente"
+    metadata.append(f"{status[:1]} <b>Status</b> · <code>{status[2:]}</code>")
+    reward_lines = []
+    if (amounts := ACHIEVEMENT_REWARDS.get(achievement_id)) is not None:
+        reward_lines.append(f"✨ <code>{number(amounts.xp)} XP</code>")
+        for material_id, quantity in reward_materials(achievement_id):
+            name = display_name(MATERIAL_NAMES.get(material_id, material_id))
+            reward_lines.append(f"{material_emoji(name)} <code>{quantity} {escape(name)}</code>")
     if entry.reward:
         kind, _, reward_name = entry.reward.partition(" · ")
         reward_emoji = REWARD_TYPE_EMOJI.get(kind)
         if reward_emoji and reward_name:
-            reward = f"🎁 <b>Recompensa:</b>\n{reward_emoji} <code>{escape(reward_name)}</code>"
+            reward_lines.append(f"{reward_emoji} <code>{escape(reward_name)}</code>")
+    reward = rewards(reward_lines)
     category_entries = [item for item in view.achievements if item.category == entry.category]
     page = category_entries.index(entry) // ACHIEVEMENTS_PER_PAGE
     back = f"kb:ac:{ACHIEVEMENT_CATEGORY_KEYS[entry.category]}"
     return _achievement_screen(
         f"<b>{_achievement_emoji(entry)} {escape(entry.name)}</b>",
-        f"<i>{escape(entry.description)}</i>",
-        "\n".join(metadata) if metadata else None,
+        f"<i>{escape(ACHIEVEMENT_DESCRIPTIONS.get(achievement_id, entry.description))}</i>",
+        "\n".join(metadata),
         reward,
-        rows=[[_button(CODEX_BACK, f"{back}:{page}" if page else back)]],
+        rows=back_home(f"{back}:{page}" if page else back),
     )
 
 

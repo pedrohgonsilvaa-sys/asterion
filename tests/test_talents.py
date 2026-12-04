@@ -278,10 +278,9 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
             False,
         )
         listing = render_talent_list(view)
-        second = render_talent_list(view, 1)
-        both = listing.text + second.text
+        both = "".join(render_talent_list(view, page).text for page in range(3))
         assert sum(talent.name in both for talent in talents) == 18
-        assert "· Nv. 15" in both
+        assert "Requer Nv. 15" in both
         assert "Disponível" in both and "Adquirido" in both
         assert "<code>1</code>" in listing.text
         assert all(
@@ -349,14 +348,14 @@ def test_devastador_ariete_is_visible_with_explicit_melee_requirement():
     assert "<b>Aríete</b>" in root.text and "🔒 <b>Aríete</b>" not in root.text
     detail = render_art_detail(view, ariete)
     assert "135% ATQ" in detail.text
-    assert "+10 p.p." in detail.text
+    assert "+10%" in detail.text
     assert "Recarga · 2 Rodadas" in plain(detail.text)
     # Parte I §8: sem campo separado de Requisito de Arma; a compatibilidade continua
     # como regra mecânica, verificada ao equipar.
     assert "Arma corpo a corpo compatível" not in detail.text
-    slots = ["1️⃣ Equipar Arte #1", "2️⃣ Equipar Arte #2", "3️⃣ Equipar Arte #3"]
+    slots = ["1️⃣ Equipar na Arte I", "2️⃣ Equipar na Arte II", "3️⃣ Equipar na Arte III"]
     labels = [button.text for row in detail.keyboard.inline_keyboard for button in row]
-    assert labels == [*slots, "↩️ Retornar"]
+    assert labels == [*slots, "↩️ Retornar", "🏠 Menu Principal"]
 
     incompatible = render_art_detail(
         replace(view, weapon_incompatible_art_ids=(ariete,)), ariete

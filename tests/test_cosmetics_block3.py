@@ -88,17 +88,15 @@ def test_hub_shows_exactly_three_categories_with_opening_phrase():
     screen = render_cosmetics_root(_view_stub())
     text_ = _texts(screen)
     assert "<b>🎨 Cosméticos</b>" in screen.text
-    assert (
-        "<i>Escolha como seu personagem se apresenta em Asterion e quais marcas da jornada "
-        "permanecem visíveis." in screen.text
-    )
-    assert "👘 <b>Aparência</b> · ⚪️ <code>Viajante de Asterion</code>" in screen.text
-    assert "🖼️ <b>Moldura</b> · <code>Nenhuma</code>" in screen.text
+    assert "<i>Antes do nome, as pessoas veem a roupa; antes da roupa, a fama." in screen.text
+    assert "👘 <b>Aparência:</b>\n⚪️ Viajante de Asterion" in screen.text
+    assert "🖼️ <b>Moldura:</b>\n🚫 Nenhuma" in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
-        "👘 Aparência",
+        "👘 Aparências",
         "🎖️ Títulos",
         "🖼️ Molduras",
         "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
     assert "Emblema" not in text_ and "Banner" not in text_
     category_buttons = [
@@ -124,7 +122,7 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
         "🔥 Vigia das Cinzas",
         "🧂 Andarilho da Salmoura",
     ]
-    assert "⚪️ <b>Caminhante das Cinzas</b>" in title.text
+    assert "🎖️ Caminhante das Cinzas\n✅🔥 Vigia das Cinzas" in title.text
     assert "Desbloquead" not in title.text
     for category in view.categories:
         assert "Emblema" not in render_cosmetic_category(category, view).text
@@ -132,7 +130,7 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
 
 
 def test_use_buttons_follow_ui():
-    """Parte IV §8: ``✅ Usar`` é o padrão para equipar qualquer cosmético."""
+    """Fase C1: ``✅ Equipar`` é o padrão para equipar qualquer cosmético."""
     view = _view_stub(items=[APPEARANCE, TITLE, FRAME])
     for kind in ("appearance", "title", "frame"):
         category = next(c for c in view.categories if c.cosmetic_type == kind)
@@ -141,40 +139,43 @@ def test_use_buttons_follow_ui():
         )
         detail = render_cosmetic_detail(view, index)
         labels = [b.text for row in detail.keyboard.inline_keyboard for b in row]
-        assert labels == ["✅ Usar", "↩️ Retornar"]
-        assert "🌐 <b>Origem</b> · <code>Feito</code>" in detail.text
-        assert "✨ <b>Status</b> · <code>Desbloquead" in detail.text
+        assert labels == ["✅ Equipar", "↩️ Retornar", "🏠 Menu Principal"]
+        assert "🌐 <b>Origem</b> · <code>" in detail.text
+        assert "🚫 <b>Status</b> · <code>Desequipad" in detail.text
 
 
 def test_default_appearance_is_the_absence_of_a_selection_not_a_catalog_entry():
     assert all(DEFAULT_APPEARANCE_NAME != d.name for d in COSMETICS)
     nothing = render_cosmetic_category(_view_stub().categories[0], _view_stub())
     assert nothing.text.count(DEFAULT_APPEARANCE_NAME) == 1
-    assert "⚪️ <b>Viajante de Asterion</b> · <code>Equipada</code>" in nothing.text
+    assert "✅🌒 Viajante de Asterion" in nothing.text
     detail = render_cosmetic_default_appearance(_view_stub())
     assert "🌒 <b>Viajante de Asterion</b>" in detail.text
-    assert "<i>O visual de quem atravessa Asterion sem pertencer a nenhum lugar" in detail.text
+    assert "<i>Ninguém sabe quem costurou a primeira destas capas." in detail.text
     assert "⚪️ <b>Raridade</b> · <code>Comum</code>" in detail.text
     assert "🌐 <b>Origem</b> · <code>Aparência Inicial</code>" in detail.text
-    assert "✨ <b>Status</b> · <code>Equipada</code>" in detail.text
-    assert "✅ Usar" not in _texts(detail)
+    assert "✅ <b>Status</b> · <code>Equipada</code>" in detail.text
+    assert "✅ Equipar" not in _texts(detail)
     other = _view_stub(selected=APPEARANCE, items=[APPEARANCE])
     listed = render_cosmetic_category(other.categories[0], other)
     assert listed.text.index(DEFAULT_APPEARANCE_NAME) < listed.text.index("Errante das Cinzas")
-    assert "✅ Usar" in _texts(render_cosmetic_default_appearance(other))
+    assert "✅ Equipar" in _texts(render_cosmetic_default_appearance(other))
 
 
 def test_frames_start_empty_without_default_frame_or_selection_button():
     """Parte IV §5: sem Moldura Padrão; sem Molduras, só o estado vazio e Retornar."""
     view = _view_stub()
     frames = render_cosmetic_category(view.categories[2], view)
-    assert "<i>Você ainda não possui nenhuma moldura.</i>" in frames.text
+    assert "🚫 Você ainda não conquistou nenhuma Moldura." in frames.text
     assert "Moldura Padrão" not in frames.text
-    assert [b.text for row in frames.keyboard.inline_keyboard for b in row] == ["↩️ Retornar"]
+    assert [b.text for row in frames.keyboard.inline_keyboard for b in row] == [
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     owned = _view_stub(items=[FRAME])
     listed = render_cosmetic_category(owned.categories[2], owned)
-    assert "Você ainda não possui" not in listed.text
-    assert len([b for row in listed.keyboard.inline_keyboard for b in row]) == 2
+    assert "Você ainda não conquistou" not in listed.text
+    assert len([b for row in listed.keyboard.inline_keyboard for b in row]) == 3
 
 
 def test_legacy_conversion_and_retirement_catalog():

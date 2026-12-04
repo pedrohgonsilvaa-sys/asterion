@@ -297,7 +297,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     screen = await driver.click("craft:r:0:0:0")
     assert f"⚒️ Ofício · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
     assert "📜 Materiais Necessários" in screen.text
-    assert "🧱 " in screen.text and " · 7/" in screen.text
+    assert "⛓️ Ferro de Fuligem" in screen.text and " · 7/" in screen.text
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
 
