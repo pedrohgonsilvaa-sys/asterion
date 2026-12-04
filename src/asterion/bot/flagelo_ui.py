@@ -17,7 +17,7 @@ from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import back_home
 from asterion.domain import flagelos as fl
-from asterion.domain.flagelo_lore import BESTIARY_TEXTS
+from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
 from asterion.domain.item_names import material_emoji
 
 IMAGE = "world_events"
@@ -76,33 +76,12 @@ def _reward_lines(reward: dict) -> list[str]:
     return lines
 
 
-# Decisão do autor 2026-11-26 §33.2: emoji de cada Região na tela do Despertar.
-REGION_EMOJI = {
-    "tdo": "🌘",
-    "vde": "🌊",
-    "nareth": "🌾",
-    "varzeas": "🌹",
-    "altos": "🏔️",
-    "confins_do_veu": "⬜",
-}
-
-
 # Fase C3 §21 e Alterações §I/§J: textos do Despertar, da Tela do Flagelo e do combate.
 HUB_TEXT = (
     "Os Flagelos dormem sob as Regiões e acordam com o peso de quem passa por elas. Cada "
     "luta, cada caçada e cada passo na estrada enchem a barra; quando ela chega ao fim, a "
     "criatura sobe à superfície e só cai se muitos aventureiros a enfrentarem juntos."
 )
-# Narração do combate (Alterações §J). Só Varkhenn tem texto aprovado; os outros Flagelos
-# entram sem narração até o autor aprovar os textos (Fase D/E3).
-COMBAT_NARRATION = {
-    "varkhenn": (
-        "Varkhenn se ergue da cinza como uma muralha que aprendeu a andar. As placas do peito "
-        "rangem, as brasas entre as fissuras acendem todas de uma vez, e o calor chega antes "
-        "do golpe. Não é uma criatura que caça: é o desgaste de uma Região inteira tomando "
-        "forma, e ele não vai embora enquanto houver alguém de pé."
-    ),
-}
 _BY_NAME = {region.flagelo.name: region for region in fl.REGIONS}
 
 
@@ -129,9 +108,9 @@ def render_hub(view: HubView) -> Screen:
     rows: list[list[InlineKeyboardButton]] = []
     for bar in view.bars:
         region = fl.REGIONS_BY_ID.get(bar.region_id)
-        emoji = REGION_EMOJI.get(bar.region_id, bar.emoji)
         if region is None:
             continue
+        emoji = FLAGELO_EMOJI[region.flagelo.flagelo_id]
         blocks.append("\n".join(_bar_lines(bar, region.flagelo.short_name, emoji)))
         rows.append([_button(f"{emoji} {region.flagelo.name}", f"flg:f:{bar.region_id}")])
     rows.extend(back_home("wev:hub"))
@@ -170,7 +149,7 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     region = fl.REGIONS_BY_ID[region_id]
     flagelo = region.flagelo
     bar = next((item for item in view.bars if item.region_id == region_id), None)
-    emoji = REGION_EMOJI.get(region_id, region.emoji)
+    emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
     blocks = [
         f"{emoji} <b>{escape(flagelo.name)}</b>",
         f"<i>{escape(BESTIARY_TEXTS[flagelo.flagelo_id][0])}</i>",
@@ -227,9 +206,9 @@ def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> st
 def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Screen:
     """Combate do Flagelo (Fase C3 §21.2 e Alterações §J; a regra entra na Fase E3)."""
     region = _BY_NAME.get(view.name)
-    icon = REGION_EMOJI.get(region.region_id, region.emoji) if region is not None else "🔥"
+    icon = FLAGELO_EMOJI[region.flagelo.flagelo_id] if region is not None else "🔥"
     boss = region.flagelo.short_name if region is not None else view.name
-    narration = COMBAT_NARRATION.get(region.flagelo.flagelo_id) if region is not None else None
+    narration = COMBAT_NARRATIONS.get(region.flagelo.flagelo_id) if region is not None else None
     blocks = []
     if narration:
         blocks.append(f"{icon} <i>{escape(narration)}</i>")

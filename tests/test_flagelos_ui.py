@@ -43,9 +43,9 @@ def test_hub_shows_the_six_bars_absolute_and_percent():
     """Fase C3 §21: descrição, uma barra e um botão por Flagelo, sem o bloco do ativo."""
     screen = render_hub(HubView(_bars(), None, None))
     for line in (
-        "🌘 <b>Varkhenn</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>",
-        "🌊 <b>Nharvek</b> · <code>310/500</code>",
-        "⬜ <b>Vaelith</b> · <code>337/500</code>",
+        "🔥 <b>Varkhenn</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>",
+        "🕸️ <b>Nharvek</b> · <code>310/500</code>",
+        "🪞 <b>Vaelith</b> · <code>337/500</code>",
     ):
         assert line in screen.text
     assert screen.text.startswith(
@@ -53,7 +53,7 @@ def test_hub_shows_the_six_bars_absolute_and_percent():
     )
     assert screen.image_key == "menu.despertar"
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert labels[0] == "🌘 Varkhenn, o Flagelo das Cinzas"
+    assert labels[0] == "🔥 Varkhenn, o Flagelo das Cinzas"
     assert labels[-2:] == ["↩️ Retornar", "🏠 Menu Principal"]
     assert _callbacks(screen)[:6] == [f"flg:f:{region.region_id}" for region in fl.REGIONS]
     assert _callbacks(screen)[6:] == ["wev:hub", "menu:back"]
@@ -64,7 +64,7 @@ def test_flagelo_screen_shows_bestiary_region_awakening_and_face_button():
     """Fase C3 §21.1 e Alterações §I: 👁️ Despertar, sem Nível, Enfrentar só desperto."""
     asleep = render_flagelo(HubView(_bars(), None, None), "tdo")
     assert asleep.text.startswith(
-        "🌘 <b>Varkhenn, o Flagelo das Cinzas</b>\n\n<i>Varkhenn não parece carregar cinzas."
+        "🔥 <b>Varkhenn, o Flagelo das Cinzas</b>\n\n<i>Varkhenn não parece carregar cinzas."
     )
     assert "🗺️ <b>Região</b> · <code>Terras do Ocaso</code>\n\n" in asleep.text
     assert asleep.text.endswith(
@@ -109,6 +109,39 @@ def test_last_rankings_are_listed_on_the_flagelo_screen():
     assert "Ofensivo" not in render_flagelo(view, "vde").text
 
 
+def test_each_flagelo_has_its_own_emoji_and_opening_narration():
+    """MOLDES_FASE_C3_FLAGELOS: emoji próprio e narração de abertura, parágrafo inteiro."""
+    from asterion.domain.flagelo_lore import COMBAT_NARRATIONS, FLAGELO_EMOJI
+
+    assert FLAGELO_EMOJI == {
+        "varkhenn": "🔥",
+        "nharvek": "🕸️",
+        "azharel": "📐",
+        "hemrath": "🩸",
+        "korvann": "🗿",
+        "vaelith": "🪞",
+    }
+    hub = render_hub(HubView(_bars(), None, None))
+    labels = [b.text for row in hub.keyboard.inline_keyboard for b in row]
+    for region in fl.REGIONS:
+        flagelo = region.flagelo
+        emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
+        assert f"{emoji} {flagelo.name}" in labels
+        assert f"{emoji} <b>{flagelo.short_name}</b>" in hub.text
+        screen = render_flagelo(HubView(_bars(), None, None), region.region_id)
+        assert screen.text.startswith(f"{emoji} <b>{flagelo.name}</b>")
+        combat = render_combat(
+            CombatScreen(
+                uuid4(), flagelo.name, 1, 8, 1, 2, "Ana", 1, 2, (), False, False, None, (), 0
+            )
+        )
+        narration = COMBAT_NARRATIONS[flagelo.flagelo_id]
+        assert "\n" not in narration
+        assert combat.text.startswith(
+            f"{emoji} <i>{narration}</i>\n\n{emoji} <b>{flagelo.name}</b>"
+        )
+
+
 def test_combat_screen_actions_and_telegraph():
     view = CombatScreen(
         uuid4(),
@@ -131,13 +164,13 @@ def test_combat_screen_actions_and_telegraph():
         1,
     )
     screen = render_combat(view, {"c1": "Lyra"})
-    assert screen.text.startswith("🌘 <i>Varkhenn se ergue da cinza")
+    assert screen.text.startswith("🔥 <i>Varkhenn se ergue da cinza")
     assert "⚠️ <i>O Flagelo prepara Última Fagulha.</i>" in screen.text
     # Alterações §J: linha em branco depois do título do Histórico; dano sem nome do golpe.
     assert (
         "📜 <b>Histórico</b> · 🌐 <code>Turno 7</code>\n\n"
         "⚔️ Varkhenn sofreu <b>120 de dano</b>.\n"
-        "🌘 Varkhenn causou <b>96 de dano</b> em Lyra."
+        "🔥 Varkhenn causou <b>96 de dano</b> em Lyra."
     ) in screen.text
     assert _callbacks(screen) == [
         "flg:a:atk:7",
