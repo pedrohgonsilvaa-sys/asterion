@@ -46,5 +46,19 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Não remove nada: não dá para saber quais slots vieram desta migração.
-    pass
+    # Remove só o slot 1 que esta migração criou: personagem com a Arte inicial como
+    # único slot. Quem tem outro slot preenchido não é mexido.
+    cases = " ".join(f"WHEN '{cls}' THEN '{art}'" for cls, art in _FIRST_ART.items())
+    op.execute(
+        f"""
+        DELETE FROM character_active_art_slots s
+        USING characters c
+        WHERE c.id = s.character_id
+          AND s.slot = 1
+          AND s.art_id = CASE c.character_class {cases} END
+          AND NOT EXISTS (
+              SELECT 1 FROM character_active_art_slots o
+              WHERE o.character_id = s.character_id AND o.slot <> 1
+          )
+        """
+    )
