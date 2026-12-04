@@ -55,6 +55,14 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - O que existe hoje: botão "Caçada em Grupo" em `src/asterion/bot/groups_ui.py:130`, handlers em `bot/groups_handlers.py`, timeout de turno da caçada em grupo (commits `ba9fe8f` e `2120948`).
 - Primeiro passo: auditar o que funciona hoje no fluxo de PT e de Caçada em Grupo, e depois escrever a spec do que falta. Fazer depois da escala nova (item 2) e da penalidade de morte.
 
+## 7. Unificar a tela de combate de todos os modos
+
+- Pedido do autor (2026-12-04), novo: não estava na Auditoria Visual (`docs/auditoria_visual/PEDIDO_POR_FASE.md`, Fases A a E) nem nas decisões anteriores.
+- Hoje, o combate do Desbravar, do Prólogo e das Masmorras mostram telas diferentes. Nas Masmorras, o botão da Arte e o do Defender **somem** quando estão em recarga.
+- Regra: o botão **nunca some**. Em recarga, ele continua na tela com a ampulheta antes e a recarga entre parênteses, como `⏳ Nome da Arte (2)`.
+- Um dos modos (Desbravar ou Prólogo) está mais atualizado: ele vira o molde, e **todos** os combates passam a usar esse molde: Desbravar, Prólogo, Masmorras, Caçada em Grupo, Eventos, Flagelo e PvP (Arena, Duelo, Salas).
+- Primeiro passo: comparar as telas e os teclados de cada modo (arquivo:linha), dizer qual é o mais atual e propor um renderizador único de combate. Conflita com a Fase C3 (telas): começar depois que ela for mergeada.
+
 ---
 
 **Ordem sugerida:** 0 → 2 → 4 → 3 → 1 → 5. A escala de números (2) vem antes de criaturas e equipamentos, porque eles dependem dela. O autor decide a ordem final.
