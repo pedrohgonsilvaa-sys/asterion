@@ -102,7 +102,9 @@ def render_events_menu() -> Screen:
         IMAGE,
         InlineKeyboardMarkup(
             inline_keyboard=[
-                [_button("🔥 Despertar", "flg:hub"), _button("🕳️ Ruptura", "veu:hub")],
+                [_button("📅 Calendário", "calendar:root")],
+                [_button("🕳️ Ruptura do Véu", "veu:hub")],
+                [_button("🔥 Despertar dos Flagelos", "flg:hub")],
                 [_button("↩️ Retornar", "menu:back")],
             ]
         ),

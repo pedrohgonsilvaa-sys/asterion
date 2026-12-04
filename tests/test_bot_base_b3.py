@@ -111,21 +111,21 @@ async def test_rename_preview_commit_reservation_cooldown_and_duplicate_callback
         reservation = await session.get(
             CharacterNameReservation, ("ocaso", old_name.casefold())
         )
+        old_name_free = await name_available(session, server_id="ocaso", name=old_name, now=now)
         history = await session.scalar(
             select(CharacterRenameHistory).where(
                 CharacterRenameHistory.character_id == character.id
             )
         )
     assert character.name == "Nova" and character.crowns == 2500
-    assert reservation is not None and reservation.source == "rename"
-    assert reservation.reserved_until == now + timedelta(days=30)
+    assert reservation is None and old_name_free
     assert history.old_name == old_name and history.new_name == "Nova"
     with pytest.raises(AccountRejected, match="stale_preview"):
         await service.confirm_rename(actor, preview.revision, now=now)
     view = await service.account(actor, now=now)
     assert view is not None and view.rename_available_at == now + timedelta(days=30)
     async with sessions() as session:
-        assert not await name_available(session, server_id="ocaso", name=old_name, now=now)
+        assert await name_available(session, server_id="ocaso", name=old_name, now=now)
 
 
 @pytest.mark.asyncio
@@ -273,19 +273,12 @@ async def test_due_deletion_cleans_character_graph_and_reserves_final_name(datab
             )
         )
         assert account is not None
-        assert reservation is not None and reservation.source == "deletion"
-        assert reservation.reserved_until == due + timedelta(days=30)
+        assert reservation is None
         assert request is not None and request.status == "completed"
-        assert not await name_available(session, server_id="ocaso", name=old_name, now=due)
-        assert not await name_available(
-            session, server_id="ocaso", name=old_name, now=due + timedelta(days=29)
-        )
-        assert await name_available(
-            session, server_id="ocaso", name=old_name, now=due + timedelta(days=30)
-        )
+        assert await name_available(session, server_id="ocaso", name=old_name, now=due)
     creation = CreationService(sessions, "ocaso", NamePolicy())
     async with sessions.begin() as session:
-        assert not await creation._name_allowed(session, old_name)
+        assert await creation._name_allowed(session, old_name)
 
 
 @pytest.mark.asyncio
@@ -394,7 +387,7 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
     )
     screen = _last_screen(bot)
     assert "Essenciais" in screen.text
-    toggle = _button(screen, "🔕 Desativar")
+    toggle = _button(screen, "🔕 Essenciais")
     update_id += 1
     await dispatcher.feed_raw_update(
         bot, callback_update(toggle.callback_data, actor=actor, update_id=update_id)

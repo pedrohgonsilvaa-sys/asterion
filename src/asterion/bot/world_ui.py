@@ -177,7 +177,6 @@ def render_world(view: WorldView) -> Screen:
         ("🏪 Mercado", "mkt:root"),
         ("🏆 Classificação", "pvp:rank"),
         ("📖 Códice", "knowledge:codex"),
-        ("📅 Calendário", "calendar:root"),
         ("🎁 Benefícios", "bn:root"),
         ("🌐 Comunidade", "community:open"),
         ("⚙️ Configurações", "settings:root"),

@@ -110,31 +110,43 @@ def render_settings() -> Screen:
     )
 
 
-def render_notifications(view: NotificationPreferenceView) -> Screen:
-    """Notificações (§35.2)."""
-    state = "Ativas" if view.enabled else "Silenciadas"
-    toggle = "🔕 Desativar" if view.enabled else "🔔 Ativar"
-    return Screen(
-        _html(
-            "🔔 <b>Notificações</b>",
-            "<i>Controle as mensagens automáticas que Asterion envia sobre ações iniciadas "
-            "por você.</i>",
-            f"🔔 <b>Essenciais</b> · <code>{state}</code>",
-            "<i>Mensagens necessárias para concluir ou acompanhar ações iniciadas por você "
-            "continuam sendo exibidas.</i>",
-        ),
-        "menu",
-        _keyboard(
+# Ordem da tela de Notificações (molde S, com Essenciais na 6ª linha: decisão 2026-12-04).
+NOTIFICATION_ROWS = (
+    ("events", "🌌", "Eventos"),
+    ("competitive", "🏆", "Competitivo"),
+    ("guild", "🏰", "Guilda"),
+    ("market", "🏪", "Mercado"),
+    ("chronicle", "📜", "Crônica"),
+    ("essentials", "🔔", "Essenciais"),
+)
+
+
+def render_notifications(views: dict[str, NotificationPreferenceView]) -> Screen:
+    """Notificações (§35.2, molde S): uma linha e um botão por categoria."""
+    lines = [
+        "🔔 <b>Notificações</b>",
+        "<i>Escolha o que Asterion pode avisar no privado. Avisos de algo que você mesmo "
+        "começou, como uma compra ou uma luta, sempre chegam.</i>",
+    ]
+    buttons = []
+    for key, emoji, label in NOTIFICATION_ROWS:
+        view = views[key]
+        state = "Ativas" if view.enabled else "Silenciadas"
+        mark = "✅" if view.enabled else "🚫"
+        lines.append(f"{mark} {emoji} <b>{label}</b> · <code>{state}</code>")
+        action = "🔕" if view.enabled else "🔔"
+        buttons.append(
             [
-                [
-                    _button(
-                        toggle,
-                        f"settings:n:essentials:{_base36(view.revision)}:{int(view.enabled)}",
-                    )
-                ],
-                _back("settings:root"),
+                _button(
+                    f"{action} {label}",
+                    f"settings:n:{key}:{_base36(view.revision)}:{int(view.enabled)}",
+                )
             ]
-        ),
+        )
+    return Screen(
+        _html(*lines),
+        "menu",
+        _keyboard([*buttons, _back("settings:root")]),
         parse_mode="HTML",
     )
 
@@ -271,8 +283,8 @@ def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> 
     return Screen(
         _html(
             "🗑️ <b>Apagar Personagem</b>",
-            "<i>Apagar o personagem é uma ação definitiva. Todo o progresso, equipamentos e "
-            "dados vinculados a este personagem serão removidos.</i>",
+            "<i>Apagar o personagem encerra a jornada dele em Asterion. Itens, Coroas, Guilda "
+            "e progresso se perdem na hora.</i>",
             "⚠️ Essa ação não pode ser desfeita.",
         ),
         "menu.configuracoes",

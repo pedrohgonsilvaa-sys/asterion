@@ -12,6 +12,7 @@ from aiogram.types import CallbackQuery, ForceReply, Message
 from asterion.application.account import AccountRejected, AccountService
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.bot.account_ui import (
+    NOTIFICATION_ROWS,
     render_account,
     render_delete_confirmation,
     render_deleted,
@@ -130,20 +131,30 @@ def settings_router(
         if isinstance(query.message, Message):
             await present(query.message, render_settings(), images, edit=True)
 
+    async def load_notifications(telegram_id: int):
+        views = {}
+        for key, _emoji, _label in NOTIFICATION_ROWS:
+            view = await service.notification(telegram_id, key)
+            if view is None:
+                return None
+            views[key] = view
+        return views
+
     @router.callback_query(F.data == "settings:notifications")
     async def notifications(query: CallbackQuery) -> None:
-        view = await service.notification(query.from_user.id, "essentials")
-        if view is None:
+        views = await load_notifications(query.from_user.id)
+        if views is None:
             await query.answer("Personagem indisponível.", show_alert=True)
             return
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_notifications(view), images, edit=True)
+            await present(query.message, render_notifications(views), images, edit=True)
 
     @router.callback_query(F.data.startswith("settings:n:"))
     async def toggle_notification(query: CallbackQuery) -> None:
         parts = (query.data or "").split(":")
-        if len(parts) != 5 or parts[2] != "essentials" or parts[4] not in {"0", "1"}:
+        categories = {key for key, _emoji, _label in NOTIFICATION_ROWS}
+        if len(parts) != 5 or parts[2] not in categories or parts[4] not in {"0", "1"}:
             await query.answer("Ação expirada.", show_alert=True)
             if isinstance(query.message, Message):
                 await present(query.message, render_expired_action(), images, edit=True)
@@ -154,15 +165,16 @@ def settings_router(
             revision = -1
         view = await service.set_notification(
             query.from_user.id,
-            "essentials",
+            parts[2],
             expected_revision=revision,
             expected_enabled=parts[4] == "1",
             enabled=parts[4] == "0",
         )
         stale = view is None or view.revision != revision + 1
         await query.answer("A tela foi atualizada." if stale else None)
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_notifications(view), images, edit=True)
+        views = await load_notifications(query.from_user.id)
+        if views is not None and isinstance(query.message, Message):
+            await present(query.message, render_notifications(views), images, edit=True)
 
     @router.callback_query(F.data == "help:root")
     async def help_root(query: CallbackQuery) -> None:
