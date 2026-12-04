@@ -24,7 +24,7 @@ Author decisions (2026-11-08) for points the GDD leaves open:
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -100,6 +100,9 @@ class ListingView:
     expires_at: datetime
     # Equipamento: atributos lidos do snapshot em custódia (apresentação).
     contribution: EquipmentStatContribution | None = None
+    # Apresentação (Fase C3): Loja de origem e snapshot em custódia (descrição do item).
+    shop_id: UUID | None = None
+    item_snapshot: dict | None = field(default=None, compare=False, hash=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +129,10 @@ class PurchasePreview:
     total: int
     mythic: bool
     wallet: int
+    # Apresentação (Fase C3): emoji do item e volta à Loja.
+    kind: str = ""
+    rarity: str | None = None
+    shop_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +149,10 @@ class PurchaseResult:
     seller_telegram_id: int | None
     notify_seller: bool
     already_committed: bool
+    # Apresentação (Fase C3): emoji do item e volta à Loja.
+    kind: str = ""
+    rarity: str | None = None
+    shop_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,6 +563,9 @@ class MarketService:
                 total=listing.unit_price * quantity,
                 mythic=is_mythic(listing.rarity),
                 wallet=buyer.crowns,
+                kind=listing.item_kind,
+                rarity=listing.rarity,
+                shop_id=listing.shop_id,
             )
 
     async def confirm_purchase(
@@ -786,6 +800,8 @@ def _listing_view(row: MarketListing) -> ListingView:
         terms_version=row.terms_version,
         expires_at=row.expires_at,
         contribution=_listing_contribution(row),
+        shop_id=row.shop_id,
+        item_snapshot=dict(row.item_snapshot or {}),
     )
 
 
@@ -803,6 +819,9 @@ def _purchase_result(purchase, listing, seller, notify: bool, *, already: bool) 
         seller_telegram_id=seller.telegram_id if seller else None,
         notify_seller=notify,
         already_committed=already,
+        kind=listing.item_kind if listing else "",
+        rarity=listing.rarity if listing else None,
+        shop_id=listing.shop_id if listing else None,
     )
 
 
