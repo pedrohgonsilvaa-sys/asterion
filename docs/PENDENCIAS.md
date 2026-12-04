@@ -27,12 +27,16 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 
 - O autor acha os números **muito altos no nível 1**. Quer uma escala melhor do Nv.1 ao Nv.60.
 - Cobre atributos, dano, HP, XP, Coroas e custos.
+- **Decisões 2026-12-04:** teto de ~1.000 em tudo; número quebrado sempre arredonda para cima; dificuldade Souls (Comum do mesmo nível, só com ataque básico, mata ~1 em 3 vezes); morte em PvE (Caçada em Grupo incluída) perde o XP do nível atual, recuperável vencendo o próximo combate PvE. O Beta será zerado, mas a migration deve recalcular os personagens atuais para os testadores já sentirem a diferença.
+- Documentos: `docs/balance/ASTERION_AUDITORIA_ESCALA_NV1_60_v0.1.0_PARA_APROVACAO.md` (auditoria), `docs/balance/ASTERION_ESCALA_NOVA_v0.2.0_PARA_APROVACAO.md` (escala), `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.1.0_PARA_APROVACAO.md` e `docs/specs/ASTERION_REVISAO_ARTES_TALENTOS_SOULSLIKE_v0.1.0_PARA_APROVACAO.md`.
 - Começar com o `systems-designer`: ele audita as curvas atuais e propõe uma nova escala, sem inventar números finais sem aprovação.
 
-## 3. Equipamentos e drops por região
+## 3. Equipamentos, drops, receitas, especiais e loja
 
-- Refazer os equipamentos.
-- Revisar o que cada região dropa.
+- Briefing: `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md` (2026-12-04), com 6 perguntas para o autor.
+- Equipamentos por região, drop em monstro e masmorra, receitas e materiais, equipamentos especiais, loja NPC (equipamento e consumível, mais cara que fabricar).
+- Mercado é principalmente dos jogadores (Ofícios e drops).
+- Depende da escala nova (item 2). A spec de Receitas Regionais v1.0.0 está aprovada, mas não foi implementada e precisa ser reescalada.
 
 ## 4. Balancear todas as criaturas
 
@@ -43,6 +47,13 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - Missões principais.
 - Missões secundárias.
 - Contratos.
+
+## 6. Caçada em Grupo e sistema social de grupo (PT)
+
+- Decisão do autor (2026-12-04): a penalidade de morte em PvE (perde o XP do nível atual, recuperável no estilo Souls) **vale também para a Caçada em Grupo**.
+- Para isso, é preciso retomar o sistema social de grupo: abrir uma PT (party), convidar, formar o grupo e entrar na Caçada juntos.
+- O que existe hoje: botão "Caçada em Grupo" em `src/asterion/bot/groups_ui.py:130`, handlers em `bot/groups_handlers.py`, timeout de turno da caçada em grupo (commits `ba9fe8f` e `2120948`).
+- Primeiro passo: auditar o que funciona hoje no fluxo de PT e de Caçada em Grupo, e depois escrever a spec do que falta. Fazer depois da escala nova (item 2) e da penalidade de morte.
 
 ---
 
