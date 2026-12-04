@@ -12,12 +12,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
 from asterion.bot.character_progression_ui import _art_emoji
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import rarity_emoji, stat_line
+from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
-    BACK_LABEL,
+    back_home,
     blocks,
     first_word,
-    keycap,
     mono,
     narrative,
     page_bounds,
@@ -30,6 +29,7 @@ from asterion.bot.ui_format import (
 from asterion.domain.arts import ACTIVE_ART_IDS_BY_CLASS, active_art_definition
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.equipment import assignment_for_item_slot
+from asterion.domain.talent_texts import TALENT_EMOJI
 from asterion.domain.talents import (
     IMPLEMENTED_TALENT_LEVELS,
     TALENT_DEFINITIONS,
@@ -58,19 +58,21 @@ REASON_LABELS = {
 
 ROOT_TITLE = "🗂️ Doutrinas"
 ROOT_TEXT = (
-    "Crie e mantenha diferentes configurações para usar em diferentes situações. Cada "
-    "Doutrina reúne seus Equipamentos, Artes e Talentos em uma única build."
+    "Ninguém enfrenta uma cripta como enfrenta a arena. Uma Doutrina guarda um jeito de "
+    "lutar, com as armas, as Artes e os Talentos certos, pronta para quando a estrada pedir."
 )
 DETAIL_TEXT = (
-    "Esta Doutrina reúne uma configuração independente para seu personagem. Edite os "
-    "componentes da build e ative-a quando quiser utilizá-la."
+    "Uma maneira de lutar guardada para quando for preciso. Ative-a para vesti-la inteira "
+    "de uma vez, ou ajuste cada parte antes."
 )
-ACTIVE_MARK, INACTIVE_MARK = "✅", "⛔️"
+ACTIVE_MARK, INACTIVE_MARK = "✅", "🚫"
+# Detalhe e edição em 3 páginas: 1 Equipamentos, 2 Artes, 3 Talentos (molde C1 §7).
+DETAIL_PAGES = {"d": 1, "dq": 2, "d3": 3}
+EDITOR_PAGES = {"ed": 1, "e2": 2, "e3": 3}
+DOCTRINE_PAGES = 3
 MIN_TALENT_LINES = 3
 EDIT_TITLE = "✏️ Editar Doutrina"
-EDIT_TEXT = (
-    "Escolha qual parte da configuração deseja editar. As alterações serão salvas nesta Doutrina."
-)
+EDIT_TEXT = "Mude o que precisar. O que você escolher aqui fica guardado nesta Doutrina."
 ARTS_TITLE = "🧿 Artes da Doutrina"
 ARTS_TEXT = "Escolha quais Artes Ativas farão parte desta build."
 TALENTS_TITLE = "🌿 Talentos da Doutrina"
@@ -142,17 +144,18 @@ def in_use_doctrine(view: DoctrineCollectionView) -> DoctrineView | None:
 
 def render_doctrine_root(view: DoctrineCollectionView) -> Screen:
     lines = []
-    buttons = []
-    for position, item in enumerate(view.doctrines, start=1):
+    rows = []
+    for item in view.doctrines:
         mark = ACTIVE_MARK if item.is_active else INACTIVE_MARK
-        suffix = f" · {mono('Ativada')}" if item.is_active else ""
-        lines.append(f"#{position} {mark} {bold(item.name)}{suffix}")
-        buttons.append(_btn(keycap(position), f"doc:d:{item.doctrine_id.hex}:{b36(item.revision)}"))
+        lines.append(f"{mark} {bold(item.name)}")
+        rows.append(
+            [_btn(f"{mark} {item.name}", f"doc:d:{item.doctrine_id.hex}:{b36(item.revision)}")]
+        )
     return _screen(
         bold(ROOT_TITLE),
         narrative(ROOT_TEXT),
-        f"{bold('📜 Lista de Doutrinas')}\n\n" + "\n".join(lines) if lines else None,
-        rows=[buttons, [_btn(BACK_LABEL, "character:root")]],
+        f"📜 {bold('Lista de Doutrinas:')}\n\n" + "\n".join(lines) if lines else None,
+        rows=[*rows, *back_home("character:root")],
     )
 
 
@@ -162,17 +165,20 @@ def _equipment_lines(doctrine: DoctrineView) -> str:
     details = {line.slot: line for line in doctrine.equipment_lines}
     blocks_ = []
     for label, emoji in EQUIPMENT_SLOTS:
-        head = f"{emoji} {bold(label)} · "
+        head = f"{emoji} {bold(label + ':')}"
         if label not in saved:
-            blocks_.append(head + EMPTY)
+            blocks_.append(f"{head}\n🚫 {EMPTY}")
             continue
         line = details.get(label)
         if line is None or not line.name:
-            blocks_.append(head + "Indisponível")
+            blocks_.append(f"{head}\n⚠️ Indisponível")
             continue
-        text = [f"{head}{rarity_emoji(line.rarity)} {escape(line.name)}"]
-        if attributes := stat_line(line.contribution):
-            text.append(attributes)
+        text = [head, f"{rarity_emoji(line.rarity)} {escape(line.name)}"]
+        parts = [
+            f"{icon} {mono(f'{value} {name}')}"
+            for icon, name, value in stat_parts(line.contribution, attack_icon="🗡️")
+        ] if line.contribution is not None else []
+        text.extend(" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2))
         blocks_.append("\n".join(text))
     return "\n\n".join(blocks_)
 
@@ -192,7 +198,7 @@ def art_label(view: DoctrineCollectionView, art_id: str) -> str:
 def _art_lines(view: DoctrineCollectionView, doctrine: DoctrineView) -> str:
     arts = doctrine.configuration["arts"]
     return "\n".join(
-        art_label(view, arts[str(slot)]) if str(slot) in arts else f"➖ {EMPTY}"
+        art_label(view, arts[str(slot)]) if str(slot) in arts else f"🚫 {EMPTY}"
         for slot in (1, 2, 3)
     )
 
@@ -203,8 +209,11 @@ def _talent_lines(doctrine: DoctrineView) -> str:
     lines = []
     for item in talents:
         definition = TALENT_DEFINITIONS.get(item["talent_id"])
-        lines.append(f"🌿 {escape(definition.name if definition else 'Indisponível')}")
-    lines.extend(f"➖ {EMPTY}" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
+        if definition is None:
+            lines.append("⚠️ Indisponível")
+            continue
+        lines.append(f"{TALENT_EMOJI.get(definition.talent_id, '🌿')} {escape(definition.name)}")
+    lines.extend(f"🚫 {EMPTY}" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
     return "\n".join(lines)
 
 
@@ -216,54 +225,59 @@ def _doctrine_page(
         if doctrine.is_active
         else f"{INACTIVE_MARK} {bold('Status')} · {mono('Inativa')}"
     )
-    header = [f"📄 {bold('Página')} · {mono(f'{page}/2')}"]
+    header = [f"📄 {bold('Página')} · {mono(f'{page}/{DOCTRINE_PAGES}')}"]
     if not editing:
         header.insert(0, status)
     if page == 1:
-        body = [
-            f"🛡️ {bold('Equipamentos')}\n\n{_equipment_lines(doctrine)}",
-            f"🧿 {bold('Artes')}\n{_art_lines(view, doctrine)}",
-        ]
+        body = [f"🛡️ {bold('Equipamentos:')}\n\n{_equipment_lines(doctrine)}"]
+    elif page == 2:
+        body = [f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}"]
     else:
-        body = [f"🌳 {bold('Talentos')}\n{_talent_lines(doctrine)}"]
+        body = [f"🌳 {bold('Talentos:')}\n\n{_talent_lines(doctrine)}"]
     return ["\n".join(header), *body]
+
+
+def _page_nav(page: int, prefix: dict[str, int], suffix: str) -> list[InlineKeyboardButton]:
+    """``◀️ Anterior`` e ``▶️ Próxima`` entre as 3 páginas da Doutrina."""
+    actions = {number: action for action, number in prefix.items()}
+    row = []
+    if page > 1:
+        row.append(_btn("◀️ Anterior", f"doc:{actions[page - 1]}:{suffix}"))
+    if page < DOCTRINE_PAGES:
+        row.append(_btn("▶️ Próxima", f"doc:{actions[page + 1]}:{suffix}"))
+    return row
 
 
 def render_doctrine_detail(
     view: DoctrineCollectionView, doctrine: DoctrineView, page: int = 1
 ) -> Screen:
-    """Doutrina em duas páginas: Equipamentos e Artes; depois Talentos."""
+    """Doutrina em 3 páginas: Equipamentos, Artes e Talentos."""
     keys = _keys(view, doctrine)
     identity = f"{doctrine.doctrine_id.hex}:{b36(doctrine.revision)}"
-    page = 2 if page == 2 else 1
+    page = min(max(page, 1), DOCTRINE_PAGES)
     edit = _btn("✏️ Editar", f"doc:ed:{keys}")
     activate = [] if doctrine.is_active else [_btn("✅ Ativar", f"doc:u:{keys}")]
-    if page == 1:
-        nav = _btn("▶️ Próxima", f"doc:dq:{identity}")
-    else:
-        nav = _btn("◀️ Anterior", f"doc:d:{identity}")
-    first = [*activate, edit]
-    rows = [first, [nav]] if not doctrine.is_active else [[edit, nav]]
     return _screen(
         bold(f"🗂️ {doctrine.name}"),
         narrative(DETAIL_TEXT),
         *_doctrine_page(view, doctrine, page, editing=False),
-        rows=[*rows, [_btn(BACK_LABEL, "doc:r")]],
+        rows=[[*activate, edit], _page_nav(page, DETAIL_PAGES, identity), *back_home("doc:r")],
     )
 
 
 def render_editor(view: DoctrineCollectionView, doctrine: DoctrineView, page: int = 1) -> Screen:
     keys = _keys(view, doctrine)
-    page = 2 if page == 2 else 1
-    nav = _btn("▶️ Próxima", f"doc:e2:{keys}") if page == 1 else _btn("◀️ Anterior", f"doc:ed:{keys}")
+    page = min(max(page, 1), DOCTRINE_PAGES)
     return _screen(
         bold(f"✏️ Editar {doctrine.name}"),
         narrative(EDIT_TEXT),
         *_doctrine_page(view, doctrine, page, editing=True),
         rows=[
-            [_btn("🛡️ Equipamentos", f"doc:es:{keys}"), _btn("🧿 Artes", f"doc:as:{keys}")],
-            [_btn("🌳 Talentos", f"doc:ts:{keys}:0"), nav],
-            [_btn(BACK_LABEL, f"doc:d:{doctrine.doctrine_id.hex}:{b36(doctrine.revision)}")],
+            [_btn("🛡️ Equipamentos", f"doc:es:{keys}")],
+            [_btn("🧿 Artes", f"doc:as:{keys}")],
+            [_btn("🌳 Talentos", f"doc:ts:{keys}:0")],
+            _page_nav(page, EDITOR_PAGES, keys),
+            *back_home(f"doc:d:{doctrine.doctrine_id.hex}:{b36(doctrine.revision)}"),
         ],
     )
 
@@ -277,7 +291,7 @@ def render_equipment_slots(view: DoctrineCollectionView, doctrine: DoctrineView)
     return _screen(
         bold("🛡️ Equipamentos da Doutrina"),
         _equipment_lines(doctrine),
-        rows=[*pairs(buttons), [_btn(BACK_LABEL, f"doc:ed:{keys}")]],
+        rows=[*pairs(buttons), *back_home(f"doc:ed:{keys}")],
     )
 
 
@@ -308,7 +322,7 @@ def render_equipment_choices(view, doctrine, slot_index: int, candidates) -> Scr
         rows=[
             *pairs(buttons),
             [_btn("❌ Desequipar", f"doc:ei:{keys}:{slot_index}:x")] if current else [],
-            [_btn(BACK_LABEL, f"doc:es:{keys}")],
+            *back_home(f"doc:es:{keys}"),
         ],
     )
 
@@ -333,7 +347,7 @@ def render_art_slots(view: DoctrineCollectionView, doctrine: DoctrineView) -> Sc
         f"✨ {bold('Artes Ativas')}\n\n{_art_lines(view, doctrine)}",
         rows=[
             *([_btn(f"⚔️ Arte {slot}", f"doc:al:{keys}:{slot}:0")] for slot in (1, 2, 3)),
-            [_btn(BACK_LABEL, f"doc:ed:{keys}")],
+            *back_home(f"doc:ed:{keys}"),
         ],
     )
 
@@ -356,7 +370,7 @@ def render_art_choices(view, doctrine, slot: int, page: int = 0) -> Screen:
             *pairs(buttons),
             page_nav(page, pages, lambda target: f"doc:al:{keys}:{slot}:{target}"),
             [_btn("❌ Remover", f"doc:ai:{keys}:{slot}:x")] if current else [],
-            [_btn(BACK_LABEL, f"doc:as:{keys}")],
+            *back_home(f"doc:as:{keys}"),
         ],
     )
 
@@ -389,10 +403,11 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
             if talent.level != level:
                 continue
             state = talent_state(view, doctrine, talent)
-            lines.append(f"{state} {mono(talent.name)}")
+            emoji = TALENT_EMOJI.get(talent.talent_id, "🌿")
+            lines.append(f"{state} {emoji} {mono(talent.name)}")
             if state != TALENT_LOCKED:
                 buttons.append(
-                    _btn(f"{state} {first_word(talent.name)}", f"doc:tt:{keys}:{b36(index)}")
+                    _btn(f"{state} {emoji} {talent.name}", f"doc:tt:{keys}:{b36(index)}")
                 )
         sections.append("\n".join(lines))
     navigation = []
@@ -405,5 +420,5 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
         narrative(TALENTS_TEXT),
         f"🎋 {bold('Pontos Disponíveis')} · {mono(str(available_talent_points(view, doctrine)))}",
         *sections,
-        rows=[*pairs(buttons), *navigation, [_btn(BACK_LABEL, f"doc:ed:{keys}")]],
+        rows=[*pairs(buttons), *navigation, *back_home(f"doc:ed:{keys}")],
     )

@@ -27,6 +27,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.campaign_coop import (
@@ -1050,5 +1051,8 @@ class ChronicleEncounterService:
             .on_conflict_do_nothing()
             .returning(Achievement.id)
         )
-        return None if inserted is None else FEAT_NAMES[encounter.feat_id]
+        if inserted is None:
+            return None
+        await grant_achievement_rewards(session, character.id, encounter.feat_id)
+        return FEAT_NAMES[encounter.feat_id]
 

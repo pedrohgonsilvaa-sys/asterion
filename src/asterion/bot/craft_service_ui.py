@@ -26,6 +26,7 @@ from asterion.application.craft_services import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.domain.craft_services import SERVICE_SLOTS
+from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import PROFESSION_BY_ID, PROFESSION_IDS, RECIPE_DEFINITIONS
 
 IMAGE_KEY = "market"
@@ -364,7 +365,7 @@ def render_order_preview(preview: OrderPreview) -> Screen:
     if preview.offer_expires_at is not None:
         offer.append(f"⏳ Duração · {days_left(preview.offer_expires_at)}")
     materials = "\n\n".join(
-        f"🧱 <b>{escape(item.name)}</b> · <code>×{item.required}</code>"
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · <code>×{item.required}</code>"
         for item in preview.ingredients
     )
     back = f"svc:shop:{pack(preview.shop_id)}" if preview.shop_id else "mkt:root"

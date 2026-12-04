@@ -210,7 +210,7 @@ async def test_firmeza_is_equipable_without_melee_metadata_and_survives_reconnec
     assert "Requisito de arma" not in plain(detail.text)
     # Equipada no slot 2: o próprio slot ocupado vira o botão de desequipar.
     assert any(
-        button.text == "❌ Desequipar Arte #2"
+        button.text == "❌ Desequipar da Arte II"
         for row in detail.keyboard.inline_keyboard
         for button in row
     )

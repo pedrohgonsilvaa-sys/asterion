@@ -601,7 +601,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     detail = render_art_detail(view, BRECHA_ID)
     assert "Desbloqueio · Nv. 34" in plain(detail.text)
     assert "130% ATQ" in plain(detail.text)
-    assert "+10 p.p. PER" in plain(detail.text)
+    assert "+10% PER" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in plain(detail.text)
 
     screen = render_combat(

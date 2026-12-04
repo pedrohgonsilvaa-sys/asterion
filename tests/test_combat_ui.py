@@ -628,7 +628,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
         )
     )
     assert "🧪 Consumíveis" in menu.text
-    assert "🧪 Poção de Cura · 2" in menu.text
+    assert "❤️‍🩹 Poção de Cura · 2" in menu.text
     assert "❤️ Cura · 22% HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [
         "Poção de Cura",
@@ -820,7 +820,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         )
 
     assert consumable("consumable.heal", healed=Decimal(220)) == (
-        "🧪 <b>Luiken</b> usa <b>Poção de Cura</b>.\n"
+        "❤️‍🩹 <b>Luiken</b> usa <b>Poção de Cura</b>.\n"
         "❤️ <b>Luiken</b> recupera <code>220</code> HP."
     )
     assert consumable("consumable.purification.vde.ii", effect="weak") == (

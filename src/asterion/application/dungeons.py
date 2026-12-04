@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
+from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
@@ -409,7 +410,7 @@ DUNGEON_FAMILIES = {
         6,
         CRYPT_CODEX_ENTRY,
         "material.tdo.nucleo_cripta_ocaso",
-        "Núcleo da Cripta do Ocaso",
+        "Brasa Sepulcral",
         "recipe.tdo.cripta.relicario_sem_nome",
         "Braseiro do Silêncio",
     ),
@@ -429,7 +430,7 @@ DUNGEON_FAMILIES = {
         9,
         "codex.location.galerias_do_vigia",
         GALLERIES_CORE_ID,
-        "Núcleo das Galerias do Vigia",
+        "Lanterna Morta",
         GALLERIES_RECIPE_UNLOCK,
         GALLERIES_BRAZIER_LABEL,
     ),
@@ -3040,25 +3041,25 @@ class DungeonService:
             "material.tdo.residuo_ocaso": "Resíduo do Ocaso",
             "material.tdo.catalisador_elite_i": "Catalisador de Elite I",
             family.core_id: family.core_name,
-            "material.tdo.fragmento_aprimoramento_i": "Fragmento de Aprimoramento I",
+            "material.tdo.fragmento_aprimoramento_i": "Pó de Têmpera I",
             "material.vde.ferro_enredado": "Ferro Enredado",
             "material.vde.couro_musgoso": "Couro Musgoso",
             "material.vde.erva_de_turfa": "Erva de Turfa",
             "material.vde.resina_enredada": "Resina Enredada",
             "material.vde.catalisador_elite_ii": "Catalisador de Elite II",
-            "material.vde.fragmento_aprimoramento_ii": "Fragmento de Aprimoramento II",
+            "material.vde.fragmento_aprimoramento_ii": "Pó de Têmpera II",
             "material.nareth.bronze_de_marco": "Bronze de Marco",
             "material.nareth.couro_de_horizonte": "Couro de Horizonte",
             "material.nareth.erva_de_vento": "Erva de Vento",
             "material.nareth.po_de_eixo": "Pó de Eixo",
             "material.nareth.catalisador_elite_iii": "Catalisador de Elite III",
-            "material.nareth.fragmento_aprimoramento_iii": "Fragmento de Aprimoramento III",
+            "material.nareth.fragmento_aprimoramento_iii": "Pó de Têmpera III",
             "material.varzeas.ferro_de_salmoura": "Ferro de Salmoura",
             "material.varzeas.couro_de_varzea": "Couro de Várzea",
             "material.varzeas.junco_ferruginoso": "Junco Ferruginoso",
             "material.varzeas.soro_antigo": "Soro Antigo",
             "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-            "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
+            "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
             "material.altos.ferro_contrapeso": "Ferro de Contrapeso",
             "material.altos.cinza_basalto": "Cinza de Basalto",
             "material.altos.couro_escarpa": "Couro de Escarpa",
@@ -3069,8 +3070,8 @@ class DungeonService:
             "material.confins.po_referencia": "Pó de Referência",
             "material.tdo.catalisador_elite_v": "Catalisador de Elite V",
             "material.tdo.catalisador_elite_vi": "Catalisador de Elite VI",
-            "material.tdo.fragmento_aprimoramento_v": "Fragmento de Aprimoramento V",
-            "material.tdo.fragmento_aprimoramento_vi": "Fragmento de Aprimoramento VI",
+            "material.tdo.fragmento_aprimoramento_v": "Pó de Têmpera V",
+            "material.tdo.fragmento_aprimoramento_vi": "Pó de Têmpera VI",
         }
         for material_id, quantity in sorted(materials.items()):
             lines.append(f"📦 {labels.get(material_id, material_id)} · {quantity}")
@@ -4794,6 +4795,7 @@ class DungeonService:
             return False
         session.add(Achievement(character_id=character_id, achievement_id=achievement_id))
         await session.flush()
+        await grant_achievement_rewards(session, character_id, achievement_id)
         return True
 
     async def _ensure_codex_entry(self, session, character_id, entry_id):

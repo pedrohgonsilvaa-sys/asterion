@@ -21,7 +21,7 @@ from asterion.application.cosmetic_catalog import (
 from asterion.application.cosmetics import CosmeticCategoryView, CosmeticsView
 from asterion.application.knowledge_catalog import ACHIEVEMENT_BY_ID
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import BACK_LABEL, page_bounds, page_nav
+from asterion.bot.ui_format import back_home, page_bounds, page_nav
 
 TYPE_CODES = {kind: str(index) for index, kind in enumerate(COSMETIC_TYPES)}
 TYPE_BY_CODE = {value: key for key, value in TYPE_CODES.items()}
@@ -33,10 +33,9 @@ ITEMS_PER_PAGE = 5
 
 ROOT_TITLE = "🎨 Cosméticos"
 ROOT_INTRO = (
-    "Escolha como seu personagem se apresenta em Asterion e quais marcas da jornada "
-    "permanecem visíveis. Sua aparência define o visual que acompanha seus passos. Seu "
-    "título representa o nome que conquistou ao longo da jornada. Sua moldura completa a "
-    "forma como seu perfil é apresentado aos outros aventureiros."
+    "Antes do nome, as pessoas veem a roupa; antes da roupa, a fama. Escolha como Asterion "
+    "vai enxergar você na estrada: o traje, o título que o precede e a moldura que guarda "
+    "o seu retrato."
 )
 INITIAL_APPEARANCE_EMOJI = "🌒"
 CATEGORY_EMOJI = {"appearance": "👘", "title": "🎖️", "frame": "🖼️"}
@@ -44,8 +43,8 @@ CATEGORY_EMOJI = {"appearance": "👘", "title": "🎖️", "frame": "🖼️"}
 CATEGORY_HEADERS = {
     "appearance": (
         "👘 Aparências",
-        "As marcas de uma jornada também vivem na forma como ela é lembrada. Escolha o "
-        "visual que acompanhará seu personagem pelos caminhos de Asterion.",
+        "O que você veste conta onde você esteve. Escolha o traje que vai acompanhar seu "
+        "personagem pelos caminhos de Asterion.",
     ),
     "title": (
         "🎖️ Títulos",
@@ -65,7 +64,7 @@ STATUS_LABELS = {
     "title": ("Equipado", "Desbloqueado"),
     "frame": ("Equipado", "Desbloqueado"),
 }
-FRAMES_EMPTY = "Você ainda não possui nenhuma moldura."
+FRAMES_EMPTY = "🚫 Você ainda não conquistou nenhuma Moldura."
 COSMETIC_INDEX = {}
 COSMETIC_BY_INDEX = {}
 
@@ -107,7 +106,8 @@ def _origin(cosmetic_id: str) -> str | None:
     definition = COSMETICS_BY_ID[cosmetic_id]
     if definition.origin_label:
         return definition.origin_label
-    return "Feito" if ACHIEVEMENT_BY_ID.get(definition.achievement_id) else None
+    achievement = ACHIEVEMENT_BY_ID.get(definition.achievement_id)
+    return achievement.name if achievement else None
 
 
 def _category(view: CosmeticsView, kind: str) -> CosmeticCategoryView:
@@ -164,14 +164,14 @@ def _entries(view: CosmeticsView, kind: str) -> list[tuple[str, str, str, str | 
 
 def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
     current = next((entry for entry in _entries(view, kind) if entry[4]), None)
-    head = f"{CATEGORY_EMOJI[kind]} <b>{label}</b> · "
+    head = f"{CATEGORY_EMOJI[kind]} <b>{label}:</b>\n"
     if current is None:
-        return f"{head}<code>Nenhuma</code>"
-    return f"{head}{_rarity_prefix(current[3])}<code>{escape(current[1])}</code>"
+        return f"{head}🚫 Nenhuma"
+    return f"{head}{_rarity_prefix(current[3])}{escape(current[1])}"
 
 
 def render_cosmetics_root(view: CosmeticsView) -> Screen:
-    status = "\n".join(
+    status = "\n\n".join(
         (
             _current_line(view, "appearance", "Aparência"),
             _current_line(view, "title", "Título"),
@@ -183,10 +183,10 @@ def render_cosmetics_root(view: CosmeticsView) -> Screen:
         _italic(ROOT_INTRO),
         status,
         rows=[
-            [_button("👘 Aparência", "cos:c:0")],
+            [_button("👘 Aparências", "cos:c:0")],
             [_button("🎖️ Títulos", "cos:c:1")],
             [_button("🖼️ Molduras", "cos:c:2")],
-            [_button(BACK_LABEL, "character:root")],
+            *back_home("character:root"),
         ],
     )
 
@@ -201,15 +201,13 @@ def render_cosmetic_category(
     entries = _entries(view, kind)
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
-    equipped_label = STATUS_LABELS[kind][0]
-    # Na lista só existe o estado Equipado; o cosmético possuído não leva rótulo.
+    # Molde C1 §9.1: o equipado leva ✅ colado ao emoji; os demais, só emoji e nome.
     lines = [
-        f"{_rarity_prefix(rarity)}<b>{escape(name)}</b>"
-        + (f" · <code>{equipped_label}</code>" if equipped else "")
-        for _, name, _, rarity, equipped in shown
+        f"{'✅' if equipped else ''}{emoji} {escape(name)}"
+        for emoji, name, _, _, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
-    listing = "\n".join(lines) if lines else (_italic(FRAMES_EMPTY) if kind == "frame" else None)
+    listing = "\n".join(lines) if lines else (escape(FRAMES_EMPTY) if kind == "frame" else None)
     buttons = [[_button(f"{entry[0]} {entry[1]}", f"cos:d:{entry[2]}")] for entry in shown]
     code = TYPE_CODES[kind]
     return _screen(
@@ -220,7 +218,7 @@ def render_cosmetic_category(
         rows=[
             *buttons,
             page_nav(page, pages, lambda target: f"cos:c:{code}:{target}"),
-            [_button(BACK_LABEL, "cos:r")],
+            *back_home("cos:r"),
         ],
     )
 
@@ -251,13 +249,16 @@ def _detail(
         )
     if origin:
         fields.append(f"🌐 <b>Origem</b> · <code>{escape(origin)}</code>")
+    off_label = owned_label.replace("Desbloquead", "Desequipad")
     fields.append(
-        f"✨ <b>Status</b> · <code>{equipped_label if equipped else owned_label}</code>"
+        f"✅ <b>Status</b> · <code>{equipped_label}</code>"
+        if equipped
+        else f"🚫 <b>Status</b> · <code>{off_label}</code>"
     )
     page = _page_of(view, kind, code)
     back = f"cos:c:{TYPE_CODES[kind]}" + (f":{page}" if page else "")
     rows = [] if equipped else [[_button(COSMETIC_USE_BUTTONS[kind], use_callback)]]
-    rows.append([_button(BACK_LABEL, back)])
+    rows.extend(back_home(back))
     return _screen(
         f"{emoji} {_bold(name)}",
         _italic(description) if description else None,
@@ -299,9 +300,8 @@ DETAIL_OWN_EMOJI = {"cosmetic.appearance.nareth.sobrevivente_de_nareth"}
 
 
 def _detail_emoji(definition) -> str:
-    if definition.cosmetic_id in DETAIL_OWN_EMOJI and definition.emoji:
-        return definition.emoji
-    return CATEGORY_EMOJI[definition.cosmetic_type]
+    # Molde C1 §9: o detalhe abre com o emoji próprio do cosmético, o mesmo da lista.
+    return definition.emoji or CATEGORY_EMOJI[definition.cosmetic_type]
 
 
 def render_cosmetic_detail(view: CosmeticsView, item_index: int) -> Screen:

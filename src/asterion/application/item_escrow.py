@@ -23,7 +23,6 @@ from asterion.application.combat_configuration_guard import (
 )
 from asterion.application.inventory import (
     MATERIAL_LABELS,
-    REGIONAL_RUNE_TITLES,
     consumable_inventory_entry,
 )
 from asterion.application.inventory_capacity import (
@@ -37,6 +36,7 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
+from asterion.domain.item_names import rune_title
 from asterion.domain.market import MYTHIC_RARITY, market_unlocked
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -166,7 +166,7 @@ def _stack_title(kind: str, row: Any) -> str:
     if kind == "consumable":
         return consumable_inventory_entry(row.consumable_id, row.quantity).title
     if kind == "rune":
-        return REGIONAL_RUNE_TITLES.get(row.family, f"Runa de {row.family}")
+        return rune_title(row.family, row.grade)
     return MATERIAL_LABELS.get(row.material_id, row.material_id)
 
 

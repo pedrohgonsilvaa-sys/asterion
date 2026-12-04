@@ -22,14 +22,14 @@ from asterion.domain.professions import (
 )
 
 NARETH_RUNES = {
-    "Meridiano": ("ATQ", "Runa do Meridiano"),
-    "Prumo": ("DEF", "Runa do Prumo"),
-    "Horizonte": ("AGI", "Runa do Horizonte"),
-    "Marco": ("PER", "Runa do Marco"),
-    "Distância": ("CRIT", "Runa da Distância"),
-    "Abrigo": ("HP", "Runa do Abrigo"),
-    "Desvio": ("Esquiva", "Runa do Desvio"),
-    "Referência": ("Bloqueio", "Runa da Referência"),
+    "Meridiano": ("ATQ", "Lança do Meridiano"),
+    "Prumo": ("DEF", "Prumo Firme"),
+    "Horizonte": ("AGI", "Vento Aberto"),
+    "Marco": ("PER", "Marco Zero"),
+    "Distância": ("CRIT", "Estrela Distante"),
+    "Abrigo": ("HP", "Tenda Antiga"),
+    "Desvio": ("Esquiva", "Miragem"),
+    "Referência": ("Bloqueio", "Muro de Eixo"),
 }
 
 

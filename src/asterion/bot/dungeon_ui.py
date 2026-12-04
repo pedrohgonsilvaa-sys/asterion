@@ -39,6 +39,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
+from asterion.domain.item_names import material_emoji
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -134,7 +135,7 @@ def _reward(line: str, view: DungeonView) -> str:
     family = DUNGEON_FAMILIES.get(view.family_id)
     if family is not None and line.startswith(f"📦 {family.core_name} · "):
         quantity = line.rsplit("· ", 1)[-1]
-        return f"🧱 {mono(f'{quantity} {family.core_name}')}"
+        return f"{material_emoji(family.core_name)} {mono(f'{quantity} {family.core_name}')}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
         return f"📜 {mono(f'1 Receita · {name}')}"

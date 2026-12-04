@@ -60,12 +60,12 @@ def test_bars_have_ten_segments():
     assert len(bar(0, 100, "🟨")) == 10
 
 
-def test_rewards_block_has_no_blank_line_plus_or_multiplier():
+def test_rewards_block_has_blank_line_and_no_plus_or_multiplier():
     block = rewards(["✨ <code>320 XP</code>", "🪙 <code>3 Coroas</code>"])
-    assert block == "🎁 <b>Recompensas:</b>\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
+    assert block == "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     assert reward_html("✨ XP · 1.234") == "✨ <code>1.234 XP</code>"
     assert reward_html("🪙 Coroas · 80") == "🪙 <code>80 Coroas</code>"
-    assert reward_html("📦 Ferro de Fuligem · 3") == "📦 <code>3 Ferro de Fuligem</code>"
+    assert reward_html("📦 Ferro de Fuligem · 3") == "⛓️ <code>3 Ferro de Fuligem</code>"
     for line in VICTORY_REWARD_LINES:
         assert "+" not in line and "x3" not in line.lower()
 
@@ -171,7 +171,7 @@ def test_explore_discovery_mold():
     )
     assert screen.text.startswith("🌫️ <b>Charneca da Fuligem</b>\n\n<i>Depois de atravessar")
     assert (
-        "🎁 <b>Recompensas:</b>\n🗺️ <b>Descoberta da Charneca da Fuligem</b>\n"
+        "🎁 <b>Recompensas:</b>\n\n🗺️ <b>Descoberta da Charneca da Fuligem</b>\n"
         "✨ <code>120 XP</code>"
     ) in screen.text
     assert screen.image_key == location_key("Charneca da Fuligem")
@@ -192,7 +192,7 @@ def test_hunt_victory_and_defeat_molds():
         )
     )
     assert victory.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
     assert _labels(victory) == [["⚔️ Desbravar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
@@ -234,7 +234,7 @@ def test_prologue_specific_corrections():
     ]
     assert "…" not in render_scene("rastros").text
     purse = render_scene("destrocos", show_objects=True)
-    assert "🎁 <b>Recompensas:</b>\n🪙 <code>18 Coroas</code>" in purse.text
+    assert "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>" in purse.text
 
 
 def test_creation_review_and_class_texts_are_objective():
@@ -342,7 +342,7 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>1.200 XP</code>\n🪙 <code>300 Coroas</code>" in (
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>1.200 XP</code>\n🪙 <code>300 Coroas</code>" in (
         done.text
     )
     # Recompensas só na conclusão: nenhum encontro intermediário mostra recompensa.

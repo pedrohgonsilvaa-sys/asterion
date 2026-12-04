@@ -42,6 +42,7 @@ from asterion.domain.consumables import (
     ConsumableFamily,
     definition,
 )
+from asterion.domain.item_names import consumable_emoji
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -564,7 +565,8 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             assert item is not None
             lines.extend(
                 [
-                    f"🧪 {escape(item.name)} · {quantities.get(item_id, 0)}",
+                    f"{consumable_emoji(item.name)} {escape(item.name)} · "
+                    f"{quantities.get(item_id, 0)}",
                     _consumable_summary(item_id),
                     "",
                 ]
@@ -1128,7 +1130,7 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     item_name = escape(item.name if item is not None else item_id)
     target_name = escape(state.fighters[event.target].name)
     family = item.family if item is not None else None
-    line = f"🧪 <b>{actor_name}</b> usa <b>{item_name}</b>."
+    line = f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b>."
     if family == ConsumableFamily.HEALING:
         return f"{line}\n❤️ <b>{target_name}</b> recupera <code>{number(event.healed)}</code> HP."
     if family == ConsumableFamily.PROTECTION:

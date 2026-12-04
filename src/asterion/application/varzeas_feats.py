@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 
+from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.infrastructure.db.models import (
     Achievement,
     BestiaryEntry,
@@ -143,3 +144,5 @@ async def _ensure(session, character_id, achievement_id: str) -> None:
     )
     if found is None:
         session.add(Achievement(character_id=character_id, achievement_id=achievement_id))
+        await session.flush()
+        await grant_achievement_rewards(session, character_id, achievement_id)

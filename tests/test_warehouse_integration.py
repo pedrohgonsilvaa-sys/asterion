@@ -1064,9 +1064,9 @@ async def test_telegram_buttons_store_and_return_a_rune_from_inventory(database)
     choice = await click(deposit)
     assert "Disponível · 4" in choice.text
     preview = await click(button(choice, "warehouse:go:"))
-    assert "Runa de Brasa" in preview.text
+    assert "Ferrão de Brasa" in preview.text
     root = await click(button(preview, "warehouse:confirm:"))
-    assert "<b>Runa de Brasa</b> · <code>×4</code>" in root.text and "Grau II" in root.text
+    assert "<b>Ferrão de Brasa</b> · <code>×4</code>" in root.text and "Grau II" in root.text
 
     choice = await click(button(root, "warehouse:withdraw:rune:"))
     preview = await click(button(choice, "warehouse:go:"))
@@ -1582,10 +1582,10 @@ async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(databa
     assert "🎒 <b>Item</b> · <code>Couro Escoriado</code>" in preview.text
     # Cancelar e Retornar cancelam a prévia e voltam ao detalhe do item.
     back = await click(button(preview, "❌ Cancelar"))
-    assert "🐾 <b>Couro Escoriado</b>" in back.text and "📥 Guardar" in str(back.reply_markup)
+    assert "🐗 <b>Couro Escoriado</b>" in back.text and "📥 Guardar" in str(back.reply_markup)
     preview = await click(button(back, "📥 Guardar"))
     back = await click(button(preview, "↩️ Retornar"))
-    assert "🐾 <b>Couro Escoriado</b>" in back.text
+    assert "🐗 <b>Couro Escoriado</b>" in back.text
     assert await _total(sessions, WarehouseMaterialStack, character_id) == []
     assert sorted(await _total(sessions, MaterialStack, character_id)) == [1, 3]
 
@@ -1682,12 +1682,12 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     )
     await dispatcher.feed_raw_update(bot, callback_update(detail, update_id=4, actor=actor))
     material = bot.session.make_request.call_args.args[1]
-    assert "🐾 <b>Couro Escoriado</b>" in material.text
+    assert "🐗 <b>Couro Escoriado</b>" in material.text
     assert "📦 <b>Quantidade</b> · <code>5</code>" in material.text
     assert "🧱 <b>Tipo</b> · <code>Material</code>" in material.text
     labels = [b.text for row in material.reply_markup.inline_keyboard for b in row]
-    assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar"]
-    assert material.reply_markup.inline_keyboard[-1][0].callback_data == "inventory:back"
+    assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar", "🏠 Menu Principal"]
+    assert material.reply_markup.inline_keyboard[-2][0].callback_data == "inventory:back"
     # Retornar volta ao filtro e à página escolhidos pelo jogador.
     await dispatcher.feed_raw_update(
         bot, callback_update("inventory:back", update_id=5, actor=actor)
@@ -1771,7 +1771,7 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
     assert first.text.startswith("<b>📦 Entregas Pendentes</b>")
     assert "🗳️ <b>Espaço</b> · <code>8/20</code>" in first.text
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
-    assert "#1 🧱 <b>Ferro de Fuligem</b> · <code>×3</code>\n✨ <code>Grau I</code>" in first.text  # noqa: E501
+    assert "#1 ⛓️ <b>Ferro de Fuligem</b> · <code>×3</code>\n✨ <code>Grau I</code>" in first.text  # noqa: E501
     assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [3, 3]
     assert "pending:root:1" in callbacks(first)
 

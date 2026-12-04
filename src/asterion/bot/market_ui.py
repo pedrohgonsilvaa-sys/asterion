@@ -30,6 +30,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.domain.craft_services import SERVICE_SLOTS
+from asterion.domain.item_names import consumable_emoji, material_emoji
 from asterion.domain.market import (
     SHOP_DESCRIPTION_MAX,
     SHOP_NAME_MAX,
@@ -248,12 +249,20 @@ _ITEM_ICON = {"material": "🧱", "consumable": "🧪", "rune": "🔷"}
 
 
 def _item_icon(row: ListingView) -> str:
+    if row.kind == "material":
+        return material_emoji(row.title)
+    if row.kind == "consumable":
+        return consumable_emoji(row.title)
     return rarity_emoji(row.rarity) if row.kind == "equipment" else _ITEM_ICON.get(row.kind, "📦")
 
 
 def _entry_icon(entry: NegotiableEntry) -> str:
     if entry.kind == "equipment":
         return rarity_emoji(entry.rarity)
+    if entry.kind == "material":
+        return material_emoji(getattr(entry, "title", "") or "")
+    if entry.kind == "consumable":
+        return consumable_emoji(getattr(entry, "title", "") or "")
     return _ITEM_ICON.get(entry.kind, "📦")
 
 
@@ -645,6 +654,9 @@ def _trade_side(character_class: str | None, tag: str | None, name: str) -> str:
 def _trade_icon(item: TradeItemView) -> str:
     if item.kind == "equipment":
         return rarity_emoji(item.rarity)
+    if item.kind in {"material", "consumable"}:
+        name = getattr(item, "title", None) or getattr(item, "name", "") or ""
+        return material_emoji(name) if item.kind == "material" else consumable_emoji(name)
     return _ITEM_ICON.get(item.kind, "📦")
 
 

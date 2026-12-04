@@ -167,7 +167,7 @@ async def test_stale_slot_read_replies_and_rebuilds_authoritative_equipment_root
     answer = next(method for method in methods if isinstance(method, AnswerCallbackQuery))
     screen = next(method for method in reversed(methods) if isinstance(method, EditMessageText))
     assert answer.text == "Configuração atualizada."
-    assert "🪖 <b>Cabeça</b> · 🔵 Elmo de Teste" in screen.text
+    assert "🪖 <b>Cabeça:</b>\n🔵 Elmo de Teste" in screen.text
     assert equipment_service.equip_item.await_count == 0
     assert equipment_service.unequip_slot.await_count == 0
 
@@ -261,43 +261,54 @@ def _full_root():
     return _root(items)
 
 
-def test_equipment_root_shows_all_eight_slots_on_one_page():
+def test_equipment_root_shows_four_slots_per_page():
     root = _full_root()
     from dataclasses import replace
 
     favorite = replace(root.slots[0].item, favorite=True)
     slots = (EquipmentSlotView(EquipmentSlot.PRINCIPAL, favorite), *root.slots[1:])
-    screen = render_equipment_root(replace(root, slots=slots, combat_configuration_version=4))
+    view = replace(root, slots=slots, combat_configuration_version=4)
+    screen = render_equipment_root(view)
     assert screen.text.startswith(
-        "<b>🛡️ Equipamentos</b>\n\n<i>Aqui ficam os equipamentos que acompanham seu "
-        "personagem."
+        "<b>🛡️ Equipamentos</b>\n\n<i>Cada peça que você carrega conta um pedaço da estrada"
     )
-    assert "✋ <b>Principal</b> · ⭐⚪️ Adaga\n⚔️ <code>+6 ATQ</code>" in screen.text
-    assert "🤚 <b>Secundária</b> · 🔵 Espada Curta +1\n⚔️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>" in screen.text  # noqa: E501
-    assert "🪖 <b>Cabeça</b> · ⚪️ Elmo de Cinza\n❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>" in screen.text  # noqa: E501
-    assert "🥋 <b>Torso</b> · 🔵 Gibão do Caminhante +3" in screen.text
-    assert "🧤 <b>Mãos</b> · ⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code> · 💥 <code>+1% Crítico</code>" in screen.text  # noqa: E501
-    assert "🥾 <b>Pés</b> · Vazio" in screen.text
-    assert "💍 <b>Acessório</b> · Vazio" in screen.text
-    assert "🔮 <b>Artefato</b> · ⚪️ Orbe do Ocaso\n🎯 <code>+2% Precisão</code>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/2</code>" in screen.text
+    assert "✋ <b>Principal:</b>\n⭐⚪️ Adaga\n🗡️ <code>+6 ATQ</code>" in screen.text
+    assert (
+        "🤚 <b>Secundária:</b>\n🔵 Espada Curta +1\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
+    ) in screen.text
+    assert (
+        "🪖 <b>Cabeça:</b>\n⚪️ Elmo de Cinza\n❤️ <code>+8 HP</code> · 🛡️ <code>+3 DEF</code>"
+    ) in screen.text
+    assert "🥋 <b>Torso:</b>\n🔵 Gibão do Caminhante +3" in screen.text
     assert "+0" not in screen.text
     assert screen.image_key == "character"
     assert _texts(screen) == [
         ["✋ Principal", "🤚 Secundária"],
         ["🪖 Cabeça", "🥋 Torso"],
-        ["🧤 Mãos", "🥾 Pés"],
-        ["💍 Acessório", "🔮 Artefato"],
+        ["▶️ Próxima"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     assert [b.callback_data for b in _buttons(screen)] == [
-        "eq:s:p:4", "eq:s:s:4", "eq:s:h:4", "eq:s:t:4",
-        "eq:s:m:4", "eq:s:f:4", "eq:s:a:4", "eq:s:r:4", "character:root",
+        "eq:s:p:4", "eq:s:s:4", "eq:s:h:4", "eq:s:t:4", "eq:r:1", "character:root", "menu:back",
+    ]  # fmt: skip
+    second = render_equipment_root(view, 1)
+    assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
+    assert (
+        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code> · 💥 <code>+1% Crítico</code>"
+    ) in second.text
+    assert "🥾 <b>Pés:</b>\n🚫 Vazio" in second.text
+    assert "💍 <b>Acessório:</b>\n🚫 Vazio" in second.text
+    assert "🔮 <b>Artefato:</b>\n⚪️ Orbe do Ocaso\n🎯 <code>+2% Precisão</code>" in second.text
+    assert [b.callback_data for b in _buttons(second)] == [
+        "eq:s:m:4", "eq:s:f:4", "eq:s:a:4", "eq:s:r:4", "eq:r", "character:root", "menu:back",
     ]  # fmt: skip
 
 
-def test_equipment_root_old_page_callback_shows_the_same_single_page():
-    assert render_equipment_root(_full_root(), 1).text == render_equipment_root(_full_root()).text
-    assert render_equipment_root(_full_root(), 99).text == render_equipment_root(_full_root()).text
+def test_equipment_root_old_page_callback_falls_back_to_the_last_page():
+    last = render_equipment_root(_full_root(), 1).text
+    assert render_equipment_root(_full_root(), 99).text == last
 
 
 def test_equipment_root_blocks_secondary_for_two_handed_weapon():
@@ -307,7 +318,7 @@ def test_equipment_root_blocks_secondary_for_two_handed_weapon():
     )
     screen = render_equipment_root(_root({EquipmentSlot.PRINCIPAL: weapon}, blocked_secondary=True))
     assert "🔴 Lâmina &lt;da Ruptura&gt; +6" in screen.text
-    assert "🤚 <b>Secundária</b> · Bloqueada" in screen.text
+    assert "🤚 <b>Secundária:</b>\n🔒 Bloqueada pela Arma Principal (2H)" in screen.text
     assert all(button.callback_data != "eq:s:s:4" for button in _buttons(screen))
 
 
@@ -330,20 +341,29 @@ def test_equipment_detail_follows_approved_layout():
         ),
     )
     screen = render_equipment_detail(EquipmentDetailView(uuid4(), 20, 7, item), context="s")
-    assert screen.text.startswith("<b>🗡️ Adaga</b>\n\n<i>Uma lâmina curta e leve.</i>\n\n")
+    assert screen.text.startswith("⚪️ <b>Adaga</b>\n\n<i>Uma lâmina curta e leve.</i>\n\n")
     assert (
-        "🗡️ <b>ATQ</b> · <code>+6</code>\n\n✨ <b>Grau</b> · <code>I</code>\n"
-        "⚪ <b>Raridade</b> · <code>Comum</code>\n📦 <b>Quantidade</b> · <code>1</code>\n\n"
+        "🗡️ <b>ATQ</b> · <code>+6</code>\n\n🔷 <b>Runa</b>"
+    ) in screen.text
+    assert (
+        "✨ <b>Grau</b> · <code>I</code>\n"
+        "⚪️ <b>Raridade</b> · <code>Comum</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
         "✋ <b>Empunhadura</b> · <code>1 Mão</code>\n"
         "🎓 <b>Proficiência</b> · <code>Lâminas</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     ) in screen.text
     assert screen.image_key == "character"
-    assert "🔷 <b>Runa</b> · <code>Runa da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
+    assert "🔷 <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
     assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+1% Precisão</code>" in screen.text  # noqa: E501
     assert "🌟 <b>Golpe da Ruptura</b> · <code>Passiva</code>\n\n<i>Dano adicional.</i>" in screen.text  # noqa: E501
     assert "+0" not in screen.text
-    assert _texts(screen) == [["🔄 Trocar", "❌ Desequipar"], ["⭐ Favoritar"], ["↩️ Retornar"]]
-    assert [b.callback_data for b in _buttons(screen)][-1] == "eq:r"
+    assert _texts(screen) == [
+        ["🔄 Trocar"],
+        ["❌ Desequipar"],
+        ["⭐ Favoritar"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    assert [b.callback_data for b in _buttons(screen)][-2:] == ["eq:r", "menu:back"]
     assert all(len(b.callback_data.encode()) <= 64 for b in _buttons(screen))
 
 
@@ -373,19 +393,21 @@ def replace_item(item, **changes):
 def test_unequipped_detail_offers_trocar_favoritar_and_returns_to_inventory():
     item = _item(level=25, eligible=False)
     screen = render_equipment_detail(EquipmentDetailView(uuid4(), 10, 9, item), context="i")
-    assert _texts(screen) == [["🔄 Trocar"], ["⭐ Favoritar"], ["↩️ Retornar"]]
-    assert _buttons(screen)[-1].callback_data == "inventory:back"
+    assert _texts(screen) == [
+        ["🔄 Trocar"], ["⭐ Favoritar"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
+    assert _buttons(screen)[-2].callback_data == "inventory:back"
     equipped = render_equipment_detail(
         EquipmentDetailView(uuid4(), 10, 9, replace_item(item, equipped_slot=EquipmentSlot.CABECA)),
         context="i",
     )
-    assert _texts(equipped)[0] == ["🔄 Trocar", "❌ Desequipar"]
+    assert _texts(equipped)[:2] == [["🔄 Trocar"], ["❌ Desequipar"]]
     assert _buttons(equipped)[1].callback_data.endswith(":i")
 
 
 @pytest.mark.parametrize(
     ("rarity", "icon"),
-    [("Comum", "⚪"), ("Raro", "🔵"), ("Épico", "🟣"), ("Lendário", "🟠"), ("Mítico", "🔴")],
+    [("Comum", "⚪️"), ("Raro", "🔵"), ("Épico", "🟣"), ("Lendário", "🟠"), ("Mítico", "🔴")],
 )
 def test_equipment_detail_localizes_rarity_and_shows_actual_contribution(rarity, icon):
     item = _item(
@@ -396,7 +418,7 @@ def test_equipment_detail_localizes_rarity_and_shows_actual_contribution(rarity,
         ),
     )  # fmt: skip
     screen = render_equipment_detail(EquipmentDetailView(uuid4(), 60, 1, item), context="i")
-    assert "<b>🪖 Elmo &lt;Cinério&gt; +10</b>" in screen.text
+    assert f"{icon} <b>Elmo &lt;Cinério&gt; +10</b>" in screen.text
     assert f"{icon} <b>Raridade</b> · <code>{rarity}</code>" in screen.text
     assert "✨ <b>Grau</b> · <code>VI</code>" in screen.text
     for line in (
@@ -424,7 +446,7 @@ def test_armor_class_is_proficiency_in_detail_and_not_extra_info_in_selection():
     assert "Proficiência" not in plain.text
 
 
-def test_candidate_selection_equips_directly_with_numbered_buttons():
+def test_candidate_selection_equips_directly_with_named_buttons():
     first = _item(name="Adaga", rarity="common", contribution=_stats(attack=Decimal("6")))
     second = _item(
         name="Espada Curta", rarity="Raro", enhancement=1, lore="NÃO LISTAR",
@@ -435,40 +457,46 @@ def test_candidate_selection_equips_directly_with_numbered_buttons():
     )
     screen = render_equipment_candidates(view)
     assert screen.text == (
-        "<b>🛡️ Equipamentos</b>\n\n<i>Neste espaço, escolha entre os equipamentos "
-        "compatíveis disponíveis para equipar.</i>\n\n"
-        "#1 ⚪️ <b>Adaga</b>\n🗡️ <code>+6 ATQ</code>\n\n"
-        "#2 🔵 <b>Espada Curta +1</b>\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
+        "<b>🛡️ Equipamentos</b>\n\n<i>Escolha a peça que vai ocupar esta posição. Só aparece "
+        "o que cabe nela.</i>\n\n📄 <b>Página</b> · <code>1/1</code>\n\n"
+        "⚪️ <b>Adaga</b>\n🗡️ <code>+6 ATQ</code>\n\n"
+        "🔵 <b>Espada Curta +1</b>\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
     )
-    assert _texts(screen) == [["1️⃣", "2️⃣"], ["↩️ Retornar"]]
+    assert _texts(screen) == [
+        ["⚪️ Adaga"], ["🔵 Espada Curta +1"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
     callbacks = [b.callback_data for b in _buttons(screen)]
     assert callbacks[:2] == [
         f"eq:e:{first.item_instance_id.hex}:9999999999999999999:s",
         f"eq:e:{second.item_instance_id.hex}:9999999999999999999:s",
     ]
-    assert callbacks[-1] == "eq:r" and not any(c.startswith("eq:v:") for c in callbacks)
+    assert callbacks[-2:] == ["eq:r", "menu:back"]
+    assert not any(c.startswith("eq:v:") for c in callbacks)
     assert all(len(c.encode()) <= 64 for c in callbacks)
 
 
 @pytest.mark.parametrize("count", [1, 2, 3, 4, 5, 6])
-def test_candidate_buttons_follow_the_numeric_distribution(count):
-    from asterion.bot.ui_format import numeric_row_sizes
-
+def test_candidate_buttons_are_one_per_row(count):
     candidates = tuple(_item(name=f"Elmo {n}") for n in range(count))
     screen = render_equipment_candidates(
         EquipmentCandidatesView(uuid4(), 10, 1, EquipmentSlot.CABECA, candidates)
     )
-    assert [len(row) for row in _texts(screen)[:-1]] == numeric_row_sizes(count)
+    assert _texts(screen)[:-2] == [[f"🔵 Elmo {n}"] for n in range(count)]
 
 
 def test_candidates_paginate_after_six_items():
     candidates = tuple(_item(name=f"Elmo {n}") for n in range(8))
     view = EquipmentCandidatesView(uuid4(), 10, 5, EquipmentSlot.CABECA, candidates)
     first, second = render_equipment_candidates(view), render_equipment_candidates(view, 1)
-    assert _texts(first) == [["1️⃣", "2️⃣", "3️⃣"], ["4️⃣", "5️⃣", "6️⃣"], ["▶️ Próxima"], ["↩️ Retornar"]]
-    assert _texts(second) == [["1️⃣", "2️⃣"], ["◀️ Anterior"], ["↩️ Retornar"]]
+    assert _texts(first) == [
+        *([f"🔵 Elmo {n}"] for n in range(6)),
+        ["▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
+    assert _texts(second) == [
+        ["🔵 Elmo 6"], ["🔵 Elmo 7"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
     assert "eq:c:h:5:1" in [b.callback_data for b in _buttons(first)]
-    assert "#1" in second.text and "Elmo 6" in second.text and "Elmo 0" not in second.text
+    assert "Elmo 6" in second.text and "Elmo 0" not in second.text
 
 
 def test_candidates_without_compatible_equipment_use_the_approved_empty_state():
@@ -476,10 +504,10 @@ def test_candidates_without_compatible_equipment_use_the_approved_empty_state():
         EquipmentCandidatesView(uuid4(), 1, 0, EquipmentSlot.CABECA, ())
     )
     assert screen.text == (
-        "<b>🛡️ Equipamentos</b>\n\n<i>Nenhum equipamento compatível está disponível para "
-        "esta posição. Obtenha um equipamento compatível para poder equipá-lo.</i>"
+        "<b>🛡️ Equipamentos</b>\n\n<i>Nenhuma peça da sua bolsa serve nesta posição. Novas "
+        "peças surgem pela estrada, nas masmorras e nas mãos de quem forja.</i>"
     )
-    assert [b.callback_data for b in _buttons(screen)] == ["eq:r"]
+    assert [b.callback_data for b in _buttons(screen)] == ["eq:r", "menu:back"]
     assert screen.image_key == "character"
 
 

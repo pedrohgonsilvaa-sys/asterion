@@ -4,7 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.achievement_rewards import fractured_feat_done, grant_achievement_rewards
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
+from asterion.domain.vde_fosso import FOSSO_FAMILY_ID
+from asterion.domain.vde_santuario import SANCTUARY_FAMILY_ID
 from asterion.infrastructure.db.models import (
     Achievement,
     BestiaryEntry,
@@ -176,10 +179,10 @@ async def reconcile_vde_feats(
     }
     bases_dominated = VDE_BASE_CREATURES <= dominated
     three_elites_dominated = VDE_WORLD_ELITES <= dominated
-    both_fractured = {
-        FOSSO_FRACTURED_CLEAR,
-        SANCTUARY_FRACTURED_CLEAR,
-    } <= unlocks
+    # Fase C1 §10.5: concluir o Fosso e o Santuário 10 vezes cada.
+    both_fractured = await fractured_feat_done(
+        session, character_id, (FOSSO_FAMILY_ID, SANCTUARY_FAMILY_ID)
+    )
     conditions = {
         "feat.vde.andarilho_dos_vales": (
             VDE_CAMPAIGN_LOCATIONS <= locations
@@ -239,6 +242,7 @@ async def reconcile_vde_feats(
         )
         existing.add(achievement_id)
         newly_earned.append(achievement_id)
+        await grant_achievement_rewards(session, character_id, achievement_id)
     for achievement_id in existing:
         cosmetic = COSMETIC_BY_ACHIEVEMENT.get(achievement_id)
         if cosmetic is None:

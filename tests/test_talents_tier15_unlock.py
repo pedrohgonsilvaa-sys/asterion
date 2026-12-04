@@ -223,8 +223,8 @@ def _combat_reconnect(state: Combat) -> Combat:
 
 
 def _full_listing(view) -> str:
-    """Texto das duas páginas da lista de Talentos (9 por página)."""
-    return render_talent_list(view).text + render_talent_list(view, 1).text
+    """Texto de todas as páginas da lista de Talentos (6 por página)."""
+    return "".join(render_talent_list(view, page).text for page in range(4))
 
 
 @pytest.mark.asyncio
@@ -286,9 +286,9 @@ async def test_all_six_classes_can_acquire_all_nv15_talents_and_reload_public_sn
 
         listing = _full_listing(view)
         for talent in tier15:
-            assert f"<b>{talent.name}</b> · Adquirido" in listing
+            assert f"<b>{talent.name}</b>\n✅ <code>Adquirido</code>" in listing
         future = next(talent for talent in TALENTS_BY_CLASS[character_class] if talent.level == 35)
-        assert f"<b>{future.name}</b> · Nv. 35" in listing
+        assert f"<b>{future.name}</b>\n🔒 <code>Requer Nv. 35</code>" in listing
         detail = render_talent_detail(view, future)
         assert "🌿 Adquirir" not in [
             button.text

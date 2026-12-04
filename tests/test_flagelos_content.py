@@ -204,7 +204,7 @@ def test_recipe_cost_is_the_global_formula_times_sw_plus_flagelo_fragment(
         nucleus = cat.NUCLEUS_IDS[template.region]
         assert (lines[nucleus].quantity if nucleus in lines else 0) == nuclei * sw
         assert lines[cat.FLAGELO_FRAGMENT_IDS[template.region]].quantity == sw
-        # Catalisador/Fragmento de Aprimoramento não transmitem Bind (regra do Crafting).
+        # Catalisador/Pó de Têmpera não transmitem Bind (regra do Crafting).
         assert not lines[fragment].transmits_bind
         if catalysts:
             assert not lines[catalyst].transmits_bind
@@ -255,12 +255,12 @@ def test_legendary_nucleus_is_the_second_dungeon_core_and_fragments_are_named():
     assert not any(i.startswith("material.flagelo.nucleo") for i in MATERIAL_NAMES)
     assert not hasattr(cat, "NUCLEUS_NAMES")
     assert {MATERIAL_NAMES[i] for i in cat.NUCLEUS_IDS.values()} == {
-        "Núcleo das Galerias do Vigia",
-        "Núcleo do Nó Antigo",
-        "Núcleo do Observatório Afundado",
-        "Núcleo da Cisterna de Transferência",
-        "Núcleo da Bastilha Profunda",
-        "Núcleo da Câmara das Contradições",
+        "Lanterna Morta",
+        "Nó Vivo",
+        "Lente Submersa",
+        "Gota Turva",
+        "Chave Funda",
+        "Eco Contrário",
     }
     campaign_boss_cores = {
         "material.tdo.nucleo_vigia_partido",

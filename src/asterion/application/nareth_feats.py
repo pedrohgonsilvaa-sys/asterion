@@ -4,7 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.achievement_rewards import fractured_feat_done, grant_achievement_rewards
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
+from asterion.domain.nareth_dungeons import NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID
 from asterion.infrastructure.db.models import (
     Achievement,
     BestiaryEntry,
@@ -149,7 +151,10 @@ async def reconcile_nareth_feats(
             BestiaryEvidence.evidence_id == NARETH_BOSS_VICTORY_EVIDENCE,
         )
     )
-    fractured_pair = {NARETH_GALLERIES_FRACTURED, NARETH_OBSERVATORY_FRACTURED}
+    # Fase C1 §10.5: concluir as duas Masmorras de Nareth 10 vezes cada.
+    fractured_done = await fractured_feat_done(
+        session, character_id, (NARETH_GALLERIES_FAMILY_ID, NARETH_OBSERVATORY_FAMILY_ID)
+    )
     studied = {
         creature_id
         for creature_id in NARETH_STUDIED_CREATURES
@@ -165,7 +170,7 @@ async def reconcile_nareth_feats(
         "feat.nareth.a_camara_se_cala": arconte_first_victory is not None,
         "feat.nareth.o_que_retorna": NARETH_GALLERIES_STABLE in unlocks,
         "feat.nareth.referencia_afundada": NARETH_OBSERVATORY_STABLE in unlocks,
-        "feat.nareth.eixos_fraturados": fractured_pair <= unlocks,
+        "feat.nareth.eixos_fraturados": fractured_done,
         "feat.nareth.cacador_de_nareth": NARETH_BASE_CREATURES <= dominated,
         "feat.nareth.horizonte_sem_norte": (
             NARETH_BASE_CREATURES | NARETH_ELITES <= dominated
@@ -215,6 +220,7 @@ async def reconcile_nareth_feats(
         )
         existing.add(achievement_id)
         newly_earned_ids.append(achievement_id)
+        await grant_achievement_rewards(session, character_id, achievement_id)
     newly_earned = tuple(newly_earned_ids)
     for achievement_id in existing:
         cosmetic = COSMETIC_BY_ACHIEVEMENT.get(achievement_id)
