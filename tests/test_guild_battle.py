@@ -419,7 +419,11 @@ async def test_champion_draw_and_busy_combatant_is_absent(database):
     assert fights["front_1"].status == "active"
     assert fights["front_2"].status == "finished" and fights["front_2"].end_reason == "no_show"
     later = START + timedelta(minutes=2)
-    await _finish(database, service, "front_1", "b", later)
+    # Os lados a/b não são fixos entre execuções: Aurora (ausente na Frente II) é o lado
+    # que vence a Frente I, para empatar as Frentes e chegar à Campeã.
+    aurora_side = "a" if fights["front_2"].absent_a else "b"
+    losing_side = "b" if aurora_side == "a" else "a"
+    await _finish(database, service, "front_1", losing_side, later)
     assert (await _fights(database))["champion"].status == "active"
     # Simultaneous death of the Champions: the whole battle is a draw.
     await _finish(database, service, "champion", None, later)
