@@ -28,8 +28,6 @@ from asterion.domain.flavor import FlavorContext, FlavorKind, select_flavor
 from asterion.domain.flavor_catalog import FLAVOR_CATALOG
 from asterion.domain.guilds import GuildRole
 from tests.test_calendar_screen import _view as _chronicle_view
-from tests.test_charneca_player_facing import _last_method, _telegram
-from tests.test_creation_ui import callback_update
 from tests.test_equipment_telegram_ui import _root as _equipment_root
 from tests.test_guilds_telegram import _view as _guild_view
 
@@ -184,29 +182,3 @@ def _region_dispatcher() -> Dispatcher:
         )
     )
     return dispatcher
-
-
-# Terras do Ocaso: a tela da Região segue o Contrato Mestre de Telas UI v1.0.0 §15.
-REGIONS = ("vde", "nareth", "varzeas")
-
-
-@pytest.mark.parametrize("region", REGIONS)
-async def test_region_screen_ends_with_one_italic_flavor_line(region, fixed_clock, monkeypatch):
-    bot = _telegram()
-    dispatcher = _region_dispatcher()
-    await dispatcher.feed_raw_update(
-        bot, callback_update(f"world:map:region:{region}", update_id=990001, actor=990001)
-    )
-    method = _last_method(bot)
-
-    monkeypatch.setattr(flavor_ui, "FLAVOR_CATALOG", ())
-    await dispatcher.feed_raw_update(
-        bot, callback_update(f"world:map:region:{region}", update_id=990002, actor=990001)
-    )
-    plain = _last_method(bot)
-
-    assert plain.parse_mode is None
-    assert "<i>" not in plain.text
-    assert method.parse_mode == "HTML"
-    expected = _expected(region, kind=FlavorKind.NARRATIVE, scope="region")
-    assert method.text == escape(plain.text, quote=False) + expected

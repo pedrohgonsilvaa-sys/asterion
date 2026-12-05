@@ -1181,7 +1181,7 @@ async def test_terminal_round_result_acknowledges_without_restarting_batch(datab
     back = await service.round_back(actor, result.round_id)
     assert back.kind == "road"
     resumed = await service.resume(actor)
-    assert resumed.kind == "road"
+    assert resumed.kind == "refuge"  # Local antigo volta ao hub
 
 
 @pytest.mark.asyncio
@@ -1194,7 +1194,7 @@ async def test_leaving_round_preparation_returns_to_local_without_cost(database)
     assert selection.kind == "round_select"
     assert selection.location == prepared.location
     resumed = await service.resume(actor)
-    assert resumed.kind == "road"
+    assert resumed.kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         state = await session.scalar(select(HuntRound).where(HuntRound.id == prepared.round_id))

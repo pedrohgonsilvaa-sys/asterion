@@ -107,6 +107,13 @@ def _no_region_passage(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_hub_discovery(monkeypatch):
+    """Desbravar no hub acha Braseiro/Masmorra por sorteio; os testes fixam 0% salvo override."""
+    monkeypatch.setattr("asterion.application.road.brazier_find_percent", lambda found: 0)
+    monkeypatch.setattr("asterion.application.road.dungeon_find_percent", lambda found: 0)
+
+
+@pytest.fixture(autouse=True)
 def _frozen_turn_clock():
     """Combat turn deadlines follow a controllable clock; tests do not race 10 seconds."""
     from asterion.domain import turn_clock

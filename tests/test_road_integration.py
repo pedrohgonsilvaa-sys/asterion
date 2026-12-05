@@ -265,9 +265,14 @@ async def test_unknown_persisted_location_fails_closed_without_mutation(database
         (VDE_BERCO, "vde_berco"),
     ),
 )
-async def test_all_known_tdo_and_vales_locations_keep_explicit_road_views(
+async def test_all_known_tdo_and_vales_locations_resume_at_their_hub(
     database, location, expected_kind
 ):
+    # Sem Locais navegaveis: o Local antigo volta ao hub da Regiao, sem apagar nada.
+    tdo_kinds = {"road", "refuge", "charneca", "bosque", "ruinas"}
+    hub, hub_kind = (
+        (REFUGE, "refuge") if expected_kind in tdo_kinds else (VDE_VIGILIA, "vde_vigilia")
+    )
     actor, road = await _seed_road(database, actor=771200)
     _, sessions = database
     async with sessions.begin() as session:
@@ -303,8 +308,8 @@ async def test_all_known_tdo_and_vales_locations_keep_explicit_road_views(
             )
 
     view = await road.resume(actor)
-    assert view is not None and view.kind == expected_kind
-    assert view.location == location
+    assert view is not None and view.kind == hub_kind
+    assert view.location == hub
 
 
 async def _seed_hunt_receipts(database, actor, receipts):
@@ -751,7 +756,7 @@ async def test_hunt_victory_receipt_reconstructs_without_duplicate_reward(databa
     assert resumed.kind == "hunt_victory"
     assert (resumed.creature, resumed.variant, resumed.reward_lines) == receipt
     await service.acknowledge_result(actor)
-    assert (await service.resume(actor)).kind == "road"
+    assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
 
 
 @pytest.mark.asyncio
@@ -1482,7 +1487,7 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     assert first.result_text == resumed.result_text
     assert "✨ XP · 456" in resumed.result_text
     await service.acknowledge_result(actor)
-    assert (await service.resume(actor)).kind == "road"
+    assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp - (2720 + 456) in (0, FEAT_XP)  # Feito pode ser registrado aqui

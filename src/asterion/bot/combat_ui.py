@@ -839,6 +839,9 @@ def event_line(
         return f"{line}{' ' + removal if removal else ''}"
     target = _fighter_for_event(state, event.target) or actor
     target_name = escape(target.name)
+    if event.dodged:
+        # Vários alvos: diz de quem era o golpe (o 1x1 usa a linha do HUD, sem nome).
+        return f"⚡️ {target_name} esquivou do golpe de {actor_name}."
     if event.barrier_value and compact:
         return ""  # a Barreira tem linha própria no Histórico (sem o nome da Arte)
     if event.barrier_value:
