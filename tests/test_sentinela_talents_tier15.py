@@ -1,5 +1,5 @@
 from dataclasses import replace
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 import pytest
@@ -221,10 +221,11 @@ def test_placas_internas_composes_with_path_equipment_and_single_final_rounding(
     )
     raw = (raw * (D(1) + equipment.enchantment_percent[2])
            + equipment.enchantment_points[2]) * D("1.015")
-    expected = raw.quantize(D(1), rounding=ROUND_HALF_UP)
+    expected = raw.quantize(D(1), rounding=ROUND_CEILING)
 
     assert actual.defense == expected
-    assert actual.defense > baseline.defense
+    # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
+    assert actual.defense >= baseline.defense
     assert (actual.hp, actual.attack, actual.agility) == (
         baseline.hp,
         baseline.attack,
@@ -275,7 +276,7 @@ def test_guarda_preparada_boosts_only_the_next_barrier_action_and_expires_after_
     first = _player_event(state, "wall_a")
     assert first.barrier_power_multiplier == D("1.06")
     assert "sentinela.guarda_preparada" in first.path_triggers
-    assert first.barrier_value == D("63")
+    assert first.barrier_value == D("64")
     assert "guard_prepared_barrier" not in state.fighters["player"].path_state
 
     state = act(state, "wall_b", target_id="player.entity")
@@ -292,7 +293,7 @@ def test_guarda_preparada_boosts_only_the_next_barrier_action_and_expires_after_
     )
     assert actual_damage == ZERO
     assert absorbed == D(80)
-    assert state.fighters["player"].barrier == D(43)
+    assert state.fighters["player"].barrier == D(44)
 
     expiring = _prime_guard(_battle(talents=(GUARDA,)))
     fighter = expiring.fighters["player"]

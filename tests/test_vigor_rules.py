@@ -19,8 +19,8 @@ from asterion.domain.vigor import (
     [
         ("sentinela", 1, 34),
         ("sentinela", 60, 135),
-        ("errante", 1, 32),
-        ("errante", 60, 128),
+        ("errante", 1, 33),
+        ("errante", 60, 129),
         ("tecelao", 1, 31),
         ("tecelao", 60, 123),
     ],
@@ -37,7 +37,8 @@ def test_max_vigor_is_a_plain_int_and_never_decreases_with_level():
         assert values[0] >= 1
 
 
-def test_max_vigor_rounds_half_up():
+def test_max_vigor_uses_frozen_table_and_ceil():
+    # Tabela antiga congelada (escala FINAL §2.6), ceil no total.
     # Tecelão Nv.60: HP 2418 / 27 + AGI 300 / 9 = 89,56 + 33,33 = 122,89 -> 123.
     # Tecelão Nv.1: HP 605 / 27 + AGI 75 / 9 = 22,41 + 8,33 = 30,74 -> 31.
     assert max_vigor_for("tecelao", 60) == 123

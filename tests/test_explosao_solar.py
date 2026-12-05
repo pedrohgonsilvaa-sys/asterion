@@ -339,7 +339,7 @@ def test_solar_uses_independent_barriers_and_aggregates_vampirism_once():
     assert events[second.id].effective_damage == 0
     total_hp_damage = sum((event.effective_damage for event in events.values()), D(0))
     expected_heal = min(total_hp_damage * D("0.12"), D(30)).to_integral_value(
-        rounding="ROUND_FLOOR"
+        rounding="ROUND_CEILING"
     )
     assert result.fighters["player"].hp == D(300) + expected_heal
     assert sum(event.healed > 0 for event in events.values()) == 1

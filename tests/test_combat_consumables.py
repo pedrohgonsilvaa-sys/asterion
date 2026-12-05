@@ -63,12 +63,17 @@ def test_healing_consumable_uses_official_amount_and_cd2_action_turn():
 def test_protection_floor_absorbs_direct_damage_and_roundtrips_decimal():
     state = _combat()
     state.fighters["player"].stats = Stats(D("1001"), D("100"), D("0"), D("100"))
+    # Baseline v2.0: a criatura Nv.1 morreria no primeiro golpe; fica resistente
+    # para o contra-ataque chegar à Barreira.
+    enemy = state.fighters["enemy"]
+    enemy.stats = Stats(D("10000"), enemy.stats.attack, enemy.stats.defense, D("0"))
+    enemy.hp = D("10000")
     before_hp = state.fighters["player"].hp
     result = use_combat_consumable(
         state, "consumable.protection.vde.ii", budget_limit=2
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert use_event.barrier_value == D("120")
+    assert use_event.barrier_value == D("121")
     result = act(result, "attack")
     incoming = next(event for event in result.events if event.barrier_absorbed > 0)
     assert incoming.barrier_absorbed > 0

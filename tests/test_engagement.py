@@ -164,10 +164,10 @@ def test_promo_code_format_and_caps():
 
 
 def test_promo_crowns_use_character_level():
-    assert promo_crowns("0.50", 1) == 60  # C(1)=120
-    assert promo_crowns("1.00", 60) == 1000
-    # 0.327 x 200 = 65.4: rounding to 65 first would give 60 instead of 70.
-    assert promo_crowns("0.327", 7) == 70
+    assert promo_crowns("0.50", 1) == 6  # ceil(0,50 × C(1)=11,5)
+    assert promo_crowns("1.00", 60) == 100
+    # Um ceil só: 0,327 × 20,5 = 6,7035 vira 7.
+    assert promo_crowns("0.327", 7) == 7
 
 
 @pytest.mark.asyncio

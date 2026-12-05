@@ -470,7 +470,8 @@ def test_horto_lamprey_vampirism_uses_effective_damage_and_hp_cap():
     player.hp = Decimal(1)
     _perform(state, "enemy", "drenagem_lama")
     assert state.events[-1].effective_damage == 1
-    assert enemy.hp == before
+    # Baseline 2.0: 30% of 1 HP rounds up (ceil) to 1 HP of vampirism.
+    assert enemy.hp == before + 1
 
     graft = create_creature_combat(
         UUID(int=353),

@@ -1,5 +1,5 @@
 from dataclasses import replace
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import uuid4
 
 import pytest
@@ -166,7 +166,7 @@ def test_internal_static_crit_and_defense_effects_compose_once(path):
         * (D(1) + (PATH_DEFINITIONS[path].defense if path else ZERO))
         * D("1.02")
         * D("1.015")
-    ).quantize(D(1), rounding=ROUND_HALF_UP)
+    ).quantize(D(1), rounding=ROUND_CEILING)
     assert veu.defense == expected_veu
     assert both.crit == baseline.crit + D(2)
     assert both.defense == veu.defense
@@ -195,7 +195,7 @@ def test_veu_denso_composes_equipment_runes_enchantments_and_single_final_roundi
     raw += equipment.defense
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
-    expected = (raw * D("1.015")).quantize(D(1), rounding=ROUND_HALF_UP)
+    expected = (raw * D("1.015")).quantize(D(1), rounding=ROUND_CEILING)
 
     actual = _internal_stats((VEU_DENSO,), path="conjurador", equipment=equipment)
     baseline = _internal_stats((), path="conjurador", equipment=equipment)

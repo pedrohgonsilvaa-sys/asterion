@@ -4,8 +4,8 @@ from uuid import uuid4
 import pytest
 
 from asterion.domain.campaign_combat import (
+    campaign_boss_multipliers,
     campaign_boss_scaling,
-    scale_campaign_boss_stats,
 )
 from asterion.domain.road import (
     LAST_TRACE_GUARDIAN,
@@ -49,7 +49,7 @@ def test_campaign_boss_scaling_is_exact_and_preserves_solo_stats(creature):
             ruleset_version=RULESET,
         )
         boss = combat.fighters["enemy"]
-        expected = scale_campaign_boss_stats(solo, size)
+        expected = road_enemy_stats(creature, 10, None, campaign_boss_multipliers(size))
         assert boss.stats == expected
         assert boss.hp == expected.hp
         assert boss.stats.defense == solo.defense

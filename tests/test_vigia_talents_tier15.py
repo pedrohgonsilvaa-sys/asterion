@@ -1,4 +1,4 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 import pytest
@@ -145,8 +145,9 @@ def test_vigia_nv15_definitions_have_canonical_values_and_are_publicly_eligible(
             validate_active_talent_ids("vigia", 14, (talent_id,))
 
     assert validate_active_talent_ids("vigia", 15, (MAO_FIRME,)) == (MAO_FIRME,)
-    assert resolve_combat_stats("vigia", 15, "remanescente", talent_ids=(MAO_FIRME,)).attack > (
-        resolve_combat_stats("vigia", 15, "remanescente").attack
+    # Baseline v2.0: +1% só aparece depois do ceil quando o ATQ é grande (Nv.60).
+    assert resolve_combat_stats("vigia", 60, "remanescente", talent_ids=(MAO_FIRME,)).attack > (
+        resolve_combat_stats("vigia", 60, "remanescente").attack
     )
 
 
@@ -173,7 +174,7 @@ def test_static_vigia_tier15_effects_are_independent_and_compose_once(
     expected_def = (
         base_def * (D(1) + path_def) * (D("1.02") if expect_defense else D(1))
         * D("1.015")
-    ).quantize(D(1), rounding=ROUND_HALF_UP)
+    ).quantize(D(1), rounding=ROUND_CEILING)
     assert actual.crit == expect_crit
     assert actual.defense == expected_def
     assert (actual.hp, actual.attack, actual.agility) == (
@@ -205,13 +206,14 @@ def test_olho_afiado_and_postura_vigilante_use_shared_static_composition(path):
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
     raw *= D("1.015")
 
-    expected_def = raw.quantize(D(1), rounding=ROUND_HALF_UP)
+    expected_def = raw.quantize(D(1), rounding=ROUND_CEILING)
     expected_crit = (D(5) + D(2) + equipment.crit)
     expected_crit *= D(1) + equipment.rune_percent[5]
     expected_crit *= D(1) + equipment.enchantment_percent[5]
     assert actual.defense == expected_def
     assert actual.crit == expected_crit
-    assert actual.defense > baseline.defense
+    # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
+    assert actual.defense >= baseline.defense
     assert actual.crit == baseline.crit + D(2) * (
         D(1) + equipment.rune_percent[5]
     ) * (D(1) + equipment.enchantment_percent[5])

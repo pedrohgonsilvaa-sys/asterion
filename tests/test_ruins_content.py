@@ -86,9 +86,9 @@ def test_enemy_barrier_action_uses_floor_two_opportunities_and_codec_defaults():
     )
     _perform(battle, "enemy", "guarda_rachada")
     guard = battle.fighters["enemy"]
-    assert guard.barrier == Decimal(70)
+    assert guard.barrier == Decimal(71)
     assert guard.barrier_remaining == 2
-    assert battle.events[-1].barrier_value == Decimal(70)
+    assert battle.events[-1].barrier_value == Decimal(71)
     snapshot = encode(battle)
     restored = decode(snapshot, battle.id, battle.ruleset, battle.version)
     assert restored.fighters["enemy"].barrier_source == "enemy:guarda_rachada"

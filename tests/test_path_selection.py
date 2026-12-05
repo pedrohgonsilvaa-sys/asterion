@@ -125,7 +125,7 @@ async def test_initial_choice_requires_completed_trial_and_is_atomic_idempotent(
         character = await session.get(Character, character_id)
         assert character.selected_path == "bastiao"
         assert character.max_hp == expected.hp
-        assert character.hp == (expected.hp / D(2)).to_integral_value(rounding="ROUND_FLOOR")
+        assert character.hp == (expected.hp / D(2)).to_integral_value(rounding="ROUND_CEILING")
 
     repeated = await service.choose_initial(actor, "bastiao", chosen.view.configuration_version)
     assert repeated is not None and not repeated.changed
@@ -200,7 +200,7 @@ async def test_exchange_checks_location_balance_foreground_and_preserves_hp_rati
         character = await session.get(Character, character_id)
         assert character.selected_path == "devastador"
         assert character.max_hp == expected.hp
-        assert character.hp == (expected.hp / D(2)).to_integral_value(rounding="ROUND_FLOOR")
+        assert character.hp == (expected.hp / D(2)).to_integral_value(rounding="ROUND_CEILING")
         assert character.vigor == 73
 
 
@@ -374,7 +374,7 @@ def test_path_exchange_screen_hides_confirm_when_location_or_funds_are_invalid()
         character_name="Luiken",
         character_class="sentinela",
         level=10,
-        crowns=100,
+        crowns=10,
         selected_path="bastiao",
         trial_completed=True,
         trial_state_version=4,

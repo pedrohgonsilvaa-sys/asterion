@@ -280,8 +280,8 @@ def test_uncommon_equipment_rarity_boundaries(draw, expected, monkeypatch):
 
 
 def test_uncommon_global_xp_and_crowns_factors():
-    assert enemy_xp(3, "uncommon", player_level=3) == 370
-    assert crowns(3, "uncommon") == 10
+    assert enemy_xp(3, "uncommon", player_level=3) == 9
+    assert crowns(3, "uncommon") == 2
 
 
 def test_tdo_material_pools_match_v1016_regional_authority():

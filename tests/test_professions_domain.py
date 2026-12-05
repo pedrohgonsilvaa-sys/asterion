@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import crowns_per_level
 from asterion.domain.professions import (
     CATALYST_I,
     FRAGMENT_I,
@@ -116,7 +116,7 @@ def test_profession_curve_caps_grades_and_antispam_match_global_rules():
             "recipe.tdo.blacksmith.walker_weapon.comum",
             2,
             {"material.tdo.ferro_de_fuligem": 7, "material.tdo.residuo_ocaso": 3},
-            120,
+            13,
         ),
         (
             "recipe.tdo.blacksmith.walker_greatweapon.raro",
@@ -126,7 +126,7 @@ def test_profession_curve_caps_grades_and_antispam_match_global_rules():
                 "material.tdo.residuo_ocaso": 7,
                 "material.tdo.fragmento_aprimoramento_i": 12,
             },
-            260,
+            27,
         ),
         (
             "recipe.tdo.jeweler.ash_reliquary.epico",
@@ -137,7 +137,7 @@ def test_profession_curve_caps_grades_and_antispam_match_global_rules():
                 "material.tdo.catalisador_elite_i": 4,
                 "material.tdo.fragmento_aprimoramento_i": 12,
             },
-            250,
+            25,
         ),
     ],
 )
@@ -153,12 +153,12 @@ def test_equipment_economy_sw_material_proportions_and_crown_fee(
 
 
 def test_profession_change_cost_uses_global_crowns_curve():
-    assert profession_change_cost(10, replacement=False) == round_10(
-        Decimal(crowns_per_level(10)) * Decimal("0.50")
-    )
-    assert profession_change_cost(10, replacement=True) == crowns_per_level(10)
-    assert profession_change_cost(60, replacement=False) == 500
-    assert profession_change_cost(60, replacement=True) == 1000
+    # Baseline v2.0: ceil(0,50 × C) e ceil(1,00 × C), com C(10) = 25.
+    assert crowns_per_level(10) == Decimal(25)
+    assert profession_change_cost(10, replacement=False) == 13
+    assert profession_change_cost(10, replacement=True) == 25
+    assert profession_change_cost(60, replacement=False) == 50
+    assert profession_change_cost(60, replacement=True) == 100
 
 
 def test_normal_recipes_use_expected_requirements_and_recipe_pxp_levels():

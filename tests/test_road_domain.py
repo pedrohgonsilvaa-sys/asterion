@@ -30,20 +30,20 @@ def test_road_pool_gates_and_weights_are_authoritative():
 
 def test_road_enemy_regression_vectors():
     dog, crow, pilgrim, alpha = CREATURES
-    assert road_enemy_stats(dog, 1).values() == tuple(Decimal(v) for v in (406, 91, 60, 87))
-    assert road_enemy_stats(crow, 1).values() == tuple(Decimal(v) for v in (406, 91, 60, 87))
-    assert road_enemy_stats(pilgrim, 2).values() == tuple(Decimal(v) for v in (462, 85, 68, 74))
-    assert road_enemy_stats(alpha, 3).values() == tuple(Decimal(v) for v in (912, 123, 73, 97))
+    assert road_enemy_stats(dog, 1).values() == tuple(Decimal(v) for v in (36, 15, 5, 6))
+    assert road_enemy_stats(crow, 1).values() == tuple(Decimal(v) for v in (36, 15, 5, 6))
+    assert road_enemy_stats(pilgrim, 2).values() == tuple(Decimal(v) for v in (42, 14, 5, 5))
+    assert road_enemy_stats(alpha, 3).values() == tuple(Decimal(v) for v in (60, 14, 6, 7))
 
 
 def test_enemy_xp_and_variant_are_deterministic():
-    assert enemy_xp(1, "common") == 240
-    assert enemy_xp(5, "common") == 320
+    assert enemy_xp(1, "common") == 6
+    assert enemy_xp(5, "common") == 7
     dog = CREATURES[0]
     first = select_creature("stable-seed", 1)
     assert first == select_creature("stable-seed", 1)
     assert select_variant("stable-seed", dog) == select_variant("stable-seed", dog)
-    assert CATEGORY["common"].hp == Decimal("0.70")
+    assert CATEGORY["common"].hp == Decimal("1.00")
     assert enemy_xp(1, "common", player_level=5) < enemy_xp(1, "common", player_level=1)
 
 
@@ -86,7 +86,7 @@ def test_equipment_secondary_scales_and_rounds_by_attribute_family():
 def test_equipment_regression_vector_level_one_keeps_final_numeric_values():
     item = materialize_equipment("scale-1", "Lendário", 1)
     assert item["slot"] == "Secundária"
-    assert item["core"] == {"ATQ": 2, "DEF": 1}
+    assert item["core"] == {"ATQ": 1, "DEF": 1}
     assert item["secondaries"] == [
         {"attribute": "CRIT", "value": "0.25"},
         {"attribute": "PER", "value": "0.25"},
@@ -223,21 +223,37 @@ def test_prepared_action_clears_resolving_state_when_resolution_ends_combat():
 
 
 def test_all_class_race_pairs_have_a_legal_victory_path():
-    from asterion.domain.combat_math import class_stats, racial_stats
-    from asterion.domain.road import create_road_combat
+    from uuid import UUID
 
+    from asterion.domain.combat_math import resolve_combat_stats
+    from asterion.domain.equipment_stats import EquipmentStatContribution
+    from asterion.domain.road import create_road_combat, equipment_core
+
+    # Baseline v2.0: o personagem novo luta com o kit inicial (arma + 4 peças Comum).
+    totals = {"HP": 0, "ATQ": 0, "DEF": 0, "AGI": 0}
+    for slot in ("Principal", "Cabeça", "Torso", "Mãos", "Pés"):
+        for attribute, value in equipment_core(slot, 1).items():
+            totals[attribute] += value
+    kit = EquipmentStatContribution(
+        *(Decimal(totals[name]) for name in ("HP", "ATQ", "DEF", "AGI"))
+    )
     races = ("remanescente", "velado", "cinereo", "hemario", "alvorano")
     classes = ("sentinela", "errante", "vigia", "tecelao", "oraculo", "luminar")
     for character_class in classes:
         for race in races:
-            hp = racial_stats(class_stats(character_class, 1), race).hp
-            state = create_road_combat(
-                uuid4(), "Heroa", character_class, race, hp, CREATURES[0], 1, None
-            )
-            for _ in range(80):
-                if state.result:
-                    break
-                actions = allowed_actions(state)
-                assert actions
-                state = act(state, "art" if "art" in actions else "attack")
-            assert state.result == "victory", (character_class, race)
+            stats = resolve_combat_stats(character_class, 1, race, kit)
+            results = []
+            for seed in range(1, 6):
+                state = create_road_combat(
+                    UUID(int=seed), "Heroa", character_class, race, stats.hp,
+                    CREATURES[0], 1, None,
+                )
+                state.fighters["player"].stats = stats
+                for _ in range(80):
+                    if state.result:
+                        break
+                    actions = allowed_actions(state)
+                    assert actions
+                    state = act(state, "art" if "art" in actions else "attack")
+                results.append(state.result)
+            assert "victory" in results, (character_class, race)

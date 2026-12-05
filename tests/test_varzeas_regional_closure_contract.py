@@ -11,7 +11,7 @@ from asterion.application.varzeas_feats import (
     VARZEAS_BASE_CREATURES,
     VARZEAS_UNIQUE_EXPLORATION,
 )
-from asterion.domain.campaign_combat import scale_campaign_boss_stats
+from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import _resolve_phase_triggers
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
@@ -72,8 +72,8 @@ def test_varzeas_campaign_bosses_use_only_global_campaign_scaling():
         for size in range(1, 5):
             combat = _boss_combat(creature, size)
             assert combat.fighters["enemy"].level == 40
-            assert combat.fighters["enemy"].stats == scale_campaign_boss_stats(
-                solo, size
+            assert combat.fighters["enemy"].stats == road_enemy_stats(
+                creature, 40, None, campaign_boss_multipliers(size)
             )
         two = _boss_combat(creature, 2).fighters["enemy"].stats
         assert two.defense == solo.defense
@@ -475,7 +475,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
     expected_specials = {
         "recipe.varzeas.enfermaria.mascara_triagem_silenciosa": (
             ("leatherworker", 9), "Máscara da Triagem Silenciosa", "Cabeça",
-            "equipment", "Raro", 1, 9, True, 240,
+            "equipment", "Raro", 1, 9, True, 25,
             {
                 "material.varzeas.couro_de_varzea": 6,
                 "material.varzeas.junco_ferruginoso": 2,
@@ -485,7 +485,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         ),
         "recipe.varzeas.cisterna.peitoral_fluxo_contido": (
             ("blacksmith", 10), "Peitoral do Fluxo Contido", "Torso",
-            "equipment", "Épico", 2, 10, True, 700,
+            "equipment", "Épico", 2, 10, True, 70,
             {
                 "material.varzeas.ferro_de_salmoura": 14,
                 "material.varzeas.soro_antigo": 6,

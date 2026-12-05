@@ -14,7 +14,7 @@ from asterion.domain import flagelo_catalog as cat
 from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import crowns_per_level
 from asterion.domain.professions import (
     MATERIAL_NAMES,
     RECIPE_BY_ID,
@@ -22,6 +22,7 @@ from asterion.domain.professions import (
     recipe_materials,
 )
 from asterion.domain.road import materialize_equipment
+from asterion.domain.rounding import ceil_int
 from asterion.domain.weapon_metadata import (
     WEAPON_DEFINITIONS,
     resolve_weapon_metadata,
@@ -237,8 +238,8 @@ def test_crown_fee_is_c_times_sw_times_rarity_factor():
     for template in cat.TEMPLATES:
         recipe = RECIPE_BY_ID[template.recipe_id]
         for level in (10, 37, 60):
-            assert recipe_crown_cost(recipe, level) == round_10(
-                D(crowns_per_level(level)) * template.sw * factor[template.rarity]
+            assert recipe_crown_cost(recipe, level) == ceil_int(
+                crowns_per_level(level) * template.sw * factor[template.rarity]
             )
 
 

@@ -329,6 +329,9 @@ def test_luminar_stage_two_judgment_reduces_real_recovery_and_reports_healing_fa
     before = combat
     combat = act(combat, "attack")
     _matched, context = _apply_new(before, combat, 2, luminar_conditions_for_event, context)
+    # Baseline 2.0: the trial entity's DEF absorbs most damage; open room so the heal is real.
+    recovering = combat.fighters[LUMINAR_ENTITY_IDS[2][0]]
+    recovering.hp = recovering.stats.hp / 2
     before = combat
     combat = act(combat, LUMINAR_ART_IDS["julgamento"])
     matched, context = _apply_new(before, combat, 2, luminar_conditions_for_event, context)

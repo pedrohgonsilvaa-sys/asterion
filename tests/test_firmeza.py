@@ -330,6 +330,8 @@ def _firmeza_combat(combat_id):
     stats = resolve_combat_stats(
         "sentinela", 20, "remanescente", selected_path="devastador"
     )
+    # Baseline 2.0: HP large enough that one 100-ATQ hit stays below the 8% charge line.
+    stats = replace(stats, hp=D(1000))
     player = Fighter(
         "player",
         "Sentinela",

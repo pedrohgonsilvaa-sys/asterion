@@ -307,15 +307,15 @@ def test_bastiao_escudo_de_cinzas_uses_fortaleza_barrier_pipeline_and_codec():
     event = next(event for event in updated.events if event.action == art_id)
 
     # 95% ATQ is multiplied by Fortaleza's canonical 10%, then floored once.
-    assert event.barrier_value == D(104)
+    assert event.barrier_value == D(105)
     assert event.barrier_duration == 2
     assert event.barrier_power_multiplier == D("1.10")
-    assert updated.fighters["player"].barrier == D(104)
+    assert updated.fighters["player"].barrier == D(105)
     assert updated.fighters["player"].barriers[0].effect_definition_id == art_id
     assert updated.fighters["player"].cooldowns[art_id] == opportunity_before + 3 + 1
 
     restored = decode(encode(updated), updated.id, updated.ruleset, updated.version)
-    assert restored.fighters["player"].barrier == D(104)
+    assert restored.fighters["player"].barrier == D(105)
     assert restored.fighters["player"].barriers[0].remaining == 2
 
 
@@ -452,19 +452,19 @@ def test_runico_runa_de_guarda_targets_ally_and_uses_trama_barrier_power():
     consumed = act(prepared, art_id, target_id="ally")
     event = next(event for event in consumed.events if event.action == art_id)
     assert event.target == "ally"
-    assert event.barrier_value == D(120)
+    assert event.barrier_value == D(121)
     assert event.barrier_duration == 2
     assert event.barrier_power_multiplier == D("1.15")
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
     ally_barrier = consumed.fighters["ally"].barriers[0]
     assert ally_barrier.identity == ("player", art_id)
-    assert ally_barrier.value == D(120)
+    assert ally_barrier.value == D(121)
     assert ally_barrier.remaining == 2
     assert "trama_state" not in consumed.fighters["player"].path_state
 
     restored = decode(encode(consumed), consumed.id, consumed.ruleset, consumed.version)
     assert restored.fighters["ally"].barriers[0].identity == ("player", art_id)
-    assert restored.fighters["ally"].barrier == D(120)
+    assert restored.fighters["ally"].barrier == D(121)
 
 
 def test_agoureiro_mau_agouro_integrates_debuff_omen_and_public_talent_hooks():

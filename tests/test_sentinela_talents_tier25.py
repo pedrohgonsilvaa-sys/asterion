@@ -398,7 +398,7 @@ def test_firme_sob_impacto_does_not_sum_loss_across_aoe_allies():
 
 @pytest.mark.parametrize(
     "raw, expected_hp_loss, expected_buff",
-    ((145, 79, False), (146, 80, True), (148, 81, True)),
+    ((143, 79, False), (144, 80, True), (148, 82, True)),
 )
 def test_firme_sob_impacto_checks_real_damage_after_defender(raw, expected_hp_loss, expected_buff):
     state = _battle(
@@ -494,7 +494,7 @@ def test_firme_buff_is_not_applied_retroactively_to_the_triggering_hit():
     hit_with_talent = _last_event(with_talent, "hit", actor="enemy", target="player")
     hit_without_talent = _last_event(without_talent, "hit", actor="enemy", target="player")
     assert hit_with_talent.calculated_damage == hit_without_talent.calculated_damage
-    assert with_talent.fighters["player"].stat("defense") == D(105)
+    assert with_talent.fighters["player"].stat("defense") == D(100)
 
 
 def test_dot_tick_is_not_classified_as_an_enemy_action_for_firme():

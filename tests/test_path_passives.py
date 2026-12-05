@@ -105,8 +105,8 @@ def test_path_stat_modifiers_apply_to_only_the_class_stat_portion(path_id):
 
 
 def test_path_switch_cost_uses_shared_rounded_level_unit():
-    assert path_switch_cost(10) == 380
-    assert path_switch_cost(60) == 1500
+    assert path_switch_cost(10) == 38
+    assert path_switch_cost(60) == 150
 
 
 def test_path_modifier_precedes_equipment_and_final_racial_modifier():
@@ -158,7 +158,7 @@ def test_bastiao_barrier_bonus_and_defender_retaliation_fortaleza_do_not_stack()
     _perform(state, "enemy", "hit")
     # The second attack consumes the existing barrier, without adding another
     # Fortaleza barrier to the remaining amount.
-    assert player.barrier == first_barrier - D(5)
+    assert player.barrier == first_barrier - D(6)
     fortaleza_events = [
         event for event in state.mechanic_events if event.action == "path.bastiao.fortaleza"
     ]
@@ -476,7 +476,7 @@ def test_oraculo_pressagio_generates_refreshes_and_consumes_by_type_and_target()
     assert "enemy" not in state.fighters["player"].path_state["omen_defensive"]
     assert "player" in state.fighters["player"].path_state["omen_defensive"]
     _perform(state, "player", "barrier")
-    assert state.events[-1].barrier_value == D(78)
+    assert state.events[-1].barrier_value == D(79)
     assert state.events[-1].path_power_multiplier == D("1.12")
 
     baseline = _battle("oraculo")

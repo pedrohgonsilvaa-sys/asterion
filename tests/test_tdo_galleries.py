@@ -1,6 +1,8 @@
 from copy import deepcopy
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from math import ceil
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -10,6 +12,7 @@ from sqlalchemy import select
 from asterion.application.dungeons import DungeonService
 from asterion.application.road import REGION, RUINS, RoadService
 from asterion.domain.combat import _enemy_action, _fighter_stat, _perform, act
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     CUSTODIO_PRIMEIRO_SELO,
@@ -213,7 +216,10 @@ def test_preceptor_aura_tracks_condutors_and_restore_is_once_per_encounter():
     preceptor = combat.fighters["preceptor"]
     conduits = (combat.fighters["conductor_1"], combat.fighters["conductor_2"])
     assert tuple(row.hp for row in conduits) == tuple(
-        road_enemy_stats(GUARD_CONDUCTOR, 9).hp * D("0.30") for _ in conduits
+        road_enemy_stats(
+            GUARD_CONDUCTOR, 9, None, StatMultipliers(D("0.30"), D(1), D(1), D(1))
+        ).hp
+        for _ in conduits
     )
     assert _fighter_stat(combat, "preceptor", "defense") == (
         preceptor.stats.defense * D("1.20")
@@ -235,7 +241,7 @@ def test_preceptor_aura_tracks_condutors_and_restore_is_once_per_encounter():
     chosen = _enemy_action(combat, "preceptor")
     assert chosen == restore_id
     assert _perform(combat, "preceptor", chosen)
-    assert conduits[0].hp == conduits[0].stats.hp * D("0.50")
+    assert conduits[0].hp == ceil(conduits[0].stats.hp * D("0.50"))
     assert conduits[1].hp == 0
     assert _enemy_action(combat, "preceptor") != restore_id
 
@@ -250,6 +256,11 @@ def test_boss_fragment_aura_phase_activation_revival_and_codec():
     damage_by_active = []
     for active_count in range(3):
         state = deepcopy(base)
+        # Baseline 2.0: a Nv.9 hit is too small to show the 5% steps after ceil.
+        state.fighters["player"].stats = replace(
+            state.fighters["player"].stats, attack=D(400), crit=D(0)
+        )
+        state.fighters["enemy"].hp = D(100000)
         source_fragments = (state.fighters["fragment_1"], state.fighters["fragment_2"])
         for fragment in source_fragments[:active_count]:
             fragment.hp = fragment.stats.hp
@@ -265,10 +276,15 @@ def test_boss_fragment_aura_phase_activation_revival_and_codec():
         )
         damage_by_active.append(event.effective_damage)
     assert damage_by_active[0] > damage_by_active[1] > damage_by_active[2]
-    assert damage_by_active[1] == int(D(damage_by_active[0]) * D("0.95"))
-    assert damage_by_active[2] == int(D(damage_by_active[0]) * D("0.90"))
+    # The engine ceils the reduced raw damage once, so it can drift up to 2 from ceil(d0) scaled.
+    assert abs(damage_by_active[1] - D(damage_by_active[0]) * D("0.95")) <= 2
+    assert abs(damage_by_active[2] - D(damage_by_active[0]) * D("0.90")) <= 2
 
     base.fighters["enemy"].hp = boss.stats.hp * D("0.7001")
+    # Baseline 2.0: a Nv.9 hit must still pierce the boss barrier when the boss acts first.
+    base.fighters["player"].stats = replace(
+        base.fighters["player"].stats, attack=D(60), crit=D(0)
+    )
     first_phase = act(base, "attack", target_id="enemy")
     assert all(
         fragment.hp == fragment.stats.hp
@@ -285,7 +301,7 @@ def test_boss_fragment_aura_phase_activation_revival_and_codec():
         for event in first_phase.events
         if event.actor == "enemy" and event.action.endswith("egide_selo")
     )
-    assert shield_event.barrier_value == int(boss.stats.hp * D("0.08"))
+    assert shield_event.barrier_value == ceil(boss.stats.hp * D("0.08"))
 
     living_fragment = first_phase.fighters["fragment_2"]
     living_fragment.hp = living_fragment.stats.hp * D("0.70")
@@ -294,7 +310,7 @@ def test_boss_fragment_aura_phase_activation_revival_and_codec():
     first_phase.fighters["enemy"].barrier_layers.clear()
     last_phase = act(first_phase, "attack", target_id="enemy")
     assert last_phase.fighters["fragment_1"].hp == (
-        last_phase.fighters["fragment_1"].stats.hp * D("0.50")
+        ceil(last_phase.fighters["fragment_1"].stats.hp * D("0.50"))
     )
     assert last_phase.fighters["fragment_2"].hp == living_fragment.hp
     assert (

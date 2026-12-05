@@ -1,5 +1,5 @@
 from copy import deepcopy
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID, uuid4
 
 import pytest
@@ -169,7 +169,7 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         type(recipe.fixed_materials[0])("material.tdo.fragmento_aprimoramento_vi", 6, False),
         type(recipe.fixed_materials[0])(CONFINS_CONTRADICOES_CORE_ID, 1),
     )
-    assert recipe_crown_cost(recipe, 60) == 500
+    assert recipe_crown_cost(recipe, 60) == 50
     assert weapon_type_id_for_recipe(CONFINS_CONTRADICOES_RECIPE_UNLOCK) == recipe.output_id
     weapon = weapon_definition(recipe.output_id)
     assert weapon is not None
@@ -270,7 +270,7 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     assert plates[0].hp == 0 and plates[1].hp == 0
     assert boss.barrier - barrier_before_phase_iii == (
         boss.stats.hp * D("0.05")
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    ).to_integral_value(rounding=ROUND_CEILING)
     restored = decode(encode(solo), solo.id, solo.ruleset, solo.version)
     assert restored.phase_id == "III"
     assert {CONFINS_CONTRADICOES_PHASE_II, CONFINS_CONTRADICOES_PHASE_III}.issubset(
@@ -299,7 +299,7 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     _resolve_phase_triggers(both_plates)
     assert both_boss.barrier - both_barrier_before_phase_iii == (
         both_boss.stats.hp * D("0.10")
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    ).to_integral_value(rounding=ROUND_CEILING)
     assert all(
         both_plates.fighters[key].hp == 0
         and both_plates.fighters[key].encounter_hidden

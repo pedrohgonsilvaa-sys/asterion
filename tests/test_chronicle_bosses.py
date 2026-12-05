@@ -17,7 +17,10 @@ from asterion.application.chronicle_encounters import (
 from asterion.application.groups import ActivityProposalView, GroupService
 from asterion.application.prologue import CombatView
 from asterion.application.road import RoadService
-from asterion.domain.campaign_combat import scale_campaign_boss_stats
+from asterion.domain.campaign_combat import (
+    campaign_boss_multipliers,
+    scale_campaign_boss_stats,
+)
 from asterion.domain.chronicle import calendar_for
 from asterion.domain.chronicle_content import OCASO
 from asterion.domain.chronicle_encounters import (
@@ -30,6 +33,7 @@ from asterion.domain.chronicle_encounters import (
     enemy_specs,
 )
 from asterion.domain.combat import _enemy_action, act
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.road import (
     CR01_AGUARDA_RESPOSTA,
     CR01_MESTRE_DE_TURNO,
@@ -160,11 +164,16 @@ def test_only_chefes_scale_with_the_group():
     for roster in (2, 3, 4):
         boss = _combat(CR01_AGUARDA_RESPOSTA, 20, roster).fighters["enemy"].stats
         solo = road_enemy_stats(CR01_AGUARDA_RESPOSTA, 20)
-        assert boss == scale_campaign_boss_stats(solo, roster)
+        assert boss == road_enemy_stats(
+            CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster)
+        )
+        assert solo.defense == boss.defense
         elite = _combat(CR01_MULTIDAO_REPETIDA, 20, roster).fighters["enemy"].stats
         assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20)
         add = _combat(CR01_MESTRE_DE_TURNO, 20, roster).fighters[ADD_KEY].stats
-        assert add.hp == road_enemy_stats(CR01_REPETIDOR, 20).hp * D("0.50")
+        assert add.hp == road_enemy_stats(
+            CR01_REPETIDOR, 20, None, StatMultipliers(D("0.50"), D(1), D(1), D(1))
+        ).hp
     assert scale_campaign_boss_stats(road_enemy_stats(CR01_MESTRE_DE_TURNO, 20), 1) == (
         road_enemy_stats(CR01_MESTRE_DE_TURNO, 20)
     )
@@ -334,7 +343,7 @@ async def test_group_chefe_scales_counts_eligible_and_ignores_helpers(database):
     )
     assert isinstance(view, CombatView) and view.campaign_shared
     boss = view.combat.fighters["enemy"].stats
-    assert boss == scale_campaign_boss_stats(road_enemy_stats(CR01_MESTRE_DE_TURNO, 8), 3)
+    assert boss == road_enemy_stats(CR01_MESTRE_DE_TURNO, 8, None, campaign_boss_multipliers(3))
     await _shared_boss_hp(database, view.activity_id, 1)
     result = None
     for _ in range(12):

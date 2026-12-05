@@ -66,8 +66,8 @@ def test_discount_and_bonus_round_down():
 
 
 def test_fee_in_basis_points_keeps_the_default_five_percent():
-    assert cumulative_fee(190) == 9
-    assert cumulative_fee(190, 400) == 7
+    assert cumulative_fee(190) == 10
+    assert cumulative_fee(190, 400) == 8  # ceil(7,6)
     assert cumulative_fee(1_000, 250) == 25
     assert split_sale(0, 0, 1_000, 300).fee == 30
 

@@ -19,6 +19,7 @@ from asterion.domain.combat import (
     _resolve_phase_triggers,
     action_target_ids,
 )
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.nareth_bosses import configure_nareth_campaign_boss
@@ -41,6 +42,7 @@ from asterion.domain.road import (
     CreatureCombatantSpec,
     create_creature_party_combat,
     creature_for,
+    road_enemy_stats,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
 
@@ -254,13 +256,14 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
             profile = DIFFICULTIES["stable"]
             hp_group = D(1) + D("0.78") * (size - 1)
             attack_group = D(1) + D("0.07") * (size - 1)
-            solo = _combat(
-                next(
-                    spec.creature
-                    for spec in nareth_dungeon_encounter_specs(family_id, ordinal, "stable", 1, 29)
-                    if spec.fighter_key == key
-                )
-            ).fighters["enemy"].stats
+            creature = next(
+                spec.creature
+                for spec in nareth_dungeon_encounter_specs(family_id, ordinal, "stable", 1, 29)
+                if spec.fighter_key == key
+            )
+            solo = _combat(creature).fighters["enemy"].stats
+            # A escala de Masmorra (3 / 2,20) não muda na Baseline v2.0; todas as
+            # escalas entram antes do ceil único.
             expected_hp_factor = (
                 D(3)
                 / D("2.20")
@@ -268,8 +271,14 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
                 * hp_group
             )
             expected_attack_factor = profile.boss_attack_multiplier * attack_group
-            assert state.fighters[key].stats.hp == solo.hp * expected_hp_factor
-            assert state.fighters[key].stats.attack == solo.attack * expected_attack_factor
+            expected = road_enemy_stats(
+                creature,
+                creature.unlock_level,
+                None,
+                StatMultipliers(expected_hp_factor, expected_attack_factor, D(1), D(1)),
+            )
+            assert state.fighters[key].stats.hp == expected.hp
+            assert state.fighters[key].stats.attack == expected.attack
             assert state.fighters[key].stats.defense == solo.defense
             assert state.fighters[key].stats.agility == solo.agility
 

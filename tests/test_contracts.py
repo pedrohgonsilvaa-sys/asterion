@@ -195,6 +195,10 @@ def test_screens_respect_the_button_limit_and_callback_size():
     assert len([b for row in screens[0].keyboard.inline_keyboard for b in row]) == 8
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="Baseline v2.0: REWARD_PROFILES dos Contratos mudam na fatia 2 (tabela 3.6).",
+)
 def test_xp_and_crowns_sit_in_the_25_percent_band_of_the_region_reference():
     """Fechamento §8: XP/Coroas ficam entre 20% e 30% do ganho de referencia da regiao."""
     from asterion.application.progression import level_xp

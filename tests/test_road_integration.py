@@ -1383,7 +1383,7 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
     )
     assert consolidate_level(character) == 1
     assert (character.level, character.xp) == (2, 123)
-    assert character.hp == Decimal("100")
+    assert character.hp == Decimal("47")
 
     character.level = 58
     character.xp = sum(level_xp(level) for level in range(58, 60)) + 999

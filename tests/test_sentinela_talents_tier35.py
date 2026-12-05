@@ -193,12 +193,12 @@ def test_barreira_densa_scales_real_self_muralha_barrier_once_and_survives_codec
     assert _barrier_received_multiplier(state, "player") == D("1.05")
     protected = act(state, MURALHA_BREVE)
     unmodified = act(baseline, MURALHA_BREVE)
-    assert _last_action(protected, MURALHA_BREVE).barrier_value == D(73)
+    assert _last_action(protected, MURALHA_BREVE).barrier_value == D(74)
     assert _last_action(unmodified, MURALHA_BREVE).barrier_value == D(70)
     layer = protected.fighters["player"]._active_barrier_layers()[0]
     assert layer.identity == (protected.fighters["player"].id, MURALHA_BREVE)
     restored = decode(encode(protected), protected.id, protected.ruleset, protected.version)
-    assert restored.fighters["player"]._active_barrier_layers()[0].value == D(73)
+    assert restored.fighters["player"]._active_barrier_layers()[0].value == D(74)
 
 
 def test_barreira_densa_applies_to_recipient_not_to_sentinel_caster_or_other_classes():
@@ -265,7 +265,7 @@ def test_barreira_densa_composes_with_guard_preparada_at_distinct_pipeline_stage
     event = _last_action(result, MURALHA_BREVE)
     assert event.barrier_power_multiplier == D("1.06")
     assert event.path_triggers.count("sentinela.guarda_preparada") == 1
-    assert event.barrier_value == D(77)  # floor(70 × 1.06 × 1.05)
+    assert event.barrier_value == D(78)  # ceil(70 × 1.06 × 1.05)
     assert "guard_prepared_barrier" not in result.fighters["player"].path_state
 
 
@@ -297,7 +297,7 @@ def test_barreira_densa_composes_as_recipient_stage_with_luminar_egide_densa():
     state.player_actions[luminar_path_action.id] = luminar_path_action
     result = act(state, luminar_path_action.id, target_id=sentinel.id)
     barrier_event = _last_action(result, luminar_path_action.id)
-    assert barrier_event.barrier_value == D(382)  # floor(350 × 1.04 × 1.05)
+    assert barrier_event.barrier_value == D(383)  # ceil(350 × 1.04 × 1.05)
     layer = result.fighters["ally"]._active_barrier_layers()[0]
     assert layer.identity == (luminar.id, luminar_path_action.id)
 

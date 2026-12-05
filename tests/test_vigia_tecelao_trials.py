@@ -1,6 +1,6 @@
 from copy import deepcopy
 from dataclasses import replace
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import uuid4
 
 from asterion.domain.arts import TECELAO_ART_IDS, VIGIA_ART_IDS
@@ -135,7 +135,7 @@ def test_vigia_saraivada_is_one_multihit_action_and_removes_one_layer_per_hit():
     assert [event.calculated_damage for event in hits] == [
         int(
             (D(base_damage) * (D(1) - D(layers) * D("0.12"))).to_integral_value(
-                rounding=ROUND_FLOOR
+                rounding=ROUND_CEILING
             )
         )
         for layers in (3, 2, 1)

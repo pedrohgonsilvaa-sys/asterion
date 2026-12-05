@@ -197,7 +197,7 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
         type(recipe.fixed_materials[0])("material.tdo.fragmento_aprimoramento_vi", 8, False),
         type(recipe.fixed_materials[0])(CONFINS_ARQUIVO_CORE_ID, 1),
     )
-    assert recipe_crown_cost(recipe, 60) == 700
+    assert recipe_crown_cost(recipe, 60) == 70
     assert catalyst_material_id(57).endswith("catalisador_elite_vi")
     assert fragment_material_id(57).endswith("fragmento_aprimoramento_vi")
 

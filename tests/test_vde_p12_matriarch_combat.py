@@ -1,7 +1,7 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from uuid import uuid4
 
-from asterion.domain.campaign_combat import scale_campaign_boss_stats
+from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import (
     Action,
     _damage_aura_reduction,
@@ -67,14 +67,10 @@ def test_matriarch_profile_and_campaign_boss_scaling_are_exact():
     for size, (hp_factor, attack_factor) in enumerate(expected, start=1):
         state = _combat(size)
         boss = state.fighters["enemy"]
-        scaled = scale_campaign_boss_stats(solo_stats, size)
+        # Baseline v2.0: a escala de grupo entra antes do ceil único.
+        scaled = road_enemy_stats(VDE_MATRIARCH, 20, None, campaign_boss_multipliers(size))
         assert boss.stats == scaled
-        assert boss.stats.hp == (solo_stats.hp * hp_factor).quantize(
-            D(1), rounding=ROUND_HALF_UP
-        )
-        assert boss.stats.attack == (solo_stats.attack * attack_factor).quantize(
-            D(1), rounding=ROUND_HALF_UP
-        )
+        assert campaign_boss_multipliers(size).values()[:2] == (hp_factor, attack_factor)
         assert boss.stats.defense == solo_stats.defense
         assert boss.stats.agility == solo_stats.agility
         assert boss.level == 20

@@ -581,7 +581,7 @@ def _combat_view_with_consumables(item_ids, *, screen=None, selected_item=None, 
         1,
         None,
     )
-    state.fighters["player"].hp = Decimal("300")
+    state.fighters["player"].hp = Decimal("20")
     options = combat_consumable_options(state, item_ids, budget_limit=3)
     activity_id = uuid4()
     return CombatView(

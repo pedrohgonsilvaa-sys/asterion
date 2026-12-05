@@ -229,12 +229,12 @@ def test_qa_scaling_follows_the_formula_not_the_spec_examples(n, hp, attack):
 
 def test_boss_profile_is_the_normal_boss_not_the_solo_dungeon_base():
     from asterion.domain.combat_math import StatMultipliers, enemy_stats
-    from asterion.domain.road import ARCHETYPE
+    from asterion.domain.road import ARCHETYPE, CATEGORY
 
     stats = stats_for(Category.BOSS, "balanced", 1)
     normal = enemy_stats(
         30,
-        StatMultipliers(D("2.20"), D("1.10"), D("1.10"), D("1.00")),
+        CATEGORY["boss"],
         ARCHETYPE["balanced"],
         phase_scale(1),
     )

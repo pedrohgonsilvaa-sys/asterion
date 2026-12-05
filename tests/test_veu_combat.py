@@ -219,7 +219,7 @@ def test_support_barrier_absorbs_from_the_next_round_and_credits_the_supporter()
     )
     assert players[B].barrier == 80 and players[B].barrier_source == A
     out = vc.resolve_batch(
-        {"VEU-01": _enemy(attack=100)}, players, [], [_hit("VEU-01", "mordida_vertical", [B])]
+        {"VEU-01": _enemy(attack=200)}, players, [], [_hit("VEU-01", "mordida_vertical", [B])]
     )
     assert out.barrier_absorbed_for == {A: 80}  # Barreira efetivamente absorvida
     assert players[B].hp < 500

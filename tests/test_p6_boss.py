@@ -17,7 +17,9 @@ def _combat():
         VIGIA_PARTIDO,
         10,
         None,
-        player_level=10,
+        # Baseline v2.0: com AGI 8 contra 8 a iniciativa empata; o Nv.1 garante que o
+        # Vigia Partido age primeiro e abre com a Égide, como o teste espera.
+        player_level=1,
     )
 
 

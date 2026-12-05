@@ -24,8 +24,9 @@ def test_shop_holds_six_listings():
     assert LISTING_SLOTS == 6
 
 
-def test_cumulative_fee_is_floor_of_five_percent():
-    assert [cumulative_fee(value) for value in (0, 19, 20, 39, 40, 1000)] == [0, 0, 1, 1, 2, 50]
+def test_cumulative_fee_is_ceil_of_five_percent():
+    # Baseline v2.0: ceil(5% do total), então qualquer venda positiva paga 1.
+    assert [cumulative_fee(value) for value in (0, 19, 20, 39, 40, 1000)] == [0, 1, 1, 2, 2, 50]
 
 
 def test_splitting_a_stack_never_pays_less_fee_than_one_purchase():

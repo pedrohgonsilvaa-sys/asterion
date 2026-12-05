@@ -100,9 +100,9 @@ def test_hp_scale_caps_participants_at_200():
 
 def test_boss_uses_the_solo_dungeon_base_with_a_single_rounding():
     stats = boss_stats(BOSS, 60, 1)
-    assert stats.hp == D(7735)  # 15470/6 x 3.00, rounded once
-    assert stats.attack == D(446)  # 2432/6 x 1.10
-    assert stats.agility == D(304)
+    assert stats.hp == D(1920)  # K 640 x 3.00, um ceil só
+    assert stats.attack == D(132)  # K 120 x 1.10
+    assert stats.agility == D(80)
 
 
 @pytest.mark.parametrize(
@@ -126,8 +126,8 @@ def test_major_contribution_is_worth_four_actions():
 
 def test_reward_follows_the_event_level():
     bundle = reward_bundle(10)
-    assert (bundle.crowns, bundle.basics, bundle.fragments) == (100, 2, 1)  # 0.40 x C(10)=250
-    assert reward_bundle(60).crowns == 400  # 0.40 x 1000
+    assert (bundle.crowns, bundle.basics, bundle.fragments) == (10, 2, 1)  # 0.40 x C(10)=25
+    assert reward_bundle(60).crowns == 40  # 0.40 x 100
     assert reward_xp(1000) == 80
 
 

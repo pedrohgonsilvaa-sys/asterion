@@ -183,9 +183,9 @@ def test_luz_heals_and_barriers_in_one_action_and_reconnect_preserves_result():
 
 @pytest.mark.parametrize(
     ("path", "power", "expected_heal", "expected_barrier"),
-    (("guardiao", D("1.15"), D("80"), D("40")),
-     ("inquisidor", D("1.06"), D("74"), D("37")),
-     (None, D("1.10"), D("77"), D("38"))),
+    (("guardiao", D("1.15"), D("81"), D("41")),
+     ("inquisidor", D("1.06"), D("75"), D("38")),
+     (None, D("1.10"), D("77"), D("39"))),
 )
 def test_fulgor_strengthens_both_components_once_by_current_path(
     path, power, expected_heal, expected_barrier
@@ -231,8 +231,8 @@ def test_luz_applies_eligible_luminar_talents_without_double_counting_fulgor():
     actor_after = result.fighters["player"]
     event = _event(result)
 
-    assert event.effective_healing == D("86")  # floor(100 × .70 × 1.05 × 1.15 × 1.02)
-    assert event.barrier_value == D("42")  # floor(100 × .35 × 1.17 × 1.04)
+    assert event.effective_healing == D("87")  # ceil(100 × .70 × 1.05 × 1.15 × 1.02)
+    assert event.barrier_value == D("43")  # ceil(100 × .35 × 1.17 × 1.04)
     assert event.class_resource_changes == (("luminar_state", actor.id, 1, 0),)
     assert "luminar.cura_prudente" in event.path_triggers
     assert "luminar.egide_densa" in event.path_triggers
@@ -264,7 +264,7 @@ def test_luz_consumes_fulgor_even_at_zero_effective_healing_but_fluxo_requires_h
     event = _event(result)
 
     assert event.effective_healing == 0
-    assert event.barrier_value == D("37")
+    assert event.barrier_value == D("38")
     assert event.class_resource_changes == (("luminar_state", actor.id, 1, 0),)
     assert "luminar_state" not in actor_after.path_state
     assert not any("fluxo_restaurador" in effect.id for effect in actor_after.effects)
