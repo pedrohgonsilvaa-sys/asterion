@@ -21,6 +21,7 @@ from asterion.domain import world_event_veu as ev
 from asterion.domain.arena import ARENA_TIMEZONE, ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
 from asterion.domain.guild_battle import (
+    BATTLE_END_TIME,
     BATTLE_START_TIME,
     BATTLE_WEEKDAYS,
     open_registration,
@@ -106,9 +107,7 @@ CALENDAR_TEXT = (
     "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
     "encontra a porta aberta."
 )
-# Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
-# encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
-BATTLE_DISPLAY_END = time(22, 0)
+BATTLE_DISPLAY_END = BATTLE_END_TIME  # 22:00, decisão do autor 2026-12-04
 _WEEKDAY_SHORT = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
 _OPEN, _CLOSED = "🟢 Aberta", "🔴 Fechada"

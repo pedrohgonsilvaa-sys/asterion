@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -13,6 +14,7 @@ from asterion.application.combat_configuration_guard import find_combat_configur
 from asterion.application.guild_battle import (
     GuildBattleError,
     GuildBattleFightView,
+    GuildBattleMessageView,
     GuildBattleResultView,
     GuildBattleService,
     individual_participations,
@@ -22,6 +24,7 @@ from asterion.application.guild_upkeep import has_cooperative_commitment
 from asterion.application.guilds import GuildError, GuildService
 from asterion.domain.combat import withdraw_fighter
 from asterion.domain.guild_battle import TURN_TTL
+from asterion.infrastructure.db.combat_codec import encode
 from asterion.infrastructure.db.models import (
     Account,
     AccountLink,
@@ -42,9 +45,10 @@ D = Decimal
 # Wednesday 2026-11-11, 21:00 in Sao Paulo.
 START = datetime(2026, 11, 12, 0, 0, tzinfo=UTC)
 REGISTER = START - timedelta(hours=2)
-PAIR = START - timedelta(minutes=30)
-CONFIRM = START - timedelta(minutes=20)
-CLOSED = START - timedelta(minutes=10)
+# No Entry Confirmation (decision 2026-12-04): registration closes, pairing and
+# both Fronts happen at 21:00; the battle ends at 22:00.
+CLOSED = START
+END = START + timedelta(hours=1)
 
 # Seven members per Guild: actor ids n01..n07, the first one is the Leader.
 GUILDS = {"Aurora": ("AUR", 910000), "Brasas": ("BRA", 920000), "Cinzas": ("CIN", 930000)}
@@ -127,11 +131,6 @@ async def _register(database, service, guild: str, *, champion: int = 0):
     )
 
 
-async def _confirm(service, guild: str, indexes, now=CONFIRM) -> None:
-    for index in indexes:
-        await service.confirm(_actor(guild, index), now=now)
-
-
 async def _fights(database) -> dict[str, GuildBattleFight]:
     async with database[1]() as session:
         return {row.kind: row for row in (await session.scalars(select(GuildBattleFight))).all()}
@@ -207,7 +206,7 @@ async def test_registration_rules(database):
     assert await _code(
         service.register(
             _actor("Aurora", 1), front_1=tuple(ids[0:2]), front_2=tuple(ids[2:5]),
-            champion=ids[0], now=PAIR,
+            champion=ids[0], now=CLOSED,
         )
     ) == "registration_closed"  # fmt: skip
 
@@ -233,23 +232,11 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
     guilds = GuildService(database[1], "ocaso")
     await _register(database, service, "Aurora", champion=2)  # Champion in Front II.
     await _register(database, service, "Brasas", champion=0)  # Champion in Front I.
-    # Before pairing the roster may still change Guild.
-    assert await service.run_maintenance(now=PAIR - timedelta(seconds=1)) == []
-    notices = await service.run_maintenance(now=PAIR)
-    assert len(notices) == 14
-    view = await service.registration(_actor("Aurora", 1))
-    assert view.status == "paired" and view.opponent_name == "Brasas"
-
-    aurora = await _ids(database, "Aurora")
-    async with database[1]() as session:
-        assert await character_roster_locked(session, aurora[1])
-        assert await character_roster_locked(session, aurora[5])  # Reserves too.
-    assert await _code(guilds.leave(_actor("Aurora", 2), now=CONFIRM)) == (
-        "guild_battle_roster_locked"
-    )
-    assert await _code(guilds.remove_member(_actor("Aurora", 1), aurora[3], now=CONFIRM)) == (
-        "guild_battle_roster_locked"
-    )
+    # Before 21:00 the roster may still change Guild: Aurora's Front I member and
+    # Brasas' Front II member leave and will not be there at the start.
+    await guilds.leave(_actor("Aurora", 2), now=REGISTER)
+    await guilds.leave(_actor("Brasas", 5), now=REGISTER)
+    assert await service.run_maintenance(now=START - timedelta(seconds=1)) == []
     async with database[1].begin() as session:
         session.add(
             AccountLink(
@@ -257,17 +244,28 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
                 account_b=max(_actor("Aurora", 3), _actor("Brasas", 1)),
             )
         )
-
-    # Aurora misses one Front I combatant, Brasas one Front II combatant: 1-1.
-    await _confirm(service, "Aurora", (1, 3, 4, 5))
-    await _confirm(service, "Brasas", (1, 2, 3, 4))
-    assert await _code(service.confirm(_actor("Aurora", 2), now=CLOSED)) == "confirmation_closed"
-    assert await _code(service.confirm(_actor("Aurora", 6), now=CONFIRM)) == "not_in_roster"
-    async with database[1]() as session:
-        blocker = await find_combat_configuration_blocker(session, aurora[0])
-        assert blocker is not None and blocker.content_id == "guild_battle"
-
     notices = await service.run_maintenance(now=START)
+    paired = [
+        item
+        for item in notices
+        if isinstance(item.view, GuildBattleMessageView) and item.view.code == "paired"
+    ]
+    assert len(paired) == 14
+    view = await service.registration(_actor("Aurora", 1))
+    assert view.status == "paired" and view.opponent_name == "Brasas"
+
+    aurora = await _ids(database, "Aurora")
+    async with database[1]() as session:
+        assert await character_roster_locked(session, aurora[3])
+        assert await character_roster_locked(session, aurora[5])  # Reserves too.
+        blocker = await find_combat_configuration_blocker(session, aurora[2])
+        assert blocker is not None and blocker.content_id == "guild_battle"
+    assert await _code(guilds.leave(_actor("Aurora", 4), now=START)) == (
+        "guild_battle_roster_locked"
+    )
+    assert await _code(guilds.remove_member(_actor("Aurora", 1), aurora[4], now=START)) == (
+        "guild_battle_roster_locked"
+    )
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
         aurora_guild = (await session.get(GuildMember, aurora[0])).guild_id
@@ -315,14 +313,14 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
         assert (loser.points, loser.losses, loser.rating) == (0, 1, 1476)
         statuses = set((await session.scalars(select(GuildBattleRegistration.status))).all())
         assert statuses == {"finished"}
-        assert not await character_roster_locked(session, aurora[1])
+        assert not await character_roster_locked(session, aurora[3])
         assert await individual_participations(session, aurora[2], "ocaso") == 1
-        assert await individual_participations(session, aurora[1], "ocaso") == 0
+        assert await individual_participations(session, aurora[3], "ocaso") == 0
     standings = await service.standings()
     assert [row.guild_name for row in standings] == ["Aurora", "Brasas"]
     assert not standings[0].reward_eligible
     # The roster is free again.
-    await guilds.leave(_actor("Aurora", 2), now=START + timedelta(minutes=6))
+    await guilds.leave(_actor("Aurora", 4), now=START + timedelta(minutes=6))
 
 
 @pytest.mark.asyncio
@@ -331,9 +329,6 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
     service = _service(database)
     await _register(database, service, "Aurora", champion=0)
     await _register(database, service, "Brasas", champion=0)
-    await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", range(1, 6))
-    await _confirm(service, "Brasas", range(1, 6))
     await service.run_maintenance(now=START)
     fights = await _fights(database)
     assert fights["front_1"].status == fights["front_2"].status == "active"
@@ -400,33 +395,31 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
 
 
 @pytest.mark.asyncio
-async def test_reserve_substitution_and_champion_draw(database):
+async def test_champion_draw_and_busy_combatant_is_absent(database):
     await _seed(database)
     service = _service(database)
     await _register(database, service, "Aurora", champion=0)
     await _register(database, service, "Brasas", champion=0)
-    await service.run_maintenance(now=PAIR)
     aurora = await _ids(database, "Aurora")
-    await _confirm(service, "Aurora", (2, 3, 4, 5))
-    # The unconfirmed Champion is replaced by a reserve, who takes the Champion role.
-    view = await service.substitute(_actor("Aurora", 1), aurora[0], aurora[5], now=CONFIRM)
-    champion = next(row for row in view.roster if row.is_champion)
-    assert champion.character_id == aurora[5] and champion.slot == "front_1"
-    assert (
-        await _code(service.substitute(_actor("Aurora", 1), aurora[1], aurora[6], now=CONFIRM))
-        == "invalid_substitution"
-    )  # Already confirmed.
-    assert (
-        await _code(service.substitute(_actor("Aurora", 1), aurora[2], aurora[6], now=CLOSED))
-        == "confirmation_closed"
-    )
-    assert await _code(service.confirm(_actor("Aurora", 1), now=CONFIRM)) == "not_in_roster"
-    await _confirm(service, "Aurora", (6,))
-    await _confirm(service, "Brasas", range(1, 6))
+    # A combatant busy in another activity at 21:00 cannot fight: no confirmation to fix it.
+    async with database[1].begin() as session:
+        session.add(
+            GameActivity(
+                id=uuid4(),
+                character_id=aurora[4],
+                content_id="other",
+                status="active",
+                state_version=0,
+                ruleset_version="x",
+                last_valid_action_at=REGISTER,
+            )
+        )
     await service.run_maintenance(now=START)
+    fights = await _fights(database)
+    assert fights["front_1"].status == "active"
+    assert fights["front_2"].status == "finished" and fights["front_2"].end_reason == "no_show"
     later = START + timedelta(minutes=2)
     await _finish(database, service, "front_1", "b", later)
-    await _finish(database, service, "front_2", "a", later)
     assert (await _fights(database))["champion"].status == "active"
     # Simultaneous death of the Champions: the whole battle is a draw.
     await _finish(database, service, "champion", None, later)
@@ -435,7 +428,7 @@ async def test_reserve_substitution_and_champion_draw(database):
         assert battle.status == "finished" and battle.winner_side is None
         profiles = (await session.scalars(select(GuildBattleProfile))).all()
         assert {(p.points, p.draws, p.rating) for p in profiles} == {(1, 1, 1500)}
-        assert await individual_participations(session, aurora[5], "ocaso") == 1
+        assert await individual_participations(session, aurora[0], "ocaso") == 1
 
 
 @pytest.mark.asyncio
@@ -451,7 +444,7 @@ async def test_odd_count_bye_and_dissolution_waits_for_battle(database):
         guild_id = guild.id
         # The highest rating is never the bye, so Aurora is always paired.
         session.add(GuildBattleProfile(guild_id=guild_id, server_id="ocaso", rating=1600))
-    await service.run_maintenance(now=PAIR)
+    await service.run_maintenance(now=START)
     async with database[1]() as session:
         registrations = (await session.scalars(select(GuildBattleRegistration))).all()
         assert sorted(row.status for row in registrations) == ["bye", "paired", "paired"]
@@ -465,18 +458,63 @@ async def test_odd_count_bye_and_dissolution_waits_for_battle(database):
     assert guild_id in paired
     async with database[1]() as session:
         assert await has_cooperative_commitment(session, guild_id)
-    await GuildService(database[1], "ocaso").run_maintenance(now=PAIR + timedelta(minutes=1))
+    await GuildService(database[1], "ocaso").run_maintenance(now=START + timedelta(minutes=1))
     async with database[1]() as session:
         assert (await session.get(Guild, guild_id)).status == "active"
-    # Nobody confirms: both Fronts are 0/0, the Champions are absent, the battle is a draw.
-    await service.run_maintenance(now=START)
+    # 22:00: both Fronts still run with equal team HP, so each is a draw and the tied
+    # battle is a draw with no Champion fight (no time left).
+    await service.run_maintenance(now=END)
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
         assert battle.status == "finished" and battle.winner_side is None
         fights = (await session.scalars(select(GuildBattleFight))).all()
-        assert sorted(row.kind for row in fights) == ["champion", "front_1", "front_2"]
-        assert all(row.absent_a and row.absent_b for row in fights)
+        assert sorted(row.kind for row in fights) == ["front_1", "front_2"]
+        assert all(row.end_reason == "time" and row.winner_side is None for row in fights)
         assert not await has_cooperative_commitment(session, guild_id)
+    assert await _active_activities(database) == set()
+
+
+@pytest.mark.asyncio
+async def test_registration_window_and_end_decided_by_team_hp(database):
+    await _seed(database)
+    service = _service(database)
+    ids = await _ids(database, "Aurora")
+    kwargs = {
+        "front_1": tuple(ids[0:2]), "front_2": tuple(ids[2:5]), "champion": ids[0],
+    }  # fmt: skip
+    assert await _code(
+        service.register(_actor("Aurora", 1), **kwargs, now=START - timedelta(hours=24, seconds=1))
+    ) == "registration_closed"
+    await service.register(_actor("Aurora", 1), **kwargs, now=START - timedelta(hours=24))
+    await service.cancel_registration(_actor("Aurora", 1), now=START - timedelta(seconds=1))
+    assert await _code(service.register(_actor("Aurora", 1), **kwargs, now=START)) == (
+        "registration_closed"
+    )
+
+    await _register(database, service, "Aurora")
+    await _register(database, service, "Brasas")
+    await service.run_maintenance(now=START)
+    fights = await _fights(database)
+    async with database[1].begin() as session:
+        fight = await session.get(GuildBattleFight, fights["front_1"].id)
+        combat = deepcopy(service._decode(fight))
+        # Wound one fighter of side a (the "player" side) in Front I only.
+        victim = next(f for f in combat.fighters.values() if f.side == "player")
+        victim.hp = victim.stats.hp / 2
+        fight.combat_snapshot = encode(combat)
+    # Before 22:00 nothing is cut.
+    assert await service.run_maintenance(now=END - timedelta(seconds=1)) == []
+    notices = await service.run_maintenance(now=END)
+    fights = await _fights(database)
+    assert fights["front_1"].winner_side == "b" and fights["front_1"].end_reason == "time"
+    assert fights["front_2"].winner_side is None and fights["front_2"].end_reason == "time"
+    assert "champion" not in fights
+    async with database[1]() as session:
+        battle = await session.scalar(select(GuildBattle))
+        assert battle.status == "finished" and battle.winner_side == "b"
+        assert (battle.points_a, battle.points_b) == (D("0.5") + D("0"), D("1.5"))
+    assert any(isinstance(item.view, GuildBattleResultView) for item in notices)
+    assert await _active_activities(database) == set()
 
 
 @pytest.mark.asyncio
@@ -487,9 +525,6 @@ async def test_player_actions_follow_turn_and_version(database):
     service = _service(database)
     await _register(database, service, "Aurora")
     await _register(database, service, "Brasas")
-    await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", range(1, 6))
-    await _confirm(service, "Brasas", range(1, 6))
     await service.run_maintenance(now=START)
     front = (await _fights(database))["front_1"]
     async with database[1]() as session:
@@ -543,9 +578,6 @@ async def test_war_hall_pays_each_combatant_of_its_guild(database):
             )
     await _register(database, service, "Aurora")
     await _register(database, service, "Brasas")
-    await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", (1, 2, 3, 4, 5))
-    await _confirm(service, "Brasas", (1, 2, 3, 4, 5))
     await service.run_maintenance(now=START)
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
