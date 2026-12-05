@@ -355,7 +355,7 @@ async def test_confirmation_substitution_and_combat_screens(database):
 
 
 @pytest.mark.asyncio
-async def test_notice_filter_respects_essentials_and_competitive(database):
+async def test_notice_filter_respects_essentials_and_guild(database):
     await _seed(database, guilds=("Aurora",))
     service = GuildBattleService(database[1], "ocaso")
     ids = await _ids(database, "Aurora")
@@ -363,7 +363,7 @@ async def test_notice_filter_respects_essentials_and_competitive(database):
     async with database[1].begin() as session:
         session.add(
             CharacterNotificationPreference(
-                character_id=ids[0], category="competitive", enabled=False
+                character_id=ids[0], category="guild", enabled=False
             )
         )
     notices = [

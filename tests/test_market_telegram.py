@@ -340,7 +340,7 @@ async def test_trade_flow_with_two_confirmations(database):
 
     screen = await client.click(SELLER, "trd:root")
     assert "🤝 <b>Negociação</b>" in screen.text
-    assert "⚠️ O convite fica aberto por 5 minutos" in screen.text
+    assert "O convite fica aberto por 5 minutos" in screen.text
     assert screen.text.endswith("✏️ Envie no chat o nome do jogador.")
     screen = await client.say(SELLER, "ninguem-existe")
     assert "⚠️ Personagem não encontrado" in screen.text and "✏️" not in screen.text
