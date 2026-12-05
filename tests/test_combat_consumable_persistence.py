@@ -839,10 +839,10 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     reconnected = render_road(await service.resume(actor))
     # Molde 1x1: cabeçalho único "Histórico · Turno N".
     assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in reconnected.text
-    # Histórico mostra só o último Turno: a Poção (Turno 1) não aparece depois que o
-    # inimigo agiu no Turno 2. Ela continua no registro do combate (asserts acima).
+    # Histórico mostra o último Turno; como o jogador não agiu no Turno 2, a última ação
+    # dele (a Poção, Turno 1) aparece junto da resposta do inimigo.
     assert "<code>Turno 2</code>" in reconnected.text
-    assert reconnected.text.count("usa <b>Poção de Cura</b>") == 0
+    assert reconnected.text.count("usa <b>Poção de Cura</b>") == 1
     assert not any(
         button.text == "🧪 Consumível"
         for row in reconnected.keyboard.inline_keyboard
