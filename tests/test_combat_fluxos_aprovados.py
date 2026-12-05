@@ -197,7 +197,8 @@ def test_history_of_enemy_only_turn_keeps_the_player_attack_of_the_previous_turn
             999, last_round + 1, "enemy", action, player.id, damage=57,
         )
     )
-    player_damage = next(e.damage for e in combat.events if e.actor == "player")
+    player_event = next(e for e in combat.events if e.actor == "player")
+    end = "!" if player_event.critical else "."
     history = _history(combat)
-    assert f"{player.name} causou <b>{player_damage} de dano.</b>" in history
+    assert f"{player.name} causou <b>{player_event.damage} de dano{end}</b>" in history
     assert "57 de dano" in history
