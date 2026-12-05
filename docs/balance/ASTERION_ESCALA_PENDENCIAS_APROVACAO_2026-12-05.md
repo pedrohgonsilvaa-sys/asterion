@@ -1,0 +1,219 @@
+# Asterion — Escala Nv.1→60: conferência com o código e pendências de aprovação (2026-12-05)
+
+- **SUPERADO em 2026-12-05** por `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` (Baseline Numérica v2.0). Fica só como histórico.
+- Autor da análise: systems-designer
+- Base lida (tudo em `origin/main`, commit `a4e0cbf`): `docs/balance/DECISOES_AUTOR_2026-12-04.md`, auditoria v0.1.0, escala nova v0.2.0, spec de penalidade de morte v0.1.0, revisão de Artes/Talentos v0.1.0, `SOURCE_AUTHORITY.md`.
+- Estado: **material de análise**. Atualizado em 2026-12-05 com as respostas do autor (itens 1–22, 27, 29, 30 e 31 aprovados). Não é versão final. Nenhum número novo foi criado aqui: todo valor citado vem dos documentos ou do código.
+
+---
+
+## A. A escala v0.2.0 ainda bate com o código do main?
+
+**Sim.** Desde o commit da v0.2.0 (`ffb39cb`) o main recebeu só mudanças de UI, conta, ranking e mapa. Nenhuma fórmula de balanceamento mudou. Os "antes" da seção 4 da v0.2.0 continuam corretos.
+
+### A.1 Curvas atuais (origin/main)
+
+| Curva | Arquivo:linha | Valor hoje |
+|---|---|---|
+| Atributos de Classe Nv.60 | `src/asterion/domain/combat_math.py:20-27` | Sentinela 2808/368/324/276 … |
+| Curva de nível G(n) | `combat_math.py:77-82` | `4 ** ((n-60)/59)` |
+| Classe por nível | `combat_math.py:85-93` | `round_half_up` por atributo (linha 90) |
+| Fechamento da composição | `combat_math.py:123-139` | `ROUND_HALF_UP` (linha 128) |
+| Ruleset | `combat_math.py:67` | `gdd-1.4.9-baseline-1.0` |
+| K60 da criatura | `combat_math.py:259-273` | 7735/3, 1216/3, 294,5, 304 |
+| Criatura | `combat_math.py:276-289` | `ROUND_HALF_UP` |
+| Redução por DEF | `combat_math.py:315-318` | `DEF/(DEF+100+5×nível)` |
+| Crítico | `combat_math.py:338` | ×1,5 |
+| Dano direto / DoT | `combat_math.py:344` / `:363` | `ROUND_FLOOR`, mínimo 1 |
+| Categorias de criatura | `src/asterion/domain/road.py:322-327` | Comum 0,70/0,82/0,90/0,95 … Chefe 2,20/1,10/1,10/1,00 |
+| Arquétipos | `road.py:328-335` | sem mudança |
+| Núcleo de equipamento | `road.py:1859` (`CORE60`), Escudo `road.py:1856` | Principal ATQ 25 … |
+| Núcleo do item / secundária | `road.py:1958` / `road.py:1974` | `ROUND_HALF_UP` |
+| Nível do inimigo nas Terras do Ocaso | `road.py:3532-3543` (`hunt_enemy_level`) | `creature.max_level` |
+| XP por criatura | `road.py:3668-3700` (`enemy_xp`) | curva própria, `round_10` meio-par |
+| XP fixa de Missão Coop | `road.py:3727` (`fixed_quest_xp`) | `ROUND_HALF_UP` |
+| Coroas por criatura | `road.py:3730-3738` (`crowns`) | `100+15n` sem `round_10` (bug D1 continua) |
+| Multiplicadores sem arredondar (HP 101,4) | `road.py:4356` e `:4482` | continua |
+| HP de revive sem arredondar | `src/asterion/domain/combat.py:1159` e `:6519` | continua |
+| Poção 22% | `combat.py:6956` | `ROUND_FLOOR`; 33 `ROUND_FLOOR` no arquivo |
+| XP para subir | `src/asterion/application/progression.py:14-17` | `round_100(4000+750n+43n²)`, `ROUND_HALF_UP` (D2 continua) |
+| Cópia da curva em Masmorra | `src/asterion/domain/dungeons.py:146` | igual |
+| Vigor máximo | `src/asterion/domain/vigor.py:28-35` | `class_stats` / 27 + AGI / 9, `ROUND_HALF_UP` |
+| C(n) | `src/asterion/domain/economy.py:13-16` | `round_10(100+15n)` |
+| Troca de Caminho | `economy.py:19-20` | `round_10(1,5×C)` |
+| Respec Talentos / Doutrinas | `application/talents.py:90`, `:184`; `application/doctrines.py:771`, `:943` | `2×C` |
+| Reroll / Aprimoramento | `domain/equipment_modifications.py:362` / `:42` | `round_10`; base 30…340 |
+| Secundárias planas | `equipment_modifications.py:190-191` | HP 8,5; ATQ 1,35; DEF 2,30; AGI 3,00 |
+| PXP de Ofício | `domain/professions.py:1500` e `:1525` | `round_10(100+20n+5n²)`; `//` (floor) |
+| Ofício (troca, taxa) | `professions.py:1546`, `:1591` | `round_10` |
+| Recompensas por `round_10(fator×C)` | `domain/expeditions.py:385`, `domain/oaths.py:499`, `domain/flagelos.py:601`, `domain/world_events.py:366`, `domain/engagement.py:221`, `application/pvpve.py:931` | `round_10` |
+| Armaduras | `domain/armor_proficiency.py:38-41` | 500/1.000/4.000/10.000 |
+| Proficiência de Arma | `domain/weapon_proficiency.py:289-290` | 1.000…20.000 |
+| Legado | `domain/legacy.py:19-25` | 0/10.000/20.000/40.000/80.000 |
+| Respec de Marcas | `domain/legacy_marks.py:30` | 5.000 |
+| Renomear personagem | `application/account.py:38` | 2.500 |
+| Guilda: fundar / Obras / renomear | `domain/guilds.py:32` / `:139` / `:150` | 5.000 / 20.000…160.000 / 15.000 |
+| Tesouraria | `domain/expeditions.py:68-72`, `domain/oaths.py:51` | 1.500…10.000 |
+| Salão de Guerra | `domain/guild_works.py:31` | 0…275 |
+| Taxa do Mercado | `domain/market.py:84` | `total × bps // 10.000` (floor) |
+| Prólogo | `domain/prologue.py:27-28`; `application/prologue.py:51`, `:55` | 320 XP; 4.800; Bolsa 18; vitória 3 |
+
+### A.2 Divergências encontradas
+
+1. **APROVADO 2026-12-05.** **Nenhuma divergência de fórmula.** Só deslocamento de linha:
+   - `application/account.py` `RENAME_COST`: linha **38** (v0.2.0 diz 40).
+   - `domain/guilds.py`: Obras na **139** e renome na **150** (v0.2.0 diz 137 e 148).
+   - Spec de morte: `application/road.py` mudou. `_settle_road_defeat` 5964→**6077**; `_settle_hunt` 2918→**2945**; `_settle_exploration` 3234→**3261**; `_expire_activity` 6187→**6318**; `acknowledge_defeat` 2405→**2419**; `ROAD_ACTIVITY_GRACE` 501→**506**; XP de Missão percentual 7983→**8131**.
+2. **APROVADO 2026-12-05.** **Valores de Coroas no código que a v0.2.0 não cobre** (ficariam ×10 mais caros que o resto):
+   - `domain/engagement.py:125` `RECRUIT_MILESTONES` = 100/200/300 Coroas (Chamado de Asterion, §49.19).
+   - `domain/professions.py:699, 759, 781, 888, 909, 971` `fixed_crown_cost` = 400/100/160/220/280/340, e `professions.py:674` (custo de Receita regional vindo do catálogo).
+3. **APROVADO 2026-12-05.** **`fixed_quest_xp` (`road.py:3727`)** usa meio-para-cima por decisão do autor de 2026-11-15. A v0.2.0 não diz se vira ceil.
+4. **APROVADO 2026-12-05.** **Masmorras:** o código ainda tem 3 dificuldades (`application/dungeons.py:615-629`, "stable/fractured/rupture"). A v0.2.0 converte as três. Só registro; não muda a escala.
+
+---
+
+## B. A v0.2.0 respeita as 4 decisões de 2026-12-04?
+
+| Decisão | Respeita? | Onde falha ou fica aberto |
+|---|---|---|
+| Teto ~1.000 | **Quase.** Personagem Nv.60 742 HP; XP por nível até 990; custo pessoal máximo 1.000. | Passam de 1.000: Chefe Nv.60 1.280 (**aprovado**); Obra de Guilda Nv.5 1.600 (§7.5, não aprovado); Flagelos ~3.900 HP no Nv.10 (§4.5, não aprovado). |
+| Ceil sempre | **Quase.** Regra "um ceil só no fim" (§1.1) e ceil em dano, cura, XP, Coroas e custos. | (1) Os 33 `ROUND_FLOOR` de `combat.py` ficam "revisar uma a uma" (§4.1), sem lista fechada. (2) `fixed_quest_xp` não foi tratado. (3) "Corte em 9 casas antes do ceil" (§1.1 item 4) é regra técnica nova a confirmar. |
+| Souls: Comum só no básico mata ~1 em 3 | **Na média sim (37%)**, mas varia: 23% no Nv.1 e **56% no Nv.60** (§3.3). | Simulação feita com criatura no **mesmo nível**; o código e a decisão P3 (nível sorteado entre jogador e jogador+2 no Ocaso) mudam isso. 20 lutas por par é amostra pequena. A revisão de Artes (Defesa Perfeita, Exposição, Barreira) e o botão Fugir mudam as taxas e ainda não foram medidos juntos. |
+| Morte em PvE perde XP do nível, recuperável | **A v0.2.0 sim** (§1.9: perda máxima 990 XP, nunca cai de nível). | A **spec de morte v0.1.0 está desatualizada** frente às decisões: (1) recuperar só no **mesmo lugar** (Flagelo, Masmorra, Região do Desbravar), a spec diz "próximo combate PvE"; (2) **Flagelo entra** (spec recomenda fora, L1); (3) **Fugir** obrigatório em todo PvE, sem perda de XP e sem recompensa (spec B4 diz que não existe fuga). Precisa de v0.2.0 da spec. |
+| Migration recalcula personagens | **Sim** (§5.1). | Falta somar as colunas de XP caído da spec de morte na mesma migration (decisão técnica do programmer). |
+
+---
+
+## C. Decisões que faltam para a escala virar FINAL
+
+Formato: o que é · opções (números dos documentos) · recomendação · por quê.
+
+### C.1 Núcleo da escala (v0.2.0 §1, ainda sem "aprovado" explícito)
+
+1. **APROVADO 2026-12-05.** **Curva G(n) = 16^((n−60)/59)** (hoje 4). Opções: (a) 16, Nv.1 = 1/16 do Nv.60, +4,8% por nível; (b) r=8 ou r=10 da auditoria v0.1.0 (Nv.1 = 12,5% ou 10%). Recomendo **(a)**: é a única que entrega HP ~50 no Nv.1 e ~800 no Nv.60 pedidos pelo autor.
+2. **APROVADO 2026-12-05.** **Nv.60 novo de Classe e criatura**: K(60) = 640/120/80/80; Errante Nv.60 com kit 742/148. Opções: aprovar ou ajustar. Recomendo **aprovar**: mantém a diferença entre Classes igual à de hoje.
+3. **APROVADO 2026-12-05.** **Multiplicadores de categoria**: Comum 1,00/1,75/0,90/0,95; Incomum 1,10/1,75/0,95/1,00; Elite 1,50/1,50/1,05/1,02; Chefe 2,00/1,50/1,10/1,00. Alternativas testadas: Comum ATQ ×1,60 (20% de morte) ou ×1,70 com HP ×1,05 (38%). Recomendo **os da v0.2.0**: batem 37%.
+4. **APROVADO 2026-12-05.** **Taxa de morte que sobe com o nível** (Comum só no básico: 23% Nv.1 → 56% Nv.60). Opções: (a) aceitar; (b) acertar por criatura na pendência 4 (criaturas). Recomendo **(b)**: a v0.2.0 mostra que o desvio vem do kit de cada criatura, não da categoria.
+5. **APROVADO 2026-12-05.** **Fórmula da DEF**: `DEF/(DEF + 120×G(nível do atacante))`. Opções: (a) aprovar; (b) manter `100+5×nível` (DEF reduziria só 7% no Nv.1). Recomendo **(a)**.
+6. **APROVADO 2026-12-05.** **Núcleo de equipamento e secundárias**: tabela §1.5 (Principal ATQ 16, Torso HP 64/DEF 8…) e `SECONDARY_SCALE` HP 5,5 / ATQ 0,86 / DEF 1,5 / AGI 2,25. Recomendo **aprovar**: o kit passa a somar ~20% (hoje ~8%), e trocar de arma é sentido.
+7. **APROVADO 2026-12-05.** **Ceil por peça** (§7.9): (a) aceitar (DEF 8 em vez de 6 no Nv.1, some no Nv.20); (b) guardar valor exato da peça. Recomendo **(a)**.
+8. **APROVADO 2026-12-05.** **Guardar o valor já inteiro** (§1.2) e corrigir os multiplicadores sem arredondar (`road.py:4356`) e o revive (`combat.py:1159`, `:6519`). Recomendo **aprovar**: tela e regra sempre concordam.
+9. **APROVADO 2026-12-05.** **Os 33 `ROUND_FLOOR` de `combat.py`**: (a) todos viram ceil; (b) revisar um a um. Recomendo **(a)** pela decisão "ceil sempre", com exceção só se o autor pedir.
+10. **APROVADO 2026-12-05.** **Vigor desacoplado** (§1.8): manter os valores de hoje (Sentinela Nv.1 34, Nv.60 135) congelando a tabela antiga, com ceil. Alternativa: deixar cair (Nv.1 = 8). Recomendo **desacoplar**: a decisão de Vigor de 2026-11-30 não foi reaberta.
+11. **APROVADO 2026-12-05.** **XP**: `XP(n) = ceil_10(100+15n)` (120 a 990; total 32.600) e XP de criatura sem `round_10`. Recomendo **aprovar**.
+12. **APROVADO 2026-12-05.** **Coroas**: `C(n) = 10 + 1,5n` exato, `ceil(fator×C)` (Comum 1 Coroa no Nv.1, 5 no Nv.60). Recomendo **aprovar**.
+13. **APROVADO 2026-12-05.** **PXP de Ofício**: `ceil(10+2n+0,5n²)` e `ceil((8+2L)×mult/100)`. Recomendo **aprovar** (ritmo igual, ÷10).
+14. **APROVADO 2026-12-05.** **Aprimoramento**: base 3/6/10/16/24/34 (máximo 564 no 2H Mítico +10). Recomendo **aprovar**.
+15. **APROVADO 2026-12-05.** **Custos fixos ÷10**: Armaduras 50/100/400/1.000; Renomear 250; Marcas 500; Renomear Guilda 1.000 (÷10 daria 1.500). Recomendo **aprovar**. Observação: a Veste 500 de hoje era "sujeita à revisão do autor" (`SOURCE_AUTHORITY.md` linha 7).
+16. **APROVADO 2026-12-05.** **Legado II–V** (§7.3): (a) 125/250/500/1.000; (b) 250/500/750/1.000; (c) 1.000/2.000/4.000/8.000. Recomendo **(a)**: mantém "dobra a cada Legado" e respeita o teto.
+17. **APROVADO 2026-12-05.** **Proficiência de Arma 2ª–6ª+** (§7.4): (a) 100/250/500/750/1.000; (b) 100/250/500/1.000/1.000. Recomendo **(a)**: mantém a subida degrau a degrau.
+18. **APROVADO 2026-12-05.** **Economia da Guilda** (§7.5): (a) ÷100, Obras 200/350/600/1.000/**1.600**, Tesouraria 15/30/50 e 20/40/70/100; (b) ÷160, Obras 125/219/375/625/1.000. O registro do autor cita (a), mas sem "aprovado" explícito. Recomendo **(a)** e confirmar a Obra Nv.5 acima de 1.000.
+19. **APROVADO 2026-12-05.** **Flagelos acima de 1.000 de HP** (§4.5/§7.1): proposta ~3.900 HP para Varkhenn Nv.10 (mesma proporção de hoje com a Comum). O autor aprovou só o Chefe 1.280. Recomendo **aceitar** e remedir com `FLAGELOS_BALANCEAMENTO_V1.md`.
+20. **APROVADO 2026-12-05.** **Talentos de +1%** (§7.7): (a) manter; (b) subir os 12 para +3%. Recomendo **(a)** agora e revisar na etapa de Talentos.
+21. **APROVADO 2026-12-05.** **Bug D1 e D2** (§7.8): registrar como resolvidos pela Baseline v2.0, sem corrigir a v1.0. Recomendo **sim**.
+22. **APROVADO 2026-12-05.** **Conteúdo convertido**: Prólogo 8 XP / Bolsa 2 / vitória 1; Contratos (tabela §4.4); Masmorras `ceil(valor×XPnovo/XPantigo)` e Coroas ÷10; Bestiário mesma conversão; Engajamento 10/15/25; Crônica ÷10. Recomendo **aprovar a regra de conversão** em bloco.
+
+### C.2 Valores que a v0.2.0 não cobre (fonte não define)
+
+23. *(proposta na seção D)* **Marcos do Chamado** (`engagement.py:125`, hoje 100/200/300 Coroas). Fonte não define o valor novo — autor decide. Opção mecânica: ÷10 (10/20/30), como os outros custos fixos.
+24. *(proposta na seção D)* **Custo fixo de Receitas de Ofício** (`professions.py:699…971`, hoje 100 a 400, e o custo das Receitas regionais). Fonte não define — autor decide. Opção mecânica: ÷10.
+25. *(proposta na seção D)* **XP fixa de Missão Coop** (`road.py:3727`): passa de meio-para-cima (decisão de 2026-11-15) para ceil? E o valor base? Fonte não define o valor novo — autor decide. Recomendo ceil, pela decisão "ceil sempre".
+26. *(proposta na seção D)* **Preço da Poção na loja NPC e chance de Poção no drop.** Decididas as 4 fontes, mas sem número. Fonte não define — autor decide (pendência 3, `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md`). Bloqueia a escala porque a simulação gasta ~2 Poções por luta e o kit dá 3.
+27. **APROVADO 2026-12-05.** **Corte em 9 casas antes do ceil** (§1.1 item 4). Regra técnica nova. Recomendo **aprovar**: evita 7,000000001 virar 8.
+
+### C.3 Nível das criaturas
+
+28. *(proposta na seção D)* **Nível nas Terras do Ocaso** (P3): proposta "sorteio entre nível do jogador e jogador+2, dentro da faixa do Local", ainda **a simular**. Conflita com dois registros: o override TDO item 7 (`SOURCE_AUTHORITY.md` linha 194, código `road.py:3542`: sempre `max_level`) e a frase "monstros seguem a média de nível da região". Opções: (a) jogador..jogador+2 só no Ocaso; (b) jogador..jogador+2 em todas as Regiões; (c) média da Região. Recomendo **(a)** e simular antes de fixar; precisa revogar o item 7 no `SOURCE_AUTHORITY.md`.
+
+### C.4 Specs ligadas (mudam a taxa de morte; aprovar antes de fechar a simulação)
+
+29. **APROVADO 2026-12-05 (L2 a L9 como recomendado; as 3 perguntas novas seguem em D.6).** **Spec de morte v0.2.0** com: recuperar no mesmo lugar; Flagelo dentro; Fugir (sem perda de XP, sem recompensa, gastos ficam). Abertos: L2 (segunda morte: XP atual vira novo caído, recomendo A), L3 (morte parcial em grupo que vence: nem perde nem recupera, recomendo A), L4 (Missão Coop entra; Provação e Juramento fora, recomendo B), L5 (Retry de Masmorra sem perda, recomendo A), L6 (abandonar Masmorra com luta aberta conta como morte, recomendo A), L7 (XP caído sobrevive à subida de nível, recomendo A), L8 (vale para Caçada solo e Ronda, recomendo sim), L9 (mostrar o número, recomendo sim). **Novos, fonte não define:** Fugir pode falhar? Fugir em Grupo e Masmorra funciona como? Expirar por inatividade (B6) conta como morte ou como fuga? — autor decide.
+30. **APROVADO 2026-12-05 (a recomendação: fechar a escala com o combate de hoje e remedir depois; L1–L14 da revisão de Artes seguem no documento próprio).** **Revisão de Artes v0.1.0**: L1 a L14. Os que mudam a taxa de morte: L2 Defesa Perfeita (+20 p.p.), L3 Janela (+20%), L5 Comuns com Ação Preparada (~1 em 3), L7 Exposição, L8 Barreira Rec 3→4, L9 Cura seguida, L10 limite de Poção (recomendo sem limite). Recomendo **aprovar a escala com o combate de hoje**, e remedir a taxa depois da revisão de Artes.
+
+### C.5 Registro
+
+31. **APROVADO 2026-12-05.** **Baseline Numérica v2.0**: depois das aprovações, registrar no GDD e no `SOURCE_AUTHORITY.md` (hoje só a v1.0 fechada vale, linhas 81-84) e trocar o ruleset para um novo (ex.: `baseline-2.0`). Sem isso, o código não pode mudar.
+
+---
+
+## D. Propostas para os itens sem fonte (2026-12-05, todas PROPOSTA)
+
+Pedido do autor: o systems-designer propõe os valores. Cada número sai das unidades já aprovadas: `C(n) = 10 + 1,5n`, `XP(n) = ceil_10(100 + 15n)`, custos fixos ÷10, ceil, teto ~1.000 e meta Souls de 1 em 3. **O autor dá a palavra final.**
+
+Simulação: os mesmos scripts da v0.2.0, rodados sobre uma cópia do `origin/main` (`a4e0cbf`) com as fórmulas aprovadas trocadas em memória. São 20 lutas por par Classe × criatura e média das 6 Classes. Conferência: o caso base repetiu a v0.2.0 exatamente (Comum usando recursos, com 3 Poções: 9,4% de morte e 2,1 Poções por luta). Nada em `src/` foi alterado.
+
+### D.1 Item 23: Marcos do Chamado (`engagement.py:125`)
+
+- **Proposta: 10 / 20 / 30 Coroas** (Nv.10 / 30 / 60).
+- Conta: hoje 100, 200 e 300 ÷10 = 10, 20, 30. Em unidade de Coroas dá o mesmo: 100/C_antigo(10)=250 = 0,40 → 0,40 × C(10)=25 = 10; 200/550 = 0,364 → × 55 = 20; 300/1.000 = 0,30 → × 100 = 30.
+- Alternativa: frações fixas de C(n) (0,40·C / 0,36·C / 0,30·C), que dão o mesmo resultado.
+
+### D.2 Item 24: custo fixo de Receitas de Ofício (`professions.py:699…971`)
+
+- **Proposta: 10 / 16 / 22 / 28 / 34 / 40 Coroas** (Grau I a VI).
+- Conta: hoje 100/160/220/280/340/400 (`40 + 60 × Grau`). Com ÷10 vira `4 + 6 × Grau`.
+- As Receitas sem custo fixo já usam `C(nível do item) × SW × fator` (item 12 aprovado) e escalam sozinhas.
+- Alternativa: trocar o valor fixo por `ceil(C(nível do item) × SW × fator de raridade)`, como as outras Receitas.
+
+### D.3 Item 25: XP fixa de Missão Coop e XP percentual
+
+- **Proposta: ceil**, pela decisão "sempre para cima". Vale para `fixed_quest_xp` (`road.py:3727`) e `_fixed_percent_xp` (`application/road.py:8131-8135`, que também usa meio-para-cima).
+- **Valor base: nenhum número novo agora.** Hoje nenhuma Missão chama `fixed_quest_xp`: as Missões foram removidas em 2026-12-02. Quando voltarem, a proposta é pagar `ceil(0,08 × XP(n))`, a mesma fração de 8% que o código já usa na XP percentual (`application/road.py:4714`). Exemplos: Nv.10 = ceil(0,08 × 250) = 20; Nv.30 = ceil(0,08 × 550) = 44; Nv.59 = ceil(0,08 × 990) = 80.
+- Alternativa: igual à XP de 1 Chefe do nível (fator 6,00; Nv.10 = 41).
+
+### D.4 Item 26: Poção de Cura (loja e drop)
+
+**Resultado da simulação (Comum do mesmo nível, usando Arte, Poção e Defender):**
+
+| Poções no Inventário | Morte média | Nv.1 | Nv.10 | Nv.30 | Nv.60 | Poções gastas por luta |
+|---|---|---|---|---|---|---|
+| 0 | 34% | 15% | 25% | 40% | 56% | 0 |
+| 1 | 25% | 8% | 12% | 31% | 48% | 0,98 |
+| 2 | 16% | 1% | 2% | 24% | 36% | 1,75 |
+| 3 | 9% | 0% | 0% | 15% | 23% | 2,1 |
+
+Elite com 3 Poções: 43% de morte e 2,91 gastas. Elite com 5 Poções: 26% de morte e 4,1 gastas.
+
+Leitura: a Poção é o recurso que mais muda a taxa de morte. Cada Poção a mais tira ~8 a 9 pontos de morte. Quem joga só no ataque básico (sem Poção) morre 34%, que é a meta de 1 em 3. Para a meta continuar valendo, a Poção precisa ser **escassa**: se o jogador tiver sempre 3, a Comum quase não mata. Por isso a loja não pode ser a fonte principal.
+
+- **Preço na loja (proposta): `ceil(0,25 × C(n))`**, com n = nível máximo da Região da Poção (Refúgio e Terras do Ocaso: n = 10).
+  - Conta: 0,25 é o fator de Coroas da Elite (já aprovado). Uma Poção custa o que paga uma Elite, ou seja, ~5 Comuns. Região 1 = ceil(0,25 × 25) = **7**; R2 = **10**; R3 = **14**; R4 = **18**; R5 = **22**; R6 = **25**.
+  - Por quê: o jogador ganha ~0,05·C por Comum e gasta ~2 Poções por luta difícil. Comprar na loja custa ~10 lutas de renda. A loja fica como reserva, "mais cara que fabricar" (briefing, item 3), e o Mercado e o Ofício ficam mais baratos.
+  - Alternativa: `ceil(0,10 × C(n))`, de 3 a 10 Coroas (2 Comuns por Poção). Com ela a loja vira fonte principal e a taxa de morte cai para ~9%.
+- **Chance de drop (proposta): Comum 5%, Incomum 8%, Elite 25%, Chefe 60%**, 1 Poção da Região.
+  - Conta: são os mesmos fatores das Coroas (0,05 / 0,08 / 0,25 / 0,60), usados como chance. Em média sai 1 Poção a cada 20 Comuns, ou a cada ~1,7 Chefe.
+  - Com Vigor 0 a chance cai à metade (regra de Vigor já aprovada: ×0,5 em drops).
+  - Alternativa: o dobro (10% / 16% / 50% / 100%, Chefe sempre dá).
+
+### D.5 Item 28: nível dos monstros
+
+**Como resolver a contradição:** "seguir a média de nível da Região" e "jogador até jogador+2" não brigam se a Região define a **faixa** e o jogador define o **ponto dentro da faixa**.
+
+- **Proposta (a):** `nível do monstro = sorteio uniforme de jogador+0, +1 ou +2, limitado entre o unlock_level e o max_level da criatura`. Só entram no sorteio criaturas com `unlock_level ≤ jogador + 2`. O nível não aparece na tela. Vale só para as Terras do Ocaso; as outras Regiões ficam como hoje (`min(jogador, max_level)`).
+- Por quê: a "média da Região" fica respeitada porque o limite é a faixa do Local. O "+0 a +2" dá o desafio pedido.
+
+**Simulação nas Terras do Ocaso (Comum, só ataque básico, criaturas reais da Região, níveis 1/3/5/7/10):**
+
+| Regra | Morte média | Nv.1 | Nv.3 | Nv.5 | Nv.7 | Nv.10 |
+|---|---|---|---|---|---|---|
+| Mesmo nível do jogador | 14% | 10% | 18% | 22% | 11% | 10% |
+| **(a) jogador +0 a +2** | **27%** | 41% | 25% | 35% | 22% | 10% |
+| Hoje: `max_level` (override TDO item 7) | 48% | 94% | 62% | 48% | 28% | 10% |
+
+Usando recursos: mesmo nível 4%; (a) **8%** (Nv.1 5%, Nv.3 12%, Nv.5 16%, Nv.7 6%, Nv.10 0%); `max_level` (regra de hoje) **34%** (Nv.1 79%, Nv.3 45%, Nv.5 30%, Nv.7 16%, Nv.10 0%).
+
+- Leitura: (a) chega perto da meta (27%, contra 33%). O `max_level` de hoje mata 94% dos Nv.1. O Nv.10 dá 10% nos três casos, porque todas as criaturas já estão no teto da faixa.
+- Pico no Nv.1 (41%): o Cão Cinéreo e o Corvo de Fuligem vão até o Nv.3/4 e pegam +2 cheio. Se o autor achar alto, a alternativa é +0 a +1 no Nv.1–2.
+- Alternativas: (b) a mesma regra em todas as Regiões (não simulada; recomendo simular antes); (c) média fixa da Região (todos no meio da faixa, sem olhar o jogador).
+- Exige revogar o override TDO item 7 (`SOURCE_AUTHORITY.md` linha 194; `road.py:3542`).
+
+### D.6 Item 29: as 3 perguntas novas do Fugir
+
+1. **Fugir pode falhar? Proposta: não falha, mas custa a vez.** O jogador aperta Fugir, o inimigo faz a ação dele, e só então o jogador sai. Se essa ação matar, conta como morte (com penalidade).
+   - Por quê: sem custo, quem estiver perdendo foge sempre, e a penalidade de morte (aprovada) deixa de existir. Assim não entra número novo (nem chance, nem AGI).
+   - Alternativas: (b) fuga imediata, sem golpe; (c) fuga com chance (fonte não define número; não recomendo).
+2. **Fugir em Grupo e em Masmorra.**
+   - Grupo: cada membro foge sozinho, com a mesma regra (o inimigo age antes). Quem foge sai sem recompensa e sem perder XP. O grupo continua. Se todos fugirem, a Caçada termina como fuga, e não como derrota.
+   - Masmorra: Fugir encerra a run como Masmorra Falhada, sem recompensa da run e sem penalidade de XP. O Vigor gasto não volta.
+   - **Conflito a confirmar:** L6 (aprovada) diz "abandonar a Masmorra com combate aberto conta como morte". Proposta: com combate aberto, o botão Abandonar passa a ser o Fugir (o inimigo age antes). Assim L6 vale para quem fecha a luta sem fugir, e o Fugir tem o custo do golpe. No lobby, entre combates, Abandonar continua sem custo.
+3. **Inatividade até expirar: proposta = morte.** Se contasse como fuga, fechar o Telegram seria uma fuga grátis, sem nem o golpe do inimigo. Isso confirma o B6 da spec. Em Grupo, vale para os membros ainda ativos quando o grupo expira (spec §7.2 item 3).
