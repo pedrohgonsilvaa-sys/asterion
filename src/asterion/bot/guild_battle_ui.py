@@ -29,7 +29,6 @@ from asterion.application.guild_battle import (
 )
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
-from asterion.bot.guilds_ui import pack
 from asterion.domain.guild_battle import (
     COMBATANTS,
     FRONT_SIZES,
@@ -70,7 +69,7 @@ _ERRORS = {
     "no_character": "Crie um personagem antes de abrir a Batalha de Guildas.",
     "not_in_guild": "Você precisa estar em uma Guilda.",
     "no_permission": "Só o Líder pode inscrever a Guilda e trocar combatentes.",
-    "registration_closed": "A Inscrição está fechada. Ela abre 24h antes e fecha às 20:30.",
+    "registration_closed": "A Inscrição está fechada. Ela abre 24h antes e fecha às 21:00.",
     "cycle_closed": (
         "Esta Batalha começaria depois do fim do ciclo competitivo. A Inscrição volta a abrir "
         "depois da finalização do ciclo."
@@ -84,12 +83,6 @@ _ERRORS = {
     "member_ineligible": "Todos precisam ser membros da Guilda.",
     "not_registered": "A Guilda não tem Inscrição para cancelar.",
     "not_in_roster": "Você não é combatente desta Batalha de Guildas.",
-    "confirmation_closed": "A Confirmação de Entrada fechou às 20:50.",
-    "busy": "Conclua sua atividade atual antes de confirmar a entrada.",
-    "not_paired": "A Guilda ainda não foi pareada para esta Batalha.",
-    "invalid_substitution": (
-        "Só um reserva pode entrar, e só no lugar de um combatente que ainda não confirmou."
-    ),
     "not_found": "Esta luta não existe mais.",
     "roster_changed": "A lista de membros mudou. Monte a Inscrição de novo.",
 }
@@ -329,9 +322,8 @@ def render_review(hub: GuildBattleHubView, draft: Draft) -> Screen:
         "",
         *_draft_lines(draft, hub.candidates),
         "",
-        "Depois do pareamento, às 20:30, o roster fica travado: ninguém dele pode sair "
-        "da Guilda nem ser removido até o resultado. Até 20:50, o Líder pode trocar por "
-        "um reserva quem ainda não confirmou.",
+        "Depois do pareamento, às 21:00, o roster fica travado: ninguém dele pode sair "
+        "da Guilda nem ser removido até o resultado. A Batalha encerra às 22:00.",
     ]
     return Screen(
         "\n".join(lines),
@@ -348,7 +340,7 @@ def render_review(hub: GuildBattleHubView, draft: Draft) -> Screen:
 # --------------------------------------------------------------------- hub
 
 
-def _roster_lines(registration: RegistrationView, *, show_confirmation: bool) -> list[str]:
+def _roster_lines(registration: RegistrationView) -> list[str]:
     lines: list[str] = []
     for slot in (FightKind.FRONT_I.value, FightKind.FRONT_II.value, "reserve"):
         entries = [row for row in registration.roster if row.slot == slot]
@@ -356,27 +348,14 @@ def _roster_lines(registration: RegistrationView, *, show_confirmation: bool) ->
             continue
         lines.extend(["", _SLOT_TITLES[slot]])
         for row in entries:
-            lines.append(_roster_line(row, show_confirmation=show_confirmation))
+            lines.append(_roster_line(row))
     return lines
 
 
-def _roster_line(row: RosterSlotView, *, show_confirmation: bool) -> str:
+def _roster_line(row: RosterSlotView) -> str:
     crown = " 👑 Campeão" if row.is_champion else ""
-    if row.replaced:
-        state = " · substituído"
-    elif row.slot == "reserve" or not show_confirmation:
-        state = ""
-    else:
-        state = " · ✅ confirmado" if row.confirmed else " · ⏳ aguardando"
+    state = " · substituído" if row.replaced else ""
     return f"· {escape(row.name)}{crown}{state}"
-
-
-def _own_slot(hub: GuildBattleHubView) -> RosterSlotView | None:
-    if hub.registration is None:
-        return None
-    return next(
-        (row for row in hub.registration.roster if row.character_id == hub.character_id), None
-    )
 
 
 def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
@@ -415,40 +394,17 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
     lines.append(_STATUS.get(registration.status, registration.status))
     if registration.opponent_name:
         lines.append(f"🆚 {escape(registration.opponent_name)}")
-    paired = registration.status == "paired"
-    confirming = paired and now < schedule.confirmation_closes_at
     if registration.status == "registered":
-        lines.append(f"Pareamento às {_clock(schedule.registration_closes_at)}.")
-    if confirming:
-        lines.append(
-            f"Confirmação de Entrada até {_clock(schedule.confirmation_closes_at)}. "
-            f"Início às {_clock(schedule.starts_at)}."
-        )
+        lines.append(f"Pareamento e início às {_clock(schedule.registration_closes_at)}.")
+    if registration.status == "paired":
+        lines.append(f"Encerra às {_clock(schedule.ends_at)}.")
     if registration.status == "bye":
         lines.append("Sem adversário nesta Batalha: sem vitória, rating ou recompensa.")
-    lines.extend(_roster_lines(registration, show_confirmation=paired))
-    own = _own_slot(hub)
-    if (
-        confirming
-        and own is not None
-        and own.slot != "reserve"
-        and not own.replaced
-        and not own.confirmed
-    ):
-        lines.extend(
-            [
-                "",
-                "A Confirmação de Entrada registra e trava sua Configuração de Combate "
-                "completa até o fim da sua participação.",
-            ]
-        )
-        rows.append([_button("✅ Confirmar Entrada", "gb:ok")])
+    lines.extend(_roster_lines(registration))
     if hub.is_leader and registration.status == "registered" and hub.registration_open:
         fp = fingerprint(hub.candidates)
         rows.append([_button("Refazer Inscrição", f"gb:d:{fp}:{Draft().pack()}")])
         rows.append([_button("Cancelar Inscrição", "gb:cx")])
-    if hub.is_leader and confirming and _substitution_pairs(registration):
-        rows.append([_button("Substituir por reserva", "gb:sub")])
     rows.append([_button("🏆 Ranking", "gb:std")])
     rows.append(_BACK_TO_GUILD)
     return Screen("\n".join(lines), _IMAGE, _keyboard(*rows), "HTML")
@@ -518,66 +474,6 @@ def render_cancel_confirm() -> Screen:
         _keyboard([_button("Confirmar cancelamento", "gb:cxok")], _BACK_TO_HUB),
         "HTML",
     )
-
-
-# ------------------------------------------------------------ substitution
-
-
-def _substitution_pairs(registration: RegistrationView):
-    out = [
-        row
-        for row in registration.roster
-        if row.slot != "reserve" and not row.confirmed and not row.replaced
-    ]
-    reserves = [row for row in registration.roster if row.slot == "reserve" and not row.replaced]
-    return (out, reserves) if out and reserves else None
-
-
-def render_substitution(registration: RegistrationView, replaced: RosterSlotView | None) -> Screen:
-    pairs = _substitution_pairs(registration)
-    rows: list[list[InlineKeyboardButton]] = []
-    if pairs is None:
-        return Screen(
-            "🛡️ Não há combatente sem confirmação ou reserva disponível.",
-            _IMAGE,
-            _keyboard(_BACK_TO_HUB),
-            "HTML",
-        )
-    out, reserves = pairs
-    if replaced is None:
-        text = (
-            "🛡️ Substituir por reserva\n\n"
-            "Escolha o combatente que sai. Só quem ainda não confirmou pode ser trocado, "
-            "até 20:50."
-        )
-        for row in out:
-            crown = " 👑" if row.is_champion else ""
-            rows.append(
-                [
-                    _button(
-                        f"{row.name} · {_KIND_LABELS[row.slot]}{crown}",
-                        f"gb:sb:{pack(row.character_id)}",
-                    )
-                ]
-            )
-    else:
-        crown = " O reserva também herda o papel de Campeão." if replaced.is_champion else ""
-        text = (
-            f"🛡️ Substituir {escape(replaced.name)} · {_KIND_LABELS[replaced.slot]}\n\n"
-            f"Escolha o reserva que entra. Ele também precisa confirmar até 20:50.{crown}"
-        )
-        for row in reserves:
-            rows.append(
-                [
-                    _button(
-                        row.name,
-                        f"gb:sbok:{pack(replaced.character_id)}:{pack(row.character_id)}",
-                    )
-                ]
-            )
-        rows.append([_button("← Escolher outro", "gb:sub")])
-    rows.append(_BACK_TO_HUB)
-    return Screen(text, _IMAGE, _keyboard(*rows), "HTML")
 
 
 # ----------------------------------------------------------- combat & notices

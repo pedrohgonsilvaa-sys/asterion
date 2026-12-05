@@ -15,6 +15,7 @@ from asterion.domain.guild_battle import (
     StandingCandidate,
     classification_points,
     front_points,
+    hp_winner,
     individual_reward_eligible,
     next_battle_start,
     no_show_winner,
@@ -45,14 +46,22 @@ def test_battles_are_wednesday_and_sunday_at_21_sao_paulo():
     assert (following.weekday(), following.hour) == (6, 21)
 
 
-def test_registration_opens_24h_before_and_closes_at_2030():
+def test_registration_opens_24h_before_and_closes_at_2100_and_battle_ends_at_2200():
     assert open_registration(WEDNESDAY - timedelta(hours=24, seconds=1)) is None
     opened = open_registration(WEDNESDAY - timedelta(hours=24))
     assert opened is not None and opened.starts_at == WEDNESDAY
-    assert opened.registration_closes_at == WEDNESDAY - timedelta(minutes=30)
-    assert opened.confirmation_closes_at == WEDNESDAY - timedelta(minutes=10)
-    assert open_registration(WEDNESDAY - timedelta(minutes=31)) is not None
-    assert open_registration(WEDNESDAY - timedelta(minutes=30)) is None
+    assert opened.registration_closes_at == WEDNESDAY
+    assert opened.ends_at == WEDNESDAY + timedelta(hours=1)
+    assert open_registration(WEDNESDAY - timedelta(seconds=1)) is not None
+    assert open_registration(WEDNESDAY) is None
+
+
+def test_hp_winner_compares_team_hp_percentage_and_equal_is_a_draw():
+    assert hp_winner(D(50), D(100), D(40), D(100)) == "a"
+    assert hp_winner(D(30), D(100), D(40), D(100)) == "b"
+    # Percentage, not absolute HP: 60/200 (30%) loses to 40/100 (40%).
+    assert hp_winner(D(60), D(200), D(40), D(100)) == "b"
+    assert hp_winner(D(50), D(100), D(100), D(200)) is None
 
 
 def test_pairing_sorts_by_rating_and_pairs_neighbours():

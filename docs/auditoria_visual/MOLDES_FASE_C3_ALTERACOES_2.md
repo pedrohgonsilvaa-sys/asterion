@@ -77,11 +77,10 @@ Os botões ficam um abaixo do outro, por serem nomes longos.
 
 ## 4. Calendário
 
-A Batalha de Guildas não tem hora de fim no código. Ela começa às 21:00, e o Campeão luta depois que as duas Frentes terminam. Por isso, a linha diz "até o fim dos combates". O status muda ao longo do dia, seguindo os horários do código:
+A Batalha de Guildas começa às 21:00 e encerra às 22:00. O status muda ao longo do dia, seguindo os horários do código:
 
-- 🟡 `Inscrições Abertas`: das 21:00 da véspera até 20:30.
-- 🟠 `Confirmação`: de 20:30 até 20:50.
-- 🟢 `Em Andamento`: das 21:00 até o fim dos combates.
+- 🟡 `Inscrições Abertas`: das 21:00 da véspera (24h antes) até 21:00.
+- 🟢 `Em Andamento`: das 21:00 até 22:00.
 - 🔴 `Fechada`: no resto do tempo.
 
 ```
@@ -107,9 +106,8 @@ A Batalha de Guildas não tem hora de fim no código. Ela começa às 21:00, e o
 
 ⚔️ **Batalha de Guildas**
 🗓️ `Quarta e Domingo`
-🕘 `21:00 até o fim dos combates` · `🟡 Inscrições Abertas`
-📝 `Inscrições até 20:30`
-✅ `Confirmação até 20:50`
+🕘 `21:00 às 22:00` · `🟡 Inscrições Abertas`
+📝 `Inscrições até 21:00`
 ```
 
 ---
@@ -361,7 +359,9 @@ Sem a linha de reserva do nome antigo.
 Decisão do autor (2026-12-04), regra de jogo, PR próprio:
 - A Confirmação de Entrada sai do código.
 - Inscrições abrem 24h antes e fecham às 21:00. O pareamento acontece às 21:00.
-- A batalha encerra às 22:00. O que acontece com combates não terminados será definido pelo autor antes da implementação.
+- A batalha encerra às 22:00. Combate ainda ativo às 22:00 é decidido pelo % de HP do time; empate de HP é empate (decisão do autor, 2026-12-05).
+- Frentes ainda empatadas às 22:00 ou depois viram empate, sem luta de Campeão (decisão do autor, 2026-12-05).
+- Reservas: "ok" do autor, opção ainda não registrada (pendente).
 
 ### 10.3 Bestiário: lista da Região
 

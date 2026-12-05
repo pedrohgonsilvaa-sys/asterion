@@ -3,19 +3,22 @@
 Author decisions for gaps the GDD leaves open (2026-11-09):
 
 - only the Leader registers the Guild (§55.5);
-- pairing runs when registration closes (20:30) and Entry Confirmation runs from
-  then until 20:50, America/Sao_Paulo, the Arena time zone;
+- registration opens 24h before and closes at 21:00 (the start); pairing runs at
+  21:00, America/Sao_Paulo, the Arena time zone; there is no Entry Confirmation
+  (author decision 2026-12-04, replaces the 20:30/20:50 windows);
+- the battle ends at 22:00: fights still active are decided by the team HP
+  percentage (higher wins, equal is a draw) and a tied battle at that point is a
+  draw, with no Champion fight;
 - registered Guilds are sorted by technical rating and neighbours are paired;
 - an odd count gives the bye to the Guild with fewest byes, then the lowest
   rating, then the lowest id;
 - the technical rating uses the Arena Elo, ``round(K x (S - E))``, with S 1/0.5/0
   and no floor;
 - both Fronts start at 21:00; the Champion fights after both have ended;
-- a side with an unconfirmed combatant loses that Front; both sides absent score
-  0/0 on it;
+- a side with an unavailable combatant at 21:00 (left the Guild or busy) loses
+  that Front; both sides absent score 0/0 on it;
 - an AFK combatant is withdrawn as defeated and the team fights on;
 - there is no surrender;
-- a reserve may replace an unconfirmed combatant until 20:50 and must confirm;
 - final rewards are cosmetic only (§15: no power snowball), delivered when the
   Crônica is finalized; the author delegated the tiers and names on 2026-11-11.
 - standings tie-break by technical rating, then by Guild id.
@@ -38,8 +41,9 @@ GUILD_BATTLE_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 BATTLE_WEEKDAYS = frozenset({2, 6})
 BATTLE_START_TIME = time(21, 0)
 REGISTRATION_OPENS_BEFORE = timedelta(hours=24)
-REGISTRATION_CLOSES_BEFORE = timedelta(minutes=30)  # 20:30
-CONFIRMATION_CLOSES_BEFORE = timedelta(minutes=10)  # 20:50
+REGISTRATION_CLOSES_BEFORE = timedelta(0)  # 21:00, the start
+BATTLE_DURATION = timedelta(hours=1)  # ends at 22:00
+BATTLE_END_TIME = time(22, 0)
 
 # Decisão do autor 2026-11-26 §34.1: a Batalha de Guildas não exige nível mínimo.
 TURN_TTL = timedelta(seconds=60)
@@ -76,7 +80,7 @@ class BattleSchedule:
     starts_at: datetime
     registration_opens_at: datetime
     registration_closes_at: datetime
-    confirmation_closes_at: datetime
+    ends_at: datetime
 
 
 def schedule_for(starts_at: datetime) -> BattleSchedule:
@@ -84,7 +88,7 @@ def schedule_for(starts_at: datetime) -> BattleSchedule:
         starts_at,
         starts_at - REGISTRATION_OPENS_BEFORE,
         starts_at - REGISTRATION_CLOSES_BEFORE,
-        starts_at - CONFIRMATION_CLOSES_BEFORE,
+        starts_at + BATTLE_DURATION,
     )
 
 
@@ -172,6 +176,16 @@ def no_show_winner(absent_a: bool, absent_b: bool) -> str | None:
         return "b"
     if absent_b and not absent_a:
         return "a"
+    return None
+
+
+def hp_winner(hp_a: Decimal, max_a: Decimal, hp_b: Decimal, max_b: Decimal) -> str | None:
+    """Side with the higher team HP percentage; ``None`` when they are equal."""
+    left, right = hp_a * max_b, hp_b * max_a
+    if left > right:
+        return "a"
+    if right > left:
+        return "b"
     return None
 
 

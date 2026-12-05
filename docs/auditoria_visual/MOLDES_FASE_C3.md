@@ -915,7 +915,7 @@ Durante a Ruptura, a tela de combate não muda nesta fase.
 `Sem horário fixo: desperta quando a barra da Região chega a 100%.`
 
 ⚔️ **Batalha de Guildas**
-`(horários da Batalha, quando houver)`
+`21:00 às 22:00 · Inscrições até 21:00 (ver MOLDES_FASE_C3_ALTERACOES_2.md §4)`
 ```
 
 ```
