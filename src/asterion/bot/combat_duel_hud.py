@@ -458,7 +458,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         else ""
     )
     if event.dodged and not event.action.startswith(("prepare:", "consumable:", "dot:")):
-        lines.append(f"⚡️ {target_name} esquivou do ataque de {actor_name}.")
+        lines.append(f"⚡️ {actor_name} atacou, mas {target_name} <b>esquivou</b>.")
     elif (is_art or plain_attack) and event.damage > 0 and not (
         action is not None and action.heal_coefficient
     ):
