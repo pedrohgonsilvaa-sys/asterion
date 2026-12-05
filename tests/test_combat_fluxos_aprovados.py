@@ -68,7 +68,7 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     history = _history(combat)
     assert (
         f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> em Oblek "
-        "por 1 turno."
+        "por <b>1 turno</b>."
     ) in history
     assert history.count(enemy.name) == 1
 
@@ -156,7 +156,7 @@ def test_galleries_discovery_reuses_the_discovery_shell():
         )
     )
     assert screen.text.startswith("🏛️ <b>Galerias do Vigia</b>\n\n<i>")
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>1136 XP</code>\n" in screen.text
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>1136 XP</code>\n" in screen.text
     assert "🗝️ <b>Descoberta</b> · <code>Galerias do Vigia</code>" in screen.text
     assert "Cripta do Ocaso" not in screen.text and "Feito" not in screen.text
     assert screen.image_key == "dungeon.tdo.galerias_vigia"

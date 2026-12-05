@@ -30,9 +30,11 @@ from asterion.bot.flagelo_ui import (
     error_text,
     render_ally_targets,
     render_combat,
+    render_flagelo,
     render_hub,
     render_notice,
 )
+from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +78,20 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             await fail(query, error)
             return
         await show(query, render_hub(view))
+
+    @router.callback_query(F.data.startswith("flg:f:"))
+    async def flagelo(query: CallbackQuery) -> None:
+        """Tela do Flagelo (Fase C3 §21.1): Bestiário, Região, Despertar e Enfrentar."""
+        region_id = (query.data or "").split(":", 2)[2]
+        if region_id not in fl.REGIONS_BY_ID:
+            await query.answer(error_text("invalid_action"), show_alert=True)
+            return
+        try:
+            view = await service.hub(query.from_user.id)
+        except FlageloError as error:
+            await fail(query, error)
+            return
+        await show(query, render_flagelo(view, region_id))
 
     @router.callback_query(F.data == "flg:enter")
     async def enter(query: CallbackQuery) -> None:
@@ -181,7 +197,7 @@ def register_flagelo_notices(service: FlageloService, chat_id: int | None, topic
                 inline_keyboard=[
                     [
                         InlineKeyboardButton(
-                            text="⚔️ O Despertar dos Flagelos",
+                            text="🔥 Despertar dos Flagelos",
                             url=f"https://t.me/{me.username}?start={DEEP_LINK}",
                         )
                     ]

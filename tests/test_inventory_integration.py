@@ -87,7 +87,7 @@ async def test_inventory_root_and_categories_reflect_persisted_character_state(d
     assert consumables.entries[0].quantity == 4
     assert materials.entries[0].title == "Ferro de Fuligem"
     assert materials.entries[0].bound is True
-    assert runes.entries[0].title == "Runa de Brasa"
+    assert runes.entries[0].title == "Ferrão de Brasa"
     assert runes.entries[0].quantity == 2
 
 

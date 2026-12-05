@@ -7,6 +7,7 @@ from asterion.application.inventory import (
 )
 from asterion.bot.inventory_ui import render_inventory
 from asterion.domain.consumables import CONSUMABLE_CATALOG, grade_label
+from asterion.domain.item_names import consumable_emoji
 
 
 def _callbacks(screen):
@@ -35,10 +36,10 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "🔰 <b>Barreira</b> · <code>12% do HP Máximo</code>" in screen.text
     assert "⏳ <b>Duração</b> · <code>2T</code>" in screen.text
     assert "🎯 <b>Alvo</b> · <code>Próprio</code>" in screen.text
-    assert "⚔️ <b>Uso</b> · <code>Somente em Combate PvE</code>" in screen.text
+    assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
-    assert _callbacks(screen) == ["inventory:category:consumables"]
+    assert _callbacks(screen) == ["inventory:back", "menu:back"]
 
 
 def test_all_seven_families_resolve_names_grades_and_context_in_details():
@@ -62,7 +63,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
                 entries=(consumable_inventory_entry(item_id, 2),),
             )
         )
-        assert f"🧪 <b>{item.name}</b>" in screen.text
+        assert f"{consumable_emoji(item.name)} <b>{item.name}</b>" in screen.text
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert f"<code>{expected_family_lines[item.family.value]}</code>" in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
@@ -94,6 +95,7 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
     assert [button.text for row in usable.keyboard.inline_keyboard for button in row] == [
         "Usar",
         "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
     assert _callbacks(usable)[0] == "consumable:vigor:consumable.vigor.tdo.i"
 
@@ -108,7 +110,8 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
         )
     )
     assert [button.text for row in unavailable.keyboard.inline_keyboard for button in row] == [
-        "↩️ Retornar"
+        "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
 
 
@@ -339,7 +342,7 @@ def _materials(count):
 @pytest.mark.parametrize("count", [1, 2, 4, 6])
 def test_inventory_item_buttons_are_one_per_row_with_the_item_name(count):
     screen = render_inventory(_category_view("all", _materials(count)))
-    assert _rows(screen)[:count] == [["🧱 Ferro de Fuligem"]] * count
+    assert _rows(screen)[:count] == [["🧲 Ferro de Fuligem"]] * count
     assert "#" not in screen.text
 
 
@@ -362,25 +365,26 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "inventory_category", uuid4(), used_slots=8, category="all", entries=entries
     )
     screen = render_inventory(view)
-    assert screen.text.startswith("<b>💼 Inventário</b>\n\n<i>Cada item encontrado")
+    assert screen.text.startswith("<b>💼 Inventário</b>\n\n<i>Tudo o que você carrega pela estrada")
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
     assert (
         "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
-        "🧱 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
+        "🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
         "🔷 <b>Runa Cinérea</b> · <code>×2</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
     assert _rows(screen) == [
         ["🧪 Poção de Vida"],
-        ["🧱 Ferro de Fuligem"],
+        ["🧲 Ferro de Fuligem"],
         ["🔷 Runa Cinérea"],
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["📦 Entregas", "🗄️ Armazém"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     callbacks = _callbacks(screen)
     assert "inventory:noop" not in callbacks
@@ -394,7 +398,7 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "warehouse:root",
     ):
         assert expected in callbacks
-    assert callbacks[-1] == "character:root"
+    assert callbacks[-2:] == ["character:root", "menu:back"]
 
 
 def test_inventory_consumable_line_shows_catalog_effect_and_stable_ids():
@@ -403,7 +407,7 @@ def test_inventory_consumable_line_shows_catalog_effect_and_stable_ids():
         for index, item_id in enumerate(list(CONSUMABLE_CATALOG)[:6], start=1)
     )
     screen = render_inventory(_category_view("consumables", entries))
-    assert "🧪 <b>Poção de Cura</b> · <code>×1</code>" in screen.text
+    assert "❤️‍🩹 <b>Poção de Cura</b> · <code>×1</code>" in screen.text
     callbacks = _callbacks(screen)
     for entry in entries:
         assert f"inventory:consumable:{entry.key}" in callbacks
@@ -424,14 +428,18 @@ def test_inventory_paginates_six_items_per_page_with_nav_above_return():
     view = _category_view("all", _materials(14))
     first = render_inventory(view)
     assert "📄 <b>Página</b> · <code>1/3</code>" in first.text
-    assert _rows(first)[-2:] == [["▶️ Próxima"], ["↩️ Retornar"]]
+    assert _rows(first)[-3:] == [["▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     middle = render_inventory(view, 1)
-    assert _rows(middle)[-2:] == [["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"]]
+    assert _rows(middle)[-3:] == [
+        ["◀️ Anterior", "▶️ Próxima"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     assert "inventory:category:all:0" in _callbacks(middle)
     assert "inventory:category:all:2" in _callbacks(middle)
     last = render_inventory(view, 2)
-    assert _rows(last)[-2:] == [["◀️ Anterior"], ["↩️ Retornar"]]
-    assert len(_rows(last)) == 2 + 3 + 2  # 2 itens, 3 filas de filtros, navegação e retorno
+    assert _rows(last)[-3:] == [["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert len(_rows(last)) == 2 + 3 + 3  # 2 itens, 3 filas de filtros, navegação, retorno e menu
     assert render_inventory(view, 99).text == last.text
     assert all(len(render_inventory(view, page).text) <= 4096 for page in range(3))
 
@@ -485,7 +493,7 @@ def test_pending_deliveries_use_the_approved_layout_and_claim_buttons():
     assert screen.text.startswith("<b>📦 Entregas Pendentes</b>\n\n<i>Itens recebidos")
     assert "🗳️ <b>Espaço</b> · <code>2/20</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "#1 🧱 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
+    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
     assert "Origem" not in screen.text and "⚠️" not in screen.text
     assert _rows(screen) == [["1️⃣", "2️⃣"], ["↩️ Retornar"]]
     assert _callbacks(screen) == ["pending:claim:pending1", "pending:claim:pending2", "inventory:root"]  # noqa: E501
@@ -549,7 +557,7 @@ def test_warehouse_uses_the_approved_layout_and_withdraw_buttons():
     assert screen.text.startswith("<b>🗄️ Armazém</b>\n\n<i>Itens armazenados permanecem")
     assert "🗳️ <b>Espaço</b> · <code>2/100</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "#1 🧱 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
+    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
     assert "#2 🔷 <b>Runa Cinérea</b> · <code>×2</code>\n⚪️ <code>Grau I</code>" in screen.text
     assert "Braseiro" not in screen.text
     callbacks = _callbacks(screen)

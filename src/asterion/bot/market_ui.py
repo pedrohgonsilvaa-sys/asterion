@@ -2,14 +2,13 @@
 
 Buttons carry packed ids and terms, never authority: the services revalidate
 owner, server, price and state in their own transaction on every click.
-Free-text prompts end in a "Ref:" line so a reply finds its action again.
+Free text (código, nome, preço, quantidade) é pedido na própria tela (Fase C3,
+correção da Fase A): a resposta do jogador edita a mesma mensagem, sem ``Ref:``.
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
-from datetime import datetime
 from html import escape
 from uuid import UUID
 
@@ -25,50 +24,77 @@ from asterion.application.market import (
     ShopView,
 )
 from asterion.application.trades import TradeItemView, TradeView
-from asterion.bot.craft_service_ui import days_left, service_emoji, service_kind_label
+from asterion.bot.craft_service_ui import public_service_block, service_block
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.ui_format import back_home, field, narrative, page_bounds, page_nav
+from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.craft_services import SERVICE_SLOTS
+from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
+from asterion.domain.item_descriptions import (
+    CONSUMABLE_DESCRIPTIONS,
+    EQUIPMENT_SLOT_DESCRIPTIONS,
+    RUNE_DESCRIPTION,
+    WEAPON_FORM_DESCRIPTIONS,
+    material_description,
+)
+from asterion.domain.item_names import consumable_emoji, material_emoji
 from asterion.domain.market import (
+    LISTING_SLOTS,
+    MARKET_FEE_PERCENT,
     SHOP_DESCRIPTION_MAX,
     SHOP_NAME_MAX,
+)
+from asterion.domain.weapon_metadata import (
+    resolve_weapon_metadata,
+    weapon_definition,
+    weapon_type_id_for_reward_source,
 )
 
 IMAGE_KEY = "market"
 PAGE_SIZE = 8
 KIND_CODES = {"equipment": "e", "material": "m", "consumable": "c", "rune": "r"}
 KIND_BY_CODE = {code: kind for kind, code in KIND_CODES.items()}
-KIND_LABELS = (
-    ("equipment", "Equipamentos"),
-    ("material", "Materiais"),
-    ("consumable", "Consumíveis"),
-    ("rune", "Runas"),
+# Filtro "Todos" da tela Vender / Adicionar à Troca (mesma ordem da Mochila).
+ALL_CODE = "a"
+FILTER_ORDER = ("equipment", "consumable", "material", "rune")
+FILTER_BUTTONS = (
+    (ALL_CODE, "📋 Todos"),
+    ("e", "🛡️ Equipamentos"),
+    ("c", "🧪 Consumíveis"),
+    ("m", "🧱 Materiais"),
+    ("r", "🔷 Runas"),
 )
-
-_REF = re.compile(r"\nRef: ((?:mkt|trd):[\w:-]+)$")
+FILTER_LABELS = {
+    ALL_CODE: "Todos",
+    "e": "Equipamentos",
+    "c": "Consumíveis",
+    "m": "Materiais",
+    "r": "Runas",
+}
 
 ERROR_MESSAGES = {
     "character_missing": "Crie um personagem antes de abrir o Mercado.",
     "market_locked": "O Mercado abre quando o Prólogo terminar.",
     "foreground_locked": "Termine a atividade em andamento antes de mexer nos itens.",
-    "shop_unavailable": "Loja indisponível ou Código inválido. Confira e tente de novo.",
+    "shop_unavailable": "Loja indisponível ou código inválido. Confira e tente de novo.",
     "search_rate_limited": "Muitas buscas seguidas. Aguarde um pouco e tente de novo.",
-    "listing_slots_full": "Sua Loja já tem 6 ofertas ativas.",
-    "listing_unavailable": "Esta oferta não está mais disponível.",
-    "not_listing_owner": "Esta oferta não é da sua Loja.",
-    "own_listing": "Você não pode comprar a própria oferta.",
-    "offer_updated": "A oferta mudou. Confira o valor atual antes de comprar.",
-    "insufficient_quantity": "Não há quantidade suficiente nesta oferta.",
+    "listing_slots_full": f"Sua Loja já tem {LISTING_SLOTS} anúncios ativos.",
+    "listing_unavailable": "Este anúncio não está mais disponível.",
+    "not_listing_owner": "Este anúncio não é da sua Loja.",
+    "own_listing": "Você não pode comprar o próprio anúncio.",
+    "offer_updated": "O anúncio mudou. Confira o valor atual antes de comprar.",
+    "insufficient_quantity": "Não há quantidade suficiente neste anúncio.",
     "not_enough_crowns": "Você não tem Coroas suficientes.",
-    "inventory_full": "Seu Inventário não tem espaço para este item.",
-    "preview_expired": "Esta confirmação expirou. Abra a oferta de novo.",
+    "inventory_full": "Sua bolsa não tem espaço para este item.",
+    "preview_expired": "Esta confirmação expirou. Abra o anúncio de novo.",
     "purchase_unavailable": "Esta compra não está mais disponível.",
     "seller_wallet_limit": "A carteira do vendedor não pode receber este valor agora.",
     "mythic_confirmation_required": "Item Mítico precisa de confirmação extra.",
     "invalid_price": "O preço precisa ser de pelo menos 1 Coroa.",
     "price_out_of_range": "Esse valor não pode ser registrado.",
-    "price_unchanged": "A oferta já tem esse preço.",
+    "price_unchanged": "O anúncio já tem esse preço.",
     "invalid_quantity": "Quantidade inválida.",
     "invalid_kind": "Tipo de item inválido.",
     "item_unavailable": "Este item não está mais disponível.",
@@ -86,29 +112,21 @@ ERROR_MESSAGES = {
     "text_links_forbidden": "Links e menções não são permitidos.",
     "text_imitates_system": "O texto não pode imitar mensagens do sistema.",
     "partner_unavailable": "Personagem não encontrado neste servidor.",
-    "self_trade": "Você não pode trocar consigo mesmo.",
-    "trade_busy": "Um dos personagens já está em outra Troca.",
-    "trade_unavailable": "Esta Troca não está mais ativa.",
+    "self_trade": "Você não pode negociar consigo mesmo.",
+    "trade_busy": "Um dos personagens já está em outra Negociação.",
+    "trade_unavailable": "Esta Negociação não está mais ativa.",
     "not_invited": "Este convite não é para você.",
-    "not_a_party": "Você não participa desta Troca.",
-    "trade_changed": "A Troca mudou. Confira os itens e confirme de novo.",
+    "not_a_party": "Você não participa desta Negociação.",
+    "trade_changed": "A Negociação mudou. Confira os itens e confirme de novo.",
     "trade_empty": "Adicione ao menos um item antes de confirmar.",
     "waiting_partner": "Aguarde a confirmação do outro jogador.",
+    "no_space": "Uma das bolsas não tem espaço. Confirme de novo depois de liberar.",
 }
 ERROR_FALLBACK = "Não foi possível concluir esta ação."
 
 
 def error_text(code: str) -> str:
     return ERROR_MESSAGES.get(code, ERROR_FALLBACK)
-
-
-def with_ref(text: str, ref: str) -> str:
-    return f"{text}\n\nRef: {ref}"
-
-
-def parse_ref(text: str | None) -> tuple[str, ...] | None:
-    match = _REF.search(text or "")
-    return None if match is None else tuple(match.group(1).split(":"))
 
 
 def parse_whole(raw: str) -> int | None:
@@ -124,274 +142,580 @@ def _button(text: str, data: str) -> InlineKeyboardButton:
 
 
 def _keyboard(*rows: Sequence[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows])
+    return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows if row])
 
 
 def number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _when(moment: datetime) -> str:
-    return moment.strftime("%d/%m %H:%M UTC")
-
-
-def _rarity(rarity: str | None) -> str:
-    return f" · {rarity}" if rarity else ""
-
-
 def _crowns(value: int) -> str:
     return f"{number(value)} Coroa" if value == 1 else f"{number(value)} Coroas"
 
 
-def _offer_price(row: ListingView) -> str:
-    if row.initial > 1:
-        return f"{row.remaining}× · {_crowns(row.unit_price)} cada"
-    return _crowns(row.unit_price)
-
-
-MARKET_TEXT = (
-    "O comércio de Asterion reúne lojas de outros aventureiros, trocas diretas e serviços "
-    "para transformar recursos em novas possibilidades. Cada negociação acontece por conta "
-    "e risco de quem decide fechar o negócio."
-)
-MARKET_HINT = (
-    "Confira os itens, compare ofertas e mantenha seus recursos sob controle antes de "
-    "confirmar qualquer transação."
-)
-# Emoji de cada tipo de oferta na vitrine.
-KIND_EMOJI = {"equipment": "⚔️", "material": "🧱", "consumable": "🧪", "rune": "🔮"}
+def _unit(value: int) -> str:
+    return f"{_crowns(value)} (un.)"
 
 
 def _b(text: str) -> str:
     return f"<b>{escape(text)}</b>"
 
 
-def _i(text: str) -> str:
-    return f"<i>{escape(text)}</i>"
-
-
-def _m(text: str) -> str:
-    return f"<code>{escape(text)}</code>"
-
-
 def _html(*parts: str | None) -> str:
     return "\n\n".join(part for part in parts if part)
 
 
-def _showcase(shop: ShopView) -> str:
-    if not shop.listings:
-        return "📦 <b>Itens na Vitrine:</b>\n" + _m("➖ Vazio")
-    lines = [
-        f"{KIND_EMOJI.get(row.kind, '📦')} {_b(row.title)} · {_m('🪙 ' + _offer_price(row))}"
-        for row in shop.listings
-    ]
-    return "\n".join(["📦 <b>Itens na Vitrine:</b>", *lines])
+def _warning(text: str | None) -> str | None:
+    return f"⚠️ {escape(text)}" if text else None
 
 
-def render_root(trade: TradeView | None) -> Screen:
-    """Menu do Mercado (decisão do autor 2026-11-26 §8.1)."""
+def _page_line(page: int, pages: int) -> str | None:
+    """``📄 Página · 1/N`` só quando há mais de uma página (Fase C3, alterações 2 §5)."""
+    return field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None
+
+
+def item_icon(kind: str, title: str, rarity: str | None) -> str:
+    """Emoji do item: raridade no Equipamento, emoji próprio no Material e no Consumível."""
+    if kind == "equipment":
+        return rarity_emoji(rarity)
+    if kind == "material":
+        return material_emoji(title)
+    if kind == "consumable":
+        return consumable_emoji(title)
+    if kind == "rune":
+        return "🔷"
+    return "📦"
+
+
+def _listing_icon(row: ListingView) -> str:
+    return item_icon(row.kind, row.title, row.rarity)
+
+
+def _entry_icon(entry: NegotiableEntry) -> str:
+    return item_icon(entry.kind, entry.title, entry.rarity)
+
+
+def _stat_lines(contribution) -> list[str]:
+    if contribution is None:
+        return []
+    parts = stat_parts(contribution)
+    return [field(icon, label, value.lstrip("+")) for icon, label, value in parts]
+
+
+def listing_description(row: ListingView) -> str | None:
+    """Descrição do item anunciado, a mesma da Mochila (lida do snapshot em custódia)."""
+    snapshot = row.item_snapshot or {}
+    if row.kind == "equipment":
+        payload = snapshot.get("payload") or {}
+        lore = payload.get("lore")
+        if isinstance(lore, str) and lore.strip():
+            return lore.strip()
+        assignment = assignment_for_item_slot(str(snapshot.get("slot") or ""))
+        if assignment is None:
+            return None
+        if assignment.slot in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
+            weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
+                weapon_type_id_for_reward_source(snapshot.get("source_key"))
+            )
+            return WEAPON_FORM_DESCRIPTIONS.get(weapon.form_label) if weapon else None
+        return EQUIPMENT_SLOT_DESCRIPTIONS.get(assignment.slot.value)
+    if row.kind == "consumable":
+        definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
+        return CONSUMABLE_DESCRIPTIONS.get(definition.family.value) if definition else None
+    if row.kind == "material":
+        from asterion.bot.inventory_ui import MATERIAL_DESCRIPTIONS
+
+        key = str(snapshot.get("material_id") or "")
+        return MATERIAL_DESCRIPTIONS.get(key) or material_description(key)
+    if row.kind == "rune":
+        return RUNE_DESCRIPTION
+    return None
+
+
+def listing_block(row: ListingView) -> str:
+    """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Valor** · `100 Coroas (un.)` ``."""
+    return "\n".join(
+        (
+            f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+            field("🪙", "Valor", _unit(row.unit_price)),
+        )
+    )
+
+
+def _shop_back(shop_id: UUID | None) -> str:
+    return f"mkt:shop:{pack(shop_id)}" if shop_id else "mkt:root"
+
+
+# ------------------------------------------------------------------- Mercado
+
+
+MARKET_TEXT = (
+    "O comércio de Asterion acontece entre aventureiros: lojas montadas com o que sobrou da "
+    "estrada, trocas feitas olho no olho e artesãos que vendem o próprio ofício. Ninguém "
+    "garante o negócio além de quem o fecha, então confira o item, compare os preços e só "
+    "então confirme."
+)
+SEARCH_TEXT = (
+    "Cada aventureiro que monta uma loja recebe um código próprio, que nunca muda. Com ele "
+    "você encontra a Loja de quem quiser, seja divulgada em grupo ou passada de mão em mão."
+)
+SEARCH_PROMPT = "✏️ Envie no chat o código da Loja."
+PUBLIC_SHOP_TEXT = (
+    "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar "
+    "adiante."
+)
+EMPTY_SHOWCASE = "🚫 Nenhum item à venda."
+
+
+def render_root(trade: TradeView | None = None) -> Screen:
+    """Mercado (Fase C3 §1)."""
     return Screen(
-        _html("🏪 <b>Mercado</b>", _i(MARKET_TEXT), _i(MARKET_HINT)),
+        _html("🏪 <b>Mercado</b>", narrative(MARKET_TEXT)),
         "menu.mercado",
         _keyboard(
-            # Decisão do autor 2026-11-29: Ofícios (agora com Edran) e Armazém (no
-            # Inventário) saem do Mercado; os quatro serviços ficam um abaixo do outro.
-            [_button("🔎 Lojas do Mercado", "mkt:search")],
+            [_button("🔎 Lojas", "mkt:search")],
             [_button("🏪 Loja Pessoal", "mkt:mine")],
             [_button("🤝 Negociação", "trd:root")],
-            [_button("↩️ Retornar", "menu:back")],
+            *back_home("menu:back"),
         ),
         "HTML",
     )
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
-    """Lojas do Mercado (§8.2). A busca segue o modelo oficial: o Código da Loja (GDD §28.4)."""
+    """Lojas (Fase C3 §2): o aviso de erro substitui o pedido (alterações A)."""
     return Screen(
         _html(
-            "🔎 <b>Lojas do Mercado</b>",
-            _i("Informe o código da loja que deseja visitar."),
-            _i("O código será usado para localizar a loja de outro aventureiro."),
-            escape(error) if error else None,
-            "✏️ Digite o código da loja:",
+            "🔎 <b>Lojas</b>",
+            narrative(SEARCH_TEXT),
+            _warning(error) or SEARCH_PROMPT,
         ),
         IMAGE_KEY,
-        _keyboard([_button("↩️ Retornar", "mkt:root")]),
+        _keyboard(*back_home("mkt:root")),
         "HTML",
     )
 
 
+def render_public_shop(
+    shop: ShopView, services: Sequence[OfferView] = (), notice: str | None = None
+) -> Screen:
+    """Loja de outro aventureiro (Fase C3 §3; alterações B e alterações 2 §1)."""
+    rows = [
+        [_button(f"{_listing_icon(row)} {row.title}", f"mkt:l:{pack(row.listing_id)}")]
+        for row in shop.listings
+    ]
+    rows += [[_button(f"🛠️ {offer.title}", f"svc:o:{pack(offer.offer_id)}")] for offer in services]
+    blocks = [listing_block(row) for row in shop.listings] or [EMPTY_SHOWCASE]
+    blocks += [public_service_block(offer) for offer in services]
+    return Screen(
+        _html(
+            f"🏪 {_b(shop.name)}",
+            narrative(shop.description or PUBLIC_SHOP_TEXT),
+            "\n\n".join(blocks),
+            _warning(notice),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home("mkt:root")),
+        "HTML",
+    )
+
+
+def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
+    """Item à venda, visão do comprador (Fase C3 §3.1). O dono vê sem ``🛒 Comprar``."""
+    rows: list[list[InlineKeyboardButton]] = []
+    if not owner:
+        rows.append([_button("🛒 Comprar", f"mkt:buy:{pack(row.listing_id)}:{row.remaining}")])
+    description = listing_description(row)
+    return Screen(
+        _html(
+            f"🛒 {_b(row.title)}",
+            narrative(description) if description else None,
+            "\n".join(_stat_lines(row.contribution)) or None,
+            listing_block(row),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home("mkt:ads" if owner else _shop_back(row.shop_id))),
+        "HTML",
+    )
+
+
+BUY_QUANTITY_PROMPT = "✏️ Envie no chat a quantidade desejada. Há {available} à venda."
+
+
+def render_buy_quantity(row: ListingView, error: str | None = None) -> Screen:
+    """Quantidade da compra (Fase C3 §3.2): pedida na mesma tela, sem mensagem nova."""
+    return Screen(
+        _html(
+            "🛒 <b>Comprar</b>",
+            listing_block(row),
+            _warning(error) or BUY_QUANTITY_PROMPT.format(available=row.remaining),
+        ),
+        IMAGE_KEY,
+        _keyboard(*back_home(f"mkt:l:{pack(row.listing_id)}")),
+        "HTML",
+    )
+
+
+CONFIRM_PURCHASE_TEXT = (
+    "Confira o valor antes de fechar o negócio. As Coroas saem da sua carteira na hora."
+)
+
+
+def render_purchase_preview(preview: PurchasePreview) -> Screen:
+    """Confirmar Compra (Fase C3 §3.3)."""
+    action = "mkt:cm" if preview.mythic else "mkt:cp"
+    back = f"mkt:l:{pack(preview.listing_id)}"
+    icon = item_icon(preview.kind, preview.title, preview.rarity)
+    return Screen(
+        _html(
+            "🧾 <b>Confirmar Compra</b>",
+            narrative(CONFIRM_PURCHASE_TEXT),
+            "\n".join(
+                (
+                    f"{icon} {_b(preview.title)} · <code>{preview.quantity}</code>",
+                    field("🪙", "Valor", _unit(preview.unit_price)),
+                    field("💰", "Total", _crowns(preview.total)),
+                    field("👛", "Sua Carteira", _crowns(preview.wallet)),
+                )
+            ),
+        ),
+        IMAGE_KEY,
+        _keyboard(
+            [
+                _button("✅ Confirmar", f"{action}:{pack(preview.purchase_id)}"),
+                _button("❌ Cancelar", back),
+            ],
+            *back_home(back),
+        ),
+        "HTML",
+    )
+
+
+def render_confirm_mythic_purchase(purchase_id: UUID, listing_id: UUID | None = None) -> Screen:
+    """Confirmação extra do item Mítico (Fase C3 §3.3)."""
+    back = f"mkt:l:{pack(listing_id)}" if listing_id else "mkt:root"
+    return Screen(
+        _html(
+            "⚠️ <b>Item Mítico</b>",
+            "⚠️ Esta é a confirmação final da compra de um item Mítico.",
+        ),
+        IMAGE_KEY,
+        _keyboard(
+            [
+                _button("✅ Confirmar", f"mkt:cp2:{pack(purchase_id)}"),
+                _button("❌ Cancelar", back),
+            ],
+            *back_home(back),
+        ),
+        "HTML",
+    )
+
+
+def render_purchase_done(result: PurchaseResult) -> Screen:
+    """Compra Concluída (Fase C3 §3.4)."""
+    icon = item_icon(result.kind, result.title, result.rarity)
+    rows = [[_button("🏪 Voltar à Loja", _shop_back(result.shop_id))]] if result.shop_id else []
+    return Screen(
+        _html(
+            "✅ <b>Compra Concluída</b>",
+            "\n".join(
+                (
+                    f"{icon} {_b(result.title)} · <code>{result.quantity}</code>",
+                    field("💰", "Total Pago", _crowns(result.gross)),
+                )
+            ),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home("mkt:root")),
+        "HTML",
+    )
+
+
+def sale_notice(result: PurchaseResult) -> str:
+    """Aviso privado ao vendedor (Fase C3 §3.4)."""
+    return (
+        f"🪙 Venda na sua Loja: {result.title} × {result.quantity}. "
+        f"Recebido {_crowns(result.net)} (taxa de {_crowns(result.fee)}, {MARKET_FEE_PERCENT}%)."
+    )
+
+
+# --------------------------------------------------------------- Loja Pessoal
+
+
 SHOP_TEXT = (
-    "Esta é a sua Loja no Mercado. Aqui ficam reunidas as ofertas que você disponibilizou "
-    "para outros aventureiros, incluindo itens e Serviços. As ofertas ativas aparecem "
-    "diretamente na Loja, enquanto as opções de gerenciamento permitem criar, editar ou "
-    "remover suas ofertas."
+    "Esta é a sua loja no Mercado. Tudo o que você pôs à venda e todo ofício que oferece "
+    "aparecem aqui, do jeito que os outros aventureiros veem."
 )
 ADS_TEXT = (
-    "Gerencie os itens atualmente à venda na sua Loja. Cada anúncio mantém sua própria "
-    "quantidade, preço e validade. O preço pode ser alterado enquanto a oferta estiver "
-    "ativa; para mudar a quantidade anunciada, é necessário remover o anúncio e criar outro."
+    "Os itens que estão na sua loja agora. Toque no item para vê-lo como o comprador vê, no "
+    "lápis para mudar o preço ou no 🚫 para tirá-lo da Loja."
 )
-NEW_LISTING_TEXT = (
-    "Defina quanto do item você deseja colocar à venda e o preço cobrado pela unidade. O "
-    "item e a quantidade selecionada serão reservados para a Loja quando o anúncio for "
-    "confirmado."
+EDIT_PRICE_TEXT = (
+    "O novo preço vale na hora. Quem estava prestes a comprar pelo preço antigo precisa abrir "
+    "o item de novo."
 )
-NEW_LISTING_PROMPT = (
-    "✏️ Primeiro envie no chat a quantidade desejada. Depois, informe o preço por unidade."
+EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço por unidade, em Coroas."
+EDIT_SHOP_TEXT = (
+    "O nome e a descrição aparecem para quem visita a sua loja. O código da Loja nunca muda."
 )
-CONFIRM_LISTING_TEXT = (
-    "Confira os termos da oferta antes de colocá-la à venda. Ao confirmar, a quantidade será "
-    "reservada na sua Loja e o anúncio ficará ativo pelo período definido."
+NAME_PROMPT = f"✏️ Envie no chat o nome da Loja. Use até {SHOP_NAME_MAX} caracteres."
+DESCRIPTION_PROMPT = (
+    f"✏️ Envie no chat a descrição da Loja. Use até {SHOP_DESCRIPTION_MAX} caracteres, sem links."
 )
-LISTING_VALIDITY = "7 Dias"
-_ITEM_ICON = {"material": "🧱", "consumable": "🧪", "rune": "🔷"}
-
-
-def _item_icon(row: ListingView) -> str:
-    return rarity_emoji(row.rarity) if row.kind == "equipment" else _ITEM_ICON.get(row.kind, "📦")
-
-
-def _entry_icon(entry: NegotiableEntry) -> str:
-    if entry.kind == "equipment":
-        return rarity_emoji(entry.rarity)
-    return _ITEM_ICON.get(entry.kind, "📦")
-
-
-def _days(moment: datetime) -> str:
-    return days_left(moment)
-
-
-def listing_block(row: ListingView, *, formatted: bool = True) -> str:
-    """Bloco de um anúncio, sem linhas vazias internas (MD §1, §4 formatados; §2, §3 planos)."""
-
-    def field(emoji: str, label: str, value: str) -> str:
-        if formatted:
-            return f"{emoji} <b>{escape(label)}</b> · <code>{escape(value)}</code>"
-        return f"{emoji} {escape(label)} · {escape(value)}"
-
-    title = f"{_item_icon(row)} " + (_b(row.title) if formatted else escape(row.title))
-    lines = [title]
-    if row.contribution is not None:
-        for icon, label, value in stat_parts(row.contribution):
-            lines.append(field(icon, label, value.lstrip("+")))
-    lines += [
-        field("📦", "Quantidade", str(row.remaining)),
-        field("⏳", "Validade", _days(row.expires_at)),
-        field("🪙", "Valor", _crowns(row.unit_price)),
-    ]
-    return "\n".join(lines)
 
 
 def render_my_shop(
     shop: ShopView, services: Sequence[OfferView] = (), notice: str | None = None
 ) -> Screen:
-    """Loja Pessoal (MD §1): código, vagas, ofertas ativas e gestão."""
+    """Loja Pessoal (Fase C3 §7). ``notice`` é um aviso ⚠️ (erro vindo do chat)."""
     blocks = [listing_block(row) for row in shop.listings]
-    blocks += [
-        "\n".join(
-            (
-                f"{service_emoji(offer)} {_b(offer.title)} · "
-                f"{_m(service_kind_label(offer))}",
-                f"🪙 {_b('Valor')} · {_m(_crowns(offer.price))}",
-            )
-        )
-        for offer in services
-    ]
+    blocks += [service_block(offer) for offer in services]
     return Screen(
         _html(
-            escape(notice) if notice else None,
             "🏪 <b>Loja Pessoal</b>",
-            _i(SHOP_TEXT),
+            narrative(SHOP_TEXT),
             "\n".join(
                 (
-                    f"🏷️ {_b('Código')} · {_m(shop.code)}",
-                    f"📦 {_b('Itens')} · {_m(f'{len(shop.listings)}/{shop.listing_slots}')}",
-                    f"🛠️ {_b('Serviços')} · {_m(f'{len(services)}/{SERVICE_SLOTS}')}",
+                    field("🏷️", "Código", shop.code),
+                    field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
+                    field("🛠️", "Serviços", f"{len(services)}/{SERVICE_SLOTS}"),
                 )
             ),
-            "\n\n".join(blocks) if blocks else None,
+            "\n\n".join(blocks) or None,
+            _warning(notice),
         ),
         "menu.loja_pessoal",
         _keyboard(
-            [_button("➕ Vender", "mkt:add"), _button("🛠️ Serviços", "svc:mine")],
-            [_button("📋 Anúncios", "mkt:ads"), _button("📣 Divulgar", "mkt:promote")],
-            [_button("↩️ Retornar", "mkt:root")],
+            [_button("📦 Vender", "mkt:add"), _button("🛠️ Serviços", "svc:mine")],
+            [_button("📋 Anúncios", "mkt:ads"), _button("✏️ Editar Loja", "mkt:edit")],
+            *back_home("mkt:root"),
         ),
         "HTML",
     )
 
 
-def render_public_shop(shop: ShopView, notice: str | None = None) -> Screen:
-    """Loja de outro aventureiro (§8.3)."""
-    rows = [
-        [_button(f"{KIND_EMOJI.get(row.kind, '📦')} {row.title}", f"mkt:l:{pack(row.listing_id)}")]
-        for row in shop.listings
-    ]
-    # GDD §27.3: Serviços públicos são acessados dentro da Loja Pessoal do artesão.
-    rows.append([_button("🛠️ Serviços", f"svc:shop:{pack(shop.shop_id)}")])
-    rows.append([_button("↩️ Retornar", "mkt:root")])
+def render_my_ads(shop: ShopView, notice: str | None = None) -> Screen:
+    """Anúncios (Fase C3 §8): uma linha ``[item] [✏️] [🚫]`` por anúncio."""
+    rows = []
+    for row in shop.listings:
+        token = pack(row.listing_id)
+        rows.append(
+            [
+                _button(f"{_listing_icon(row)} {row.title}", f"mkt:own:{token}"),
+                _button("✏️", f"mkt:eprice:{token}"),
+                _button("🚫", f"mkt:rm:{token}"),
+            ]
+        )
+    rows.append([_button("📣 Divulgar", "mkt:promote")])
     return Screen(
         _html(
-            escape(notice) if notice else None,
-            f"🏪 {_b(shop.name)}",
-            _i(
-                "Uma banca organizada reúne equipamentos, materiais e outros itens deixados "
-                "à venda por este aventureiro."
+            "📋 <b>Anúncios</b>",
+            narrative(ADS_TEXT),
+            field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
+            None if shop.listings else EMPTY_SHOWCASE,
+            _warning(notice),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home("mkt:mine")),
+        "HTML",
+    )
+
+
+def render_edit_price(row: ListingView, error: str | None = None) -> Screen:
+    """Editar Preço (Fase C3 §8.1): pedido na mesma tela."""
+    return Screen(
+        _html(
+            "✏️ <b>Editar Preço</b>",
+            narrative(EDIT_PRICE_TEXT),
+            "\n".join(
+                (
+                    f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+                    field("🪙", "Valor Atual", _unit(row.unit_price)),
+                )
             ),
-            _showcase(shop),
+            _warning(error) or EDIT_PRICE_PROMPT,
         ),
         IMAGE_KEY,
-        _keyboard(*rows),
+        _keyboard(*back_home("mkt:ads")),
         "HTML",
     )
 
 
-def render_my_ads(shop: ShopView) -> Screen:
-    """Anúncios Pessoais (MD §4): os anúncios ativos, um botão por anúncio."""
-    rows = [
-        [_button(f"{_item_icon(row)} {row.title}", f"mkt:own:{pack(row.listing_id)}")]
-        for row in shop.listings
-    ]
-    rows.append([_button("↩️ Retornar", "mkt:mine")])
+def render_confirm_remove(row: ListingView) -> Screen:
+    """Remover Anúncio (Fase C3 §8.2)."""
+    token = pack(row.listing_id)
+    if row.remaining == 1:
+        warning = "⚠️ A unidade volta para a sua bolsa."
+    else:
+        warning = f"⚠️ As {row.remaining} unidades voltam para a sua bolsa."
     return Screen(
         _html(
-            "📋 <b>Anúncios Pessoais</b>",
-            _i(ADS_TEXT),
-            f"📄 {_b('Página')} · {_m('1/1')}",
-            "\n\n".join(listing_block(row) for row in shop.listings) or None,
-        ),
-        IMAGE_KEY,
-        _keyboard(*rows),
-        "HTML",
-    )
-
-
-def render_new_listing(
-    kind: str, source_id: UUID, entry: NegotiableEntry, quantity: int | None = None
-) -> Screen:
-    """Novo Anúncio (MD §2): o item escolhido e o convite para enviar quantidade e preço."""
-    shown = quantity
-    lines = [f"{_entry_icon(entry)} {escape(entry.title)}"]
-    if entry.contribution is not None:
-        for icon, label, value in stat_parts(entry.contribution):
-            lines.append(f"{icon} {escape(label)} · {escape(value.lstrip('+'))}")
-    if shown is not None:
-        lines.append(f"📦 Quantidade · {shown}")
-    lines.append(f"⏳ Validade · {LISTING_VALIDITY}")
-    token = pack(source_id)
-    return Screen(
-        _html(
-            "📋 <b>Novo Anúncio</b>",
-            _i(NEW_LISTING_TEXT),
-            "\n".join(lines),
-            NEW_LISTING_PROMPT,
+            "🚫 <b>Remover Anúncio</b>",
+            f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+            warning,
         ),
         IMAGE_KEY,
         _keyboard(
-            [_button("✅ Continuar", f"mkt:cont:{KIND_CODES[kind]}:{token}:{entry.quantity}")],
-            [_button("↩️ Retornar", "mkt:add")],
+            [_button("✅ Remover", f"mkt:rmok:{token}"), _button("❌ Cancelar", "mkt:ads")],
+            *back_home("mkt:ads"),
         ),
+        "HTML",
+    )
+
+
+REMOVED_NOTICES = {
+    "inventory": "Anúncio removido. O item voltou para a sua bolsa.",
+    "pending": "Anúncio removido. O item foi para Entregas Pendentes.",
+    "blocked": "Anúncio removido. Libere espaço para receber o item.",
+}
+
+
+def render_edit_shop(shop: ShopView, prompt: str | None = None, error: str | None = None) -> Screen:
+    """Editar Loja (Fase C3 §9). ``prompt`` é o pedido aberto (nome ou descrição)."""
+    lines = [field("🏷️", "Nome", shop.name)]
+    if shop.description:
+        lines.append(field("📜", "Descrição", shop.description))
+    name_row = [_button("✏️ Editar Nome", "mkt:ename")]
+    description_row = [_button("📜 Editar Descrição", "mkt:edesc")]
+    return Screen(
+        _html(
+            "✏️ <b>Editar Loja</b>",
+            narrative(EDIT_SHOP_TEXT),
+            "\n".join(lines),
+            _warning(error) or prompt,
+        ),
+        IMAGE_KEY,
+        _keyboard(name_row, description_row, *back_home("mkt:mine")),
+        "HTML",
+    )
+
+
+# -------------------------------------------------- Vender e Adicionar à Troca
+
+
+SELL_TEXT = (
+    "Escolha o que vai para a loja. O item sai da sua bolsa e fica guardado na Loja enquanto o "
+    "anúncio existir; se ninguém comprar, você o recebe de volta ao remover."
+)
+TRADE_PICK_TEXT = (
+    "Escolha o que vai para a mesa. O item fica reservado na Negociação e só muda de dono "
+    "quando os dois lados confirmarem a mesma proposta."
+)
+EMPTY_FILTER = "⚠️ Você não tem nenhum item negociável neste filtro."
+
+
+def filter_kinds(code: str) -> tuple[str, ...]:
+    """Tipos de item de um filtro; ``a`` (Todos) cobre os quatro, na ordem da Mochila."""
+    if code == ALL_CODE:
+        return FILTER_ORDER
+    return (KIND_BY_CODE[code],)
+
+
+def _hidden_warning(hidden: int) -> str | None:
+    if hidden <= 0:
+        return None
+    if hidden == 1:
+        return "⚠️ 1 item equipado, vinculado ou travado não aparece."
+    return f"⚠️ {hidden} itens equipados, vinculados ou travados não aparecem."
+
+
+def _source_line(entry: NegotiableEntry) -> str:
+    line = f"{_entry_icon(entry)} {_b(entry.title)}"
+    if entry.kind != "equipment":
+        line += f" · <code>{entry.quantity}</code>"
+    return line
+
+
+def render_sources(
+    prefix: str,
+    code: str,
+    entries: Sequence[NegotiableEntry],
+    page: int,
+    back: str,
+    *,
+    listings: tuple[int, int] | None = None,
+) -> Screen:
+    """Vender / Adicionar à Troca (Fase C3 §4 e §12): itens da Mochila com filtro.
+
+    ``listings`` é ``(anúncios, vagas)``; só a tela Vender mostra a linha Anúncios.
+    """
+    eligible = [entry for entry in entries if entry.eligible]
+    hidden = len(entries) - len(eligible)
+    page, pages, start = page_bounds(len(eligible), page, PAGE_SIZE)
+    visible = eligible[start : start + PAGE_SIZE]
+    fields = [field("🔎", "Filtro", FILTER_LABELS[code])]
+    if page_line := _page_line(page, pages):
+        fields.append(page_line)
+    rows = [
+        [
+            _button(
+                f"{_entry_icon(entry)} {entry.title}",
+                f"{prefix}:pick:{KIND_CODES[entry.kind]}:{pack(entry.id)}:{entry.quantity}",
+            )
+        ]
+        for entry in visible
+    ]
+    rows.append(page_nav(page, pages, lambda target: f"{prefix}:src:{code}:{target}"))
+    filters = [
+        _button(label, f"{prefix}:src:{key}:0") for key, label in FILTER_BUTTONS if key != code
+    ]
+    rows += [filters[index : index + 2] for index in range(0, len(filters), 2)]
+    title = "📦 <b>Vender</b>" if prefix == "mkt" else "➕ <b>Adicionar à Troca</b>"
+    text = SELL_TEXT if prefix == "mkt" else TRADE_PICK_TEXT
+    return Screen(
+        _html(
+            title,
+            narrative(text),
+            "\n".join(fields),
+            "\n".join(_source_line(entry) for entry in visible) or None,
+            EMPTY_FILTER if not visible else _hidden_warning(hidden),
+        ),
+        IMAGE_KEY,
+        _keyboard(*rows, *back_home(back)),
+        "HTML",
+    )
+
+
+NEW_LISTING_TEXT = (
+    "Defina quanto do item vai para a loja e quanto cobra por cada unidade. A quantidade "
+    "escolhida fica reservada na Loja quando você confirmar."
+)
+LISTING_QUANTITY_PROMPT = "✏️ Envie no chat a quantidade desejada."
+LISTING_PRICE_PROMPT = "✏️ Envie no chat o preço por unidade, em Coroas."
+CONFIRM_LISTING_TEXT = (
+    "Confira os termos antes de pôr o item à venda. Ao confirmar, a quantidade fica reservada "
+    "na sua Loja até ser vendida ou removida."
+)
+
+
+def _entry_lines(entry: NegotiableEntry) -> list[str]:
+    return [f"{_entry_icon(entry)} {_b(entry.title)}", *_stat_lines(entry.contribution)]
+
+
+def render_new_listing(
+    kind: str,
+    source_id: UUID,
+    entry: NegotiableEntry,
+    quantity: int | None = None,
+    error: str | None = None,
+) -> Screen:
+    """Novo Anúncio (Fase C3 §5): quantidade e depois preço, digitados na mesma tela."""
+    lines = _entry_lines(entry)
+    if quantity is None:
+        lines.append(field("📦", "Disponível", str(entry.quantity)))
+        prompt = LISTING_QUANTITY_PROMPT
+    else:
+        lines.append(field("📦", "Quantidade", str(quantity)))
+        prompt = LISTING_PRICE_PROMPT
+    return Screen(
+        _html(
+            "📋 <b>Novo Anúncio</b>",
+            narrative(NEW_LISTING_TEXT),
+            "\n".join(lines),
+            _warning(error) or prompt,
+        ),
+        IMAGE_KEY,
+        _keyboard(*back_home("mkt:add")),
         "HTML",
     )
 
@@ -399,185 +723,49 @@ def render_new_listing(
 def render_confirm_listing(
     kind: str, source_id: UUID, entry: NegotiableEntry, quantity: int, price: int
 ) -> Screen:
-    """Confirmar Anúncio (MD §3)."""
-    lines = [f"{_entry_icon(entry)} {escape(entry.title)}"]
-    if entry.contribution is not None:
-        for icon, label, value in stat_parts(entry.contribution):
-            lines.append(f"{icon} {escape(label)} · {escape(value.lstrip('+'))}")
-    lines += [
-        f"📦 Quantidade · {quantity}",
-        f"⏳ Validade · {LISTING_VALIDITY}",
-        f"🪙 Valor · {_crowns(price)}",
+    """Confirmar Anúncio (Fase C3 §6)."""
+    lines = [
+        *_entry_lines(entry),
+        field("📦", "Quantidade", str(quantity)),
+        field("🪙", "Valor", _unit(price)),
     ]
     data = f"mkt:lc:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
     return Screen(
-        _html("📋 <b>Confirmar Anúncio</b>", _i(CONFIRM_LISTING_TEXT), "\n".join(lines)),
+        _html("📋 <b>Confirmar Anúncio</b>", narrative(CONFIRM_LISTING_TEXT), "\n".join(lines)),
         IMAGE_KEY,
         _keyboard(
             [_button("✅ Confirmar", data), _button("❌ Cancelar", "mkt:add")],
-            [_button("↩️ Retornar", "mkt:add")],
+            *back_home("mkt:add"),
         ),
         "HTML",
     )
 
 
-def render_edit_shop(shop: ShopView) -> Screen:
-    rows = [[_button("Editar Nome", "mkt:ename")]]
-    if shop.has_custom_name:
-        rows.append([_button("Remover Nome", "mkt:cname")])
-    rows.append([_button("Editar Descrição", "mkt:edesc")])
-    if shop.description:
-        rows.append([_button("Remover Descrição", "mkt:cdesc")])
-    rows.append([_button("← Loja Pessoal", "mkt:mine")])
-    return Screen(
-        f"✏️ Editar Loja\n\nNome · {shop.name}\n\nO Código da Loja nunca muda.",
-        IMAGE_KEY,
-        _keyboard(*rows),
-    )
-
-
-def render_kinds(prefix: str, title: str, back: str) -> Screen:
-    rows = [[_button(label, f"{prefix}:src:{KIND_CODES[kind]}:0")] for kind, label in KIND_LABELS]
-    rows.append([_button("← Voltar", back)])
-    return Screen(f"{title}\n\nEscolha o tipo de item.", IMAGE_KEY, _keyboard(*rows))
-
-
-def render_sources(
-    prefix: str, kind: str, entries: Sequence[NegotiableEntry], page: int, back: str
-) -> Screen:
-    eligible = [entry for entry in entries if entry.eligible]
-    hidden = len(entries) - len(eligible)
-    start = max(page, 0) * PAGE_SIZE
-    code = KIND_CODES[kind]
-    rows = []
-    for entry in eligible[start : start + PAGE_SIZE]:
-        suffix = f" ×{entry.quantity}" if entry.quantity > 1 else ""
-        rows.append(
-            [
-                _button(
-                    f"{entry.title}{_rarity(entry.rarity)}{suffix}",
-                    f"{prefix}:pick:{code}:{pack(entry.id)}:{entry.quantity}",
-                )
-            ]
-        )
-    nav = []
-    if page > 0:
-        nav.append(_button("‹", f"{prefix}:src:{code}:{page - 1}"))
-    if start + PAGE_SIZE < len(eligible):
-        nav.append(_button("›", f"{prefix}:src:{code}:{page + 1}"))
-    if nav:
-        rows.append(nav)
-    rows.append([_button("← Voltar", back)])
-    text = "Escolha o item." if eligible else "Nenhum item Negociável deste tipo no Inventário."
-    if hidden:
-        text += f"\n\n{hidden} item(ns) vinculado(s), equipado(s) ou travado(s) não aparecem."
-    return Screen(text, IMAGE_KEY, _keyboard(*rows))
-
-
-def quantity_prompt(kind: str, source_id: UUID, available: int) -> str:
-    return with_ref(
-        f"✏️ Envie no chat a quantidade desejada. Você tem {available}.",
-        f"mkt:lqty:{KIND_CODES[kind]}:{pack(source_id)}:{available}",
-    )
-
-
-def price_prompt(kind: str, source_id: UUID, quantity: int) -> str:
-    return with_ref(
-        "✏️ Informe o preço por unidade.",
-        f"mkt:lprice:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}",
-    )
-
-
 def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, price: int) -> Screen:
+    """Confirmação extra para anunciar um item Mítico."""
     data = f"mkt:lm:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
     return Screen(
-        f"⚠️ Item Mítico\n\nConfirme que quer colocar este item à venda por {_crowns(price)}.",
-        IMAGE_KEY,
-        _keyboard([_button("Confirmar anúncio", data)], [_button("Cancelar", "mkt:mine")]),
-    )
-
-
-def render_own_listing(row: ListingView) -> Screen:
-    token = pack(row.listing_id)
-    return Screen(
-        f"📦 {row.title}{_rarity(row.rarity)}\n\n{_offer_price(row)}\n"
-        f"Expira em {_when(row.expires_at)}",
+        _html(
+            "⚠️ <b>Item Mítico</b>",
+            "\n".join(
+                (field("📦", "Quantidade", str(quantity)), field("🪙", "Valor", _unit(price)))
+            ),
+            "⚠️ Esta é a confirmação final do anúncio de um item Mítico.",
+        ),
         IMAGE_KEY,
         _keyboard(
-            [_button("Editar Preço", f"mkt:eprice:{token}")],
-            [_button("Remover da Loja", f"mkt:rm:{token}")],
-            [_button("← Loja Pessoal", "mkt:mine")],
+            [_button("✅ Confirmar", data), _button("❌ Cancelar", "mkt:mine")],
+            *back_home("mkt:add"),
         ),
+        "HTML",
     )
 
 
-def render_confirm_remove(row: ListingView) -> Screen:
-    token = pack(row.listing_id)
-    return Screen(
-        f"Remover {row.title} da Loja? {row.remaining}× voltam para você.",
-        IMAGE_KEY,
-        _keyboard(
-            [_button("Remover", f"mkt:rmok:{token}")],
-            [_button("Voltar", f"mkt:own:{token}")],
-        ),
-    )
-
-
-def render_listing(row: ListingView, notice: str | None = None) -> Screen:
-    head = f"{notice}\n\n" if notice else ""
-    return Screen(
-        f"{head}📦 {row.title}{_rarity(row.rarity)}\n\n{_offer_price(row)}\n"
-        f"Expira em {_when(row.expires_at)}",
-        IMAGE_KEY,
-        _keyboard(
-            [_button("Comprar", f"mkt:buy:{pack(row.listing_id)}:{row.remaining}")],
-            [_button("← Mercado", "mkt:root")],
-        ),
-    )
-
-
-def render_purchase_preview(preview: PurchasePreview) -> Screen:
-    action = "mkt:cm" if preview.mythic else "mkt:cp"
-    return Screen(
-        f"🧾 Confirmar compra\n\n{preview.title} × {preview.quantity}\n"
-        f"Preço por unidade · {_crowns(preview.unit_price)}\n"
-        f"Total · {_crowns(preview.total)}\n\nSua carteira · {_crowns(preview.wallet)}",
-        IMAGE_KEY,
-        _keyboard(
-            [_button("Confirmar compra", f"{action}:{pack(preview.purchase_id)}")],
-            [_button("Cancelar", "mkt:root")],
-        ),
-    )
-
-
-def render_confirm_mythic_purchase(purchase_id: UUID) -> Screen:
-    return Screen(
-        "⚠️ Item Mítico\n\nEsta é a confirmação final da compra.",
-        IMAGE_KEY,
-        _keyboard(
-            [_button("Comprar item Mítico", f"mkt:cp2:{pack(purchase_id)}")],
-            [_button("Cancelar", "mkt:root")],
-        ),
-    )
-
-
-def render_purchase_done(result: PurchaseResult) -> Screen:
-    return Screen(
-        f"✅ Compra concluída\n\n{result.title} × {result.quantity}\n"
-        f"Total pago · {_crowns(result.gross)}",
-        IMAGE_KEY,
-        _keyboard([_button("← Mercado", "mkt:root")]),
-    )
-
-
-def sale_notice(result: PurchaseResult) -> str:
-    return (
-        f"🪙 Venda na sua Loja: {result.title} × {result.quantity}.\n"
-        f"Recebido · {_crowns(result.net)} (taxa {_crowns(result.fee)})"
-    )
+# ----------------------------------------------------------------- Divulgar
 
 
 def promotion_text(promotion: Promotion) -> str:
+    """Texto publicado no Chat Global (sem mudança na Fase C3)."""
     lines = [
         f"🛒 {promotion.shop_name}",
         f"De {promotion.owner_name}",
@@ -593,37 +781,42 @@ def promotion_keyboard(link: str | None) -> InlineKeyboardMarkup | None:
     if link is None:
         return None
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="Abrir Loja", url=link)]]
+        inline_keyboard=[[InlineKeyboardButton(text="🏪 Abrir Loja", url=link)]]
     )
 
 
 def render_promotion_copy(promotion: Promotion, link: str | None) -> Screen:
+    """Divulgar Loja sem canal configurado (Fase C3 §8.3)."""
     body = promotion_text(promotion)
     if link:
         body += f"\n{link}"
     return Screen(
-        f"Copie o texto abaixo e publique no tópico Mercado da Comunidade:\n\n{body}",
+        _html(
+            "📣 <b>Divulgar Loja</b>",
+            narrative("Copie o texto abaixo e publique no Chat Global."),
+            escape(body),
+        ),
         IMAGE_KEY,
-        _keyboard([_button("← Loja Pessoal", "mkt:mine")]),
+        _keyboard(*back_home("mkt:ads")),
+        "HTML",
     )
 
 
-# ------------------------------------------------------------- Direct Trade
+# ------------------------------------------------------------- Negociação
 
 
 TRADE_START_TEXT = (
-    "Escolha outro aventureiro para iniciar uma troca direta. Você poderá oferecer itens "
-    "negociáveis e receber itens do outro jogador na mesma negociação. Coroas não fazem parte "
-    "da Negociação; a operação é feita exclusivamente com itens elegíveis."
+    "A troca direta é feita de mão em mão: cada lado põe os seus itens na mesa e nada muda de "
+    "dono até os dois confirmarem a mesma proposta. Coroas não entram na Negociação, só itens "
+    "negociáveis."
 )
-TRADE_START_PROMPT = (
-    "✏️ Digite no chat o nome do jogador com quem deseja negociar. A negociação permanecerá "
-    "disponível por 5 minutos. Após esse período, ela será encerrada automaticamente."
-)
+TRADE_EXPIRY_WARNING = "⚠️ O convite fica aberto por 5 minutos e depois é encerrado sozinho."
+TRADE_START_PROMPT = "✏️ Envie no chat o nome do jogador."
 TRADE_TEXT = (
-    "Escolha os itens que deseja oferecer e aguarde a proposta do outro aventureiro. A troca "
-    "só será concluída quando os dois lados confirmarem a mesma proposta."
+    "Cada lado põe os seus itens na mesa. A troca só acontece quando os dois confirmarem a "
+    "mesma proposta."
 )
+TRADE_EMPTY = "🚫 Vazio"
 
 
 def _trade_side(character_class: str | None, tag: str | None, name: str) -> str:
@@ -636,105 +829,135 @@ def _trade_side(character_class: str | None, tag: str | None, name: str) -> str:
 
 
 def _trade_icon(item: TradeItemView) -> str:
-    if item.kind == "equipment":
-        return rarity_emoji(item.rarity)
-    return _ITEM_ICON.get(item.kind, "📦")
+    return item_icon(item.kind, item.title, item.rarity)
 
 
 def _trade_lines(items: Sequence[TradeItemView]) -> str:
     if not items:
-        return "➖ Vazio"
+        return TRADE_EMPTY
     return "\n".join(
-        f"{_trade_icon(item)} {_b(item.title)} · {_m(f'×{item.quantity}')}" for item in items
+        f"{_trade_icon(item)} {_b(item.title)} · <code>×{item.quantity}</code>" for item in items
     )
 
 
-def render_trade_start() -> Screen:
-    """Negociação — Início (MD §8): o nome do jogador chega por texto, sem botão de convite."""
+def render_trade_start(error: str | None = None) -> Screen:
+    """Negociação, início (Fase C3 §12): o erro substitui aviso e pedido (um aviso só)."""
+    tail = (_warning(error),) if error else (TRADE_EXPIRY_WARNING, TRADE_START_PROMPT)
     return Screen(
-        _html("🤝 <b>Negociação</b>", _i(TRADE_START_TEXT), TRADE_START_PROMPT),
+        _html("🤝 <b>Negociação</b>", narrative(TRADE_START_TEXT), *tail),
         IMAGE_KEY,
-        _keyboard([_button("↩️ Retornar", "mkt:root")]),
+        _keyboard(*back_home("mkt:root")),
         "HTML",
     )
 
 
-def render_trade(view: TradeView, notice: str | None = None) -> Screen:
+def render_trade(
+    view: TradeView, notice: str | None = None, *, prompt: str | None = None
+) -> Screen:
+    """Mesa da troca (Fase C3 §12; alterações C: linha ``[item] [✏️] [🚫]``)."""
     token = pack(view.trade_id)
-    head = escape(notice) if notice else None
+    warning = _warning(notice)
     if view.status == "invited" and not view.viewer_is_initiator:
         return Screen(
-            _html(head, f"🤝 {_b(view.counterpart_name)} convidou você para uma Negociação."),
+            _html(
+                "🤝 <b>Negociação</b>",
+                f"🤝 {_b(view.counterpart_name)} convidou você para uma Negociação.",
+                warning,
+            ),
             IMAGE_KEY,
             _keyboard(
                 [
                     _button("✅ Aceitar", f"trd:yes:{token}"),
                     _button("❌ Recusar", f"trd:no:{token}"),
                 ],
-                [_button("↩️ Retornar", "mkt:root")],
+                *back_home("mkt:root"),
             ),
             "HTML",
         )
     if view.status == "invited":
         return Screen(
-            _html(head, f"🤝 Aguardando {_b(view.counterpart_name)} aceitar a Troca."),
+            _html(
+                "🤝 <b>Negociação</b>",
+                f"🤝 Aguardando {_b(view.counterpart_name)} aceitar a Negociação.",
+                warning,
+            ),
             IMAGE_KEY,
             _keyboard(
                 [_button("❌ Cancelar", f"trd:x:{token}")],
-                [_button("↩️ Retornar", f"trd:ret:{token}")],
+                *back_home(f"trd:ret:{token}"),
             ),
             "HTML",
         )
+    rows = []
+    for item in view.my_items:
+        item_token = pack(item.item_id)
+        row = [_button(f"{_trade_icon(item)} {item.title}", f"trd:i:{item_token}")]
+        # Equipamento é sempre 1 unidade: não há quantidade para mudar.
+        if item.kind != "equipment":
+            row.append(_button("✏️", f"trd:eq:{item_token}"))
+        row.append(_button("🚫", f"trd:rm:{token}:{item_token}"))
+        rows.append(row)
+    rows.append([_button("➕ Adicionar", "trd:add"), _button("🔄 Atualizar", "trd:root")])
     # A confirmação em duas etapas (domínio) continua; o botão segue até a última etapa.
     confirm = [_button("✅ Confirmar", f"trd:c:{token}:{view.revision}")]
     if view.my_steps >= view.steps_required:
         confirm = []
-    rows = [
-        [_button("➕ Adicionar", "trd:add"), _button("🔄 Atualizar", "trd:root")],
-        [*confirm, _button("❌ Cancelar", f"trd:x:{token}")],
-    ]
-    if view.my_items:
-        rows.insert(1, [_button("➖ Retirar", "trd:out")])
-    rows.append([_button("↩️ Retornar", f"trd:ret:{token}")])
+    rows.append([*confirm, _button("❌ Cancelar", f"trd:x:{token}")])
     return Screen(
         _html(
-            head,
             "🤝 <b>Negociação</b>",
-            _i(TRADE_TEXT),
+            narrative(TRADE_TEXT),
             _trade_side(view.my_class, view.my_guild_tag, view.my_name)
             + "\n"
             + _trade_lines(view.my_items),
             _trade_side(view.counterpart_class, view.counterpart_guild_tag, view.counterpart_name)
             + "\n"
             + _trade_lines(view.their_items),
+            warning or prompt,
         ),
         IMAGE_KEY,
-        _keyboard(*rows),
+        _keyboard(*rows, *back_home(f"trd:ret:{token}")),
         "HTML",
     )
 
 
-def render_trade_withdraw(view: TradeView) -> Screen:
-    token = pack(view.trade_id)
-    rows = [
-        [
-            _button(
-                f"{item.title} × {item.quantity}",
-                f"trd:rm:{token}:{pack(item.item_id)}",
-            )
-        ]
-        for item in view.my_items
-    ]
-    rows.append([_button("↩️ Retornar", "trd:root")])
-    return Screen("Qual item retirar da Troca?", IMAGE_KEY, _keyboard(*rows))
+def render_trade_item(item: TradeItemView) -> Screen:
+    """Detalhe de um item que você pôs na mesa (alterações C)."""
+    return Screen(
+        _html(
+            f"{_trade_icon(item)} {_b(item.title)}",
+            field("📦", "Quantidade", str(item.quantity)),
+        ),
+        IMAGE_KEY,
+        _keyboard(*back_home("trd:root")),
+        "HTML",
+    )
+
+
+def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> Screen:
+    """Quantidade do item da troca, pedida na mesma tela (Fase C3 §12)."""
+    return Screen(
+        _html(
+            "➕ <b>Adicionar à Troca</b>",
+            narrative(TRADE_PICK_TEXT),
+            "\n".join(_entry_lines(entry)),
+            _warning(error)
+            or f"✏️ Envie no chat a quantidade desejada. Você tem {entry.quantity}.",
+        ),
+        IMAGE_KEY,
+        _keyboard(*back_home("trd:add")),
+        "HTML",
+    )
+
+
+def trade_edit_prompt(total: int) -> str:
+    return f"✏️ Envie no chat a nova quantidade. Você tem {total}."
 
 
 def render_trade_closed(text: str) -> Screen:
-    return Screen(text, IMAGE_KEY, _keyboard([_button("↩️ Retornar", "mkt:root")]))
-
-
-def trade_quantity_prompt(kind: str, source_id: UUID, available: int) -> str:
-    return with_ref(
-        f"Quantas unidades oferecer? Você tem {available}.",
-        f"trd:qty:{KIND_CODES[kind]}:{pack(source_id)}:{available}",
+    return Screen(
+        _html("🤝 <b>Negociação</b>", escape(text)),
+        IMAGE_KEY,
+        _keyboard(*back_home("mkt:root")),
+        "HTML",
     )

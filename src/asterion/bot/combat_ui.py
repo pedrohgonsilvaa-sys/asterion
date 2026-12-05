@@ -42,6 +42,7 @@ from asterion.domain.consumables import (
     ConsumableFamily,
     definition,
 )
+from asterion.domain.item_names import consumable_emoji
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -564,7 +565,8 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             assert item is not None
             lines.extend(
                 [
-                    f"🧪 {escape(item.name)} · {quantities.get(item_id, 0)}",
+                    f"{consumable_emoji(item.name)} {escape(item.name)} · "
+                    f"{quantities.get(item_id, 0)}",
                     _consumable_summary(item_id),
                     "",
                 ]
@@ -875,7 +877,7 @@ def event_line(
     if event.actor == "player" and event.action == "attack":
         if event.critical:
             line = (
-                f"💥 <b>CRÍTICO!</b> <b>{actor_name}</b> causou "
+                f"💥 <b>Crítico!</b> <b>{actor_name}</b> causou "
                 f"<b>{number(event.damage)} de dano!</b>"
             )
         else:
@@ -905,7 +907,7 @@ def event_line(
             f"em <b>{target_name}</b>."
         )
     if event.critical and not (event.actor == "player" and event.action == "attack"):
-        line = "💥 <b>CRÍTICO!</b> " + line
+        line = "💥 <b>Crítico!</b> " + line
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
     if event.effect_id and not compact:
@@ -917,17 +919,19 @@ def event_line(
             magnitude = event.applied_effect_magnitude
             duration = event.applied_effect_duration
             sign = "+" if event.applied_effect_kind == "buff" else "−"
-            line += (
-                f" {target_name} recebe {sign}<code>{number(magnitude * 100)}% "
-                f"{stat_label}</code> por <code>{duration}T</code>."
+            line += " " + _one_turn_bold(
+                f"{target_name} recebe {sign}<code>{number(magnitude * 100)}% "
+                f"{stat_label}</code> por <code>{duration}T</code>.",
+                duration,
             )
         elif action.attack_debuff:
             stat_label = {"attack": "ATQ", "defense": "DEF", "agility": "AGI"}.get(
                 effect_stat, effect_stat.upper()
             )
-            line += (
-                f" {target_name} recebe −<code>{number(action.attack_debuff * 100)}% "
-                f"{stat_label}</code> por <code>{action.duration}T</code>."
+            line += " " + _one_turn_bold(
+                f"{target_name} recebe −<code>{number(action.attack_debuff * 100)}% "
+                f"{stat_label}</code> por <code>{action.duration}T</code>.",
+                action.duration,
             )
         else:
             line += f" {target_name} recebe um efeito."
@@ -942,10 +946,11 @@ def event_line(
         magnitude = number(action.self_effect_magnitude * 100)
         duration = f"<code>{action.self_effect_duration}T</code>"
         if action.self_effect_kind == "buff":
-            line = (
+            line = _one_turn_bold(
                 f"✨ <b>{actor_name}</b> eleva a própria "
                 f"{stat_label} em <code>{magnitude}%</code> por {duration} "
-                "através de uma habilidade."
+                "através de uma habilidade.",
+                action.self_effect_duration,
             )
         else:
             line += (
@@ -1131,7 +1136,7 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     item_name = escape(item.name if item is not None else item_id)
     target_name = escape(state.fighters[event.target].name)
     family = item.family if item is not None else None
-    line = f"🧪 <b>{actor_name}</b> usa <b>{item_name}</b>."
+    line = f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b>."
     if family == ConsumableFamily.HEALING:
         return f"{line}\n❤️ <b>{target_name}</b> recupera <code>{number(event.healed)}</code> HP."
     if family == ConsumableFamily.PROTECTION:
@@ -1496,6 +1501,11 @@ def _status_lines(
     return lines
 
 
+def _one_turn_bold(text: str, duration: int) -> str:
+    """Efeito de buff/debuff com duração de 1 turno vai em negrito (Bloco 4)."""
+    return f"<b>{text}</b>" if duration == 1 else text
+
+
 def _barrier_duration_summary(fighter) -> str:
     durations = [
         "até absorvida" if layer.remaining < 0 else f"{layer.remaining}T"
@@ -1834,7 +1844,7 @@ def _render_combat(view: CombatView) -> Screen:
         if is_trial and view.trial_stage_caption:
             lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
         elif is_pvp_match:
-            title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Sala PvP"}.get(
+            title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Arena de Duelo"}.get(
                 view.context, "Duelo"
             )
             lines.extend([f"⚔️ {title}", ""])
@@ -2252,7 +2262,7 @@ def _render_combat(view: CombatView) -> Screen:
         keyboard_rows.append(
             [
                 InlineKeyboardButton(
-                    text="Consumível",
+                    text="🧪 Consumível",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "o"
                     ).pack(),

@@ -172,21 +172,26 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
         "🔄 Trocar",
         "⭐ Favoritar",
         "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
     swap_callback = _buttons(screen)[0].callback_data
     assert len(swap_callback.encode()) <= 64
 
-    # Trocar abre a seleção; o botão numérico equipa direto, sem abrir o detalhe.
+    # Trocar abre a seleção; o botão com o nome equipa direto, sem abrir o detalhe.
     character_before, _ = await _equipped_state(database, actor)
     hp_before = character_before.max_hp
     screen = await _click(dispatcher, telegram, swap_callback, actor=actor, update_id=9105)
-    assert "#1 🔵 <b>Elmo de Cinzas +1</b>" in screen.text
-    assert [button.text for button in _buttons(screen)] == ["1️⃣", "↩️ Retornar"]
+    assert "🔵 <b>Elmo de Cinzas +1</b>" in screen.text
+    assert [button.text for button in _buttons(screen)] == [
+        "🔵 Elmo de Cinzas +1",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     equip_callback = _buttons(screen)[0].callback_data
     assert len(equip_callback.encode()) <= 64
     screen = await _click(dispatcher, telegram, equip_callback, actor=actor, update_id=9106)
     assert "<b>🛡️ Equipamentos</b>" in screen.text
-    assert "🪖 <b>Cabeça</b> · 🔵 Elmo de Cinzas +1" in screen.text
+    assert "🪖 <b>Cabeça:</b>\n🔵 Elmo de Cinzas +1" in screen.text
     character_after, equipped = await _equipped_state(database, actor)
     assert equipped == {EquipmentSlot.CABECA.value: item_id}
     assert character_after.combat_configuration_version == 1
@@ -207,6 +212,7 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
         "❌ Desequipar",
         "⭐ Favoritar",
         "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
     unequip_callback = _buttons(screen)[1].callback_data
     assert unequip_callback == "eq:u:h:1:i"
@@ -216,6 +222,7 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
         "🔄 Trocar",
         "⭐ Favoritar",
         "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
     character_final, final_slots = await _equipped_state(database, actor)
     assert final_slots == {}
@@ -259,7 +266,7 @@ async def test_telegram_slot_swap_and_two_handed_equipment_use_authoritative_ser
     dispatcher, telegram = _dispatcher(database), _telegram()
 
     screen = await _click(dispatcher, telegram, "eq:r", actor=actor, update_id=9201)
-    assert "🪖 <b>Cabeça</b> · 🔵 Elmo Antigo" in screen.text
+    assert "🪖 <b>Cabeça:</b>\n🔵 Elmo Antigo" in screen.text
     screen = await _click(dispatcher, telegram, "eq:s:h:2", actor=actor, update_id=9202)
     assert "Elmo Antigo" in screen.text
     assert [button.text for button in _buttons(screen)][:2] == ["🔄 Trocar", "❌ Desequipar"]
@@ -274,7 +281,7 @@ async def test_telegram_slot_swap_and_two_handed_equipment_use_authoritative_ser
         actor=actor,
         update_id=9204,
     )
-    assert "🪖 <b>Cabeça</b> · 🔵 Elmo Novo" in screen.text
+    assert "🪖 <b>Cabeça:</b>\n🔵 Elmo Novo" in screen.text
     character, equipped = await _equipped_state(database, actor)
     assert equipped[EquipmentSlot.CABECA.value] == second_head
     assert character.combat_configuration_version == 3
@@ -295,8 +302,8 @@ async def test_telegram_slot_swap_and_two_handed_equipment_use_authoritative_ser
         actor=actor,
         update_id=9206,
     )
-    assert "✋ <b>Principal</b> · 🔵 Lança Longa" in screen.text
-    assert "🤚 <b>Secundária</b> · Bloqueada" in screen.text
+    assert "✋ <b>Principal:</b>\n🔵 Lança Longa" in screen.text
+    assert "🤚 <b>Secundária:</b>\n🔒 Bloqueada" in screen.text
     character, equipped = await _equipped_state(database, actor)
     assert equipped == {
         EquipmentSlot.CABECA.value: second_head,

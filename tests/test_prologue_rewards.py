@@ -13,6 +13,7 @@ from asterion.application.prologue import (
     PrologueService,
 )
 from asterion.bot.prologue_ui import SCENE_IDS, render_brazier, render_scene
+from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.creation import PROLOGUE
 from asterion.domain.prologue import PROFILE, REWARD_XP, RULESET
 from asterion.infrastructure.db.models import (
@@ -22,6 +23,8 @@ from asterion.infrastructure.db.models import (
     RewardComponent,
     RewardEvent,
 )
+
+FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 
 async def _character(database, actor=1):
@@ -93,7 +96,7 @@ async def test_victory_grants_320_xp_and_3_crowns_once(database):
     await _win(service, view)
 
     row = await _row(database)
-    assert row.xp == REWARD_XP == 320
+    assert row.xp - FEAT_XP == REWARD_XP == 320
     assert row.crowns == VICTORY_CROWNS == 3
     assert await _count(database, RewardEvent, source_id=VICTORY_SOURCE) == 1
 
@@ -102,7 +105,7 @@ async def test_victory_grants_320_xp_and_3_crowns_once(database):
     assert again is not None
     await service.action(1, view.activity_id, view.combat.version, "attack")
     row = await _row(database)
-    assert (row.xp, row.crowns) == (320, 3)
+    assert (row.xp, row.crowns) == (320 + FEAT_XP, 3)
     assert await _count(database, RewardEvent, source_id=VICTORY_SOURCE) == 1
 
 

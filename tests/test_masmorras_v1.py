@@ -179,8 +179,7 @@ async def test_a_list_shows_only_discovered_dungeons_with_narrative(database):
     screen = render_dungeons(known)
 
     assert [family for family, *_ in known.known_dungeons] == [CRYPT]
-    assert screen.text.startswith("⛓️ <b>Masmorras</b>\n\n<i>Alguns caminhos não foram feitos")
-    assert "profundezas do Ocaso.</i>" in screen.text
+    assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Você já sabe onde fica uma das portas")
     assert _labels(screen) == ["⛓️ Cripta do Ocaso", "↩️ Retornar", "🏠 Menu Principal"]
     assert "Galerias" not in screen.text + str(_labels(screen))
     hidden = await service.detail(actor, GALLERIES)
@@ -526,7 +525,7 @@ def test_i_completion_screen_recipe_optional_and_feat_on_first_clear():
     lines = (
         "✨ XP · 3.240",
         "🪙 Coroas · 140",
-        "📦 Núcleo da Cripta do Ocaso · 1",
+        "📦 Brasa Sepulcral · 1",
         "📜 Receita · Relicário dos Sem-Nome · Revelada",
     )
     first = render_dungeons(_view("completed", reward_lines=lines, first_clear=True))
@@ -536,10 +535,10 @@ def test_i_completion_screen_recipe_optional_and_feat_on_first_clear():
         "aos poucos. A cinza assenta, e as pedras da Cripta voltam a pesar só o que pesa o "
         "tempo. Nenhum nome foi devolvido, mas o caminho ficou livre. Você atravessou o Ocaso "
         "e saiu.</i>\n\n"
-        "🎁 <b>Recompensas:</b>\n"
+        "🎁 <b>Recompensas:</b>\n\n"
         "✨ <code>3.240 XP</code>\n"
         "🪙 <code>140 Coroas</code>\n"
-        "🧱 <code>1 Núcleo da Cripta do Ocaso</code>\n"
+        "⚰️ <code>1 Brasa Sepulcral</code>\n"
         "📜 <code>1 Receita · Relicário dos Sem-Nome</code>\n\n"
         "✅ <b>Feito Desbloqueado</b> · <code>Silêncio entre os Nomes</code>"
     )

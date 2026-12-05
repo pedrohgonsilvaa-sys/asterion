@@ -18,7 +18,7 @@ from html import escape
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
 DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel", "pvp_room"})
-# Sala PvP (duelo privado, voluntário) usa as narrativas do Duelo Amistoso.
+# Arena de Duelo (duelo privado, voluntário) usa as narrativas do Duelo Amistoso.
 NARRATIVE_KEY = {"pvp_room": "pvp_duel"}
 
 EFFECTS_PER_LINE = 4
@@ -117,7 +117,7 @@ def to_html(text: str) -> str:
 
 
 def turns_text(count: int) -> str:
-    return f"{count} turno" if count == 1 else f"{count} turnos"
+    return "<b>1 turno</b>" if count == 1 else f"{count} turnos"  # Bloco 4: 1 turno em negrito
 
 
 def percent(value) -> str:
@@ -472,7 +472,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
                 else f"<b>{number(event.damage)} de dano</b>"
             )
             end = "" if not tail and not suffix else "!"
-            lines.append(f"💥 CRÍTICO! {actor_name} causou {amount}{tail}{suffix}{end}")
+            lines.append(f"💥 <b>Crítico!</b> {actor_name} causou {amount}{tail}{suffix}{end}")
         elif tail or suffix:
             lines.append(
                 f"{icon} {actor_name} causou <b>{number(event.damage)} de dano</b>"

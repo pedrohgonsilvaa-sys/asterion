@@ -10,11 +10,13 @@ from __future__ import annotations
 from decimal import Decimal
 from html import escape
 
+from asterion.bot.armor_trainer_ui import ARMOR_ALL_SCENE
 from asterion.bot.asset_catalog import location_key, npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
     HP_FILL,
     back,
+    back_home,
     bar,
     blocks,
     button,
@@ -23,8 +25,10 @@ from asterion.bot.ui_format import (
     mono,
     narrative,
     number,
+    options,
     pairs,
 )
+from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
 REFUGE_BRAZIER_ID = "tdo.brazier.refugio_do_ocaso"
@@ -41,17 +45,16 @@ CB_VAEL = "refuge:vael"
 CB_SILA = "refuge:sila"
 CB_HUD = "menu:back"
 CB_ADVENTURE = "adv:hub"
-# Decisão do autor 2026-11-29: o Refúgio é aberto pelo Desbravar e volta para ele.
-CB_DESBRAVAR = "tdo:explore"
 CB_PROFESSIONS = "character:professions"
 CB_PATH = "character:path"
 CB_FORGE = "forge:root"
 CB_WAREHOUSE = "warehouse:root:refuge"
 
 REFUGE_TEXT = (
-    "Entre as cinzas do Ocaso, este abrigo permanece como um dos poucos lugares seguros "
-    "da região. Aqui estão reunidos os serviços e pessoas que mantêm o Refúgio "
-    "funcionando antes que a estrada seja novamente percorrida."
+    "Muros remendados com pedra de ruína seguram o vento e a cinza do lado de fora. No "
+    "centro, o braseiro nunca se apaga, e à volta dele o abrigo trabalha sem pressa: o "
+    "martelo de Thorin, a pena de Oren, o tilintar dos frascos de Sila. Aqui ninguém "
+    "pergunta de onde você veio, só se pretende voltar para a estrada."
 )
 BRAZIER_TEXT = (
     "O fogo permanece aceso entre as pedras antigas, lançando calor sobre o abrigo e "
@@ -113,18 +116,19 @@ OREN_LINES = (
 )
 SILA_LINES = (
     (
-        "Sila confere o rótulo de um frasco contra a luz da lamparina. Sob a bancada há "
-        "reagentes secando em fileiras, e o cheiro de ervas se espalha pelo abrigo."
+        "Sila confere o rótulo de um frasco contra a luz da lamparina e o devolve à "
+        "prateleira, entre dezenas de outros. Poções vermelhas, tinturas turvas e pós de cor "
+        "estranha se alinham do chão ao teto, e o cheiro de ervas secas toma o abrigo inteiro."
     ),
     (
-        "— Preciso ver o que você carrega antes de dizer o que serve. Remédio errado "
-        "mata mais que a ferida."
+        "— Cada frasco aqui tem um nome e um preço. Diga onde dói, ou o que pretende "
+        "enfrentar, e eu digo qual deles volta para casa com você."
     ),
-    "Ela fecha o frasco com cuidado e aponta para as prateleiras, ainda quase vazias.",
     (
-        "— Em breve, aqui haverá poções básicas e outras coisas úteis para a estrada. Volte "
-        "quando as prateleiras estiverem cheias."
+        "Ela limpa as mãos no avental e espera, sem pressa, como quem sabe que ninguém sai "
+        "da estrada ileso."
     ),
+    "— Remédio errado mata mais que a ferida. Por isso, aqui, quem escolhe sou eu.",
 )
 VAEL_LINES = (
     (
@@ -158,7 +162,8 @@ def render_refuge_local() -> Screen:
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
     # Decisão do autor 2026-11-26 §4.2: Armazém foi para o Mercado e o Braseiro do
-    # Refúgio não aparece como botão próprio.
+    # Refúgio não aparece como botão próprio. Fase C2: 6 NPCs em pares; Retornar volta
+    # à ⛰️ Aventura (antes chamava ``tdo:explore`` e disparava um Desbravar).
     rows = pairs(
         [
             button("🧭 Alda", CB_ALDA),
@@ -169,7 +174,7 @@ def render_refuge_local() -> Screen:
             button("🎖️ Vael", CB_VAEL),
         ]
     )
-    return Screen(text, REFUGE_IMAGE_KEY, keyboard(*rows, back(CB_DESBRAVAR)), "HTML")
+    return Screen(text, REFUGE_IMAGE_KEY, keyboard(*rows, *back_home(CB_ADVENTURE)), "HTML")
 
 
 def brazier_status(
@@ -205,22 +210,57 @@ def render_refuge_brazier(
     return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
 
 
-def render_darian(*, shields: bool) -> Screen:
-    """Darian: treinamento de armas, armaduras e escudos."""
-    options = [button("⚔️ Armas", "wpt:root"), button("🥋 Armaduras", "apt:root")]
-    if shields:
-        options.append(button("🛡️ Escudos", "wpt:shield"))
+# Falas de "nada para ensinar" (Bloco 4): uma por categoria já esgotada, e uma quando as três
+# estão prontas. As de categoria reaproveitam a fala de cada treinador.
+DARIAN_ALL_DONE_SCENE = (
+    "Darian não corrige mais nenhum golpe. Ele pendura cada arma, cada peça e cada escudo "
+    "no lugar, sem pressa.",
+    "— Você já aprendeu tudo que eu tinha para lhe ensinar: lâmina, couro e escudo. O resto "
+    "quem ensina é a estrada. Volte inteiro.",
+)
+DARIAN_CATEGORY_SCENES = {
+    "weapons": WEAPONS_ALL_SCENE,
+    "armor": ARMOR_ALL_SCENE,
+    "shield": SHIELD_OWNED_SCENE,
+}
+
+
+def render_darian(done: frozenset[str] = frozenset(), all_done: bool = False) -> Screen:
+    """Darian: treinamento de armas, armaduras e escudos.
+
+    ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
+    liga a fala das três juntas, que substitui as falas de categoria.
+    """
+    # Fase C2: os 3 treinamentos sempre aparecem; para quem não pode usar escudo, Darian
+    # recusa na própria tela de Escudos.
+    trainings = [
+        button("⚔️ Treinamento de Armas", "wpt:root"),
+        button("🥋 Treinamento de Armaduras", "apt:root"),
+        button("🛡️ Treinamento de Escudos", "wpt:shield"),
+    ]
+    if all_done:
+        extra = DARIAN_ALL_DONE_SCENE
+    else:
+        extra = tuple(
+            line
+            for key in ("weapons", "armor", "shield")
+            if key in done
+            for line in DARIAN_CATEGORY_SCENES[key]
+        )
     return Screen(
-        npc_text(DARIAN, DARIAN_LINES),
+        npc_text(DARIAN, DARIAN_LINES + extra),
         npc_key("darian veyr"),
-        keyboard(*column(*options), back(CB_LOCAL)),
+        keyboard(*options(trainings), *back_home(CB_LOCAL)),
         "HTML",
     )
 
 
-def _npc(title: str, lines: tuple[str, ...], image: str, *options) -> Screen:
+def _npc(title: str, lines: tuple[str, ...], image: str, *buttons) -> Screen:
     return Screen(
-        npc_text(title, lines), image, keyboard(*column(*options), back(CB_LOCAL)), "HTML"
+        npc_text(title, lines),
+        image,
+        keyboard(*column(*buttons), *back_home(CB_LOCAL)),
+        "HTML",
     )
 
 
@@ -235,12 +275,12 @@ def render_oren() -> Screen:
 
 
 def render_sila() -> Screen:
-    """Sila, Alquimista: vende poções básicas; a loja ainda não está implementada."""
+    """Sila, Alquimista: prateleiras cheias na fala; a loja ainda não está implementada."""
     return _npc(SILA, SILA_LINES, npc_key("sila renn"))
 
 
 def render_vael() -> Screen:
     """Vael conduz as Provações de Classe (Bíblia v4.0.7), que ficam no Caminho."""
-    return _npc(VAEL, VAEL_LINES, npc_key("vael orin"), button("🎖️ Provações", CB_PATH))
+    return _npc(VAEL, VAEL_LINES, npc_key("vael orin"), button("🎖️ Provações de Classe", CB_PATH))
 
 

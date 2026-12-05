@@ -1243,10 +1243,47 @@ ACHIEVEMENT_CATEGORIES = (
     ("bestiary", "🐾 Bestiário"),
     ("secrets", "👁️ Segredos"),
 )
+# Narração de cada categoria (Fase C1 §10.2).
 ACHIEVEMENT_CATEGORY_DESCRIPTIONS = {
     "exploration": (
-        "Descubra novas regiões, atravesse caminhos esquecidos e registre as conquistas "
-        "que marcaram sua jornada pelos caminhos de Asterion."
+        "Cada terra nova cobra um preço para ser atravessada. Estes Feitos lembram os "
+        "caminhos que você abriu."
+    ),
+    "combat": (
+        "Alguns inimigos não caem duas vezes. Estes Feitos guardam as lutas que deixaram "
+        "marca."
+    ),
+    "guild": (
+        "Ninguém sobrevive sozinho por muito tempo. Estes Feitos lembram o que você "
+        "construiu ao lado dos seus."
+    ),
+    "pvp": (
+        "Na arena, o adversário também sangra e também aprende. Estes Feitos guardam as "
+        "vitórias contra outros aventureiros."
+    ),
+    "events": (
+        "Há noites em que o mundo inteiro estremece. Estes Feitos lembram onde você "
+        "estava quando isso aconteceu."
+    ),
+    "pve": (
+        "Masmorras guardam o que a superfície esqueceu. Estes Feitos lembram quem desceu "
+        "e voltou."
+    ),
+    "professions": (
+        "Nem toda conquista se faz com a lâmina. Estes Feitos guardam o trabalho das suas"
+        " mãos."
+    ),
+    "chronicles": (
+        "A história de Asterion ainda está sendo escrita. Estes Feitos lembram as páginas"
+        " em que você esteve."
+    ),
+    "bestiary": (
+        "Conhecer a fera é metade da caçada. Estes Feitos registram o que você aprendeu "
+        "sobre as criaturas."
+    ),
+    "secrets": (
+        "Algumas verdades só aparecem para quem insiste. Estes Feitos guardam o que "
+        "estava escondido."
     ),
 }
 ACHIEVEMENTS = (
@@ -1659,7 +1696,7 @@ ACHIEVEMENT_BY_ID = {entry.achievement_id: entry for entry in ACHIEVEMENTS}
 TDO_REGION_ID = "tdo"
 ALTOS_REGION_ID = "altos"
 CONFINS_REGION_ID = "confins_do_veu"
-TDO_REGION_LABEL = "🌑 Terras do Ocaso · Nv. 1–10"
+TDO_REGION_LABEL = "🌘 Terras do Ocaso"
 ALTOS_REGION_LABEL = "🌋 Altos Cinéreos · Nv. 41–50"
 CONFINS_REGION_LABEL = "🌫️ Confins do Véu · Nv. 51–60"
 VDE_REGION_ID = "vde"
@@ -1782,13 +1819,13 @@ MATERIAL_LABELS = {
     "material.tdo.couro_escoriado": "Couro Escoriado",
     "material.tdo.erva_cinzenta": "Erva Cinzenta",
     "material.tdo.residuo_ocaso": "Resíduo do Ocaso",
-    "material.tdo.fragmento_aprimoramento_i": "Fragmento de Aprimoramento I",
+    "material.tdo.fragmento_aprimoramento_i": "Pó de Têmpera I",
     "material.vde.ferro_enredado": "Ferro Enredado",
     "material.vde.couro_musgoso": "Couro Musgoso",
     "material.vde.erva_de_turfa": "Erva de Turfa",
     "material.vde.resina_enredada": "Resina Enredada",
-    "material.vde.nucleo_fosso_raizes": "Núcleo do Fosso das Raízes",
-    "material.vde.nucleo_no_antigo": "Núcleo do Nó Antigo",
+    "material.vde.nucleo_fosso_raizes": "Raiz Funda",
+    "material.vde.nucleo_no_antigo": "Nó Vivo",
     "material.nareth.bronze_de_marco": "Bronze de Marco",
     "material.nareth.couro_de_horizonte": "Couro de Horizonte",
     "material.nareth.erva_de_vento": "Erva de Vento",
@@ -1798,26 +1835,26 @@ MATERIAL_LABELS = {
     "material.varzeas.junco_ferruginoso": "Junco Ferruginoso",
     "material.varzeas.soro_antigo": "Soro Antigo",
     "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-    "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
-    "material.varzeas.nucleo_enfermaria_afundada": "Núcleo da Enfermaria Afundada",
-    "material.varzeas.nucleo_cisterna_transferencia": "Núcleo da Cisterna de Transferência",
-    "material.varzeas.nucleo_matriz_rubra": "Núcleo da Matriz Rubra",
+    "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
+    "material.varzeas.nucleo_enfermaria_afundada": "Febre Afogada",
+    "material.varzeas.nucleo_cisterna_transferencia": "Gota Turva",
+    "material.varzeas.nucleo_matriz_rubra": "Pulso Rubro",
     "material.altos.ferro_contrapeso": "Ferro de Contrapeso",
     "material.altos.couro_escarpa": "Couro de Escarpa",
     "material.altos.liquen_pedreira": "Líquen de Pedreira",
     "material.altos.cinza_basalto": "Cinza de Basalto",
-    "material.special.altos.core.colosso_cinereo": "Núcleo do Colosso Cinéreo",
-    "material.special.altos.core.pedreira_contrapeso": "Núcleo da Pedreira do Contrapeso",
+    "material.special.altos.core.colosso_cinereo": "Peito do Colosso",
+    "material.special.altos.core.pedreira_contrapeso": "Pedra-Lastro",
     "material.tdo.catalisador_elite_v": "Catalisador de Elite V",
     "material.tdo.catalisador_elite_vi": "Catalisador de Elite VI",
-    "material.tdo.fragmento_aprimoramento_v": "Fragmento de Aprimoramento V",
-    "material.tdo.fragmento_aprimoramento_vi": "Fragmento de Aprimoramento VI",
+    "material.tdo.fragmento_aprimoramento_v": "Pó de Têmpera V",
+    "material.tdo.fragmento_aprimoramento_vi": "Pó de Têmpera VI",
     "material.confins.ferro_baliza": "Ferro de Baliza",
     "material.confins.couro_marcha": "Couro de Marcha",
     "material.confins.musgo_limiar": "Musgo de Limiar",
     "material.confins.po_referencia": "Pó de Referência",
-    "material.special.confins.core.arquivo_retorno": "Núcleo do Arquivo do Retorno",
-    "material.special.confins.core.camara_contradicoes": "Núcleo da Câmara das Contradições",
+    "material.special.confins.core.arquivo_retorno": "Folha do Retorno",
+    "material.special.confins.core.camara_contradicoes": "Eco Contrário",
 }
 # O Despertar dos Flagelos: material associado no Bestiário (nome da especificação).
 MATERIAL_LABELS.update(FLAGELO_FRAGMENT_NAMES)

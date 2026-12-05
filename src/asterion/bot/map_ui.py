@@ -8,16 +8,16 @@ Os estados (Regiões e Locais conhecidos) vêm do handler, que lê os serviços.
 from __future__ import annotations
 
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back, blocks, button, column, keyboard, narrative
+from asterion.bot.ui_format import back_home, blocks, button, column, keyboard, narrative
 
 TDO_REGION = "Terras do Ocaso"
 CHARNECA_LABEL = "Charneca da Fuligem"
 RUINS_LABEL = "Ruínas do Vigia"
 
 MAP_TEXT = (
-    "O conhecimento das terras se forma pouco a pouco, conforme caminhos, regiões e "
-    "locais são descobertos. O mapa registra aquilo que já foi conhecido e permite "
-    "acompanhar as conexões entre os lugares alcançados durante a jornada."
+    "O mapa é um couro gasto, dobrado tantas vezes que as linhas quase somem nas dobras. "
+    "Cada região que você alcança ganha um traço novo a carvão; o resto ainda é mancha e "
+    "boato. Toque num nome, e a estrada até ele se abre diante de você."
 )
 REGION_ICONS = {TDO_REGION: "🌘"}
 
@@ -53,6 +53,6 @@ def render_map(
     return Screen(
         blocks("🗺️ <b>Mapa</b>", narrative(MAP_TEXT)),
         map_image_key(region_key),
-        keyboard(*rows, back(back_callback)),
+        keyboard(*rows, *back_home(back_callback)),
         "HTML",
     )

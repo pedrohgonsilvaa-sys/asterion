@@ -514,9 +514,9 @@ MATERIAL_LABELS = {
     "material.confins.couro_marcha": "Couro de Marcha",
     "material.confins.musgo_limiar": "Musgo de Limiar",
     "material.confins.po_referencia": "Pó de Referência",
-    "material.special.confins.core.arquivo_retorno": "Núcleo do Arquivo do Retorno",
+    "material.special.confins.core.arquivo_retorno": "Folha do Retorno",
     "material.tdo.catalisador_elite_vi": "Catalisador de Elite VI",
-    "material.tdo.fragmento_aprimoramento_vi": "Fragmento de Aprimoramento VI",
+    "material.tdo.fragmento_aprimoramento_vi": "Pó de Têmpera VI",
     "material.tdo.ferro_de_fuligem": "Ferro de Fuligem",
     "material.tdo.couro_escoriado": "Couro Escoriado",
     "material.tdo.erva_cinzenta": "Erva Cinzenta",
@@ -526,25 +526,25 @@ MATERIAL_LABELS = {
     "material.vde.erva_de_turfa": "Erva de Turfa",
     "material.vde.resina_enredada": "Resina Enredada",
     "material.vde.catalisador_elite_ii": "Catalisador de Elite II",
-    "material.vde.fragmento_aprimoramento_ii": "Fragmento de Aprimoramento II",
+    "material.vde.fragmento_aprimoramento_ii": "Pó de Têmpera II",
     "material.nareth.bronze_de_marco": "Bronze de Marco",
     "material.nareth.couro_de_horizonte": "Couro de Horizonte",
     "material.nareth.erva_de_vento": "Erva de Vento",
     "material.nareth.po_de_eixo": "Pó de Eixo",
     "material.nareth.catalisador_elite_iii": "Catalisador de Elite III",
-    "material.nareth.fragmento_aprimoramento_iii": "Fragmento de Aprimoramento III",
-    "material.nareth.nucleo_arconte_invertido": "Núcleo do Arconte Invertido",
-    "material.nareth.nucleo_galerias_meridiano": "Núcleo das Galerias do Meridiano",
-    "material.nareth.nucleo_observatorio_afundado": "Núcleo do Observatório Afundado",
+    "material.nareth.fragmento_aprimoramento_iii": "Pó de Têmpera III",
+    "material.nareth.nucleo_arconte_invertido": "Coroa Invertida",
+    "material.nareth.nucleo_galerias_meridiano": "Agulha Cega",
+    "material.nareth.nucleo_observatorio_afundado": "Lente Submersa",
     "material.varzeas.ferro_de_salmoura": "Ferro de Salmoura",
     "material.varzeas.couro_de_varzea": "Couro de Várzea",
     "material.varzeas.junco_ferruginoso": "Junco Ferruginoso",
     "material.varzeas.soro_antigo": "Soro Antigo",
     "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-    "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
-    "material.varzeas.nucleo_enfermaria_afundada": "Núcleo da Enfermaria Afundada",
-    "material.varzeas.nucleo_cisterna_transferencia": "Núcleo da Cisterna de Transferência",
-    "material.varzeas.nucleo_matriz_rubra": "Núcleo da Matriz Rubra",
+    "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
+    "material.varzeas.nucleo_enfermaria_afundada": "Febre Afogada",
+    "material.varzeas.nucleo_cisterna_transferencia": "Gota Turva",
+    "material.varzeas.nucleo_matriz_rubra": "Pulso Rubro",
     "material.altos.ferro_contrapeso": "Ferro de Contrapeso",
     "material.altos.couro_escarpa": "Couro de Escarpa",
     "material.altos.liquen_pedreira": "Líquen de Pedreira",
@@ -779,6 +779,8 @@ class RoadView:
     recovery_location: str | None = None
     combat_context: str = "road"
     combat_actor_key: str | None = None
+    # Derrota: dano que o jogador causou na luta (Resumo do combate).
+    damage_dealt: int = 0
     pvpve_round_queue: bool = False
     pvpve_round_ai: bool = False
     pvpve_round_takeover: bool = False
@@ -1048,9 +1050,17 @@ class RoadService:
         return await self._travel(actor, detail[0], mode="brazier", brazier_id=brazier_id)
 
     async def rest(
-        self, actor: int, *, expected_brazier_id: str | None = None
+        self,
+        actor: int,
+        *,
+        expected_brazier_id: str | None = None,
+        acknowledge_defeat: bool = False,
     ) -> RoadView | None:
-        """Restore only this character at their currently discovered world Brazier."""
+        """Restore only this character at their currently discovered world Brazier.
+
+        ``acknowledge_defeat`` é o Descansar da tela de Derrota: confirma o resultado
+        pendente na mesma transação, para que o personagem saia da tela de Derrota.
+        """
         location: str | None = None
         async with self.sessions.begin() as s:
             c = await s.scalar(
@@ -1142,6 +1152,8 @@ class RoadService:
             # state could be mutated or resumed after the rest.
             c.hp = c.max_hp
             location = hub_location
+            if acknowledge_defeat:
+                await self._acknowledge_failed_results(s, c)
 
         view = await self.resume(actor)
         if view is None or view.location != location:
@@ -2157,7 +2169,7 @@ class RoadService:
                     if attempt is not None:
                         attempt.status = "completed"
                         attempt.state_version += 1
-                        await self._settle_exploration(s, c, attempt)
+                        await self._settle_exploration(s, c, attempt, combat=combat)
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
@@ -2427,6 +2439,34 @@ class RoadService:
             if context is not None:
                 context.result_acknowledged = True
             return await self._view_for_world(s, c, world) if world else None
+
+    async def _acknowledge_failed_results(self, s, c) -> None:
+        """Confirma as Derrotas pendentes (Desbravar, Caçada e PvPvE) de um personagem."""
+        await self.pvpve.acknowledge_defeat(s, c)
+        attempts = await s.scalars(
+            select(ExplorationAttempt)
+            .where(
+                ExplorationAttempt.character_id == c.id,
+                ExplorationAttempt.status == "failed",
+                ExplorationAttempt.result_acknowledged.is_(False),
+            )
+            .with_for_update()
+        )
+        for attempt in attempts:
+            attempt.result_acknowledged = True
+        contexts = await s.scalars(
+            select(HuntContext)
+            .join(GameActivity, HuntContext.game_activity_id == GameActivity.id)
+            .where(
+                HuntContext.character_id == c.id,
+                GameActivity.content_id.in_((HUNT_CONTENT, GROUP_HUNT_CONTENT)),
+                GameActivity.status == "failed",
+                HuntContext.result_acknowledged.is_(False),
+            )
+            .with_for_update()
+        )
+        for context in contexts:
+            context.result_acknowledged = True
 
     async def acknowledge_result(
         self, actor: int, attempt_id: UUID | None = None
@@ -3218,7 +3258,7 @@ class RoadService:
                     )
             components.append(("rune", family, 1, rune_payload))
 
-    async def _settle_exploration(self, s, c, attempt):
+    async def _settle_exploration(self, s, c, attempt, combat=None):
         if (attempt.progress or {}).get("settled"):
             return
         # O Despertar dos Flagelos §4.2: Desbravar concluído +1, uma vez por tentativa.
@@ -3228,6 +3268,11 @@ class RoadService:
             await settle_desbravar(s, c, attempt, datetime.now(UTC))
             return
         base_text = (attempt.progress or {}).get("result_text", "")
+        if combat is not None:
+            # Resumo do combate: dano que o jogador causou (não só o recebido).
+            dealt = sum(event.damage for event in combat.events if event.actor == "player")
+            if dealt:
+                base_text = f"{base_text}\n⚔️ Dano causado · {dealt}"
         if attempt.local_id in {
             ALTOS_ESCARPA_LOCATION,
             ALTOS_PONTES_LOCATION,
@@ -3341,8 +3386,7 @@ class RoadService:
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
                     receipt_lines.append(
-                        f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                        f"{bestiary_update['stage_label']}"
+                        "<code>📖 Bestiário Atualizado</code>"
                     )
                 for kind, item_id, quantity, payload in components:
                     s.add(
@@ -3472,9 +3516,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
-                        receipt_lines.append(
-                            f"📖 Bestiário · {creature_for(chosen).name} · Habitat novo"
-                        )
+                        receipt_lines.append("<code>📖 Bestiário Atualizado</code>")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -3550,7 +3592,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -3714,7 +3756,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append(f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}")
+                lines.append("<code>📖 Bestiário Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -3878,7 +3920,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append(f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}")
+                lines.append("<code>📖 Bestiário Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -4108,7 +4150,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4357,7 +4399,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4637,8 +4679,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                    f"{bestiary_update['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -4852,8 +4893,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                    f"{bestiary_update['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -5080,7 +5120,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             consolidate = True
         elif attempt.category == "resource":
@@ -5950,6 +5990,7 @@ class RoadService:
             if world is not None:
                 world.region = REGION
                 world.location = REFUGE
+            await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
         if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             return None, None
@@ -6019,7 +6060,19 @@ class RoadService:
         if world is not None:
             world.region = REGION
             world.location = recovery_location
+        if brazier_id == BRAZIER_FOR_LOCATION[REFUGE]:
+            await self._ensure_refuge_brazier(s, c)
         return BRAZIER_DETAILS[brazier_id][1], recovery_location
+
+    async def _ensure_refuge_brazier(self, s, c) -> None:
+        """Registra o Braseiro do Refúgio quando a derrota recua o personagem para lá.
+
+        O prólogo só grava o Braseiro da Estrada; sem esta linha o Descansar da tela
+        de Derrota era recusado ("descanso não está disponível neste Braseiro").
+        """
+        await self._ensure(
+            s, Brazier, character_id=c.id, brazier_id=BRAZIER_FOR_LOCATION[REFUGE]
+        )
 
     async def _settle_road_defeat(
         self, s, c, activity, combat, world, *, context=None, record=None
@@ -6199,6 +6252,23 @@ class RoadService:
             return await self._hunt_victory_view(s, c, activity)
         return await self._hunt_defeat_view(s, c, activity, context)
 
+    async def _damage_dealt(self, s, activity_id) -> int:
+        """Dano que o jogador causou na luta da atividade (lido do snapshot do combate)."""
+        from asterion.infrastructure.db.models import CombatRecord, Encounter, GameActivity
+
+        record = await s.scalar(
+            select(CombatRecord)
+            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
+            .where(Encounter.game_activity_id == activity_id)
+        )
+        if record is None:
+            return 0
+        activity = await s.get(GameActivity, activity_id)
+        fight = decode(
+            record.snapshot, record.id, activity.ruleset_version, activity.state_version
+        )
+        return sum(event.damage for event in fight.events if event.actor == "player")
+
     async def _hunt_defeat_view(self, s, c, activity, context=None):
         if context is None:
             context = await s.scalar(
@@ -6220,6 +6290,7 @@ class RoadService:
             c.id,
             _location_label(context.local_id if context is not None else None),
             activity_id=activity.id,
+            damage_dealt=await self._damage_dealt(s, activity.id),
             vigor=c.vigor,
             max_vigor=c.max_vigor,
             recovery_brazier=recovery_brazier,
@@ -7850,15 +7921,15 @@ class RoadService:
             "material.tdo.erva_cinzenta": "Erva Cinzenta",
             "material.tdo.residuo_ocaso": "Resíduo do Ocaso",
             "material.tdo.catalisador_elite_i": "Catalisador de Elite I",
-            "material.tdo.fragmento_aprimoramento_i": "Fragmento de Aprimoramento I",
+            "material.tdo.fragmento_aprimoramento_i": "Pó de Têmpera I",
             "material.nareth.catalisador_elite_iii": "Catalisador de Elite III",
-            "material.nareth.fragmento_aprimoramento_iii": "Fragmento de Aprimoramento III",
+            "material.nareth.fragmento_aprimoramento_iii": "Pó de Têmpera III",
             "material.varzeas.ferro_de_salmoura": "Ferro de Salmoura",
             "material.varzeas.couro_de_varzea": "Couro de Várzea",
             "material.varzeas.junco_ferruginoso": "Junco Ferruginoso",
             "material.varzeas.soro_antigo": "Soro Antigo",
             "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-            "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
+            "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
         }
         reward_lines = []
         for row in rows:
@@ -7887,13 +7958,25 @@ class RoadService:
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "bestiary":
-                reward_lines.append(
-                    f"📖 <b>{html_escape(str(payload.get('creature_name', 'Atualização registrada')))}</b>"
-                    f" · <code>{html_escape(str(payload.get('stage_label', payload.get('stage', 'Atualizado'))))}</code>"
-                )
+                reward_lines.append("<code>📖 Bestiário Atualizado</code>")
             else:
                 label = html_escape(str(labels.get(row.item_id, row.item_id or row.kind)))
                 reward_lines.append(f"📦 <code>{_thousands(row.quantity)} {label}</code>")
+        from asterion.infrastructure.db.models import CombatRecord, Encounter
+
+        # Resumo do combate: dano que o jogador causou (o snapshot tem os eventos da luta).
+        record = await s.scalar(
+            select(CombatRecord)
+            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
+            .where(Encounter.game_activity_id == activity.id)
+        )
+        if record is not None:
+            fight = decode(
+                record.snapshot, record.id, activity.ruleset_version, activity.state_version
+            )
+            dealt = sum(event.damage for event in fight.events if event.actor == "player")
+            if dealt:
+                reward_lines.insert(0, f"⚔️ <code>{_thousands(dealt)} de dano causado</code>")
         return RoadView(
             "hunt_victory",
             c.id,
@@ -7994,12 +8077,19 @@ class RoadService:
             c.id,
             location,
             attempt_id=attempt.id if attempt else None,
+            damage_dealt=(
+                await self._damage_dealt(s, attempt.activity_id)
+                if attempt is not None and attempt.activity_id is not None
+                else 0
+            ),
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
+            hp=c.hp,
+            max_hp=c.max_hp,
             retry_available=await self._explore_retry_available(s, c, attempt),
             recovery_brazier=(attempt.progress or {}).get("recovery_brazier"),
             recovery_location=(attempt.progress or {}).get("recovery_location"),

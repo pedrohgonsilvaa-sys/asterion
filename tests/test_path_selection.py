@@ -436,7 +436,7 @@ async def test_path_callback_flow_persists_once_and_reconnect_renders_selected_p
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
     displayed = telegram.session.make_request.call_args.args[1]
-    assert "Escolha de Caminho · Pendente" in displayed.text
+    assert "✅ <b>Provação</b> · <code>Concluída</code>" in displayed.text
 
     await dispatcher.feed_raw_update(
         telegram, callback_update("path:choose", update_id=2, actor=actor)
@@ -456,7 +456,7 @@ async def test_path_callback_flow_persists_once_and_reconnect_renders_selected_p
     )
     root = telegram.session.make_request.call_args.args[1]
     assert "Guardião · Caminho Atual" in root.text
-    assert "Escolha de Caminho · Pendente" not in root.text
+    assert "Provações de Classe" not in root.text
     current = await paths.view(actor)
     assert current.selected_path == "guardiao"
     assert current.configuration_version == 1

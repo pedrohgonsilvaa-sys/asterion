@@ -50,11 +50,85 @@ def test_panel_lists_active_nuclei_without_recommending_any():
 
 
 def test_scheduled_panel_matches_the_list_layout():
+    """Fase C3 §K: descrição da Ruptura, sem Próxima Ruptura; horários no Calendário."""
     view = PanelView("scheduled", datetime(2026, 11, 24, 23, tzinfo=UTC))
     screen = ui.render_panel(view)
-    assert screen.text.startswith("🕳️ <b>Ruptura do Véu</b>")
-    assert "🕐 <b>Próxima Ruptura</b> · <code>20:00</code>" in screen.text
-    assert _callbacks(screen) == ["wev:hub"]
+    assert screen.text.startswith("🕳️ <b>Ruptura do Véu</b>\n\n<i>Em horas marcadas, o Véu")
+    assert "Próxima Ruptura" not in screen.text
+    assert screen.image_key == "menu.ruptura"
+    assert _callbacks(screen) == ["wev:hub", "menu:back"]
+
+
+def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
+    screen = ui.render_events_menu()
+    assert screen.text.startswith("🌌 <b>Eventos</b>\n\n<i>Há dias em que Asterion")
+    assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
+        ["📅 Calendário"],
+        ["🕳️ Ruptura do Véu"],
+        ["🔥 Despertar dos Flagelos"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    assert _callbacks(screen) == ["wev:cal", "veu:hub", "flg:hub", "menu:back", "menu:back"]
+
+
+CALENDAR_INTRO = (
+    "<i>Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora "
+    "certa encontra a porta aberta.</i>"
+)
+DAY_KEYBOARD = [
+    ["SEG", "TER", "QUA", "QUI"],
+    ["SEX", "SÁB", "DOM"],
+]
+
+
+def test_calendar_shows_today_in_time_order_with_the_current_state():
+    """Fase C3 §22.2 (Alterações 2 §10.2): dia de hoje, eventos por horário, estado agora."""
+    tuesday_noon = datetime(2026, 12, 1, 15, 30, tzinfo=UTC)  # terça, 12:30 em Brasília
+    screen = ui.render_calendar(tuesday_noon)
+    assert screen.text == (
+        "📅 <b>Calendário</b>\n\n"
+        f"{CALENDAR_INTRO}\n\n"
+        "📆 <b>Terça</b>\n\n"
+        "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
+        "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
+        "🕛 12:00 às 13:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🟢 Aberta</code>\n\n"
+        "🕛 12:00 às 13:00 · 🏆 <b>Arena da Vigília</b> · <code>🟢 Aberta</code>\n\n"
+        "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b> · <code>🔴 Fechada</code>\n\n"
+        "🕗 20:00 às 21:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🔴 Fechada</code>"
+    )
+    assert screen.image_key == "world_events"
+    assert _callbacks(screen) == [
+        "wev:cal:0", "wev:cal:1", "wev:cal:2", "wev:cal:3",
+        "wev:cal:4", "wev:cal:5", "wev:cal:6", "wev:hub", "menu:back",
+    ]  # fmt: skip
+    labels = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
+    assert labels == DAY_KEYBOARD + [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
+    assert "📆 <b>Quarta</b>" in wednesday.text
+    assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
+    assert wednesday.text.endswith(
+        "⚔️ <b>Batalha de Guildas</b>\n📝 Inscrições · <code>🟡 Abertas</code>"
+    )
+
+
+def test_calendar_other_day_lists_its_events_without_state():
+    """Botão de dia: mostra o dia escolhido, em ordem de horário, sem Aberta/Fechada."""
+    screen = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=0)
+    assert screen.text == (
+        "📅 <b>Calendário</b>\n\n"
+        f"{CALENDAR_INTRO}\n\n"
+        "📆 <b>Segunda</b>\n\n"
+        "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
+        "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
+        "🕛 12:00 às 13:00 · 🏆 <b>Arena da Vigília</b>\n\n"
+        "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b>"
+    )
+    assert "Aberta" not in screen.text and "Fechada" not in screen.text
+    sunday = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=6)
+    assert sunday.text.endswith(
+        "21:00 às 22:00 · ⚔️ <b>Batalha de Guildas</b>\n📝 Inscrições"
+    )
 
 
 def test_nucleus_screen_follows_the_closed_combat_pattern():
@@ -137,4 +211,5 @@ def test_router_registers_every_callback_family_used_by_the_screens():
     from asterion.bot.world_event_veu_handlers import veu_event_router
 
     router = veu_event_router(object(), object(), {})
-    assert len(router.callback_query.handlers) == 8  # wev:hub, hub, back, n, a, ta, t, p
+    # wev:hub, wev:cal, hub, back, n, a, ta, t, p
+    assert len(router.callback_query.handlers) == 9

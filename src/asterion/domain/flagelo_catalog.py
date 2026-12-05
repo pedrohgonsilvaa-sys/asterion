@@ -109,7 +109,7 @@ REGION_BASICS: dict[str, tuple[str, str, str, str]] = {
         "material.confins.po_referencia",
     ),
 }
-# Catalisador de Elite e Fragmento de Aprimoramento do Grau (os já existentes no Crafting).
+# Catalisador de Elite e Pó de Têmpera do Grau (os já existentes no Crafting).
 REGION_UPGRADE_MATERIALS: dict[str, tuple[str, str]] = {
     "tdo": ("material.tdo.catalisador_elite_i", "material.tdo.fragmento_aprimoramento_i"),
     "vde": ("material.vde.catalisador_elite_ii", "material.vde.fragmento_aprimoramento_ii"),

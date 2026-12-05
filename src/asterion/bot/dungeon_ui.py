@@ -28,9 +28,9 @@ from asterion.bot.ui_format import (
     back,
     blocks,
     button,
-    column,
     mono,
     narrative,
+    options,
     reward_html,
     rewards,
 )
@@ -39,6 +39,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
+from asterion.domain.item_names import material_emoji
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -63,16 +64,83 @@ FAMILY_KEYS = {
 FAMILY_BY_KEY = {key: family for family, key in FAMILY_KEYS.items()}
 FAMILY_CALLBACKS = {family: f"dungeon:m:{key}" for family, key in FAMILY_KEYS.items()}
 FAMILY_EMOJI = {"dungeon.tdo.cripta_ocaso": "⛓️", "dungeon.tdo.galerias_vigia": "🏛️"}
-DUNGEONS_TITLE = "⛓️ <b>Masmorras</b>"
+DUNGEONS_TITLE = "🗝️ <b>Masmorras</b>"
+# Fase C2 (moldes aprovados 2026-12-04): narração conforme as Masmorras conhecidas.
+DUNGEONS_NONE_TEXT = (
+    "Debaixo da cinza há portas que ninguém abre há muito tempo, mas você ainda não encontrou "
+    "nenhuma. Elas não se mostram a quem só passa pela estrada: aparecem para quem desbrava, "
+    "cedo ou tarde, quando o chão cede um pouco mais que o normal."
+)
+DUNGEONS_ONE_TEXT = (
+    "Você já sabe onde fica uma das portas. Ela continua lá, fechada sob a cinza, guardando o "
+    "que ninguém veio buscar. Outras devem existir, à espera de quem tenha coragem de procurar."
+)
 DUNGEONS_TEXT = (
-    "Alguns caminhos não foram feitos para serem encontrados. Entre ruínas esquecidas e "
-    "estruturas consumidas pelo tempo, antigas entradas ainda conduzem às profundezas do Ocaso."
+    "Você conhece mais de um caminho para baixo. Cada porta guarda um silêncio diferente, e "
+    "nenhuma delas promete volta. Escolha qual escuridão vai enfrentar hoje."
 )
 DUNGEON_INTRO_TEXT = (
     "Uma passagem esquecida conduz para além das trilhas conhecidas. O ar muda à medida que "
     "avança. As paredes guardam marcas de quem esteve aqui antes — e nem todas parecem ter "
     "partido."
 )
+# Tela antes de entrar: narração própria de cada Masmorra (1 base; variantes na Fase D).
+DUNGEON_ENTRY_TEXT = {
+    "dungeon.tdo.cripta_ocaso": (
+        "Uma escada de pedra desce para o escuro sob a cinza. Do fundo sobe um cheiro de "
+        "fuligem velha e de nomes que alguém quis apagar. Lá embaixo, algo ainda revira as "
+        "cinzas."
+    ),
+    "dungeon.tdo.galerias_vigia": (
+        "Sob as Ruínas do Vigia, uma porta estreita espera fechada, limpa demais para um lugar "
+        "abandonado. Do outro lado não há som nenhum, só a certeza de que tudo ali dentro "
+        "continua em ordem, à espera de alguém para vigiar."
+    ),
+    "dungeon.vde.fosso_raizes": (
+        "A Mata Suspensa se abre num vazio sem fundo, cruzado por raízes esticadas como cordas. "
+        "Uma passarela velha desce entre elas, marcada por quem passou antes. Nem todos deixaram "
+        "marca na volta."
+    ),
+    "dungeon.vde.santuario_no_antigo": (
+        "No fundo do Claustro das Raízes, pedra lavrada e raiz viva disputam a mesma entrada, e "
+        "nenhuma das duas cede. O que elas apertam lá dentro ainda tem quem o proteja."
+    ),
+    "dungeon.nareth.galerias_meridiano": (
+        "Uma comporta antiga nos Canais Secos guarda a descida. Abaixo da planície, trilhos e "
+        "tubos correm em linhas retas demais, e quem entra percebe tarde que todo corredor volta "
+        "ao ponto de partida."
+    ),
+    "dungeon.nareth.observatorio_afundado": (
+        "Uma escada inclinada desce do Observatório do Eixo para uma pedra que perdeu o prumo. "
+        "Lá embaixo, marcas de medição cobrem as paredes, e nenhuma concorda com a outra."
+    ),
+    "dungeon.varzeas.enfermaria_afundada": (
+        "Nos Brejos do Pulso, uma porta baixa deixa escapar água parada e cheiro de remédio "
+        "velho. Lá dentro, leitos de pedra esperam em fila. Ninguém que entrou ali recebeu alta."
+    ),
+    "dungeon.varzeas.cisterna_transferencia": (
+        "Um duto largo nas Galerias de Transferência pulsa sob a sua mão. Do outro lado, bombas "
+        "estalam dentro das paredes e um líquido rubro corre por canais que ninguém desligou."
+    ),
+    "dungeon.altos.pedreira_contrapeso": (
+        "Uma rampa de arrasto desce das Pedreiras Suspensas até o corte. Guindastes rangem sobre "
+        "o vazio, e cabos grossos ainda se movem, cumprindo um trabalho que ninguém mandou parar."
+    ),
+    "dungeon.altos.bastilha_profunda": (
+        "Uma escada fria desce da Bastilha de Carga. Nas paredes, placas de ordem mandam abrir e "
+        "mandam fechar a mesma passagem. Nenhuma foi revogada, e lá embaixo algo ainda obedece a "
+        "todas."
+    ),
+    "dungeon.confins.arquivo_retorno": (
+        "Nas Estradas Ausentes, uma porta de registro guarda os nomes de quem partiu e de quem "
+        "voltou. Alguns nomes aparecem duas vezes. Antes de entrar, você se pergunta se o seu já "
+        "está lá."
+    ),
+    "dungeon.confins.camara_contradicoes": (
+        "Do Nó Central, um corredor leva a uma câmara onde cada parede afirma uma coisa e a "
+        "vizinha afirma o oposto. Lá dentro, toda certeza que você trouxer vai ser posta à prova."
+    ),
+}
 # Feito de primeira conclusão de cada Masmorra (knowledge_catalog). Sem Feito: sem linha.
 FIRST_CLEAR_FEATS = {
     "dungeon.tdo.cripta_ocaso": "Silêncio entre os Nomes",
@@ -134,7 +202,7 @@ def _reward(line: str, view: DungeonView) -> str:
     family = DUNGEON_FAMILIES.get(view.family_id)
     if family is not None and line.startswith(f"📦 {family.core_name} · "):
         quantity = line.rsplit("· ", 1)[-1]
-        return f"🧱 {mono(f'{quantity} {family.core_name}')}"
+        return f"{material_emoji(family.core_name)} {mono(f'{quantity} {family.core_name}')}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
         return f"📜 {mono(f'1 Receita · {name}')}"
@@ -142,15 +210,18 @@ def _reward(line: str, view: DungeonView) -> str:
 
 
 def _list(view: DungeonView) -> Screen:
-    options = [
+    if not view.known_dungeons:
+        return _none()
+    buttons = [
         button(f"{_emoji(family_id)} {name}", FAMILY_CALLBACKS.get(family_id, "dungeon:known"))
         for family_id, name, *_ in view.known_dungeons
         if family_id in FAMILY_CALLBACKS
     ]
+    text = DUNGEONS_ONE_TEXT if len(buttons) == 1 else DUNGEONS_TEXT
     return Screen(
-        blocks(DUNGEONS_TITLE, narrative(DUNGEONS_TEXT)),
+        blocks(DUNGEONS_TITLE, narrative(text)),
         "dungeon_crypt",
-        _kb(*column(*options), back("adv:hub"), _main_menu()),
+        _kb(*options(buttons), back("adv:hub"), _main_menu()),
         "HTML",
     )
 
@@ -199,16 +270,20 @@ def _closed(view: DungeonView, title: str, key: str) -> Screen:
     )
 
 
+def _none() -> Screen:
+    return Screen(
+        blocks(DUNGEONS_TITLE, narrative(DUNGEONS_NONE_TEXT)),
+        "dungeon_crypt",
+        _kb(back("adv:hub"), _main_menu()),
+        "HTML",
+    )
+
+
 def _render_dungeons(view: DungeonView) -> Screen:
     if view.kind == "known":
         return _list(view)
     if view.kind in {"empty", "hidden"}:
-        return Screen(
-            blocks(DUNGEONS_TITLE, "Nenhuma Masmorra conhecida."),
-            "dungeon_crypt",
-            _kb(back("adv:hub"), _main_menu()),
-            "HTML",
-        )
+        return _none()
     if view.kind == "detail":
         key = FAMILY_KEYS.get(view.family_id)
         if key is None:
@@ -218,7 +293,11 @@ def _render_dungeons(view: DungeonView) -> Screen:
                 _kb(back("dungeon:known")),
             )
         return Screen(
-            blocks(_dungeon_title(view), narrative(DUNGEON_INTRO_TEXT), _notice(view)),
+            blocks(
+                _dungeon_title(view),
+                narrative(DUNGEON_ENTRY_TEXT.get(view.family_id, DUNGEON_INTRO_TEXT)),
+                _notice(view),
+            ),
             "dungeon_crypt",
             _kb(
                 [

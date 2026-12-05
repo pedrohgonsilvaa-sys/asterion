@@ -85,6 +85,8 @@ _MENU_ART = {
     "menu.loja_pessoal": "menu_loja_pessoal",
     "menu.guilda": "menu_guilda",
     "menu.configuracoes": "menu_configuracoes",
+    "menu.codice": "menu_codice",
+    "menu.beneficios": "menu_beneficios",
     "menu.codice.bestiario": "menu_codice_bestiario",
     "menu.codice.mundo": "menu_codice_mundo",
     "menu.codice.locais": "menu_codice_locais",

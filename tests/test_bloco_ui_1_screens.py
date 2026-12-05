@@ -60,12 +60,12 @@ def test_bars_have_ten_segments():
     assert len(bar(0, 100, "🟨")) == 10
 
 
-def test_rewards_block_has_no_blank_line_plus_or_multiplier():
+def test_rewards_block_has_blank_line_and_no_plus_or_multiplier():
     block = rewards(["✨ <code>320 XP</code>", "🪙 <code>3 Coroas</code>"])
-    assert block == "🎁 <b>Recompensas:</b>\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
+    assert block == "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     assert reward_html("✨ XP · 1.234") == "✨ <code>1.234 XP</code>"
     assert reward_html("🪙 Coroas · 80") == "🪙 <code>80 Coroas</code>"
-    assert reward_html("📦 Ferro de Fuligem · 3") == "📦 <code>3 Ferro de Fuligem</code>"
+    assert reward_html("📦 Ferro de Fuligem · 3") == "🧲 <code>3 Ferro de Fuligem</code>"
     for line in VICTORY_REWARD_LINES:
         assert "+" not in line and "x3" not in line.lower()
 
@@ -118,12 +118,13 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
         ["⚔️ Darian", "⚒️ Thorin"],
         ["🧪 Sila", "🎖️ Vael"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
-    # Decisão do autor 2026-11-29: o Refúgio volta ao Desbravar.
+    # Fase C2: o Refúgio volta à ⛰️ Aventura (antes disparava um Desbravar).
     # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:sila", "refuge:vael", "tdo:explore",
+        "refuge:sila", "refuge:vael", "adv:hub", "menu:back",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -171,7 +172,7 @@ def test_explore_discovery_mold():
     )
     assert screen.text.startswith("🌫️ <b>Charneca da Fuligem</b>\n\n<i>Depois de atravessar")
     assert (
-        "🎁 <b>Recompensas:</b>\n🗺️ <b>Descoberta da Charneca da Fuligem</b>\n"
+        "🎁 <b>Recompensas:</b>\n\n🗺️ <b>Descoberta da Charneca da Fuligem</b>\n"
         "✨ <code>120 XP</code>"
     ) in screen.text
     assert screen.image_key == location_key("Charneca da Fuligem")
@@ -192,7 +193,7 @@ def test_hunt_victory_and_defeat_molds():
         )
     )
     assert victory.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>120 XP</code>\n🪙 <code>80 Coroas</code>" in (
         victory.text
     )
     assert _labels(victory) == [["⚔️ Desbravar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
@@ -234,7 +235,7 @@ def test_prologue_specific_corrections():
     ]
     assert "…" not in render_scene("rastros").text
     purse = render_scene("destrocos", show_objects=True)
-    assert "🎁 <b>Recompensas:</b>\n🪙 <code>18 Coroas</code>" in purse.text
+    assert "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>" in purse.text
 
 
 def test_creation_review_and_class_texts_are_objective():
@@ -266,19 +267,29 @@ def test_weapon_training_lists_class_families_and_family_shows_canonical_terms()
         ),
     )
     root = render_weapon_trainer(view)
-    assert _labels(root) == [["🏹 Arcos", "🗡️ Espadas"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    # Só famílias que a Classe pode aprender e ainda não tem; a dominada (Arcos) não aparece.
+    assert _labels(root) == [
+        ["🗡️ Espadas"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     assert "Coroas" not in root.text
+    assert "Proficiências" not in root.text
     family = render_weapon_family(view, ProficiencyFamily.SWORDS)
     assert "⭐" not in family.text and "Nível" not in family.text
     assert "Darian pousa duas lâminas" in family.text
-    assert "💰 <b>Custo</b> · <code>" in family.text and "1.500" not in family.text
-    assert _labels(family) == [["⚔️ Adquirir Proficiência"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert "🪙 <b>Custo</b> · <code>" in family.text and "1.500" not in family.text
+    assert "⚔️ <b>Armas</b> · <code>Espada</code>" in family.text
+    assert _labels(family) == [["📜 Adquirir Proficiência"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     owned = render_weapon_family(view, ProficiencyFamily.BOWS)
-    assert "📜 <b>Proficiência</b> · <code>Adquirida</code>" in owned.text
+    assert "📜 <b>Proficiência</b> · <code>Dominada</code>" in owned.text
     assert _labels(owned) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    refused = render_weapon_family(view, ProficiencyFamily.ARCANE_FOCI)
+    assert "Darian olha para o cajado" in refused.text and "Custo" not in refused.text
+    assert _labels(refused) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     shield = render_weapon_family(view, ProficiencyFamily.SHIELD)
     assert shield.text.startswith("🛡️ <b>Treinamento de Escudos</b>")
-    assert _labels(shield)[0] == ["🛡️ Adquirir Proficiência"]
+    assert _labels(shield)[0] == ["📜 Adquirir Proficiência"]
 
 
 def test_armor_training_uses_canonical_terms():
@@ -292,13 +303,16 @@ def test_armor_training_uses_canonical_terms():
         True,
         tuple(ArmorTrainerEntry(t, t.armor_class == "veste") for t in ARMOR_TERMS.values()),
     )
+    # Veste dominada não ganha botão; 3 restantes: par + um sozinho, depois Retornar/Menu.
     assert _labels(render_armor_trainer(view)) == [
-        ["👘 Vestes", "🥋 Leve"], ["🦺 Média", "⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
+        ["🥋 Leve", "🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
-    assert "💰 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
-    assert "Adquirida" in render_armor_class(view, "veste").text
+    assert "🪙 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
+    assert "⚡️ <b>Esquiva</b> · <code>+0,5%</code>" in media.text
+    assert "💢 <b>Bloqueio</b> · <code>+0,5%</code>" in media.text
+    assert "Dominada" in render_armor_class(view, "veste").text
 
 
 # ---- §5 Masmorras -------------------------------------------------------------------
@@ -331,9 +345,9 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
             **base,
         )
     )
+    # Fase C2: 2 Masmorras (par) lado a lado.
     assert _labels(known) == [
-        ["⛓️ Cripta do Ocaso"],
-        ["🏛️ Galerias do Vigia"],
+        ["⛓️ Cripta do Ocaso", "🏛️ Galerias do Vigia"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
@@ -342,7 +356,7 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>1.200 XP</code>\n🪙 <code>300 Coroas</code>" in (
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>1.200 XP</code>\n🪙 <code>300 Coroas</code>" in (
         done.text
     )
     # Recompensas só na conclusão: nenhum encontro intermediário mostra recompensa.

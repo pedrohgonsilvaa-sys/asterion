@@ -88,9 +88,10 @@ ADVENTURE_ENTRY = "adv:hub"
 
 
 ADVENTURE_TEXT = (
-    "As Terras do Ocaso guardam caminhos que você ainda não percorreu. À medida que avança, "
-    "novas trilhas, lugares esquecidos e perigos ocultos podem surgir diante de você. Cada "
-    "caminho leva a uma nova parte da jornada."
+    "Além dos muros do Refúgio, a cinza cobre tudo por igual: estrada, ruína e osso. Há "
+    "trilhas que só aparecem para quem insiste em caminhar, portas que esperam debaixo da "
+    "terra e coisas que espreitam entre uma coisa e outra. Cada passo para fora é uma escolha, "
+    "e as Terras do Ocaso não esquecem quem as atravessa."
 )
 
 
@@ -110,16 +111,16 @@ def render_adventure(region_key: str | None = None) -> Screen:
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
-    from asterion.bot.ui_format import back, blocks, button, keyboard, narrative
+    from asterion.bot.ui_format import back_home, blocks, button, keyboard, narrative
 
     return Screen(
-        blocks("<b>⛰️ Aventura</b>", narrative(ADVENTURE_TEXT)),
+        blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
-            [button("🌒 Refúgio do Ocaso", "refuge:local")],
-            back("menu:back"),
+            [button("🌘 Refúgio do Ocaso", "refuge:local")],
+            *back_home("menu:back"),
         ),
         "HTML",
     )
@@ -174,9 +175,8 @@ def render_world(view: WorldView) -> Screen:
         ("🏰 Guilda", "guild:root"),
         ("🏟️ Arena", "pvp:hub"),
         ("🏪 Mercado", "mkt:root"),
-        ("🏆 Classificação", "pvp:rank"),
+        ("🏆 Classificação", "rk:root"),
         ("📖 Códice", "knowledge:codex"),
-        ("📅 Calendário", "calendar:root"),
         ("🎁 Benefícios", "bn:root"),
         ("🌐 Comunidade", "community:open"),
         ("⚙️ Configurações", "settings:root"),
@@ -211,7 +211,7 @@ REFUGE_MENU = (
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
-    (("🏆 Classificação", "rank:level"), ("🎁 Benefícios", "bn:root")),
+    (("🏆 Classificação", "rk:root"), ("🎁 Benefícios", "bn:root")),
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
 )
 
@@ -365,6 +365,7 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
 
 
 FLAGELO_BUTTON = ("🔥 Despertar", "flg:hub")
+FLAGELO_FIGHT = "flg:enter"
 
 
 def refuge_menu_keyboard(
@@ -379,9 +380,10 @@ def refuge_menu_keyboard(
         )
         if flagelo_awake and pair[0][1] == "pvp:hub":
             # Decisão do autor 2026-11-29 §2: sozinho numa linha, logo após Arena/Guilda.
-            # Leva ao hub do evento (barras, status e acesso ao combate).
+            # Auditoria visual 2026-12-03: o nome do Flagelo leva direto ao combate (entra
+            # ou volta a ele); o hub continua acessível pelo menu de Eventos.
             rows.append(
-                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_BUTTON[1])]
+                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_FIGHT)]
             )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

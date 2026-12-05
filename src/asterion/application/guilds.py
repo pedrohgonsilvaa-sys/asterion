@@ -205,6 +205,7 @@ class GuildApplicationView:
     guild_symbol: str = DEFAULT_GUILD_SYMBOL
     member_count: int = 0
     capacity: int = 0
+    resolved_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1689,6 +1690,7 @@ class GuildService:
             guild_symbol=guild.symbol or DEFAULT_GUILD_SYMBOL,
             member_count=await self._member_count(session, guild.id),
             capacity=_capacity(guild),
+            resolved_at=application.resolved_at,
         )
 
 

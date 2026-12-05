@@ -102,7 +102,7 @@ from asterion.bot.world_ui import (
     render_world,
 )
 from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
-from asterion.domain.weapon_proficiency import ProficiencyFamily, learnable_families
+from asterion.domain.weapon_proficiency import ProficiencyFamily
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
 
@@ -175,10 +175,36 @@ def world_router(
     tdo_explore: TdoExploreService | None = None,
     refuge_hud: RefugeHudLoader | None = None,
     guilds: GuildService | None = None,
+    trainers: tuple | None = None,
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
+
+    async def trainings_done(actor: int) -> tuple[frozenset[str], bool]:
+        """Categorias de Darian já esgotadas (armas, armaduras, escudos) e se as três estão prontas.
+
+        ``trainers`` é (WeaponTrainerService, ArmorTrainerService). Escudo só conta se a Classe
+        pode aprendê-lo; sem ele na lista, não entra na conta.
+        """
+        if trainers is None:
+            return frozenset(), False
+        weapon_service, armor_service = trainers
+        weapon_view = await weapon_service.view(actor)
+        armor_view = await armor_service.view(actor)
+        if weapon_view is None or armor_view is None:
+            return frozenset(), False
+        weapons = [e for e in weapon_view.entries if e.family != ProficiencyFamily.SHIELD]
+        shields = [e for e in weapon_view.entries if e.family == ProficiencyFamily.SHIELD]
+        done: set[str] = set()
+        if weapons and all(e.owned for e in weapons):
+            done.add("weapons")
+        if armor_view.entries and all(e.owned for e in armor_view.entries):
+            done.add("armor")
+        if shields and all(e.owned for e in shields):
+            done.add("shield")
+        all_done = {"weapons", "armor"} <= done and (not shields or "shield" in done)
+        return frozenset(done), all_done
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
@@ -480,17 +506,35 @@ def world_router(
 
     @router.callback_query(F.data.regexp(r"^world:rest:[a-zA-Z0-9_.-]{1,64}$"))
     async def rest_at_permanent_brazier(query: CallbackQuery):
-        if await foreground(query):
+        # Descansar da tela de Derrota: o resultado pendente não bloqueia o botão;
+        # o descanso o confirma e leva o personagem à ⚔️ Aventura.
+        pending = await road.resume(query.from_user.id) if road is not None else None
+        from_defeat = pending is not None and pending.kind in {"exploration", "hunt_defeat"} and bool(
+            pending.recovery_brazier
+        )
+        if not from_defeat and await foreground(query):
             await query.answer()
             return
         brazier_id = (query.data or "").removeprefix("world:rest:")
         view = (
-            await road.rest(query.from_user.id, expected_brazier_id=brazier_id)
+            await road.rest(
+                query.from_user.id,
+                expected_brazier_id=brazier_id,
+                acknowledge_defeat=from_defeat,
+            )
             if road is not None
             else None
         )
         if view is not None and isinstance(query.message, Message):
             await query.answer()
+            if from_defeat and view.location in HUB_LOCATION_LABELS:
+                await present(
+                    query.message,
+                    render_adventure(region_key_of(view.location)),
+                    images,
+                    edit=True,
+                )
+                return
             local_screen = await current_local_screen(query.from_user.id, view)
             await present(
                 query.message,
@@ -560,9 +604,8 @@ def world_router(
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data == "refuge:darian":
-            screen = render_darian(
-                shields=ProficiencyFamily.SHIELD in learnable_families(view.character_class)
-            )
+            done, all_done = await trainings_done(query.from_user.id)
+            screen = render_darian(done, all_done)
         elif data == "refuge:alda":
             screen = render_alda()
         elif data == "refuge:oren":
@@ -978,9 +1021,14 @@ def world_router(
         else:
             warehouse_item_origin.pop(actor, None)
 
+    # Último filtro (e página) que o jogador escolheu: o Retornar do detalhe de um
+    # item volta para ele, e não para a categoria do item.
+    inventory_filter: dict[int, tuple[str, int]] = {}
+
     @router.callback_query(F.data == "inventory:root")
     async def inventory_root(query: CallbackQuery):
         warehouse_from_refuge.discard(query.from_user.id)
+        inventory_filter[query.from_user.id] = ("all", 0)
         await query.answer()
         if inventory is None or not isinstance(query.message, Message):
             return
@@ -1002,10 +1050,24 @@ def world_router(
             return
         parts = (query.data or "").split(":")
         category = parts[2] if len(parts) > 2 else ""
+        page = _callback_page(query.data)
+        inventory_filter[query.from_user.id] = (category, page)
         view = await inventory.category(query.from_user.id, category)
         if view is not None:
-            screen = render_inventory(view, _callback_page(query.data))
+            screen = render_inventory(view, page)
             await present(query.message, screen, images, edit=True)
+
+    @router.callback_query(F.data == "inventory:back")
+    async def inventory_back(query: CallbackQuery):
+        """Retornar do detalhe de um item: volta ao filtro escolhido pelo jogador."""
+        warehouse_from_refuge.discard(query.from_user.id)
+        await query.answer()
+        if inventory is None or not isinstance(query.message, Message):
+            return
+        category, page = inventory_filter.get(query.from_user.id, ("all", 0))
+        view = await inventory.category(query.from_user.id, category)
+        if view is not None:
+            await present(query.message, render_inventory(view, page), images, edit=True)
 
     @router.callback_query(F.data.startswith("inventory:consumable:"))
     async def inventory_consumable(query: CallbackQuery):

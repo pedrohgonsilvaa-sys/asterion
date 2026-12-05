@@ -11,6 +11,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.item_lines import equipment_name, item_icon, list_item, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
+    back_home,
     keycap,
     mono,
     numeric_rows,
@@ -22,6 +23,7 @@ from asterion.domain.item_descriptions import (
     RUNE_DESCRIPTION,
     material_description,
 )
+from asterion.domain.item_names import consumable_emoji, material_emoji
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -122,17 +124,17 @@ CONSUMABLE_DETAILS = {
     "healing": (
         "❤️ Cura · 22% HP Máximo",
         "🎯 Alvo · Próprio",
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
     "purification": (
         "✨ Purificação · 1 Efeito Negativo",
         "🎯 Alvo · Próprio",
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
     "antidote": (
         "☣️ Antídoto · 1 DoT",
         "🎯 Alvo · Próprio",
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
     "vigor": (
         "⚡ Vigor · +25%",
@@ -143,7 +145,7 @@ CONSUMABLE_DETAILS = {
         "🔰 Barreira · 12% do HP Máximo",
         "⏳ Duração · 2T",
         "🎯 Alvo · Próprio",
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
     "dispeller": (
         "✨ Dissipação · 1 Efeito Positivo Removível",
@@ -152,7 +154,7 @@ CONSUMABLE_DETAILS = {
             "ℹ️ Efeitos acumuláveis perdem 1 Acúmulo. "
             "Efeitos protegidos ou não removíveis não são opções válidas."
         ),
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
     "warding": (
         "🛡️ Resguardo · 2T · 1 Carga",
@@ -161,7 +163,7 @@ CONSUMABLE_DETAILS = {
             "ℹ️ O Dano Direto associado continua normalmente. Não bloqueia Controle Rígido, fases, "
             "mecânicas fixas ou efeitos protegidos."
         ),
-        "⚔️ Uso · Somente em Combate PvE",
+        "⚔️ Uso · Combate PvE",
     ),
 }
 
@@ -199,9 +201,17 @@ def page_buttons(page: int, pages: int, prefix: str) -> list[list[InlineKeyboard
 # UI aprovada (Inventário, Entregas Pendentes e Armazém).
 INVENTORY_TITLE = "💼 Inventário"
 INVENTORY_TEXT = (
-    "Cada item encontrado permanece registrado no inventário enquanto estiver sob posse "
-    "do aventureiro."
+    "Tudo o que você carrega pela estrada: o aço, os frascos, as lascas de coisas mortas. "
+    "A bolsa tem fundo, mas não é infinita, e cada espaço ocupado é uma escolha."
 )
+# Filtro vazio: um aviso só, sem negrito (molde C1 §3).
+EMPTY_FILTER_WARNINGS = {
+    "all": "⚠️ Sua bolsa está vazia. O que você encontrar pela estrada aparece aqui.",
+    "equipment": "⚠️ Você não carrega nenhum Equipamento fora do corpo.",
+    "consumables": "⚠️ Você não carrega nenhum Consumível agora.",
+    "materials": "⚠️ Você não carrega nenhum Material agora.",
+    "runes": "⚠️ Você não carrega nenhuma Runa agora.",
+}
 PENDING_TITLE = "📦 Entregas Pendentes"
 PENDING_TEXT = (
     "Itens recebidos durante a jornada permanecem aqui quando não podem ser enviados "
@@ -219,6 +229,9 @@ FILTER_LABELS = {
     "runes": "Runas",
 }
 # MD 02: o filtro ativo não tem botão; os demais ficam em duas colunas, na ordem abaixo.
+# Retornar do detalhe de um item: volta ao último filtro escolhido pelo jogador.
+INVENTORY_BACK = "inventory:back"
+
 # ``category`` identifica o filtro; Entregas e Armazém são acessos, nunca o filtro ativo.
 FILTER_BUTTONS = (
     ("all", "📋 Todos", "inventory:category:all"),
@@ -350,7 +363,7 @@ def render_item_list(
 
 def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     """Detalhe do Material (§6): Grau, Quantidade, Tipo e Vínculo; ação Guardar."""
-    icon = MATERIAL_META.get(entry.key, ("🧱", ""))[0]
+    icon = material_emoji(entry.title, MATERIAL_META.get(entry.key, ("🧱", ""))[0])
     description = MATERIAL_DESCRIPTIONS.get(entry.key) or material_description(entry.key)
     grade = material_grade(entry)
     amounts = [
@@ -372,8 +385,7 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
                 discard_button("material", source),
             ]
         )
-    back = "inventory:category:materials" + (f":{page}" if page else "")
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data=back)])
+    rows.extend(back_home(INVENTORY_BACK))
     return Screen(
         _blocks(
             f"{icon} <b>{escape(entry.title)}</b>",
@@ -401,7 +413,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     listing = (
         "\n".join(inventory_line(entry) for entry in entries)
         if entries
-        else "Nenhum item neste filtro."
+        else EMPTY_FILTER_WARNINGS[category]
     )
     header = "\n".join(
         (
@@ -413,7 +425,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     rows = inventory_item_buttons(entries)
     rows.extend(filter_rows(category))
     rows.append(page_nav(page, pages, lambda target: f"inventory:category:{category}:{target}"))
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="character:root")])
+    rows.extend(back_home("character:root"))
     return Screen(
         _blocks(
             f"<b>{INVENTORY_TITLE}</b>", f"<i>{escape(INVENTORY_TEXT)}</i>", header, listing
@@ -469,7 +481,7 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
         _field("📦", "Quantidade", entry.quantity),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
-    rows = [[InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:category:runes")]]
+    rows = back_home(INVENTORY_BACK)
     return Screen(
         _blocks(
             f"🔷 <b>{escape(entry.title)}</b>",
@@ -513,26 +525,23 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
         )
     if stack_id := material_source(entry):
         rows.append([discard_button("consumable", stack_id)])
-    rows.append(
-        [
-            InlineKeyboardButton(
-                text="↩️ Retornar",
-                callback_data="inventory:category:consumables",
-            )
-        ]
-    )
+    rows.extend(back_home(INVENTORY_BACK))
+    # Molde C1 §4: efeito e alvo | Grau, Quantidade, Uso e Tipo.
+    usage = [line for line in effects if "<b>Uso</b>" in line]
+    effects = [line for line in effects if "<b>Uso</b>" not in line]
     return Screen(
         _blocks(
-            f"🧪 <b>{escape(entry.title)}</b>",
+            f"{consumable_emoji(entry.title)} <b>{escape(entry.title)}</b>",
             f"<i>{escape(description)}</i>" if description else None,
             "\n".join(effects),
             "\n".join(
                 (
                     _field("✨", "Grau", grade),
                     _field("📦", "Quantidade", entry.quantity),
+                    *usage,
+                    _field("🧪", "Tipo", f"Consumível · {label}"),
                 )
             ),
-            _field("🧪", "Tipo", f"Consumível · {label}"),
         ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=rows),

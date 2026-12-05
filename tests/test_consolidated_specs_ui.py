@@ -47,7 +47,10 @@ from asterion.bot.doctrines_ui import (
     render_talent_page,
 )
 from asterion.bot.inventory_ui import render_material_detail
+from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
+from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import SENTINEL_ART_IDS, VIGIA_ART_IDS
+from asterion.domain.talent_texts import TALENT_EMOJI
 from asterion.domain.talents import TALENTS_BY_CLASS, talent_points_at_level
 from asterion.infrastructure.db.models import Character, CharacterTalentChoice
 from tests.test_character_surfaces_telegram import _button, _last_screen
@@ -118,48 +121,53 @@ def test_doctrine_root_lists_system_names_and_the_registered_active_one():
         _doctrine("Doutrina III"),
     )
     screen = render_doctrine_root(_collection(*doctrines))
-    assert screen.text == (
-        "<b>🗂️ Doutrinas</b>\n\n<i>Crie e mantenha diferentes configurações para usar em "
-        "diferentes situações. Cada Doutrina reúne seus Equipamentos, Artes e Talentos em "
-        "uma única build.</i>\n\n<b>📜 Lista de Doutrinas</b>\n\n"
-        "#1 ⛔️ <b>Doutrina I</b>\n#2 ✅ <b>Doutrina II</b> · <code>Ativada</code>\n"
-        "#3 ⛔️ <b>Doutrina III</b>"
+    assert screen.text.startswith("<b>🗂️ Doutrinas</b>\n\n<i>Ninguém enfrenta uma cripta")
+    assert screen.text.endswith(
+        "📜 <b>Lista de Doutrinas:</b>\n\n"
+        "🚫 <b>Doutrina I</b>\n✅ <b>Doutrina II</b>\n🚫 <b>Doutrina III</b>"
     )
-    assert _labels(screen) == [["1️⃣", "2️⃣", "3️⃣"], ["↩️ Retornar"]]
+    assert _labels(screen) == [
+        ["🚫 Doutrina I"],
+        ["✅ Doutrina II"],
+        ["🚫 Doutrina III"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     assert all(
-        button.callback_data.startswith("doc:d:")
-        for button in screen.keyboard.inline_keyboard[0]
+        row[0].callback_data.startswith("doc:d:") for row in screen.keyboard.inline_keyboard[:3]
     )
 
 
 def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     inactive = _doctrine("Doutrina I")
     first = render_doctrine_detail(_collection(inactive), inactive)
-    assert first.text.startswith(
-        "<b>🗂️ Doutrina I</b>\n\n<i>Esta Doutrina reúne uma configuração independente"
-    )
-    assert "⛔️ <b>Status</b> · <code>Inativa</code>\n📄 <b>Página</b> · <code>1/2</code>" in (
+    assert first.text.startswith("<b>🗂️ Doutrina I</b>\n\n<i>Uma maneira de lutar guardada")
+    assert "🚫 <b>Status</b> · <code>Inativa</code>\n📄 <b>Página</b> · <code>1/3</code>" in (
         first.text
     )
-    assert "✋ <b>Principal</b> · Vazio\n\n🤚 <b>Secundária</b> · Vazio" in first.text
-    assert "🧿 <b>Artes</b>\n➖ Vazio\n➖ Vazio\n➖ Vazio" in first.text
-    assert _labels(first) == [["✅ Ativar", "✏️ Editar"], ["▶️ Próxima"], ["↩️ Retornar"]]
+    assert "✋ <b>Principal:</b>\n🚫 Vazio\n\n🤚 <b>Secundária:</b>\n🚫 Vazio" in first.text
+    assert _labels(first) == [
+        ["✅ Ativar", "✏️ Editar"], ["▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
     second = render_doctrine_detail(_collection(inactive), inactive, 2)
-    assert "<code>2/2</code>" in second.text
-    assert "🌳 <b>Talentos</b>\n➖ Vazio\n➖ Vazio\n➖ Vazio" in second.text
-    assert _labels(second) == [["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"]]
+    assert "<code>2/3</code>" in second.text
+    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in second.text
+    assert _labels(second)[1] == ["◀️ Anterior", "▶️ Próxima"]
+    third = render_doctrine_detail(_collection(inactive), inactive, 3)
+    assert "🌳 <b>Talentos:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in third.text
+    assert _labels(third) == [
+        ["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
 
     active = _doctrine(
         "Doutrina II", active=True, arts={"1": SENTINEL_ART_IDS["golpe_de_guarda"]}
     )
-    shown = render_doctrine_detail(_collection(active), active)
+    shown = render_doctrine_detail(_collection(active), active, 2)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
-    assert "⚔️ Golpe de Guarda\n➖ Vazio\n➖ Vazio" in shown.text
-    assert _labels(shown) == [["✏️ Editar", "▶️ Próxima"], ["↩️ Retornar"]]
-    assert _labels(render_doctrine_detail(_collection(active), active, 2)) == [
-        ["✏️ Editar", "◀️ Anterior"],
-        ["↩️ Retornar"],
-    ]
+    assert "⚔️ Golpe de Guarda\n🚫 Vazio\n🚫 Vazio" in shown.text
+    assert _labels(shown) == [
+        ["✏️ Editar"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
 
 
 def test_doctrine_detail_shows_the_complete_talent_distribution_beyond_three():
@@ -172,28 +180,31 @@ def test_doctrine_detail_shows_the_complete_talent_distribution_beyond_three():
         "Persistência",
     )
     doctrine = _doctrine("Doutrina I", talents=[_talent(name) for name in names])
-    screen = render_doctrine_detail(_collection(doctrine, level=60), doctrine, 2)
+    screen = render_doctrine_detail(_collection(doctrine, level=60), doctrine, 3)
     for name in names:
-        assert f"🌿 {name}" in screen.text
-    assert "➖ Vazio" not in screen.text and "Carne de Pedra" not in screen.text
+        assert f"{TALENT_EMOJI[_talent(name)]} {name}" in screen.text
+    assert "🚫 Vazio" not in screen.text and "Carne de Pedra" not in screen.text
 
 
 def test_doctrine_editor_pages_and_closed_terms():
     doctrine = _doctrine("Doutrina I")
     view = _collection(doctrine)
     editor = render_editor(view, doctrine)
-    assert editor.text.startswith(
-        "<b>✏️ Editar Doutrina I</b>\n\n<i>Escolha qual parte da configuração deseja editar."
-    )
-    assert "<code>1/2</code>" in editor.text and "Status" not in editor.text
+    assert editor.text.startswith("<b>✏️ Editar Doutrina I</b>\n\n<i>Mude o que precisar.")
+    assert "<code>1/3</code>" in editor.text and "Status" not in editor.text
     assert _labels(editor) == [
-        ["🛡️ Equipamentos", "🧿 Artes"],
-        ["🌳 Talentos", "▶️ Próxima"],
+        ["🛡️ Equipamentos"],
+        ["🧿 Artes"],
+        ["🌳 Talentos"],
+        ["▶️ Próxima"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
-    assert _labels(render_editor(view, doctrine, 2))[1] == ["🌳 Talentos", "◀️ Anterior"]
+    assert _labels(render_editor(view, doctrine, 3))[3] == ["◀️ Anterior"]
     arts = render_art_slots(view, doctrine)
-    assert _labels(arts) == [["⚔️ Arte 1"], ["⚔️ Arte 2"], ["⚔️ Arte 3"], ["↩️ Retornar"]]
+    assert _labels(arts) == [
+        ["⚔️ Arte 1"], ["⚔️ Arte 2"], ["⚔️ Arte 3"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
     assert "Slot" not in arts.text and "Slot" not in "".join(_flat(arts))
 
 
@@ -206,18 +217,18 @@ def test_doctrine_talent_pages_follow_level_requirements_and_states():
     for level in (5, 15, 25):
         assert f"📜 <b>Requer Nv. {level}</b>" in first.text
     assert "Requer Nv. 35" not in first.text
-    assert "✅ <code>Aço Desperto</code>" in first.text
-    assert "✨ <code>Carne de Pedra</code>" in first.text
-    assert "✨ <code>Ponta Revidada</code>" in first.text
-    assert "🔒 <code>Pressão de Fissuras</code>" in first.text
+    assert "✅ 🔥 <code>Aço Desperto</code>" in first.text
+    assert "✨ 🪨 <code>Carne de Pedra</code>" in first.text
+    assert "✨ 📍 <code>Ponta Revidada</code>" in first.text
+    assert "🔒 💢 <code>Pressão de Fissuras</code>" in first.text
     labels = _flat(first)
-    assert labels[:3] == ["✅ Aço", "✨ Carne", "✨ Ritmo"]
+    assert labels[:3] == ["✅ 🔥 Aço Desperto", "✨ 🪨 Carne de Pedra", "✨ 🥁 Ritmo de Guarda"]
     assert not any(label.startswith("🔒") for label in labels)
-    assert labels[-2:] == ["▶️ Próxima", "↩️ Retornar"]
+    assert labels[-3:] == ["▶️ Próxima", "↩️ Retornar", "🏠 Menu Principal"]
     second = render_talent_page(view, doctrine, 1)
     for level in (35, 45, 55):
         assert f"📜 <b>Requer Nv. {level}</b>" in second.text
-    assert _flat(second) == ["◀️ Anterior", "↩️ Retornar"]
+    assert _flat(second) == ["◀️ Anterior", "↩️ Retornar", "🏠 Menu Principal"]
 
 
 # --- História (Parte IV §1) --------------------------------------------------------
@@ -227,30 +238,37 @@ def test_history_screen_and_input_state():
     empty = ProfileView("Olev", 1, "sentinela", None, None, 0)
     screen = render_history(empty)
     assert screen.text == (
-        "<b>📖 História</b>\n\n<i>Conte quem o personagem era, o que encontrou pelo caminho "
-        "e o que ainda busca em Asterion.</i>"
+        "<b>📖 História</b>\n\n<i>Toda estrada tem quem a lembre. Escreva quem você era antes "
+        "das cinzas, o que perdeu no caminho e o que ainda procura em Asterion.</i>\n\n"
+        "⚠️ Nenhuma história escrita ainda."
     )
-    assert _labels(screen) == [["✍️ Escrever"], ["↩️ Retornar"]]
+    assert _labels(screen) == [["✍️ Escrever História"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert screen.image_key == "character"
     writing = render_history(empty, writing=True)
     assert writing.text == (
-        "<b>✍️ Escrever História</b>\n\n<i>Dê um título para a história do seu personagem. "
-        "Ele ajudará a identificar e apresentar o relato.</i>\n\n"
-        "📝 Envie no chat o título desejado. Utilize de 5 a 16 caracteres."
+        "<b>✍️ Escrever História</b>\n\n<i>Toda história começa por um nome. Escolha o título "
+        "que vai abrir o relato do seu personagem.</i>\n\n"
+        "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
     )
-    assert _labels(writing) == [["↩️ Retornar"]]
+    assert _labels(writing) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     story_step = render_history(
         ProfileView("Olev", 1, "sentinela", None, None, 0, history_step="story"), writing=True
     )
     assert story_step.text == (
-        "<b>✍️ Escrever História</b>\n\n<i>Conte quem seu personagem era, o que encontrou "
-        "pelo caminho e o que ainda busca em Asterion.</i>\n\n"
-        "📝 Envie no chat a história desejada. Utilize de 600 a 1.200 caracteres."
+        "<b>✍️ Escrever História</b>\n\n<i>Agora conte o resto: de onde você veio, o que as "
+        "cinzas levaram e o que ainda mantém você de pé.</i>\n\n"
+        "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
     )
     saved = render_history(
         ProfileView("Olev", 1, "sentinela", None, "Veio do <sul>.", 1, history_title="Cinzas")
     )
-    assert "<b>Cinzas</b>\n<blockquote>Veio do &lt;sul&gt;.</blockquote>" in saved.text
+    assert "📜 <b>Cinzas</b>\n\n<blockquote>Veio do &lt;sul&gt;.</blockquote>" in saved.text
+    assert _labels(saved) == [
+        ["✍️ Reescrever História"],
+        ["📣 Divulgar História"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
 
 
 # --- Feitos (Parte IV §6–§7) -------------------------------------------------------
@@ -273,7 +291,9 @@ CINZAS = AchievementView(
 
 def test_feats_root_lists_spec_categories_first_and_keeps_the_others():
     screen = render_achievement_root(_knowledge())
-    assert screen.text.startswith("<b>🏆 Feitos</b>\n\n<i>Registre as conquistas")
+    assert screen.text.startswith(
+        "<b>🏆 Feitos</b>\n\n<i>Algumas coisas a estrada não deixa esquecer."
+    )
     assert _labels(screen) == [
         ["🧭 Exploração", "⚔️ Combate"],
         ["🏰 Guilda", "🏟️ Arena"],
@@ -281,6 +301,7 @@ def test_feats_root_lists_spec_categories_first_and_keeps_the_others():
         ["⚒️ Ofícios", "📖 Crônicas"],
         ["🐾 Bestiário", "👁️ Segredos"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     assert not any(label.isdigit() for label in _flat(screen))
 
@@ -288,17 +309,26 @@ def test_feats_root_lists_spec_categories_first_and_keeps_the_others():
 def test_feat_category_and_detail_follow_the_feats_md():
     category = render_achievement_category(_knowledge(CINZAS), "exploration")
     assert "<b>🧭 Feitos de Exploração</b>" in category.text
-    assert "<i>Descubra novas regiões, atravesse caminhos esquecidos" in category.text
+    assert "<i>Cada terra nova cobra um preço para ser atravessada." in category.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in category.text
-    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
-    assert _labels(category) == [["🧭 Cinzas na Estrada"], ["↩️ Retornar"]]
+    assert "🧭 <b>Cinzas na Estrada</b>\n✅ <code>Concluído</code>" in category.text
+    assert _labels(category) == [
+        ["🧭 Cinzas na Estrada"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+    ]  # fmt: skip
     detail = render_achievement_detail(_knowledge(CINZAS), CINZAS.achievement_id)
     assert detail.text == (
         "<b>🧭 Cinzas na Estrada</b>\n\n"
-        f"<i>{CINZAS.description}</i>\n\n"
-        "🌐 <b>Origem</b> · <code>Prólogo</code>"
+        f"<i>{ACHIEVEMENT_DESCRIPTIONS[CINZAS.achievement_id]}</i>\n\n"
+        "🌐 <b>Origem</b> · <code>Prólogo</code>\n"
+        "✅ <b>Status</b> · <code>Concluído</code>\n\n"
+        "🎁 <b>Recompensas:</b>\n\n"
+        "✨ <code>380 XP</code>\n"
+        "🧲 <code>1 Ferro de Fuligem</code>\n"
+        "🐗 <code>1 Couro Escoriado</code>\n"
+        "🌾 <code>1 Erva Cinzenta</code>\n"
+        "⚱️ <code>1 Resíduo do Ocaso</code>"
     )
-    assert _labels(detail) == [["↩️ Retornar"]]
+    assert _labels(detail) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     empty = render_achievement_category(_knowledge(), "events")
     assert "Nenhum Feito conhecido nesta categoria." in empty.text
 
@@ -309,9 +339,10 @@ def test_feat_detail_shows_reward_with_type_emoji_and_pending_state():
         "Título · Andarilho das Cinzas", "Prólogo", False,
     )
     category = render_achievement_category(_knowledge(pending), "exploration")
-    assert "🧭 <b>Andarilho das Cinzas</b> · <code>⏳ Pendente</code>" in category.text
+    assert "🧭 <b>Andarilho das Cinzas</b>\n⏳ <code>Pendente</code>" in category.text
     detail = render_achievement_detail(_knowledge(pending), pending.achievement_id)
-    assert detail.text.endswith("🎁 <b>Recompensa:</b>\n🎖️ <code>Andarilho das Cinzas</code>")
+    assert "⏳ <b>Status</b> · <code>Pendente</code>" in detail.text
+    assert detail.text.endswith("🎖️ <code>Andarilho das Cinzas</code>")
     assert "Raridade" not in detail.text
 
 
@@ -345,14 +376,14 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     )
     screen = render_material_detail(entry)
     assert screen.text == (
-        "💧 <b>Resíduo do Ocaso</b>\n\n"
+        "⚱️ <b>Resíduo do Ocaso</b>\n\n"
         "<i>Um resíduo condensado das forças que atravessam as regiões de Asterion.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n\n"
         "🧱 <b>Tipo</b> · <code>Material</code>\n"
         "🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
-    assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"]]
+    assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert screen.keyboard.inline_keyboard[0][0].callback_data == (
         "warehouse:deposit:material:0f0f0f0f000000000000000000000001:i"
     )
@@ -362,8 +393,8 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     from asterion.bot.inventory_ui import render_inventory
 
     materials = render_inventory(listing)
-    assert "🧱 <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
-    assert _labels(materials)[0] == ["🧱 Resíduo do Ocaso"]
+    assert "⚱️ <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
+    assert _labels(materials)[0] == ["⚱️ Resíduo do Ocaso"]
 
 
 # --- Artes (Parte I §7–§9) ---------------------------------------------------------
@@ -387,33 +418,37 @@ def _arts_view(**overrides) -> ActiveArtCharacterView:
 
 
 _ARTS_HEADER = (
-    "<b>🧿 Artes</b>\n\n<i>Artes são técnicas especiais que permitem canalizar "
-    "habilidades únicas durante os confrontos de Asterion.</i>\n\n"
+    "<b>🧿 Artes</b>\n\n<i>Uma Arte é um gesto treinado até virar instinto: o corpo lembra "
+    "antes da cabeça. Você só consegue manter algumas prontas de cada vez; escolha as que vão "
+    "com você para a luta.</i>\n\n"
 )
-_EMPTY_SLOTS = (
-    "📜 <b>Artes Equipadas</b>\n➖ Vazio\n➖ Vazio\n"
-    "➖ Vazio\n\n"
-)
+_EMPTY_SLOTS = "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio"
+_NAV = [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 def test_arts_page_one_lists_all_class_arts_with_lock_state():
-    """Especificação visual 2026-11-28, Página 1."""
+    """Fase C1: um botão por Arte, com o nome."""
     screen = render_art_root(_arts_view())
     assert screen.text == (
         _ARTS_HEADER
         + "📄 <b>Página</b> · <code>1/3</code>\n\n"
         + "🛡️ <b>Artes da Classe</b> · <code>Sentinela</code>\n\n"
-        "#1 ⚔️ <b>Golpe de Guarda</b> · <code>Nv. 1</code>\n"
-        "#2 🔒 <b>Quebra-Postura</b> · <code>Nv. 4</code>\n"
-        "#3 🔒 <b>Muralha Breve</b> · <code>Nv. 7</code>\n"
-        "#4 🔒 <b>Impacto Resoluto</b> · <code>Nv. 9</code>\n"
-        "#5 🔒 <b>Firmeza</b> · <code>Nv. 18</code>\n"
-        "#6 🔒 <b>Golpe de Rechaço</b> · <code>Nv. 34</code>\n\n" + _EMPTY_SLOTS.rstrip("\n")
+        "⚔️ <b>Golpe de Guarda</b> · <code>Nv. 1</code>\n"
+        "🔒 <b>Quebra-Postura</b> · <code>Nv. 4</code>\n"
+        "🔒 <b>Muralha Breve</b> · <code>Nv. 7</code>\n"
+        "🔒 <b>Impacto Resoluto</b> · <code>Nv. 9</code>\n"
+        "🔒 <b>Firmeza</b> · <code>Nv. 18</code>\n"
+        "🔒 <b>Golpe de Rechaço</b> · <code>Nv. 34</code>\n\n" + _EMPTY_SLOTS
     )
     assert _labels(screen) == [
-        ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣"],
+        ["⚔️ Golpe de Guarda"],
+        ["🔒 Quebra-Postura"],
+        ["🔒 Muralha Breve"],
+        ["🔒 Impacto Resoluto"],
+        ["🔒 Firmeza"],
+        ["🔒 Golpe de Rechaço"],
         ["▶️ Próxima"],
-        ["↩️ Retornar"],
+        *_NAV,
     ]
     assert screen.image_key == "character"
 
@@ -424,34 +459,38 @@ def test_arts_pages_two_and_three_list_each_path():
         _ARTS_HEADER
         + "📄 <b>Página</b> · <code>2/3</code>\n\n"
         + "🏰 <b>Artes do Caminho</b> · <code>Bastião</code>\n\n"
-        "#1 🔒 <b>Escudo de Cinzas</b> · <code>Nv. 12</code>\n"
-        "#2 🔒 <b>Interpor</b> · <code>Nv. 22</code>\n"
-        "#3 🔒 <b>Contra-Golpe</b> · <code>Nv. 38</code>\n"
-        "#4 🔒 <b>Última Muralha</b> · <code>Nv. 52</code>\n\n" + _EMPTY_SLOTS.rstrip("\n")
+        "🔒 <b>Escudo de Cinzas</b> · <code>Nv. 12</code>\n"
+        "🔒 <b>Interpor</b> · <code>Nv. 22</code>\n"
+        "🔒 <b>Contra-Golpe</b> · <code>Nv. 38</code>\n"
+        "🔒 <b>Última Muralha</b> · <code>Nv. 52</code>\n\n" + _EMPTY_SLOTS
     )
     assert _labels(second) == [
-        ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"],
+        ["🔒 Escudo de Cinzas"],
+        ["🔒 Interpor"],
+        ["🔒 Contra-Golpe"],
+        ["🔒 Última Muralha"],
+        ["◀️ Anterior", "▶️ Próxima"],
+        *_NAV,
     ]
     third = render_art_root(_arts_view(), 2)
     assert "📄 <b>Página</b> · <code>3/3</code>" in third.text
     assert (
         "💥 <b>Artes do Caminho</b> · <code>Devastador</code>\n\n"
-        "#1 🔒 <b>Aríete</b> · <code>Nv. 12</code>\n"
-        "#2 🔒 <b>Golpe de Ruptura</b> · <code>Nv. 22</code>\n"
-        "#3 🔒 <b>Abalo</b> · <code>Nv. 38</code>\n"
-        "#4 🔒 <b>Ruptor</b> · <code>Nv. 52</code>"
+        "🔒 <b>Aríete</b> · <code>Nv. 12</code>\n"
+        "🔒 <b>Golpe de Ruptura</b> · <code>Nv. 22</code>\n"
+        "🔒 <b>Abalo</b> · <code>Nv. 38</code>\n"
+        "🔒 <b>Ruptor</b> · <code>Nv. 52</code>"
     ) in third.text
-    assert _labels(third) == [["1️⃣", "2️⃣", "3️⃣", "4️⃣"], ["◀️ Anterior"], ["↩️ Retornar"]]
+    assert _labels(third) == [
+        ["🔒 Aríete"], ["🔒 Golpe de Ruptura"], ["🔒 Abalo"], ["🔒 Ruptor"], ["◀️ Anterior"], *_NAV,
+    ]  # fmt: skip
 
 
 def test_arts_equipped_state_fills_slot_and_marks_the_list():
     golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
     screen = render_art_root(_arts_view(slots=(ActiveArtSlotSnapshot(2, golpe),)))
-    assert (
-        "📜 <b>Artes Equipadas</b>\n➖ Vazio\n"
-        "⚔️ <b>Golpe de Guarda</b>\n➖ Vazio"
-    ) in screen.text
-    assert "#1 ✅ <b>Golpe de Guarda</b> · <code>Nv. 1</code>" in screen.text
+    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n⚔️ Golpe de Guarda\n🚫 Vazio" in screen.text
+    assert "⚔️ <b>Golpe de Guarda</b> · <code>Nv. 1</code>" in screen.text
 
 
 def test_unchosen_path_arts_stay_locked_after_level_12():
@@ -463,31 +502,32 @@ def test_unchosen_path_arts_stay_locked_after_level_12():
     )
     chosen = render_art_root(view, 1).text
     assert "<b>Escudo de Cinzas</b>" in chosen and "🔒 <b>Escudo de Cinzas</b>" not in chosen
-    assert "#1 🔒 <b>Aríete</b>" in render_art_root(view, 2).text
+    assert "🔒 <b>Aríete</b>" in render_art_root(view, 2).text
 
 
 def test_locked_art_detail_is_read_only_and_returns_to_its_page():
     screen = render_art_detail(_arts_view(), "path_art.sentinela.devastador.ariete")
-    assert _labels(screen) == [["↩️ Retornar"]]
-    assert screen.keyboard.inline_keyboard[-1][0].callback_data == "art:p:2"
+    assert _labels(screen) == _NAV
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "art:p:2"
     assert "🔓 <b>Desbloqueio</b> · <code>Nv. 12</code>" in screen.text
 
 
 def test_art_detail_chooses_the_slot_directly():
     screen = render_art_detail(_arts_view(), SENTINEL_ART_IDS["golpe_de_guarda"])
     assert screen.text == (
-        "⚔️ <b>Golpe de Guarda</b>\n\n<i>O golpe usa o peso da lâmina e a firmeza da guarda "
-        "para atingir o inimigo em um movimento direto.</i>\n\n"
+        "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
+        + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
+        + "</i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "📑 <b>Status</b> · <code>Desbloqueada</code>\n"
         "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"
     )
     assert _labels(screen) == [
-        ["1️⃣ Equipar Arte #1"],
-        ["2️⃣ Equipar Arte #2"],
-        ["3️⃣ Equipar Arte #3"],
-        ["↩️ Retornar"],
+        ["1️⃣ Equipar na Arte I"],
+        ["2️⃣ Equipar na Arte II"],
+        ["3️⃣ Equipar na Arte III"],
+        *_NAV,
     ]
 
 
@@ -517,7 +557,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         if isinstance(call.args[1], EditMessageText)
     )
     assert "<b>🧿 Artes</b>" in screen.text
-    assert "➖ Vazio\n⚔️ <b>Disparo Preciso</b>" in screen.text
+    assert "🚫 Vazio\n⚔️ Disparo Preciso" in screen.text
 
     incompatible = _arts_view(
         character_class="vigia",
@@ -602,14 +642,15 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     assert "<b>🗂️ Doutrinas</b>" in root.text
     names = [item.name for item in (await service.view(actor)).doctrines]
     assert names == ["Doutrina I", "Doutrina II", "Doutrina III"]
-    assert _labels(root) == [["1️⃣", "2️⃣", "3️⃣"], ["↩️ Retornar"]]
+    assert [label.split(" ", 1)[1] for label in _flat(root)[:3]] == names
+    assert _labels(root)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
     # Doutrina II: edita os Talentos (inativa) e só então ativa — grátis, sem local.
-    detail = await tap_label(root, "2️⃣")
+    detail = await tap_label(root, next(label for label in _flat(root) if label.endswith(" II")))
     editor = await tap_label(detail, "✏️ Editar")
     talents = await tap_label(editor, "🌳 Talentos")
-    talents = await tap_label(talents, "✨ Aço")
-    assert "✅ <code>Aço Desperto</code>" in talents.text
+    talents = await tap_label(talents, "✨ 🔥 Aço Desperto")
+    assert "✅ 🔥 <code>Aço Desperto</code>" in talents.text
     editor = await tap_label(talents, "↩️ Retornar")
     detail = await tap_label(editor, "↩️ Retornar")
     assert (await talents_of_character())[1] == []
@@ -623,7 +664,7 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     # Editar a Doutrina ativa vale já para o personagem e ela continua ativada.
     editor = await tap_label(activated, "✏️ Editar")
     talents = await tap_label(editor, "🌳 Talentos")
-    await tap_label(talents, "✨ Carne")
+    await tap_label(talents, "✨ 🪨 Carne de Pedra")
     assert sorted((await talents_of_character())[1]) == sorted(
         [_talent("Aço Desperto"), _talent("Carne de Pedra")]
     )
@@ -634,7 +675,7 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     ]
     # Ativar outra Doutrina troca a ativa e a configuração do personagem.
     root = await tap("doc:r")
-    other = await tap_label(root, "1️⃣")
+    other = await tap_label(root, "🚫 Doutrina I")
     await tap_label(other, "✅ Ativar")
     assert (await talents_of_character())[1] == []
     assert [item.is_active for item in (await service.view(actor)).doctrines] == [
@@ -688,7 +729,7 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
                              update_id=2)
     )
     category = _last_screen(bot)
-    assert "🧭 <b>Cinzas na Estrada</b> · <code>✅ Concluído</code>" in category.text
+    assert "🧭 <b>Cinzas na Estrada</b>\n✅ <code>Concluído</code>" in category.text
     await dispatcher.feed_raw_update(
         bot, callback_update(_button(category, "🧭 Cinzas na Estrada").callback_data,
                              actor=actor, update_id=3)
@@ -696,4 +737,4 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
     detail = _last_screen(bot)
     assert "Raridade" not in detail.text
     assert "🌐 <b>Origem</b> · <code>Prólogo</code>" in detail.text
-    assert "✅ Usar" not in _flat(detail)
+    assert "✅ Equipar" not in _flat(detail)

@@ -194,7 +194,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _prepared("ultima_fagulha", "Última Fagulha"),
             ),
             "material.flagelo.fragmento_cinza_condensada",
-            "Fragmento de Cinza Condensada",
+            "Cinza Densa",
         ),
     ),
     FlageloRegion(
@@ -221,7 +221,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _prepared("estrangulamento_final", "Estrangulamento Final"),
             ),
             "material.flagelo.fibra_laco_morto",
-            "Fibra do Laço Morto",
+            "Laço Morto",
         ),
     ),
     FlageloRegion(
@@ -256,7 +256,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _prepared("linha_absoluta", "Linha Absoluta"),
             ),
             "material.flagelo.marco_meridiano_partido",
-            "Marco do Meridiano Partido",
+            "Marco Partido",
         ),
     ),
     FlageloRegion(
@@ -299,7 +299,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _prepared("sobrecarga_de_matriz", "Sobrecarga de Matriz"),
             ),
             "material.flagelo.coagulo_salmoura_rubra",
-            "Coágulo de Salmoura Rubra",
+            "Coágulo Rubro",
         ),
     ),
     FlageloRegion(
@@ -364,7 +364,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _prepared("protocolo_incompativel", "Protocolo Incompatível"),
             ),
             "material.flagelo.fragmento_leitura_incompativel",
-            "Fragmento de Leitura Incompatível",
+            "Leitura Avessa",
         ),
     ),
 )

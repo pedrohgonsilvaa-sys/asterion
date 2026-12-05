@@ -171,7 +171,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
 
     screen = await _click(dispatcher, bot, f"em:r:{token}", actor=actor, update_id=index)
     index += 1
-    assert _button(screen, "Runa da Persistência").callback_data.startswith("em:rp:")
+    assert _button(screen, "Lume Teimoso").callback_data.startswith("em:rp:")
     # A new, earlier-sorting stack must not retarget the old button by index.
     async with database[1].begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
@@ -187,12 +187,12 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
             )
         )
     screen = await _click(
-        dispatcher, bot, _button(screen, "Runa da Persistência").callback_data, actor=actor,
+        dispatcher, bot, _button(screen, "Lume Teimoso").callback_data, actor=actor,
         update_id=index,
     )
     index += 1
     assert "Instalar Runa" in screen.text
-    assert "Persistência" in screen.text and "Brasa" not in screen.text
+    assert "Lume Teimoso" in screen.text and "Brasa" not in screen.text
     screen = await _click(
         dispatcher, bot, _button(screen, "✅ Instalar Runa").callback_data,
         actor=actor, update_id=index,
@@ -221,7 +221,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
         dispatcher, bot, f"eq:v:{item_id.hex}", actor=actor, update_id=index,
     )
     index += 1
-    assert "Persistência" in screen.text and "Pele de Pedra" in screen.text
+    assert "Lume Teimoso" in screen.text and "Pele de Pedra" in screen.text
     screen = await _click(
         dispatcher, bot, _button(screen, "⭐ Favoritar").callback_data,
         actor=actor, update_id=index,

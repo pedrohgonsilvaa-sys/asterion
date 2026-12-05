@@ -212,7 +212,7 @@ def test_tiro_calculado_conditional_definition_survives_snapshot_and_ui():
     details = "\n".join(_art_mechanics_lines(restored_action))
     assert "125% ATQ" in details
     assert "2+ Miras no alvo no início da ação" in details
-    assert "+10 p.p. CRIT" in details
+    assert "+10% CRIT" in details
     assert "3 Rodadas" in details
     hints = "\n".join(
         _action_resource_hints(restored, "player", TIRO_CALCULADO, restored_action)

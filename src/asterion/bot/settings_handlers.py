@@ -9,7 +9,11 @@ from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, ForceReply, Message
 
-from asterion.application.account import AccountRejected, AccountService
+from asterion.application.account import (
+    NOTIFICATION_SCREEN_CATEGORIES,
+    AccountRejected,
+    AccountService,
+)
 from asterion.application.character_surfaces import CharacterSurfacesService
 from asterion.bot.account_ui import (
     render_account,
@@ -132,18 +136,22 @@ def settings_router(
 
     @router.callback_query(F.data == "settings:notifications")
     async def notifications(query: CallbackQuery) -> None:
-        view = await service.notification(query.from_user.id, "essentials")
-        if view is None:
+        views = await service.notifications(query.from_user.id)
+        if views is None:
             await query.answer("Personagem indisponível.", show_alert=True)
             return
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_notifications(view), images, edit=True)
+            await present(query.message, render_notifications(views), images, edit=True)
 
     @router.callback_query(F.data.startswith("settings:n:"))
     async def toggle_notification(query: CallbackQuery) -> None:
         parts = (query.data or "").split(":")
-        if len(parts) != 5 or parts[2] != "essentials" or parts[4] not in {"0", "1"}:
+        if (
+            len(parts) != 5
+            or parts[2] not in NOTIFICATION_SCREEN_CATEGORIES
+            or parts[4] not in {"0", "1"}
+        ):
             await query.answer("Ação expirada.", show_alert=True)
             if isinstance(query.message, Message):
                 await present(query.message, render_expired_action(), images, edit=True)
@@ -154,15 +162,16 @@ def settings_router(
             revision = -1
         view = await service.set_notification(
             query.from_user.id,
-            "essentials",
+            parts[2],
             expected_revision=revision,
             expected_enabled=parts[4] == "1",
             enabled=parts[4] == "0",
         )
         stale = view is None or view.revision != revision + 1
         await query.answer("A tela foi atualizada." if stale else None)
-        if view is not None and isinstance(query.message, Message):
-            await present(query.message, render_notifications(view), images, edit=True)
+        views = await service.notifications(query.from_user.id)
+        if views is not None and isinstance(query.message, Message):
+            await present(query.message, render_notifications(views), images, edit=True)
 
     @router.callback_query(F.data == "help:root")
     async def help_root(query: CallbackQuery) -> None:
@@ -199,7 +208,7 @@ def settings_router(
             await query.answer(_account_error(exc.code), show_alert=True)
             return
         await query.answer()
-        await present(query.message, render_rename_prompt(), images, edit=True)
+        await present(query.message, render_rename_prompt(name=view.name), images, edit=True)
         PROMPTS.open(query.from_user.id, "acct:rename", query.message)
 
     @router.message(F.text, HasPrompt("acct:rename"))
@@ -212,7 +221,10 @@ def settings_router(
                 message.from_user.id, prompt.message_id, event_update.update_id, text
             )
         except AccountRejected as exc:
-            screen = render_rename_prompt(_account_error(exc.code))
+            account = await service.account(message.from_user.id)
+            screen = render_rename_prompt(
+                _account_error(exc.code), name=account.name if account else None
+            )
             await show_on_prompt(message, prompt, screen, images)
             PROMPTS.follow(message.from_user.id, prompt)
             return

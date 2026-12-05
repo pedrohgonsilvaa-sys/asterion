@@ -123,7 +123,7 @@ def test_codex_and_bestiary_navigation_includes_only_acquired_vales_data():
     assert "kb:r:vde" in callbacks
     assert "Baixios Enredados" not in render_codex_category(locked, "regions").text
     bestiary = render_bestiary_root(codex)
-    assert "1 Criaturas Conhecidas" in bestiary.text
+    assert "🪢 <b>Vales dos Enforcados</b> · <code>1 Criatura</code>" in bestiary.text
     assert "kb:br:vde" in [
         button.callback_data
         for row in bestiary.keyboard.inline_keyboard

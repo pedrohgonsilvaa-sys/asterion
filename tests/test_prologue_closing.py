@@ -96,8 +96,8 @@ def test_opening_scene_has_two_italic_paragraphs_and_rewards_stick_to_heading():
     # As três variantes de narração realmente aparecem (escolha estável por semente).
     assert len({render_scene("cinzas", seed=i).text for i in range(50)}) == 3
     purse = render_scene("destrocos", show_objects=True).text.split("\n\n")
-    assert purse[-1] == (
-        "🎁 <b>Recompensas:</b>\n🪙 <code>18 Coroas</code>\n💧 <code>1 Resíduo do Ocaso</code>"
+    assert "\n\n".join(purse[-2:]) == (
+        "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>\n⚱️ <code>1 Resíduo do Ocaso</code>"
     )
 
 
@@ -161,13 +161,13 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
 
     # Estado B: cabeçalho único "Histórico · Turno N" e linhas no formato do MD.
-    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n", screen.text)
+    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n\n", screen.text)
     assert "Histórico de Combate" not in screen.text
     narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
     assert screen.text.startswith(f"<i>{narration}</i>\n")
     attack = (
         rf"(\S+ {NAME} causou <b>\d+ de dano\.</b>"
-        rf"|💥 CRÍTICO! {NAME} causou <b>\d+ de dano!</b>)"
+        rf"|💥 <b>Crítico!</b> {NAME} causou <b>\d+ de dano!</b>)"
     )
     assert re.search(attack, screen.text)
     # Emoji oficial da classe do ator, nunca a espada genérica.

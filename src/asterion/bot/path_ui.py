@@ -6,9 +6,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.class_trials import ClassTrialView
 from asterion.application.path_selection import PathView
+from asterion.bot.asset_catalog import npc_key
 from asterion.bot.class_trial_ui import ClassTrialPageCallback
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.domain.paths import PATH_DEFINITIONS, paths_for_class
+
+# As Provações e o Caminho são conduzidos por Vael: a tela mostra o retrato dele.
+VAEL_IMAGE = npc_key("vael orin")
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -51,63 +55,82 @@ def _path_block(path_id: str) -> str:
     )
 
 
+# Fase C2 (moldes aprovados 2026-12-04): Vael explica as Provações de Classe.
+TRIALS_NARRATION = (
+    "Vael traça um círculo na terra batida com a ponta do bastão e fica do lado de fora dele."
+)
+TRIALS_SPEECH = (
+    "— Dentro do círculo, você enfrenta ecos: lembranças de luta que testam o que a sua classe "
+    "deveria saber fazer. São três etapas. Cair numa não apaga as que você venceu. Passe pelas "
+    "três, e eu lhe mostro os dois caminhos que a sua classe pode seguir."
+)
+TRIALS_STAGES = 3
+TRIALS_LEVEL = 10
+_ROMAN_STAGE = {1: "I", 2: "II", 3: "III"}
+
+
+def _trials_screen(status: str, rows: list[list[InlineKeyboardButton]]) -> Screen:
+    from html import escape
+
+    from asterion.bot.ui_format import back_home, blocks, field
+
+    text = blocks(
+        "🎖️ <b>Provações de Classe</b>",
+        f"<i>{escape(TRIALS_NARRATION)}</i>",
+        escape(TRIALS_SPEECH),
+        "\n".join(
+            (
+                field("📜", "Etapas", str(TRIALS_STAGES)),
+                field("🔓", "Requisito", f"Nv. {TRIALS_LEVEL}"),
+            )
+        ),
+        status,
+    )
+    return Screen(text, VAEL_IMAGE, _keyboard([*rows, *back_home("refuge:vael")]), "HTML")
+
+
 def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
+    from asterion.bot.ui_format import field
+
     rows: list[list[InlineKeyboardButton]] = []
-    lines = ["🎭 Caminho", ""]
     if not view.trial_completed:
         if trial is not None and trial.kind == "available":
-            lines.append("✨ Provação de Classe · Disponível")
+            status = field("✨", "Provação", "Disponível")
             rows.append(
                 [
                     _button(
-                        "Iniciar Provação",
+                        "⚔️ Iniciar Provação",
                         ClassTrialPageCallback.for_action("begin", trial.state_version).pack(),
                     )
                 ]
             )
         elif trial is not None and trial.kind in {"active", "ready", "between_attempts"}:
-            lines.extend(
-                [
-                    "🔄 Provação · Em Andamento",
-                    f"Etapa {trial.current_stage or 1}/III",
-                ]
-            )
+            stage = _ROMAN_STAGE.get(trial.current_stage or 1, "I")
+            status = field("🔄", "Provação", f"Etapa {stage}/III")
             rows.append(
                 [
                     _button(
-                        "Retomar Provação",
+                        "⚔️ Retomar Provação",
                         ClassTrialPageCallback.for_action("resume", trial.state_version).pack(),
                     )
                 ]
             )
-        elif view.level < 10 or (trial is not None and trial.blocker == "level"):
-            lines.append("🔒 Provação de Classe · Nv.10")
+        elif view.level < TRIALS_LEVEL or (trial is not None and trial.blocker == "level"):
+            status = ""
         elif trial is not None and trial.blocker == "location":
-            lines.extend(["🔒 Provação de Classe", "A Provação aguarda no Círculo da Cinza."])
+            status = "⚠️ A Provação aguarda no Círculo da Cinza."
         elif trial is not None and trial.blocker == "foreground":
-            lines.extend(
-                ["🔒 Provação de Classe", "Conclua a atividade em andamento para acessar."]
-            )
+            status = "⚠️ Conclua a atividade em andamento para começar a Provação."
         else:
-            lines.append("🔒 Provação de Classe · Indisponível")
-        rows.append([_button("↩️ Retornar", "refuge:local")])
-        return Screen("\n".join(lines), "character", _keyboard(rows))
+            status = field("🔒", "Provação", "Indisponível")
+        return _trials_screen(status, rows)
 
     if view.selected_path is None:
-        lines.extend(
-            [
-                "✅ Provação · Concluída",
-                "✨ Escolha de Caminho · Pendente",
-            ]
-        )
-        rows.extend(
-            [
-                [_button("Escolher Caminho", "path:choose")],
-                [_button("↩️ Retornar", "refuge:local")],
-            ]
-        )
-        return Screen("\n".join(lines), "character", _keyboard(rows))
+        status = field("✅", "Provação", "Concluída")
+        rows.append([_button("🎭 Escolher Caminho", "path:choose")])
+        return _trials_screen(status, rows)
 
+    lines = ["🎭 Caminho", ""]
     selected = PATH_DEFINITIONS[view.selected_path]
     class_copy = COPY.get(f"class:{view.character_class}", view.character_class)
     class_icon = class_copy.split(" ", 1)[0] if class_copy else "🎭"
@@ -133,8 +156,8 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
             _button("2", f"path:detail:{other}:{version}"),
         ]
     )
-    rows.append([_button("↩️ Retornar", "refuge:local")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    rows.append([_button("↩️ Retornar", "refuge:vael")])
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_choices(view: PathView) -> Screen:
@@ -156,7 +179,7 @@ def render_path_choices(view: PathView) -> Screen:
     for index, path_id in enumerate(paths, 1):
         definition = PATH_DEFINITIONS[path_id]
         lines.append(f"{index} {definition.emoji} {definition.name}")
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_preview(view: PathView, path_id: str) -> Screen:
@@ -175,7 +198,7 @@ def render_path_preview(view: PathView, path_id: str) -> Screen:
         ],
         [_button("← Escolha de Caminho", "path:choose")],
     ]
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_detail(view: PathView, path_id: str) -> Screen:
@@ -194,7 +217,7 @@ def render_path_detail(view: PathView, path_id: str) -> Screen:
             ]
         )
     rows.append([_button("← Caminho", "path:root")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))
 
 
 def render_path_exchange(
@@ -235,4 +258,4 @@ def render_path_exchange(
             ]
         )
     rows.append([_button("← Caminho", "path:root")])
-    return Screen("\n".join(lines), "character", _keyboard(rows))
+    return Screen("\n".join(lines), VAEL_IMAGE, _keyboard(rows))

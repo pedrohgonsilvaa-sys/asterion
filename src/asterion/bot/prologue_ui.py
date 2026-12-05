@@ -34,7 +34,7 @@ ENDING_IMAGE = "region.tdo"  # arte da região Terras do Ocaso (assets/maps/terr
 NARRATIVE_VARIANTS = 3
 _CONTINUE = "🛤️ Avançar"
 PURSE_LINE = "🪙 <code>18 Coroas</code>"
-RESIDUE_LINE = "💧 <code>1 Resíduo do Ocaso</code>"
+RESIDUE_LINE = "⚱️ <code>1 Resíduo do Ocaso</code>"
 VICTORY_REWARD_LINES = ("✨ <code>320 XP</code>", "🪙 <code>3 Coroas</code>")
 PURSE_NODE = "destrocos"
 
@@ -236,7 +236,7 @@ def render_scene(node_id: str, *, show_objects: bool = False, seed: object = Non
     narration = pick_variant(narrations, f"scene:{node_id}", seed)
     parts = [f"<b>{title}</b>", italic_narration(narration)]
     if objects and show_objects:
-        parts.append("\n".join(("🎁 <b>Recompensas:</b>", *objects)))
+        parts.append("\n".join(("🎁 <b>Recompensas:</b>", "", *objects)))
     keyboard = _column(
         [
             (label, target if target == COMBAT_ENTRY else f"{SCENE_PREFIX}{target}")
@@ -448,6 +448,7 @@ def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Scree
             [
                 "",
                 f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, player.opportunity)}</code>",
+                "",
                 *duel.history_lines(combat, "player"),
             ]
         )
@@ -518,7 +519,7 @@ def render_prologue_outcome(view) -> Screen:
             "<b>🏆 Caminho Aberto</b>\n\n"
             + italic_narration(narration)
             + "\n\n"
-            + "\n".join(("🎁 <b>Recompensas:</b>", *VICTORY_REWARD_LINES))
+            + "\n".join(("🎁 <b>Recompensas:</b>", "", *VICTORY_REWARD_LINES))
         )
         return Screen(
             text, OUTCOME_VICTORY_IMAGE, _column([("🔥 Continuar", FLAME_CALLBACK)]), "HTML"

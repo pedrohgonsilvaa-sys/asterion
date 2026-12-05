@@ -18,7 +18,6 @@ from asterion.application.combat_configuration_guard import (
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.inventory import (
     MATERIAL_LABELS,
-    REGIONAL_RUNE_TITLES,
     InventoryService,
     consumable_inventory_entry,
 )
@@ -31,6 +30,7 @@ from asterion.application.inventory_capacity import (
     warehouse_capacity,
     warehouse_slots,
 )
+from asterion.domain.item_names import rune_title
 from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
@@ -929,7 +929,7 @@ def _stack_title(kind: str, row) -> str:
     if kind == "consumable":
         return consumable_inventory_entry(row.consumable_id, row.quantity).title
     if kind == "rune":
-        return REGIONAL_RUNE_TITLES.get(row.family, f"Runa de {row.family}")
+        return rune_title(row.family, row.grade)
     return MATERIAL_LABELS.get(row.material_id, row.material_id)
 
 

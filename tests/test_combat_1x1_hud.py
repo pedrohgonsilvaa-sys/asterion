@@ -113,8 +113,8 @@ def test_normal_attack_and_critical_use_the_closed_conventions():
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
-    assert "💥 CRÍTICO! Oblek causou <b>110 de dano!</b>" in text
-    line = next(row for row in text.split("\n") if "CRÍTICO" in row)
+    assert "💥 <b>Crítico!</b> Oblek causou <b>110 de dano!</b>" in text
+    line = next(row for row in text.split("\n") if "Crítico!" in row)
     assert "⚔️" not in line and "Crítico." not in line
 
 
@@ -262,7 +262,7 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     assert "Disparo Preciso" not in text.split("Histórico")[1]
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
-    assert "💥 CRÍTICO! Oblek causou <b>140 de dano!</b>" in text
+    assert "💥 <b>Crítico!</b> Oblek causou <b>140 de dano!</b>" in text
 
 
 def test_aim_gain_line_and_interpor_token():
@@ -281,14 +281,15 @@ def test_aim_gain_line_and_interpor_token():
     assert "🧱 1 (2)" in text
 
 
-def test_every_creature_has_three_distinct_narratives():
+def test_every_creature_has_one_base_narrative_without_local_opening():
     from asterion.bot.road_combat_text import ROAD_CREATURE_TEXT, road_narrations_for_name
     from asterion.domain.road import CREATURE_CATALOG
 
     for creature in CREATURE_CATALOG:
         if creature.creature_id in ROAD_CREATURE_TEXT:
             options = road_narrations_for_name(creature.name, "")
-            assert len(set(options)) == 3, creature.creature_id
+            assert len(options) == 1, creature.creature_id
+            assert not options[0].startswith("Em "), creature.creature_id
 
 
 def test_pvp_room_uses_the_molde_with_duel_narrative():

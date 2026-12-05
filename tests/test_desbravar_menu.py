@@ -79,11 +79,12 @@ def test_adventure_menu_has_desbravar_masmorras_and_refugio():
     assert _labels(screen.keyboard) == [
         ["⚔️ Desbravar"],
         ["🗝️ Masmorras"],
-        ["🌒 Refúgio do Ocaso"],
+        ["🌘 Refúgio do Ocaso"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     data = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back"]
+    assert data == ["tdo:explore", "dungeon:known", "refuge:local", "menu:back", "menu:back"]
     assert DESBRAVAR_LOCATIONS == (ROAD, CHARNECA, BOSQUE, RUINS, CAMARA)
 
 
@@ -115,10 +116,11 @@ async def _location(sessions, actor) -> str:
 def test_market_menu_without_forja():
     rows = [[b.text for b in row] for row in render_root(None).keyboard.inline_keyboard]
     assert rows == [
-        ["🔎 Lojas do Mercado"],
+        ["🔎 Lojas"],
         ["🏪 Loja Pessoal"],
         ["🤝 Negociação"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
 
 

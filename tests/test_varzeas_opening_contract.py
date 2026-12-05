@@ -60,7 +60,7 @@ def test_varzeas_global_settlement_supports_grade_iv_materials():
         "material.varzeas.junco_ferruginoso": "Junco Ferruginoso",
         "material.varzeas.soro_antigo": "Soro Antigo",
         "material.varzeas.catalisador_elite_iv": "Catalisador de Elite IV",
-        "material.varzeas.fragmento_aprimoramento_iv": "Fragmento de Aprimoramento IV",
+        "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
     }.items():
         assert MATERIAL_NAMES[material_id] == label
         assert INVENTORY_MATERIAL_LABELS[material_id] == label

@@ -4,21 +4,24 @@ from __future__ import annotations
 
 from aiogram import F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.character_surfaces import (
-    MAX_HISTORY_CHARACTERS,
     MAX_HISTORY_TITLE_CHARACTERS,
-    MIN_HISTORY_CHARACTERS,
     MIN_HISTORY_TITLE_CHARACTERS,
     CharacterSurfacesService,
     HistoryInputResult,
 )
 from asterion.application.knowledge_catalog import ACHIEVEMENTS
+from asterion.application.social import SocialError, SocialService
 from asterion.bot.character_surfaces_ui import (
     ACHIEVEMENT_CATEGORY_BY_KEY,
     CODEX_CATEGORY_BY_KEY,
     CODEX_ENTRY_BY_KEY,
+    HISTORY_SHARE_DAILY,
+    HISTORY_SHARED,
+    history_post_text,
     render_achievement_category,
     render_achievement_detail,
     render_achievement_root,
@@ -31,6 +34,7 @@ from asterion.bot.character_surfaces_ui import (
     render_codex_region,
     render_codex_root,
     render_history,
+    render_history_copy,
     render_profile,
 )
 from asterion.bot.character_ui import render_character
@@ -44,15 +48,11 @@ from asterion.bot.text_prompt import (
 )
 
 HISTORY_PROMPT_KIND = "profile:history"
+# Um aviso só, quando passa de 1.200 caracteres (a História não tem mínimo: Fase C1).
+HISTORY_TOO_LONG = "⚠️ Sua história passou de 1.200 caracteres. Encurte e envie de novo."
 HISTORY_ERRORS = {
-    HistoryInputResult.TOO_LONG: (
-        f"⚠️ A História pode ter de {MIN_HISTORY_CHARACTERS} a {MAX_HISTORY_CHARACTERS} "
-        "caracteres."
-    ),
-    HistoryInputResult.TOO_SHORT: (
-        f"⚠️ A História pode ter de {MIN_HISTORY_CHARACTERS} a {MAX_HISTORY_CHARACTERS} "
-        "caracteres."
-    ),
+    HistoryInputResult.TOO_LONG: HISTORY_TOO_LONG,
+    HistoryInputResult.TOO_SHORT: HISTORY_TOO_LONG,
     HistoryInputResult.FORBIDDEN: "⚠️ A História não pode ter links nem menções.",
     HistoryInputResult.EMPTY: "⚠️ A História está vazia.",
 }
@@ -77,7 +77,14 @@ def _parse_base36(value: str) -> int:
     return int(value, 36)
 
 
-def character_surfaces_router(service: CharacterSurfacesService, images: dict[str, str]) -> Router:
+def character_surfaces_router(
+    service: CharacterSurfacesService,
+    images: dict[str, str],
+    *,
+    social: SocialService | None = None,
+    community_chat_id: int | None = None,
+    global_topic_id: int | None = None,
+) -> Router:
     router = Router(name="character_surfaces")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -131,7 +138,7 @@ def character_surfaces_router(service: CharacterSurfacesService, images: dict[st
         elif screen == "bestiary":
             rendered = render_bestiary_root(view)
         elif screen == "bestiary_region":
-            rendered = render_bestiary_region(view, key or "")
+            rendered = render_bestiary_region(view, key or "", page)
         elif screen == "creature":
             creature_key = key or ""
             record = next(
@@ -186,6 +193,59 @@ def character_surfaces_router(service: CharacterSurfacesService, images: dict[st
         await service.cancel_history_input(query.from_user.id)
         await query.answer()
         await show_profile(query)
+
+    @router.callback_query(F.data == "menu:back")
+    async def leave_history_input(query: CallbackQuery) -> None:
+        """🏠 Menu Principal durante a escrita: encerra a entrada e segue para o menu."""
+        if await service.cancel_history_input(query.from_user.id):
+            PROMPTS.close(query.from_user.id)
+        raise SkipHandler()
+
+    @router.callback_query(F.data == "profile:share")
+    async def share_history(query: CallbackQuery) -> None:
+        """📣 Divulgar História: Chat Global, 1 vez por dia (Fase C1)."""
+        actor = query.from_user.id
+        await service.cancel_history_input(actor)
+        if not isinstance(query.message, Message):
+            await query.answer()
+            return
+        view = await service.profile(actor)
+        if view is None or not view.history:
+            await query.answer("Personagem indisponível.", show_alert=True)
+            return
+        if social is None or community_chat_id is None:
+            await query.answer()
+            await present(query.message, render_history_copy(view), images, edit=True)
+            return
+        try:
+            relato = await social.share_story(actor, daily=True)
+        except SocialError as error:
+            await query.answer()
+            notice = (
+                HISTORY_SHARE_DAILY
+                if error.code == "share_daily"
+                else "⚠️ Não foi possível divulgar sua história agora."
+            )
+            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            return
+        try:
+            sent = await query.bot.send_message(
+                community_chat_id,
+                history_post_text(view),
+                message_thread_id=global_topic_id,
+                parse_mode="HTML",
+            )
+        except TelegramAPIError:
+            await social.revert_relato(relato.relato_id)
+            await query.answer()
+            notice = "⚠️ Não foi possível divulgar sua história agora."
+            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            return
+        await social.attach_relato(relato.relato_id, community_chat_id, sent.message_id)
+        await query.answer()
+        await present(
+            query.message, render_history(view, notice=HISTORY_SHARED), images, edit=True
+        )
 
     @router.callback_query(F.data.startswith("profile:edit:"))
     async def edit_history(query: CallbackQuery) -> None:
@@ -277,6 +337,10 @@ def character_surfaces_router(service: CharacterSurfacesService, images: dict[st
         if len(parts) == 2 and parts[1] == "a":
             await query.answer()
             await show_knowledge(query, "achievements")
+            return
+        if len(parts) == 4 and parts[1] == "br" and parts[3].isdecimal():
+            await query.answer()
+            await show_knowledge(query, "bestiary_region", parts[2], int(parts[3]))
             return
         if len(parts) == 4 and parts[1] == "ac" and parts[3].isdecimal():
             await query.answer()

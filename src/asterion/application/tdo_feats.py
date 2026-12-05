@@ -6,7 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from asterion.application.achievement_rewards import fractured_feat_done, grant_achievement_rewards
 from asterion.application.cosmetic_catalog import COSMETIC_BY_ACHIEVEMENT
+from asterion.domain.dungeons import CRYPT_FAMILY_ID
+from asterion.domain.tdo_galleries import GALLERIES_FAMILY_ID
 from asterion.infrastructure.db.models import (
     Achievement,
     BestiaryEntry,
@@ -167,8 +170,11 @@ async def reconcile_tdo_feats(session: AsyncSession, character: Character) -> tu
     existing = await _existing_achievement_ids(session, character_id)
     first_stable_crypt = f"{CRYPT_CLEAR}stable" in unlocks
     first_stable_galleries = f"{GALLERIES_CLEAR}stable" in unlocks
-    first_fractured_crypt = f"{CRYPT_CLEAR}fractured" in unlocks
-    first_fractured_galleries = f"{GALLERIES_CLEAR}fractured" in unlocks
+    # Fase C1 §10.5: sem dificuldade nas Masmorras, "Fraturada" passa a ser concluir a
+    # Cripta e as Galerias 10 vezes cada.
+    fractured_pair = await fractured_feat_done(
+        session, character_id, (CRYPT_FAMILY_ID, GALLERIES_FAMILY_ID)
+    )
     base_dominated = TDO_BASE_CREATURES.issubset(
         {creature_id for creature_id, stage in stages.items() if stage == "dominated"}
     )
@@ -193,7 +199,7 @@ async def reconcile_tdo_feats(session: AsyncSession, character: Character) -> tu
         ),
         "feat.tdo.silencio_entre_os_nomes": first_stable_crypt,
         "feat.tdo.a_ordem_interrompida": first_stable_galleries,
-        "feat.tdo.cinzas_fraturadas": (first_fractured_crypt and first_fractured_galleries),
+        "feat.tdo.cinzas_fraturadas": fractured_pair,
         "feat.tdo.cacador_do_ocaso": base_dominated,
         "feat.tdo.entre_aquilo_que_caca": (
             base_dominated and elites_dominated and TDO_VARIANT_TYPES.issubset(variants_by_type)
@@ -241,6 +247,7 @@ async def reconcile_tdo_feats(session: AsyncSession, character: Character) -> tu
         )
         existing.add(achievement_id)
         newly_earned.append(achievement_id)
+        await grant_achievement_rewards(session, character_id, achievement_id)
 
     # Existing rows can predate this evaluator. Backfill only their cosmetic
     # entitlements; no XP, Crowns, quests, first-clear or inventory reward is replayed.

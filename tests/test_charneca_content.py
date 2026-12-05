@@ -1307,3 +1307,44 @@ async def test_charneca_uncommon_and_common_hunt_settlement(database, monkeypatc
         ).all()
         deer_materials = [row.item_id for row in success_components if row.kind == "material"]
         assert deer_materials == ["material.tdo.couro_escoriado"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("has_vento", (False, True))
+async def test_descansar_after_hunt_defeat_restores_hp(database, monkeypatch, has_vento):
+    actor = 880322 if has_vento else 880323
+    service = await _seed_charneca(
+        database,
+        actor=actor,
+        location=CHARNECA,
+        permanent_braziers=(
+            "tdo.brazier.refugio_do_ocaso",
+            *(("tdo.brazier.vento_morto",) if has_vento else ()),
+        ),
+    )
+    monkeypatch.setattr(
+        road_application, "select_creature", lambda _seed, _level, profile: SPIDER
+    )
+    monkeypatch.setattr(
+        road_application, "select_variant", lambda _seed, _creature, profile: None
+    )
+    encounter = await start_manual_hunt_after_no_match(service, actor, monkeypatch)
+    monkeypatch.setattr(road_application, "act", _forced_defeat)
+    defeat = await service.action(
+        actor, encounter.activity_id, encounter.combat.version, "attack"
+    )
+    assert defeat is not None and defeat.kind == "hunt_defeat"
+    brazier_id = next(
+        key
+        for key, (_loc, label) in road_application.BRAZIER_DETAILS.items()
+        if label == defeat.recovery_brazier
+    )
+    rested = await service.rest(
+        actor, expected_brazier_id=brazier_id, acknowledge_defeat=True
+    )
+    async with database[1]() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+    assert rested is not None and rested.kind != "hunt_defeat"
+    assert character.hp == character.max_hp

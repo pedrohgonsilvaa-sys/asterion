@@ -32,6 +32,7 @@ from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.doctrines_ui import b36, render_doctrine_detail
+from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS
 from asterion.domain.arts import ART_IDS_BY_CLASS, DEVASTADOR_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.economy import crowns_per_level, path_switch_cost
 from asterion.domain.equipment import assign_equipment_instance_id
@@ -57,6 +58,8 @@ from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts
 from tests.test_character_surfaces_telegram import _button, _last_screen
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import _seed_road
+
+FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 
 FEAT_IDS = {item.achievement_id for item in ACHIEVEMENTS if item.player_facing}
 TDO_FEAT_IDS = {item for item in FEAT_IDS if item.startswith("feat.tdo.")}
@@ -331,7 +334,6 @@ async def _install_feat_facts(session, character_id, omission):
     )
 
 
-
 @pytest.mark.asyncio
 async def test_cosmetic_selection_is_owned_stale_safe_and_profile_only(database):
     actor = 891100
@@ -372,7 +374,8 @@ async def test_cosmetic_selection_is_owned_stale_safe_and_profile_only(database)
             hp,
             max_hp,
         )
-        assert (character.xp, character.crowns) == (xp, crowns)
+        # O Perfil registra o Feito do Prólogo pendente e paga o XP dele (Fase C1).
+        assert (character.xp, character.crowns) == (xp + FEAT_XP, crowns)
 
 
 @pytest.mark.asyncio
@@ -760,7 +763,7 @@ async def test_doctrine_rejects_two_hand_conflict_and_missing_item(database):
         await session.delete(await session.get(EquipmentItem, item_ids[0]))
     doctrine = (await service.view(actor)).doctrines[0]
     assert doctrine.incomplete_reason == "item_unavailable" and not doctrine.can_apply
-    assert "✋ <b>Principal</b> · Indisponível" in render_doctrine_detail(
+    assert "✋ <b>Principal:</b>\n⚠️ Indisponível" in render_doctrine_detail(
         await service.view(actor), doctrine
     ).text
 
@@ -829,7 +832,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     )
     screen = _last_screen(bot)
     # Título inicial persistido primeiro; depois os Títulos conquistados.
-    assert "⚪️ <b>Caminhante das Cinzas</b> · <code>Equipado</code>" in screen.text
+    assert "✅🎖️ Caminhante das Cinzas" in screen.text
     await dispatcher.feed_raw_update(
         bot,
         callback_update(
@@ -840,7 +843,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     assert "Vigia das Cinzas" in screen.text and "🌐 <b>Origem</b>" in screen.text
     await dispatcher.feed_raw_update(
         bot,
-        callback_update(_button(screen, "✅ Usar").callback_data, actor=actor, update_id=5),
+        callback_update(_button(screen, "✅ Equipar").callback_data, actor=actor, update_id=5),
     )
     screen = _last_screen(bot)
     assert "Vigia das Cinzas" in screen.text
@@ -894,7 +897,8 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     edited_view = await doctrine_service.view(actor)
     edited = edited_view.doctrines[0]
     assert not edited.is_active
-    open_callback = f"doc:d:{edited.doctrine_id.hex}:{b36(edited.revision)}"
+    # Fase C1: as Artes ficam na página 2 do detalhe da Doutrina.
+    open_callback = f"doc:dq:{edited.doctrine_id.hex}:{b36(edited.revision)}"
     await dispatcher.feed_raw_update(
         bot, callback_update(open_callback, actor=actor, update_id=12)
     )

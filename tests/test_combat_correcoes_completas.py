@@ -260,7 +260,7 @@ def _buttons(screen):
 def test_victory_shell():
     screen = render_road(_victory())
     assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
-    assert "🎁 <b>Recompensas:</b>\n✨ <code>480 XP</code>" in screen.text
+    assert "🎁 <b>Recompensas:</b>\n\n✨ <code>480 XP</code>" in screen.text
     assert "📖 <b>Aranha de Cinza</b> · <code>Estudado</code>" in screen.text
     assert "O resultado da caçada é registrado" not in screen.text
     assert screen.image_key == "local:Charneca da Fuligem"
@@ -300,7 +300,7 @@ def test_crypt_discovery_screen_is_exact():
         "com os mortos, uma abertura esquecida surge sob as ruínas. O ar que escapa da "
         "passagem é frio e antigo, carregando a sensação de que aquele lugar permaneceu "
         "oculto por muito tempo.</i>\n\n"
-        "🎁 <b>Recompensas:</b>\n✨ <code>616 XP</code>\n"
+        "🎁 <b>Recompensas:</b>\n\n✨ <code>616 XP</code>\n"
         "🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>"
     )
     assert screen.image_key == "dungeon.tdo.cripta_ocaso"

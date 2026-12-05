@@ -384,7 +384,8 @@ async def test_dispatch_start_menu_stale_callback_and_reconnect_keep_same_attemp
     await dispatcher.feed_raw_update(
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
-    assert "Provação de Classe · Disponível" in telegram.session.make_request.call_args.args[1].text
+    shown = telegram.session.make_request.call_args.args[1].text
+    assert "✨ <b>Provação</b> · <code>Disponível</code>" in shown
 
     begin = ClassTrialPageCallback.for_action("begin", available.state_version).pack()
     await dispatcher.feed_raw_update(

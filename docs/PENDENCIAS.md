@@ -1,0 +1,68 @@
+# Pendências do Asterion
+
+Coisas que o autor quer fazer, mas **não agora**. Para retomar, abra uma conversa e diga:
+**"quero implementar o que está pendente"**. Aí o Claude lê este arquivo e mostra a lista.
+
+Atualize o status quando um item começar ou terminar. Itens marcados com ✅ podem sair da lista.
+
+---
+
+## 0. Em andamento: spec de Recursos de Classe e Passivas
+
+- **Arquivo:** `docs/specs/ASTERION_SPEC_RECURSOS_DE_CLASSE_E_MENU_PASSIVAS_v0.2.0_PARA_APROVACAO.md`
+- **Já aprovado:** Brecha do Errante (Opção A), Urdidura, menu 📜 Passivas, ordem dos botões do Personagem, Brecha no combate, regra de ordem das linhas (Dano/Bônus → Duração → restante).
+- **Falta aprovar:**
+  - 4.5 Legado: as 6 descrições por Legado atual;
+  - 4.6 Marcas de Legado;
+  - o momento em que o Caminho é liberado (o código não traz o nível exato).
+- **Depois de aprovar:** registrar em `SOURCE_AUTHORITY.md` que a Brecha substitui o GDD v1.6.0 §56.3 e §56.8. Em seguida, o `narrative-designer` escreve as 3 variantes dos textos e o `programmer` implementa.
+
+## 1. Rever as Marcas de Legado
+
+- O autor quer rever as 10 Marcas: quais existem, o que fazem e se valem a vaga.
+- Hoje ficam em `src/asterion/domain/legacy_marks.py`. Decisões anteriores na memória `project-marcas-legado-decisoes`.
+- As telas da spec (4.6) podem mudar depois dessa revisão.
+
+## 2. Balanceamento geral e números
+
+- O autor acha os números **muito altos no nível 1**. Quer uma escala melhor do Nv.1 ao Nv.60.
+- Cobre atributos, dano, HP, XP, Coroas e custos.
+- **Decisões 2026-12-04:** teto de ~1.000 em tudo; número quebrado sempre arredonda para cima; dificuldade Souls (Comum do mesmo nível, só com ataque básico, mata ~1 em 3 vezes); morte em PvE (Caçada em Grupo incluída) perde o XP do nível atual, recuperável vencendo o próximo combate PvE. O Beta será zerado, mas a migration deve recalcular os personagens atuais para os testadores já sentirem a diferença.
+- Documentos: `docs/balance/ASTERION_AUDITORIA_ESCALA_NV1_60_v0.1.0_PARA_APROVACAO.md` (auditoria), `docs/balance/ASTERION_ESCALA_NOVA_v0.2.0_PARA_APROVACAO.md` (escala), `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.1.0_PARA_APROVACAO.md` e `docs/specs/ASTERION_REVISAO_ARTES_TALENTOS_SOULSLIKE_v0.1.0_PARA_APROVACAO.md`.
+- Começar com o `systems-designer`: ele audita as curvas atuais e propõe uma nova escala, sem inventar números finais sem aprovação.
+
+## 3. Equipamentos, drops, receitas, especiais e loja
+
+- Briefing: `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md` (2026-12-04), com 6 perguntas para o autor.
+- Equipamentos por região, drop em monstro e masmorra, receitas e materiais, equipamentos especiais, loja NPC (equipamento e consumível, mais cara que fabricar).
+- Mercado é principalmente dos jogadores (Ofícios e drops).
+- Depende da escala nova (item 2). A spec de Receitas Regionais v1.0.0 está aprovada, mas não foi implementada e precisa ser reescalada.
+
+## 4. Balancear todas as criaturas
+
+- HP, ATQ, DEF, ações e recompensas de todas as criaturas, alinhados com a nova escala do item 2.
+
+## 5. Refazer missões e contratos
+
+- Missões principais.
+- Missões secundárias.
+- Contratos.
+
+## 6. Caçada em Grupo e sistema social de grupo (PT)
+
+- Decisão do autor (2026-12-04): a penalidade de morte em PvE (perde o XP do nível atual, recuperável no estilo Souls) **vale também para a Caçada em Grupo**.
+- Para isso, é preciso retomar o sistema social de grupo: abrir uma PT (party), convidar, formar o grupo e entrar na Caçada juntos.
+- O que existe hoje: botão "Caçada em Grupo" em `src/asterion/bot/groups_ui.py:130`, handlers em `bot/groups_handlers.py`, timeout de turno da caçada em grupo (commits `ba9fe8f` e `2120948`).
+- Primeiro passo: auditar o que funciona hoje no fluxo de PT e de Caçada em Grupo, e depois escrever a spec do que falta. Fazer depois da escala nova (item 2) e da penalidade de morte.
+
+## 7. Unificar a tela de combate de todos os modos
+
+- Pedido do autor (2026-12-04), novo: não estava na Auditoria Visual (`docs/auditoria_visual/PEDIDO_POR_FASE.md`, Fases A a E) nem nas decisões anteriores.
+- Hoje, o combate do Desbravar, do Prólogo e das Masmorras mostram telas diferentes. Nas Masmorras, o botão da Arte e o do Defender **somem** quando estão em recarga.
+- Regra: o botão **nunca some**. Em recarga, ele continua na tela com a ampulheta antes e a recarga entre parênteses, como `⏳ Nome da Arte (2)`.
+- Um dos modos (Desbravar ou Prólogo) está mais atualizado: ele vira o molde, e **todos** os combates passam a usar esse molde: Desbravar, Prólogo, Masmorras, Caçada em Grupo, Eventos, Flagelo e PvP (Arena, Duelo, Salas).
+- Primeiro passo: comparar as telas e os teclados de cada modo (arquivo:linha), dizer qual é o mais atual e propor um renderizador único de combate. Conflita com a Fase C3 (telas): começar depois que ela for mergeada.
+
+---
+
+**Ordem sugerida:** 0 → 2 → 4 → 3 → 1 → 5. A escala de números (2) vem antes de criaturas e equipamentos, porque eles dependem dela. O autor decide a ordem final.

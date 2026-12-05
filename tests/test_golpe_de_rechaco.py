@@ -287,7 +287,7 @@ async def test_golpe_de_rechaco_melee_gate_slots_persistence_and_reconnect(datab
     detail = render_art_detail(view, RECHACO_ID)
     assert "Desbloqueio · Nv. 34" in plain(detail.text)
     assert "145% ATQ" in plain(detail.text)
-    assert "+10 p.p. PER" in plain(detail.text)
+    assert "+10% PER" in plain(detail.text)
     assert "Retaliação ativa no início da ação" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in plain(detail.text)
 

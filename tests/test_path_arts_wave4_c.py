@@ -287,7 +287,7 @@ def test_b4_c_ui_describes_omen_debuff_veredito_and_dynamic_triad_forms():
         "luminar", (INQUISIDOR_ART_IDS["veredito"],), selected_path="inquisidor"
     )[INQUISIDOR_ART_IDS["veredito"]]
     assert any(
-        "Debuff normal válido" in line and "+10 p.p. CRIT" in line
+        "Debuff normal válido" in line and "+10% CRIT" in line
         for line in _art_mechanics_lines(veredito)
     )
     triad = class_player_actions(

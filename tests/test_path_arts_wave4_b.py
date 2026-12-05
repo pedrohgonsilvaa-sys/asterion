@@ -99,7 +99,7 @@ def test_b4_ui_describes_new_thresholds_resource_use_and_area_targeting():
         "vigia", (ATIRADOR_ART_IDS["disparo_terminal"],), selected_path="atirador"
     )
     terminal_lines = _art_mechanics_lines(atirador[ATIRADOR_ART_IDS["disparo_terminal"]])
-    assert any("+15 p.p. CRIT" in line for line in terminal_lines)
+    assert any("+15% CRIT" in line for line in terminal_lines)
     assert any("Consome 4 Miras" in line and "após a resolução" in line for line in terminal_lines)
 
     rastreador = class_player_actions(

@@ -12,6 +12,8 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.doctrines import DoctrineRejected, DoctrineService
 from asterion.bot.creation_handlers import present
 from asterion.bot.doctrines_ui import (
+    DETAIL_PAGES,
+    EDITOR_PAGES,
     EQUIPMENT_SLOT_LABELS,
     REASON_LABELS,
     TALENT_LEVELS,
@@ -155,11 +157,11 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
             if len(parts) < 4:
                 raise ValueError
             doctrine_id, revision = _uuid(parts[2]), _from36(parts[3])
-            if action in {"d", "dq"} and len(parts) == 4:
+            if action in DETAIL_PAGES and len(parts) == 4:
                 result = await load(query, doctrine_id, revision)
                 if result:
                     await query.answer()
-                    await show(query, render_doctrine_detail(*result, 2 if action == "dq" else 1))
+                    await show(query, render_doctrine_detail(*result, DETAIL_PAGES[action]))
                 return
             if len(parts) < 5:
                 raise ValueError
@@ -174,8 +176,8 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
             if result is None:
                 return
             view, doctrine = result
-            if action in {"ed", "e2"} and len(parts) == 5:
-                screen = render_editor(view, doctrine, 2 if action == "e2" else 1)
+            if action in EDITOR_PAGES and len(parts) == 5:
+                screen = render_editor(view, doctrine, EDITOR_PAGES[action])
             elif action == "es" and len(parts) == 5:
                 screen = render_equipment_slots(view, doctrine)
             elif action == "as" and len(parts) == 5:

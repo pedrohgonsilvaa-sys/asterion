@@ -92,7 +92,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     assert MATERIAL_NAMES[IRON] == "Ferro de Fuligem"
     assert MATERIAL_NAMES[RESIDUE] == "Resíduo do Ocaso"
     assert MATERIAL_NAMES[CATALYST_I] == "Catalisador de Elite I"
-    assert MATERIAL_NAMES[FRAGMENT_I] == "Fragmento de Aprimoramento I"
+    assert MATERIAL_NAMES[FRAGMENT_I] == "Pó de Têmpera I"
 
 
 def test_profession_curve_caps_grades_and_antispam_match_global_rules():

@@ -233,7 +233,7 @@ def test_hunt_victory_follows_47_3_structure():
     # Bloco UI 1 §4 substitui a 47.3: narrativa + Recompensas sem linha vazia.
     assert screen.text.startswith("🏆 <b>Vitória</b>\n\n<i>")
     assert "Cão Cinéreo" in screen.text  # narração imersiva com a criatura do evento
-    assert screen.text.endswith("🎁 <b>Recompensas:</b>\n✨ XP · 120\n🪙 Coroas · 15")
+    assert screen.text.endswith("🎁 <b>Recompensas:</b>\n\n✨ XP · 120\n🪙 Coroas · 15")
     assert screen.image_key == "local:Charneca da Fuligem"  # arte do local da luta
     pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
     assert pairs == [

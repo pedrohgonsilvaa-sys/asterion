@@ -29,7 +29,8 @@ def weapon_trainer_router(service: WeaponTrainerService, images: dict[str, str])
         view = await service.view(query.from_user.id)
         if view is None or not isinstance(query.message, Message):
             return
-        if family is None or family not in {entry.family for entry in view.entries}:
+        # Fase C2: toda família abre; a que a Classe não aprende mostra a recusa de Darian.
+        if family is None:
             await present(query.message, render_weapon_trainer(view), images, edit=True)
             return
         await present(

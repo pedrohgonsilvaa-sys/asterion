@@ -145,10 +145,12 @@ class CombatTicker:
         message_id: int,
         refresh: Refresh,
         expire: Expire,
+        *,
+        redraw_first: bool = True,
     ) -> asyncio.Task:
         self.stop(chat_id, message_id)
         task = asyncio.create_task(
-            self._run(bot, chat_id, message_id, refresh, expire),
+            self._run(bot, chat_id, message_id, refresh, expire, redraw_first=redraw_first),
             name=f"combat-timer:{chat_id}:{message_id}",
         )
         self._tasks[(chat_id, message_id)] = task
@@ -159,14 +161,24 @@ class CombatTicker:
         )
         return task
 
-    async def _run(self, bot, chat_id, message_id, refresh, expire) -> None:
+    async def _run(
+        self, bot, chat_id, message_id, refresh, expire, *, redraw_first: bool = True
+    ) -> None:
         caption = True
-        for _ in range(MAX_TICKS):
+        for index in range(MAX_TICKS):
             ticket = self.begin()
             tick = await refresh()
             if tick is None:
                 return
             left = _seconds(tick.combat)
+            if index == 0 and not redraw_first:
+                # The screen was just presented (it may be a sub-screen of the turn,
+                # such as Consumíveis): redrawing the HUD now would close it.
+                if left is None:
+                    return
+                if left > 0:
+                    await self._sleep(left + _SETTLE)
+                    continue
 
             async def edit(screen=tick.screen, mode=caption):
                 return await self._edit(bot, chat_id, message_id, screen, mode)
@@ -263,7 +275,7 @@ def on_present(message: Message | None, message_id: int | None, screen: Screen) 
     except ValueError:
         return
     refresh, expire = factory(message, activity_id)
-    watch_combat_message(message, refresh, expire, message_id=message_id)
+    watch_combat_message(message, refresh, expire, message_id=message_id, redraw_first=False)
 
 
 def watch_combat_message(
@@ -272,6 +284,7 @@ def watch_combat_message(
     expire: Expire,
     *,
     message_id: int | None = None,
+    redraw_first: bool = True,
 ) -> None:
     """Start (or restart) the countdown of the combat shown in ``message``."""
     if message is None or message.bot is None:
@@ -283,6 +296,7 @@ def watch_combat_message(
             message_id or message.message_id,
             refresh,
             expire,
+            redraw_first=redraw_first,
         )
 
 

@@ -605,7 +605,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     view = _combat_view_with_consumables(("consumable.heal",))
     hud = render_combat(view)
     assert hud.keyboard is not None
-    assert hud.keyboard.inline_keyboard[-1][0].text == "Consumível"
+    assert hud.keyboard.inline_keyboard[-1][0].text == "🧪 Consumível"
     open_callback = CombatConsumableFlowCallback.unpack(
         hud.keyboard.inline_keyboard[-1][0].callback_data
     )
@@ -628,7 +628,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
         )
     )
     assert "🧪 Consumíveis" in menu.text
-    assert "🧪 Poção de Cura · 2" in menu.text
+    assert "❤️‍🩹 Poção de Cura · 2" in menu.text
     assert "❤️ Cura · 22% HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [
         "Poção de Cura",
@@ -720,7 +720,7 @@ def test_combat_button_is_absent_without_any_eligible_option():
     screen = render_combat(view)
     assert screen.keyboard is not None
     assert not any(
-        button.text == "Consumível"
+        button.text == "🧪 Consumível"
         for row in screen.keyboard.inline_keyboard
         for button in row
     )
@@ -820,7 +820,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         )
 
     assert consumable("consumable.heal", healed=Decimal(220)) == (
-        "🧪 <b>Luiken</b> usa <b>Poção de Cura</b>.\n"
+        "❤️‍🩹 <b>Luiken</b> usa <b>Poção de Cura</b>.\n"
         "❤️ <b>Luiken</b> recupera <code>220</code> HP."
     )
     assert consumable("consumable.purification.vde.ii", effect="weak") == (

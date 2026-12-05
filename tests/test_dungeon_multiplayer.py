@@ -709,7 +709,11 @@ async def test_group_settlement_has_individual_contribution_first_clear_and_pity
     async with sessions() as session:
         events = (
             await session.scalars(
-                select(RewardEvent).where(RewardEvent.character_id.in_(character_ids))
+                select(RewardEvent).where(
+                    RewardEvent.character_id.in_(character_ids),
+                    # Feitos da Masmorra pagam num evento próprio (Fase C1).
+                    RewardEvent.source_id.not_like("achievement:%"),
+                )
             )
         ).all()
         assert len(events) == 2
