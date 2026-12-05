@@ -72,10 +72,12 @@ def veu_event_router(
         """🌌 Eventos (decisão do autor 2026-11-26 §33.1): Despertar e Ruptura."""
         await show(query, render_events_menu())
 
-    @router.callback_query(F.data == "wev:cal")
+    @router.callback_query(F.data.startswith("wev:cal"))
     async def calendar(query: CallbackQuery) -> None:
-        """📅 Calendário dos Eventos (Fase C3 §22.2): horários reais do código."""
-        await show(query, render_calendar())
+        """📅 Calendário dos Eventos (Fase C3 §22.2): ``wev:cal:N`` mostra o dia N (0 = Segunda)."""
+        digits = (query.data or "").removeprefix("wev:cal:")
+        weekday = int(digits) if digits.isdigit() and int(digits) < 7 else None
+        await show(query, render_calendar(weekday=weekday))
 
     @router.callback_query(F.data == "veu:hub")
     async def hub(query: CallbackQuery) -> None:

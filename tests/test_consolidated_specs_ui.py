@@ -323,10 +323,10 @@ def test_feat_category_and_detail_follow_the_feats_md():
         "✅ <b>Status</b> · <code>Concluído</code>\n\n"
         "🎁 <b>Recompensas:</b>\n\n"
         "✨ <code>380 XP</code>\n"
-        "⛓️ <code>1 Ferro de Fuligem</code>\n"
+        "🧲 <code>1 Ferro de Fuligem</code>\n"
         "🐗 <code>1 Couro Escoriado</code>\n"
         "🌾 <code>1 Erva Cinzenta</code>\n"
-        "🌫️ <code>1 Resíduo do Ocaso</code>"
+        "⚱️ <code>1 Resíduo do Ocaso</code>"
     )
     assert _labels(detail) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     empty = render_achievement_category(_knowledge(), "events")
@@ -376,7 +376,7 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     )
     screen = render_material_detail(entry)
     assert screen.text == (
-        "🌫️ <b>Resíduo do Ocaso</b>\n\n"
+        "⚱️ <b>Resíduo do Ocaso</b>\n\n"
         "<i>Um resíduo condensado das forças que atravessam as regiões de Asterion.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n\n"
@@ -393,8 +393,8 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     from asterion.bot.inventory_ui import render_inventory
 
     materials = render_inventory(listing)
-    assert "🌫️ <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
-    assert _labels(materials)[0] == ["🌫️ Resíduo do Ocaso"]
+    assert "⚱️ <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
+    assert _labels(materials)[0] == ["⚱️ Resíduo do Ocaso"]
 
 
 # --- Artes (Parte I §7–§9) ---------------------------------------------------------

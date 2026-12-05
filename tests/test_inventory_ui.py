@@ -342,7 +342,7 @@ def _materials(count):
 @pytest.mark.parametrize("count", [1, 2, 4, 6])
 def test_inventory_item_buttons_are_one_per_row_with_the_item_name(count):
     screen = render_inventory(_category_view("all", _materials(count)))
-    assert _rows(screen)[:count] == [["⛓️ Ferro de Fuligem"]] * count
+    assert _rows(screen)[:count] == [["🧲 Ferro de Fuligem"]] * count
     assert "#" not in screen.text
 
 
@@ -371,14 +371,14 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
     assert (
         "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
-        "⛓️ <b>Ferro de Fuligem</b> · <code>×7</code>\n"
+        "🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
         "🔷 <b>Runa Cinérea</b> · <code>×2</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
     assert _rows(screen) == [
         ["🧪 Poção de Vida"],
-        ["⛓️ Ferro de Fuligem"],
+        ["🧲 Ferro de Fuligem"],
         ["🔷 Runa Cinérea"],
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
@@ -493,7 +493,7 @@ def test_pending_deliveries_use_the_approved_layout_and_claim_buttons():
     assert screen.text.startswith("<b>📦 Entregas Pendentes</b>\n\n<i>Itens recebidos")
     assert "🗳️ <b>Espaço</b> · <code>2/20</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "#1 ⛓️ <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
+    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
     assert "Origem" not in screen.text and "⚠️" not in screen.text
     assert _rows(screen) == [["1️⃣", "2️⃣"], ["↩️ Retornar"]]
     assert _callbacks(screen) == ["pending:claim:pending1", "pending:claim:pending2", "inventory:root"]  # noqa: E501
@@ -557,7 +557,7 @@ def test_warehouse_uses_the_approved_layout_and_withdraw_buttons():
     assert screen.text.startswith("<b>🗄️ Armazém</b>\n\n<i>Itens armazenados permanecem")
     assert "🗳️ <b>Espaço</b> · <code>2/100</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "#1 ⛓️ <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
+    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
     assert "#2 🔷 <b>Runa Cinérea</b> · <code>×2</code>\n⚪️ <code>Grau I</code>" in screen.text
     assert "Braseiro" not in screen.text
     callbacks = _callbacks(screen)

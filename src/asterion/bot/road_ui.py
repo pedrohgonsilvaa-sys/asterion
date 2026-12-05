@@ -341,7 +341,7 @@ def render_road(view: RoadView) -> Screen:
                 f"{heading}\n\n"
                 f"🔥 {view.recovery_brazier}\n"
                 f"{view.recovery_location} · Terras do Ocaso\n\n"
-                f"❤️ HP · Restaurado{result_line}"
+                f"❤️ HP · Restaurado{_damage_line(view)}{result_line}"
             )
             keyboard = []
             route_button = _recovery_route(view)
@@ -351,10 +351,10 @@ def render_road(view: RoadView) -> Screen:
         else:
             text = (
                 f"{heading}\n\n🔥 Braseiro da Estrada\nEstrada das Cinzas · Terras do Ocaso\n\n"
-                f"❤️ HP · Restaurado{result_line}"
+                f"❤️ HP · Restaurado{_damage_line(view)}{result_line}"
             )
             keyboard = [[_local_return(ROAD)]]
-        return Screen(text, "road_defeat", InlineKeyboardMarkup(inline_keyboard=keyboard))
+        return Screen(text, "road_defeat", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "hunt_prepare":
         title, subtitle = _location_copy(view.location)
         local_block = f"{title} · Local Atual\n{subtitle}"
@@ -401,7 +401,7 @@ def render_road(view: RoadView) -> Screen:
                 blocks(
                     "💀 <b>Derrota</b>",
                     f"<i>{_defeat_narration(view)}</i>",
-                    _hp_line(view),
+                    f"{_hp_line(view)}{_damage_line(view)}",
                 ),
                 brazier_id or location_key(view.location or view.recovery_location),
                 _defeat_keyboard(rest_row),
@@ -1251,6 +1251,7 @@ _RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+_RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
 
 
 def _desbravar_combat_victory(view: RoadView) -> Screen:
@@ -1270,8 +1271,12 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
             reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
             reward_lines.append(f"📦 <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
+            reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
+        elif line.startswith("<code>📖 Bestiário Atualizado"):
+            reward_lines.append(line)  # já é HTML (Bloco 4)
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",
@@ -1284,6 +1289,15 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         _result_keyboard(),
         parse_mode="HTML",
     )
+
+
+def _damage_line(view: RoadView) -> str:
+    """Linha de dano causado nas Derrotas (vazia quando o jogador não causou dano)."""
+    dealt = view.damage_dealt
+    if not dealt:
+        return ""
+    value = f"{dealt:,}".replace(",", ".")
+    return f"\n⚔️ <code>{value} de dano causado</code>"
 
 
 def render_tdo_hunt_result(view: RoadView) -> Screen:
@@ -1302,7 +1316,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     text = blocks(
         "💀 <b>Derrota</b>",
         f"<i>{_defeat_narration(view)}</i>",
-        _hp_line(view),
+        f"{_hp_line(view)}{_damage_line(view)}",
     )
     # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
     from asterion.application.road import BRAZIER_DETAILS

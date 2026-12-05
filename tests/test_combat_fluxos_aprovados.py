@@ -68,7 +68,7 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     history = _history(combat)
     assert (
         f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> em Oblek "
-        "por 1 turno."
+        "por <b>1 turno</b>."
     ) in history
     assert history.count(enemy.name) == 1
 

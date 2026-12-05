@@ -16,7 +16,7 @@ from asterion.bot.ui_format import (
     field,
     keyboard,
     number,
-    options,
+    pairs,
 )
 from asterion.domain.weapon_proficiency import (
     FAMILY_LABELS,
@@ -209,7 +209,11 @@ def _with_notice(text: str, notice: str | None) -> str:
 
 
 def render_weapon_trainer(view: TrainerView, notice: str | None = None) -> Screen:
-    """Todas as famílias de arma (Escudo tem tela própria); Darian explica cada uma ao abrir."""
+    """Famílias que a Classe pode aprender e ainda não tem (Escudo tem tela própria).
+
+    Família que a Classe nunca aprende, ou já dominada, não ganha botão. Sem nenhuma
+    família restante, Darian diz que não tem mais nada para ensinar com o aço.
+    """
     entries = [entry for entry in view.entries if entry.family != ProficiencyFamily.SHIELD]
     owned = [FAMILY_LABELS[entry.family] for entry in entries if entry.owned]
     missing = [entry.family for entry in entries if not entry.owned]
@@ -223,12 +227,12 @@ def render_weapon_trainer(view: TrainerView, notice: str | None = None) -> Scree
         # da família (decisão do autor 2026-12-04).
         text = blocks(heading, _scene(*WEAPONS_SCENE))
     buttons = [
-        button(_family_label(family), f"wpt:c:{family.value}") for family in WEAPON_FAMILIES
+        button(_family_label(family), f"wpt:c:{family.value}") for family in missing
     ]
     return Screen(
         _with_notice(text, notice),
         DARIAN_IMAGE,
-        keyboard(*options(buttons), *back_home("refuge:darian")),
+        keyboard(*pairs(buttons), *back_home("refuge:darian")),
         "HTML",
     )
 

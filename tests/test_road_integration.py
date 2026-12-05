@@ -1291,8 +1291,7 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
         "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
     assert any(
-        "📖 <b>Cão Cinéreo</b> · <code>Conhecido</code>" == line
-        for line in immediate.reward_lines
+        "<code>📖 Bestiário Atualizado</code>" == line for line in immediate.reward_lines
     )
 
 
@@ -1510,7 +1509,7 @@ async def test_rastros_context_is_persisted_for_reconnect(database, monkeypatch)
     )
     first = await service.explore(actor)
     assert "Texto-base dos rastros." in first.result_text
-    assert "Cão Cinéreo" in first.result_text or "Corvo de Fuligem" in first.result_text
+    assert "<code>📖 Bestiário Atualizado</code>" in first.result_text
     resumed = await service.resume(actor)
     assert resumed.result_text == first.result_text
     async with database[1]() as session:

@@ -97,7 +97,7 @@ def test_opening_scene_has_two_italic_paragraphs_and_rewards_stick_to_heading():
     assert len({render_scene("cinzas", seed=i).text for i in range(50)}) == 3
     purse = render_scene("destrocos", show_objects=True).text.split("\n\n")
     assert "\n\n".join(purse[-2:]) == (
-        "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>\n🌫️ <code>1 Resíduo do Ocaso</code>"
+        "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>\n⚱️ <code>1 Resíduo do Ocaso</code>"
     )
 
 

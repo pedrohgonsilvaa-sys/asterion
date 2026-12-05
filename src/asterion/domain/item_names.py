@@ -147,10 +147,10 @@ def display_name(name: str) -> str:
 # Emoji próprio de cada Material (Fase C1 §12). Catalisador de Elite e Pó de Têmpera
 # mantêm um emoji por família; o Grau os diferencia. O 🧱 fica só no filtro Materiais.
 _MATERIAL_EMOJI: dict[str, str] = {
-    "Ferro de Fuligem": "⛓️",
+    "Ferro de Fuligem": "🧲",
     "Couro Escoriado": "🐗",
     "Erva Cinzenta": "🌾",
-    "Resíduo do Ocaso": "🌫️",
+    "Resíduo do Ocaso": "⚱️",
     "Ferro Enredado": "🪝",
     "Couro Musgoso": "🦌",
     "Erva de Turfa": "🍂",

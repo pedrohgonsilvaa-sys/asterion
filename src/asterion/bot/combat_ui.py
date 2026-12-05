@@ -916,17 +916,19 @@ def event_line(
             magnitude = event.applied_effect_magnitude
             duration = event.applied_effect_duration
             sign = "+" if event.applied_effect_kind == "buff" else "−"
-            line += (
-                f" {target_name} recebe {sign}<code>{number(magnitude * 100)}% "
-                f"{stat_label}</code> por <code>{duration}T</code>."
+            line += " " + _one_turn_bold(
+                f"{target_name} recebe {sign}<code>{number(magnitude * 100)}% "
+                f"{stat_label}</code> por <code>{duration}T</code>.",
+                duration,
             )
         elif action.attack_debuff:
             stat_label = {"attack": "ATQ", "defense": "DEF", "agility": "AGI"}.get(
                 effect_stat, effect_stat.upper()
             )
-            line += (
-                f" {target_name} recebe −<code>{number(action.attack_debuff * 100)}% "
-                f"{stat_label}</code> por <code>{action.duration}T</code>."
+            line += " " + _one_turn_bold(
+                f"{target_name} recebe −<code>{number(action.attack_debuff * 100)}% "
+                f"{stat_label}</code> por <code>{action.duration}T</code>.",
+                action.duration,
             )
         else:
             line += f" {target_name} recebe um efeito."
@@ -941,10 +943,11 @@ def event_line(
         magnitude = number(action.self_effect_magnitude * 100)
         duration = f"<code>{action.self_effect_duration}T</code>"
         if action.self_effect_kind == "buff":
-            line = (
+            line = _one_turn_bold(
                 f"✨ <b>{actor_name}</b> eleva a própria "
                 f"{stat_label} em <code>{magnitude}%</code> por {duration} "
-                "através de uma habilidade."
+                "através de uma habilidade.",
+                action.self_effect_duration,
             )
         else:
             line += (
@@ -1493,6 +1496,11 @@ def _status_lines(
             lines.append("")
         lines.extend(class_lines)
     return lines
+
+
+def _one_turn_bold(text: str, duration: int) -> str:
+    """Efeito de buff/debuff com duração de 1 turno vai em negrito (Bloco 4)."""
+    return f"<b>{text}</b>" if duration == 1 else text
 
 
 def _barrier_duration_summary(fighter) -> str:

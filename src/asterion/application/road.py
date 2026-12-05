@@ -774,6 +774,8 @@ class RoadView:
     recovery_location: str | None = None
     combat_context: str = "road"
     combat_actor_key: str | None = None
+    # Derrota: dano que o jogador causou na luta (Resumo do combate).
+    damage_dealt: int = 0
     pvpve_round_queue: bool = False
     pvpve_round_ai: bool = False
     pvpve_round_takeover: bool = False
@@ -2155,7 +2157,7 @@ class RoadService:
                     if attempt is not None:
                         attempt.status = "completed"
                         attempt.state_version += 1
-                        await self._settle_exploration(s, c, attempt)
+                        await self._settle_exploration(s, c, attempt, combat=combat)
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
@@ -3231,7 +3233,7 @@ class RoadService:
                     )
             components.append(("rune", family, 1, rune_payload))
 
-    async def _settle_exploration(self, s, c, attempt):
+    async def _settle_exploration(self, s, c, attempt, combat=None):
         if (attempt.progress or {}).get("settled"):
             return
         # O Despertar dos Flagelos §4.2: Desbravar concluído +1, uma vez por tentativa.
@@ -3241,6 +3243,11 @@ class RoadService:
             await settle_desbravar(s, c, attempt, datetime.now(UTC))
             return
         base_text = (attempt.progress or {}).get("result_text", "")
+        if combat is not None:
+            # Resumo do combate: dano que o jogador causou (não só o recebido).
+            dealt = sum(event.damage for event in combat.events if event.actor == "player")
+            if dealt:
+                base_text = f"{base_text}\n⚔️ Dano causado · {dealt}"
         if attempt.local_id in {
             ALTOS_ESCARPA_LOCATION,
             ALTOS_PONTES_LOCATION,
@@ -3354,8 +3361,7 @@ class RoadService:
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
                     receipt_lines.append(
-                        f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                        f"{bestiary_update['stage_label']}"
+                        "<code>📖 Bestiário Atualizado</code>"
                     )
                 for kind, item_id, quantity, payload in components:
                     s.add(
@@ -3485,9 +3491,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
-                        receipt_lines.append(
-                            f"📖 Bestiário · {creature_for(chosen).name} · Habitat novo"
-                        )
+                        receipt_lines.append("<code>📖 Bestiário Atualizado</code>")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -3563,7 +3567,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -3727,7 +3731,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append(f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}")
+                lines.append("<code>📖 Bestiário Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -3891,7 +3895,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append(f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}")
+                lines.append("<code>📖 Bestiário Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -4121,7 +4125,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4370,7 +4374,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4650,8 +4654,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                    f"{bestiary_update['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -4865,8 +4868,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    f"📖 Bestiário · {bestiary_update['creature_name']} · "
-                    f"{bestiary_update['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -5093,7 +5095,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    f"📖 Bestiário · {bestiary['creature_name']} · {bestiary['stage_label']}"
+                    "<code>📖 Bestiário Atualizado</code>"
                 )
             consolidate = True
         elif attempt.category == "resource":
@@ -6139,6 +6141,23 @@ class RoadService:
             return await self._hunt_victory_view(s, c, activity)
         return await self._hunt_defeat_view(s, c, activity, context)
 
+    async def _damage_dealt(self, s, activity_id) -> int:
+        """Dano que o jogador causou na luta da atividade (lido do snapshot do combate)."""
+        from asterion.infrastructure.db.models import CombatRecord, Encounter, GameActivity
+
+        record = await s.scalar(
+            select(CombatRecord)
+            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
+            .where(Encounter.game_activity_id == activity_id)
+        )
+        if record is None:
+            return 0
+        activity = await s.get(GameActivity, activity_id)
+        fight = decode(
+            record.snapshot, record.id, activity.ruleset_version, activity.state_version
+        )
+        return sum(event.damage for event in fight.events if event.actor == "player")
+
     async def _hunt_defeat_view(self, s, c, activity, context=None):
         if context is None:
             context = await s.scalar(
@@ -6160,6 +6179,7 @@ class RoadService:
             c.id,
             _location_label(context.local_id if context is not None else None),
             activity_id=activity.id,
+            damage_dealt=await self._damage_dealt(s, activity.id),
             vigor=c.vigor,
             max_vigor=c.max_vigor,
             recovery_brazier=recovery_brazier,
@@ -7827,13 +7847,25 @@ class RoadService:
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "bestiary":
-                reward_lines.append(
-                    f"📖 <b>{html_escape(str(payload.get('creature_name', 'Atualização registrada')))}</b>"
-                    f" · <code>{html_escape(str(payload.get('stage_label', payload.get('stage', 'Atualizado'))))}</code>"
-                )
+                reward_lines.append("<code>📖 Bestiário Atualizado</code>")
             else:
                 label = html_escape(str(labels.get(row.item_id, row.item_id or row.kind)))
                 reward_lines.append(f"📦 <code>{_thousands(row.quantity)} {label}</code>")
+        from asterion.infrastructure.db.models import CombatRecord, Encounter
+
+        # Resumo do combate: dano que o jogador causou (o snapshot tem os eventos da luta).
+        record = await s.scalar(
+            select(CombatRecord)
+            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
+            .where(Encounter.game_activity_id == activity.id)
+        )
+        if record is not None:
+            fight = decode(
+                record.snapshot, record.id, activity.ruleset_version, activity.state_version
+            )
+            dealt = sum(event.damage for event in fight.events if event.actor == "player")
+            if dealt:
+                reward_lines.insert(0, f"⚔️ <code>{_thousands(dealt)} de dano causado</code>")
         return RoadView(
             "hunt_victory",
             c.id,
@@ -7934,6 +7966,11 @@ class RoadService:
             c.id,
             location,
             attempt_id=attempt.id if attempt else None,
+            damage_dealt=(
+                await self._damage_dealt(s, attempt.activity_id)
+                if attempt is not None and attempt.activity_id is not None
+                else 0
+            ),
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,

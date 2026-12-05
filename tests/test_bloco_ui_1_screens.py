@@ -65,7 +65,7 @@ def test_rewards_block_has_blank_line_and_no_plus_or_multiplier():
     assert block == "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     assert reward_html("✨ XP · 1.234") == "✨ <code>1.234 XP</code>"
     assert reward_html("🪙 Coroas · 80") == "🪙 <code>80 Coroas</code>"
-    assert reward_html("📦 Ferro de Fuligem · 3") == "⛓️ <code>3 Ferro de Fuligem</code>"
+    assert reward_html("📦 Ferro de Fuligem · 3") == "🧲 <code>3 Ferro de Fuligem</code>"
     for line in VICTORY_REWARD_LINES:
         assert "+" not in line and "x3" not in line.lower()
 
@@ -267,12 +267,9 @@ def test_weapon_training_lists_class_families_and_family_shows_canonical_terms()
         ),
     )
     root = render_weapon_trainer(view)
-    # Fase C2: todas as famílias na lista (8, em pares); a aprendida vai para Proficiências.
+    # Só famílias que a Classe pode aprender e ainda não tem; a dominada (Arcos) não aparece.
     assert _labels(root) == [
-        ["🗡️ Espadas", "🔪 Lâminas"],
-        ["🔨 Contundentes", "🪓 Machados"],
-        ["⚔️ Hastes", "🏹 Arcos"],
-        ["🏹 Bestas", "🔮 Focos Arcanos"],
+        ["🗡️ Espadas"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
@@ -306,8 +303,9 @@ def test_armor_training_uses_canonical_terms():
         True,
         tuple(ArmorTrainerEntry(t, t.armor_class == "veste") for t in ARMOR_TERMS.values()),
     )
+    # Veste dominada não ganha botão; 3 restantes: par + um sozinho, depois Retornar/Menu.
     assert _labels(render_armor_trainer(view)) == [
-        ["👘 Vestes", "🥋 Leve"], ["🦺 Média", "⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
+        ["🥋 Leve", "🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
