@@ -1,12 +1,20 @@
-"""Pure Baseline v1.0 arithmetic. No economy/XP conversion is defined here."""
+"""Pure Baseline v2.0 arithmetic (escala Nv.1-60 v1.0.0 FINAL). No economy/XP here."""
 
 from dataclasses import dataclass
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal, localcontext
+from decimal import Decimal, localcontext
 from hashlib import sha256
 from uuid import UUID
 
 from asterion.domain.equipment_stats import EquipmentStatContribution
+from asterion.domain.growth import (  # noqa: F401  (reexport)
+    GROWTH_BASE,
+    LEGACY_GROWTH_BASE,
+    growth,
+    growth_with_base,
+    point_secondary_scale,
+)
 from asterion.domain.paths import PATH_DEFINITIONS
+from asterion.domain.rounding import game_ceil
 from asterion.domain.talents import (
     static_talent_modifiers,
     static_talent_secondary_modifiers,
@@ -17,14 +25,19 @@ ZERO = D(0)
 PRECISION = 50
 STAT_NAMES = ("hp", "attack", "defense", "agility")
 COMBAT_STAT_NAMES = STAT_NAMES + ("per", "crit", "evasion", "block")
+# Baseline v2.0 (escala FINAL §2.1): Classe no Nv.60.
 CLASS_60 = {
-    "sentinela": (2808, 368, 324, 276),
-    "errante": (2470, 424, 282, 330),
-    "vigia": (2522, 420, 288, 321),
-    "tecelao": (2418, 436, 273, 300),
-    "oraculo": (2574, 400, 291, 309),
-    "luminar": (2678, 384, 309, 288),
+    "sentinela": (698, 109, 89, 73),
+    "errante": (614, 126, 77, 87),
+    "vigia": (627, 125, 79, 85),
+    "tecelao": (601, 130, 75, 79),
+    "oraculo": (639, 119, 80, 82),
+    "luminar": (665, 114, 84, 76),
 }
+# "Personagem médio" K(n) no Nv.60, usado para montar criaturas (§2.2).
+NEUTRAL_60 = (640, 120, 80, 80)
+# Redução por DEF: DEF / (DEF + 120 × G(nível do atacante)) (§2.4).
+DEFENSE_CONSTANT_60 = 120
 
 
 @dataclass(frozen=True)
@@ -64,33 +77,29 @@ Stats = CombatStats
 
 
 LEGACY_COMBAT_RULESET = "gdd-1.4.3-baseline-1.0"
-CURRENT_COMBAT_RULESET = "gdd-1.4.9-baseline-1.0"
+# Ruleset anterior à Baseline v2.0: combates gravados com ele mantêm as regras
+# de Arte/Caminho do ruleset atual (só a escala numérica mudou).
+PREVIOUS_COMBAT_RULESET = "gdd-1.4.9-baseline-1.0"
+CURRENT_COMBAT_RULESET = "gdd-1.7.1-baseline-2.0"
 SUPPORTED_LEGACY_COMBAT_RULESETS = frozenset(
     {
         LEGACY_COMBAT_RULESET,
         "gdd-1.4.2-baseline-1.0",
         "gdd-1.4.6-baseline-1.0",
+        PREVIOUS_COMBAT_RULESET,
     }
+)
+# Rulesets que usam as mecânicas atuais de Arte/Caminho no motor de combate.
+CURRENT_MECHANICS_COMBAT_RULESETS = frozenset(
+    {CURRENT_COMBAT_RULESET, PREVIOUS_COMBAT_RULESET}
 )
 
 
-def growth(level: int) -> Decimal:
-    if not 1 <= level <= 60:
-        raise ValueError("The class curve is specified for levels 1 through 60")
-    with localcontext() as ctx:
-        ctx.prec = PRECISION
-        return D(4) ** (D(level - 60) / D(59))
-
-
 def class_stats(character_class: str, level: int) -> CombatStats:
+    """Classe(n) = CLASS_60 × G(n), exato: o ceil é feito só no fim da composição."""
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        return CombatStats(
-            *(
-                D(value * growth(level)).quantize(D(1), rounding=ROUND_HALF_UP)
-                for value in CLASS_60[character_class]
-            )
-        )
+        return CombatStats(*(D(value) * growth(level) for value in CLASS_60[character_class]))
 
 
 def racial_stats(stats: CombatStats, race: str) -> CombatStats:
@@ -121,12 +130,10 @@ def racial_stats(stats: CombatStats, race: str) -> CombatStats:
 
 
 def finalize_primary_stats(stats: CombatStats) -> CombatStats:
-    """Close final static HP/ATQ/DEF/AGI to integers with official half-up rounding."""
+    """Close final static HP/ATQ/DEF/AGI to integers: cut at 9 places, then ceil."""
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        hp, attack, defense, agility = (
-            value.quantize(D(1), rounding=ROUND_HALF_UP) for value in stats.values()
-        )
+        hp, attack, defense, agility = (game_ceil(value) for value in stats.values())
         return CombatStats(
             max(D(1), hp),
             max(ZERO, attack),
@@ -259,18 +266,7 @@ def _resolve_combat_stats_with_static_talent_modifiers(
 def neutral_stats(level: int) -> CombatStats:
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        # Exact rational representations of the repeating decimals in the source.
-        return CombatStats(
-            *(
-                value * growth(level)
-                for value in (
-                    D(7735) / D(3),
-                    D(1216) / D(3),
-                    D("294.5"),
-                    D(304),
-                )
-            )
-        )
+        return CombatStats(*(D(value) * growth(level) for value in NEUTRAL_60))
 
 
 def enemy_stats(level: int, *multipliers: StatMultipliers) -> CombatStats:
@@ -286,7 +282,9 @@ def enemy_stats(level: int, *multipliers: StatMultipliers) -> CombatStats:
                     strict=True,
                 )
             ]
-        return CombatStats(*(value.quantize(D(1), rounding=ROUND_HALF_UP) for value in values))
+        # Um ceil só, depois de todas as escalas (categoria, arquétipo, variante,
+        # grupo, dificuldade, Masmorra, Evento...).
+        return CombatStats(*(game_ceil(value) for value in values))
 
 
 def effective_defense(defense: Decimal, per: Decimal = ZERO) -> Decimal:
@@ -315,7 +313,7 @@ def chance_from_percentage_points(value: Decimal) -> Decimal:
 def defense_reduction(defense: Decimal, attacker_level: int) -> Decimal:
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        return defense / (defense + D(100 + 5 * attacker_level))
+        return defense / (defense + D(DEFENSE_CONSTANT_60) * growth(attacker_level))
 
 
 def direct_damage(
@@ -341,7 +339,7 @@ def direct_damage(
         value = (
             raw * (D(1) - defense_reduction(effective, attacker_level)) * (D(1) - active_mitigation)
         )
-        return max(1, int(value.to_integral_value(rounding=ROUND_FLOOR)))
+        return max(1, int(game_ceil(value)))
 
 
 def dot_damage(
@@ -360,7 +358,7 @@ def dot_damage(
         raw = sum((snapshot * coefficient for snapshot in snapshots), ZERO)
         effective = effective_defense(defense, penetration)
         value = raw * (D(1) - defense_reduction(effective * D("0.50"), attacker_level))
-        return max(1, int(value.to_integral_value(rounding=ROUND_FLOOR)))
+        return max(1, int(game_ceil(value)))
 
 
 def stable_priority(combat_id: UUID, fighter_id: str) -> int:

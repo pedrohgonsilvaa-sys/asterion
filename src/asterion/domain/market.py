@@ -76,12 +76,13 @@ MARKET_FEE_BPS = MARKET_FEE_PERCENT * 100
 
 
 def cumulative_fee(gross_total: int, fee_bps: int = MARKET_FEE_BPS) -> int:
-    """§49.10: floor(gross_sold_total × 5%), so split purchases cannot dodge rounding.
+    """Baseline v2.0: ceil(gross_sold_total × 5%), cumulative so split purchases
+    cannot dodge rounding; any positive total pays at least 1 Coroa.
 
     ``fee_bps`` is fixed per listing when it is created; the Tesouraria Obra of
     the seller's Guilda can lower it (domain/guild_works.py).
     """
-    return gross_total * fee_bps // 10_000
+    return -(-gross_total * fee_bps // 10_000)
 
 
 def split_sale(

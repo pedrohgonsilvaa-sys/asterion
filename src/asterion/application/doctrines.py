@@ -30,7 +30,7 @@ from asterion.application.weapon_proficiency import (
     weapon_eligibility,
 )
 from asterion.domain.arts import active_art_definition, weapon_requirement_satisfied
-from asterion.domain.economy import crowns_per_level, path_switch_cost
+from asterion.domain.economy import path_switch_cost, respec_cost
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.paths import path_belongs_to_class
 from asterion.domain.talents import (
@@ -768,7 +768,7 @@ class DoctrineService:
                     raise DoctrineRejected("trial_required")
             cost = path_switch_cost(character.level) if paid_path_change else 0
             if talent_respec:
-                cost += 2 * crowns_per_level(character.level)
+                cost += respec_cost(character.level)
             if character.crowns < cost:
                 raise DoctrineRejected("insufficient_crowns")
 
@@ -940,7 +940,7 @@ class DoctrineService:
             return "trial_required"
         cost = path_switch_cost(character.level) if paid_path else 0
         if paid_respec:
-            cost += 2 * crowns_per_level(character.level)
+            cost += respec_cost(character.level)
         if character.crowns < cost:
             return "insufficient_crowns"
         return None

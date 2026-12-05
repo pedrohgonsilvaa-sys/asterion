@@ -4,7 +4,7 @@
 import random
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from hashlib import sha256
 from html import escape as html_escape
 from types import SimpleNamespace
@@ -51,6 +51,7 @@ from asterion.domain.consumables import (
     ConsumableFamily,
 )
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
@@ -253,6 +254,7 @@ from asterion.domain.road import (
     weighted_choice,
 )
 from asterion.domain.road import CONFINS_LOCATION_CATALOG as CONFINS_LOCATION_ENTRIES
+from asterion.domain.rounding import ceil_int
 from asterion.domain.tdo_explore import CAMARA_LOCATION_ID
 from asterion.domain.tdo_hub import (
     CAMARA_LABEL,
@@ -3354,12 +3356,7 @@ class RoadService:
                 penalized = not spend_action_vigor(c)
                 # Exploration combat pays the normal repeatable currency
                 # coefficient, independently of the full Hunt reward.
-                crowns_award = int(
-                    ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
-                )
+                crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
                 crowns_award = vigor_scaled(crowns_award, penalized)
                 c.crowns += crowns_award
                 components.append(("crowns", None, crowns_award, {}))
@@ -3409,12 +3406,7 @@ class RoadService:
         if attempt.category == "resource":
             receipt_lines = [base_text]
             penalized = not spend_action_vigor(c)
-            crowns_award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                    Decimal(1), rounding="ROUND_HALF_EVEN"
-                )
-                * 10
-            )
+            crowns_award = ceil_crowns(Decimal("0.10"), c.level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             c.crowns += crowns_award
             receipt_lines.append(f"🪙 Coroas · {crowns_award}")
@@ -3570,13 +3562,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                    / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -3603,13 +3589,7 @@ class RoadService:
                     f"unknown Vales exploration resource result {attempt.result_id!r}"
                 )
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * c.level) * Decimal("0.10"))
-                    / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.extend(
@@ -3737,11 +3717,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -3763,11 +3739,7 @@ class RoadService:
             if material_id is None:
                 raise RuntimeError(f"unknown Nareth exploration resource {attempt.result_id!r}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.extend(
@@ -3901,11 +3873,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10)
-                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -3927,11 +3895,7 @@ class RoadService:
             if material_id is None:
                 raise RuntimeError(f"unknown Varzeas exploration resource {attempt.result_id!r}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10)
-                .quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.extend(
@@ -4128,13 +4092,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                    / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -4158,12 +4116,7 @@ class RoadService:
             if material_id is None:
                 raise RuntimeError(f"unknown Altos exploration resource {attempt.result_id!r}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.extend(
@@ -4363,13 +4316,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * context.enemy_level) * Decimal("0.15"))
-                    / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -4404,12 +4351,7 @@ class RoadService:
             should_consolidate = True
         elif attempt.category == "resource":
             penalized = not spend_action_vigor(c)
-            award = int(
-                (
-                    (Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10
-                ).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             resource_pool = (
                 CONFINS_NO_EXPLORATION_RESOURCE_POOL
                 if attempt.local_id == CONFINS_NO_CENTRAL_LOCATION
@@ -4650,12 +4592,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            crowns_award = int(
-                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
@@ -4685,12 +4622,7 @@ class RoadService:
 
         elif attempt.category == "resource":
             penalized = not spend_action_vigor(c)
-            crowns_award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            crowns_award = ceil_crowns(Decimal("0.10"), c.level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
@@ -4861,12 +4793,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            crowns_award = int(
-                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
@@ -4899,12 +4826,7 @@ class RoadService:
 
         elif attempt.category == "resource":
             penalized = not spend_action_vigor(c)
-            crowns_award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            crowns_award = ceil_crowns(Decimal("0.10"), c.level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
@@ -5088,12 +5010,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * context.enemy_level) * Decimal("0.15")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.append(("crowns", None, award, {}))
@@ -5134,12 +5051,7 @@ class RoadService:
             if material_id is None:
                 raise RuntimeError(f"unknown Ruins resource result {result_id!r}")
             penalized = not spend_action_vigor(c)
-            award = int(
-                ((Decimal(100 + 15 * c.level) * Decimal("0.10")) / 10).quantize(
-                    Decimal(1), rounding=ROUND_HALF_EVEN
-                )
-                * 10
-            )
+            award = ceil_crowns(Decimal("0.10"), c.level)
             award = vigor_scaled(award, penalized)
             c.crowns += award
             components.extend(
@@ -8127,11 +8039,7 @@ def _drop_material_entries(components: list, lines: list) -> None:
 
 
 def _fixed_percent_xp(reference_level: int, percent: str) -> int:
-    return int(
-        (Decimal(level_xp(reference_level)) * Decimal(percent)).quantize(
-            Decimal(1), rounding=ROUND_HALF_UP
-        )
-    )
+    return ceil_int(Decimal(level_xp(reference_level)) * Decimal(percent))
 
 
 def _repeat_bkp(wins: int, elite: bool) -> int:

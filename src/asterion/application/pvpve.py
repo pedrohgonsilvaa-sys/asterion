@@ -36,7 +36,7 @@ from asterion.domain.combat import (
     allowed_actions,
     player_actions_for,
 )
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.road import (
     RULESET,
     PlayerCombatantSpec,
@@ -928,7 +928,7 @@ class PvpveService:
             )
             return
         reference = context.pvpve_reference_level or context.enemy_level
-        bonus_crowns = round_10(crowns_per_level(reference) * Decimal("0.05"))
+        bonus_crowns = ceil_crowns(Decimal("0.05"), reference)
         material_id = material_for(
             context.creature_id,
             f"pvpve-domain:{collision_id.hex}:{character.id.hex}",

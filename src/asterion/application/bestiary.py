@@ -1,6 +1,6 @@
 """Shared persistence rules for creature discovery and Bestiary evidence."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from hashlib import sha256
 
 from sqlalchemy import select
@@ -8,6 +8,7 @@ from sqlalchemy import select
 from asterion.application.progression import level_xp
 from asterion.application.tdo_feats import reconcile_tdo_feats_for_character
 from asterion.domain.road import creature_for
+from asterion.domain.rounding import ceil_int
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     BestiaryEvidence,
@@ -1178,11 +1179,7 @@ class BestiaryRecorder:
         )
         if event is not None:
             return 0
-        xp = int(
-            (Decimal(level_xp(reference_level)) * Decimal("0.01")).quantize(
-                Decimal(1), rounding=ROUND_HALF_UP
-            )
-        )
+        xp = ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.01"))
         event = RewardEvent(character_id=character_id, source_id=source_id)
         session.add(event)
         await session.flush()
@@ -1256,11 +1253,7 @@ class BestiaryRecorder:
         xp = (
             configured_xp
             if configured_xp is not None
-            else int(
-                (Decimal(level_xp(reference_level)) * Decimal("0.06")).quantize(
-                    Decimal(1), rounding=ROUND_HALF_UP
-                )
-            )
+            else ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.06"))
         )
         event = RewardEvent(character_id=character_id, source_id=source_id)
         session.add(event)

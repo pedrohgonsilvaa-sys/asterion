@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from asterion.domain import flagelo_catalog as catalog
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
@@ -596,9 +596,9 @@ def rank(category: str, entries: Iterable[RankingEntry]) -> list[RankingEntry]:
 
 
 def reward_bundle(reference_level: int) -> Bundle:
-    """§14: ``0,50×C`` (arredondamento global ``round_10``) + 3 materiais básicos."""
+    """§14: ``0,50×C`` (``ceil(fator × C)``, Baseline v2.0) + 3 materiais básicos."""
     return Bundle(
-        crowns=round_10(CROWN_MULTIPLIER * crowns_per_level(reference_level)),
+        crowns=ceil_crowns(CROWN_MULTIPLIER, reference_level),
         basics=REWARD_BASICS,
     )
 

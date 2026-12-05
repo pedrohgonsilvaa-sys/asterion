@@ -3,7 +3,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, localcontext
+from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from hashlib import sha256
 from uuid import UUID
 
@@ -15,8 +15,10 @@ from asterion.domain.combat_math import (
     StatMultipliers,
     enemy_stats,
     growth,
+    point_secondary_scale,
     resolve_combat_stats,
 )
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import (
     RARITY_MULT,
     SECONDARY_SCALE,
@@ -24,12 +26,14 @@ from asterion.domain.equipment_modifications import (
     rune_potency_for,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     regional_armor_templates,
     regional_jewel_templates,
     regional_weapon_templates,
 )
+from asterion.domain.rounding import ceil_int, game_ceil
 from asterion.domain.weapon_metadata import weapon_definition
 
 D = Decimal
@@ -319,11 +323,12 @@ def weighted_recent_choice(seed: str, entries: tuple[tuple[str, int], ...], rece
         raise ValueError("no eligible result after anti-repeat filtering")
     return weighted_choice(seed, eligible)
 
+# Baseline v2.0 (escala FINAL §2.2): categorias de criatura (HP/ATQ/DEF/AGI).
 CATEGORY = {
-    "common": StatMultipliers(D("0.70"), D("0.82"), D("0.90"), D("0.95")),
-    "uncommon": StatMultipliers(D("0.85"), D("0.90"), D("0.95"), D("1.00")),
-    "elite": StatMultipliers(D("1.50"), D("1.05"), D("1.05"), D("1.02")),
-    "boss": StatMultipliers(D("2.20"), D("1.10"), D("1.10"), D("1.00")),
+    "common": StatMultipliers(D("1.00"), D("1.75"), D("0.90"), D("0.95")),
+    "uncommon": StatMultipliers(D("1.10"), D("1.75"), D("0.95"), D("1.00")),
+    "elite": StatMultipliers(D("1.50"), D("1.50"), D("1.05"), D("1.02")),
+    "boss": StatMultipliers(D("2.00"), D("1.50"), D("1.10"), D("1.00")),
 }
 ARCHETYPE = {
     "balanced": StatMultipliers(D(1), D(1), D(1), D(1)),
@@ -1852,11 +1857,19 @@ EQUIPMENT_CATALOG = (
     ("Selo Enegrecido", "Acessório", None),
     ("Relicário de Cinzas", "Artefato", None),
 )
-# Explicit per-template Nv.60 cores. GDD v1.7.1 §49.8: Escudo HP25 DEF10 (Bloqueio 0).
-TEMPLATE_CORE60 = {"weapon.type.base.escudo": {"HP": 25, "DEF": 10}}
+# Explicit per-template Nv.60 cores. Baseline v2.0 (escala FINAL §2.5): Escudo HP16 DEF6.
+TEMPLATE_CORE60 = {"weapon.type.base.escudo": {"HP": 16, "DEF": 6}}
 RARITY_SECONDARIES = {"Comum": 0, "Raro": 1, "Épico": 2, "Lendário": 3, "Mítico": 4}
 RUNE_FAMILIES = (("Brasa", "ATQ"), ("Pedra", "DEF"), ("Caminhante", "AGI"), ("Fresta", "PER"), ("Presságio", "CRIT"), ("Persistência", "HP"), ("Desvio", "Esquiva"), ("Guarda", "Bloqueio"))
-CORE60 = {"Principal": {"ATQ": 25}, "Secundária": {"ATQ": 7, "DEF": 5}, "2H": {"ATQ": 35}, "Cabeça": {"HP": 45, "DEF": 6}, "Torso": {"HP": 95, "DEF": 12}, "Mãos": {"ATQ": 10, "DEF": 5}, "Pés": {"HP": 60, "AGI": 8}, "Acessório": {"HP": 50, "ATQ": 7, "AGI": 4}, "Artefato": {"HP": 55, "ATQ": 7, "DEF": 5, "AGI": 4}}
+# Baseline v2.0 (escala FINAL §2.5): Núcleo(slot, n) = ceil(Núcleo60 × G(n)) por linha.
+CORE60 = {"Principal": {"ATQ": 16}, "Secundária": {"ATQ": 6, "DEF": 4}, "2H": {"ATQ": 24}, "Cabeça": {"HP": 32, "DEF": 4}, "Torso": {"HP": 64, "DEF": 8}, "Mãos": {"ATQ": 6, "DEF": 4}, "Pés": {"HP": 32, "AGI": 6}, "Acessório": {"HP": 32, "ATQ": 6, "AGI": 4}, "Artefato": {"HP": 32, "ATQ": 6, "DEF": 4, "AGI": 4}}
+
+
+def equipment_core(slot: str, level: int, weapon_type_id: str | None = None) -> dict[str, int]:
+    """Núcleo da peça no nível: ceil por linha (escala FINAL §1.3 e §2.5)."""
+    g = growth(level)
+    core60 = TEMPLATE_CORE60.get(weapon_type_id or "", CORE60[slot])
+    return {attribute: ceil_int(D(value) * g) for attribute, value in core60.items()}
 
 def _stable_draw(seed: str, purpose: str, modulo: int) -> int:
     return int.from_bytes(sha256(f"{seed}:{purpose}".encode()).digest(), "big") % modulo
@@ -1954,13 +1967,16 @@ def materialize_equipment(
     pool = list(pools[slot])
     secondaries = []
     g = growth(level)
-    core60 = TEMPLATE_CORE60.get(selected_weapon_type_id or "", CORE60[slot])
-    core = {attribute: int((D(value) * g).quantize(D(1), rounding="ROUND_HALF_UP")) for attribute, value in core60.items()}
+    core = equipment_core(slot, level, selected_weapon_type_id)
     for index in range(min(count, len(pool))):
         pick = _stable_draw(seed, f"equipment.secondary.{index}", len(pool))
         attribute = pool.pop(pick)
         budget = D(SLOT_WEIGHTS[slot]) * (RARITY_MULT[rarity] - 1) / max(1, count)
-        scale = g.sqrt() if attribute in {"PER", "CRIT", "Esquiva", "Bloqueio"} else g
+        scale = (
+            point_secondary_scale(level)
+            if attribute in {"PER", "CRIT", "Esquiva", "Bloqueio"}
+            else g
+        )
         raw = budget * SECONDARY_SCALE[attribute] * scale
         if attribute in {"PER", "CRIT", "Esquiva", "Bloqueio"}:
             # Percentage secondaries are quarter percentage points.  Decimal
@@ -1971,7 +1987,7 @@ def materialize_equipment(
             )
             value = max(D("0.25"), value)
         else:
-            value = raw.quantize(D(1), rounding=ROUND_HALF_UP)
+            value = game_ceil(raw)
         secondaries.append({"attribute": attribute, "value": str(value)})
     payload = {
         "item_name": name,
@@ -3658,11 +3674,17 @@ def select_variant(
     return VARIANT_POOL[creature.creature_id][family % len(VARIANT_POOL[creature.creature_id])]
 
 
-def road_enemy_stats(creature: Creature, level: int, variant: str | None = None) -> CombatStats:
+def road_enemy_stats(
+    creature: Creature,
+    level: int,
+    variant: str | None = None,
+    *scales: StatMultipliers,
+) -> CombatStats:
+    """Criatura(n) = ceil(K(n) × Categoria × Arquétipo × Variante × escalas)."""
     factors = [CATEGORY[creature.category], ARCHETYPE[creature.archetype]]
     if variant:
         factors.append(VARIANTS[variant])
-    return enemy_stats(level, *factors)
+    return enemy_stats(level, *factors, *scales)
 
 
 def enemy_xp(
@@ -3676,9 +3698,7 @@ def enemy_xp(
 ) -> int:
     with localcontext() as ctx:
         ctx.prec = 50
-        xp = (D(4000) + D(750) * level + D(43) * level * level).quantize(
-            D("1E2"), rounding="ROUND_HALF_EVEN"
-        )
+        xp = D(level_xp(level))
         h = D("0.905903") + D("0.094097") * level
         category_factor = {
             "common": D("1.00"),
@@ -3698,7 +3718,7 @@ def enemy_xp(
             xp / (D(20) * h) * category_factor * level_factor * (powerlevel_factor or D(1))
             * (participation_factor or D(1)) * (vigor_factor or D(1)) * (legacy_factor or D(1))
         )
-        return int((value / 10).quantize(D(1), rounding="ROUND_HALF_EVEN") * 10)
+        return ceil_int(value)
 
 
 def powerlevel_factor(level_gap: int) -> Decimal:
@@ -3722,20 +3742,20 @@ def powerlevel_factor(level_gap: int) -> Decimal:
 def fixed_quest_xp(base_xp: int, level_gap: int = 0) -> int:
     """XP fixa de Missão em Coop de Chefe com PowerlevelFactor (TdO v1.0.18, 33.14 item 8).
 
-    Arredonda para o inteiro mais próximo, meio para cima (decisão do autor em 2026-11-15).
+    Arredonda para cima (Baseline v2.0, escala FINAL §2.7).
     """
-    return int((D(base_xp) * powerlevel_factor(level_gap)).quantize(D(1), rounding=ROUND_HALF_UP))
+    return ceil_int(D(base_xp) * powerlevel_factor(level_gap))
 
 
 def crowns(level: int, category: str) -> int:
-    value = D(100) + D(15) * level
+    """Coroas por criatura: ``ceil(C(n) × fator)`` (escala FINAL §2.8)."""
     factor = {
         "common": D("0.05"),
         "uncommon": D("0.08"),
         "elite": D("0.25"),
         "boss": D("0.60"),
     }[category]
-    return int(((value * factor) / 10).quantize(D(1), rounding="ROUND_HALF_EVEN") * 10)
+    return ceil_crowns(factor, level)
 
 
 VDE_BASIC_MATERIAL_CREATURE_IDS = frozenset(
@@ -4353,19 +4373,6 @@ def _creature_actions(
     return actions, cycle, priority
 
 
-def _apply_stat_multipliers(stats: CombatStats, factors: StatMultipliers) -> CombatStats:
-    return CombatStats(
-        stats.hp * factors.hp,
-        stats.attack * factors.attack,
-        stats.defense * factors.defense,
-        stats.agility * factors.agility,
-        stats.per,
-        stats.crit,
-        stats.evasion,
-        stats.block,
-    )
-
-
 def create_creature_party_combat(
     combat_id: UUID,
     name: str,
@@ -4469,19 +4476,18 @@ def create_creature_party_combat(
             raise ValueError("Creature combat fighter keys must be unique.")
         creature = specification.creature
         prefix = "" if len(enemies) == 1 else f"e{index}_"
-        base_stats = road_enemy_stats(
-            creature, specification.level, specification.variant
-        )
+        # Escalas de grupo, dificuldade, Masmorra, Juramento, Evento e Crônica
+        # entram antes do ceil único (escala FINAL §2.2).
+        scales: tuple[StatMultipliers, ...] = ()
         if specification.campaign_boss_group_size is not None:
-            from asterion.domain.campaign_combat import scale_campaign_boss_stats
+            from asterion.domain.campaign_combat import campaign_boss_multipliers
 
-            base_stats = scale_campaign_boss_stats(
-                base_stats, specification.campaign_boss_group_size
-            )
+            scales = (campaign_boss_multipliers(specification.campaign_boss_group_size),)
         elif specification.stat_multipliers is not None:
-            base_stats = _apply_stat_multipliers(
-                base_stats, specification.stat_multipliers
-            )
+            scales = (specification.stat_multipliers,)
+        base_stats = road_enemy_stats(
+            creature, specification.level, specification.variant, *scales
+        )
         enemy_actions, cycle, priority = _creature_actions(
             creature,
             prefix,

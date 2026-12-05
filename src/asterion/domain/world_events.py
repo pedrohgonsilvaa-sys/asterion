@@ -21,10 +21,11 @@ from asterion.domain.combat_math import (
     growth,
 )
 from asterion.domain.creature_kits import build_creature
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import ARCHETYPE, Creature
+from asterion.domain.rounding import ceil_int
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 
 D = Decimal
@@ -363,15 +364,15 @@ def is_eligible(phases: int, significant_actions: int, major_contributions: int)
 
 def reward_bundle(reference_level: int) -> Bundle:
     return Bundle(
-        crowns=round_10(CROWN_MULTIPLIER * crowns_per_level(reference_level)),
+        crowns=ceil_crowns(CROWN_MULTIPLIER, reference_level),
         basics=REWARD_BASICS,
         fragments=REWARD_FRAGMENTS,
     )
 
 
 def reward_xp(level_requirement: int) -> int:
-    """``FixedPercentXP`` from §49.7."""
-    return int((D(level_requirement) * XP_PERCENT).to_integral_value(rounding="ROUND_HALF_UP"))
+    """``FixedPercentXP`` from §49.7, with the Baseline v2.0 ceil."""
+    return ceil_int(D(level_requirement) * XP_PERCENT)
 
 
 def attuned_level(player_level: int, event_level: int) -> int:

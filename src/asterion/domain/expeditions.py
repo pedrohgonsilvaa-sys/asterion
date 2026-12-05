@@ -19,7 +19,7 @@ from decimal import Decimal
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 
 D = Decimal
@@ -382,7 +382,7 @@ def reward_bundle(level: int, result: ExpeditionResult) -> Bundle | None:
         return None
     multiplier, basics, fragments = reward
     return Bundle(
-        crowns=round_10(multiplier * crowns_per_level(level)),
+        crowns=ceil_crowns(multiplier, level),
         basics=basics,
         fragments=fragments,
     )

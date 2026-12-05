@@ -5245,3 +5245,18 @@ class FlageloRewardSettlement(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class NumericBaseline(Base):
+    """Marcador da escala numérica já aplicada aos dados (escala FINAL §5.12).
+
+    Uma linha por versão: a migration de conversão só divide/recalcula quando a
+    linha da versão ainda não existe, então rodar de novo não muda nada.
+    """
+
+    __tablename__ = "numeric_baselines"
+
+    version: Mapped[str] = mapped_column(String(32), primary_key=True)
+    applied_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

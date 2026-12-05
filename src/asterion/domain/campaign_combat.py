@@ -1,8 +1,9 @@
 """Shared rules for campaign boss encounters."""
 
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import Decimal, localcontext
 
-from asterion.domain.combat_math import PRECISION, CombatStats
+from asterion.domain.combat_math import PRECISION, CombatStats, StatMultipliers
+from asterion.domain.rounding import game_ceil
 
 D = Decimal
 
@@ -17,8 +18,17 @@ def campaign_boss_scaling(group_size: int) -> tuple[Decimal, Decimal]:
     return CAMPAIGN_BOSS_HP_SCALE[group_size - 1], CAMPAIGN_BOSS_ATTACK_SCALE[group_size - 1]
 
 
+def campaign_boss_multipliers(group_size: int) -> StatMultipliers:
+    """HP/ATQ factors as an enemy scale, applied before the single final ceil."""
+    hp_factor, attack_factor = campaign_boss_scaling(group_size)
+    return StatMultipliers(hp_factor, attack_factor, D(1), D(1))
+
+
 def scale_campaign_boss_stats(stats: CombatStats, group_size: int) -> CombatStats:
-    """Scale canonical Solo HP/ATQ and close both with global half-up rounding.
+    """Scale already-closed Solo HP/ATQ and close both with the global ceil.
+
+    Combat creation applies ``campaign_boss_multipliers`` inside ``enemy_stats``
+    instead (one ceil only); this helper is kept for displays of closed stats.
 
     DEF, AGI and percentage-point statistics retain the canonical Solo values.
     A Solo encounter returns the materialized canonical stats byte-for-byte.
@@ -29,8 +39,8 @@ def scale_campaign_boss_stats(stats: CombatStats, group_size: int) -> CombatStat
     with localcontext() as context:
         context.prec = PRECISION
         return CombatStats(
-            (stats.hp * hp_factor).quantize(D(1), rounding=ROUND_HALF_UP),
-            (stats.attack * attack_factor).quantize(D(1), rounding=ROUND_HALF_UP),
+            game_ceil(stats.hp * hp_factor),
+            game_ceil(stats.attack * attack_factor),
             stats.defense,
             stats.agility,
             stats.per,

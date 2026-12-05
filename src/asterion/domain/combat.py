@@ -2,13 +2,13 @@
 
 from copy import deepcopy
 from dataclasses import InitVar, dataclass, field, replace
-from decimal import ROUND_FLOOR, Decimal, localcontext
+from decimal import Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
 from asterion.domain import turn_clock
 from asterion.domain.combat_math import (
-    CURRENT_COMBAT_RULESET,
+    CURRENT_MECHANICS_COMBAT_RULESETS,
     PRECISION,
     CombatRng,
     CombatStats,
@@ -19,6 +19,7 @@ from asterion.domain.combat_math import (
     stable_priority,
 )
 from asterion.domain.consumables import ConsumableFamily, UseContext, definition
+from asterion.domain.rounding import game_ceil
 
 D = Decimal
 ZERO = D(0)
@@ -549,7 +550,7 @@ class Fighter:
         if cap_fraction is None or stats is None or layers is None:
             return
         fraction = max(ZERO, D(cap_fraction))
-        cap = (stats.hp * fraction).to_integral_value(rounding=ROUND_FLOOR)
+        cap = game_ceil(stats.hp * fraction)
         total = sum((layer.value for layer in self._active_barrier_layers()), ZERO)
         excess = max(ZERO, total - cap)
         if excess <= ZERO:
@@ -1156,7 +1157,7 @@ def _resolve_phase_triggers(state: Combat) -> None:
         for key in trigger.revive_fighter_keys:
             fighter = state.fighters.get(key)
             if fighter is not None and fighter.hp <= ZERO:
-                fighter.hp = fighter.stats.hp * trigger.revive_hp_fraction
+                fighter.hp = game_ceil(fighter.stats.hp * trigger.revive_hp_fraction)
         active_resolution_fighters = [
             state.fighters[key]
             for key in trigger.consume_active_fighter_keys
@@ -1173,12 +1174,12 @@ def _resolve_phase_triggers(state: Combat) -> None:
             active_resolution_fighters
             and trigger.barrier_source_per_active_fighter_fraction > ZERO
         ):
-            barrier_value = (
+            barrier_value = game_ceil(
                 source.stats.hp
                 * trigger.barrier_source_per_active_fighter_fraction
                 * len(active_resolution_fighters)
                 * _barrier_received_multiplier(state, trigger.source_fighter_key)
-            ).to_integral_value(rounding=ROUND_FLOOR)
+            )
             barrier_value = _apply_barrier(
                 source,
                 applier_id=source.id,
@@ -1295,9 +1296,7 @@ def _apply_barrier(
         return ZERO
 
     if target.barrier_cap_fraction is not None and round_number >= 20:
-        requested = (requested * pvp_exhaustion_multiplier(round_number)).to_integral_value(
-            rounding=ROUND_FLOOR
-        )
+        requested = game_ceil(requested * pvp_exhaustion_multiplier(round_number))
         if requested <= ZERO:
             return ZERO
 
@@ -1325,9 +1324,7 @@ def _apply_barrier(
     )
     granted = requested
     if target.barrier_cap_fraction is not None:
-        cap = (target.stats.hp * target.barrier_cap_fraction).to_integral_value(
-            rounding=ROUND_FLOOR
-        )
+        cap = game_ceil(target.stats.hp * target.barrier_cap_fraction)
         granted = min(granted, max(ZERO, cap - other_total))
 
     if granted <= ZERO:
@@ -2346,9 +2343,9 @@ def _pvp_adjusted_healing(state: Combat, amount: Decimal) -> Decimal:
     """Apply the 90% PvP Healing rate (§9.4) and then Exhaustion (§13)."""
     if not state.pvp_mode:
         return amount
-    return (
+    return game_ceil(
         amount * PVP_HEALING_RATE * pvp_exhaustion_multiplier(state.round)
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    )
 
 
 def _deal_combat_damage(
@@ -2362,9 +2359,9 @@ def _deal_combat_damage(
     target = state.fighters[target_key]
     if state.pvp_mode and state.round >= 26:
         # §13: Final Damage from Round 26 on, with no artificial cap.
-        amount = (
+        amount = game_ceil(
             D(amount) * (D(1) + D("0.10") * (state.round - 25))
-        ).to_integral_value(rounding=ROUND_FLOOR)
+        )
     hp_before = target.hp
     layers_before = tuple(target.barrier_layers)
     actual_damage, barrier_absorbed = _deal_damage(
@@ -2594,9 +2591,7 @@ def _grant_retaliation(
                 for layer in target._active_barrier_layers()
             )
         ):
-            value = (target.stats.hp * D("0.04") * D("1.10")).to_integral_value(
-                rounding=ROUND_FLOOR
-            )
+            value = game_ceil(target.stats.hp * D("0.04") * D("1.10"))
             if value > ZERO:
                 value = _apply_barrier(
                     target,
@@ -2781,12 +2776,10 @@ def _grant_nv55_hp_threshold_effects(
     if fighter.hp <= ZERO:
         return
     if effect_kind == "barrier":
-        requested = (fighter.stats.hp * D("0.06")).to_integral_value(
-            rounding=ROUND_FLOOR
-        )
-        requested = (
+        requested = game_ceil(fighter.stats.hp * D("0.06"))
+        requested = game_ceil(
             requested * _barrier_received_multiplier(state, fighter_key)
-        ).to_integral_value(rounding=ROUND_FLOOR)
+        )
         _apply_barrier(
             fighter,
             applier_id=fighter.id,
@@ -2801,9 +2794,7 @@ def _grant_nv55_hp_threshold_effects(
 
     # Último Alvorecer is a restricted passive heal: it intentionally bypasses
     # the ordinary Arte healing pipeline, its Crit and all healing triggers.
-    amount = (fighter.stats.hp * D("0.05")).to_integral_value(
-        rounding=ROUND_FLOOR
-    )
+    amount = game_ceil(fighter.stats.hp * D("0.05"))
     amount = _pvp_adjusted_healing(state, amount)
     healed = min(max(ZERO, fighter.stats.hp - fighter.hp), amount)
     if healed <= ZERO:
@@ -2931,7 +2922,7 @@ def _end_turn(state: Combat) -> None:
             attacker_level,
             penetration=(
                 source.stat("per")
-                if source is not None and state.ruleset == CURRENT_COMBAT_RULESET
+                if source is not None and state.ruleset in CURRENT_MECHANICS_COMBAT_RULESETS
                 else ZERO
             ),
         )
@@ -2948,9 +2939,7 @@ def _end_turn(state: Combat) -> None:
             damage = max(
                 1,
                 int(
-                    (D(damage) * modifier).to_integral_value(
-                        rounding=ROUND_FLOOR
-                    )
+                    game_ceil(D(damage) * modifier)
                 ),
             )
         aura_reduction = (
@@ -2958,9 +2947,7 @@ def _end_turn(state: Combat) -> None:
         )
         if aura_reduction > ZERO and damage > 0:
             damage = int(
-                (D(damage) * (D(1) - aura_reduction)).to_integral_value(
-                    rounding=ROUND_FLOOR
-                )
+                game_ceil(D(damage) * (D(1) - aura_reduction))
             )
         barrier_absorbed_sources: list[str] = []
         actual_damage, barrier_absorbed = _deal_combat_damage(
@@ -4722,9 +4709,7 @@ def _perform(
     for dot in state.dot_states.get(actor.id, []) if _hit_index in {None, 1} else ():
         if dot.kind == "bleed":
             snapshots = dot.stack_snapshots or [dot.snapshot_attack] * dot.stacks
-            recoil = (sum(snapshots, D(0)) * D("0.03")).to_integral_value(
-                rounding=ROUND_FLOOR
-            )
+            recoil = game_ceil(sum(snapshots, D(0)) * D("0.03"))
             recoil_damage, recoil_absorbed = _deal_combat_damage(
                 state, actor_id, recoil, source_key=actor_id
             )
@@ -4869,7 +4854,7 @@ def _perform(
                                 action_event.barrier_power_multiplier
                             ),
                         }
-            if committed and state.ruleset == CURRENT_COMBAT_RULESET:
+            if committed and state.ruleset in CURRENT_MECHANICS_COMBAT_RULESETS:
                 first_by_target: dict[str, int] = {}
                 for index, event in enumerate(state.events):
                     if (
@@ -5081,21 +5066,21 @@ def _perform(
             if actor.selected_path == "bastiao":
                 self_barrier_path_multiplier *= D("1.10")
             if action.self_barrier_hp_fraction > ZERO:
-                self_value = (
+                self_value = game_ceil(
                     actor.stats.hp
                     * action.self_barrier_hp_fraction
                     * barrier_power_multiplier
                     * self_barrier_path_multiplier
                     * _barrier_received_multiplier(state, actor_id)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             else:
-                self_value = (
+                self_value = game_ceil(
                     actor.stat("attack")
                     * action.self_barrier_coefficient
                     * barrier_power_multiplier
                     * self_barrier_path_multiplier
                     * _barrier_received_multiplier(state, actor_id)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             self_value = _apply_barrier(
                 actor,
                 applier_id=actor.id,
@@ -5166,13 +5151,13 @@ def _perform(
         if actor.selected_path == "bastiao":
             path_barrier_multiplier *= D("1.10")
         if action.self_barrier_hp_fraction > ZERO:
-            value = (
+            value = game_ceil(
                 actor.stats.hp
                 * action.self_barrier_hp_fraction
                 * barrier_power_multiplier
                 * path_barrier_multiplier
                 * _barrier_received_multiplier(state, actor_id)
-            ).to_integral_value(rounding=ROUND_FLOOR)
+            )
         else:
             barrier_coefficient = (
                 action.self_barrier_coefficient
@@ -5180,9 +5165,7 @@ def _perform(
                 * path_barrier_multiplier
                 * _barrier_received_multiplier(state, actor_id)
             )
-            value = (actor.stat("attack") * barrier_coefficient).to_integral_value(
-                rounding=ROUND_FLOOR
-            )
+            value = game_ceil(actor.stat("attack") * barrier_coefficient)
         value = _apply_barrier(
             actor,
             applier_id=actor.id,
@@ -5321,7 +5304,7 @@ def _perform(
         )
     retaliation_valid = retaliation_used and retaliation_source_type == "defender"
 
-    current_ruleset = state.ruleset == CURRENT_COMBAT_RULESET
+    current_ruleset = state.ruleset in CURRENT_MECHANICS_COMBAT_RULESETS
     direct_eligible = action.coefficient > ZERO
     prepared_resolution = state.resolving_prepared
     resolved_hit_index = _hit_index or 1
@@ -5653,11 +5636,9 @@ def _perform(
         )
         if direct_eligible and direct_final_reduction > ZERO:
             damage = int(
-                (
+                game_ceil(
                     D(direct_damage_before_final_reduction)
                     * (D(1) - direct_final_reduction)
-                ).to_integral_value(
-                    rounding=ROUND_FLOOR
                 )
             )
         # Antecipação protects against the first positive direct-damage
@@ -5676,10 +5657,10 @@ def _perform(
         ):
             direct_final_reduction = min(D(1), direct_final_reduction + D("0.07"))
             damage = int(
-                (
+                game_ceil(
                     D(direct_damage_before_final_reduction)
                     * (D(1) - direct_final_reduction)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             )
             target.path_state["vigia_antecipacao_used"] = True
         # Destino Adiado shares Antecipação's first-positive-component timing:
@@ -5697,10 +5678,10 @@ def _perform(
                 D(1), direct_final_reduction + D("0.07")
             )
             damage = int(
-                (
+                game_ceil(
                     D(direct_damage_before_final_reduction)
                     * (D(1) - direct_final_reduction)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             )
             target.path_state["oraculo_destino_adiado_used"] = True
         primeiro_desvio_used = target.path_state.get(
@@ -5721,10 +5702,10 @@ def _perform(
                 D(1), direct_final_reduction + D("0.08")
             )
             damage = int(
-                (
+                game_ceil(
                     D(direct_damage_before_final_reduction)
                     * (D(1) - direct_final_reduction)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             )
             target.path_state["errante_primeiro_desvio_used"] = str(state.id)
         path_final_damage_bonus = D(target_path.get("final_damage_bonus", ZERO))
@@ -5752,9 +5733,7 @@ def _perform(
             path_triggers.append("carrasco.sentenca")
         if direct_eligible and path_final_damage_bonus > ZERO:
             damage = int(
-                (D(damage) * (D(1) + path_final_damage_bonus)).to_integral_value(
-                    rounding=ROUND_FLOOR
-                )
+                game_ceil(D(damage) * (D(1) + path_final_damage_bonus))
             )
         pressure_stacks = (
             state.pressure_stacks
@@ -5763,10 +5742,10 @@ def _perform(
         )
         if direct_eligible and pressure_stacks > 0:
             damage = int(
-                (
+                game_ceil(
                     D(damage)
                     * (D(1) + state.pressure_step * pressure_stacks)
-                ).to_integral_value(rounding=ROUND_FLOOR)
+                )
             )
         damage_without_defender = damage
         if target.defending and direct_eligible:
@@ -5786,24 +5765,24 @@ def _perform(
             )
             if direct_final_reduction > ZERO:
                 damage_without_defender = int(
-                    (
+                    game_ceil(
                         D(damage_without_defender)
                         * (D(1) - direct_final_reduction)
-                    ).to_integral_value(rounding=ROUND_FLOOR)
+                    )
                 )
             if path_final_damage_bonus > ZERO:
                 damage_without_defender = int(
-                    (
+                    game_ceil(
                         D(damage_without_defender)
                         * (D(1) + path_final_damage_bonus)
-                    ).to_integral_value(rounding=ROUND_FLOOR)
+                    )
                 )
             if pressure_stacks > 0:
                 damage_without_defender = int(
-                    (
+                    game_ceil(
                         D(damage_without_defender)
                         * (D(1) + state.pressure_step * pressure_stacks)
-                    ).to_integral_value(rounding=ROUND_FLOOR)
+                    )
                 )
         defender_prevented_damage = (
             max(0, damage_without_defender - damage)
@@ -6143,9 +6122,9 @@ def _perform(
                 * target_healing_power
             )
             received_healing_multiplier = healing_received_multiplier(state, target_key)
-            calculated_healing = (
+            calculated_healing = game_ceil(
                 base_healing * received_healing_multiplier
-            ).to_integral_value(rounding=ROUND_FLOOR)
+            )
             calculated_healing = _pvp_adjusted_healing(state, calculated_healing)
             target_healed = calculated_healing
             target_healed = min(
@@ -6161,12 +6140,12 @@ def _perform(
             and target.hp > 0
             and effect_trigger_applies
         ):
-            target_barrier = (
+            target_barrier = game_ceil(
                 actor.stat("attack")
                 * action.target_barrier_coefficient
                 * target_barrier_power
                 * _barrier_received_multiplier(state, target_key)
-            ).to_integral_value(rounding=ROUND_FLOOR)
+            )
             target_barrier = max(ZERO, target_barrier)
             if target_barrier > ZERO:
                 target_barrier = _apply_barrier(
@@ -6421,9 +6400,7 @@ def _perform(
             _pvp_adjusted_healing(
                 state,
                 min(
-                    (total_vamp_damage * action.vampirism_fraction).to_integral_value(
-                        rounding=ROUND_FLOOR
-                    ),
+                    game_ceil(total_vamp_damage * action.vampirism_fraction),
                     action_vamp_cap,
                 ),
             ),
@@ -6453,13 +6430,13 @@ def _perform(
         and actor.hp <= actor.stats.hp * D("0.40")
         and total_vamp_damage > ZERO
     ):
-        vamp_healed = min(
+        vamp_healed = game_ceil(min(
             _pvp_adjusted_healing(
                 state,
                 min(total_vamp_damage * D("0.12"), actor.stats.hp * D("0.03")),
             ),
             actor.stats.hp - actor.hp,
-        ).to_integral_value(rounding=ROUND_FLOOR)
+        ))
         vamp_healed = max(ZERO, vamp_healed)
         actor.hp += vamp_healed
         if vamp_healed > ZERO and action_event_indices:
@@ -6516,7 +6493,7 @@ def _perform(
         if defeated:
             revived_key = defeated[0]
             revived = state.fighters[revived_key]
-            revived.hp = revived.stats.hp * action.revive_hp_fraction
+            revived.hp = game_ceil(revived.stats.hp * action.revive_hp_fraction)
             revived.encounter_hidden = False
             state.mechanic_events.append(
                 CombatEvent(
@@ -6953,9 +6930,7 @@ def healing_received_multiplier(state: Combat, target_id: str = "player") -> Dec
 def effective_heal_amount(state: Combat, target_id: str = "player") -> Decimal:
     target = state.fighters[target_id]
     multiplier = healing_received_multiplier(state, target_id)
-    amount = (target.stats.hp * D("0.22") * multiplier).to_integral_value(
-        rounding=ROUND_FLOOR
-    )
+    amount = game_ceil(target.stats.hp * D("0.22") * multiplier)
     return min(max(D(0), amount), max(D(0), target.stats.hp - target.hp))
 
 
@@ -7238,13 +7213,13 @@ def use_combat_consumable(
             if player.character_class == "luminar" and _has_talent(player, "egide_densa")
             else D(1)
         )
-        barrier_value = (
+        barrier_value = game_ceil(
             player.stats.hp
             * D("0.12")
             * barrier_multiplier
             * application_multiplier
             * _barrier_received_multiplier(updated, actor_key)
-        ).to_integral_value(rounding=ROUND_FLOOR)
+        )
         if barrier_value <= 0:
             return state
         barrier_value = _apply_barrier(
