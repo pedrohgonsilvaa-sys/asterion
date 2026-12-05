@@ -96,6 +96,16 @@ async def seed_starting_loadout(
     Plus the Classe's first Arte Ativa in slot 1 of the combat (no other slot is filled).
     """
     family = INITIAL_PROFICIENCY[character_class]
+    # Arte de Nível 1 da Classe vem equipada no slot 1 (decisão do autor 2026-12-04).
+    await session.execute(
+        insert(CharacterActiveArtSlot)
+        .values(
+            character_id=character_id,
+            slot=1,
+            art_id=FIRST_CLASS_ART_IDS[character_class],
+        )
+        .on_conflict_do_nothing()
+    )
     await session.execute(
         insert(CharacterActiveArtSlot)
         .values(

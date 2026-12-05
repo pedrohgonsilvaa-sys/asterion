@@ -1285,6 +1285,7 @@ _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
+BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
 
 
 def _desbravar_combat_victory(view: RoadView) -> Screen:
@@ -1309,7 +1310,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
         elif line.startswith("<code>📖 Bestiário Atualizado"):
-            reward_lines.append(line)  # já é HTML (Bloco 4)
+            reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",

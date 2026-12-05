@@ -163,6 +163,8 @@ class Promotion:
     offers: int
     summary: str | None
     previous_promoted_at: datetime | None
+    # Nomes dos anúncios ativos, para o texto listar o que está à venda.
+    items: tuple[str, ...] = ()
 
 
 class MarketService:
@@ -368,14 +370,15 @@ class MarketService:
             if previous is not None and previous + cooldown > now:
                 raise MarketError("promotion_cooldown")
             shop.last_promoted_at = now
-            offers = await self._active_listings(session, shop.id, now)
+            titles = await self._active_listing_titles(session, shop.id, now)
             return Promotion(
                 shop_name=shop.public_name or fallback_shop_name(character.name),
                 owner_name=character.name,
                 code=shop.code,
-                offers=offers,
+                offers=len(titles),
                 summary=promotion_summary(shop.description),
                 previous_promoted_at=previous,
+                items=tuple(titles),
             )
 
     async def revert_promotion(self, actor: int, previous: datetime | None) -> None:
@@ -662,6 +665,18 @@ class MarketService:
             return _purchase_result(purchase, listing, seller, notify, already=False)
 
     # ---------------------------------------------------------------- helpers
+
+    async def _active_listing_titles(self, session, shop_id: UUID, now: datetime) -> list[str]:
+        result = await session.scalars(
+            select(MarketListing.title)
+            .where(
+                MarketListing.shop_id == shop_id,
+                MarketListing.status == "active",
+                MarketListing.expires_at > now,
+            )
+            .order_by(MarketListing.title)
+        )
+        return list(result)
 
     async def _active_listings(self, session, shop_id: UUID, now: datetime) -> int:
         count = await session.scalar(

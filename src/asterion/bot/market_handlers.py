@@ -21,6 +21,7 @@ from aiogram.types import (
     Message,
 )
 
+from asterion.application.account import private_notice_allowed
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.market import MarketError, MarketService, ShopView
 from asterion.application.trades import TradeError, TradeService, TradeView
@@ -615,7 +616,10 @@ def market_router(
             await keep_asking(message, prompt, render_trade_start(error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_trade(view), images)
-        await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
+        if await private_notice_allowed(
+            market.sessions, market.server_id, view.counterpart_telegram_id, "market"
+        ):
+            await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
 
     @router.message(F.text, HasPrompt("trd:qty"))
     async def trade_quantity_text(message: Message, prompt: PendingPrompt) -> None:

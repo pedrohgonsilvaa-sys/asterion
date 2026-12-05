@@ -15,55 +15,8 @@ from asterion.application.account import (
     RenameInputView,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS
 from asterion.bot.ui_format import back_home, field, number
-
-# Ajuda/Wiki (decisão do autor 2026-11-26 §35.3): um assunto por botão, na ordem do molde.
-# Os textos vêm das explicações já existentes, separadas por assunto.
-HELP_TOPICS = (
-    ("start", "📖", "Tutorial",
-     "Use o Menu para abrir Aventura, Personagem, Códice e Configurações. "
-     "O jogo salva seu progresso no servidor."),
-    ("combat", "⚔️", "Combate",
-     "Durante um combate, escolha uma ação disponível no painel. /menu e /start "
-     "retomam a atividade ativa sem encerrá-la."),
-    ("explore", "⛰️", "Desbravar",
-     "A exploração revela informações e locais conforme as escolhas disponíveis. "
-     "Descobertas podem aparecer no Mapa e no Códice."),
-    ("character", "👤", "Personagem",
-     "Atributos mostram os valores atuais. História guarda um relato opcional."),
-    ("equipment", "🛡️", "Equipamentos",
-     "Inventário e Equipamentos mostram itens adquiridos. Aprimoramentos alteram a "
-     "configuração conforme as regras do jogo."),
-    ("arts", "✨", "Artes", "Artes equipadas podem ser usadas em combate."),
-    ("talents", "🌟", "Talentos",
-     "Talentos têm requisitos próprios e podem ser configurados em locais permitidos."),
-    ("path", "🧭", "Caminho",
-     "O Caminho tem requisitos próprios e pode ser configurado em locais permitidos."),
-    ("dungeon", "🗝️", "Masmorras",
-     "Masmorras conhecidas podem ser iniciadas nas dificuldades liberadas. A run "
-     "mantém seu estado ao reconectar."),
-    ("group", "👥", "Grupo", "O Grupo reúne até 4 personagens."),
-    ("professions", "⚒️", "Ofícios", "Ofícios liberam receitas."),
-    ("craft", "🛠️", "Criação",
-     "A Criação mostra custos e resultado antes da confirmação, e valida materiais e "
-     "Coroas no commit."),
-    ("runes", "🔮", "Runas",
-     "Runas modificam Equipamentos. Consulte o detalhe do item para compatibilidade, "
-     "custos e ações disponíveis."),
-    ("enchantments", "✨", "Encantamentos",
-     "Encantamentos modificam Equipamentos. Consulte o detalhe do item para "
-     "compatibilidade, custos e ações disponíveis."),
-    ("bestiary", "🐾", "Bestiário",
-     "O Bestiário guarda apenas criaturas observadas durante a jornada."),
-    ("codex", "📚", "Códice",
-     "O Códice guarda apenas conhecimentos adquiridos durante a jornada."),
-    ("doctrines", "⚜️", "Doutrinas",
-     "Doutrinas salvam referências à configuração de combate e respeitam os bloqueios de "
-     "atividade."),
-    ("cosmetics", "🎨", "Cosméticos", "Cosméticos mudam a apresentação."),
-    ("account", "👤", "Conta", "Na Conta você renomeia ou apaga o personagem."),
-    ("settings", "⚙️", "Configurações", "Nas Configurações você ajusta as notificações."),
-)  # fmt: skip
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:
@@ -175,15 +128,33 @@ def render_help_root() -> Screen:
     )
 
 
-def render_help_topic(key: str) -> Screen:
+def render_help_topic(key: str, page: int = 1) -> Screen:
     topic = next((item for item in HELP_TOPICS if item[0] == key), None)
     if topic is None:
         return render_help_root()
     _key, emoji, title, body = topic
+    pages = HELP_PAGES.get(key) or ((("", body),),)
+    total = len(pages)
+    page = min(max(page, 1), total)
+    parts = [f"{emoji} <b>{escape(title)}</b>"]
+    for subtitle, text in pages[page - 1]:
+        if subtitle:
+            parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
+        else:
+            parts.append(f"<i>{escape(text)}</i>")
+    rows: list[list[InlineKeyboardButton]] = []
+    if total > 1:
+        parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
+        nav = []
+        if page > 1:
+            nav.append(_button("◀️ Anterior", f"help:{key}:{page - 1}"))
+        if page < total:
+            nav.append(_button("▶️ Próxima", f"help:{key}:{page + 1}"))
+        rows.append(nav)
     return Screen(
-        _html(f"{emoji} <b>{escape(title)}</b>", f"<i>{escape(body)}</i>"),
+        _html(*parts),
         "menu",
-        _keyboard([_back("help:root")]),
+        _keyboard([*rows, _back("help:root")]),
         parse_mode="HTML",
     )
 

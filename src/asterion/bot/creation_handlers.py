@@ -410,13 +410,28 @@ async def edit_screen(
     bot = message.bot
     try:
         if media is None:
-            await bot.edit_message_text(
-                screen.text,
-                chat_id=chat_id,
-                message_id=message_id,
-                reply_markup=screen.keyboard,
-                parse_mode=screen.parse_mode,
-            )
+            try:
+                await bot.edit_message_text(
+                    screen.text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    reply_markup=screen.keyboard,
+                    parse_mode=screen.parse_mode,
+                )
+            except TelegramBadRequest as exc:
+                # Mensagem com foto (tela anterior com arte): troca só a legenda e a foto fica.
+                # Sem isso a tela seguinte virava mensagem nova, sem asset.
+                if "there is no text in the message" not in exc.message.lower():
+                    raise
+                if len(screen.text) > 1024:
+                    raise
+                await bot.edit_message_caption(
+                    caption=screen.text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    reply_markup=screen.keyboard,
+                    parse_mode=screen.parse_mode,
+                )
             return True
         try:
             edited = await bot.edit_message_media(

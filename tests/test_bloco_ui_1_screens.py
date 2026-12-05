@@ -315,6 +315,30 @@ def test_armor_training_uses_canonical_terms():
     assert "Dominada" in render_armor_class(view, "veste").text
 
 
+def test_trainers_hide_every_family_button_once_all_are_owned():
+    from asterion.application.armor_proficiency import ArmorTrainerEntry, ArmorTrainerView
+    from asterion.application.weapon_proficiency import TrainerEntry, TrainerView
+    from asterion.bot.armor_trainer_ui import render_armor_trainer
+    from asterion.bot.weapon_trainer_ui import render_weapon_trainer
+    from asterion.domain.armor_proficiency import ARMOR_TERMS
+    from asterion.domain.weapon_proficiency import ProficiencyFamily, acquisition_terms
+
+    weapons = TrainerView(
+        "vigia", 10, 1500, True, acquisition_terms(2),
+        (TrainerEntry(ProficiencyFamily.BOWS, True), TrainerEntry(ProficiencyFamily.SWORDS, True)),
+    )
+    root = render_weapon_trainer(weapons)
+    assert _labels(root) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert "Não tenho mais nada para lhe ensinar com o aço" in root.text
+
+    armors = ArmorTrainerView(
+        12, 900, True, tuple(ArmorTrainerEntry(t, True) for t in ARMOR_TERMS.values())
+    )
+    armor = render_armor_trainer(armors)
+    assert _labels(armor) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert "Do linho ao aço" in armor.text
+
+
 # ---- §5 Masmorras -------------------------------------------------------------------
 
 

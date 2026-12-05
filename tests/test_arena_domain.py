@@ -54,10 +54,10 @@ def test_elo_thresholds_follow_section_49_14(renome, elo):
 @pytest.mark.parametrize(
     ("hour", "minute", "expected"),
     [
-        (14, 59, False),
-        (15, 0, True),
-        (15, 59, True),
-        (16, 0, False),
+        (13, 59, False),
+        (14, 0, True),
+        (14, 59, True),
+        (15, 0, False),
         (22, 0, True),
         (22, 59, True),
         (23, 0, False),

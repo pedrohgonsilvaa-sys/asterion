@@ -67,7 +67,7 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     )
     history = _history(combat)
     assert (
-        f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> em Oblek "
+        f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> "
         "por <b>1 turno</b>."
     ) in history
     assert history.count(enemy.name) == 1
@@ -184,3 +184,20 @@ def test_same_picture_with_a_new_file_id_only_edits_the_caption():
         assert not creation_handlers._shows_same_photo(other, "new-file-id", key)
     finally:
         creation_handlers._PHOTO_UNIQUE_IDS.pop(key, None)
+
+
+def test_history_of_enemy_only_turn_keeps_the_player_attack_of_the_previous_turn():
+    """Turno 2 sem ação do jogador: o Histórico mostra o golpe dele do Turno anterior."""
+    combat = act(_road(), "attack")
+    player = combat.fighters["player"]
+    last_round = max(event.round for event in combat.events)
+    action = next(iter(combat.enemy_actions))
+    combat.events.append(
+        CombatEvent(
+            999, last_round + 1, "enemy", action, player.id, damage=57,
+        )
+    )
+    player_damage = next(e.damage for e in combat.events if e.actor == "player")
+    history = _history(combat)
+    assert f"{player.name} causou <b>{player_damage} de dano.</b>" in history
+    assert "57 de dano" in history

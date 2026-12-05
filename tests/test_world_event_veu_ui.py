@@ -92,8 +92,8 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
         "📆 <b>Terça</b>\n\n"
         "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
         "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
+        "🕚 11:00 às 12:00 · 🏆 <b>Arena da Vigília</b> · <code>🔴 Fechada</code>\n\n"
         "🕛 12:00 às 13:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🟢 Aberta</code>\n\n"
-        "🕛 12:00 às 13:00 · 🏆 <b>Arena da Vigília</b> · <code>🟢 Aberta</code>\n\n"
         "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b> · <code>🔴 Fechada</code>\n\n"
         "🕗 20:00 às 21:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🔴 Fechada</code>"
     )
@@ -121,7 +121,7 @@ def test_calendar_other_day_lists_its_events_without_state():
         "📆 <b>Segunda</b>\n\n"
         "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
         "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
-        "🕛 12:00 às 13:00 · 🏆 <b>Arena da Vigília</b>\n\n"
+        "🕚 11:00 às 12:00 · 🏆 <b>Arena da Vigília</b>\n\n"
         "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b>"
     )
     assert "Aberta" not in screen.text and "Fechada" not in screen.text

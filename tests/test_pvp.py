@@ -44,8 +44,8 @@ from asterion.infrastructure.db.models import (
     VigilHallEntry,
 )
 
-# Monday 2026-11-09, 12:30 in Sao Paulo: the first Arena window is open.
-NOW = datetime(2026, 11, 9, 15, 30, tzinfo=UTC)
+# Monday 2026-11-09, 11:30 in Sao Paulo: the first Arena window (11:00-12:00) is open.
+NOW = datetime(2026, 11, 9, 14, 30, tzinfo=UTC)
 CLOSED = datetime(2026, 11, 9, 16, 0, tzinfo=UTC)
 A, B, C, D = 860001, 860002, 860003, 860004
 LOW = 860005

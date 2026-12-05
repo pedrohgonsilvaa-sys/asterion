@@ -192,13 +192,13 @@ def notice_category(view: GuildBattleView) -> str:
 
     Author decision 2026-11-09: what asks for an action (the pairing that opens
     the Entry Confirmation, and the live fight turns) is Essential; bye, end of a
-    Front and the result follow the competitive category.
+    Front and the result follow the Guilda category (decisão 2026-12-04).
     """
     if isinstance(view, GuildBattleFightView):
         return "essentials"
     if isinstance(view, GuildBattleMessageView) and view.code == "paired":
         return "essentials"
-    return "competitive"
+    return "guild"
 
 
 @dataclass(frozen=True, slots=True)
