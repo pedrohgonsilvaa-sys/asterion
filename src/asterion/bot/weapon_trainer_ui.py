@@ -183,9 +183,6 @@ REFUSAL_SCENES = {
     ),
 }
 ACQUIRE_LABEL = "📜 Adquirir Proficiência"
-WEAPON_FAMILIES = tuple(
-    family for family in ProficiencyFamily if family != ProficiencyFamily.SHIELD
-)
 DARIAN_IMAGE = npc_key("darian veyr")
 
 

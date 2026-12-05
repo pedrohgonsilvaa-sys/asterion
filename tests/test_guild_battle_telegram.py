@@ -163,9 +163,9 @@ def test_notices_have_text_and_follow_the_author_categories():
     over = render_guild_battle(GuildBattleMessageView("fight_over", "front_2")).text
     assert "Frente II · 3v3" in over
     assert notice_category(GuildBattleMessageView("paired")) == "essentials"
-    assert notice_category(GuildBattleMessageView("bye")) == "competitive"
-    assert notice_category(GuildBattleMessageView("fight_over", "front_1")) == "competitive"
-    assert notice_category(_result("win", 2, 0)) == "competitive"
+    assert notice_category(GuildBattleMessageView("bye")) == "guild"
+    assert notice_category(GuildBattleMessageView("fight_over", "front_1")) == "guild"
+    assert notice_category(_result("win", 2, 0)) == "guild"
 
 
 def test_every_guild_battle_error_code_has_its_own_text():

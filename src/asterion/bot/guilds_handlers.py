@@ -17,6 +17,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from asterion.application.account import private_notice_allowed
 from asterion.application.guilds import (
     CharacterCandidateView,
     GuildError,
@@ -84,6 +85,12 @@ PAGE_SIZE = 5
 
 # Errors that mean "your screen is out of date" rather than "you did something invalid".
 _STALE_CODES = {"not_in_guild", "guild_missing", "target_not_member"}
+
+
+async def _guild_aviso(service: GuildService, bot, telegram_id: int, text: str, **kwargs):
+    """Aviso privado da categoria Guilda: só sai se o jogador a deixou ligada."""
+    if await private_notice_allowed(service.sessions, service.server_id, telegram_id, "guild"):
+        await bot.send_message(telegram_id, text, **kwargs)
 
 
 def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
@@ -505,8 +512,8 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             ]
         )
         try:
-            await query.bot.send_message(
-                invite.invitee_telegram_id,
+            await _guild_aviso(
+                service, query.bot, invite.invitee_telegram_id,
                 f"✉️ {invite.inviter_name} convidou você para a Guilda "
                 f"[{invite.guild_tag}] {invite.guild_name}.",
                 reply_markup=keyboard,
@@ -624,8 +631,8 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
                 else "foi recusada."
             )
             try:
-                await query.bot.send_message(
-                    applicant.character_telegram_id,
+                await _guild_aviso(
+                    service, query.bot, applicant.character_telegram_id,
                     f"📝 Sua Inscrição na Guilda [{guild.tag}] {guild.name} {result}",
                 )
             except TelegramAPIError:

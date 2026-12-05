@@ -275,6 +275,7 @@ def _dot_tick_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not (emoji and victim and tick.damage > 0):
         return None
+    # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
     return f"{emoji} {label} causou <b>{number(tick.damage)} de dano</b> em {victim}."
 
 
@@ -298,7 +299,21 @@ def history_lines(state, viewer_key: str) -> list[str]:
         return []
     # Histórico mostra só o último Turno resolvido (rodada), nunca os anteriores.
     last_round = visible[-1].round
-    shown = [event for event in visible if event.round == last_round][-HISTORY_EVENTS:]
+    shown = [event for event in visible if event.round == last_round]
+    # Se o último Turno não tem ação do jogador, mostra também a última ação dele (dano
+    # causado) de um Turno anterior, para o jogador ver o próprio golpe ao lado da resposta.
+    if not any(event.actor == viewer_key for event in shown):
+        earlier_player = [
+            event for event in visible if event.round < last_round and event.actor == viewer_key
+        ]
+        if earlier_player:
+            player_round = earlier_player[-1].round
+            shown = [
+                event
+                for event in visible
+                if event.round == player_round and event.actor == viewer_key
+            ] + shown
+    shown = shown[-HISTORY_EVENTS:]
     first_round = shown[0].round
     ticks = [
         tick
@@ -376,8 +391,19 @@ def _join(clauses: list[str]) -> str:
     return ", ".join(clauses[:-1]) + " e " + clauses[-1]
 
 
-def _effect_clauses(event, target_name: str, number, *, on_self: bool = False) -> list[str]:
-    """Efeitos de uma mesma ação, como orações de uma única linha do Histórico."""
+def _target_suffix(target_name: str) -> str:
+    """ ' em <alvo>' quando o alvo deve aparecer ('' no 1v1, onde não há dúvida de quem é)."""
+    return f" em {target_name}" if target_name else ""
+
+
+def _effect_clauses(
+    event, target_name: str, number, *, on_self: bool = False, show_target: bool = True
+) -> list[str]:
+    """Efeitos de uma mesma ação, como orações de uma única linha do Histórico.
+
+    ``show_target`` False (1v1) omite o alvo só nos buffs/debuffs de atributo; o DoT
+    aplicado sempre mostra o alvo.
+    """
     clauses: list[str] = []
     stat = event.applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.applied_effect_duration > 0:
@@ -388,7 +414,8 @@ def _effect_clauses(event, target_name: str, number, *, on_self: bool = False) -
         clauses.append(
             f"recebeu {amount} por {duration}"
             if on_self
-            else f"aplicou {amount} em {target_name} por {duration}"
+            else f"aplicou {amount}{_target_suffix(target_name) if show_target else ''} "
+            f"por {duration}"
         )
     if (
         event.dot_kind
@@ -396,7 +423,9 @@ def _effect_clauses(event, target_name: str, number, *, on_self: bool = False) -
         and not event.action.startswith("dot:")
         and DOT_LABEL.get(event.dot_kind)
     ):
-        clauses.append(f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b> em {target_name}")
+        clauses.append(
+            f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>{_target_suffix(target_name)}"
+        )
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
@@ -448,7 +477,13 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     icon = actor_icon(state, actor, actor_key)
     # Uma ação = uma linha: dano, efeitos no alvo, DoT aplicado e efeito em si mesmo
     # entram juntos, com a origem (habilidade / ação preparada) quando não há dano.
-    clauses = _effect_clauses(event, target_name, number, on_self=target is actor)
+    clauses = _effect_clauses(
+        event,
+        target_name,
+        number,
+        on_self=target is actor,
+        show_target=len(state.fighters) > 2,
+    )
     prepared = event.prepared_resolution
     origin = (
         " através de uma ação preparada"

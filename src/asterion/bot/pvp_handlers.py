@@ -10,6 +10,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.account import filter_private_notices
 from asterion.application.pvp import (
     PvpCombatView,
     PvpError,
@@ -70,7 +71,10 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
         await query.answer()
         if isinstance(query.message, Message):
             await present(query.message, render_pvp(outcome.view), images, edit=True)
-        await deliver_notices(query.bot, outcome.notices)
+        allowed = await filter_private_notices(
+            service.sessions, service.server_id, outcome.notices, "competitive"
+        )
+        await deliver_notices(query.bot, allowed)
 
     async def fail(query: CallbackQuery, error: PvpError) -> None:
         await query.answer(error_text(error.code), show_alert=True)
@@ -199,7 +203,10 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             PROMPTS.follow(message.from_user.id, prompt, message_id=message_id)
             return
         await show_on_prompt(message, prompt, render_pvp(outcome.view), images)
-        await deliver_notices(message.bot, outcome.notices)
+        allowed = await filter_private_notices(
+            service.sessions, service.server_id, outcome.notices, "competitive"
+        )
+        await deliver_notices(message.bot, allowed)
 
     @router.callback_query(F.data == "pvp:rm:ready")
     async def ready_room(query: CallbackQuery) -> None:

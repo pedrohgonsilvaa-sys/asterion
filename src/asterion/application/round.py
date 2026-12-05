@@ -1676,10 +1676,10 @@ class RoundService(RoadService):
             "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
         }
         resource_icons = {
-            "material.tdo.ferro_de_fuligem": "⛏️",
+            "material.tdo.ferro_de_fuligem": "🧲",
             "material.tdo.couro_escoriado": "🐾",
             "material.tdo.erva_cinzenta": "🌿",
-            "material.tdo.residuo_ocaso": "💧",
+            "material.tdo.residuo_ocaso": "🫧",
             "material.tdo.catalisador_elite_i": "⚗️",
             "material.tdo.fragmento_aprimoramento_i": "🪨",
             "material.vde.catalisador_elite_ii": "⚗️",

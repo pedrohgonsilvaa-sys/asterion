@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 ARENA_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 
 ARENA_WINDOWS: tuple[tuple[time, time], ...] = (
-    (time(12, 0), time(13, 0)),
+    (time(11, 0), time(12, 0)),
     (time(19, 0), time(20, 0)),
 )
 

@@ -123,6 +123,13 @@ def options(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButt
     return pairs(buttons) if len(buttons) % 2 == 0 else column(*buttons)
 
 
+def pairs_last_alone(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
+    """Pares lado a lado; com número ímpar, só o último vai sozinho na linha."""
+    if len(buttons) % 2 == 0:
+        return pairs(buttons)
+    return [*pairs(buttons[:-1]), [buttons[-1]]]
+
+
 def keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row])
 

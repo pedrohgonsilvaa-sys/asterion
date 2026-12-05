@@ -181,10 +181,11 @@ def settings_router(
 
     @router.callback_query(F.data.startswith("help:"))
     async def help_topic(query: CallbackQuery) -> None:
-        key = (query.data or "").removeprefix("help:")
+        key, _, page = (query.data or "").removeprefix("help:").partition(":")
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_help_topic(key), images, edit=True)
+            page_no = int(page) if page.isdigit() else 1
+            await present(query.message, render_help_topic(key, page_no), images, edit=True)
 
     @router.callback_query(F.data == "account:root")
     async def account_root(query: CallbackQuery) -> None:

@@ -202,7 +202,7 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     # Efeito sem dano: uma linha com a origem (habilidade), sem o nome da Arte.
     assert "✨ Oblek recebeu <b>+12% DEF</b> por 2 turnos através de uma habilidade." in text
     assert (
-        f"✨ Oblek aplicou <b>-10% DEF</b> em {combat.fighters['enemy'].name} por 2 turnos "
+        "✨ Oblek aplicou <b>-10% DEF</b> por 2 turnos "
         "através de uma habilidade."
     ) in text
     assert "🔰 Oblek recebeu <b>63 de Barreira</b> por 2 turnos." in text

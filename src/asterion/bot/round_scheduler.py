@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from asterion.application.account import filter_private_notices
 from asterion.application.chronicle import ChronicleService
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.expeditions import ExpeditionService
@@ -105,7 +106,10 @@ def build_round_scheduler() -> AsyncIOScheduler:
     async def run_pvp_maintenance() -> None:
         notices = await pvp.run_maintenance()
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            await enqueue_notices(outbox, "pvp", notices, render_pvp)
+            allowed = await filter_private_notices(
+                SessionFactory, settings.server_id, notices, "competitive"
+            )
+            await enqueue_notices(outbox, "pvp", allowed, render_pvp)
 
     # Turn timers, Entry Confirmations, pairing, the Arena windows and decay.
     scheduler.add_job(
@@ -218,12 +222,18 @@ def build_round_scheduler() -> AsyncIOScheduler:
     async def run_oath_maintenance() -> None:
         notices = await oaths.run_maintenance()
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            await enqueue_notices(outbox, "oath", notices, render_oath)
+            allowed = await filter_private_notices(
+                SessionFactory, settings.server_id, notices, "guild"
+            )
+            await enqueue_notices(outbox, "oath", allowed, render_oath)
 
     async def run_expedition_maintenance() -> None:
         notices = await expeditions.run_maintenance()
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            await deliver_expedition_notices(outbox, notices)
+            allowed = await filter_private_notices(
+                SessionFactory, settings.server_id, notices, "guild"
+            )
+            await deliver_expedition_notices(outbox, allowed)
 
     # Cycle openings, idle Provações, the grace period and paying finished cycles.
     # Frozen rosters, closed stages and paying finished Expedições.

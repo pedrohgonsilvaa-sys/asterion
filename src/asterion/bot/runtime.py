@@ -4,7 +4,7 @@ from functools import lru_cache
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
 
-from asterion.application.account import AccountService
+from asterion.application.account import AccountService, filter_private_notices
 from asterion.application.active_arts import ActiveArtService
 from asterion.application.armor_proficiency import ArmorTrainerService
 from asterion.application.character_surfaces import CharacterSurfacesService
@@ -240,7 +240,13 @@ def get_bot_runtime() -> BotRuntime:
     # O Despertar dos Flagelos: antes do creation_router (deep link ``/start flagelo``).
     flagelos = FlageloService(SessionFactory, settings.server_id)
     dispatcher.include_router(flagelo_router(flagelos, settings.creation_images))
-    oaths = OathService(SessionFactory, settings.server_id, notifier=runtime_oath_notifier)
+    async def oath_notifier(notices):
+        allowed = await filter_private_notices(
+            SessionFactory, settings.server_id, list(notices), "guild"
+        )
+        await runtime_oath_notifier(allowed)
+
+    oaths = OathService(SessionFactory, settings.server_id, notifier=oath_notifier)
     # Also before the world routers: /start must resume a Provação.
     dispatcher.include_router(oath_router(oaths, settings.creation_images))
     dispatcher.include_router(

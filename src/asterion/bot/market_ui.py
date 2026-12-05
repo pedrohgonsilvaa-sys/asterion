@@ -494,28 +494,44 @@ def render_my_shop(
     )
 
 
+ADS_BUTTON_NAME_MAX = 18
+
+
+def _short_name(title: str) -> str:
+    """Nome que cabe no botão; o nome completo aparece no texto da tela."""
+    if len(title) <= ADS_BUTTON_NAME_MAX:
+        return title
+    return title[: ADS_BUTTON_NAME_MAX - 1].rstrip() + "…"
+
+
 def render_my_ads(shop: ShopView, notice: str | None = None) -> Screen:
-    """Anúncios (Fase C3 §8): uma linha ``[item] [✏️] [🚫]`` por anúncio."""
+    """Anúncios (Fase C3 §8): uma linha ``[item] [✏️] [🚫]`` por anúncio.
+
+    Usa a mesma arte da Loja Pessoal, que é a tela anterior.
+    """
     rows = []
+    names = []
     for row in shop.listings:
         token = pack(row.listing_id)
         rows.append(
             [
-                _button(f"{_listing_icon(row)} {row.title}", f"mkt:own:{token}"),
+                _button(f"{_listing_icon(row)} {_short_name(row.title)}", f"mkt:own:{token}"),
                 _button("✏️", f"mkt:eprice:{token}"),
                 _button("🚫", f"mkt:rm:{token}"),
             ]
         )
+        names.append(f"{_listing_icon(row)} {_b(row.title)}")
     rows.append([_button("📣 Divulgar", "mkt:promote")])
     return Screen(
         _html(
             "📋 <b>Anúncios</b>",
             narrative(ADS_TEXT),
             field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
+            "\n".join(names) or None,
             None if shop.listings else EMPTY_SHOWCASE,
             _warning(notice),
         ),
-        IMAGE_KEY,
+        "menu.loja_pessoal",
         _keyboard(*rows, *back_home("mkt:mine")),
         "HTML",
     )
@@ -772,6 +788,8 @@ def promotion_text(promotion: Promotion) -> str:
         f"Código · {promotion.code}",
         f"Ofertas disponíveis · {promotion.offers}",
     ]
+    if promotion.items:
+        lines += ["", "À venda:", *(f"• {title}" for title in promotion.items)]
     if promotion.summary:
         lines += ["", promotion.summary]
     return "\n".join(lines)
@@ -808,9 +826,8 @@ def render_promotion_copy(promotion: Promotion, link: str | None) -> Screen:
 TRADE_START_TEXT = (
     "A troca direta é feita de mão em mão: cada lado põe os seus itens na mesa e nada muda de "
     "dono até os dois confirmarem a mesma proposta. Coroas não entram na Negociação, só itens "
-    "negociáveis."
+    "negociáveis. O convite fica aberto por 5 minutos e depois é encerrado sozinho."
 )
-TRADE_EXPIRY_WARNING = "⚠️ O convite fica aberto por 5 minutos e depois é encerrado sozinho."
 TRADE_START_PROMPT = "✏️ Envie no chat o nome do jogador."
 TRADE_TEXT = (
     "Cada lado põe os seus itens na mesa. A troca só acontece quando os dois confirmarem a "
@@ -842,7 +859,8 @@ def _trade_lines(items: Sequence[TradeItemView]) -> str:
 
 def render_trade_start(error: str | None = None) -> Screen:
     """Negociação, início (Fase C3 §12): o erro substitui aviso e pedido (um aviso só)."""
-    tail = (_warning(error),) if error else (TRADE_EXPIRY_WARNING, TRADE_START_PROMPT)
+    # A validade do convite vai na descrição (TRADE_START_TEXT), não numa linha separada.
+    tail = (_warning(error),) if error else (TRADE_START_PROMPT,)
     return Screen(
         _html("🤝 <b>Negociação</b>", narrative(TRADE_START_TEXT), *tail),
         IMAGE_KEY,

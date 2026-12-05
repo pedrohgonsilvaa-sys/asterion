@@ -65,6 +65,38 @@ async def notification_enabled(
     return True if value is None else bool(value)
 
 
+async def private_notice_allowed(
+    sessions: async_sessionmaker[AsyncSession], server_id: str, telegram_id: int, category: str
+) -> bool:
+    """Whether a private aviso of ``category`` may reach this Telegram account.
+
+    Sem personagem neste servidor, o aviso segue (não há preferência para respeitar).
+    """
+    async with sessions() as session:
+        character = await session.scalar(
+            select(Character).where(
+                Character.telegram_id == telegram_id, Character.server_id == server_id
+            )
+        )
+        if character is None:
+            return True
+        return await notification_enabled(session, character.id, category)
+
+
+async def filter_private_notices(
+    sessions: async_sessionmaker[AsyncSession],
+    server_id: str,
+    notices: list,
+    category: str,
+) -> list:
+    """Keeps only the notices whose recipient has ``category`` turned on."""
+    allowed = []
+    for notice in notices:
+        if await private_notice_allowed(sessions, server_id, notice.telegram_id, category):
+            allowed.append(notice)
+    return allowed
+
+
 class AccountRejected(RuntimeError):
     def __init__(self, code: str, *, due_at: datetime | None = None) -> None:
         self.code = code
