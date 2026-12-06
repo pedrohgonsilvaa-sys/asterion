@@ -13,6 +13,7 @@ from asterion.application.progression import consolidate_level, level_xp
 from asterion.application.road import (
     BOSQUE,
     CHARNECA,
+    MARCO_VIAJANTES_XP,
     REFUGE,
     ROAD,
     RUINS,
@@ -1473,7 +1474,7 @@ async def test_alpha_first_major_victory_xp_is_unique(database):
         await session.commit()
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 198) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp - (68 + 9) in (0, FEAT_XP)  # 6% de XP(3) = 9
         assert (
             await session.scalar(
                 select(func.count(RewardComponent.id))
@@ -1506,12 +1507,12 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     first = await service.explore(actor)
     resumed = await service.resume(actor)
     assert first.result_text == resumed.result_text
-    assert "✨ XP · 456" in resumed.result_text
+    assert f"✨ XP · {MARCO_VIAJANTES_XP}" in resumed.result_text
     await service.acknowledge_result(actor)
     assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 456) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp - (68 + MARCO_VIAJANTES_XP - level_xp(1)) in (0, FEAT_XP)
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character.id)
         )
@@ -1720,7 +1721,7 @@ async def test_minimum_post_p1_journey_consolidates_before_next_hunt(database, m
     import asterion.application.road as road_module
     from asterion.domain.road import road_pool
 
-    actor, service = await _seed_road(database, 771117, xp=level_xp(1) - 456)
+    actor, service = await _seed_road(database, 771117, xp=level_xp(1) - MARCO_VIAJANTES_XP)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,

@@ -3435,7 +3435,7 @@ class RoadService:
             return
         receipt_lines = [base_text]
         if attempt.result_id == "explore.tdo.estrada.marco_viajantes":
-            c.xp += 456
+            c.xp += MARCO_VIAJANTES_XP
             entry_new = await self._ensure(
                 s, CodexEntry, character_id=c.id, entry_id="codex.location.estrada_das_cinzas"
             )
@@ -3446,11 +3446,11 @@ class RoadService:
                 entry_id="codex.location.estrada_das_cinzas",
                 fragment_id="codex.fragment.estrada.memoria_viajantes",
             )
-            receipt_lines.append("✨ XP · 456")
+            receipt_lines.append(f"✨ XP · {MARCO_VIAJANTES_XP}")
             if entry_new or fragment_new:
                 receipt_lines.append("📖 Códice/Trecho novo")
         elif attempt.result_id == "explore.tdo.estrada.luzes":
-            c.xp += 143
+            c.xp += LUZES_NA_ESTRADA_XP
             entry_new = await self._ensure(
                 s, CodexEntry, character_id=c.id, entry_id="codex.location.estrada_das_cinzas"
             )
@@ -3461,7 +3461,7 @@ class RoadService:
                 entry_id="codex.location.estrada_das_cinzas",
                 fragment_id="codex.fragment.estrada.luzes_na_estrada",
             )
-            receipt_lines.append("✨ XP · 143")
+            receipt_lines.append(f"✨ XP · {LUZES_NA_ESTRADA_XP}")
             if entry_new or fragment_new:
                 receipt_lines.append("📖 Códice/Trecho novo")
         elif attempt.result_id == "explore.tdo.estrada.rastros_cinereos":
@@ -8040,6 +8040,12 @@ def _drop_material_entries(components: list, lines: list) -> None:
 
 def _fixed_percent_xp(reference_level: int, percent: str) -> int:
     return ceil_int(Decimal(level_xp(reference_level)) * Decimal(percent))
+
+
+# Escala v1.0.0 (seção F.3, Opção A, padrão dos Feitos com referência Nv.10): Marco = 30%
+# (Grande) e Luzes = 15% (Médio) do XP(10).
+MARCO_VIAJANTES_XP = _fixed_percent_xp(10, "0.30")
+LUZES_NA_ESTRADA_XP = _fixed_percent_xp(10, "0.15")
 
 
 def _repeat_bkp(wins: int, elite: bool) -> int:
