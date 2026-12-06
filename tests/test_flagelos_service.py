@@ -180,8 +180,8 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
     assert (event.region_id, event.flagelo_id, event.hp_current, event.attack) == (
         "vde",
         "nharvek",
-        51_000,
-        195,
+        7_066,
+        49,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)
@@ -378,11 +378,11 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     event = await _spawn(database, service)
     async with database[1].begin() as session:
         row = await session.get(FlageloEvent, event.id)
-        row.hp_current = 30_000
+        row.hp_current = 3_000
     assert await service.apply_scaling(now=T0 + timedelta(minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 1
     scaled = await _active(database)
-    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (37_865, 142, 30_000)
+    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (4_149, 28, 3_000)
     await service.enter(actor, now=T0 + timedelta(minutes=16))
     assert await service.apply_scaling(now=T0 + timedelta(hours=3)) == 0
     await service.leave(actor, now=T0 + timedelta(hours=3))
@@ -390,8 +390,8 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     assert await service.apply_scaling(now=T0 + timedelta(hours=3, minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(hours=8)) == 9
     capped = await _active(database)
-    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 63_108, 179)
-    assert (capped.base_def, capped.base_agi, capped.hp_current) == (100, 94, 30_000)
+    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 6_914, 36)
+    assert (capped.base_def, capped.base_agi, capped.hp_current) == (9, 8, 3_000)
     assert await service.apply_scaling(now=T0 + timedelta(hours=12)) == 0
 
 
@@ -447,7 +447,7 @@ async def test_death_resets_bar_settles_once_and_spawns_the_next_region(database
     async with database[1]() as session:
         dead = await session.get(FlageloEvent, event.id)
         assert dead.status == "settled" and dead.lifetime_seconds == 10
-        assert dead.rankings["offensive"][0]["value"] == 20_000
+        assert dead.rankings["offensive"][0]["value"] == event.hp_current
     # Os 3 deram dano mas só têm 1 ponto: nenhum elegível, nenhum equipamento.
     assert dead.equipment_winner_id is None
     await service.tick(now=now + timedelta(seconds=1))

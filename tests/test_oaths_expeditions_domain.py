@@ -50,10 +50,10 @@ def test_collective_tiers(contribution, tier):
 def test_treasury_and_milestones_match_section_49_15():
     assert [oaths.treasury_reward(tier) for tier in (0, 1, 2, 3, 4)] == [
         0,
-        2_000,
-        4_000,
-        7_000,
-        10_000,
+        20,
+        40,
+        70,
+        100,
     ]
     assert oaths.stage_milestones(1) == (("stage_1", 10),)
     assert oaths.stage_milestones(3) == (("stage_3", 20), ("conclusion", 15))
@@ -180,9 +180,9 @@ def test_expedition_rewards_match_section_49_15():
     assert exp.reward_bundle(60, exp.ExpeditionResult.EXCEPTIONAL) == Bundle(125, 8, 3)
     assert [exp.treasury_reward(result) for result in exp.ExpeditionResult] == [
         0,
-        1_500,
-        3_000,
-        5_000,
+        15,
+        30,
+        50,
     ]
     assert not exp.is_eligible(1) and exp.is_eligible(2)
 

@@ -88,7 +88,7 @@ async def _count(database, model, **filters):
         return await session.scalar(query)
 
 
-async def test_victory_grants_320_xp_and_3_crowns_once(database):
+async def test_victory_grants_8_xp_and_1_crown_once(database):
     await _character(database)
     service = PrologueService(database[1], "ocaso", PROFILE)
     view = await service.enter(1)
@@ -96,8 +96,8 @@ async def test_victory_grants_320_xp_and_3_crowns_once(database):
     await _win(service, view)
 
     row = await _row(database)
-    assert row.xp - FEAT_XP == REWARD_XP == 320
-    assert row.crowns == VICTORY_CROWNS == 3
+    assert row.xp - FEAT_XP == REWARD_XP == 8
+    assert row.crowns == VICTORY_CROWNS == 1
     assert await _count(database, RewardEvent, source_id=VICTORY_SOURCE) == 1
 
     # Repeating the finished combat or the last action must not pay again.
@@ -105,17 +105,17 @@ async def test_victory_grants_320_xp_and_3_crowns_once(database):
     assert again is not None
     await service.action(1, view.activity_id, view.combat.version, "attack")
     row = await _row(database)
-    assert (row.xp, row.crowns) == (320 + FEAT_XP, 3)
+    assert (row.xp, row.crowns) == (8 + FEAT_XP, 1)
     assert await _count(database, RewardEvent, source_id=VICTORY_SOURCE) == 1
 
 
-async def test_wreck_purse_grants_18_crowns_and_residue_once(database):
+async def test_wreck_purse_grants_2_crowns_and_residue_once(database):
     await _character(database)
     service = PrologueService(database[1], "ocaso", PROFILE)
 
     assert await service.collect_wreck_purse(1) is True
     row = await _row(database)
-    assert row.crowns == 18
+    assert row.crowns == 2
     async with database[1]() as session:
         stack = await session.scalar(
             select(MaterialStack).where(
@@ -130,7 +130,7 @@ async def test_wreck_purse_grants_18_crowns_and_residue_once(database):
     # Revisiting the wreck: nothing more is paid and no second material appears.
     assert await service.collect_wreck_purse(1) is False
     row = await _row(database)
-    assert row.crowns == 18
+    assert row.crowns == 2
     async with database[1]() as session:
         quantity = await session.scalar(
             select(MaterialStack.quantity).where(

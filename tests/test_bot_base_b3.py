@@ -116,7 +116,7 @@ async def test_rename_preview_commit_reservation_cooldown_and_duplicate_callback
                 CharacterRenameHistory.character_id == character.id
             )
         )
-    assert character.name == "Nova" and character.crowns == 2500
+    assert character.name == "Nova" and character.crowns == 4750
     # Fase C3, seção U: o nome antigo fica livre na hora, sem reserva.
     assert reservation is None
     async with sessions() as session:

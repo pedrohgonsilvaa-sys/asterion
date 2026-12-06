@@ -180,8 +180,8 @@ def test_acquisition_progression_and_costs_have_no_cap():
         (terms.min_level, terms.cost_crowns)
         for terms in map(acquisition_terms, range(1, 10))
     ] == [
-        (1, 0), (10, 1_000), (20, 2_500), (30, 5_000), (40, 10_000),
-        (50, 20_000), (50, 20_000), (50, 20_000), (50, 20_000),
+        (1, 0), (10, 100), (20, 250), (30, 500), (40, 750),
+        (50, 1_000), (50, 1_000), (50, 1_000), (50, 1_000),
     ]
     with pytest.raises(ValueError):
         acquisition_terms(0)

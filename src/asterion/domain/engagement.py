@@ -55,15 +55,15 @@ class RegionSupply:
     fragment: str
 
 
-# §49.10, seven claims: 500 Coroas + 6 basics + 5 Fragments.
+# §49.10, seven claims: 50 Coroas + 6 basics + 5 Fragments.
 DAILY_GIFT: tuple[Bundle, ...] = (
-    Bundle(crowns=100),
+    Bundle(crowns=10),
     Bundle(basics=2),
     Bundle(fragments=1),
-    Bundle(crowns=150),
+    Bundle(crowns=15),
     Bundle(basics=4),
     Bundle(fragments=2),
-    Bundle(crowns=250, fragments=2),
+    Bundle(crowns=25, fragments=2),
 )
 
 _TDO = RegionSupply((IRON, LEATHER, HERB, RESIDUE), FRAGMENT_I)
@@ -122,7 +122,7 @@ def material_name(material_id: str) -> str:
 RECRUIT_LINK_WINDOW = timedelta(hours=72)
 RECRUIT_MAX_LEVEL_EXCLUSIVE = 10
 RECRUITER_MIN_LEVEL = 10
-RECRUIT_MILESTONES: dict[int, int] = {10: 100, 30: 200, 60: 300}
+RECRUIT_MILESTONES: dict[int, int] = {10: 10, 30: 20, 60: 30}
 RECRUITER_PAID_RECRUITS = 10
 RECRUIT_CODE_LENGTH = 8
 _RECRUIT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"

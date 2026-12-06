@@ -67,9 +67,9 @@ RESULT_LABELS = {
 }
 TREASURY_BY_RESULT = {
     ExpeditionResult.FAILED: 0,
-    ExpeditionResult.COMPLETED: 1_500,
-    ExpeditionResult.DEEP: 3_000,
-    ExpeditionResult.EXCEPTIONAL: 5_000,
+    ExpeditionResult.COMPLETED: 15,
+    ExpeditionResult.DEEP: 30,
+    ExpeditionResult.EXCEPTIONAL: 50,
 }
 _REWARDS = {
     ExpeditionResult.COMPLETED: (D("0.50"), 3, 0),

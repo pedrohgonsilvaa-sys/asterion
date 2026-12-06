@@ -29,7 +29,7 @@ GUILD_SYMBOLS = (
 )  # fmt: skip
 # Fundação: nível e capacidade iniciais (Alojamentos nível 0 = 5 membros) e custo em Coroas.
 GUILD_INITIAL_LEVEL = 1
-GUILD_FOUNDING_COST = 5_000
+GUILD_FOUNDING_COST = 500
 # Guildas fundadas antes do seletor de símbolo não têm símbolo próprio.
 DEFAULT_GUILD_SYMBOL = "🏰"
 
@@ -136,7 +136,7 @@ class ProjectKind(StrEnum):
     WAR_HALL = "war_hall"  # Salão de Guerra
 
 
-PROJECT_LEVEL_COSTS = (20_000, 35_000, 60_000, 100_000, 160_000)
+PROJECT_LEVEL_COSTS = (200, 350, 600, 1_000, 1_600)
 PROJECT_LEVEL_BUILD_TIMES = (
     timedelta(hours=6),
     timedelta(hours=12),
@@ -147,7 +147,7 @@ PROJECT_LEVEL_BUILD_TIMES = (
 MAX_PROJECT_LEVEL = 5
 MAX_ACTIVE_PROJECTS = 2
 
-RENAME_COST = 15_000
+RENAME_COST = 1_000
 RENAME_COOLDOWN = timedelta(days=30)
 # The GDD retains the old Name/TAG without a period; the author chose 30 days.
 OLD_NAME_RETENTION = timedelta(days=30)

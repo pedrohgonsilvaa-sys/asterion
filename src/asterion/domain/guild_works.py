@@ -27,8 +27,8 @@ VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT = (0, 4, 8, 12, 16, 20)
 # Posto dos Caçadores: bonus on the Coroas of a Caçada encounter.
 HUNTERS_POST_CROWN_BONUS_PERCENT = (0, 2, 4, 6, 8, 10)
 # Salão de Guerra: Coroas per combatant in each finished real Batalha de Guildas,
-# 0,10×C(30) per level (C(30) = 550, §49.10).
-WAR_HALL_BATTLE_CROWNS = (0, 55, 110, 165, 220, 275)
+# ceil(0,10×C(30)/10) per level (§2.8).
+WAR_HALL_BATTLE_CROWNS = (0, 6, 11, 17, 22, 28)
 
 
 @dataclass(frozen=True, slots=True)

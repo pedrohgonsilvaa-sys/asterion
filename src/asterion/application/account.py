@@ -35,7 +35,7 @@ from asterion.infrastructure.db.models import (
 NOTIFICATION_CATEGORIES = frozenset(
     {"essentials", "events", "competitive", "guild", "market", "chronicle"}
 )
-RENAME_COST = 2500
+RENAME_COST = 250
 RENAME_COOLDOWN = timedelta(days=30)
 # Categorias mostradas na tela Notificações, na ordem do molde (Fase C3, seção S);
 # Essenciais fica por último (6ª linha, decisão 2026-12-04).

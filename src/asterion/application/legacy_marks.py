@@ -89,7 +89,7 @@ class LegacyMarksService:
     """Every write locks Character first, matching the Ascensão and capacity writers.
 
     Activating a Marca into a free slot is free. Removing one is the GDD respec:
-    5.000 Coroas, a 7-day Recarga, a permanent Braseiro, no foreground activity,
+    500 Coroas, a 7-day Recarga, a permanent Braseiro, no foreground activity,
     and never into a state where current use exceeds the capacity left behind.
     """
 

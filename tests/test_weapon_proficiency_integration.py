@@ -347,7 +347,7 @@ async def test_trainer_charges_progression_and_has_no_cap(database):
         outcome = await trainer.learn(9910, family.value)
         assert outcome.learned and outcome.reason is None
         paid.append(before - await _crowns(database, character_id))
-    assert paid == [1_000, 2_500, 5_000, 10_000, 20_000]
+    assert paid == [100, 250, 500, 750, 1_000]
     assert await _owned(database, character_id) == {
         F.SWORDS, F.BLADES, F.BLUNT, F.AXES, F.POLEARMS, F.SHIELD,
     }
@@ -364,29 +364,29 @@ async def test_trainer_charges_progression_and_has_no_cap(database):
 
 async def test_trainer_level_crowns_location_and_class_rules(database):
     trainer = WeaponTrainerService(database[1], "ocaso")
-    poor = await _seed(database, 9912, "errante", families=(F.BLADES,), level=10, crowns=999)
+    poor = await _seed(database, 9912, "errante", families=(F.BLADES,), level=10, crowns=99)
     outcome = await trainer.learn(9912, F.SWORDS.value)
     assert outcome.reason == TrainingRejected.NOT_ENOUGH_CROWNS
     away = await _seed(
-        database, 9913, "errante", families=(F.BLADES,), crowns=5_000, location="Estrada"
+        database, 9913, "errante", families=(F.BLADES,), crowns=500, location="Estrada"
     )
     outcome = await trainer.learn(9913, F.SWORDS.value)
     assert outcome.reason == TrainingRejected.LOCATION_REQUIRED
     assert not outcome.view.at_trainer
-    wrong = await _seed(database, 9914, "errante", families=(F.BLADES,), crowns=5_000)
+    wrong = await _seed(database, 9914, "errante", families=(F.BLADES,), crowns=500)
     outcome = await trainer.learn(9914, F.BLUNT.value)
     assert outcome.reason == TrainingRejected.NOT_LEARNABLE
     assert F.BLUNT not in {entry.family for entry in outcome.view.entries}
     outcome = await trainer.learn(9914, "proficiency.dual_wield")
     assert outcome.reason == TrainingRejected.UNKNOWN_FAMILY
-    for character_id, crowns in ((poor, 999), (away, 5_000), (wrong, 5_000)):
+    for character_id, crowns in ((poor, 99), (away, 500), (wrong, 500)):
         assert await _owned(database, character_id) == {F.BLADES}
         assert await _crowns(database, character_id) == crowns
 
 
 async def test_errante_learns_swords_but_still_cannot_equip_war_sword(database):
     character_id = await _seed(
-        database, 9915, "errante", families=(F.BLADES,), level=10, crowns=1_000
+        database, 9915, "errante", families=(F.BLADES,), level=10, crowns=100
     )
     outcome = await WeaponTrainerService(database[1], "ocaso").learn(9915, F.SWORDS.value)
     assert outcome.learned
@@ -401,7 +401,7 @@ async def test_errante_learns_swords_but_still_cannot_equip_war_sword(database):
 
 async def test_duplicate_and_concurrent_purchases_charge_once(database):
     character_id = await _seed(
-        database, 9916, "vigia", families=(F.BOWS,), level=60, crowns=10_000
+        database, 9916, "vigia", families=(F.BOWS,), level=60, crowns=1_000
     )
     trainers = [WeaponTrainerService(database[1], "ocaso") for _ in range(6)]
     outcomes = await asyncio.gather(
@@ -409,15 +409,15 @@ async def test_duplicate_and_concurrent_purchases_charge_once(database):
     )
     assert sum(outcome.learned for outcome in outcomes) == 1
     assert sum(outcome.already_owned for outcome in outcomes) == 5
-    assert await _crowns(database, character_id) == 9_000
+    assert await _crowns(database, character_id) == 900
     again = await trainers[0].learn(9916, F.CROSSBOWS.value)
     assert again.already_owned and not again.learned
-    assert await _crowns(database, character_id) == 9_000
+    assert await _crowns(database, character_id) == 900
 
 
 async def test_concurrent_purchases_of_different_families_use_sequential_prices(database):
     character_id = await _seed(
-        database, 9917, "vigia", families=(F.BOWS,), level=60, crowns=10_000
+        database, 9917, "vigia", families=(F.BOWS,), level=60, crowns=1_000
     )
     trainer = WeaponTrainerService(database[1], "ocaso")
     outcomes = await asyncio.gather(
@@ -426,12 +426,12 @@ async def test_concurrent_purchases_of_different_families_use_sequential_prices(
         trainer.learn(9917, F.BLADES.value),
     )
     assert all(outcome.learned for outcome in outcomes)
-    assert await _crowns(database, character_id) == 10_000 - 1_000 - 2_500 - 5_000
+    assert await _crowns(database, character_id) == 1_000 - 100 - 250 - 500
 
 
 async def test_concurrent_purchase_and_equip_never_leave_partial_state(database):
     character_id = await _seed(
-        database, 9918, "tecelao", families=(F.ARCANE_FOCI,), level=10, crowns=1_000
+        database, 9918, "tecelao", families=(F.ARCANE_FOCI,), level=10, crowns=100
     )
     sword = await _weapon(database, character_id, "weapon.type.base.espada")
     equipment = EquipmentService(database[1], "ocaso")
@@ -454,7 +454,7 @@ async def test_concurrent_purchase_and_equip_never_leave_partial_state(database)
 
 
 async def test_trainer_restores_a_missing_initial_proficiency_before_pricing(database):
-    character_id = await _seed(database, 9919, "luminar", level=10, crowns=1_000)
+    character_id = await _seed(database, 9919, "luminar", level=10, crowns=100)
     outcome = await WeaponTrainerService(database[1], "ocaso").learn(9919, F.SHIELD.value)
     assert outcome.learned
     assert await _owned(database, character_id) == {F.ARCANE_FOCI, F.SHIELD}

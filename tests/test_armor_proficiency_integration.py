@@ -170,14 +170,14 @@ async def test_legacy_pieces_keep_their_class_and_equipped_piece_stays(database)
 async def test_trainer_charges_once_and_rejects_without_spending(database):
     trainer = ArmorTrainerService(database[1], "ocaso")
     # Override 2026-12-01: no level gate, so only the Coroas cost and location rules apply.
-    poor = await _seed(database, 9461, level=1, crowns=999)
+    poor = await _seed(database, 9461, level=1, crowns=99)
     outcome = await trainer.learn(9461, "leve")
     assert outcome.reason == ArmorTrainingRejected.NOT_ENOUGH_CROWNS
-    away = await _seed(database, 9462, crowns=5_000, location="Estrada")
+    away = await _seed(database, 9462, crowns=500, location="Estrada")
     outcome = await trainer.learn(9462, "leve")
     assert outcome.reason == ArmorTrainingRejected.LOCATION_REQUIRED
     assert (await trainer.learn(9462, "ferro")).reason == ArmorTrainingRejected.UNKNOWN_CLASS
-    for character_id, crowns in ((poor, 999), (away, 5_000)):
+    for character_id, crowns in ((poor, 99), (away, 500)):
         assert await _owned(database, character_id) == {"veste"}
         assert await _crowns(database, character_id) == crowns
 
@@ -186,9 +186,9 @@ async def test_trainer_prices_and_veste_is_free_without_level_gate(database):
     # Override 2026-12-01: no level gate; the Coroas cost stays.
     trainer = ArmorTrainerService(database[1], "ocaso")
     for actor, armor_class, cost in (
-        (9470, "leve", 1_000),
-        (9471, "media", 4_000),
-        (9472, "pesada", 10_000),
+        (9470, "leve", 100),
+        (9471, "media", 400),
+        (9472, "pesada", 1_000),
     ):
         too_poor = await _seed(database, actor, level=1, crowns=cost - 1)
         assert not (await trainer.learn(actor, armor_class)).learned
@@ -205,23 +205,23 @@ async def test_trainer_prices_and_veste_is_free_without_level_gate(database):
 
 
 async def test_duplicate_and_concurrent_purchases_charge_once(database):
-    character_id = await _seed(database, 9491, crowns=5_000)
+    character_id = await _seed(database, 9491, crowns=500)
     trainers = [ArmorTrainerService(database[1], "ocaso") for _ in range(6)]
     outcomes = await asyncio.gather(*(t.learn(9491, "media") for t in trainers))
     assert sum(o.learned for o in outcomes) == 1
     assert sum(o.already_owned for o in outcomes) == 5
-    assert await _crowns(database, character_id) == 1_000
+    assert await _crowns(database, character_id) == 100
     assert (await trainers[0].learn(9491, "media")).already_owned
-    assert await _crowns(database, character_id) == 1_000
+    assert await _crowns(database, character_id) == 100
 
 
 async def test_armor_proficiency_is_independent_and_weapons_are_unaffected(database):
-    character_id = await _seed(database, 9492, crowns=20_000, owned=("pesada",))
+    character_id = await _seed(database, 9492, crowns=2_000, owned=("pesada",))
     assert await _owned(database, character_id) == {"veste", "pesada"}
     trainer = ArmorTrainerService(database[1], "ocaso")
     assert (await trainer.learn(9492, "leve")).learned
     assert await _owned(database, character_id) == {"veste", "leve", "pesada"}
-    assert await _crowns(database, character_id) == 19_000
+    assert await _crowns(database, character_id) == 1_900
 
 
 async def test_veste_is_free_only_for_tecelao_and_oraculo_others_buy_it(database):
@@ -229,8 +229,8 @@ async def test_veste_is_free_only_for_tecelao_and_oraculo_others_buy_it(database
     trainer = ArmorTrainerService(database[1], "ocaso")
     starter = await _seed(database, 9495, crowns=0, character_class="oraculo")
     assert await _owned(database, starter) == {"veste"}
-    buyer = await _seed(database, 9496, crowns=1_000, character_class="sentinela")
+    buyer = await _seed(database, 9496, crowns=100, character_class="sentinela")
     assert await _owned(database, buyer) == set()
     assert (await trainer.learn(9496, "veste")).learned
-    assert await _crowns(database, buyer) == 500
+    assert await _crowns(database, buyer) == 50
     assert await _owned(database, buyer) == {"veste"}

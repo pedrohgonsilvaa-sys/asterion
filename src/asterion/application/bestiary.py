@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from asterion.application.progression import level_xp
 from asterion.application.tdo_feats import reconcile_tdo_feats_for_character
+from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.road import creature_for
 from asterion.domain.rounding import ceil_int
 from asterion.infrastructure.db.models import (
@@ -595,7 +596,7 @@ class BestiaryRecorder:
                         character_id,
                         creature_id,
                         reference_level=10,
-                        configured_xp=474,
+                        configured_xp=boss_milestone_xp(10),
                     )
                 elif creature_id in VDE_IMPORTANT_FIRST_VICTORY_REFERENCE:
                     reference_level = VDE_IMPORTANT_FIRST_VICTORY_REFERENCE[creature_id]
@@ -619,7 +620,7 @@ class BestiaryRecorder:
                         character_id,
                         creature_id,
                         reference_level=20,
-                        configured_xp=1086,
+                        configured_xp=boss_milestone_xp(20),
                     )
                 elif creature_id == "arconte_invertido":
                     await self._grant_regional_victory_xp(
@@ -627,7 +628,7 @@ class BestiaryRecorder:
                         character_id,
                         creature_id,
                         reference_level=30,
-                        configured_xp=1956,
+                        configured_xp=boss_milestone_xp(30),
                     )
                 elif creature_id == "boss.confins.regente_fraturado":
                     await self._grant_regional_victory_xp(
@@ -635,7 +636,7 @@ class BestiaryRecorder:
                         character_id,
                         creature_id,
                         reference_level=60,
-                        configured_xp=6114,
+                        configured_xp=boss_milestone_xp(60),
                     )
                 elif creature_id == "boss.confins.contradicoes.testemunha_impossivel":
                     await self._grant_regional_victory_xp(
@@ -643,7 +644,7 @@ class BestiaryRecorder:
                         character_id,
                         creature_id,
                         reference_level=60,
-                        configured_xp=6114,
+                        configured_xp=boss_milestone_xp(60),
                     )
             else:
                 entry.bkp += _repeat_bkp(

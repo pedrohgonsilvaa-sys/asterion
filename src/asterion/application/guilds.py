@@ -1106,7 +1106,7 @@ class GuildService:
         tag: str | None = None,
         now: datetime | None = None,
     ) -> GuildView:
-        """15.000 Coroas from the Treasury, 30-day recharge; Name, TAG or both (§49.10)."""
+        """1.000 Coroas from the Treasury, 30-day recharge; Name, TAG or both (§49.10)."""
         now = _utcnow(now)
         try:
             new_name = normalize_guild_name(name) if name is not None else None

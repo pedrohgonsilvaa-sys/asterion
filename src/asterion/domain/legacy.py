@@ -18,10 +18,10 @@ LEGACY_ASCENSION_LEVEL = 60
 # Coroas paid to ascend INTO each Legado rank (author decision, Legado I–V).
 LEGACY_ASCENSION_COSTS: dict[int, int] = {
     1: 0,
-    2: 10_000,
-    3: 20_000,
-    4: 40_000,
-    5: 80_000,
+    2: 125,
+    3: 250,
+    4: 500,
+    5: 1_000,
 }
 
 

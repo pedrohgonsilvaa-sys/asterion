@@ -67,7 +67,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     lodging = render_obra(leader, ProjectKind.LODGING)
     assert "👥 <b>Vagas</b> · <code>5</code>" in lodging.text
     assert "👥 <b>Novas Vagas</b> · <code>+2</code>" in lodging.text
-    assert "🪙 <b>Custo</b> · <code>20.000 Coroas</code>" in lodging.text
+    assert "🪙 <b>Custo</b> · <code>200 Coroas</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
     assert [[b.text for b in r] for r in lodging.keyboard.inline_keyboard] == [
         ["🪙 Financiar"],
@@ -143,7 +143,7 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     await client.click(alpha, _button(screen, "🪙 Financiar"))
     screen = await client.say(alpha, "99999")
     assert "construção" in screen.text
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 10_000
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     # A member finances the next Obra from the wallet.
     screen = await client.click(bravo, f"guild:obra:{gid}:{ProjectKind.FORGE.value}")
     screen = await client.click(bravo, _button(screen, "🪙 Financiar"))
@@ -157,7 +157,7 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     screen = await client.say(alpha, "AUR")
     screen = await client.click(alpha, _button(screen, "✅ Confirmar"))
     assert "🌌 <b>[AUR] Brasa</b>" in screen.text
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 0
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 33_800
 
     # Dissolution is blocked while another member stays.
     screen = await client.click(alpha, f"guild:diss:{gid}")

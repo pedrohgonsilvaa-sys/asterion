@@ -177,16 +177,16 @@ def test_altos_pedreira_boss_constraints_survive_combat_snapshot_codec():
 def test_altos_pedreira_settlement_recipe_and_knowledge_contracts():
     family = DUNGEON_FAMILIES[ALTOS_PEDREIRA_FAMILY_ID]
     assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 12_590,
-        "fractured": 15_430,
-        "rupture": 24_240,
+        "stable": 76,
+        "fractured": 94,
+        "rupture": 147,
     }
     assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 20_144,
-        "fractured": 24_688,
-        "rupture": 38_784,
+        "stable": 122,
+        "fractured": 150,
+        "rupture": 235,
     }
-    assert dict(family.crowns_by_difficulty) == {"stable": 650, "fractured": 970, "rupture": 1_800}
+    assert dict(family.crowns_by_difficulty) == {"stable": 65, "fractured": 97, "rupture": 180}
     assert family.basic_material_weights == ALTOS_PEDREIRA_BASIC_MATERIAL_WEIGHTS
     assert DIFFICULTIES["rupture"].reference_level == 60
     assert DIFFICULTIES["rupture"].cores == 4
