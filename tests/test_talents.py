@@ -599,7 +599,8 @@ async def test_respec_cost_local_atomicity_and_hp_reconciliation(database):
         old_max_hp = character.max_hp
     baseline = resolve_combat_stats("sentinela", 10, "remanescente", selected_path="bastiao")
     ratio = Fraction(old_hp) * Fraction(baseline.hp) / Fraction(old_max_hp)
-    expected_hp_after_respec = D(ratio.numerator // ratio.denominator)
+    # Baseline 2.0 (§1): HP proporcional com ceil.
+    expected_hp_after_respec = D(-(-ratio.numerator // ratio.denominator))
     empty_actor = 772105
     await _seed_character(database, empty_actor, level=10, crowns=1000)
     empty_view = await service.view(empty_actor)
@@ -744,8 +745,9 @@ async def test_persisted_invalid_talents_fail_closed_without_deleting_rows(
 
 @pytest.mark.asyncio
 async def test_valid_nv5_talent_reloads_through_combat_configuration_snapshot(database):
+    # Baseline 2.0: +1% ATQ só muda o valor inteiro (ceil) em alguns níveis; no Nv.20 muda.
     actor = 772112
-    character_id, sessions = await _seed_character(database, actor, level=10)
+    character_id, sessions = await _seed_character(database, actor, level=20)
     talent_id = _talent("sentinela", "Aço Desperto").talent_id
     acquired = await TalentService(sessions, "ocaso").acquire(actor, talent_id, 0)
     assert acquired is not None and acquired.point_slot == 1
@@ -758,14 +760,14 @@ async def test_valid_nv5_talent_reloads_through_combat_configuration_snapshot(da
     restored = equipment_configuration_from_data(serialized)
     restored_stats = resolve_combat_stats(
         "sentinela",
-        10,
+        20,
         "remanescente",
         selected_path=None,
         talent_ids=tuple(talent for _, talent in restored.talent_choices),
     )
     assert restored.talent_choices == ((1, talent_id),)
     assert stats.attack == restored_stats.attack
-    assert stats.attack > resolve_combat_stats("sentinela", 10, "remanescente").attack
+    assert stats.attack > resolve_combat_stats("sentinela", 20, "remanescente").attack
 
 
 @pytest.mark.asyncio

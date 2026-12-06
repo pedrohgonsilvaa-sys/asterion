@@ -1,4 +1,4 @@
-"""QA da fatia 2 de Explorar (TdO v1.0.18): concorrência, Grupo real, Charneca 193."""
+"""QA da fatia 2 de Explorar (TdO v1.0.18): concorrência, Grupo real, XP da Charneca."""
 
 import asyncio
 from uuid import uuid4
@@ -27,7 +27,7 @@ async def test_double_click_same_instant_only_one_discovers(database):
     statuses = sorted(r.status for r in results)
     assert statuses == ["cooldown"] * 7 + ["discovered"], statuses
     assert len(await _discovered(database, cid)) == 1
-    assert (await _character(database, cid)).xp == 120
+    assert (await _character(database, cid)).xp == 3
     async with database[1]() as s:
         n = await s.scalar(
             select(func.count()).select_from(RewardEvent).where(RewardEvent.character_id == cid)
@@ -63,8 +63,8 @@ async def test_real_group_is_individual_and_concurrent_members_do_not_deadlock(d
     assert ra.status == rb.status == "discovered"
     assert len(await _discovered(database, ca)) == 1
     assert len(await _discovered(database, cb)) == 1
-    assert (await _character(database, ca)).xp == 120
-    assert (await _character(database, cb)).xp == 120
+    assert (await _character(database, ca)).xp == 3
+    assert (await _character(database, cb)).xp == 3
     # grupo não compartilha descobertas
     clock.advance(3)
     await svc.explore(a)
@@ -77,7 +77,7 @@ async def test_charneca_half_up_193_at_cap(database):
     others = tuple(t.location_id for t in EXPLORE_TARGETS if t.location_id != CHARNECA_LOCATION_ID)
     cid = await _seed(database, 920005, level=10, xp=0, discovered=others)
     r = await TdoExploreService(database[1], "ocaso", clock=Clock()).explore(920005)
-    assert r.location_id == CHARNECA_LOCATION_ID and r.xp == 193
+    assert r.location_id == CHARNECA_LOCATION_ID and r.xp == 4  # ceil(XP(4)=160 * 2,5%)
     async with database[1]() as s:
         assert await s.scalar(
             select(func.count()).select_from(LocationDiscovery).where(
