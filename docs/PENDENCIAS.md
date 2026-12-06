@@ -39,9 +39,11 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - Mercado é principalmente dos jogadores (Ofícios e drops).
 - Depende da escala nova (item 2). A spec de Receitas Regionais v1.0.0 está aprovada, mas não foi implementada e precisa ser reescalada.
 
-## 4. Balancear todas as criaturas
+## 4. Balancear todas as criaturas — FECHADO (2026-12-06)
 
-- HP, ATQ, DEF, ações e recompensas de todas as criaturas, alinhados com a nova escala do item 2.
+- Decidido: nenhuma mudança numérica. HP/ATQ/DEF/XP/Coroas já saem da fórmula da escala nova (`ceil(K(n) × Categoria × Arquétipo × Variante × escalas)`).
+- Taxa de morte por criatura adiada: remedir depois da revisão de Artes. Criaturas acima de 1.000 HP aprovadas como estão. Faixas de nível de `fragmento_guarda` (9–60) e `cr01` (1–60) mantidas.
+- Detalhes: `docs/balance/DECISOES_PENDENCIA4_CRIATURAS_2026-12-06.md`.
 
 ## 5. Refazer missões e contratos
 
