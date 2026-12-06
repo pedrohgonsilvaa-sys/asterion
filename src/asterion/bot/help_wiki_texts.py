@@ -482,7 +482,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "drop ou Vigor, e não têm efeito só de PvP."),
             ("🔁 Refazer",
              "Você refaz todos os Talentos num local seguro, pagando 2 vezes C do seu nível "
-             "atual (2.000 Coroas no Nv. 60). Não há espera entre uma refeita e outra. Uma "
+             "atual (200 Coroas no Nv. 60). Não há espera entre uma refeita e outra. Uma "
              "Doutrina guarda a distribuição que você quer, mas não dá refeita grátis."),
             ("🌀 Legado",
              "Após um Legado, só ficam ativos os pontos que o seu nível atual comporta. Os "
@@ -511,7 +511,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "nos níveis 12, 22, 38 e 52. O ajuste só incide sobre a parte da Classe, não "
              "sobre o equipamento."),
             ("🔁 Trocar",
-             "Você troca de Caminho num local seguro por 1,5 vez C do nível atual (1.500 "
+             "Você troca de Caminho num local seguro por 1,5 vez C do nível atual (150 "
              "Coroas no Nv. 60). Não é preciso refazer a Provação. A troca respeita a "
              "Configuração de Combate travada."),
         ),
