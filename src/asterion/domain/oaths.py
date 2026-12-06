@@ -53,7 +53,7 @@ TREASURY_BY_TIER = (20, 40, 70, 100)
 # §49.6, Masmorra group scaling.
 GROUP_HP_STEP = D("0.78")
 GROUP_ATTACK_STEP = D("0.07")
-BOSS_BASE = StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00"))
+BOSS_BASE = StatMultipliers(D("3.00"), D("1.50"), D("1.10"), D("1.00"))
 ELITE_BASE = CATEGORY["elite"]
 _BOSS_CATEGORY_HP = CATEGORY["boss"].hp
 

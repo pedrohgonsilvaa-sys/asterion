@@ -101,7 +101,7 @@ def test_hp_scale_caps_participants_at_200():
 def test_boss_uses_the_solo_dungeon_base_with_a_single_rounding():
     stats = boss_stats(BOSS, 60, 1)
     assert stats.hp == D(1920)  # K 640 x 3.00, um ceil só
-    assert stats.attack == D(132)  # K 120 x 1.10
+    assert stats.attack == D(180)  # K 120 x 1.50 (CATEGORY["boss"])
     assert stats.agility == D(80)
 
 

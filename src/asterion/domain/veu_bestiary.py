@@ -21,13 +21,16 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from asterion.domain.combat_math import CombatStats, enemy_stats
+from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.road import ARCHETYPE, CATEGORY
 from asterion.domain.world_events import phase_scale
 
 D = Decimal
 
 EVENT_REFERENCE_LEVEL = 30
+
+# Decisão do autor: escala de Evento do Véu, só HP, aplicada antes do ceil único.
+VEU_HP_FACTOR = StatMultipliers(D("1.50"), D(1), D(1), D(1))
 
 # Perfil de motor só onde o repositório já mapeia o rótulo de conteúdo
 # (``creature_kits.PROFILE_ARCHETYPE``) ou onde o nome é o do próprio motor.
@@ -412,14 +415,16 @@ def creature(code_or_id: str) -> VeuCreature:
 def stats_for(category: Category, engine_archetype: str, participants: int) -> CombatStats:
     """Atributos de encontro: categoria × arquétipo × escala de fase (§8.1–§8.3).
 
-    O Chefe usa a categoria ``boss`` (HP 220%, ATQ 110%, DEF 110%, AGI 100%) e não a base
-    de Masmorra Solo. Sem Sintonização: o nível é sempre o de referência do Evento.
+    O Chefe usa a categoria ``boss`` (HP 200%, ATQ 150%, DEF 110%, AGI 100%), não a base
+    de Masmorra Solo. Todas as criaturas levam HP ×1,50 do Véu (``VEU_HP_FACTOR``).
+    Sem Sintonização: o nível é sempre o de referência do Evento.
     """
     return enemy_stats(
         EVENT_REFERENCE_LEVEL,
         CATEGORY[category.value],
         ARCHETYPE[engine_archetype],
         phase_scale(participants),
+        VEU_HP_FACTOR,
     )
 
 

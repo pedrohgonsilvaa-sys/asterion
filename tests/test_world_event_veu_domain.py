@@ -237,12 +237,17 @@ def test_boss_profile_is_the_normal_boss_not_the_solo_dungeon_base():
         CATEGORY["boss"],
         ARCHETYPE["balanced"],
         phase_scale(1),
+        StatMultipliers(D("1.50"), D(1), D(1), D(1)),
     )
     assert stats == normal
+    # ceil único no bruto (313 já é ceil; 313 x 1.5 = 470 seria ceil duplo)
+    assert stats.hp == D(469)
     solo = enemy_stats(
         30, StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00")), phase_scale(1)
     )
-    assert stats.hp < solo.hp
+    # HP do Véu (2,00 x 1,50) coincide com o 3,00 da base Solo; ATQ do boss (1,50) é maior.
+    assert stats.hp == solo.hp
+    assert stats.attack > solo.attack
 
 
 def test_creature_hp_follows_the_global_n_without_sintonization():
