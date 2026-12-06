@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 
 from asterion.application.active_arts import ActiveArtService
 from asterion.application.class_trials import ClassTrialService
+from asterion.domain import class_trials as class_trials_domain
 from asterion.domain.class_trials import (
     SENTINEL_ART_IDS,
     SENTINEL_CONDITION_IDS,
@@ -474,7 +475,12 @@ async def test_trial_attempt_has_no_external_consumables_or_economic_side_effect
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("untuned_trials")
-async def test_sentinel_stage_checkpoint_then_stage_two_defeat_and_retry(database):
+async def test_sentinel_stage_checkpoint_then_stage_two_defeat_and_retry(database, monkeypatch):
+    # Estágio 1 sempre vence (Eco fraco, sem depender de sorteio); o estágio 2 é derrotado
+    # abaixo, forçando o HP do jogador.
+    monkeypatch.setitem(
+        class_trials_domain.TRIAL_TUNING, ("sentinela", 1), ({"attack": 12, "hp": 40},)
+    )
     actor = 998109
     character_id, sessions, service = await _seed_sentinel(database, actor)
     active = await _start_sentinel(service, actor)
