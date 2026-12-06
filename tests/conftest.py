@@ -1,6 +1,7 @@
 """PostgreSQL integration tests use isolated, randomly named schemas."""
 
 import asyncio
+from decimal import Decimal
 import os
 import sys
 from uuid import uuid4
@@ -122,3 +123,26 @@ def _frozen_turn_clock():
     turn_clock.set_clock(lambda: state["t"])
     yield state
     turn_clock.set_clock(None)
+
+
+@pytest.fixture
+def untuned_trials(monkeypatch):
+    """Provas fáceis para os testes de fluxo (checkpoint, reconexão, persistência).
+
+    O personagem simulado não tem equipamento e perde para as Provas calibradas na seção G
+    (e já para a regra A da seção E.2). Estes testes medem o fluxo e não o equilíbrio:
+    cada inimigo ativo com ATQ > 0 fica com ATQ 12 (Oráculo/Luminar: por estágio, o
+    suficiente para cumprir as condições) e o aliado do Luminar com 200 HP."""
+    import asterion.domain.class_trials as class_trials
+
+    attack = {
+        ("oraculo", 1): 6, ("oraculo", 2): 8, ("oraculo", 3): 9,
+        ("luminar", 1): 6, ("luminar", 2): 14, ("luminar", 3): 8,
+    }
+    easy = {
+        (trial, stage): tuple({"attack": attack.get((trial, stage), 12)} for _ in range(3))
+        for trial in ("sentinela", "errante", "vigia", "tecelao", "oraculo", "luminar")
+        for stage in (1, 2, 3)
+    }
+    monkeypatch.setattr(class_trials, "TRIAL_TUNING", easy)
+    monkeypatch.setattr(class_trials, "LUMINAR_ALLY_TUNED_HP", Decimal(200))

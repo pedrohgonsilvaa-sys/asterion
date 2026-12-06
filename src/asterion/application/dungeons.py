@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -2705,12 +2705,8 @@ class DungeonService:
                     legacy_factor=legacy_factor,
                 )
             elif legacy_factor != Decimal(1):
-                completion_xp = int(
-                    (Decimal(completion_xp) * legacy_factor / Decimal(10)).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
-                )
+                # Baseline 2.0 (§1): um ceil só (corte na 9ª casa), sem arredondar de 10 em 10.
+                completion_xp = ceil_int(Decimal(completion_xp) * legacy_factor)
             internal_xp = sum(
                 enemy_xp(
                     int(row[0]),

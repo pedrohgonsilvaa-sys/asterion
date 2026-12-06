@@ -473,6 +473,7 @@ async def test_trial_attempt_has_no_external_consumables_or_economic_side_effect
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("untuned_trials")
 async def test_sentinel_stage_checkpoint_then_stage_two_defeat_and_retry(database):
     actor = 998109
     character_id, sessions, service = await _seed_sentinel(database, actor)

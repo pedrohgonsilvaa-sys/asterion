@@ -99,9 +99,9 @@ def _generic_chain_combat():
 
 def test_vigia_definitions_have_fixed_values_and_three_protection_layers():
     expected = {
-        1: ("trial_entity.vigia.marca", "66", "19", "11", "7"),
-        2: ("trial_entity.vigia.camadas", "72", "18", "8", "7"),
-        3: ("trial_entity.vigia.momento", "72", "20", "8", "8"),
+        1: ("trial_entity.vigia.marca", "66", "20", "13", "7"),
+        2: ("trial_entity.vigia.camadas", "72", "24", "10", "7"),
+        3: ("trial_entity.vigia.momento", "80", "15", "8", "8"),
     }
     for stage, row in expected.items():
         definition = vigia_stage_definition(stage)

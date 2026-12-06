@@ -104,9 +104,9 @@ def test_oraculo_and_luminar_active_art_catalogs_are_canonical_through_level_ten
 
 def test_oraculo_stage_plans_are_fixed_single_echo_and_variant_free():
     expected = {
-        1: ("trial_entity.oraculo.sinal", "68", "21", "8", "8"),
-        2: ("trial_entity.oraculo.antevisao", "72", "22", "8", "8"),
-        3: ("trial_entity.oraculo.futuro_possivel", "75", "22", "8", "8"),
+        1: ("trial_entity.oraculo.sinal", "68", "24", "10", "8"),
+        2: ("trial_entity.oraculo.antevisao", "72", "25", "8", "8"),
+        3: ("trial_entity.oraculo.futuro_possivel", "83", "22", "8", "8"),
     }
     for stage, row in expected.items():
         definition = oraculo_stage_definition(stage)
@@ -263,14 +263,14 @@ def test_luminar_ally_is_passive_required_and_receives_healing_and_barriers():
     ally = combat.fighters[LUMINAR_ALLY_ENTITY_ID]
     assert ally_definition.required_to_survive
     assert ally_definition.variant is None
-    assert ally.stats.hp == D("37") and ally.stats.defense == D("7")
+    assert ally.stats.hp == D("74") and ally.stats.defense == D("7")
     assert ally.takes_turn is False and ally.defeat_on_zero is True
     assert LUMINAR_ALLY_ENTITY_ID not in combat.order
 
     before = combat
     combat = act(combat, "attack", target_id=LUMINAR_ENTITY_IDS[1][0])
     _matched, context = _apply_new(before, combat, 1, luminar_conditions_for_event, {})
-    assert combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp < D("37")
+    assert combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp < D("74")
     before = combat
     combat = act(combat, LUMINAR_ART_IDS["renovacao"], target_id=LUMINAR_ALLY_ENTITY_ID)
     matched, context = _apply_new(before, combat, 1, luminar_conditions_for_event, context)

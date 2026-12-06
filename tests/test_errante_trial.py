@@ -143,11 +143,11 @@ def _corte_duplo_combat() -> tuple:
 
 
 def test_errante_templates_and_cycles_match_tdo_v1_0_12():
-    # Escala v1.0.0 (seção E.2, Proposta A): valores do TDO convertidos pela razão da Comum Nv.10.
+    # Escala v1.0.0 (seções E.2 e G): regra A pela razão da Comum Nv.10, calibrada por Prova.
     expected = {
-        1: ("trial_entity.errante.primeiro_corte", "64", "19", "8", "8"),
-        2: ("trial_entity.errante.passo", "68", "21", "8", "8"),
-        3: ("trial_entity.errante.brecha", "68", "20", "8", "8"),
+        1: ("trial_entity.errante.primeiro_corte", "64", "33", "8", "8"),
+        2: ("trial_entity.errante.passo", "68", "20", "8", "8"),
+        3: ("trial_entity.errante.brecha", "82", "35", "8", "8"),
     }
     for stage, (entity_id, hp, attack, defense, agility) in expected.items():
         definition = errante_stage_definition(stage)
@@ -702,6 +702,7 @@ async def test_errante_stage_two_uses_prepared_response_and_rng_independent_wind
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("untuned_trials")
 async def test_errante_stage_three_applies_exposed_marker_without_extra_damage_gate(database):
     actor = 998804
     _, _, service = await _seed_errante(database, actor)
@@ -739,6 +740,7 @@ async def test_errante_stage_three_applies_exposed_marker_without_extra_damage_g
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("untuned_trials")
 async def test_errante_stage_three_completion_unlocks_paths_once(database):
     actor = 998805
     character_id, sessions, service = await _seed_errante(database, actor)
