@@ -47,7 +47,7 @@ def test_levels_map_to_the_provisional_tables():
     assert works.market_fee_bps == 400
     assert works.recipe_discount == 12
     assert works.hunt_crown_bonus == 8
-    assert works.battle_crowns == 275
+    assert works.battle_crowns == 28
     assert (NO_WORKS.market_fee_bps, NO_WORKS.battle_crowns, NO_WORKS.hunt_crown_bonus) == (
         500,
         0,
@@ -77,7 +77,7 @@ def test_effect_texts():
     assert effect_text(ProjectKind.TREASURY, 1) == "Taxa do Mercado 4,5% nos anúncios criados"
     assert effect_text(ProjectKind.TREASURY, 4) == "Taxa do Mercado 3% nos anúncios criados"
     assert effect_text(ProjectKind.WAR_HALL, 5) == (
-        "+275 Coroas por combatente em cada Batalha de Guildas"
+        "+28 Coroas por combatente em cada Batalha de Guildas"
     )
     assert effect_text(ProjectKind.LODGING, 3) is None
 

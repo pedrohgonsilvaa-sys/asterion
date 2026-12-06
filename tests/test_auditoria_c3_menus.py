@@ -213,7 +213,7 @@ def test_benefits_pairs_and_patron_only_with_the_shop_open():
 
 def test_gift_shows_one_day_per_block_with_region_materials():
     screen = render_gift(DailyGiftView(2, False, "Terras do Ocaso"))
-    assert "✅ <b>Dia 1</b>\n🪙 <code>100 Coroas</code>" in screen.text
+    assert "✅ <b>Dia 1</b>\n🪙 <code>10 Coroas</code>" in screen.text
     assert "❌ <b>Dia 3</b>\n" in screen.text and "Pó de Têmpera I</code>" in screen.text
     assert _labels(screen) == [["🎁 Resgatar"], *HOME]
 
@@ -310,7 +310,7 @@ def test_rename_prompt_has_no_reservation_warning():
     assert screen.text == (
         "✏️ <b>Renomear</b>\n\n<i>Um nome novo não apaga o que foi feito com o antigo, mas é "
         "ele que os outros vão ler daqui em diante.</i>\n\n"
-        "🏷️ <b>Nome Atual</b> · <code>Cael</code>\n🪙 <b>Custo</b> · <code>2.500 Coroas</code>\n"
+        "🏷️ <b>Nome Atual</b> · <code>Cael</code>\n🪙 <b>Custo</b> · <code>250 Coroas</code>\n"
         "⏳ <b>Recarga</b> · <code>30 Dias</code>\n\n✏️ Envie no chat o novo nome do personagem."
     )
     assert "reservado" not in screen.text

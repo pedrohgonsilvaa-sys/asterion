@@ -78,19 +78,19 @@ def test_confins_arquivo_family_roster_rewards_and_recipe_are_canonical():
         5,
     )
     assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 14_870,
-        "fractured": 18_220,
-        "rupture": 24_240,
+        "stable": 77,
+        "fractured": 94,
+        "rupture": 125,
     }
     assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 23_792,
-        "fractured": 29_152,
-        "rupture": 38_784,
+        "stable": 123,
+        "fractured": 151,
+        "rupture": 200,
     }
     assert dict(family.crowns_by_difficulty) == {
-        "stable": 770,
-        "fractured": 1_150,
-        "rupture": 1_800,
+        "stable": 77,
+        "fractured": 115,
+        "rupture": 180,
     }
     assert family.basic_material_weights == CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS
     assert [DIFFICULTIES[key].vigor for key in ("stable", "fractured", "rupture")] == [

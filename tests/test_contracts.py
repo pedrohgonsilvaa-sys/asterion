@@ -215,6 +215,23 @@ def test_xp_and_crowns_sit_in_the_25_percent_band_of_the_region_reference():
             )
 
 
+def test_reward_profiles_match_escala_table_3_6():
+    """Escala nova, tabela 3.6: XP e Coroas por Regiao e tipo (materiais nao mudam)."""
+    table = {
+        "R1": ((19, 3), (18, 3), (19, 3), (18, 3)),
+        "R2": ((49, 7), (44, 6), (46, 7), (44, 6)),
+        "R3": ((82, 11), (74, 10), (78, 10), (74, 10)),
+        "R4": ((117, 14), (106, 13), (111, 14), (106, 13)),
+        "R5": ((153, 18), (138, 17), (145, 18), (138, 17)),
+        "R6": ((193, 22), (174, 20), (184, 21), (174, 20)),
+    }
+    kinds = ("CACA", "COLETA", "ENTREGA", "INVESTIGACAO")
+    for region, rows in table.items():
+        for kind, (xp, crowns) in zip(kinds, rows, strict=True):
+            reward = cfg.reward_profile(f"REWARD_{region}_{kind}")
+            assert (reward.xp, reward.crowns) == (xp, crowns), f"{region}_{kind}"
+
+
 def test_material_gain_hook_is_never_reachable_from_trade_or_market():
     """Fechamento §4.4: transferencia/comercio entre jogadores nunca conta para Coleta."""
     forbidden = ("market.py", "trades.py")

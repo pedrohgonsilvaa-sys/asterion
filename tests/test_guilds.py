@@ -463,20 +463,20 @@ async def test_paid_founding_charges_only_on_success(database):
             character = await session.scalar(select(Character).where(Character.name == name))
             character.crowns = amount
 
-    await give("Alpha", 4_999)
+    await give("Alpha", 499)
     code = await _code(service.create_guild(a["Alpha"], "Vigilia", "VGL", charge_founding=True))
     assert code == "not_enough_crowns"
-    assert await service.my_guild(a["Alpha"]) is None and await crowns("Alpha") == 4_999
+    assert await service.my_guild(a["Alpha"]) is None and await crowns("Alpha") == 499
 
-    await give("Alpha", 5_000)
+    await give("Alpha", 500)
     guild = await service.create_guild(
         a["Alpha"], "Vigilia", "VGL", symbol="🌹", charge_founding=True, now=NOW
     )
     assert guild.symbol == "🌹" and guild.capacity == 5 and await crowns("Alpha") == 0
 
     # Nome tomado: a cobrança não acontece
-    await give("Bravo", 5_000)
+    await give("Bravo", 500)
     code = await _code(
         service.create_guild(a["Bravo"], "Vigilia", "XYZ", charge_founding=True, now=NOW)
     )
-    assert code == "name_or_tag_taken" and await crowns("Bravo") == 5_000
+    assert code == "name_or_tag_taken" and await crowns("Bravo") == 500

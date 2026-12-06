@@ -73,9 +73,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "O Prólogo é um único combate, feito para ensinar o básico. O inimigo é "
              "sorteado entre o Cão Cinéreo e o Corvo de Fuligem; você não escolhe. Atacar, "
              "Defender e a primeira Arte da sua Classe ficam disponíveis desde o primeiro "
-             "turno. Vencer rende 320 XP e 3 Coroas, e a bolsa dos destroços traz mais 18 "
+             "turno. Vencer rende 8 XP e 1 Coroa, e a bolsa dos destroços traz mais 2 "
              "Coroas e 1 Resíduo do Ocaso, uma vez por personagem. Perder também encerra o "
-             "Prólogo, só sem os 320 XP. Nada disso gasta Vigor."),
+             "Prólogo, só sem os 8 XP. Nada disso gasta Vigor."),
             ("🎒 Equipamentos Iniciais",
              "Todo personagem nasce com a arma da Classe equipada, uma armadura completa de "
              "4 peças (Cabeça, Torso, Mãos e Pés), todas Comuns, +0 e Grau I, e 3 Poções de "
@@ -321,7 +321,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🔁 Legado",
              "No Nv. 60, você pode ascender: o nível volta a 1 e o XP passa a render mais. "
              "Legado I rende 1,75 vez o XP, II rende 2,00, III 2,25, IV 2,50 e V 2,75. O "
-             "Legado I custa 0 Coroas; os seguintes custam 10.000, 20.000, 40.000 e 80.000. "
+             "Legado I custa 0 Coroas; os seguintes custam 125, 250, 500 e 1.000. "
              "Cada um exige o anterior concluído e o Nv. 60. Você só ascende num local "
              "seguro, fora de combate, Masmorra, fila ou Batalha de Guildas."),
         ),
@@ -531,9 +531,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Arcos. Tecelão, Oráculo e Luminar: Focos Arcanos."),
             ("🏫 Treinador",
              "As outras se aprendem com o Treinador do Refúgio do Ocaso, e ficam para "
-             "sempre, também depois do Legado. A 2ª exige Nv. 10 e custa 1.000 Coroas, a 3ª "
-             "Nv. 20 e 2.500, a 4ª Nv. 30 e 5.000, a 5ª Nv. 40 e 10.000 e a 6ª em diante Nv."
-             " 50 e 20.000. Não há desconto, troca nem custo em XP."),
+             "sempre, também depois do Legado. A 2ª exige Nv. 10 e custa 100 Coroas, a 3ª "
+             "Nv. 20 e 250, a 4ª Nv. 30 e 500, a 5ª Nv. 40 e 750 e a 6ª em diante Nv."
+             " 50 e 1.000. Não há desconto, troca nem custo em XP."),
         ),
         (
             ("🦺 Armaduras",
@@ -544,8 +544,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🎓 Aprender",
              "Cada Classe começa com a Proficiência de Armadura do seu kit: Sentinela "
              "Pesada, Errante e Vigia Leve, Luminar Média, Tecelão e Oráculo Veste. As "
-             "outras vêm do Treinador, sem nível mínimo: Leve 1.000 Coroas, Média 4.000 e "
-             "Pesada 10.000. Veste custa 500 Coroas para Sentinela, Errante e Luminar. "
+             "outras vêm do Treinador, sem nível mínimo: Leve 100 Coroas, Média 400 e "
+             "Pesada 1.000. Veste custa 50 Coroas para Sentinela, Errante e Luminar. "
              "Qualquer Classe pode usar qualquer classe de armadura, se tiver a "
              "Proficiência."),
             ("🚫 Quando Recusa",
@@ -651,7 +651,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "exatamente 3 letras de A a Z. Na fundação você ainda escolhe um Símbolo, entre"
              " 20 emojis. Você só pode estar em uma Guilda por servidor."),
             ("💰 Fundação",
-             "Fundar custa 5.000 Coroas, cobradas só na confirmação, depois de escolher "
+             "Fundar custa 500 Coroas, cobradas só na confirmação, depois de escolher "
              "nome, acrônimo e Símbolo. Você vira o Líder, e a Guilda nasce com capacidade "
              "para 5 membros."),
             ("👑 Cargos",
@@ -670,8 +670,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "A Tesouraria é da Guilda, não tem saque livre, e as contribuições não são "
              "devolvidas. As Obras são 7: Alojamentos, Forja, Altar do Véu, Tesouraria, "
              "Arquivo do Véu, Posto dos Caçadores e Salão de Guerra. Duas podem ser erguidas"
-             " ao mesmo tempo. Cada Obra tem 5 níveis, que custam 20.000, 35.000, 60.000, "
-             "100.000 e 160.000 Coroas, e levam 6, 12, 24, 48 e 72 horas. Alojamentos sobe a"
+             " ao mesmo tempo. Cada Obra tem 5 níveis, que custam 200, 350, 600, "
+             "1.000 e 1.600 Coroas, e levam 6, 12, 24, 48 e 72 horas. Alojamentos sobe a"
              " capacidade para 7, 9, 10, 11 e 12 membros."),
             ("⚔️ Batalha de Guildas",
              "Acontece às quartas e domingos, às 21:00 de Brasília. Há duas frentes, 2 "
@@ -692,7 +692,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "andamento a impedem. Se o Líder ficar 7 dias sem aparecer, a liderança passa "
              "ao Oficial mais antigo no cargo."),
             ("✏️ Mudar Nome ou TAG",
-             "Custa 15.000 Coroas da Tesouraria e tem espera de 30 dias. Uma operação pode "
+             "Custa 1.000 Coroas da Tesouraria e tem espera de 30 dias. Uma operação pode "
              "mudar o nome, a TAG ou os dois."),
         ),
     ),
@@ -848,17 +848,17 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("",
              "Pequenos gestos do mundo para quem volta e para quem traz alguém."),
             ("📅 Dádiva Diária",
-             "Um presente por dia de login, em ciclos de 7: dia 1, 100 Coroas; dia 2, 2 "
-             "materiais básicos; dia 3, 1 Fragmento; dia 4, 150 Coroas; dia 5, 4 materiais "
-             "básicos; dia 6, 2 Fragmentos; dia 7, 250 Coroas e 2 Fragmentos. O ciclo todo "
-             "rende 500 Coroas, 6 materiais básicos e 5 Fragmentos, todos vinculados."),
+             "Um presente por dia de login, em ciclos de 7: dia 1, 10 Coroas; dia 2, 2 "
+             "materiais básicos; dia 3, 1 Fragmento; dia 4, 15 Coroas; dia 5, 4 materiais "
+             "básicos; dia 6, 2 Fragmentos; dia 7, 25 Coroas e 2 Fragmentos. O ciclo todo "
+             "rende 50 Coroas, 6 materiais básicos e 5 Fragmentos, todos vinculados."),
             ("📣 Chamado de Asterion",
              "Você pode convidar alguém para Asterion com o seu código de Chamado. O vínculo"
              " vale até 72 horas depois que o novato cria o personagem e antes de ele chegar"
              " ao Nv. 10. Quem convida precisa ter pelo menos Nv. 10. Vincular não dá nada. "
-             "Quando o novato chega aos Nv. 10, 30 e 60, os dois ganham 100, 200 e 300 "
+             "Quando o novato chega aos Nv. 10, 30 e 60, os dois ganham 10, 20 e 30 "
              "Coroas. Quem convida recebe isso pelos primeiros 10 recrutas válidos por "
-             "servidor, até 6.000 Coroas."),
+             "servidor, até 600 Coroas."),
             ("🏅 Prestígio",
              "Quantos recrutas chegam longe também dá cosméticos: 1 recruta no Nv. 10, o "
              "Título Guia da Estrada; 3 no Nv. 30, o Título Voz que Reúne; 5 no Nv. 60, a "
@@ -916,7 +916,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Aqui você cuida da identidade do personagem: o nome pelo qual Asterion o "
              "conhece e, se for o caso, o fim da sua jornada."),
             ("✏️ Renomear",
-             "Trocar de nome custa 2.500 Coroas e tem espera de 30 dias até a próxima troca."
+             "Trocar de nome custa 250 Coroas e tem espera de 30 dias até a próxima troca."
              " O nome tem de 3 a 16 letras de A a Z, sem acentos, números nem espaços, e não"
              " pode estar em uso. O nome antigo é liberado na hora e outro jogador pode usá-"
              "lo. O seu histórico continua com você, mas os outros passam a ler o nome novo."),

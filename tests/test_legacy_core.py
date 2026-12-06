@@ -281,8 +281,8 @@ async def test_legado_ladder_costs_and_requirements_i_to_v(database):
     character_id, sessions = await _seed_character(database, actor, crowns=200_000)
     service = LegacyService(sessions, "ocaso")
     # Canonical costs to ascend into I..V (author decision).
-    assert LEGACY_ASCENSION_COSTS == {1: 0, 2: 10_000, 3: 20_000, 4: 40_000, 5: 80_000}
-    assert [legacy_ascension_cost(rank) for rank in range(5)] == [0, 10_000, 20_000, 40_000, 80_000]
+    assert LEGACY_ASCENSION_COSTS == {1: 0, 2: 125, 3: 250, 4: 500, 5: 1_000}
+    assert [legacy_ascension_cost(rank) for rank in range(5)] == [0, 125, 250, 500, 1_000]
     assert [legacy_xp_factor(rank) for rank in range(6)] == [
         LEGACY_XP_FACTORS[rank] for rank in range(6)
     ]
@@ -330,10 +330,10 @@ async def test_legado_ladder_costs_and_requirements_i_to_v(database):
 @pytest.mark.asyncio
 async def test_legado_ii_to_v_require_enough_crowns(database):
     actor = 671_221
-    await _seed_character(database, actor, legacy_level=1, crowns=9_999)
+    await _seed_character(database, actor, legacy_level=1, crowns=124)
     service = LegacyService(database[1], "ocaso")
     view = await service.view(actor)
-    assert view is not None and view.ascension_cost == 10_000
+    assert view is not None and view.ascension_cost == 125
     assert not view.can_ascend
     assert LegacyReason.CROWNS_REQUIRED in view.reasons
     assert (await _prepare(service, actor)).confirmation_key is None

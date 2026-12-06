@@ -53,7 +53,7 @@ def test_catalog_has_ten_horizontal_marks_and_one_slot_per_legacy_rank():
     assert {mark.id for mark in LEGACY_MARKS} == set(LegacyMarkId)
     assert [mark_slots(level) for level in range(6)] == [0, 1, 2, 3, 4, 5]
     assert MAX_ACTIVE_MARKS == 5
-    assert RESPEC_COST_CROWNS == 5_000
+    assert RESPEC_COST_CROWNS == 500
     assert RESPEC_COOLDOWN == timedelta(days=7)
     with pytest.raises(ValueError):
         mark_slots(6)
@@ -168,11 +168,11 @@ async def test_redistribution_costs_crowns_needs_safe_place_and_waits_seven_days
     poor = await service.remove(7302, "pregao_constante", now=NOW)
     assert poor.reason is LegacyMarkRejected.NOT_ENOUGH_CROWNS
 
-    character_id = await _seed(database, 7303, legacy_level=1, crowns=12_000)
+    character_id = await _seed(database, 7303, legacy_level=1, crowns=1_200)
     assert (await service.activate(7303, "pregao_constante", now=NOW)).succeeded
     removed = await service.remove(7303, "pregao_constante", now=NOW)
     assert removed.succeeded
-    assert removed.view.crowns == 7_000 and removed.view.active_count == 0
+    assert removed.view.crowns == 700 and removed.view.active_count == 0
     assert removed.view.respec_available_at == NOW + RESPEC_COOLDOWN
     async with sessions() as session:
         character = await session.get(Character, character_id)
@@ -180,11 +180,11 @@ async def test_redistribution_costs_crowns_needs_safe_place_and_waits_seven_days
 
     # The freed slot is refilled for free; the next removal waits the Recarga.
     swapped = await service.activate(7303, "banca_extra", now=NOW)
-    assert swapped.succeeded and swapped.view.crowns == 7_000
+    assert swapped.succeeded and swapped.view.crowns == 700
     early = await service.remove(7303, "banca_extra", now=NOW + timedelta(days=6))
     assert early.reason is LegacyMarkRejected.RESPEC_COOLDOWN
     later = await service.remove(7303, "banca_extra", now=NOW + RESPEC_COOLDOWN)
-    assert later.succeeded and later.view.crowns == 2_000
+    assert later.succeeded and later.view.crowns == 200
     missing = await service.remove(7303, "banca_extra", now=NOW + timedelta(days=30))
     assert missing.reason is LegacyMarkRejected.NOT_ACTIVE
 
@@ -252,7 +252,7 @@ async def test_screens_follow_ui_decisions_33_3(database):
 
     active = (await service.activate(7501, "bolsa_funda", now=NOW)).view
     detail = render_legacy_mark_detail(active, "bolsa_funda")
-    assert "✅ Marca Ativa" in detail.text and "Custo · 5.000 Coroas" in detail.text
+    assert "✅ Marca Ativa" in detail.text and "Custo · 500 Coroas" in detail.text
     assert detail.keyboard.inline_keyboard[0][0].callback_data == "lmk:off:bolsa_funda"
     confirm = render_legacy_mark_removal(active, "bolsa_funda")
     assert f"Local · {REFUGE}" in confirm.text

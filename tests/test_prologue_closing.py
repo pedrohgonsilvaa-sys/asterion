@@ -97,14 +97,14 @@ def test_opening_scene_has_two_italic_paragraphs_and_rewards_stick_to_heading():
     assert len({render_scene("cinzas", seed=i).text for i in range(50)}) == 3
     purse = render_scene("destrocos", show_objects=True).text.split("\n\n")
     assert "\n\n".join(purse[-2:]) == (
-        "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>\n⚱️ <code>1 Resíduo do Ocaso</code>"
+        "🎁 <b>Recompensas:</b>\n\n🪙 <code>2 Coroas</code>\n⚱️ <code>1 Resíduo do Ocaso</code>"
     )
 
 
 def test_purse_line_only_shows_when_really_credited():
-    assert "18 Coroas" not in render_scene("destrocos").text
+    assert "2 Coroas" not in render_scene("destrocos").text
     shown = render_scene("destrocos", show_objects=True).text
-    assert "🪙 <code>18 Coroas</code>" in shown and "Bandagem" not in shown
+    assert "🪙 <code>2 Coroas</code>" in shown and "Bandagem" not in shown
     assert "Bandagem" not in "".join(render_scene(n, show_objects=True).text for n in SCENES)
 
 

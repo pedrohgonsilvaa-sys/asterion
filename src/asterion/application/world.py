@@ -43,7 +43,7 @@ class WorldView:
     region: str
     location: str
     level: int = 1
-    xp_required: int = 4800
+    xp_required: int = 120
     selected_path: str | None = None
     legacy_level: int = 0
     selected_title: str | None = None

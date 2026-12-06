@@ -8,7 +8,7 @@ from enum import StrEnum
 
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.economy import ceil_crowns, crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.item_names import rune_title
 from asterion.domain.rounding import ceil_int
 
@@ -697,7 +697,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement("material.tdo.catalisador_elite_vi", 1, False),
                 MaterialRequirement("material.special.confins.core.regente_fraturado", 1),
             ),
-            fixed_crown_cost=400,
+            fixed_crown_cost=40,
             creation_enabled=False,
             unlock_id="recipe.confins.regente.eco_encerramento",
             description="Encantamento Épico de PER · Grau VI · +0,50 p.p.",
@@ -757,7 +757,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(CATALYST_I, 1, False),
                 MaterialRequirement(VIGIA_CORE, 1),
             ),
-            fixed_crown_cost=100,
+            fixed_crown_cost=10,
             creation_enabled=False,
             unlock_id="recipe.tdo.vigia_partido.eco",
             description="Encantamento Épico de PER · Grau I",
@@ -779,7 +779,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(VDE_CATALYST_II, 1, False),
                 MaterialRequirement(MATRIARCH_CORE, 1),
             ),
-            fixed_crown_cost=160,
+            fixed_crown_cost=16,
             creation_enabled=False,
             unlock_id="recipe.vde.matriarca.seiva",
             description="Encantamento Épico de HP · Grau II",
@@ -886,7 +886,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(NARETH_CATALYST_III, 1, False),
                 MaterialRequirement(NARETH_ARCHON_CORE, 1),
             ),
-            fixed_crown_cost=220,
+            fixed_crown_cost=22,
             creation_enabled=False,
             unlock_id="recipe.nareth.calibracao_do_arconte",
             description="Encantamento Épico de PER · Grau III",
@@ -907,7 +907,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(VARZEAS_CATALYST_IV, 1, False),
                 MaterialRequirement(VARZEAS_MATRIX_CORE, 1),
             ),
-            fixed_crown_cost=280,
+            fixed_crown_cost=28,
             creation_enabled=False,
             unlock_id="recipe.varzeas.matriz.regulacao",
             description="Encantamento Épico de HP · Grau IV · +0,30% HP",
@@ -969,7 +969,7 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(CATALYST_V, 1, False),
                 MaterialRequirement(ALTOS_COLOSSUS_CORE, 1),
             ),
-            fixed_crown_cost=340,
+            fixed_crown_cost=34,
             creation_enabled=False,
             unlock_id="recipe.altos.colosso.continuidade",
             description="Encantamento Épico de Bloqueio · Grau V · +0,50 p.p.",
@@ -1080,8 +1080,8 @@ def _enchantment_recipes() -> list[RecipeDefinition]:
     result = []
     for family_id, name, stat in families:
         for rarity, rarity_id, level, residue, iron, catalysts, cost in (
-            ("Raro", "raro", 5, 3, 1, 0, 50),
-            ("Épico", "epico", 10, 5, 2, 1, 100),
+            ("Raro", "raro", 5, 3, 1, 0, 5),
+            ("Épico", "epico", 10, 5, 2, 1, 10),
         ):
             result.append(
                 RecipeDefinition(
@@ -1124,8 +1124,8 @@ def _vde_enchantment_recipes() -> list[RecipeDefinition]:
     result = []
     for family_id, name, stat in families:
         for rarity, rarity_id, level, resin, iron, catalysts, cost in (
-            ("Raro", "raro", 5, 3, 1, 0, 80),
-            ("Épico", "epico", 10, 5, 2, 1, 160),
+            ("Raro", "raro", 5, 3, 1, 0, 8),
+            ("Épico", "epico", 10, 5, 2, 1, 16),
         ):
             result.append(
                 RecipeDefinition(
@@ -1170,8 +1170,8 @@ def _nareth_enchantment_recipes() -> list[RecipeDefinition]:
     for name, stat in families:
         family_id = name.casefold().replace(" ", "_").replace("ó", "o").replace("ê", "e")
         for rarity, rarity_id, level, powder, bronze, catalysts, cost in (
-            ("Raro", "raro", 5, 3, 1, 0, 110),
-            ("Épico", "epico", 10, 5, 2, 1, 220),
+            ("Raro", "raro", 5, 3, 1, 0, 11),
+            ("Épico", "epico", 10, 5, 2, 1, 22),
         ):
             recipes.append(
                 RecipeDefinition(
@@ -1215,8 +1215,8 @@ def _varzeas_enchantment_recipes() -> list[RecipeDefinition]:
     recipes = []
     for family_id, name, stat in families:
         for rarity, rarity_id, level, essence, iron, catalyst, cost in (
-            ("Raro", "raro", 5, 3, 1, 0, 140),
-            ("Épico", "epico", 10, 5, 2, 1, 280),
+            ("Raro", "raro", 5, 3, 1, 0, 14),
+            ("Épico", "epico", 10, 5, 2, 1, 28),
         ):
             recipes.append(
                 RecipeDefinition(
@@ -1251,8 +1251,8 @@ def _rune_recipes() -> list[RecipeDefinition]:
     recipes = []
     rarity_ids = {"Rara": "rara", "Épica": "epica"}
     rarities = (
-        ("Rara", 5, 80, 4, 2, 0, 2),
-        ("Épica", 10, 150, 7, 3, 1, 4),
+        ("Rara", 5, 8, 4, 2, 0, 2),
+        ("Épica", 10, 15, 7, 3, 1, 4),
     )
     for family, stat in RUNE_FAMILIES:
         for rarity, required_level, crowns, essences, metal, catalysts, fragments in rarities:
@@ -1298,8 +1298,8 @@ def _vde_rune_recipes() -> list[RecipeDefinition]:
     recipes = []
     for family_id, family, name, stat in families:
         for rarity, rarity_id, required_level, crowns, resin, iron, catalysts, fragments in (
-            ("Rara", "rara", 5, 120, 4, 2, 0, 2),
-            ("Épica", "epica", 10, 240, 7, 3, 1, 4),
+            ("Rara", "rara", 5, 12, 4, 2, 0, 2),
+            ("Épica", "epica", 10, 24, 7, 3, 1, 4),
         ):
             recipes.append(
                 RecipeDefinition(
@@ -1344,8 +1344,8 @@ def _nareth_rune_recipes() -> list[RecipeDefinition]:
     for family, name, stat in families:
         family_id = family.casefold().replace("â", "a").replace("ê", "e").replace("ç", "c")
         for rarity, rarity_id, level, crowns, powder, bronze, catalysts, fragments in (
-            ("Rara", "rara", 5, 160, 4, 2, 0, 2),
-            ("Épica", "epica", 10, 330, 7, 3, 1, 4),
+            ("Rara", "rara", 5, 17, 4, 2, 0, 2),
+            ("Épica", "epica", 10, 33, 7, 3, 1, 4),
         ):
             recipes.append(
                 RecipeDefinition(
@@ -1389,8 +1389,8 @@ def _varzeas_rune_recipes() -> list[RecipeDefinition]:
     recipes = []
     for family_id, family, name, stat in families:
         for rarity, rarity_id, level, essence, iron, catalyst, fragments, cost in (
-            ("Rara", "rara", 5, 4, 2, 0, 2, 210),
-            ("Épica", "epica", 10, 7, 3, 1, 4, 420),
+            ("Rara", "rara", 5, 4, 2, 0, 2, 21),
+            ("Épica", "epica", 10, 7, 3, 1, 4, 42),
         ):
             recipes.append(
                 RecipeDefinition(
@@ -1498,7 +1498,8 @@ def required_pxp(level: int) -> int:
     """PXP needed for the transition from ``level`` to ``level + 1``."""
     if not 1 <= level < 30:
         raise ValueError("A profession transition level must be between 1 and 29.")
-    return round_10(100 + 20 * level + 5 * level * level)
+    # Baseline v2.0 §2.11: ceil(10 + 2n + 0,5n²), um ceil só.
+    return ceil_int(D(10) + D(2) * level + D("0.5") * level * level)
 
 
 def profession_grade(level: int) -> int:
@@ -1523,7 +1524,10 @@ def recipe_pxp_multiplier(current_level: int, recipe_grade: int) -> int:
 
 
 def recipe_pxp(recipe_level: int, current_level: int, recipe_grade: int = 1) -> int:
-    return (80 + 20 * recipe_level) * recipe_pxp_multiplier(current_level, recipe_grade) // 100
+    # Baseline v2.0 §2.11: ceil((8 + 2L) × mult / 100).
+    return ceil_int(
+        D(8 + 2 * recipe_level) * recipe_pxp_multiplier(current_level, recipe_grade) / D(100)
+    )
 
 
 def apply_profession_pxp(level: int, pxp: int, gained: int, cap: int) -> tuple[int, int]:

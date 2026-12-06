@@ -458,13 +458,13 @@ async def test_finalization_pays_once_and_separates_collective_from_individual(d
         assert first.crowns == expected.crowns
         assert second.crowns == 0
         guild = await session.scalar(select(Guild).where(Guild.name == "Aurora"))
-        assert guild.treasury_crowns == 4_000
+        assert guild.treasury_crowns == 40
         assert await session.scalar(select(func.count()).select_from(GuildTreasuryEntry)) == 1
         cycle = await session.scalar(select(OathCycle))
         assert cycle.status == "closed"
     result = await service.last_result(A)
     assert isinstance(result, OathCycleResultView)
-    assert result.tier == 2 and result.eligible and result.treasury == 4_000
+    assert result.tier == 2 and result.eligible and result.treasury == 40
     assert any("Pó de Têmpera" in item.name for item in result.items)
     other = await service.last_result(B)
     assert other.participated and not other.eligible and other.crowns == 0

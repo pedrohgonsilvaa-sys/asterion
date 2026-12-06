@@ -95,7 +95,7 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
     assert (project.kind, project.level, project.cost, project.status) == (
         ProjectKind.LODGING,
         1,
-        20_000,
+        200,
         "funding",
     )
     assert await _code(service.start_project(a["Alpha"], ProjectKind.LODGING, now=NOW)) == (
@@ -107,27 +107,27 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
     )
 
     # A member contributes from the wallet; only the Leader spends the Treasury.
-    result = await service.contribute(a["Cedar"], project.project_id, 5_000, now=NOW)
-    assert result.applied == 5_000
+    result = await service.contribute(a["Cedar"], project.project_id, 50, now=NOW)
+    assert result.applied == 50
     assert (
         await _code(
             service.contribute(a["Cedar"], project.project_id, 1, from_treasury=True, now=NOW)
         )
         == "no_permission"
     )
-    # Contribution is capped to what is still missing: 15.000 of the 30.000 offered.
+    # Contribution is capped to what is still missing: 150 of the 30.000 offered.
     result = await service.contribute(
         a["Alpha"], project.project_id, 30_000, from_treasury=True, now=NOW
     )
-    assert result.applied == 15_000
-    assert result.guild.treasury_crowns == 15_000
+    assert result.applied == 150
+    assert result.guild.treasury_crowns == 29_850
     building = next(p for p in result.guild.active_projects if p.kind is ProjectKind.LODGING)
     assert building.status == "building"
     assert building.completes_at == NOW + timedelta(hours=6)
     assert await _code(service.contribute(a["Cedar"], project.project_id, 1, now=NOW)) == (
         "project_not_funding"
     )
-    assert await _crowns(database, "Cedar") == 495_000
+    assert await _crowns(database, "Cedar") == 499_950
 
     before = await service.my_guild(a["Alpha"], now=NOW + timedelta(hours=5, minutes=59))
     assert before.capacity == 5
@@ -137,7 +137,7 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
     assert [p.kind for p in after.active_projects] == [ProjectKind.FORGE]
 
     nxt = await service.start_project(a["Alpha"], ProjectKind.LODGING, now=NOW + timedelta(hours=7))
-    assert next(p for p in nxt.active_projects if p.kind is ProjectKind.LODGING).cost == 35_000
+    assert next(p for p in nxt.active_projects if p.kind is ProjectKind.LODGING).cost == 350
 
 
 @pytest.mark.asyncio
@@ -152,7 +152,7 @@ async def test_rename_costs_treasury_has_recharge_and_retains_old_name(database)
     assert await _code(service.rename(a["Bravo"], name="Brasa", now=NOW)) == "no_permission"
     assert await _code(service.rename(a["Alpha"], name="Vigilia", now=NOW)) == ("rename_unchanged")
     view = await service.rename(a["Alpha"], name="Brasa", tag="brs", now=NOW)
-    assert (view.name, view.tag, view.treasury_crowns) == ("Brasa", "BRS", 25_000)
+    assert (view.name, view.tag, view.treasury_crowns) == ("Brasa", "BRS", 39_000)
     assert view.rename_available_at == NOW + timedelta(days=30)
     # Keep the Leader active, otherwise the 168h succession would hand over the role.
     await service.record_activity(a["Alpha"], now=NOW + timedelta(days=29))
@@ -185,7 +185,7 @@ async def test_dissolution_is_immediate_and_only_for_a_sole_leader(database):
     await service.deposit(a["Bravo"], 50_000, now=NOW)
     await service.start_project(a["Alpha"], ProjectKind.FORGE, now=NOW)
     forge = (await service.my_guild(a["Alpha"], now=NOW)).active_projects[0]
-    await service.contribute(a["Cedar"], forge.project_id, 4_000, now=NOW)
+    await service.contribute(a["Cedar"], forge.project_id, 150, now=NOW)
 
     assert await _code(service.dissolve(a["Bravo"], now=NOW)) == "no_permission"
     assert await _code(service.dissolve(a["Alpha"], now=NOW)) == "dissolve_has_members"
@@ -217,7 +217,7 @@ async def test_dissolution_is_immediate_and_only_for_a_sole_leader(database):
                 GuildAuditEntry.guild_id == row.id, GuildAuditEntry.action == "guild_dissolved"
             )
         )
-        assert details["forfeited_project_funds"] == 4_000
+        assert details["forfeited_project_funds"] == 150
     # Name and TAG are free again; the Leader waits the 12h cooldown.
     assert (
         await _code(service.create_guild(a["Alpha"], "Vigilia", "VGL", now=NOW))
@@ -234,7 +234,7 @@ async def test_obra_in_construction_is_lost_with_the_immediate_dissolution(datab
     _guild, _ids = await _guild_with(service, a, members=())
     await service.start_project(a["Alpha"], ProjectKind.LODGING, now=NOW)
     lodging = (await service.my_guild(a["Alpha"], now=NOW)).active_projects[0]
-    await service.contribute(a["Alpha"], lodging.project_id, 20_000, now=NOW)  # builds to +6h
+    await service.contribute(a["Alpha"], lodging.project_id, 200, now=NOW)  # builds to +6h
     await service.dissolve(a["Alpha"], now=NOW + timedelta(hours=1))
     assert await service.my_guild(a["Alpha"], now=NOW + timedelta(hours=2)) is None
 
@@ -373,11 +373,11 @@ async def test_linked_accounts_funding_one_obra_are_flagged_once_and_never_block
         async with database[1]() as session:
             return list((await session.scalars(select(AccountRiskFlag))).all())
 
-    await service.contribute(a["Bravo"], project_id, 1_000, now=NOW)
-    await service.contribute(a["Alpha"], project_id, 1_000, now=NOW)
+    await service.contribute(a["Bravo"], project_id, 50, now=NOW)
+    await service.contribute(a["Alpha"], project_id, 50, now=NOW)
     assert await flags() == []
-    assert (await service.contribute(a["Cedar"], project_id, 1_000, now=NOW)).applied == 1_000
-    await service.contribute(a["Cedar"], project_id, 1_000, now=NOW)
+    assert (await service.contribute(a["Cedar"], project_id, 50, now=NOW)).applied == 50
+    await service.contribute(a["Cedar"], project_id, 50, now=NOW)
     [flag] = await flags()
     assert (flag.account_a, flag.account_b) == (first, second)
     assert (flag.activity_kind, flag.activity_reference) == ("guild_project", str(project_id))

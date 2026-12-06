@@ -284,11 +284,11 @@ async def test_victory_grants_exactly_once_and_persists_hp(prologue, database):
         stored = await session.scalar(select(Character))
         activity = await session.scalar(select(GameActivity))
         grant = await session.scalar(select(RewardGrant))
-        assert stored.xp == 320 + FEAT_XP < LEVEL_TWO_XP and stored.level == 1
+        assert stored.xp == 8 + FEAT_XP < LEVEL_TWO_XP and stored.level == 1
         assert stored.hp == remaining_hp and stored.max_hp > stored.hp
         assert stored.stage == POST_COMBAT_STAGE
         assert activity.status == "completed"
-        assert grant.xp == 320 and grant.character_id == stored.id
+        assert grant.xp == 8 and grant.character_id == stored.id
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 1
         assert await session.scalar(select(func.count()).select_from(Brazier)) == 1
         assert await session.scalar(select(func.count()).select_from(WorldState)) == 1
@@ -340,11 +340,11 @@ async def test_concurrent_reward_attempt_has_single_grant(prologue, database):
         )
     )
     assert all(
-        result.xp == 320 + FEAT_XP and result.stage == POST_COMBAT_STAGE for result in results
+        result.xp == 8 + FEAT_XP and result.stage == POST_COMBAT_STAGE for result in results
     )
     async with database[1]() as session:
         assert await session.scalar(select(func.count()).select_from(RewardGrant)) == 1
-        assert (await session.scalar(select(Character))).xp == 320 + FEAT_XP
+        assert (await session.scalar(select(Character))).xp == 8 + FEAT_XP
 
 
 async def test_defeat_completes_prologue_without_reward_and_reaches_brazier(
@@ -614,10 +614,10 @@ async def test_wreck_purse_credits_18_crowns_exactly_once(prologue, database):
     assert results == [False] * 4
     async with database[1]() as session:
         row = await session.scalar(select(Character))
-        assert row.crowns == 18
+        assert row.crowns == 2
         assert await session.scalar(select(func.count()).select_from(RewardEvent)) == 1
         component = await session.scalar(select(RewardComponent))
-        assert (component.kind, component.quantity) == ("crowns", 18)
+        assert (component.kind, component.quantity) == ("crowns", 2)
 
 
 async def test_wreck_purse_is_refused_once_the_combat_started(prologue, database):

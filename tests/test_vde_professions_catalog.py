@@ -82,31 +82,31 @@ def test_vde_grade_ii_alchemy_catalog_matches_published_five_recipes():
         "recipe.vde.alchemist.heal.vde.ii": (
             "consumable.heal.vde.ii",
             3,
-            40,
+            4,
             {VDE_HERB: 3, VDE_RESIN: 1},
         ),
         "recipe.vde.alchemist.purification.vde.ii": (
             "consumable.purification.vde.ii",
             3,
-            60,
+            6,
             {VDE_HERB: 2, VDE_RESIN: 2},
         ),
         "recipe.vde.alchemist.antidote.vde.ii": (
             "consumable.antidote.vde.ii",
             5,
-            60,
+            6,
             {VDE_HERB: 4, VDE_RESIN: 1},
         ),
         "recipe.vde.alchemist.vigor.vde.ii": (
             "consumable.vigor.vde.ii",
             10,
-            200,
+            20,
             {VDE_HERB: 6, VDE_RESIN: 4, VDE_CATALYST_II: 1},
         ),
         "recipe.vde.alchemist.protection.vde.ii": (
             "consumable.protection.vde.ii",
             5,
-            80,
+            8,
             {VDE_HERB: 3, VDE_RESIN: 2},
         ),
     }
@@ -150,8 +150,8 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
     rare = canonical_recipe("recipe.vde.artificer.rune.espinho.rara")
     epic = canonical_recipe("recipe.vde.artificer.rune.espinho.epica")
     assert rare is not None and epic is not None
-    assert recipe_crown_cost(rare, 20) == 120
-    assert recipe_crown_cost(epic, 20) == 240
+    assert recipe_crown_cost(rare, 20) == 12
+    assert recipe_crown_cost(epic, 20) == 24
     assert _materials(rare.recipe_id) == {
         VDE_RESIN: 4,
         VDE_IRON: 2,
@@ -197,8 +197,8 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
     rare = canonical_recipe("recipe.vde.artificer.enchantment.fio_enredado.raro")
     epic = canonical_recipe("recipe.vde.artificer.enchantment.fio_enredado.epico")
     assert rare is not None and epic is not None
-    assert recipe_crown_cost(rare, 20) == 80
-    assert recipe_crown_cost(epic, 20) == 160
+    assert recipe_crown_cost(rare, 20) == 8
+    assert recipe_crown_cost(epic, 20) == 16
     assert _materials(rare.recipe_id) == {VDE_RESIN: 3, VDE_IRON: 1}
     assert _materials(epic.recipe_id) == {
         VDE_RESIN: 5,

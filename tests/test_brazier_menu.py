@@ -37,7 +37,7 @@ def world_view(**changes):
         max_hp=Decimal("712.530"),
         vigor=100,
         max_vigor=100,
-        xp=320,
+        xp=8,
         region="Terras do Ocaso",
         location="Estrada das Cinzas",
     )
@@ -51,7 +51,7 @@ def test_menu_is_authoritative_and_preserves_fractional_hp():
     assert "👤 Heroa · Sentinela · Caminho" in text
     assert "❤️ HP · 712.530/712.530" in text
     assert "⚡ Vigor · 100/100" in text
-    assert "✨ XP · 320/4.800" in text
+    assert "✨ XP · 8/120" in text
     assert "Vozes na Estrada" not in text
 
 

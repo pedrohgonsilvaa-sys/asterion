@@ -217,7 +217,7 @@ def test_official_recipe_and_cycle_metadata():
     protection = definition("consumable.protection.vde.ii")
     assert protection is not None
     assert protection.recipe.profession_level == 5
-    assert protection.recipe.crown_cost == 80
+    assert protection.recipe.crown_cost == 8
     assert [(part.name, part.quantity) for part in protection.recipe.ingredients] == [
         ("Ervas de Turfa", 3),
         ("Resinas Enredadas", 2),

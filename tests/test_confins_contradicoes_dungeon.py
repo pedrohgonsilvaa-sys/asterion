@@ -97,19 +97,19 @@ def test_confins_contradicoes_family_roster_economy_and_recipe_are_canonical():
         5,
     )
     assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 15_550,
-        "fractured": 19_050,
-        "rupture": 24_240,
+        "stable": 77,
+        "fractured": 94,
+        "rupture": 119,
     }
     assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 24_880,
-        "fractured": 30_480,
-        "rupture": 38_784,
+        "stable": 123,
+        "fractured": 150,
+        "rupture": 191,
     }
     assert dict(family.crowns_by_difficulty) == {
-        "stable": 800,
-        "fractured": 1_200,
-        "rupture": 1_800,
+        "stable": 80,
+        "fractured": 120,
+        "rupture": 180,
     }
     assert family.core_id == CONFINS_CONTRADICOES_CORE_ID
     assert family.recipe_unlock == CONFINS_CONTRADICOES_RECIPE_UNLOCK

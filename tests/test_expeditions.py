@@ -285,7 +285,7 @@ async def test_best_answers_are_exceptional_and_pay_once(database):
             )
             assert character.crowns == expected.crowns
         guild = await session.scalar(select(Guild))
-        assert guild.treasury_crowns == 5_000
+        assert guild.treasury_crowns == 50
         assert await session.scalar(select(func.count()).select_from(GuildTreasuryEntry)) == 1
     view = await service.last_result(LEADER)
     screen = render_expedition(view)

@@ -35,10 +35,10 @@ class ArmorTerms:
 # Override 2026-12-01 (SOURCE_AUTHORITY.md): no level gate; the Coroas cost stays.
 ARMOR_TERMS = MappingProxyType(
     {
-        "veste": ArmorTerms("veste", 1, 500),  # 500 Coroas: value chosen for author review
-        "leve": ArmorTerms("leve", 1, 1_000),
-        "media": ArmorTerms("media", 1, 4_000),
-        "pesada": ArmorTerms("pesada", 1, 10_000),
+        "veste": ArmorTerms("veste", 1, 50),  # 50 Coroas: value chosen for author review
+        "leve": ArmorTerms("leve", 1, 100),
+        "media": ArmorTerms("media", 1, 400),
+        "pesada": ArmorTerms("pesada", 1, 1_000),
     }
 )
 

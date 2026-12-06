@@ -100,13 +100,13 @@ def test_nareth_grade_iii_rune_catalog_uses_source_potencies_and_costs():
 
     rare = canonical_recipe("recipe.nareth.artificer.rune.meridiano.rara")
     epic = canonical_recipe("recipe.nareth.artificer.rune.referencia.epica")
-    assert rare is not None and rare.fixed_crown_cost == 160
+    assert rare is not None and rare.fixed_crown_cost == 17
     assert rare.fixed_materials == (
         MaterialRequirement(NARETH_POWDER, 4),
         MaterialRequirement(NARETH_BRONZE, 2),
         MaterialRequirement(NARETH_FRAGMENT_III, 2, False),
     )
-    assert epic is not None and epic.fixed_crown_cost == 330
+    assert epic is not None and epic.fixed_crown_cost == 33
     assert epic.fixed_materials == (
         MaterialRequirement(NARETH_POWDER, 7),
         MaterialRequirement(NARETH_BRONZE, 3),
@@ -145,7 +145,7 @@ def test_nareth_grade_iii_enchantments_and_calibration_match_source_values():
     assert calibration.grade == 3 and calibration.rarity == "Épico"
     assert calibration.output_family == "Calibração do Arconte"
     assert enchantment_potency_for("Calibração do Arconte", "Épico", 3) == "0.25 p.p."
-    assert calibration.fixed_crown_cost == 220
+    assert calibration.fixed_crown_cost == 22
     assert calibration.fixed_materials == (
         MaterialRequirement(NARETH_POWDER, 5),
         MaterialRequirement(NARETH_BRONZE, 2),
@@ -156,12 +156,12 @@ def test_nareth_grade_iii_enchantments_and_calibration_match_source_values():
 
 def test_nareth_grade_iii_consumables_and_special_recipe_costs_match_source():
     expected_consumables = {
-        "consumable.heal.nareth.iii": (ConsumableFamily.HEALING, 6, 60),
-        "consumable.purification.nareth.iii": (ConsumableFamily.PURIFICATION, 6, 80),
-        "consumable.antidote.nareth.iii": (ConsumableFamily.ANTIDOTE, 6, 80),
-        "consumable.vigor.nareth.iii": (ConsumableFamily.VIGOR, 10, 280),
-        "consumable.protection.nareth.iii": (ConsumableFamily.PROTECTION, 6, 110),
-        "consumable.dispeller.nareth.iii": (ConsumableFamily.DISPELLER, 10, 140),
+        "consumable.heal.nareth.iii": (ConsumableFamily.HEALING, 6, 6),
+        "consumable.purification.nareth.iii": (ConsumableFamily.PURIFICATION, 6, 9),
+        "consumable.antidote.nareth.iii": (ConsumableFamily.ANTIDOTE, 6, 9),
+        "consumable.vigor.nareth.iii": (ConsumableFamily.VIGOR, 10, 28),
+        "consumable.protection.nareth.iii": (ConsumableFamily.PROTECTION, 6, 11),
+        "consumable.dispeller.nareth.iii": (ConsumableFamily.DISPELLER, 10, 14),
     }
     for item_id, (family, profession_level, crown_cost) in expected_consumables.items():
         item = consumable(item_id)

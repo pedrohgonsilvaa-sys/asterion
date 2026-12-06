@@ -20,12 +20,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 35_060, 138, 100, 94),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 51_000, 195, 120, 101),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 53_300, 198, 160, 165),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 63_880, 320, 177, 190),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 98_740, 310, 306, 204),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 107_840, 401, 322, 334),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 3_841, 27, 9, 8),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 7_066, 49, 13, 11),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 9_340, 62, 22, 22),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 14_159, 127, 31, 32),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 27_682, 155, 66, 43),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 38_241, 254, 88, 88),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:
@@ -113,10 +113,10 @@ def test_scaling_pauses_with_one_combatant_and_needs_complete_intervals():
 
 
 def test_effective_stats_round_once_and_def_agi_do_not_scale():
-    assert fl.effective_max_hp(35_060, D("0.08")) == 37_865  # 37.864,8
-    assert fl.effective_attack(138, D("0.03")) == 142  # 142,14
-    assert fl.effective_max_hp(107_840, D("0.80")) == 194_112
-    assert fl.effective_attack(401, D("0.30")) == 521  # 521,3
+    assert fl.effective_max_hp(3_841, D("0.08")) == 4_149  # 4.148,28 (ceil)
+    assert fl.effective_attack(27, D("0.03")) == 28  # 27,81 (ceil)
+    assert fl.effective_max_hp(38_241, D("0.80")) == 68_834  # 68.833,8 (ceil)
+    assert fl.effective_attack(254, D("0.30")) == 331  # 330,2 (ceil)
 
 
 def test_ai_prepared_then_longest_cooldown_special_then_basic():
