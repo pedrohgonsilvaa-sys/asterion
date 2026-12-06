@@ -217,3 +217,62 @@ Usando recursos: mesmo nível 4%; (a) **8%** (Nv.1 5%, Nv.3 12%, Nv.5 16%, Nv.7 
    - Masmorra: Fugir encerra a run como Masmorra Falhada, sem recompensa da run e sem penalidade de XP. O Vigor gasto não volta.
    - **Conflito a confirmar:** L6 (aprovada) diz "abandonar a Masmorra com combate aberto conta como morte". Proposta: com combate aberto, o botão Abandonar passa a ser o Fugir (o inimigo age antes). Assim L6 vale para quem fecha a luta sem fugir, e o Fugir tem o custo do golpe. No lobby, entre combates, Abandonar continua sem custo.
 3. **Inatividade até expirar: proposta = morte.** Se contasse como fuga, fechar o Telegram seria uma fuga grátis, sem nem o golpe do inimigo. Isso confirma o B6 da spec. Em Grupo, vale para os membros ainda ativos quando o grupo expira (spec §7.2 item 3).
+
+---
+
+## E. Números fixos fora da escala (2026-12-05, PROPOSTA)
+
+Sistemas com números absolutos que a fatia 1 não converteu. Todos os valores abaixo são **derivados** das fórmulas aprovadas na escala v1.0.0 FINAL (§2.1, §2.2, §2.7, §2.12). Nada aqui está aprovado.
+
+### E.1 XP dos Feitos (`src/asterion/domain/achievement_rewards.py:81`)
+
+- **Origem dos números de hoje** (`docs/auditoria_visual/MOLDES_FASE_C1_CORRECOES.md` §10.4): XP = porcentagem do XP para subir no **nível de referência** (topo da Região; Prólogo = Nv.1), arredondada de 10 em 10. Pequeno 8%, Médio 15%, Grande 30%. Conferência na curva antiga: 8% × 4.800 = 384 → 380; 8% × 15.800 (Nv.10) = 1.264 → 1.260; 15% × 15.800 = 2.370; 30% × 15.800 = 4.740; 15% × 65.200 (Nv.30) = 9.780. Bate em todos.
+- **Problema:** a curva antiga continua embutida no valor. 380 XP com o Nv.1 pedindo 120 sobe o personagem vários níveis.
+- **Proposta (mesma regra, curva nova, ceil da §1):** `XP_Feito = ceil(porte × XP(n_ref))`, com `XP(n) = ceil_10(100 + 15n)`.
+
+| n_ref | XP(n) | Pequeno 8% | Médio 15% | Grande 30% |
+|---|---|---|---|---|
+| 1 (Prólogo) | 120 | 10 | 18 | 36 |
+| 10 (Ocaso) | 250 | 20 | 38 | 75 |
+| 20 (Vales) | 400 | 32 | 60 | 120 |
+| 30 (Nareth) | 550 | 44 | 83 | 165 |
+| 40 (Várzeas) | 700 | 56 | 105 | 210 |
+| 50 (Altos) | 850 | 68 | 128 | 255 |
+| 59 (Confins/Crônica) | 990 | 80 | 149 | 297 |
+
+  Exemplos: Cinzas na Estrada 380 → **10**; Sob a Superfície 1.260 → **20**; A Última Guarda 2.370 → **38**; Terras do Ocaso 4.740 → **75**; Nareth Médio 9.780 → **83**; Nareth Pequeno 5.220 (8% × 65.200) → **44**.
+- **Alternativa (autor decide):** manter o arredondamento de 10 em 10 da §10.4, com `ceil_10`: Nv.1 10/20/40; Nv.10 20/40/80; Nv.30 50/90/170. A proposta usa ceil simples porque a §1 da escala tirou o `round_10` do XP por criatura.
+- Materiais e Pó de Têmpera **não mudam** (não dependem da curva).
+
+### E.2 Provas de Classe (`src/asterion/domain/class_trials.py`, nível 10)
+
+- **Origem dos números de hoje:** TDO v1.0.12, fixos para Nv.10 na curva antiga. Comparados com a Comum Equilibrada antiga do Nv.10 (557,46 / 102,66 / 81,87 / 89,20), os inimigos têm HP 1,04 a 1,36 × Comum, ATQ 0,88 a 1,07 ×, DEF 1,04 a 1,65 ×, AGI 0,84 a 1,06 ×. Ou seja: foram desenhados como "Comum um pouco mais resistente".
+- **Proposta A (recomendada): a mesma regra já aprovada para os Flagelos (§2.12).** `novo = ceil(valor × Comum_nova(10) / Comum_antiga(10))`, por atributo, com a Comum exata. Razões: HP 0,10953; ATQ 0,19515; DEF 0,08390; AGI 0,08128 (Comum nova Nv.10 = 61,06 / 20,03 / 6,87 / 7,25). Mantém a proporção de cada inimigo com a Comum, logo a Prova fica um pouco acima da meta Souls (Comum mata ~1 em 3 só com ataque básico).
+
+| Estágio | Hoje | Proposta A |
+|---|---|---|
+| Sentinela 1 / 2 / 3 | 650/105/90/80 · 620/90/135/75 · 700/105/100/85 | 72/21/8/7 · 68/18/12/7 · 77/21/9/7 |
+| Errante 1 / 2 / 3 | 580/95/85/90 · 620/105/85/90 · 620/100/90/95 | 64/19/8/8 · 68/21/8/8 · 68/20/8/8 |
+| Vigia 1 / 2 / 3 | 600/95/125/85 · 650/90/90/85 · 650/100/90/90 | 66/19/11/7 · 72/18/8/7 · 72/20/8/8 |
+| Tecelão 1 (ativo; 2 passivos) | 560/95/90/85; 180/0/70/0 | 62/19/8/7; 20/0/6/0 |
+| Tecelão 2 (cada um) / 3 | 230/55/65/80 · 680/100/90/90 | 26/11/6/7 · 75/20/8/8 |
+| Oráculo 1 / 2 / 3 | 620/105/90/90 · 650/110/90/90 · 680/110/95/95 | 68/21/8/8 · 72/22/8/8 · 75/22/8/8 |
+| Luminar 1 / 2 / 3 | 600/95/85/85 · 680/95/90/85 · 760/100/95/90 | 66/19/8/7 · 75/19/8/7 · 84/20/8/8 |
+
+- **Aliado do Luminar** (480 HP, DEF 80, passivo): não é criatura. Proposta: converter pela razão da **Classe** (HP 640/2.578,33 × G_novo(10)/G_antigo(10) = 0,07666; DEF 80/294,5 × 0,30886 = 0,08391): **37 HP / DEF 7**. Alternativa: razão da Comum (53 / 7).
+- **Conta de sanidade (sem simulação):** Errante com kit Nv.10 (74/16/11/10) contra Errante 2 (68/21/8/8): o jogador causa ceil(16 × (1 − 8/19,45)) = 10 por golpe básico (7 golpes); o inimigo causa ceil(21 × (1 − 11/22,45)) = 11 (7 golpes). Empate no ataque básico; Artes e as condições da Prova decidem. Contra a Comum Nv.10 (62/21/7/8) o jogador também precisa de 7 golpes.
+- **Proposta B (autor decide):** razão da **Classe** (preserva o duelo jogador × Prova desenhado no TDO, sem a meta Souls). ATQ fica ~9 a 10 no Nv.10, metade da Comum nova: Prova bem mais fácil que o Desbravar.
+- Os tetos de ações, camadas de proteção (Vigia 2: 3 × 12%) e percentuais **não mudam**.
+- Simulação: não rodada (as Provas têm ações roteirizadas e condições; uma simulação fiel pede o motor de `class_trials`). Recomendo o QA medir a taxa de vitória da Proposta A antes do merge.
+
+### E.3 Prólogo: de onde vem o 244 (`tests/test_combat_ui.py:62,386-388`; `tests/test_prologue_persistence.py:149-150,551`)
+
+- `244/50/45/56` = Cão Cinéreo do **primeiro combate solo** (`PROFILE`, `src/asterion/domain/prologue.py:240`) **na curva antiga**: `enemy_stats(1, CATEGORY_COMMON, PREDATOR, PROLOGUE_MULTIPLIERS)`, com a Comum **local** do Prólogo (0,70/0,82/0,90/0,95, `prologue.py:29`), Predador (0,90/1,10/0,90/1,20) e multiplicador do Prólogo (0,60/0,55/0,75/0,65). Conta antiga do HP: 7.735/3 × 4^(−59/59) × 0,70 × 0,90 × 0,60 = 243,7 → 244 (ATQ 50,3 → 50; DEF 44,7 → 45; AGI 56,3 → 56).
+- **O código da fatia 1 já deriva:** com `K(1) = 40 / 7,5 / 5 / 5` a mesma composição dá 15,12 / 3,72 / 3,04 / 3,71 → ceil **16/4/4/4** (conferido rodando `PROFILE` no worktree). O P1 (sem `PROLOGUE_MULTIPLIERS`) dá 26/7/5/6, a mesma regra.
+- **Proposta:** os testes devem esperar **16/16** no HUD e `(16, 4, 4, 4)` nos stats. `hp_bar(132, 244)` vira um caso proporcional, p.ex. `hp_bar(8, 16)` = 5 cheios. Nenhum número novo: só a atualização do teste.
+- **Pendência (autor decide):** o Prólogo usa a Comum **antiga** (0,70/0,82/…) como constante local, e não a Comum nova (1,00/1,75/0,90/0,95). Com a Comum nova o Cão solo seria 22/8/4/4 e o P1 36/15/5/6. Opções: (a) manter a Comum local (recomendado: o Prólogo é tutorial e a §2.12 trata o Prólogo como conteúdo fixo); (b) trocar pela Comum nova (Prólogo passa a seguir a meta Souls desde o primeiro golpe).
+
+### E.4 Flagelos
+
+- HP ~3.900 do Varkhenn Nv.10 = **item 19, APROVADO 2026-12-05**; valores na tabela 3.7 da escala (Varkhenn 3.841/27/9/8 … Vaelith 38.241/254/88/88).
+- O código ainda tem os valores antigos (`src/asterion/domain/flagelos.py:179`, `35_060`): a conversão **não** entrou na fatia 1 e fica para a próxima fatia. Não há decisão nova; só implementar a tabela 3.7 e remedir com `docs/balance/FLAGELOS_BALANCEAMENTO_V1.md`.
