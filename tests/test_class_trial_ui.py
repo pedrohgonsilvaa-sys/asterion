@@ -261,7 +261,7 @@ def test_luminar_hud_and_target_selection_include_only_live_friendly_targets():
     )
     definition = luminar_stage_definition(1, allowed_art_ids=art_ids)
     combat = start_combat(create_luminar_trial_combat(_player("luminar"), definition))
-    combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp = D(300)
+    combat.fighters[LUMINAR_ALLY_ENTITY_ID].hp = D(20)
     combat.fighters[LUMINAR_ALLY_ENTITY_ID].barrier = D(45)
     combat.fighters[LUMINAR_ALLY_ENTITY_ID].barrier_remaining = 2
     view = _view(
@@ -272,7 +272,7 @@ def test_luminar_hud_and_target_selection_include_only_live_friendly_targets():
     )
     screen = render_trial_combat(view, combat)
     assert "✨ <b>Eco Aliado</b>" in screen.text
-    assert "300/480" in screen.text
+    assert "20/37" in screen.text
     assert "Barreira de Eco Aliado" in screen.text
     assert "Atq" not in screen.text and "Consumível" not in screen.text
 
