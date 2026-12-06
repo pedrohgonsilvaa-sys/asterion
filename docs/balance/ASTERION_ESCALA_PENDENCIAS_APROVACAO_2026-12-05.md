@@ -276,3 +276,30 @@ Sistemas com números absolutos que a fatia 1 não converteu. Todos os valores a
 
 - HP ~3.900 do Varkhenn Nv.10 = **item 19, APROVADO 2026-12-05**; valores na tabela 3.7 da escala (Varkhenn 3.841/27/9/8 … Vaelith 38.241/254/88/88).
 - O código ainda tem os valores antigos (`src/asterion/domain/flagelos.py:179`, `35_060`): a conversão **não** entrou na fatia 1 e fica para a próxima fatia. Não há decisão nova; só implementar a tabela 3.7 e remedir com `docs/balance/FLAGELOS_BALANCEAMENTO_V1.md`.
+
+## F. XP fixa residual e Sentinela Nv1 (2026-12-06, PROPOSTA)
+
+Nada aqui está aprovado. Fórmulas da escala v1.0.0 FINAL: `XP(n) = ceil_10(100 + 15n)`, `ceil` sempre.
+
+### F.1 Vales/Várzeas (`src/asterion/application/bestiary.py:35-47`; `dungeons.py:2490` usa 3084 e o ~2488 usa 2718)
+- **Origem:** 6% do XP do nível de referência na curva ANTIGA, arredondado para cima (687 = 6% de 11.450, Nv.14; 876 = Nv.17; 1.086 = Nv.20; 2.718 = Nv.37; 3.084 = Nv.40). O código já tem o padrão: sem `configured_xp`, usa `ceil(0,06 × level_xp(ref))`.
+- **Proposta:** apagar os números fixos e usar o padrão de 6%.
+- **Conta:** Nv.14 = ceil(0,06×310) = 19; Nv.17 = ceil(0,06×360) = 22; Nv.20 = 24; Nv.37 = ceil(0,06×660) = 40; Nv.40 = ceil(0,06×700) = 42.
+- **Alternativa:** manter tabela fixa, mas com os valores acima (menos risco de regressão, mesma conta).
+
+### F.2 Alfa 198 (`bestiary.py:1222`, ref. Nv.3)
+- **Origem:** 6% de 3.300 (XP antigo do Nv.3) = 198. Mesmo padrão de F.1.
+- **Proposta:** `ceil(0,06 × XP(3))`.
+- **Conta:** XP(3) = ceil_10(145) = 150; 0,06×150 = **9**.
+- **Alternativa:** vitória "maior" do Alfa valer 8% (porte Pequeno dos Feitos): ceil(0,08×150) = 12.
+
+### F.3 Marco 456 e Luzes 143 (`road.py:3438,3453`; spec ROAD_HUNT_EXPLORE_V1.4.3 §13.1)
+- **Origem:** número solto na spec; sem porcentagem documentada. 456/143 não batem com a curva nova. O 143 coincide por acaso com o piso da Meta de Exploração (7,70% × 1.850), mas aquele é o total, não a Luzes.
+- **Decisão do autor.** Opção A (recomendada, padrão dos Feitos, ref. Nv.10 = 250): Marco = Grande 30% → **75**; Luzes = Médio 15% → **38**.
+- **Opção B:** Marco 8% do Nv.1→11 (1.850) = 148 e Luzes 4% = 74, mantendo a proporção da Meta de Exploração.
+- Conferir também a soma da Exploração do Ocaso contra a meta 7-9% (144-167 XP no total).
+
+### F.4 Sentinela Nv.1 sem equipamento perde sempre para o Cão Nv.3
+- **Esperado, não viola a meta Souls.** A meta ("Comum do mesmo nível mata ~1 em 3") vale só para nível igual. Nv.3 contra Nv.1 é inimigo 2 níveis acima.
+- **Verificar:** se o Cão Nv.3 aparece no Nv.1 do jogador na Estrada, é questão de mapa (nível de referência da Região), não de balanceamento. Se o autor quiser Nv.1 vencendo às vezes, a decisão é o nível mínimo de spawn do Cão (opção: Nv.1-2 na Estrada).
+- O teste deve usar Cão do mesmo nível, ou aceitar derrota.
