@@ -80,7 +80,7 @@
 - **Dano direto:** `ceil(ATQ × coeficiente × [1,5 se crítico] × (1 − Redução) × (1 − mitigação))`, mínimo 1.
 - **DoT:** a mesma conta com 50% da DEF, ceil, mínimo 1.
 - **Não mudam:** crítico base 5 p.p. e ×1,5; Penetração; Esquiva; Bloqueio; tetos de PvP; Defender 45%; Classe de Armadura.
-- **Poção de Cura:** 22% do HP máximo, com ceil. Recarga 2 e gastar a vez continuam. Sem limite por combate (L10 da revisão de Artes).
+- **Poção de Cura:** 22% do HP máximo, com ceil. Recarga 2 e gastar a vez continuam. **O limite por encontro não muda:** Comum 1, Incomum 1, Elite 2, Chefe 3; Masmorra por run 6/5/4; Evento 2; Juramento 3 (GDD §49.12; `domain/consumables.py:504-512`, aplicado em `application/road.py:2105`). A L10 da revisão de Artes ("sem limite") **não** foi aprovada. *(Correção de 2026-12-05: a primeira redação desta linha dizia "sem limite" por engano.)*
 - **HP de revive** (`revive_hp_fraction`): `ceil(HP máximo × fração)`.
 
 ### 2.5 Equipamento
@@ -100,7 +100,7 @@
 | Artefato | HP 32, ATQ 6, DEF 4, AGI 4 |
 | Escudo (template) | HP 16, DEF 6 |
 
-- **Secundárias planas** (`SECONDARY_SCALE`): HP 5,5; ATQ 0,86; DEF 1,5; AGI 2,25. Ceil por linha. PER, CRIT, Esquiva e Bloqueio **não mudam**.
+- **Secundárias planas** (`SECONDARY_SCALE`): HP 5,5; ATQ 0,86; DEF 1,5; AGI 2,25. Ceil por linha. PER, CRIT, Esquiva e Bloqueio **não mudam**. Para isso, a escala dessas secundárias de ponto percentual e o `Q(Grau)` de Runas/Encantamentos continuam usando a curva antiga: `Q(n) = sqrt(4^((n−60)/59))` (`domain/growth.py`, `point_secondary_scale`).
 - **Aprimoramento:** `ENHANCEMENT_MULTIPLIERS` (×1,02 a ×1,25) não muda. O ceil vale sobre o total da linha da peça.
 
 ### 2.6 Vigor (desacoplado)
@@ -143,6 +143,10 @@
 | Tesouraria por Juramento (tier) | 20 / 40 / 70 / 100 |
 | Marcos do Chamado (Nv.10 / 30 / 60) | 10 / 20 / 30 |
 | Custo fixo de Receita, Grau I–VI | 10 / 16 / 22 / 28 / 34 / 40 (`4 + 6 × Grau`) |
+| Taxa de Runa Grau VI (Rara / Épica / Lendária) | 30 / 60 / 100; Grau g: `ceil(Taxa_VI × C(teto do Grau) / C(60))` |
+| Taxa de Encantamento Grau VI (Raro / Épico / Lendário) | 20 / 40 / 70; mesma fórmula por Grau |
+| Taxa de Alquimia Grau VI (Cura / Purificação / Antídoto / Vigor / Proteção / Dissipador / Resguardo) | 10 / 15 / 15 / 50 / 20 / 25 / 30; mesma fórmula por Grau |
+| Dádiva Diária (D1 / D4 / D7) | 10 / 15 / 25 Coroas |
 | Viagem e deslocamento | sem custo |
 
 ### 2.10 Poção de Cura: loja e drop (item 26)
@@ -150,7 +154,7 @@
 - **Preço na loja NPC:** `ceil(0,25 × C(n))`, com n = nível máximo da Região da Poção. R1 **7**, R2 **10**, R3 **14**, R4 **18**, R5 **22**, R6 **25**. A loja ainda não existe no código: aplicar quando a pendência 3 (loja) for implementada.
 - **Drop:** 1 Poção de Cura da Região. Chance por criatura derrotada: Comum **5%**, Incomum **8%**, Elite **25%**, Chefe **60%**. Com Vigor insuficiente, a chance fica ×0,5 (regra de Vigor). O sorteio usa a semente do conteúdo, como os outros drops.
 - Poções que existem hoje: R1 `consumable.heal`, R2 `consumable.heal.vde.ii`, R3 `consumable.heal.nareth.iii`, R4 `consumable.heal.varzeas.iv`. R5 e R6 ainda não têm Poção. A fonte não define essas Poções, e criá-las é com o autor e o game-designer.
-- Medição (Comum, usando recursos): 0 Poções → 34% de morte; 1 → 25%; 2 → 16%; 3 → 9%. Por isso a Poção é escassa.
+- Medição (Comum, usando recursos): 0 Poções → 34% de morte; 1 → 25%; 2 → 16%; 3 → 9%. Como o limite por encontro de Comum é **1 Poção**, a referência real contra a Comum é **25%** usando recursos (a medição de 9% da v0.2.0 permitia 3 Poções). Por isso a Poção é escassa.
 
 ### 2.11 Ofícios
 
