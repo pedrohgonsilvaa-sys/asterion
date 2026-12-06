@@ -180,7 +180,8 @@ async def test_player_surfaces_do_not_mutate_game_progress_when_opened(database)
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         # Abrir o Conhecimento registra o Feito do Prólogo pendente e paga o XP dele.
-        assert character.xp == 2720 + FEAT_XP
+        # Seed do Baseline 2.0 tem xp=68 (tests/test_road_integration.py); 2720 era o seed antigo.
+        assert character.xp == 68 + FEAT_XP
         assert character.crowns == 0
         assert character.vigor == 100
         assert character.combat_configuration_version == 0
