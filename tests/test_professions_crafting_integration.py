@@ -168,7 +168,7 @@ async def test_confins_alchemy_recipe_can_be_crafted_at_last_refuge(database):
             )
         )
         receipt = await session.get(CraftingReceipt, preview.receipt_id)
-        assert character.crowns == 55510
+        assert character.crowns == 55573
         assert consumable is not None and consumable.quantity == 1
         assert receipt is not None and receipt.status == "committed"
 
@@ -256,7 +256,7 @@ async def test_varzeas_alchemy_preview_and_commit_at_porto_preserve_inventory_an
             )
         ).all()
         receipt = await session.get(CraftingReceipt, preview.receipt_id)
-        assert character.crowns == 41240
+        assert character.crowns == 41303
         assert consumable is not None and consumable.quantity == 1
         assert inventory_reagent is None
         assert warehouse_materials == []
@@ -479,7 +479,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
         assert equipment.bound is True
         assert not mats
         assert receipt.status == "committed"
-        assert (profession.level, profession.pxp) == (1, 100)
+        assert (profession.level, profession.pxp) == (1, 10)
         assert (
             await session.scalar(
                 select(EquipmentItem.id).where(
@@ -541,11 +541,11 @@ async def test_alchemy_and_tdo_rune_crafts_use_existing_stack_models(database):
     service = CraftingService(database[1], "ocaso")
 
     potion = await service.preview(actor, "recipe.tdo.alchemist.heal")
-    assert potion is not None and potion.crown_cost == 20
+    assert potion is not None and potion.crown_cost == 3
     await service.commit(actor, potion.receipt_id)
 
     rune = await service.preview(actor, "recipe.tdo.artificer.rune.brasa.rara")
-    assert rune is not None and rune.crown_cost == 80
+    assert rune is not None and rune.crown_cost == 8
     assert rune.result_bound is False
     await service.commit(actor, rune.receipt_id)
 

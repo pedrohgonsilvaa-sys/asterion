@@ -48,11 +48,11 @@ from asterion.infrastructure.db.models import (
 )
 
 PURSE_SOURCE = "prologue.destrocos.bolsa"
-PURSE_CROWNS = 18
+PURSE_CROWNS = 2
 PURSE_MATERIAL = "material.tdo.residuo_ocaso"
 PURSE_MATERIAL_QUANTITY = 1
 VICTORY_SOURCE = "prologue.primeiro_confronto.vitoria"
-VICTORY_CROWNS = 3
+VICTORY_CROWNS = 1
 
 
 @dataclass(frozen=True)

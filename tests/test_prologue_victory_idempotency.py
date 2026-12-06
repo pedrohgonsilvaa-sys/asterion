@@ -229,7 +229,7 @@ async def test_dispatcher_shows_one_victory_screen_for_repeated_callbacks(databa
     )
     victory = [text for text in _texts(telegram) if "Caminho Aberto" in text]
     assert len(victory) == 1
-    assert "320 XP" in victory[0] and "3 Coroas" in victory[0]
+    assert "8 XP" in victory[0] and "1 Coroa" in victory[0]
     counts = await _counts(database)
     assert counts["xp"] == REWARD_XP + FEAT_XP and counts["grants"] == 1 and counts["braziers"] == 1
 
@@ -276,7 +276,7 @@ def test_victory_screen_matches_the_approved_copy():
         "<b>🏆 Caminho Aberto</b>\n\n"
         + narration
         + "\n\n"
-        "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
+        "🎁 <b>Recompensas:</b>\n\n✨ <code>8 XP</code>\n🪙 <code>1 Coroa</code>"
     )
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == ["🔥 Continuar"]
 

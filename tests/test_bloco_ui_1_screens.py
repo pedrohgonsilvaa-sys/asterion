@@ -235,7 +235,7 @@ def test_prologue_specific_corrections():
     ]
     assert "…" not in render_scene("rastros").text
     purse = render_scene("destrocos", show_objects=True)
-    assert "🎁 <b>Recompensas:</b>\n\n🪙 <code>18 Coroas</code>" in purse.text
+    assert "🎁 <b>Recompensas:</b>\n\n🪙 <code>2 Coroas</code>" in purse.text
 
 
 def test_creation_review_and_class_texts_are_objective():
@@ -309,7 +309,7 @@ def test_armor_training_uses_canonical_terms():
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown
-    assert "🪙 <b>Custo</b> · <code>4.000 Coroas</code>" in media.text
+    assert "🪙 <b>Custo</b> · <code>400 Coroas</code>" in media.text
     assert "⚡️ <b>Esquiva</b> · <code>+0,5%</code>" in media.text
     assert "💢 <b>Bloqueio</b> · <code>+0,5%</code>" in media.text
     assert "Dominada" in render_armor_class(view, "veste").text

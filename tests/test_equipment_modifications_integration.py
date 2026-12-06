@@ -219,7 +219,7 @@ async def test_enchantment_consumes_materials_and_replaces_existing_component(da
 
     preview = await service.enchantment_preview(actor, item_id, rare_id)
     assert preview is not None and preview.available
-    assert preview.details["crown_cost"] == 50
+    assert preview.details["crown_cost"] == 5
     await service.apply_enchantment(actor, item_id, rare_id,
                                     expected_item_version=preview.item_version,
                                     expected_configuration_version=preview.combat_configuration_version,
@@ -242,7 +242,7 @@ async def test_enchantment_consumes_materials_and_replaces_existing_component(da
     character, item = await _state(database, character_id, item_id)
     assert item.payload["enchantment"]["family"] == "Sopro Persistente"
     assert item.payload["enchantment"]["potency"] == "0.20%"
-    assert character.crowns == 4850
+    assert character.crowns == 4985
     assert character.combat_configuration_version == preview.combat_configuration_version + 2
 
 
@@ -266,7 +266,7 @@ async def test_echo_enchantment_requires_unlock_and_consumes_boss_core_once(data
         session.add(Unlock(character_id=character_id, unlock_id=recipe_id))
     available = await service.enchantment_preview(actor, item_id, recipe_id)
     assert available is not None and available.available
-    assert available.details["crown_cost"] == 100
+    assert available.details["crown_cost"] == 10
     await service.apply_enchantment(actor, item_id, recipe_id,
                                     expected_item_version=available.item_version,
                                     expected_configuration_version=available.combat_configuration_version,

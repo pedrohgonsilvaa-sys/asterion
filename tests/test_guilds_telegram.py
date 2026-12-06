@@ -361,7 +361,7 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     # fundação: apresentação, Nome, Acrônimo, Brasão e Confirmação, sempre na mesma tela
     screen = await client.click(alpha, "guild:found")
     assert "👑 <b>Fundar Guilda</b>" in screen.text
-    assert "<code>5.000 Coroas</code>" in screen.text
+    assert "<code>500 Coroas</code>" in screen.text
     assert "👥 <b>Capacidade Inicial</b> · <code>5 Membros</code>" in screen.text
     assert "⚠️ O custo é cobrado só na confirmação" in screen.text
     screen = await client.click(alpha, _button(screen, "👑 Iniciar Fundação"))
@@ -383,11 +383,11 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     assert "👑 <b>Brasão da Guilda</b>" in screen.text
     screen = await client.click(alpha, _button(screen, "🌌"))
     assert "🌌 <b>[AUR] Aurora</b>" in screen.text
-    assert "<code>5.000 Coroas</code>" in screen.text
+    assert "<code>500 Coroas</code>" in screen.text
     # sem saldo: nada é criado nem cobrado
     await client.click(alpha, "guild:foundok")
     assert await client.service.my_guild(alpha) is None
-    await _give_crowns(database, "Alpha", 5_000)
+    await _give_crowns(database, "Alpha", 500)
     await client.click(alpha, "guild:foundok")
     guild = await client.service.my_guild(alpha)
     assert guild.symbol == "🌌" and guild.viewer_role is GuildRole.LEADER

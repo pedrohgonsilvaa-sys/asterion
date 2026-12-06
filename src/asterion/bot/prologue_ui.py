@@ -14,8 +14,9 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.prologue import PURSE_CROWNS, VICTORY_CROWNS
 from asterion.bot.creation_ui import Screen
-from asterion.domain.prologue import prologue_enemy_for_name
+from asterion.domain.prologue import REWARD_XP, prologue_enemy_for_name
 
 SCENE_PREFIX = "pl:"
 COMBAT_ENTRY = "prologue:continue"
@@ -33,9 +34,12 @@ BRAZIER_IMAGE = "brazier_estrada"
 ENDING_IMAGE = "region.tdo"  # arte da região Terras do Ocaso (assets/maps/terras do ocaso)
 NARRATIVE_VARIANTS = 3
 _CONTINUE = "🛤️ Avançar"
-PURSE_LINE = "🪙 <code>18 Coroas</code>"
+PURSE_LINE = f"🪙 <code>{PURSE_CROWNS} Coroas</code>"
 RESIDUE_LINE = "⚱️ <code>1 Resíduo do Ocaso</code>"
-VICTORY_REWARD_LINES = ("✨ <code>320 XP</code>", "🪙 <code>3 Coroas</code>")
+VICTORY_REWARD_LINES = (
+    f"✨ <code>{REWARD_XP} XP</code>",
+    f"🪙 <code>{VICTORY_CROWNS} {'Coroa' if VICTORY_CROWNS == 1 else 'Coroas'}</code>",
+)
 PURSE_NODE = "destrocos"
 
 

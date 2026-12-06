@@ -86,11 +86,11 @@ async def test_vde_grade_ii_alchemy_and_rune_use_existing_delivery_models(databa
 
     service = CraftingService(database[1], "ocaso")
     potion = await service.preview(actor, "recipe.vde.alchemist.heal.vde.ii")
-    assert potion is not None and potion.crown_cost == 40
+    assert potion is not None and potion.crown_cost == 4
     await service.commit(actor, potion.receipt_id)
 
     rune = await service.preview(actor, "recipe.vde.artificer.rune.espinho.rara")
-    assert rune is not None and rune.crown_cost == 120
+    assert rune is not None and rune.crown_cost == 12
     committed = await service.commit(actor, rune.receipt_id)
     assert committed is not None
     assert committed.output_payload is not None

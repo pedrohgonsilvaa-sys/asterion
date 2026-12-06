@@ -87,7 +87,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
         ("material.vde.catalisador_elite_ii", 1),
         ("material.vde.nucleo_matriarca_das_raizes", 1),
     )
-    assert recipe_crown_cost(matriarch, 20) == 160
+    assert recipe_crown_cost(matriarch, 20) == 16
     assert matriarch.creation_enabled is False
     assert MATERIAL_NAMES[IRON] == "Ferro de Fuligem"
     assert MATERIAL_NAMES[RESIDUE] == "Resíduo do Ocaso"
@@ -96,16 +96,16 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
 
 
 def test_profession_curve_caps_grades_and_antispam_match_global_rules():
-    assert sum(required_pxp(level) for level in range(1, 15)) == 8540
-    assert sum(required_pxp(level) for level in range(1, 30)) == 54300
+    assert sum(required_pxp(level) for level in range(1, 15)) == 861
+    assert sum(required_pxp(level) for level in range(1, 30)) == 5445
     assert slot_cap(ProfessionSlot.PRIMARY) == 30
     assert slot_cap(ProfessionSlot.SECONDARY) == 15
     assert [profession_grade(level) for level in (1, 3, 6, 9, 12, 15)] == [1, 2, 3, 4, 5, 6]
-    assert recipe_pxp(1, 1, 1) == 100
-    assert recipe_pxp(5, 3, 1) == 90
-    assert recipe_pxp(5, 6, 1) == 36
+    assert recipe_pxp(1, 1, 1) == 10
+    assert recipe_pxp(5, 3, 1) == 9
+    assert recipe_pxp(5, 6, 1) == 4
     assert recipe_pxp(1, 12, 1) == 0
-    assert apply_profession_pxp(1, 0, 250, 15) == (2, 130)
+    assert apply_profession_pxp(1, 0, 250, 15) == (8, 52)
     assert apply_profession_pxp(14, 1000, 9999, 15) == (15, 0)
 
 

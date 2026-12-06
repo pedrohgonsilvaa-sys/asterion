@@ -890,10 +890,10 @@ async def test_purse_callback_credits_and_shows_the_line_once(database, telegram
         return getattr(sent, "text", None) or getattr(sent, "caption", "")
 
     await dispatcher.feed_raw_update(telegram, callback_update("pl:destrocos", actor=1))
-    assert "🪙 <code>18 Coroas</code>" in shown()
+    assert "🪙 <code>2 Coroas</code>" in shown()
     await dispatcher.feed_raw_update(
         telegram, callback_update("pl:destrocos", actor=1, update_id=3)
     )
-    assert "18 Coroas" not in shown()
+    assert "2 Coroas" not in shown()
     async with database[1]() as session:
-        assert (await session.scalar(select(Character))).crowns == 18
+        assert (await session.scalar(select(Character))).crowns == 2

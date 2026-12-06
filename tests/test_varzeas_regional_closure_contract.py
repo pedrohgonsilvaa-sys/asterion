@@ -323,8 +323,8 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
             for rarity in ("Rara", "Épica", "Lendária")
         ) == rune_power[stat]
         for rarity, level, essences, metal, catalysts, fragments, crowns in (
-            ("Rara", 5, 4, 2, 0, 2, 210),
-            ("Épica", 10, 7, 3, 1, 4, 420),
+            ("Rara", 5, 4, 2, 0, 2, 21),
+            ("Épica", 10, 7, 3, 1, 4, 42),
         ):
             rarity_id = "rara" if rarity == "Rara" else "epica"
             recipe = RECIPE_BY_ID[
@@ -393,8 +393,8 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
             for rarity in ("Raro", "Épico", "Lendário")
         ) == enchantment_power[stat]
         for rarity, rarity_id, level, essences, metal, catalysts, crowns in (
-            ("Raro", "raro", 5, 3, 1, 0, 140),
-            ("Épico", "epico", 10, 5, 2, 1, 280),
+            ("Raro", "raro", 5, 3, 1, 0, 14),
+            ("Épico", "epico", 10, 5, 2, 1, 28),
         ):
             recipe = RECIPE_BY_ID[
                 f"recipe.varzeas.artificer.enchantment.{enchantment_slugs[family]}.{rarity_id}"
@@ -426,19 +426,19 @@ def test_grade_iv_rune_and_enchantment_catalogs_match_source_values_and_costs():
 def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs():
     expected_consumables = {
         "consumable.heal.varzeas.iv": (
-            9, 70,
+            9, 7,
             {"material.varzeas.junco_ferruginoso": 3, "material.varzeas.soro_antigo": 1},
         ),
         "consumable.purification.varzeas.iv": (
-            9, 100,
+            9, 11,
             {"material.varzeas.junco_ferruginoso": 2, "material.varzeas.soro_antigo": 2},
         ),
         "consumable.antidote.varzeas.iv": (
-            9, 100,
+            9, 11,
             {"material.varzeas.junco_ferruginoso": 4, "material.varzeas.soro_antigo": 1},
         ),
         "consumable.vigor.varzeas.iv": (
-            10, 350,
+            10, 35,
             {
                 "material.varzeas.junco_ferruginoso": 6,
                 "material.varzeas.soro_antigo": 4,
@@ -446,15 +446,15 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
             },
         ),
         "consumable.protection.varzeas.iv": (
-            9, 140,
+            9, 14,
             {"material.varzeas.junco_ferruginoso": 3, "material.varzeas.soro_antigo": 2},
         ),
         "consumable.dispeller.varzeas.iv": (
-            10, 180,
+            10, 18,
             {"material.varzeas.junco_ferruginoso": 2, "material.varzeas.soro_antigo": 3},
         ),
         "consumable.warding.varzeas.iv": (
-            12, 210,
+            12, 21,
             {"material.varzeas.junco_ferruginoso": 4, "material.varzeas.soro_antigo": 2},
         ),
     }
@@ -496,7 +496,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         ),
         "recipe.varzeas.matriz.regulacao": (
             ("artificer", 10), "Regulação da Matriz", "HP",
-            "enchantment", "Épico", None, 10, False, 280,
+            "enchantment", "Épico", None, 10, False, 28,
             {
                 "material.varzeas.soro_antigo": 5,
                 "material.varzeas.ferro_de_salmoura": 2,

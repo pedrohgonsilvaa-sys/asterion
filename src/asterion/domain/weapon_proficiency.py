@@ -286,8 +286,8 @@ class AcquisitionTerms:
     cost_crowns: int
 
 
-_ACQUISITION_TABLE = ((1, 0), (10, 1_000), (20, 2_500), (30, 5_000), (40, 10_000))
-_ACQUISITION_BEYOND = (50, 20_000)
+_ACQUISITION_TABLE = ((1, 0), (10, 100), (20, 250), (30, 500), (40, 750))
+_ACQUISITION_BEYOND = (50, 1_000)
 
 
 def acquisition_terms(ordinal: int) -> AcquisitionTerms:

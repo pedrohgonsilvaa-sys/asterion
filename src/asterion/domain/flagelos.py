@@ -16,11 +16,12 @@ import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from asterion.domain import flagelo_catalog as catalog
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
+from asterion.domain.rounding import ceil_int
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 from asterion.domain.world_events import PARTICIPANT_CAP as _WORLD_EVENT_PARTICIPANT_CAP
@@ -176,10 +177,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            35_060,
-            138,
-            100,
-            94,
+            3_841,
+            27,
+            9,
+            8,
             (
                 _hit("golpe_de_cinza", "Golpe de Cinza", "1.00"),
                 _aoe(
@@ -209,10 +210,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            51_000,
-            195,
-            120,
-            101,
+            7_066,
+            49,
+            13,
+            11,
             (
                 _hit("golpe_do_laco", "Golpe do Laço", "1.00"),
                 _hit_debuff("tranco_das_raizes", "Tranco das Raízes", "0.90", "AGI", 3),
@@ -236,10 +237,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            53_300,
-            198,
-            160,
-            165,
+            9_340,
+            62,
+            22,
+            22,
             (
                 _hit("golpe_de_referencia", "Golpe de Referência", "1.00"),
                 _hit_debuff("correcao_de_linha", "Correção de Linha", "0.90", "DEF", 3),
@@ -271,10 +272,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            63_880,
-            320,
-            177,
-            190,
+            14_159,
+            127,
+            31,
+            32,
             (
                 _hit("golpe_de_salmoura", "Golpe de Salmoura", "1.00"),
                 _hit_debuff("pressao_de_valvula", "Pressão de Válvula", "0.90", "DEF", 3),
@@ -314,10 +315,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            98_740,
-            310,
-            306,
-            204,
+            27_682,
+            155,
+            66,
+            43,
             (
                 _hit("golpe_de_contrapeso", "Golpe de Contrapeso", "1.00"),
                 _hit_debuff("carga_distribuida", "Carga Distribuída", "0.90", "DEF", 3),
@@ -352,10 +353,10 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            107_840,
-            401,
-            322,
-            334,
+            38_241,
+            254,
+            88,
+            88,
             (
                 _hit("golpe_desalinhado", "Golpe Desalinhado", "1.00"),
                 _hit_debuff("duas_leituras", "Duas Leituras", "0.90", "ATQ", 3),
@@ -454,8 +455,8 @@ def due_steps(
 
 
 def _round(value: Decimal) -> int:
-    """GDD v1.4.9: atributo estático final fecha uma vez com ``round_half_up``."""
-    return int(value.quantize(D(1), rounding=ROUND_HALF_UP))
+    """Baseline v2.0 §1: atributo estático final fecha uma vez com ceil."""
+    return ceil_int(value)
 
 
 def effective_max_hp(base_hp: int, hp_bonus: Decimal) -> int:

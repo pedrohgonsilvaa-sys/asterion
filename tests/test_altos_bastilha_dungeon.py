@@ -92,19 +92,19 @@ def test_altos_bastilha_family_gates_encounters_and_reward_contract_are_canonica
     assert all(spec.stat_multipliers.hp == D("0.20") for spec in anchors)
     assert all(spec.stat_multipliers.defense == D("0.80") for spec in anchors)
     assert dict(family.completion_xp_by_difficulty) == {
-        "stable": 13_280,
-        "fractured": 16_270,
-        "rupture": 24_240,
+        "stable": 76,
+        "fractured": 93,
+        "rupture": 139,
     }
     assert dict(family.first_clear_xp_by_difficulty) == {
-        "stable": 21_248,
-        "fractured": 26_032,
-        "rupture": 38_784,
+        "stable": 122,
+        "fractured": 149,
+        "rupture": 222,
     }
     assert dict(family.crowns_by_difficulty) == {
-        "stable": 680,
-        "fractured": 1_020,
-        "rupture": 1_800,
+        "stable": 68,
+        "fractured": 102,
+        "rupture": 180,
     }
     assert family.basic_material_weights == ALTOS_BASTILHA_BASIC_MATERIAL_WEIGHTS
     assert DIFFICULTIES["rupture"].reference_level == 60

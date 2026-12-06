@@ -195,24 +195,21 @@ def test_screens_respect_the_button_limit_and_callback_size():
     assert len([b for row in screens[0].keyboard.inline_keyboard for b in row]) == 8
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Baseline v2.0: REWARD_PROFILES dos Contratos mudam na fatia 2 (tabela 3.6).",
-)
-def test_xp_and_crowns_sit_in_the_25_percent_band_of_the_region_reference():
-    """Fechamento §8: XP/Coroas ficam entre 20% e 30% do ganho de referencia da regiao."""
-    from asterion.application.progression import level_xp
-    from asterion.domain.economy import crowns_per_level
-
-    for region, (minimum, _) in cfg.LEVEL_BAND.items():
-        xp_ref = level_xp(minimum)
-        crowns_ref = crowns_per_level(minimum)
-        for contract_type in cfg.ACTIVE_TYPES:
-            reward = cfg.reward_profile(f"REWARD_{region}_{contract_type}")
-            assert 0.20 <= reward.xp / xp_ref <= 0.30, f"{region}_{contract_type} xp fora da faixa"
-            assert 0.20 <= reward.crowns / crowns_ref <= 0.30, (
-                f"{region}_{contract_type} coroas fora da faixa"
-            )
+def test_reward_profiles_match_escala_table_3_6():
+    """Escala nova, tabela 3.6: XP e Coroas por Regiao e tipo (materiais nao mudam)."""
+    table = {
+        "R1": ((19, 3), (18, 3), (19, 3), (18, 3)),
+        "R2": ((49, 7), (44, 6), (46, 7), (44, 6)),
+        "R3": ((82, 11), (74, 10), (78, 10), (74, 10)),
+        "R4": ((117, 14), (106, 13), (111, 14), (106, 13)),
+        "R5": ((153, 18), (138, 17), (145, 18), (138, 17)),
+        "R6": ((193, 22), (174, 20), (184, 21), (174, 20)),
+    }
+    kinds = ("CACA", "COLETA", "ENTREGA", "INVESTIGACAO")
+    for region, rows in table.items():
+        for kind, (xp, crowns) in zip(kinds, rows, strict=True):
+            reward = cfg.reward_profile(f"REWARD_{region}_{kind}")
+            assert (reward.xp, reward.crowns) == (xp, crowns), f"{region}_{kind}"
 
 
 def test_material_gain_hook_is_never_reachable_from_trade_or_market():

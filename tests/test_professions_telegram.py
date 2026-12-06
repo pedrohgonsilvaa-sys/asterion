@@ -556,5 +556,5 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
                 ConsumableStack.consumable_id == "consumable.heal.varzeas.iv",
             )
         )
-        assert character.crowns == 41240
+        assert character.crowns == 41303
         assert potion is not None and potion.quantity == 1

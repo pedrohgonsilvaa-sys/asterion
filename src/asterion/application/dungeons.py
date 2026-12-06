@@ -152,6 +152,7 @@ from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
 from asterion.domain.legacy import legacy_xp_factor
+from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
     NARETH_DUNGEON_BASIC_MATERIALS,
     NARETH_DUNGEON_CATALYST,
@@ -614,19 +615,19 @@ DUNGEON_FAMILIES = {
         encounter_count=5,
         recipe_name=ALTOS_PEDREIRA_RECIPE_NAME,
         completion_xp_by_difficulty=(
-            ("stable", 12_590),
-            ("fractured", 15_430),
-            ("rupture", 24_240),
+            ("stable", 76),
+            ("fractured", 94),
+            ("rupture", 147),
         ),
         first_clear_xp_by_difficulty=(
-            ("stable", 20_144),
-            ("fractured", 24_688),
-            ("rupture", 38_784),
+            ("stable", 122),
+            ("fractured", 150),
+            ("rupture", 235),
         ),
         crowns_by_difficulty=(
-            ("stable", 650),
-            ("fractured", 970),
-            ("rupture", 1_800),
+            ("stable", 65),
+            ("fractured", 97),
+            ("rupture", 180),
         ),
         basic_material_weights=(
             ("material.altos.ferro_contrapeso", 4_500),
@@ -658,16 +659,16 @@ DUNGEON_FAMILIES = {
         encounter_count=5,
         recipe_name=ALTOS_BASTILHA_RECIPE_NAME,
         completion_xp_by_difficulty=(
-            ("stable", 13_280),
-            ("fractured", 16_270),
-            ("rupture", 24_240),
+            ("stable", 76),
+            ("fractured", 93),
+            ("rupture", 139),
         ),
         first_clear_xp_by_difficulty=(
-            ("stable", 21_248),
-            ("fractured", 26_032),
-            ("rupture", 38_784),
+            ("stable", 122),
+            ("fractured", 149),
+            ("rupture", 222),
         ),
-        crowns_by_difficulty=(("stable", 680), ("fractured", 1_020), ("rupture", 1_800)),
+        crowns_by_difficulty=(("stable", 68), ("fractured", 102), ("rupture", 180)),
         basic_material_weights=(
             ("material.altos.ferro_contrapeso", 5_000),
             ("material.altos.cinza_basalto", 3_500),
@@ -698,19 +699,19 @@ DUNGEON_FAMILIES = {
         encounter_count=5,
         recipe_name=CONFINS_ARQUIVO_RECIPE_NAME,
         completion_xp_by_difficulty=(
-            ("stable", 14_870),
-            ("fractured", 18_220),
-            ("rupture", 24_240),
+            ("stable", 77),
+            ("fractured", 94),
+            ("rupture", 125),
         ),
         first_clear_xp_by_difficulty=(
-            ("stable", 23_792),
-            ("fractured", 29_152),
-            ("rupture", 38_784),
+            ("stable", 123),
+            ("fractured", 151),
+            ("rupture", 200),
         ),
         crowns_by_difficulty=(
-            ("stable", 770),
-            ("fractured", 1_150),
-            ("rupture", 1_800),
+            ("stable", 77),
+            ("fractured", 115),
+            ("rupture", 180),
         ),
         basic_material_weights=CONFINS_ARQUIVO_BASIC_MATERIAL_WEIGHTS,
     ),
@@ -737,19 +738,19 @@ DUNGEON_FAMILIES = {
         encounter_count=5,
         recipe_name=CONFINS_CONTRADICOES_RECIPE_NAME,
         completion_xp_by_difficulty=(
-            ("stable", 15_550),
-            ("fractured", 19_050),
-            ("rupture", 24_240),
+            ("stable", 77),
+            ("fractured", 94),
+            ("rupture", 119),
         ),
         first_clear_xp_by_difficulty=(
-            ("stable", 24_880),
-            ("fractured", 30_480),
-            ("rupture", 38_784),
+            ("stable", 123),
+            ("fractured", 150),
+            ("rupture", 191),
         ),
         crowns_by_difficulty=(
-            ("stable", 800),
-            ("fractured", 1_200),
-            ("rupture", 1_800),
+            ("stable", 80),
+            ("fractured", 120),
+            ("rupture", 180),
         ),
         basic_material_weights=CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS,
     ),
@@ -2461,7 +2462,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=474,
+                            fixed_xp=boss_milestone_xp(10),
                         )
                     elif spec.creature.creature_id == "o_que_retorna":
                         await self._grant_boss_milestone(
@@ -2469,7 +2470,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=1668,
+                            fixed_xp=boss_milestone_xp(27),
                         )
                     elif spec.creature.creature_id == "guardiao_referencia":
                         await self._grant_boss_milestone(
@@ -2477,7 +2478,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=1956,
+                            fixed_xp=boss_milestone_xp(30),
                         )
                     elif spec.creature.creature_id == "o_persistente":
                         await self._grant_boss_milestone(
@@ -2501,7 +2502,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=4026,
+                            fixed_xp=boss_milestone_xp(47),
                         )
                     elif spec.creature.creature_id == ALTOS_BASTILHA_GUARDIAN:
                         await self._grant_boss_milestone(
@@ -2509,7 +2510,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=4470,
+                            fixed_xp=boss_milestone_xp(50),
                         )
                     if spec.creature.category == "boss":
                         await self.bestiary.refresh_boss_mastery(
@@ -3142,7 +3143,7 @@ class DungeonService:
             await self.road._pending(session, character_id, source_key, "rune", payload)
 
     async def _grant_boss_milestone(
-        self, session, character, run, creature_id, *, fixed_xp: int = 342
+        self, session, character, run, creature_id, *, fixed_xp: int = boss_milestone_xp(7)
     ):
         source = f"bestiary.first_victory:{creature_id}"
         event = await session.scalar(

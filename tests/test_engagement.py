@@ -105,7 +105,7 @@ async def _set_level(database, actor, level) -> None:
 
 
 def test_daily_table_matches_section_49():
-    assert sum(item.crowns for item in DAILY_GIFT) == 500
+    assert sum(item.crowns for item in DAILY_GIFT) == 50
     assert sum(item.basics for item in DAILY_GIFT) == 6
     assert sum(item.fragments for item in DAILY_GIFT) == 5
     assert len(DAILY_GIFT) == 7
@@ -175,10 +175,10 @@ async def test_daily_claim_is_idempotent_per_cycle_and_resets_at_six(database):
     await _make(database, ANA, "Ana")
     service = DailyGiftService(database[1], SERVER)
     first = await service.claim(ANA, now=NOW)
-    assert (first.day, first.already_claimed, first.granted.crowns) == (1, False, 100)
+    assert (first.day, first.already_claimed, first.granted.crowns) == (1, False, 10)
     again = await service.claim(ANA, now=NOW + timedelta(hours=1))
     assert (again.day, again.already_claimed, again.granted) == (1, True, None)
-    assert await _crowns(database, ANA) == 100
+    assert await _crowns(database, ANA) == 10
     # 06:00 São Paulo is 09:00 UTC.
     before = datetime(2026, 11, 9, 8, 59, tzinfo=UTC)
     assert (await service.claim(ANA, now=before)).already_claimed
@@ -192,7 +192,7 @@ async def test_concurrent_daily_claims_pay_once(database):
     service = DailyGiftService(database[1], SERVER)
     results = await asyncio.gather(*(service.claim(ANA, now=NOW) for _ in range(5)))
     assert sum(not item.already_claimed for item in results) == 1
-    assert await _crowns(database, ANA) == 100
+    assert await _crowns(database, ANA) == 10
 
 
 @pytest.mark.asyncio
@@ -206,7 +206,7 @@ async def test_full_cycle_totals_and_a_missed_day_only_waits(database):
         moment += timedelta(days=1 + index % 3)
         days.append((await service.claim(ANA, now=moment)).day)
     assert days == [1, 2, 3, 4, 5, 6, 7, 1]
-    assert await _crowns(database, ANA) == 600
+    assert await _crowns(database, ANA) == 60
     materials = await _materials(database, ANA)
     assert materials.pop("material.tdo.fragmento_aprimoramento_i") == 5
     assert sum(materials.values()) == 6
@@ -252,14 +252,14 @@ async def test_link_gives_nothing_and_milestones_pay_each_side_once(database):
     assert await _code(service.claim(BEA, now=NOW)) == "nothing_to_claim"
 
     await _set_level(database, BEA, 30)
-    assert (await service.view(BEA, now=NOW)).claimable_crowns == 300
-    assert (await service.claim(BEA, now=NOW)).crowns == 300
-    assert (await service.claim(ANA, now=NOW)).crowns == 300
+    assert (await service.view(BEA, now=NOW)).claimable_crowns == 30
+    assert (await service.claim(BEA, now=NOW)).crowns == 30
+    assert (await service.claim(ANA, now=NOW)).crowns == 30
     assert await _code(service.claim(BEA, now=NOW)) == "nothing_to_claim"
     await _set_level(database, BEA, 60)
-    assert (await service.claim(BEA, now=NOW)).crowns == 300
-    assert (await service.claim(ANA, now=NOW)).crowns == 300
-    assert await _crowns(database, ANA) == 600 and await _crowns(database, BEA) == 600
+    assert (await service.claim(BEA, now=NOW)).crowns == 30
+    assert (await service.claim(ANA, now=NOW)).crowns == 30
+    assert await _crowns(database, ANA) == 60 and await _crowns(database, BEA) == 60
 
 
 @pytest.mark.asyncio
@@ -303,7 +303,7 @@ async def test_linked_accounts_are_flagged_and_still_paid(database):
         flags = (await session.scalars(select(AccountRiskFlag))).all()
     assert [flag.activity_kind for flag in flags] == ["recruitment"]
     await _set_level(database, BEA, 10)
-    assert (await service.claim(BEA, now=NOW)).crowns == 100
+    assert (await service.claim(BEA, now=NOW)).crowns == 10
 
 
 @pytest.mark.asyncio
@@ -316,10 +316,10 @@ async def test_only_ten_recruits_pay_the_recruiter_but_all_count_for_prestige(da
         await _make(database, actor, "Recruta" + chr(97 + index))
         await service.link(actor, code, now=NOW + timedelta(seconds=index))
         await _set_level(database, actor, 60)
-    assert (await service.claim(ANA, now=NOW)).crowns == 6000
+    assert (await service.claim(ANA, now=NOW)).crowns == 600
     assert await _code(service.claim(ANA, now=NOW)) == "nothing_to_claim"
     # Each recruit still receives their own side.
-    assert (await service.claim(920011, now=NOW)).crowns == 600
+    assert (await service.claim(920011, now=NOW)).crowns == 60
     view = await service.view(ANA, now=NOW)
     assert view.recruits == 12 and view.prestige == (
         "Guia da Estrada",
@@ -341,7 +341,7 @@ async def test_concurrent_recruiter_claims_pay_once(database):
         *(service.claim(ANA, now=NOW) for _ in range(4)), return_exceptions=True
     )
     assert sum(not isinstance(item, Exception) for item in results) == 1
-    assert await _crowns(database, ANA) == 100
+    assert await _crowns(database, ANA) == 10
 
 
 @pytest.mark.asyncio

@@ -221,7 +221,7 @@ _CATALOG = (
         _recipe(
             1,
             (_ingredient("Ervas Cinzentas", 3), _ingredient("Resíduo do Ocaso", 1)),
-            20,
+            3,
         ),
     ),
     _item(
@@ -233,7 +233,7 @@ _CATALOG = (
         _recipe(
             1,
             (_ingredient("Ervas Cinzentas", 2), _ingredient("Resíduos do Ocaso", 2)),
-            40,
+            4,
         ),
     ),
     _item(
@@ -245,7 +245,7 @@ _CATALOG = (
         _recipe(
             5,
             (_ingredient("Ervas Cinzentas", 4), _ingredient("Resíduo do Ocaso", 1)),
-            40,
+            4,
         ),
     ),
     _item(
@@ -261,7 +261,7 @@ _CATALOG = (
                 _ingredient("Resíduos do Ocaso", 4),
                 _ingredient("Catalisador de Elite I", 1),
             ),
-            120,
+            13,
         ),
     ),
     _item(
@@ -273,7 +273,7 @@ _CATALOG = (
         _recipe(
             3,
             (_ingredient("Ervas de Turfa", 3), _ingredient("Resina Enredada", 1)),
-            40,
+            4,
         ),
     ),
     _item(
@@ -285,7 +285,7 @@ _CATALOG = (
         _recipe(
             3,
             (_ingredient("Ervas de Turfa", 2), _ingredient("Resinas Enredadas", 2)),
-            60,
+            6,
         ),
     ),
     _item(
@@ -297,7 +297,7 @@ _CATALOG = (
         _recipe(
             5,
             (_ingredient("Ervas de Turfa", 4), _ingredient("Resina Enredada", 1)),
-            60,
+            6,
         ),
     ),
     _item(
@@ -313,7 +313,7 @@ _CATALOG = (
                 _ingredient("Resinas Enredadas", 4),
                 _ingredient("Catalisador de Elite II", 1),
             ),
-            200,
+            20,
         ),
     ),
     _item(
@@ -325,7 +325,7 @@ _CATALOG = (
         _recipe(
             5,
             (_ingredient("Ervas de Turfa", 3), _ingredient("Resinas Enredadas", 2)),
-            80,
+            8,
         ),
     ),
     _item(
@@ -337,7 +337,7 @@ _CATALOG = (
         _recipe(
             6,
             (_ingredient("Ervas de Vento", 3), _ingredient("Pó de Eixo", 1)),
-            60,
+            6,
         ),
     ),
     _item(
@@ -349,7 +349,7 @@ _CATALOG = (
         _recipe(
             6,
             (_ingredient("Ervas de Vento", 2), _ingredient("Pós de Eixo", 2)),
-            80,
+            9,
         ),
     ),
     _item(
@@ -361,7 +361,7 @@ _CATALOG = (
         _recipe(
             6,
             (_ingredient("Ervas de Vento", 4), _ingredient("Pó de Eixo", 1)),
-            80,
+            9,
         ),
     ),
     _item(
@@ -377,7 +377,7 @@ _CATALOG = (
                 _ingredient("Pós de Eixo", 4),
                 _ingredient("Catalisador de Elite III", 1),
             ),
-            280,
+            28,
         ),
     ),
     _item(
@@ -389,7 +389,7 @@ _CATALOG = (
         _recipe(
             6,
             (_ingredient("Ervas de Vento", 3), _ingredient("Pós de Eixo", 2)),
-            110,
+            11,
         ),
     ),
     _item(
@@ -401,7 +401,7 @@ _CATALOG = (
         _recipe(
             10,
             (_ingredient("Ervas de Vento", 2), _ingredient("Pós de Eixo", 3)),
-            140,
+            14,
         ),
     ),
     # These are generic family definitions. No regional Dissipador or Resguardo
@@ -415,7 +415,7 @@ _CATALOG = (
         _recipe(
             10,
             (_ingredient("Reagentes · Grau III", 2), _ingredient("Essências · Grau III", 3)),
-            140,
+            14,
         ),
     ),
     _item(
@@ -427,7 +427,7 @@ _CATALOG = (
         _recipe(
             12,
             (_ingredient("Reagentes · Grau IV", 4), _ingredient("Essências · Grau IV", 2)),
-            210,
+            21,
         ),
     ),
     _item(
@@ -436,7 +436,7 @@ _CATALOG = (
         "Poção de Cura da Salmoura",
         4,
         _VARZEAS,
-        _recipe(9, (_ingredient("Juncos Ferruginosos", 3), _ingredient("Soro Antigo", 1)), 70),
+        _recipe(9, (_ingredient("Juncos Ferruginosos", 3), _ingredient("Soro Antigo", 1)), 7),
     ),
     _item(
         "consumable.purification.varzeas.iv",
@@ -444,7 +444,7 @@ _CATALOG = (
         "Preparado de Purificação dos Juncos",
         4,
         _VARZEAS,
-        _recipe(9, (_ingredient("Juncos Ferruginosos", 2), _ingredient("Soros Antigos", 2)), 100),
+        _recipe(9, (_ingredient("Juncos Ferruginosos", 2), _ingredient("Soros Antigos", 2)), 11),
     ),
     _item(
         "consumable.antidote.varzeas.iv",
@@ -452,7 +452,7 @@ _CATALOG = (
         "Antídoto Ferruginoso",
         4,
         _VARZEAS,
-        _recipe(9, (_ingredient("Juncos Ferruginosos", 4), _ingredient("Soro Antigo", 1)), 100),
+        _recipe(9, (_ingredient("Juncos Ferruginosos", 4), _ingredient("Soro Antigo", 1)), 11),
     ),
     _item(
         "consumable.vigor.varzeas.iv",
@@ -467,7 +467,7 @@ _CATALOG = (
                 _ingredient("Soros Antigos", 4),
                 _ingredient("Catalisador de Elite IV", 1),
             ),
-            350,
+            35,
         ),
     ),
     _item(
@@ -476,7 +476,7 @@ _CATALOG = (
         "Preparado de Proteção do Dique",
         4,
         _VARZEAS,
-        _recipe(9, (_ingredient("Juncos Ferruginosos", 3), _ingredient("Soros Antigos", 2)), 140),
+        _recipe(9, (_ingredient("Juncos Ferruginosos", 3), _ingredient("Soros Antigos", 2)), 14),
     ),
     _item(
         "consumable.dispeller.varzeas.iv",
@@ -484,7 +484,7 @@ _CATALOG = (
         "Dissipador Hemaris",
         4,
         _VARZEAS,
-        _recipe(10, (_ingredient("Juncos Ferruginosos", 2), _ingredient("Soros Antigos", 3)), 180),
+        _recipe(10, (_ingredient("Juncos Ferruginosos", 2), _ingredient("Soros Antigos", 3)), 18),
     ),
     _item(
         "consumable.warding.varzeas.iv",
@@ -492,7 +492,7 @@ _CATALOG = (
         "Preparado de Resguardo Clínico",
         4,
         _VARZEAS,
-        _recipe(12, (_ingredient("Juncos Ferruginosos", 4), _ingredient("Soros Antigos", 2)), 210),
+        _recipe(12, (_ingredient("Juncos Ferruginosos", 4), _ingredient("Soros Antigos", 2)), 21),
     ),
 )
 
