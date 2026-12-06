@@ -743,7 +743,13 @@ async def test_reconnect_during_attempt_restores_identity_and_conditions(databas
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("untuned_trials")
-async def test_oraculo_vislumbre_answers_same_prepared_threat_after_reconnect(database):
+async def test_oraculo_vislumbre_answers_same_prepared_threat_after_reconnect(
+    database, monkeypatch
+):
+    # Combat.id (uuid4) semeia dado e ordem de iniciativa. Id fixo: o Eco
+    # prepara a ameaca na mesma rodada em todas as execucoes.
+    next_uuid = count(2)
+    monkeypatch.setattr(class_trials_domain, "uuid4", lambda: UUID(int=next(next_uuid)))
     actor = 997362
     art_ids = (
         ORACULO_ART_IDS["sinal_funesto"],
