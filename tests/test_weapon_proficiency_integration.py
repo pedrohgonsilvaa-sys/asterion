@@ -480,6 +480,7 @@ async def test_migration_seeds_initial_proficiency_and_binds_legacy_drops(databa
     character_id = uuid4()
     async with database[1].begin() as session:
         session.add(Account(telegram_id=9930))
+        await session.flush()  # o insert Core abaixo não dispara o autoflush
         # Insert explícito: o schema 0052 ainda não tem colunas posteriores (ex.: ``title``),
         # e o ORM pediria essas colunas no RETURNING.
         await session.execute(

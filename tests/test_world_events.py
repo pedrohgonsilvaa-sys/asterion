@@ -517,13 +517,13 @@ async def test_eligible_participant_is_paid_once_with_the_event_economy(database
     assert [notice.telegram_id for notice in notices] == [A]
     view = notices[0].view
     assert isinstance(view, WorldEventResultView) and view.eligible and view.completed
-    assert view.crowns == 100
+    assert view.crowns == 10  # ceil(0,40 × C(10) = 25)
     assert {item.quantity for item in view.items} == {1}
     assert len(view.items) == 3  # 1 Metal, 1 Couro, 1 Fragmento
     assert await service.run_maintenance(now=FIGHTING) == []
     async with database[1]() as session:
         after = await _char(session, A)
-    assert after.crowns == crowns + 100
+    assert after.crowns == crowns + 10
     assert after.xp + after.level > 0
     assert after.xp != xp or after.level != 30
     part = await _part(database, occurrence_id, A)
@@ -545,8 +545,8 @@ async def test_event_entered_without_vigor_pays_half_economy(database):
     notices = await service.run_maintenance(now=FIGHTING)
     view = notices[0].view
     assert isinstance(view, WorldEventResultView) and view.eligible and view.completed
-    # Vigor insuficiente na entrada: Coroas 100 -> 50 e material com chance ×0,5.
-    assert view.crowns == 50
+    # Vigor insuficiente na entrada: Coroas 10 -> 5 e material com chance ×0,5.
+    assert view.crowns == 5
     assert len(view.items) <= 3
     async with database[1]() as session:
         assert (await _char(session, A)).vigor == 0
@@ -665,6 +665,16 @@ async def test_consumables_stop_at_two_per_occurrence(database):
         character = await _char(session, A)
         session.add(
             ConsumableStack(character_id=character.id, consumable_id="consumable.heal", quantity=5)
+        )
+        # Baseline 2.0: os 500 HP de _make_tough passam do máximo do Nv.30 e a cura não teria
+        # efeito; HP baixo para a Poção ser consumida.
+        await session.execute(
+            update(WorldEventParticipation)
+            .where(
+                WorldEventParticipation.occurrence_id == occurrence_id,
+                WorldEventParticipation.character_id == character.id,
+            )
+            .values(hp=D("50"))
         )
     view = await service.fight(A, occurrence_id, now=FIGHTING)
     assert view.consumable_budget_limit == 2

@@ -287,6 +287,11 @@ class EngineRoundSimulator:
                 self._apply_effects(combat.fighters[fighter_key], member.unit)
             actor_key = "p1"
             target_key = "p2" if mode == "ally" else None
+            # Com atributos inteiros a iniciativa empata e o aliado podia abrir o turno,
+            # recusando a Arte de suporte. A simulação mede a ação do ator: ele vai primeiro.
+            if combat.order and combat.order[combat.turn_index] != actor_key:
+                combat.order = (actor_key, *(k for k in combat.order if k != actor_key))
+                combat.turn_index = 0
         before = {
             k: (
                 Decimal(combat.fighters[k].hp),
