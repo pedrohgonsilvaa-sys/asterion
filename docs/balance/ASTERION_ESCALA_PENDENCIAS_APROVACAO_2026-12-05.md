@@ -303,3 +303,72 @@ Nada aqui está aprovado. Fórmulas da escala v1.0.0 FINAL: `XP(n) = ceil_10(100
 - **Esperado, não viola a meta Souls.** A meta ("Comum do mesmo nível mata ~1 em 3") vale só para nível igual. Nv.3 contra Nv.1 é inimigo 2 níveis acima.
 - **Verificar:** se o Cão Nv.3 aparece no Nv.1 do jogador na Estrada, é questão de mapa (nível de referência da Região), não de balanceamento. Se o autor quiser Nv.1 vencendo às vezes, a decisão é o nível mínimo de spawn do Cão (opção: Nv.1-2 na Estrada).
 - O teste deve usar Cão do mesmo nível, ou aceitar derrota.
+
+## G. Provas de Classe calibradas (2026-12-06, PROPOSTA)
+
+Nada aqui está aprovado. Meta do autor: ~60 a 70% de vitória por estágio para quem joga bem (faixa aceitável 55-75%; nenhum <55% nem >80%). Regra A (§E.2) mantida como base: `valor_novo = ceil(valor_TDO × razão Comum)`. Em cima dela entra **um multiplicador de ajuste por Prova** (e por estágio), aplicado depois da regra A, com `ceil`.
+
+### G.1 Método e limites da simulação
+- Script: `tsim.py`, `sweep.py` e `final.py` no scratchpad da sessão (copiam o motor, sem tocar em `src/`). Reaproveita `create_*_trial_combat`, `reset_trial_combat`, `trial_event_from_combat_event` e as funções `*_conditions_for_event` do `ClassTrialService`. **Vitória só conta se as condições roteirizadas foram cumpridas** (mesma regra do `_checkpoint_locked`, `application/class_trials.py:1118-1157`).
+- Jogador: kit sem equipamento (Sentinela 82/14/12/8, Errante 74/16/11/10, Vigia 75/16/11/10, Tecelão 73/17/11/9, Oráculo 76/15/11/9, Luminar 79/14/12/9), Nv.10, HP cheio. 3 Artes escolhidas por estágio para cumprir a condição.
+- Bot "joga bem": responde a ação preparada (Defender, Passo Velado, Véu), usa a Arte da condição, cura abaixo de 55-75% de HP (Luminar). Coluna `EPS=0` = bot sem erro; `EPS=0.1` = 10% dos turnos viram Ataque Básico (jogador humano). 300 lutas por célula, erro de ±3 pontos (sem semente fixa).
+- **O combate é quase determinístico** (pouco crítico/esquiva): a vitória é um degrau, não uma curva. Subir 1 ponto de ATQ do inimigo costuma levar de ~80% para ~20%. Os valores abaixo foram escolhidos no topo do degrau; o programmer deve tratá-los como pares ATQ/HP/DEF fechados, não como "multiplicador aproximado".
+- Equipamento e Talentos do Nv.10 deixam o jogador mais forte que o kit: a Prova fica mais fácil que o medido. Não validei com equipamento.
+
+### G.2 Defeitos de mecânica (independem do número)
+1. **Cura do inimigo do Luminar não foi convertida** (`class_trials.py:1442-1455`, `heal_coefficient` 0,80 e 0,60 sobre ATQ). A cura é `ATQ × coeficiente` (`combat.py:6119-6125`), e a razão ATQ (0,195) é 1,78× a razão HP (0,1095). Resultado: o Eco do estágio 2 cura ~15 por ciclo contra ~19 de dano do jogador em 2 turnos; luta empata (26+ rodadas, 0% de vitória). Corrigir o coeficiente (fator 0,5613 = razão HP/razão ATQ, mais o ajuste da tabela G.3).
+2. **HP do aliado do Luminar** (`class_trials.py:1259-1263`) = 37, e o Eco bate 12 por golpe só no aliado: morre em 3 golpes, e o jogador precisa de ~7 turnos para matar o Eco. A razão usada é a do personagem médio, mas o dano do Eco usa a razão Comum (ATQ ×1,75). Ajuste na G.3.
+3. **Barreira do aliado: sem defeito.** Égide Solar aplica 13 (`barrier_value=13`), absorve o golpe de 12 e o restante some no mesmo turno (`barrier_remaining` fica 2, mas o valor já gastou). Checkpoint e condições: o bot cumpriu todas (0 vitórias sem condição). A barreira de 13 vale 1 golpe; não é bug, é número.
+4. Lutas longas do Luminar (estágio 2 ~18 rodadas, estágio 3 ~25 com o bot): efeito da cura do Eco + turnos gastos em suporte. Não é defeito; decisão de ritmo do autor.
+5. Testes que fixam valores de Prova (`tests/test_class_trials.py`, `test_oraculo_luminar_trials.py` etc.) provavelmente vão quebrar com os números novos. Não verifiquei.
+
+### G.3 Valores propostos (sobre a regra A atual)
+Comum Nv.10 = 61/20/7/7 (referência). Multiplicador `m` aplicado ao atributo indicado; os demais ficam como hoje.
+
+| Prova/estágio | HP | ATQ (hoje → novo, m) | DEF | Outros |
+|---|---|---|---|---|
+| Sentinela 1 | 72 | 21 → **28** (×1,32) | 8 | - |
+| Sentinela 2 | 68 | 18 → **21** (×1,12) | 12 | - |
+| Sentinela 3 | 77 | 21 → **24** (×1,10) | 9 | - |
+| Errante 1 | 64 | 19 → **33** (×1,72) | 8 | - |
+| Errante 2 | 68 | 21 → **20** (×0,92) | 8 | - |
+| Errante 3 | 68 → **82** (×1,2) | 20 → **35** (×1,72) | 8 | - |
+| Vigia 1 | 66 | 19 → **20** (×1,04) | 11 → **13** (×1,15) | - |
+| Vigia 2 | 72 | 18 → **24** (×1,28) | 8 → **10** (×1,15) | - |
+| Vigia 3 | 72 → **80** (×1,1) | 20 → **15** (×0,72) | 8 | - |
+| Tecelão 1 | 62 (+2×20) | 19 → **28** (×1,44) | 8 | - |
+| Tecelão 2 | 26 (×3) | 11 → **14, 14, 15** (×1,26/1,26/1,28) | 6 | 3º Eco com ATQ 15 |
+| Tecelão 3 | 75 | 20 → **30** (×1,46) | 8 | - |
+| Oráculo 1 | 68 | 21 → **24** (×1,12) | 8 → **10** (×1,2) | - |
+| Oráculo 2 | 72 | 22 → **25** (×1,12) | 8 | - |
+| Oráculo 3 | 75 → **83** (×1,1) | 22 | 8 | - |
+| Luminar 1 | 66 | 19 → **18** (×0,90) | 8 | Aliado HP 37 → **74** (×2,0) |
+| Luminar 2 | 75 | 19 → **30** (×1,53) | 8 | cura 0,80 → **0,30** |
+| Luminar 3 | 84 | 20 → **30** (×1,5) | 8 | cura 0,60 → **0,15**; Aliado HP **74** |
+
+Justificativas (uma por Prova):
+- **Sentinela**: a regra A deixa o Eco com ATQ ≈ Comum (21 vs 20), mas o kit tem 82 HP e Defender/Muralha/Retaliar: o bot vence 100%. Sobe ATQ para o nível em que 1 erro de resposta custa a luta.
+- **Errante**: estágios 1 e 3 são 100% (Eco fraco: 64-68 HP, ATQ ≈ Comum, jogador causa 7-10 por golpe em 5 rodadas); sobe ATQ ~1,7×. O estágio 2 (Golpe de Ruptura preparado, 1,65×) já era duro: ATQ cai de 21 para 20.
+- **Vigia**: estágio 1 e 2 ficam um pouco acima; o estágio 3 (Eco com redução de dano de 25% quando "protegido") estava 0% (7 rodadas, o jogador não tem dano para matar); ATQ ×0,72 e HP ×1,1 (mais rodadas para a janela "exposto").
+- **Tecelão**: o estágio 1 exige matar 3 alvos; estágio 2, 3 Ecos de 26 HP que caem rápido (100%); estágio 3 é o duelo da Trama. A diferença 14/14/15 existe porque o degrau 14 → 15 sozinho vai de 98% para ~20%; ficou assimétrico de propósito. Se o autor preferir simetria: ATQ 14 nos três (~98%, fácil) ou 15 nos três (~20%, difícil).
+- **Oráculo**: estágio 1 ficou muito fácil com Sinal Funesto (−8% ATQ); estágios 2 e 3 já estavam ~70-85%, e subiu só 12%.
+- **Luminar**: os 3 estágios saíam 0% por causa dos defeitos 1 e 2. Aliado = 2× (74 HP, igual ao HP do kit); cura do Eco menor que a regra A; ATQ ajustado por estágio.
+
+### G.4 Resultado simulado (300 lutas, bot que cumpre condições)
+| Prova | Estágio | QA antes (melhor de básico/Artes) | Bot nos valores atuais | Proposta EPS=0 | Proposta EPS=0,1 |
+|---|---|---|---|---|---|
+| Sentinela | 1 / 2 / 3 | 99 / 70 / 84 | 100 / 100 / 100 | 79 / 77 / 75 | 66 / 72 / 54 |
+| Errante | 1 / 2 / 3 | 98 / 100 / 100 | 100 / 35 / 100 | 79 / 54 / 77 | 53 / 61 / ~78 |
+| Vigia | 1 / 2 / 3 | 98 / 100 / 4 | 95 / 100 / 0 | 78 / 73 / 68 | 75 / ~79 / 57 |
+| Tecelão | 1 / 2 / 3 | 9 / 100 / 100 | 100 / 100 / 100 | 80 / 66 / 73 | 61 / 55 / 53 |
+| Oráculo | 1 / 2 / 3 | 28 / 74 / 83 | 100 / 100 / 70 | 75 / 74 / 75 | 63 / 47 / 49 |
+| Luminar | 1 / 2 / 3 | 0 / 0 / 0 | 0 / 0 / 0 | 51 / 53 / 68 | 48 / 44 / 78 |
+
+Leitura: com bot perfeito todas ficam em 51-80%; com 10% de erro, 44-78%. Pontos fora da faixa 55-75: Luminar 1 e 2 (51/53 no bot perfeito), Sentinela 1 e Tecelão 1 (79-80%), Errante 1 (79%), Oráculo 2 e 3 com erro (47-49%). São bordas de degrau: mover 1 ponto de ATQ passa para ~20% ou ~100%.
+
+### G.5 O que não foi validado
+- Jogador com equipamento, Talentos e Poções do Nv.10 (só kit sem equipamento).
+- Humano real: o bot é uma aproximação; EPS=0,1 é só uma sensibilidade.
+- Errante 3, Vigia 2 e o EPS=0,1 do Errante 3/Vigia 2 mediram variações vizinhas (ATQ 36 e DEF 8; ATQ 24 sem DEF 10), não o par final exato.
+- Condições de Oráculo estágio 3 e Luminar estágio 3 dependem da ordem das ações; o bot cumpriu, mas outros caminhos de jogo não foram enumerados.
+- Duração: Luminar 2 e 3 ficam em ~18-25 rodadas (ritmo, G.2 item 4).
