@@ -1,9 +1,9 @@
 """PostgreSQL integration tests use isolated, randomly named schemas."""
 
 import asyncio
-from decimal import Decimal
 import os
 import sys
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
