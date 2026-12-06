@@ -140,11 +140,15 @@ def test_guarda_integra_arms_after_defend_and_reduces_only_next_removable_debuff
 
 
 def test_primeiro_desvio_reduces_only_first_positive_direct_component_before_barrier():
+    # Baseline v2.0: golpe forte o bastante para a redução sobreviver ao ceil.
     baseline = _battle("errante")
+    enemy = baseline.fighters["enemy"]
+    enemy.stats = replace(enemy.stats, attack=Decimal(500))
     assert _perform(baseline, "enemy", "hit", target_id="player")
     unprotected_damage = _last_event(baseline, "hit").damage
 
     state = _battle("errante")
+    state.fighters["enemy"].stats = replace(state.fighters["enemy"].stats, attack=Decimal(500))
     target = state.fighters["player"]
     target.talent_ids = ("talent.errante.primeiro_desvio",)
     assert _perform(state, "enemy", "hit", target_id="player")

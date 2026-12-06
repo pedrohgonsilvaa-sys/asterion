@@ -115,12 +115,12 @@ def test_oracle_debuff_affects_exactly_two_future_enemy_opportunities():
     state.fighters["enemy"].hp = D(10000)
     state = act(state, "art")
     enemy = state.fighters["enemy"]
-    assert enemy.stat("attack") == 46
+    assert enemy.stat("attack") == D("3.68")
     assert len(enemy.effects) == 1 and enemy.effects[0].remaining == 1
     assert enemy.effects[0].magnitude == D("0.08")
     state = act(state, "attack")
     assert state.fighters["enemy"].effects == []
-    assert state.fighters["enemy"].stat("attack") == 50
+    assert state.fighters["enemy"].stat("attack") == 4
 
 
 def test_defender_expires_on_next_turn_and_cannot_be_consecutive():
@@ -201,22 +201,23 @@ def test_hemario_heals_actual_damage_only_and_caps_per_action():
     player.hp = player.stats.hp * D("0.40")
     state.fighters["enemy"].hp = D("2.5")
     result = act(state, "attack")
-    assert result.events[-1].healed == D("0")
-    assert result.fighters["player"].hp == player.hp
+    # Baseline v2.0: ceil(2,5 × 12%) = 1.
+    assert result.events[-1].healed == D("1")
+    assert result.fighters["player"].hp == player.hp + 1
     state.fighters["enemy"].hp = D(10000)
     player.stats = Stats(player.stats.hp, D(10000), player.stats.defense, player.stats.agility)
     result = act(state, "attack")
-    assert result.events[0].healed == D("21")
+    assert result.events[0].healed == D("2")
 
 
-def test_hemario_vampirism_floors_fractional_heal_and_keeps_positive_integer():
+def test_hemario_vampirism_ceils_fractional_heal_and_keeps_positive_integer():
     state = battle(race="hemario")
     player = state.fighters["player"]
     player.hp = player.stats.hp * D("0.40") - D("10")
     state.fighters["enemy"].hp = D("10000")
     player.stats = Stats(player.stats.hp, D("100"), player.stats.defense, player.stats.agility)
     result = act(state, "attack")
-    assert result.events[0].healed == D("8")
+    assert result.events[0].healed == D("2")
 
 
 def test_hemario_above_threshold_does_not_heal():

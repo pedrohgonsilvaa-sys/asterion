@@ -27,6 +27,7 @@ from asterion.domain.regional_equipment import (
     ARMOR_SLOTS,
     armor_class_of,
 )
+from asterion.domain.rounding import game_ceil
 from asterion.domain.weapon_metadata import weapon_definition
 
 D = Decimal
@@ -391,7 +392,17 @@ def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatCont
             enchant_points,
             multiplier=enchantment_multiplier(item.item_slot, item.enchantment.effect),
         )
-    totals = {name: values[name] * multiplier for name in ATTRIBUTE_NAMES}
+    # Baseline v2.0 (escala FINAL §1.3 e §2.5): cada linha de HP/ATQ/DEF/AGI da
+    # peça fecha com ceil próprio sobre o total da linha (núcleo + secundária,
+    # já com o Aprimoramento). Pontos percentuais seguem exatos.
+    totals = {
+        name: (
+            game_ceil(values[name] * multiplier)
+            if name in CORE_ATTRIBUTES
+            else values[name] * multiplier
+        )
+        for name in ATTRIBUTE_NAMES
+    }
     if item.armor_class is not None:
         # Separate layer (spec Classes de Armadura §2): not multiplied by enhancement.
         evasion, block = ARMOR_CLASS_BONUS[item.armor_class]

@@ -1,6 +1,6 @@
 from copy import deepcopy
 from dataclasses import replace
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import uuid4
 
 from asterion.domain.arts import TECELAO_ART_IDS, VIGIA_ART_IDS
@@ -31,13 +31,14 @@ D = Decimal
 
 
 def _player(character_class: str) -> Fighter:
-    stats = CombatStats(D("2000"), D("200"), D("150"), D("300"), crit=D(0))
+    # Escala v1.0.0: Provas convertidas (seção E.2); jogador de teste na mesma ordem de grandeza.
+    stats = CombatStats(D("200"), D("20"), D("15"), D("30"), crit=D(0))
     return Fighter(
         "player",
         "Treinando",
         10,
         stats,
-        D("2000"),
+        D("200"),
         character_class=character_class,
     )
 
@@ -98,9 +99,9 @@ def _generic_chain_combat():
 
 def test_vigia_definitions_have_fixed_values_and_three_protection_layers():
     expected = {
-        1: ("trial_entity.vigia.marca", "600", "95", "125", "85"),
-        2: ("trial_entity.vigia.camadas", "650", "90", "90", "85"),
-        3: ("trial_entity.vigia.momento", "650", "100", "90", "90"),
+        1: ("trial_entity.vigia.marca", "66", "20", "13", "7"),
+        2: ("trial_entity.vigia.camadas", "72", "24", "10", "7"),
+        3: ("trial_entity.vigia.momento", "80", "15", "8", "8"),
     }
     for stage, row in expected.items():
         definition = vigia_stage_definition(stage)
@@ -135,7 +136,7 @@ def test_vigia_saraivada_is_one_multihit_action_and_removes_one_layer_per_hit():
     assert [event.calculated_damage for event in hits] == [
         int(
             (D(base_damage) * (D(1) - D(layers) * D("0.12"))).to_integral_value(
-                rounding=ROUND_FLOOR
+                rounding=ROUND_CEILING
             )
         )
         for layers in (3, 2, 1)
@@ -255,7 +256,7 @@ def test_tecelao_passive_manifestations_are_targetable_but_never_take_turns():
     assert len(manifestations) == 2
     assert all(not entity.action_ids for entity in manifestations)
     assert all(not combat.fighters[entity.entity_id].takes_turn for entity in manifestations)
-    assert all(combat.fighters[entity.entity_id].hp == D("180") for entity in manifestations)
+    assert all(combat.fighters[entity.entity_id].hp == D("20") for entity in manifestations)
 
     updated = act(combat, TECELAO_ART_IDS["ruptura_da_trama"])
     hit_events = [
@@ -345,7 +346,7 @@ def test_tecelao_chain_is_generic_persisted_and_empowers_only_a_different_art():
     assert event.power_multiplier == D("1.20")
     assert event.damage_power_multiplier == D("1.20")
     assert event.calculated_damage == direct_damage(
-        D("200"), D("1.20"), D(0), 10, critical=False
+        D("20"), D("1.20"), D(0), 10, critical=False
     )
     assert empowered.fighters["player"].action_chains == {}
 
@@ -456,8 +457,8 @@ def test_chain_component_policy_supports_future_path_specific_healing_bonus():
     event = next(event for event in healed.events if event.action == "mending")
     assert event.power_component == "healing"
     assert event.power_multiplier == D("1.06")
-    assert event.healed == D("106")
-    assert healed.fighters["ally"].hp == D("606")
+    assert event.healed == D("11")  # ceil(ATQ 20 × 0,50 × 1,06)
+    assert healed.fighters["ally"].hp == D("511")
 
 
 def test_tecelao_class_arts_prepare_then_a_different_art_consumes_the_chain():
@@ -553,7 +554,7 @@ def test_tecelao_baseline_chain_bonus_and_window_are_applied_to_each_primary_com
     assert barrier_event.chain_empowered
     assert barrier_event.power_component == "barrier"
     assert barrier_event.power_multiplier == D("1.10")
-    assert barrier_event.barrier_value == D("198")
+    assert barrier_event.barrier_value == D("20")  # ceil(ATQ 20 × 0,90 × 1,10)
 
 
 def test_tecelao_chain_event_condition_requires_real_baseline_power_and_is_idempotent():

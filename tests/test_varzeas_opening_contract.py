@@ -5,7 +5,7 @@ from uuid import UUID
 
 from asterion.application.bestiary import (
     VARZEAS_DISTINCTIVE_ELITE_MASTERY,
-    VARZEAS_IMPORTANT_FIRST_VICTORY_XP,
+    VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE,
 )
 from asterion.application.inventory import MATERIAL_LABELS as INVENTORY_MATERIAL_LABELS
 from asterion.application.knowledge_catalog import (
@@ -416,7 +416,7 @@ def test_varzeas_horto_creature_actions_and_mastery_contract():
         "action:marca_extracao",
         "action:extracao_forcada",
     }
-    assert VARZEAS_IMPORTANT_FIRST_VICTORY_XP["coletor_hematico"] == (40, 3084)
+    assert VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE["coletor_hematico"] == 40  # 6% de XP(40)
 
 
 
@@ -470,7 +470,8 @@ def test_horto_lamprey_vampirism_uses_effective_damage_and_hp_cap():
     player.hp = Decimal(1)
     _perform(state, "enemy", "drenagem_lama")
     assert state.events[-1].effective_damage == 1
-    assert enemy.hp == before
+    # Baseline 2.0: 30% of 1 HP rounds up (ceil) to 1 HP of vampirism.
+    assert enemy.hp == before + 1
 
     graft = create_creature_combat(
         UUID(int=353),

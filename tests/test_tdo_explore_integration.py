@@ -1,7 +1,7 @@
 """Explorar das Terras do Ocaso v1.0.18 (fatia 2) against PostgreSQL."""
 
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import uuid4
 
 import pytest
@@ -109,17 +109,17 @@ async def test_four_clicks_reveal_all_targets_once_with_xp_and_one_vigor_each(da
         result = await service.explore(actor)
         assert result.status == "discovered"
         assert result.label and result.location_id not in seen
-        assert result.xp == 120  # XP(1)=4800 * 2,5%
+        assert result.xp == 3  # ceil(XP(1)=120 * 2,5%)
         seen.add(result.location_id)
         total += result.xp
         clock.advance(3)
     assert seen == {t.location_id for t in EXPLORE_TARGETS}
-    assert total == 480
+    assert total == 12
     assert (await service.explore(actor)).status == "unavailable"
     assert await service.remaining(actor) == ()
     character = await _character(database, cid)
     assert character.vigor == 73 and character.crowns == 5
-    assert character.level == 1 and character.xp == 480
+    assert character.level == 1 and character.xp == 12
     assert await _discovered(database, cid) == seen
     async with database[1]() as session:
         world = await session.get(WorldState, cid)
@@ -139,7 +139,7 @@ async def test_xp_uses_min_of_reference_and_level_and_consolidates_level(databas
     expected = {
         t.location_id: int(
             (Decimal(level_xp(min(t.reference_level, 12))) * Decimal("0.025")).quantize(
-                Decimal(1), rounding=ROUND_HALF_UP
+                Decimal(1), rounding=ROUND_CEILING
             )
         )
         for t in EXPLORE_TARGETS
@@ -203,7 +203,7 @@ async def test_l10_existing_discoveries_keep_without_xp_and_leave_the_draw(datab
         assert result.status == "discovered" and result.location_id != CHARNECA_LOCATION_ID
         service.clock.advance(3)
     assert (await service.explore(actor)).status == "unavailable"
-    assert (await _character(database, cid)).xp == 360  # só 3 Locais pagos
+    assert (await _character(database, cid)).xp == 9  # só 3 Locais pagos (3 XP cada)
     async with database[1]() as session:
         paid = await session.scalar(
             select(RewardEvent.id).where(
@@ -245,7 +245,7 @@ async def test_camara_discovery_creates_codex_entry_once_other_locations_do_not(
     cid = await _seed(database, actor, discovered=others)
     result = await _service(database, Clock()).explore(actor)
     assert result.status == "discovered" and result.location_id == CAMARA_LOCATION_ID
-    assert result.camara_codex and result.xp == 120
+    assert result.camara_codex and result.xp == 3
     async with database[1]() as session:
         entries = (
             await session.scalars(select(CodexEntry.entry_id).where(CodexEntry.character_id == cid))

@@ -1,5 +1,5 @@
 import asyncio
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID, uuid4
 
 import pytest
@@ -403,7 +403,7 @@ def test_brecha_mortal_uses_only_valid_normal_negative_effects_snapshot(
         penetration=state.fighters["player"].stat("per") + expected_per,
     )
     expected_damage = int(
-        (D(base) * (D(1) + expected_final)).to_integral_value(rounding=ROUND_FLOOR)
+        (D(base) * (D(1) + expected_final)).to_integral_value(rounding=ROUND_CEILING)
     )
     assert event.calculated_damage == expected_damage
     assert event.path_per_bonus == expected_per
@@ -489,7 +489,7 @@ def test_brecha_mortal_combines_per_cap_opportunism_and_sentenca(
         )
         expected = int(
             (D(expected) * (D(1) + expected_final)).to_integral_value(
-                rounding=ROUND_FLOOR
+                rounding=ROUND_CEILING
             )
         )
         assert event.calculated_damage == expected

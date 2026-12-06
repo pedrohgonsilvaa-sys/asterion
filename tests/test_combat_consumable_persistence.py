@@ -441,7 +441,7 @@ async def test_failed_combat_snapshot_write_rolls_back_stock_and_character(datab
         )
         # Starting this new combat reconciles legacy max HP while preserving
         # the old current-HP ratio (500/702 of the new racial max HP).
-        assert character is not None and character.hp == Decimal(507)
+        assert character is not None and character.hp == Decimal(33)
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,5 @@
 from dataclasses import replace
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 import pytest
@@ -231,7 +231,7 @@ def test_destino_adiado_reduces_the_first_positive_direct_component_before_barri
 
     assert protected_events[0].calculated_damage == int(
         (D(baseline_events[0].calculated_damage) * D("0.93")).to_integral_value(
-            rounding=ROUND_FLOOR
+            rounding=ROUND_CEILING
         )
     )
     assert protected.fighters["player"].path_state["oraculo_destino_adiado_used"]
@@ -305,7 +305,7 @@ def test_destino_adiado_applies_to_only_first_positive_multihit_component():
     assert len(protected_events) == len(baseline_events) == 3
     assert protected_events[0].calculated_damage == int(
         (D(baseline_events[0].calculated_damage) * D("0.93")).to_integral_value(
-            rounding=ROUND_FLOOR
+            rounding=ROUND_CEILING
         )
     )
     assert [event.calculated_damage for event in protected_events[1:]] == [

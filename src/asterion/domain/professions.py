@@ -8,8 +8,9 @@ from enum import StrEnum
 
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns, crowns_per_level, round_10
 from asterion.domain.item_names import rune_title
+from asterion.domain.rounding import ceil_int
 
 D = Decimal
 
@@ -1543,7 +1544,7 @@ def apply_profession_pxp(level: int, pxp: int, gained: int, cap: int) -> tuple[i
 
 def profession_change_cost(character_level: int, *, replacement: bool) -> int:
     factor = D("1.00") if replacement else D("0.50")
-    return round_10(D(crowns_per_level(character_level)) * factor)
+    return ceil_crowns(factor, character_level)
 
 
 def recipe_materials(recipe: RecipeDefinition, item_level: int) -> tuple[MaterialRequirement, ...]:
@@ -1588,7 +1589,7 @@ def recipe_crown_cost(recipe: RecipeDefinition, item_level: int) -> int:
     factor = (
         LEGENDARY_COST_FACTOR if recipe.rarity == "Lendário" else RARITY_COST_FACTORS[recipe.rarity]
     )
-    return round_10(D(crowns_per_level(item_level)) * recipe.sw * factor)
+    return ceil_int(crowns_per_level(item_level) * recipe.sw * factor)
 
 
 def recipe_item_level(character_level: int, recipe_grade: int = 1) -> int:

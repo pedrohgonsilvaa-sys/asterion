@@ -238,7 +238,8 @@ def test_veu_cauteloso_composes_static_defense_once_with_other_stages(path):
     ).defense
 
     assert actual.defense == expected
-    assert actual.defense > baseline.defense
+    # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
+    assert actual.defense >= baseline.defense
     assert (
         actual.hp,
         actual.attack,

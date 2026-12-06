@@ -470,6 +470,7 @@ async def test_trial_gate_and_begin_are_persistent_without_creating_a_quest(data
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("untuned_trials")
 async def test_stage_checkpoint_is_idempotent_and_reconnects_between_stages(
     database, monkeypatch
 ):
@@ -687,6 +688,7 @@ async def test_attempt_resets_trial_state_and_locks_configuration_without_vigor_
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("untuned_trials")
 async def test_reconnect_during_attempt_restores_identity_and_conditions(database):
     actor = 997307
     _, sessions, service = await _seed_trial(
@@ -740,7 +742,14 @@ async def test_reconnect_during_attempt_restores_identity_and_conditions(databas
 
 
 @pytest.mark.asyncio
-async def test_oraculo_vislumbre_answers_same_prepared_threat_after_reconnect(database):
+@pytest.mark.usefixtures("untuned_trials")
+async def test_oraculo_vislumbre_answers_same_prepared_threat_after_reconnect(
+    database, monkeypatch
+):
+    # Combat.id (uuid4) semeia dado e ordem de iniciativa. Id fixo: o Eco
+    # prepara a ameaca na mesma rodada em todas as execucoes.
+    next_uuid = count(2)
+    monkeypatch.setattr(class_trials_domain, "uuid4", lambda: UUID(int=next(next_uuid)))
     actor = 997362
     art_ids = (
         ORACULO_ART_IDS["sinal_funesto"],
@@ -862,6 +871,7 @@ async def test_required_ally_falling_to_zero_fails_attempt_and_discards_conditio
         ),
     ],
 )
+@pytest.mark.usefixtures("untuned_trials")
 async def test_final_checkpoint_unlocks_both_paths_once_without_selection_or_reward(
     database, monkeypatch, character_class, expected_paths, art_ids, actor
 ):
@@ -870,6 +880,10 @@ async def test_final_checkpoint_unlocks_both_paths_once_without_selection_or_rew
         actor,
         character_class=character_class,
         active_art_ids=art_ids,
+    )
+    # O laço genérico (Atacar/Defender) só vence o Eco do Oráculo no estágio 2 com HP baixo.
+    monkeypatch.setitem(
+        class_trials_domain.TRIAL_TUNING, ("oraculo", 2), ({"attack": 12, "hp": 30},)
     )
     with monkeypatch.context() as deterministic_ids:
         if character_class == "luminar":

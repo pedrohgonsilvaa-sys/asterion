@@ -122,7 +122,8 @@ def test_core_secondaries_and_enhancement_use_exact_decimal_order():
         core={"ATQ": 10},
         secondaries=[{"attribute": "ATQ", "value": "1.25"}],
     )
-    assert equipment_stat_contribution(item).attack == D("11.25")
+    # Baseline v2.0: cada linha da peça fecha com ceil (núcleo + secundária).
+    assert equipment_stat_contribution(item).attack == D("12")
     enhanced = _item(
         "item-enhanced-10",
         EquipmentSlot.PRINCIPAL,
@@ -131,7 +132,7 @@ def test_core_secondaries_and_enhancement_use_exact_decimal_order():
         secondaries=[{"attribute": "ATQ", "value": "1.25"}],
         enhancement=10,
     )
-    assert equipment_stat_contribution(enhanced).attack == D("14.0625")
+    assert equipment_stat_contribution(enhanced).attack == D("15")
 
 
 @pytest.mark.parametrize(
@@ -281,12 +282,12 @@ def test_resolver_adds_equipment_before_static_racial_modifiers_only():
         block=D(1),
     )
     remnant = resolve_combat_stats("sentinela", 1, "remanescente", bonus)
-    assert remnant.values() == (D(814), D(104), D(103), D(75))
+    assert remnant.values() == (D(146), D(18), D(26), D(10))
     assert (remnant.per, remnant.crit, remnant.evasion, remnant.block) == (
         D(3), D(7), D(4), D(1)
     )
     alvorano = resolve_combat_stats("errante", 1, "alvorano", bonus)
-    assert alvorano.agility == D(92)
+    assert alvorano.agility == D(11)
     assert (alvorano.per, alvorano.crit, alvorano.evasion, alvorano.block) == (
         D(3), D(7), D(4), D(1)
     )
@@ -323,8 +324,8 @@ def test_new_road_combat_uses_and_persists_the_frozen_equipment_configuration():
         equipment_configuration=configuration,
     )
     player = combat.fighters["player"]
-    assert player.stats.attack == D(142)
-    assert player.stats.agility == D(169)
+    assert player.stats.attack == D(57)
+    assert player.stats.agility == D(105)
     assert player.stats.per == D(10)
     assert player.stats.crit == D(10)
     assert combat.configuration_snapshot == configuration.to_data(combat.ruleset)
@@ -404,7 +405,7 @@ def test_equipped_attack_defense_and_per_change_real_combat_resolution():
         defense=D(0), evasion=D(0), block=D(0),
     )
     _perform(attack_combat, "player", "attack")
-    assert attack_combat.events[-1].damage == 192
+    assert attack_combat.events[-1].damage == 107
 
     defender = _item(
         "defense-gear", EquipmentSlot.CABECA, "Cabeça", core={"DEF": 100}
@@ -427,7 +428,7 @@ def test_equipped_attack_defense_and_per_change_real_combat_resolution():
         defense_combat.fighters["player"].stats, evasion=D(0), block=D(0)
     )
     _perform(defense_combat, "enemy", "bite")
-    assert defense_combat.events[-1].damage == 36
+    assert defense_combat.events[-1].damage == 7
 
     penetration = _item(
         "per-gear",
@@ -503,7 +504,7 @@ def test_equipped_agility_crit_evasion_and_block_reach_the_combat_engine():
         "sentinela", 1, "velado", configuration.contribution()
     )
     assert player.stats == expected
-    assert player.stats.agility == class_stats("sentinela", 1).agility + D(100)
+    assert player.stats.agility == D(105)
     assert initiative(combat) == ("player", "enemy")
     assert (player.stats.crit, player.stats.evasion, player.stats.block) == (
         D(100), D(100), D(100)

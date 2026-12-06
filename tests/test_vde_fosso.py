@@ -16,6 +16,7 @@ from asterion.domain.combat import (
     _damage_aura_reduction,
     _resolve_phase_triggers,
 )
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES, material_for_ordinal
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import RECIPE_BY_ID
@@ -248,11 +249,11 @@ def test_pulsating_nodes_scale_and_barrier_received_aura_tracks_alive_nodes():
     combat = _combat(4)
     bark = combat.fighters["bark"]
     nodes = tuple(combat.fighters[f"node_{index}"] for index in range(1, 4))
-    reference = road_enemy_stats(VDE_PULSING_NODE, 16)
-    assert tuple(node.hp for node in nodes) == (reference.hp * D("0.20"),) * 3
-    assert tuple(node.stats.defense for node in nodes) == (
-        reference.defense * (D("0.80") / D("0.90")),
-    ) * 3
+    reference = road_enemy_stats(
+        VDE_PULSING_NODE, 16, None, StatMultipliers(D("0.20"), D(0), D("0.80") / D("0.90"), D(0))
+    )
+    assert tuple(node.hp for node in nodes) == (reference.hp,) * 3
+    assert tuple(node.stats.defense for node in nodes) == (reference.defense,) * 3
     assert all(not node.takes_turn and not node.required_for_victory for node in nodes)
     expected = (D("1.00"), D("1.10"), D("1.20"), D("1.30"))
     for alive_count, multiplier in enumerate(expected):
@@ -310,13 +311,20 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
         scaled = combat.fighters["enemy"]
         base = road_enemy_stats(VDE_PIT_HANGER, 17)
         difficulty = DIFFICULTIES["stable"]
-        assert scaled.stats.hp == (
-            base.hp
-            * (D(3) / D("2.20") * difficulty.boss_hp_multiplier * hp_multiplier)
+        # Baseline 2.0: scales enter before the single final ceil.
+        expected = road_enemy_stats(
+            VDE_PIT_HANGER,
+            17,
+            None,
+            StatMultipliers(
+                D(3) / D("2.20") * difficulty.boss_hp_multiplier * hp_multiplier,
+                difficulty.boss_attack_multiplier * attack_multiplier,
+                D(1),
+                D(1),
+            ),
         )
-        assert scaled.stats.attack == (
-            base.attack * (difficulty.boss_attack_multiplier * attack_multiplier)
-        )
+        assert scaled.stats.hp == expected.hp
+        assert scaled.stats.attack == expected.attack
         assert scaled.stats.defense == base.defense
         assert scaled.stats.agility == base.agility
         assert combat.configuration_snapshot["dungeon"]["initial_group_size"] == size
@@ -326,8 +334,10 @@ def test_que_pende_roots_are_optional_and_fixed_reduction_persists_through_phase
     combat = _combat(5, group_size=2)
     boss = combat.fighters["enemy"]
     roots = (combat.fighters["root_1"], combat.fighters["root_2"])
-    common = road_enemy_stats(VDE_HANGING_ROOT, 17)
-    assert all(root.stats.hp == common.hp * D("0.25") for root in roots)
+    common = road_enemy_stats(
+        VDE_HANGING_ROOT, 17, None, StatMultipliers(D("0.25"), D(0), D(1), D(0))
+    )
+    assert all(root.stats.hp == common.hp for root in roots)
     assert all(not root.takes_turn and not root.required_for_victory for root in roots)
     assert all(root.stats.attack == 0 for root in roots)
     assert _damage_aura_reduction(combat, "enemy") == 0

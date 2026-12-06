@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -12,6 +13,7 @@ from asterion.application.progression import consolidate_level, level_xp
 from asterion.application.road import (
     BOSQUE,
     CHARNECA,
+    MARCO_VIAJANTES_XP,
     REFUGE,
     ROAD,
     RUINS,
@@ -67,6 +69,24 @@ from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts, all_pr
 FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
 FEAT_STACKS = len(reward_materials("feat.tdo.cinzas_na_estrada"))
 
+def _weak_enemy(monkeypatch) -> None:
+    """Fixa a luta como vitória: HP 1 para o inimigo (nível, categoria e recompensa ficam).
+
+    Baseline 2.0: o Sentinela Nv.1 sem equipamento (44 HP, ATQ 7) perde sempre para o Cão
+    Nv.3 (44 HP, ATQ 15); estes testes medem a recompensa e não o combate."""
+    import asterion.application.road as road_module
+
+    original = road_module.create_road_combat
+
+    def easy_combat(*args, **kwargs):
+        state = original(*args, **kwargs)
+        enemy = state.fighters["enemy"]
+        enemy.stats = replace(enemy.stats, hp=Decimal(1))
+        enemy.hp = Decimal(1)
+        return state
+
+    monkeypatch.setattr(road_module, "create_road_combat", easy_combat)
+
 
 async def _seed_road(
     database,
@@ -74,7 +94,7 @@ async def _seed_road(
     vigor=100,
     p1_status="completed",
     include_p1=True,
-    xp=2720,
+    xp=68,
     legacy_level=0,
 ):
     _, sessions = database
@@ -734,14 +754,9 @@ async def test_exploration_combat_opens_on_the_player_turn_even_with_low_hp(data
 
 @pytest.mark.asyncio
 async def test_hunt_victory_receipt_reconstructs_without_duplicate_reward(database, monkeypatch):
-    import random
 
-    import asterion.application.road as road_module
 
-    # A Caçada sorteia criatura, variante e dados a partir de uuid4(); sem fixar a
-    # semente, o Sentinela Nv.1 às vezes perde e o teste falha por sorteio.
-    rng = random.Random(771104)
-    monkeypatch.setattr(road_module, "uuid4", lambda: UUID(int=rng.getrandbits(128), version=4))
+    _weak_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771104)
     await service.travel(actor, ROAD)
     view = await service.start_hunt(actor)
@@ -777,6 +792,7 @@ async def test_road_exploration_result_is_persisted_once(database):
 async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, monkeypatch):
     import asterion.application.road as road_module
 
+    _weak_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771102, vigor=100)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
@@ -798,8 +814,8 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
     assert view.kind == "exploration"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp == 3000 + FEAT_XP  # v1.0.18 crit. 14: Cão Nv.3
-        assert character.crowns == 20
+        assert character.xp == 68 + enemy_xp(3, "common", player_level=1) + FEAT_XP  # Cão Nv.3
+        assert character.crowns == 3  # ceil(0,10 × C(3))
         assert character.vigor == 99
         assert (
             await session.scalar(
@@ -833,6 +849,7 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
     """Decisão do autor 2026-11-29: sem Caçada, a vitória do Desbravar avança o Contrato de Caça."""
     import asterion.application.road as road_module
 
+    _weak_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771109, vigor=100)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
@@ -867,6 +884,7 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
 async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, monkeypatch):
     import asterion.application.road as road_module
 
+    _weak_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771103, vigor=0)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
@@ -886,9 +904,11 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
         view = await service.action(actor, view.activity_id, view.combat.version, action)
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        # Vigor 0 não bloqueia: XP ×0,5 (2720 + 140) e Coroas ×0,5 (20 -> 10).
-        assert character.xp == 2860 + FEAT_XP  # v1.0.18 crit. 14: Cão Nv.3
-        assert character.crowns == 10
+        # Vigor 0 não bloqueia: XP ×0,5 do Cão Nv.3 e Coroas ×0,5 (3 -> 2).
+        assert character.xp == (
+            68 + enemy_xp(3, "common", Decimal("0.5"), player_level=1) + FEAT_XP
+        )  # Cão Nv.3
+        assert character.crowns == 2  # ceil(3 × 0,5)
         assert character.vigor == 0
         # Material com chance ×0,5: sorteado pela semente, então 0 ou 1.
         assert (
@@ -904,6 +924,7 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
 async def test_manual_hunt_with_insufficient_vigor_pays_half_economy(database, monkeypatch):
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for
+    _weak_enemy(monkeypatch)
 
     actor, service = await _seed_road(database, 771127, vigor=0)
     async with database[1].begin() as session:
@@ -972,6 +993,7 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
     import asterion.application.road as road_module
     from asterion.domain.road import creature_for, crowns
 
+    _weak_enemy(monkeypatch)
     actor, service = await _seed_road(
         database, 771_129, vigor=100, legacy_level=1
     )
@@ -1383,7 +1405,7 @@ def test_progression_consolidates_carryover_and_caps_at_sixty():
     )
     assert consolidate_level(character) == 1
     assert (character.level, character.xp) == (2, 123)
-    assert character.hp == Decimal("100")
+    assert character.hp == Decimal("47")
 
     character.level = 58
     character.xp = sum(level_xp(level) for level in range(58, 60)) + 999
@@ -1425,7 +1447,7 @@ async def test_first_observation_grants_fixed_xp_once_and_survives_reconnect(dat
     assert view.kind == "combat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 77) in (0, FEAT_XP)  # v1.0.18 crit. 14: Corvo Nv.4
+        assert character.xp - (68 + 2) in (0, FEAT_XP)  # v1.0.18 crit. 14: Corvo Nv.4
         assert (
             await session.scalar(
                 select(func.count(RewardEvent.id)).where(
@@ -1439,7 +1461,7 @@ async def test_first_observation_grants_fixed_xp_once_and_survives_reconnect(dat
     assert resumed.kind == "combat"
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 77) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp - (68 + 2) in (0, FEAT_XP)  # Feito pode ser registrado aqui
 
 
 @pytest.mark.asyncio
@@ -1452,7 +1474,7 @@ async def test_alpha_first_major_victory_xp_is_unique(database):
         await session.commit()
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 198) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp - (68 + 9) in (0, FEAT_XP)  # 6% de XP(3) = 9
         assert (
             await session.scalar(
                 select(func.count(RewardComponent.id))
@@ -1485,12 +1507,12 @@ async def test_exploration_receipt_is_acknowledgeable_and_not_rerolled(database,
     first = await service.explore(actor)
     resumed = await service.resume(actor)
     assert first.result_text == resumed.result_text
-    assert "✨ XP · 456" in resumed.result_text
+    assert f"✨ XP · {MARCO_VIAJANTES_XP}" in resumed.result_text
     await service.acknowledge_result(actor)
     assert (await service.resume(actor)).kind == "refuge"  # Local antigo volta ao hub
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        assert character.xp - (2720 + 456) in (0, FEAT_XP)  # Feito pode ser registrado aqui
+        assert character.xp - (68 + MARCO_VIAJANTES_XP - level_xp(1)) in (0, FEAT_XP)
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.character_id == character.id)
         )
@@ -1699,7 +1721,7 @@ async def test_minimum_post_p1_journey_consolidates_before_next_hunt(database, m
     import asterion.application.road as road_module
     from asterion.domain.road import road_pool
 
-    actor, service = await _seed_road(database, 771117, xp=level_xp(1) - 456)
+    actor, service = await _seed_road(database, 771117, xp=level_xp(1) - MARCO_VIAJANTES_XP)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,

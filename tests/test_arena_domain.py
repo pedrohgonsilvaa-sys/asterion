@@ -168,7 +168,7 @@ def test_pvp_healing_is_90_percent_before_exhaustion():
     state.round = 20
     assert _pvp_adjusted_healing(state, D(100)) == D(81)
     state.round = 25
-    assert _pvp_adjusted_healing(state, D(100)) == D(31)
+    assert _pvp_adjusted_healing(state, D(100)) == D(32)
 
 
 def test_pve_healing_is_untouched():

@@ -526,7 +526,7 @@ def test_recuo_instintivo_codec_reconnect_and_new_combat_are_scoped():
 
 def test_recuo_instintivo_does_not_save_a_defeated_vigia_retroactively():
     state = _battle(
-        talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000", enemy_attack="1000"
+        talents=(RECUO_INSTINTIVO,), hp="500", max_hp="1000", enemy_attack="5000"
     )
     vigia = state.fighters["player"]
     assert _perform(state, "enemy-0", "hit", target_id="player")

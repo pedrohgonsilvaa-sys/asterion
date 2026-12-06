@@ -283,7 +283,7 @@ async def test_repeatable_economy_is_capped_by_vigor_over_many_attempts(database
     # mas pagam Coroas ×0,5 e material com chance ×0,5.
     assert crowns_payments == 40
     assert character.vigor == 0
-    assert character.crowns == 25 * 20 + 15 * 10
+    assert character.crowns == 25 * 2 + 15 * 1  # ceil(0,10 × C(4)) = 2; ×0,5 = 1
     assert material_payments <= 25 * 2 + 15 * 2
 
 
@@ -317,7 +317,7 @@ async def test_attempt_with_zero_vigor_runs_without_repeatable_economy(
             )
         )
     assert character.vigor == 0
-    assert character.crowns == 10  # Coroas ×0,5; o material tem chance ×0,5
+    assert character.crowns == 1  # Coroas ×0,5 (ceil(0,10 × C(4)) = 2); o material tem chance ×0,5
     assert paid in (1, 2)  # Coroas sempre; material conforme o sorteio
 
 

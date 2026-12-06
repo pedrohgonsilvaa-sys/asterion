@@ -65,10 +65,10 @@ def test_treasury_and_milestones_match_section_49_15():
 @pytest.mark.parametrize(
     ("tier", "bundle", "catalysts"),
     [
-        (1, Bundle(crowns=500, basics=4, fragments=0), 0),
-        (2, Bundle(crowns=750, basics=6, fragments=1), 0),
-        (3, Bundle(crowns=1_000, basics=8, fragments=2), 1),
-        (4, Bundle(crowns=1_250, basics=10, fragments=3), 1),
+        (1, Bundle(crowns=50, basics=4, fragments=0), 0),
+        (2, Bundle(crowns=75, basics=6, fragments=1), 0),
+        (3, Bundle(crowns=100, basics=8, fragments=2), 1),
+        (4, Bundle(crowns=125, basics=10, fragments=3), 1),
     ],
 )
 def test_individual_oath_rewards_at_level_60(tier, bundle, catalysts):
@@ -86,7 +86,8 @@ def test_group_scale_uses_the_dungeon_formula():
 
 def test_boss_engine_factor_reaches_the_dungeon_base():
     factors = oaths.engine_multipliers(_creature("boss"), 2)
-    assert factors.hp == D("3.00") / D("2.20") * D("1.78")
+    # Base de Masmorra 3,00 × K sobre a categoria Chefe da Baseline v2.0 (2,00).
+    assert factors.hp == D("3.00") / D("2.00") * D("1.78")
     assert oaths.engine_multipliers(_creature("elite"), 1).hp == D(1)
 
 
@@ -174,9 +175,9 @@ def test_expedition_score_is_the_sum_of_stage_averages():
 
 def test_expedition_rewards_match_section_49_15():
     assert exp.reward_bundle(60, exp.ExpeditionResult.FAILED) is None
-    assert exp.reward_bundle(60, exp.ExpeditionResult.COMPLETED) == Bundle(500, 3, 0)
-    assert exp.reward_bundle(60, exp.ExpeditionResult.DEEP) == Bundle(800, 5, 1)
-    assert exp.reward_bundle(60, exp.ExpeditionResult.EXCEPTIONAL) == Bundle(1_250, 8, 3)
+    assert exp.reward_bundle(60, exp.ExpeditionResult.COMPLETED) == Bundle(50, 3, 0)
+    assert exp.reward_bundle(60, exp.ExpeditionResult.DEEP) == Bundle(80, 5, 1)
+    assert exp.reward_bundle(60, exp.ExpeditionResult.EXCEPTIONAL) == Bundle(125, 8, 3)
     assert [exp.treasury_reward(result) for result in exp.ExpeditionResult] == [
         0,
         1_500,

@@ -1,7 +1,7 @@
 """Public acquisition, persistence, composition, and combat coverage for Nv.25."""
 
 from dataclasses import replace
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from uuid import uuid4
 
 import pytest
@@ -350,11 +350,12 @@ async def test_publicly_acquired_sentinela_tier25_effects_run_in_combat(database
     incoming_state = _battle(
         cls, level, race, path, ids, stats, (), enemy_takes_turn=True
     )
+    # Baseline 2.0: Sentinela Nv.34 tem 220 HP; ATQ 5000 matava e zerava a Retaliação.
     incoming_state.fighters["player"].stats = replace(
         incoming_state.fighters["player"].stats, defense=D(0)
     )
     incoming_state.fighters["enemy"].stats = replace(
-        incoming_state.fighters["enemy"].stats, attack=D(5000)
+        incoming_state.fighters["enemy"].stats, attack=D(500)
     )
     incoming_result = act(incoming_state, "defend")
     incoming = next(
@@ -413,6 +414,9 @@ async def test_publicly_acquired_vigia_tier25_effects_are_per_combat_and_per_tar
     baseline = _battle(
         cls, level, race, path, (), stats, (), enemy_takes_turn=True, combat_id=shared_id
     )
+    # Baseline 2.0: com ATQ 100 o golpe defendido dá ~10 e a redução some no ceil.
+    for state in (protected, baseline):
+        state.fighters["enemy"].stats = replace(state.fighters["enemy"].stats, attack=D(400))
     protected_result = act(protected, "defend")
     baseline_result = act(baseline, "defend")
     protected_hit = next(
@@ -473,7 +477,7 @@ async def test_publicly_acquired_tecelao_effects_follow_barrier_and_trama_consum
     event = _event(consumed, TECELAO_ART_IDS["veu_entrelacado"])
     expected_barrier = (
         stats.attack * D("0.90") * D("1.06") * D("1.05")
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    ).to_integral_value(rounding=ROUND_CEILING)
     actor = consumed.fighters["player"]
     assert event.barrier_value == expected_barrier
     assert "trama_state" not in actor.path_state
@@ -545,7 +549,7 @@ async def test_publicly_acquired_luminar_tier25_effects_consume_fulgor_and_julga
     barrier_result = act(barrier_state, LUMINAR_ART_IDS["egide_solar"])
     barrier_event = _event(barrier_result, LUMINAR_ART_IDS["egide_solar"])
     expected_barrier = (stats.attack * D("0.90") * D("1.04")).to_integral_value(
-        rounding=ROUND_FLOOR
+        rounding=ROUND_CEILING
     )
     assert barrier_event.barrier_value == expected_barrier
     assert "luminar.egide_densa" in barrier_event.path_triggers
@@ -645,7 +649,7 @@ async def test_luminar_and_tecelao_public_barrier_talents_compose_by_source_and_
     tecelao_event = _event(tecelao_result, LUMINAR_ART_IDS["luz_restauradora"])
     expected_tecel_barrier = (
         lum_stats.attack * D("0.35") * D("1.04") * D("1.05")
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    ).to_integral_value(rounding=ROUND_CEILING)
     assert tecelao_event.barrier_value == expected_tecel_barrier
     tec_barrier = tecelao_result.fighters["tecelao.ally"].barrier
     restored_tec = _reconnect(tecelao_result)
@@ -670,7 +674,7 @@ async def test_luminar_and_tecelao_public_barrier_talents_compose_by_source_and_
     oraculo_event = _event(oraculo_result, LUMINAR_ART_IDS["luz_restauradora"])
     expected_oraculo_barrier = (
         lum_stats.attack * D("0.35") * D("1.04")
-    ).to_integral_value(rounding=ROUND_FLOOR)
+    ).to_integral_value(rounding=ROUND_CEILING)
     assert oraculo_event.barrier_value == expected_oraculo_barrier
     oracle = oraculo_result.fighters["oraculo.ally"]
     assert oracle.barrier > 0

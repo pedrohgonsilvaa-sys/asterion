@@ -1,4 +1,4 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 import pytest
@@ -258,9 +258,10 @@ def test_static_errante_tier25_modifiers_use_the_shared_internal_compositor(
             * (D(1) + path_defense)
             * D("1.02")
             * D("1.015")
-        ).quantize(D(1), rounding=ROUND_HALF_UP)
+        ).quantize(D(1), rounding=ROUND_CEILING)
         assert actual.defense == expected
-        assert actual.defense > baseline.defense
+        # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
+        assert actual.defense >= baseline.defense
         assert (actual.hp, actual.attack, actual.agility) == (
             baseline.hp,
             baseline.attack,
@@ -288,7 +289,8 @@ def test_static_errante_tier25_modifiers_compose_equipment_runes_and_enchantment
         (PRECISAO_CRUEL, COURO_LEVE), path="sabotador", equipment=equipment
     )
     assert actual.crit == baseline.crit + D(2)
-    assert actual.defense > baseline.defense
+    # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
+    assert actual.defense >= baseline.defense
     before_equipment = (
         class_stats("errante", 25).defense
         * (D(1) + PATH_DEFINITIONS["sabotador"].defense)
@@ -300,7 +302,7 @@ def test_static_errante_tier25_modifiers_compose_equipment_runes_and_enchantment
         * D("1.04")
         * D("1.03")
         * D("1.015")
-    ).quantize(D(1), rounding=ROUND_HALF_UP)
+    ).quantize(D(1), rounding=ROUND_CEILING)
     assert actual.defense == expected
 
 

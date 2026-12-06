@@ -1,5 +1,6 @@
 from dataclasses import replace
 from decimal import Decimal
+from math import ceil
 from uuid import uuid4
 
 import pytest
@@ -14,6 +15,7 @@ from asterion.domain.combat import (
     _resolve_phase_triggers,
     action_target_ids,
 )
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.professions import RECIPE_BY_ID
@@ -140,12 +142,30 @@ def test_custodian_kit_matches_the_regional_source():
     )
 
 
+def _guardian_reference(group_hp, group_attack):
+    """Baseline 2.0: the dungeon and Group scales enter before the single final ceil."""
+    stable = DIFFICULTIES["stable"]
+    return road_enemy_stats(
+        VDE_OLD_KNOT_GUARDIAN,
+        20,
+        None,
+        StatMultipliers(
+            D(3) / D("2.20") * stable.boss_hp_multiplier * group_hp,
+            stable.boss_attack_multiplier * group_attack,
+            D(1),
+            D(1),
+        ),
+    )
+
+
 def test_prelate_roots_restore_one_at_half_hp_and_scale_its_defense_aura():
     combat = _combat(4)
     prelate = combat.fighters["prelate"]
     roots = tuple(combat.fighters[f"root_{i}"] for i in range(1, 5))
-    reference = road_enemy_stats(VDE_ROOT_CONTAINMENT, 19)
-    assert all(root.hp == reference.hp * D("0.20") for root in roots)
+    reference = road_enemy_stats(
+        VDE_ROOT_CONTAINMENT, 19, None, StatMultipliers(D("0.20"), D(0), D(1), D(0))
+    )
+    assert all(root.hp == reference.hp for root in roots)
     assert all(root.stats.attack == 0 and not root.takes_turn for root in roots)
     assert all(not root.required_for_victory for root in roots)
     target_ids = set(action_target_ids(combat, "attack", actor_key="player"))
@@ -181,14 +201,15 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     guardian = combat.fighters["guardian"]
     seals = tuple(combat.fighters[f"seal_{i}"] for i in range(1, 4))
     reference = road_enemy_stats(VDE_OLD_KNOT_GUARDIAN, 20)
-    assert guardian.stats.hp == reference.hp * (
-        D(3) / D("2.20") * DIFFICULTIES["stable"].boss_hp_multiplier * D("2.56")
-    )
-    assert guardian.stats.attack == reference.attack * D("1.14")
+    scaled = _guardian_reference(D("2.56"), D("1.14"))
+    assert guardian.stats.hp == scaled.hp
+    assert guardian.stats.attack == scaled.attack
     assert guardian.stats.defense == reference.defense
     assert guardian.stats.agility == reference.agility
-    common_seal = road_enemy_stats(VDE_RADICULAR_SEAL, 20)
-    assert all(seal.stats.hp == common_seal.hp * D("0.25") for seal in seals)
+    common_seal = road_enemy_stats(
+        VDE_RADICULAR_SEAL, 20, None, StatMultipliers(D("0.25"), D(0), D(1), D(0))
+    )
+    assert all(seal.stats.hp == common_seal.hp for seal in seals)
     assert all(seal.stats.attack == 0 and seal.hp == 0 for seal in seals)
     assert all(not seal.takes_turn and not seal.required_for_victory for seal in seals)
     assert _damage_aura_reduction(combat, "guardian") == 0
@@ -230,7 +251,7 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     surviving_hp = seals[1].hp
     _resolve_phase_triggers(combat)
     assert combat.phase_id == "III"
-    assert seals[0].hp == destroyed_hp * D("0.50")
+    assert seals[0].hp == ceil(destroyed_hp * D("0.50"))
     assert seals[1].hp == surviving_hp
     assert seals[2].hp == seals[2].stats.hp
     assert _damage_aura_reduction(combat, "guardian") == D("0.12")
@@ -261,13 +282,9 @@ def test_guardian_dungeon_scaling_is_frozen_for_each_roster_size(
     combat = _combat(5, group_size=group_size)
     guardian = combat.fighters["guardian"]
     reference = road_enemy_stats(VDE_OLD_KNOT_GUARDIAN, 20)
-    stable = DIFFICULTIES["stable"]
-    expected_hp = reference.hp * (
-        D(3) / D("2.20") * stable.boss_hp_multiplier * group_hp
-    )
-    expected_attack = reference.attack * stable.boss_attack_multiplier * group_attack
-    assert abs(guardian.stats.hp - expected_hp) < D("1e-20")
-    assert abs(guardian.stats.attack - expected_attack) < D("1e-20")
+    expected = _guardian_reference(group_hp, group_attack)
+    assert guardian.stats.hp == expected.hp
+    assert guardian.stats.attack == expected.attack
     assert guardian.stats.defense == reference.defense
     assert guardian.stats.agility == reference.agility
 

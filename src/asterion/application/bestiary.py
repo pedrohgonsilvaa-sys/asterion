@@ -1,6 +1,6 @@
 """Shared persistence rules for creature discovery and Bestiary evidence."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from hashlib import sha256
 
 from sqlalchemy import select
@@ -8,6 +8,7 @@ from sqlalchemy import select
 from asterion.application.progression import level_xp
 from asterion.application.tdo_feats import reconcile_tdo_feats_for_character
 from asterion.domain.road import creature_for
+from asterion.domain.rounding import ceil_int
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     BestiaryEvidence,
@@ -31,18 +32,19 @@ def _reward_source_id(kind: str, character_id, creature_id: str) -> str:
     creature_hash = sha256(creature_id.encode("utf-8")).hexdigest()
     return f"bestiary:{kind}:{creature_hash}"
 
-VDE_IMPORTANT_FIRST_VICTORY_XP = {
-    "no_feroz": (14, 687),
-    "viuva_cipos": (17, 876),
-    "carrasco_casca": (20, 1086),
-    "o_que_pende": (17, 876),
-    "guardiao_no_antigo": (20, 1086),
+# Escala v1.0.0 (seção F.1): sem XP fixa; vale o padrão ceil(0,06 × XP(nível de referência)).
+VDE_IMPORTANT_FIRST_VICTORY_REFERENCE = {
+    "no_feroz": 14,
+    "viuva_cipos": 17,
+    "carrasco_casca": 20,
+    "o_que_pende": 17,
+    "guardiao_no_antigo": 20,
 }
 
-VARZEAS_IMPORTANT_FIRST_VICTORY_XP = {
-    "viuva_rubra": (37, 2718),
-    "coletor_hematico": (40, 3084),
-    "matriz_rubra": (40, 3084),
+VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE = {
+    "viuva_rubra": 37,
+    "coletor_hematico": 40,
+    "matriz_rubra": 40,
 }
 VARZEAS_BASE_CREATURES = frozenset(
     {
@@ -595,27 +597,21 @@ class BestiaryRecorder:
                         reference_level=10,
                         configured_xp=474,
                     )
-                elif creature_id in VDE_IMPORTANT_FIRST_VICTORY_XP:
-                    reference_level, configured_xp = VDE_IMPORTANT_FIRST_VICTORY_XP[
-                        creature_id
-                    ]
+                elif creature_id in VDE_IMPORTANT_FIRST_VICTORY_REFERENCE:
+                    reference_level = VDE_IMPORTANT_FIRST_VICTORY_REFERENCE[creature_id]
                     await self._grant_regional_victory_xp(
                         session,
                         character_id,
                         creature_id,
                         reference_level=reference_level,
-                        configured_xp=configured_xp,
                     )
-                elif creature_id in VARZEAS_IMPORTANT_FIRST_VICTORY_XP:
-                    reference_level, configured_xp = VARZEAS_IMPORTANT_FIRST_VICTORY_XP[
-                        creature_id
-                    ]
+                elif creature_id in VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE:
+                    reference_level = VARZEAS_IMPORTANT_FIRST_VICTORY_REFERENCE[creature_id]
                     await self._grant_regional_victory_xp(
                         session,
                         character_id,
                         creature_id,
                         reference_level=reference_level,
-                        configured_xp=configured_xp,
                     )
                 elif creature_id == "matriarca_raizes":
                     await self._grant_regional_victory_xp(
@@ -1178,11 +1174,7 @@ class BestiaryRecorder:
         )
         if event is not None:
             return 0
-        xp = int(
-            (Decimal(level_xp(reference_level)) * Decimal("0.01")).quantize(
-                Decimal(1), rounding=ROUND_HALF_UP
-            )
-        )
+        xp = ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.01"))
         event = RewardEvent(character_id=character_id, source_id=source_id)
         session.add(event)
         await session.flush()
@@ -1217,12 +1209,13 @@ class BestiaryRecorder:
         event = RewardEvent(character_id=character_id, source_id=source_id)
         session.add(event)
         await session.flush()
+        xp = ceil_int(Decimal(level_xp(3)) * Decimal("0.06"))  # seção F.2: 9
         session.add(
             RewardComponent(
                 reward_event_id=event.id,
                 kind="bestiary_first_victory_xp",
                 item_id=creature_id,
-                quantity=198,
+                quantity=xp,
                 payload={"reference_level": 3, "milestone": "first_major_victory"},
             )
         )
@@ -1230,7 +1223,7 @@ class BestiaryRecorder:
             select(Character).where(Character.id == character_id).with_for_update()
         )
         if character is not None:
-            character.xp += 198
+            character.xp += xp
         return True
 
     async def _grant_regional_victory_xp(
@@ -1256,11 +1249,7 @@ class BestiaryRecorder:
         xp = (
             configured_xp
             if configured_xp is not None
-            else int(
-                (Decimal(level_xp(reference_level)) * Decimal("0.06")).quantize(
-                    Decimal(1), rounding=ROUND_HALF_UP
-                )
-            )
+            else ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.06"))
         )
         event = RewardEvent(character_id=character_id, source_id=source_id)
         session.add(event)

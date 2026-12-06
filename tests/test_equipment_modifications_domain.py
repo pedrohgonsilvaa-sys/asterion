@@ -1,6 +1,6 @@
 """Numerical and codec contracts for C2 equipment modifications."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -52,9 +52,10 @@ def test_equipment_grade_rejects_invalid_level(level):
 
 
 def test_enhancement_uses_slot_weight_and_fragments_use_economy_sw():
-    assert enhancement_crown_cost(10, "Principal", "Comum", 1) == 50
-    assert enhancement_crown_cost(10, "Torso", "Épico", 6) == 100
-    assert enhancement_crown_cost(11, "2H", "Raro", 10) == 650
+    # Baseline v2.0: Base[Grau] = 3, 6, 10, 16, 24, 34 e um ceil só.
+    assert enhancement_crown_cost(10, "Principal", "Comum", 1) == 6
+    assert enhancement_crown_cost(10, "Torso", "Épico", 6) == 11
+    assert enhancement_crown_cost(11, "2H", "Raro", 10) == 66
     assert enhancement_fragment_cost("Secundária", 1) == 1
     assert enhancement_fragment_cost("Principal", 6) == 4
     assert enhancement_fragment_cost("2H", 10) == 15
@@ -83,7 +84,10 @@ def test_all_enhancement_multipliers_apply_to_core_and_secondaries(step, expecte
             "secondaries": [],
         },
     )
-    assert equipment_stat_contribution(item).attack == D("100") * D(expected)
+    # Baseline v2.0: cada linha da peça fecha com ceil depois do Aprimoramento.
+    assert equipment_stat_contribution(item).attack == (D("100") * D(expected)).to_integral_value(
+        rounding=ROUND_CEILING
+    )
 
 
 def test_component_pools_and_two_handed_affinities():
@@ -162,7 +166,7 @@ def test_two_handed_materializer_and_reroll_keep_weight_28():
     item = materialize_equipment(
         "0", "Raro", 60, forced_name="Arma Pesada do Caminhante", forced_slot="2H"
     )
-    assert item["secondaries"] == [{"attribute": "AGI", "value": "6"}]
+    assert item["secondaries"] == [{"attribute": "AGI", "value": "5"}]
     choices = reroll_candidates("2H", item["secondaries"], 0)
     assert choices == ("ATQ", "PER", "CRIT")
     replacement = reroll_secondary(
@@ -173,13 +177,13 @@ def test_two_handed_materializer_and_reroll_keep_weight_28():
     assert replacement == reroll_secondary(
         "item-2h", "2H", "Raro", 60, item["secondaries"], 0, 1
     )
-    expected_magnitudes = {"ATQ": "3", "PER": "1.50", "CRIT": "1.25"}
+    expected_magnitudes = {"ATQ": "2", "PER": "1.50", "CRIT": "1.25"}
     assert replacement["value"] == expected_magnitudes[replacement["attribute"]]
 
 
 @pytest.mark.parametrize(
     ("count", "expected"),
-    [(0, 120), (1, 190), (2, 250), (3, 380), (4, 500), (5, 500)],
+    [(0, 13), (1, 19), (2, 25), (3, 38), (4, 50), (5, 50)],
 )
 def test_reroll_cost_counts_operations_for_one_item(count, expected):
     assert reroll_crown_cost(10, count) == expected
@@ -250,7 +254,7 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
         item_level=10, rarity="Comum", payload=payload,
     )
     contribution = equipment_stat_contribution(item)
-    assert contribution.attack == D("43.75")
+    assert contribution.attack == D("44")
     assert contribution.rune_percent[1] == D("0.0035")
     assert contribution.rune_points[7] == D("0.25")
     assert contribution.enchantment_points[4] == D("0.50")
@@ -301,13 +305,13 @@ def test_rune_and_enchantment_percentage_follow_enhancement_before_race():
     )
     bonus = EquipmentConfigurationSnapshot(1, (item,)).contribution()
     resolved = resolve_combat_stats("sentinela", 10, "remanescente", bonus)
-    expected = (class_stats("sentinela", 10).attack + D("12.5"))
+    expected = (class_stats("sentinela", 10).attack + D("13"))
     expected *= D("1.0035")
     expected *= D("1.001")
     expected *= D("1.015")
-    assert resolved.attack == expected.quantize(D(1), rounding=ROUND_HALF_UP)
+    assert resolved.attack == expected.to_integral_value(rounding=ROUND_CEILING)
     incorrect_flat_rune = (
-        (class_stats("sentinela", 10).attack + D("12.5")) * D("1.015")
+        (class_stats("sentinela", 10).attack + D("13")) * D("1.015")
         + D("0.35")
     )
     assert resolved.attack != incorrect_flat_rune

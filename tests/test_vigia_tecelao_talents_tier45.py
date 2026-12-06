@@ -177,7 +177,7 @@ def test_couro_de_campo_reduces_dot_ticks_not_direct_damage():
         )
 
     assert tick((COURO_DE_CAMPO,)) == int(
-        (D(tick(())) * D("0.92")).to_integral_value(rounding="ROUND_FLOOR")
+        (D(tick(())) * D("0.92")).to_integral_value(rounding="ROUND_CEILING")
     )
 
 

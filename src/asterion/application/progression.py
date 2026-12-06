@@ -1,6 +1,6 @@
 """Reusable character progression rules for resolution boundaries."""
 
-from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.vigor import sync_max_vigor
@@ -9,12 +9,8 @@ from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     EquipmentStatContribution,
 )
-
-
-def level_xp(level: int) -> int:
-    """Return the exact XP required to advance from ``level``."""
-    value = Decimal(4000 + 750 * level + 43 * level * level)
-    return int(value.quantize(Decimal("1E2"), rounding=ROUND_HALF_UP))
+from asterion.domain.leveling import level_xp  # noqa: F401  (reexport)
+from asterion.domain.rounding import game_ceil
 
 
 def consolidate_level(
@@ -33,7 +29,7 @@ def consolidate_level(
     """
     character.hp = max(
         Decimal(0),
-        Decimal(character.hp).to_integral_value(rounding=ROUND_FLOOR),
+        game_ceil(Decimal(character.hp)),
     )
     advanced = 0
     while character.level < 60 and character.xp >= level_xp(character.level):

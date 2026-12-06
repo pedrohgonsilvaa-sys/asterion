@@ -1,4 +1,4 @@
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 from asterion.domain.arts import (
@@ -140,7 +140,7 @@ def test_interpor_protects_selected_ally_once_before_barrier_and_survives_codec(
     event = next(event for event in hit.events if event.action == "incoming")
     assert event.calculated_damage == int(
         (D(direct_damage(D(100), D(1), D(0), 22)) * D("0.75")).to_integral_value(
-            rounding=ROUND_FLOOR
+            rounding=ROUND_CEILING
         )
     )
     assert "sentinela.interpor_consumido" in event.path_triggers
@@ -163,7 +163,7 @@ def test_interpor_self_target_uses_one_reduction_and_never_reduces_dot_ticks():
     assert event.calculated_damage == int(
         (
             D(direct_damage(D(100), D(1), D(100), 22)) * D("0.75")
-        ).to_integral_value(rounding=ROUND_FLOOR)
+        ).to_integral_value(rounding=ROUND_CEILING)
     )
     assert not any(
         effect.stat == "interpor_next_direct" for effect in hit.fighters["player"].effects
@@ -450,19 +450,19 @@ def test_egide_compartilhada_applies_two_barriers_once_and_self_target_gets_only
     self_event = next(
         event for event in result.events if event.action == art_id and event.target == "player"
     )
-    assert ally_event.barrier_value == D(103)
-    assert self_event.barrier_value == D(51)
+    assert ally_event.barrier_value == D(104)
+    assert self_event.barrier_value == D(52)
     assert ally_event.barrier_duration == self_event.barrier_duration == 2
-    assert result.fighters["ally"].barrier == D(103)
-    assert result.fighters["player"].barrier == D(51)
+    assert result.fighters["ally"].barrier == D(104)
+    assert result.fighters["player"].barrier == D(52)
     assert "luminar_state" not in result.fighters["player"].path_state
     assert result.fighters["player"].action_use_counts[art_id] == 1
     restored = decode(encode(result), result.id, result.ruleset, result.version)
     restored_action = restored.player_actions[art_id]
     assert restored_action.target_barrier_coefficient == D("0.90")
     assert restored_action.self_barrier_coefficient == D("0.45")
-    assert restored.fighters["player"].barrier == D(51)
-    assert restored.fighters["ally"].barrier == D(103)
+    assert restored.fighters["player"].barrier == D(52)
+    assert restored.fighters["ally"].barrier == D(104)
     assert act(restored, art_id, target_id="ally") is restored
 
     self_targeted = _battle("luminar", "guardiao", (art_id,))
@@ -474,8 +474,8 @@ def test_egide_compartilhada_applies_two_barriers_once_and_self_target_gets_only
     self_result = act(self_targeted, art_id, target_id="player")
     self_events = [event for event in self_result.events if event.action == art_id]
     assert len(self_events) == 1
-    assert self_events[0].barrier_value == D(103)
-    assert self_result.fighters["player"].barrier == D(103)
+    assert self_events[0].barrier_value == D(104)
+    assert self_result.fighters["player"].barrier == D(104)
 
 
 def test_egide_compartilhada_generates_julgamento_when_fulgor_is_absent():

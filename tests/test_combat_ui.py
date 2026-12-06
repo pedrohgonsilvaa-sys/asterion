@@ -59,7 +59,7 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
 
     narration = pick_variant(PERSISTENT_NARRATION["dog_cinereo"], "combat", view.activity_id)
     assert screen.text.startswith(
-        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
+        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>16/16</code>\n" + "🟩" * 10
     )
     assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text
     # Estado A (pareamento): sem Histórico e sem Turno.
@@ -581,7 +581,7 @@ def _combat_view_with_consumables(item_ids, *, screen=None, selected_item=None, 
         1,
         None,
     )
-    state.fighters["player"].hp = Decimal("300")
+    state.fighters["player"].hp = Decimal("20")
     options = combat_consumable_options(state, item_ids, budget_limit=3)
     activity_id = uuid4()
     return CombatView(

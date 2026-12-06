@@ -35,6 +35,7 @@ def _combat():
     state.fighters["player"].stats = Stats(D("1000"), D("100"), D("0"), D("100"))
     state.fighters["player"].hp = D("400")
     state.fighters["enemy"].stats = Stats(D("1000"), D("100"), D("0"), D("50"))
+    state.fighters["enemy"].hp = D("1000")
     return state
 
 
@@ -46,7 +47,7 @@ def test_dot_damage_uses_half_effective_defense_and_no_rng():
     snapshots = [D("100"), D("120")]
     low_def = dot_damage(snapshots, D("0.12"), D("0"), 1)
     defended = dot_damage(snapshots, D("0.12"), D("100"), 1)
-    assert low_def == 26
+    assert low_def == 27
     assert 0 < defended < low_def
     assert dot_damage(snapshots, D("0.12"), D("100"), 1) == defended
 

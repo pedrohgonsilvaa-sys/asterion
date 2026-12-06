@@ -12,8 +12,10 @@ from decimal import ROUND_CEILING, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, loca
 from hashlib import sha256
 from typing import Any
 
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment import assignment_for_item_slot
+from asterion.domain.growth import growth, point_secondary_scale
+from asterion.domain.rounding import ceil_int, game_ceil
 
 D = Decimal
 
@@ -39,7 +41,8 @@ ECONOMY_SW = {
     "Artefato": 2,
     "2H": 3,
 }
-ENHANCEMENT_BASE = (30, 60, 100, 160, 240, 340)
+# Baseline v2.0 (escala FINAL §2.8): Base[Grau] do Aprimoramento.
+ENHANCEMENT_BASE = (3, 6, 10, 16, 24, 34)
 ENHANCEMENT_RARITY_COST = {
     "Comum": D("1.00"),
     "Raro": D("1.05"),
@@ -187,8 +190,10 @@ SECONDARY_POOLS = {
     "Acessório": ("HP", "ATQ", "AGI", "PER", "CRIT", "Esquiva"),
     "Artefato": ("HP", "ATQ", "DEF", "PER", "CRIT", "Bloqueio"),
 }
+# Baseline v2.0 (escala FINAL §2.5): secundárias planas HP/ATQ/DEF/AGI; as de
+# ponto percentual (PER, CRIT, Esquiva, Bloqueio) não mudam.
 SECONDARY_SCALE = {
-    "HP": D("8.5"), "ATQ": D("1.35"), "DEF": D("2.30"), "AGI": D("3.00"),
+    "HP": D("5.5"), "ATQ": D("0.86"), "DEF": D("1.5"), "AGI": D("2.25"),
     "PER": D("0.80"), "CRIT": D("0.67"), "Esquiva": D("0.33"),
     "Bloqueio": D("0.95"),
 }
@@ -240,7 +245,7 @@ def enhancement_crown_cost(item_level: int, item_slot: str, rarity: str, target_
         * ENHANCEMENT_RARITY_COST[rarity]
         * ENHANCEMENT_STEP_FACTOR[target_level - 1]
     )
-    return round_10(amount)
+    return ceil_int(amount)
 
 
 def enhancement_fragment_cost(item_slot: str, target_level: int) -> int:
@@ -359,7 +364,7 @@ def reroll_crown_cost(item_level: int, current_count: int) -> int:
     if isinstance(current_count, bool) or not isinstance(current_count, int) or current_count < 0:
         raise EquipmentModificationError("Invalid reroll count.")
     factors = (D("0.50"), D("0.75"), D("1.00"), D("1.50"), D("2.00"))
-    return round_10(D(crowns_per_level(item_level)) * factors[min(current_count, 4)])
+    return ceil_crowns(factors[min(current_count, 4)], item_level)
 
 
 def _secondary_names(secondaries: Sequence[Mapping[str, Any] | tuple[str, Any]]) -> tuple[str, ...]:
@@ -424,9 +429,12 @@ def reroll_secondary(
     slot = _item_slot(item_slot)
     with localcontext() as ctx:
         ctx.prec = 50
-        g = D(4) ** (D(item_level - 60) / D(59))
         budget = D(SLOT_WEIGHTS[slot]) * (RARITY_MULT[rarity] - D(1)) / D(len(names))
-        scale = g.sqrt() if attribute in POINT_ATTRIBUTES else g
+        scale = (
+            point_secondary_scale(item_level)
+            if attribute in POINT_ATTRIBUTES
+            else growth(item_level)
+        )
         raw = budget * SECONDARY_SCALE[attribute] * scale
         if attribute in POINT_ATTRIBUTES:
             magnitude = max(
@@ -434,7 +442,7 @@ def reroll_secondary(
                 (raw / D("0.25")).quantize(D(1), rounding=ROUND_HALF_EVEN) * D("0.25"),
             )
         else:
-            magnitude = raw.quantize(D(1), rounding=ROUND_HALF_UP)
+            magnitude = game_ceil(raw)
     return {"attribute": attribute, "value": str(magnitude)}
 
 

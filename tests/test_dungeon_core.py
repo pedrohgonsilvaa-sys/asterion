@@ -22,7 +22,7 @@ def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
             for _, level, category in enemy_rewards(ordinal)
         )
         for ordinal in range(1, 6)
-    ] == [80, 160, 230, 180, 550]
+    ] == [2, 4, 5, 4, 11]
     assert (
         sum(
             sum(
@@ -31,11 +31,11 @@ def test_stable_crypt_xp_crowns_and_internal_enemy_xp_are_audited():
             )
             for ordinal in range(1, 6)
         )
-        == 1200
+        == 26
     )
-    assert dungeon_completion_xp(6, "stable") == 3400
-    assert dungeon_completion_xp(6, "stable", first_clear=True) == 5440
-    assert dungeon_crowns(6, "stable") == 150
+    assert dungeon_completion_xp(6, "stable") == 65
+    assert dungeon_completion_xp(6, "stable", first_clear=True) == 104
+    assert dungeon_crowns(6, "stable") == 16
 
 
 def test_reward_rolls_are_seeded_and_pity_boundaries_are_deterministic():

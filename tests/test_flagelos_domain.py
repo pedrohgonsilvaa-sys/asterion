@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from asterion.domain import flagelos as fl
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.professions import MATERIAL_NAMES
 from asterion.domain.veu_bestiary import ActionKind
 
@@ -201,7 +201,7 @@ def test_rankings_metrics_and_tie_breaks():
 def test_base_reward_uses_global_conventions():
     for level in (10, 20, 30, 40, 50, 60):
         bundle = fl.reward_bundle(level)
-        assert bundle.crowns == round_10(D("0.50") * crowns_per_level(level))
+        assert bundle.crowns == ceil_crowns(D("0.50"), level)
         assert (bundle.basics, bundle.fragments) == (3, 0)
     assert fl.reward_xp(10_000) == 800
     assert fl.RANKING_REWARDS == {1: (3, 3), 2: (2, 2), 3: (1, 1)}

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import Decimal
 from hashlib import sha256
 
+from asterion.domain.economy import ceil_crowns
+from asterion.domain.leveling import level_xp
+from asterion.domain.rounding import ceil_int
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 
 D = Decimal
@@ -143,25 +146,19 @@ def dungeon_completion_xp(
 ) -> int:
     profile = DIFFICULTIES[difficulty]
     h = D("0.905903") + D("0.094097") * reference_level
-    xp_requirement = D(4000 + 750 * reference_level + 43 * reference_level**2)
-    xp_requirement = (xp_requirement / D(100)).quantize(D(1), rounding=ROUND_HALF_EVEN) * D(100)
+    xp_requirement = D(level_xp(reference_level))
     xp_per_hour = xp_requirement / h
     raw = xp_per_hour * profile.duration_minutes / D(60) * profile.efficiency
     if first_clear:
         raw *= D("1.60")
     if legacy_factor is not None:
         raw *= legacy_factor
-    return int((raw / D(10)).quantize(D(1), rounding=ROUND_HALF_EVEN) * 10)
+    return ceil_int(raw)
 
 
 def dungeon_crowns(reference_level: int, difficulty: str) -> int:
     profile = DIFFICULTIES[difficulty]
-    base = int(
-        ((D(100) + D(15) * reference_level) / D(10)).quantize(D(1), rounding=ROUND_HALF_EVEN) * 10
-    )
-    return int(
-        ((D(base) * profile.crowns_factor) / D(10)).quantize(D(1), rounding=ROUND_HALF_EVEN) * 10
-    )
+    return ceil_crowns(profile.crowns_factor, reference_level)
 
 
 def roll_weighted(seed: str, purpose: str, bands: tuple[tuple[int, str], ...]) -> str:

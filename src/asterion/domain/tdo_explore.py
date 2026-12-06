@@ -8,8 +8,10 @@ sorteio. Nada aqui toca banco: persistência fica na camada de aplicação.
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from hashlib import sha256
+
+from asterion.domain.rounding import ceil_int
 
 REFUGIO_LOCATION_ID = "tdo.location.refugio_do_ocaso"
 ROAD_LOCATION_ID = "tdo.location.estrada_das_cinzas"
@@ -67,11 +69,7 @@ def discovery_xp(
 ) -> int:
     """``FixedPercentXP(min(referência, nível), 2,5%)``; ``level_xp`` é XP(n) do GDD 49.7."""
     effective = min(reference_level, player_level)
-    return int(
-        (Decimal(level_xp(effective)) * DISCOVERY_XP_PERCENT).quantize(
-            Decimal(1), rounding=ROUND_HALF_UP
-        )
-    )
+    return ceil_int(Decimal(level_xp(effective)) * DISCOVERY_XP_PERCENT)
 
 
 def explore_cooldown_remaining(

@@ -280,8 +280,8 @@ def test_uncommon_equipment_rarity_boundaries(draw, expected, monkeypatch):
 
 
 def test_uncommon_global_xp_and_crowns_factors():
-    assert enemy_xp(3, "uncommon", player_level=3) == 370
-    assert crowns(3, "uncommon") == 10
+    assert enemy_xp(3, "uncommon", player_level=3) == 9
+    assert crowns(3, "uncommon") == 2
 
 
 def test_tdo_material_pools_match_v1016_regional_authority():
@@ -854,7 +854,7 @@ async def test_charneca_resource_economy_and_inventory_delivery(database, monkey
             select(Character).where(Character.telegram_id == actor)
         )
         assert character.vigor == 3
-        assert character.crowns == 20
+        assert character.crowns == 2
         assert await session.scalar(
             select(func.sum(MaterialStack.quantity)).where(
                 MaterialStack.character_id == character.id,
@@ -884,8 +884,8 @@ async def test_charneca_resource_without_vigor_pays_half_economy(database, monke
         character = await session.scalar(
             select(Character).where(Character.telegram_id == actor)
         )
-        # Vigor 0 não bloqueia: Coroas ×0,5 (20 -> 10) e o material tem chance ×0,5.
-        assert (character.vigor, character.crowns) == (0, 10)
+        # Vigor 0 não bloqueia: Coroas ×0,5 (2 -> 1) e o material tem chance ×0,5.
+        assert (character.vigor, character.crowns) == (0, 1)
         assert await session.scalar(
             select(func.count(MaterialStack.id)).where(
                 MaterialStack.character_id == character.id
@@ -939,7 +939,7 @@ async def test_charneca_unique_discovery_rewards_and_reveals_are_idempotent(data
             (attempt.progress or {}).get("settled")
             for attempt in (brazier_attempt, crypt_attempt, wind_attempt, atmosphere_attempt)
         )
-        assert character.xp == 1425
+        assert character.xp == 30
         assert await session.scalar(
             select(func.count(Brazier.id)).where(
                 Brazier.character_id == character.id,
@@ -1108,7 +1108,7 @@ async def test_charneca_exploration_combat_uses_only_thematic_economy(database, 
             )
         ).all()
         assert character.vigor == 99
-        assert character.crowns == 20
+        assert character.crowns == 3
         assert len([row for row in components if row.kind == "material"]) == 2
         assert all(
             row.item_id
@@ -1191,7 +1191,7 @@ async def test_p2_codex_entry_does_not_consume_explore_stone_unique(database, mo
         attempt = await session.scalar(
             select(ExplorationAttempt).where(ExplorationAttempt.id == first.attempt_id)
         )
-        assert character.xp == 193
+        assert character.xp == 4
         attempt.created_at = datetime.now(UTC) - timedelta(minutes=6)
         # Bloco C: so resta o anti-spam tecnico de 3 s.
         throttle = await session.scalar(select(CharacterActionThrottle))
@@ -1277,8 +1277,8 @@ async def test_charneca_uncommon_and_common_hunt_settlement(database, monkeypatc
             "material.tdo.residuo_ocaso",
         }
         assert not any(row.kind == "catalyst" for row in components)
-        assert any(row.kind == "xp" and row.quantity == 370 for row in components)
-        assert any(row.kind == "crowns" and row.quantity == 10 for row in components)
+        assert any(row.kind == "xp" and row.quantity == 9 for row in components)
+        assert any(row.kind == "crowns" and row.quantity == 2 for row in components)
 
         deer_miss = await add_context("cervo_escoriado", "common", 4, "deer-miss")
         await service._settle_hunt(session, character, deer_miss, uuid4())

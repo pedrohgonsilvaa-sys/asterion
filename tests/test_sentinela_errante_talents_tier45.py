@@ -173,7 +173,7 @@ def test_pele_endurecida_reduces_only_errante_dot_ticks_by_eight_percent():
         state.order = ("player", "enemy-0")
         state.turn_index = 0
         state.dot_states[state.fighters["player"].id] = [
-            DotState("poison", 1, 2, D(100), state.fighters["enemy-0"].id)
+            DotState("poison", 1, 2, D(1000), state.fighters["enemy-0"].id)
         ]
         _end_turn(state)
         event = next(event for event in state.mechanic_events if event.action == "dot:poison:tick")
@@ -183,7 +183,7 @@ def test_pele_endurecida_reduces_only_errante_dot_ticks_by_eight_percent():
     protected = tick((PELE,))
     assert baseline > protected > 0
     assert protected == int(
-        (D(baseline) * D("0.92")).to_integral_value(rounding="ROUND_FLOOR")
+        (D(baseline) * D("0.92")).to_integral_value(rounding="ROUND_CEILING")
     )
 
 

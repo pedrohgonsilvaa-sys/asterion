@@ -506,7 +506,9 @@ def test_golpe_de_rechaco_resolves_145_percent_with_snapshot_per_and_shared_caps
         D(100), D("1.45"), D(100), 34, penetration=expected_per
     )
     if final_bonus:
-        expected = int(D(expected) * (D(1) + final_bonus))
+        expected = int(
+            (D(expected) * (D(1) + final_bonus)).to_integral_value(rounding="ROUND_CEILING")
+        )
 
     assert event.calculated_damage == expected
     assert event.path_per_bonus == (D(10) if retaliation else D(0))

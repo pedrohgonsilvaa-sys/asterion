@@ -216,8 +216,8 @@ def test_veredito_ardente_does_not_apply_without_julgamento_or_on_rejected_actio
 @pytest.mark.parametrize(
     ("target_hp", "expected_multiplier", "expected_heal"),
     (
-        (D("399.9"), D("1.05"), D(73)),
-        (D(400), D("1.05"), D(73)),
+        (D("399.9"), D("1.05"), D(74)),
+        (D(400), D("1.05"), D(74)),
         (D("400.1"), D(1), D(70)),
     ),
 )
@@ -258,7 +258,7 @@ def test_cura_prudente_evaluates_each_aurora_guardia_recipient_independently():
 
     assert len(events) == 2
     assert {event.path_power_multiplier for event in events} == {D(1), D("1.05")}
-    assert {event.calculated_healing for event in events} == {D(55), D(57)}
+    assert {event.calculated_healing for event in events} == {D(55), D(58)}
     assert sum("luminar.cura_prudente" in event.path_triggers for event in events) == 1
 
 
@@ -343,7 +343,7 @@ def test_luminar_nv35_effects_coexist_across_damage_healing_and_expiration():
     healed = act(damage, LUZ, target_id=damage.fighters["ally-0"].id)
     heal_event = _events(healed, LUZ)[0]
     assert heal_event.path_power_multiplier == D("1.05")
-    assert heal_event.calculated_healing == D(73)
+    assert heal_event.calculated_healing == D(74)
     assert healed.fighters["player"].path_state["luminar_state"]["kind"] == "julgamento"
 
     first = act(healed, "attack", target_id=healed.fighters["enemy-0"].id)

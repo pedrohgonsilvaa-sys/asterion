@@ -23,11 +23,13 @@ from asterion.domain.chronicle_events import (
     next_chronicle_slot,
     next_occurrence,
 )
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.road import (
     CR01_O_COMPASSO,
     CREATURE_CATALOG,
     CreatureCombatantSpec,
     create_creature_party_combat,
+    road_enemy_stats,
 )
 from asterion.domain.world_events import EVENT_TIMEZONE, occurrence_key
 
@@ -173,7 +175,14 @@ def test_only_the_plena_phase_two_has_the_repetidor():
         ),
         player_level=10,
     )
-    assert add.stats.hp == reference.fighters["enemy"].stats.hp * D("0.30")
+    # Baseline v2.0: a escala 0,30 entra antes do ceil único (nunca sobre o inteiro).
+    repetidor = next(
+        item for item in CREATURE_CATALOG if item.creature_id == "creature.cr01.repetidor"
+    )
+    assert add.stats.hp == road_enemy_stats(
+        repetidor, 10, None, StatMultipliers(D("0.30"), D(1), D(1), D(1))
+    ).hp
+    assert reference.fighters["enemy"].stats.hp > add.stats.hp
 
 
 def test_versions_screen_offers_one_button_per_open_version():

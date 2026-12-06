@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.professions import (
     FRAGMENT_I,
     FRAGMENT_V,
@@ -217,5 +217,5 @@ def validate_promo_entry(
 
 
 def promo_crowns(c_multiplier: str, level: int) -> int:
-    """§49.0: one round_10 after the multiplication."""
-    return round_10(Decimal(c_multiplier) * crowns_per_level(level))
+    """Baseline v2.0: one ceil after the multiplication (``ceil(fator × C)``)."""
+    return ceil_crowns(Decimal(c_multiplier), level)

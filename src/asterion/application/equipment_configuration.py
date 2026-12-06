@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_FLOOR, Decimal
+from decimal import Decimal
 from fractions import Fraction
 from uuid import UUID
 
@@ -16,6 +16,7 @@ from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     item_snapshot_from_persisted,
 )
+from asterion.domain.rounding import game_ceil
 from asterion.domain.talents import (
     TALENT_DEFINITIONS,
     TalentSelectionError,
@@ -162,7 +163,7 @@ def reconcile_character_hp(
     new_max_hp = stats.hp
     old_max_hp = D(character.max_hp)
     old_hp = D(character.hp)
-    whole_old_hp = old_hp.to_integral_value(rounding=ROUND_FLOOR)
+    whole_old_hp = game_ceil(old_hp)
     if old_max_hp <= 0:
         raise EquipmentConfigurationError("Character has invalid persisted maximum HP.")
     if new_max_hp == old_max_hp:
@@ -173,7 +174,7 @@ def reconcile_character_hp(
     else:
         new_hp = max(
             D(1),
-            _floor_scaled_hp(old_hp, new_max_hp, old_max_hp),
+            _ceil_scaled_hp(old_hp, new_max_hp, old_max_hp),
         )
     character.max_hp = new_max_hp
     character.hp = min(new_hp, new_max_hp)
@@ -184,7 +185,7 @@ def hp_after_equipment_change(character: Character, new_max_hp: Decimal) -> Deci
     """Return whole-point HP after an effective equipment change, without mutating the row."""
     old_max_hp = D(character.max_hp)
     old_hp = D(character.hp)
-    whole_old_hp = old_hp.to_integral_value(rounding=ROUND_FLOOR)
+    whole_old_hp = game_ceil(old_hp)
     if old_max_hp <= 0:
         raise EquipmentConfigurationError("Character has invalid persisted maximum HP.")
     if whole_old_hp <= 0:
@@ -195,14 +196,15 @@ def hp_after_equipment_change(character: Character, new_max_hp: Decimal) -> Deci
         D(new_max_hp),
         max(
             D(1),
-            _floor_scaled_hp(old_hp, D(new_max_hp), old_max_hp),
+            _ceil_scaled_hp(old_hp, D(new_max_hp), old_max_hp),
         ),
     )
 
 
-def _floor_scaled_hp(hp: Decimal, new_max_hp: Decimal, old_max_hp: Decimal) -> Decimal:
+def _ceil_scaled_hp(hp: Decimal, new_max_hp: Decimal, old_max_hp: Decimal) -> Decimal:
+    """Baseline v2.0: ``ceil(HP × novo máximo / máximo antigo)`` (corte na 9ª casa)."""
     exact_ratio = Fraction(hp) * Fraction(new_max_hp) / Fraction(old_max_hp)
-    return D(exact_ratio.numerator // exact_ratio.denominator)
+    return game_ceil(D(exact_ratio.numerator) / D(exact_ratio.denominator))
 
 
 async def _load_talent_choices(

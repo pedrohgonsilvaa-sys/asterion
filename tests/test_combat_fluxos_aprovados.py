@@ -16,10 +16,10 @@ from asterion.domain.road import CREATURES, create_road_combat, creature_for
 D = Decimal
 
 
-def _road(creature=None):
+def _road(creature=None, level=7):
     return create_road_combat(
-        uuid4(), "Oblek", "sentinela", "remanescente", D(2000), creature or CREATURES[0], 7,
-        None, player_level=7,
+        uuid4(), "Oblek", "sentinela", "remanescente", D(2000), creature or CREATURES[0], level,
+        None, player_level=level,
     )
 
 
@@ -92,7 +92,8 @@ def test_enemy_acting_twice_across_turns_is_explained_by_initiative():
     # Mariposa de Brasa (variante ágil): na rodada 1 o jogador abre; da rodada 2 em
     # diante a iniciativa é recalculada pela Agilidade e ela age primeiro. São duas
     # oportunidades legítimas, não o mesmo golpe resolvido duas vezes.
-    combat = _road(creature_for("mariposa_brasa"))
+    # Baseline v2.0: no Nv.7 a AGI empata (7 × 7); no Nv.5 a Mariposa é mais ágil.
+    combat = _road(creature_for("mariposa_brasa"), level=5)
     combat = act(combat, "defend")
     enemy_events = [e for e in combat.events if e.actor == "enemy" and not e.internal]
     assert len({e.action_instance_id or e.sequence for e in enemy_events}) == len(enemy_events)
@@ -199,5 +200,6 @@ def test_history_of_enemy_only_turn_keeps_the_player_attack_of_the_previous_turn
     )
     player_damage = next(e.damage for e in combat.events if e.actor == "player")
     history = _history(combat)
-    assert f"{player.name} causou <b>{player_damage} de dano.</b>" in history
+    # Aceita o golpe crítico ("dano!") e o normal ("dano."): o crítico é sorteado.
+    assert f"{player.name} causou <b>{player_damage} de dano" in history
     assert "57 de dano" in history

@@ -1,6 +1,6 @@
 from copy import deepcopy
 from dataclasses import replace
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 import pytest
@@ -62,10 +62,10 @@ def _spider_combat(variant: str | None = None):
 
 def test_global_category_and_archetype_multipliers_are_explicit():
     assert {key: value.values() for key, value in CATEGORY.items()} == {
-        "common": (D("0.70"), D("0.82"), D("0.90"), D("0.95")),
-        "uncommon": (D("0.85"), D("0.90"), D("0.95"), D("1.00")),
-        "elite": (D("1.50"), D("1.05"), D("1.05"), D("1.02")),
-        "boss": (D("2.20"), D("1.10"), D("1.10"), D("1.00")),
+        "common": (D("1.00"), D("1.75"), D("0.90"), D("0.95")),
+        "uncommon": (D("1.10"), D("1.75"), D("0.95"), D("1.00")),
+        "elite": (D("1.50"), D("1.50"), D("1.05"), D("1.02")),
+        "boss": (D("2.00"), D("1.50"), D("1.10"), D("1.00")),
     }
     assert {key: value.values() for key, value in ARCHETYPE.items()} == {
         "balanced": (D(1), D(1), D(1), D(1)),
@@ -85,29 +85,29 @@ def test_global_category_and_archetype_multipliers_are_explicit():
 
 def test_enemy_xp_and_crowns_use_explicit_category_multipliers():
     assert [enemy_xp(1, category) for category in ("common", "uncommon", "elite", "boss")] == [
-        240,
-        320,
-        660,
-        1440,
+        6,
+        9,
+        17,
+        36,
     ]
     assert [enemy_xp(3, category) for category in ("common", "uncommon", "elite", "boss")] == [
-        280,
-        370,
-        760,
-        1670,
+        7,
+        9,
+        18,
+        38,
     ]
     assert enemy_xp(3, "uncommon", player_level=6) < enemy_xp(3, "uncommon")
     assert [crowns(1, category) for category in ("common", "uncommon", "elite", "boss")] == [
-        10,
-        10,
-        30,
-        70,
+        1,
+        1,
+        3,
+        7,
     ]
     assert [crowns(3, category) for category in ("common", "uncommon", "elite", "boss")] == [
-        10,
-        10,
-        40,
-        90,
+        1,
+        2,
+        4,
+        9,
     ]
     with pytest.raises(KeyError):
         enemy_xp(1, "unclassified")
@@ -234,7 +234,7 @@ def test_spider_damage_affinity_changes_only_corresponding_dot_tick(kind, coeffi
     )
     expected_modified = max(
         1,
-        int((D(expected_normal) * modifier).to_integral_value(rounding=ROUND_FLOOR)),
+        int((D(expected_normal) * modifier).to_integral_value(rounding=ROUND_CEILING)),
     )
     _end_turn(state)
     assert spider.hp == D("100000") - expected_modified

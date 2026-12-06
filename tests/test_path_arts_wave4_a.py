@@ -1,4 +1,4 @@
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from uuid import UUID
 
 from asterion.domain.arts import (
@@ -102,17 +102,17 @@ def test_ultima_muralha_applies_one_fortified_barrier_to_each_living_ally():
 
     events = _events(result, art_id)
     assert {event.target for event in events} == {"player", "ally-a"}
-    # Fortaleza's +10% barrier applies once to each target: floor(100*.65*1.10).
-    assert all(event.barrier_value == D(71) for event in events)
+    # Fortaleza's +10% barrier applies once to each target: ceil(100*.65*1.10).
+    assert all(event.barrier_value == D(72) for event in events)
     assert all(event.barrier_duration == 2 for event in events)
     assert all(event.barrier_applied_source for event in events)
-    assert result.fighters["player"].barrier == D(71)
-    assert result.fighters["ally-a"].barrier == D(71)
+    assert result.fighters["player"].barrier == D(72)
+    assert result.fighters["ally-a"].barrier == D(72)
     assert result.fighters["ally-b"].barrier == D(0)
     assert result.fighters["player"].cooldowns[art_id] > 0
     restored = decode(encode(result), result.id, result.ruleset, result.version)
-    assert restored.fighters["player"].barrier == D(71)
-    assert restored.fighters["ally-a"].barrier == D(71)
+    assert restored.fighters["player"].barrier == D(72)
+    assert restored.fighters["ally-a"].barrier == D(72)
     assert (
         restored.fighters["player"].cooldowns[art_id]
         == result.fighters["player"].cooldowns[art_id]
@@ -172,7 +172,7 @@ def test_ceifa_uses_target_hp_snapshot_and_adds_ten_crit_points_at_forty_percent
         )
         assert event.calculated_damage == int(
             (D(base_damage) * (D(1) + expected_sentenca)).to_integral_value(
-                rounding=ROUND_FLOOR
+                rounding=ROUND_CEILING
             )
         )
 
@@ -215,7 +215,7 @@ def test_colapso_preparado_counts_distinct_live_normal_effects_not_stacks():
         opportunism = D("0.08") if expected_multiplier > 1 else D(0)
         expected_damage = int(
             (D(raw_damage) * (D(1) + opportunism)).to_integral_value(
-                rounding=ROUND_FLOOR
+                rounding=ROUND_CEILING
             )
         )
         assert event.path_final_damage_bonus == opportunism

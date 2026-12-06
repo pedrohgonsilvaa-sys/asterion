@@ -20,7 +20,7 @@ from asterion.application.equipment_configuration import (
     resolve_character_combat_stats,
 )
 from asterion.application.guild_works import character_work_levels
-from asterion.domain.economy import crowns_per_level
+from asterion.domain.economy import respec_cost as respec_crown_cost
 from asterion.domain.guild_works import discounted
 from asterion.domain.talents import (
     IMPLEMENTED_TALENT_LEVELS,
@@ -87,7 +87,7 @@ class TalentView:
 
     @property
     def respec_cost(self) -> int:
-        return discounted(2 * crowns_per_level(self.level), self.respec_discount)
+        return discounted(respec_crown_cost(self.level), self.respec_discount)
 
     @property
     def talents(self) -> tuple[TalentDefinition, ...]:
@@ -181,7 +181,7 @@ class TalentService:
             if not rows:
                 raise TalentMutationRejected(TalentMutationCode.NOTHING_TO_RESPEC)
             cost = discounted(
-                2 * crowns_per_level(character.level),
+                respec_crown_cost(character.level),
                 (await character_work_levels(session, character.id)).respec_discount,
             )
             if character.crowns < cost:

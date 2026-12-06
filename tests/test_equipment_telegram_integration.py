@@ -11,6 +11,7 @@ from asterion.application.inventory import InventoryService
 from asterion.application.world import WorldService
 from asterion.bot.equipment_handlers import equipment_router
 from asterion.bot.world_handlers import world_router
+from asterion.domain.combat_math import resolve_combat_stats
 from asterion.domain.equipment import EquipmentSlot
 from asterion.infrastructure.db.models import (
     Character,
@@ -166,7 +167,7 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
     assert "🔵 <b>Raridade</b> · <code>Raro</code>" in screen.text
     assert "🔗 <b>Vínculo</b> · <code>Vinculado</code>" in screen.text
     assert "Nível do Item" not in screen.text
-    assert "❤️ <b>HP</b> · <code>+12.24</code>" in screen.text
+    assert "❤️ <b>HP</b> · <code>+13</code>" in screen.text
     assert "🎯 <b>Precisão</b> · <code>+0.255%</code>" in screen.text
     assert [button.text for button in _buttons(screen)] == [
         "🔄 Trocar",
@@ -179,7 +180,10 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
 
     # Trocar abre a seleção; o botão com o nome equipa direto, sem abrir o detalhe.
     character_before, _ = await _equipped_state(database, actor)
-    hp_before = character_before.max_hp
+    # Baseline 2.0: o seed guarda o HP antigo (702); compara com o máximo sem equipamento.
+    hp_before = resolve_combat_stats(
+        character_before.character_class, character_before.level, character_before.race
+    ).hp
     screen = await _click(dispatcher, telegram, swap_callback, actor=actor, update_id=9105)
     assert "🔵 <b>Elmo de Cinzas +1</b>" in screen.text
     assert [button.text for button in _buttons(screen)] == [

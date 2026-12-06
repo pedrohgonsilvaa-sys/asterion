@@ -1,10 +1,11 @@
 """Regras puras do Vigor (decisão do autor de 2026-11-30; ver SOURCE_AUTHORITY.md)."""
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from hashlib import sha256
 from typing import Any
 
-from asterion.domain.combat_math import class_stats
+from asterion.domain.growth import growth_with_base
+from asterion.domain.rounding import ceil_int
 
 # Toda ação (Caçada, Desbravar, Explorar, Masmorra, Evento Mundial, PvP, Flagelos)
 # custa 1 Vigor. O valor da Masmorra é provisório e será rebalanceado depois.
@@ -21,18 +22,44 @@ VIGOR_DROP_CHANCE_PENALTY_FACTOR = VIGOR_PENALTY_FACTOR
 MAX_VIGOR_HP_DIVISOR = 27
 MAX_VIGOR_AGI_DIVISOR = 9
 
+# Tabela antiga congelada (escala FINAL §2.6): o Vigor ficou desacoplado da
+# Classe da Baseline v2.0. HP/ATQ/DEF/AGI da Classe no Nv.60 da Baseline v1.0.
+VIGOR_CLASS_60 = {
+    "sentinela": (2808, 368, 324, 276),
+    "errante": (2470, 424, 282, 330),
+    "vigia": (2522, 420, 288, 321),
+    "tecelao": (2418, 436, 273, 300),
+    "oraculo": (2574, 400, 291, 309),
+    "luminar": (2678, 384, 309, 288),
+}
+VIGOR_GROWTH_BASE = 4
+
 # Regeneração: +1 Vigor a cada 600 s (10 min), igual para todos.
 BASE_REGEN_INTERVAL_SECONDS = 600
 
 
-def max_vigor_for(character_class: str, level: int) -> int:
-    """Vigor máximo: round(HP base / 27 + AGI base / 9), ROUND_HALF_UP, sem equipamento.
+def _frozen_class_hp_agility(character_class: str, level: int) -> tuple[Decimal, Decimal]:
+    """HP e AGI da tabela congelada, com ``round_half_up`` por atributo (como antes)."""
+    hp60, _, _, agility60 = VIGOR_CLASS_60[character_class]
+    g = growth_with_base(level, VIGOR_GROWTH_BASE)
+    with localcontext() as ctx:
+        ctx.prec = 50
+        return tuple(
+            (Decimal(value) * g).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+            for value in (hp60, agility60)
+        )
 
-    HP e AGI base vêm de ``class_stats`` (sem raça, equipamento, caminho ou talentos).
+
+def max_vigor_for(character_class: str, level: int) -> int:
+    """Vigor máximo: ceil(HP / 27 + AGI / 9) sobre a tabela antiga congelada.
+
+    Sem raça, equipamento, Caminho ou Talentos (escala FINAL §2.6).
     """
-    stats = class_stats(character_class, level)
-    value = stats.hp / MAX_VIGOR_HP_DIVISOR + stats.agility / MAX_VIGOR_AGI_DIVISOR
-    return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    hp, agility = _frozen_class_hp_agility(character_class, level)
+    with localcontext() as ctx:
+        ctx.prec = 50
+        value = hp / MAX_VIGOR_HP_DIVISOR + agility / MAX_VIGOR_AGI_DIVISOR
+        return ceil_int(value)
 
 
 def regen_interval(character: Any = None) -> int:
@@ -52,7 +79,7 @@ def vigor_scaled(amount: int, penalized: bool) -> int:
     """Coroas (ou outro valor) com Vigor insuficiente: ×0,5, arredondando para cima."""
     if not penalized:
         return amount
-    return int((Decimal(amount) * VIGOR_PENALTY_FACTOR).quantize(Decimal(1), ROUND_HALF_UP))
+    return ceil_int(Decimal(amount) * VIGOR_PENALTY_FACTOR)
 
 
 def vigor_keep_drop(seed: str, key: str, penalized: bool) -> bool:

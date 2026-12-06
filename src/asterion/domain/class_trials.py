@@ -3,7 +3,8 @@
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from functools import cache
 from typing import Any
 from uuid import uuid4
 
@@ -27,12 +28,20 @@ from asterion.domain.combat import (
     CombatEvent,
     Fighter,
 )
-from asterion.domain.combat_math import CURRENT_COMBAT_RULESET, CombatStats
+from asterion.domain.combat_math import (
+    CURRENT_COMBAT_RULESET,
+    LEGACY_GROWTH_BASE,
+    NEUTRAL_60,
+    CombatStats,
+    growth,
+    growth_with_base,
+)
 from asterion.domain.path_arts import (
     AGOUREIRO_CONDENACAO_CHAIN,
     CARRASCO_MARCA_DA_MORTE_CHAIN,
     path_player_actions,
 )
+from asterion.domain.rounding import game_ceil
 
 TRIAL_IDS_BY_CLASS = {
     "sentinela": "trial.sentinela.guarda",
@@ -174,6 +183,102 @@ LUMINAR_ENEMY_ACTIONS = {
         "trial.luminar.recuperacao_prioridade",
     ),
 }
+
+
+# Escala v1.0.0 (seção E.2 de docs/balance/ASTERION_ESCALA_PENDENCIAS_APROVACAO_2026-12-05.md,
+# Proposta A, aprovada em 2026-12-05): os valores do TDO v1.0.12 foram desenhados na curva
+# antiga. Cada atributo do inimigo vira ``ceil(valor × Comum_nova(10) / Comum_antiga(10))``,
+# a mesma regra dos Flagelos (§2.12). O aliado do Luminar (não é criatura) usa a razão do
+# personagem médio: ``K_novo(10) / K_antigo(10)``.
+TRIAL_LEVEL = 10
+# Baseline v1.0 (curva antiga): K(60) da criatura e a Comum antiga (HP/ATQ/DEF/AGI).
+LEGACY_NEUTRAL_60 = (
+    Decimal(7735) / 3, Decimal(1216) / 3, Decimal("294.5"), Decimal(304),
+)
+LEGACY_COMMON = (Decimal("0.70"), Decimal("0.82"), Decimal("0.90"), Decimal("0.95"))
+
+
+@cache
+def _trial_scale_ratios(kind: str) -> tuple[Decimal, ...]:
+    # Import tardio: road importa este módulo.
+    from asterion.domain.road import CATEGORY
+
+    with localcontext() as ctx:
+        ctx.prec = 50
+        new_growth = growth(TRIAL_LEVEL)
+        old_growth = growth_with_base(TRIAL_LEVEL, LEGACY_GROWTH_BASE)
+        new_common = CATEGORY["common"].values() if kind == "common" else (Decimal(1),) * 4
+        old_common = LEGACY_COMMON if kind == "common" else (Decimal(1),) * 4
+        return tuple(
+            (Decimal(new) * new_growth * new_mult) / (old * old_growth * old_mult)
+            for new, new_mult, old, old_mult in zip(
+                NEUTRAL_60, new_common, LEGACY_NEUTRAL_60, old_common, strict=True
+            )
+        )
+
+
+def scale_trial_values(
+    hp: Decimal, attack: Decimal, defense: Decimal, agility: Decimal, *, kind: str = "common"
+) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """Converte HP/ATQ/DEF/AGI do TDO (curva antiga) para a escala nova, com ceil."""
+    ratios = _trial_scale_ratios(kind)
+    hp, attack, defense, agility = (
+        game_ceil(Decimal(value) * ratio)
+        for value, ratio in zip((hp, attack, defense, agility), ratios, strict=True)
+    )
+    return hp, attack, defense, agility
+
+
+# Escala v1.0.0 (seção G de docs/balance/ASTERION_ESCALA_PENDENCIAS_APROVACAO_2026-12-05.md,
+# aprovada em 2026-12-06): calibração por simulação (meta ~60-70% de vitória). Valores
+# ABSOLUTOS por Prova e estágio, aplicados depois da regra A. Os pares ATQ/HP/DEF são
+# fechados (a vitória é um degrau: 1 ponto de ATQ muda ~80% para ~20%); não mexa em um só.
+# Cada tupla lista, por inimigo ativo com ATQ > 0 (na ordem das entidades), os campos
+# alterados.
+TRIAL_TUNING: dict[tuple[str, int], tuple[dict[str, int], ...]] = {
+    ("sentinela", 1): ({"attack": 28},),
+    ("sentinela", 2): ({"attack": 21},),
+    ("sentinela", 3): ({"attack": 24},),
+    ("errante", 1): ({"attack": 33},),
+    ("errante", 2): ({"attack": 20},),
+    ("errante", 3): ({"hp": 82, "attack": 35},),
+    ("vigia", 1): ({"attack": 20, "defense": 13},),
+    ("vigia", 2): ({"attack": 24, "defense": 10},),
+    ("vigia", 3): ({"hp": 80, "attack": 15},),
+    ("tecelao", 1): ({"attack": 28},),
+    ("tecelao", 2): ({"attack": 14}, {"attack": 14}, {"attack": 15}),
+    ("tecelao", 3): ({"attack": 30},),
+    ("oraculo", 1): ({"attack": 24, "defense": 10},),
+    ("oraculo", 2): ({"attack": 25},),
+    ("oraculo", 3): ({"hp": 83},),
+    ("luminar", 1): ({"attack": 18},),
+    ("luminar", 2): ({"attack": 30},),
+    ("luminar", 3): ({"attack": 30},),
+}
+# Aliado do Luminar (HP 74 = HP do kit) nos estágios 1 e 3.
+LUMINAR_ALLY_TUNED_HP: Decimal | None = Decimal(74)
+
+
+def tune_trial_values(
+    trial: str,
+    stage: int,
+    index: int,
+    hp: Decimal,
+    attack: Decimal,
+    defense: Decimal,
+    agility: Decimal,
+) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """Aplica a calibração da seção G ao inimigo ativo ``index`` (só com ATQ > 0)."""
+    rows = TRIAL_TUNING.get((trial, stage), ())
+    if attack <= 0 or index >= len(rows):
+        return hp, attack, defense, agility
+    row = rows[index]
+    return (
+        Decimal(row.get("hp", hp)),
+        Decimal(row.get("attack", attack)),
+        Decimal(row.get("defense", defense)),
+        agility,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -341,6 +446,10 @@ def sentinel_stage_definition(
             ("trial.sentinela.golpe_guarda_treino", "trial.sentinela.martelo_anunciado")),
     }
     hp, attack, defense, agility, action_ids = stage_values[stage]
+    hp, attack, defense, agility = scale_trial_values(hp, attack, defense, agility)
+    hp, attack, defense, agility = tune_trial_values(
+        "sentinela", stage, 0, hp, attack, defense, agility
+    )
     entity = TrialEntityDefinition(
         entity_id=SENTINEL_ENTITY_IDS[stage],
         team="hostile",
@@ -518,6 +627,10 @@ def errante_stage_definition(
         ),
     }
     hp, attack, defense, agility, action_ids = stage_values[stage]
+    hp, attack, defense, agility = scale_trial_values(hp, attack, defense, agility)
+    hp, attack, defense, agility = tune_trial_values(
+        "errante", stage, 0, hp, attack, defense, agility
+    )
     entity = TrialEntityDefinition(
         entity_id=ERRANTE_ENTITY_IDS[stage],
         team="hostile",
@@ -699,6 +812,10 @@ def vigia_stage_definition(
             ("trial.vigia.disparo_protegido", "trial.vigia.disparo_exposto")),
     }
     hp, attack, defense, agility, action_ids = values[stage]
+    hp, attack, defense, agility = scale_trial_values(hp, attack, defense, agility)
+    hp, attack, defense, agility = tune_trial_values(
+        "vigia", stage, 0, hp, attack, defense, agility
+    )
     entity = TrialEntityDefinition(
         entity_id=VIGIA_ENTITY_IDS[stage],
         team="hostile",
@@ -885,6 +1002,15 @@ def tecelao_stage_definition(
              Decimal("100"), Decimal("90"), Decimal("90"),
              ("trial.tecelao.fio_de_pressao", "trial.tecelao.ruptura_anunciada")),
         )
+    active_index = -1
+    scaled_specs = []
+    for entity_id, team, turn_policy, hp, attack, defense, agility, action_ids in specs:
+        values = scale_trial_values(hp, attack, defense, agility)
+        if values[1] > 0:
+            active_index += 1
+            values = tune_trial_values("tecelao", stage, active_index, *values)
+        scaled_specs.append((entity_id, team, turn_policy, *values, action_ids))
+    specs = tuple(scaled_specs)
     entities = tuple(
         TrialEntityDefinition(
             entity_id=entity_id,
@@ -1059,6 +1185,10 @@ def oraculo_stage_definition(
             Decimal("95"), ORACULO_TRAINING_ACTIONS[3]),
     }
     _name, hp, attack, defense, agility, action_ids = specs[stage]
+    hp, attack, defense, agility = scale_trial_values(hp, attack, defense, agility)
+    hp, attack, defense, agility = tune_trial_values(
+        "oraculo", stage, 0, hp, attack, defense, agility
+    )
     entity = TrialEntityDefinition(
         entity_id=ORACULO_ENTITY_IDS[stage],
         team="hostile",
@@ -1194,6 +1324,13 @@ def create_oraculo_trial_combat(
     )
 
 
+def _luminar_ally_values() -> tuple[Decimal, Decimal]:
+    hp, _attack, defense, _agility = scale_trial_values(
+        Decimal(480), Decimal(0), Decimal(80), Decimal(0), kind="neutral"
+    )
+    return hp, defense
+
+
 def luminar_stage_definition(
     stage: int, *, allowed_art_ids: tuple[str, ...] = ()
 ) -> TrialStageDefinition:
@@ -1207,20 +1344,24 @@ def luminar_stage_definition(
 
     def hostile(entity_id: str, hp: str, attack: str, defense: str, agility: str,
                 actions: tuple[str, ...], *, cycle: tuple[str, ...] = ()):
+        scaled = tune_trial_values(
+            "luminar", stage, 0, *scale_trial_values(
+                Decimal(hp), Decimal(attack), Decimal(defense), Decimal(agility)
+            )
+        )
         return TrialEntityDefinition(
             entity_id=entity_id,
             team="hostile",
             turn_policy="active",
-            max_hp=Decimal(hp),
-            stats={
-                "attack": Decimal(attack),
-                "defense": Decimal(defense),
-                "agility": Decimal(agility),
-            },
+            max_hp=scaled[0],
+            stats={"attack": scaled[1], "defense": scaled[2], "agility": scaled[3]},
             action_ids=actions,
             action_cycle=cycle,
         )
 
+    ally_hp, ally_defense = _luminar_ally_values()
+    if LUMINAR_ALLY_TUNED_HP is not None:
+        ally_hp = LUMINAR_ALLY_TUNED_HP  # seção G: 74 nos estágios 1 e 3
     if stage == 1:
         entities = (
             hostile(LUMINAR_ENTITY_IDS[1][0], "600", "95", "85", "85",
@@ -1229,8 +1370,8 @@ def luminar_stage_definition(
                 entity_id=LUMINAR_ALLY_ENTITY_ID,
                 team="ally",
                 turn_policy="passive",
-                max_hp=Decimal("480"),
-                stats={"attack": Decimal(0), "defense": Decimal("80"), "agility": Decimal(0)},
+                max_hp=ally_hp,
+                stats={"attack": Decimal(0), "defense": ally_defense, "agility": Decimal(0)},
                 required_to_survive=True,
             ),
         )
@@ -1249,8 +1390,8 @@ def luminar_stage_definition(
                 entity_id=LUMINAR_ALLY_ENTITY_ID,
                 team="ally",
                 turn_policy="passive",
-                max_hp=Decimal("480"),
-                stats={"attack": Decimal(0), "defense": Decimal("80"), "agility": Decimal(0)},
+                max_hp=ally_hp,
+                stats={"attack": Decimal(0), "defense": ally_defense, "agility": Decimal(0)},
                 required_to_survive=True,
             ),
         )
@@ -1372,7 +1513,7 @@ def luminar_enemy_actions() -> dict[str, Action]:
         ),
         "trial.luminar.recuperacao_treino": Action(
             "trial.luminar.recuperacao_treino", "Recuperação de Treino", Decimal(0),
-            heal_coefficient=Decimal("0.80"), target_mode="self",
+            heal_coefficient=Decimal("0.30"), target_mode="self",
         ),
         "trial.luminar.pressao_jogador": Action(
             "trial.luminar.pressao_jogador", "Pressão de Treino", Decimal("0.95")
@@ -1382,7 +1523,7 @@ def luminar_enemy_actions() -> dict[str, Action]:
         ),
         "trial.luminar.recuperacao_prioridade": Action(
             "trial.luminar.recuperacao_prioridade", "Recuperação de Treino", Decimal(0),
-            heal_coefficient=Decimal("0.60"), target_mode="self",
+            heal_coefficient=Decimal("0.15"), target_mode="self",
         ),
     }
 

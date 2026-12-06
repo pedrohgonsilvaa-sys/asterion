@@ -1,9 +1,9 @@
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 
-from asterion.domain.campaign_combat import scale_campaign_boss_stats
+from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import _resolve_phase_triggers
 from asterion.domain.nareth_bosses import (
     ARCHON_AXES,
@@ -48,9 +48,9 @@ def test_nareth_campaign_bosses_use_global_factors_and_scaling(creature):
     for size, (hp_factor, attack_factor) in enumerate(expected, start=1):
         state = _combat(creature, size)
         actual = state.fighters["enemy"].stats
-        assert actual == scale_campaign_boss_stats(solo, size)
-        assert actual.hp == (solo.hp * hp_factor).quantize(D(1), rounding=ROUND_HALF_UP)
-        assert actual.attack == (solo.attack * attack_factor).quantize(D(1), rounding=ROUND_HALF_UP)
+        # Baseline v2.0: a escala de grupo entra antes do ceil único.
+        assert actual == road_enemy_stats(creature, 30, None, campaign_boss_multipliers(size))
+        assert campaign_boss_multipliers(size).values()[:2] == (hp_factor, attack_factor)
         assert actual.defense == solo.defense
         assert actual.agility == solo.agility
         assert state.fighters["enemy"].level == 30

@@ -91,7 +91,7 @@ def _battle(
     for fighter in state.fighters.values():
         if fighter.id == actor.id:
             continue
-        if fighter.side != "enemy":
+        if fighter.side != "enemy" and fighter is not state.fighters["enemy"]:
             continue
         fighter.stats = replace(
             fighter.stats,

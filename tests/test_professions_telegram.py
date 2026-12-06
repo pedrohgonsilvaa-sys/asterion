@@ -346,7 +346,7 @@ async def test_replace_primary_and_secondary_with_cancel_and_cost(database):
     )
     original = await driver.slots()
     cost = profession_change_cost(10, replacement=True)
-    assert cost == 250  # 1,00 × C(10), C(n) = round_10(100 + 15n)
+    assert cost == 25  # ceil(1,00 × C(10)), C(n) = 10 + 1,5n
 
     hub = await driver.click("character:professions")
     screen = await driver.press(hub, "🔄 Trocar Ofícios")
@@ -439,7 +439,7 @@ async def test_swap_keeps_secondary_level_and_drops_progress_above_secondary_cap
     )
     original = await driver.slots()
     cost = profession_change_cost(20, replacement=False)
-    assert cost == 200  # 0,50 × C(20) = 0,50 × 400
+    assert cost == 20  # ceil(0,50 × C(20)) = ceil(0,50 × 40)
 
     # Escolher o Secundário em "Alterar Principal" é a troca de posições (sem botão Inverter).
     screen = await driver.press(await driver.click("prof:slot:p"), "⚙️ Artífice")

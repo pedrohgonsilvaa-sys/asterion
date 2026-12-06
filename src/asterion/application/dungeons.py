@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -23,7 +23,7 @@ from asterion.application.equipment_configuration import (
     reconcile_character_hp,
 )
 from asterion.application.flagelo_contributions import record_contribution
-from asterion.application.progression import consolidate_character_level
+from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.road import CHARNECA, RUINS, RoadService
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.altos_bastilha_dungeon import (
@@ -202,6 +202,7 @@ from asterion.domain.road import (
 from asterion.domain.road import (
     RUNE_FAMILIES as ROAD_RUNE_FAMILIES,
 )
+from asterion.domain.rounding import ceil_int
 from asterion.domain.tdo_crypt import (
     CRYPT_ENCOUNTERS,
     create_crypt_combat,
@@ -753,6 +754,11 @@ DUNGEON_FAMILIES = {
         basic_material_weights=CONFINS_CONTRADICOES_BASIC_MATERIAL_WEIGHTS,
     ),
 }
+
+
+def _reference_percent_xp(reference_level: int) -> int:
+    """Escala v1.0.0 (seção F.1): primeira vitória de Chefe = ceil(0,06 × XP(n_ref))."""
+    return ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.06"))
 
 
 def _family(family_id: str | None) -> DungeonFamily:
@@ -2479,7 +2485,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=2718,
+                            fixed_xp=_reference_percent_xp(37),
                         )
                     elif spec.creature.creature_id == "coracao_transferencia":
                         await self._grant_boss_milestone(
@@ -2487,7 +2493,7 @@ class DungeonService:
                             participant_character,
                             run,
                             spec.creature.creature_id,
-                            fixed_xp=3084,
+                            fixed_xp=_reference_percent_xp(40),
                         )
                     elif spec.creature.creature_id == "boss.altos.pedreira.peso_sem_fim":
                         await self._grant_boss_milestone(
@@ -2699,12 +2705,8 @@ class DungeonService:
                     legacy_factor=legacy_factor,
                 )
             elif legacy_factor != Decimal(1):
-                completion_xp = int(
-                    (Decimal(completion_xp) * legacy_factor / Decimal(10)).quantize(
-                        Decimal(1), rounding=ROUND_HALF_EVEN
-                    )
-                    * 10
-                )
+                # Baseline 2.0 (§1): um ceil só (corte na 9ª casa), sem arredondar de 10 em 10.
+                completion_xp = ceil_int(Decimal(completion_xp) * legacy_factor)
             internal_xp = sum(
                 enemy_xp(
                     int(row[0]),

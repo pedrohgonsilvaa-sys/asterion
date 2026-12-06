@@ -236,6 +236,6 @@ def test_foci_and_shield_satisfy_no_art_requirement_and_none_arts_stay_free():
 def test_shield_uses_the_gdd_shield_core_and_no_inherent_block():
     payload = materialize_equipment("shield", "Comum", 60, weapon_type_id="weapon.type.base.escudo")
     assert payload["slot"] == "Secundária"
-    assert payload["core"] == {"HP": 25, "DEF": 10}
+    assert payload["core"] == {"HP": 16, "DEF": 6}
     weapon = materialize_equipment("dagger", "Comum", 60, weapon_type_id="weapon.type.base.adaga")
-    assert weapon["core"] == {"ATQ": 25}
+    assert weapon["core"] == {"ATQ": 16}

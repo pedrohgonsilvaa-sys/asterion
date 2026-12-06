@@ -280,7 +280,7 @@ def test_brecha_mortal_and_brecha_exposta_respect_the_global_per_cap():
     expected_base = direct_damage(
         D(100), D("1.30"), D(90), 34, penetration=D(30)
     )
-    expected = int(D(expected_base) * D("1.08"))
+    expected = int((D(expected_base) * D("1.08")).to_integral_value(rounding="ROUND_CEILING"))
     assert event.path_per_bonus == D(14)
     assert event.calculated_damage == expected
 

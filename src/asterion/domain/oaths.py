@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.creature_kits import build_creature
 from asterion.domain.dungeons import catalyst_material_id, rune_grade
-from asterion.domain.economy import crowns_per_level, round_10
+from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import REGION_SUPPLY, Bundle
 from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
 
@@ -496,7 +496,7 @@ def region_for_level(level: int) -> str:
 def reward_bundle(level: int, tier: int) -> Bundle:
     reward = REWARD_BY_TIER[tier - 1]
     return Bundle(
-        crowns=round_10(reward.crown_multiplier * crowns_per_level(level)),
+        crowns=ceil_crowns(reward.crown_multiplier, level),
         basics=reward.basics,
         fragments=reward.fragments,
     )
