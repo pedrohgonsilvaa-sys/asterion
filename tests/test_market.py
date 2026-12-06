@@ -306,8 +306,8 @@ async def test_partial_purchases_use_cumulative_fee(database):
     fees = []
     for _ in range(10):
         fees.append((await _buy(service, BUYER, listing.listing_id, 1)).fee)
-    assert sum(fees) == 9  # floor(190 * 5%)
-    assert await _crowns(database, SELLER) == 100_000 + 190 - 9
+    assert sum(fees) == 10  # ceil(190 * 5%)
+    assert await _crowns(database, SELLER) == 100_000 + 190 - 10
     assert await _material_total(database, BUYER) == 10
 
 

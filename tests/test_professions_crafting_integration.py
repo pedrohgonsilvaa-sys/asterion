@@ -331,7 +331,7 @@ async def test_profession_selection_swap_truncation_and_replacement_reset(databa
     await _set_profession_level(database, character_id, "alchemist", 5, 21)
 
     preview = await service.change_preview(actor, "swap")
-    assert preview is not None and preview.valid and preview.cost == 120
+    assert preview is not None and preview.valid and preview.cost == 13
     assert preview.lost_level == 5
     assert preview.lost_pxp == 145
     swapped = await service.confirm_change(actor, preview.token, "swap")
@@ -395,7 +395,7 @@ async def test_profession_selection_swap_truncation_and_replacement_reset(databa
             is not None
         )
         character = await session.get(Character, character_id)
-        assert character.crowns == 4630
+        assert character.crowns == 4962
         assert character.combat_configuration_version == 0
 
 
@@ -442,7 +442,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
     preview = await service.preview(actor, recipe_id)
     assert preview is not None
     assert preview.item_level == 10
-    assert preview.crown_cost == 120
+    assert preview.crown_cost == 13
     assert preview.result_bound is True
     assert all(item.required == item.owned for item in preview.ingredients)
 
@@ -473,7 +473,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
                 CharacterProfession.profession_id == "blacksmith",
             )
         )
-        assert character.crowns == 4880
+        assert character.crowns == 4987
         assert equipment.item_name == "Arma do Caminhante"
         assert equipment.slot == "Principal" and equipment.item_level == 10
         assert equipment.bound is True

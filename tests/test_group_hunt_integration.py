@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -21,7 +22,7 @@ from asterion.domain.road import (
     create_creature_party_combat,
     creature_for,
 )
-from asterion.infrastructure.db.combat_codec import decode
+from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Account,
     Character,
@@ -718,8 +719,14 @@ async def test_valid_action_resets_consecutive_timeouts_and_inactive_mark(
     database, monkeypatch
 ):
     road, actors, ids, encounter_id = await _start_weak_pve_hunt(database, monkeypatch)
-    _encounter, _members, _combat, active = await _load_hunt(database, encounter_id)
+    _encounter, _members, combat, active = await _load_hunt(database, encounter_id)
+    # Baseline 2.0: o Nv.60 derruba o Cão de um golpe; o inimigo precisa sobreviver ao ataque.
+    enemy = combat.fighters["enemy"]
+    enemy.stats = replace(enemy.stats, hp=Decimal(100000))
+    enemy.hp = enemy.stats.hp
     async with database[1].begin() as session:
+        stored = await session.get(GroupHuntEncounter, encounter_id)
+        stored.combat_snapshot = encode(combat)
         row = await session.get(GroupHuntMember, (encounter_id, active.character_id))
         row.consecutive_timeouts = 3
         row.total_timeouts = 3

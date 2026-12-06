@@ -459,7 +459,7 @@ async def test_brazier_pass_continues_without_healing(database):
                 DungeonRunMember.run_id == ready.run_id, DungeonRunMember.position == 1
             )
         )
-        member.hp = D(100)
+        member.hp = D(10)
     ignored = await service.pass_brazier(actors[1], ready.run_id, ready.state_version)
     assert ignored.kind == "brazier"
     passed = await service.pass_brazier(actors[0], ready.run_id, ready.state_version)
@@ -473,7 +473,7 @@ async def test_brazier_pass_continues_without_healing(database):
         )
         assert run.brazier_activated is False
         assert run.progress["awaiting_brazier"] is False
-        assert member.hp == D(100)
+        assert member.hp == D(10)
 
 
 async def _force_party_wipe(sessions, run_id, fight):

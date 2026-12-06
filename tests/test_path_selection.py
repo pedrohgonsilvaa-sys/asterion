@@ -194,7 +194,7 @@ async def test_exchange_checks_location_balance_foreground_and_preserves_hp_rati
     expected = resolve_combat_stats("sentinela", 10, "remanescente", selected_path="devastador")
     result = await service.exchange(actor, "devastador", before.configuration_version)
     assert result is not None and result.changed
-    assert result.view.crowns == 620  # round10(1.5 × round10(100 + 15 × 10)) = 380.
+    assert result.view.crowns == 962  # ceil(1.5 × C(10)) = ceil(1.5 × 25) = 38.
     assert result.view.configuration_version == before.configuration_version + 1
     async with sessions() as session:
         character = await session.get(Character, character_id)

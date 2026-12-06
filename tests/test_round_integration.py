@@ -53,7 +53,8 @@ async def _seed_round(
     pvpve: bool = False,
     legacy_level: int = 0,
 ):
-    await _seed_road(database, actor, vigor=vigor, legacy_level=legacy_level)
+    # Baseline 2.0: XP abaixo do requisito do Nv.1 (120); o seed antigo (2720) subia de nível.
+    await _seed_road(database, actor, vigor=vigor, legacy_level=legacy_level, xp=68)
     sessions = database[1]
     async with sessions() as session:
         character = await session.scalar(

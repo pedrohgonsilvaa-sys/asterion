@@ -1,6 +1,7 @@
 """PostgreSQL coverage for transactional equipment modifications."""
 
 from decimal import Decimal
+from math import ceil
 from uuid import UUID
 
 import pytest
@@ -103,7 +104,7 @@ async def test_enhancement_consumes_once_and_updates_only_equipped_configuration
     character, item = await _state(database, character_id, item_id)
     assert item.payload["enhancement"] == 1
     assert character.combat_configuration_version == before.combat_configuration_version + 1
-    assert character.hp == Decimal("500") * character.max_hp // Decimal("1000")
+    assert character.hp == ceil(Decimal("500") * character.max_hp / Decimal("1000"))
     assert before_snapshot.items[0].enhancement == 0
     assert before_snapshot.contribution().hp < (
         await service.enhancement_preview(actor, item_id)

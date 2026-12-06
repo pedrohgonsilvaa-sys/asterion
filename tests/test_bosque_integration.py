@@ -43,6 +43,8 @@ async def _seed_bosque(
             select(Character).where(Character.telegram_id == actor)
         )
         character.level = level
+        # Baseline 2.0: XP abaixo do requisito do Nv.6 (190), sem subir de nível no teste.
+        character.xp = 52
         world = await session.scalar(
             select(WorldState).where(WorldState.character_id == character.id)
         )

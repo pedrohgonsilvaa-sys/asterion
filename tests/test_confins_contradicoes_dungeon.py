@@ -509,7 +509,7 @@ async def test_confins_contradicoes_recipe_craft_uses_canonical_weapon_metadata_
     service = CraftingService(database[1], "ocaso")
     preview = await service.preview(actor, CONFINS_CONTRADICOES_RECIPE_UNLOCK)
     assert preview is not None
-    assert preview.item_level == 60 and preview.crown_cost == 500
+    assert preview.item_level == 60 and preview.crown_cost == 50
     assert {item.material_id: item.required for item in preview.ingredients} == {
         "material.confins.ferro_baliza": 7,
         "material.confins.po_referencia": 3,
@@ -532,7 +532,7 @@ async def test_confins_contradicoes_recipe_craft_uses_canonical_weapon_metadata_
     async with database[1]() as session:
         character = await session.get(Character, character_id)
         equipment = await session.get(EquipmentItem, UUID(equipment_item_id))
-        assert character is not None and character.crowns == 4_500
+        assert character is not None and character.crowns == 4_950
         assert equipment is not None
         assert equipment.rarity == "Épico"
         assert equipment.slot == "Secundária" and equipment.item_level == 60

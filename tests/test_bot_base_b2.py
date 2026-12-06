@@ -1,4 +1,4 @@
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_CEILING, Decimal
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -460,7 +460,7 @@ async def test_doctrines_snapshot_apply_cost_noop_foreground_and_limit(database)
         assert character.crowns == initial_crowns - required_cost
         assert character.selected_path == "devastador"
         expected_hp = (Decimal("351") * character.max_hp / Decimal("702")).to_integral_value(
-            rounding=ROUND_FLOOR
+            rounding=ROUND_CEILING
         )
         assert character.hp == expected_hp
         assert await session.scalar(

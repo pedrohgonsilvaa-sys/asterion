@@ -420,7 +420,7 @@ async def test_code_redeems_once_and_is_case_insensitive(database):
     await _promo(database)
     service = PromoCodeService(database[1], SERVER)
     result = await service.redeem(ANA, "cinzas-2026", now=NOW)
-    assert result.granted.crowns == 500
+    assert result.granted.crowns == 50
     materials = await _materials(database, ANA)
     assert materials[VDE_FRAGMENT_II] == 1 and sum(materials.values()) == 3
     assert await _code(service.redeem(ANA, "CINZAS-2026", now=NOW)) == "promo_already_redeemed"
