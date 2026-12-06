@@ -322,7 +322,7 @@ def test_feat_category_and_detail_follow_the_feats_md():
         "🌐 <b>Origem</b> · <code>Prólogo</code>\n"
         "✅ <b>Status</b> · <code>Concluído</code>\n\n"
         "🎁 <b>Recompensas:</b>\n\n"
-        "✨ <code>380 XP</code>\n"
+        "✨ <code>10 XP</code>\n"
         "🧲 <code>1 Ferro de Fuligem</code>\n"
         "🐗 <code>1 Couro Escoriado</code>\n"
         "🌾 <code>1 Erva Cinzenta</code>\n"

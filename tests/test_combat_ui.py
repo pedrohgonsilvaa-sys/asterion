@@ -59,7 +59,7 @@ async def test_first_hud_matches_authoritative_shape(prologue, database):
 
     narration = pick_variant(PERSISTENT_NARRATION["dog_cinereo"], "combat", view.activity_id)
     assert screen.text.startswith(
-        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>244/244</code>\n" + "🟩" * 10
+        f"<i>{narration}</i>\n\n" "🐺 <b>Cão Cinéreo</b>\n❤️ <code>16/16</code>\n" + "🟩" * 10
     )
     assert "🛡️ <b>Heroa</b>\n❤️ <code>" in screen.text
     # Estado A (pareamento): sem Histórico e sem Turno.

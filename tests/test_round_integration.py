@@ -80,12 +80,16 @@ def _force_safe_common(monkeypatch, round_module):
     def safe_combat(*args, **kwargs):
         state = original(*args, **kwargs)
         enemy = state.fighters["enemy"]
+        # Baseline 2.0: o Nv.1 tem ~45 HP e o dano mínimo é 1 por golpe, então uma luta
+        # longa contra ATQ 1 ainda derruba o personagem abaixo da margem de segurança.
+        # HP 1 encerra cada luta no primeiro golpe e mantém o teste fora do combate.
         enemy.stats = Stats(
-            enemy.stats.hp,
+            enemy.stats.hp * 0 + 1,
             enemy.stats.attack * 0 + 1,
             enemy.stats.defense,
             enemy.stats.agility,
         )
+        enemy.hp = enemy.stats.hp
         return state
 
     monkeypatch.setattr(round_module, "create_road_combat", safe_combat)

@@ -146,8 +146,8 @@ async def test_enter_creates_stable_activity_encounter_and_combat(prologue, data
     view = await prologue.enter(1)
     assert view.stage == "cinzas_na_estrada:first_combat"
     assert view.combat.ruleset == RULESET
-    assert view.combat.fighters["enemy"].stats.values() == (244, 50, 45, 56)
-    assert view.combat.fighters["enemy"].hp == 244
+    assert view.combat.fighters["enemy"].stats.values() == (16, 4, 4, 4)
+    assert view.combat.fighters["enemy"].hp == 16
     async with database[1]() as session:
         assert await session.scalar(select(func.count()).select_from(GameActivity)) == 1
         assert await session.scalar(select(func.count()).select_from(Encounter)) == 1
@@ -548,7 +548,7 @@ async def test_corvo_draw_is_persisted_resumed_and_recorded(prologue, database, 
     enemy = view.combat.fighters["enemy"]
     assert enemy.name == "Corvo de Fuligem"
     # Same encounter rules as the Cão: only the creature identity changes.
-    assert enemy.stats.values() == (244, 50, 45, 56)
+    assert enemy.stats.values() == (16, 4, 4, 4)
     resumed = await prologue.resume(1)
     assert resumed.combat.fighters["enemy"].name == "Corvo de Fuligem"
     async with database[1]() as session:

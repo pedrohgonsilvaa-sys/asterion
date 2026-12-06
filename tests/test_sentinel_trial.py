@@ -656,11 +656,12 @@ def test_stage_three_shared_engine_retaliation_pipeline_is_rng_independent():
     definition = sentinel_stage_definition(
         3, allowed_art_ids=(SENTINEL_ART_IDS["impacto_resoluto"],)
     )
+    # Escala v1.0.0: ATQ 12 (Nv.10) para o Eco (77 HP) sobreviver até anunciar o Martelo.
     player = Fighter(
         "player",
         "Sentinela",
         10,
-        CombatStats(Decimal(1000), Decimal(120), Decimal(100), Decimal(100)),
+        CombatStats(Decimal(1000), Decimal(12), Decimal(100), Decimal(100)),
         Decimal(1000),
         race="remanescente",
         character_class=SENTINEL,

@@ -143,10 +143,11 @@ def _corte_duplo_combat() -> tuple:
 
 
 def test_errante_templates_and_cycles_match_tdo_v1_0_12():
+    # Escala v1.0.0 (seção E.2, Proposta A): valores do TDO convertidos pela razão da Comum Nv.10.
     expected = {
-        1: ("trial_entity.errante.primeiro_corte", "580", "95", "85", "90"),
-        2: ("trial_entity.errante.passo", "620", "105", "85", "90"),
-        3: ("trial_entity.errante.brecha", "620", "100", "90", "95"),
+        1: ("trial_entity.errante.primeiro_corte", "64", "19", "8", "8"),
+        2: ("trial_entity.errante.passo", "68", "21", "8", "8"),
+        3: ("trial_entity.errante.brecha", "68", "20", "8", "8"),
     }
     for stage, (entity_id, hp, attack, defense, agility) in expected.items():
         definition = errante_stage_definition(stage)
@@ -284,6 +285,11 @@ def test_errante_corte_duplo_snapshots_oportunismo_once_for_the_action():
     combat = _corte_duplo_combat()
     player = combat.fighters["player"]
     player.talent_ids = ("talent.errante.ritmo_predatorio",)
+    # Escala v1.0.0: o Eco tem 64 HP e o 1º golpe já o põe abaixo de 40%, o que soma
+    # a Sentença do Carrasco (+0,08) no 2º golpe. HP alto isola o Oportunismo.
+    enemy = combat.fighters["enemy"]
+    enemy.stats = replace(enemy.stats, hp=Decimal(1000))
+    enemy.hp = Decimal(1000)
     combat.fighters["enemy"].effects.append(
         Effect("slow", "agility", Decimal("0.10"), 2, 0, kind="debuff")
     )
