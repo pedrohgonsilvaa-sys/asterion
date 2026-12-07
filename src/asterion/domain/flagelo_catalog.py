@@ -223,7 +223,7 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "guarda.fuligem_presa",
             "recipe.flagelo.tdo.guarda.fuligem_presa",
         ),
-        ("Maça do Entulho Morto", "maca.entulho_morto", "recipe.flagelo.tdo.maca.entulho_morto"),
+        ("Martelo do Entulho Morto", "maca.entulho_morto", "recipe.flagelo.tdo.maca.entulho_morto"),
         ("Elmo da Cinza Baixa", "elmo.cinza_baixa", "recipe.flagelo.tdo.elmo.cinza_baixa"),
         (
             "Couraça do Poente Queimado",
@@ -329,7 +329,7 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "recipe.flagelo.varzeas.guarda.valvula_rubra",
         ),
         (
-            "Maça da Matriz Sobrecarga",
+            "Martelo da Matriz Sobrecarga",
             "maca.matriz_sobrecarga",
             "recipe.flagelo.varzeas.maca.matriz_sobrecarga",
         ),
@@ -371,7 +371,11 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "guarda.escora_profunda",
             "recipe.flagelo.altos.guarda.escora_profunda",
         ),
-        ("Maça do Peso Suspenso", "maca.peso_suspenso", "recipe.flagelo.altos.maca.peso_suspenso"),
+        (
+            "Martelo do Peso Suspenso",
+            "maca.peso_suspenso",
+            "recipe.flagelo.altos.maca.peso_suspenso",
+        ),
         (
             "Elmo da Carga Distribuída",
             "elmo.carga_distribuida",
