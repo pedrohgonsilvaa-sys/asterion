@@ -113,7 +113,7 @@ A §19.2 de Confins do Véu v1.0.0 FINAL declara metadata explícita para as cin
 **ASTERION — Especificação Final de Proficiências de Armas, Catálogo de Armas e Regras de Equipamento v1.0.0**
 
 Arquivo: `docs/specs/ASTERION_ESPECIFICACAO_FINAL_PROFICIENCIAS_EQUIPAMENTO_v1_0_0.md`.
-SHA-256 verificado: `babba9f4c0db746fa0fcfbc31165131de2764a03d5535ac0f6de3b4b35a4dc03`.
+SHA-256 verificado: `a6e269fa01526f4e0245f4faa4257fd34e53c34e568898caca6e0f1364ea18e2`.
 
 - Rege famílias de Proficiência, catálogo final de armas, matriz por Classe, Proficiência inicial, Treinador de Armas e equipamento inicial. O GDD v1.7.1 §24.2/§24.7 e o contrato v1.2.0 §9.9/§9.10 estão sincronizados com ela.
 - Decisões do autor na implementação (2026-11-13): arma inicial Comum, só a arma (sem armaduras); Treinador no Refúgio do Ocaso; Arma do Contrapeso (martelo 1 mão) = Martelo (a identidade Maça foi renomeada para Martelo em 2026-12-06); drops legados de Terras do Ocaso migrados e demais armas sem identidade recusadas no equipar.
