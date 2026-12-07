@@ -16,7 +16,6 @@ WEAPON_FORM_LABELS = {
     "weapon.form.dagger": "Adaga",
     "weapon.form.axe": "Machado",
     "weapon.form.hammer": "Martelo",
-    "weapon.form.mace": "Maça",
     "weapon.form.spear": "Lança",
     "weapon.form.bow": "Arco",
     "weapon.form.crossbow": "Besta",
@@ -138,7 +137,7 @@ _CANONICAL_WEAPON_ROWS = (
     (
         "weapon.type.tdo.guarda_primeiro_selo",
         "Guarda do Primeiro Selo",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -210,7 +209,7 @@ _CANONICAL_WEAPON_ROWS = (
     (
         "weapon.type.nareth.guarda_referencia",
         "Guarda da Referência",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -218,7 +217,7 @@ _CANONICAL_WEAPON_ROWS = (
     (
         "weapon.type.varzeas.arma_dique",
         "Arma do Dique",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.main_only",
         ("weapon.compat.melee",),
@@ -274,7 +273,7 @@ _CANONICAL_WEAPON_ROWS = (
     (
         "equipment.altos.campaign.p30.guarda_contraforte_final",
         "Guarda do Contraforte Final",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -290,7 +289,7 @@ _CANONICAL_WEAPON_ROWS = (
     (
         "equipment.confins.campaign.p36.guarda_ultimo_protocolo",
         "Guarda do Último Protocolo",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -383,8 +382,8 @@ _BASE_WEAPON_ROWS = (
     ),
     (
         "weapon.type.base.maca",
-        "Maça",
-        "weapon.form.mace",
+        "Martelo",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.main_only",
         ("weapon.compat.melee",),

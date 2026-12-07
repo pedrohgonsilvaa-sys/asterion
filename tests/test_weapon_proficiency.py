@@ -36,7 +36,7 @@ I = WeaponIdentity  # noqa: E741
 SPEC_MATRIX = {
     "sentinela": {
         "Espada", "Espada de Guerra", "Adaga", "Adaga de Arremesso", "Chakram",
-        "Lâmina Dupla", "Maça", "Martelo de Guerra", "Machado", "Machado de Guerra",
+        "Lâmina Dupla", "Martelo", "Martelo de Guerra", "Machado", "Machado de Guerra",
         "Lança", "Alabarda", "Azagaia", "Escudo",
     },
     "errante": {
@@ -48,8 +48,8 @@ SPEC_MATRIX = {
         "Besta Pesada",
     },
     "tecelao": {"Cajado", "Orbe", "Cetro", "Espada", "Adaga"},
-    "oraculo": {"Cajado", "Orbe", "Cetro", "Maça", "Adaga", "Escudo"},
-    "luminar": {"Cajado", "Orbe", "Cetro", "Espada", "Maça", "Machado", "Escudo"},
+    "oraculo": {"Cajado", "Orbe", "Cetro", "Martelo", "Adaga", "Escudo"},
+    "luminar": {"Cajado", "Orbe", "Cetro", "Espada", "Martelo", "Machado", "Escudo"},
 }
 SPEC_CATALOG = {
     "Espadas": {("Espada", "1H"), ("Espada de Guerra", "2H")},
@@ -57,7 +57,7 @@ SPEC_CATALOG = {
         ("Adaga", "1H"), ("Adaga de Arremesso", "1H"), ("Chakram", "1H"),
         ("Lâmina Dupla", "2H"),
     },
-    "Contundentes": {("Maça", "1H"), ("Martelo de Guerra", "2H")},
+    "Contundentes": {("Martelo", "1H"), ("Martelo de Guerra", "2H")},
     "Machados": {("Machado", "1H"), ("Machado de Guerra", "2H")},
     "Hastes": {("Lança", "1H"), ("Alabarda", "2H"), ("Azagaia", "1H")},
     "Arcos": {("Arco", "2H")},
@@ -128,7 +128,7 @@ def test_identity_is_never_inferred_from_form_or_name():
     # Same form, different identities: forms stay descriptive only.
     assert weapon_identity_for_type("weapon.type.base.espada") == I.SWORD
     assert weapon_identity_for_type("weapon.type.base.espada_de_guerra") == I.WAR_SWORD
-    assert weapon_identity_for_type("weapon.type.altos.arma_contrapeso") == I.MACE
+    assert weapon_identity_for_type("weapon.type.altos.arma_contrapeso") == I.HAMMER
     assert weapon_identity_for_type("Espada") is None
     assert weapon_identity_for_type(None) is None
 

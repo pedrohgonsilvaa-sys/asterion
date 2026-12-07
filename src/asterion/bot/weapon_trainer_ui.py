@@ -90,7 +90,7 @@ FAMILY_SCENES = {
         "ela não serve para nada.",
     ),
     ProficiencyFamily.BLUNT: (
-        "Darian ergue uma maça pesada e deixa a cabeça de ferro cair sobre um escudo velho. "
+        "Darian ergue um martelo pesado e deixa a cabeça de ferro cair sobre um escudo velho. "
         "O estrondo ecoa pelo pátio.",
         "— Contra armadura, fio não adianta. Isto aqui não corta: quebra. Aprenda a deixar o "
         "peso trabalhar por você.",
@@ -147,7 +147,7 @@ REFUSAL_SCENES = {
         "natureza morre tentando chegar perto demais.",
     ),
     ProficiencyFamily.BLUNT: (
-        "Darian apoia a maça no chão e cruza as mãos sobre o cabo, sem passá-la adiante.",
+        "Darian apoia o martelo no chão e cruza as mãos sobre o cabo, sem passá-lo adiante.",
         "— Peso assim não combina com o que você carrega por dentro. Eu não ensino a ninguém um "
         "golpe que vai trair a própria mão.",
     ),

@@ -45,11 +45,11 @@ _MELEE, _BOW = "weapon.compat.melee", "weapon.compat.bow"
 WEAPON_SHAPES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "sword_main": ("weapon.form.sword", _ONE, _MAIN, (_MELEE,)),
     "dagger_secondary": ("weapon.form.dagger", _ONE, _SECONDARY, (_MELEE,)),
-    "mace_2h": ("weapon.form.mace", _TWO, _TWO_HANDED, (_MELEE,)),
+    "mace_2h": ("weapon.form.hammer", _TWO, _TWO_HANDED, (_MELEE,)),
     "sword_2h": ("weapon.form.sword", _TWO, _TWO_HANDED, (_MELEE,)),
     "bow_2h": ("weapon.form.bow", _TWO, _TWO_HANDED, (_BOW,)),
 }
-# Identidade de Proficiência de cada forma. Maça 2H: a única identidade contundente de duas
+# Identidade de Proficiência de cada forma. Martelo 2H: a única identidade contundente de duas
 # mãos do catálogo é Martelo de Guerra (mesmo critério de mãos+família já usado no registro).
 WEAPON_SHAPE_IDENTITY = {
     "sword_main": "weapon.identity.sword",
@@ -223,7 +223,7 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "guarda.fuligem_presa",
             "recipe.flagelo.tdo.guarda.fuligem_presa",
         ),
-        ("Maça do Entulho Morto", "maca.entulho_morto", "recipe.flagelo.tdo.maca.entulho_morto"),
+        ("Martelo do Entulho Morto", "maca.entulho_morto", "recipe.flagelo.tdo.maca.entulho_morto"),
         ("Elmo da Cinza Baixa", "elmo.cinza_baixa", "recipe.flagelo.tdo.elmo.cinza_baixa"),
         (
             "Couraça do Poente Queimado",
@@ -329,7 +329,7 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "recipe.flagelo.varzeas.guarda.valvula_rubra",
         ),
         (
-            "Maça da Matriz Sobrecarga",
+            "Martelo da Matriz Sobrecarga",
             "maca.matriz_sobrecarga",
             "recipe.flagelo.varzeas.maca.matriz_sobrecarga",
         ),
@@ -371,7 +371,11 @@ _ROWS: dict[str, tuple[tuple[str, str, str], ...]] = {
             "guarda.escora_profunda",
             "recipe.flagelo.altos.guarda.escora_profunda",
         ),
-        ("Maça do Peso Suspenso", "maca.peso_suspenso", "recipe.flagelo.altos.maca.peso_suspenso"),
+        (
+            "Martelo do Peso Suspenso",
+            "maca.peso_suspenso",
+            "recipe.flagelo.altos.maca.peso_suspenso",
+        ),
         (
             "Elmo da Carga Distribuída",
             "elmo.carga_distribuida",

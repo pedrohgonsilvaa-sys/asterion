@@ -101,7 +101,7 @@ SPEC_RECIPE_IDS = {
     ),
 }
 SPEC_NAMES = (
-    "Lâmina da Última Brasa", "Guarda da Fuligem Presa", "Maça do Entulho Morto",
+    "Lâmina da Última Brasa", "Guarda da Fuligem Presa", "Martelo do Entulho Morto",
     "Elmo da Cinza Baixa", "Couraça do Poente Queimado", "Luvas do Último Fôlego",
     "Botas da Estrada Carbonizada", "Selo da Fagulha Extinta", "Relicário dos Nomes Queimados",
     "Lâmina do Laço Fechado", "Guarda da Raiz Tensa", "Espada do Nó Profundo",
@@ -110,10 +110,10 @@ SPEC_NAMES = (
     "Lâmina da Linha Exata", "Guarda do Marco Partido", "Arco do Horizonte Contrário",
     "Elmo da Medida Divergente", "Couraça do Eixo Desviado", "Luvas da Linha Corrigida",
     "Botas do Meridiano Errado", "Selo da Referência Contrária", "Relicário das Duas Coordenadas",
-    "Lâmina da Salmoura Coagulada", "Guarda da Válvula Rubra", "Maça da Matriz Sobrecarga",
+    "Lâmina da Salmoura Coagulada", "Guarda da Válvula Rubra", "Martelo da Matriz Sobrecarga",
     "Elmo da Pressão Carmesim", "Couraça do Fluxo Contido", "Luvas do Soro Corrosivo",
     "Botas do Dique Rubro", "Selo da Restituição Rubra", "Relicário da Matriz Saturada",
-    "Lâmina do Contrapeso Invertido", "Guarda da Escora Profunda", "Maça do Peso Suspenso",
+    "Lâmina do Contrapeso Invertido", "Guarda da Escora Profunda", "Martelo do Peso Suspenso",
     "Elmo da Carga Distribuída", "Couraça da Sustentação Final", "Luvas do Cabo Tensionado",
     "Botas da Escarpa Travada", "Selo da Carga Compartilhada", "Relicário do Peso Suspenso",
     "Lâmina das Duas Leituras", "Guarda da Fratura Local", "Arco do Protocolo Incompatível",
@@ -288,11 +288,11 @@ def test_legendary_nucleus_is_the_second_dungeon_core_and_fragments_are_named():
 
 def test_weapon_metadata_is_explicit_and_canonical():
     forms = {
-        "tdo": "weapon.form.mace",
+        "tdo": "weapon.form.hammer",
         "vde": "weapon.form.sword",
         "nareth": "weapon.form.bow",
-        "varzeas": "weapon.form.mace",
-        "altos": "weapon.form.mace",
+        "varzeas": "weapon.form.hammer",
+        "altos": "weapon.form.hammer",
         "confins": "weapon.form.bow",
     }
     weapons = [t for t in cat.TEMPLATES if t.slot in {"Principal", "Secundária", "2H"}]
