@@ -477,3 +477,31 @@ def regional_armor_templates(region_key: str) -> tuple[RegionalArmorTemplate, ..
     if region_key not in REGION_IDS:
         raise ValueError(f"unknown equipment region {region_key!r}")
     return tuple(t for t in REGIONAL_ARMOR_TEMPLATES if t.region_key == region_key)
+
+
+# --- Tabela de drop por região (proposta de Equipamentos e Drops, 2026-12-07) ---
+# D10: peso de cada tipo de peça no sorteio de um drop regional (soma 100). "Arma" cobre
+# Principal e 2H; Escudo (Secundária) fica fora dos 3 grupos de arma.
+DROP_PIECE_WEIGHTS = (
+    ("Principal", 25),
+    ("Secundária", 5),
+    ("Cabeça", 10),
+    ("Torso", 10),
+    ("Mãos", 10),
+    ("Pés", 10),
+    ("Acessório", 15),
+    ("Artefato", 15),
+)
+# D9: cada região tem 1 grupo de arma "assinatura" (peso 2 de 4, isto é 50%); os outros dois
+# grupos pesam 1 de 4 (25% cada). A ligação região-grupo é da proposta §3.2 (tema, sem número
+# de atributo novo), a validar pelo narrative-designer.
+REGION_SIGNATURE_WEAPON_GROUP = {
+    "tdo": "weapon.compat.melee",
+    "vde": "weapon.compat.ranged",
+    "nareth": "weapon.compat.magic",
+    "varzeas": "weapon.compat.melee",
+    "altos": "weapon.compat.melee",
+    "confins": "weapon.compat.magic",
+}
+SIGNATURE_GROUP_WEIGHT = 2
+OTHER_GROUP_WEIGHT = 1
