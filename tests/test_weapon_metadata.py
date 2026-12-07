@@ -443,7 +443,7 @@ def test_reward_source_mapping_is_exact_and_unmapped_sources_stay_unmapped():
 
 def test_active_art_weapon_requirements_match_the_current_explicit_matrix():
     melee = frozenset({"weapon.compat.melee"})
-    ranged = frozenset({"weapon.compat.bow", "weapon.compat.crossbow"})
+    ranged = frozenset({"weapon.compat.bow", "weapon.compat.crossbow", "weapon.compat.ranged"})
     assert ART_WEAPON_REQUIREMENTS == {
         SENTINEL_ART_IDS["golpe_de_guarda"]: melee,
         SENTINEL_ART_IDS["quebra_postura"]: melee,
@@ -467,6 +467,10 @@ def test_active_art_weapon_requirements_match_the_current_explicit_matrix():
     assert not weapon_requirement_satisfied(sentinel_art, ranged)
     assert weapon_requirement_satisfied(vigia_art, frozenset({"weapon.compat.bow"}))
     assert weapon_requirement_satisfied(vigia_art, frozenset({"weapon.compat.crossbow"}))
+    # Chakram, Adaga de Arremesso e Azagaia carregam só `ranged` e liberam as Artes de disparo.
+    for name in ("chakram", "adaga_de_arremesso", "azagaia"):
+        tags = WEAPON_DEFINITIONS[f"weapon.type.base.{name}"].compatibility_tags
+        assert weapon_requirement_satisfied(vigia_art, tags), name
     assert not weapon_requirement_satisfied(vigia_art, melee)
     assert not weapon_requirement_satisfied(vigia_art, frozenset())
     assert weapon_requirement_satisfied(defensive_art, frozenset())

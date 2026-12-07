@@ -75,7 +75,7 @@ A implementação do Asterion deve usar como autoridade principal:
 **ASTERION — GDD Estrutural v1.8.0 — Fonte Mestra Consolidada**
 
 Arquivo vigente: `ASTERION_GDD_Estrutural_v1.8.0_Fonte_Mestra.md`.
-SHA-256 verificado: `12007d8ac7e8e6359d35ec82a68e7f07b90577b6de9d1686e719ec47d42db50e` (arquivo com quebras de linha Windows CRLF). A v1.7.1 (`2d4ffe0f3310d0f64d54b06fc3038a616dae746f6f8bb61b59666c91645a7db9`) permanece no repositório como registro histórico.
+SHA-256 verificado: `fa5c3b09053f49c1cf0572d84b0e5a2739421b1ac4046534e4d19c82e3beb859` (arquivo com quebras de linha Windows CRLF). A v1.7.1 (`2d4ffe0f3310d0f64d54b06fc3038a616dae746f6f8bb61b59666c91645a7db9`) permanece no repositório como registro histórico.
 
 Estado oficial:
 

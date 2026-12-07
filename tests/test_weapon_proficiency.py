@@ -236,7 +236,13 @@ def test_foci_and_shield_satisfy_no_art_requirement_and_none_arts_stay_free():
             assert not weapon_requirement_satisfied(definition, frozenset())
     # Proficiência does not touch the published Art requirements.
     assert all(
-        requirement <= {"weapon.compat.melee", "weapon.compat.bow", "weapon.compat.crossbow"}
+        requirement
+        <= {
+            "weapon.compat.melee",
+            "weapon.compat.bow",
+            "weapon.compat.crossbow",
+            "weapon.compat.ranged",
+        }
         for requirement in ART_WEAPON_REQUIREMENTS.values()
     )
 

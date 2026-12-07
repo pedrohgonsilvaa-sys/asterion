@@ -30,15 +30,12 @@ from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
-    OTHER_GROUP_WEIGHT,
-    REGION_SIGNATURE_WEAPON_GROUP,
-    SIGNATURE_GROUP_WEIGHT,
     regional_armor_templates,
     regional_jewel_templates,
     regional_weapon_templates,
 )
 from asterion.domain.rounding import ceil_int, game_ceil
-from asterion.domain.weapon_metadata import WEAPON_GROUP_TAGS, weapon_definition
+from asterion.domain.weapon_metadata import weapon_definition
 
 D = Decimal
 RULESET = CURRENT_COMBAT_RULESET
@@ -1887,8 +1884,8 @@ def _weighted_pick(seed: str, purpose: str, table: Sequence[tuple[str, int]]) ->
     raise AssertionError("unreachable: roll is below the total weight")
 
 
-def _regional_drop_pool(seed: str, region_key: str, eligible: Sequence[tuple]) -> tuple:
-    """Weighted regional drop: piece type (D10), then weapon group by region signature (D9).
+def _regional_drop_pool(seed: str, eligible: Sequence[tuple]) -> tuple:
+    """Weighted regional drop by piece type (D10); weapon group does not depend on region.
 
     Returns ``(piece_group, templates)``; the template itself is still drawn uniformly.
     Pieces absent from ``eligible`` (e.g. Torso for Mítico) leave the table, and the
@@ -1902,18 +1899,7 @@ def _regional_drop_pool(seed: str, region_key: str, eligible: Sequence[tuple]) -
         for template in eligible
         if template[1] == piece or (piece == "Principal" and template[1] == "2H")
     )
-    if piece != "Principal":
-        return piece, pool
-    signature = REGION_SIGNATURE_WEAPON_GROUP[region_key]
-    by_group: dict[str, list[tuple]] = {}
-    for template in pool:
-        by_group.setdefault(weapon_definition(template[2]).weapon_group, []).append(template)
-    weights = [
-        (group, SIGNATURE_GROUP_WEIGHT if group == signature else OTHER_GROUP_WEIGHT)
-        for group in WEAPON_GROUP_TAGS
-        if group in by_group
-    ]
-    return piece, tuple(by_group[_weighted_pick(seed, "equipment.weapon_group", weights)])
+    return piece, pool
 
 
 def materialize_equipment(
@@ -1977,7 +1963,7 @@ def materialize_equipment(
             name = forced_name
     else:
         if region_key is not None:
-            group, templates = _regional_drop_pool(seed, region_key, eligible)
+            group, templates = _regional_drop_pool(seed, eligible)
         else:
             groups = tuple(
                 sorted(

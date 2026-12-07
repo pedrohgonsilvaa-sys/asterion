@@ -322,12 +322,12 @@ São independentes de:
 | ID | Semântica |
 |---|---|
 | `weapon.compat.melee` | satisfaz requisito “Arma corpo a corpo compatível” |
-| `weapon.compat.bow` | satisfaz ramo Arco do requisito “Arco ou Besta compatível” |
-| `weapon.compat.crossbow` | satisfaz ramo Besta do requisito “Arco ou Besta compatível” |
+| `weapon.compat.bow` | satisfaz ramo Arco do requisito “Arco ou Besta ou à distância compatível” |
+| `weapon.compat.crossbow` | satisfaz ramo Besta do requisito “Arco ou Besta ou à distância compatível” |
 | `weapon.compat.ranged` | grupo **à distância** (v1.2.0): Arco, Besta de Mão, Besta Pesada, Chakram, Adaga de Arremesso, Azagaia e os arcos/bestas regionais |
 | `weapon.compat.magic` | grupo **mágica** (v1.2.0): Cetro, Orbe e Cajado |
 
-`weapon.compat.melee` é, ao mesmo tempo, a tag do grupo **corpo a corpo**. Toda arma carrega **exatamente uma** tag de grupo (`melee`, `ranged` ou `magic`); `bow` e `crossbow` são subtipos de `ranged` e nunca aparecem sem ela. O **Escudo** fica fora dos 3 grupos (lista vazia). As tags de grupo `ranged` e `magic` ainda não são exigidas por nenhuma Arte publicada: Artes continuam consultando só `melee`, `bow` e `crossbow`.
+`weapon.compat.melee` é, ao mesmo tempo, a tag do grupo **corpo a corpo**. Toda arma carrega **exatamente uma** tag de grupo (`melee`, `ranged` ou `magic`); `bow` e `crossbow` são subtipos de `ranged` e nunca aparecem sem ela. O **Escudo** fica fora dos 3 grupos (lista vazia). A tag `ranged` é aceita pelas Artes de disparo (ver §6 e §7.2); `magic` ainda não é exigida por nenhuma Arte publicada.
 
 Não há tag de Classe.
 
@@ -345,8 +345,8 @@ Exemplos:
 Arma corpo a corpo compatível
 = TAG_ANY_OF{weapon.compat.melee}
 
-Arco ou Besta compatível
-= TAG_ANY_OF{weapon.compat.bow, weapon.compat.crossbow}
+Arma de disparo compatível
+= TAG_ANY_OF{weapon.compat.bow, weapon.compat.crossbow, weapon.compat.ranged}
 
 Nenhum
 = NONE
@@ -386,7 +386,7 @@ Não existe Proficiência de arma inferida pela forma ou pela Arte. A Proficiên
 |---|---|---|
 | Sentinela | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Artes físicas publicadas que exigem arma usam `weapon.compat.melee`; Artes defensivas sem requisito continuam `NONE` |
 | Errante | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Artes físicas publicadas que exigem arma usam `weapon.compat.melee`; Artes sem golpe de arma continuam `NONE` |
-| Vigia | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Artes de disparo publicadas exigem `weapon.compat.bow` ou `weapon.compat.crossbow`; Artes sem disparo podem ser `NONE` |
+| Vigia | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Artes de disparo publicadas exigem `weapon.compat.bow`, `weapon.compat.crossbow` ou `weapon.compat.ranged`; Artes sem disparo podem ser `NONE` |
 | Tecelão | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Todas as Artes vigentes publicadas têm `weapon_requirement = NONE` |
 | Oráculo | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Todas as Artes vigentes publicadas têm `weapon_requirement = NONE` |
 | Luminar | Proficiência inicial + Treinador de Armas, limitados pela whitelist concreta (GDD v1.7.1 §24.2) | Todas as Artes vigentes publicadas têm `weapon_requirement = NONE` |
@@ -394,7 +394,7 @@ Não existe Proficiência de arma inferida pela forma ou pela Arte. A Proficiên
 Consequências deliberadas:
 
 - **Grupo principal (v1.2.0).** Cada Classe equipa só as armas do seu grupo principal, mais o Escudo quando possui a Proficiência Escudo: Sentinela e Errante = corpo a corpo; Vigia = à distância; Tecelão, Oráculo e Luminar = mágica. Isto substitui a whitelist concreta mista de Classe do GDD v1.7.1 §24.2; as 9 famílias de Proficiência continuam existindo para treino e preço. Pertencer ao grupo não basta: a Proficiência da família da arma continua exigida.
-- Vigia (à distância) com Chakram, Adaga de Arremesso ou Azagaia: essas armas não têm `bow` nem `crossbow`, então as Artes de disparo ficam indisponíveis enquanto nenhuma arma equipada tiver `weapon.compat.bow` ou `weapon.compat.crossbow`.
+- Vigia (à distância) com Chakram, Adaga de Arremesso ou Azagaia: essas armas têm `weapon.compat.ranged`, que as Artes de disparo aceitam (decisão do autor, 2026-12-07); as Artes de disparo ficam indisponíveis só enquanto nenhuma arma equipada tiver `bow`, `crossbow` ou `ranged`.
 - Tecelão, Oráculo e Luminar não recebem restrição de arma implícita por Arte; suas Proficiências seguem a matriz do GDD v1.7.1 §24.2, e nenhuma Arte existente passa a exigir Foco Arcano.
 - Uma skin de Classe mostrando espada, martelo, bastão, cajado, arco, besta ou foco **não cria loadout mecânico**.
 
@@ -420,7 +420,7 @@ Há somente três estados funcionais necessários para as Artes atuais:
 
 1. `NONE`;
 2. `TAG_ANY_OF{weapon.compat.melee}`;
-3. `TAG_ANY_OF{weapon.compat.bow, weapon.compat.crossbow}`.
+3. `TAG_ANY_OF{weapon.compat.bow, weapon.compat.crossbow, weapon.compat.ranged}` (v1.2.0).
 
 Ter Proficiência de equipagem para uma arma não adiciona tags e não torna uma Arte utilizável se os equipamentos legais não satisfizerem o requisito daquela Arte. A tabela de requisitos das Artes atuais, os nomes das tags e a semântica de avaliação permanecem sem alteração.
 

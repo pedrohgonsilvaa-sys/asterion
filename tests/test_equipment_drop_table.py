@@ -4,11 +4,7 @@ from collections import Counter
 
 import pytest
 
-from asterion.domain.regional_equipment import (
-    DROP_PIECE_WEIGHTS,
-    REGION_IDS,
-    REGION_SIGNATURE_WEAPON_GROUP,
-)
+from asterion.domain.regional_equipment import DROP_PIECE_WEIGHTS, REGION_IDS
 from asterion.domain.road import materialize_equipment
 from asterion.domain.weapon_metadata import WEAPON_GROUP_TAGS, weapon_definition
 
@@ -37,8 +33,6 @@ def test_piece_weights_sum_to_100_with_the_approved_split():
         "Principal": 25, "Secundária": 5, "Cabeça": 10, "Torso": 10, "Mãos": 10,
         "Pés": 10, "Acessório": 15, "Artefato": 15,
     }
-    assert set(REGION_SIGNATURE_WEAPON_GROUP) == set(REGION_IDS)
-    assert set(REGION_SIGNATURE_WEAPON_GROUP.values()) <= set(WEAPON_GROUP_TAGS)
 
 
 @pytest.mark.parametrize("region_key", sorted(REGION_IDS))
@@ -47,13 +41,10 @@ def test_regional_drop_distribution_by_seed(region_key):
     pieces = Counter(_piece(item) for item in items)
     for piece, expected in PIECE_SHARE.items():
         assert abs(pieces[piece] / SAMPLES * 100 - expected) < 2.5, (region_key, piece)
+    # No region signature: every region drops all three weapon groups.
     weapons = [item for item in items if _piece(item) == "Principal"]
     groups = Counter(weapon_definition(item["weapon_type_id"]).weapon_group for item in weapons)
-    total = sum(groups.values())
-    signature = REGION_SIGNATURE_WEAPON_GROUP[region_key]
-    assert abs(groups[signature] / total * 100 - 50) < 5, region_key
-    for group in set(WEAPON_GROUP_TAGS) - {signature}:
-        assert abs(groups[group] / total * 100 - 25) < 5, (region_key, group)
+    assert set(groups) == set(WEAPON_GROUP_TAGS), region_key
     # Escudo is the only Secundária drop and sits outside the three groups.
     shields = [item for item in items if item["slot"] == "Secundária"]
     assert shields

@@ -492,16 +492,3 @@ DROP_PIECE_WEIGHTS = (
     ("Acessório", 15),
     ("Artefato", 15),
 )
-# D9: cada região tem 1 grupo de arma "assinatura" (peso 2 de 4, isto é 50%); os outros dois
-# grupos pesam 1 de 4 (25% cada). A ligação região-grupo é da proposta §3.2 (tema, sem número
-# de atributo novo), a validar pelo narrative-designer.
-REGION_SIGNATURE_WEAPON_GROUP = {
-    "tdo": "weapon.compat.melee",
-    "vde": "weapon.compat.ranged",
-    "nareth": "weapon.compat.magic",
-    "varzeas": "weapon.compat.melee",
-    "altos": "weapon.compat.melee",
-    "confins": "weapon.compat.magic",
-}
-SIGNATURE_GROUP_WEIGHT = 2
-OTHER_GROUP_WEIGHT = 1
