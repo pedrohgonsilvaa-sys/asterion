@@ -685,3 +685,56 @@ async def test_recipe_list_hides_unknown_specials_and_foreground_blocks_mutation
     assert blocked_swap.valid is False and blocked_swap.reason == "foreground"
     with pytest.raises(CraftingRejected, match="foreground"):
         await service.preview(actor, "recipe.tdo.jeweler.blackened_seal.comum")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("recipe_id", "profession", "slot", "template_id", "armor_class"),
+    [
+        ("recipe.tdo.blacksmith.fuligem_helm.comum", "blacksmith", "Cabeça",
+         "equipment.tdo.armor.cabeca.elmo_de_fuligem", "leve"),
+        ("recipe.tdo.blacksmith.fuligem_cuirass.comum", "blacksmith", "Torso",
+         "equipment.tdo.armor.torso.couraca_de_fuligem", "leve"),
+        ("recipe.tdo.blacksmith.fuligem_gauntlets.comum", "blacksmith", "Mãos",
+         "equipment.tdo.armor.maos.manoplas_de_fuligem", "leve"),
+        ("recipe.tdo.blacksmith.fuligem_steps.comum", "blacksmith", "Pés",
+         "equipment.tdo.armor.pes.passos_de_fuligem", "leve"),
+        ("recipe.tdo.leatherworker.ash_hood.comum", "leatherworker", "Cabeça",
+         "equipment.tdo.armor.cabeca.capuz_das_cinzas", "veste"),
+        ("recipe.tdo.leatherworker.walker_vest.comum", "leatherworker", "Torso",
+         "equipment.tdo.armor.torso.veste_do_caminhante", "veste"),
+        ("recipe.tdo.leatherworker.fuligem_gloves.comum", "leatherworker", "Mãos",
+         "equipment.tdo.armor.maos.luvas_de_fuligem", "veste"),
+        ("recipe.tdo.leatherworker.road_boots.comum", "leatherworker", "Pés",
+         "equipment.tdo.armor.pes.botas_da_estrada", "veste"),
+    ],
+)
+async def test_tdo_armor_craft_stamps_a_template_id_and_class(
+    database, recipe_id, profession, slot, template_id, armor_class
+):
+    from asterion.domain.professions import RECIPE_BY_ID
+    from asterion.domain.regional_equipment import armor_class_of
+
+    recipe = RECIPE_BY_ID[recipe_id]
+    assert recipe.output_id == template_id
+    actor = 840200 + list(RECIPE_BY_ID).index(recipe_id) % 1000
+    character_id = await _seed_active_professions(database, actor, profession, "alchemist")
+    await _add_materials(
+        database,
+        character_id,
+        {recipe.primary_material_id: 60, recipe.secondary_material_id: 60},
+        bound=True,
+    )
+    service = CraftingService(database[1], "ocaso")
+    preview = await service.preview(actor, recipe_id)
+    assert preview is not None
+    committed = await service.commit(actor, preview.receipt_id)
+    assert committed is not None
+    item_id = UUID(committed.output_payload["equipment_item_id"])
+    async with database[1]() as session:
+        item = await session.get(EquipmentItem, item_id)
+    assert item.slot == slot
+    assert item.payload["template_id"] == template_id
+    assert (
+        armor_class_of(slot=item.slot, template_id=item.payload["template_id"]) == armor_class
+    )

@@ -574,7 +574,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         for call in bot.session.make_request.call_args_list
         if isinstance(call.args[1], AnswerCallbackQuery)
     )
-    assert answer.show_alert and "Arco ou Besta" in answer.text
+    assert answer.show_alert and "arma à distância" in answer.text
 
 
 # --- Fluxos completos no Telegram (banco descartável) ------------------------------

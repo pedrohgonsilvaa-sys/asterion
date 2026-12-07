@@ -141,8 +141,9 @@ def test_voleio_has_canonical_id_level_weapon_requirement_and_hud_contract():
     assert action.cooldown == 3 and action.hit_count == 1
     assert action.target_mode == "all_opponents"
     assert definition.weapon_requirement == frozenset(
-        {"weapon.compat.bow", "weapon.compat.crossbow"}
+        {"weapon.compat.bow", "weapon.compat.crossbow", "weapon.compat.ranged"}
     )
+    assert weapon_requirement_satisfied(definition, frozenset({"weapon.compat.ranged"}))
     assert weapon_requirement_satisfied(definition, frozenset({"weapon.compat.bow"}))
     assert weapon_requirement_satisfied(
         definition, frozenset({"weapon.compat.crossbow"})

@@ -29,6 +29,8 @@ from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
+    DROP_PIECE_WEIGHTS,
+    legacy_armor_template,
     regional_armor_templates,
     regional_jewel_templates,
     regional_weapon_templates,
@@ -1874,6 +1876,33 @@ def equipment_core(slot: str, level: int, weapon_type_id: str | None = None) -> 
 def _stable_draw(seed: str, purpose: str, modulo: int) -> int:
     return int.from_bytes(sha256(f"{seed}:{purpose}".encode()).digest(), "big") % modulo
 
+def _weighted_pick(seed: str, purpose: str, table: Sequence[tuple[str, int]]) -> str:
+    roll = _stable_draw(seed, purpose, sum(weight for _, weight in table))
+    for key, weight in table:
+        if roll < weight:
+            return key
+        roll -= weight
+    raise AssertionError("unreachable: roll is below the total weight")
+
+
+def _regional_drop_pool(seed: str, eligible: Sequence[tuple]) -> tuple:
+    """Weighted regional drop by piece type (D10); weapon group does not depend on region.
+
+    Returns ``(piece_group, templates)``; the template itself is still drawn uniformly.
+    Pieces absent from ``eligible`` (e.g. Torso for Mítico) leave the table, and the
+    remaining weights keep their proportion.
+    """
+    present = {"Principal" if template[1] == "2H" else template[1] for template in eligible}
+    table = [(piece, weight) for piece, weight in DROP_PIECE_WEIGHTS if piece in present]
+    piece = _weighted_pick(seed, "equipment.group", table)
+    pool = tuple(
+        template
+        for template in eligible
+        if template[1] == piece or (piece == "Principal" and template[1] == "2H")
+    )
+    return piece, pool
+
+
 def materialize_equipment(
     seed: str,
     rarity: str,
@@ -1934,15 +1963,20 @@ def materialize_equipment(
         else:
             name = forced_name
     else:
-        groups = tuple(
-            sorted({"Principal" if template[1] == "2H" else template[1] for template in eligible})
-        )
-        group = groups[_stable_draw(seed, "equipment.group", len(groups))]
-        templates = tuple(
-            template
-            for template in eligible
-            if template[1] == group or (group == "Principal" and template[1] == "2H")
-        )
+        if region_key is not None:
+            group, templates = _regional_drop_pool(seed, eligible)
+        else:
+            groups = tuple(
+                sorted(
+                    {"Principal" if template[1] == "2H" else template[1] for template in eligible}
+                )
+            )
+            group = groups[_stable_draw(seed, "equipment.group", len(groups))]
+            templates = tuple(
+                template
+                for template in eligible
+                if template[1] == group or (group == "Principal" and template[1] == "2H")
+            )
         if forced_name is None:
             name, slot, selected_weapon_type_id = templates[
                 _stable_draw(seed, "equipment.template", len(templates))
@@ -2002,6 +2036,10 @@ def materialize_equipment(
         "bound": bound,
     }
     jewel_template = jewels_by_name.get((name, None))
+    if jewel_template is None and region_key is None:
+        # Legacy pool / forced names (Crafting): a Terras do Ocaso armor piece never ships
+        # without a template_id (D8).
+        jewel_template = legacy_armor_template(slot, name)
     if jewel_template is not None:
         payload["template_id"] = jewel_template.template_id
         payload["region_id"] = jewel_template.region_id

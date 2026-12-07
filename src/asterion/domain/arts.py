@@ -4,6 +4,9 @@ from dataclasses import dataclass, replace
 
 from asterion.domain.weapon_metadata import VALID_COMPATIBILITY_TAGS
 
+# Artes de disparo: Arco, Besta ou qualquer arma à distância (contrato v1.2.0 §5/§6).
+_SHOT_TAGS = frozenset({"weapon.compat.bow", "weapon.compat.crossbow", "weapon.compat.ranged"})
+
 
 @dataclass(frozen=True, slots=True)
 class ActiveArtDefinition:
@@ -259,12 +262,12 @@ ACTIVE_ART_DEFINITIONS.update(
         ATIRADOR_ART_IDS["rajada_controlada"]: ActiveArtDefinition(
             ATIRADOR_ART_IDS["rajada_controlada"], "vigia", 38,
             path_id="atirador",
-            weapon_requirement=frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
+            weapon_requirement=frozenset(_SHOT_TAGS),
         ),
         RASTREADOR_ART_IDS["chuva_de_rastros"]: ActiveArtDefinition(
             RASTREADOR_ART_IDS["chuva_de_rastros"], "vigia", 38,
             path_id="rastreador",
-            weapon_requirement=frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
+            weapon_requirement=frozenset(_SHOT_TAGS),
         ),
         CONJURADOR_ART_IDS["convergencia_arcana"]: ActiveArtDefinition(
             CONJURADOR_ART_IDS["convergencia_arcana"], "tecelao", 38,
@@ -402,7 +405,7 @@ ACTIVE_ART_DEFINITIONS.update(
             12,
             path_id="atirador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         RASTREADOR_ART_IDS["flecha_serrilhada"]: ActiveArtDefinition(
@@ -411,7 +414,7 @@ ACTIVE_ART_DEFINITIONS.update(
             12,
             path_id="rastreador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         CONJURADOR_ART_IDS["estilhaco_do_veu"]: ActiveArtDefinition(
@@ -432,7 +435,7 @@ ACTIVE_ART_DEFINITIONS.update(
             22,
             path_id="atirador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         RASTREADOR_ART_IDS["laco_de_caca"]: ActiveArtDefinition(
@@ -441,7 +444,7 @@ ACTIVE_ART_DEFINITIONS.update(
             22,
             path_id="rastreador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         CONJURADOR_ART_IDS["incendio_trancado"]: ActiveArtDefinition(
@@ -568,7 +571,7 @@ ACTIVE_ART_DEFINITIONS.update(
             52,
             path_id="atirador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         RASTREADOR_ART_IDS["predacao_persistente"]: ActiveArtDefinition(
@@ -577,7 +580,7 @@ ACTIVE_ART_DEFINITIONS.update(
             52,
             path_id="rastreador",
             weapon_requirement=frozenset(
-                {"weapon.compat.bow", "weapon.compat.crossbow"}
+                _SHOT_TAGS
             ),
         ),
         CONJURADOR_ART_IDS["rasgo_conjurado"]: ActiveArtDefinition(
@@ -626,11 +629,11 @@ ART_WEAPON_REQUIREMENTS = {
     ERRANTE_ART_IDS["golpe_oportuno"]: frozenset({"weapon.compat.melee"}),
     ERRANTE_ART_IDS["corte_duplo"]: frozenset({"weapon.compat.melee"}),
     ERRANTE_ART_IDS["brecha_mortal"]: frozenset({"weapon.compat.melee"}),
-    VIGIA_ART_IDS["disparo_preciso"]: frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
-    VIGIA_ART_IDS["marca_da_presa"]: frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
-    VIGIA_ART_IDS["saraivada"]: frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
-    VIGIA_ART_IDS["tiro_calculado"]: frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
-    VIGIA_ART_IDS["voleio"]: frozenset({"weapon.compat.bow", "weapon.compat.crossbow"}),
+    VIGIA_ART_IDS["disparo_preciso"]: frozenset(_SHOT_TAGS),
+    VIGIA_ART_IDS["marca_da_presa"]: frozenset(_SHOT_TAGS),
+    VIGIA_ART_IDS["saraivada"]: frozenset(_SHOT_TAGS),
+    VIGIA_ART_IDS["tiro_calculado"]: frozenset(_SHOT_TAGS),
+    VIGIA_ART_IDS["voleio"]: frozenset(_SHOT_TAGS),
 }
 for _art_id, _weapon_requirement in ART_WEAPON_REQUIREMENTS.items():
     ACTIVE_ART_DEFINITIONS[_art_id] = replace(
@@ -654,10 +657,8 @@ def weapon_requirement_label(definition: ActiveArtDefinition) -> str:
         return "Nenhum"
     if definition.weapon_requirement == frozenset({"weapon.compat.melee"}):
         return "Arma corpo a corpo compatível"
-    if definition.weapon_requirement == frozenset(
-        {"weapon.compat.bow", "weapon.compat.crossbow"}
-    ):
-        return "Arco ou Besta compatível"
+    if definition.weapon_requirement == _SHOT_TAGS:
+        return "Arco, Besta ou arma à distância compatível"
     return "Arma compatível"
 
 

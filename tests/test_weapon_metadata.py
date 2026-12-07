@@ -54,7 +54,7 @@ EXPECTED_CANONICAL_WEAPONS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.tdo.guarda_primeiro_selo",
@@ -82,7 +82,7 @@ EXPECTED_CANONICAL_WEAPONS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.vde.guarda_no_antigo",
@@ -110,7 +110,7 @@ EXPECTED_CANONICAL_WEAPONS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.nareth.guarda_camara_invertida",
@@ -145,7 +145,7 @@ EXPECTED_CANONICAL_WEAPONS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.varzeas.guarda_transferencia",
@@ -173,7 +173,7 @@ EXPECTED_CANONICAL_WEAPONS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "equipment.altos.campaign.p30.guarda_contraforte_final",
@@ -232,7 +232,7 @@ EXPECTED_CONFINS_CRAFT_WEAPONS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
 )
 
@@ -295,6 +295,8 @@ def test_weapon_form_vocabulary_is_closed_and_invalid_values_are_rejected():
         "weapon.compat.melee",
         "weapon.compat.bow",
         "weapon.compat.crossbow",
+        "weapon.compat.ranged",
+        "weapon.compat.magic",
     }
     with pytest.raises(ValueError, match="known form"):
         replace(
@@ -325,9 +327,9 @@ def test_form_handedness_slot_and_compatibility_remain_separate_values():
     assert (
         replace(
             main_only,
-            compatibility_tags=frozenset({"weapon.compat.bow"}),
+            compatibility_tags=frozenset({"weapon.compat.bow", "weapon.compat.ranged"}),
         ).compatibility_tags
-        == frozenset({"weapon.compat.bow"})
+        == frozenset({"weapon.compat.bow", "weapon.compat.ranged"})
     )
 
 
@@ -441,7 +443,7 @@ def test_reward_source_mapping_is_exact_and_unmapped_sources_stay_unmapped():
 
 def test_active_art_weapon_requirements_match_the_current_explicit_matrix():
     melee = frozenset({"weapon.compat.melee"})
-    ranged = frozenset({"weapon.compat.bow", "weapon.compat.crossbow"})
+    ranged = frozenset({"weapon.compat.bow", "weapon.compat.crossbow", "weapon.compat.ranged"})
     assert ART_WEAPON_REQUIREMENTS == {
         SENTINEL_ART_IDS["golpe_de_guarda"]: melee,
         SENTINEL_ART_IDS["quebra_postura"]: melee,
@@ -465,6 +467,10 @@ def test_active_art_weapon_requirements_match_the_current_explicit_matrix():
     assert not weapon_requirement_satisfied(sentinel_art, ranged)
     assert weapon_requirement_satisfied(vigia_art, frozenset({"weapon.compat.bow"}))
     assert weapon_requirement_satisfied(vigia_art, frozenset({"weapon.compat.crossbow"}))
+    # Chakram, Adaga de Arremesso e Azagaia carregam só `ranged` e liberam as Artes de disparo.
+    for name in ("chakram", "adaga_de_arremesso", "azagaia"):
+        tags = WEAPON_DEFINITIONS[f"weapon.type.base.{name}"].compatibility_tags
+        assert weapon_requirement_satisfied(vigia_art, tags), name
     assert not weapon_requirement_satisfied(vigia_art, melee)
     assert not weapon_requirement_satisfied(vigia_art, frozenset())
     assert weapon_requirement_satisfied(defensive_art, frozenset())
@@ -487,7 +493,7 @@ def test_weapon_incompatible_art_detail_keeps_compatibility_as_a_mechanical_rule
     )
     detail = render_art_detail(view, art_id)
 
-    assert "Arco ou Besta compatível" not in detail.text
+    assert "arma à distância compatível" not in detail.text
     assert "Requisito" not in detail.text
     buttons = [
         button.text
@@ -531,3 +537,38 @@ def test_errante_corte_duplo_detail_shows_two_hits_and_explicit_weapon_requireme
     assert "Atinge · 2 vezes" in plain(detail.text)
     assert "Recarga · 3 Rodadas" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in detail.text
+
+
+def test_every_weapon_has_exactly_one_group_tag_and_shield_has_none():
+    from asterion.domain.weapon_metadata import WEAPON_GROUP_TAGS
+
+    for definition in WEAPON_DEFINITIONS.values():
+        groups = definition.compatibility_tags & set(WEAPON_GROUP_TAGS)
+        if definition.weapon_form == "weapon.form.shield":
+            assert definition.compatibility_tags == frozenset()
+            assert definition.weapon_group is None
+        else:
+            assert len(groups) == 1
+            assert definition.weapon_group in groups
+        if definition.compatibility_tags & {"weapon.compat.bow", "weapon.compat.crossbow"}:
+            assert definition.weapon_group == "weapon.compat.ranged"
+
+
+def test_group_tags_follow_the_author_decisions_for_the_base_catalog():
+    group = {
+        wid.rsplit(".", 1)[1]: d.weapon_group
+        for wid, d in WEAPON_DEFINITIONS.items()
+        if wid.startswith("weapon.type.base.")
+    }
+    ranged = ("chakram", "adaga_de_arremesso", "azagaia", "arco", "besta_de_mao", "besta_pesada")
+    for name in ranged:
+        assert group[name] == "weapon.compat.ranged", name
+    for name in ("cetro", "orbe", "cajado"):
+        assert group[name] == "weapon.compat.magic", name
+    assert group["escudo"] is None
+    melee = ("espada", "adaga", "maca", "martelo_de_guerra", "lanca", "alabarda", "lamina_dupla")
+    for name in melee:
+        assert group[name] == "weapon.compat.melee", name
+    # Arte labels keep showing only the Art-relevant tags.
+    assert WEAPON_DEFINITIONS["weapon.type.base.arco"].compatibility_label == "Arco"
+    assert WEAPON_DEFINITIONS["weapon.type.base.chakram"].compatibility_label == ""

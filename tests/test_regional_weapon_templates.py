@@ -36,9 +36,20 @@ def test_regional_drop_is_deterministic_and_stays_in_region():
     assert len(seen) == 20
 
 
-def test_without_region_nothing_changes():
-    payload = materialize_equipment("seed", "Raro", 25)
-    assert "template_id" not in payload and "region_id" not in payload
+def test_without_region_only_the_legacy_armor_pieces_get_a_template_id():
+    from asterion.domain.regional_equipment import LEGACY_ARMOR_CLASS_BY_NAME
+
+    stamped = 0
+    for i in range(300):
+        payload = materialize_equipment(f"seed{i}", "Raro", 25)
+        if payload["item_name"] in LEGACY_ARMOR_CLASS_BY_NAME:
+            # D8: the 8 legacy Terras do Ocaso armor pieces never ship without an ID.
+            assert payload["template_id"].startswith("equipment.tdo.armor.")
+            assert payload["region_id"] == "region.terras_do_ocaso"
+            stamped += 1
+        else:
+            assert "template_id" not in payload and "region_id" not in payload
+    assert stamped
 
 
 def test_region_cannot_combine_with_forced_weapon():

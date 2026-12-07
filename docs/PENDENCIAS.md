@@ -34,6 +34,7 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 
 ## 3. Equipamentos, drops, receitas, especiais e loja
 
+- **Status: parte "Equipamentos e drops por região" FECHADA (2026-12-07), no branch `feat/equipamentos-grupos-drops`.** Commits: `ba24474` (contrato v1.2.0, tags de grupo, armaduras), `4c68a9c` (Classe por grupo, depois revertida), `0f5e515` (tabela de drop regional), `a9f4fa7` (sem assinatura por região; Artes de disparo aceitam `ranged`), `1f7d38b` (whitelist original por Classe restaurada), `c3fc5fd` (rótulo das Artes de disparo), `7a7c683` (D8: peças legadas de armadura TDO com `template_id`, sem migration) e `cdac377` (SHA da spec de Proficiências). Continuam abertos neste item: receitas e materiais, Equipamento Lendário só de Chefe (spec própria), loja NPC e a reescala das Receitas Regionais.
 - Briefing: `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md` (2026-12-04), com 6 perguntas para o autor.
 - Equipamentos por região, drop em monstro e masmorra, receitas e materiais, equipamentos especiais, loja NPC (equipamento e consumível, mais cara que fabricar).
 - Mercado é principalmente dos jogadores (Ofícios e drops).

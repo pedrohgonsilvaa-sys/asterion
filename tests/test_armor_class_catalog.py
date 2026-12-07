@@ -109,3 +109,47 @@ def test_accessory_has_no_armor_class_bonus_and_snapshot_roundtrips():
     again = equipment_configuration_from_data(data)
     assert again.items[0].armor_class == "leve"
     assert again.contribution().block == equipment_stat_contribution(head).block
+
+
+def test_legacy_armor_pieces_map_to_templates_and_stay_out_of_the_drop_pool():
+    from asterion.domain.regional_equipment import (
+        CRAFT_ONLY_ARMOR_TEMPLATES,
+        legacy_armor_template,
+        regional_armor_templates,
+    )
+
+    assert len(CRAFT_ONLY_ARMOR_TEMPLATES) == 4
+    assert {t.armor_class for t in CRAFT_ONLY_ARMOR_TEMPLATES} == {"leve"}
+    assert {t.region_key for t in CRAFT_ONLY_ARMOR_TEMPLATES} == {"tdo"}
+    # Craft-only: the 16 pieces per Região and the drop pool stay as they were.
+    pool_ids = {t.template_id for t in regional_armor_templates("tdo")}
+    assert len(pool_ids) == 16
+    assert not pool_ids & {t.template_id for t in CRAFT_ONLY_ARMOR_TEMPLATES}
+    slots = {n: s for n, s, _ in EQUIPMENT_CATALOG if n in LEGACY_ARMOR_CLASS_BY_NAME}
+    assert len(slots) == 8
+    for name, slot in slots.items():
+        template = legacy_armor_template(slot, name)
+        assert template is not None and template.display_name == name and template.slot == slot
+        assert template.armor_class == LEGACY_ARMOR_CLASS_BY_NAME[name]
+        assert armor_class_of(slot=slot, template_id=template.template_id) == template.armor_class
+    assert legacy_armor_template("Cabeça", "Capuz Musgoso") is None
+    # Name fallback for stored items without ID is kept.
+    assert armor_class_of(slot="Cabeça", item_name="Elmo de Fuligem") == "leve"
+
+
+def test_legacy_pool_and_forced_legacy_names_never_produce_armor_without_template_id():
+    from asterion.domain.regional_equipment import ARMOR_SLOTS
+
+    for i in range(300):
+        item = materialize_equipment(f"legacy-pool-{i}", "Comum", 10)
+        if item["slot"] in ARMOR_SLOTS:
+            assert item.get("template_id"), item["item_name"]
+            cls = armor_class_of(slot=item["slot"], template_id=item["template_id"])
+            assert cls in ARMOR_CLASSES
+    for name, slot, _ in EQUIPMENT_CATALOG:
+        if name in LEGACY_ARMOR_CLASS_BY_NAME:
+            item = materialize_equipment(
+                "forced", "Comum", 10, forced_name=name, forced_slot=slot
+            )
+            assert item["template_id"].startswith("equipment.tdo.armor.")
+            assert item["region_id"] == "region.terras_do_ocaso"

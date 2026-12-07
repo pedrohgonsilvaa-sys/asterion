@@ -216,11 +216,13 @@ def test_initial_proficiency_and_starting_weapon_are_coherent_per_class():
 
 
 def test_foci_and_shield_satisfy_no_art_requirement_and_none_arts_stay_free():
-    for identity in (I.SCEPTER, I.ORB, I.STAFF, I.SHIELD):
+    for identity in (I.SCEPTER, I.ORB, I.STAFF):
         tags = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[identity]].compatibility_tags
-        assert tags == frozenset()
-    melee = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.CHAKRAM]].compatibility_tags
-    assert melee == frozenset({"weapon.compat.melee"})
+        assert tags == frozenset({"weapon.compat.magic"})
+    shield = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.SHIELD]].compatibility_tags
+    assert shield == frozenset()
+    chakram = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.CHAKRAM]].compatibility_tags
+    assert chakram == frozenset({"weapon.compat.ranged"})
     for definition in ACTIVE_ART_DEFINITIONS.values():
         if not definition.weapon_requirement:
             assert weapon_requirement_satisfied(definition, frozenset())
@@ -228,7 +230,13 @@ def test_foci_and_shield_satisfy_no_art_requirement_and_none_arts_stay_free():
             assert not weapon_requirement_satisfied(definition, frozenset())
     # Proficiência does not touch the published Art requirements.
     assert all(
-        requirement <= {"weapon.compat.melee", "weapon.compat.bow", "weapon.compat.crossbow"}
+        requirement
+        <= {
+            "weapon.compat.melee",
+            "weapon.compat.bow",
+            "weapon.compat.crossbow",
+            "weapon.compat.ranged",
+        }
         for requirement in ART_WEAPON_REQUIREMENTS.values()
     )
 
@@ -239,3 +247,15 @@ def test_shield_uses_the_gdd_shield_core_and_no_inherent_block():
     assert payload["core"] == {"HP": 16, "DEF": 6}
     weapon = materialize_equipment("dagger", "Comum", 60, weapon_type_id="weapon.type.base.adaga")
     assert weapon["core"] == {"ATQ": 16}
+
+
+def test_identity_groups_match_the_metadata_group_tags_and_shield_is_outside():
+    from asterion.domain.weapon_proficiency import IDENTITY_GROUP
+
+    assert I.SHIELD not in IDENTITY_GROUP
+    assert set(IDENTITY_GROUP) | {I.SHIELD} == set(WeaponIdentity)
+    for identity, weapon_type_id in BASE_WEAPON_TYPE_IDS.items():
+        assert WEAPON_DEFINITIONS[weapon_type_id].weapon_group == IDENTITY_GROUP.get(identity)
+    for weapon_type_id, definition in WEAPON_DEFINITIONS.items():
+        identity = weapon_identity_for_type(weapon_type_id)
+        assert definition.weapon_group == IDENTITY_GROUP.get(identity), weapon_type_id
