@@ -100,6 +100,9 @@ async def _weapon(database, character_id, weapon_type_id: str | None, *, slot=No
     if weapon_type_id is None:
         payload = materialize_equipment(f"t:{item_id}", "Comum", level, forced_slot=slot)
         payload.pop("weapon_type_id", None)
+        # Legacy piece: since D8 the legacy pool stamps a template_id; drop it to stay nameless.
+        payload.pop("template_id", None)
+        payload.pop("region_id", None)
         payload["item_name"] = "Arma Antiga"
     else:
         payload = materialize_equipment(
