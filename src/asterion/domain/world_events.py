@@ -24,7 +24,7 @@ from asterion.domain.creature_kits import build_creature
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
-from asterion.domain.road import ARCHETYPE, Creature
+from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
 from asterion.domain.rounding import ceil_int
 from asterion.domain.vigor import VIGOR_COST_PER_ACTION
 
@@ -61,11 +61,11 @@ XP_PERCENT = D("0.08")
 
 ATTUNEMENT_LEVEL_MARGIN = 5
 
-# Author decision: the source gives the scaling but no base, so the Event uses the
-# Solo base of a Masmorra Chefe (§49.6).
-BOSS_BASE = StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00"))
-# The engine applies the "boss" category (HP 220%) before these factors.
-_BOSS_CATEGORY_HP = D("2.20")
+# Author decision: the source gives the scaling but no base. HP keeps the Solo base of a
+# Masmorra Chefe (§49.6); ATQ/DEF/AGI follow the approved ``CATEGORY["boss"]``.
+BOSS_BASE = StatMultipliers(D("3.00"), D("1.50"), D("1.10"), D("1.00"))
+# The engine applies the "boss" category HP before these factors.
+_BOSS_CATEGORY_HP = CATEGORY["boss"].hp
 
 
 @dataclass(frozen=True, slots=True)

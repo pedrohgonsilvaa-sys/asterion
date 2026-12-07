@@ -174,13 +174,18 @@ async def test_profile_history_is_optional_persistent_escaped_and_prompt_version
 async def test_player_surfaces_do_not_mutate_game_progress_when_opened(database):
     actor, _ = await _seed_road(database, actor=890104)
     service = CharacterSurfacesService(database[1], "ocaso")
+    async with database[1]() as session:
+        xp_before = (
+            await session.scalar(select(Character.xp).where(Character.telegram_id == actor))
+        )
     assert await service.attributes(actor) is not None
     assert await service.profile(actor) is not None
     assert await service.knowledge(actor) is not None
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         # Abrir o Conhecimento registra o Feito do Prólogo pendente e paga o XP dele.
-        assert character.xp == 2720 + FEAT_XP
+        # Valor absoluto do seed mudou com a Baseline 2.0 (ver test_round_integration.py).
+        assert character.xp == xp_before + FEAT_XP
         assert character.crowns == 0
         assert character.vigor == 100
         assert character.combat_configuration_version == 0
