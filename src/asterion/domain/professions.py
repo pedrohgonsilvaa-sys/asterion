@@ -10,6 +10,7 @@ from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.item_names import rune_title
+from asterion.domain.regional_equipment import legacy_armor_template
 from asterion.domain.rounding import ceil_int
 
 D = Decimal
@@ -266,6 +267,11 @@ def _equipment_recipes() -> list[RecipeDefinition]:
                     rarity=rarity,
                     output_name=name,
                     output_slot=slot,
+                    output_id=(
+                        template.template_id
+                        if (template := legacy_armor_template(slot, name)) is not None
+                        else None
+                    ),
                     sw=sw,
                     basic_materials=RARITY_COSTS_PER_SW[rarity],
                     primary_material_id=primary,

@@ -30,6 +30,7 @@ from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
+    legacy_armor_template,
     regional_armor_templates,
     regional_jewel_templates,
     regional_weapon_templates,
@@ -2035,6 +2036,10 @@ def materialize_equipment(
         "bound": bound,
     }
     jewel_template = jewels_by_name.get((name, None))
+    if jewel_template is None and region_key is None:
+        # Legacy pool / forced names (Crafting): a Terras do Ocaso armor piece never ships
+        # without a template_id (D8).
+        jewel_template = legacy_armor_template(slot, name)
     if jewel_template is not None:
         payload["template_id"] = jewel_template.template_id
         payload["region_id"] = jewel_template.region_id

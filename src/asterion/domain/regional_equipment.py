@@ -437,7 +437,30 @@ def _build_armor_templates() -> tuple[RegionalArmorTemplate, ...]:
 
 
 REGIONAL_ARMOR_TEMPLATES = _build_armor_templates()
-_ARMOR_CLASS_BY_TEMPLATE_ID = {t.template_id: t.armor_class for t in REGIONAL_ARMOR_TEMPLATES}
+
+# D8 (2026-12-07): the four legacy Leve pieces of Terras do Ocaso (Ofícios) get their own
+# templates, keeping their current names. They are craft-only: not part of the 16 pieces
+# per Região, so they never enter the regional drop pool nor the starting kit.
+_LEGACY_LEVE_NAMES = (
+    ("Cabeça", "Elmo de Fuligem"),
+    ("Torso", "Couraça de Fuligem"),
+    ("Mãos", "Manoplas de Fuligem"),
+    ("Pés", "Passos de Fuligem"),
+)
+CRAFT_ONLY_ARMOR_TEMPLATES = tuple(
+    RegionalArmorTemplate(
+        template_id=f"equipment.tdo.armor.{_slug(slot)}.{_slug(name)}",
+        region_key="tdo",
+        region_id=REGION_IDS["tdo"],
+        slot=slot,
+        display_name=name,
+        armor_class="leve",
+    )
+    for slot, name in _LEGACY_LEVE_NAMES
+)
+_ARMOR_CLASS_BY_TEMPLATE_ID = {
+    t.template_id: t.armor_class for t in (*REGIONAL_ARMOR_TEMPLATES, *CRAFT_ONLY_ARMOR_TEMPLATES)
+}
 
 # Legacy Terras do Ocaso armor (no template_id on the stored item), spec §7.
 LEGACY_ARMOR_CLASS_BY_NAME = {
@@ -471,6 +494,25 @@ def armor_class_of(
     if template_id is not None:
         return _ARMOR_CLASS_BY_TEMPLATE_ID.get(template_id)
     return LEGACY_ARMOR_CLASS_BY_NAME.get(item_name or "")
+
+
+def legacy_armor_template(slot: str | None, item_name: str | None) -> RegionalArmorTemplate | None:
+    """Template of one of the 8 legacy Terras do Ocaso armor pieces, by exact name and slot.
+
+    Only used to *stamp* a ``template_id`` on newly created pieces (Crafting, legacy pool);
+    reading a stored item without ID still goes through ``LEGACY_ARMOR_CLASS_BY_NAME``.
+    """
+    if item_name not in LEGACY_ARMOR_CLASS_BY_NAME:
+        return None
+    for template in (*REGIONAL_ARMOR_TEMPLATES, *CRAFT_ONLY_ARMOR_TEMPLATES):
+        if (
+            template.region_key == "tdo"
+            and template.slot == slot
+            and template.display_name == item_name
+            and template.armor_class == LEGACY_ARMOR_CLASS_BY_NAME[item_name]
+        ):
+            return template
+    return None
 
 
 def regional_armor_templates(region_key: str) -> tuple[RegionalArmorTemplate, ...]:
