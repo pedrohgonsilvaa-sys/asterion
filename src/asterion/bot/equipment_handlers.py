@@ -73,12 +73,14 @@ def equipment_router(
     router = Router(name="character_equipment")
     router.callback_query.filter(F.message.chat.type == "private")
 
-    async def _foreground(query: CallbackQuery) -> bool:
+    async def _foreground(query: CallbackQuery, *, exploration: bool = True) -> bool:
+        # Telas só de leitura passam exploration=False: Desbravar não as bloqueia.
+        # Alterações (eq:e / eq:u) mantêm o bloqueio completo.
         if road is not None:
             road_view = await road.resume(query.from_user.id)
+            kinds = {"combat", "exploration"} if exploration else {"combat"}
             if road_view is not None and (
-                road_view.kind in {"combat", "exploration"}
-                or road_view.kind.startswith("round_")
+                road_view.kind in kinds or road_view.kind.startswith("round_")
             ):
                 if isinstance(query.message, Message):
                     await present(query.message, render_road(road_view), images, edit=True)
@@ -135,7 +137,7 @@ def equipment_router(
 
     @router.callback_query(F.data == "character:root")
     async def character_root(query: CallbackQuery):
-        if await _foreground(query):
+        if await _foreground(query, exploration=False):
             await query.answer()
             return
         await query.answer()
@@ -144,7 +146,7 @@ def equipment_router(
 
     @router.callback_query(F.data.in_({"eq:r", "eq:r:1"}))
     async def equipment_root(query: CallbackQuery):
-        if await _foreground(query):
+        if await _foreground(query, exploration=False):
             await query.answer()
             return
         await query.answer()
@@ -163,7 +165,7 @@ def equipment_router(
             await query.answer("Slot indisponível.", show_alert=True)
             await _root(query)
             return
-        if await _foreground(query):
+        if await _foreground(query, exploration=False):
             await query.answer()
             return
         try:
@@ -225,7 +227,7 @@ def equipment_router(
             await query.answer("Slot indisponível.", show_alert=True)
             await _root(query)
             return
-        if await _foreground(query):
+        if await _foreground(query, exploration=False):
             await query.answer()
             return
         try:
@@ -248,7 +250,7 @@ def equipment_router(
         if not isinstance(query.message, Message):
             await query.answer()
             return
-        if await _foreground(query):
+        if await _foreground(query, exploration=False):
             await query.answer()
             return
         try:
