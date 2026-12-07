@@ -34,21 +34,22 @@ I = WeaponIdentity  # noqa: E741
 
 # Spec §9, written out independently of the implementation.
 SPEC_MATRIX = {
-    # Contrato v1.2.0 §6: grupo principal da Classe mais o Escudo quando há Proficiência Escudo.
     "sentinela": {
-        "Espada", "Espada de Guerra", "Adaga", "Lâmina Dupla", "Martelo", "Martelo de Guerra",
-        "Machado", "Machado de Guerra", "Lança", "Alabarda", "Escudo",
+        "Espada", "Espada de Guerra", "Adaga", "Adaga de Arremesso", "Chakram",
+        "Lâmina Dupla", "Martelo", "Martelo de Guerra", "Machado", "Machado de Guerra",
+        "Lança", "Alabarda", "Azagaia", "Escudo",
     },
     "errante": {
-        "Espada", "Espada de Guerra", "Adaga", "Lâmina Dupla", "Martelo", "Martelo de Guerra",
-        "Machado", "Machado de Guerra", "Lança", "Alabarda",
+        "Espada", "Adaga", "Adaga de Arremesso", "Chakram", "Lâmina Dupla",
+        "Besta de Mão", "Machado",
     },
     "vigia": {
-        "Adaga de Arremesso", "Chakram", "Azagaia", "Arco", "Besta de Mão", "Besta Pesada",
+        "Espada", "Adaga", "Adaga de Arremesso", "Chakram", "Arco", "Besta de Mão",
+        "Besta Pesada",
     },
-    "tecelao": {"Cajado", "Orbe", "Cetro"},
-    "oraculo": {"Cajado", "Orbe", "Cetro", "Escudo"},
-    "luminar": {"Cajado", "Orbe", "Cetro", "Escudo"},
+    "tecelao": {"Cajado", "Orbe", "Cetro", "Espada", "Adaga"},
+    "oraculo": {"Cajado", "Orbe", "Cetro", "Martelo", "Adaga", "Escudo"},
+    "luminar": {"Cajado", "Orbe", "Cetro", "Espada", "Martelo", "Machado", "Escudo"},
 }
 SPEC_CATALOG = {
     "Espadas": {("Espada", "1H"), ("Espada de Guerra", "2H")},
@@ -136,24 +137,14 @@ def test_identity_is_never_inferred_from_form_or_name():
     ("character_class", "identity", "allowed"),
     [
         ("sentinela", I.WAR_SWORD, True),
-        ("sentinela", I.CHAKRAM, False),
-        ("sentinela", I.BOW, False),
         ("errante", I.SWORD, True),
-        ("errante", I.WAR_SWORD, True),
-        ("errante", I.HAND_CROSSBOW, False),
-        ("errante", I.SHIELD, False),
+        ("errante", I.WAR_SWORD, False),
         ("vigia", I.HEAVY_CROSSBOW, True),
-        ("vigia", I.SWORD, False),
-        ("vigia", I.JAVELIN, True),
-        ("vigia", I.SHIELD, False),
-        ("tecelao", I.SWORD, False),
-        ("tecelao", I.STAFF, True),
-        ("tecelao", I.SHIELD, False),
+        ("tecelao", I.SWORD, True),
         ("oraculo", I.SHIELD, True),
         ("oraculo", I.SWORD, False),
-        ("luminar", I.AXE, False),
-        ("luminar", I.SCEPTER, True),
-        ("luminar", I.SHIELD, True),
+        ("luminar", I.AXE, True),
+        ("luminar", I.WAR_AXE, False),
         (None, I.SWORD, False),
     ],
 )
@@ -162,13 +153,16 @@ def test_mandatory_matrix_cases(character_class, identity, allowed):
 
 
 def test_learnable_families_need_at_least_one_usable_identity():
-    melee = (F.SWORDS, F.BLADES, F.BLUNT, F.AXES, F.POLEARMS)
-    assert learnable_families("errante") == melee
-    assert learnable_families("vigia") == (F.BLADES, F.POLEARMS, F.BOWS, F.CROSSBOWS)
-    assert learnable_families("tecelao") == (F.ARCANE_FOCI,)
-    assert learnable_families("oraculo") == (F.ARCANE_FOCI, F.SHIELD)
-    assert learnable_families("luminar") == (F.ARCANE_FOCI, F.SHIELD)
-    assert learnable_families("sentinela") == (*melee, F.SHIELD)
+    assert learnable_families("errante") == (F.SWORDS, F.BLADES, F.AXES, F.CROSSBOWS)
+    assert learnable_families("vigia") == (F.SWORDS, F.BLADES, F.BOWS, F.CROSSBOWS)
+    assert learnable_families("tecelao") == (F.SWORDS, F.BLADES, F.ARCANE_FOCI)
+    assert learnable_families("oraculo") == (F.BLADES, F.BLUNT, F.ARCANE_FOCI, F.SHIELD)
+    assert learnable_families("luminar") == (
+        F.SWORDS, F.BLUNT, F.AXES, F.ARCANE_FOCI, F.SHIELD,
+    )
+    assert learnable_families("sentinela") == (
+        F.SWORDS, F.BLADES, F.BLUNT, F.AXES, F.POLEARMS, F.SHIELD,
+    )
     assert learnable_families(None) == ()
     for character_class, families in (
         (character_class, learnable_families(character_class))
@@ -262,22 +256,6 @@ def test_identity_groups_match_the_metadata_group_tags_and_shield_is_outside():
     assert set(IDENTITY_GROUP) | {I.SHIELD} == set(WeaponIdentity)
     for identity, weapon_type_id in BASE_WEAPON_TYPE_IDS.items():
         assert WEAPON_DEFINITIONS[weapon_type_id].weapon_group == IDENTITY_GROUP.get(identity)
-    # Every published template (regional, craft, Flagelo) agrees with its identity's group.
     for weapon_type_id, definition in WEAPON_DEFINITIONS.items():
         identity = weapon_identity_for_type(weapon_type_id)
         assert definition.weapon_group == IDENTITY_GROUP.get(identity), weapon_type_id
-
-
-def test_every_class_equips_only_its_main_group_plus_shield_and_starts_inside_it():
-    from asterion.domain.weapon_proficiency import (
-        CLASS_MAIN_GROUP,
-        CLASSES_WITH_SHIELD,
-        IDENTITY_GROUP,
-    )
-
-    assert set(CLASS_MAIN_GROUP) == set(CLASS_WEAPON_WHITELIST) == set(STARTING_WEAPON_TYPE_IDS)
-    for character_class, allowed in CLASS_WEAPON_WHITELIST.items():
-        groups = {IDENTITY_GROUP.get(identity) for identity in allowed}
-        extra = {None} if character_class in CLASSES_WITH_SHIELD else set()
-        assert groups == {CLASS_MAIN_GROUP[character_class]} | extra
-        assert (I.SHIELD in allowed) is (character_class in CLASSES_WITH_SHIELD)

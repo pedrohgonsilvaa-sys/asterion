@@ -228,35 +228,14 @@ async def test_starting_weapon_and_proficiency_survive_restart(database):
     [
         ("sentinela", (F.SWORDS,), "weapon.type.base.espada_de_guerra", None),
         ("errante", (F.BLADES, F.SWORDS), "weapon.type.base.espada", None),
-        ("errante", (F.BLADES, F.SWORDS), "weapon.type.base.espada_de_guerra", None),
-        # Grupo principal: Errante é corpo a corpo e perde a Besta de Mão (decisão 3).
         (
             "errante",
-            (F.BLADES, F.CROSSBOWS),
-            "weapon.type.base.besta_de_mao",
+            (F.BLADES, F.SWORDS),
+            "weapon.type.base.espada_de_guerra",
             EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
         ),
-        (
-            "sentinela",
-            (F.SWORDS, F.BLADES),
-            "weapon.type.base.chakram",
-            EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
-        ),
-        (
-            "vigia",
-            (F.BOWS, F.SWORDS),
-            "weapon.type.base.espada",
-            EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
-        ),
-        ("vigia", (F.BOWS, F.POLEARMS), "weapon.type.base.azagaia", None),
         ("vigia", (F.BOWS, F.CROSSBOWS), "weapon.type.base.besta_pesada", None),
-        (
-            "tecelao",
-            (F.ARCANE_FOCI, F.SWORDS),
-            "weapon.type.base.espada",
-            EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
-        ),
-        ("luminar", (F.ARCANE_FOCI,), "weapon.type.base.cetro", None),
+        ("tecelao", (F.ARCANE_FOCI, F.SWORDS), "weapon.type.base.espada", None),
         ("oraculo", (F.ARCANE_FOCI, F.SHIELD), "weapon.type.base.escudo", None),
         (
             "oraculo",
@@ -264,12 +243,7 @@ async def test_starting_weapon_and_proficiency_survive_restart(database):
             "weapon.type.base.espada",
             EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
         ),
-        (
-            "luminar",
-            (F.ARCANE_FOCI, F.AXES),
-            "weapon.type.base.machado",
-            EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
-        ),
+        ("luminar", (F.ARCANE_FOCI, F.AXES), "weapon.type.base.machado", None),
         (
             "luminar",
             (F.ARCANE_FOCI, F.AXES),
@@ -284,12 +258,7 @@ async def test_starting_weapon_and_proficiency_survive_restart(database):
             EquipmentMutationCode.WEAPON_PROFICIENCY_REQUIRED,
         ),
         # Published regional weapons use their explicit identity.
-        (
-            "luminar",
-            (F.ARCANE_FOCI, F.BLUNT),
-            "weapon.type.altos.arma_contrapeso",
-            EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN,
-        ),
+        ("luminar", (F.ARCANE_FOCI, F.BLUNT), "weapon.type.altos.arma_contrapeso", None),
         (
             "sentinela",
             (F.SWORDS,),
@@ -405,9 +374,9 @@ async def test_trainer_level_crowns_location_and_class_rules(database):
     assert outcome.reason == TrainingRejected.LOCATION_REQUIRED
     assert not outcome.view.at_trainer
     wrong = await _seed(database, 9914, "errante", families=(F.BLADES,), crowns=500)
-    outcome = await trainer.learn(9914, F.BOWS.value)
+    outcome = await trainer.learn(9914, F.BLUNT.value)
     assert outcome.reason == TrainingRejected.NOT_LEARNABLE
-    assert F.BOWS not in {entry.family for entry in outcome.view.entries}
+    assert F.BLUNT not in {entry.family for entry in outcome.view.entries}
     outcome = await trainer.learn(9914, "proficiency.dual_wield")
     assert outcome.reason == TrainingRejected.UNKNOWN_FAMILY
     for character_id, crowns in ((poor, 99), (away, 500), (wrong, 500)):
@@ -415,7 +384,7 @@ async def test_trainer_level_crowns_location_and_class_rules(database):
         assert await _crowns(database, character_id) == crowns
 
 
-async def test_errante_learns_swords_and_equips_both_sword_sizes(database):
+async def test_errante_learns_swords_but_still_cannot_equip_war_sword(database):
     character_id = await _seed(
         database, 9915, "errante", families=(F.BLADES,), level=10, crowns=100
     )
@@ -425,7 +394,9 @@ async def test_errante_learns_swords_and_equips_both_sword_sizes(database):
     war_sword = await _weapon(database, character_id, "weapon.type.base.espada_de_guerra")
     service = EquipmentService(database[1], "ocaso")
     assert (await service.equip_item(9915, sword)).changed
-    assert (await service.equip_item(9915, war_sword)).changed
+    with pytest.raises(EquipmentMutationRejected) as rejected:
+        await service.equip_item(9915, war_sword)
+    assert rejected.value.code == EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN
 
 
 async def test_duplicate_and_concurrent_purchases_charge_once(database):
@@ -451,7 +422,7 @@ async def test_concurrent_purchases_of_different_families_use_sequential_prices(
     trainer = WeaponTrainerService(database[1], "ocaso")
     outcomes = await asyncio.gather(
         trainer.learn(9917, F.CROSSBOWS.value),
-        trainer.learn(9917, F.POLEARMS.value),
+        trainer.learn(9917, F.SWORDS.value),
         trainer.learn(9917, F.BLADES.value),
     )
     assert all(outcome.learned for outcome in outcomes)
@@ -460,9 +431,9 @@ async def test_concurrent_purchases_of_different_families_use_sequential_prices(
 
 async def test_concurrent_purchase_and_equip_never_leave_partial_state(database):
     character_id = await _seed(
-        database, 9918, "oraculo", families=(F.ARCANE_FOCI,), level=10, crowns=100
+        database, 9918, "tecelao", families=(F.ARCANE_FOCI,), level=10, crowns=100
     )
-    sword = await _weapon(database, character_id, "weapon.type.base.escudo")
+    sword = await _weapon(database, character_id, "weapon.type.base.espada")
     equipment = EquipmentService(database[1], "ocaso")
 
     async def equip():
@@ -472,13 +443,13 @@ async def test_concurrent_purchase_and_equip_never_leave_partial_state(database)
             return exc
 
     learned, equipped = await asyncio.gather(
-        WeaponTrainerService(database[1], "ocaso").learn(9918, F.SHIELD.value), equip()
+        WeaponTrainerService(database[1], "ocaso").learn(9918, F.SWORDS.value), equip()
     )
     assert learned.learned
     if isinstance(equipped, EquipmentMutationRejected):
         assert equipped.code == EquipmentMutationCode.WEAPON_PROFICIENCY_REQUIRED
         assert (await equipment.equip_item(9918, sword)).changed
-    assert await _owned(database, character_id) == {F.ARCANE_FOCI, F.SHIELD}
+    assert await _owned(database, character_id) == {F.ARCANE_FOCI, F.SWORDS}
     assert await _crowns(database, character_id) == 0
 
 

@@ -217,11 +217,8 @@ async def test_weapon_change_preserves_but_invalidates_incompatible_active_art(d
     equipped = await arts.equip_art(actor, 1, VIGIA_ART_IDS["disparo_preciso"])
     assert equipped is not None and equipped.changed
 
-    # Since the three-group rule a Vigia can no longer equip a melee weapon, so the
-    # legacy state (a Vigia already holding one) is written directly into the slot.
-    async with sessions.begin() as session:
-        slot_row = await session.get(CharacterEquipmentSlot, (character_id, "Principal"))
-        slot_row.equipment_item_id = melee_id
+    changed_weapon = await EquipmentService(sessions, "ocaso").equip_item(actor, melee_id)
+    assert changed_weapon is not None and changed_weapon.changed
 
     view = await arts.view(actor)
     assert view is not None
@@ -268,7 +265,7 @@ async def test_equipment_detail_exposes_approved_player_facing_metadata(database
 @pytest.mark.asyncio
 async def test_canonical_secondary_weapon_uses_only_its_declared_slot(database):
     actor = 771306
-    character_id, sessions = await _seed_character(database, actor, "sentinela")
+    character_id, sessions = await _seed_character(database, actor)
     main_id = await _add_equipment(
         sessions,
         character_id,
@@ -306,12 +303,12 @@ async def test_canonical_secondary_weapon_uses_only_its_declared_slot(database):
 @pytest.mark.asyncio
 async def test_two_handed_weapon_blocks_secondary_until_main_weapon_replaces_it(database):
     actor = 771307
-    character_id, sessions = await _seed_character(database, actor, "sentinela")
+    character_id, sessions = await _seed_character(database, actor)
     await _add_equipment(
         sessions,
         character_id,
         actor,
-        weapon_type_id="weapon.type.base.espada_de_guerra",
+        weapon_type_id="weapon.type.tdo.arma_pesada_caminhante",
         source_key=f"weapon-integration:{actor}:two-handed",
     )
     secondary_id = await _add_equipment(
