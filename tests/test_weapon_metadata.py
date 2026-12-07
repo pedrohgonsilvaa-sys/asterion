@@ -493,7 +493,7 @@ def test_weapon_incompatible_art_detail_keeps_compatibility_as_a_mechanical_rule
     )
     detail = render_art_detail(view, art_id)
 
-    assert "Arco ou Besta compatível" not in detail.text
+    assert "arma à distância compatível" not in detail.text
     assert "Requisito" not in detail.text
     buttons = [
         button.text

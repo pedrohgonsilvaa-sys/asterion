@@ -322,12 +322,12 @@ São independentes de:
 | ID | Semântica |
 |---|---|
 | `weapon.compat.melee` | satisfaz requisito “Arma corpo a corpo compatível” |
-| `weapon.compat.bow` | satisfaz ramo Arco do requisito “Arco ou Besta ou à distância compatível” |
-| `weapon.compat.crossbow` | satisfaz ramo Besta do requisito “Arco ou Besta ou à distância compatível” |
+| `weapon.compat.bow` | satisfaz ramo Arco do requisito “Arco, Besta ou arma à distância compatível” |
+| `weapon.compat.crossbow` | satisfaz ramo Besta do requisito “Arco, Besta ou arma à distância compatível” |
 | `weapon.compat.ranged` | grupo **à distância** (v1.2.0): Arco, Besta de Mão, Besta Pesada, Chakram, Adaga de Arremesso, Azagaia e os arcos/bestas regionais |
 | `weapon.compat.magic` | grupo **mágica** (v1.2.0): Cetro, Orbe e Cajado |
 
-`weapon.compat.melee` é, ao mesmo tempo, a tag do grupo **corpo a corpo**. Toda arma carrega **exatamente uma** tag de grupo (`melee`, `ranged` ou `magic`); `bow` e `crossbow` são subtipos de `ranged` e nunca aparecem sem ela. O **Escudo** fica fora dos 3 grupos (lista vazia). A tag `ranged` é aceita pelas Artes de disparo (ver §6 e §7.2); `magic` ainda não é exigida por nenhuma Arte publicada.
+`weapon.compat.melee` é, ao mesmo tempo, a tag do grupo **corpo a corpo**. Toda arma carrega **exatamente uma** tag de grupo (`melee`, `ranged` ou `magic`); `bow` e `crossbow` são subtipos de `ranged` e nunca aparecem sem ela. O **Escudo** fica fora dos 3 grupos (lista vazia). A tag `ranged` é aceita pelas Artes de disparo (ver §6 e §7.2); o requisito aparece ao jogador como “Arco, Besta ou arma à distância compatível”; `magic` ainda não é exigida por nenhuma Arte publicada.
 
 Não há tag de Classe.
 
@@ -345,7 +345,7 @@ Exemplos:
 Arma corpo a corpo compatível
 = TAG_ANY_OF{weapon.compat.melee}
 
-Arma de disparo compatível
+Arco, Besta ou arma à distância compatível
 = TAG_ANY_OF{weapon.compat.bow, weapon.compat.crossbow, weapon.compat.ranged}
 
 Nenhum

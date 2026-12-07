@@ -657,10 +657,8 @@ def weapon_requirement_label(definition: ActiveArtDefinition) -> str:
         return "Nenhum"
     if definition.weapon_requirement == frozenset({"weapon.compat.melee"}):
         return "Arma corpo a corpo compatível"
-    if definition.weapon_requirement == frozenset(
-        _SHOT_TAGS
-    ):
-        return "Arco ou Besta compatível"
+    if definition.weapon_requirement == _SHOT_TAGS:
+        return "Arco, Besta ou arma à distância compatível"
     return "Arma compatível"
 
 
