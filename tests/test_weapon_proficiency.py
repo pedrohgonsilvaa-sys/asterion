@@ -216,11 +216,13 @@ def test_initial_proficiency_and_starting_weapon_are_coherent_per_class():
 
 
 def test_foci_and_shield_satisfy_no_art_requirement_and_none_arts_stay_free():
-    for identity in (I.SCEPTER, I.ORB, I.STAFF, I.SHIELD):
+    for identity in (I.SCEPTER, I.ORB, I.STAFF):
         tags = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[identity]].compatibility_tags
-        assert tags == frozenset()
-    melee = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.CHAKRAM]].compatibility_tags
-    assert melee == frozenset({"weapon.compat.melee"})
+        assert tags == frozenset({"weapon.compat.magic"})
+    shield = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.SHIELD]].compatibility_tags
+    assert shield == frozenset()
+    chakram = WEAPON_DEFINITIONS[BASE_WEAPON_TYPE_IDS[I.CHAKRAM]].compatibility_tags
+    assert chakram == frozenset({"weapon.compat.ranged"})
     for definition in ACTIVE_ART_DEFINITIONS.values():
         if not definition.weapon_requirement:
             assert weapon_requirement_satisfied(definition, frozenset())

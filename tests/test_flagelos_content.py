@@ -318,10 +318,12 @@ def test_weapon_metadata_is_explicit_and_canonical():
         else:
             assert definition.weapon_form == forms[template.region]
             assert definition.handedness == "weapon.hands.two"
-            expected = "weapon.compat.bow" if forms[template.region].endswith("bow") else (
-                "weapon.compat.melee"
+            expected = (
+                {"weapon.compat.bow", "weapon.compat.ranged"}
+                if forms[template.region].endswith("bow")
+                else {"weapon.compat.melee"}
             )
-            assert definition.compatibility_tags == {expected}
+            assert definition.compatibility_tags == expected
     # Armadura sem classe mecânica e sem metadata de arma.
     for template in cat.TEMPLATES:
         if template.slot not in {"Principal", "Secundária", "2H"}:

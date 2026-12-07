@@ -48,7 +48,23 @@ COMPATIBILITY_LABELS = {
     "weapon.compat.melee": "Corpo a corpo",
     "weapon.compat.bow": "Arco",
     "weapon.compat.crossbow": "Besta",
+    "weapon.compat.ranged": "À distância",
+    "weapon.compat.magic": "Mágica",
 }
+# Contrato v1.2.0 §5: os 3 grupos de arma (decisão do autor, 2026-12-07). Todo
+# arma tem exatamente 1 tag de grupo; Escudo fica fora dos 3 grupos (lista vazia).
+# Arco e Besta mantêm a tag de subtipo (bow/crossbow) além de ``ranged``.
+GROUP_MELEE = "weapon.compat.melee"
+GROUP_RANGED = "weapon.compat.ranged"
+GROUP_MAGIC = "weapon.compat.magic"
+WEAPON_GROUP_TAGS = (GROUP_MELEE, GROUP_RANGED, GROUP_MAGIC)
+WEAPON_GROUP_LABELS = {
+    GROUP_MELEE: "Corpo a corpo",
+    GROUP_RANGED: "À distância",
+    GROUP_MAGIC: "Mágica",
+}
+# Tags de Arte (``weapon_requirement``): só as que as Artes publicadas consultam.
+ART_COMPATIBILITY_TAGS = ("weapon.compat.melee", "weapon.compat.bow", "weapon.compat.crossbow")
 _VALID_FORMS = frozenset(WEAPON_FORM_LABELS)
 _VALID_HANDS = frozenset(HANDEDNESS_LABELS)
 _VALID_SLOTS = frozenset(SLOT_ELIGIBILITY_TO_ITEM_SLOT)
@@ -78,6 +94,16 @@ class WeaponDefinition:
             self.compatibility_tags <= _VALID_TAGS
         ):
             raise ValueError("Canonical weapons require explicit compatibility tags.")
+        groups = self.compatibility_tags & set(WEAPON_GROUP_TAGS)
+        if self.weapon_form == "weapon.form.shield":
+            if self.compatibility_tags:
+                raise ValueError("Shield is outside the three weapon groups.")
+        elif len(groups) != 1:
+            raise ValueError("Canonical weapons require exactly one weapon group tag.")
+        if self.compatibility_tags & {"weapon.compat.bow", "weapon.compat.crossbow"} and (
+            GROUP_RANGED not in self.compatibility_tags
+        ):
+            raise ValueError("Bow and crossbow are ranged subtypes.")
         expected_item_slot = SLOT_ELIGIBILITY_TO_ITEM_SLOT[self.slot_eligibility]
         if self.handedness == "weapon.hands.two" and expected_item_slot != "2H":
             raise ValueError("Two-handed weapons must declare the two-handed main slot.")
@@ -102,11 +128,20 @@ class WeaponDefinition:
 
     @property
     def compatibility_label(self) -> str:
+        """Compatibilidade de Artes: só as tags que Artes consultam (sem o grupo)."""
         return ", ".join(
             COMPATIBILITY_LABELS[tag]
-            for tag in ("weapon.compat.melee", "weapon.compat.bow", "weapon.compat.crossbow")
+            for tag in ART_COMPATIBILITY_TAGS
             if tag in self.compatibility_tags
         )
+
+    @property
+    def weapon_group(self) -> str | None:
+        """Tag do grupo (corpo a corpo, à distância, mágica); ``None`` para o Escudo."""
+        for tag in WEAPON_GROUP_TAGS:
+            if tag in self.compatibility_tags:
+                return tag
+        return None
 
 
 _CANONICAL_WEAPON_ROWS = (
@@ -132,7 +167,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.tdo.guarda_primeiro_selo",
@@ -164,7 +199,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.vde.guarda_no_antigo",
@@ -196,7 +231,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.nareth.guarda_camara_invertida",
@@ -236,7 +271,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.varzeas.guarda_transferencia",
@@ -268,7 +303,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "equipment.altos.campaign.p30.guarda_contraforte_final",
@@ -325,7 +360,7 @@ _CANONICAL_WEAPON_ROWS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
 )
 # v1.0.0 base catalog (Proficiências): one template per concrete identity. Starting
@@ -362,7 +397,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.dagger",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        ("weapon.compat.melee",),
+        ("weapon.compat.ranged",),
     ),
     (
         "weapon.type.base.chakram",
@@ -370,7 +405,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.chakram",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        ("weapon.compat.melee",),
+        ("weapon.compat.ranged",),
     ),
     (
         "weapon.type.base.lamina_dupla",
@@ -434,7 +469,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.javelin",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        ("weapon.compat.melee",),
+        ("weapon.compat.ranged",),
     ),
     (
         "weapon.type.base.arco",
@@ -442,7 +477,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.bow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.bow",),
+        ("weapon.compat.bow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.base.besta_de_mao",
@@ -450,7 +485,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.crossbow",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.base.besta_pesada",
@@ -458,7 +493,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.crossbow",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        ("weapon.compat.crossbow",),
+        ("weapon.compat.crossbow", "weapon.compat.ranged"),
     ),
     (
         "weapon.type.base.cetro",
@@ -466,7 +501,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.scepter",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        (),
+        ("weapon.compat.magic",),
     ),
     (
         "weapon.type.base.orbe",
@@ -474,7 +509,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.orb",
         "weapon.hands.one",
         "weapon.slot.main_only",
-        (),
+        ("weapon.compat.magic",),
     ),
     (
         "weapon.type.base.cajado",
@@ -482,7 +517,7 @@ _BASE_WEAPON_ROWS = (
         "weapon.form.staff",
         "weapon.hands.two",
         "weapon.slot.main_two_handed",
-        (),
+        ("weapon.compat.magic",),
     ),
     (
         "weapon.type.base.escudo",
