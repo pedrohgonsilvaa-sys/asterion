@@ -27,7 +27,10 @@ def test_declared_sha256_matches_the_real_file_for_cited_root_documents():
             # Specs under docs/ are not covered here: their declared hashes predate this check
             # and any divergence needs the author's decision, not a silent rewrite.
             continue
-        actual = hashlib.sha256((repository_root / filename.group(1)).read_bytes()).hexdigest()
+        # The declared hash is of the LF content (the git blob): a Windows checkout in CRLF
+        # must hash the same as the Linux CI.
+        content = (repository_root / filename.group(1)).read_bytes().replace(b"\r\n", b"\n")
+        actual = hashlib.sha256(content).hexdigest()
         assert actual == declared.group(1), f"{filename.group(1)} (linha {index + 1})"
         checked.append(filename.group(1))
     assert "ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.2.0_FINAL.md" in checked
