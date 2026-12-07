@@ -25,10 +25,6 @@ WEAPON_FORM_DESCRIPTIONS = {
         "Uma cabeça de ferro maciço que não corta, esmaga. Quando desce, a postura do "
         "inimigo cede junto com o osso."
     ),
-    "Maça": (
-        "Ferro reforçado com rebites, feito para amassar armaduras por dentro. Mesmo "
-        "protegido, quem recebe a pancada sente o eco dela nos ossos."
-    ),
     "Lança": (
         "Uma haste longa com ponta de ferro, feita para manter a ameaça a um passo de "
         "distância. Quem a empunha escolhe onde a luta começa."

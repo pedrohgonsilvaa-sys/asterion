@@ -58,7 +58,7 @@ EXPECTED_CANONICAL_WEAPONS = (
     ),
     (
         "weapon.type.tdo.guarda_primeiro_selo",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -121,14 +121,14 @@ EXPECTED_CANONICAL_WEAPONS = (
     ),
     (
         "weapon.type.nareth.guarda_referencia",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
     ),
     (
         "weapon.type.varzeas.arma_dique",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.main_only",
         ("weapon.compat.melee",),
@@ -177,7 +177,7 @@ EXPECTED_CANONICAL_WEAPONS = (
     ),
     (
         "equipment.altos.campaign.p30.guarda_contraforte_final",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -194,7 +194,7 @@ EXPECTED_CANONICAL_WEAPONS = (
 EXPECTED_CONFINS_P36_WEAPONS = (
     (
         "equipment.confins.campaign.p36.guarda_ultimo_protocolo",
-        "weapon.form.mace",
+        "weapon.form.hammer",
         "weapon.hands.one",
         "weapon.slot.secondary_only",
         ("weapon.compat.melee",),
@@ -277,7 +277,6 @@ def test_weapon_form_vocabulary_is_closed_and_invalid_values_are_rejected():
         "weapon.form.dagger",
         "weapon.form.axe",
         "weapon.form.hammer",
-        "weapon.form.mace",
         "weapon.form.spear",
         "weapon.form.bow",
         "weapon.form.crossbow",

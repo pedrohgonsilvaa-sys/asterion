@@ -288,11 +288,11 @@ def test_legendary_nucleus_is_the_second_dungeon_core_and_fragments_are_named():
 
 def test_weapon_metadata_is_explicit_and_canonical():
     forms = {
-        "tdo": "weapon.form.mace",
+        "tdo": "weapon.form.hammer",
         "vde": "weapon.form.sword",
         "nareth": "weapon.form.bow",
-        "varzeas": "weapon.form.mace",
-        "altos": "weapon.form.mace",
+        "varzeas": "weapon.form.hammer",
+        "altos": "weapon.form.hammer",
         "confins": "weapon.form.bow",
     }
     weapons = [t for t in cat.TEMPLATES if t.slot in {"Principal", "Secundária", "2H"}]

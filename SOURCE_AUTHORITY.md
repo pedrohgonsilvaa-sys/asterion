@@ -90,12 +90,12 @@ Estado oficial:
 
 ## Contrato Global Complementar — Weapon Metadata
 
-**ASTERION — Contrato Global de Weapon Metadata v1.1.1 FINAL**
+**ASTERION — Contrato Global de Weapon Metadata v1.1.2 FINAL**
 
-Arquivo vigente: `ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.1.1_FINAL.md`.
-SHA-256 verificado: `85cc57fdb168bd81cf5366af530bde22aa68d348da98f3b0ca5766757f44feb5` (arquivo com quebras de linha Windows CRLF, mesma convenção da v1.0.0).
+Arquivo vigente: `ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.1.2_FINAL.md`. A v1.1.1 (`ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.1.1_FINAL.md`) está **superada** e permanece no repositório como registro histórico.
+SHA-256 verificado: `f65254f2e492a9055883ac30fdc0a3319d1a55f2009a6a85d3a5ff285a943621` (arquivo com quebras de linha Windows CRLF, mesma convenção da v1.0.0).
 
-A v1.1.1 acrescenta sete formas descritivas (Chakram, Lâmina Dupla, Alabarda, Azagaia, Cetro, Orbe, Escudo), remove `weapon.form.rod`, publica o catálogo-base de 20 templates (§9.9), a identidade de Proficiência de cada arma publicada (§9.10) e a migração dos três drops legados de Terras do Ocaso (§10.5). A família de Proficiência é um registro separado; `weapon_family` continua fora do modelo de metadata.
+A v1.1.2 (2026-12-06, decisão do autor) remove `weapon.form.mace` (Maça): só existem Martelo (1 mão) e Martelo de Guerra (2 mãos), e as seis armas que usavam a forma passam a `weapon.form.hammer`, mantendo mãos e slot. A v1.1.1 acrescentou sete formas descritivas (Chakram, Lâmina Dupla, Alabarda, Azagaia, Cetro, Orbe, Escudo), remove `weapon.form.rod`, publica o catálogo-base de 20 templates (§9.9), a identidade de Proficiência de cada arma publicada (§9.10) e a migração dos três drops legados de Terras do Ocaso (§10.5). A família de Proficiência é um registro separado; `weapon_family` continua fora do modelo de metadata.
 
 Este contrato global complementa o GDD Estrutural v1.7.1 e fecha, exclusivamente para armas player-equippable, `weapon_form` descritiva, `handedness`, elegibilidade de slot, tags explícitas de compatibilidade, mapeamento canônico das armas publicadas na tabela §9 e política de legado `EXACT_CANONICAL_MAPPING_OR_UNMAPPED`. `weapon_family` não é conceito canônico e não deve ser armazenado nem inferido.
 
@@ -115,8 +115,8 @@ A §19.2 de Confins do Véu v1.0.0 FINAL declara metadata explícita para as cin
 Arquivo: `docs/specs/ASTERION_ESPECIFICACAO_FINAL_PROFICIENCIAS_EQUIPAMENTO_v1_0_0.md`.
 SHA-256 verificado: `babba9f4c0db746fa0fcfbc31165131de2764a03d5535ac0f6de3b4b35a4dc03`.
 
-- Rege famílias de Proficiência, catálogo final de armas, matriz por Classe, Proficiência inicial, Treinador de Armas e equipamento inicial. O GDD v1.7.1 §24.2/§24.7 e o contrato v1.1.1 §9.9/§9.10 estão sincronizados com ela.
-- Decisões do autor na implementação (2026-11-13): arma inicial Comum, só a arma (sem armaduras); Treinador no Refúgio do Ocaso; Arma do Contrapeso (martelo 1 mão) = Maça; drops legados de Terras do Ocaso migrados e demais armas sem identidade recusadas no equipar.
+- Rege famílias de Proficiência, catálogo final de armas, matriz por Classe, Proficiência inicial, Treinador de Armas e equipamento inicial. O GDD v1.7.1 §24.2/§24.7 e o contrato v1.1.2 §9.9/§9.10 estão sincronizados com ela.
+- Decisões do autor na implementação (2026-11-13): arma inicial Comum, só a arma (sem armaduras); Treinador no Refúgio do Ocaso; Arma do Contrapeso (martelo 1 mão) = Martelo (a identidade Maça foi renomeada para Martelo em 2026-12-06); drops legados de Terras do Ocaso migrados e demais armas sem identidade recusadas no equipar.
 - Registro em código: `src/asterion/domain/weapon_proficiency.py`.
 - Classes de Armadura (emenda 2026-11-14): a Proficiência de Armas não muda; a Proficiência de Armadura é independente e fica na aba "Armaduras" do mesmo Treinador. Ver a sincronização de 2026-11-14 acima.
 

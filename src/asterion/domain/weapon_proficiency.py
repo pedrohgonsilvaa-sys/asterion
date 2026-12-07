@@ -57,7 +57,7 @@ class WeaponIdentity(StrEnum):
     THROWING_DAGGER = "weapon.identity.throwing_dagger"
     CHAKRAM = "weapon.identity.chakram"
     DOUBLE_BLADE = "weapon.identity.double_blade"
-    MACE = "weapon.identity.mace"
+    HAMMER = "weapon.identity.hammer"
     WAR_HAMMER = "weapon.identity.war_hammer"
     AXE = "weapon.identity.axe"
     WAR_AXE = "weapon.identity.war_axe"
@@ -90,7 +90,7 @@ _IDENTITY_ROWS = (
     (WeaponIdentity.THROWING_DAGGER, "Adaga de Arremesso", ProficiencyFamily.BLADES, _ONE),
     (WeaponIdentity.CHAKRAM, "Chakram", ProficiencyFamily.BLADES, _ONE),
     (WeaponIdentity.DOUBLE_BLADE, "Lâmina Dupla", ProficiencyFamily.BLADES, _TWO),
-    (WeaponIdentity.MACE, "Maça", ProficiencyFamily.BLUNT, _ONE),
+    (WeaponIdentity.HAMMER, "Martelo", ProficiencyFamily.BLUNT, _ONE),
     (WeaponIdentity.WAR_HAMMER, "Martelo de Guerra", ProficiencyFamily.BLUNT, _TWO),
     (WeaponIdentity.AXE, "Machado", ProficiencyFamily.AXES, _ONE),
     (WeaponIdentity.WAR_AXE, "Machado de Guerra", ProficiencyFamily.AXES, _TWO),
@@ -119,7 +119,7 @@ CLASS_WEAPON_WHITELIST = MappingProxyType(
             {
                 _I.SWORD, _I.WAR_SWORD,
                 _I.DAGGER, _I.THROWING_DAGGER, _I.CHAKRAM, _I.DOUBLE_BLADE,
-                _I.MACE, _I.WAR_HAMMER,
+                _I.HAMMER, _I.WAR_HAMMER,
                 _I.AXE, _I.WAR_AXE,
                 _I.SPEAR, _I.HALBERD, _I.JAVELIN,
                 _I.SHIELD,
@@ -142,9 +142,9 @@ CLASS_WEAPON_WHITELIST = MappingProxyType(
             }
         ),
         "tecelao": frozenset({_I.STAFF, _I.ORB, _I.SCEPTER, _I.SWORD, _I.DAGGER}),
-        "oraculo": frozenset({_I.STAFF, _I.ORB, _I.SCEPTER, _I.MACE, _I.DAGGER, _I.SHIELD}),
+        "oraculo": frozenset({_I.STAFF, _I.ORB, _I.SCEPTER, _I.HAMMER, _I.DAGGER, _I.SHIELD}),
         "luminar": frozenset(
-            {_I.STAFF, _I.ORB, _I.SCEPTER, _I.SWORD, _I.MACE, _I.AXE, _I.SHIELD}
+            {_I.STAFF, _I.ORB, _I.SCEPTER, _I.SWORD, _I.HAMMER, _I.AXE, _I.SHIELD}
         ),
     }
 )
@@ -183,7 +183,7 @@ BASE_WEAPON_TYPE_IDS = MappingProxyType(
         _I.THROWING_DAGGER: "weapon.type.base.adaga_de_arremesso",
         _I.CHAKRAM: "weapon.type.base.chakram",
         _I.DOUBLE_BLADE: "weapon.type.base.lamina_dupla",
-        _I.MACE: "weapon.type.base.maca",
+        _I.HAMMER: "weapon.type.base.maca",
         _I.WAR_HAMMER: "weapon.type.base.martelo_de_guerra",
         _I.AXE: "weapon.type.base.machado",
         _I.WAR_AXE: "weapon.type.base.machado_de_guerra",
@@ -208,7 +208,7 @@ WEAPON_TYPE_IDENTITIES = MappingProxyType(
         "weapon.type.tdo.arma_caminhante": _I.SWORD,
         "weapon.type.tdo.guarda_caminhante": _I.DAGGER,
         "weapon.type.tdo.arma_pesada_caminhante": _I.BOW,
-        "weapon.type.tdo.guarda_primeiro_selo": _I.MACE,
+        "weapon.type.tdo.guarda_primeiro_selo": _I.HAMMER,
         "weapon.type.vde.arma_vale": _I.AXE,
         "weapon.type.vde.guarda_enredada": _I.DAGGER,
         "weapon.type.vde.arma_pesada_lacos": _I.HEAVY_CROSSBOW,
@@ -217,18 +217,18 @@ WEAPON_TYPE_IDENTITIES = MappingProxyType(
         "weapon.type.nareth.guarda_marco": _I.DAGGER,
         "weapon.type.nareth.arma_pesada_horizonte": _I.BOW,
         "weapon.type.nareth.guarda_camara_invertida": _I.SWORD,
-        "weapon.type.nareth.guarda_referencia": _I.MACE,
-        "weapon.type.varzeas.arma_dique": _I.MACE,
+        "weapon.type.nareth.guarda_referencia": _I.HAMMER,
+        "weapon.type.varzeas.arma_dique": _I.HAMMER,
         "weapon.type.varzeas.guarda_salmoura": _I.DAGGER,
         "weapon.type.varzeas.arma_pesada_transferencia": _I.HEAVY_CROSSBOW,
         "weapon.type.varzeas.guarda_transferencia": _I.SWORD,
-        # One-handed hammer form; the catalog's one-handed Contundente is Maça.
-        "weapon.type.altos.arma_contrapeso": _I.MACE,
+        # One-handed hammer form; the catalog's one-handed Contundente is Martelo.
+        "weapon.type.altos.arma_contrapeso": _I.HAMMER,
         "weapon.type.altos.guarda_escora": _I.AXE,
         "weapon.type.altos.arma_pesada_pedreira": _I.HEAVY_CROSSBOW,
-        "equipment.altos.campaign.p30.guarda_contraforte_final": _I.MACE,
+        "equipment.altos.campaign.p30.guarda_contraforte_final": _I.HAMMER,
         "equipment.altos.special.guarda_ordem_profunda": _I.SWORD,
-        "equipment.confins.campaign.p36.guarda_ultimo_protocolo": _I.MACE,
+        "equipment.confins.campaign.p36.guarda_ultimo_protocolo": _I.HAMMER,
         "equipment.confins.special.guarda_duas_versoes": _I.SWORD,
         "craft.confins.ferreiro.principal.lamina_baliza": _I.SWORD,
         "craft.confins.ferreiro.secundaria.guarda_marcha": _I.DAGGER,

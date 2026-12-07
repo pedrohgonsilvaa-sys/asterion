@@ -45,11 +45,11 @@ _MELEE, _BOW = "weapon.compat.melee", "weapon.compat.bow"
 WEAPON_SHAPES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "sword_main": ("weapon.form.sword", _ONE, _MAIN, (_MELEE,)),
     "dagger_secondary": ("weapon.form.dagger", _ONE, _SECONDARY, (_MELEE,)),
-    "mace_2h": ("weapon.form.mace", _TWO, _TWO_HANDED, (_MELEE,)),
+    "mace_2h": ("weapon.form.hammer", _TWO, _TWO_HANDED, (_MELEE,)),
     "sword_2h": ("weapon.form.sword", _TWO, _TWO_HANDED, (_MELEE,)),
     "bow_2h": ("weapon.form.bow", _TWO, _TWO_HANDED, (_BOW,)),
 }
-# Identidade de Proficiência de cada forma. Maça 2H: a única identidade contundente de duas
+# Identidade de Proficiência de cada forma. Martelo 2H: a única identidade contundente de duas
 # mãos do catálogo é Martelo de Guerra (mesmo critério de mãos+família já usado no registro).
 WEAPON_SHAPE_IDENTITY = {
     "sword_main": "weapon.identity.sword",
