@@ -9,8 +9,10 @@ effect. Nothing here is inferred from ``weapon_form``, item names or visuals:
 * every published weapon template is bound to one concrete catalog identity by
   ``WEAPON_TYPE_IDENTITIES`` (exact ``weapon_type_id``);
 * every identity belongs to exactly one family (``IDENTITY_FAMILY``);
-* every Classe has an explicit whitelist of concrete identities
-  (``CLASS_WEAPON_WHITELIST``). A family never widens that whitelist.
+* every Classe equips only the weapons of its main group (contrato v1.2.0 §6, three
+  groups: corpo a corpo, à distância, mágica) plus the Escudo when the Classe may hold
+  that Proficiência (``CLASS_WEAPON_WHITELIST`` is derived from those two facts). A
+  family never widens that whitelist.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from asterion.domain.flagelo_catalog import WEAPON_IDENTITY_BY_TYPE as FLAGELO_WEAPON_IDENTITIES
+from asterion.domain.weapon_metadata import GROUP_MAGIC, GROUP_MELEE, GROUP_RANGED
 
 
 class ProficiencyFamily(StrEnum):
@@ -113,39 +116,47 @@ IDENTITY_FAMILY = MappingProxyType(
 )
 
 _I = WeaponIdentity
+# Grupos de arma (contrato v1.2.0 §5; autor, 2026-12-07). O Escudo fica fora dos 3 grupos.
+IDENTITY_GROUP = MappingProxyType(
+    {
+        **{
+            identity: GROUP_MELEE
+            for identity in (
+                _I.SWORD, _I.WAR_SWORD, _I.DAGGER, _I.DOUBLE_BLADE, _I.HAMMER, _I.WAR_HAMMER,
+                _I.AXE, _I.WAR_AXE, _I.SPEAR, _I.HALBERD,
+            )
+        },
+        **{
+            identity: GROUP_RANGED
+            for identity in (
+                _I.THROWING_DAGGER, _I.CHAKRAM, _I.JAVELIN, _I.BOW, _I.HAND_CROSSBOW,
+                _I.HEAVY_CROSSBOW,
+            )
+        },
+        **{identity: GROUP_MAGIC for identity in (_I.SCEPTER, _I.ORB, _I.STAFF)},
+    }
+)
+# Cada Classe equipa só o grupo principal (decisão 3). As 9 famílias de Proficiência
+# continuam valendo para treino e preço; o grupo só decide o que a Classe equipa.
+CLASS_MAIN_GROUP = MappingProxyType(
+    {
+        "sentinela": GROUP_MELEE,
+        "errante": GROUP_MELEE,
+        "vigia": GROUP_RANGED,
+        "tecelao": GROUP_MAGIC,
+        "oraculo": GROUP_MAGIC,
+        "luminar": GROUP_MAGIC,
+    }
+)
+# Escudo (fora dos grupos): equipável por quem pode ter a Proficiência Escudo (decisão 4).
+CLASSES_WITH_SHIELD = frozenset({"sentinela", "oraculo", "luminar"})
 CLASS_WEAPON_WHITELIST = MappingProxyType(
     {
-        "sentinela": frozenset(
-            {
-                _I.SWORD, _I.WAR_SWORD,
-                _I.DAGGER, _I.THROWING_DAGGER, _I.CHAKRAM, _I.DOUBLE_BLADE,
-                _I.HAMMER, _I.WAR_HAMMER,
-                _I.AXE, _I.WAR_AXE,
-                _I.SPEAR, _I.HALBERD, _I.JAVELIN,
-                _I.SHIELD,
-            }
-        ),
-        "errante": frozenset(
-            {
-                _I.SWORD,
-                _I.DAGGER, _I.THROWING_DAGGER, _I.CHAKRAM, _I.DOUBLE_BLADE,
-                _I.HAND_CROSSBOW,
-                _I.AXE,
-            }
-        ),
-        "vigia": frozenset(
-            {
-                _I.SWORD,
-                _I.DAGGER, _I.THROWING_DAGGER, _I.CHAKRAM,
-                _I.BOW,
-                _I.HAND_CROSSBOW, _I.HEAVY_CROSSBOW,
-            }
-        ),
-        "tecelao": frozenset({_I.STAFF, _I.ORB, _I.SCEPTER, _I.SWORD, _I.DAGGER}),
-        "oraculo": frozenset({_I.STAFF, _I.ORB, _I.SCEPTER, _I.HAMMER, _I.DAGGER, _I.SHIELD}),
-        "luminar": frozenset(
-            {_I.STAFF, _I.ORB, _I.SCEPTER, _I.SWORD, _I.HAMMER, _I.AXE, _I.SHIELD}
-        ),
+        character_class: frozenset(
+            identity for identity, group in IDENTITY_GROUP.items() if group == main_group
+        )
+        | ({_I.SHIELD} if character_class in CLASSES_WITH_SHIELD else frozenset())
+        for character_class, main_group in CLASS_MAIN_GROUP.items()
     }
 )
 
