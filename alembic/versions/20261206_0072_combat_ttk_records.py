@@ -3,7 +3,7 @@
 Creates only the telemetry table. No existing table is altered and nothing is
 backfilled; the table is read by balance reports, never by game rules.
 
-Revision ID: 20261114_0054
+Revision ID: 20261206_0072
 Revises: 20261113_0053
 Create Date: 2026-11-14 00:00:00
 """
@@ -21,6 +21,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # Producao ja tem esta tabela (aplicada antes da renumeracao). Nao recria.
+    if sa.inspect(op.get_bind()).has_table("combat_ttk_records"):
+        return
     op.create_table(
         "combat_ttk_records",
         sa.Column("combat_id", sa.Uuid(), nullable=False),
