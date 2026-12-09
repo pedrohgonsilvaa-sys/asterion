@@ -87,6 +87,20 @@ async def test_pvpve_prey_and_missing_context_are_skipped_without_touching_the_s
 # --- Caçada Manual --------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _enemy_level_k0(monkeypatch):
+    """§2.3 com k = 0 (nivel = jogador, limitado por unlock/max), sem depender da semente.
+
+    Os testes deste arquivo medem telemetria e precisam de um desfecho previsivel.
+    """
+    import asterion.application.road as road_module
+
+    def level_at_player_level(profile, creature, reference_level, *, seed=None):
+        return max(creature.unlock_level, min(creature.max_level, reference_level))
+
+    monkeypatch.setattr(road_module, "hunt_enemy_level", level_at_player_level)
+
+
 @pytest.mark.asyncio
 async def test_combat_version_baseline_and_actions_are_pinned(database):
     actor, service = await _seed_road(database, 773001)
@@ -195,6 +209,12 @@ async def test_opening_defeat_is_recorded_once_with_zero_actions(database, monke
         road_module, "select_creature", lambda *args, **kwargs: creature_for("dog_cinereo")
     )
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
+    # Cão no nível máximo (3), como antes da §2.3: a derrota de abertura depende disso.
+    monkeypatch.setattr(
+        road_module,
+        "hunt_enemy_level",
+        lambda profile, creature, reference_level, **kwargs: creature.max_level,
+    )
     view = await service.start_hunt(actor)
     assert view.kind == "hunt_defeat"
     rows = await _rows(database)

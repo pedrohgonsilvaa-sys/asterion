@@ -789,6 +789,15 @@ async def test_round_five_encounters_pointwise_and_delayed_catchup_are_economica
     actor_delayed, delayed_service = await _seed_round(database, 772123, vigor=10)
     _force_safe_common(monkeypatch, round_module)
     monkeypatch.setattr(road_module, "_draw_int", lambda seed, label, upper: upper - 1)
+    # §2.3: o nível do inimigo sai da semente da rodada, que é diferente em cada rodada.
+    # Fixa k = 0 para comparar só a economia dos dois caminhos.
+    monkeypatch.setattr(
+        round_module,
+        "hunt_enemy_level",
+        lambda profile, creature, reference_level, **kwargs: max(
+            creature.unlock_level, min(creature.max_level, reference_level)
+        ),
+    )
     start = datetime.now(UTC)
     clock = _install_round_clock(monkeypatch, start)
     async with database[1].begin() as session:
