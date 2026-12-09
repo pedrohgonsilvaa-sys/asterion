@@ -420,12 +420,13 @@ Para skins jogáveis:
 - arma/foco completamente dentro da área segura quando possível;
 - fundo subordinado ao personagem.
 
-Pixel art:
+Estilo visual:
 
-- clusters intencionais;
+- ilustração 2D dark fantasy desenhada à mão;
+- contorno fino de nanquim;
+- cores pintadas chapadas com textura sutil de papel/pincel;
 - microdetalhe subordinado à forma;
-- sem blur de anti-aliasing;
-- dithering pontual;
+- sem acabamento 3D/CGI, anime ou pintura digital lisa;
 - baixa/moderada saturação;
 - uma fonte de luz dominante compreensível;
 - materiais distintos: pele, cabelo, tecido, couro, metal, pedra e madeira.
