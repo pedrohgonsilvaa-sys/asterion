@@ -162,7 +162,7 @@ Define identidade ambiental, arquitetura, materiais, função histórica, Locais
 
 **Arquivo:** `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md`
 
-Define **como renderizar** o conteúdo já autorizado: canvas, proporção, pixel art, materiais, anatomia técnica, integridade de armas/focos, estados de pose, transparência, pós-processamento, nomenclatura e QA. Não cria Lore nem substitui as Bíblias especializadas.
+Define **como renderizar** o conteúdo já autorizado: canvas, proporção, ilustração 2D, materiais, anatomia técnica, integridade de armas/focos, estados de pose, transparência, pós-processamento, nomenclatura e QA. Não cria Lore nem substitui as Bíblias especializadas.
 
 ### Controle operacional de produção
 
@@ -472,7 +472,7 @@ Cobrir nome, ícone e fundo. Se o avaliador não distinguir as cinco Raças em m
 
 **Data de consolidação:** 2026-10-12  
 **Escopo:** direção visual canônica para personagens humanoides, Raças, Classes, Caminhos, NPCs persistentes e figuras históricas  
-**Uso principal:** geração/revisão de skins, retratos, imagens contextuais, Aparências e concept art em pixel art dark fantasy medieval  
+**Uso principal:** geração/revisão de skins, retratos, imagens contextuais, Aparências e concept art em 2D hand-drawn dark fantasy RPG illustration  
 
 **Revisão v1.4:** preserva integralmente a v1.3 e torna a **arma-assinatura da Classe** um eixo obrigatório de leitura nas Aparências padrão: Sentinela usa arma de uma mão + escudo; Errante prioriza duas lâminas curtas; Vigia mantém arco/besta; Tecelão usa arma-foco de Trama; Oráculo usa arma-foco oracular/simbólica; Luminar prioriza cajado/bastão de combate-foco. A mudança é visual/editorial e não cria proficiência, dano, inventário ou loadout mecânico.
 
@@ -553,7 +553,7 @@ Em leitura de miniatura, o tórax, a silhueta principal e a arma-assinatura deve
 
 - dark fantasy medieval;
 - estética de fim da era 16-bit / início da era 32-bit;
-- pixels deliberadamente visíveis;
+- linhas e massas de cor deliberadas;
 - alto nível de acabamento sem pintura lisa moderna;
 - melancolia, desgaste e materialidade;
 - anatomia humanoide legível;
@@ -2650,7 +2650,7 @@ Corpo inteiro, centralização, margens, fundo subordinado; em Raça × Classe, 
 
 ## Estética
 
-Pixel art dark fantasy medieval, fim 16-bit/início 32-bit, pixels deliberadamente visíveis.
+Pixel art dark fantasy medieval, fim ilustração 2D de jogo, linhas e massas de cor deliberadas.
 
 ## Proibições
 
@@ -2860,7 +2860,7 @@ Com esta Fonte ficam fechados para direção visual:
 - estados de pose e intensidade;
 - checklist de aprovação.
 
-A execução técnica de pixel art, canvas, integridade anatômica, armas, transparência, exportação e QA raster segue `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md`, sem alterar a identidade canônica definida aqui.
+A execução técnica de ilustração 2D, canvas, integridade anatômica, armas, transparência, exportação e QA raster segue `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md`, sem alterar a identidade canônica definida aqui.
 
 Não são transformados em cânone sem definição adicional:
 
@@ -5936,8 +5936,8 @@ Todas as skins temáticas devem preservar a identidade visual global de Asterion
 
 - dark fantasy medieval;
 - estética de fim da era 16-bit / início da era 32-bit;
-- **pixel art nativa**, não pintura suave com filtro de pixel;
-- pixels deliberadamente visíveis;
+- **ilustração 2D desenhada à mão**, não pintura suave com filtro de pixel;
+- linhas e massas de cor deliberadas;
 - clusters intencionais;
 - formas grandes antes de microdetalhe;
 - materiais físicos antes de efeitos;
@@ -5949,7 +5949,7 @@ Todas as skins temáticas devem preservar a identidade visual global de Asterion
 Reprovar:
 
 - concept art painterly suavizada e depois pixelizada;
-- 3D/CGI com pixels falsos;
+- 3D/CGI com efeitos falsos de técnica;
 - acabamento moderno liso;
 - blur amplo;
 - bloom/glow para esconder forma ou anatomia;
@@ -6034,7 +6034,7 @@ Ao comparar o lote em grade, nenhuma imagem deve parecer claramente “zoomada�
 Antes de produzir uma nova leva grande:
 
 1. selecionar entre **6 e 10 skins já aprovadas** que representem o padrão atual do jogo;
-2. usar essas imagens como **benchmark de tamanho de tela, densidade de pixel art, contraste e relação personagem/fundo**;
+2. usar essas imagens como **benchmark de tamanho de tela, densidade de detalhe ilustrado, contraste e relação personagem/fundo**;
 3. gerar um pequeno lote de calibração antes da produção completa;
 4. comparar em grade/contato visual;
 5. somente depois travar a produção do restante do lote.
@@ -6486,7 +6486,7 @@ Reprovar a imagem se qualquer item crítico falhar:
 8. Classe reconhecível em miniatura.
 9. Arma/foco fisicamente coerente e legível.
 10. Traje pertence à Classe e ao tema.
-11. Pixel art nativa; sem acabamento liso moderno.
+11. Ilustração 2D desenhada à mão; sem acabamento liso moderno.
 12. Região/Aparência reconhecível quando aplicável.
 13. Fundo subordinado ao personagem.
 14. Fundo não inventa Lore ou Local inexistente.
@@ -6514,7 +6514,7 @@ Criar uma grade/contact sheet e verificar:
 - variedade de subcenários;
 - ausência de um único hub/ruína/skyline dominando o lote;
 - consistência de paleta regional;
-- consistência de pixel art;
+- consistência de acabamento ilustrado;
 - ausência de uma Classe inteira com o mesmo traje-base;
 - ausência de uma Raça inteira com o mesmo rosto/penteado;
 - nenhum asset claramente maior ou menor por erro de câmera.
@@ -6646,7 +6646,7 @@ Quando uma coleção antiga for revisitada, aplicar este padrão apenas se a rev
 
 - `ASTERION_CONTEUDO_TERRAS_DO_OCASO_v1.0.16_FINAL.md` — define a Aparência `Errante das Cinzas` como recompensa do Feito oculto **Entre Aquilo que Caça**.
 - `ASTERION_BIBLIA_VISUAL_PERSONAGENS_RACAS_CLASSES_E_NPCS_v2.0.md` — define fenótipos raciais, silhuetas e assinaturas de Classe.
-- `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — define formato, pixel art, anatomia, área segura, armas/focos e QA.
+- `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — define formato, acabamento 2D, anatomia, área segura, armas/focos e QA.
 - `ASTERION_MATRIZ_DE_PRODUCAO_VISUAL_v2.0.md` — permanece válida no que não for explicitamente substituído por esta Fonte especializada.
 - `SOURCE_AUTHORITY.md` — mantém a hierarquia documental global.
 
@@ -6847,7 +6847,7 @@ errante_das_cinzas/errante_das_cinzas_luminar_alvorano_feminino.png
 - corpo inteiro; cabeça e pés completos;
 - figura normalmente em 72–84% da altura;
 - margem segura em todos os lados;
-- pixels deliberadamente visíveis; fim da era 16-bit / início da era 32-bit;
+- linhas e massas de cor deliberadas; fim da era 16-bit / início da era 32-bit;
 - formas grandes antes do microdetalhe;
 - materiais físicos antes de efeitos;
 - fundo com contraste e detalhe inferiores aos do personagem;
@@ -6930,7 +6930,7 @@ Reprovar a imagem se qualquer item abaixo falhar:
 5. Fundo pertence à família Terras do Ocaso, mas não é cenário monumental nem cópia exata de outro asset.
 6. Arma/foco integral, legível e fisicamente coerente; quando a Classe usar uma exceção de armamento desta v1.2, a silhueta/postura ainda precisa comunicar a Classe sem depender do nome.
 7. Anatomia íntegra, sem membros extras, dedos fundidos ou objetos atravessando o corpo.
-8. Pixel art verdadeira, sem acabamento liso de pintura digital com filtro.
+8. Ilustração 2D verdadeira, sem acabamento liso de pintura digital com filtro.
 9. Nenhum spoiler ou símbolo que invente Lore.
 10. Em miniatura, personagem continua legível antes do fundo.
 11. Sentinelas sem escudo não parecem Errantes/berserkers; Vigias com duas bestas não parecem usuários de armas de fogo; focos mágicos de Tecelão, Oráculo e Luminar permanecem formalmente distintos.
@@ -6976,7 +6976,7 @@ Esta Fonte corrige isso de forma estrutural:
 
 - `ASTERION_CONTEUDO_VALES_DOS_ENFORCADOS_v1.0.3_FINAL.md` — define a Aparência `Sobrevivente dos Vales` como recompensa do Feito oculto **Entre Galhos e Presas**.
 - `ASTERION_BIBLIA_VISUAL_PERSONAGENS_RACAS_CLASSES_E_NPCS_v2.0.md` — define fenótipos raciais, silhuetas, assinaturas de Classe e NPCs canônicos.
-- `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — define formato, pixel art, anatomia, área segura, armas/focos e QA.
+- `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — define formato, acabamento 2D, anatomia, área segura, armas/focos e QA.
 - `ASTERION_AMBIENTES_LOCAIS_E_MASMORRAS_v1.0.md` — define a identidade ambiental e os subambientes de Vales dos Enforcados.
 - `ASTERION_MATRIZ_DE_PRODUCAO_VISUAL_v2.0.md` — permanece válida no que não for explicitamente substituído por esta Fonte especializada.
 - `ASTERION_PADRAO_GLOBAL_SKINS_TEMATICAS_v1.1.md` — define o padrão global consolidado das coleções futuras.
@@ -7203,7 +7203,7 @@ Porte mais alto/alongado; orelhas longas pontiagudas orientadas para cima e para
 - cabeça e pés totalmente visíveis;
 - margem segura real em todos os lados;
 - câmera média consistente, sem grande-angular ou exagero de perspectiva;
-- pixel art concebida como pixel art, com pixels visíveis;
+- ilustração 2D desenhada à mão, com linhas finas, cores chapadas e textura sutil;
 - sem acabamento liso de pintura digital moderna;
 - fundo subordinado ao personagem;
 - silhueta legível em leitura pequena.
@@ -7220,7 +7220,7 @@ Reprovar:
 - arma/foco sem leitura material convincente;
 - pose colapsada;
 - fundo parecendo assentamento/hub;
-- imagem “limpa demais”, “pintada demais” ou distante do pixel art-base da série.
+- imagem “limpa demais”, “pintada demais” ou distante do acabamento 2D-base da série.
 
 ---
 
@@ -7325,7 +7325,7 @@ Uma imagem só é aprovada se atender simultaneamente aos pontos abaixo:
 4. o fundo parece **Vales dos Enforcados**, e não assentamento/hub;
 5. o fundo é regional, mas subordinado ao personagem;
 6. a escala do corpo está dentro do padrão do catálogo;
-7. a pixel art parece da mesma família visual já aprovada nas melhores artes anteriores;
+7. o acabamento 2D parece da mesma família visual já aprovada nas melhores artes anteriores;
 8. não há anatomia quebrada, arma impossível, corda bugada, mãos deformadas ou limpeza excessiva;
 9. o asset funciona em leitura pequena;
 10. a imagem pode ser colocada ao lado de outras do lote sem parecer pertencer a outro jogo.
@@ -7368,7 +7368,7 @@ E não:
 
 **Data de consolidação:** 2026-10-05  
 **Escopo:** especificação técnica de produção, geração, revisão, pós-processamento e exportação dos assets visuais de Asterion  
-**Uso principal:** transformar as Bíblias de Lore e Direção Visual em imagens coerentes entre si, reduzindo deriva estilística, erros anatômicos, artefatos de IA e inconsistência de pixel art
+**Uso principal:** transformar as Bíblias de Lore e Direção Visual em imagens coerentes entre si, reduzindo deriva estilística, erros anatômicos, artefatos de IA e inconsistência de acabamento ilustrado
 
 > Esta Fonte não cria Lore, mecânica, conteúdo regional, Raça, Classe, Caminho, criatura, Local ou cosmético. Ela define **como renderizar** aquilo que as Fontes autoritativas já definem. Em conflito de conteúdo, prevalecem `SOURCE_AUTHORITY.md`, Fonte Mestra, Fonte Regional, Fonte Visual/UI e a Bíblia visual especializada do assunto.
 
@@ -7381,7 +7381,7 @@ Asterion precisa parecer um único jogo mesmo quando seus assets forem produzido
 Esta Bíblia fecha:
 
 - proporção e canvas de produção;
-- linguagem técnica de pixel art;
+- linguagem técnica de ilustração 2D;
 - agrupamento de pixels e controle de borda;
 - sombreamento, dithering, contraste e saturação;
 - renderização de materiais;
@@ -7429,7 +7429,7 @@ Toda imagem de Asterion deve perseguir simultaneamente:
 - dark fantasy medieval;
 - decadência e materialidade;
 - estética de fim da era 16-bit / início da era 32-bit;
-- pixels deliberadamente visíveis;
+- linhas e massas de cor deliberadas;
 - silhueta legível em tela pequena;
 - formas reconhecíveis antes de microdetalhe;
 - materiais físicos antes de efeitos;
@@ -7437,12 +7437,12 @@ Toda imagem de Asterion deve perseguir simultaneamente:
 - iluminação funcional;
 - ausência de acabamento liso de pintura digital moderna.
 
-Asterion **não usa pixelização como filtro decorativo**. A imagem precisa ser concebida como pixel art desde a leitura das formas.
+Asterion **não usa filtro de estilo como filtro decorativo**. A imagem precisa ser concebida como pixel art desde a leitura das formas.
 
 Rejeitar imagens que sejam essencialmente:
 
 - pintura digital suave com mosaico aplicado por cima;
-- ilustração 3D/CGI com pixels falsos;
+- ilustração 3D/CGI com efeitos falsos de técnica;
 - anime com filtro retrô;
 - concept art painterly reduzida;
 - vetor com ruído pixelado;
@@ -8032,7 +8032,7 @@ Permitido:
 
 Evitar:
 
-- filtro automático de pixelização como solução para arte lisa;
+- filtro automático de filtro de estilo como solução para arte lisa;
 - sharpen forte;
 - denoise que apague clusters;
 - blur;
@@ -8163,7 +8163,7 @@ Antes de aprovar:
 - [ ] Roupa não atravessa corpo/arma?
 - [ ] Materiais parecem diferentes entre si?
 - [ ] Fundo está subordinado?
-- [ ] Pixel art é estrutural, não filtro?
+- [ ] A ilustração 2D é estrutural, não um filtro aplicado depois?
 - [ ] Não há texto/logo/watermark?
 - [ ] Não há spoiler?
 
@@ -8182,7 +8182,7 @@ Qualquer falha anatômica crítica reprova o asset mesmo quando a atmosfera esti
 - [ ] sem aura genérica de raridade?
 - [ ] sem membros/olhos/bocas duplicados por erro?
 - [ ] fundo subordinado?
-- [ ] pixel art coerente com personagens/cenários?
+- [ ] acabamento 2D coerente com personagens/cenários?
 
 ---
 
@@ -8691,7 +8691,7 @@ Para skins jogáveis:
 - arma/foco completamente dentro da área segura quando possível;
 - fundo subordinado ao personagem.
 
-Pixel art:
+Estilo visual:
 
 - clusters intencionais;
 - microdetalhe subordinado à forma;
