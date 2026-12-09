@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 
 import asterion.application.ttk_telemetry as ttk
 from asterion.application.character_deletion import delete_character_owned_data
+from asterion.application.creation import seed_starting_loadout
 from asterion.application.prologue import PrologueService
 from asterion.application.road import ROAD, RoadService
 from asterion.domain.combat import allowed_actions
@@ -52,6 +53,13 @@ async def _play_to_end(service, actor, view, limit=100):
     return view
 
 
+async def _kit(database, actor):
+    """Kit inicial da criacao (arma, armadura, Arte no slot 1): o personagem real comeca equipado."""
+    _, sessions = database
+    async with sessions.begin() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
+        await seed_starting_loadout(session, character.id, character.character_class)
+
 # --- pure -----------------------------------------------------------------------------
 
 
@@ -82,6 +90,7 @@ async def test_pvpve_prey_and_missing_context_are_skipped_without_touching_the_s
 @pytest.mark.asyncio
 async def test_combat_version_baseline_and_actions_are_pinned(database):
     actor, service = await _seed_road(database, 773001)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     view = await service.start_hunt(actor)
     assert view.kind == "combat"
@@ -97,6 +106,7 @@ async def test_combat_version_baseline_and_actions_are_pinned(database):
 async def test_manual_victory_records_exactly_one_row(database):
     ttk.configure(enabled=True, build_version="build-test")
     actor, service = await _seed_road(database, 773002)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     view = await service.start_hunt(actor)
     view = await _play_to_end(service, actor, view)
@@ -137,6 +147,7 @@ async def test_manual_victory_records_exactly_one_row(database):
 async def test_record_is_idempotent_per_combat_id(database):
     ttk.configure(enabled=True)
     actor, service = await _seed_road(database, 773003)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     view = await _play_to_end(service, actor, await service.start_hunt(actor))
     assert view.kind == "hunt_victory"
@@ -173,6 +184,7 @@ async def test_opening_defeat_is_recorded_once_with_zero_actions(database, monke
 
     ttk.configure(enabled=True)
     actor, service = await _seed_road(database, 773004)
+    await _kit(database, actor)
     async with database[1].begin() as session:
         c = await session.scalar(
             select(Character).where(Character.telegram_id == actor).with_for_update()
@@ -201,6 +213,7 @@ async def test_opening_defeat_is_recorded_once_with_zero_actions(database, monke
 async def test_expired_hunt_is_recorded_once_as_abandoned(database):
     ttk.configure(enabled=True)
     actor, service = await _seed_road(database, 773005)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     combat = await service.start_hunt(actor)
     combat = await service.action(actor, combat.activity_id, combat.combat.version, "attack")
@@ -225,6 +238,7 @@ async def test_exploration_combat_is_not_recorded(database, monkeypatch):
 
     ttk.configure(enabled=True)
     actor, service = await _seed_road(database, 773006)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module,
@@ -360,6 +374,7 @@ async def test_telemetry_failure_does_not_stop_settlement(database, monkeypatch,
     else:  # the database refuses the row inside the savepoint
         ttk._state["build_version"] = "x" * 200
     actor, service = await _seed_road(database, 773013)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     view = await _play_to_end(service, actor, await service.start_hunt(actor))
     assert view.kind == "hunt_victory"
@@ -385,6 +400,7 @@ async def test_prologue_combat_never_records(database):
 async def test_deleting_the_character_keeps_the_row_without_the_link(database):
     ttk.configure(enabled=True)
     actor, service = await _seed_road(database, 773014)
+    await _kit(database, actor)
     await service.travel(actor, ROAD)
     view = await _play_to_end(service, actor, await service.start_hunt(actor))
     assert view.kind == "hunt_victory"
