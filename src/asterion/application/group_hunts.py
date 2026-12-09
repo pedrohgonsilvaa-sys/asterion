@@ -302,7 +302,7 @@ class GroupHuntService:
             profile=profile,
             group_levels=[item.level for item in characters],
         )
-        enemy_level = hunt_enemy_level(profile, creature, reference_level)
+        enemy_level = hunt_enemy_level(profile, creature, reference_level, seed=seed)
         variant = select_variant(seed, creature, profile=profile)
         roster_size = len(characters)
         scale = group_hunt_scaling(roster_size)

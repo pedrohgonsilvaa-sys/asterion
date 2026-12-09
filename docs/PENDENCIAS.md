@@ -65,6 +65,19 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - Um dos modos (Desbravar ou Prólogo) está mais atualizado: ele vira o molde, e **todos** os combates passam a usar esse molde: Desbravar, Prólogo, Masmorras, Caçada em Grupo, Eventos, Flagelo e PvP (Arena, Duelo, Salas).
 - Primeiro passo: comparar as telas e os teclados de cada modo (arquivo:linha), dizer qual é o mais atual e propor um renderizador único de combate. Conflita com a Fase C3 (telas): começar depois que ela for mergeada.
 
+## 8. Criar criaturas para Locais sem ocorrência de luta no Desbravar
+
+- Pedido do autor (2026-12-08): criar criaturas em **todos** os Locais que não têm nenhuma criatura na faixa de entrada do jogador (Desbravar solo sem luta possível). Hoje, sem criatura no alcance, o Desbravar luta contra a criatura de menor `unlock_level` do Local, sem mensagem (fallback em `domain/road.py`, `_solo_pool`).
+- Lista levantada em 2026-12-08 (criatura mínima e nível em que o Local fica sem criatura):
+  - Terras do Ocaso: Ruínas do Vigia (5; sem criatura até o Nv.2 com o alcance +2).
+  - Vale (VDE): Baixios Enredados (13; até o 12), Claustro das Raízes (15; até o 14).
+  - Nareth: Posto de Nareth (**sem nenhuma criatura**), Campos Invertidos (23; até o 22), Observatório do Eixo (25; até o 24).
+  - Varzeas: Hortos Hemaris (33; até o 32), Galerias de Transferência (35; até o 34).
+  - Altos: Bastilha de Carga (43; até o 42).
+  - Confins: Fraturas do Limiar (52; até o 51), No Central (55; até o 54).
+- Ainda não verificado: se o jogador consegue escolher esses Locais nos níveis abaixo do mínimo (regras de acesso por região).
+- Depois de criadas, rodar de novo o levantamento de pools vazios.
+
 ---
 
 **Ordem sugerida:** 0 → 2 → 4 → 3 → 1 → 5. A escala de números (2) vem antes de criaturas e equipamentos, porque eles dependem dela. O autor decide a ordem final.
