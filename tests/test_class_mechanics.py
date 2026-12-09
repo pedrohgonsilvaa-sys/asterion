@@ -648,6 +648,9 @@ def test_declared_hp_and_target_effect_conditions_use_action_start_snapshot():
     assert _perform(state, "player", "conditional", target_id="enemy")
     assert _last_event(state, "conditional").path_final_damage_bonus == D("0.18")
 
+    # A Ação Condicional acima aplica Debuff e gera Brecha (+10% na próxima Arte de Dano
+    # Direto). Limpa aqui para o teste medir só a condição de HP baixo.
+    actor.path_state.pop("errante_brecha", None)
     actor.hp = D(499)
     state.player_actions["low_hp"] = Action(
         "path_art.sentinela.devastador.ruptor.test",

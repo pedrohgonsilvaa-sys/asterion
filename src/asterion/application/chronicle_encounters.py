@@ -43,7 +43,6 @@ from asterion.application.campaign_coop import (
 from asterion.application.chronicle import (
     ChronicleError,
     calendar_of,
-    completed_quests,
     load_cycle,
     record_objective,
     record_repeatable,
@@ -70,7 +69,6 @@ from asterion.application.scripted_combat import (
     normalize_character_hp,
 )
 from asterion.domain.chronicle import (
-    ENTRY_GATE_QUEST,
     OBJECTIVES_BY_ID,
     Calendar,
     Objective,
@@ -630,8 +628,6 @@ class ChronicleEncounterService:
             return None
         calendar = calendar_of(cycle)
         if not calendar.playable(now):
-            return None
-        if ENTRY_GATE_QUEST not in await completed_quests(session, character.id):
             return None
         route = await _Resolver(session, character, self.latest_local).resonance()
         if route is None:

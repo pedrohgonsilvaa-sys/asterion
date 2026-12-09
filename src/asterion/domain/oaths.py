@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
@@ -25,6 +25,7 @@ from asterion.domain.dungeons import catalyst_material_id, rune_grade
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import REGION_SUPPLY, Bundle
 from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
+from asterion.domain.rounding import ceil_int
 
 D = Decimal
 
@@ -446,7 +447,7 @@ def enemy_level(levels: tuple[int, ...]) -> int:
     if not levels:
         raise ValueError("A Provação needs at least one participant.")
     average = D(sum(levels)) / D(len(levels))
-    return int(average.to_integral_value(rounding=ROUND_HALF_UP))
+    return ceil_int(average)
 
 
 def encounter_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:

@@ -212,32 +212,32 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'class_art.tecelao.fio_cortante': (
         'Você puxa um fio invisível da trama e o estica como uma lâmina contra o inimigo. '
         'O corte prepara a Trama, ou a consome se ela já estiver pronta. Causa 120% do ATQ '
-        'e prepara a Trama Encadeada, ou a consome se ela já estiver pronta.'
+        'e prepara a Trama, ou a consome se ela já estiver pronta.'
     ),
     'class_art.tecelao.chama_tecida': (
         'Você trança faíscas num fio de fogo e o prende ao inimigo. Ele começa a queimar, '
         'e a Trama é preparada ou consumida. Causa 85% do ATQ, aplica Queimadura e prepara '
-        'ou consome a Trama Encadeada.'
+        'ou consome a Trama.'
     ),
     'class_art.tecelao.ruptura_da_trama': (
         'Você rasga a trama ao redor e o rasgo atinge todos os inimigos de uma vez. A '
         'Trama é preparada ou consumida. Causa 80% do ATQ em todos os inimigos e prepara '
-        'ou consome a Trama Encadeada.'
+        'ou consome a Trama.'
     ),
     'class_art.tecelao.veu_entrelacado': (
         'Você costura fios no ar à sua frente até formarem um véu firme. A barreira '
         'protege você, e a Trama é preparada ou consumida. Cria em você uma Barreira de '
-        '90% do ATQ por 2 turnos e prepara ou consome a Trama Encadeada.'
+        '90% do ATQ por 2 turnos e prepara ou consome a Trama.'
     ),
     'class_art.tecelao.geada_tecida': (
         'Você tece um fio de frio e o enrola nas pernas do inimigo. Ele fica mais lento '
         'por alguns turnos, e a Trama é preparada ou consumida. Causa 90% do ATQ, aplica '
-        '−15% AGI por 2 turnos e prepara ou consome a Trama Encadeada.'
+        '−15% AGI por 2 turnos e prepara ou consome a Trama.'
     ),
     'class_art.tecelao.surto_do_veu': (
         'Você puxa a trama inteira de uma vez e a solta contra um único inimigo. O golpe é '
         'forte, e a Trama é preparada ou consumida. Causa 145% do ATQ e prepara ou consome '
-        'a Trama Encadeada.'
+        'a Trama.'
     ),
     'path_art.tecelao.conjurador.estilhaco_do_veu': (
         'Você quebra um pedaço do Véu e o arremessa como vidro afiado. O estilhaço atinge '

@@ -25,6 +25,18 @@ def legacy_marks_router(service: LegacyMarksService, images: dict[str, str]) -> 
             return
         await present(query.message, render_legacy_marks(view), images, edit=True)
 
+    @router.callback_query(F.data.startswith("lmk:p:"))
+    async def marks_page(query: CallbackQuery):
+        await query.answer()
+        view = await service.view(query.from_user.id)
+        if view is None or not isinstance(query.message, Message):
+            return
+        try:
+            page = int(query.data.removeprefix("lmk:p:"))
+        except ValueError:
+            page = 0
+        await present(query.message, render_legacy_marks(view, page=page), images, edit=True)
+
     @router.callback_query(F.data.startswith("lmk:d:"))
     async def mark_detail(query: CallbackQuery):
         await query.answer()

@@ -83,9 +83,9 @@ async def _set_history(database, character_id, text: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_old_blocks_no_longer_stop_direct_invites_or_acceptance(database):
-    """Vínculos saiu do produto: bloqueios gravados antes não afetam Grupo, Guilda,
-    Troca nem Duelo (decisão do autor)."""
+async def test_blocks_stop_group_guild_trade_and_duel_invites(database):
+    """Decisão do autor (2026-11-26, revertida em 2026-12-09): bloqueio afeta Grupo,
+    Guilda, Troca e Duelo."""
     ids = await _seed(database)
     async with database[1].begin() as session:
         for blocker, blocked in ((BEA, ANA), (ANA, CAI), (CAI, ANA)):
@@ -99,26 +99,22 @@ async def test_old_blocks_no_longer_stop_direct_invites_or_acceptance(database):
 
     groups = GroupService(database[1], SERVER)
     await groups.create_group(ANA)
-    await groups.invite(ANA, "Bea")
+    with pytest.raises(GroupError) as group_error:
+        await groups.invite(ANA, "Bea")
+    assert group_error.value.code == "invite_refused"
     guilds = GuildService(database[1], SERVER)
     await guilds.create_guild(ANA, "Vigilia", "VGL", now=NOW)
-    await guilds.invite(ANA, "Bea", now=NOW)
+    with pytest.raises(GuildError) as guild_error:
+        await guilds.invite(ANA, "Bea", now=NOW)
+    assert guild_error.value.code == "invite_refused"
     trades = TradeService(database[1], SERVER)
-    trade = await trades.invite(ANA, "Bea", now=NOW)
-    await trades.respond(BEA, trade.trade_id, accept=True, now=NOW)
+    with pytest.raises(TradeError) as trade_error:
+        await trades.invite(ANA, "Bea", now=NOW)
+    assert trade_error.value.code == "partner_unavailable"
     pvp = PvpService(database[1], SERVER)
-    duel = await pvp.challenge(ANA, ids[CAI], now=NOW)
-    await pvp.accept(CAI, duel.view.match_id, now=NOW)
-
-
-def test_vinculos_service_api_is_gone():
-    service_methods = set(dir(SocialService))
-    for gone in (
-        "search", "send_request", "respond_request", "cancel_request", "remove_friend",
-        "block", "unblock", "friends", "blocked", "recents", "requests",
-    ):
-        assert gone not in service_methods
-
+    with pytest.raises(PvpError) as duel_error:
+        await pvp.challenge(ANA, ids[CAI], now=NOW)
+    assert duel_error.value.code == "opponent_busy"
 
 @pytest.mark.asyncio
 async def test_public_profile_hides_identity_and_empty_story(database):

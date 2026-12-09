@@ -50,8 +50,8 @@ def test_nareth_has_all_thirteen_grade_iii_equipment_families_for_published_rari
     weapon = canonical_recipe("recipe.nareth.blacksmith.meridian_weapon.raro")
     assert weapon is not None
     assert recipe_materials(weapon, 21) == (
-        MaterialRequirement(NARETH_BRONZE, 11),
-        MaterialRequirement(NARETH_POWDER, 5),
+        MaterialRequirement(NARETH_BRONZE, 12),
+        MaterialRequirement(NARETH_POWDER, 4),
         MaterialRequirement(NARETH_FRAGMENT_III, 8, False),
     )
 

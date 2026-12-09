@@ -137,3 +137,27 @@ Registradas em 2026-11-14. As de `HANDOFF.md`, `PLANO_DE_ACAO.md` e `BRIEFING_CO
 ### Próximos passos
 
 Etapa 1 (só documentação) autorizada e feita em 2026-11-14: `DECISIONS.md`, `HANDOFF.md` (§9 itens 4 e 7), `docs/PLANO_DE_ACAO.md` e `docs/BRIEFING_CONTEUDO.md`. A Etapa 3a (Documento A no contrato) foi feita em 2026-11-14; as Etapas 3b, 4, 5, 6 e 7 aguardam autorização (a Etapa 2 foi absorvida pela 3a no que toca ao Documento A). Nenhum código, migration ou teste foi alterado.
+
+## 2026-12-09 — Decisões do autor sobre as pendências
+
+Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item registra a resposta dada.
+
+### Recursos de Classe e Passivas (item 0)
+- **D-PEND-01:** aprovadas as 6 descrições por Legado atual (spec, seção 4.5).
+- **D-PEND-02:** aprovadas as telas das Marcas de Legado (seção 4.6).
+- **D-PEND-03:** o Caminho é liberado no **Nível 10**.
+
+### Marcas de Legado (item 1)
+- **D-PEND-04:** as 10 Marcas ficam como estão. Não há corte nem mudança.
+
+### Equipamentos, receitas e loja (item 3)
+- **D-PEND-05:** "especial" é raridade acima de Épico (Lendário), só por drop de Chefe ou de masmorra, sem receita e sem venda na loja, com efeito próprio. Pode ser vendido entre jogadores.
+- **D-PEND-06:** a loja vende só equipamento Comum da região onde fica, mais consumíveis básicos.
+- **D-PEND-07:** preço da loja = 1,5× o custo de fabricar (materiais + taxa), arredondado para cima.
+- **D-PEND-08:** a loja fica nos NPCs dos Refúgios. No Refúgio do Ocaso, fica na Sila.
+- **D-PEND-09:** a loja compra itens do jogador por 25% do preço de venda.
+- **D-PEND-10:** drop de equipamento tem chance por categoria de criatura (Comum baixa, Chefe alta). A masmorra garante 1 item da região ao vencer o Chefe.
+
+### Balanceamento (itens 2 e 4)
+- **D-PEND-11:** Poções de Cura das Regiões 5 e 6 não foram definidas pelo autor. Ficam com o game-designer (o autor pediu para decidir com ele).
+- **D-PEND-12:** `oaths.py:449` (média de nível da Provação) e `professions.py:1569` (divisão de materiais) passam para `ceil` (arredonda sempre para cima), como manda a escala.

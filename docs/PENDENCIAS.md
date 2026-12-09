@@ -11,21 +11,24 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 
 - **Arquivo:** `docs/specs/ASTERION_SPEC_RECURSOS_DE_CLASSE_E_MENU_PASSIVAS_v0.2.0_PARA_APROVACAO.md`
 - **Já aprovado:** Brecha do Errante (Opção A), Urdidura, menu 📜 Passivas, ordem dos botões do Personagem, Brecha no combate, regra de ordem das linhas (Dano/Bônus → Duração → restante).
-- **Falta aprovar:**
-  - 4.5 Legado: as 6 descrições por Legado atual;
-  - 4.6 Marcas de Legado;
-  - o momento em que o Caminho é liberado (o código não traz o nível exato).
-- **Depois de aprovar:** registrar em `SOURCE_AUTHORITY.md` que a Brecha substitui o GDD v1.6.0 §56.3 e §56.8. Em seguida, o `narrative-designer` escreve as 3 variantes dos textos e o `programmer` implementa.
+- **Aprovado em 2026-12-09** (`docs/DECISIONS.md`, D-PEND-01 a 03): 4.5 Legado (6 descrições), 4.6 Marcas de Legado, e o Caminho liberado no **Nível 10**.
+- **Registrado em `SOURCE_AUTHORITY.md`** (sincronização 2026-12-09): a Brecha substitui o GDD v1.6.0 §56.3 e §56.8.
+- **Implementado em 2026-12-09 (sem commit ainda):** Brecha, Urdidura, menu 📜 Passivas, botões do Personagem, telas de Legado e Marcas de Legado. Ruff passou e 430 testes dos arquivos afetados passaram em Postgres 16 (suíte completa não rodada). Textos em `docs/specs/ASTERION_TEXTOS_PASSIVAS_LEGADO_v0.1.0_VARIANTES.md`.
+- **Decisões do autor (2026-12-09):** botão de voltar é `↩️ Retornar` (não `⬅️ Voltar`); o balanceamento de Coroas do Legado e das Marcas precisa ser revisto com o código novo (ver abaixo); Retaliação do Sentinela vai para o game-designer.
+- **Falta:**
+  - **Coroas:** o código cobra Legado 0 / 125 / 250 / 500 / 1.000 e remoção de Marca 500; a spec mostrava 10.000 e 5.000 como exemplo. Rever com o `systems-designer` junto com a Escala Final (item 2). Não mudar número sem aprovação.
+  - **Retaliação:** feito em 2026-12-09 pela Opção 1 (só texto, sem número novo) de `docs/specs/ASTERION_SPEC_RETALIACAO_PASSIVAS_v0.1.0_PARA_APROVACAO.md`. Aberto (L5): a Barreira de Fortaleza do Bastião é 4% (GDD) ou 4,4% (código)? A tela não mostra esse número até o autor decidir.
+  - **Raças:** decidir se a tela usa o texto técnico do catálogo (hoje) ou o narrativo (o `narrative-designer` escreve as 5).
+  - **Regra 4.0 (ordem Dano → Duração → restante):** só a tela Passivas segue; Artes e Talentos não têm linha própria de Duração. Decidir se cria essa linha.
+  - Smoke test no Telegram real e commit.
 
 ## 1. Rever as Marcas de Legado
 
-- O autor quer rever as 10 Marcas: quais existem, o que fazem e se valem a vaga.
-- Hoje ficam em `src/asterion/domain/legacy_marks.py`. Decisões anteriores na memória `project-marcas-legado-decisoes`.
-- As telas da spec (4.6) podem mudar depois dessa revisão.
+- **Decidido em 2026-12-09 (D-PEND-04):** as 10 Marcas ficam como estão. Item encerrado, sem revisão adicional.
 
 ## 2. Balanceamento geral e números
 
-- **Status: Escala FINAL v1.0.0 aprovada 2026-12-05; implementada no `main` (PRs #288, #289, #290; commit `06182aa` e seguintes). Falta: testes da escala (em verificação), arredondamentos residuais (`round_10` sem uso em `economy.py`), e os itens abertos da seção 7 da escala (Poção nas Regiões 5–6, remedir Flagelos/Arena/Crônica).** Documentos: `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` e `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.2.0_FINAL.md` (Baseline Numérica v2.0, registrada em `SOURCE_AUTHORITY.md`). Os documentos `PARA_APROVACAO` abaixo ficam como histórico.
+- **Status: Escala FINAL v1.0.0 aprovada 2026-12-05; implementada no `main` (PRs #288, #289, #290; commit `06182aa` e seguintes). Verificado em 2026-12-09: migration `0071` (upgrade, downgrade e check) e testes da escala passam em Postgres 16 Linux. `round_10` sem uso removido. `oaths.py:449` e `professions.py:1569` passaram para `ceil` (D-PEND-12, 2026-12-09); o teste de receita Nareth Grau III foi atualizado (bronze 11→12, pó 5→4). Testes afetados passaram no Linux com Postgres (185). Poções R5 e R6 definidas pelo `game-designer` (spec `docs/specs/ASTERION_POCOES_R5_R6_v0.1.0.md`): "Poção de Cura da Cinza" (R5) e "do Limiar" (R6). Faltam: receita de Ofício das duas (a fonte não define) e confirmação dos nomes pelo autor (D-PEND-11). Abertos da seção 7: remedir Flagelos/Arena/Crônica.** Documentos: `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` e `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.2.0_FINAL.md` (Baseline Numérica v2.0, registrada em `SOURCE_AUTHORITY.md`). Os documentos `PARA_APROVACAO` abaixo ficam como histórico.
 - O autor acha os números **muito altos no nível 1**. Quer uma escala melhor do Nv.1 ao Nv.60.
 - Cobre atributos, dano, HP, XP, Coroas e custos.
 - **Decisões 2026-12-04:** teto de ~1.000 em tudo; número quebrado sempre arredonda para cima; dificuldade Souls (Comum do mesmo nível, só com ataque básico, mata ~1 em 3 vezes); morte em PvE (Caçada em Grupo incluída) perde o XP do nível atual, recuperável vencendo o próximo combate PvE. O Beta será zerado, mas a migration deve recalcular os personagens atuais para os testadores já sentirem a diferença.
@@ -35,7 +38,7 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 ## 3. Equipamentos, drops, receitas, especiais e loja
 
 - **Status: parte "Equipamentos e drops por região" FECHADA (2026-12-07), no branch `feat/equipamentos-grupos-drops`.** Commits: `ba24474` (contrato v1.2.0, tags de grupo, armaduras), `4c68a9c` (Classe por grupo, depois revertida), `0f5e515` (tabela de drop regional), `a9f4fa7` (sem assinatura por região; Artes de disparo aceitam `ranged`), `1f7d38b` (whitelist original por Classe restaurada), `c3fc5fd` (rótulo das Artes de disparo), `7a7c683` (D8: peças legadas de armadura TDO com `template_id`, sem migration) e `cdac377` (SHA da spec de Proficiências). Continuam abertos neste item: receitas e materiais, Equipamento Lendário só de Chefe (spec própria), loja NPC e a reescala das Receitas Regionais.
-- Briefing: `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md` (2026-12-04), com 6 perguntas para o autor.
+- Briefing: `docs/BRIEFING_EQUIPAMENTOS_DROPS_RECEITAS_LOJA.md` (2026-12-04). **Perguntas respondidas em 2026-12-09** (D-PEND-05 a 10): especial = Lendário só de Chefe ou masmorra; loja vende Comum da região + consumíveis básicos, preço 1,5× o custo de fabricar; loja nos NPCs dos Refúgios (no Refúgio do Ocaso, na Sila); loja compra por 25%; masmorra garante 1 item ao vencer o Chefe. Próximo: spec de Equipamentos Especiais (game-designer + narrative-designer) e tabela de drops (item 4).
 - Equipamentos por região, drop em monstro e masmorra, receitas e materiais, equipamentos especiais, loja NPC (equipamento e consumível, mais cara que fabricar).
 - Mercado é principalmente dos jogadores (Ofícios e drops).
 - Depende da escala nova (item 2). A spec de Receitas Regionais v1.0.0 está aprovada, mas não foi implementada e precisa ser reescalada.

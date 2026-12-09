@@ -453,7 +453,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Recarga."),
             ("🧩 Recurso de Classe",
              "Cada Classe tem uma mecânica própria que as Artes alimentam: Sentinela usa "
-             "Retaliação, Errante usa Oportunismo, Vigia usa Mira, Tecelão usa Trama, "
+             "Retaliação, Errante usa Brecha, Vigia usa Mira, Tecelão usa Trama, "
              "Oráculo usa Presságio e Luminar usa Fulgor e Julgamento. Elas aparecem na sua "
              "tela de combate."),
             ("🐺 Invocador",

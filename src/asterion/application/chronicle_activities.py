@@ -35,7 +35,6 @@ from asterion.application.chronicle import (
 )
 from asterion.domain.chronicle import (
     CHRONICLE_ID,
-    ENTRY_GATE_QUEST,
     OBJECTIVES_BY_ID,
     REPEATABLE_POINTS,
     Calendar,
@@ -219,8 +218,6 @@ class ChronicleActivityService:
             calendar = calendar_of(cycle)
             if not calendar.playable(moment):
                 return ()
-            if ENTRY_GATE_QUEST not in await completed_quests(session, character.id):
-                return ()
             world = await session.get(WorldState, character.id)
             done = await _flags(session, character)
             resolver = _Resolver(session, character, self.latest_local)
@@ -358,8 +355,6 @@ class ChronicleActivityService:
         if calendar.chapter_opens_at(chapter) > now:
             raise ChronicleError("chronicle_chapter_locked")
         quests = await completed_quests(session, character.id)
-        if ENTRY_GATE_QUEST not in quests:
-            raise ChronicleError("chronicle_gate")
         route = await _Resolver(session, character, self.latest_local).route(chapter)
         if route is None:
             raise ChronicleError("chronicle_not_here")
@@ -474,8 +469,6 @@ async def record_world_event(
     calendar = calendar_of(cycle)
     if not calendar.accepts_progress(now, started_at):
         return None
-    if ENTRY_GATE_QUEST not in await completed_quests(session, character.id):
-        return None
     done = await _flags(session, character)
     for chapter in range(1, calendar.chapters_open(started_at) + 1):
         for objective in objectives_of(chapter):
@@ -514,8 +507,6 @@ async def record_dungeon_run(
         return None
     calendar = calendar_of(cycle)
     if not calendar.playable(now, started_at):
-        return None
-    if ENTRY_GATE_QUEST not in await completed_quests(session, character.id):
         return None
     done = await _flags(session, character)
     resolver = _Resolver(session, character, latest_local)
@@ -580,8 +571,6 @@ async def desbravar_offer(
     if not calendar.playable(now):
         return unchanged
     quests = await completed_quests(session, character.id)
-    if ENTRY_GATE_QUEST not in quests:
-        return unchanged
     done = await _flags(session, character)
     resolver = _Resolver(session, character, latest_local)
     for chapter in range(1, calendar.chapters_open(now) + 1):

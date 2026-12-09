@@ -530,7 +530,8 @@ async def test_public_legacy_callbacks_prepare_confirm_and_reject_replay(databas
     await dispatcher.feed_raw_update(
         bot, callback_update("legacy:root", actor=actor, update_id=31)
     )
-    assert "Multiplicador de XP elegível" in bot.session.make_request.call_args.args[1].text
+    # Tela 4.5 (spec Recursos de Classe): o multiplicador aparece na linha "XP".
+    assert "<b>XP</b> · <code>×1,00</code>" in bot.session.make_request.call_args.args[1].text
 
     view = await legacy.view(actor)
     assert view is not None and view.can_ascend
@@ -548,7 +549,7 @@ async def test_public_legacy_callbacks_prepare_confirm_and_reject_replay(databas
         button
         for row in confirmation_screen.reply_markup.inline_keyboard
         for button in row
-        if button.text == "Confirmar Ascensão"
+        if button.text == "✅ Confirmar"
     )
 
     await dispatcher.feed_raw_update(

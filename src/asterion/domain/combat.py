@@ -7,6 +7,30 @@ from typing import Any
 from uuid import UUID
 
 from asterion.domain import turn_clock
+from asterion.domain.class_resources import (
+    BRECHA_BONUS_BASE,
+    BRECHA_BONUS_CARRASCO,
+    BRECHA_BONUS_SABOTADOR,
+    BRECHA_DURATION,
+    LUMINAR_BONUS_BASE,
+    LUMINAR_BONUS_MAJOR,
+    LUMINAR_BONUS_MINOR,
+    MIRA_ATIRADOR_CRIT,
+    MIRA_ATIRADOR_PER_PER_STACK,
+    MIRA_DURATION,
+    MIRA_MAX_ATIRADOR,
+    MIRA_MAX_BASE,
+    MIRA_MAX_RASTREADOR,
+    MIRA_RASTREADOR_TARGETS,
+    OPORTUNISMO_BONUS,
+    OPORTUNISMO_BONUS_AMPLIADO,
+    PRESSAGIO_BONUS_AGOUREIRO,
+    PRESSAGIO_BONUS_BASE,
+    RETALIATION_DURATION,
+    TRAMA_BONUS_BASE,
+    TRAMA_BONUS_MAJOR,
+    TRAMA_BONUS_MINOR,
+)
 from asterion.domain.combat_math import (
     CURRENT_MECHANICS_COMBAT_RULESETS,
     PRECISION,
@@ -1482,7 +1506,10 @@ _CLASS_MECHANIC_STATE_KEYS = (
     "aim_current_target_id",
     "errante_sangue_frio_crit",
     "errante_desvio_ofensivo_per",
+    "errante_brecha",
 )
+# Cadeia da Marca da Morte (Carrasco); o literal evita importar path_arts (ciclo).
+_CARRASCO_MARCA_CHAIN = "errante.carrasco.marca_da_morte"
 _CLASS_MECHANIC_COMBAT_FLAGS = (
     "vigilia_retaliation_triggered",
     "vigia_recuo_instintivo_used",
@@ -1517,6 +1544,9 @@ def _clear_class_mechanics_for_death(state: Combat, fighter_key: str) -> None:
             aim_from.pop(dead.id, None)
             if not aim_from:
                 fighter.path_state.pop("aim_from", None)
+        brecha = fighter.path_state.get("errante_brecha")
+        if isinstance(brecha, dict) and brecha.get("target_id") == dead.id:
+            fighter.path_state.pop("errante_brecha", None)
         for key in ("omen_offensive", "omen_defensive"):
             omens = fighter.path_state.get(key)
             if isinstance(omens, dict):
@@ -2484,7 +2514,10 @@ def _apply_class_mechanic_buff(
 
 def _retaliation_duration(actor: Fighter) -> int:
     talent_bonus = 1 if _has_talent(actor, "retaliacao_persistente") else 0
-    return max(1, 1 + max(0, actor.retaliation_duration_bonus, talent_bonus))
+    return max(
+        1,
+        RETALIATION_DURATION + max(0, actor.retaliation_duration_bonus, talent_bonus),
+    )
 
 
 def _retaliation_active(actor: Fighter) -> bool:
@@ -3236,7 +3269,13 @@ def _grant_aim(
     ):
         return 0
     specialization = source.selected_path if source.character_class == "vigia" else None
-    maximum = 4 if specialization == "atirador" else 2 if specialization == "rastreador" else 3
+    maximum = (
+        MIRA_MAX_ATIRADOR
+        if specialization == "atirador"
+        else MIRA_MAX_RASTREADOR
+        if specialization == "rastreador"
+        else MIRA_MAX_BASE
+    )
     current_entry = _aim_entry(target, source)
     if specialization == "rastreador":
         current_targets = [
@@ -3244,13 +3283,13 @@ def _grant_aim(
             for fighter in state.fighters.values()
             if _aim_entry(fighter, source) is not None
         ]
-        if current_entry is None and len(current_targets) >= 3:
+        if current_entry is None and len(current_targets) >= MIRA_RASTREADOR_TARGETS:
             return 0
     entries = target.path_state.setdefault("aim_from", {})
     stacks = min(maximum, int(current_entry.get("stacks", 0)) + 1) if current_entry else 1
     entries[source.id] = {
         "stacks": stacks,
-        "remaining": 3 if _has_talent(source, "mira_estavel") else 2,
+        "remaining": MIRA_DURATION + 1 if _has_talent(source, "mira_estavel") else MIRA_DURATION,
         "applied_opportunity": source.opportunity,
         "trigger": trigger,
     }
@@ -3309,6 +3348,7 @@ def _tick_path_resources(state: Combat, actor_key: str) -> None:
         "aim_next_per",
         "manifestation_state",
         "devastador_charge",
+        "errante_brecha",
     ):
         entry = state_data.get(key)
         if not isinstance(entry, dict):
@@ -3403,6 +3443,62 @@ def _new_omen(actor: Fighter, kind: str, target: Fighter) -> None:
         "remaining": 3 if _has_talent(actor, "sinal_persistente") else 2,
         "applied_opportunity": actor.opportunity,
     }
+
+
+def _brecha_bonus(actor: Fighter) -> Decimal:
+    """Bônus de potência da Brecha conforme o Caminho do Errante."""
+    if actor.selected_path == "carrasco":
+        return BRECHA_BONUS_CARRASCO
+    if actor.selected_path == "sabotador":
+        return BRECHA_BONUS_SABOTADOR
+    return BRECHA_BONUS_BASE
+
+
+def _new_brecha(actor: Fighter, target: Fighter) -> None:
+    """Uma Brecha por vez: substitui a anterior (outro alvo) ou renova (mesmo alvo)."""
+    if target.hp <= ZERO:
+        return
+    actor.path_state["errante_brecha"] = {
+        "target_id": target.id,
+        "remaining": BRECHA_DURATION,
+        "applied_opportunity": actor.opportunity,
+    }
+
+
+def _brecha_bonus_for_action(
+    state: Combat,
+    actor_id: str,
+    target_key: str,
+    action_id: str,
+    action: Action,
+    *,
+    direct: bool,
+    is_art: bool,
+) -> Decimal:
+    """Bônus que esta Arte receberia ao consumir a Brecha do alvo (ZERO se não consome)."""
+    actor = state.fighters[actor_id]
+    target = state.fighters[target_key]
+    if actor.character_class != "errante" or not is_art or not direct:
+        return ZERO
+    if _fighter_side(state, actor_id) == _fighter_side(state, target_key):
+        return ZERO
+    brecha = actor.path_state.get("errante_brecha")
+    if (
+        not isinstance(brecha, dict)
+        or brecha.get("target_id") != target.id
+        or int(brecha.get("remaining", 0)) <= 0
+    ):
+        return ZERO
+    if action.consumes_chain == _CARRASCO_MARCA_CHAIN:
+        marca = actor.action_chains.get(_CARRASCO_MARCA_CHAIN)
+        if (
+            marca
+            and int(marca.get("remaining", marca.get("duration", 2))) > 0
+            and str(marca.get("prepared_by_action_id", "")) != action_id
+        ):
+            # A Marca da Morte pronta já fortalece esta Arte: a Brecha fica guardada.
+            return ZERO
+    return _brecha_bonus(actor)
 
 
 def _is_named_art(action_id: str, action: Action, slug: str) -> bool:
@@ -3713,10 +3809,10 @@ def _guard_integrity_can_reduce(
 
 def _trama_component_bonus(actor: Fighter, component: str) -> Decimal:
     if actor.selected_path == "conjurador":
-        return D("0.15") if component == "damage" else D("0.06")
+        return TRAMA_BONUS_MAJOR if component == "damage" else TRAMA_BONUS_MINOR
     if actor.selected_path == "runico":
-        return D("0.06") if component == "damage" else D("0.15")
-    return D("0.10")
+        return TRAMA_BONUS_MINOR if component == "damage" else TRAMA_BONUS_MAJOR
+    return TRAMA_BONUS_BASE
 
 
 def _prepare_path_action(
@@ -3860,8 +3956,16 @@ def _prepare_path_action(
                 state, target_key
             ),
             "final_damage_bonus": D(0),
-            "per_bonus": D(3) * stacks if actor.selected_path == "atirador" else ZERO,
-            "crit_bonus": D(6) if actor.selected_path == "atirador" and stacks >= 4 else ZERO,
+            "per_bonus": (
+                D(MIRA_ATIRADOR_PER_PER_STACK) * stacks
+                if actor.selected_path == "atirador"
+                else ZERO
+            ),
+            "crit_bonus": (
+                D(MIRA_ATIRADOR_CRIT)
+                if actor.selected_path == "atirador" and stacks >= MIRA_MAX_ATIRADOR
+                else ZERO
+            ),
             "aim_stacks": stacks,
             "triggers": [],
             "oportunism": (
@@ -3933,12 +4037,24 @@ def _prepare_path_action(
             entry["triggers"].append("sentinela.pressao_de_fissuras")
         if entry["oportunism"]:
             entry["final_damage_bonus"] += (
-                D("0.10") if _has_talent(actor, "oportunismo_ampliado") else D("0.08")
+                OPORTUNISMO_BONUS_AMPLIADO
+                if _has_talent(actor, "oportunismo_ampliado")
+                else OPORTUNISMO_BONUS
             )
             entry["triggers"].append("oportunismo")
             context["oportunism_triggered"] = True
             if _has_talent(actor, "brecha_exposta"):
                 entry["per_bonus"] += D(4)
+        brecha_bonus = _brecha_bonus_for_action(
+            state, actor_id, target_key, action_id, action, direct=direct, is_art=is_art
+        )
+        if brecha_bonus > ZERO:
+            # A Brecha entra no estágio de potência (como o Presságio); a Sentença
+            # (Dano Final) continua somando por cima. Consumo único por ação.
+            entry["damage_power"] *= D(1) + brecha_bonus
+            entry["triggers"].append("errante.brecha_consumida")
+            context["brecha_consumed"] = True
+            context["brecha_target_id"] = target.id
         if actor.character_class == "vigia":
             if direct and stacks >= 2 and _has_talent(actor, "alvo_exposto"):
                 # §49.5 names a direct-damage bonus. Apply it in the shared
@@ -3979,10 +4095,10 @@ def _prepare_path_action(
             if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
                 omen = actor.path_state.get("omen_offensive", {}).get(target.id)
                 if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
-                    entry["damage_power"] *= (
-                        D("1.16")
+                    entry["damage_power"] *= D(1) + (
+                        PRESSAGIO_BONUS_AGOUREIRO
                         if actor.selected_path == "agoureiro"
-                        else D("1.12")
+                        else PRESSAGIO_BONUS_BASE
                     )
                     if _has_talent(actor, "profecia_dolorosa"):
                         # The catalog says +2% potency (not +2 p.p. potency),
@@ -3998,7 +4114,7 @@ def _prepare_path_action(
             if support and _fighter_side(state, actor_id) == _fighter_side(state, target_key):
                 omen = actor.path_state.get("omen_defensive", {}).get(target.id)
                 if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
-                    multiplier = D("1.12")
+                    multiplier = D(1) + PRESSAGIO_BONUS_BASE
                     if _has_talent(actor, "sinais_convergentes"):
                         multiplier *= D("1.03")
                     entry["healing_power"] *= multiplier
@@ -4069,15 +4185,15 @@ def _prepare_path_action(
             and int(state_entry.get("remaining", 0)) > 0
         ):
             percent = (
-                D("0.15")
+                LUMINAR_BONUS_MAJOR
                 if actor.selected_path == "guardiao" and expected_kind == "fulgor"
-                else D("0.06")
+                else LUMINAR_BONUS_MINOR
                 if actor.selected_path == "guardiao" and expected_kind == "julgamento"
-                else D("0.06")
+                else LUMINAR_BONUS_MINOR
                 if actor.selected_path == "inquisidor" and expected_kind == "fulgor"
-                else D("0.15")
+                else LUMINAR_BONUS_MAJOR
                 if actor.selected_path == "inquisidor" and expected_kind == "julgamento"
-                else D("0.10")
+                else LUMINAR_BONUS_BASE
             )
             multiplier = D(1) + percent
             if expected_kind == "fulgor" and _has_talent(actor, "contraluz_perfeita"):
@@ -4289,6 +4405,12 @@ def _commit_path_action(
         actor.path_state.pop("devastador_charge", None)
     if context.get("guard_prepared_consumed"):
         actor.path_state.pop("guard_prepared_barrier", None)
+    if context.get("brecha_consumed"):
+        brecha = actor.path_state.pop("errante_brecha", None)
+        if isinstance(brecha, dict):
+            context["automatic_resource_changes"].append(
+                ("errante_brecha", str(brecha.get("target_id", "")), 1, 0)
+            )
     if context.get("trama_consumed"):
         trama = actor.path_state.pop("trama_state", None)
         if isinstance(trama, dict):
@@ -4447,6 +4569,15 @@ def _finalize_path_action(
             duration=1,
         )
         generated.append(("errante.passos_da_sombra", None))
+    brecha_target_id = context.get("errante_brecha_target_id")
+    if actor.character_class == "errante" and brecha_target_id:
+        brecha_target = next(
+            (fighter for fighter in state.fighters.values() if fighter.id == brecha_target_id),
+            None,
+        )
+        if brecha_target is not None and brecha_target.hp > ZERO:
+            _new_brecha(actor, brecha_target)
+            generated.append(("errante.brecha_gerada", brecha_target.id))
     for kind in ("offensive", "defensive"):
         target_id = context.get(f"omen_{kind}_applied_target_id")
         if (
@@ -6073,6 +6204,13 @@ def _perform(
             )
             if dot_application_event_id or applied_normal_debuff:
                 _path_resolution["errante_negative_effect_applied"] = True
+                if (
+                    _is_art_action(action_id, action)
+                    and target.id == _path_resolution.get("primary_target_id")
+                    and _fighter_side(state, actor_id) != _fighter_side(state, target_key)
+                ):
+                    # Brecha: só Arte, só o alvo primário, no máximo uma por ação.
+                    _path_resolution["errante_brecha_target_id"] = target.id
 
         agility_debuff_applied = False
         if actor.character_class == "vigia":

@@ -3,11 +3,10 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.contracts import is_enabled as contracts_enabled
-from asterion.application.legacy import LegacyView
 from asterion.application.world import WorldView
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.flavor_ui import with_flavor
+from asterion.bot.legacy_ui import render_legacy  # noqa: F401  (reexport; tela do Legado)
 from asterion.bot.refuge_hud import RefugeHud
 from asterion.domain.paths import PATH_DEFINITIONS
 from asterion.domain.tdo_hub import REFUGE_LABEL
@@ -175,10 +174,12 @@ def render_world(view: WorldView) -> Screen:
         ("🏰 Guilda", "guild:root"),
         ("🏟️ Arena", "pvp:hub"),
         ("🏪 Mercado", "mkt:root"),
+        ("🤝 Social", "links:root"),
         ("🏆 Classificação", "rk:root"),
         ("📖 Códice", "knowledge:codex"),
         ("🎁 Benefícios", "bn:root"),
         ("🌐 Comunidade", "community:open"),
+        ("📅 Calendário", "wev:cal"),
         ("⚙️ Configurações", "settings:root"),
     ]
     rows = [[InlineKeyboardButton(text="🎁 Resgatar Recompensa Diária", callback_data="bn:gift")]]
@@ -420,95 +421,3 @@ def render_refuge_dashboard(
     )
 
 
-def render_legacy(
-    view: LegacyView,
-    *,
-    confirmation_key: str | None = None,
-    succeeded: bool = False,
-) -> Screen:
-    ranks = {
-        0: "Sem Legado",
-        1: "Legado I",
-        2: "Legado II",
-        3: "Legado III",
-        4: "Legado IV",
-        5: "Legado V",
-    }
-    next_rank = ranks.get(view.legacy_level + 1, "")
-    cost_text = (
-        "gratuito"
-        if view.ascension_cost == 0
-        else f"{view.ascension_cost:,} Coroas".replace(",", ".")
-    )
-    reasons = {
-        "level_required": "Alcance o Nv.60.",
-        "crowns_required": f"Reúna {cost_text} para este Legado.",
-        "safe_location_required": "Descanse num Braseiro permanente.",
-        "activity_locked": "Encerre atividades e vínculos incompatíveis antes de ascender.",
-        "legacy_max_reached": "Você já alcançou o Legado V, o máximo.",
-    }
-    text = (
-        "🔱 Legado\n\n"
-        f"{ranks.get(view.legacy_level, 'Legado desconhecido')} · Nv. {view.level}\n"
-        f"Multiplicador de XP elegível: ×{view.xp_factor}\n"
-    )
-    if succeeded:
-        text += (
-            "\nAscensão concluída. Sua campanha e conquistas permanecem; sua progressão foi "
-            "reiniciada no Nv.1. Equipamentos incompatíveis continuam no Inventário.\n"
-            "Uma nova vaga de Marca de Legado foi liberada."
-        )
-    elif confirmation_key is not None:
-        text += (
-            f"\nConfirme a Ascensão para {next_rank} ({cost_text}). O personagem voltará ao "
-            "Nv.1 e perderá qualquer XP restante no Nv.60. A campanha e os itens serão "
-            "preservados; itens incompatíveis serão desequipados. Esta ação não pode ser "
-            "desfeita."
-        )
-    elif view.can_ascend:
-        text += (
-            f"\nVocê atende aos requisitos para {next_rank} ({cost_text}) em um local seguro."
-        )
-    else:
-        text += f"\nPara {next_rank or 'a próxima Ascensão'}:"
-        text += "\n" + "\n".join(
-            f"• {reasons.get(reason.value, 'Requisito ainda não atendido.')}"
-            for reason in view.reasons
-        )
-
-    if confirmation_key is not None:
-        keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(
-                        text="Confirmar Ascensão",
-                        callback_data=f"legacy:confirm:{confirmation_key}",
-                    )
-                ],
-                [
-                    InlineKeyboardButton(
-                        text="Cancelar", callback_data=f"legacy:cancel:{confirmation_key}"
-                    )
-                ],
-                [InlineKeyboardButton(text="← Personagem", callback_data="character:root")],
-            ]
-        )
-    else:
-        rows = []
-        if view.can_ascend:
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        text="Preparar Ascensão",
-                        callback_data=f"legacy:prepare:{view.configuration_version}",
-                    )
-                ]
-            )
-        rows.append(
-            [InlineKeyboardButton(text="🎗️ Marcas de Legado", callback_data="lmk:root")]
-        )
-        rows.append(
-            [InlineKeyboardButton(text="← Personagem", callback_data="character:root")]
-        )
-        keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
-    return with_flavor(Screen(text, "character", keyboard), "legado")

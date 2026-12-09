@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_FLOOR, Decimal
+from decimal import Decimal
 from enum import StrEnum
 
 from asterion.domain import flagelo_catalog
@@ -1565,9 +1565,7 @@ def recipe_materials(recipe: RecipeDefinition, item_level: int) -> tuple[Materia
     total = recipe.basic_materials * recipe.sw
     if recipe.primary_material_id is None or recipe.secondary_material_id is None:
         raise ValueError("Equipment recipe is missing its material proportion.")
-    primary = int(
-        (D(total) * recipe.primary_ratio + D("0.5")).to_integral_value(rounding=ROUND_FLOOR)
-    )
+    primary = ceil_int(D(total) * recipe.primary_ratio)
     result = [
         MaterialRequirement(recipe.primary_material_id, primary),
         MaterialRequirement(recipe.secondary_material_id, total - primary),

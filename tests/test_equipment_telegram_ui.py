@@ -96,11 +96,12 @@ def _identity(**overrides):
     return IdentityView(**data)
 
 
-def test_character_hub_shows_legado_only_when_applicable():
+def test_character_hub_always_shows_legado():
+    # Spec Recursos de Classe 4.1: o botão Legado aparece para todos, em qualquer nível.
     def labels(view):
         return [b.text for row in render_character(view).keyboard.inline_keyboard for b in row]
 
-    assert "🏛️ Legado" not in labels(_identity(legacy_level=0, level=59))
+    assert "🏛️ Legado" in labels(_identity(legacy_level=0, level=59))
     assert "🏛️ Legado" in labels(_identity(legacy_level=0, level=60))
     no_tag = render_character(_identity(guild_tag=None, legacy_level=0)).text
     assert "🏹 <b>Oppan</b> · <code>Nv. 1</code>" in no_tag
@@ -195,9 +196,10 @@ def test_character_hub_follows_approved_layout():
     assert _texts(screen) == [
         ["⚔️ Equipamentos", "💼 Inventário"],
         ["🧿 Artes", "🌳 Talentos"],
-        ["🗂️ Doutrinas", "📖 História"],
-        ["🎨 Cosméticos", "🏆 Feitos"],
-        ["↩️ Retornar"],
+        ["🏛️ Legado", "🗂️ Doutrinas"],
+        ["📜 Passivas", "🎨 Cosméticos"],
+        ["📖 História", "🏆 Feitos"],
+        ["🏠 Menu Principal"],
     ]
     callbacks = [b.callback_data for b in _buttons(screen)]
     assert callbacks[:2] == ["eq:r", "inventory:root"] and callbacks[-1] == "menu:back"

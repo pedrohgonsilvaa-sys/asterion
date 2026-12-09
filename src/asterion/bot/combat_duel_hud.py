@@ -231,6 +231,14 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
                     omen = marks.get(fighter.id) if isinstance(marks, dict) else None
                     if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
                         tokens.append(f"🔮 {label} ({int(omen['remaining'])})")
+            if owner.character_class == "errante":
+                brecha = owner.path_state.get("errante_brecha")
+                if (
+                    isinstance(brecha, dict)
+                    and brecha.get("target_id") == fighter.id
+                    and int(brecha.get("remaining", 0)) > 0
+                ):
+                    tokens.append(f"🔪 1 ({int(brecha['remaining'])})")
     return tokens
 
 
@@ -552,6 +560,13 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         if isinstance(trama, dict) and int(trama.get("remaining", 0)) > 0:
             lines.append(
                 f"🪄 {actor_name} recebeu <b>Trama</b> por {turns_text(int(trama['remaining']))}."
+            )
+    if "errante.brecha_gerada" in event.path_triggers:
+        brecha = actor.path_state.get("errante_brecha")
+        if isinstance(brecha, dict) and int(brecha.get("remaining", 0)) > 0:
+            lines.append(
+                f"🔪 {actor_name} abriu uma <b>Brecha</b> em {target_name} "
+                f"por {turns_text(int(brecha['remaining']))}."
             )
     if "luminar.fulgor_gerado" in event.path_triggers:
         luminar = actor.path_state.get("luminar_state")

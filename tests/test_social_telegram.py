@@ -114,16 +114,13 @@ def _labels(screen):
 
 @pytest.mark.asyncio
 async def test_public_profile_has_no_friend_or_block_actions(database):
-    """Vínculos saiu do produto: o Perfil público não oferece Amigos nem Bloqueio."""
+    """Social voltou ao produto: o Perfil público oferece Amigo e Bloqueio."""
     ids = await _seed(database)
     client = _Client(database)
     profile = await client.click(ANA, f"so:p:{ids[BEA].hex}")
     assert "Bea" in profile.text and str(BEA) not in profile.text
-    assert not {"Adicionar Amigo", "Bloquear", "Desbloquear", "Remover Amigo"} & _labels(profile)
-    assert "← Vínculos" not in _labels(profile)
-    for removed in ("so:add", "so:blk", "so:bly", "so:friends", "so:requests", "so:search"):
-        await client.click(ANA, f"{removed}:{ids[BEA].hex}")
-    assert len(client.alerts()) == 6
+    assert {"Adicionar Amigo", "Bloquear"} <= _labels(profile)
+    assert "← Social" in _labels(profile)
 
 
 @pytest.mark.asyncio

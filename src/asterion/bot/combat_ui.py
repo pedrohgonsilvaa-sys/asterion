@@ -747,6 +747,7 @@ def _class_resource_update_line(
         "omen_offensive": "Presságio Ofensivo",
         "omen_defensive": "Presságio Defensivo",
         "luminar_state": "Fulgor/Julgamento",
+        "errante_brecha": "Brecha",
     }
     updates: list[str] = []
     for resource, target_id, consumed, remaining in event.class_resource_changes:
@@ -1020,9 +1021,34 @@ def event_line(
                 origin_action.name if origin_action is not None else "Arte de Tecelão"
             )
             line += (
-                " 🪄 Trama Encadeada gerada · origem "
+                " 🪄 Trama gerada · origem "
                 f"<b>{escape(origin_name)}</b>."
             )
+    if (
+        not compact
+        and "errante.brecha_gerada" in event.path_triggers
+        and viewer_key in state.fighters
+    ):
+        owner_key = next(
+            (
+                key
+                for key, fighter in state.fighters.items()
+                if fighter.id == (event.actor_entity_id or event.actor)
+            ),
+            None,
+        )
+        target = _fighter_for_event(state, event.target)
+        if (
+            owner_key is not None
+            and target is not None
+            and _fighter_side(state, owner_key) == _fighter_side(state, viewer_key)
+        ):
+            brecha = state.fighters[owner_key].path_state.get("errante_brecha")
+            if isinstance(brecha, dict) and int(brecha.get("remaining", 0)) > 0:
+                line += (
+                    f" 🔪 Brecha aberta em <b>{escape(target.name)}</b> "
+                    f"· <code>{int(brecha['remaining'])}T</code>."
+                )
     if (
         not compact
         and "oraculo.pressagio_offensive_criado" in event.path_triggers
@@ -1277,6 +1303,16 @@ def _class_mechanic_status_lines(
                         lines.append(
                             f"🔮 {label} · <code>{int(omen['remaining'])}T</code>"
                         )
+            if owner.character_class == "errante":
+                brecha = owner.path_state.get("errante_brecha")
+                if (
+                    isinstance(brecha, dict)
+                    and brecha.get("target_id") == fighter.id
+                    and int(brecha.get("remaining", 0)) > 0
+                ):
+                    lines.append(
+                        f"🔪 Brecha · <code>{int(brecha['remaining'])}T</code>"
+                    )
         if (
             any(
                 owner.hp > 0

@@ -24,6 +24,11 @@ from asterion.domain.arts import (
     RUNICO_ART_IDS,
     SABOTADOR_ART_IDS,
 )
+from asterion.domain.class_resources import (
+    GOLPE_DE_RUPTURA_BASE_POWER,
+    RETALIATION_CONTRA_GOLPE_ATTACK_DEBUFF,
+    RETALIATION_GOLPE_DE_RUPTURA_POWER_BONUS,
+)
 from asterion.domain.combat import (
     Action,
     ActionCondition,
@@ -150,7 +155,7 @@ PATH_ART_ACTIONS = MappingProxyType(
             action=Action(
                 GOLPE_DE_RUPTURA_ART_ID,
                 "Golpe de Ruptura",
-                Decimal("1.25"),
+                GOLPE_DE_RUPTURA_BASE_POWER,
                 cooldown=3,
                 conditional_modifiers=(
                     ActionConditionalModifier(
@@ -160,7 +165,7 @@ PATH_ART_ACTIONS = MappingProxyType(
                             resource="retaliation",
                         ),
                         "damage_power",
-                        Decimal("0.20"),
+                        RETALIATION_GOLPE_DE_RUPTURA_POWER_BONUS,
                         operation="multiply",
                     ),
                 ),
@@ -466,7 +471,7 @@ PATH_ART_ACTIONS = MappingProxyType(
                             "class_resource_at_least", resource="retaliation"
                         ),
                         "attack_debuff",
-                        Decimal("0.10"),
+                        RETALIATION_CONTRA_GOLPE_ATTACK_DEBUFF,
                     ),
                 ),
             ),

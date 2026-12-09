@@ -1,6 +1,6 @@
 """Shared economic units used by character services (Baseline v2.0, escala FINAL §2.8)."""
 
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import Decimal
 
 from asterion.domain.rounding import ceil_int
 
@@ -10,11 +10,6 @@ D = Decimal
 PATH_SWITCH_C_FACTOR = D("1.5")
 # Respec de Talentos e de Doutrinas: ceil(2 × C(n)).
 RESPEC_C_FACTOR = D(2)
-
-
-def round_10(value: Decimal | int) -> int:
-    """Arredondamento da Baseline v1.0, mantido só para regras fora da escala nova."""
-    return int((D(value) / D(10)).quantize(D(1), rounding=ROUND_HALF_EVEN) * 10)
 
 
 def crowns_per_level(level: int) -> Decimal:

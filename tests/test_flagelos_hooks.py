@@ -8,7 +8,7 @@ from sqlalchemy import select
 from asterion.application import contracts as contracts_module
 from asterion.domain.combat import allowed_actions
 from asterion.infrastructure.db.models import Character, FlageloContribution
-from tests.test_contracts import NOW, A, _complete_coleta, _seed, _service
+from tests.test_contracts import A, _seed, _service, complete_caca
 from tests.test_road_integration import ROAD, _seed_road
 
 
@@ -79,10 +79,8 @@ async def test_desbravar_contributes_once_per_attempt(database, monkeypatch):
     assert await _contributions(database, actor, "mission") == [("mission", "tdo", 4)]
 
 
-async def test_contract_claim_contributes_two_in_the_contract_region(database):
+async def test_contract_completion_contributes_two_in_the_contract_region(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _complete_coleta(database, service)
-    done = await service.get(A, view.instance_id, now=NOW)
-    await service.claim(A, view.instance_id, done.version, now=NOW)
+    await complete_caca(database, service)  # pagamento automático na conclusão
     assert await _contributions(database, A, "contract") == [("contract", "tdo", 2)]
