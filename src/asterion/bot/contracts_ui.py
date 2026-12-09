@@ -12,6 +12,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.contracts import (
     ACCEPTED,
+    CLAIMED,
     COMPLETED,
     BoardView,
     ContractView,
@@ -19,8 +20,7 @@ from asterion.application.contracts import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.domain.contracts_catalog import TYPE_LABEL
-from asterion.domain.contracts_config import MAX_BUTTONS
-from asterion.domain.professions import MATERIAL_NAMES
+from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 
 IMAGE_KEY = "adventure"
 BACK = "world:adventure"
@@ -34,10 +34,8 @@ ERROR_MESSAGES = {
     "state_changed": "Este Contrato mudou de estado. Abra o Quadro de novo.",
     "expired": "Este Contrato expirou.",
     "not_eligible": "Você ainda não pode usar os Contratos desta região.",
-    "limit": "Você já tem o máximo de Contratos. Resgate ou abandone um.",
-    "already_held": "Você já tem este Contrato.",
-    "wrong_place": "Você não está no lugar do objetivo.",
-    "no_action": "Este Contrato não tem ação direta. Cumpra o objetivo na região.",
+    "limit": "Você já aceitou os 3 Contratos de hoje. O Quadro renova às 06h.",
+    "already_held": "Você já aceitou este Contrato hoje.",
     "no_region": "Não foi possível saber sua região.",
 }
 ERROR_FALLBACK = "Não foi possível concluir essa ação."
@@ -67,23 +65,11 @@ def number(value: int) -> str:
 
 
 def reward_text(view: ContractView) -> str:
-    material = MATERIAL_NAMES.get(view.material_id, view.material_id)
-    return (
-        f"{number(view.xp)} XP\n{number(view.crowns)} Coroas\n{view.materials}× {escape(material)}"
-    )
+    return f"{number(view.xp)} XP\n{number(view.crowns)} Coroas"
 
 
 def progress_text(view: ContractView) -> str:
-    kind = view.definition.contract_type
-    base = f"{view.progress}/{view.target}"
-    if kind == "CACA":
-        return f"{base} vitória(s) em luta do Desbravar na região."
-    if kind == "COLETA":
-        material = MATERIAL_NAMES.get(view.definition.material_id or "", "Material")
-        return f"{base} · {escape(material)}"
-    if kind == "ENTREGA":
-        return f"{base} · Entregar em {escape(view.place or '')}."
-    return f"{base} · Examinar em {escape(view.place or '')}."
+    return f"{view.progress}/{view.target} criaturas derrotadas na região."
 
 
 def render_board(board: BoardView, notice: str | None = None) -> Screen:
@@ -93,13 +79,14 @@ def render_board(board: BoardView, notice: str | None = None) -> Screen:
     if not board.eligible:
         text = (
             head + f"{escape(board.region_name)}: o Quadro desta região ainda está fechado.\n"
-            "Avance na Missão Principal e no nível da região."
+            "Alcance o nível mínimo da região para abrir o Quadro."
         )
         return _screen(text, [[_button("Voltar", BACK)]])
+    text = head + f"Contratos aceitos hoje: {board.accepted_today}/{board.daily_limit}\n"
     if board.offers:
-        text = head + "Escolha um contrato disponível para ver seus detalhes."
+        text += "Escolha um contrato para ver seus detalhes."
     else:
-        text = head + "Nenhum contrato disponível agora. O Quadro renova a cada 24 h."
+        text += "Nenhum contrato disponível agora. O Quadro renova às 06h."
     rows = [[_button(offer.definition.name, f"ctr:d:{_ref(offer)}")] for offer in board.offers]
     rows.append([_button("Meus Contratos", "ctr:m")])
     rows.append([_button("Voltar", BACK)])
@@ -128,7 +115,12 @@ def render_mine(views: tuple[ContractView, ...]) -> Screen:
     else:
         text = "📜 <b>MEUS CONTRATOS</b>\n\nEscolha um contrato para ver o andamento."
     rows = [
-        [_button(("✅ " if v.state == COMPLETED else "") + v.definition.name, f"ctr:o:{_ref(v)}")]
+        [
+            _button(
+                ("✅ " if v.state in (COMPLETED, CLAIMED) else "") + v.definition.name,
+                f"ctr:o:{_ref(v)}",
+            )
+        ]
         for v in views
     ]
     rows.append([_button("Quadro", "ctr:b")])
@@ -136,28 +128,25 @@ def render_mine(views: tuple[ContractView, ...]) -> Screen:
 
 
 def render_contract(view: ContractView, notice: str | None = None) -> Screen:
-    if view.state == COMPLETED:
+    if view.state in (COMPLETED, CLAIMED):
         text = (
             "✅ <b>CONTRATO CONCLUÍDO</b>\n\n"
-            f"<b>{escape(view.definition.name)}</b>\n\nO objetivo foi concluído.\n\n"
-            f"Recompensa disponível:\n{reward_text(view)}"
+            f"<b>{escape(view.definition.name)}</b>\n\nA recompensa foi creditada.\n\n"
+            f"Recebido:\n{reward_text(view)}"
         )
-        return _screen(
-            text,
-            [[_button("RESGATAR", f"ctr:r:{_ref(view)}")], [_button("QUADRO", "ctr:b")]],
-        )
+        return _screen(text, [[_button("QUADRO", "ctr:b")]])
     state = "Aceito" if view.state == ACCEPTED else "Em andamento"
     text = (
         "📜 <b>MEU CONTRATO</b>\n\n"
         f"<b>{escape(view.definition.name)}</b>\n\n"
-        f"Estado: {state}\n\nProgresso:\n{progress_text(view)}"
+        f"Estado: {state}\n\nProgresso:\n{progress_text(view)}\n\n"
+        "O progresso é automático: cace na região. A recompensa é paga ao concluir."
     )
     if notice:
         text += f"\n\n{escape(notice)}"
     return _screen(
         text,
         [
-            [_button("CONTINUAR", f"ctr:g:{_ref(view)}")],
             [_button("ABANDONAR", f"ctr:x:{_ref(view)}")],
             [_button("QUADRO", "ctr:b")],
         ],
@@ -179,6 +168,4 @@ def render_abandon(view: ContractView) -> Screen:
 
 
 def _region_name(code: str) -> str:
-    from asterion.domain.contracts_config import REGION_NAMES
-
     return REGION_NAMES[code]

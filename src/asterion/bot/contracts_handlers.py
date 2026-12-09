@@ -45,28 +45,6 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
             await show(query, render_contract(view))
         elif action == "o":
             await show(query, render_contract(await service.get(actor, instance_id)))
-        elif action == "g":
-            view = await service.get(actor, instance_id)
-            if view.version != version:
-                raise ContractError("stale")
-            if view.definition.contract_type in {"ENTREGA", "INVESTIGACAO"}:
-                try:
-                    view = await service.act(actor, instance_id, version)
-                except ContractError as exc:
-                    if exc.code != "wrong_place":
-                        raise
-                    await show(
-                        query,
-                        render_contract(view, f"Vá até {view.place} para cumprir o objetivo."),
-                    )
-                    return
-            else:
-                await show(
-                    query,
-                    render_contract(view, "Cumpra o objetivo na região; o progresso é automático."),
-                )
-                return
-            await show(query, render_contract(view))
         elif action == "x":
             view = await service.get(actor, instance_id)
             if view.version != version:
@@ -75,9 +53,6 @@ def contracts_router(service: ContractService, images: dict[str, str]) -> Router
         elif action == "z":
             await service.abandon(actor, instance_id, version)
             await show(query, render_board(await service.board(actor), "Contrato abandonado."))
-        elif action == "r":
-            await service.claim(actor, instance_id, version)
-            await show(query, render_board(await service.board(actor), "Recompensa resgatada."))
         else:
             raise ValueError(action)
 

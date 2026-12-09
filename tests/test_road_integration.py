@@ -868,8 +868,8 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
     )
     calls = []
 
-    async def spy(session, character, *, local_id, action_started_at):
-        calls.append((character.telegram_id, local_id, action_started_at))
+    async def spy(session, character, *, local_id, action_started_at, kills):
+        calls.append((character.telegram_id, local_id, action_started_at, kills))
         return True
 
     monkeypatch.setattr(road_module, "record_hunt_victory", spy)
@@ -884,6 +884,7 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
     assert len(calls) == 1
     assert calls[0][0] == actor
     assert calls[0][2] is not None
+    assert calls[0][3] == 1  # um inimigo derrotado nesta luta
 
 
 @pytest.mark.asyncio
