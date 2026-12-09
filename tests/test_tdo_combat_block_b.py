@@ -56,25 +56,58 @@ TDO_PROFILES = (ESTRADA_PROFILE, CHARNECA_PROFILE, BOSQUE_PROFILE, RUINS_PROFILE
 
 
 @pytest.mark.parametrize("profile", TDO_PROFILES)
-def test_tdo_enemy_level_is_creature_max_level_for_any_player_level(profile):
+def test_tdo_enemy_level_is_clamp_of_player_plus_k_seeded(profile):
+    """§2.3: clamp(jogador + k, unlock_level, max_level), k in {0, 1, 2} pela semente."""
     for creature_id, _ in profile.creature_weights:
         creature = creature_for(creature_id)
         for player_level in (1, 5, 60):
-            assert hunt_enemy_level(profile, creature, player_level) == creature.max_level
+            levels = {
+                hunt_enemy_level(profile, creature, player_level, seed=f"e{i}")
+                for i in range(60)
+            }
+            low = max(creature.unlock_level, min(creature.max_level, player_level))
+            high = max(low, min(creature.max_level, player_level + 2))
+            assert levels <= set(range(low, high + 1))
+            assert all(creature.unlock_level <= level <= creature.max_level for level in levels)
 
 
-def test_tdo_nv1_in_ruins_faces_ruins_level_and_other_regions_keep_min():
-    creature = creature_for("vigia_rachado")
-    assert hunt_enemy_level(RUINS_PROFILE, creature, 1) == creature.max_level == 10
+def test_tdo_nv1_solo_enemy_is_level_1_to_3_not_always_max():
+    dog = creature_for("dog_cinereo")
+    assert dog.unlock_level == 1 and dog.max_level == 3
+    levels = {hunt_enemy_level(ESTRADA_PROFILE, dog, 1, seed=f"s{i}") for i in range(200)}
+    assert levels == {1, 2, 3}
+
+
+def test_tdo_enemy_level_needs_the_seed():
+    with pytest.raises(ValueError):
+        hunt_enemy_level(ESTRADA_PROFILE, creature_for("dog_cinereo"), 1)
+
+
+def test_other_regions_enemy_level_is_reference_but_not_below_unlock():
     other = creature_for(VDE_GARGANTA_PROFILE.creature_weights[0][0])
-    assert hunt_enemy_level(VDE_GARGANTA_PROFILE, other, 1) == min(1, other.max_level)
+    # Fallback de pool vazio: o inimigo nao cai abaixo do unlock_level da criatura.
+    assert hunt_enemy_level(VDE_GARGANTA_PROFILE, other, 1) == other.unlock_level
+    assert hunt_enemy_level(VDE_GARGANTA_PROFILE, other, 60) == min(60, other.max_level)
 
 
 @pytest.mark.parametrize("profile", TDO_PROFILES)
-def test_tdo_solo_pool_ignores_unlock_level(profile):
-    assert eligible_creature_weights(profile, 1) == tuple(profile.creature_weights)
+def test_tdo_solo_pool_requires_unlock_level_within_player_plus_two(profile):
+    pool = eligible_creature_weights(profile, 1)
+    expected = {
+        cid for cid, _ in profile.creature_weights if creature_for(cid).unlock_level <= 3
+    }
+    if not expected:
+        # Sem criatura no alcance: valem as de menor unlock do Local (sem mensagem).
+        lowest = min(creature_for(cid).unlock_level for cid, _ in profile.creature_weights)
+        expected = {
+            cid
+            for cid, _ in profile.creature_weights
+            if creature_for(cid).unlock_level == lowest
+        }
+    assert {cid for cid, _ in pool} == expected
     drawn = {select_creature(f"s{i}", 1, profile).creature_id for i in range(400)}
-    assert drawn == {creature_id for creature_id, _ in profile.creature_weights}
+    assert drawn == {cid for cid, _ in pool}
+    assert eligible_creature_weights(profile, 60) == tuple(profile.creature_weights)
 
 
 # ---- criterio 15: Grupo e unlock_level --------------------------------------------------
@@ -167,8 +200,10 @@ async def test_solo_nv1_hunt_in_ruins_spawns_ruins_level_enemy(database):
         )
     assert context is not None
     creature = creature_for(context.creature_id)
-    assert context.enemy_level == creature.max_level
-    assert context.enemy_level >= 8
+    # Nv.1 nas Ruinas: sem criatura no alcance, luta a de menor unlock (carnical, 5),
+    # com o inimigo subindo ao unlock_level. Sem mensagem de bloqueio.
+    assert context.creature_id == "carnical_fuligem"
+    assert context.enemy_level == creature.unlock_level == 5
 
 
 # ---- criterio 5: Ronda so apos a primeira vitoria manual valida -------------------------

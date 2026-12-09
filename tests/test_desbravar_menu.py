@@ -143,7 +143,8 @@ def test_desbravar_combat_pool_is_the_full_local_creature_table():
 
     for local_id, profile in HUNT_PROFILES.items():
         if is_tdo_hunt_local(local_id):
-            assert eligible_creature_weights(profile, 1) == profile.creature_weights
+            # Nivel 60 alcanca todo o pool (§2.3: unlock <= jogador + 2).
+            assert eligible_creature_weights(profile, 60) == profile.creature_weights
 
 
 def test_desbravar_combat_result_returns_to_the_adventure_menu():

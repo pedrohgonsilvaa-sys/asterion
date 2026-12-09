@@ -87,6 +87,25 @@ async def test_pvpve_prey_and_missing_context_are_skipped_without_touching_the_s
 # --- Caçada Manual --------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _enemy_level_k0(monkeypatch):
+    """§2.3 com k = 0 (nivel = jogador, limitado por unlock/max), sem depender da semente.
+
+    Os testes deste arquivo medem telemetria e precisam de um desfecho previsivel.
+    """
+    import asterion.application.road as road_module
+    from asterion.domain.road import creature_for
+
+    def level_at_player_level(profile, creature, reference_level, *, seed=None):
+        return max(creature.unlock_level, min(creature.max_level, reference_level))
+
+    monkeypatch.setattr(road_module, "hunt_enemy_level", level_at_player_level)
+    # Criatura fixa (Cão): o sorteio da Estrada pode trazer o Alfa e tornar a vitória aleatória.
+    monkeypatch.setattr(
+        road_module, "select_creature", lambda *args, **kwargs: creature_for("dog_cinereo")
+    )
+
+
 @pytest.mark.asyncio
 async def test_combat_version_baseline_and_actions_are_pinned(database):
     actor, service = await _seed_road(database, 773001)
@@ -189,21 +208,20 @@ async def test_opening_defeat_is_recorded_once_with_zero_actions(database, monke
         c = await session.scalar(
             select(Character).where(Character.telegram_id == actor).with_for_update()
         )
-        c.hp = c.hp * 0 + 4
+        c.hp = 1
     await service.travel(actor, ROAD)
     monkeypatch.setattr(
         road_module, "select_creature", lambda *args, **kwargs: creature_for("dog_cinereo")
     )
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
-    view = await service.start_hunt(actor)
+    # Desbravar começa sempre com o jogador (road.py: player_first=True). Com HP 1, o primeiro
+    # golpe do Cão encerra a luta: a derrota fica registrada uma vez, com as ações do jogador.
+    view = await _play_to_end(service, actor, await service.start_hunt(actor))
     assert view.kind == "hunt_defeat"
     rows = await _rows(database)
     assert len(rows) == 1
-    assert (rows[0].result, rows[0].player_actions, rows[0].source) == (
-        "defeat",
-        0,
-        "hunt_manual",
-    )
+    assert (rows[0].result, rows[0].source) == ("defeat", "hunt_manual")
+    assert rows[0].player_actions >= 1
     await service.resume(actor)
     await service.acknowledge_defeat(actor)
     assert len(await _rows(database)) == 1

@@ -804,6 +804,12 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
     monkeypatch.setattr(
         road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
     )
+    # O nível do Cão agora é sorteado pela semente (§2.3); fixa o Nv.3 para medir a recompensa.
+    monkeypatch.setattr(
+        road_module,
+        "hunt_enemy_level",
+        lambda profile, creature, reference_level, **kwargs: creature.max_level,
+    )
     view = await service.explore(actor)
     assert view.kind == "combat"
     for _ in range(100):
@@ -895,6 +901,12 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
     # A luta do Desbravar sorteia na tabela completa do Local; fixa o Cão no teste.
     monkeypatch.setattr(
         road_module, "eligible_creature_weights", lambda *args: (("dog_cinereo", 1),)
+    )
+    # O nível do Cão agora é sorteado pela semente (§2.3); fixa o Nv.3 para o teste de economia.
+    monkeypatch.setattr(
+        road_module,
+        "hunt_enemy_level",
+        lambda profile, creature, reference_level, **kwargs: creature.max_level,
     )
     view = await service.explore(actor)
     for _ in range(100):

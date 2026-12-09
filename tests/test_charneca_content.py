@@ -384,11 +384,9 @@ async def test_charneca_overland_route_and_hunt_freeze_local(database, monkeypat
         context = await session.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == combat.activity_id)
         )
-        assert (context.local_id, context.category, context.enemy_level) == (
-            CHARNECA_LOCATION,
-            "uncommon",
-            6,  # v1.0.18 crit. 14: nível do Local
-        )
+        assert (context.local_id, context.category) == (CHARNECA_LOCATION, "uncommon")
+        # §2.3 (Baseline v2.0): clamp(jogador + k, unlock 3, máx. 6), k em {0,1,2} -> 3..5.
+        assert context.enemy_level in {3, 4, 5}
         assert await session.scalar(
             select(func.count(HuntContext.id)).where(
                 HuntContext.character_id == combat.character_id,

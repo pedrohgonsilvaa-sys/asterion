@@ -3585,16 +3585,29 @@ def is_tdo_hunt_local(local_id: str | None) -> bool:
 
 
 def hunt_enemy_level(
-    profile: HuntLocationProfile, creature: Creature, reference_level: int
+    profile: HuntLocationProfile,
+    creature: Creature,
+    reference_level: int,
+    *,
+    seed: str | None = None,
 ) -> int:
     """Nivel do inimigo de Cacada/Combate de Desbravar.
 
-    Terras do Ocaso: ``creature.max_level`` (sem ``min`` com o jogador).
-    Demais regioes: comportamento anterior.
+    Terras do Ocaso (escala v1.0.0 FINAL §2.3, item 28): ``clamp(referencia + k,
+    unlock_level, max_level)`` com ``k`` uniforme em {0, 1, 2} pela semente do
+    encontro. Demais regioes: ``min(referencia, max_level)``.
     """
     if is_tdo_hunt_local(profile.local_id):
-        return creature.max_level
-    return min(reference_level, creature.max_level)
+        if seed is None:
+            raise ValueError("Terras do Ocaso enemy level needs the encounter seed")
+        offset = _stable_draw(seed, "tdo.enemy_level.offset", 3)
+        return max(
+            creature.unlock_level,
+            min(creature.max_level, reference_level + offset),
+        )
+    # Fora das Terras do Ocaso o pool já exige unlock <= nível, então isto só difere do
+    # min(...) antigo no caso de fallback (pool vazio): o inimigo não cai abaixo do unlock.
+    return max(creature.unlock_level, min(reference_level, creature.max_level))
 
 
 def eligible_creature_weights(
@@ -3604,23 +3617,39 @@ def eligible_creature_weights(
 ) -> tuple[tuple[str, int], ...]:
     """Pool de criaturas.
 
-    Terras do Ocaso, Solo (``group_levels`` None): pool completo, sem
-    ``unlock_level``. Terras do Ocaso, Grupo: so criaturas cujo ``unlock_level``
+    Terras do Ocaso, Solo (``group_levels`` None): criaturas com
+    ``unlock_level <= jogador + 2`` (§2.3). Terras do Ocaso, Grupo: so criaturas cujo ``unlock_level``
     todos os membros cumprem. Demais regioes: filtro por ``player_level``.
     """
     if is_tdo_hunt_local(profile.local_id):
         if group_levels is None:
-            return tuple(profile.creature_weights)
+            # §2.3: solo só sorteia criaturas com unlock_level <= jogador + 2.
+            return _solo_pool(profile, player_level + 2)
         floor = min(group_levels)
         return tuple(
             (creature_id, weight)
             for creature_id, weight in profile.creature_weights
             if floor >= creature_for(creature_id).unlock_level
         )
+    return _solo_pool(profile, player_level)
+
+
+def _solo_pool(profile: HuntLocationProfile, reach: int) -> tuple[tuple[str, int], ...]:
+    """Criaturas com ``unlock_level <= reach``. Sem nenhuma, valem as de menor unlock do Local:
+    o personagem luta contra elas mesmo acima do seu nível (o inimigo sobe ao unlock_level,
+    ver ``hunt_enemy_level``), sem mensagem de bloqueio."""
+    pool = tuple(
+        (creature_id, weight)
+        for creature_id, weight in profile.creature_weights
+        if reach >= creature_for(creature_id).unlock_level
+    )
+    if pool or not profile.creature_weights:
+        return pool
+    lowest = min(creature_for(creature_id).unlock_level for creature_id, _ in profile.creature_weights)
     return tuple(
         (creature_id, weight)
         for creature_id, weight in profile.creature_weights
-        if player_level >= creature_for(creature_id).unlock_level
+        if creature_for(creature_id).unlock_level == lowest
     )
 
 

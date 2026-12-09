@@ -1049,7 +1049,7 @@ class RoundService(RoadService):
         local_id = round_configuration.get("local_id")
         profile = hunt_profile_for_local_id(local_id)
         creature = select_creature(seed, c.level, profile=profile)
-        enemy_level = hunt_enemy_level(profile, creature, c.level)
+        enemy_level = hunt_enemy_level(profile, creature, c.level, seed=seed)
         variant = select_variant(seed, creature, profile=profile)
         combat_id = uuid4()
         encounter_id = uuid4()
