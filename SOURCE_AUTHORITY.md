@@ -310,9 +310,9 @@ Define identidade ambiental, arquitetura, materiais, função histórica, Locais
 
 ### Especificação técnica de geração
 
-**Arquivo:** instrução de geração no `ASTERION_GUIA_MIDJOURNEY_v1.2.0.md` (Autoridade §12). A Bíblia Técnica de Geração v1.1 não define mais o estilo: exige pixel art, aposentada pela Autoridade §1.3.
+**Arquivo:** instrução de geração no `ASTERION_GUIA_MIDJOURNEY_v1.2.0.md` (Autoridade §12). A Bíblia Técnica de Geração v1.1 não define mais o estilo visual; qualquer linguagem antiga de pixel art dentro dela está aposentada e subordinada à Autoridade Visual vigente.
 
-Define **como renderizar** o conteúdo já autorizado: canvas, proporção, pixel art, materiais, anatomia técnica, integridade de armas/focos, estados de pose, transparência, pós-processamento, nomenclatura e QA. Não cria Lore nem substitui as Bíblias especializadas.
+Define **como renderizar** o conteúdo já autorizado: canvas, proporção, ilustração 2D, materiais, anatomia técnica, integridade de armas/focos, estados de pose, transparência, pós-processamento, nomenclatura e QA. Não cria Lore nem substitui as Bíblias especializadas.
 
 ### Controle operacional de produção
 
