@@ -2213,7 +2213,7 @@ Corpo inteiro, centralização, margens, fundo subordinado; em Raça × Classe, 
 
 ## Estética
 
-Pixel art dark fantasy medieval, fim ilustração 2D de jogo, linhas e massas de cor deliberadas.
+2D hand-drawn dark fantasy RPG illustration, fine ink outlines, flat painted colors, subtle paper texture, muted earthy palette.
 
 ## Proibições
 
@@ -2389,7 +2389,7 @@ Para gerar **personagem jogável ou NPC humanoide**, usar em conjunto:
 3. `ASTERION_AMBIENTES_LOCAIS_E_MASMORRAS_v1.0.md` — fundo/Região;
 4. Fonte Regional vigente — nomes e conteúdo específico;
 5. Fonte Visual/UI — enquadramento player-facing;
-6. `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — execução gráfica, integridade anatômica, armas, pixel art e QA;
+6. `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md` — execução gráfica, integridade anatômica, armas, acabamento 2D e QA;
 7. `ASTERION_MATRIZ_DE_PRODUCAO_VISUAL_v2.0.md` — atribuições concretas do lote, incluindo arma-assinatura obrigatória, quando houver âncora correspondente.
 
 Para criatura, prevalece a Bíblia de Bestiário Visual em identidade/anatomia; a Bíblia Técnica continua válida para execução gráfica e QA.
@@ -5468,7 +5468,7 @@ Para uma skin temática, usar as fontes nesta ordem:
 
 - conteúdo regional FINAL nunca é substituído por uma decisão estética genérica;
 - identidade de Raça e Classe vem da Bíblia Visual vigente;
-- a Bíblia Técnica continua definindo canvas, pixel art, anatomia e QA técnico;
+- a Bíblia Técnica continua definindo canvas, acabamento 2D, anatomia e QA técnico;
 - este padrão fecha **consistência de catálogo, escala, câmera, variação e construção de fundo para skins temáticas**;
 - uma Fonte Visual Especializada de Aparência pode criar exceção ao padrão global **somente no escopo explicitamente declarado** e somente quando registrada na Autoridade das Fontes;
 - documento antigo de prompts não é autoridade se divergir das Fontes vigentes.
@@ -6139,7 +6139,7 @@ Gerar 6–10 assets de teste e conferir:
 
 - escala;
 - câmera;
-- pixel art;
+- acabamento 2D ilustrado;
 - leitura racial;
 - leitura de Classe;
 - assinatura temática;
@@ -7000,7 +7000,7 @@ Toda imagem de Asterion deve perseguir simultaneamente:
 - iluminação funcional;
 - ausência de acabamento liso de pintura digital moderna.
 
-Asterion **não usa filtro de estilo como filtro decorativo**. A imagem precisa ser concebida como pixel art desde a leitura das formas.
+Asterion **não usa filtro de estilo como identidade visual**. A aparência deve nascer do desenho, da linha, das massas de cor, da textura e da materialidade.
 
 Rejeitar imagens que sejam essencialmente:
 
@@ -7056,77 +7056,76 @@ Essas dimensões são **masters de produção**, não uma afirmação sobre a re
 
 ---
 
-# 5. GRAMÁTICA DE PIXEL ART
+# 5. GRAMÁTICA DE ILUSTRAÇÃO 2D
 
-## 5.1 Clusters
+## 5.1 Linha e contorno
 
-Priorizar **clusters de pixels** com intenção clara.
+Priorizar **contorno fino de nanquim**, controlado e hierárquico.
 
 Usar:
 
-- massas contínuas de sombra;
-- bordas quebradas de forma deliberada;
-- pixels isolados somente quando cumprem função de brilho, poeira, faísca ou textura específica;
-- microdetalhe subordinado à forma maior.
+- linha externa um pouco mais firme para separar a silhueta;
+- linha interna mais leve para costuras, dobras, rachaduras e detalhes;
+- linhas que acompanhem a forma e o material.
 
 Evitar:
 
-- ruído de 1 pixel espalhado por toda a imagem;
-- “sal e pimenta” em superfícies;
-- textura igualmente intensa em pele, tecido, pedra e céu;
-- bordas serrilhadas sem ritmo.
+- contorno grosso de cartoon;
+- linha preta uniforme em tudo;
+- rabisco aleatório;
+- bordas digitais excessivamente perfeitas.
 
-## 5.2 Anti-aliasing
+## 5.2 Massas de cor e sombras
 
-O padrão é **sem anti-aliasing borrado**.
+Priorizar **cores pintadas chapadas**, com textura sutil de papel/pincel.
 
-Permitido:
+Usar:
 
-- anti-aliasing manual e localizado;
-- uma transição curta de cor em curvas importantes;
-- suavização mínima quando ela não destrói a leitura dos pixels.
+- massas de sombra com borda definida;
+- poucas variações de valor bem controladas;
+- highlights localizados;
+- contraste suficiente para leitura da silhueta;
+- textura subordinada à forma.
 
-Proibido:
+Evitar:
 
-- blur de borda;
-- feathering amplo;
-- glow usado para esconder serrilhado;
-- interpolação bilinear/bicúbica em redimensionamento final de pixel art.
+- degradê suave de pintura a óleo;
+- airbrush excessivo;
+- bloom para esconder anatomia;
+- textura uniforme em toda a imagem.
 
-## 5.3 Dithering
+## 5.3 Textura e materialidade
 
-Dithering é recurso pontual, não textura padrão.
+Textura deve nascer do material e do ambiente.
 
 Usos adequados:
 
-- névoa;
-- céu de transição curta;
-- pedra muito gasta;
+- papel/pincel sutil sobre as cores;
+- tecido gasto;
+- couro riscado;
 - metal oxidado;
-- fumaça/cinza dispersa;
-- passagem entre dois valores quando uma superfície exige granulação.
+- pedra úmida;
+- madeira marcada;
+- poeira, cinza e névoa discretas.
 
-Evitar dithering forte em:
+Evitar textura forte em:
 
-- pele;
-- olhos;
-- rosto;
-- couro liso;
-- superfícies pequenas;
+- rosto e olhos;
+- áreas pequenas;
+- pele sem justificativa ambiental;
 - toda a imagem simultaneamente.
 
 ## 5.4 Gradientes
 
-Gradiente suave contínuo deve ser evitado.
+Gradientes contínuos devem ser subordinados e discretos.
 
 Preferir:
 
-- bandas de valor;
-- transições quebradas;
-- massas de luz/sombra;
-- dithering contido quando necessário.
-
----
+- massas de valor;
+- transições curtas;
+- sombras recortadas;
+- variação de temperatura por planos;
+- iluminação localizada coerente.
 
 # 6. VALOR, CONTRASTE E SATURAÇÃO
 
@@ -7187,7 +7186,7 @@ Evitar:
 - tratar como massas antes de fios;
 - mechas maiores definem volume;
 - textura crespa/cacheada é construída por agrupamentos, não ruído aleatório;
-- evitar fios individuais demais em resolução de pixel art;
+- evitar fios individuais demais quando destruírem a leitura da massa de cabelo;
 - brilho deve seguir volume, não parecer plástico.
 
 ## 7.3 Tecido
@@ -7605,7 +7604,7 @@ Evitar:
 - film grain fotográfico;
 - bloom genérico.
 
-Se a geração-base não possui linguagem de pixel art suficiente, **regenerar** é preferível a tentar “salvar” com filtro.
+Se a geração-base não possui a linguagem de ilustração 2D de Asterion, **regenerar** é preferível a tentar “salvar” com filtro.
 
 ---
 
@@ -7624,12 +7623,12 @@ Todo prompt oficial deve conter, nesta ordem lógica:
 9. ambiente/fundo;
 10. iluminação;
 11. composição e centralização;
-12. gramática de pixel art;
+12. gramática de ilustração 2D;
 13. elementos obrigatórios;
 14. proibições específicas;
 15. negative prompt técnico global.
 
-Não depender apenas de uma frase como “pixel art 16-bit”.
+Não depender apenas de uma frase como “2D dark fantasy”. A imagem-âncora e o bloco de estilo devem carregar a identidade visual.
 
 ---
 
@@ -8812,7 +8811,7 @@ Para as Aparências produzidas durante a frente de Terras do Ocaso:
 | Fundo de Classe | OK / Fraco / Falha |
 | Pose | OK / Repetitiva / Falha |
 | Arma/foco | OK / Corrigir / Falha |
-| Pixel art | OK / Lisa demais / Ruído |
+| Estilo 2D ilustrado | OK / Liso demais / Ruído |
 | Spoiler | OK / Falha |
 | Arquivo final | caminho/nome |
 
