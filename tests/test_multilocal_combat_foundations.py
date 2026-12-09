@@ -162,12 +162,12 @@ def test_spider_domain_definition_and_priority_use_canonical_action_metadata():
     )
     assert (SPIDER.unlock_level, SPIDER.max_level) == (3, 6)
     assert (toxic.coefficient, toxic.native_dot_kind, toxic.native_dot_stacks) == (
-        D("0.80"),
+        D("0.96"),
         "poison",
         1,
     )
     assert toxic.cooldown == 2
-    assert bite.coefficient == D("0.95")
+    assert bite.coefficient == D("1.14")
     assert state.ai_priority == ("toxic_bite", "bite")
     assert enemy.damage_taken_modifiers == {"burn": D("1.10"), "poison": D("0.90")}
     assert _enemy_action(state) == "toxic_bite"

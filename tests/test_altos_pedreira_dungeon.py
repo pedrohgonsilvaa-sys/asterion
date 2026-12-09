@@ -109,8 +109,8 @@ def test_altos_pedreira_travas_supply_per_active_four_percent_defense():
 def test_altos_pedreira_creatures_use_published_actions_and_boss_phases():
     first = _combat(1)
     assert set(first.enemy_actions) == {"ferramenta_inercial", "golpe_arrasto"}
-    assert first.enemy_actions["ferramenta_inercial"].coefficient == D("1.00")
-    assert first.enemy_actions["golpe_arrasto"].coefficient == D("0.85")
+    assert first.enemy_actions["ferramenta_inercial"].coefficient == D("1.06")
+    assert first.enemy_actions["golpe_arrasto"].coefficient == D("0.90")
     assert first.enemy_actions["golpe_arrasto"].effect_stat == "defense"
     assert first.enemy_actions["golpe_arrasto"].attack_debuff == D("0.10")
     assert first.enemy_actions["golpe_arrasto"].duration == 2
@@ -155,7 +155,7 @@ def test_altos_pedreira_creatures_use_published_actions_and_boss_phases():
     assert low.self_barrier_duration == 2 and low.skip_if_barrier_active
     assert low.skip_if_self_effect_active == "altos.pedreira.contrapeso_elevado.attack"
     assert low.phase_ids == ("I", "II")
-    assert fall.prepared is True and fall.coefficient == D("1.80") and fall.cooldown == 5
+    assert fall.prepared is True and fall.coefficient == D("1.88") and fall.cooldown == 5
     assert fall.skip_if_actor_last_action == ("queda_massa",)
     assert boss.phase_triggers[0].ai_priority != boss.phase_triggers[1].ai_priority
     assert boss.configuration_snapshot["dungeon"]["initial_group_size"] == 4

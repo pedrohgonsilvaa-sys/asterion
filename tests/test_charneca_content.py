@@ -250,8 +250,8 @@ def test_cervo_catalog_material_and_prepared_action_are_canonical():
         7,
     )
     assert deer.ai == ("antler_gore", "ocaso_charge")
-    assert deer.actions[0][2] == Decimal("1.05")
-    assert deer.actions[1][2] == Decimal("1.60")
+    assert deer.actions[0][2] == Decimal("1.24")
+    assert deer.actions[1][2] == Decimal("1.89")
     assert deer.actions[1][8] is True
     assert material_for("cervo_escoriado", "any-seed") == "material.tdo.couro_escoriado"
     combat = create_road_combat(

@@ -210,6 +210,6 @@ def test_widow_bote_gets_ten_per_only_while_target_has_poison(monkeypatch):
     assert captured[-1] - captured[-2] == Decimal(10)
     action = widow.actions[2]
     assert action[1] == "Bote da Viúva"
-    assert action[2] == Decimal("1.30")
+    assert action[2] == Decimal("1.38")
     assert action[9] == 3
     assert action[11] == Decimal(10)

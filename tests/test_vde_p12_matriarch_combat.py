@@ -121,7 +121,7 @@ def test_phase_two_activates_three_optional_persistent_connections():
 def test_matriarch_actions_match_the_canonical_phase_and_telegraph_rules():
     state = _combat()
     actions = state.enemy_actions
-    assert actions["golpe_matriarca"].coefficient == D("1.00")
+    assert actions["golpe_matriarca"].coefficient == D("0.52")
     assert actions["raiz_constritiva"].coefficient == D("0.90")
     assert actions["raiz_constritiva"].effect_stat == "agility"
     assert actions["raiz_constritiva"].attack_debuff == D("0.10")

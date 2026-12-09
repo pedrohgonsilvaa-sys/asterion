@@ -179,21 +179,21 @@ def test_varzeas_creature_kits_are_canonical():
     assert (deer.category, deer.archetype, deer.unlock_level, deer.max_level) == (
         "common", "brute", 33, 37
     )
-    assert deer.actions[0][2] == Decimal("1.05")
-    assert deer.actions[1][2] == Decimal("1.25") and deer.actions[1][9] == 3
-    assert deer.actions[2][2] == Decimal("1.75")
+    assert deer.actions[0][2] == Decimal("0.84")
+    assert deer.actions[1][2] == Decimal("1.00") and deer.actions[1][9] == 3
+    assert deer.actions[2][2] == Decimal("1.41")
     assert deer.actions[2][8:10] == (True, 4)
     widow = creature_for("viuva_rubra")
     assert (widow.category, widow.archetype, widow.unlock_level, widow.max_level) == (
         "elite", "controller", 35, 37
     )
-    assert widow.actions[0][2] == Decimal("0.80")
+    assert widow.actions[0][2] == Decimal("0.64")
     assert widow.actions[0][6:10] == ("poison", 1, False, 2)
-    assert widow.actions[1][2] == Decimal("0.75")
+    assert widow.actions[1][2] == Decimal("0.60")
     assert widow.actions[1][4:6] == (Decimal("0.15"), 2)
-    assert widow.actions[2][2] == Decimal("0.95")
+    assert widow.actions[2][2] == Decimal("0.76")
     assert widow.actions[2][7] == 0 and widow.actions[2][27] == 1
-    assert widow.actions[3][2] == Decimal("1.60")
+    assert widow.actions[3][2] == Decimal("1.28")
     assert widow.actions[3][8:10] == (True, 4)
     assert VARIANT_POOL["aranha_junco"] == ("venomous", "agile")
     assert VARIANT_POOL["cervo_ferrugem"] == ("furious", "resistant")
@@ -384,28 +384,28 @@ def test_varzeas_horto_creature_actions_and_mastery_contract():
         creature = creature_for(creature_id)
         assert tuple(action[1] for action in creature.actions) == labels
     assert creature_for("enxerto_horto").actions[1][12:15] == (
-        Decimal("0.90"), 2, True
+        Decimal("0.45"), 2, True
     )
     healing = creature_for("enxerto_horto").actions[2]
     assert healing[9] == 4 and healing[17] is None and healing[18] == 2
     assert healing[30] == Decimal("0.04")
-    assert creature_for("lampreia_varzea").actions[0][2] == Decimal("0.95")
-    assert creature_for("lampreia_varzea").actions[2][2] == Decimal("1.30")
+    assert creature_for("lampreia_varzea").actions[0][2] == Decimal("0.84")
+    assert creature_for("lampreia_varzea").actions[2][2] == Decimal("1.15")
     assert creature_for("mariposa_soro").actions[0][2:6] == (
-        Decimal("0.75"), 0, Decimal("0.10"), 2
+        Decimal("0.80"), 0, Decimal("0.10"), 2
     )
     assert creature_for("mariposa_soro").actions[0][9] == 3
-    assert creature_for("mariposa_soro").actions[1][2] == Decimal("0.90")
-    assert creature_for("mariposa_soro").actions[2][2] == Decimal("1.25")
+    assert creature_for("mariposa_soro").actions[1][2] == Decimal("0.96")
+    assert creature_for("mariposa_soro").actions[2][2] == Decimal("1.33")
     assert creature_for("mariposa_soro").actions[2][9] == 3
     assert creature_for("coletor_hematico").actions[1][12:14] == (
-        Decimal("1.00"), 2
+        Decimal("0.50"), 2
     )
     assert creature_for("coletor_hematico").actions[1][9] == 3
     assert creature_for("coletor_hematico").actions[2][2:6] == (
-        Decimal("0.85"), 0, Decimal("0.12"), 2
+        Decimal("0.96"), 0, Decimal("0.12"), 2
     )
-    assert creature_for("coletor_hematico").actions[3][2] == Decimal("1.80")
+    assert creature_for("coletor_hematico").actions[3][2] == Decimal("2.03")
     assert creature_for("coletor_hematico").actions[3][8:10] == (True, 4)
     lamprey_drain = creature_for("lampreia_varzea").actions[1]
     assert lamprey_drain[28] == Decimal("0.30")

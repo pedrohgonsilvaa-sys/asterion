@@ -395,7 +395,7 @@ CREATURES = (
         5,
         30,
         ("strike", "strike", "defend"),
-        (("strike", "Golpe Desesperado", D("1.05"), 0, D(0), 0),),
+        (("strike", "Golpe Desesperado", D("1.34"), 0, D(0), 0),),
     ),
     Creature(
         "alfa_cinereo",
@@ -407,9 +407,9 @@ CREATURES = (
         3,
         ("rend", "rend", "leap", "bite"),
         (
-            ("bite", "Mordida Alfa", D("1.00"), 0, D(0), 0),
-            ("rend", "Investida Rasgante", D("0.90"), 1, D(0), 0, "bleed", 1, False),
-            ("leap", "Salto Predatório", D("1.60"), 3, D(0), 0, None, 0, True),
+            ("bite", "Mordida Alfa", D("1.15"), 0, D(0), 0),
+            ("rend", "Investida Rasgante", D("1.03"), 1, D(0), 0, "bleed", 1, False),
+            ("leap", "Salto Predatório", D("1.84"), 3, D(0), 0, None, 0, True),
         ),
     ),
 )
@@ -424,8 +424,8 @@ CERVO = Creature(
     0,
     ("antler_gore", "ocaso_charge"),
     (
-        ("antler_gore", "Chifrada", D("1.05"), 0, D(0), 0),
-        ("ocaso_charge", "Carga do Ocaso", D("1.60"), 0, D(0), 0, None, 0, True),
+        ("antler_gore", "Chifrada", D("1.24"), 0, D(0), 0),
+        ("ocaso_charge", "Carga do Ocaso", D("1.89"), 0, D(0), 0, None, 0, True),
     ),
 )
 
@@ -439,8 +439,8 @@ SPIDER = Creature(
     0,
     ("toxic_bite", "bite"),
     (
-        ("toxic_bite", "Picada Tóxica", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("bite", "Mordida", D("0.95"), 0, D(0), 0),
+        ("toxic_bite", "Picada Tóxica", D("0.96"), 0, D(0), 0, "poison", 1, False, 2),
+        ("bite", "Mordida", D("1.14"), 0, D(0), 0),
     ),
     ai_priority=("toxic_bite", "bite"),
     damage_taken_modifiers=(("burn", D("1.10")), ("poison", D("0.90"))),
@@ -455,8 +455,8 @@ GHOUL = Creature(
     0,
     ("rend", "charge", "rend", "defend"),
     (
-        ("rend", "Dilacerar", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
-        ("charge", "Arrancada", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+        ("rend", "Dilacerar", D("0.77"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("charge", "Arrancada", D("1.07"), 0, D(0), 0, None, 0, False, 3),
     ),
     damage_taken_modifiers=(("burn", D("1.10")), ("bleed", D("0.90"))),
 )
@@ -487,9 +487,9 @@ WIDOW = Creature(
     0,
     ("widow_sting", "soot_web", "widow_pounce", "widow_sting", "defend"),
     (
-        ("widow_sting", "Picada da Viúva", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("soot_web", "Teia de Fuligem", D("0.75"), 0, D(0), 2, None, 0, False, 3, "agility"),
-        ("widow_pounce", "Bote da Viúva", D("1.30"), 0, D(0), 0, None, 0, False, 3, None, D(10)),
+        ("widow_sting", "Picada da Viúva", D("0.85"), 0, D(0), 0, "poison", 1, False, 2),
+        ("soot_web", "Teia de Fuligem", D("0.80"), 0, D(0), 2, None, 0, False, 3, "agility"),
+        ("widow_pounce", "Bote da Viúva", D("1.38"), 0, D(0), 0, None, 0, False, 3, None, D(10)),
     ),
 )
 
@@ -499,7 +499,7 @@ VIGIA = Creature(
     "vigia_rachado", "Vigia Rachado", "common", "armored", 7, 10, 0,
     ("golpe_pedra",),
     (
-        ("golpe_pedra", "Golpe de Pedra", D("1.00"), 0, D(0), 0),
+        ("golpe_pedra", "Golpe de Pedra", D("0.85"), 0, D(0), 0),
         ("guarda_rachada", "Guarda Rachada", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.70"), 2),
     ),
     ai_priority=("guarda_rachada",),
@@ -508,9 +508,9 @@ FACELESS_CUSTODIAN = Creature(
     "custodio_sem_rosto", "Custódio Sem Rosto", "uncommon", "controller", 8, 10, 0,
     ("marca_peso", "protecao_antiga", "impacto", "defend"),
     (
-        ("marca_peso", "Marca do Peso", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
-        ("protecao_antiga", "Proteção Antiga", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.80"), 2),
-        ("impacto", "Impacto", D("1.20"), 0, D(0), 0, None, 0, False, 3),
+        ("marca_peso", "Marca do Peso", D("1.23"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("protecao_antiga", "Proteção Antiga", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.40"), 2),
+        ("impacto", "Impacto", D("1.63"), 0, D(0), 0, None, 0, False, 3),
     ),
     ai_priority=("protecao_antiga", "marca_peso", "impacto"),
 )
@@ -535,13 +535,13 @@ LAST_TRACE_GUARDIAN = Creature(
     0,
     ("marca_rastro", "golpe_guardiao", "golpe_guardiao", "queda_travessia"),
     (
-        ("golpe_guardiao", "Golpe da Última Trilha", D("1.00"), 0, D(0), 0),
+        ("golpe_guardiao", "Golpe da Última Trilha", D("1.03"), 0, D(0), 0),
         (
-            "marca_rastro", "Marca do Rastro", D("0.90"), 0, D("0.10"), 2,
+            "marca_rastro", "Marca do Rastro", D("0.93"), 0, D("0.10"), 2,
             None, 0, False, 3, "agility",
         ),
         (
-            "queda_travessia", "Queda da Travessia", D("1.65"), 0, D(0), 0,
+            "queda_travessia", "Queda da Travessia", D("1.70"), 0, D(0), 0,
             None, 0, True, 4,
         ),
     ),
@@ -557,12 +557,12 @@ VIGIA_PARTIDO = Creature(
     0,
     ("golpe_vigia",),
     (
-        ("golpe_vigia", "Golpe do Vigia", D("1.00"), 0, D(0), 0),
-        ("marca_sentinela", "Marca da Sentinela", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
-        ("egide_partida", "Égide Partida", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D("0.90"), 2, True, "self", None, None, 2),
-        ("varredura_fraturada", "Varredura Fraturada", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents", D("0.70")),
-        ("peso_ruina", "Peso da Ruína", D("1.35"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", D("0.70")),
-        ("queda_ocaso", "Queda do Ocaso", D("1.85"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "opponent", None, D("0.35")),
+        ("golpe_vigia", "Golpe do Vigia", D("0.94"), 0, D(0), 0),
+        ("marca_sentinela", "Marca da Sentinela", D("0.84"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+        ("egide_partida", "Égide Partida", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D("0.45"), 2, True, "self", None, None, 2),
+        ("varredura_fraturada", "Varredura Fraturada", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents", D("0.70")),
+        ("peso_ruina", "Peso da Ruína", D("1.27"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", D("0.70")),
+        ("queda_ocaso", "Queda do Ocaso", D("1.74"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "opponent", None, D("0.35")),
     ),
     ai_priority=("egide_partida", "marca_sentinela", "queda_ocaso", "varredura_fraturada", "peso_ruina", "golpe_vigia"),
 )
@@ -579,19 +579,19 @@ GUARDIAO_LAPIDES = Creature(
     "guardiao_lapides", "Guardião das Lápides", "elite", "brute", 6, 7, 0,
     ("pancada_pedra", "lapide_partida", "pancada_pedra", "peso_mortos"),
     (
-        ("pancada_pedra", "Pancada de Pedra", D("1.00"), 0, D(0), 0),
-        ("lapide_partida", "Lápide Partida", D("0.85"), 0, D(0), 0, "bleed", 1, False, 2),
-        ("peso_mortos", "Peso dos Mortos", D("1.65"), 0, D(0), 0, None, 0, True),
+        ("pancada_pedra", "Pancada de Pedra", D("0.88"), 0, D(0), 0),
+        ("lapide_partida", "Lápide Partida", D("0.75"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("peso_mortos", "Peso dos Mortos", D("1.45"), 0, D(0), 0, None, 0, True),
     ),
 )
 SEM_NOME = Creature(
     "sem_nome", "O Sem-Nome", "boss", "balanced", 7, 7, 0,
     ("golpe_lapide", "marca_apagada", "maos_esquecidos", "peso_sepulcro"),
     (
-        ("golpe_lapide", "Golpe de Lápide", D("1.00"), 0, D(0), 0),
-        ("marca_apagada", "Marca Apagada", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
-        ("peso_sepulcro", "Peso do Sepulcro", D("1.70"), 0, D(0), 0, None, 0, True, None, None, D(0), D(0), 0, False, "opponent", D("0.70")),
-        ("maos_esquecidos", "Mãos dos Esquecidos", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents", D("0.70")),
+        ("golpe_lapide", "Golpe de Lápide", D("1.11"), 0, D(0), 0),
+        ("marca_apagada", "Marca Apagada", D("1.00"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("peso_sepulcro", "Peso do Sepulcro", D("1.89"), 0, D(0), 0, None, 0, True, None, None, D(0), D(0), 0, False, "opponent", D("0.70")),
+        ("maos_esquecidos", "Mãos dos Esquecidos", D("0.89"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents", D("0.70")),
     ),
     ai_priority=("maos_esquecidos", "marca_apagada", "peso_sepulcro", "golpe_lapide"),
 )
@@ -608,10 +608,10 @@ VIGIA_INTEGRO = Creature(
     "vigia_integro", "Vigia Íntegro", "elite", "armored", 9, 9, 0,
     ("golpe_guarda", "marca_restricao", "queda_guarda", "egide_integra"),
     (
-        ("golpe_guarda", "Golpe de Guarda", D("1.00"), 0, D(0), 0),
+        ("golpe_guarda", "Golpe de Guarda", D("1.10"), 0, D(0), 0),
         ("egide_integra", "Égide Íntegra", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.80"), 2, True, "self"),
-        ("marca_restricao", "Marca de Restrição", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
-        ("queda_guarda", "Queda da Guarda", D("1.60"), 0, D(0), 0, None, 0, True),
+        ("marca_restricao", "Marca de Restrição", D("0.99"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("queda_guarda", "Queda da Guarda", D("1.75"), 0, D(0), 0, None, 0, True),
     ),
     ai_priority=("egide_integra", "marca_restricao", "queda_guarda", "golpe_guarda"),
 )
@@ -619,8 +619,8 @@ PRECEPTOR_RACHADO = Creature(
     "preceptor_rachado", "Preceptor Rachado", "elite", "controller", 9, 9, 0,
     ("restabelecer_conduto", "peso_ordem", "impacto_regulador"),
     (
-        ("impacto_regulador", "Impacto Regulador", D("1.00"), 0, D(0), 0),
-        ("peso_ordem", "Peso da Ordem", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+        ("impacto_regulador", "Impacto Regulador", D("1.17"), 0, D(0), 0),
+        ("peso_ordem", "Peso da Ordem", D("1.05"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
         ("restabelecer_conduto", "Restabelecer Conduto", D(0), 0, D(0), 0, None, 0, False, None, None, D(0), D(0), 0, False, "self", None, None, 1, ("conductor_1", "conductor_2"), ("conductor_1", "conductor_2"), D("0.50")),
     ),
     ai_priority=("restabelecer_conduto", "peso_ordem", "impacto_regulador"),
@@ -635,11 +635,11 @@ CUSTODIO_PRIMEIRO_SELO = Creature(
     "custodio_primeiro_selo", "Custódio do Primeiro Selo", "boss", "armored", 10, 10, 0,
     ("golpe_regulador", "marca_contencao", "egide_selo", "varredura_selo", "ruptura_selo"),
     (
-        ("golpe_regulador", "Golpe Regulador", D("1.00"), 0, D(0), 0),
-        ("marca_contencao", "Marca de Contenção", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("golpe_regulador", "Golpe Regulador", D("0.94"), 0, D(0), 0),
+        ("marca_contencao", "Marca de Contenção", D("0.84"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
         ("egide_selo", "Égide do Selo", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 2, False, "self", None, None, 2, (), (), D("0.50"), D("0.08")),
-        ("varredura_selo", "Varredura do Selo", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-        ("ruptura_selo", "Ruptura do Primeiro Selo", D("1.75"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "opponent", None, D("0.35")),
+        ("varredura_selo", "Varredura do Selo", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+        ("ruptura_selo", "Ruptura do Primeiro Selo", D("1.64"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "opponent", None, D("0.35")),
     ),
     ai_priority=("egide_selo", "marca_contencao", "ruptura_selo", "varredura_selo", "golpe_regulador"),
 )
@@ -656,9 +656,9 @@ VDE_MOSS_WOLF = Creature(
     "lobo_musgoso", "Lobo Musgoso", "common", "predator", 11, 14, 34,
     ("mordida_umida", "rasgo_alcateia", "bote_raizes"),
     (
-        ("mordida_umida", "Mordida Úmida", D("1.00"), 0, D(0), 0),
-        ("rasgo_alcateia", "Rasgo da Alcateia", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
-        ("bote_raizes", "Bote entre Raízes", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+        ("mordida_umida", "Mordida Úmida", D("0.76"), 0, D(0), 0),
+        ("rasgo_alcateia", "Rasgo da Alcateia", D("0.68"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("bote_raizes", "Bote entre Raízes", D("0.94"), 0, D(0), 0, None, 0, False, 3),
     ),
     ai_priority=("rasgo_alcateia", "bote_raizes"),
 )
@@ -666,10 +666,10 @@ VDE_VALLEY_CROW = Creature(
     "gralha_vale", "Gralha do Vale", "common", "predator", 11, 14, 33,
     ("bicada_escura", "rasante_vale", "assedio"),
     (
-        ("bicada_escura", "Bicada Escura", D("0.95"), 0, D(0), 0),
-        ("rasante_vale", "Rasante do Vale", D("1.05"), 0, D(0), 0, None, 0, False, 2),
+        ("bicada_escura", "Bicada Escura", D("1.04"), 0, D(0), 0),
+        ("rasante_vale", "Rasante do Vale", D("1.15"), 0, D(0), 0, None, 0, False, 2),
         (
-            "assedio", "Assédio", D("0.80"), 0, D(0), 0, None, 0, False, 3,
+            "assedio", "Assédio", D("0.88"), 0, D(0), 0, None, 0, False, 3,
             None, D(0), D(0), 0, False, "opponent", None, None, None, (), (),
             D("0.50"), D(0), D(0), D(0), D("0.10"), D("0.40"), 0,
         ),
@@ -680,8 +680,8 @@ VDE_TANGLED_PILGRIM = Creature(
     "peregrino_enredado", "Peregrino Enredado", "uncommon", "balanced", 11, 15, 30,
     ("golpe_enredado", "laco_improvisado", "defend"),
     (
-        ("golpe_enredado", "Golpe Enredado", D("1.00"), 0, D(0), 0),
-        ("laco_improvisado", "Laço Improvisado", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("golpe_enredado", "Golpe Enredado", D("1.13"), 0, D(0), 0),
+        ("laco_improvisado", "Laço Improvisado", D("0.96"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
     ),
     ai_priority=("laco_improvisado",),
 )
@@ -689,9 +689,9 @@ VDE_VINE_SPIDER = Creature(
     "aranha_cipo", "Aranha de Cipó", "common", "controller", 13, 16, 0,
     ("picada_cipo", "fio_tenso", "mordida_cipo"),
     (
-        ("picada_cipo", "Picada de Cipó", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("fio_tenso", "Fio Tenso", D("0.75"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
-        ("mordida_cipo", "Mordida", D("0.95"), 0, D(0), 0),
+        ("picada_cipo", "Picada de Cipó", D("0.99"), 0, D(0), 0, "poison", 1, False, 2),
+        ("fio_tenso", "Fio Tenso", D("0.93"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
+        ("mordida_cipo", "Mordida", D("1.18"), 0, D(0), 0),
     ),
     damage_taken_modifiers=(("burn", D("1.10")), ("poison", D("0.90"))),
 )
@@ -699,24 +699,24 @@ VDE_KNOT_DEER = Creature(
     "cervo_no", "Cervo do Nó", "common", "brute", 13, 17, 0,
     ("chifrada_nodosa", "pisoteio_no", "investida_galhos"),
     (
-        ("chifrada_nodosa", "Chifrada Nodosa", D("1.05"), 0, D(0), 0),
-        ("pisoteio_no", "Pisoteio", D("1.25"), 0, D(0), 0, None, 0, False, 3),
-        ("investida_galhos", "Investida dos Galhos", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+        ("chifrada_nodosa", "Chifrada Nodosa", D("0.98"), 0, D(0), 0),
+        ("pisoteio_no", "Pisoteio", D("1.17"), 0, D(0), 0, None, 0, False, 3),
+        ("investida_galhos", "Investida dos Galhos", D("1.59"), 0, D(0), 0, None, 0, True, 4),
     ),
 )
 VDE_FEROCIOUS_KNOT = Creature(
     "no_feroz", "Nó-Feroz", "elite", "predator", 13, 14, 0,
     ("mordida_feroz", "rasgo_raizes", "cacada_ferido", "salto_no"),
     (
-        ("mordida_feroz", "Mordida Feroz", D("1.00"), 0, D(0), 0),
-        ("rasgo_raizes", "Rasgo das Raízes", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("mordida_feroz", "Mordida Feroz", D("0.83"), 0, D(0), 0),
+        ("rasgo_raizes", "Rasgo das Raízes", D("0.75"), 0, D(0), 0, "bleed", 1, False, 2),
         (
-            "cacada_ferido", "Caçada do Ferido", D("1.30"), 0, D(0), 0,
+            "cacada_ferido", "Caçada do Ferido", D("1.08"), 0, D(0), 0,
             None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None,
             None, None, (), (), D("0.50"), D(0), D(0), D("0.10"), D(0),
             D("0.40"), 0,
         ),
-        ("salto_no", "Salto do Nó", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+        ("salto_no", "Salto do Nó", D("1.41"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("rasgo_raizes", "cacada_ferido", "salto_no"),
 )
@@ -724,15 +724,15 @@ VDE_VINE_WIDOW = Creature(
     "viuva_cipos", "Viúva dos Cipós", "elite", "controller", 15, 17, 0,
     ("picada_viuva", "trama_cipos", "veneno_concentrado", "bote_suspenso"),
     (
-        ("picada_viuva", "Picada da Viúva", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("trama_cipos", "Trama dos Cipós", D("0.75"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
+        ("picada_viuva", "Picada da Viúva", D("0.66"), 0, D(0), 0, "poison", 1, False, 2),
+        ("trama_cipos", "Trama dos Cipós", D("0.62"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
         (
-            "veneno_concentrado", "Veneno Concentrado", D("0.95"), 0, D(0),
+            "veneno_concentrado", "Veneno Concentrado", D("0.79"), 0, D(0),
             0, "poison", 1, False, 3, None, D(0), D(0), 0, False,
             "opponent", None, None, None, (), (), D("0.50"), D(0), D(0),
             D(0), D(0), D("0.40"), 1,
         ),
-        ("bote_suspenso", "Bote Suspenso", D("1.55"), 0, D(0), 0, None, 0, True, 4),
+        ("bote_suspenso", "Bote Suspenso", D("1.28"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("picada_viuva", "trama_cipos", "veneno_concentrado", "bote_suspenso"),
 )
@@ -740,8 +740,8 @@ VDE_TURF_LEECH = Creature(
     "sanguessuga_turfa", "Sanguessuga de Turfa", "common", "balanced", 15, 18, 0,
     ("mordida_lodosa", "succao", "inchar"),
     (
-        ("mordida_lodosa", "Mordida Lodosa", D("0.95"), 0, D(0), 0),
-        ("succao", "Sucção", D("0.85"), 0, D(0), 0, None, 0, False, 2, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 0, D("0.30")),
+        ("mordida_lodosa", "Mordida Lodosa", D("0.93"), 0, D(0), 0),
+        ("succao", "Sucção", D("0.84"), 0, D(0), 0, None, 0, False, 2, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 0, D("0.30")),
         ("inchar", "Inchar", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 0, False, "self", None, D("0.40"), None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 0, D(0), D("0.55")),
     ),
     damage_taken_modifiers=(("burn", D("1.10")),),
@@ -780,10 +780,10 @@ VDE_BARK_EXECUTIONER = Creature(
     "carrasco_casca", "Carrasco de Casca", "elite", "armored", 18, 20, 0,
     ("golpe_carrasco", "couraça_enrijecida", "fenda_casca", "queda_tronco"),
     (
-        ("golpe_carrasco", "Golpe do Carrasco", D("1.05"), 0, D(0), 0),
-        ("couraça_enrijecida", "Couraça Enrijecida", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("1.00"), 2, True),
-        ("fenda_casca", "Fenda de Casca", D("1.35"), 0, D(0), 0, None, 0, False, 3),
-        ("queda_tronco", "Queda do Tronco", D("1.80"), 0, D(0), 0, None, 0, True, 4),
+        ("golpe_carrasco", "Golpe do Carrasco", D("1.02"), 0, D(0), 0),
+        ("couraça_enrijecida", "Couraça Enrijecida", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.50"), 2, True),
+        ("fenda_casca", "Fenda de Casca", D("1.31"), 0, D(0), 0, None, 0, False, 3),
+        ("queda_tronco", "Queda do Tronco", D("1.74"), 0, D(0), 0, None, 0, True, 4),
     ),
     damage_taken_modifiers=(("burn", D("1.10")), ("bleed", D("0.90"))),
 )
@@ -791,9 +791,9 @@ NARETH_MERIDIAN_HOUND = Creature(
     "galgo_meridiano", "Galgo do Meridiano", "common", "predator", 21, 24, 34,
     ("mordida_campo", "corte_passagem", "corrida_meridiano"),
     (
-        ("mordida_campo", "Mordida de Campo", D("1.00"), 0, D(0), 0),
-        ("corte_passagem", "Corte de Passagem", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
-        ("corrida_meridiano", "Corrida do Meridiano", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+        ("mordida_campo", "Mordida de Campo", D("0.76"), 0, D(0), 0),
+        ("corte_passagem", "Corte de Passagem", D("0.68"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("corrida_meridiano", "Corrida do Meridiano", D("0.94"), 0, D(0), 0, None, 0, False, 3),
     ),
     ai_priority=("corte_passagem", "corrida_meridiano"),
 )
@@ -801,10 +801,10 @@ NARETH_MARKER_VULTURE = Creature(
     "abutre_marco", "Abutre de Marco", "common", "predator", 21, 24, 33,
     ("bicada_marco", "rasante_longo", "oportunismo_horizonte"),
     (
-        ("bicada_marco", "Bicada de Marco", D("0.95"), 0, D(0), 0),
-        ("rasante_longo", "Rasante Longo", D("1.05"), 0, D(0), 0, None, 0, False, 2),
+        ("bicada_marco", "Bicada de Marco", D("1.04"), 0, D(0), 0),
+        ("rasante_longo", "Rasante Longo", D("1.15"), 0, D(0), 0, None, 0, False, 2),
         (
-            "oportunismo_horizonte", "Oportunismo do Horizonte", D("0.80"), 0, D(0), 0,
+            "oportunismo_horizonte", "Oportunismo do Horizonte", D("0.88"), 0, D(0), 0,
             None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None, None, None,
             (), (), D("0.50"), D(0), D(0), D(0), D("0.10"), D("0.40"),
         ),
@@ -824,14 +824,14 @@ NARETH_HORIZON_ALPHA = Creature(
     "alfa_horizonte", "Alfa do Horizonte", "elite", "predator", 23, 24, 3,
     ("mordida_alfa", "rasgo_travessia", "cacada_campo", "corrida_sem_abrigo"),
     (
-        ("mordida_alfa", "Mordida do Alfa", D("1.00"), 0, D(0), 0),
-        ("rasgo_travessia", "Rasgo de Travessia", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("mordida_alfa", "Mordida do Alfa", D("0.87"), 0, D(0), 0),
+        ("rasgo_travessia", "Rasgo de Travessia", D("0.78"), 0, D(0), 0, "bleed", 1, False, 2),
         (
-            "cacada_campo", "Caçada de Campo", D("1.30"), 0, D(0), 0, None, 0, False, 3,
+            "cacada_campo", "Caçada de Campo", D("1.13"), 0, D(0), 0, None, 0, False, 3,
             None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"),
             D(0), D(0), D("0.10"),
         ),
-        ("corrida_sem_abrigo", "Corrida sem Abrigo", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+        ("corrida_sem_abrigo", "Corrida sem Abrigo", D("1.48"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("rasgo_travessia", "corrida_sem_abrigo"),
 )
@@ -839,8 +839,8 @@ NARETH_CHANNEL_SCARAB = Creature(
     "escaravelho_canal", "Escaravelho de Canal", "common", "controller", 23, 26, 21,
     ("mandibula_canal", "secrecao_irritante", "carapaca_baixa"),
     (
-        ("mandibula_canal", "Mandíbula de Canal", D("0.95"), 0, D(0), 0),
-        ("secrecao_irritante", "Secreção Irritante", D("0.80"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
+        ("mandibula_canal", "Mandíbula de Canal", D("1.16"), 0, D(0), 0),
+        ("secrecao_irritante", "Secreção Irritante", D("0.98"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
         ("carapaca_baixa", "Carapaça Baixa", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D("0.70"), 2, True),
     ),
     ai_priority=("secrecao_irritante", "carapaca_baixa"),
@@ -849,18 +849,18 @@ NARETH_HORIZON_DEER = Creature(
     "cervo_horizonte", "Cervo do Horizonte", "common", "brute", 23, 27, 23,
     ("chifrada_horizonte", "pisoteio_campo", "carga_longa"),
     (
-        ("chifrada_horizonte", "Chifrada do Horizonte", D("1.05"), 0, D(0), 0),
-        ("pisoteio_campo", "Pisoteio de Campo", D("1.25"), 0, D(0), 0, None, 0, False, 3),
-        ("carga_longa", "Carga Longa", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+        ("chifrada_horizonte", "Chifrada do Horizonte", D("0.94"), 0, D(0), 0),
+        ("pisoteio_campo", "Pisoteio de Campo", D("1.12"), 0, D(0), 0, None, 0, False, 3),
+        ("carga_longa", "Carga Longa", D("1.52"), 0, D(0), 0, None, 0, True, 4),
     ),
 )
 NARETH_FIELD_SERPENT = Creature(
     "serpe_campinas", "Serpe das Campinas", "common", "controller", 25, 28, 22,
     ("bote_seco", "veneno_campinas", "enroscar_palha"),
     (
-        ("bote_seco", "Bote Seco", D("0.95"), 0, D(0), 0),
-        ("veneno_campinas", "Veneno de Campinas", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("enroscar_palha", "Enroscar na Palha", D("0.75"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
+        ("bote_seco", "Bote Seco", D("1.04"), 0, D(0), 0),
+        ("veneno_campinas", "Veneno de Campinas", D("0.88"), 0, D(0), 0, "poison", 1, False, 2),
+        ("enroscar_palha", "Enroscar na Palha", D("0.82"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
     ),
     ai_priority=("veneno_campinas", "enroscar_palha"),
 )
@@ -898,10 +898,10 @@ NARETH_AXIS_SERPENT = Creature(
     "serpe_eixo", "Serpe do Eixo", "elite", "controller", 25, 27, 2,
     ("picada_eixo", "laco_escamas", "veneno_concentrado", "bote_marco"),
     (
-        ("picada_eixo", "Picada do Eixo", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("laco_escamas", "Laço de Escamas", D("0.75"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
-        ("veneno_concentrado", "Veneno Concentrado", D("0.95"), 0, D(0), 0, "poison", 1, False, 3, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 1),
-        ("bote_marco", "Bote do Marco", D("1.55"), 0, D(0), 0, None, 0, True, 4),
+        ("picada_eixo", "Picada do Eixo", D("0.67"), 0, D(0), 0, "poison", 1, False, 2),
+        ("laco_escamas", "Laço de Escamas", D("0.63"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
+        ("veneno_concentrado", "Veneno Concentrado", D("0.80"), 0, D(0), 0, "poison", 1, False, 3, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 1),
+        ("bote_marco", "Bote do Marco", D("1.30"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("picada_eixo", "laco_escamas", "veneno_concentrado", "bote_marco"),
 )
@@ -909,10 +909,10 @@ NARETH_INVERTED_CUSTODIAN = Creature(
     "custodio_invertido", "Custódio Invertido", "elite", "armored", 28, 30, 2,
     ("golpe_invertido", "couraça_referencia", "corte_eixo", "queda_prumo"),
     (
-        ("golpe_invertido", "Golpe Invertido", D("1.05"), 0, D(0), 0),
-        ("couraça_referencia", "Couraça de Referência", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("1.00"), 2, True),
-        ("corte_eixo", "Corte de Eixo", D("1.35"), 0, D(0), 0, None, 0, False, 3),
-        ("queda_prumo", "Queda do Prumo", D("1.80"), 0, D(0), 0, None, 0, True, 4),
+        ("golpe_invertido", "Golpe Invertido", D("0.95"), 0, D(0), 0),
+        ("couraça_referencia", "Couraça de Referência", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.50"), 2, True),
+        ("corte_eixo", "Corte de Eixo", D("1.23"), 0, D(0), 0, None, 0, False, 3),
+        ("queda_prumo", "Queda do Prumo", D("1.64"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("couraça_referencia", "corte_eixo", "queda_prumo"),
 )
@@ -926,10 +926,10 @@ NARETH_CUSTODIO_SEM_NORTE = Creature(
     0,
     ("golpe_marco", "rota_negada", "correcao_cega", "queda_sem_norte"),
     (
-        ("golpe_marco", "Golpe de Marco", D("1.00"), 0, D(0), 0),
-        ("rota_negada", "Rota Negada", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
-        ("correcao_cega", "Correção Cega", D("1.25"), 0, D(0), 0, None, 0, False, 3),
-        ("queda_sem_norte", "Queda sem Norte", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+        ("golpe_marco", "Golpe de Marco", D("0.98"), 0, D(0), 0),
+        ("rota_negada", "Rota Negada", D("0.88"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("correcao_cega", "Correção Cega", D("1.23"), 0, D(0), 0, None, 0, False, 3),
+        ("queda_sem_norte", "Queda sem Norte", D("1.67"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("queda_sem_norte", "rota_negada", "correcao_cega", "golpe_marco"),
 )
@@ -942,7 +942,7 @@ NARETH_ARCONTE_INVERTIDO = Creature(
     30,
     0,
     ("golpe_diretiva",),
-    (("golpe_diretiva", "Golpe de Diretiva", D("1.00"), 0, D(0), 0),),
+    (("golpe_diretiva", "Golpe de Diretiva", D("0.78"), 0, D(0), 0),),
 )
 VARZEAS_SALMOURA_HOUND = Creature(
     "cao_salmoura", "Cão de Salmoura", "common", "predator", 31, 34, 34,
@@ -958,10 +958,10 @@ VARZEAS_IRON_HERON = Creature(
     "garca_ferruginosa", "Garça Ferruginosa", "common", "predator", 31, 34, 33,
     ("bicada_agua_rasa", "passo_longo", "perfuracao_oportunista"),
     (
-        ("bicada_agua_rasa", "Bicada de Água Rasa", D("0.95"), 0, D(0), 0),
-        ("passo_longo", "Passo Longo", D("1.05"), 0, D(0), 0, None, 0, False, 2),
+        ("bicada_agua_rasa", "Bicada de Água Rasa", D("0.98"), 0, D(0), 0),
+        ("passo_longo", "Passo Longo", D("1.08"), 0, D(0), 0, None, 0, False, 2),
         (
-            "perfuracao_oportunista", "Perfuração Oportunista", D("0.85"), 0, D(0), 0,
+            "perfuracao_oportunista", "Perfuração Oportunista", D("0.87"), 0, D(0), 0,
             None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None,
             None, None, (), (), D("0.50"), D(0), D(0), D(0), D("0.10"), D("0.40"),
         ),
@@ -972,9 +972,9 @@ VARZEAS_CRIMSON_BEARER = Creature(
     "portador_rubro", "Portador Rubro", "uncommon", "balanced", 31, 35, 30,
     ("golpe_contencao", "ferramenta_quebrada", "persistencia_residual"),
     (
-        ("golpe_contencao", "Golpe de Contenção", D("1.00"), 0, D(0), 0),
+        ("golpe_contencao", "Golpe de Contenção", D("1.17"), 0, D(0), 0),
         (
-            "ferramenta_quebrada", "Ferramenta Quebrada", D("0.90"), 0, D("0.10"), 2,
+            "ferramenta_quebrada", "Ferramenta Quebrada", D("1.05"), 0, D("0.10"), 2,
             None, 0, False, 3, "defense",
         ),
         (
@@ -990,14 +990,14 @@ VARZEAS_BRINE_ALPHA = Creature(
     "alfa_salmoura", "Alfa de Salmoura", "elite", "predator", 33, 34, 3,
     ("mordida_alfa_salmoura", "rasgo_salmoura", "cacada_margem", "corrida_dique"),
     (
-        ("mordida_alfa_salmoura", "Mordida do Alfa", D("1.00"), 0, D(0), 0),
-        ("rasgo_salmoura", "Rasgo de Salmoura", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("mordida_alfa_salmoura", "Mordida do Alfa", D("0.79"), 0, D(0), 0),
+        ("rasgo_salmoura", "Rasgo de Salmoura", D("0.71"), 0, D(0), 0, "bleed", 1, False, 2),
         (
-            "cacada_margem", "Caçada de Margem", D("1.35"), 0, D(0), 0,
+            "cacada_margem", "Caçada de Margem", D("1.07"), 0, D(0), 0,
             None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None,
             None, None, (), (), D("0.50"), D(0), D(0), D("0.10"),
         ),
-        ("corrida_dique", "Corrida pelo Dique", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+        ("corrida_dique", "Corrida pelo Dique", D("1.38"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("rasgo_salmoura", "cacada_margem", "corrida_dique"),
 )
@@ -1015,9 +1015,9 @@ VARZEAS_RUST_DEER = Creature(
     "cervo_ferrugem", "Cervo Ferrugem", "common", "brute", 33, 37, 24,
     ("chifrada_ferruginosa", "pisoteio_brejo", "carga_junco"),
     (
-        ("chifrada_ferruginosa", "Chifrada Ferruginosa", D("1.05"), 0, D(0), 0),
-        ("pisoteio_brejo", "Pisoteio de Brejo", D("1.25"), 0, D(0), 0, None, 0, False, 3),
-        ("carga_junco", "Carga de Junco", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+        ("chifrada_ferruginosa", "Chifrada Ferruginosa", D("0.84"), 0, D(0), 0),
+        ("pisoteio_brejo", "Pisoteio de Brejo", D("1.00"), 0, D(0), 0, None, 0, False, 3),
+        ("carga_junco", "Carga de Junco", D("1.41"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("carga_junco", "pisoteio_brejo"),
 )
@@ -1025,10 +1025,10 @@ VARZEAS_CRIMSON_WIDOW = Creature(
     "viuva_rubra", "Viúva Rubra", "elite", "controller", 35, 37, 3,
     ("picada_rubra", "teia_junco", "toxina_concentrada", "salto_agua"),
     (
-        ("picada_rubra", "Picada Rubra", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("teia_junco", "Teia de Junco", D("0.75"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
-        ("toxina_concentrada", "Toxina Concentrada", D("0.95"), 0, D(0), 0, "poison", 0, False, 3, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 1),
-        ("salto_agua", "Salto sobre a Água", D("1.60"), 0, D(0), 0, None, 0, True, 4),
+        ("picada_rubra", "Picada Rubra", D("0.64"), 0, D(0), 0, "poison", 1, False, 2),
+        ("teia_junco", "Teia de Junco", D("0.60"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
+        ("toxina_concentrada", "Toxina Concentrada", D("0.76"), 0, D(0), 0, "poison", 0, False, 3, None, D(0), D(0), 0, False, "opponent", None, None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 1),
+        ("salto_agua", "Salto sobre a Água", D("1.28"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("picada_rubra", "teia_junco", "toxina_concentrada", "salto_agua"),
 )
@@ -1036,14 +1036,14 @@ VARZEAS_MARSH_LAMPREY = Creature(
     "lampreia_varzea", "Lampreia de Várzea", "common", "balanced", 35, 38, 20,
     ("mordida_circular", "drenagem_lama", "bote_margem"),
     (
-        ("mordida_circular", "Mordida Circular", D("0.95"), 0, D(0), 0),
+        ("mordida_circular", "Mordida Circular", D("0.84"), 0, D(0), 0),
         (
-            "drenagem_lama", "Drenagem de Lama", D("0.95"), 0, D(0), 0,
+            "drenagem_lama", "Drenagem de Lama", D("0.84"), 0, D(0), 0,
             None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None,
             None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0),
             D("0.40"), 0, D("0.30"), D(0), D(0), D("0.04"),
         ),
-        ("bote_margem", "Bote de Margem", D("1.30"), 0, D(0), 0, None, 0, False, 3),
+        ("bote_margem", "Bote de Margem", D("1.15"), 0, D(0), 0, None, 0, False, 3),
     ),
     ai_priority=("drenagem_lama", "bote_margem"),
 )
@@ -1051,8 +1051,8 @@ VARZEAS_GARDEN_GRAFT = Creature(
     "enxerto_horto", "Enxerto de Horto", "uncommon", "armored", 35, 39, 18,
     ("pancada_fibrosa", "casca_suporte", "regeneracao_residual"),
     (
-        ("pancada_fibrosa", "Pancada Fibrosa", D("0.95"), 0, D(0), 0),
-        ("casca_suporte", "Casca de Suporte", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.90"), 2, True),
+        ("pancada_fibrosa", "Pancada Fibrosa", D("1.11"), 0, D(0), 0),
+        ("casca_suporte", "Casca de Suporte", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.45"), 2, True),
         (
             "regeneracao_residual", "Regeneração Residual", D(0), 0, D(0), 0,
             None, 0, False, 4, None, D(0), D(0), 0, False, "self", None,
@@ -1066,9 +1066,9 @@ VARZEAS_SERUM_MOTH = Creature(
     "mariposa_soro", "Mariposa de Soro", "common", "caster", 36, 39, 16,
     ("escama_iritante", "toque_palida", "clarao_vidro"),
     (
-        ("escama_iritante", "Escama Irritante", D("0.75"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
-        ("toque_palida", "Toque Pálido", D("0.90"), 0, D(0), 0),
-        ("clarao_vidro", "Clarão de Vidro", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+        ("escama_iritante", "Escama Irritante", D("0.80"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+        ("toque_palida", "Toque Pálido", D("0.96"), 0, D(0), 0),
+        ("clarao_vidro", "Clarão de Vidro", D("1.33"), 0, D(0), 0, None, 0, False, 3),
     ),
     ai_priority=("escama_iritante", "clarao_vidro"),
 )
@@ -1076,10 +1076,10 @@ VARZEAS_HEMATIC_COLLECTOR = Creature(
     "coletor_hematico", "Coletor Hemático", "elite", "armored", 38, 40, 3,
     ("impacto_coleta", "reservatorio_blindado", "marca_extracao", "extracao_forcada"),
     (
-        ("impacto_coleta", "Impacto de Coleta", D("1.05"), 0, D(0), 0),
-        ("reservatorio_blindado", "Reservatório Blindado", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("1.00"), 2),
-        ("marca_extracao", "Marca de Extração", D("0.85"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
-        ("extracao_forcada", "Extração Forçada", D("1.80"), 0, D(0), 0, None, 0, True, 4),
+        ("impacto_coleta", "Impacto de Coleta", D("1.19"), 0, D(0), 0),
+        ("reservatorio_blindado", "Reservatório Blindado", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.50"), 2),
+        ("marca_extracao", "Marca de Extração", D("0.96"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
+        ("extracao_forcada", "Extração Forçada", D("2.03"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("reservatorio_blindado", "marca_extracao", "extracao_forcada"),
 )
@@ -1087,10 +1087,10 @@ VARZEAS_HEMARIS_WARDEN = Creature(
     "vigia_hemaris", "Vigia Hemaris", "uncommon", "armored", 38, 40, 33,
     ("golpe_contencao", "placa_lavavel", "marca_triagem", "queda_suporte"),
     (
-        ("golpe_contencao", "Golpe de Contenção", D("1.00"), 0, D(0), 0),
-        ("placa_lavavel", "Placa Lavável", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.95"), 2),
-        ("marca_triagem", "Marca de Triagem", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
-        ("queda_suporte", "Queda de Suporte", D("1.65"), 0, D(0), 0, None, 0, True, 4),
+        ("golpe_contencao", "Golpe de Contenção", D("1.24"), 0, D(0), 0),
+        ("placa_lavavel", "Placa Lavável", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.48"), 2),
+        ("marca_triagem", "Marca de Triagem", D("1.05"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+        ("queda_suporte", "Queda de Suporte", D("2.05"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("placa_lavavel", "marca_triagem", "queda_suporte"),
 )
@@ -1098,8 +1098,8 @@ VARZEAS_DUNGEON_TRANSFUSED = Creature(
     "transfundido", "Transfundido", "common", "balanced", 37, 37, 0,
     ("golpe_assimetrico", "ferida_reaberta"),
     (
-        ("golpe_assimetrico", "Golpe Assimétrico", D("1.00"), 0, D(0), 0),
-        ("ferida_reaberta", "Ferida Reaberta", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
+        ("golpe_assimetrico", "Golpe Assimétrico", D("0.91"), 0, D(0), 0),
+        ("ferida_reaberta", "Ferida Reaberta", D("0.82"), 0, D(0), 0, "bleed", 1, False, 2),
     ),
 )
 VARZEAS_DUNGEON_CURATOR = Creature(
@@ -1117,11 +1117,11 @@ VARZEAS_DUNGEON_PERSISTENT = Creature(
     "o_persistente", "O Persistente", "boss", "balanced", 37, 37, 0,
     ("golpe_mantido", "sutura_forcada", "protocolo_continuidade", "manutencao_repetida", "intervencao_final"),
     (
-        ("golpe_mantido", "Golpe Mantido", D("1.00"), 0, D(0), 0),
-        ("sutura_forcada", "Sutura Forçada", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+        ("golpe_mantido", "Golpe Mantido", D("0.98"), 0, D(0), 0),
+        ("sutura_forcada", "Sutura Forçada", D("0.84"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
         ("protocolo_continuidade", "Protocolo de Continuidade", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 2, True, "self", None, None, None, (), (), D("0.50"), D("0.08")),
         ("manutencao_repetida", "Manutenção Repetida", D(0), 0, D(0), 0, None, 0, False, 5, None, D(0), D(0), 0, False, "self", None, D("0.65"), 2, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.40"), 0, D(0), D(0), D("0.05")),
-        ("intervencao_final", "Intervenção Final", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+        ("intervencao_final", "Intervenção Final", D("1.72"), 0, D(0), 0, None, 0, True, 4),
     ),
     ai_priority=("intervencao_final", "manutencao_repetida", "protocolo_continuidade", "sutura_forcada"),
 )
@@ -1244,13 +1244,13 @@ NARETH_DUNGEON_BESTIARY_CREATURES = (
             "casco_ciclo", "colisao_recorrente",
         ),
         (
-            ("impacto_recorrente", "Impacto Recorrente", D("1.00"), 0, D(0), 0),
+            ("impacto_recorrente", "Impacto Recorrente", D("0.78"), 0, D(0), 0),
             (
-                "rastro_repetido", "Rastro Repetido", D("0.85"), 0,
+                "rastro_repetido", "Rastro Repetido", D("0.66"), 0,
                 D("0.10"), 2, None, 0, False, 3, "defense",
             ),
             (
-                "curva_retorno", "Curva de Retorno", D("0.80"), 0, D(0), 0,
+                "curva_retorno", "Curva de Retorno", D("0.62"), 0, D(0), 0,
                 None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents",
             ),
             (
@@ -1259,7 +1259,7 @@ NARETH_DUNGEON_BESTIARY_CREATURES = (
                 None, None, 2, (), (), D("0.50"), D("0.08"),
             ),
             (
-                "colisao_recorrente", "Colisão Recorrente", D("1.75"), 0,
+                "colisao_recorrente", "Colisão Recorrente", D("1.36"), 0,
                 D(0), 0, None, 0, True, 4,
             ),
         ),
@@ -1301,9 +1301,9 @@ NARETH_DUNGEON_BESTIARY_CREATURES = (
         0,
         ("pulso_eixo", "desvio_medido", "recalibrar_baliza"),
         (
-            ("pulso_eixo", "Pulso do Eixo", D("1.00"), 0, D(0), 0),
+            ("pulso_eixo", "Pulso do Eixo", D("0.97"), 0, D(0), 0),
             (
-                "desvio_medido", "Desvio Medido", D("0.80"), 0,
+                "desvio_medido", "Desvio Medido", D("0.77"), 0,
                 D("0.10"), 2, None, 0, False, 3, "attack",
             ),
             (
@@ -1330,9 +1330,9 @@ NARETH_DUNGEON_BESTIARY_CREATURES = (
             "varredura_eixo", "referencia_absoluta",
         ),
         (
-            ("impacto_referencia", "Impacto de Referência", D("1.00"), 0, D(0), 0),
+            ("impacto_referencia", "Impacto de Referência", D("0.85"), 0, D(0), 0),
             (
-                "linha_correcao", "Linha de Correção", D("0.90"), 0,
+                "linha_correcao", "Linha de Correção", D("0.77"), 0,
                 D("0.10"), 2, None, 0, False, 3, "defense",
             ),
             (
@@ -1341,12 +1341,12 @@ NARETH_DUNGEON_BESTIARY_CREATURES = (
                 None, None, 2, (), (), D("0.50"), D("0.08"),
             ),
             (
-                "varredura_eixo", "Varredura do Eixo", D("0.85"), 0,
+                "varredura_eixo", "Varredura do Eixo", D("0.73"), 0,
                 D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False,
                 "all_opponents",
             ),
             (
-                "referencia_absoluta", "Referência Absoluta", D("1.80"), 0,
+                "referencia_absoluta", "Referência Absoluta", D("1.54"), 0,
                 D(0), 0, None, 0, True, 5,
             ),
         ),
@@ -1372,11 +1372,11 @@ VDE_MATRIARCH = Creature(
         "chicote_radicular",
     ),
     (
-        ("golpe_matriarca", "Golpe da Matriarca", D("1.00"), 0, D(0), 0),
+        ("golpe_matriarca", "Golpe da Matriarca", D("0.52"), 0, D(0), 0),
         (
             "raiz_constritiva",
             "Raiz Constritiva",
-            D("0.90"),
+            D("0.47"),
             0,
             D("0.10"),
             2,
@@ -1389,7 +1389,7 @@ VDE_MATRIARCH = Creature(
         (
             "seiva_corrompida",
             "Seiva Corrompida",
-            D("0.80"),
+            D("0.42"),
             0,
             D(0),
             0,
@@ -1401,7 +1401,7 @@ VDE_MATRIARCH = Creature(
         (
             "chicote_radicular",
             "Chicote Radicular",
-            D("1.30"),
+            D("0.68"),
             0,
             D(0),
             0,
@@ -1431,10 +1431,10 @@ VDE_PIT_WEAVER = Creature(
     0,
     ("picada_profunda", "fio_arrasto", "casulo_breve", "queda_tecela"),
     (
-        ("picada_profunda", "Picada Profunda", D("0.85"), 0, D(0), 0, "poison", 1, False, 2),
-        ("fio_arrasto", "Fio de Arrasto", D("0.80"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
+        ("picada_profunda", "Picada Profunda", D("1.02"), 0, D(0), 0, "poison", 1, False, 2),
+        ("fio_arrasto", "Fio de Arrasto", D("0.96"), 0, D("0.15"), 2, None, 0, False, 3, "agility"),
         ("casulo_breve", "Casulo Breve", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D("0.75"), 2, True),
-        ("queda_tecela", "Queda da Tecelã", D("1.65"), 0, D(0), 0, None, 0, True, 4),
+        ("queda_tecela", "Queda da Tecelã", D("1.98"), 0, D(0), 0, None, 0, True, 4),
     ),
 )
 VDE_PIT_HANGER = Creature(
@@ -1447,11 +1447,11 @@ VDE_PIT_HANGER = Creature(
     0,
     ("garra_suspensa", "laco_fosso", "seiva_escura", "varredura_cordas", "despencar"),
     (
-        ("garra_suspensa", "Garra Suspensa", D("1.00"), 0, D(0), 0),
-        ("laco_fosso", "Laço do Fosso", D("0.90"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
-        ("seiva_escura", "Seiva Escura", D("0.80"), 0, D(0), 0, "poison", 1, False, 2),
-        ("varredura_cordas", "Varredura das Cordas", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-        ("despencar", "Despencar", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+        ("garra_suspensa", "Garra Suspensa", D("1.05"), 0, D(0), 0),
+        ("laco_fosso", "Laço do Fosso", D("0.94"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
+        ("seiva_escura", "Seiva Escura", D("0.84"), 0, D(0), 0, "poison", 1, False, 2),
+        ("varredura_cordas", "Varredura das Cordas", D("0.84"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+        ("despencar", "Despencar", D("1.83"), 0, D(0), 0, None, 0, True, 4),
     ),
 )
 VDE_PULSING_NODE = Creature(
@@ -1477,8 +1477,8 @@ VDE_ROOTED_PRELATE = Creature(
     "prelado_enraizado", "Prelado Enraizado", "elite", "controller", 19, 19, 0,
     ("golpe_liturgico", "seiva_restritiva", "restabelecer_raiz"),
     (
-        ("golpe_liturgico", "Golpe Litúrgico", D("1.00"), 0, D(0), 0),
-        ("seiva_restritiva", "Seiva Restritiva", D("0.80"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+        ("golpe_liturgico", "Golpe Litúrgico", D("1.13"), 0, D(0), 0),
+        ("seiva_restritiva", "Seiva Restritiva", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
         (
             "restabelecer_raiz", "Restabelecer Raiz", D(0), 0, D(0), 0, None, 0,
             False, None, None, D(0), D(0), 0, False, "self", None, None, 1,
@@ -1495,15 +1495,15 @@ VDE_OLD_KNOT_GUARDIAN = Creature(
         "fechamento_no",
     ),
     (
-        ("golpe_no", "Golpe do Nó", D("1.00"), 0, D(0), 0),
-        ("marca_de_constricao", "Marca de Constrição", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+        ("golpe_no", "Golpe do Nó", D("0.90"), 0, D(0), 0),
+        ("marca_de_constricao", "Marca de Constrição", D("0.81"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
         (
             "egide_raizes", "Égide das Raízes", D(0), 0, D(0), 0, None, 0,
             False, 4, None, D(0), D(0), 2, True, "self", None, None, 2,
             (), (), D("0.50"), D("0.08"),
         ),
-        ("varredura_enredada", "Varredura Enredada", D("0.85"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-        ("fechamento_no", "Fechamento do Nó", D("1.80"), 0, D(0), 0, None, 0, True),
+        ("varredura_enredada", "Varredura Enredada", D("0.76"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+        ("fechamento_no", "Fechamento do Nó", D("1.61"), 0, D(0), 0, None, 0, True),
     ),
     ai_priority=("fechamento_no", "egide_raizes", "varredura_enredada", "marca_de_constricao"),
 )
@@ -1558,11 +1558,11 @@ CAMPAIGN_BOSS_CREATURES = (
             "carga_distribuida",
         ),
         (
-            ("golpe_contraforte", "Golpe de Contraforte", D("1.00"), 0, D(0), 0),
-            ("marca_carga", "Marca de Carga", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+            ("golpe_contraforte", "Golpe de Contraforte", D("0.80"), 0, D(0), 0),
+            ("marca_carga", "Marca de Carga", D("0.72"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
             ("placa_sustentacao", "Placa de Sustentação", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), -1, True, "self", None, None, 2, (), (), D("0.50"), D("0.08")),
-            ("varredura_contrapeso", "Varredura de Contrapeso", D("0.85"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("carga_distribuida", "Carga Distribuída", D("1.80"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "all_opponents"),
+            ("varredura_contrapeso", "Varredura de Contrapeso", D("0.68"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("carga_distribuida", "Carga Distribuída", D("1.45"), 0, D(0), 0, None, 0, True, 5, None, D(0), D(0), 0, False, "all_opponents"),
         ),
         ai_priority=(),
     ),
@@ -1581,11 +1581,11 @@ CAMPAIGN_BOSS_CREATURES = (
             "ultimo_turno",
         ),
         (
-            ("golpe_rotina", "Golpe de Rotina", D("1.00"), 0, D(0), 0),
+            ("golpe_rotina", "Golpe de Rotina", D("0.90"), 0, D(0), 0),
             (
                 "ordem_vencida",
                 "Ordem Vencida",
-                D("0.90"),
+                D("0.81"),
                 0,
                 D("0.10"),
                 2,
@@ -1598,7 +1598,7 @@ CAMPAIGN_BOSS_CREATURES = (
             (
                 "fecho_protocolo",
                 "Fecho de Protocolo",
-                D("1.25"),
+                D("1.12"),
                 0,
                 D(0),
                 0,
@@ -1610,7 +1610,7 @@ CAMPAIGN_BOSS_CREATURES = (
             (
                 "ultimo_turno",
                 "Último Turno",
-                D("1.75"),
+                D("1.57"),
                 0,
                 D(0),
                 0,
@@ -1636,9 +1636,9 @@ CREATURE_CATALOG = (
         ALTOS_LOBO_ESCARPA, "Lobo de Escarpa", "common", "predator", 41, 44, 0,
         ("mordida_escarpa", "rasgo_cornija", "investida_ascendente"),
         (
-            ("mordida_escarpa", "Mordida de Escarpa", D("1.00"), 0, D(0), 0),
-            ("rasgo_cornija", "Rasgo de Cornija", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
-            ("investida_ascendente", "Investida Ascendente", D("1.30"), 0, D(0), 0, None, 0, False, 3),
+            ("mordida_escarpa", "Mordida de Escarpa", D("0.73"), 0, D(0), 0),
+            ("rasgo_cornija", "Rasgo de Cornija", D("0.66"), 0, D(0), 0, "bleed", 1, False, 2),
+            ("investida_ascendente", "Investida Ascendente", D("0.95"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("rasgo_cornija", "investida_ascendente"),
     ),
@@ -1646,10 +1646,10 @@ CREATURE_CATALOG = (
         ALTOS_ABUTRE_FULIGEM, "Abutre da Fuligem", "common", "predator", 41, 44, 0,
         ("bicada_fuligem", "rasante_corrente", "queda_oportunista"),
         (
-            ("bicada_fuligem", "Bicada de Fuligem", D("0.95"), 0, D(0), 0),
-            ("rasante_corrente", "Rasante de Corrente", D("1.10"), 0, D(0), 0, None, 0, False, 2),
+            ("bicada_fuligem", "Bicada de Fuligem", D("0.92"), 0, D(0), 0),
+            ("rasante_corrente", "Rasante de Corrente", D("1.06"), 0, D(0), 0, None, 0, False, 2),
             (
-                "queda_oportunista", "Queda Oportunista", D("0.85"), 0, D(0), 0,
+                "queda_oportunista", "Queda Oportunista", D("0.82"), 0, D(0), 0,
                 None, 0, False, 3, None, D(0), D(0), 0, False, "opponent", None,
                 None, None, (), (), D("0.50"), D(0), D(0), D(0), D(0), D("0.10"), D("0.40"),
             ),
@@ -1660,9 +1660,9 @@ CREATURE_CATALOG = (
         ALTOS_ESCARAVELHO_BASALTO, "Escaravelho de Basalto", "common", "armored", 41, 45, 0,
         ("impacto_carapaca", "casco_basalto", "tranco_pedreira"),
         (
-            ("impacto_carapaca", "Impacto de Carapaça", D("0.95"), 0, D(0), 0),
-            ("casco_basalto", "Casco Basáltico", D("0.90"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.90"), 2),
-            ("tranco_pedreira", "Tranco de Pedreira", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+            ("impacto_carapaca", "Impacto de Carapaça", D("0.45"), 0, D(0), 0),
+            ("casco_basalto", "Casco Basáltico", D("0.43"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.90"), 2),
+            ("tranco_pedreira", "Tranco de Pedreira", D("0.59"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("casco_basalto", "tranco_pedreira"),
     ),
@@ -1670,9 +1670,9 @@ CREATURE_CATALOG = (
         ALTOS_CARNEIRO_PESO, "Carneiro do Peso", "common", "brute", 42, 46, 0,
         ("chifrada_peso", "pisoteio_contraforte", "carga_cornija"),
         (
-            ("chifrada_peso", "Chifrada do Peso", D("1.05"), 0, D(0), 0),
-            ("pisoteio_contraforte", "Pisoteio de Contraforte", D("1.30"), 0, D(0), 0, None, 0, False, 3),
-            ("carga_cornija", "Carga de Cornija", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+            ("chifrada_peso", "Chifrada do Peso", D("0.84"), 0, D(0), 0),
+            ("pisoteio_contraforte", "Pisoteio de Contraforte", D("1.04"), 0, D(0), 0, None, 0, False, 3),
+            ("carga_cornija", "Carga de Cornija", D("1.41"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("carga_cornija", "pisoteio_contraforte"),
     ),
@@ -1680,10 +1680,10 @@ CREATURE_CATALOG = (
         ALTOS_QUEBRA_ESCARPAS, "Quebra-Escarpas", "elite", "brute", 43, 45, 0,
         ("chifrada_ruptura", "fratura_apoio", "pisoteio_alto", "carga_escarpa"),
         (
-            ("chifrada_ruptura", "Chifrada de Ruptura", D("1.10"), 0, D(0), 0),
-            ("fratura_apoio", "Fratura de Apoio", D("0.90"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
-            ("pisoteio_alto", "Pisoteio Alto", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("carga_escarpa", "Carga de Escarpa", D("1.80"), 0, D(0), 0, None, 0, True, 4),
+            ("chifrada_ruptura", "Chifrada de Ruptura", D("1.00"), 0, D(0), 0),
+            ("fratura_apoio", "Fratura de Apoio", D("0.82"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
+            ("pisoteio_alto", "Pisoteio Alto", D("0.68"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("carga_escarpa", "Carga de Escarpa", D("1.64"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("fratura_apoio", "pisoteio_alto", "carga_escarpa"),
     ),
@@ -1691,9 +1691,9 @@ CREATURE_CATALOG = (
         ALTOS_LAGARTO_ESCORIA, "Lagarto de Escória", "common", "balanced", 43, 47, 0,
         ("mordida_escoria", "cauda_atrito", "placa_atrito"),
         (
-            ("mordida_escoria", "Mordida de Escória", D("1.00"), 0, D(0), 0),
-            ("cauda_atrito", "Cauda de Atrito", D("1.20"), 0, D(0), 0, None, 0, False, 3),
-            ("placa_atrito", "Placa de Atrito", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.80"), 2),
+            ("mordida_escoria", "Mordida de Escória", D("0.55"), 0, D(0), 0),
+            ("cauda_atrito", "Cauda de Atrito", D("0.66"), 0, D(0), 0, None, 0, False, 3),
+            ("placa_atrito", "Placa de Atrito", D("0.44"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.80"), 2),
         ),
         ai_priority=("placa_atrito", "cauda_atrito"),
     ),
@@ -1701,9 +1701,9 @@ CREATURE_CATALOG = (
         ALTOS_QUEBRA_CABOS, "Quebra-Cabos", "common", "controller", 43, 49, 0,
         ("mordida_fibra", "romper_apoio", "investida_baixa"),
         (
-            ("mordida_fibra", "Mordida de Fibra", D("0.90"), 0, D(0), 0),
-            ("romper_apoio", "Romper Apoio", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
-            ("investida_baixa", "Investida Baixa", D("1.20"), 0, D(0), 0, None, 0, False, 3),
+            ("mordida_fibra", "Mordida de Fibra", D("1.07"), 0, D(0), 0),
+            ("romper_apoio", "Romper Apoio", D("1.01"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+            ("investida_baixa", "Investida Baixa", D("1.42"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("romper_apoio", "investida_baixa"),
     ),
@@ -1711,10 +1711,10 @@ CREATURE_CATALOG = (
         ALTOS_DEVORADOR_ESCORIA, "Devorador de Escória", "elite", "predator", 46, 48, 0,
         ("mordida_devorador", "rasgo_escoria", "cauda_abrasao", "salto_predatorio"),
         (
-            ("mordida_devorador", "Mordida do Devorador", D("1.05"), 0, D(0), 0),
-            ("rasgo_escoria", "Rasgo de Escória", D("0.90"), 0, D(0), 0, "bleed", 1, False, 2),
-            ("cauda_abrasao", "Cauda de Abrasão", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("salto_predatorio", "Salto Predatório", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+            ("mordida_devorador", "Mordida do Devorador", D("0.95"), 0, D(0), 0),
+            ("rasgo_escoria", "Rasgo de Escória", D("0.82"), 0, D(0), 0, "bleed", 1, False, 2),
+            ("cauda_abrasao", "Cauda de Abrasão", D("0.68"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("salto_predatorio", "Salto Predatório", D("1.59"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("rasgo_escoria", "cauda_abrasao", "salto_predatorio"),
     ),
@@ -1722,9 +1722,9 @@ CREATURE_CATALOG = (
         ALTOS_MORCEGO_CHAMINE, "Morcego de Chaminé", "common", "predator", 44, 48, 0,
         ("mordida_chamine", "rasante_duto", "eco_duto"),
         (
-            ("mordida_chamine", "Mordida de Chaminé", D("0.90"), 0, D(0), 0),
-            ("rasante_duto", "Rasante de Duto", D("1.10"), 0, D(0), 0, None, 0, False, 2),
-            ("eco_duto", "Eco de Duto", D("0.80"), 0, D("0.10"), 2, None, 0, False, 3, "perception"),
+            ("mordida_chamine", "Mordida de Chaminé", D("0.94"), 0, D(0), 0),
+            ("rasante_duto", "Rasante de Duto", D("1.15"), 0, D(0), 0, None, 0, False, 2),
+            ("eco_duto", "Eco de Duto", D("0.84"), 0, D("0.10"), 2, None, 0, False, 3, "perception"),
         ),
         ai_priority=("eco_duto", "rasante_duto"),
     ),
@@ -1732,9 +1732,9 @@ CREATURE_CATALOG = (
         ALTOS_CARCACA_MINERAL, "Carcaça Mineral", "uncommon", "armored", 45, 49, 0,
         ("golpe_mineralizado", "crosta_deposito", "arrasto_pesado"),
         (
-            ("golpe_mineralizado", "Golpe Mineralizado", D("1.00"), 0, D(0), 0),
-            ("crosta_deposito", "Crosta de Depósito", D("0.95"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.95"), 2),
-            ("arrasto_pesado", "Arrasto Pesado", D("1.30"), 0, D(0), 0, None, 0, False, 3),
+            ("golpe_mineralizado", "Golpe Mineralizado", D("0.41"), 0, D(0), 0),
+            ("crosta_deposito", "Crosta de Depósito", D("0.38"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.95"), 2),
+            ("arrasto_pesado", "Arrasto Pesado", D("0.53"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("crosta_deposito", "arrasto_pesado"),
     ),
@@ -1754,7 +1754,7 @@ CREATURE_CATALOG = (
         ("impacto_supervisao", "travar_carga", "ordem_pressao", "descarga_linha"),
         (
             ("impacto_supervisao", "Impacto de Supervisão", D("1.00"), 0, D(0), 0),
-            ("travar_carga", "Travar Carga", D("1.00"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("1.00"), 2),
+            ("travar_carga", "Travar Carga", D("1.00"), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.50"), 2),
             ("ordem_pressao", "Ordem de Pressão", D("0.85"), 0, D("0.12"), 2, None, 0, False, 3, "attack"),
             ("descarga_linha", "Descarga de Linha", D("1.80"), 0, D(0), 0, None, 0, True, 4),
         ),
@@ -4636,8 +4636,8 @@ ALTOS_PEDREIRA_CREATURES = (
         0,
         ("ferramenta_inercial", "golpe_arrasto"),
         (
-            ("ferramenta_inercial", "Ferramenta Inercial", D("1.00"), 0, D(0), 0),
-            ("golpe_arrasto", "Golpe de Arrasto", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+            ("ferramenta_inercial", "Ferramenta Inercial", D("1.06"), 0, D(0), 0),
+            ("golpe_arrasto", "Golpe de Arrasto", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
         ),
     ),
     Creature(
@@ -4672,11 +4672,11 @@ ALTOS_PEDREIRA_CREATURES = (
             "queda_massa",
         ),
         (
-            ("impacto_carro", "Impacto do Carro", D("1.00"), 0, D(0), 0),
-            ("cabo_tensao", "Cabo em Tensão", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+            ("impacto_carro", "Impacto do Carro", D("1.05"), 0, D(0), 0),
+            ("cabo_tensao", "Cabo em Tensão", D("0.94"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
             ("contrapeso_elevado", "Contrapeso Elevado", D(0), 0, D(0), 0, None, 0, False, 5),
             ("contrapeso_baixo", "Contrapeso Baixo", D(0), 0, D(0), 0, None, 0, False, 5, None, D(0), D(0), 2, True),
-            ("queda_massa", "Queda de Massa", D("1.80"), 0, D(0), 0, None, 0, True, 5),
+            ("queda_massa", "Queda de Massa", D("1.88"), 0, D(0), 0, None, 0, True, 5),
         ),
     ),
 )
@@ -4709,10 +4709,10 @@ ALTOS_BASTILHA_DUNGEON_CREATURES = (
         0,
         ("pulso_coordenacao", "ordem_prioridade", "redistribuir_placas", "sobrecarga_linha"),
         (
-            ("pulso_coordenacao", "Pulso de Coordenação", D("1.00"), 0, D(0), 0),
-            ("ordem_prioridade", "Ordem de Prioridade", D("0.80"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+            ("pulso_coordenacao", "Pulso de Coordenação", D("0.97"), 0, D(0), 0),
+            ("ordem_prioridade", "Ordem de Prioridade", D("0.77"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
             ("redistribuir_placas", "Redistribuir Placas", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.95"), 2, True),
-            ("sobrecarga_linha", "Sobrecarga de Linha", D("1.70"), 0, D(0), 0, None, 0, True, 4),
+            ("sobrecarga_linha", "Sobrecarga de Linha", D("1.64"), 0, D(0), 0, None, 0, True, 4),
         ),
     ),
     Creature(
@@ -4731,11 +4731,11 @@ ALTOS_BASTILHA_DUNGEON_CREATURES = (
             "redistribuicao_forcada",
         ),
         (
-            ("impacto_sustentacao", "Impacto de Sustentação", D("1.00"), 0, D(0), 0),
-            ("linha_carga", "Linha de Carga", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
+            ("impacto_sustentacao", "Impacto de Sustentação", D("0.82"), 0, D(0), 0),
+            ("linha_carga", "Linha de Carga", D("0.73"), 0, D("0.10"), 2, None, 0, False, 3, "defense"),
             ("ancora_postura", "Âncora de Postura", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 2, True, "self", None, None, 2, (), (), D("0.50"), D("0.08")),
-            ("varredura_ponte", "Varredura de Ponte", D("0.85"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("redistribuicao_forcada", "Redistribuição Forçada", D("1.80"), 0, D(0), 0, None, 0, True, 5),
+            ("varredura_ponte", "Varredura de Ponte", D("0.69"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("redistribuicao_forcada", "Redistribuição Forçada", D("1.47"), 0, D(0), 0, None, 0, True, 5),
         ),
     ),
 )
@@ -4752,9 +4752,9 @@ CONFINS_CREATURES = (
         0,
         ("mordida_marcha", "corrida_marcos", "rasgo_nevoa"),
         (
-            ("mordida_marcha", "Mordida de Marcha", D("1.00"), 0, D(0), 0),
-            ("corrida_marcos", "Corrida entre Marcos", D("1.20"), 0, D(0), 0, None, 0, False, 3),
-            ("rasgo_nevoa", "Rasgo em Névoa", D("0.90"), 0, D(0), 0, "bleed", 1, False, 3),
+            ("mordida_marcha", "Mordida de Marcha", D("0.82"), 0, D(0), 0),
+            ("corrida_marcos", "Corrida entre Marcos", D("0.98"), 0, D(0), 0, None, 0, False, 3),
+            ("rasgo_nevoa", "Rasgo em Névoa", D("0.73"), 0, D(0), 0, "bleed", 1, False, 3),
         ),
         ai_priority=("rasgo_nevoa", "corrida_marcos"),
     ),
@@ -4768,9 +4768,9 @@ CONFINS_CREATURES = (
         0,
         ("bicada_marca", "asa_retorno", "vista_contraditoria"),
         (
-            ("bicada_marca", "Bicada de Marca", D("0.95"), 0, D(0), 0),
-            ("asa_retorno", "Asa de Retorno", D("1.15"), 0, D(0), 0, None, 0, False, 2),
-            ("vista_contraditoria", "Vista Contraditória", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "perception"),
+            ("bicada_marca", "Bicada de Marca", D("0.91"), 0, D(0), 0),
+            ("asa_retorno", "Asa de Retorno", D("1.10"), 0, D(0), 0, None, 0, False, 2),
+            ("vista_contraditoria", "Vista Contraditória", D("0.81"), 0, D("0.10"), 2, None, 0, False, 3, "perception"),
         ),
         ai_priority=("vista_contraditoria", "asa_retorno"),
     ),
@@ -4784,9 +4784,9 @@ CONFINS_CREATURES = (
         0,
         ("chifrada_dupla_leitura", "investida_trilha", "salto_casco"),
         (
-            ("chifrada_dupla_leitura", "Chifrada Dupla Leitura", D("1.05"), 0, D(0), 0),
-            ("investida_trilha", "Investida de Trilha", D("1.30"), 0, D(0), 0, None, 0, False, 3),
-            ("salto_casco", "Salto de Casco", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+            ("chifrada_dupla_leitura", "Chifrada Dupla Leitura", D("0.82"), 0, D(0), 0),
+            ("investida_trilha", "Investida de Trilha", D("1.01"), 0, D(0), 0, None, 0, False, 3),
+            ("salto_casco", "Salto de Casco", D("1.36"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("salto_casco", "investida_trilha"),
     ),
@@ -4800,10 +4800,10 @@ CONFINS_CREATURES = (
         0,
         ("presa_marcha", "rasgo_duas_trilhas", "finta_retorno", "queda_pegadas"),
         (
-            ("presa_marcha", "Presa de Marcha", D("1.05"), 0, D(0), 0),
-            ("rasgo_duas_trilhas", "Rasgo em Duas Trilhas", D("0.90"), 0, D(0), 0, "bleed", 1, False, 3),
-            ("finta_retorno", "Finta de Retorno", D("1.30"), 0, D(0), 0, None, 0, False, 3),
-            ("queda_pegadas", "Queda de Pegadas", D("1.80"), 0, D(0), 0, None, 0, True, 4),
+            ("presa_marcha", "Presa de Marcha", D("0.90"), 0, D(0), 0),
+            ("rasgo_duas_trilhas", "Rasgo em Duas Trilhas", D("0.77"), 0, D(0), 0, "bleed", 1, False, 3),
+            ("finta_retorno", "Finta de Retorno", D("1.11"), 0, D(0), 0, None, 0, False, 3),
+            ("queda_pegadas", "Queda de Pegadas", D("1.54"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("rasgo_duas_trilhas", "queda_pegadas", "finta_retorno"),
     ),
@@ -4853,10 +4853,10 @@ CONFINS_ESTRADAS_CREATURES = (
         0,
         ("golpe_registro", "placa_deslocada", "ordem_revisao", "aproximacao_impossivel"),
         (
-            ("golpe_registro", "Golpe de Registro", D("1.00"), 0, D(0), 0),
-            ("placa_deslocada", "Placa Deslocada", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("1.00"), 2, True),
-            ("ordem_revisao", "Ordem de Revisão", D("0.90"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
-            ("aproximacao_impossivel", "Aproximação Impossível", D("1.65"), 0, D(0), 0, None, 0, True, 4),
+            ("golpe_registro", "Golpe de Registro", D("1.17"), 0, D(0), 0),
+            ("placa_deslocada", "Placa Deslocada", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.50"), 2, True),
+            ("ordem_revisao", "Ordem de Revisão", D("1.05"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
+            ("aproximacao_impossivel", "Aproximação Impossível", D("1.92"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("placa_deslocada", "ordem_revisao", "aproximacao_impossivel"),
     ),
@@ -4870,10 +4870,10 @@ CONFINS_ESTRADAS_CREATURES = (
         0,
         ("mordida_intervalo", "sutura_errada", "trama_fendida", "fio_sobre_vazio"),
         (
-            ("mordida_intervalo", "Mordida do Intervalo", D("1.00"), 0, D(0), 0),
-            ("sutura_errada", "Sutura Errada", D("0.90"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
-            ("trama_fendida", "Trama Fendida", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("fio_sobre_vazio", "Fio sobre o Vazio", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+            ("mordida_intervalo", "Mordida do Intervalo", D("1.22"), 0, D(0), 0),
+            ("sutura_errada", "Sutura Errada", D("1.10"), 0, D("0.12"), 2, None, 0, False, 3, "agility"),
+            ("trama_fendida", "Trama Fendida", D("0.92"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("fio_sobre_vazio", "Fio sobre o Vazio", D("2.14"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("sutura_errada", "trama_fendida", "fio_sobre_vazio"),
     ),
@@ -4891,9 +4891,9 @@ CONFINS_FRATURAS_CREATURES = (
         0,
         ("succao_rasa", "mordida_agua_fria", "agarrar_sem_trava"),
         (
-            ("succao_rasa", "Sucção Rasa", D("0.95"), 0, D(0), 0),
-            ("mordida_agua_fria", "Mordida de Água Fria", D("0.85"), 0, D(0), 0, "bleed", 1, False, 3),
-            ("agarrar_sem_trava", "Agarrar sem Trava", D("1.15"), 0, D(0), 0, None, 0, False, 3),
+            ("succao_rasa", "Sucção Rasa", D("0.88"), 0, D(0), 0),
+            ("mordida_agua_fria", "Mordida de Água Fria", D("0.78"), 0, D(0), 0, "bleed", 1, False, 3),
+            ("agarrar_sem_trava", "Agarrar sem Trava", D("1.06"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("mordida_agua_fria", "agarrar_sem_trava"),
     ),
@@ -4907,9 +4907,9 @@ CONFINS_FRATURAS_CREATURES = (
         0,
         ("placa_repetida", "cobertura_reflexa", "tranco_referencia"),
         (
-            ("placa_repetida", "Placa Repetida", D("1.00"), 0, D(0), 0),
+            ("placa_repetida", "Placa Repetida", D("0.41"), 0, D(0), 0),
             ("cobertura_reflexa", "Cobertura Reflexa", D(0), 0, D(0), 0, None, 0, False, 3, None, D(0), D("0.95"), 2, True),
-            ("tranco_referencia", "Tranco de Referência", D("1.25"), 0, D(0), 0, None, 0, False, 3),
+            ("tranco_referencia", "Tranco de Referência", D("0.51"), 0, D(0), 0, None, 0, False, 3),
         ),
         ai_priority=("cobertura_reflexa", "tranco_referencia"),
     ),
@@ -4923,9 +4923,9 @@ CONFINS_FRATURAS_CREATURES = (
         0,
         ("po_limiar", "leque_divergente", "giro_asa"),
         (
-            ("po_limiar", "Pó do Limiar", D("0.95"), 0, D(0), 0),
-            ("leque_divergente", "Leque Divergente", D("0.75"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("giro_asa", "Giro de Asa", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+            ("po_limiar", "Pó do Limiar", D("1.16"), 0, D(0), 0),
+            ("leque_divergente", "Leque Divergente", D("0.92"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("giro_asa", "Giro de Asa", D("1.04"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
         ),
         ai_priority=("leque_divergente", "giro_asa"),
     ),
@@ -4999,10 +4999,10 @@ CONFINS_S36_VERIFIER_BOSS = Creature(
         "conferencia_final",
     ),
     (
-        ("golpe_comprovacao", "Golpe de Comprovação", D("1.00"), 0, D(0), 0),
-        ("desvio_registro", "Desvio de Registro", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+        ("golpe_comprovacao", "Golpe de Comprovação", D("0.94"), 0, D(0), 0),
+        ("desvio_registro", "Desvio de Registro", D("0.84"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
         ("selagem_retorno", "Selagem de Retorno", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D("0.90"), 2, True, "self", None, None, 2),
-        ("conferencia_final", "Conferência Final", D("1.75"), 0, D(0), 0, None, 0, True, 5),
+        ("conferencia_final", "Conferência Final", D("1.64"), 0, D(0), 0, None, 0, True, 5),
     ),
     ai_priority=("selagem_retorno", "desvio_registro", "conferencia_final", "golpe_comprovacao"),
 )
@@ -5052,11 +5052,11 @@ CONFINS_ARQUIVO_CREATURES = (
         0,
         ("marca_chegada", "registro_antecipado", "cobertura_anterior", "queda_retorno", "retorno_sem_ida"),
         (
-            ("marca_chegada", "Marca de Chegada", D("1.00"), 0, D(0), 0),
-            ("registro_antecipado", "Registro Antecipado", D("0.90"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+            ("marca_chegada", "Marca de Chegada", D("0.85"), 0, D(0), 0),
+            ("registro_antecipado", "Registro Antecipado", D("0.77"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
             ("cobertura_anterior", "Cobertura Anterior", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 2, True, "self", None, None, 2, (), (), D("0.50"), D("0.08")),
-            ("queda_retorno", "Queda do Retorno", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("retorno_sem_ida", "Retorno sem Ida", D("1.80"), 0, D(0), 0, None, 0, True, 5),
+            ("queda_retorno", "Queda do Retorno", D("0.68"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("retorno_sem_ida", "Retorno sem Ida", D("1.54"), 0, D(0), 0, None, 0, True, 5),
         ),
         ai_priority=("cobertura_anterior", "registro_antecipado", "retorno_sem_ida", "queda_retorno", "marca_chegada"),
     ),
@@ -5091,10 +5091,10 @@ CONFINS_CONTRADICOES_CREATURES = (
         0,
         ("golpe_ordem", "ordem_a", "ordem_b", "confronto_registros"),
         (
-            ("golpe_ordem", "Golpe de Ordem", D("0.95"), 0, D(0), 0),
-            ("ordem_a", "Ordem A", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
-            ("ordem_b", "Ordem B", D("0.85"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
-            ("confronto_registros", "Confronto de Registros", D("1.75"), 0, D(0), 0, None, 0, True, 4),
+            ("golpe_ordem", "Golpe de Ordem", D("1.11"), 0, D(0), 0),
+            ("ordem_a", "Ordem A", D("0.99"), 0, D("0.10"), 2, None, 0, False, 3, "agility"),
+            ("ordem_b", "Ordem B", D("0.99"), 0, D("0.10"), 2, None, 0, False, 3, "attack"),
+            ("confronto_registros", "Confronto de Registros", D("2.04"), 0, D(0), 0, None, 0, True, 4),
         ),
         ai_priority=("ordem_a", "ordem_b", "confronto_registros", "golpe_ordem"),
     ),
@@ -5108,11 +5108,11 @@ CONFINS_CONTRADICOES_CREATURES = (
         0,
         ("referencia_incompativel", "revisao_contraditoria", "placa_evidencia", "leitura_sobreposta", "afirmacao_final"),
         (
-            ("referencia_incompativel", "Referência Incompatível", D("1.00"), 0, D(0), 0),
-            ("revisao_contraditoria", "Revisão Contraditória", D("0.90"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
+            ("referencia_incompativel", "Referência Incompatível", D("0.95"), 0, D(0), 0),
+            ("revisao_contraditoria", "Revisão Contraditória", D("0.86"), 0, D("0.12"), 2, None, 0, False, 3, "defense"),
             ("placa_evidencia", "Placa de Evidência", D(0), 0, D(0), 0, None, 0, False, 4, None, D(0), D(0), 2, True, "self", None, None, 2, (), (), D("0.50"), D("0.08")),
-            ("leitura_sobreposta", "Leitura Sobreposta", D("0.80"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
-            ("afirmacao_final", "Afirmação Final", D("1.85"), 0, D(0), 0, None, 0, True, 5),
+            ("leitura_sobreposta", "Leitura Sobreposta", D("0.76"), 0, D(0), 0, None, 0, False, 3, None, D(0), D(0), 0, False, "all_opponents"),
+            ("afirmacao_final", "Afirmação Final", D("1.76"), 0, D(0), 0, None, 0, True, 5),
         ),
         ai_priority=("placa_evidencia", "revisao_contraditoria", "afirmacao_final", "leitura_sobreposta", "referencia_incompativel"),
     ),

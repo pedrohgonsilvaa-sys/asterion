@@ -118,7 +118,7 @@ def test_p30_colossus_phase_machine_matches_final_escora_contract():
     )
     assert boss_profile.ai_priority == ()
     action_rows = {action[0]: action for action in boss_profile.actions}
-    assert action_rows["carga_distribuida"][2] == D("1.80")
+    assert action_rows["carga_distribuida"][2] == D("1.45")
     assert action_rows["carga_distribuida"][8] is True
     assert action_rows["carga_distribuida"][9] == 5
 

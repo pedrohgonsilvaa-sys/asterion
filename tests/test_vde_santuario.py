@@ -215,8 +215,8 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     assert _damage_aura_reduction(combat, "guardian") == 0
 
     actions = combat.enemy_actions
-    assert actions["e0_golpe_no"].coefficient == D("1.00")
-    assert actions["e0_marca_de_constricao"].coefficient == D("0.90")
+    assert actions["e0_golpe_no"].coefficient == D("0.90")
+    assert actions["e0_marca_de_constricao"].coefficient == D("0.81")
     assert actions["e0_marca_de_constricao"].attack_debuff == D("0.10")
     assert actions["e0_marca_de_constricao"].duration == 2
     assert actions["e0_egide_raizes"].self_barrier_hp_fraction == D("0.08")
@@ -224,10 +224,10 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     assert actions["e0_egide_raizes"].self_barrier_duration == 2
     assert actions["e0_egide_raizes"].max_uses_per_combat == 2
     assert actions["e0_egide_raizes"].phase_ids == ()
-    assert actions["e0_varredura_enredada"].coefficient == D("0.85")
+    assert actions["e0_varredura_enredada"].coefficient == D("0.76")
     assert actions["e0_varredura_enredada"].target_mode == "all_opponents"
     assert actions["e0_varredura_enredada"].phase_ids == ()
-    assert actions["e0_fechamento_no"].coefficient == D("1.80")
+    assert actions["e0_fechamento_no"].coefficient == D("1.61")
     assert actions["e0_fechamento_no"].prepared is True
     assert actions["e0_fechamento_no"].phase_ids == ("III",)
 

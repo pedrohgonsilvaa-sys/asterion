@@ -172,7 +172,7 @@ def test_altos_bastilha_elites_and_guardian_use_canonical_actions_and_phases():
     }
     assert coordinator.enemy_actions["ordem_prioridade"].attack_debuff == D("0.10")
     assert coordinator.enemy_actions["redistribuir_placas"].self_barrier_coefficient == D("0.95")
-    assert coordinator.enemy_actions["sobrecarga_linha"].coefficient == D("1.70")
+    assert coordinator.enemy_actions["sobrecarga_linha"].coefficient == D("1.64")
 
     solo = _combat(5)
     group = _combat(5, difficulty="rupture", group_size=4)
@@ -183,7 +183,7 @@ def test_altos_bastilha_elites_and_guardian_use_canonical_actions_and_phases():
         "e0_varredura_ponte",
         "e0_redistribuicao_forcada",
     }
-    assert solo.enemy_actions["e0_impacto_sustentacao"].coefficient == D("1.00")
+    assert solo.enemy_actions["e0_impacto_sustentacao"].coefficient == D("0.82")
     assert solo.enemy_actions["e0_linha_carga"].attack_debuff == D("0.10")
     anchor_action = solo.enemy_actions["e0_ancora_postura"]
     assert anchor_action.target_mode == "self"
@@ -191,7 +191,7 @@ def test_altos_bastilha_elites_and_guardian_use_canonical_actions_and_phases():
     assert anchor_action.cooldown == 4 and anchor_action.max_uses_per_combat == 2
     assert solo.enemy_actions["e0_varredura_ponte"].target_mode == "all_opponents"
     forced = solo.enemy_actions["e0_redistribuicao_forcada"]
-    assert forced.prepared is True and forced.coefficient == D("1.80")
+    assert forced.prepared is True and forced.coefficient == D("1.47")
     assert forced.cooldown == 5 and forced.phase_ids == ("III",)
     assert [(trigger.hp_fraction_at_most, trigger.phase_id) for trigger in solo.phase_triggers] == [
         (D("0.70"), "II"),
