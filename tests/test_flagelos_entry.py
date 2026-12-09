@@ -145,7 +145,6 @@ async def test_world_events_lists_the_flagelo_and_opens_the_hub_without_one_acti
 
     events = await client.click(actor, "wev:hub")
     assert _labels(events) == [
-        "📅 Calendário",
         "🕳️ Ruptura do Véu",
         "🔥 Despertar dos Flagelos",
         "↩️ Retornar",

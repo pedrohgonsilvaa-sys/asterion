@@ -62,14 +62,14 @@ def test_scheduled_panel_matches_the_list_layout():
 def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
     screen = ui.render_events_menu()
     assert screen.text.startswith("🌌 <b>Eventos</b>\n\n<i>Há dias em que Asterion")
+    # Calendário saiu de Eventos e foi para o HUD principal.
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
-        ["📅 Calendário"],
         ["🕳️ Ruptura do Véu"],
         ["🔥 Despertar dos Flagelos"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _callbacks(screen) == ["wev:cal", "veu:hub", "flg:hub", "menu:back", "menu:back"]
+    assert _callbacks(screen) == ["veu:hub", "flg:hub", "menu:back", "menu:back"]
 
 
 CALENDAR_INTRO = (

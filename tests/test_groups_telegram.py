@@ -48,10 +48,10 @@ def test_menu_has_no_vinculos_entry_and_no_root_group_button():
     )
     screen = render_world(view)
     labels = {button.text for row in screen.keyboard.inline_keyboard for button in row}
-    # Vínculos saiu do produto; o Grupo segue independente e sem entrada nova inventada.
-    assert "🤝 Vínculos" not in labels
+    # Social (antiga Vínculos) voltou ao HUD; o Grupo segue independente, sem entrada própria.
+    assert "🤝 Social" in labels
+    assert "links:root" in _callbacks(screen)
     assert "Grupo" not in labels
-    assert "links:root" not in _callbacks(screen)
 
 
 def test_group_screens_have_only_compact_callbacks_and_named_back_paths():
