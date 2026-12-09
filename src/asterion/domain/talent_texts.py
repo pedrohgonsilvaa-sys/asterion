@@ -465,7 +465,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'janela de consumo 2 → 3T',
         (
             'Nem toda tensão precisa ser resolvida imediatamente. O Tecelão conserva uma '
-            'trama preparada sem perder seu controle. A Trama Encadeada fica pronta por 3 '
+            'trama preparada sem perder seu controle. A Trama fica pronta por 3 '
             'turnos, em vez de 2.'
         ),
     ),

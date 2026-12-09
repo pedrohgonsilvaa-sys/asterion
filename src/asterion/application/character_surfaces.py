@@ -98,6 +98,16 @@ class AttributesView:
 
 
 @dataclass(frozen=True, slots=True)
+class PassivesView:
+    """Leitura da tela Passivas: Raça, Classe e Caminho atual (só leitura)."""
+
+    race: str | None
+    character_class: str
+    selected_path: str | None
+    level: int
+
+
+@dataclass(frozen=True, slots=True)
 class ProfileView:
     name: str
     level: int
@@ -246,6 +256,19 @@ class CharacterSurfacesService:
                 xp=character.xp,
                 xp_required=level_xp(character.level) if character.level < 60 else 0,
                 crowns=character.crowns,
+            )
+
+    async def passives(self, actor_id: int) -> PassivesView | None:
+        """Read-only: sem transação de escrita e sem bloquear o personagem."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor_id)
+            if character is None:
+                return None
+            return PassivesView(
+                race=character.race,
+                character_class=character.character_class,
+                selected_path=character.selected_path,
+                level=character.level,
             )
 
     async def identity(self, actor_id: int) -> IdentityView | None:

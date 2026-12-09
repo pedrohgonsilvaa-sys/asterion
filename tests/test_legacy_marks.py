@@ -234,16 +234,27 @@ async def test_screens_follow_ui_decisions_33_3(database):
     service = LegacyMarksService(sessions, "ocaso")
     await _seed(database, 7501, legacy_level=1)
     view = await service.view(7501, now=NOW)
+    # Telas da spec 4.6: 5 Marcas por página, emoji próprio, ✅ ativa e ⏳ em breve.
     root = render_legacy_marks(view)
-    assert "Marcas Ativas · 0/5" in root.text and "Vagas livres · 1" in root.text
+    assert "<b>Vagas</b> · <code>0/1</code>" in root.text
+    assert "<b>Página</b> · <code>1/2</code>" in root.text
     labels = [row[0].text for row in root.keyboard.inline_keyboard]
-    assert "Bolsa Funda · Capacidade" in labels
-    assert "Chamado do Braseiro · Retorno · Em breve" in labels
+    assert labels[:5] == [
+        "🎒 Bolsa Funda",
+        "📦 Armazém Amplo",
+        "📮 Entregas Guardadas",
+        "🏪 Banca Extra",
+        "📣 Pregão Constante",
+    ]
+    second = render_legacy_marks(view, page=1)
+    second_labels = [row[0].text for row in second.keyboard.inline_keyboard]
+    assert "⏳ Chamado do Braseiro" in second_labels
 
     detail = render_legacy_mark_detail(view, "bolsa_funda")
-    assert "🚫 Marca Inativa" in detail.text
+    assert "<b>Status</b> · <code>Disponível</code>" in detail.text
     assert detail.keyboard.inline_keyboard[0][0].callback_data == "lmk:on:bolsa_funda"
     soon = render_legacy_mark_detail(view, "chamado_do_braseiro")
+    assert "<code>Em breve</code>" in soon.text
     assert all(
         not button.callback_data.startswith("lmk:on:")
         for row in soon.keyboard.inline_keyboard
@@ -252,11 +263,12 @@ async def test_screens_follow_ui_decisions_33_3(database):
 
     active = (await service.activate(7501, "bolsa_funda", now=NOW)).view
     detail = render_legacy_mark_detail(active, "bolsa_funda")
-    assert "✅ Marca Ativa" in detail.text and "Custo · 500 Coroas" in detail.text
+    assert "<b>Status</b> · <code>Ativa</code>" in detail.text
+    assert "<b>Remover</b> · <code>500 Coroas</code>" in detail.text
     assert detail.keyboard.inline_keyboard[0][0].callback_data == "lmk:off:bolsa_funda"
     confirm = render_legacy_mark_removal(active, "bolsa_funda")
-    assert f"Local · {REFUGE}" in confirm.text
+    assert f"<b>Local</b> · <code>{REFUGE}</code>" in confirm.text
     assert confirm.keyboard.inline_keyboard[0][0].callback_data == "lmk:offok:bolsa_funda"
-    assert "✅ Bolsa Funda · Capacidade" in [
+    assert "✅ Bolsa Funda" in [
         row[0].text for row in render_legacy_marks(active).keyboard.inline_keyboard
     ]

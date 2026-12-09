@@ -1,7 +1,7 @@
 """Menu de Personagem (Contrato Mestre de Telas UI v1.0.0 §6).
 
 Personagem é só menu: identidade padrão e as entradas do personagem. Ofícios e
-Caminho ficam no Refúgio do Ocaso; Legado só aparece quando aplicável.
+Caminho ficam no Refúgio do Ocaso; Legado e Passivas aparecem sempre.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
     VIGOR_FILL,
     XP_FILL,
-    back,
     bar,
     blocks,
     button,
+    home,
     identity,
     keyboard,
     mono,
@@ -31,20 +31,25 @@ LEGACY_LEVEL = 60
 # Equipamentos/Inventário, Artes/Talentos, Doutrinas/Perfil e Cosméticos/Feitos.
 # Especificação consolidada 2026-11-26, Parte IV §8: não existe mais tela Perfil;
 # a entrada abre direto a História.
+# Spec Recursos de Classe e Menu Passivas, 4.1: ordem fixa, em pares; Legado e Passivas
+# aparecem sempre (Legado deixou de depender do Nv.60 ou de um Legado já feito).
+LEGACY_BUTTON = ("🏛️ Legado", "legacy:root")
 CHARACTER_BUTTONS = (
     ("⚔️ Equipamentos", "eq:r"),
     ("💼 Inventário", "inventory:root"),
     ("🧿 Artes", "character:arts"),
     ("🌳 Talentos", "character:talents"),
+    LEGACY_BUTTON,
     ("🗂️ Doutrinas", "character:doctrines"),
-    ("📖 História", "character:profile"),
+    ("📜 Passivas", "character:passives"),
     ("🎨 Cosméticos", "character:cosmetics"),
+    ("📖 História", "character:profile"),
     ("🏆 Feitos", "kb:a"),
 )
-LEGACY_BUTTON = ("🏛️ Legado", "legacy:root")
 
 
 def legacy_applies(view: IdentityView | None) -> bool:
+    """Elegibilidade ao Legado (Nv.60 ou Legado já feito); não esconde mais o botão."""
     return view is not None and (view.legacy_level > 0 or view.level >= LEGACY_LEVEL)
 
 
@@ -113,5 +118,4 @@ def render_character(
             )
         )  # fmt: skip
     rows = pairs([button(label, callback) for label, callback in CHARACTER_BUTTONS])
-    legacy = [button(*LEGACY_BUTTON)] if legacy_applies(view) else []
-    return Screen(blocks(*parts), "character", keyboard(*rows, legacy, back("menu:back")), "HTML")
+    return Screen(blocks(*parts), "character", keyboard(*rows, home()), "HTML")

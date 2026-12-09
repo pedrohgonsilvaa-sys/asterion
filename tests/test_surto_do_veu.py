@@ -155,7 +155,7 @@ def test_surto_resolves_one_145_percent_direct_attack_then_generates_its_origin(
     hud = render_combat(view).text
     assert "🪄 1 (2)" in hud
     assert "recebeu <b>Trama</b> por 2 turnos." in hud
-    assert "Trama Encadeada gerada" not in hud  # linha única, sem anotação duplicada
+    assert "Trama gerada" not in hud  # linha única, sem anotação duplicada
 
     restored = decode(encode(result), result.id, result.ruleset, result.version)
     assert restored.fighters["player"].path_state["trama_state"] == trama
@@ -434,7 +434,8 @@ async def test_surto_level_gate_three_slots_persistence_and_ui(database):
     assert "1 Inimigo" in plain(detail.text)
     assert "3 Rodadas" in plain(detail.text)
     assert "Requisito de arma" not in plain(detail.text)
-    assert "Trama Encadeada" in plain(detail.text)
+    assert "Gera Trama, ou consome uma Trama ativa: +10%" in plain(detail.text)
+    assert "prepara ou consome a janela" not in plain(detail.text)
 
     await service.equip_art(actor, 1, FIO)
     await service.equip_art(actor, 2, TECELAO_ART_IDS["chama_tecida"])

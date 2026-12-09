@@ -13,7 +13,14 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - **Já aprovado:** Brecha do Errante (Opção A), Urdidura, menu 📜 Passivas, ordem dos botões do Personagem, Brecha no combate, regra de ordem das linhas (Dano/Bônus → Duração → restante).
 - **Aprovado em 2026-12-09** (`docs/DECISIONS.md`, D-PEND-01 a 03): 4.5 Legado (6 descrições), 4.6 Marcas de Legado, e o Caminho liberado no **Nível 10**.
 - **Registrado em `SOURCE_AUTHORITY.md`** (sincronização 2026-12-09): a Brecha substitui o GDD v1.6.0 §56.3 e §56.8.
-- **Falta:** o `narrative-designer` escreve as 3 variantes dos textos; depois o `programmer` implementa. Próximo passo: abrir conversa nova para isso.
+- **Implementado em 2026-12-09 (sem commit ainda):** Brecha, Urdidura, menu 📜 Passivas, botões do Personagem, telas de Legado e Marcas de Legado. Ruff passou e 430 testes dos arquivos afetados passaram em Postgres 16 (suíte completa não rodada). Textos em `docs/specs/ASTERION_TEXTOS_PASSIVAS_LEGADO_v0.1.0_VARIANTES.md`.
+- **Decisões do autor (2026-12-09):** botão de voltar é `↩️ Retornar` (não `⬅️ Voltar`); o balanceamento de Coroas do Legado e das Marcas precisa ser revisto com o código novo (ver abaixo); Retaliação do Sentinela vai para o game-designer.
+- **Falta:**
+  - **Coroas:** o código cobra Legado 0 / 125 / 250 / 500 / 1.000 e remoção de Marca 500; a spec mostrava 10.000 e 5.000 como exemplo. Rever com o `systems-designer` junto com a Escala Final (item 2). Não mudar número sem aprovação.
+  - **Retaliação:** feito em 2026-12-09 pela Opção 1 (só texto, sem número novo) de `docs/specs/ASTERION_SPEC_RETALIACAO_PASSIVAS_v0.1.0_PARA_APROVACAO.md`. Aberto (L5): a Barreira de Fortaleza do Bastião é 4% (GDD) ou 4,4% (código)? A tela não mostra esse número até o autor decidir.
+  - **Raças:** decidir se a tela usa o texto técnico do catálogo (hoje) ou o narrativo (o `narrative-designer` escreve as 5).
+  - **Regra 4.0 (ordem Dano → Duração → restante):** só a tela Passivas segue; Artes e Talentos não têm linha própria de Duração. Decidir se cria essa linha.
+  - Smoke test no Telegram real e commit.
 
 ## 1. Rever as Marcas de Legado
 

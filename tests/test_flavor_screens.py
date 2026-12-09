@@ -75,10 +75,11 @@ SPEC_SCREENS = {
     "artes": lambda: render_art_root(_art_view()),
     # Hub de Edran: ASTERION_OFICIOS_FLUXO_COMPLETO.md, sem linha de Flavor.
     "oficios": lambda: render_profession_home(_profession_view()),
+    # Legado (spec Recursos de Classe 4.5): descrição própria em itálico, sem Flavor.
+    "legado": lambda: render_legacy(_legacy_view()),
 }
 
 SYSTEM_SCREENS = {
-    "legado": lambda: render_legacy(_legacy_view()),
     "calendario": lambda: render_calendar(_chronicle_view(Phase.UNSCHEDULED, None), CALENDAR_NOW),
 }
 

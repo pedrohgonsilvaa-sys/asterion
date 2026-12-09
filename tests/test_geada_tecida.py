@@ -342,7 +342,8 @@ async def test_geada_level_gate_and_active_configuration_persist_without_weapon_
     assert "AGI" in plain(screen.text) and "15%" in plain(screen.text)
     assert "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)
-    assert "Trama Encadeada" in plain(screen.text)
+    assert "Gera Trama, ou consome uma Trama ativa: +10%" in plain(screen.text)
+    assert "Trama Encadeada" not in plain(screen.text)
 
     mutation = await service.equip_art(actor, 1, GEADA)
     assert mutation is not None and mutation.changed

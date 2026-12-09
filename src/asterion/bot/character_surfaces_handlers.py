@@ -39,6 +39,7 @@ from asterion.bot.character_surfaces_ui import (
 )
 from asterion.bot.character_ui import render_character
 from asterion.bot.creation_handlers import present
+from asterion.bot.passives_ui import render_passives
 from asterion.bot.text_prompt import (
     PROMPTS,
     HasPrompt,
@@ -176,6 +177,17 @@ def character_surfaces_router(
             view = await service.identity(query.from_user.id)
             stats = await service.attributes(query.from_user.id)
             await present(query.message, render_character(view, stats), images, edit=True)
+
+    @router.callback_query(F.data == "character:passives")
+    async def open_passives(query: CallbackQuery) -> None:
+        """📜 Passivas: só leitura (nada é gravado ao abrir a tela)."""
+        view = await service.passives(query.from_user.id)
+        if view is None:
+            await query.answer("Personagem indisponível.", show_alert=True)
+            return
+        await query.answer()
+        if isinstance(query.message, Message):
+            await present(query.message, render_passives(view), images, edit=True)
 
     @router.callback_query(F.data == "character:attributes")
     async def open_attributes(query: CallbackQuery) -> None:

@@ -14,9 +14,21 @@ from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import (
     ACTIVE_ART_IDS_BY_CLASS,
     ORACULO_ART_IDS,
-    TECELAO_ART_IDS,
     active_art_definition,
     weapon_requirement_label,
+)
+from asterion.domain.class_resources import (
+    CLASS_RESOURCES,
+    LUMINAR_BONUS_BASE,
+    LUMINAR_BONUS_MAJOR,
+    LUMINAR_BONUS_MINOR,
+    PRESSAGIO_BONUS_AGOUREIRO,
+    PRESSAGIO_BONUS_BASE,
+    TRAMA_BONUS_BASE,
+    TRAMA_BONUS_MAJOR,
+    TRAMA_BONUS_MINOR,
+    URDIDURA_LABEL,
+    signed_percent,
 )
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.path_arts import (
@@ -294,6 +306,109 @@ def _percent(value) -> str:
     return format((value * 100).normalize(), "f")
 
 
+def _action_has_support(action) -> bool:
+    return bool(
+        action.heal_coefficient
+        or action.self_barrier_coefficient
+        or action.self_barrier_hp_fraction
+        or action.target_barrier_coefficient
+    )
+
+
+def _action_applies_negative(action) -> bool:
+    """Arte que aplica DoT ou Debuff normal (gera Brecha ou Presságio Ofensivo)."""
+    return bool(
+        action.native_dot_kind
+        or action.attack_debuff
+        or any(effect.kind == "debuff" for effect in action.target_effects)
+    )
+
+
+def _trama_bonus_label(selected_path: str | None, component: str) -> str:
+    if selected_path == "conjurador":
+        value = TRAMA_BONUS_MAJOR if component == "damage" else TRAMA_BONUS_MINOR
+    elif selected_path == "runico":
+        value = TRAMA_BONUS_MINOR if component == "damage" else TRAMA_BONUS_MAJOR
+    else:
+        value = TRAMA_BONUS_BASE
+    return signed_percent(value)
+
+
+def _luminar_bonus_label(selected_path: str | None, kind: str) -> str:
+    if selected_path == "guardiao":
+        value = LUMINAR_BONUS_MAJOR if kind == "fulgor" else LUMINAR_BONUS_MINOR
+    elif selected_path == "inquisidor":
+        value = LUMINAR_BONUS_MINOR if kind == "fulgor" else LUMINAR_BONUS_MAJOR
+    else:
+        value = LUMINAR_BONUS_BASE
+    return signed_percent(value)
+
+
+def _art_resource_line(action, character_class: str, selected_path: str | None) -> str | None:
+    """Linha única de Recurso de Classe da Arte: o que ela gera e o que consome.
+
+    Os números vêm das constantes de ``class_resources`` (as mesmas do combate).
+    O bônus mostrado é o do Caminho atual do personagem (sem Caminho, o base).
+    """
+    direct = bool(action.coefficient)
+    support = _action_has_support(action)
+    if character_class == "tecelao":
+        if not (direct or support):
+            return None
+        component = "damage" if direct else "healing" if action.heal_coefficient else "barrier"
+        chain_key = action.consumes_chain or action.prepares_chain
+        name = URDIDURA_LABEL if chain_key == "trama_encadeada" else "Trama"
+        bonus = _trama_bonus_label(selected_path, component)
+        return f"🪄 Recurso · Gera {name}, ou consome uma {name} ativa: {bonus}"
+    if character_class == "errante":
+        generates = _action_applies_negative(action)
+        if not (generates or direct):
+            return None
+        bonus = CLASS_RESOURCES["errante"].bonus_for(selected_path).split(" (")[0]
+        if generates and direct:
+            text = f"Gera Brecha no alvo, ou consome uma Brecha ativa: {bonus}"
+        elif generates:
+            text = "Gera Brecha no alvo"
+        else:
+            text = f"Consome Brecha ativa: {bonus}"
+        return f"🔪 Recurso · {text}"
+    if character_class == "luminar":
+        if direct and not support:
+            bonus = _luminar_bonus_label(selected_path, "julgamento")
+            return f"☀️ Recurso · Gera Fulgor, ou consome um Julgamento ativo: {bonus}"
+        if support and not direct:
+            bonus = _luminar_bonus_label(selected_path, "fulgor")
+            return f"☀️ Recurso · Gera Julgamento, ou consome um Fulgor ativo: {bonus}"
+        return None
+    if character_class == "oraculo":
+        pieces: list[str] = []
+        if _action_applies_negative(action):
+            pieces.append("Gera Presságio Ofensivo")
+        if (
+            action.self_barrier_coefficient
+            or action.target_barrier_coefficient
+            or any(effect.kind == "buff" for effect in action.target_effects)
+        ):
+            pieces.append("Gera Presságio Defensivo")
+        if direct:
+            offensive = (
+                PRESSAGIO_BONUS_AGOUREIRO
+                if selected_path == "agoureiro"
+                else PRESSAGIO_BONUS_BASE
+            )
+            pieces.append(f"Consome Presságio Ofensivo no alvo: {signed_percent(offensive)}")
+        if support:
+            pieces.append(
+                f"Consome Presságio Defensivo: {signed_percent(PRESSAGIO_BONUS_BASE)}"
+            )
+        return f"🔮 Recurso · {'; '.join(pieces)}" if pieces else None
+    if character_class == "vigia":
+        return "🎯 Recurso · Gera Mira no alvo" if direct else None
+    if character_class == "sentinela":
+        return "🗡️ Recurso · Consome Retaliação ativa" if direct else None
+    return None
+
+
 def _effect_lines(effects) -> list[str]:
     labels = {
         "attack": "ATQ",
@@ -498,9 +613,7 @@ def _art_mechanics_lines(action) -> list[str]:
             "a magnitude de Debuffs recebidos."
         )
     chain_key = action.consumes_chain or action.prepares_chain
-    if chain_key == "trama_encadeada" or action.id in TECELAO_ART_IDS.values():
-        lines.append("✨ Trama Encadeada · prepara ou consome a janela")
-    elif chain_key == CARRASCO_MARCA_DA_MORTE_CHAIN:
+    if chain_key == CARRASCO_MARCA_DA_MORTE_CHAIN:
         lines.append(
             "☠️ Marca da Morte · próxima Arte direta do Carrasco recebe +12% em 2T"
         )
@@ -687,7 +800,15 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     parts = [f"{_art_emoji(action)} <b>{escape(action.name)}</b>"]
     if description := _art_description(art_id):
         parts.append(f"<i>{escape(description)}</i>")
-    parts.append("\n".join(_field_html(line) for line in _art_mechanics_lines(action)))
+    mechanics = _art_mechanics_lines(action)
+    resource_line = (
+        _art_resource_line(action, view.character_class, view.selected_path)
+        if art_id not in ART_OMEN_LINES
+        else None
+    )
+    if resource_line:
+        mechanics.append(resource_line)
+    parts.append("\n".join(_field_html(line) for line in mechanics))
     if omen := ART_OMEN_LINES.get(art_id):
         parts.append("\n".join(escape(line) for line in omen))
     unlocked = art_id in view.available_art_ids
