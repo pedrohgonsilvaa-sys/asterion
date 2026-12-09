@@ -460,7 +460,7 @@ Para as Aparências produzidas durante a frente de Terras do Ocaso:
 | Fundo de Classe | OK / Fraco / Falha |
 | Pose | OK / Repetitiva / Falha |
 | Arma/foco | OK / Corrigir / Falha |
-| Pixel art | OK / Lisa demais / Ruído |
+| Estilo 2D ilustrado | OK / Liso demais / Ruído |
 | Spoiler | OK / Falha |
 | Arquivo final | caminho/nome |
 

@@ -81,6 +81,19 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - Ainda não verificado: se o jogador consegue escolher esses Locais nos níveis abaixo do mínimo (regras de acesso por região).
 - Depois de criadas, rodar de novo o levantamento de pools vazios.
 
+## 9. Equilíbrio de combate: pendências depois do §2.3 (PR #296)
+
+Contexto: o inimigo das Terras do Ocaso passou a sair pelo §2.3 (`clamp(referência + k, unlock, max)`). Medição de ataque básico, Comum Nv.1, kit do §3.3: 46% de morte, contra 41% do doc. Ver `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md`.
+
+- **Dano de 20 por golpe do trace original, não explicado.** Pela fórmula (`domain/combat_math.py:319-342`), o Cão Nv.3 com ATQ 16 contra DEF 9 dá cerca de 8. Em outro teste, o primeiro golpe tirou 3. Falta um log de combate completo que feche a conta (fórmula, mitigação, bloqueio, Postura de Ferro).
+- **Medir com Artes, defesa e consumíveis.** A medição atual é só de ataque básico, e com Artes a morte na Estrada ficou perto de 30%. Falta uma medição com o jogo real (Artes, Defender, Poção).
+- **Raça do personagem de teste.** Os testes usam Remanescente (+1,5% em tudo). O §3.3 pede raça neutra. Pequena diferença, mas a medição não está exatamente no protocolo do doc.
+- **Derrota com zero ações não existe no Desbravar.** `road.py` passa `player_first=True`, então o jogador sempre age primeiro. O teste `test_opening_defeat...` foi reescrito para jogar até a derrota. Decidir se o desenho quer ou não uma abertura do inimigo.
+- **Locais sem criatura no alcance.** Hoje o pool vazio cai nas criaturas de menor `unlock_level` do Local (sem mensagem, conforme pedido). Ver a seção 8 para a lista e a criação das criaturas.
+- **Acesso aos Locais abaixo do nível mínimo.** Não verificado se o jogador consegue escolher um Local onde o pool está vazio no nível dele (Explorar revela Locais "sem verificar nível", `SOURCE_AUTHORITY.md:193`).
+- **Testes de telemetria com criatura fixa.** A fixture fixa o Cão e o nível k=0 para o desfecho ser previsível. Isso precisa ser revisto se a medição de telemetria virar um critério de balanceamento.
+- **Lint do repositório.** `ruff check` aponta 51 erros, quase todos antigos (`UP038`, `I001`), fora dos arquivos desta mudança. Limpar em um PR separado.
+
 ---
 
 **Ordem sugerida:** 0 → 2 → 4 → 3 → 1 → 5. A escala de números (2) vem antes de criaturas e equipamentos, porque eles dependem dela. O autor decide a ordem final.
