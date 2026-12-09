@@ -39,7 +39,6 @@ from asterion.domain.chronicle import (
     CHAPTERS_BY_NUMBER,
     CHRONICLE_COSMETICS_BY_ID,
     CHRONICLE_ID,
-    ENTRY_GATE_QUEST,
     FINAL_PHASE_OBJECTIVES,
     OBJECTIVES_BY_ID,
     PREMIUM_TRACK,
@@ -128,9 +127,10 @@ async def load_cycle(
 
 
 async def completed_quests(session: AsyncSession, character_id: UUID) -> set[str]:
-    # Missões removidas (decisão do autor 2026-12-02): só a porta de entrada da
-    # Crônica fica aberta; as camadas ligadas a missões ficam fechadas até nova decisão.
-    return {ENTRY_GATE_QUEST}
+    # Missões removidas (decisão do autor 2026-12-02): nenhuma missão concluída existe.
+    # As camadas ligadas a missões (domain/chronicle.py LAYER_QUESTS) ficam fechadas.
+    # A entrada da Crônica não depende de missão (decisão do autor 2026-12-09).
+    return set()
 
 
 async def pass_open(session: AsyncSession, server_id: str, now: datetime) -> bool:
@@ -278,9 +278,7 @@ def _objective_points(objective_id: str) -> tuple[int, int]:
 
 
 async def _participates(session, character: Character, calendar: Calendar, now, started_at):
-    if not calendar.playable(now, started_at):
-        return False
-    return ENTRY_GATE_QUEST in await completed_quests(session, character.id)
+    return calendar.playable(now, started_at)
 
 
 async def record_objective(
@@ -1330,7 +1328,7 @@ class ChronicleService:
             phase,
             calendar,
             opened,
-            ENTRY_GATE_QUEST in quests,
+            True,
             tuple(chapters),
             points,
             milestones_reached(points),

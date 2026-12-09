@@ -23,7 +23,7 @@ from asterion.application.combat_configuration_guard import (
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.combat_names import combat_display_name
-from asterion.application.contracts import record_hunt_victory, record_material_gain
+from asterion.application.contracts import count_defeated, record_hunt_victory
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -2168,7 +2168,11 @@ class RoadService:
                     if context is not None:
                         # Contratos Regionais §6.1: only a solo manual hunt victory counts.
                         await record_hunt_victory(
-                            s, c, local_id=context.local_id, action_started_at=context.started_at
+                            s,
+                            c,
+                            local_id=context.local_id,
+                            action_started_at=context.started_at,
+                            kills=count_defeated(updated.fighters),
                         )
                     return await self._hunt_victory_view(s, c, activity)
                 else:
@@ -2189,6 +2193,7 @@ class RoadService:
                                 c,
                                 local_id=context.local_id,
                                 action_started_at=context.started_at,
+                                kills=count_defeated(updated.fighters),
                             )
                     return (
                         await self._attempt_view(s, c, attempt)
@@ -7550,7 +7555,6 @@ class RoadService:
             is not None
         ):
             return
-        await record_material_gain(s, c, material_id, quantity, source_key)
         remaining = await self._deliver_material_to_inventory(s, c, material_id, quantity, bound)
         if remaining:
             await self._pending(
