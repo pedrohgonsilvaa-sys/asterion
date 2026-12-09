@@ -31,6 +31,7 @@ from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.expedition_handlers import deliver_expedition_notices
 from asterion.bot.flagelo_handlers import register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
+from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.ops_alerts import AlertThresholds, OpsAlerter, check_and_alert
 from asterion.bot.pvp_ui import render_pvp
@@ -234,6 +235,21 @@ def build_round_scheduler() -> AsyncIOScheduler:
                 SessionFactory, settings.server_id, notices, "guild"
             )
             await deliver_expedition_notices(outbox, allowed)
+
+    async def run_legacy_mark_notices() -> None:
+        if settings.telegram_bot_enabled and settings.telegram_bot_token:
+            await enqueue_legacy_mark_notices(outbox, SessionFactory, settings.server_id)
+
+    # Marcas de Legado: Vigia do Vigor, Lembrete de Recargas e Mensageiro (via Outbox).
+    scheduler.add_job(
+        run_legacy_mark_notices,
+        "interval",
+        seconds=60,
+        id="legacy-mark-notices",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
 
     # Cycle openings, idle Provações, the grace period and paying finished cycles.
     # Frozen rosters, closed stages and paying finished Expedições.
