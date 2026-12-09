@@ -54,7 +54,7 @@ async def _play_to_end(service, actor, view, limit=100):
 
 
 async def _kit(database, actor):
-    """Kit inicial da criacao (arma, armadura, Arte no slot 1): o personagem real comeca equipado."""
+    """Kit inicial da criacao (arma, armadura, Arte no slot 1): o personagem comeca equipado."""
     _, sessions = database
     async with sessions.begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
