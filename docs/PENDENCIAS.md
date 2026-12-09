@@ -25,7 +25,7 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 
 ## 2. Balanceamento geral e números
 
-- **Status: Escala FINAL v1.0.0 aprovada 2026-12-05; falta implementar.** Documentos: `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` e `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.2.0_FINAL.md` (Baseline Numérica v2.0, registrada em `SOURCE_AUTHORITY.md`). Os documentos `PARA_APROVACAO` abaixo ficam como histórico.
+- **Status: Escala FINAL v1.0.0 aprovada 2026-12-05; implementada no `main` (PRs #288, #289, #290; commit `06182aa` e seguintes). Falta: testes da escala (em verificação), arredondamentos residuais (`round_10` sem uso em `economy.py`), e os itens abertos da seção 7 da escala (Poção nas Regiões 5–6, remedir Flagelos/Arena/Crônica).** Documentos: `docs/balance/ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md` e `docs/specs/ASTERION_SPEC_PENALIDADE_MORTE_PVE_v0.2.0_FINAL.md` (Baseline Numérica v2.0, registrada em `SOURCE_AUTHORITY.md`). Os documentos `PARA_APROVACAO` abaixo ficam como histórico.
 - O autor acha os números **muito altos no nível 1**. Quer uma escala melhor do Nv.1 ao Nv.60.
 - Cobre atributos, dano, HP, XP, Coroas e custos.
 - **Decisões 2026-12-04:** teto de ~1.000 em tudo; número quebrado sempre arredonda para cima; dificuldade Souls (Comum do mesmo nível, só com ataque básico, mata ~1 em 3 vezes); morte em PvE (Caçada em Grupo incluída) perde o XP do nível atual, recuperável vencendo o próximo combate PvE. O Beta será zerado, mas a migration deve recalcular os personagens atuais para os testadores já sentirem a diferença.

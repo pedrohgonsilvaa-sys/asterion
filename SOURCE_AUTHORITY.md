@@ -274,11 +274,19 @@ As Fontes abaixo complementam as autoridades estrutural, regional e de Visual/UI
 
 A v1.2 substitui a v1.1. Preserva a Lore consolidada e atualiza o fundamento fisiológico das cinco Raças para anatomia racial v2.0, mantendo nomes, mecânicas, compatibilidade biológica e núcleos narrativos. Quando um fato já estiver definido em Fonte Mestra ou Regional vigente, essas Fontes superiores prevalecem.
 
-### Direção visual especializada — personagens humanoides
+### Autoridade visual vigente (direção, produção e Aparências)
 
-**Arquivo vigente:** `ASTERION_BIBLIA_VISUAL_PERSONAGENS_RACAS_CLASSES_E_NPCS_v2.0.md`
+**Arquivo vigente:** `ASTERION_AUTORIDADE_VISUAL_E_PRODUCAO_v6_4_11.docx` (v6.4.11, revisão de 2026-11-10). Define direção de arte (dark fantasy 2D ilustrado, contorno fino de nanquim, cores chapadas; pixel art aposentada), luz, câmera, paletas, Locais regionais, classes de imagem e área segura, Aparências regionais e assinatura de Classe. Substitui a v6.4.8 e anteriores.
 
-A v2.0 substitui a v1.5 para toda produção/refação futura. Mantém Classes, Caminhos, NPCs e identidade individual, mas torna as cinco Raças imediatamente distinguíveis por anatomia/silhueta e atualiza as dez identidades canônicas das duas primeiras Regiões para a nova fisiologia.
+### Guia de produção no Midjourney
+
+**Arquivo vigente:** `ASTERION_GUIA_MIDJOURNEY_v1.2.0.md` (2026-11-18). Como gerar as imagens: estilo travado com a ANC-01, parâmetros, modelos de prompt, matriz de armas por Classe. Substitui o v1.1.0. (A tabela §0.1 da Autoridade ainda cita o v1.1.0.)
+
+### Direção visual — personagens, Raças, Classes e NPCs
+
+**Arquivo vigente:** Autoridade Visual e de Produção v6.4.11, §7 (Raças e NPCs), §7.1 (Aparências regionais) e §8 (assinatura de Classe). A Bíblia Visual de Personagens v2.0 foi aposentada por ela.
+
+A anatomia racial v2.0 continua obrigatória e vem da Bíblia Canônica §2 e §2.1.
 
 ### Direção visual especializada — Aparência Errante das Cinzas
 
@@ -286,23 +294,23 @@ A v2.0 substitui a v1.5 para toda produção/refação futura. Mantém Classes, 
 
 A v1.3 é a autoridade visual específica da Aparência regional **Errante das Cinzas**. Define identidade de coleção, variação de poses/olhares, famílias de armamento permitidas no escopo cosmético, materiais, fundos e QA do lote de 60 assets. Em seu escopo, prevalece sobre instruções genéricas da Matriz de Produção quando houver divergência, sem criar ou alterar mecânica, proficiência, inventário, Classe, Raça ou conteúdo regional.
 
-### Direção visual especializada — criaturas e biomas
+### Direção visual — criaturas (Bestiário Canônico Visual)
 
-**Arquivo vigente:** `ASTERION_BESTIARIO_VISUAL_E_BIOMAS_v1.1.md`
+**Arquivo vigente:** Bestiário Canônico Visual v2.1.3, conforme a Autoridade v6.4.11 §0.1. Esse arquivo não está no repositório. O `ASTERION_BESTIARIO_VISUAL_E_BIOMAS_v1.1.md` foi aposentado.
 
 Define ecologia visual, anatomia, silhueta, materiais, escala, habitats, Variantes, Elites, criaturas de Masmorra e Chefes. Nas Regiões 1–2, mecânica e conteúdo continuam pertencendo às Fontes Regionais FINAL.
 
 A v1.1 substitui a v1.0 para produção futura e acrescenta o dossiê visual canônico do **Guardião do Último Rastro**, preservando ambiguidade de identidade/origem e diferenciação obrigatória de Peregrino Calcinado, Custódio Sem Rosto, Guardião das Lápides, O Sem-Nome e Vigia Partido.
 
-### Direção visual especializada — ambientes
+### Direção visual — ambientes
 
-**Arquivo:** `ASTERION_AMBIENTES_LOCAIS_E_MASMORRAS_v1.0.md`
+**Arquivo:** Autoridade Visual e de Produção v6.4.11, §5 (paletas e Locais regionais). O `ASTERION_AMBIENTES_LOCAIS_E_MASMORRAS_v1.0.md` foi aposentado.
 
 Define identidade ambiental, arquitetura, materiais, função histórica, Locais, hubs, clímax, Masmorras, progressão visual e limites de spoiler.
 
 ### Especificação técnica de geração
 
-**Arquivo:** `ASTERION_BIBLIA_TECNICA_DE_GERACAO_DE_IMAGENS_v1.1.md`
+**Arquivo:** instrução de geração no `ASTERION_GUIA_MIDJOURNEY_v1.2.0.md` (Autoridade §12). A Bíblia Técnica de Geração v1.1 não define mais o estilo: exige pixel art, aposentada pela Autoridade §1.3.
 
 Define **como renderizar** o conteúdo já autorizado: canvas, proporção, pixel art, materiais, anatomia técnica, integridade de armas/focos, estados de pose, transparência, pós-processamento, nomenclatura e QA. Não cria Lore nem substitui as Bíblias especializadas.
 
@@ -312,11 +320,9 @@ Define **como renderizar** o conteúdo já autorizado: canvas, proporção, pixe
 
 Documento de produção, não Fonte de cânone. A v2.0 substitui a v1.3 e refaz as 10 âncoras raciais para anatomia v2.0, mantendo as 60 combinações Raça × Classe, armas, poses e fundos como estrutura operacional. Qualquer linha que conflite com Fonte autoritativa deve ser corrigida na Matriz, nunca na Fonte superior.
 
-### Padrão global de Aparências temáticas
+### Padrão global de Aparências temáticas (aposentado)
 
-**Arquivo vigente:** `ASTERION_PADRAO_GLOBAL_SKINS_TEMATICAS_v1.1.md`
-
-A v1.1 substitui a v1.0 e torna a anatomia racial v2.0 obrigatória em todas as Aparências temáticas.
+**Arquivo:** `ASTERION_PADRAO_GLOBAL_SKINS_TEMATICAS_v1.1.md`. Aposentado pela Autoridade Visual e de Produção v6.4.11 (§0.1). As Aparências seguem a Autoridade §7.1 e §8, e a anatomia racial v2.0 continua obrigatória.
 
 ### Direção visual especializada — Aparência Sobrevivente dos Vales
 
