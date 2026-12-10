@@ -24,6 +24,8 @@ from uuid import NAMESPACE_URL, uuid5
 
 sys.path.insert(0, r"C:\dev\asterion\src")
 
+import os  # noqa: E402
+
 from asterion.domain.armor_proficiency import (  # noqa: E402
     STARTING_ARMOR_CLASS,
     STARTING_ARMOR_REGION,
@@ -45,8 +47,6 @@ from asterion.domain.equipment_stats import (  # noqa: E402
 from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templates  # noqa: E402
 from asterion.domain.road import CREATURE_CATALOG, create_road_combat, materialize_equipment  # noqa: E402
 from asterion.domain.weapon_proficiency import STARTING_WEAPON_TYPE_IDS  # noqa: E402
-
-import os  # noqa: E402
 
 RACE = os.environ.get("SIM_RACE", "velado")  # "velado" = sem bonus racial
 KIT_MODE = os.environ.get("SIM_KIT", "full")  # full | weapon | none
