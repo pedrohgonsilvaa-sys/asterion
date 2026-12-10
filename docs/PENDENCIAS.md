@@ -79,6 +79,7 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
   - Confins: Fraturas do Limiar (52; até o 51), No Central (55; até o 54).
 - Ainda não verificado: se o jogador consegue escolher esses Locais nos níveis abaixo do mínimo (regras de acesso por região).
 - Depois de criadas, rodar de novo o levantamento de pools vazios.
+- **Status (2026-12-10):** as 10 criaturas dos Locais vazios foram implementadas (commit e93f588). Posto de Nareth segue sem criatura. Os nomes foram confirmados pelo autor. Lebre de Marco Torto e Aferidor Solto usam o kit da Sanguessuga de Turfa com materiais de Nareth.
 
 ## 9. Equilíbrio de combate: pendências depois do §2.3 (PR #296)
 
