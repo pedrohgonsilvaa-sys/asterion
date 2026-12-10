@@ -13,7 +13,7 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 - **Já aprovado:** Brecha do Errante (Opção A), Urdidura, menu 📜 Passivas, ordem dos botões do Personagem, Brecha no combate, regra de ordem das linhas (Dano/Bônus → Duração → restante).
 - **Aprovado em 2026-12-09** (`docs/DECISIONS.md`, D-PEND-01 a 03): 4.5 Legado (6 descrições), 4.6 Marcas de Legado, e o Caminho liberado no **Nível 10**.
 - **Registrado em `SOURCE_AUTHORITY.md`** (sincronização 2026-12-09): a Brecha substitui o GDD v1.6.0 §56.3 e §56.8.
-- **Implementado em 2026-12-09 (sem commit ainda):** Brecha, Urdidura, menu 📜 Passivas, botões do Personagem, telas de Legado e Marcas de Legado. Ruff passou e 430 testes dos arquivos afetados passaram em Postgres 16 (suíte completa não rodada). Textos em `docs/specs/ASTERION_TEXTOS_PASSIVAS_LEGADO_v0.1.0_VARIANTES.md`.
+- **Mergeado em `main` em 2026-12-09 (PR #298, commit `7818644`), junto com o balanceamento:** Brecha, Urdidura, menu 📜 Passivas, botões do Personagem, telas de Legado e Marcas de Legado. Ruff passou e 430 testes dos arquivos afetados passaram em Postgres 16 (suíte completa não rodada). Textos em `docs/specs/ASTERION_TEXTOS_PASSIVAS_LEGADO_v0.1.0_VARIANTES.md`.
 - **Decisões do autor (2026-12-09):** botão de voltar é `↩️ Retornar` (não `⬅️ Voltar`); o balanceamento de Coroas do Legado e das Marcas precisa ser revisto com o código novo (ver abaixo); Retaliação do Sentinela vai para o game-designer.
 - **Falta:**
   - **Coroas:** o código cobra Legado 0 / 125 / 250 / 500 / 1.000 e remoção de Marca 500; a spec mostrava 10.000 e 5.000 como exemplo. Rever com o `systems-designer` junto com a Escala Final (item 2). Não mudar número sem aprovação.
@@ -49,9 +49,8 @@ Atualize o status quando um item começar ou terminar. Itens marcados com ✅ po
 
 ## 5. Refazer missões e contratos
 
-- Missões principais.
-- Missões secundárias.
-- Contratos.
+- **Missões principais e secundárias: FEITO.** Removidas do código no commit `9676cc5` (P1–P36 e S1–S36, com telas, handlers, catálogos e testes). O Prólogo, os Locais, as Masmorras e os Chefes continuam.
+- **Contratos: a verificar.** Mudaram em `b08671c` (caça diária por região) e `74c5d7c`. Falta auditar se estão de acordo com a fonte, antes de dar o item como feito.
 
 ## 6. Caçada em Grupo e sistema social de grupo (PT)
 
@@ -92,7 +91,7 @@ Contexto: o inimigo das Terras do Ocaso passou a sair pelo §2.3 (`clamp(referê
 - **Locais sem criatura no alcance.** Hoje o pool vazio cai nas criaturas de menor `unlock_level` do Local (sem mensagem, conforme pedido). Ver a seção 8 para a lista e a criação das criaturas.
 - **Acesso aos Locais abaixo do nível mínimo.** Não verificado se o jogador consegue escolher um Local onde o pool está vazio no nível dele (Explorar revela Locais "sem verificar nível", `SOURCE_AUTHORITY.md:193`).
 - **Testes de telemetria com criatura fixa.** A fixture fixa o Cão e o nível k=0 para o desfecho ser previsível. Isso precisa ser revisto se a medição de telemetria virar um critério de balanceamento.
-- **Lint do repositório.** `ruff check` aponta 51 erros, quase todos antigos (`UP038`, `I001`), fora dos arquivos desta mudança. Limpar em um PR separado.
+- **Lint do repositório: resolvido no escopo do CI.** `ruff check src tests` passa (conferido em 2026-12-09). O `ruff check .` da pasta inteira ainda acusa 4500 erros, mas quase tudo está em arquivos fora do Git (ZIPs, `claude-home/`, `projeto-claude/`, etc.), que o CI não roda.
 
 ---
 
