@@ -107,3 +107,32 @@ Valem depois que os números (seção 3, item 1) forem fechados e aprovados.
 8. Com `ASTERION_CONTRACTS_ENABLED=False`, nada muda para o jogador.
 9. Nenhum valor numérico aparece no código sem origem em decisão registrada em spec.
 10. `SOURCE_AUTHORITY.md` registra esta versão antes da implementação ser considerada canônica.
+
+---
+
+## Decisões do autor (2026-12-10)
+
+| # | Tema | Decisão |
+|---|---|---|
+| Q1 | XP e Coroas | Permanecem iguais aos da Caça da v1.0.0 por região (`src/asterion/domain/contracts_config.py`, `REWARD_PROFILES`) até a revisão econômica do systems-designer. |
+| Q2 | Contratos ativos | Sem limite extra de contratos ativos além dos 3 aceites por dia. |
+| Q3 | Material | Não entra no diário. Pode voltar só em contratos temáticos futuros, decidido caso a caso. |
+| Q4 | Contrato não concluído | Contrato aceito e não concluído ocupa uma vaga do dia até o corte das 06h (como o código já faz). |
+| Q5 | Abandono | Abandonar libera a vaga do dia. Contrato concluído continua contando. Abandono não tem penalidade. |
+| Q6 | Vários contratos | Um abate avança todos os contratos aceitos da mesma região (como o código já faz). |
+| Q7 | Alvo da Caça | O contrato de Caça aceita qualquer criatura da região no lançamento. Tipo definido pode entrar depois como variante temática. |
+| Q8 | Base de referência | **Em aberto.** Falta a base de referência por região para validar a faixa de 20–30%. Aguarda o autor. |
+
+## Lacunas para o autor
+
+1. **Q8:** qual é a base de referência de ganho por região para validar a faixa de 20–30%? Sem ela, a revisão econômica do systems-designer não fecha.
+
+## Critérios de aceite (decisões de 2026-12-10)
+
+1. Os valores de XP e Coroas por região continuam iguais a `REWARD_PROFILES` da Caça da v1.0.0 (Q1).
+2. Não existe limite de contratos ativos além de `DAILY_ACCEPT_LIMIT = 3` aceites por dia (Q2).
+3. Nenhum contrato do diário paga Material (Q3).
+4. Contrato aceito e não concluído continua ocupando a vaga do dia até o corte das 06h (Q4).
+5. Abandonar libera a vaga do dia, sem penalidade; contrato concluído continua contando para o limite (Q5).
+6. Um abate avança todos os contratos aceitos da mesma região (Q6).
+7. Contrato de Caça aceita qualquer criatura da região (Q7).
