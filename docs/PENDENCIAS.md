@@ -43,7 +43,7 @@ Atualize o status quando um item começar ou terminar. Itens concluídos e já n
   - **Incomuns** e **criaturas dependentes de campanha**, Crônica (cr01) e Flagelos, que ficaram fora da meta.
   - **Meta de Recursos (decidida em 2026-12-10: 25% com 1 Poção, Escala FINAL §2.10).** A medição de kits usava 3 Poções e meta de 9%; ela vira só comparação interna. Falta medir todas as Comuns com 1 Poção e recalibrar os kits que ficaram abaixo da meta. Caso de referência: Pombo de Selo (Bastilha de Carga), 0% com 3 Poções nos níveis 43 e 47 (Lagarto de Escória: 0,0% e 0,1%).
   - **Medição das 10 criaturas dos Locais vazios: feita.** Antes/depois da troca do kit de Nareth: 32 de 40 linhas idênticas, só Lebre de Marco Torto e Aferidor Solto mudaram (ataque básico no nível 21: 10% → 40%). Registrado no PR #304.
-  - **Pombo de Selo: barreira de volta (commit `f94d50c`, PR #304).** O kit do Lagarto sem barreira dá 0% de morte; com barreira, 34–36% no básico. Falta só a meta de Recursos (ver acima).
+  - **Pombo de Selo: kit da Sanguessuga Pálida (Confins), decisão do autor (opção D, 2026-12-10).** Medido com 1 Poção e 200 execuções: básico 30,8% (Nv.41) e 38,3% (Nv.44); recursos 15,7% e 22,8%. O kit do Lagarto (com barreira) dava recursos abaixo de 3%. Falta confirmar as metas propostas de 15–35% (recursos) e 24–44% (básico) e recalibrar as outras criaturas listadas na proposta de recalibração.
 
 ## 5. Refazer missões e contratos
 

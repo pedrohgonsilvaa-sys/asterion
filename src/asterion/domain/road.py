@@ -5292,9 +5292,11 @@ _EMPTY_LOCAL_ENTRY_CREATURES = (
 )
 
 
-# Pombo de Selo mantém a barreira do Lagarto (sem ela o kit não mata: 0% em 43 e 47; com ela,
-# 36% no básico em 43 e 34% em 47, na meta de Comum). Ver docs/balance/DIAGNOSTICO_POMBO_SELO_v0.1.0.md.
-_KEEP_BARRIER_ENTRY_IDS = frozenset({ALTOS_POMBO_SELO})
+# Pombo de Selo usa o kit (ações e IA) da Sanguessuga Pálida, criatura Comum de Confins já
+# calibrada. Medido com 1 Poção, 200 execuções: básico 30,8% (Nv.41) e 38,3% (Nv.44);
+# recursos 15,7% e 22,8%. Variante e materiais continuam os de Altos (pelo Lagarto).
+# Ver docs/balance/DIAGNOSTICO_POMBO_SELO_v0.1.0.md e a medição no PR #304.
+_KIT_SOURCE_OVERRIDE = {ALTOS_POMBO_SELO: CONFINS_SANGUESSUGA_PALIDA}
 
 # Kit e variantes vêm da criatura-fonte acima; materiais, quando a Região pede, de outra.
 _EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE = {
@@ -5306,7 +5308,9 @@ _EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE = {
 def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
     built = []
     for creature_id, name, unlock_level, max_level, source_id in _EMPTY_LOCAL_ENTRY_CREATURES:
-        source = creature_for(source_id)
+        kit = creature_for(_KIT_SOURCE_OVERRIDE.get(creature_id, source_id))
+        # Kit do Pombo (override) vem como está; as demais novas recebem o kit sem barreira.
+        actions = kit.actions if creature_id in _KIT_SOURCE_OVERRIDE else _strip_barrier(kit.actions)
         built.append(
             Creature(
                 creature_id,
@@ -5316,9 +5320,9 @@ def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
                 unlock_level,
                 max_level,
                 0,
-                source.ai,
-                source.actions if creature_id in _KEEP_BARRIER_ENTRY_IDS else _strip_barrier(source.actions),
-                ai_priority=source.ai_priority,
+                kit.ai,
+                actions,
+                ai_priority=kit.ai_priority,
             )
         )
         VARIANT_POOL[creature_id] = VARIANT_POOL[source_id]
