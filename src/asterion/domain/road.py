@@ -5282,14 +5282,25 @@ _EMPTY_LOCAL_ENTRY_CREATURES = (
     ("roedor_escombro", "Roedor de Escombro", 1, 5, "peregrino_calcinado"),
     ("lesma_turfa", "Lesma de Turfa", 11, 14, "sanguessuga_turfa"),
     ("broto_estrangulador", "Broto Estrangulador", 11, 15, "sanguessuga_turfa"),
-    ("lebre_marco_torto", "Lebre de Marco Torto", 21, 24, "errante_valas"),
-    ("aferidor_solto", "Aferidor Solto", 21, 25, "errante_valas"),
+    ("lebre_marco_torto", "Lebre de Marco Torto", 21, 24, "sanguessuga_turfa"),
+    ("aferidor_solto", "Aferidor Solto", 21, 25, "sanguessuga_turfa"),
     ("caramujo_horto", "Caramujo de Horto", 31, 34, "lampreia_varzea"),
     ("enguia_tubo", "Enguia de Tubo", 31, 35, "lampreia_varzea"),
     (ALTOS_POMBO_SELO, "Pombo de Selo", 41, 44, ALTOS_LAGARTO_ESCORIA),
     (CONFINS_LEBRE_DOBRA, "Lebre de Dobra", 51, 54, CONFINS_SANGUESSUGA_PALIDA),
     (CONFINS_CARANGUEJO_REFERENCIA, "Caranguejo de Referência", 51, 55, CONFINS_SANGUESSUGA_PALIDA),
 )
+
+
+# Pombo de Selo mantém a barreira do Lagarto (sem ela o kit não mata: 0% em 43 e 47; com ela,
+# 36% no básico em 43 e 34% em 47, na meta de Comum). Ver docs/balance/DIAGNOSTICO_POMBO_SELO_v0.1.0.md.
+_KEEP_BARRIER_ENTRY_IDS = frozenset({ALTOS_POMBO_SELO})
+
+# Kit e variantes vêm da criatura-fonte acima; materiais, quando a Região pede, de outra.
+_EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE = {
+    "lebre_marco_torto": "errante_valas",
+    "aferidor_solto": "errante_valas",
+}
 
 
 def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
@@ -5306,12 +5317,14 @@ def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
                 max_level,
                 0,
                 source.ai,
-                _strip_barrier(source.actions),
+                source.actions if creature_id in _KEEP_BARRIER_ENTRY_IDS else _strip_barrier(source.actions),
                 ai_priority=source.ai_priority,
             )
         )
         VARIANT_POOL[creature_id] = VARIANT_POOL[source_id]
-        MATERIAL_POOLS[creature_id] = MATERIAL_POOLS[source_id]
+        # Materiais são da Região: a Nareth continua com o pool de Nareth, mesmo com kit de Vale.
+        material_source = _EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE.get(creature_id, source_id)
+        MATERIAL_POOLS[creature_id] = MATERIAL_POOLS[material_source]
     return tuple(built)
 
 
