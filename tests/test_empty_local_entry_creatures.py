@@ -19,6 +19,7 @@ from asterion.domain.road import (
     CONFINS_FRATURAS_LIMIAR_LOCATION,
     CONFINS_LEBRE_DOBRA,
     CONFINS_NO_CENTRAL_LOCATION,
+    CONFINS_SANGUESSUGA_PALIDA,
     EXPLORATION_PROFILES,
     HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
@@ -173,11 +174,10 @@ def test_entry_creature_barrier_matches_its_kit_decision(creature_id):
     creature = creature_for(creature_id)
     assert creature.actions
     if creature_id == ALTOS_POMBO_SELO:
-        # Pombo de Selo: kit do Lagarto de Escoria com barreira (medido: 36% basico, nivel 43).
-        barriers = [
-            action[12] for action in creature.actions if len(action) > 13 and action[12] != 0
-        ]
-        assert barriers, "Pombo de Selo deve manter a barreira do Lagarto"
+        # Pombo de Selo: kit da Sanguessuga Palida como esta (medido com 1 Pocao: basico 30,8%
+        # e 38,3%; recursos 15,7% e 22,8%, nos niveis 41 e 44).
+        assert creature.actions == creature_for(CONFINS_SANGUESSUGA_PALIDA).actions
+        assert creature.ai == creature_for(CONFINS_SANGUESSUGA_PALIDA).ai
     else:
         for action in creature.actions:
             if len(action) > 13:
