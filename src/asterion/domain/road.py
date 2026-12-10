@@ -5282,8 +5282,8 @@ _EMPTY_LOCAL_ENTRY_CREATURES = (
     ("roedor_escombro", "Roedor de Escombro", 1, 5, "peregrino_calcinado"),
     ("lesma_turfa", "Lesma de Turfa", 11, 14, "sanguessuga_turfa"),
     ("broto_estrangulador", "Broto Estrangulador", 11, 15, "sanguessuga_turfa"),
-    ("lebre_marco_torto", "Lebre de Marco Torto", 21, 24, "errante_valas"),
-    ("aferidor_solto", "Aferidor Solto", 21, 25, "errante_valas"),
+    ("lebre_marco_torto", "Lebre de Marco Torto", 21, 24, "sanguessuga_turfa"),
+    ("aferidor_solto", "Aferidor Solto", 21, 25, "sanguessuga_turfa"),
     ("caramujo_horto", "Caramujo de Horto", 31, 34, "lampreia_varzea"),
     ("enguia_tubo", "Enguia de Tubo", 31, 35, "lampreia_varzea"),
     (ALTOS_POMBO_SELO, "Pombo de Selo", 41, 44, ALTOS_LAGARTO_ESCORIA),
@@ -5292,10 +5292,25 @@ _EMPTY_LOCAL_ENTRY_CREATURES = (
 )
 
 
+# Pombo de Selo usa o kit (ações e IA) da Sanguessuga Pálida, criatura Comum de Confins já
+# calibrada. Medido com 1 Poção, 200 execuções: básico 30,8% (Nv.41) e 38,3% (Nv.44);
+# recursos 15,7% e 22,8%. Variante e materiais continuam os de Altos (pelo Lagarto).
+# Ver docs/balance/DIAGNOSTICO_POMBO_SELO_v0.1.0.md e a medição no PR #304.
+_KIT_SOURCE_OVERRIDE = {ALTOS_POMBO_SELO: CONFINS_SANGUESSUGA_PALIDA}
+
+# Kit e variantes vêm da criatura-fonte acima; materiais, quando a Região pede, de outra.
+_EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE = {
+    "lebre_marco_torto": "errante_valas",
+    "aferidor_solto": "errante_valas",
+}
+
+
 def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
     built = []
     for creature_id, name, unlock_level, max_level, source_id in _EMPTY_LOCAL_ENTRY_CREATURES:
-        source = creature_for(source_id)
+        kit = creature_for(_KIT_SOURCE_OVERRIDE.get(creature_id, source_id))
+        # Kit do Pombo (override) vem como está; as demais novas recebem o kit sem barreira.
+        actions = kit.actions if creature_id in _KIT_SOURCE_OVERRIDE else _strip_barrier(kit.actions)
         built.append(
             Creature(
                 creature_id,
@@ -5305,13 +5320,15 @@ def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
                 unlock_level,
                 max_level,
                 0,
-                source.ai,
-                _strip_barrier(source.actions),
-                ai_priority=source.ai_priority,
+                kit.ai,
+                actions,
+                ai_priority=kit.ai_priority,
             )
         )
         VARIANT_POOL[creature_id] = VARIANT_POOL[source_id]
-        MATERIAL_POOLS[creature_id] = MATERIAL_POOLS[source_id]
+        # Materiais são da Região: a Nareth continua com o pool de Nareth, mesmo com kit de Vale.
+        material_source = _EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE.get(creature_id, source_id)
+        MATERIAL_POOLS[creature_id] = MATERIAL_POOLS[material_source]
     return tuple(built)
 
 

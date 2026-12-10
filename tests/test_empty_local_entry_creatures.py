@@ -19,6 +19,7 @@ from asterion.domain.road import (
     CONFINS_FRATURAS_LIMIAR_LOCATION,
     CONFINS_LEBRE_DOBRA,
     CONFINS_NO_CENTRAL_LOCATION,
+    CONFINS_SANGUESSUGA_PALIDA,
     EXPLORATION_PROFILES,
     HUNT_PROFILES,
     LOCATION_LEVEL_BANDS,
@@ -169,13 +170,19 @@ def test_posto_de_nareth_has_no_creature_and_no_desbravar_combat():
 
 
 @pytest.mark.parametrize("creature_id", sorted(ENTRY_IDS))
-def test_entry_creature_has_no_barrier_and_a_usable_kit(creature_id):
+def test_entry_creature_barrier_matches_its_kit_decision(creature_id):
     creature = creature_for(creature_id)
     assert creature.actions
-    for action in creature.actions:
-        if len(action) > 13:
-            assert action[12] == Decimal(0)
-            assert action[13] == 0
+    if creature_id == ALTOS_POMBO_SELO:
+        # Pombo de Selo: kit da Sanguessuga Palida como esta (medido com 1 Pocao: basico 30,8%
+        # e 38,3%; recursos 15,7% e 22,8%, nos niveis 41 e 44).
+        assert creature.actions == creature_for(CONFINS_SANGUESSUGA_PALIDA).actions
+        assert creature.ai == creature_for(CONFINS_SANGUESSUGA_PALIDA).ai
+    else:
+        for action in creature.actions:
+            if len(action) > 13:
+                assert action[12] == Decimal(0)
+                assert action[13] == 0
     assert set(creature.ai) <= {action[0] for action in creature.actions} | {"defend"}
     combat = create_road_combat(
         UUID("00000000-0000-0000-0000-0000000000a1"),
