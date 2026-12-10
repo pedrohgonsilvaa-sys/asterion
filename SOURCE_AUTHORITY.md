@@ -284,7 +284,7 @@ A v1.2 substitui a v1.1. Preserva a Lore consolidada e atualiza o fundamento fis
 
 ### Autoridade visual vigente (direção, produção e Aparências)
 
-**Arquivo vigente:** `ASTERION_AUTORIDADE_VISUAL_E_PRODUCAO_v6_4_11.docx` (v6.4.11, revisão de 2026-11-10). Define direção de arte (dark fantasy 2D ilustrado, contorno fino de nanquim, cores chapadas; pixel art aposentada), luz, câmera, paletas, Locais regionais, classes de imagem e área segura, Aparências regionais e assinatura de Classe. Substitui a v6.4.8 e anteriores.
+**Arquivo vigente:** `ASTERION_AUTORIDADE_VISUAL_E_PRODUCAO_v6_4_12.docx` (v6.4.12, revisão de 2026-12-09). Define direção de arte (dark fantasy 2D ilustrado, contorno fino de nanquim, cores chapadas; pixel art aposentada), luz, câmera, paletas, Locais regionais, classes de imagem e área segura, Aparências regionais e assinatura de Classe. A v6.4.12 libera brilho mágico contido no foco ou na arma em Classes mágicas e Aparências temáticas (§1.4, §3.3, §8). Substitui a v6.4.11 e anteriores.
 
 ### Guia de produção no Midjourney
 
