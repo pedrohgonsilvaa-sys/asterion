@@ -207,7 +207,7 @@ def test_vigia_integro_has_official_barrier_and_prepared_action():
     assert combat.fighters["enemy"].name == VIGIA_INTEGRO.name
     assert shield.self_barrier_coefficient == D("0.80")
     assert shield.cooldown == 3
-    assert prepared.coefficient == D("1.60")
+    assert prepared.coefficient == D("1.75")
     assert prepared.prepared is True
 
 
@@ -394,8 +394,8 @@ def test_custodio_egide_aoe_prepared_action_and_pressure_profiles():
         assert boss.name == CUSTODIO_PRIMEIRO_SELO.name
         assert barrier.self_barrier_hp_fraction == D("0.08")
         assert barrier.max_uses_per_combat == 2
-        assert sweep.coefficient == D("0.80") and sweep.target_mode == "all_opponents"
-        assert prepared.coefficient == D("1.75") and prepared.prepared is True
+        assert sweep.coefficient == D("0.75") and sweep.target_mode == "all_opponents"
+        assert prepared.coefficient == D("1.64") and prepared.prepared is True
         assert combat.pressure_start_opportunity == expected_start
         assert combat.pressure_cap == 5
         assert not prepared.heal_coefficient

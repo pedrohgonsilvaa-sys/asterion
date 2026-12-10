@@ -179,21 +179,21 @@ def test_varzeas_creature_kits_are_canonical():
     assert (deer.category, deer.archetype, deer.unlock_level, deer.max_level) == (
         "common", "brute", 33, 37
     )
-    assert deer.actions[0][2] == Decimal("1.05")
-    assert deer.actions[1][2] == Decimal("1.25") and deer.actions[1][9] == 3
-    assert deer.actions[2][2] == Decimal("1.75")
+    assert deer.actions[0][2] == Decimal("0.84")
+    assert deer.actions[1][2] == Decimal("1.00") and deer.actions[1][9] == 3
+    assert deer.actions[2][2] == Decimal("1.41")
     assert deer.actions[2][8:10] == (True, 4)
     widow = creature_for("viuva_rubra")
     assert (widow.category, widow.archetype, widow.unlock_level, widow.max_level) == (
         "elite", "controller", 35, 37
     )
-    assert widow.actions[0][2] == Decimal("0.80")
+    assert widow.actions[0][2] == Decimal("0.64")
     assert widow.actions[0][6:10] == ("poison", 1, False, 2)
-    assert widow.actions[1][2] == Decimal("0.75")
+    assert widow.actions[1][2] == Decimal("0.60")
     assert widow.actions[1][4:6] == (Decimal("0.15"), 2)
-    assert widow.actions[2][2] == Decimal("0.95")
+    assert widow.actions[2][2] == Decimal("0.76")
     assert widow.actions[2][7] == 0 and widow.actions[2][27] == 1
-    assert widow.actions[3][2] == Decimal("1.60")
+    assert widow.actions[3][2] == Decimal("1.28")
     assert widow.actions[3][8:10] == (True, 4)
     assert VARIANT_POOL["aranha_junco"] == ("venomous", "agile")
     assert VARIANT_POOL["cervo_ferrugem"] == ("furious", "resistant")
@@ -249,17 +249,20 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
         ].habitats
     assert "codex.fragment.varzeas.figure.ilyan_korr" in CODEX_FRAGMENTS
     assert VARZEAS_HORTOS_PROFILE.creature_weights == (
-        ("aranha_junco", 22),
-        ("cervo_ferrugem", 19),
-        ("lampreia_varzea", 20),
-        ("enxerto_horto", 18),
-        ("mariposa_soro", 16),
+        ("caramujo_horto", 19),
+        ("aranha_junco", 18),
+        ("cervo_ferrugem", 15),
+        ("lampreia_varzea", 16),
+        ("enxerto_horto", 14),
+        ("mariposa_soro", 13),
         ("viuva_rubra", 2),
         ("coletor_hematico", 3),
     )
+    assert sum(weight for _, weight in VARZEAS_HORTOS_PROFILE.creature_weights) == 100
     assert VARZEAS_HORTOS_PROFILE.variant_chance == 16
     assert {creature.creature_id for creature in hunt_pool(35, VARZEAS_HORTOS_PROFILE)} == {
-        "aranha_junco", "cervo_ferrugem", "lampreia_varzea", "enxerto_horto", "viuva_rubra"
+        "caramujo_horto", "aranha_junco", "cervo_ferrugem", "lampreia_varzea",
+        "enxerto_horto", "viuva_rubra",
     }
     assert {creature.creature_id for creature in hunt_pool(36, VARZEAS_HORTOS_PROFILE)} >= {
         "mariposa_soro"
@@ -342,13 +345,18 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
         "explore.varzeas.hortos.fibras_suporte": ("knowledge", 40, False, None, 35),
         "explore.varzeas.hortos.vidro_escurecido": ("narrative", 55, False, None, 35),
         "explore.varzeas.hortos.raiz_em_bandeja": ("narrative", 45, False, None, 35),
-        "explore.varzeas.hortos.combat.aranha_junco": ("combat", 22, False, "aranha_junco", 35),
-        "explore.varzeas.hortos.combat.cervo_ferrugem": ("combat", 19, False, "cervo_ferrugem", 35),
-        "explore.varzeas.hortos.combat.lampreia_varzea": (
-            "combat", 21, False, "lampreia_varzea", 35
+        "explore.varzeas.hortos.combat.caramujo_horto": (
+            "combat", 19, False, "caramujo_horto", 31
         ),
-        "explore.varzeas.hortos.combat.enxerto_horto": ("combat", 20, False, "enxerto_horto", 35),
-        "explore.varzeas.hortos.combat.mariposa_soro": ("combat", 18, False, "mariposa_soro", 36),
+        "explore.varzeas.hortos.combat.aranha_junco": ("combat", 18, False, "aranha_junco", 35),
+        "explore.varzeas.hortos.combat.cervo_ferrugem": (
+            "combat", 15, False, "cervo_ferrugem", 35
+        ),
+        "explore.varzeas.hortos.combat.lampreia_varzea": (
+            "combat", 17, False, "lampreia_varzea", 35
+        ),
+        "explore.varzeas.hortos.combat.enxerto_horto": ("combat", 16, False, "enxerto_horto", 35),
+        "explore.varzeas.hortos.combat.mariposa_soro": ("combat", 15, False, "mariposa_soro", 36),
         "explore.varzeas.hortos.soro_antigo": ("resource", 35, False, None, 35),
         "explore.varzeas.hortos.junco_ferruginoso": ("resource", 30, False, None, 35),
         "explore.varzeas.hortos.couro_varzea": ("resource", 20, False, None, 35),
@@ -384,28 +392,28 @@ def test_varzeas_horto_creature_actions_and_mastery_contract():
         creature = creature_for(creature_id)
         assert tuple(action[1] for action in creature.actions) == labels
     assert creature_for("enxerto_horto").actions[1][12:15] == (
-        Decimal("0.90"), 2, True
+        Decimal("0.45"), 2, True
     )
     healing = creature_for("enxerto_horto").actions[2]
     assert healing[9] == 4 and healing[17] is None and healing[18] == 2
     assert healing[30] == Decimal("0.04")
-    assert creature_for("lampreia_varzea").actions[0][2] == Decimal("0.95")
-    assert creature_for("lampreia_varzea").actions[2][2] == Decimal("1.30")
+    assert creature_for("lampreia_varzea").actions[0][2] == Decimal("0.84")
+    assert creature_for("lampreia_varzea").actions[2][2] == Decimal("1.15")
     assert creature_for("mariposa_soro").actions[0][2:6] == (
-        Decimal("0.75"), 0, Decimal("0.10"), 2
+        Decimal("0.80"), 0, Decimal("0.10"), 2
     )
     assert creature_for("mariposa_soro").actions[0][9] == 3
-    assert creature_for("mariposa_soro").actions[1][2] == Decimal("0.90")
-    assert creature_for("mariposa_soro").actions[2][2] == Decimal("1.25")
+    assert creature_for("mariposa_soro").actions[1][2] == Decimal("0.96")
+    assert creature_for("mariposa_soro").actions[2][2] == Decimal("1.33")
     assert creature_for("mariposa_soro").actions[2][9] == 3
     assert creature_for("coletor_hematico").actions[1][12:14] == (
-        Decimal("1.00"), 2
+        Decimal("0.50"), 2
     )
     assert creature_for("coletor_hematico").actions[1][9] == 3
     assert creature_for("coletor_hematico").actions[2][2:6] == (
-        Decimal("0.85"), 0, Decimal("0.12"), 2
+        Decimal("0.96"), 0, Decimal("0.12"), 2
     )
-    assert creature_for("coletor_hematico").actions[3][2] == Decimal("1.80")
+    assert creature_for("coletor_hematico").actions[3][2] == Decimal("2.03")
     assert creature_for("coletor_hematico").actions[3][8:10] == (True, 4)
     lamprey_drain = creature_for("lampreia_varzea").actions[1]
     assert lamprey_drain[28] == Decimal("0.30")

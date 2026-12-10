@@ -38,7 +38,7 @@ def test_vigia_partido_uses_canonical_three_phase_kit_and_bounded_egide():
     )
 
     barrier = combat.enemy_actions["egide_partida"]
-    assert barrier.self_barrier_coefficient == Decimal("0.90")
+    assert barrier.self_barrier_coefficient == Decimal("0.45")
     assert barrier.self_barrier_duration == 2
     assert barrier.cooldown == 4
     assert barrier.max_uses_per_combat == 2
@@ -46,11 +46,11 @@ def test_vigia_partido_uses_canonical_three_phase_kit_and_bounded_egide():
 
     prepared = combat.enemy_actions["queda_ocaso"]
     assert prepared.prepared is True
-    assert prepared.coefficient == Decimal("1.85")
+    assert prepared.coefficient == Decimal("1.74")
     assert prepared.cooldown == 5
     assert prepared.enemy_hp_fraction_at_most == Decimal("0.35")
     assert combat.enemy_actions["varredura_fraturada"].target_mode == "all_opponents"
-    assert combat.enemy_actions["varredura_fraturada"].coefficient == Decimal("0.80")
+    assert combat.enemy_actions["varredura_fraturada"].coefficient == Decimal("0.75")
     assert combat.enemy_actions["peso_ruina"].enemy_hp_fraction_below == Decimal("0.70")
 
 

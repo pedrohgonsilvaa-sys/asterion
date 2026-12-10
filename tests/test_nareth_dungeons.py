@@ -86,7 +86,7 @@ def test_nareth_barrier_durations_are_explicitly_two_turns_without_global_defaul
         "escaravelho_canal": ("carapaca_baixa", D("0.70"), D(0), 4, None),
         "casco_invertido": ("placas_contrarias", D("0.85"), D(0), 3, None),
         "vigia_meridiano": ("egide_meridiano", D("0.90"), D(0), 3, None),
-        "custodio_invertido": ("couraça_referencia", D("1.00"), D(0), 3, None),
+        "custodio_invertido": ("couraça_referencia", D("0.50"), D(0), 3, None),
         "escavador_eixo": ("travar_trilho", D("0.85"), D(0), 3, None),
         "o_que_retorna": ("casco_ciclo", D(0), D("0.08"), 4, 2),
         "custodio_meridiano": ("travar_referencia", D("0.90"), D(0), 3, None),

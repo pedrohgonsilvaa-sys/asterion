@@ -254,17 +254,17 @@ def test_varzeas_dungeon_barrier_durations_and_global_action_default():
 
 def test_varzeas_dungeon_published_action_coefficients_and_cooldowns():
     expected = (
-        (VARZEAS_INFIRMARY_FAMILY_ID, 1, "golpe_assimetrico", "1.00", None, False),
-        (VARZEAS_INFIRMARY_FAMILY_ID, 1, "ferida_reaberta", "0.90", 2, False),
+        (VARZEAS_INFIRMARY_FAMILY_ID, 1, "golpe_assimetrico", "0.91", None, False),
+        (VARZEAS_INFIRMARY_FAMILY_ID, 1, "ferida_reaberta", "0.82", 2, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 3, "braco_suporte", "1.00", None, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 3, "cauterizacao_inadequada", "0.85", 3, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 3, "placa_procedimento", "0", 3, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 3, "intervencao_brusca", "1.70", 4, True),
-        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "golpe_mantido", "1.00", None, False),
-        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "sutura_forcada", "0.85", 3, False),
+        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "golpe_mantido", "0.98", None, False),
+        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "sutura_forcada", "0.84", 3, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 5, "protocolo_continuidade", "0", 4, False),
         (VARZEAS_INFIRMARY_FAMILY_ID, 5, "manutencao_repetida", "0", 5, False),
-        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "intervencao_final", "1.75", 4, True),
+        (VARZEAS_INFIRMARY_FAMILY_ID, 5, "intervencao_final", "1.72", 4, True),
         (VARZEAS_CISTERN_FAMILY_ID, 2, "impacto_valvula", "1.05", None, False),
         (VARZEAS_CISTERN_FAMILY_ID, 2, "linha_pressurizada", "0", 3, False),
         (VARZEAS_CISTERN_FAMILY_ID, 2, "descarga_fluxo", "1.30", 3, False),

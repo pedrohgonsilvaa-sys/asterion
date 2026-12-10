@@ -2130,6 +2130,33 @@ CREATURE_PRESENTATION = {
     "elite.altos.supervisor_carga": CreaturePresentation(
         ALTOS_REGION_ID, ("location.altos.bastilha_carga",)
     ),
+    # Criaturas de entrada dos Locais do Desbravar que ficavam vazios.
+    "roedor_escombro": CreaturePresentation(TDO_REGION_ID, ("tdo.location.ruinas_do_vigia",)),
+    "lesma_turfa": CreaturePresentation(VDE_REGION_ID, ("vde.location.baixios_enredados",)),
+    "broto_estrangulador": CreaturePresentation(
+        VDE_REGION_ID, ("vde.location.claustro_das_raizes",)
+    ),
+    "lebre_marco_torto": CreaturePresentation(
+        NARETH_REGION_ID, ("nareth.location.campos_invertidos",)
+    ),
+    "aferidor_solto": CreaturePresentation(
+        NARETH_REGION_ID, ("nareth.location.observatorio_do_eixo",)
+    ),
+    "caramujo_horto": CreaturePresentation(
+        VARZEAS_REGION_ID, ("varzeas.location.hortos_hemaris",)
+    ),
+    "enguia_tubo": CreaturePresentation(
+        VARZEAS_REGION_ID, ("varzeas.location.galerias_transferencia",)
+    ),
+    "creature.altos.pombo_selo": CreaturePresentation(
+        ALTOS_REGION_ID, ("location.altos.bastilha_carga",)
+    ),
+    "creature.confins.lebre_dobra": CreaturePresentation(
+        CONFINS_REGION_ID, ("location.confins.fraturas_limiar",)
+    ),
+    "creature.confins.caranguejo_referencia": CreaturePresentation(
+        CONFINS_REGION_ID, ("location.confins.no_central",)
+    ),
 }
 CREATURE_PRESENTATION.update(
     {

@@ -19,11 +19,13 @@ from asterion.domain.road import (
 def test_claustro_hunt_round_and_exploration_profiles_match_v104():
     assert HUNT_PROFILES[VDE_CLAUSTRO_LOCATION] is VDE_CLAUSTRO_PROFILE
     assert VDE_CLAUSTRO_PROFILE.creature_weights == (
-        ("casca_errante", 35),
-        ("mariposa_breu_verde", 30),
-        ("vigia_enraizado", 32),
+        ("broto_estrangulador", 35),
+        ("casca_errante", 22),
+        ("mariposa_breu_verde", 19),
+        ("vigia_enraizado", 21),
         ("carrasco_casca", 3),
     )
+    assert sum(weight for _, weight in VDE_CLAUSTRO_PROFILE.creature_weights) == 100
     assert VDE_CLAUSTRO_PROFILE.variant_chance == 18
     assert all(
         creature_id in MATERIAL_POOLS
@@ -42,10 +44,12 @@ def test_claustro_hunt_round_and_exploration_profiles_match_v104():
     assert weights("knowledge") == {"tracado_no": 60, "passos_vigia": 40}
     assert weights("narrative") == {"pedra_sob_madeira": 55, "corredores_persistem": 45}
     assert weights("combat") == {
-        "casca_errante": 35,
-        "mariposa_breu_verde": 30,
-        "vigia_enraizado": 35,
+        "broto_estrangulador": 35,
+        "casca_errante": 23,
+        "mariposa_breu_verde": 19,
+        "vigia_enraizado": 23,
     }
+    assert sum(weights("combat").values()) == 100
     assert weights("resource") == {"ferro": 35, "resina": 35, "erva": 20, "couro": 10}
     assert weights("atmospheric") == {
         "colunas_estranguladas": 34,

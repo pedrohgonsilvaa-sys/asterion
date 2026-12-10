@@ -23,14 +23,16 @@ def test_baixios_hunt_and_exploration_profiles_match_v104():
     hunt = HUNT_PROFILES[VDE_BAIXIOS_LOCATION]
     assert hunt is VDE_BAIXIOS_PROFILE
     assert hunt.creature_weights == (
-        ("aranha_cipo", 22),
-        ("cervo_no", 20),
-        ("sanguessuga_turfa", 22),
-        ("casca_errante", 18),
-        ("mariposa_breu_verde", 15),
+        ("lesma_turfa", 20),
+        ("aranha_cipo", 18),
+        ("cervo_no", 16),
+        ("sanguessuga_turfa", 17),
+        ("casca_errante", 14),
+        ("mariposa_breu_verde", 12),
         ("viuva_cipos", 1),
         ("carrasco_casca", 2),
     )
+    assert sum(weight for _, weight in hunt.creature_weights) == 100
     assert hunt.variant_chance == 15
     assert hunt.round_familiarity == VDE_BAIXIOS_ROUND_FAMILIARITY
     assert all(creature_id in MATERIAL_POOLS for creature_id, _ in hunt.creature_weights)
@@ -46,12 +48,14 @@ def test_baixios_hunt_and_exploration_profiles_match_v104():
     assert weights("knowledge") == {"marcas_agua": 60, "rastros_turfa": 40}
     assert weights("narrative") == {"agua_sem_reflexo": 55, "raizes_lama": 45}
     assert weights("combat") == {
-        "aranha_cipo": 22,
-        "cervo_no": 20,
-        "sanguessuga_turfa": 23,
-        "casca_errante": 18,
-        "mariposa_breu_verde": 17,
+        "lesma_turfa": 20,
+        "aranha_cipo": 18,
+        "cervo_no": 16,
+        "sanguessuga_turfa": 18,
+        "casca_errante": 14,
+        "mariposa_breu_verde": 14,
     }
+    assert sum(weights("combat").values()) == 100
     assert weights("resource") == {"erva": 35, "resina": 30, "couro": 25, "ferro": 10}
     assert weights("atmospheric") == {"agua_negra": 34, "troncos_submersos": 33, "luz_turfa": 33}
     assert not any(

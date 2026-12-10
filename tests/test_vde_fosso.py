@@ -216,10 +216,10 @@ def test_tecela_kit_is_exact_and_has_no_hard_cc():
     combat = _combat(3)
     assert combat.fighters["enemy"].name == VDE_PIT_WEAVER.name
     expected = {
-        "picada_profunda": (D("0.85"), 2, "poison", 1),
-        "fio_arrasto": (D("0.80"), 3, None, 0),
+        "picada_profunda": (D("1.02"), 2, "poison", 1),
+        "fio_arrasto": (D("0.96"), 3, None, 0),
         "casulo_breve": (D(0), 4, None, 0),
-        "queda_tecela": (D("1.65"), 4, None, 0),
+        "queda_tecela": (D("1.98"), 4, None, 0),
     }
     for action_id, (coefficient, cooldown, dot, stacks) in expected.items():
         action = combat.enemy_actions[action_id]
@@ -280,11 +280,11 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
     assert boss.level == 17
     actions = solo.enemy_actions
     expected = {
-        "garra_suspensa": (D("1.00"), None),
-        "laco_fosso": (D("0.90"), 3),
-        "seiva_escura": (D("0.80"), 2),
-        "varredura_cordas": (D("0.80"), 3),
-        "despencar": (D("1.75"), 4),
+        "garra_suspensa": (D("1.05"), None),
+        "laco_fosso": (D("0.94"), 3),
+        "seiva_escura": (D("0.84"), 2),
+        "varredura_cordas": (D("0.84"), 3),
+        "despencar": (D("1.83"), 4),
     }
     actual = {
         key: (actions[f"e0_{key}"].coefficient, actions[f"e0_{key}"].cooldown)

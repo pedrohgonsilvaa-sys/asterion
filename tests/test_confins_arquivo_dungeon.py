@@ -252,19 +252,19 @@ def test_confins_arquivo_boss_actions_scaling_and_three_persistent_phases():
         "queda_retorno",
         "retorno_sem_ida",
     }
-    assert solo.enemy_actions["marca_chegada"].coefficient == D("1.00")
+    assert solo.enemy_actions["marca_chegada"].coefficient == D("0.85")
     registro = solo.enemy_actions["registro_antecipado"]
-    assert registro.coefficient == D("0.90") and registro.effect_stat == "agility"
+    assert registro.coefficient == D("0.77") and registro.effect_stat == "agility"
     assert registro.attack_debuff == D("0.10") and registro.duration == 2
     assert registro.cooldown == 3
     cobertura = solo.enemy_actions["cobertura_anterior"]
     assert cobertura.self_barrier_hp_fraction == D("0.08")
     assert cobertura.cooldown == 4 and cobertura.max_uses_per_combat == 2
     assert cobertura.phase_ids == ("II", "III")
-    assert solo.enemy_actions["queda_retorno"].coefficient == D("0.80")
+    assert solo.enemy_actions["queda_retorno"].coefficient == D("0.68")
     assert solo.enemy_actions["queda_retorno"].target_mode == "all_opponents"
     prepared = solo.enemy_actions["retorno_sem_ida"]
-    assert prepared.prepared and prepared.coefficient == D("1.80")
+    assert prepared.prepared and prepared.coefficient == D("1.54")
     assert prepared.cooldown == 5 and prepared.phase_ids == ("III",)
     assert boss.stats.hp < group.fighters["enemy"].stats.hp
     assert fractured.fighters["enemy"].stats.hp > boss.stats.hp

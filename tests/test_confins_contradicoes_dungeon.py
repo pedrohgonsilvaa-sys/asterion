@@ -218,9 +218,9 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
         "e0_leitura_sobreposta",
         "e0_afirmacao_final",
     }
-    assert actions["e0_referencia_incompativel"].coefficient == D("1.00")
+    assert actions["e0_referencia_incompativel"].coefficient == D("0.95")
     revision = actions["e0_revisao_contraditoria"]
-    assert revision.coefficient == D("0.90")
+    assert revision.coefficient == D("0.86")
     assert revision.effect_stat == "defense" and revision.attack_debuff == D("0.12")
     assert revision.duration == 2 and revision.cooldown == 3
     barrier = actions["e0_placa_evidencia"]
@@ -229,7 +229,7 @@ def test_confins_contradicoes_boss_actions_plates_phases_and_telegraph_persist()
     assert actions["e0_leitura_sobreposta"].target_mode == "all_opponents"
     assert actions["e0_leitura_sobreposta"].phase_ids == ("II", "III")
     prepared = actions["e0_afirmacao_final"]
-    assert prepared.prepared and prepared.coefficient == D("1.85")
+    assert prepared.prepared and prepared.coefficient == D("1.76")
     assert prepared.cooldown == 5 and prepared.phase_ids == ("III",)
     assert boss.stats.hp < group.fighters["testemunha"].stats.hp
     assert fractured.fighters["testemunha"].stats.hp > boss.stats.hp

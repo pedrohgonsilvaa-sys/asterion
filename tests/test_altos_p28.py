@@ -18,6 +18,7 @@ from asterion.domain.road import (
     ALTOS_CARCACA_MINERAL,
     ALTOS_DEVORADOR_ESCORIA,
     ALTOS_MORCEGO_CHAMINE,
+    ALTOS_POMBO_SELO,
     ALTOS_QUEBRA_CABOS,
     ALTOS_SUPERVISOR_CARGA,
     ALTOS_VIGIA_CARGA,
@@ -29,10 +30,11 @@ from asterion.domain.road import (
 
 def test_p28_bastilha_profiles_catalog_and_screen_match_final_source():
     assert ALTOS_BASTILHA_PROFILE.creature_weights == (
-        (ALTOS_MORCEGO_CHAMINE, 14),
-        (ALTOS_CARCACA_MINERAL, 22),
-        (ALTOS_QUEBRA_CABOS, 24),
-        (ALTOS_VIGIA_CARGA, 34),
+        (ALTOS_POMBO_SELO, 24),
+        (ALTOS_MORCEGO_CHAMINE, 11),
+        (ALTOS_CARCACA_MINERAL, 16),
+        (ALTOS_QUEBRA_CABOS, 18),
+        (ALTOS_VIGIA_CARGA, 25),
         (ALTOS_DEVORADOR_ESCORIA, 2),
         (ALTOS_SUPERVISOR_CARGA, 4),
     )

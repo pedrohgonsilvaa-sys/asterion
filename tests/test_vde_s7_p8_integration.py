@@ -58,7 +58,11 @@ VDE_BASIC_MATERIAL_POOLS = {
 
 
 def test_vde_basic_material_pools_match_the_regional_authority():
-    assert VDE_BASIC_MATERIAL_CREATURE_IDS == frozenset(VDE_BASIC_MATERIAL_POOLS)
+    # As criaturas de entrada dos Locais vazios copiam o pool da Sanguessuga de Turfa.
+    entry_creatures = {"lesma_turfa", "broto_estrangulador"}
+    assert VDE_BASIC_MATERIAL_CREATURE_IDS == frozenset(VDE_BASIC_MATERIAL_POOLS) | entry_creatures
+    for creature_id in entry_creatures:
+        assert MATERIAL_POOLS[creature_id] == VDE_BASIC_MATERIAL_POOLS["sanguessuga_turfa"]
     for creature_id, expected_pool in VDE_BASIC_MATERIAL_POOLS.items():
         assert MATERIAL_POOLS[creature_id] == expected_pool
         assert sum(weight for _, weight in expected_pool) == 100
@@ -133,16 +137,16 @@ def test_vde_conditional_creature_actions_survive_combat_snapshot_round_trip():
         )
         action = combat.enemy_actions[action_id]
         if creature_id == "gralha_vale":
-            assert action.coefficient == Decimal("0.80")
+            assert action.coefficient == Decimal("0.88")
             assert action.cooldown == 3
             assert action.actor_per_bonus_if_target_hp_fraction_at_most == Decimal("0.10")
             assert action.actor_per_bonus_hp_fraction_threshold == Decimal("0.40")
         elif creature_id == "no_feroz":
-            assert action.coefficient == Decimal("1.30")
+            assert action.coefficient == Decimal("1.08")
             assert action.cooldown == 3
             assert action.actor_per_bonus_if_target_bleeding == Decimal("0.10")
         else:
-            assert action.coefficient == Decimal("0.95")
+            assert action.coefficient == Decimal("0.79")
             assert action.cooldown == 3
             assert action.native_dot_kind == "poison"
             assert action.native_dot_stacks_if_target_poisoned == 1
