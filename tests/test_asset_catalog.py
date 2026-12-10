@@ -82,7 +82,7 @@ def test_real_assets_cover_quests_and_locations():
 def test_npc_dungeon_region_and_character_keys():
     import pytest
 
-    from asterion.bot.asset_catalog import npc_key_from_text
+    from asterion.bot.asset_catalog import npc_key, npc_key_from_text
     from asterion.bot.media import assets_root
 
     assert npc_key_from_text("✒️ Oren, o Cronista das Cinzas\nRefúgio") == "npc.oren_cal"
@@ -91,8 +91,17 @@ def test_npc_dungeon_region_and_character_keys():
     if not (assets_root() / "npcs").is_dir():
         pytest.skip("assets/ not present")
     images = build_asset_images(tuple(BRAZIER_DETAILS))
+    # Esperado = um NPC por arquivo presente em assets/npcs (qualquer região).
+    # Assim o teste passa tanto no checkout limpo (origin/main) quanto com
+    # arquivos locais não rastreados no Git.
+    expected_npcs = {
+        npc_key(file.stem.replace("_", " "))
+        for file in (assets_root() / "npcs").glob("*/*")
+        if file.suffix.lower() in {".jpg", ".jpeg", ".png"}
+    }
     npcs = [k for k in images if k.startswith("npc.")]
-    assert len(npcs) == 30
+    assert len(npcs) == len(expected_npcs)
+    assert set(npcs) == expected_npcs
     assert len([k for k in images if k.startswith("region.")]) == 6
     assert len([k for k in images if k.startswith("dungeon.")]) == 12
     assert len([k for k in images if k.startswith("char.")]) == 70
