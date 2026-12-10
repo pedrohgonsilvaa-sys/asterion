@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from asterion.application.group_hunts import GroupHuntUnlockBlocked
 from asterion.application.groups import GroupService
-from asterion.application.road import CAMARA, CHARNECA, RUINS, RoadService
+from asterion.application.road import BOSQUE, CAMARA, CHARNECA, RUINS, RoadService
 from asterion.application.round import RoundService
 from asterion.domain.combat import active_player_key
 from asterion.domain.road import (
@@ -30,7 +30,11 @@ from asterion.domain.road import (
 )
 from asterion.domain.road import ROAD_PROFILE as ESTRADA_PROFILE
 from asterion.domain.tdo_combat import hunt_unlock_blocked_message
-from asterion.domain.tdo_explore import CHARNECA_LOCATION_ID, RUINS_LOCATION_ID
+from asterion.domain.tdo_explore import (
+    BOSQUE_LOCATION_ID,
+    CHARNECA_LOCATION_ID,
+    RUINS_LOCATION_ID,
+)
 from asterion.infrastructure.db.models import (
     Character,
     GroupHuntMember,
@@ -115,18 +119,22 @@ def test_tdo_solo_pool_requires_unlock_level_within_player_plus_two(profile):
 
 def test_tdo_group_pool_requires_every_member_to_meet_unlock_level():
     pool = eligible_creature_weights(RUINS_PROFILE, 60, [60, 6])
-    assert {cid for cid, _ in pool} == {"carnical_fuligem", "mariposa_brasa"}
+    assert {cid for cid, _ in pool} == {"roedor_escombro", "carnical_fuligem", "mariposa_brasa"}
     for i in range(100):
         assert select_creature(f"g{i}", 60, RUINS_PROFILE, group_levels=[60, 6]).creature_id in {
+            "roedor_escombro",
             "carnical_fuligem",
             "mariposa_brasa",
         }
 
 
 def test_group_blockers_cite_every_member_below_the_lowest_unlock_level():
-    members = [("Alpha", 60), ("Bravo", 1), ("Cedar", 4)]
-    assert unlock_level_blockers(RUINS_PROFILE, members) == ("Bravo", "Cedar")
-    assert unlock_level_blockers(RUINS_PROFILE, [("Alpha", 60), ("Bravo", 5)]) == ()
+    # Bosque: a criatura de menor unlock_level é a Aranha de Cinza (3).
+    members = [("Alpha", 60), ("Bravo", 1), ("Cedar", 2)]
+    assert unlock_level_blockers(BOSQUE_PROFILE, members) == ("Bravo", "Cedar")
+    assert unlock_level_blockers(BOSQUE_PROFILE, [("Alpha", 60), ("Bravo", 3)]) == ()
+    # Ruínas agora tem o Roedor de Escombro (unlock_level 1): nunca bloqueia.
+    assert unlock_level_blockers(RUINS_PROFILE, members) == ()
     # Estrada tem criatura de unlock_level 1: nunca bloqueia.
     assert unlock_level_blockers(ESTRADA_PROFILE, [("Alpha", 60), ("Bravo", 1)]) == ()
     # Outras regioes: sem mudanca.
@@ -157,14 +165,15 @@ async def _move_all(database, ids, location, *, levels=None, discovered=()):
 
 
 @pytest.mark.asyncio
-async def test_group_hunt_in_ruins_is_blocked_citing_all_members(database):
+async def test_group_hunt_in_bosque_is_blocked_citing_all_members(database):
+    # Ruínas não bloqueia mais (Roedor de Escombro, unlock_level 1); o Bosque ainda bloqueia.
     actors, ids = await _seed_hunters(database, count=3)
     await _move_all(
         database,
         ids,
-        RUINS,
-        levels={"Alpha": 60, "Bravo": 1, "Cedar": 4},
-        discovered=(RUINS_LOCATION_ID,),
+        BOSQUE,
+        levels={"Alpha": 60, "Bravo": 1, "Cedar": 2},
+        discovered=(BOSQUE_LOCATION_ID,),
     )
     road = RoadService(database[1], "ocaso")
     roster = tuple(ids[name] for name in NAMES[:3])
@@ -174,7 +183,7 @@ async def test_group_hunt_in_ruins_is_blocked_citing_all_members(database):
     assert "Bravo e Cedar ainda não cumprem" in raised.value.user_message
     # Sem Bravo e Cedar o Local abre.
     payload = await road.group_hunts.context_payload(actors["Alpha"], (ids["Alpha"],))
-    assert payload["local_id"] == RUINS_PROFILE.local_id
+    assert payload["local_id"] == BOSQUE_PROFILE.local_id
 
 
 # ---- Solo: inimigo no nivel do Local ----------------------------------------------------
@@ -200,10 +209,11 @@ async def test_solo_nv1_hunt_in_ruins_spawns_ruins_level_enemy(database):
         )
     assert context is not None
     creature = creature_for(context.creature_id)
-    # Nv.1 nas Ruinas: sem criatura no alcance, luta a de menor unlock (carnical, 5),
-    # com o inimigo subindo ao unlock_level. Sem mensagem de bloqueio.
-    assert context.creature_id == "carnical_fuligem"
-    assert context.enemy_level == creature.unlock_level == 5
+    # Nv.1 nas Ruinas: o Roedor de Escombro (unlock_level 1) é a única criatura no alcance
+    # (jogador + 2 = 3); o fallback "menor unlock" não é usado. Inimigo no nível 1 a 3.
+    assert context.creature_id == "roedor_escombro"
+    assert creature.unlock_level == 1
+    assert 1 <= context.enemy_level <= 3
 
 
 # ---- criterio 5: Ronda so apos a primeira vitoria manual valida -------------------------

@@ -124,6 +124,8 @@ CONFINS_MARIPOSA_SEM_HORIZONTE = "creature.confins.mariposa_sem_horizonte"
 CONFINS_VIGIA_DESFASADO = "creature.confins.vigia_desfasado"
 CONFINS_VIUVA_INTERVALO = "elite.confins.viuva_intervalo"
 CONFINS_CUSTODIO_DESFASADO = "elite.confins.custodio_desfasado"
+CONFINS_LEBRE_DOBRA = "creature.confins.lebre_dobra"
+CONFINS_CARANGUEJO_REFERENCIA = "creature.confins.caranguejo_referencia"
 CONFINS_REGENTE_FRATURADO = "boss.confins.regente_fraturado"
 CONFINS_S36_VERIFIER = "boss.confins.s36.verificador_sem_testemunhas"
 CONFINS_ARQUIVO_ECO = "dungeon_creature.confins.arquivo.eco_sem_origem"
@@ -185,6 +187,7 @@ ALTOS_MORCEGO_CHAMINE = "creature.altos.morcego_chamine"
 ALTOS_CARCACA_MINERAL = "creature.altos.carcaca_mineral"
 ALTOS_VIGIA_CARGA = "creature.altos.vigia_carga"
 ALTOS_SUPERVISOR_CARGA = "elite.altos.supervisor_carga"
+ALTOS_POMBO_SELO = "creature.altos.pombo_selo"
 ALTOS_COLOSSO_CINEREO = "boss.altos.colosso_cinereo"
 ALTOS_CUSTODIO_ULTIMO_TURNO = "boss.altos.s30.custodio_ultimo_turno"
 ALTOS_PEDREIRA_OPERARIO = "dungeon_creature.altos.pedreira.operario_petrificado"
@@ -2158,10 +2161,11 @@ ALTOS_BASTILHA_PROFILE = HuntLocationProfile(
     local_id=ALTOS_BASTILHA_LOCATION,
     label=ALTOS_BASTILHA,
     creature_weights=(
-        (ALTOS_MORCEGO_CHAMINE, 14),
-        (ALTOS_CARCACA_MINERAL, 22),
-        (ALTOS_QUEBRA_CABOS, 24),
-        (ALTOS_VIGIA_CARGA, 34),
+        (ALTOS_POMBO_SELO, 24),
+        (ALTOS_MORCEGO_CHAMINE, 11),
+        (ALTOS_CARCACA_MINERAL, 16),
+        (ALTOS_QUEBRA_CABOS, 18),
+        (ALTOS_VIGIA_CARGA, 25),
         (ALTOS_DEVORADOR_ESCORIA, 2),
         (ALTOS_SUPERVISOR_CARGA, 4),
     ),
@@ -2207,12 +2211,13 @@ CONFINS_FRATURAS_PROFILE = HuntLocationProfile(
     local_id=CONFINS_FRATURAS_LIMIAR_LOCATION,
     label=CONFINS_FRATURAS_LIMIAR,
     creature_weights=(
-        (CONFINS_ANDARILHO_REPETIDO, 14),
-        (CONFINS_ARANHA_LIMIAR, 12),
-        (CONFINS_CERVO_PASSO_DUPLO, 14),
-        (CONFINS_SANGUESSUGA_PALIDA, 17),
-        (CONFINS_CASCA_REFLEXO, 15),
-        (CONFINS_MARIPOSA_SEM_HORIZONTE, 10),
+        (CONFINS_LEBRE_DOBRA, 14),
+        (CONFINS_ANDARILHO_REPETIDO, 12),
+        (CONFINS_ARANHA_LIMIAR, 10),
+        (CONFINS_CERVO_PASSO_DUPLO, 12),
+        (CONFINS_SANGUESSUGA_PALIDA, 14),
+        (CONFINS_CASCA_REFLEXO, 12),
+        (CONFINS_MARIPOSA_SEM_HORIZONTE, 8),
         (CONFINS_VIUVA_INTERVALO, 10),
         (CONFINS_CUSTODIO_DESFASADO, 8),
     ),
@@ -2226,10 +2231,11 @@ CONFINS_NO_CENTRAL_PROFILE = HuntLocationProfile(
     local_id=CONFINS_NO_CENTRAL_LOCATION,
     label=CONFINS_NO_CENTRAL,
     creature_weights=(
-        (CONFINS_SANGUESSUGA_PALIDA, 10),
-        (CONFINS_CASCA_REFLEXO, 19),
-        (CONFINS_MARIPOSA_SEM_HORIZONTE, 17),
-        (CONFINS_VIGIA_DESFASADO, 39),
+        (CONFINS_CARANGUEJO_REFERENCIA, 10),
+        (CONFINS_SANGUESSUGA_PALIDA, 9),
+        (CONFINS_CASCA_REFLEXO, 17),
+        (CONFINS_MARIPOSA_SEM_HORIZONTE, 15),
+        (CONFINS_VIGIA_DESFASADO, 34),
         (CONFINS_CUSTODIO_DESFASADO, 15),
     ),
     variant_chance=20,
@@ -2302,7 +2308,10 @@ BOSQUE_PROFILE = HuntLocationProfile(
 RUINS_PROFILE = HuntLocationProfile(
     local_id=RUINS_LOCATION,
     label="Ruínas do Vigia",
-    creature_weights=(("carnical_fuligem", 25), ("vigia_rachado", 32), ("mariposa_brasa", 20), ("custodio_sem_rosto", 20), ("custodio_poente", 3)),
+    creature_weights=(
+        ("roedor_escombro", 25), ("carnical_fuligem", 18), ("vigia_rachado", 24),
+        ("mariposa_brasa", 15), ("custodio_sem_rosto", 15), ("custodio_poente", 3),
+    ),
     variant_chance=15,
     hunt_unlock=RUINS_HUNT_UNLOCK,
     round_familiarity=RUINS_ROUND_FAMILIARITY,
@@ -2345,8 +2354,8 @@ VDE_BAIXIOS_PROFILE = HuntLocationProfile(
     local_id=VDE_BAIXIOS_LOCATION,
     label="Baixios Enredados",
     creature_weights=(
-        ("aranha_cipo", 22), ("cervo_no", 20), ("sanguessuga_turfa", 22),
-        ("casca_errante", 18), ("mariposa_breu_verde", 15),
+        ("lesma_turfa", 20), ("aranha_cipo", 18), ("cervo_no", 16),
+        ("sanguessuga_turfa", 17), ("casca_errante", 14), ("mariposa_breu_verde", 12),
         ("viuva_cipos", 1), ("carrasco_casca", 2),
     ),
     variant_chance=15,
@@ -2358,9 +2367,10 @@ VDE_CLAUSTRO_PROFILE = HuntLocationProfile(
     local_id=VDE_CLAUSTRO_LOCATION,
     label="Claustro das Raízes",
     creature_weights=(
-        ("casca_errante", 35),
-        ("mariposa_breu_verde", 30),
-        ("vigia_enraizado", 32),
+        ("broto_estrangulador", 35),
+        ("casca_errante", 22),
+        ("mariposa_breu_verde", 19),
+        ("vigia_enraizado", 21),
         ("carrasco_casca", 3),
     ),
     variant_chance=18,
@@ -2489,10 +2499,11 @@ RUINS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("marcas_patrulha", "knowledge", "explore.tdo.ruinas.marcas_patrulha", 20, "Marcas de patrulha foram observadas."),
         ExplorationResultDefinition("passos_ninguem", "narrative", "explore.tdo.ruinas.passos_ninguem", 50, "Passos onde Ninguém Passa."),
         ExplorationResultDefinition("pedra_vigilia", "narrative", "explore.tdo.ruinas.pedra_vigilia", 50, "Pedra ainda em Vigília."),
-        ExplorationResultDefinition("vigia_rachado", "combat", "explore.tdo.ruinas.combat.vigia_rachado", 35, "Um Vigia Rachado bloqueia o caminho.", creature_id="vigia_rachado"),
-        ExplorationResultDefinition("custodio_sem_rosto", "combat", "explore.tdo.ruinas.combat.custodio_sem_rosto", 30, "Um Custódio Sem Rosto se aproxima.", creature_id="custodio_sem_rosto"),
-        ExplorationResultDefinition("carnical_fuligem", "combat", "explore.tdo.ruinas.combat.carnical_fuligem", 20, "Um Carniçal de Fuligem surge nas Ruínas.", creature_id="carnical_fuligem"),
-        ExplorationResultDefinition("mariposa_brasa", "combat", "explore.tdo.ruinas.combat.mariposa_brasa", 15, "Uma Mariposa de Brasa cruza as Ruínas.", min_level=8, creature_id="mariposa_brasa"),
+        ExplorationResultDefinition("vigia_rachado", "combat", "explore.tdo.ruinas.combat.vigia_rachado", 28, "Um Vigia Rachado bloqueia o caminho.", creature_id="vigia_rachado"),
+        ExplorationResultDefinition("custodio_sem_rosto", "combat", "explore.tdo.ruinas.combat.custodio_sem_rosto", 24, "Um Custódio Sem Rosto se aproxima.", creature_id="custodio_sem_rosto"),
+        ExplorationResultDefinition("carnical_fuligem", "combat", "explore.tdo.ruinas.combat.carnical_fuligem", 16, "Um Carniçal de Fuligem surge nas Ruínas.", creature_id="carnical_fuligem"),
+        ExplorationResultDefinition("roedor_escombro", "combat", "explore.tdo.ruinas.combat.roedor_escombro", 20, "Um Roedor de Escombro surge entre as pedras das Ruínas.", min_level=1, creature_id="roedor_escombro"),
+        ExplorationResultDefinition("mariposa_brasa", "combat", "explore.tdo.ruinas.combat.mariposa_brasa", 12, "Uma Mariposa de Brasa cruza as Ruínas.", min_level=8, creature_id="mariposa_brasa"),
         ExplorationResultDefinition("ferro", "resource", "explore.tdo.ruinas.ferro", 45, "Ferro de Fuligem pode ser recolhido nas Ruínas."),
         ExplorationResultDefinition("residuo", "resource", "explore.tdo.ruinas.residuo", 35, "Resíduo do Ocaso pode ser recolhido nas Ruínas."),
         ExplorationResultDefinition("erva", "resource", "explore.tdo.ruinas.erva", 10, "Erva Cinzenta pode ser recolhida nas Ruínas."),
@@ -2560,11 +2571,12 @@ VDE_BAIXIOS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("rastros_turfa", "knowledge", "explore.vde.baixios.rastros_na_turfa", 40, "Rastros foram encontrados na turfa.", min_level=15),
         ExplorationResultDefinition("agua_sem_reflexo", "narrative", "explore.vde.baixios.agua_sem_reflexo", 55, "A água dos Baixios não devolve um reflexo nítido.", min_level=15),
         ExplorationResultDefinition("raizes_lama", "narrative", "explore.vde.baixios.raizes_sob_a_lama", 45, "Raízes atravessam a lama sob a água.", min_level=15),
-        ExplorationResultDefinition("aranha_cipo", "combat", "explore.vde.baixios.combat.aranha_cipo", 22, "Uma Aranha de Cipó surge entre as raízes submersas.", min_level=15, creature_id="aranha_cipo"),
-        ExplorationResultDefinition("cervo_no", "combat", "explore.vde.baixios.combat.cervo_no", 20, "Um Cervo do Nó ocupa a passagem alagada.", min_level=15, creature_id="cervo_no"),
-        ExplorationResultDefinition("sanguessuga_turfa", "combat", "explore.vde.baixios.combat.sanguessuga_turfa", 23, "Uma Sanguessuga de Turfa se aproxima.", min_level=15, creature_id="sanguessuga_turfa"),
-        ExplorationResultDefinition("casca_errante", "combat", "explore.vde.baixios.combat.casca_errante", 18, "Uma Casca Errante bloqueia a passagem.", min_level=15, creature_id="casca_errante"),
-        ExplorationResultDefinition("mariposa_breu_verde", "combat", "explore.vde.baixios.combat.mariposa_breu_verde", 17, "Uma Mariposa do Breu Verde cruza a água escura.", min_level=16, creature_id="mariposa_breu_verde"),
+        ExplorationResultDefinition("lesma_turfa", "combat", "explore.vde.baixios.combat.lesma_turfa", 20, "Uma Lesma de Turfa se arrasta pela margem alagada.", min_level=11, creature_id="lesma_turfa"),
+        ExplorationResultDefinition("aranha_cipo", "combat", "explore.vde.baixios.combat.aranha_cipo", 18, "Uma Aranha de Cipó surge entre as raízes submersas.", min_level=15, creature_id="aranha_cipo"),
+        ExplorationResultDefinition("cervo_no", "combat", "explore.vde.baixios.combat.cervo_no", 16, "Um Cervo do Nó ocupa a passagem alagada.", min_level=15, creature_id="cervo_no"),
+        ExplorationResultDefinition("sanguessuga_turfa", "combat", "explore.vde.baixios.combat.sanguessuga_turfa", 18, "Uma Sanguessuga de Turfa se aproxima.", min_level=15, creature_id="sanguessuga_turfa"),
+        ExplorationResultDefinition("casca_errante", "combat", "explore.vde.baixios.combat.casca_errante", 14, "Uma Casca Errante bloqueia a passagem.", min_level=15, creature_id="casca_errante"),
+        ExplorationResultDefinition("mariposa_breu_verde", "combat", "explore.vde.baixios.combat.mariposa_breu_verde", 14, "Uma Mariposa do Breu Verde cruza a água escura.", min_level=16, creature_id="mariposa_breu_verde"),
         ExplorationResultDefinition("erva", "resource", "explore.vde.baixios.erva_de_turfa", 35, "Erva de Turfa pode ser recolhida nos Baixios.", min_level=15),
         ExplorationResultDefinition("resina", "resource", "explore.vde.baixios.resina_enredada", 30, "Resina Enredada pode ser recolhida nos Baixios.", min_level=15),
         ExplorationResultDefinition("couro", "resource", "explore.vde.baixios.couro_musgoso", 25, "Couro Musgoso pode ser recolhido nos Baixios.", min_level=15),
@@ -2585,9 +2597,10 @@ VDE_CLAUSTRO_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("passos_vigia", "knowledge", "explore.vde.claustro.passos_de_vigia", 40, "Passos de Vigia foram observados."),
         ExplorationResultDefinition("pedra_sob_madeira", "narrative", "explore.vde.claustro.pedra_sob_madeira", 55, "Pedra antiga permanece sob a madeira e as raízes."),
         ExplorationResultDefinition("corredores_persistem", "narrative", "explore.vde.claustro.corredores_que_persistem", 45, "Corredores antigos continuam atravessando o Claustro."),
-        ExplorationResultDefinition("casca_errante", "combat", "explore.vde.claustro.combat.casca_errante", 35, "Uma Casca Errante atravessa o corredor.", min_level=15, creature_id="casca_errante"),
-        ExplorationResultDefinition("mariposa_breu_verde", "combat", "explore.vde.claustro.combat.mariposa_breu_verde", 30, "Uma Mariposa do Breu Verde se agita sob a pedra.", min_level=16, creature_id="mariposa_breu_verde"),
-        ExplorationResultDefinition("vigia_enraizado", "combat", "explore.vde.claustro.combat.vigia_enraizado", 35, "Um Vigia Enraizado ocupa a passagem.", min_level=18, creature_id="vigia_enraizado"),
+        ExplorationResultDefinition("broto_estrangulador", "combat", "explore.vde.claustro.combat.broto_estrangulador", 35, "Um Broto Estrangulador se enrola numa coluna do Claustro.", min_level=11, creature_id="broto_estrangulador"),
+        ExplorationResultDefinition("casca_errante", "combat", "explore.vde.claustro.combat.casca_errante", 23, "Uma Casca Errante atravessa o corredor.", min_level=15, creature_id="casca_errante"),
+        ExplorationResultDefinition("mariposa_breu_verde", "combat", "explore.vde.claustro.combat.mariposa_breu_verde", 19, "Uma Mariposa do Breu Verde se agita sob a pedra.", min_level=16, creature_id="mariposa_breu_verde"),
+        ExplorationResultDefinition("vigia_enraizado", "combat", "explore.vde.claustro.combat.vigia_enraizado", 23, "Um Vigia Enraizado ocupa a passagem.", min_level=18, creature_id="vigia_enraizado"),
         ExplorationResultDefinition("ferro", "resource", "explore.vde.claustro.ferro_enredado", 35, "Ferro Enredado pode ser recolhido no Claustro.", min_level=18),
         ExplorationResultDefinition("resina", "resource", "explore.vde.claustro.resina_enredada", 35, "Resina Enredada pode ser recolhida no Claustro.", min_level=18),
         ExplorationResultDefinition("erva", "resource", "explore.vde.claustro.erva_de_turfa", 20, "Erva de Turfa pode ser recolhida no Claustro.", min_level=18),
@@ -2637,9 +2650,9 @@ NARETH_CAMPOS_PROFILE = HuntLocationProfile(
     local_id=NARETH_CAMPOS_LOCATION,
     label=NARETH_CAMPOS,
     creature_weights=(
-        ("escaravelho_canal", 22), ("cervo_horizonte", 20), ("serpe_campinas", 22),
-        ("casco_invertido", 18), ("mariposa_eixo", 15), ("serpe_eixo", 1),
-        ("custodio_invertido", 2),
+        ("lebre_marco_torto", 20), ("escaravelho_canal", 18), ("cervo_horizonte", 16),
+        ("serpe_campinas", 17), ("casco_invertido", 14), ("mariposa_eixo", 12),
+        ("serpe_eixo", 1), ("custodio_invertido", 2),
     ),
     variant_chance=15,
     hunt_unlock="hunt.manual.nareth.campos_invertidos",
@@ -2650,8 +2663,8 @@ NARETH_OBSERVATORIO_PROFILE = HuntLocationProfile(
     local_id=NARETH_OBSERVATORIO_LOCATION,
     label=NARETH_OBSERVATORIO,
     creature_weights=(
-        ("casco_invertido", 35), ("mariposa_eixo", 30),
-        ("vigia_meridiano", 32), ("custodio_invertido", 3),
+        ("aferidor_solto", 35), ("casco_invertido", 22), ("mariposa_eixo", 19),
+        ("vigia_meridiano", 21), ("custodio_invertido", 3),
     ),
     variant_chance=18,
     hunt_unlock="hunt.manual.nareth.observatorio_do_eixo",
@@ -2693,11 +2706,12 @@ VARZEAS_HORTOS_PROFILE = HuntLocationProfile(
     local_id=VARZEAS_HORTOS_LOCATION,
     label=VARZEAS_HORTOS,
     creature_weights=(
-        ("aranha_junco", 22),
-        ("cervo_ferrugem", 19),
-        ("lampreia_varzea", 20),
-        ("enxerto_horto", 18),
-        ("mariposa_soro", 16),
+        ("caramujo_horto", 19),
+        ("aranha_junco", 18),
+        ("cervo_ferrugem", 15),
+        ("lampreia_varzea", 16),
+        ("enxerto_horto", 14),
+        ("mariposa_soro", 13),
         ("viuva_rubra", 2),
         ("coletor_hematico", 3),
     ),
@@ -2710,9 +2724,10 @@ VARZEAS_GALERIAS_PROFILE = HuntLocationProfile(
     local_id=VARZEAS_GALERIAS_LOCATION,
     label=VARZEAS_GALERIAS,
     creature_weights=(
-        ("enxerto_horto", 34),
-        ("mariposa_soro", 30),
-        ("vigia_hemaris", 33),
+        ("enguia_tubo", 34),
+        ("enxerto_horto", 22),
+        ("mariposa_soro", 20),
+        ("vigia_hemaris", 21),
         ("coletor_hematico", 3),
     ),
     variant_chance=18,
@@ -2755,11 +2770,12 @@ NARETH_CAMPOS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("rastros_capim", "knowledge", "explore.nareth.campos.rastros_no_capim", 40, "Rastros seguem pelo capim alto.", min_level=25),
         ExplorationResultDefinition("marco_costas", "narrative", "explore.nareth.campos.marco_de_costas", 55, "Um marco parece voltado para longe da rota atual.", min_level=25),
         ExplorationResultDefinition("distancia_silencio", "narrative", "explore.nareth.campos.distancia_em_silencio", 45, "A distância entre marcos deixa a área silenciosa.", min_level=25),
-        ExplorationResultDefinition("escaravelho", "combat", "explore.nareth.campos.combat.escaravelho_canal", 22, "Um Escaravelho de Canal ocupa o campo.", min_level=25, creature_id="escaravelho_canal"),
-        ExplorationResultDefinition("cervo", "combat", "explore.nareth.campos.combat.cervo_horizonte", 20, "Um Cervo do Horizonte cruza os Campos.", min_level=25, creature_id="cervo_horizonte"),
-        ExplorationResultDefinition("serpe", "combat", "explore.nareth.campos.combat.serpe_campinas", 23, "Uma Serpe das Campinas emerge do capim.", min_level=25, creature_id="serpe_campinas"),
-        ExplorationResultDefinition("casco", "combat", "explore.nareth.campos.combat.casco_invertido", 18, "Um Casco Invertido bloqueia a linha.", min_level=25, creature_id="casco_invertido"),
-        ExplorationResultDefinition("mariposa", "combat", "explore.nareth.campos.combat.mariposa_eixo", 17, "Uma Mariposa do Eixo cruza os Campos.", min_level=26, creature_id="mariposa_eixo"),
+        ExplorationResultDefinition("lebre", "combat", "explore.nareth.campos.combat.lebre_marco_torto", 20, "Uma Lebre de Marco Torto cruza a linha do campo.", min_level=21, creature_id="lebre_marco_torto"),
+        ExplorationResultDefinition("escaravelho", "combat", "explore.nareth.campos.combat.escaravelho_canal", 18, "Um Escaravelho de Canal ocupa o campo.", min_level=25, creature_id="escaravelho_canal"),
+        ExplorationResultDefinition("cervo", "combat", "explore.nareth.campos.combat.cervo_horizonte", 16, "Um Cervo do Horizonte cruza os Campos.", min_level=25, creature_id="cervo_horizonte"),
+        ExplorationResultDefinition("serpe", "combat", "explore.nareth.campos.combat.serpe_campinas", 18, "Uma Serpe das Campinas emerge do capim.", min_level=25, creature_id="serpe_campinas"),
+        ExplorationResultDefinition("casco", "combat", "explore.nareth.campos.combat.casco_invertido", 14, "Um Casco Invertido bloqueia a linha.", min_level=25, creature_id="casco_invertido"),
+        ExplorationResultDefinition("mariposa", "combat", "explore.nareth.campos.combat.mariposa_eixo", 14, "Uma Mariposa do Eixo cruza os Campos.", min_level=26, creature_id="mariposa_eixo"),
         ExplorationResultDefinition("couro", "resource", "explore.nareth.campos.couro_de_horizonte", 30, "Couro de Horizonte pode ser recolhido nos Campos.", min_level=25),
         ExplorationResultDefinition("erva", "resource", "explore.nareth.campos.erva_de_vento", 25, "Erva de Vento cresce nos Campos.", min_level=25),
         ExplorationResultDefinition("po", "resource", "explore.nareth.campos.po_de_eixo", 30, "Pó de Eixo pode ser recolhido nos marcos.", min_level=25),
@@ -2779,9 +2795,10 @@ NARETH_OBSERVATORIO_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("placas_calibracao", "knowledge", "explore.nareth.observatorio.placas_calibracao", 40, "Placas de calibração foram observadas.", min_level=27),
         ExplorationResultDefinition("bracos_imoveis", "narrative", "explore.nareth.observatorio.bracos_imoveis", 55, "Braços mecânicos permanecem imóveis.", min_level=27),
         ExplorationResultDefinition("linha_gravada", "narrative", "explore.nareth.observatorio.linha_gravada", 45, "Uma linha antiga foi gravada na plataforma.", min_level=27),
-        ExplorationResultDefinition("casco", "combat", "explore.nareth.observatorio.combat.casco_invertido", 35, "Um Casco Invertido protege a plataforma.", min_level=27, creature_id="casco_invertido"),
-        ExplorationResultDefinition("mariposa", "combat", "explore.nareth.observatorio.combat.mariposa_eixo", 30, "Uma Mariposa do Eixo surge no observatório.", min_level=27, creature_id="mariposa_eixo"),
-        ExplorationResultDefinition("vigia", "combat", "explore.nareth.observatorio.combat.vigia_meridiano", 35, "Um Vigia do Meridiano guarda o observatório.", min_level=28, creature_id="vigia_meridiano"),
+        ExplorationResultDefinition("aferidor", "combat", "explore.nareth.observatorio.combat.aferidor_solto", 35, "Um Aferidor Solto vaga pela plataforma.", min_level=21, creature_id="aferidor_solto"),
+        ExplorationResultDefinition("casco", "combat", "explore.nareth.observatorio.combat.casco_invertido", 23, "Um Casco Invertido protege a plataforma.", min_level=27, creature_id="casco_invertido"),
+        ExplorationResultDefinition("mariposa", "combat", "explore.nareth.observatorio.combat.mariposa_eixo", 19, "Uma Mariposa do Eixo surge no observatório.", min_level=27, creature_id="mariposa_eixo"),
+        ExplorationResultDefinition("vigia", "combat", "explore.nareth.observatorio.combat.vigia_meridiano", 23, "Um Vigia do Meridiano guarda o observatório.", min_level=28, creature_id="vigia_meridiano"),
         ExplorationResultDefinition("bronze", "resource", "explore.nareth.observatorio.bronze_de_marco", 35, "Bronze de Marco pode ser recolhido no observatório.", min_level=27),
         ExplorationResultDefinition("po", "resource", "explore.nareth.observatorio.po_de_eixo", 35, "Pó de Eixo pode ser recolhido nas placas.", min_level=27),
         ExplorationResultDefinition("erva", "resource", "explore.nareth.observatorio.erva_de_vento", 20, "Erva de Vento cresce nas fissuras.", min_level=27),
@@ -2848,11 +2865,12 @@ VARZEAS_HORTOS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("fibras_suporte", "knowledge", "explore.varzeas.hortos.fibras_suporte", 40, "Fibras de suporte foram observadas nos canteiros antigos.", min_level=35),
         ExplorationResultDefinition("vidro_escurecido", "narrative", "explore.varzeas.hortos.vidro_escurecido", 55, "O vidro escurecido ainda cobre parte dos cultivos.", min_level=35),
         ExplorationResultDefinition("raiz_bandeja", "narrative", "explore.varzeas.hortos.raiz_em_bandeja", 45, "Uma raiz cresce dentro de uma bandeja técnica.", min_level=35),
-        ExplorationResultDefinition("aranha_junco", "combat", "explore.varzeas.hortos.combat.aranha_junco", 22, "Uma Aranha de Junco surge entre as bandejas.", min_level=35, creature_id="aranha_junco"),
-        ExplorationResultDefinition("cervo_ferrugem", "combat", "explore.varzeas.hortos.combat.cervo_ferrugem", 19, "Um Cervo Ferrugem atravessa o setor de cultivo.", min_level=35, creature_id="cervo_ferrugem"),
-        ExplorationResultDefinition("lampreia_varzea", "combat", "explore.varzeas.hortos.combat.lampreia_varzea", 21, "Uma Lampreia de Várzea emerge de um canal raso.", min_level=35, creature_id="lampreia_varzea"),
-        ExplorationResultDefinition("enxerto_horto", "combat", "explore.varzeas.hortos.combat.enxerto_horto", 20, "Um Enxerto de Horto se move entre as estruturas.", min_level=35, creature_id="enxerto_horto"),
-        ExplorationResultDefinition("mariposa_soro", "combat", "explore.varzeas.hortos.combat.mariposa_soro", 18, "Uma Mariposa de Soro cruza o vidro pálido.", min_level=36, creature_id="mariposa_soro"),
+        ExplorationResultDefinition("caramujo_horto", "combat", "explore.varzeas.hortos.combat.caramujo_horto", 19, "Um Caramujo de Horto avança sobre os canteiros.", min_level=31, creature_id="caramujo_horto"),
+        ExplorationResultDefinition("aranha_junco", "combat", "explore.varzeas.hortos.combat.aranha_junco", 18, "Uma Aranha de Junco surge entre as bandejas.", min_level=35, creature_id="aranha_junco"),
+        ExplorationResultDefinition("cervo_ferrugem", "combat", "explore.varzeas.hortos.combat.cervo_ferrugem", 15, "Um Cervo Ferrugem atravessa o setor de cultivo.", min_level=35, creature_id="cervo_ferrugem"),
+        ExplorationResultDefinition("lampreia_varzea", "combat", "explore.varzeas.hortos.combat.lampreia_varzea", 17, "Uma Lampreia de Várzea emerge de um canal raso.", min_level=35, creature_id="lampreia_varzea"),
+        ExplorationResultDefinition("enxerto_horto", "combat", "explore.varzeas.hortos.combat.enxerto_horto", 16, "Um Enxerto de Horto se move entre as estruturas.", min_level=35, creature_id="enxerto_horto"),
+        ExplorationResultDefinition("mariposa_soro", "combat", "explore.varzeas.hortos.combat.mariposa_soro", 15, "Uma Mariposa de Soro cruza o vidro pálido.", min_level=36, creature_id="mariposa_soro"),
         ExplorationResultDefinition("soro_antigo", "resource", "explore.varzeas.hortos.soro_antigo", 35, "Soro Antigo foi recolhido junto aos canais de cultivo.", min_level=35),
         ExplorationResultDefinition("junco_ferruginoso", "resource", "explore.varzeas.hortos.junco_ferruginoso", 30, "Junco Ferruginoso cresce nos leitos úmidos.", min_level=35),
         ExplorationResultDefinition("couro_varzea", "resource", "explore.varzeas.hortos.couro_varzea", 20, "Couro de Várzea pode ser obtido nesta área.", min_level=35),
@@ -2872,9 +2890,10 @@ VARZEAS_GALERIAS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("reservatorio_vazio", "knowledge", "explore.varzeas.galerias.reservatorio_vazio", 40, "Um reservatório permanece vazio apesar das marcas de uso.", min_level=37),
         ExplorationResultDefinition("valvula_marcada", "narrative", "explore.varzeas.galerias.valvula_marcada", 55, "Uma válvula conserva marcas de manutenção.", min_level=37),
         ExplorationResultDefinition("tubo_parede", "narrative", "explore.varzeas.galerias.tubo_sob_parede", 45, "Um tubo segue sob a parede entre duas salas.", min_level=37),
-        ExplorationResultDefinition("enxerto_horto", "combat", "explore.varzeas.galerias.combat.enxerto_horto", 34, "Um Enxerto de Horto se move entre as estruturas.", min_level=37, creature_id="enxerto_horto"),
-        ExplorationResultDefinition("mariposa_soro", "combat", "explore.varzeas.galerias.combat.mariposa_soro", 30, "Uma Mariposa de Soro cruza a passagem.", min_level=37, creature_id="mariposa_soro"),
-        ExplorationResultDefinition("vigia_hemaris", "combat", "explore.varzeas.galerias.combat.vigia_hemaris", 36, "Um Vigia Hemaris guarda a linha de transporte.", min_level=37, creature_id="vigia_hemaris"),
+        ExplorationResultDefinition("enguia_tubo", "combat", "explore.varzeas.galerias.combat.enguia_tubo", 34, "Uma Enguia de Tubo desliza por uma tubulação aberta.", min_level=31, creature_id="enguia_tubo"),
+        ExplorationResultDefinition("enxerto_horto", "combat", "explore.varzeas.galerias.combat.enxerto_horto", 22, "Um Enxerto de Horto se move entre as estruturas.", min_level=37, creature_id="enxerto_horto"),
+        ExplorationResultDefinition("mariposa_soro", "combat", "explore.varzeas.galerias.combat.mariposa_soro", 20, "Uma Mariposa de Soro cruza a passagem.", min_level=37, creature_id="mariposa_soro"),
+        ExplorationResultDefinition("vigia_hemaris", "combat", "explore.varzeas.galerias.combat.vigia_hemaris", 24, "Um Vigia Hemaris guarda a linha de transporte.", min_level=37, creature_id="vigia_hemaris"),
         ExplorationResultDefinition("ferro_salmoura", "resource", "explore.varzeas.galerias.ferro_salmoura", 35, "Ferro de Salmoura pode ser recolhido nas válvulas.", min_level=37),
         ExplorationResultDefinition("soro_antigo", "resource", "explore.varzeas.galerias.soro_antigo", 35, "Soro Antigo permanece nos reservatórios.", min_level=37),
         ExplorationResultDefinition("junco_ferruginoso", "resource", "explore.varzeas.galerias.junco_ferruginoso", 20, "Junco Ferruginoso pode ser recolhido junto aos canais.", min_level=37),
@@ -3210,26 +3229,32 @@ ALTOS_BASTILHA_EXPLORATION_PROFILE = ExplorationLocationProfile(
             "Um arquivo permanece sem destino registrado.", min_level=47,
         ),
         ExplorationResultDefinition(
+            "pombo_selo", "combat",
+            "explore.altos.bastilha.combat.pombo_selo", 25,
+            "Um Pombo de Selo pousa sobre uma carga lacrada.", min_level=41,
+            creature_id=ALTOS_POMBO_SELO,
+        ),
+        ExplorationResultDefinition(
             "morcego_chamine", "combat",
-            "explore.altos.bastilha.combat.morcego_chamine", 15,
+            "explore.altos.bastilha.combat.morcego_chamine", 11,
             "Um Morcego de Chaminé surge entre as passarelas.", min_level=47,
             creature_id=ALTOS_MORCEGO_CHAMINE,
         ),
         ExplorationResultDefinition(
             "carcaca_mineral", "combat",
-            "explore.altos.bastilha.combat.carcaca_mineral", 20,
+            "explore.altos.bastilha.combat.carcaca_mineral", 15,
             "Uma Carcaça Mineral bloqueia o acesso.", min_level=47,
             creature_id=ALTOS_CARCACA_MINERAL,
         ),
         ExplorationResultDefinition(
             "quebra_cabos", "combat",
-            "explore.altos.bastilha.combat.quebra_cabos", 25,
+            "explore.altos.bastilha.combat.quebra_cabos", 19,
             "Um Quebra-Cabos ocupa a passagem.", min_level=47,
             creature_id=ALTOS_QUEBRA_CABOS,
         ),
         ExplorationResultDefinition(
             "vigia_carga", "combat",
-            "explore.altos.bastilha.combat.vigia_carga", 40,
+            "explore.altos.bastilha.combat.vigia_carga", 30,
             "Um Vigia de Carga guarda a rota.", min_level=47,
             creature_id=ALTOS_VIGIA_CARGA,
         ),
@@ -3426,7 +3451,7 @@ EXPLORATION_PROFILES = {
             ),
             ExplorationResultDefinition(
                 "combate", "combat", "explore.confins.fraturas.combate", 100,
-                "Uma criatura elegível das Fraturas bloqueia a passagem.", min_level=55,
+                "Uma criatura elegível das Fraturas bloqueia a passagem.", min_level=51,
             ),
             ExplorationResultDefinition(
                 "recurso", "resource", "explore.confins.fraturas.recurso", 100,
@@ -3479,7 +3504,7 @@ EXPLORATION_PROFILES = {
             ),
             ExplorationResultDefinition(
                 "combate", "combat", "explore.confins.no.combate", 100,
-                "Uma criatura elegível do Nó Central bloqueia a passagem.", min_level=57,
+                "Uma criatura elegível do Nó Central bloqueia a passagem.", min_level=51,
             ),
             ExplorationResultDefinition(
                 "recurso", "resource", "explore.confins.no.recurso", 100,
@@ -5235,3 +5260,66 @@ CR01_CREATURES = (
     CR01_O_COMPASSO,
 )
 CREATURE_CATALOG = (*CREATURE_CATALOG, *CR01_CREATURES)
+
+
+# Criaturas de entrada dos Locais do Desbravar que ficavam vazios (briefing
+# ``docs/specs/ASTERION_CRIATURAS_LOCAIS_VAZIOS_PROPOSTA_v0.1.0.md`` e números aprovados em
+# ``docs/balance/ASTERION_NUMEROS_CRIATURAS_LOCAIS_VAZIOS_v0.1.0_PARA_APROVACAO.md``).
+# Todas são Comum, arquétipo ``balanced`` (HP/ATQ/DEF/AGI saem da Escala sem multiplicador de
+# arquétipo). Nenhum número é novo: kit, variantes e materiais são copiados de uma criatura
+# Comum ``balanced`` já existente (a ``source``), e a barreira fica em 0 com duração 0.
+# O Posto de Nareth é hub seguro e não recebe criatura.
+def _strip_barrier(actions: tuple[tuple, ...]) -> tuple[tuple, ...]:
+    """Zera a barreira (índice 12) e a duração (índice 13) de cada ação (P6, opção A)."""
+    return tuple(
+        (*action[:12], D(0), 0, *action[14:]) if len(action) > 13 else action
+        for action in actions
+    )
+
+
+# (id, nome, unlock_level, max_level, criatura-fonte do kit/variantes/materiais)
+_EMPTY_LOCAL_ENTRY_CREATURES = (
+    ("roedor_escombro", "Roedor de Escombro", 1, 5, "peregrino_calcinado"),
+    ("lesma_turfa", "Lesma de Turfa", 11, 14, "sanguessuga_turfa"),
+    ("broto_estrangulador", "Broto Estrangulador", 11, 15, "sanguessuga_turfa"),
+    ("lebre_marco_torto", "Lebre de Marco Torto", 21, 24, "errante_valas"),
+    ("aferidor_solto", "Aferidor Solto", 21, 25, "errante_valas"),
+    ("caramujo_horto", "Caramujo de Horto", 31, 34, "lampreia_varzea"),
+    ("enguia_tubo", "Enguia de Tubo", 31, 35, "lampreia_varzea"),
+    (ALTOS_POMBO_SELO, "Pombo de Selo", 41, 44, ALTOS_LAGARTO_ESCORIA),
+    (CONFINS_LEBRE_DOBRA, "Lebre de Dobra", 51, 54, CONFINS_SANGUESSUGA_PALIDA),
+    (CONFINS_CARANGUEJO_REFERENCIA, "Caranguejo de Referência", 51, 55, CONFINS_SANGUESSUGA_PALIDA),
+)
+
+
+def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
+    built = []
+    for creature_id, name, unlock_level, max_level, source_id in _EMPTY_LOCAL_ENTRY_CREATURES:
+        source = creature_for(source_id)
+        built.append(
+            Creature(
+                creature_id,
+                name,
+                "common",
+                "balanced",
+                unlock_level,
+                max_level,
+                0,
+                source.ai,
+                _strip_barrier(source.actions),
+                ai_priority=source.ai_priority,
+            )
+        )
+        VARIANT_POOL[creature_id] = VARIANT_POOL[source_id]
+        MATERIAL_POOLS[creature_id] = MATERIAL_POOLS[source_id]
+    return tuple(built)
+
+
+EMPTY_LOCAL_ENTRY_CREATURES = _build_empty_local_entry_creatures()
+CREATURE_CATALOG = (*CREATURE_CATALOG, *EMPTY_LOCAL_ENTRY_CREATURES)
+
+VDE_BASIC_MATERIAL_CREATURE_IDS |= {"lesma_turfa", "broto_estrangulador"}
+NARETH_BASIC_MATERIAL_CREATURE_IDS |= {"lebre_marco_torto", "aferidor_solto"}
+VARZEAS_BASIC_MATERIAL_CREATURE_IDS |= {"caramujo_horto", "enguia_tubo"}
+ALTOS_BASIC_MATERIAL_CREATURE_IDS |= {ALTOS_POMBO_SELO}
+CONFINS_BASIC_MATERIAL_CREATURE_IDS |= {CONFINS_LEBRE_DOBRA, CONFINS_CARANGUEJO_REFERENCIA}

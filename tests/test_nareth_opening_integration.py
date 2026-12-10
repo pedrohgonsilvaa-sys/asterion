@@ -46,7 +46,11 @@ def test_nareth_material_table_matches_authority_and_uses_independent_ordinals()
             ("material.nareth.po_de_eixo", 25),
         ),
     }
-    assert NARETH_BASIC_MATERIAL_CREATURE_IDS == frozenset(expected)
+    # As criaturas de entrada dos Locais vazios copiam o pool do Errante das Valas.
+    entry_creatures = {"lebre_marco_torto", "aferidor_solto"}
+    assert NARETH_BASIC_MATERIAL_CREATURE_IDS == frozenset(expected) | entry_creatures
+    for creature_id in entry_creatures:
+        assert MATERIAL_POOLS[creature_id] == expected["errante_valas"]
     assert {creature_id: MATERIAL_POOLS[creature_id] for creature_id in expected} == expected
 
     seed = "persisted-economic-seed"

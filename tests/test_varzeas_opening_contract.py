@@ -249,17 +249,20 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
         ].habitats
     assert "codex.fragment.varzeas.figure.ilyan_korr" in CODEX_FRAGMENTS
     assert VARZEAS_HORTOS_PROFILE.creature_weights == (
-        ("aranha_junco", 22),
-        ("cervo_ferrugem", 19),
-        ("lampreia_varzea", 20),
-        ("enxerto_horto", 18),
-        ("mariposa_soro", 16),
+        ("caramujo_horto", 19),
+        ("aranha_junco", 18),
+        ("cervo_ferrugem", 15),
+        ("lampreia_varzea", 16),
+        ("enxerto_horto", 14),
+        ("mariposa_soro", 13),
         ("viuva_rubra", 2),
         ("coletor_hematico", 3),
     )
+    assert sum(weight for _, weight in VARZEAS_HORTOS_PROFILE.creature_weights) == 100
     assert VARZEAS_HORTOS_PROFILE.variant_chance == 16
     assert {creature.creature_id for creature in hunt_pool(35, VARZEAS_HORTOS_PROFILE)} == {
-        "aranha_junco", "cervo_ferrugem", "lampreia_varzea", "enxerto_horto", "viuva_rubra"
+        "caramujo_horto", "aranha_junco", "cervo_ferrugem", "lampreia_varzea",
+        "enxerto_horto", "viuva_rubra",
     }
     assert {creature.creature_id for creature in hunt_pool(36, VARZEAS_HORTOS_PROFILE)} >= {
         "mariposa_soro"
@@ -342,13 +345,18 @@ def test_varzeas_hortos_hunt_explore_variants_and_materials_match_source():
         "explore.varzeas.hortos.fibras_suporte": ("knowledge", 40, False, None, 35),
         "explore.varzeas.hortos.vidro_escurecido": ("narrative", 55, False, None, 35),
         "explore.varzeas.hortos.raiz_em_bandeja": ("narrative", 45, False, None, 35),
-        "explore.varzeas.hortos.combat.aranha_junco": ("combat", 22, False, "aranha_junco", 35),
-        "explore.varzeas.hortos.combat.cervo_ferrugem": ("combat", 19, False, "cervo_ferrugem", 35),
-        "explore.varzeas.hortos.combat.lampreia_varzea": (
-            "combat", 21, False, "lampreia_varzea", 35
+        "explore.varzeas.hortos.combat.caramujo_horto": (
+            "combat", 19, False, "caramujo_horto", 31
         ),
-        "explore.varzeas.hortos.combat.enxerto_horto": ("combat", 20, False, "enxerto_horto", 35),
-        "explore.varzeas.hortos.combat.mariposa_soro": ("combat", 18, False, "mariposa_soro", 36),
+        "explore.varzeas.hortos.combat.aranha_junco": ("combat", 18, False, "aranha_junco", 35),
+        "explore.varzeas.hortos.combat.cervo_ferrugem": (
+            "combat", 15, False, "cervo_ferrugem", 35
+        ),
+        "explore.varzeas.hortos.combat.lampreia_varzea": (
+            "combat", 17, False, "lampreia_varzea", 35
+        ),
+        "explore.varzeas.hortos.combat.enxerto_horto": ("combat", 16, False, "enxerto_horto", 35),
+        "explore.varzeas.hortos.combat.mariposa_soro": ("combat", 15, False, "mariposa_soro", 36),
         "explore.varzeas.hortos.soro_antigo": ("resource", 35, False, None, 35),
         "explore.varzeas.hortos.junco_ferruginoso": ("resource", 30, False, None, 35),
         "explore.varzeas.hortos.couro_varzea": ("resource", 20, False, None, 35),

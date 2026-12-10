@@ -626,6 +626,88 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         ),
         "A aranha se contrai e lança um fio em sua direção.",
     ),
+    # Criaturas de entrada dos Locais do Desbravar que ficavam vazios. TEXTO PROVISÓRIO: o
+    # autor ainda não aprovou a narração (só os nomes e os números foram aprovados).
+    "roedor_escombro": RoadCreatureText(
+        "🐀",
+        (
+            "Pedras soltas rolam num canto de {local}, e um roedor magro sai do entulho, "
+            "farejando."
+        ),
+        "O roedor mostra os dentes e avança entre os escombros.",
+    ),
+    "lesma_turfa": RoadCreatureText(
+        "🐌",
+        (
+            "A turfa se mexe em {local}. Uma lesma escura, grossa como um braço, se arrasta "
+            "na sua direção."
+        ),
+        "A lesma ergue o corpo mole e avança devagar.",
+    ),
+    "broto_estrangulador": RoadCreatureText(
+        "🌿",
+        (
+            "Um broto de raiz se desenrola numa coluna de {local}, procurando algo em que "
+            "se enrolar."
+        ),
+        "O broto se estica e avança para enlaçar você.",
+    ),
+    "lebre_marco_torto": RoadCreatureText(
+        "🐇",
+        (
+            "Uma lebre para junto de um marco torto em {local} e encara você, imóvel, antes "
+            "de se firmar nas patas."
+        ),
+        "A lebre bate as patas no chão e avança.",
+    ),
+    "aferidor_solto": RoadCreatureText(
+        "⚙️",
+        (
+            "Um aferidor solto se arrasta pela plataforma de {local}, com as peças rangendo "
+            "a cada passo."
+        ),
+        "O aferidor gira as peças soltas e avança.",
+    ),
+    "caramujo_horto": RoadCreatureText(
+        "🐌",
+        (
+            "Um caramujo de casca pálida sobe por um canteiro de {local}, deixando um rastro "
+            "úmido atrás de si."
+        ),
+        "O caramujo recolhe os chifres e avança.",
+    ),
+    "enguia_tubo": RoadCreatureText(
+        "🐍",
+        (
+            "Algo escorrega por uma tubulação aberta em {local}. Uma enguia comprida desce "
+            "até o chão e se ergue."
+        ),
+        "A enguia se enrola e avança num bote curto.",
+    ),
+    "creature.altos.pombo_selo": RoadCreatureText(
+        "🕊️",
+        (
+            "Um pombo pousa sobre uma carga lacrada em {local}, bicando o selo, e vira a "
+            "cabeça para você."
+        ),
+        "O pombo bate as asas e mergulha sobre você.",
+    ),
+    "creature.confins.lebre_dobra": RoadCreatureText(
+        "🐇",
+        (
+            "Uma lebre salta de uma dobra do terreno em {local}, e por um instante há duas "
+            "dela no mesmo lugar."
+        ),
+        "A lebre salta e avança antes que você reaja.",
+    ),
+    "creature.confins.caranguejo_referencia": RoadCreatureText(
+        "🦀",
+        (
+            "Um caranguejo anda de lado por {local}, as pinças erguidas, medindo a distância "
+            "até você."
+        ),
+        "O caranguejo abre as pinças e avança de lado.",
+    ),
 }
 
 

@@ -58,7 +58,11 @@ VDE_BASIC_MATERIAL_POOLS = {
 
 
 def test_vde_basic_material_pools_match_the_regional_authority():
-    assert VDE_BASIC_MATERIAL_CREATURE_IDS == frozenset(VDE_BASIC_MATERIAL_POOLS)
+    # As criaturas de entrada dos Locais vazios copiam o pool da Sanguessuga de Turfa.
+    entry_creatures = {"lesma_turfa", "broto_estrangulador"}
+    assert VDE_BASIC_MATERIAL_CREATURE_IDS == frozenset(VDE_BASIC_MATERIAL_POOLS) | entry_creatures
+    for creature_id in entry_creatures:
+        assert MATERIAL_POOLS[creature_id] == VDE_BASIC_MATERIAL_POOLS["sanguessuga_turfa"]
     for creature_id, expected_pool in VDE_BASIC_MATERIAL_POOLS.items():
         assert MATERIAL_POOLS[creature_id] == expected_pool
         assert sum(weight for _, weight in expected_pool) == 100

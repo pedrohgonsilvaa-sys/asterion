@@ -21,12 +21,14 @@ def test_ruins_hunt_profile_filters_custodio_before_level_nine():
     assert RUINS_PROFILE.label == "Ruínas do Vigia"
     assert RUINS_PROFILE.variant_chance == 15
     assert RUINS_PROFILE.creature_weights == (
-        ("carnical_fuligem", 25),
-        ("vigia_rachado", 32),
-        ("mariposa_brasa", 20),
-        ("custodio_sem_rosto", 20),
+        ("roedor_escombro", 25),
+        ("carnical_fuligem", 18),
+        ("vigia_rachado", 24),
+        ("mariposa_brasa", 15),
+        ("custodio_sem_rosto", 15),
         ("custodio_poente", 3),
     )
+    assert sum(weight for _, weight in RUINS_PROFILE.creature_weights) == 100
     assert "custodio_poente" not in {item.creature_id for item in hunt_pool(8, RUINS_PROFILE)}
     assert "custodio_poente" in {item.creature_id for item in hunt_pool(9, RUINS_PROFILE)}
 
@@ -45,7 +47,8 @@ def test_ruins_exploration_keeps_reference_level_distinct_from_minimum_level():
         select_exploration_result(f"ruins-eight-{index}", 8, profile=RUINS_EXPLORATION_PROFILE)
         in {"braseiro_poente", "galerias_vigia", "estruturas_guarda", "ocupacao_posterior",
             "marcas_patrulha", "passos_ninguem", "pedra_vigilia", "vigia_rachado",
-            "custodio_sem_rosto", "carnical_fuligem", "mariposa_brasa", "ferro", "residuo",
+            "custodio_sem_rosto", "carnical_fuligem", "roedor_escombro", "mariposa_brasa",
+            "ferro", "residuo",
             "erva", "couro", "porta_fechada", "estatua", "eco_pedra"}
         for index in range(80)
     )

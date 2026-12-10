@@ -221,19 +221,22 @@ def test_nareth_campos_hunt_and_exploration_profiles_match_authority():
     profile = HUNT_PROFILES[NARETH_CAMPOS_LOCATION]
     assert profile == NARETH_CAMPOS_PROFILE
     assert profile.creature_weights == (
-        ("escaravelho_canal", 22),
-        ("cervo_horizonte", 20),
-        ("serpe_campinas", 22),
-        ("casco_invertido", 18),
-        ("mariposa_eixo", 15),
+        ("lebre_marco_torto", 20),
+        ("escaravelho_canal", 18),
+        ("cervo_horizonte", 16),
+        ("serpe_campinas", 17),
+        ("casco_invertido", 14),
+        ("mariposa_eixo", 12),
         ("serpe_eixo", 1),
         ("custodio_invertido", 2),
     )
+    assert sum(weight for _, weight in profile.creature_weights) == 100
     assert profile.variant_chance == 15
     assert {
         creature_id: (creature_for(creature_id).unlock_level, creature_for(creature_id).max_level)
         for creature_id, _ in profile.creature_weights
     } == {
+        "lebre_marco_torto": (21, 24),
         "escaravelho_canal": (23, 26),
         "cervo_horizonte": (23, 27),
         "serpe_campinas": (25, 28),
@@ -272,11 +275,12 @@ def test_nareth_campos_hunt_and_exploration_profiles_match_authority():
         "knowledge": {"sombras_discordam": 60, "rastros_capim": 40},
         "narrative": {"marco_costas": 55, "distancia_silencio": 45},
         "combat": {
-            "escaravelho": 22,
-            "cervo": 20,
-            "serpe": 23,
-            "casco": 18,
-            "mariposa": 17,
+            "lebre": 20,
+            "escaravelho": 18,
+            "cervo": 16,
+            "serpe": 18,
+            "casco": 14,
+            "mariposa": 14,
         },
         "resource": {"couro": 30, "erva": 25, "po": 30, "bronze": 15},
         "atmospheric": {"declive": 34, "ceu_grande": 33, "duas_linhas": 33},
@@ -292,16 +296,19 @@ def test_nareth_observatorio_hunt_and_exploration_profiles_match_authority():
     profile = HUNT_PROFILES[NARETH_OBSERVATORIO_LOCATION]
     assert profile == NARETH_OBSERVATORIO_PROFILE
     assert profile.creature_weights == (
-        ("casco_invertido", 35),
-        ("mariposa_eixo", 30),
-        ("vigia_meridiano", 32),
+        ("aferidor_solto", 35),
+        ("casco_invertido", 22),
+        ("mariposa_eixo", 19),
+        ("vigia_meridiano", 21),
         ("custodio_invertido", 3),
     )
+    assert sum(weight for _, weight in profile.creature_weights) == 100
     assert profile.variant_chance == 18
     assert {
         creature_id: (creature_for(creature_id).unlock_level, creature_for(creature_id).max_level)
         for creature_id, _ in profile.creature_weights
     } == {
+        "aferidor_solto": (21, 25),
         "casco_invertido": (25, 29),
         "mariposa_eixo": (26, 29),
         "vigia_meridiano": (28, 30),
@@ -331,7 +338,7 @@ def test_nareth_observatorio_hunt_and_exploration_profiles_match_authority():
         "great_discovery": {"braseiro_eixo": 50, "observatorio_afundado": 50},
         "knowledge": {"prumo_fora": 60, "placas_calibracao": 40},
         "narrative": {"bracos_imoveis": 55, "linha_gravada": 45},
-        "combat": {"casco": 35, "mariposa": 30, "vigia": 35},
+        "combat": {"aferidor": 35, "casco": 23, "mariposa": 19, "vigia": 23},
         "resource": {"bronze": 35, "po": 35, "erva": 20, "couro": 10},
         "atmospheric": {"piso_marcado": 34, "torre_baixa": 33, "horizonte_medido": 33},
     }
