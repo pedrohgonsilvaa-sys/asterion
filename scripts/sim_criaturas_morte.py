@@ -51,7 +51,7 @@ import os  # noqa: E402
 RACE = os.environ.get("SIM_RACE", "velado")  # "velado" = sem bonus racial
 KIT_MODE = os.environ.get("SIM_KIT", "full")  # full | weapon | none
 MAX_ACTIONS = 300
-POTIONS = 3
+POTIONS = int(os.environ.get("SIM_POTIONS", "3"))  # 3 = medição antiga; 1 = limite da Escala §2.10
 SEED = "asterion:sim:criaturas:v2"
 _KIT_CACHE: dict = {}
 

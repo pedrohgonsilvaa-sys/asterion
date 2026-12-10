@@ -41,7 +41,9 @@ Atualize o status quando um item começar ou terminar. Itens concluídos e já n
 - **Já feito:** calibração do dano e da barreira de 87 criaturas para a meta de morte de cada categoria (commit `62b7d15`, no `main` via PR #302).
 - **Falta:**
   - **Incomuns** e **criaturas dependentes de campanha**, Crônica (cr01) e Flagelos, que ficaram fora da meta.
-  - **Medir as 10 criaturas dos Locais vazios** (commit `e93f588`) e as de Nareth depois da troca do kit (PR #304). A medição antes/depois ainda não foi registrada.
+  - **Meta de Recursos (decidida em 2026-12-10: 25% com 1 Poção, Escala FINAL §2.10).** A medição de kits usava 3 Poções e meta de 9%; ela vira só comparação interna. Falta medir todas as Comuns com 1 Poção e recalibrar os kits que ficaram abaixo da meta. Caso de referência: Pombo de Selo (Bastilha de Carga), 0% com 3 Poções nos níveis 43 e 47 (Lagarto de Escória: 0,0% e 0,1%).
+  - **Medição das 10 criaturas dos Locais vazios: feita.** Antes/depois da troca do kit de Nareth: 32 de 40 linhas idênticas, só Lebre de Marco Torto e Aferidor Solto mudaram (ataque básico no nível 21: 10% → 40%). Registrado no PR #304.
+  - **Pombo de Selo: barreira de volta (commit `f94d50c`, PR #304).** O kit do Lagarto sem barreira dá 0% de morte; com barreira, 34–36% no básico. Falta só a meta de Recursos (ver acima).
 
 ## 5. Refazer missões e contratos
 
@@ -83,6 +85,12 @@ Contexto: o inimigo das Terras do Ocaso passou a sair pelo §2.3 (`clamp(referê
 - **Derrota com zero ações não existe no Desbravar.** `road.py` passa `player_first=True`. Decidir se o desenho quer uma abertura do inimigo.
 - **Acesso aos Locais abaixo do nível mínimo.** Não verificado (ver item 8).
 - **Testes de telemetria com criatura fixa.** A fixture fixa o Cão e o nível k=0. Revisar se a telemetria virar critério de balanceamento.
+
+## 10. Pendências de processo (PRs e commits)
+
+- **PR #304** (`fix/nareth-kit-e-testes`): troca do kit de Nareth, barreira do Pombo, teste de NPC, status da seção 8, script `ids`/`SIM_POTIONS`. Falta: merge, com confirmação do autor.
+- **Teste de contagem de NPCs** (PR #304): o teste passou a contar os arquivos em `assets/npcs`, em vez do número fixo 30. Falta o autor aceitar essa mudança.
+- **`PENDENCIAS.md` e `scripts/sim_criaturas_morte.py`:** alterações não commitadas no branch `fix/nareth-kit-e-testes`, com a decisão de meta de Recursos e o modo `SIM_POTIONS`. Falta commit e push, com confirmação do autor.
 
 ---
 
