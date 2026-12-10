@@ -169,13 +169,20 @@ def test_posto_de_nareth_has_no_creature_and_no_desbravar_combat():
 
 
 @pytest.mark.parametrize("creature_id", sorted(ENTRY_IDS))
-def test_entry_creature_has_no_barrier_and_a_usable_kit(creature_id):
+def test_entry_creature_barrier_matches_its_kit_decision(creature_id):
     creature = creature_for(creature_id)
     assert creature.actions
-    for action in creature.actions:
-        if len(action) > 13:
-            assert action[12] == Decimal(0)
-            assert action[13] == 0
+    if creature_id == ALTOS_POMBO_SELO:
+        # Pombo de Selo: kit do Lagarto de Escoria com barreira (medido: 36% basico, nivel 43).
+        barriers = [
+            action[12] for action in creature.actions if len(action) > 13 and action[12] != 0
+        ]
+        assert barriers, "Pombo de Selo deve manter a barreira do Lagarto"
+    else:
+        for action in creature.actions:
+            if len(action) > 13:
+                assert action[12] == Decimal(0)
+                assert action[13] == 0
     assert set(creature.ai) <= {action[0] for action in creature.actions} | {"defend"}
     combat = create_road_combat(
         UUID("00000000-0000-0000-0000-0000000000a1"),

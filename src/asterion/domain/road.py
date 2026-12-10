@@ -5292,6 +5292,10 @@ _EMPTY_LOCAL_ENTRY_CREATURES = (
 )
 
 
+# Pombo de Selo mantém a barreira do Lagarto (sem ela o kit não mata: 0% em 43 e 47; com ela,
+# 36% no básico em 43 e 34% em 47, na meta de Comum). Ver docs/balance/DIAGNOSTICO_POMBO_SELO_v0.1.0.md.
+_KEEP_BARRIER_ENTRY_IDS = frozenset({ALTOS_POMBO_SELO})
+
 # Kit e variantes vêm da criatura-fonte acima; materiais, quando a Região pede, de outra.
 _EMPTY_LOCAL_ENTRY_MATERIAL_SOURCE = {
     "lebre_marco_torto": "errante_valas",
@@ -5313,7 +5317,7 @@ def _build_empty_local_entry_creatures() -> tuple[Creature, ...]:
                 max_level,
                 0,
                 source.ai,
-                _strip_barrier(source.actions),
+                source.actions if creature_id in _KEEP_BARRIER_ENTRY_IDS else _strip_barrier(source.actions),
                 ai_priority=source.ai_priority,
             )
         )
