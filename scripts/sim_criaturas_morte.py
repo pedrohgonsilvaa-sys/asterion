@@ -22,9 +22,9 @@ from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-sys.path.insert(0, r"C:\dev\asterion\src")
-
 import os  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 from asterion.domain.armor_proficiency import (  # noqa: E402
     STARTING_ARMOR_CLASS,
@@ -48,10 +48,13 @@ from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templ
 from asterion.domain.road import CREATURE_CATALOG, create_road_combat, materialize_equipment  # noqa: E402
 from asterion.domain.weapon_proficiency import STARTING_WEAPON_TYPE_IDS  # noqa: E402
 
-RACE = os.environ.get("SIM_RACE", "velado")  # "velado" = sem bonus racial
+# Raça neutra (decisão 2026-12-10): nenhuma raça é 100% neutra. "velado" não tem bônus de
+# atributo (só 25% de chance de encurtar debuff recebido); "cinereo" mexeria no Defender e
+# "hemario" na cura, por isso ficam de fora. Remanescente (+1,5% em tudo) não é usada.
+RACE = os.environ.get("SIM_RACE", "velado")
 KIT_MODE = os.environ.get("SIM_KIT", "full")  # full | weapon | none
 MAX_ACTIONS = 300
-POTIONS = int(os.environ.get("SIM_POTIONS", "3"))  # 3 = medição antiga; 1 = limite da Escala §2.10
+POTIONS = int(os.environ.get("SIM_POTIONS", "1"))  # 1 = limite da Escala §2.10; 3 = medição antiga
 SEED = "asterion:sim:criaturas:v2"
 _KIT_CACHE: dict = {}
 
@@ -99,6 +102,9 @@ def kit(cls: str, level: int) -> EquipmentConfigurationSnapshot:
     return config
 
 
+USO = {"arte": 0, "defender": 0, "pocao": 0}  # contadores por processo (zerados em job)
+
+
 def fight(cid: str, cls: str, level: int, policy: str, i: int, creature=None) -> int:
     if creature is None:
         creature = next(c for c in CREATURE_CATALOG if c.creature_id == cid)
@@ -127,12 +133,15 @@ def fight(cid: str, cls: str, level: int, policy: str, i: int, creature=None) ->
                 if new is not combat:
                     combat = new
                     potions -= 1
+                    USO["pocao"] += 1
                     continue
             if art_key is not None:
                 combat = act(combat, art_key, target_id="enemy")
+                USO["arte"] += 1
                 continue
             if ratio <= Decimal("0.30") and "defend" in allowed:
                 combat = act(combat, "defend", target_id="enemy")
+                USO["defender"] += 1
                 continue
         combat = act(combat, "attack", target_id="enemy")
     return 1 if combat.result == "defeat" else 0
@@ -141,14 +150,16 @@ def fight(cid: str, cls: str, level: int, policy: str, i: int, creature=None) ->
 def job(args):
     cid, level, policy, runs = args
     deaths = total = 0
+    for key in USO:
+        USO[key] = 0
     for cls in CLASSES:
         for i in range(runs):
             try:
                 deaths += fight(cid, cls, level, policy, i)
                 total += 1
             except Exception as exc:  # noqa: BLE001
-                return (cid, level, policy, None, repr(exc)[:200])
-    return (cid, level, policy, deaths / total, "")
+                return (cid, level, policy, None, repr(exc)[:200], dict(USO))
+    return (cid, level, policy, deaths / total, "", dict(USO))
 
 
 def main() -> None:
@@ -194,7 +205,7 @@ def main() -> None:
     meta = {c.creature_id: (c.name, c.category, c.archetype) for c in CREATURE_CATALOG}
     rows = [
         {"id": r[0], "name": meta[r[0]][0], "cat": meta[r[0]][1], "arch": meta[r[0]][2],
-         "level": r[1], "policy": r[2], "death": r[3], "err": r[4]}
+         "level": r[1], "policy": r[2], "death": r[3], "err": r[4], "usos": r[5]}
         for r in results
     ]
     with open(out, "w", encoding="utf-8") as fh:
