@@ -29,6 +29,7 @@ def test_main_menu_has_desbravar_and_no_removed_entries():
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
+        ["🤝 Social"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
