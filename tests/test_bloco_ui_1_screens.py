@@ -95,6 +95,7 @@ def test_hud_layout_and_menu_order():
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
+        ["🤝 Social"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],

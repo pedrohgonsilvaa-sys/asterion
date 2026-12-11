@@ -112,6 +112,45 @@ def test_other_contexts_keep_their_own_cooldown_rendering():
     assert "a2" not in _suffixes(screen)
 
 
+def _dungeon_view(combat):
+    view = _view(combat, context="dungeon")
+    # Na masmorra o teclado só aparece para o jogador da vez (combat_actor_key).
+    fields = {**vars(view), "run_id": uuid4(), "family_id": "", "combat_actor_key": "player"}
+    return SimpleNamespace(**fields)
+
+
+def test_dungeon_art_and_defend_never_disappear_when_on_cooldown():
+    combat = _combat()
+    player = combat.fighters["player"]
+    ready = render_combat(_dungeon_view(combat))
+    assert len(_buttons(ready)) == 5
+    player.cooldowns[ART_IDS[1]] = player.opportunity + 2
+    player.last_action = "defend"
+
+    screen = render_combat(_dungeon_view(combat))
+    labels = _labels(screen)
+
+    assert len(labels) == 5
+    assert "⏳🛡️ Defender (1)" in labels
+    art = next(text for text in labels if "Quebra-Postura" in text)
+    assert art.startswith("⏳") and art.endswith("(2)")
+    blocked = [data for text, data in _buttons(screen) if text.startswith("⏳")]
+    assert len(blocked) == 2 and all(data.endswith(":b") for data in blocked)
+
+
+def test_prologue_uses_the_shared_combat_keyboard():
+    import inspect
+
+    from asterion.bot import prologue_ui
+
+    # O Prólogo não monta teclado: recebe o do molde e só troca a camada narrativa.
+    assert "base.keyboard" in inspect.getsource(render_combat)
+    assert "InlineKeyboardButton" not in inspect.getsource(prologue_ui.render_prologue_combat)
+    assert "keyboard: InlineKeyboardMarkup | None" in inspect.getsource(
+        prologue_ui.render_prologue_combat
+    )
+
+
 def _dispatcher(road):
     dispatcher = Dispatcher()
     dispatcher.include_router(combat_router(

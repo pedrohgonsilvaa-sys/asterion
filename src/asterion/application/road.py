@@ -57,6 +57,7 @@ from asterion.domain.consumables import (
     ConsumableFamily,
 )
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -3154,7 +3155,7 @@ class RoadService:
         return xp
 
     async def _materialize_optional_loot(self, s, c, context, components, penalized=False):
-        equipment_chance = {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}[context.category]
+        equipment_chance = EQUIPMENT_DROP_CHANCE[context.category]
         rune_chance = {"common": 5, "uncommon": 15, "elite": 50}.get(context.category, 0)
         if _draw_int(
             context.seed, "equipment", 100

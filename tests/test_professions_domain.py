@@ -44,7 +44,8 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     consumables = [
         recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "consumable"
     ]
-    assert len(consumables) == 22
+    # 22 receitas antigas + Poções de Cura da Cinza (R5) e do Limiar (R6).
+    assert len(consumables) == 24
     runes = [recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "rune"]
     assert len(runes) == 64
     assert {recipe.rarity for recipe in runes} == {"Rara", "Épica"}

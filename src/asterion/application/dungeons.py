@@ -339,11 +339,17 @@ from asterion.infrastructure.db.models import (
     RewardComponent,
     RewardEvent,
     RuneStack,
+    SocialGroup,
+    SocialGroupMember,
     Unlock,
     WorldState,
 )
 
 D = Decimal
+# Party de 1 a 4 em todas as masmorras (decisão 2026-12-10; mesmo teto de
+# ``application.groups.MAX_GROUP_SIZE``). Sem tamanho fixo por masmorra.
+PARTY_MIN_SIZE = 1
+PARTY_MAX_SIZE = 4
 REFUGE = "Refúgio do Ocaso"
 CRYPT_LOCATION = "Cripta do Ocaso"
 CRYPT_DISCOVERY_UNLOCK = "dungeon.tdo.cripta_ocaso"
@@ -975,6 +981,15 @@ class DungeonView:
     group_size: int = 1
     # Derrotas com Braseiro da run (escolhe a variante 1-2-3 do texto de Derrota).
     brazier_defeats: int = 0
+    # Lobby vindo da party: (nome, nível, motivo de bloqueio ou None, é líder) na ordem da
+    # party; ``roster_mask`` marca quem o líder escolheu (bit i = i-ésimo integrante).
+    roster: tuple[tuple[str, int, str | None, bool], ...] = ()
+    roster_mask: int = 0
+    roster_revision: int = 0
+    # Bloqueio nominal: (nome, motivo) de cada escolhido que não pode entrar.
+    blocked: tuple[tuple[str, str], ...] = ()
+    # Convites recém-criados pela party: (nome, telegram_id, invite_id).
+    invited: tuple[tuple[str, int, UUID], ...] = ()
 
 
 class DungeonService:
@@ -1064,6 +1079,169 @@ class DungeonService:
                 session, character, family, lobby.id, lobby.state_version
             )
             return await self._lobby_view(session, character, lobby, member)
+
+    async def _party_rows(self, session, character):
+        """Party ativa do personagem e seus integrantes (mesma ordem de ``GroupService``)."""
+        membership = await session.get(SocialGroupMember, character.id)
+        if membership is None:
+            return None
+        group = await session.get(SocialGroup, membership.group_id)
+        if group is None or group.status != "active" or group.server_id != self.server_id:
+            return None
+        rows = (
+            await session.execute(
+                select(SocialGroupMember, Character)
+                .join(Character, Character.id == SocialGroupMember.character_id)
+                .where(SocialGroupMember.group_id == group.id)
+                .order_by(SocialGroupMember.joined_at, Character.id)
+            )
+        ).all()
+        return group, [member_character for _member, member_character in rows]
+
+    async def _party_roster_view(
+        self, session, character, family, group, members, mask, *, reason=None, blocked=()
+    ):
+        full = (1 << len(members)) - 1
+        mask = full if mask is None else mask & full
+        roster = []
+        for member in members:
+            blocker = await self._eligibility_reason(session, member, family)
+            roster.append(
+                (member.name, member.level, blocker, member.id == group.leader_character_id)
+            )
+        view = self._view(
+            character, kind="party_roster", family_id=family.family_id, reason=reason
+        )
+        return replace(
+            view,
+            roster=tuple(roster),
+            roster_mask=mask,
+            roster_revision=group.revision,
+            lobby_leader=group.leader_character_id == character.id,
+            blocked=tuple(blocked),
+        )
+
+    async def party_roster(
+        self, actor: int, family_id: str, mask: int | None = None
+    ) -> DungeonView | None:
+        """Tela do lobby: integrantes da party, com o motivo de quem não pode entrar."""
+        async with self.sessions.begin() as session:
+            character = await self._locked_character(session, actor)
+            if character is None:
+                return None
+            family = DUNGEON_FAMILIES.get(family_id)
+            if family is None:
+                return self._view(character, kind="stale")
+            context = await self._party_rows(session, character)
+            if context is None:
+                return self._view(
+                    character, kind="detail", reason="no_party", family_id=family_id
+                )
+            group, members = context
+            return await self._party_roster_view(
+                session, character, family, group, members, mask
+            )
+
+    async def open_party_lobby(
+        self, actor: int, family_id: str, mask: int, revision: int
+    ) -> DungeonView | None:
+        """O líder da party escolhe quem entra (1 a 4); bloqueio cita nome e motivo.
+
+        Um escolhido (só o líder) entra Solo. Com dois ou mais, abre o lobby com convite
+        pendente para cada um; ninguém entra sem aceitar nem é deixado de fora em silêncio.
+        A party não é alterada: continua depois da masmorra.
+        """
+        async with self.sessions.begin() as session:
+            leader = await self._locked_character(session, actor)
+            if leader is None:
+                return None
+            family = DUNGEON_FAMILIES.get(family_id)
+            if family is None:
+                return self._view(leader, kind="stale")
+            context = await self._party_rows(session, leader)
+            if context is None:
+                return self._view(leader, kind="detail", reason="no_party", family_id=family_id)
+            group, members = context
+            if group.leader_character_id != leader.id:
+                return await self._party_roster_view(
+                    session, leader, family, group, members, mask, reason="party_leader"
+                )
+            if group.revision != revision:
+                return await self._party_roster_view(
+                    session, leader, family, group, members, None, reason="stale"
+                )
+            selected = [row for index, row in enumerate(members) if mask & (1 << index)]
+            if (
+                leader.id not in {row.id for row in selected}
+                or not PARTY_MIN_SIZE <= len(selected) <= PARTY_MAX_SIZE
+            ):
+                return await self._party_roster_view(
+                    session, leader, family, group, members, mask, reason="selection"
+                )
+            blocked = []
+            for row in selected:
+                blocker = await self._eligibility_reason(session, row, family)
+                if blocker:
+                    blocked.append((row.name, blocker))
+            if blocked:
+                return await self._party_roster_view(
+                    session,
+                    leader,
+                    family,
+                    group,
+                    members,
+                    mask,
+                    reason="blocked",
+                    blocked=blocked,
+                )
+            if len(selected) == 1:
+                solo = True
+            else:
+                solo = False
+                lobby = DungeonLobby(
+                    id=uuid4(),
+                    dungeon_family_id=family_id,
+                    difficulty=DEFAULT_DIFFICULTY,
+                    mode="invite",
+                    status="forming",
+                    leader_character_id=leader.id,
+                    state_version=0,
+                    expires_at=datetime.now(UTC) + LOBBY_IDLE_LIMIT,
+                )
+                session.add(lobby)
+                leader_member = DungeonLobbyMember(
+                    lobby_id=lobby.id,
+                    character_id=leader.id,
+                    position=1,
+                    status="joined",
+                )
+                session.add(leader_member)
+                # O lobby precisa existir no banco antes dos convites (chave estrangeira lobby_id).
+                await session.flush()
+                invites = []
+                for row in selected:
+                    if row.id == leader.id:
+                        continue
+                    invite = DungeonInvite(
+                        id=uuid4(),
+                        lobby_id=lobby.id,
+                        inviter_character_id=leader.id,
+                        invitee_character_id=row.id,
+                        status="pending",
+                        state_version=0,
+                        expires_at=datetime.now(UTC) + INVITE_LIMIT,
+                    )
+                    session.add(invite)
+                    invites.append((row.name, row.telegram_id, invite.id))
+                await session.flush()
+                leader_member.foreground_activity_id = await self._new_lobby_foreground(
+                    session, leader, family, lobby.id, lobby.state_version
+                )
+                view = await self._lobby_view(session, leader, lobby, leader_member)
+                return replace(view, invited=tuple(invites))
+        if solo:
+            return await self.start_solo(actor, family_id)
+        return None
 
     async def invite_by_name(
         self, actor: int, lobby_id: UUID, version: int, character_name: str
@@ -1280,6 +1458,20 @@ class DungeonService:
             lobby.expires_at = now + LOBBY_IDLE_LIMIT
             if len(members) < 2 or any(row.status != "confirmed" for row in members):
                 return await self._lobby_view(session, character, lobby, member)
+            pending_invite = await session.scalar(
+                select(DungeonInvite.id)
+                .where(
+                    DungeonInvite.lobby_id == lobby.id,
+                    DungeonInvite.status == "pending",
+                    DungeonInvite.expires_at > now,
+                )
+                .limit(1)
+            )
+            if pending_invite is not None:
+                # Ninguém da party fica de fora em silêncio: espera a resposta ou o prazo.
+                return await self._lobby_view(
+                    session, character, lobby, member, reason="pending_invites"
+                )
             family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
             for row in members:
                 candidate = await session.scalar(
@@ -2801,48 +2993,46 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            equipment_payload = None
-            if vigor_keep_drop(member_seed, "equipment", penalized):
-                pity = await session.scalar(
-                    select(DungeonPityState)
-                    .where(DungeonPityState.character_id == character.id)
-                    .with_for_update()
+            # D-PEND-10: a masmorra garante 1 item por membro; o Vigor insuficiente
+            # NÃO cancela este item (só os drops normais, runas e receitas).
+            pity = await session.scalar(
+                select(DungeonPityState)
+                .where(DungeonPityState.character_id == character.id)
+                .with_for_update()
+            )
+            if pity is None:
+                pity = DungeonPityState(
+                    character_id=character.id, legendary_plus_points=0, mythic_points=0
                 )
-                if pity is None:
-                    pity = DungeonPityState(
-                        character_id=character.id, legendary_plus_points=0, mythic_points=0
-                    )
-                    session.add(pity)
-                    await session.flush()
-                rarity, legendary_points, mythic_points = rarity_with_pity(
-                    member_seed,
-                    run.difficulty,
-                    pity.legendary_plus_points,
-                    pity.mythic_points,
+                session.add(pity)
+                await session.flush()
+            rarity, legendary_points, mythic_points = rarity_with_pity(
+                member_seed,
+                run.difficulty,
+                pity.legendary_plus_points,
+                pity.mythic_points,
+            )
+            pity.legendary_plus_points = legendary_points
+            pity.mythic_points = mythic_points
+            equipment_payload = materialize_equipment(
+                f"{source}:equipment",
+                rarity,
+                run.reference_level,
+                bound=False,
+                region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
+            )
+            components.append(
+                RewardComponent(
+                    reward_event_id=event.id,
+                    kind="equipment",
+                    item_id=None,
+                    quantity=1,
+                    payload=equipment_payload,
                 )
-                pity.legendary_plus_points = legendary_points
-                pity.mythic_points = mythic_points
-                equipment_payload = materialize_equipment(
-                    f"{source}:equipment",
-                    rarity,
-                    run.reference_level,
-                    bound=False,
-                    region_key=REGION_KEY_BY_DISPLAY[
-                        _family(run.dungeon_family_id).region_display
-                    ],
-                )
-                components.append(
-                    RewardComponent(
-                        reward_event_id=event.id,
-                        kind="equipment",
-                        item_id=None,
-                        quantity=1,
-                        payload=equipment_payload,
-                    )
-                )
-                await self._deliver_equipment(
-                    session, character.id, f"{source}:equipment", equipment_payload
-                )
+            )
+            await self._deliver_equipment(
+                session, character.id, f"{source}:equipment", equipment_payload
+            )
             rune_payload = self._roll_rune(run, seed=member_seed)
             if not vigor_keep_drop(member_seed, "rune", penalized):
                 rune_payload = None

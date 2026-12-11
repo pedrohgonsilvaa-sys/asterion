@@ -209,6 +209,8 @@ _TDO = "Terras do Ocaso"
 _VDE = "Vales dos Enforcados"
 _VARZEAS = "Várzeas Carmesins"
 _NARETH = "Planícies de Nareth"
+_ALTOS = "Altos Cinéreos"
+_CONFINS = "Confins do Véu"
 
 _CATALOG = (
     # These two IDs are persisted by the remote Ronda and Inventory runtime.
@@ -493,6 +495,22 @@ _CATALOG = (
         4,
         _VARZEAS,
         _recipe(12, (_ingredient("Juncos Ferruginosos", 4), _ingredient("Soros Antigos", 2)), 21),
+    ),
+    _item(
+        "consumable.heal.altos.v",
+        ConsumableFamily.HEALING,
+        "Poção de Cura da Cinza",
+        5,
+        _ALTOS,
+        _recipe(12, (_ingredient("Líquen de Pedreira", 3), _ingredient("Cinza de Basalto", 1)), 9),
+    ),
+    _item(
+        "consumable.heal.confins.vi",
+        ConsumableFamily.HEALING,
+        "Poção de Cura do Limiar",
+        6,
+        _CONFINS,
+        _recipe(15, (_ingredient("Musgo de Limiar", 3), _ingredient("Pó de Referência", 1)), 10),
     ),
 )
 
