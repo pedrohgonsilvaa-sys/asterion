@@ -133,6 +133,13 @@ class Character(Base):
     ruleset_version: Mapped[str] = mapped_column(String(48), nullable=False)
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     xp: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    fallen_xp: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    fallen_xp_level: Mapped[int | None] = mapped_column(Integer)
+    fallen_xp_scope_kind: Mapped[str | None] = mapped_column(String(16))
+    fallen_xp_scope_id: Mapped[str | None] = mapped_column(String(64))
+    fallen_xp_source: Mapped[str | None] = mapped_column(String(96))
     legacy_level: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
@@ -163,6 +170,9 @@ class Character(Base):
         Integer, nullable=False, default=0, server_default="0"
     )
     elite_legendary_pity: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    boss_special_pity: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
     delivery_blocked: Mapped[bool] = mapped_column(

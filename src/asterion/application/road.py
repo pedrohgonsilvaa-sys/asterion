@@ -60,6 +60,11 @@ from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
+from asterion.domain.equipment_special import (
+    boss_special_roll,
+    make_special,
+    maybe_special_for_source,
+)
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.guild_works import with_bonus
 from asterion.domain.hub_discovery import (
@@ -3157,14 +3162,27 @@ class RoadService:
     async def _materialize_optional_loot(self, s, c, context, components, penalized=False):
         equipment_chance = EQUIPMENT_DROP_CHANCE[context.category]
         rune_chance = {"common": 5, "uncommon": 15, "elite": 50}.get(context.category, 0)
-        if _draw_int(
-            context.seed, "equipment", 100
-        ) < equipment_chance and vigor_keep_drop(context.seed, "equipment", penalized):
-            rarity = equipment_rarity(
-                context.seed,
-                context.category,
-                c.elite_equipment_pity if context.category == "elite" else 0,
-                c.elite_legendary_pity if context.category == "elite" else 0,
+        boss_special = False
+        if context.category == "boss":
+            boss_special, c.boss_special_pity = boss_special_roll(
+                _draw_int(context.seed, "equipment.special", 100), c.boss_special_pity
+            )
+            boss_special = boss_special and vigor_keep_drop(
+                context.seed, "equipment.special", penalized
+            )
+        if boss_special or (
+            _draw_int(context.seed, "equipment", 100) < equipment_chance
+            and vigor_keep_drop(context.seed, "equipment", penalized)
+        ):
+            rarity = (
+                "Lendário"
+                if boss_special
+                else equipment_rarity(
+                    context.seed,
+                    context.category,
+                    c.elite_equipment_pity if context.category == "elite" else 0,
+                    c.elite_legendary_pity if context.category == "elite" else 0,
+                )
             )
             if context.category == "elite":
                 c.elite_equipment_pity += 1
@@ -3179,6 +3197,10 @@ class RoadService:
                 context.enemy_level,
                 region_key=self._travel_region(_location_label(context.local_id)),
             )
+            if boss_special:
+                item = make_special(item)
+            elif context.category == "boss":
+                item = maybe_special_for_source("boss", rarity, item)
             item_instance_id, item = equipment_instance_payload(item)
             if await self._inventory_slots(s, c.id) < await inventory_capacity(s, c.id):
                 s.add(

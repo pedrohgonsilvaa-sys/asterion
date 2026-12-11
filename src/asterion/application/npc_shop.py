@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -59,6 +59,24 @@ class ShopOutcome:
     reason: ShopRejected | None = None
     crowns: int = 0
     crowns_delta: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SellableEquipment:
+    item_id: UUID
+    name: str
+    rarity: str
+    level: int
+    price: int
+
+
+@dataclass(frozen=True, slots=True)
+class ShopView:
+    crowns: int
+    at_shop: bool
+    bought_today: dict[str, int]
+    owned_consumables: dict[str, int]
+    sellable_equipment: tuple[SellableEquipment, ...]
 
 
 class NpcShopService:
@@ -122,6 +140,68 @@ class NpcShopService:
     async def _bought(session: AsyncSession, character: Character, consumable_id, cycle) -> int:
         row = await session.get(NpcShopDailyPurchase, (character.id, cycle, consumable_id))
         return row.quantity if row is not None else 0
+
+    async def view(self, actor: int, *, now: datetime | None = None) -> ShopView | None:
+        """Estado para desenhar a loja: Coroas, local, limites usados, itens vendáveis."""
+        cycle = daily_cycle(now or datetime.now(UTC))
+        async with self.sessions() as session:
+            character = await session.scalar(
+                select(Character).where(
+                    Character.telegram_id == actor, Character.server_id == self.server_id
+                )
+            )
+            if character is None:
+                return None
+            at_shop = await self._at_shop(session, character)
+            bought = {
+                row.consumable_id: row.quantity
+                for row in await session.scalars(
+                    select(NpcShopDailyPurchase).where(
+                        NpcShopDailyPurchase.character_id == character.id,
+                        NpcShopDailyPurchase.cycle_date == cycle,
+                    )
+                )
+            }
+            owned = {
+                row.consumable_id: row.quantity
+                for row in await session.scalars(
+                    select(ConsumableStack).where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.quantity > 0,
+                    )
+                )
+            }
+            equipped_ids = set(
+                await session.scalars(
+                    select(CharacterEquipmentSlot.equipment_item_id).where(
+                        CharacterEquipmentSlot.character_id == character.id
+                    )
+                )
+            )
+            sellable: list[SellableEquipment] = []
+            items = await session.scalars(
+                select(EquipmentItem)
+                .where(EquipmentItem.character_id == character.id)
+                .order_by(EquipmentItem.item_name, EquipmentItem.id)
+            )
+            for item in items:
+                if item.id in equipped_ids:
+                    continue
+                reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
+                if reference is None:
+                    continue
+                sellable.append(
+                    SellableEquipment(
+                        item.id,
+                        item.item_name,
+                        item.rarity,
+                        item.item_level,
+                        buyback_price(reference),
+                    )
+                )
+            return ShopView(
+                character.crowns, at_shop, bought, owned, tuple(sellable)
+            )
 
     # ------------------------------------------------------------------ comprar
 

@@ -149,6 +149,7 @@ from asterion.domain.dungeons import (
     stable_draw,
     weighted_material_for_ordinal,
 )
+from asterion.domain.equipment_special import maybe_special_for_source
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
@@ -3021,6 +3022,8 @@ class DungeonService:
                 bound=False,
                 region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
             )
+            # Especial: Lendário de masmorra leva efeito próprio (spec Equipamento Especial).
+            equipment_payload = maybe_special_for_source("dungeon", rarity, equipment_payload)
             components.append(
                 RewardComponent(
                     reward_event_id=event.id,

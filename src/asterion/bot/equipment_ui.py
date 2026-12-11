@@ -257,6 +257,8 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     if item.bound:
         facts.append(_field("🔗", "Vínculo", "Vinculado"))
     parts.append("\n".join(facts))
+    if item.special_line:
+        parts.append(f"🌟 <b>{escape(item.special_line)}</b>")
     for ability in item.special_abilities:
         heading = f"🌟 <b>{escape(str(ability.get('name', '')))}</b>"
         if ability.get("type"):
