@@ -642,7 +642,7 @@ def test_alembic_has_a_single_head_and_it_chains_the_veu_migrations():
     # O Despertar dos Flagelos (0060) e o Título persistido (0061) entraram depois do Véu:
     # a cabeça única continua encadeando as migrations do Véu.
     # A cabeça avança com as migrations posteriores (loja NPC de Sila, 0073).
-    assert script.get_heads() == ["20261210_0073"]
+    assert script.get_heads() == ["20261211_0074"]
     assert script.get_revision("20261205_0071").down_revision == "20261204_0070"
     assert script.get_revision("20261130_0069").down_revision == "20261130_0068"
     assert script.get_revision("20261130_0068").down_revision == "20261130_0067"
