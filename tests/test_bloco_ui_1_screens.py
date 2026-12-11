@@ -95,6 +95,7 @@ def test_hud_layout_and_menu_order():
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
+        ["🤝 Social", "📅 Calendário"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
@@ -105,7 +106,7 @@ def test_hud_daily_gift_is_full_width_first_row():
     from asterion.bot.refuge_hud import RefugeHud
 
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(gift_available=True))
-    assert _labels(screen)[0] == ["✨ Resgatar Dádiva Diária"]
+    assert _labels(screen)[0] == ["🎁 Resgatar Dádiva Diária"]
     assert _labels(screen)[1] == ["⛰️ Aventura", "🗺️ Mapa"]
 
 

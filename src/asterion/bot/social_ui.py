@@ -21,7 +21,8 @@ from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
 _IMAGE = "links"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
-SEARCH_PROMPT = "Envie o nome, ou o começo do nome, do personagem.\n\nRef: so:search"
+SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
+SEARCH_PROMPT = "Envie o nome, ou o começo do nome, do personagem."
 
 _ERRORS = {
     "no_character": "Crie um personagem para usar Vínculos.",
@@ -87,17 +88,23 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     return Screen(text, _IMAGE, _keyboard(rows))
 
 
+SOCIAL_TEXT = (
+    "Ninguém atravessa a estrada sozinho. Aqui ficam seus Amigos, os pedidos que chegaram, "
+    "os aventureiros que cruzaram seu caminho e os que você decidiu afastar."
+)
+
+
 def render_links_hub() -> Screen:
-    """Tela Social (antigo Vínculos): Amigos, Pedidos, Recentes, Bloqueados e Buscar Jogador."""
+    """Tela Social: descrição em itálico e botões com emoji, no molde dos outros menus."""
     keyboard = _keyboard(
         [
-            [_button("Amigos", "so:friends"), _button("Pedidos", "so:requests")],
-            [_button("Recentes", "so:recents"), _button("Bloqueados", "so:blocked")],
-            [_button("Buscar Jogador", "so:search")],
-            [_button("← Menu", "menu:back")],
+            [_button("👥 Amigos", "so:friends"), _button("📩 Pedidos", "so:requests")],
+            [_button("🕯️ Recentes", "so:recents"), _button("🚫 Bloqueados", "so:blocked")],
+            [_button("🔎 Buscar Jogador", "so:search")],
+            [_button("↩️ Retornar", "menu:back")],
         ]
     )
-    return Screen("🤝 Social", _IMAGE, keyboard)
+    return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
 
 def render_friends(view: CardPage) -> Screen:
     return _paged(view, "🤝 Amigos", "Você ainda não tem Amigos. Use Buscar Jogador.", "friends")
@@ -114,6 +121,12 @@ def render_recents(view: CardPage) -> Screen:
 
 def render_blocked(view: CardPage) -> Screen:
     return _paged(view, "🚫 Bloqueados", "Nenhum personagem bloqueado.", "blocked")
+
+
+def render_search_prompt(error: str | None = None) -> Screen:
+    """Buscar Jogador: a própria tela vira o pedido de texto, como no Mercado."""
+    body = f"⚠️ {error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
+    return Screen(f"🔎 Buscar Jogador\n\n{body}", _IMAGE, _keyboard([_BACK]))
 
 
 def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:

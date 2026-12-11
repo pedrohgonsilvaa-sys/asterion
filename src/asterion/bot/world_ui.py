@@ -202,7 +202,7 @@ REFUGE_TITLE = "🌘 Terras do Ocaso"
 REFUGE_IMAGE_KEY = location_key(REFUGE_LABEL)
 # Menu principal "Terras do Ocaso": imagem da região, não a do Refúgio.
 TDO_REGION_IMAGE_KEY = "region.tdo"
-DAILY_GIFT_BUTTON = "✨ Resgatar Dádiva Diária"
+DAILY_GIFT_BUTTON = "🎁 Resgatar Dádiva Diária"
 DESBRAVAR_ENTRY = "tdo:explore"
 # Menu Principal (decisão do autor 2026-11-26 §3): Dádiva Diária em largura total, depois
 # duas colunas. ⛰️ Aventura substitui ⚔️ Desbravar e reúne Refúgio, Desbravar, Caçadas e
@@ -211,6 +211,7 @@ REFUGE_MENU = (
     (("⛰️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
+    (("🤝 Social", "links:root"), ("📅 Calendário", "wev:cal")),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
     (("🏆 Classificação", "rk:root"), ("🎁 Benefícios", "bn:root")),
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),

@@ -25,10 +25,11 @@ def _labels(markup):
 def test_main_menu_has_desbravar_and_no_removed_entries():
     rows = _labels(refuge_menu_keyboard(gift_available=True))
     assert rows == [
-        ["✨ Resgatar Dádiva Diária"],
+        ["🎁 Resgatar Dádiva Diária"],
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
+        ["🤝 Social", "📅 Calendário"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
