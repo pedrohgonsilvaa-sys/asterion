@@ -98,11 +98,11 @@ GDD §49.11, já implementada em `professions.py`:
 - Básicos por SW: Comum 5, Raro 8, Épico 10.
 - Fragmentos por SW: Raro 4, Épico 6.
 - Catalisadores por SW: Épico 2.
-- Divisão primário/secundário: `floor(total × proporção + 0,5)`, aplicada uma vez, depois de multiplicar pelo SW.
-- Taxa em Coroas: `round_10(C(item_level) × SW × fator)`, com `C(n) = round_10(100 + 15n)` e fator Comum 0,25, Raro 0,35, Épico 0,50.
+- Divisão primário/secundário: `ceil(total × proporção)` para o primário e o resto para o secundário, aplicada uma vez, depois de multiplicar pelo SW (Escala FINAL v1.0.0, D-PEND-12).
+- Taxa em Coroas: `ceil(C(item_level) × SW × fator)`, com `C(n) = 10 + 1,5n` e fator Comum 0,25, Raro 0,35, Épico 0,50 (Escala FINAL v1.0.0).
 - `item_level = min(nível do destinatário, teto do Grau)`.
 - Requisito de Ofício: Grau I 1, II 3, III 6, IV 9, V 12, VI 15; raridade Comum 1, Raro 5, Épico 10. Vale o maior (R6).
-- PXP: `(80 + 20 × nível da receita) × multiplicador de Grau` (100%, 50%, 20%, 0).
+- PXP por receita: `ceil((8 + 2 × nível da receita) × multiplicador de Grau / 100)` (multiplicador 100%, 50%, 20%, 0), Escala FINAL v1.0.0 §2.11. PXP para subir de nível: `ceil(10 + 2n + 0,5n²)`.
 
 ### 6.1 Materiais por receita (Ferreiro e Curteiro, 70/30)
 
@@ -118,17 +118,17 @@ Joalheiro (60/40, sempre SW 2): Comum 10 (6/4); Raro 16 (10/6) + 8 Fragmentos; �
 
 | SW | Raridade | I (10) | II (20) | III (30) | IV (40) | V (50) | VI (60) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 1 | Comum | 60 | 100 | 140 | 180 | 210 | 250 |
-| 1 | Raro | 90 | 140 | 190 | 240 | 300 | 350 |
-| 1 | Épico | 120 | 200 | 280 | 350 | 420 | 500 |
-| 2 | Comum | 120 | 200 | 280 | 350 | 420 | 500 |
-| 2 | Raro | 180 | 280 | 380 | 490 | 600 | 700 |
-| 2 | Épico | 250 | 400 | 550 | 700 | 850 | 1000 |
-| 3 | Comum | 190 | 300 | 410 | 520 | 640 | 750 |
-| 3 | Raro | 260 | 420 | 580 | 740 | 890 | 1050 |
-| 3 | Épico | 380 | 600 | 820 | 1050 | 1280 | 1500 |
+| 1 | Comum | 7 | 10 | 14 | 18 | 22 | 25 |
+| 1 | Raro | 9 | 14 | 20 | 25 | 30 | 35 |
+| 1 | Épico | 13 | 20 | 28 | 35 | 43 | 50 |
+| 2 | Comum | 13 | 20 | 28 | 35 | 43 | 50 |
+| 2 | Raro | 18 | 28 | 39 | 49 | 60 | 70 |
+| 2 | Épico | 25 | 40 | 55 | 70 | 85 | 100 |
+| 3 | Comum | 19 | 30 | 42 | 53 | 64 | 75 |
+| 3 | Raro | 27 | 42 | 58 | 74 | 90 | 105 |
+| 3 | Épico | 38 | 60 | 83 | 105 | 128 | 150 |
 
-Abaixo do teto, a taxa segue a mesma fórmula com o `item_level` real. Os valores foram calculados pelo systems-designer com as funções do código (`recipe_crown_cost`, `round_10` com desempate pelo par).
+Abaixo do teto, a taxa segue a mesma fórmula com o `item_level` real. Valores recalculados à mão por `ceil(C(n) × SW × fator)` com C = 25 / 40 / 55 / 70 / 85 / 100 (conferem com `recipe_crown_cost` nos casos testados: SW2 Comum 13, SW3 Raro 27 e SW2 Épico Joalheiro 25 no nível 10).
 
 ## 7. Conversão das receitas-família (decisão A3)
 
