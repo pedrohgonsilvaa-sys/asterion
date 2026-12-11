@@ -1,4 +1,4 @@
-# Pendências do Asterion
+﻿# Pendências do Asterion
 
 Coisas que o autor quer fazer, mas **não agora**. Para retomar, abra uma conversa e diga:
 **"quero implementar o que está pendente"**. Aí o Claude lê este arquivo e mostra a lista.
@@ -15,7 +15,7 @@ Atualize o status quando um item começar ou terminar. Itens concluídos e já n
 ### 2. Recalibração ampla dos kits com 1 Poção
 - Faixas aprovadas: Recursos 15–35% e Básico 24–44%, nos níveis de unlock e máximo.
 - Já feito: Roedor de Escombro (curva por nível), Pombo de Selo (kit da Sanguessuga Pálida), 7 criaturas aceitas como exceção.
-- Falta: medir todas as outras Comuns e Incomuns com 1 Poção, incluindo Crônica (cr01) e Flagelos, e aplicar os fatores que couberem. Método: `docs/decisoes/FINAL_ITEM4.md`.
+- **Medido em 2026-12-11** (docs/balance/RECALIBRACAO_AMPLA_RESULTADO_2026-12-11.md): 65 de 75 Comuns e Incomuns ficam fora das faixas em pelo menos um nível. Nenhum fator de dano de 0,5 a 1,5 cabe nos dois níveis de nenhuma criatura, então nenhum kit foi alterado. As 65 ficam como exceção. **Falta:** decisão de design sobre outra alavanca (recarga, Defender, Poção ou barreira), com game-director e systems-designer.
 
 ### 3. Refúgios das regiões 2 a 6
 - A loja de NPC existe só no Refúgio do Ocaso (Sila). Falta o conteúdo (NPCs e estoque) das outras regiões.
