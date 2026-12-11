@@ -277,7 +277,9 @@ def get_bot_runtime() -> BotRuntime:
     )
     dispatcher.include_router(armor_trainer_router(armor_trainer, settings.creation_images))
     dispatcher.include_router(
-        npc_shop_router(NpcShopService(SessionFactory, settings.server_id), settings.creation_images)
+        npc_shop_router(
+            NpcShopService(SessionFactory, settings.server_id), settings.creation_images
+        )
     )
     # P7 is deliberately placed before the shared Group/Combat/World routers so
     # its self-contained regional callbacks can fall through safely when they
