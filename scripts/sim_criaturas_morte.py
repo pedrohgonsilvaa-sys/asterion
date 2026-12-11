@@ -17,12 +17,11 @@ Com "calibra", mede so as criaturas Comuns nos niveis 1, 10, 30 e 60.
 from __future__ import annotations
 
 import json
+import os  # noqa: E402
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
-
-import os  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
