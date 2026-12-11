@@ -211,6 +211,9 @@ REFUGE_MENU = (
     (("⛰️ Aventura", ADVENTURE_ENTRY), ("🗺️ Mapa", "world:map")),
     (("👤 Personagem", "character:root"), ("🏪 Mercado", "mkt:root")),
     (("🏟️ Arena", "pvp:hub"), ("🏰 Guilda", "guild:root")),
+    # Decisão 2026-12-10 (item 6): Social (Amigos, Pedidos, Recentes, Bloqueados, Buscar
+    # Jogador) volta ao HUD. A Guilda segue separada do Grupo.
+    (("🤝 Social", "links:root"),),
     (("🌌 Eventos", "wev:hub"), ("📖 Códice", "knowledge:codex")),
     (("🏆 Classificação", "rk:root"), ("🎁 Benefícios", "bn:root")),
     (("🌐 Comunidade", "community:open"), ("⚙️ Configurações", "settings:root")),
