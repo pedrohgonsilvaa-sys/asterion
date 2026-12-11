@@ -31,6 +31,7 @@ from asterion.domain.class_resources import (
     signed_percent,
 )
 from asterion.domain.class_trials import class_player_actions
+from asterion.domain.combat import DOT_DURATIONS
 from asterion.domain.path_arts import (
     AGOUREIRO_CONDENACAO_CHAIN,
     CARRASCO_MARCA_DA_MORTE_CHAIN,
@@ -171,10 +172,15 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
     if narrative:
         parts.append(f"<i>{escape(narrative)}</i>")
-    parts.append(
-        f"⚔️ <b>Efeito</b> · <code>{escape(effect)}</code>\n"
+    detail_lines = [
+        f"⚔️ <b>Efeito</b> · <code>{escape(effect)}</code>",
+    ]
+    if duration := duration_line(TALENT_DURATIONS.get(talent.talent_id)):
+        detail_lines.append(_field_html(duration))
+    detail_lines.append(
         f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>"
     )
+    parts.append("\n".join(detail_lines))
     parts.append(
         f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>\n"
         f"{icon} <b>Status</b> · <code>{escape(state)}</code>"
@@ -452,6 +458,54 @@ def _self_barrier_only(action) -> bool:
     )
 
 
+# Regra 4.0 (decisão 2026-12-10): Talentos com Buff/Barreira próprio e a duração, em turnos,
+# lida do texto do efeito em ``talent_texts``. Talento fora daqui não mostra a linha.
+TALENT_DURATIONS = {
+    "talent.sentinela.firme_sob_impacto": 1,
+    "talent.sentinela.contrapeso": 1,
+    "talent.errante.sangue_frio": 2,
+    "talent.vigia.recuo_instintivo": 1,
+    "talent.vigia.leitura_de_movimento": 1,
+    "talent.vigia.cacada_metodica": 2,
+    "talent.tecelao.alternancia_fluida": 1,
+    "talent.tecelao.eco_de_alternancia": 2,
+    "talent.tecelao.veu_de_emergencia": 1,
+    "talent.oraculo.leitura_dos_sinais": 1,
+    "talent.oraculo.sequencia_profetica": 1,
+    "talent.oraculo.ultima_visao": 1,
+    "talent.luminar.alternancia_radiante": 1,
+    "talent.luminar.fluxo_restaurador": 1,
+}
+
+
+def duration_line(turns: int | None) -> str | None:
+    """``⌛ Duração · N Turnos`` (singular ``1 Turno``); ``None`` sem duração própria."""
+    if not turns or turns <= 0:
+        return None
+    return f"⌛ Duração · {turns} {'Turno' if turns == 1 else 'Turnos'}"
+
+
+def _art_duration(action) -> int | None:
+    """Maior duração própria da Arte (DoT, Buff, Debuff ou Barreira); ``None`` se não houver."""
+    durations = []
+    if action.self_barrier_coefficient:
+        durations.append(action.self_barrier_duration)
+    if action.target_barrier_coefficient:
+        durations.append(action.target_barrier_duration)
+    if action.attack_debuff:
+        durations.append(action.duration)
+    if action.native_dot_kind:
+        durations.append(DOT_DURATIONS.get(action.native_dot_kind, 0))
+    if action.self_effect_id and action.self_effect_stat:
+        durations.append(action.self_effect_duration)
+    if action.next_direct_crit_bonus:
+        durations.append(action.next_direct_crit_duration)
+    durations.extend(effect.duration for effect in action.self_effects)
+    durations.extend(effect.duration for effect in action.target_effects)
+    durations = [value for value in durations if value]
+    return max(durations) if durations else None
+
+
 def _art_mechanics_lines(action) -> list[str]:
     lines = []
     if action.coefficient:
@@ -642,9 +696,11 @@ def _art_mechanics_lines(action) -> list[str]:
         target = "Todos os Aliados"
     else:
         target = "1 Inimigo"
+    duration = duration_line(_art_duration(action))
     lines.extend(
         [
             f"🎯 Alvo · {target}",
+            *([duration] if duration else []),
             f"⏳ Recarga · {action.cooldown or action.blocked_opportunities} Rodadas",
         ]
     )
