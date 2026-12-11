@@ -1216,6 +1216,8 @@ class DungeonService:
                     status="joined",
                 )
                 session.add(leader_member)
+                # O lobby precisa existir no banco antes dos convites (chave estrangeira lobby_id).
+                await session.flush()
                 invites = []
                 for row in selected:
                     if row.id == leader.id:

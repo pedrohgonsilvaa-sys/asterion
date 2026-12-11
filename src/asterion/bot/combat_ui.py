@@ -285,6 +285,8 @@ _CONSUMABLE_CALLBACK_KEYS = {
     # compact tokens keep Telegram callback payloads within its size limit.
     "consumable.heal.nareth.iii": "N",
     "consumable.purification.nareth.iii": "n",
+    "consumable.heal.altos.v": "Z",
+    "consumable.heal.confins.vi": "Y",
     "consumable.heal.varzeas.iv": "W",
     "consumable.purification.varzeas.iv": "w",
     "consumable.antidote.nareth.iii": "an",
