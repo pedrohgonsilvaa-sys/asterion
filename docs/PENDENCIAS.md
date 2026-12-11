@@ -1,4 +1,4 @@
-# Pendências do Asterion
+﻿# Pendências do Asterion
 
 Coisas que o autor quer fazer, mas **não agora**. Para retomar, abra uma conversa e diga:
 **"quero implementar o que está pendente"**. Aí o Claude lê este arquivo e mostra a lista.
@@ -15,7 +15,7 @@ Atualize o status quando um item começar ou terminar. Itens concluídos e já n
 ### 2. Recalibração ampla dos kits com 1 Poção
 - Faixas aprovadas: Recursos 15–35% e Básico 24–44%, nos níveis de unlock e máximo.
 - Já feito: Roedor de Escombro (curva por nível), Pombo de Selo (kit da Sanguessuga Pálida), 7 criaturas aceitas como exceção.
-- Falta: medir todas as outras Comuns e Incomuns com 1 Poção, incluindo Crônica (cr01) e Flagelos, e aplicar os fatores que couberem. Método: `docs/decisoes/FINAL_ITEM4.md`.
+- **Recalibração ampla: FECHADO em 2026-12-11 (opção a).** A hipótese de recarga foi descartada (lobo_musgoso, 60 execuções, 1 Poção: recarga maior baixa Básico e Recursos juntos; no Nv14 o Recursos fica em 0-7% antes de o Básico entrar em 24-44%). As 65 criaturas ficam como exceção registrada, com kits, Poção e metas mantidos. Regra e fontes em docs/decisoes/FINAL_RECALIBRACAO_FECHAMENTO.md. Pergunta aberta, sem bloquear (P3): curva própria de Recursos por nível; recomendação: manter a exceção.
 
 ### 3. Refúgios das regiões 2 a 6
 - A loja de NPC existe só no Refúgio do Ocaso (Sila). Falta o conteúdo (NPCs e estoque) das outras regiões.
