@@ -18,6 +18,11 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
 )
+from asterion.application.fallen_xp import (
+    SCOPE_REGION,
+    apply_pve_death,
+    recover_fallen_xp,
+)
 from asterion.application.groups import ActivityEligibility, GroupError
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.combat import (
@@ -1033,15 +1038,24 @@ class GroupHuntService:
                     equipment_configuration=config,
                     level_gap=level_gap,
                 )
+                world = await session.scalar(
+                    select(WorldState)
+                    .where(WorldState.character_id == character.id)
+                    .with_for_update()
+                )
+                region_id = world.region if world is not None else None
                 if fighter.hp <= 0:
-                    world = await session.scalar(
-                        select(WorldState)
-                        .where(WorldState.character_id == character.id)
-                        .with_for_update()
-                    )
+                    # L3: membro caído num grupo que vence não perde nem recupera XP caído.
                     await self.road._recover_normal_pve_defeat(
                         session, character, encounter.local_id, world
                     )
+                elif region_id is not None:
+                    if recover_fallen_xp(character, SCOPE_REGION, region_id):
+                        from asterion.application.progression import (
+                            consolidate_character_level,
+                        )
+
+                        await consolidate_character_level(session, character)
                 activity.status = "completed"
                 member.result = "victory"
             else:
@@ -1061,6 +1075,13 @@ class GroupHuntService:
                     .where(WorldState.character_id == character.id)
                     .with_for_update()
                 )
+                if world is not None:
+                    apply_pve_death(
+                        character,
+                        SCOPE_REGION,
+                        world.region,
+                        f"group_hunt:{encounter.id}:{character.id}",
+                    )
                 await self.road._recover_normal_pve_defeat(
                     session, character, encounter.local_id, world
                 )
@@ -1123,8 +1144,21 @@ class GroupHuntService:
                         character.id,
                         victory=False,
                     )
+                # F3: inatividade até expirar conta como morte.
+                world = await session.scalar(
+                    select(WorldState)
+                    .where(WorldState.character_id == character.id)
+                    .with_for_update()
+                )
+                if world is not None:
+                    apply_pve_death(
+                        character,
+                        SCOPE_REGION,
+                        world.region,
+                        f"group_hunt:{encounter.id}:{character.id}",
+                    )
                 await self.road._recover_normal_pve_defeat(
-                    session, character, encounter.local_id
+                    session, character, encounter.local_id, world
                 )
                 from asterion.application.progression import consolidate_character_level
 
