@@ -37,7 +37,7 @@ THRESHOLD = 500
 # §7.2 e §7.3: capacidade do encontro e relógio da oportunidade de ação.
 PARTICIPANT_CAP = 200
 assert PARTICIPANT_CAP == _WORLD_EVENT_PARTICIPANT_CAP
-TURN_SECONDS = 10
+TURN_SECONDS = 30  # decisão do autor (2026-12-11): 30 s por rodada, ou antes se todos agirem
 DECISION_WINDOW = timedelta(seconds=TURN_SECONDS)
 # §11: reentrada.
 REENTRY_DELAY = timedelta(minutes=2)

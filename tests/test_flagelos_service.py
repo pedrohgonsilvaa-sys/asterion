@@ -239,7 +239,8 @@ async def _round(service, actors, now, action="attack"):
         slot = 1 if action == "art" else None
         await service.register_action(actor, round_.round_number, action, art_slot=slot, now=now)
     deadline = now + fl.DECISION_WINDOW
-    assert await service.resolve_round(round_.id, now=deadline)
+    # Todos agiram: a rodada já fechou na última ação (decisão de 2026-12-11).
+    assert not await service.resolve_round(round_.id, now=deadline)
     return deadline
 
 
@@ -294,11 +295,13 @@ async def test_round_damage_is_shared_and_resolves_once(service, database):
         await service.enter(actor, now=T0)
     round_ = await service.open_round(now=T0)
     assert await service.open_round(now=T0) is None  # uma rodada aberta por vez
-    for actor, _ in players:
+    for actor, _ in players[:-1]:
         assert await service.register_action(actor, round_.round_number, "attack", now=T0)
         assert not await service.register_action(actor, round_.round_number, "attack", now=T0)
-    with pytest.raises(FlageloError):
-        await service.resolve_round(round_.id, now=T0 + timedelta(seconds=5))
+    # O último a agir fecha a rodada (decisão de 2026-12-11): sem duplicata depois disso.
+    assert await service.register_action(players[-1][0], round_.round_number, "attack", now=T0)
+    # Todos agiram: a rodada fechou no último registro, então nada mais resolve nem age nela.
+    assert not await service.resolve_round(round_.id, now=T0 + timedelta(seconds=5))
     late = T0 + timedelta(seconds=11)
     with pytest.raises(FlageloError) as closed:
         await service.register_action(players[0][0], round_.round_number, "defend", now=late)
@@ -306,7 +309,7 @@ async def test_round_damage_is_shared_and_resolves_once(service, database):
     results = await asyncio.gather(
         service.resolve_round(round_.id, now=late), service.resolve_round(round_.id, now=late)
     )
-    assert sorted(results) == [False, True]
+    assert sorted(results) == [False, False]  # resolveu uma única vez, antes
     current = await _active(database)
     assert current.hp_current == event.hp_current - 300
     async with database[1]() as session:
@@ -321,15 +324,16 @@ async def test_round_damage_is_shared_and_resolves_once(service, database):
         assert observed == 3
 
 
-async def test_player_entering_at_window_close_acts_next_round(service, database):
+async def test_player_entering_mid_round_acts_in_the_open_round(service, database):
+    """Decisão de 2026-12-11: quem entra com a rodada aberta age nela, sem esperar."""
     (first, _), (late, _) = await _characters(database, 2)
     await _spawn(database, service)
     await service.enter(first, now=T0)
     round_ = await service.open_round(now=T0)
     await service.enter(late, now=T0 + timedelta(seconds=10))
-    with pytest.raises(FlageloError) as waiting:
-        await service.register_action(late, round_.round_number, "attack", now=T0)
-    assert waiting.value.code == "waiting_next_round"
+    assert await service.register_action(
+        late, round_.round_number, "attack", now=T0 + timedelta(seconds=10)
+    )
 
 
 async def test_defender_counts_only_real_prevention(service, database):
@@ -437,16 +441,16 @@ async def test_death_resets_bar_settles_once_and_spawns_the_next_region(database
     round_ = await service.open_round(now=now)
     for actor, _ in players[:3]:
         await service.register_action(actor, round_.round_number, "attack", now=now)
-    now += fl.DECISION_WINDOW
-    report = await service.tick(now=now)
-    assert report.defeated == (event.id,)
+    # Os 3 agiram: a rodada fechou no último registro e derrotou o Flagelo (2026-12-11).
+    await service.tick(now=now)
     nxt = await _active(database)
     assert nxt is not None and nxt.region_id == "nareth"
     bar = await _bar(database, "tdo")
     assert (bar.current_points, bar.cycle, bar.active_flagelo_id) == (0, 2, None)
     async with database[1]() as session:
         dead = await session.get(FlageloEvent, event.id)
-        assert dead.status == "settled" and dead.lifetime_seconds == 10
+        # Derrotado na rodada de T0 (todos agiram): nenhum segundo de vida a mais.
+        assert dead.status == "settled" and dead.lifetime_seconds == 0
         assert dead.rankings["offensive"][0]["value"] == event.hp_current
     # Os 3 deram dano mas só têm 1 ponto: nenhum elegível, nenhum equipamento.
     assert dead.equipment_winner_id is None
@@ -565,8 +569,9 @@ async def test_restart_resumes_the_active_flagelo_from_the_database(database):
     round_ = await service.open_round(now=T0)
     await service.register_action(actor, round_.round_number, "attack", now=T0)
     restarted = FlageloService(database[1], SERVER, FakeSimulator(damage=10))
+    # Sozinho, a ação já fechou a rodada: o reinício não a resolve de novo.
     report = await restarted.tick(now=T0 + fl.DECISION_WINDOW)
-    assert report.rounds_resolved == 1
+    assert report.rounds_resolved == 0
     assert (await _active(database)).hp_current == event.hp_current - 10
 
 

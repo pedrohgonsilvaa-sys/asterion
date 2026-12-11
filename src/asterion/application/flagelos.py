@@ -632,7 +632,16 @@ class FlageloService:
                 participant.combat_state = {}
             participant.in_combat = True
             participant.combat_entered_at = now
-            participant.acts_from_round = event.round_number + 1
+            # Decisão do autor (2026-12-11): quem entra no meio de uma rodada aberta age nela.
+            # Só espera a próxima se a rodada atual já fechou.
+            open_number = await session.scalar(
+                select(FlageloRound.round_number).where(
+                    FlageloRound.flagelo_id == event.id, FlageloRound.state == OPEN
+                )
+            )
+            participant.acts_from_round = (
+                open_number if open_number is not None else event.round_number + 1
+            )
             participant.idle_rounds = 0
             participant.left_at = None
             # Snapshot autoritativo da entrada: atributos do Flagelo e a Configuração de
@@ -745,6 +754,7 @@ class FlageloService:
             raise FlageloError("invalid_action")
         if target_ref is not None and len(target_ref) > 64:
             raise FlageloError("invalid_action")
+        resolve_now: UUID | None = None
         async with self.sessions.begin() as session:
             event = await self.active_event(session, lock=True)
             if event is None:
@@ -789,7 +799,36 @@ class FlageloService:
                 )
             )
             await session.flush()
-            return True
+            if await self._everyone_acted(session, event, round_):
+                # Todos agiram: a rodada fecha já, sem esperar os 30 s.
+                round_.decision_deadline = now
+                resolve_now = round_.id
+        if resolve_now is not None:
+            await self.resolve_round(resolve_now, now=now)
+        return True
+
+    @staticmethod
+    async def _everyone_acted(session, event, round_) -> bool:
+        """Todos os combatentes que agem nesta rodada já registraram ação."""
+        acting = set(
+            (
+                await session.scalars(
+                    select(FlageloParticipant.character_id).where(
+                        FlageloParticipant.flagelo_id == event.id,
+                        FlageloParticipant.in_combat.is_(True),
+                        FlageloParticipant.acts_from_round <= round_.round_number,
+                    )
+                )
+            ).all()
+        )
+        acted = set(
+            (
+                await session.scalars(
+                    select(FlageloAction.character_id).where(FlageloAction.round_id == round_.id)
+                )
+            ).all()
+        )
+        return bool(acting) and acting <= acted
 
     # ------------------------------------------------------------ rodadas
 
