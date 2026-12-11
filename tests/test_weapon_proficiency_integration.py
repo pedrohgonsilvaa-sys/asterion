@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, text
 
 from alembic import command
 from asterion.application.creation import CreationService
@@ -486,31 +486,23 @@ async def test_migration_seeds_initial_proficiency_and_binds_legacy_drops(databa
         await session.flush()  # o insert Core abaixo não dispara o autoflush
         # Insert explícito: o schema 0052 ainda não tem colunas posteriores (ex.: ``title``),
         # e o ORM pediria essas colunas no RETURNING.
+        # SQL direto com as colunas da revisão 0052: o Core inseriria colunas posteriores.
         await session.execute(
-            insert(Character.__table__).values(
-                id=character_id,
-                telegram_id=9930,
-                server_id="ocaso",
-                name="Antigo",
-                race="remanescente",
-                character_class="oraculo",
-                stage="menu:ready",
-                ruleset_version="gdd-1.4.3-baseline-1.0",
-                level=5,
-                xp=0,
-                hp=Decimal("700"),
-                max_hp=Decimal("700"),
-                vigor=100,
-                max_vigor=100,
-                crowns=0,
-            )
+            text(
+                "INSERT INTO characters (id, telegram_id, server_id, name, race, character_class, "
+                "stage, ruleset_version, level, xp, hp, max_hp, vigor, max_vigor, crowns) "
+                "VALUES (:id, 9930, 'ocaso', 'Antigo', 'remanescente', 'oraculo', 'menu:ready', "
+                "'gdd-1.4.3-baseline-1.0', 5, 0, 700, 700, 100, 100, 0)"
+            ),
+            {"id": character_id},
         )
         for key, name, slot in (
             ("legacy:1", "Arma Pesada do Caminhante", "2H"),
             ("legacy:2", "Arma Estranha", "Principal"),
         ):
-            session.add(
-                EquipmentItem(
+            # Insert Core: o ORM carregaria Character (colunas posteriores à 0052) no flush.
+            await session.execute(
+                insert(EquipmentItem.__table__).values(
                     character_id=character_id,
                     source_key=key,
                     item_name=name,
