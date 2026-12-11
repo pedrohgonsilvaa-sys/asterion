@@ -1807,6 +1807,12 @@ def _dungeon_hud_lines(
     return lines
 
 
+# Contextos em que Arte/Defender em recarga continuam como botão (⏳ + número).
+_COOLDOWN_BUTTON_CONTEXTS = frozenset(
+    {"road", "prologue", "dungeon", "class_trial", "chronicle"}
+)
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -2117,7 +2123,7 @@ def _render_combat(view: CombatView) -> Screen:
     target_button_rows = []
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
-    if view.context in {"road", "prologue", "dungeon"} and available:
+    if view.context in _COOLDOWN_BUTTON_CONTEXTS and available:
         # Arte em recarga continua como botão, na mesma posição; o clique é barrado no
         # handler com um aviso (a validação de recarga do domínio segue valendo).
         arts_in_cooldown = [
@@ -2143,7 +2149,7 @@ def _render_combat(view: CombatView) -> Screen:
             label, hint = "⚔️ Atacar", ""
         elif action == "defend":
             label, hint = "🛡️ Defender", ""
-            if view.context in {"road", "prologue", "dungeon"} and player.last_action == "defend":
+            if view.context in _COOLDOWN_BUTTON_CONTEXTS and player.last_action == "defend":
                 label = "⏳🛡️ Defender (1)"
         else:
             art = player_actions[action]
@@ -2172,7 +2178,14 @@ def _render_combat(view: CombatView) -> Screen:
                         state, player_key, action, player_actions[action]
                     )
                 )
-        if is_trial:
+        if is_trial and action not in class_trial_action_ids(
+            state, actor_key=action_actor_key
+        ):
+            # Em recarga: botão visível; o clique ("b") só redesenha a tela.
+            callback = ClassTrialActionCallback.for_intent(
+                view.activity_id, state.version, 0, "b"
+            ).pack()
+        elif is_trial:
             action_ids = class_trial_action_ids(state, actor_key=action_actor_key)
             action_index = action_ids.index(action)
             targets = class_trial_target_ids(state, action, actor_key=action_actor_key)
