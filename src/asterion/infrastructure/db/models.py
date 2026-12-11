@@ -3574,6 +3574,22 @@ class DailyGiftClaim(Base):
     claimed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class NpcShopDailyPurchase(Base):
+    """Compras do dia (ciclo das 06:00) de um consumível na loja NPC, por personagem."""
+
+    __tablename__ = "npc_shop_daily_purchases"
+    __table_args__ = (
+        CheckConstraint("quantity >= 0", name="ck_npc_shop_daily_quantity"),
+    )
+
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    cycle_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    consumable_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 class RecruitmentCode(Base):
     """§32.2 the personal Chamado code of one account on one server."""
 

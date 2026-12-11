@@ -2801,48 +2801,46 @@ class DungeonService:
                     material_source,
                     bound=False,
                 )
-            equipment_payload = None
-            if vigor_keep_drop(member_seed, "equipment", penalized):
-                pity = await session.scalar(
-                    select(DungeonPityState)
-                    .where(DungeonPityState.character_id == character.id)
-                    .with_for_update()
+            # D-PEND-10: a masmorra garante 1 item por membro; o Vigor insuficiente
+            # NÃO cancela este item (só os drops normais, runas e receitas).
+            pity = await session.scalar(
+                select(DungeonPityState)
+                .where(DungeonPityState.character_id == character.id)
+                .with_for_update()
+            )
+            if pity is None:
+                pity = DungeonPityState(
+                    character_id=character.id, legendary_plus_points=0, mythic_points=0
                 )
-                if pity is None:
-                    pity = DungeonPityState(
-                        character_id=character.id, legendary_plus_points=0, mythic_points=0
-                    )
-                    session.add(pity)
-                    await session.flush()
-                rarity, legendary_points, mythic_points = rarity_with_pity(
-                    member_seed,
-                    run.difficulty,
-                    pity.legendary_plus_points,
-                    pity.mythic_points,
+                session.add(pity)
+                await session.flush()
+            rarity, legendary_points, mythic_points = rarity_with_pity(
+                member_seed,
+                run.difficulty,
+                pity.legendary_plus_points,
+                pity.mythic_points,
+            )
+            pity.legendary_plus_points = legendary_points
+            pity.mythic_points = mythic_points
+            equipment_payload = materialize_equipment(
+                f"{source}:equipment",
+                rarity,
+                run.reference_level,
+                bound=False,
+                region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
+            )
+            components.append(
+                RewardComponent(
+                    reward_event_id=event.id,
+                    kind="equipment",
+                    item_id=None,
+                    quantity=1,
+                    payload=equipment_payload,
                 )
-                pity.legendary_plus_points = legendary_points
-                pity.mythic_points = mythic_points
-                equipment_payload = materialize_equipment(
-                    f"{source}:equipment",
-                    rarity,
-                    run.reference_level,
-                    bound=False,
-                    region_key=REGION_KEY_BY_DISPLAY[
-                        _family(run.dungeon_family_id).region_display
-                    ],
-                )
-                components.append(
-                    RewardComponent(
-                        reward_event_id=event.id,
-                        kind="equipment",
-                        item_id=None,
-                        quantity=1,
-                        payload=equipment_payload,
-                    )
-                )
-                await self._deliver_equipment(
-                    session, character.id, f"{source}:equipment", equipment_payload
-                )
+            )
+            await self._deliver_equipment(
+                session, character.id, f"{source}:equipment", equipment_payload
+            )
             rune_payload = self._roll_rune(run, seed=member_seed)
             if not vigor_keep_drop(member_seed, "rune", penalized):
                 rune_payload = None
