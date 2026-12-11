@@ -28,7 +28,11 @@ from asterion.bot.chronicle_ui import (
     render_vote,
     vote_notice,
 )
-from asterion.bot.combat_ui import ChronicleCombatCallback, ChronicleIntentCallback
+from asterion.bot.combat_ui import (
+    ChronicleCombatCallback,
+    ChronicleIntentCallback,
+    art_cooldown_notice,
+)
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.domain.chronicle import Outcome
@@ -129,6 +133,15 @@ def chronicle_router(
     async def fight(query: CallbackQuery, callback_data: ChronicleCombatCallback) -> None:
         view = None
         if encounters is not None:
+            if callback_data.action.startswith(("a", "defend")):
+                # Arte/Defender em recarga: o botão fica visível, mas o clique só avisa.
+                current = await encounters.foreground(query.from_user.id)
+                combat = getattr(current, "combat", None)
+                if combat is not None and current.activity_id == callback_data.activity_id:
+                    notice = art_cooldown_notice(combat, callback_data.action)
+                    if notice is not None:
+                        await query.answer(notice, show_alert=True)
+                        return
             view = await encounters.action(
                 query.from_user.id,
                 callback_data.activity_id,
