@@ -5198,7 +5198,8 @@ class FlageloAction(Base):
     __table_args__ = (
         UniqueConstraint("round_id", "character_id", name="uq_flagelo_action"),
         CheckConstraint(
-            "action_type IN ('attack','defend','art')", name="ck_flagelo_action_type"
+            "action_type IN ('attack','defend','art','consumable')",
+            name="ck_flagelo_action_type"
         ),
         CheckConstraint(
             "(action_type = 'art') = (art_slot IS NOT NULL)", name="ck_flagelo_action_art"

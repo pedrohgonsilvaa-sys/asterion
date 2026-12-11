@@ -60,6 +60,7 @@ from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
+from asterion.domain import consumables as cons
 from asterion.domain import flagelo_catalog as catalog
 from asterion.domain import flagelo_lore
 from asterion.domain import flagelos as fl
@@ -74,6 +75,7 @@ from asterion.infrastructure.db.models import (
     Character,
     CodexEntry,
     CodexFragment,
+    ConsumableStack,
     FlageloAction,
     FlageloContribution,
     FlageloEvent,
@@ -91,7 +93,11 @@ from asterion.infrastructure.db.models import (
 # Evento Mundial genérico. É a "linha de primeiro plano" única (``uq_active_foreground``) que
 # Caçada, Desbravar, Masmorra, PvP, Missões e Ofícios já consultam: nenhuma trava paralela.
 ACTIVITY_CONTENT = FLAGELO_ACTIVITY_CONTENT
-ACTION_TYPES = ("attack", "defend", "art")
+ACTION_TYPES = ("attack", "defend", "art", "consumable")
+# Consumíveis do combate do Flagelo: os mesmos do Desbravar (``use_combat_consumable``) que agem
+# só no próprio jogador e cabem no lote simultâneo: Cura e Proteção. Purificação, Antídoto,
+# Dissipador e Resguardo dependem de estado de efeitos que o lote do Flagelo não modela.
+CONSUMABLE_FAMILIES = (cons.ConsumableFamily.HEALING, cons.ConsumableFamily.PROTECTION)
 NOTICE_TOPIC = "flagelo.community_notice"
 OPEN, RESOLVING, RESOLVED = "OPEN", "RESOLVING", "RESOLVED"
 
@@ -710,6 +716,7 @@ class FlageloService:
             )
             if participant is None or not participant.in_combat:
                 return
+            await self._refund_open_consumable(session, event, character.id)
             self._exit(participant, now)
             await self._release_activities(session, [character.id])
             await session.flush()
@@ -787,6 +794,10 @@ class FlageloService:
                 ):
                     raise FlageloError("already_registered")
                 return False
+            if action_type == "consumable":
+                await self._spend_consumable(
+                    session, event, round_, character, participant, target_ref
+                )
             session.add(
                 FlageloAction(
                     id=action_id,
@@ -806,6 +817,87 @@ class FlageloService:
         if resolve_now is not None:
             await self.resolve_round(resolve_now, now=now)
         return True
+
+    @staticmethod
+    async def _spend_consumable(
+        session, event, round_, character, participant, item_id: str | None
+    ) -> None:
+        """Valida e gasta 1 unidade do Consumível ao registrar a ação.
+
+        Regras reaproveitadas do motor: o item precisa ser de combate PvE, a Cura só vale com
+        vida faltando e vale a recarga CD2 (não pode na oportunidade seguinte ao uso).
+        """
+        item = cons.definition(item_id or "")
+        if (
+            item is None
+            or item.use_context is not cons.UseContext.COMBAT_PVE
+            or item.family not in CONSUMABLE_FAMILIES
+        ):
+            raise FlageloError("invalid_action")
+        used_before = await session.scalar(
+            select(FlageloAction.id)
+            .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
+            .where(
+                FlageloRound.flagelo_id == event.id,
+                FlageloRound.round_number == round_.round_number - 1,
+                FlageloAction.character_id == character.id,
+                FlageloAction.action_type == "consumable",
+            )
+        )
+        if used_before is not None:
+            raise FlageloError("consumable_cooldown")
+        if item.family is cons.ConsumableFamily.HEALING and (
+            participant.hp is None or participant.hp >= character.max_hp
+        ):
+            raise FlageloError("consumable_useless")
+        stack = await session.scalar(
+            select(ConsumableStack)
+            .where(
+                ConsumableStack.character_id == character.id,
+                ConsumableStack.consumable_id == item.id,
+                ConsumableStack.quantity > 0,
+            )
+            .with_for_update()
+        )
+        if stack is None:
+            raise FlageloError("no_consumable")
+        stack.quantity -= 1
+
+    @staticmethod
+    async def _refund_open_consumable(session, event, character_id: UUID) -> None:
+        """Sair antes de a rodada fechar devolve o Consumível ainda não usado."""
+        row = await session.execute(
+            select(FlageloAction, FlageloRound.id)
+            .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
+            .where(
+                FlageloRound.flagelo_id == event.id,
+                FlageloRound.state == OPEN,
+                FlageloAction.character_id == character_id,
+                FlageloAction.action_type == "consumable",
+            )
+            .with_for_update(of=FlageloAction)
+        )
+        found = row.first()
+        if found is None:
+            return
+        action = found[0]
+        stack = await session.scalar(
+            select(ConsumableStack)
+            .where(
+                ConsumableStack.character_id == character_id,
+                ConsumableStack.consumable_id == action.target_ref,
+            )
+            .with_for_update()
+        )
+        if stack is None:
+            session.add(
+                ConsumableStack(
+                    character_id=character_id, consumable_id=action.target_ref, quantity=1
+                )
+            )
+        else:
+            stack.quantity = min(99, stack.quantity + 1)
+        await session.delete(action)
 
     @staticmethod
     async def _everyone_acted(session, event, round_) -> bool:
@@ -1648,6 +1740,26 @@ class FlageloService:
             )
             action = actions.get(ids[slot - 1])
             return action.target_mode if action is not None else None
+
+    async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
+        """Consumíveis do personagem que o combate do Flagelo aceita: (id, nome, quantidade)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            rows = await session.execute(
+                select(ConsumableStack.consumable_id, ConsumableStack.quantity).where(
+                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                )
+            )
+            options = []
+            for item_id, quantity in rows.all():
+                item = cons.definition(item_id)
+                if (
+                    item is not None
+                    and item.use_context is cons.UseContext.COMBAT_PVE
+                    and item.family in CONSUMABLE_FAMILIES
+                ):
+                    options.append((item.id, item.name, int(quantity)))
+            return sorted(options, key=lambda option: (option[1], option[0]))
 
     async def allies(self, actor: int, limit: int = 8) -> list[tuple[UUID, str]]:
         """Outros combatentes presentes (alvo de Arte aliada), por nome."""

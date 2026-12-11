@@ -239,6 +239,9 @@ class SupportResult:
     amount: int = 0
     barrier_turns: int = 0
     effects: tuple[PlayerEffect, ...] = ()
+    # False em Consumível: a cura/Barreira vale para o jogador, mas não entra nas métricas
+    # de participação e ranking (``heal_by_character``/``barrier_absorbed_for``).
+    credited: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -610,14 +613,18 @@ def resolve_batch(
                 room = target.max_hp - max(unclamped[result.target], D(0))
                 effective = max(D(0), min(D(result.amount), room))
                 unclamped[result.target] += effective
-                if effective > 0:
+                if effective > 0 and result.credited:
                     outcome.heal_by_character[result.source] = (
                         outcome.heal_by_character.get(result.source, 0) + int(effective)
                     )
             elif result.kind == "barrier" and result.amount > 0:
+                was_empty = target.barrier <= 0
                 target.barrier += D(result.amount)
                 target.barrier_turns = max(target.barrier_turns, result.barrier_turns)
-                target.barrier_source = result.source
+                if result.credited:
+                    target.barrier_source = result.source
+                elif was_empty:
+                    target.barrier_source = None
             elif result.kind == "protection":
                 pending_effects.setdefault(result.target, []).extend(result.effects)
 

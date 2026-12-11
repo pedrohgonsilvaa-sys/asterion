@@ -29,7 +29,12 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import veu_combat as vc
-from asterion.domain.combat import act, allowed_actions, player_actions_for
+from asterion.domain.combat import (
+    act,
+    allowed_actions,
+    player_actions_for,
+    use_combat_consumable,
+)
 from asterion.domain.combat_math import CombatStats
 from asterion.domain.road import (
     CREATURES,
@@ -120,6 +125,14 @@ class EngineRoundSimulator:
             key = f"{combat_key}|{ctx.character.id}"
             if action.action_type == "defend":
                 intents.append(vc.PlayerIntent(ctx.character.id, "defend", None, 0))
+                continue
+            if action.action_type == "consumable":
+                # Consumível (só Flagelos): o mesmo ``use_combat_consumable`` do Desbravar.
+                results = self._consumable(ctx, action.target_ref or "", enemies, key)
+                if results:
+                    intents.append(
+                        vc.PlayerIntent(ctx.character.id, "consumable", None, 0, tuple(results))
+                    )
                 continue
             art_id = self._art_id(ctx, action)
             solo = self._solo(ctx, enemies, key)
@@ -225,6 +238,43 @@ class EngineRoundSimulator:
         if updated.version == combat.version:
             return 0, None
         return max(0, int(before - updated.fighters[target].hp)), updated
+
+    # ---------------------------------------------------------------------- consumível
+
+    def _consumable(self, ctx, item_id: str, enemies, key: str) -> list[vc.SupportResult]:
+        """Cura ou Barreira do Consumível, medidas pelo motor sobre o estado inicial.
+
+        Roda ``use_combat_consumable`` (Cura 22% e Proteção 12% do HP Máximo, do Desbravar) numa
+        instância solo e devolve o que mudou. Não conta nas métricas de participação.
+        """
+        combat = self._solo(ctx, enemies, f"{key}|consumable")
+        if combat.order and combat.order[combat.turn_index] != _ACTOR:
+            combat.order = (_ACTOR, *(k for k in combat.order if k != _ACTOR))
+            combat.turn_index = 0
+        updated = use_combat_consumable(combat, item_id, actor_key=_ACTOR)
+        if updated.version == combat.version:
+            return []
+        event = next(
+            (e for e in reversed(updated.events) if e.action == f"consumable:{item_id}"), None
+        )
+        if event is None:
+            return []
+        who = ctx.character.id
+        results: list[vc.SupportResult] = []
+        if event.healed > 0:
+            results.append(vc.SupportResult(who, who, "heal", int(event.healed), credited=False))
+        if event.barrier_value > 0:
+            results.append(
+                vc.SupportResult(
+                    who,
+                    who,
+                    "barrier",
+                    int(event.barrier_value),
+                    int(event.barrier_duration),
+                    credited=False,
+                )
+            )
+        return results
 
     # ------------------------------------------------------------------------- suporte
 

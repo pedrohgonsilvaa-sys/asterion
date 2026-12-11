@@ -37,6 +37,9 @@ _ERRORS = {
     "already_registered": "Sua ação desta oportunidade já foi registrada.",
     "invalid_action": "Ação inválida.",
     "busy": "Conclua sua atividade atual antes de enfrentar o Flagelo.",
+    "no_consumable": "Esse Consumível não está mais disponível.",
+    "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
+    "consumable_useless": "Sua vida já está cheia.",
 }
 
 
@@ -252,6 +255,7 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
         rows.append([_button("🛡️ Defender", f"flg:a:def:{number}")])
         for slot in view.art_slots:
             rows.append([_button(f"✨ Arte {slot}", f"flg:a:art{slot}:{number}")])
+        rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
     rows.append([_button("🔄 Atualizar", "flg:fight")])
     rows.append([_button("🚪 Sair do Combate", "flg:leave")])
     return Screen(
@@ -268,6 +272,21 @@ def render_ally_targets(rows_data, kind: str, number: int) -> Screen:
     return Screen(
         "🎯 <b>Escolha o aliado</b>", IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
     )
+
+
+def render_consumables(options, number: int) -> Screen:
+    """Lista de Consumíveis (id, nome, quantidade) que o combate do Flagelo aceita."""
+    rows = [
+        [_button(f"🧪 {name} × {quantity}", f"flg:c:{number}:{item_id}")]
+        for item_id, name, quantity in options
+    ]
+    rows.append([_button("↩️ Retornar", "flg:fight")])
+    text = (
+        "🧪 <b>Escolha o Consumível</b>"
+        if options
+        else "🧪 Você não tem Consumíveis de combate."
+    )
+    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 # Contração gramatical da Região ("nas Terras do Ocaso", "nos Vales dos Enforcados").
