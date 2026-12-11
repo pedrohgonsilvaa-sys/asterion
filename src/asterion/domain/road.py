@@ -18,6 +18,7 @@ from asterion.domain.combat_math import (
     point_secondary_scale,
     resolve_combat_stats,
 )
+from asterion.domain.drop_table import EQUIPMENT_RARITY_BANDS
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import (
     RARITY_MULT,
@@ -2064,15 +2065,9 @@ def equipment_rarity(seed: str, category: str, elite_pity: int = 0, legendary_pi
             return "Lendário" if roll < 95 else "Mítico"
         if elite_pity >= 12:
             return "Épico" if roll < 80 else "Lendário" if roll < 99 else "Mítico"
-        bands = ((45, "Comum"), (87, "Raro"), (98, "Épico"), (99.9, "Lendário"), (100, "Mítico"))
-    elif category == "common":
-        bands = ((78, "Comum"), (97, "Raro"), (99.8, "Épico"), (100, "Lendário"))
-    elif category == "uncommon":
-        bands = ((65, "Comum"), (94, "Raro"), (99.5, "Épico"), (100, "Lendário"))
-    elif category == "boss":
-        # Hunt boss table: 25 / 45 / 25 / 4.7 / 0.3 (no pity defined by the author).
-        bands = ((25, "Comum"), (70, "Raro"), (95, "Épico"), (99.7, "Lendário"), (100, "Mítico"))
-    else:
+    # Tabela oficial (2026-12-10) em domain/drop_table.py; chefe sem pity definido.
+    bands = EQUIPMENT_RARITY_BANDS.get(category)
+    if bands is None:
         raise ValueError(f"equipment rarity is not configured for category {category!r}")
     for limit, rarity in bands:
         if roll < limit:

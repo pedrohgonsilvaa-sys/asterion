@@ -1,0 +1,113 @@
+"""Loja NPC de Sila e tabela oficial de drops (decisões de 2026-12-10, Item 3)."""
+
+from __future__ import annotations
+
+from collections import Counter
+
+import pytest
+
+from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.drop_table import (
+    EQUIPMENT_DROP_CHANCE,
+    EQUIPMENT_RARITY_BANDS,
+    is_special_eligible,
+)
+from asterion.domain.npc_shop import (
+    buyback_price,
+    consumable_buyback_price,
+    equipment_reference_price,
+    material_price,
+    potion_price,
+    region_of_level,
+    shop_consumable,
+    shop_consumables,
+    shop_equipment,
+)
+from asterion.domain.professions import RECIPE_DEFINITIONS, recipe_crown_cost
+from asterion.domain.road import equipment_rarity
+
+
+def test_material_price_per_region():
+    keys = ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
+    assert [material_price(k) for k in keys] == [2, 2, 3, 4, 5, 5]
+
+
+def test_potion_price_and_buyback_per_region():
+    keys = ("tdo", "vde", "nareth", "varzeas", "altos", "confins")
+    assert [potion_price(k) for k in keys] == [7, 10, 14, 18, 22, 25]
+    assert [buyback_price(potion_price(k)) for k in keys[:4]] == [2, 3, 4, 5]
+
+
+def test_equipment_price_matches_decision_example():
+    # R1, SW1 Comum Nv.10: materiais 5x2=10, taxa 7, ceil(1,5 x 17) = 26.
+    assert equipment_reference_price("Comum", "Mãos", 10) == 26
+    assert buyback_price(26) == 7
+
+
+def test_equipment_price_uses_recipe_fee_and_epic_extras():
+    recipe = next(
+        r
+        for r in RECIPE_DEFINITIONS
+        if r.output_kind == "equipment"
+        and r.rarity == "Épico"
+        and r.basic_materials
+        and r.fixed_crown_cost is None
+        and r.output_slot is not None
+    )
+    fee = recipe_crown_cost(recipe, 30)
+    unit = material_price("nareth")
+    materials = (10 + 6 * 2 + 2 * 4) * recipe.sw * unit
+    expected = -(-(3 * (materials + fee)) // 2)  # ceil(1,5 x total) em inteiros
+
+    assert equipment_reference_price("Épico", recipe.output_slot, 30) == expected
+
+
+def test_legendary_and_mythic_have_no_reference_price():
+    assert equipment_reference_price("Lendário", "Torso", 10) is None
+    assert equipment_reference_price("Mítico", "Torso", 10) is None
+
+
+def test_ocaso_sells_42_common_items_with_expected_composition():
+    items = shop_equipment("tdo")
+    assert len(items) == 42
+    assert len({i.template_id for i in items}) == 42
+    counts = Counter(i.slot for i in items)
+    assert counts["Acessório"] == 3 and counts["Artefato"] == 3
+    assert sum(counts[s] for s in ("Cabeça", "Torso", "Mãos", "Pés")) == 16
+    assert all(i.price > 0 for i in items)
+
+
+def test_ocaso_consumables_and_daily_limits():
+    entries = {e.consumable_id: e for e in shop_consumables("tdo")}
+    assert set(entries) == {
+        "consumable.heal",
+        "consumable.purification",
+        "consumable.antidote.tdo.i",
+    }
+    assert all(e.price == 7 for e in entries.values())
+    assert entries["consumable.heal"].daily_limit == 5
+    assert entries["consumable.purification"].daily_limit == 3
+    assert entries["consumable.antidote.tdo.i"].daily_limit == 3
+    assert not any(e.family == ConsumableFamily.VIGOR for e in entries.values())
+    assert shop_consumable("consumable.vigor.tdo.i") is None
+
+
+def test_consumable_buyback_and_region_of_level():
+    assert consumable_buyback_price("consumable.heal") == 2
+    assert consumable_buyback_price("consumable.vigor.tdo.i") is None
+    assert [region_of_level(n) for n in (1, 10, 11, 60)] == ["tdo", "tdo", "vde", "confins"]
+
+
+def test_drop_table_is_official_and_matches_equipment_rarity():
+    assert dict(EQUIPMENT_DROP_CHANCE) == {"common": 8, "uncommon": 14, "elite": 35, "boss": 70}
+    for category, bands in EQUIPMENT_RARITY_BANDS.items():
+        assert bands[-1][0] == 100
+        seen = {equipment_rarity(f"seed-{n}", category) for n in range(3000)}
+        assert seen <= {rarity for _, rarity in bands}
+    with pytest.raises(ValueError):
+        equipment_rarity("x", "unknown")
+
+
+def test_special_only_from_boss_or_dungeon():
+    assert is_special_eligible("boss") and is_special_eligible("dungeon")
+    assert not any(is_special_eligible(c) for c in ("common", "uncommon", "elite"))
