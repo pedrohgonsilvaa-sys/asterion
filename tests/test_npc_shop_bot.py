@@ -41,7 +41,7 @@ def test_sila_screen_links_to_shop():
 def test_shop_root_and_consumables_show_prices_without_daily_limit():
     root = npc_shop_ui.render_shop_root(_view())
     assert _callbacks(root)[:3] == ["shop:c", "shop:e:0", "shop:s:0"]
-    assert "🪙 <b>Coroas</b> · 100" in root.text
+    assert "🪙 <b>Coroas</b> · <code>100</code>" in root.text
     screen = npc_shop_ui.render_shop_consumables(
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
     )
@@ -65,7 +65,7 @@ def test_buy_quantity_screen_has_steppers_and_buy_button():
 
 def test_equipment_screen_is_paginated_with_short_callbacks():
     first = npc_shop_ui.render_shop_equipment(_view(), 0)
-    assert "Página</b> · 1/" in first.text
+    assert "Página</b> · <code>1/" in first.text
     assert "shop:be:0" in _callbacks(first)
     assert "shop:e:1" in _callbacks(first)
     last = npc_shop_ui.render_shop_equipment(_view(), 99)
@@ -100,11 +100,11 @@ def test_equipment_detail_matches_molde_lines():
     assert text.splitlines()[0] == "<b>⚪️ Espada da Fuligem</b>"
     assert "⚔️ ATQ · +" in text
     assert "ATK" not in text
-    assert "<b>🧩 Tipo</b> · Espada" in text
-    assert "<b>✨ Grau</b> · I" in text
-    assert "<b>⚪️ Raridade</b> · Comum" in text
-    assert "<b>🪙 Preço</b> · 50 Coroas" in text
-    assert "<b>💼 Possui</b> · 100 Coroas" in text
+    assert "<b>🧩 Tipo</b> · <code>Espada</code>" in text
+    assert "<b>✨ Grau</b> · <code>I</code>" in text
+    assert "⚪️ <b>Raridade</b> · <code>Comum</code>" in text
+    assert "🪙 <b>Preço</b> · <code>50 Coroas</code>" in text
+    assert "💼 <b>Possui</b> · <code>100 Coroas</code>" in text
     assert "<i>A lâmina escureceu no Braseiro e nunca mais voltou a brilhar.</i>" in text
     assert f"shop:bx:{index}" in _callbacks(screen)
 
