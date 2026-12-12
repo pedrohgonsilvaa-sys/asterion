@@ -462,7 +462,7 @@ def render_owned_detail(progress: ProfessionProgress, *, primary: bool) -> Scree
     profession_id = progress.profession_id
     item = PROFESSION_BY_ID[profession_id]
     rows = [
-        [_button("🛠️ Criar", f"craft:list:{_index(profession_id)}:0")],
+        [_button("📚 Receitas", f"craft:list:{_index(profession_id)}:0")],
         _back("prof:root"),
         _menu(),
     ]
