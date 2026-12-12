@@ -374,7 +374,7 @@ def render_consumables(options, number: int, page: int = 0) -> Screen:
         head = f"{consumable_emoji(name)} <b>{escape(name)}</b> · <code>{quantity}</code>"
         summary = consumable_summary(item_id)
         blocks.append("\n".join(part for part in (head, summary) if part))
-        rows.append([_button(name, f"flg:c:{number}:{item_id}")])
+        rows.append([_button(f"{consumable_emoji(name)} {name}", f"flg:c:{number}:{item_id}")])
     if pages > 1:
         blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
         rows.append(page_nav(page, pages, lambda target: f"flg:cp:{number}:{target}"))

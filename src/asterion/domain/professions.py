@@ -163,6 +163,8 @@ MATERIAL_NAMES = {
     "material.tdo.fragmento_aprimoramento_vi": "Pó de Têmpera VI",
     "material.special.confins.core.arquivo_retorno": "Folha do Retorno",
     "material.special.confins.core.camara_contradicoes": "Eco Contrário",
+    # Núcleo do Regente Fraturado: nome de exibição aprovado pelo autor.
+    "material.special.confins.core.regente_fraturado": "Registro Sobreposto",
     CATALYST_V: "Catalisador de Elite V",
     ALTOS_COLOSSUS_CORE: "Peito do Colosso",
     ALTOS_PEDREIRA_CORE: "Pedra-Lastro",

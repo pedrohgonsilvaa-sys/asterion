@@ -297,7 +297,10 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"
     screen = await driver.click("craft:r:0:0:0")
-    assert f"<b>Ofício</b> · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
+    assert (
+        f"⚒️ Ofício · <code>Ferreiro</code>\n"
+        f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>"
+    ) in screen.text
     assert "📜 <b>Materiais Necessários:</b>" in screen.text
     assert "🧲 <b>Ferro de Fuligem</b> · " in screen.text and "/" in screen.text
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
@@ -539,7 +542,7 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
         if recipe.recipe_id == "recipe.varzeas.alchemist.heal.varzeas.iv"
     )
     screen = await driver.click(f"craft:r:{recipe_index}:2:0")
-    assert "<b>Ofício</b> · Alquimista" in screen.text
+    assert "⚒️ Ofício · <code>Alquimista</code>" in screen.text
     screen = await driver.press(screen, "🛠️ Criar")
     assert "🛠️ Criação · Preview" in screen.text
     assert "Poção de Cura da Salmoura" in screen.text

@@ -4,8 +4,8 @@
 
 RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     # --- Caminhante (Cinza) ---
-    "Arma do Caminhante": ("Forjada para quem anda sozinho e não espera que a estrada o poupe.", "Espada"),
-    "Guarda do Caminhante": ("Um disco de ferro riscado por tantas estradas que já não guarda o brilho de nenhuma.", "Adaga"),
+    "Arma do Caminhante": ("Aço reto e sem ornamento, forjado com Ferro de Fuligem e um Resíduo do Ocaso que escureceu o fio. Foi feita para quem anda sozinho e não espera que a estrada o poupe. O peso se divide bem entre o punho e a lâmina, e a cinza do metal nunca sai por inteiro.", "Espada"),
+    "Guarda do Caminhante": ("Ferro riscado por tantas estradas que já não guarda o brilho de nenhuma.", "Adaga"),
     "Arma Pesada do Caminhante": ("Pesa nos ombros de quem a carrega, e é por isso que ainda ninguém a largou.", "Arco"),
     "Elmo de Fuligem": ("O ferro enegreceu antes de ser usado; a Fuligem chegou primeiro.", "Elmo"),
     "Couraça de Fuligem": ("Escura de uma cinza que nenhuma lavagem tirou do metal.", "Couraça"),
@@ -160,7 +160,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Eco do Vigia Partido": ("A ronda de um sentinela que continua a andar depois de quebrado.", "Encantamento"),
     "Seiva da Matriarca": ("Densa, âmbar e quente, vinda de algo que ainda se lembra de ser mãe.", "Encantamento"),
     "Relicário das Cordas Mortas": ("Fibras apodrecidas enroladas em volta de um espaço onde antes havia alguém.", "Relicário"),
-    "Guarda do Nó Antigo": ("Um escudo cujo desenho foi atado por mãos que a mata já enterrou.", "Espada"),
+    "Guarda do Nó Antigo": ("Seu desenho foi atado por mãos que a mata já enterrou.", "Espada"),
     "Relicário do Circuito Retornado": ("Fecha-se sobre si mesmo, como um caminho que acaba no próprio começo.", "Relicário"),
     "Guarda da Referência": ("Mantida em posição fixa até que o mundo à volta tenha de se ajustar.", "Martelo"),
     "Calibração do Arconte": ("Ajuste frio e exato, feito por quem governava sem nunca ser visto.", "Encantamento"),
@@ -171,7 +171,7 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Relicário do Peso Suspenso": ("Uma carga pendurada no ar, que nenhuma corda visível sustenta.", "Relicário"),
     "Guarda da Ordem Profunda": ("Uma forma de defesa mais antiga que o Ocaso, ainda seguindo regras que ninguém conhece.", "Espada"),
     "Relicário da Entrada Duplicada": ("Uma porta com duas dobradiças, e ninguém sabe qual delas já cedeu.", "Relicário"),
-    "Guarda das Duas Versões": ("Duas cópias do mesmo escudo, sobrepostas, discordando levemente.", "Espada"),
+    "Guarda das Duas Versões": ("Duas cópias da mesma guarda, sobrepostas, discordando levemente.", "Espada"),
     # --- Conjunto: Cinza (Brasa) ---
     "Lâmina da Última Brasa": ("Sobrevive como o último calor numa fogueira que todos já deram por morta.", "Espada"),
     "Guarda da Fuligem Presa": ("A Fuligem, retida no metal, nunca tornou a subir ao ar.", "Adaga"),

@@ -201,7 +201,7 @@ def test_consumable_screen_lists_items_and_returns_without_reentering():
     assert _callbacks(screen) == [
         "veu:c:A:12:consumable.heal", "veu:c:A:12:consumable.warding.iv", "veu:r:A",
     ]
-    assert screen.keyboard.inline_keyboard[0][0].text == "🧪 Poção de Cura × 2"
+    assert screen.keyboard.inline_keyboard[0][0].text == "❤️‍🩹 Poção de Cura × 2"
     assert all(len(cb.encode()) <= 64 for cb in _callbacks(screen))
     empty = ui.render_consumables([], "A", 12)
     assert "não tem Consumíveis" in empty.text and _callbacks(empty) == ["veu:r:A"]

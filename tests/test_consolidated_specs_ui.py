@@ -377,7 +377,9 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     screen = render_material_detail(entry)
     assert screen.text == (
         "⚱️ <b>Resíduo do Ocaso</b>\n\n"
-        "<i>Um resíduo condensado das forças que atravessam as regiões de Asterion.</i>\n\n"
+        "<i>Resíduo condensado das forças que atravessam as Terras do Ocaso. Ele é recolhido "
+        "ao fim da jornada pela região, até nos destroços do Prólogo. Complementa o ferro e "
+        "outros materiais nos trabalhos de ofício.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n\n"
         "🧱 <b>Tipo</b> · <code>Material</code>\n"

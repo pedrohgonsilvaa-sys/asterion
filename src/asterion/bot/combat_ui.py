@@ -1178,7 +1178,8 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     if family == ConsumableFamily.DISPELLER:
         removed = _removed_effect_summary(event)
         return (
-            f"🧪 <b>{actor_name}</b> usa <b>{item_name}</b> em <b>{target_name}</b>.\n"
+            f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b> "
+            f"em <b>{target_name}</b>.\n"
             f"✨ <b>{_effect_label(state, event.effect_id, target_id=event.target)}</b> · {removed}"
         )
     if family == ConsumableFamily.ANTIDOTE:

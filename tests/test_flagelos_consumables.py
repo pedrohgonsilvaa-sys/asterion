@@ -513,7 +513,7 @@ def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     picker = render_consumables([(HEAL, "Poção de Cura", 3)], 7)
     buttons = [(b.text, b.callback_data) for row in picker.keyboard.inline_keyboard for b in row]
     assert buttons == [
-        ("Poção de Cura", f"flg:c:7:{HEAL}"),
+        ("❤️‍🩹 Poção de Cura", f"flg:c:7:{HEAL}"),
         ("↩️ Retornar", "flg:fight"),
     ]
     # Título, quantidade e a descrição de uma linha (como no Desbravar).
@@ -535,4 +535,4 @@ def test_consumables_are_paged_with_navigation():
     second = render_consumables(options, 7, page=1)
     assert "<code>2/2</code>" in second.text
     names = [b.text for row in second.keyboard.inline_keyboard for b in row]
-    assert names == ["Item 5", "Item 6", "◀️ Anterior", "↩️ Retornar"]
+    assert names == ["🧪 Item 5", "🧪 Item 6", "◀️ Anterior", "↩️ Retornar"]

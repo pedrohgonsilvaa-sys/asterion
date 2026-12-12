@@ -104,6 +104,8 @@ _RETALIACAO = ClassResourceInfo(
         "O Sentinela não foge do impacto: absorve e responde. Defender contra um golpe "
         "direto acumula a força recebida, e o próximo ataque a libera de uma vez. Se "
         "demorar, ela se perde.",
+        f"A Retaliação dura {RETALIATION_DURATION} turno. Ela não dá bônus próprio: enquanto "
+        "estiver carregada, libera os efeitos das Artes e Talentos que dependem dela.",
     ),
     generates="Defender, reduzindo Dano Direto",
     consumes="Ataque Básico ou Arte de Dano Direto",
@@ -133,6 +135,8 @@ _MIRA = ClassResourceInfo(
         "Quem vigia aprende a presa. Cada Dano Direto que acerta deixa uma Mira no "
         "alvo, e cada Mira afina a percepção e o golpe crítico. Se o Vigia desvia o "
         "olhar por tempo demais, a Mira se apaga.",
+        f"Cada Mira dura {MIRA_DURATION} turnos, e o alvo pode carregar até {MIRA_MAX_BASE} "
+        "Miras ao mesmo tempo.",
     ),
     generates="Dano Direto que acerta",
     consumes="Artes que gastam Miras do alvo",
@@ -157,7 +161,9 @@ _TRAMA = ClassResourceInfo(
     emoji="🪄",
     descriptions=(
         "Toda Arte do Tecelão deixa um fio no ar, seja de dano, Cura ou Barreira. Uma "
-        "Arte diferente puxa esse fio e sai fortalecida. Repetir a mesma só o desfaz.",
+        "Arte diferente puxa esse fio e sai fortalecida. Repetir a mesma não o aproveita.",
+        "O fio dura 2 turnos. Quando uma Arte diferente o puxa, essa Arte ganha +10% de "
+        "potência.",
     ),
     generates="Arte de Dano, Cura ou Barreira",
     consumes="Arte Diferente",
@@ -187,6 +193,8 @@ _PRESSAGIO = ClassResourceInfo(
         "Nem todo presságio é de ruína. Ao conceder Barreira ou Buff, o Oráculo deixa "
         "um sinal de amparo, e a próxima Cura ou Barreira o aproveita e sai reforçada. "
         "Sem uso, o sinal some.",
+        f"O Presságio dura {PRESSAGIO_DURATION} turnos. Quando é consumido, a Arte seguinte "
+        f"ganha {signed_percent(PRESSAGIO_BONUS_BASE)} de potência.",
     ),
     generates="Ofensivo: Arte com DoT ou Debuff · Defensivo: Arte com Barreira ou Buff",
     consumes="Ofensivo: próximo dano no alvo · Defensivo: próxima Cura ou Barreira",
@@ -208,6 +216,8 @@ _LUMINAR = ClassResourceInfo(
         "A luz do Luminar não se gasta, circula. Ferir acende o Fulgor, e a próxima "
         "Cura ou Barreira o consome. Amparar acende o Julgamento, e o próximo dano o "
         "consome. Quem alterna, nunca deixa a luz parada.",
+        f"Fulgor e Julgamento duram {LUMINAR_DURATION} turnos. Quando são consumidos, a Arte "
+        f"seguinte ganha {signed_percent(LUMINAR_BONUS_BASE)} de potência.",
     ),
     generates="Dano gera Fulgor · Cura ou Barreira gera Julgamento",
     consumes="Fulgor: próxima Cura ou Barreira · Julgamento: próximo dano",
@@ -233,6 +243,8 @@ _BRECHA = ClassResourceInfo(
         "O Errante fere para abrir caminho. Veneno, Sangramento ou Debuff deixam uma "
         "Brecha no alvo, e a próxima Arte de Dano Direto passa por ela com mais força. "
         "Só uma presa por vez carrega a abertura.",
+        f"A Brecha dura {BRECHA_DURATION} turnos. Quando a próxima Arte de Dano Direto a "
+        f"atravessa, ela ganha {signed_percent(BRECHA_BONUS_BASE)} de potência.",
     ),
     generates="Arte com DoT ou Debuff",
     consumes="Arte de Dano Direto",

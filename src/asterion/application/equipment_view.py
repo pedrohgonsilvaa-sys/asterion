@@ -81,6 +81,7 @@ class EquipmentItemView:
     armor_class_label: str | None = None
     region_label: str | None = None
     special_abilities: tuple[dict, ...] = ()
+    template_id: str | None = None
     special_line: str | None = None  # marcador "Especial" + efeito; None em Lendário comum
 
     @property
@@ -390,6 +391,9 @@ class EquipmentViewService:
                 entry
                 for entry in (payload.get("special_abilities") or ())
                 if isinstance(entry, dict)
+            ),
+            template_id=(
+                payload["template_id"] if isinstance(payload.get("template_id"), str) else None
             ),
             special_line=special_label(payload),
         )
