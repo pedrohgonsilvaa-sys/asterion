@@ -57,7 +57,7 @@ A arma-assinatura é uma regra de direção visual. **Não cria restrição mec�
 | **Vigia** | **arco ou besta** como assinatura principal; faca/adaga de campo pode ser secundária. |
 | **Tecelão** | **arma-foco de Trama** claramente extraordinária e técnica: lâmina-foco, bastão-foco, cetro técnico, agulha/fuso de Trama ou equivalente. Uma espada comum isolada não basta. |
 | **Oráculo** | **arma-foco oracular/simbólica**: cajado/cetro oracular, bastão marcado ou lâmina simbólica ritual; pode combinar foco principal com lâmina curta secundária. |
-| **Luminar** | **cajado ou bastão de combate-foco** como assinatura preferencial das Aparências padrão; espada/maça podem aparecer como secundárias ou em artes especiais, sem substituir a leitura luminosa de sustentação. |
+| **Luminar** | **cajado ou bastão de combate-foco** como assinatura preferencial das Aparências padrão; espada/martelo podem aparecer como secundárias ou em artes especiais, sem substituir a leitura luminosa de sustentação. |
 
 ### Diferença entre as três Classes extraordinárias
 
@@ -554,7 +554,7 @@ Resistência, posição e Retaliação.
 
 - armadura média ou pesada;
 - placas parciais, malha e couro reforçado;
-- **arma de uma mão sempre visível**: espada, maça, martelo curto ou machado curto conforme a âncora;
+- **arma de uma mão sempre visível**: espada, martelo, martelo curto ou machado curto conforme a âncora;
 - **escudo sempre visível nas Aparências padrão de identificação de Classe**; pode estar no braço, apoiado ou preso às costas conforme a pose;
 - lança curta só quando puder coexistir com escudo sem comprometer a leitura/anatomia.
 
@@ -912,7 +912,7 @@ Não existe cor universal canônica.
 - armadura leve a pesada conforme indivíduo;
 - **cajado ou bastão de combate-foco sempre visível** como assinatura prioritária das Aparências padrão;
 - o cajado pode ser curto, médio ou longo, mas deve ser robusto, funcional e fisicamente utilizável;
-- espada curta, maça ou escudo podem existir como secundários quando a âncora pedir, sem substituir o cajado como leitura principal;
+- espada curta, martelo ou escudo podem existir como secundários quando a âncora pedir, sem substituir o cajado como leitura principal;
 - quando a Luz estiver ativa e as mãos precisarem ficar livres, o cajado permanece apoiado, preso ou em suporte de modo legível;
 - nenhum símbolo religioso é obrigatório.
 

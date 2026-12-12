@@ -86,7 +86,7 @@ O sistema possui 8 famílias de armas e 1 categoria separada de Escudo.
 |---|---|
 | Espadas | Lâminas de espada de uso convencional e pesado |
 | Lâminas | Armas leves, rápidas e exóticas de lâmina |
-| Contundentes | Maças e martelos |
+| Contundentes | Martelos |
 | Machados | Machados de uma e duas mãos |
 | Hastes | Lança, alabarda e azagaia |
 | Arcos | Armas de arco |
@@ -114,7 +114,7 @@ O sistema possui 8 famílias de armas e 1 categoria separada de Escudo.
 
 ## 4.3 Contundentes
 
-- **Maça** — 1H.
+- **Martelo** — 1H.
 - **Martelo de Guerra** — 2H.
 
 ## 4.4 Machados
@@ -161,7 +161,7 @@ Os seguintes nomes não devem voltar como tipos independentes no catálogo-base:
 - Espada Bastarda — consolidada em Espada / Espada de Guerra.
 - Faca de Combate — consolidada em Adaga.
 - Kukri — removida como tipo independente.
-- Massa/Mangual e variantes redundantes — não fazem parte do catálogo-base; usar Maça ou Martelo de Guerra quando aplicável.
+- Massa/Mangual e variantes redundantes — não fazem parte do catálogo-base; usar Martelo ou Martelo de Guerra quando aplicável.
 - Glaive e variantes adicionais de haste — não fazem parte do catálogo-base; usar Lança / Alabarda / Azagaia.
 - Arco Curto / Arco de Guerra — consolidados em Arco.
 - Bastão — consolidado em Cajado.
@@ -263,7 +263,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Adaga de Arremesso
 - Chakram
 - Lâmina Dupla
-- Maça
+- Martelo
 - Martelo de Guerra
 - Machado
 - Machado de Guerra
@@ -286,7 +286,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Besta de Mão
 - Machado
 
-**Não permitidos:** Espada de Guerra, Maça, Martelo de Guerra, Machado de Guerra, Lança, Alabarda, Azagaia, Arco, Besta Pesada, Escudo, Cetro, Orbe, Cajado.
+**Não permitidos:** Espada de Guerra, Martelo, Martelo de Guerra, Machado de Guerra, Lança, Alabarda, Azagaia, Arco, Besta Pesada, Escudo, Cetro, Orbe, Cajado.
 
 ## 9.3 Vigia
 
@@ -300,7 +300,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Besta de Mão
 - Besta Pesada
 
-**Não permitidos:** Espada de Guerra, Lâmina Dupla, Maça, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Escudo, Cetro, Orbe, Cajado.
+**Não permitidos:** Espada de Guerra, Lâmina Dupla, Martelo, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Escudo, Cetro, Orbe, Cajado.
 
 ## 9.4 Tecelão
 
@@ -312,7 +312,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Espada
 - Adaga
 
-**Não permitidos:** Espada de Guerra, Maça, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Arco, Besta de Mão, Besta Pesada, Escudo.
+**Não permitidos:** Espada de Guerra, Martelo, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Arco, Besta de Mão, Besta Pesada, Escudo.
 
 ## 9.5 Oráculo
 
@@ -321,7 +321,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Cajado
 - Orbe
 - Cetro
-- Maça
+- Martelo
 - Adaga
 - Escudo
 
@@ -335,7 +335,7 @@ A matriz de Classe abaixo é a fonte de coerência do sistema. Uma Proficiência
 - Orbe
 - Cetro
 - Espada
-- Maça
+- Martelo
 - Machado
 - Escudo
 

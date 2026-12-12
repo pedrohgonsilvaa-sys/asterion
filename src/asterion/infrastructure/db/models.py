@@ -3600,6 +3600,26 @@ class NpcShopDailyPurchase(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+class NpcShopStock(Base):
+    """Estoque renovável de um consumível na loja NPC, por personagem.
+
+    ``restocked_at`` é a âncora da reposição diária (ver ``domain/npc_shop.restocked``): o dia
+    do ``restocked_at`` é comparado com o dia do jogo (corte das 06:00).
+    """
+
+    __tablename__ = "npc_shop_stock"
+    __table_args__ = (
+        CheckConstraint("quantity >= 0", name="ck_npc_shop_stock_quantity"),
+    )
+
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    consumable_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    restocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class RecruitmentCode(Base):
     """§32.2 the personal Chamado code of one account on one server."""
 

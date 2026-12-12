@@ -162,9 +162,9 @@ def render_refuge_local() -> Screen:
     Caminho e Armazém abrem os sistemas existentes.
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
-    # Decisão do autor 2026-11-26 §4.2: Armazém foi para o Mercado e o Braseiro do
-    # Refúgio não aparece como botão próprio. Fase C2: 6 NPCs em pares; Retornar volta
-    # à ⛰️ Aventura (antes chamava ``tdo:explore`` e disparava um Desbravar).
+    # Fase C2: 6 NPCs em pares; o Braseiro do Refúgio em linha própria, logo abaixo dos
+    # NPCs (molde §10: revoga a remoção de 2026-11-26 §4.2). Retornar volta à ⛰️ Aventura
+    # (antes chamava ``tdo:explore`` e disparava um Desbravar).
     rows = pairs(
         [
             button("🧭 Alda", CB_ALDA),
@@ -175,7 +175,13 @@ def render_refuge_local() -> Screen:
             button("🎖️ Vael", CB_VAEL),
         ]
     )
-    return Screen(text, REFUGE_IMAGE_KEY, keyboard(*rows, *back_home(CB_ADVENTURE)), "HTML")
+    brazier = [button("🔥 Braseiro do Refúgio", CB_BRAZIER)]
+    return Screen(
+        text,
+        REFUGE_IMAGE_KEY,
+        keyboard(*rows, brazier, *back_home(CB_ADVENTURE)),
+        "HTML",
+    )
 
 
 def brazier_status(
@@ -226,19 +232,21 @@ DARIAN_CATEGORY_SCENES = {
 }
 
 
-def render_darian(done: frozenset[str] = frozenset(), all_done: bool = False) -> Screen:
+def render_darian(
+    done: frozenset[str] = frozenset(), all_done: bool = False, *, shield: bool = True
+) -> Screen:
     """Darian: treinamento de armas, armaduras e escudos.
 
     ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
-    liga a fala das três juntas, que substitui as falas de categoria.
+    liga a fala das três juntas, que substitui as falas de categoria. ``shield=False`` (a
+    Classe não aprende escudo) tira o botão de Escudos: a tela não aparece para ela.
     """
-    # Fase C2: os 3 treinamentos sempre aparecem; para quem não pode usar escudo, Darian
-    # recusa na própria tela de Escudos.
     trainings = [
         button("⚔️ Treinamento de Armas", "wpt:root"),
         button("🥋 Treinamento de Armaduras", "apt:root"),
-        button("🛡️ Treinamento de Escudos", "wpt:shield"),
     ]
+    if shield:
+        trainings.append(button("🛡️ Treinamento de Escudos", "wpt:shield"))
     if all_done:
         extra = DARIAN_ALL_DONE_SCENE
     else:
@@ -277,7 +285,7 @@ def render_oren() -> Screen:
 
 def render_sila() -> Screen:
     """Sila, Alquimista: fala e entrada da loja (telas em ``npc_shop_ui``)."""
-    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🛒 Loja de Sila", CB_SHOP))
+    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🧪 Loja", CB_SHOP))
 
 
 def render_vael() -> Screen:

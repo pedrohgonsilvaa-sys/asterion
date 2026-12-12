@@ -118,6 +118,7 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
         ["🧭 Alda", "🖋️ Oren"],
         ["⚔️ Darian", "⚒️ Thorin"],
         ["🧪 Sila", "🎖️ Vael"],
+        ["🔥 Braseiro do Refúgio"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
@@ -125,7 +126,7 @@ def test_refuge_local_uses_refuge_art_and_lists_services():
     # Decisão do autor 2026-12-02: Thorin substitui Edran e Torren; Corvin sai.
     assert _callbacks(screen) == [
         "refuge:alda", "refuge:oren", "refuge:darian", "character:professions",
-        "refuge:sila", "refuge:vael", "adv:hub", "menu:back",
+        "refuge:sila", "refuge:vael", "refuge:brazier", "adv:hub", "menu:back",
     ]
     assert "Dádiva" not in screen.text and "Travessia" not in screen.text
 
@@ -304,9 +305,9 @@ def test_armor_training_uses_canonical_terms():
         True,
         tuple(ArmorTrainerEntry(t, t.armor_class == "veste") for t in ARMOR_TERMS.values()),
     )
-    # Veste dominada não ganha botão; 3 restantes: par + um sozinho, depois Retornar/Menu.
+    # Veste dominada não ganha botão; 3 restantes, um abaixo do outro, depois Retornar/Menu.
     assert _labels(render_armor_trainer(view)) == [
-        ["🥋 Leve", "🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
+        ["🥋 Leve"], ["🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown

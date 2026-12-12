@@ -54,17 +54,14 @@ def weapon_trainer_router(service: WeaponTrainerService, images: dict[str, str])
             await query.answer()
             return
         family = parse_family(query.data.removeprefix("wpt:ok:"))
-        notice = None
+        # Recusa: só o popup (show_alert). Sem aviso embaixo da tela.
         if outcome.learned or outcome.already_owned:
             await query.answer()
         else:
-            notice = REJECTION_TEXT[outcome.reason]
-            await query.answer(notice, show_alert=True)
+            await query.answer(REJECTION_TEXT[outcome.reason], show_alert=True)
         if family is None:
             await present(query.message, render_weapon_trainer(outcome.view), images, edit=True)
             return
-        await present(
-            query.message, render_weapon_family(outcome.view, family, notice), images, edit=True
-        )
+        await present(query.message, render_weapon_family(outcome.view, family), images, edit=True)
 
     return router

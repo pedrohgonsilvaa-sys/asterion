@@ -7,7 +7,7 @@ from asterion.application.armor_proficiency import ArmorTrainerView, ArmorTraini
 from asterion.application.weapon_proficiency import TRAINER_LOCATION
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, blocks, button, field, keyboard, number, pairs
+from asterion.bot.ui_format import back_home, blocks, button, column, field, keyboard, number
 from asterion.domain.armor_proficiency import ARMOR_TERMS
 from asterion.domain.regional_equipment import ARMOR_CLASS_BONUS
 
@@ -123,10 +123,11 @@ def render_armor_trainer(view: ArmorTrainerView, notice: str | None = None) -> S
         for e in view.entries
         if not e.owned
     ]
+    # Uma categoria por linha (decisão do autor 2026-12-11).
     return Screen(
         text,
         DARIAN_IMAGE,
-        keyboard(*pairs(buttons), *back_home("refuge:darian")),
+        keyboard(*column(*buttons), *back_home("refuge:darian")),
         "HTML",
     )
 

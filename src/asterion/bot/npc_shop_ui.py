@@ -1,36 +1,54 @@
-"""Telas da loja de Sila (Refúgio do Ocaso): comprar, vender e limites diários.
+"""Telas da loja de Sila (Refúgio do Ocaso): compra, venda e quantidades.
 
-Só apresentação. Preços, limites e regras ficam em ``domain/npc_shop.py`` e
-``application/npc_shop.py``. Callbacks: ``shop:root``, ``shop:c`` (consumíveis),
-``shop:e:<página>`` (equipamento), ``shop:s:<página>`` (vender), ``shop:bc:<id>``,
-``shop:be:<índice>``, ``shop:sc:<id>`` e ``shop:se:<uuid hex>``.
+Só apresentação. Preços e regras ficam em ``domain/npc_shop.py`` e
+``application/npc_shop.py``. Molde final da loja (texto, emojis e ordem fixados pelo autor).
+
+Callbacks: ``shop:root``, ``shop:c`` (consumíveis), ``shop:bc:<id>`` (quantidade de compra),
+``shop:bq:<id>:<qtd>`` (ajusta quantidade), ``shop:bb:<id>:<qtd>`` (compra), ``shop:e:<página>``
+(equipamento), ``shop:be:<índice>`` (detalhe), ``shop:bx:<índice>`` (compra do equipamento),
+``shop:s:<página>`` (vender), ``shop:sc:<id>`` (vende 1 ou abre quantidade),
+``shop:sq:<id>:<qtd>`` (ajusta quantidade), ``shop:sv:<id>:<qtd>`` (venda) e
+``shop:se:<uuid hex>`` (venda de equipamento).
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from html import escape
 
-from asterion.application.npc_shop import ShopRejected, ShopView
+from asterion.application.npc_shop import (
+    STACK_LIMIT,
+    ShopRejected,
+    ShopView,
+    shop_equipment_payload,
+)
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
+from asterion.bot.equipment_ui import SLOT_LABELS
+from asterion.bot.item_lines import contribution_from_payload, rarity_emoji, stat_parts
+from asterion.bot.npc_shop_texts import SHOP_FLAVOR
 from asterion.bot.ui_format import (
     back,
-    blocks,
     button,
     column,
     home,
     keyboard,
-    keycap,
     number,
-    numeric_rows,
     page_bounds,
     page_nav,
+    roman,
 )
+from asterion.domain.chronicle import daily_cycle
+from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.equipment import parse_equipment_slot
+from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.npc_shop import (
+    ShopConsumable,
     consumable_buyback_price,
     shop_consumables,
     shop_equipment,
 )
+from asterion.domain.weapon_metadata import weapon_definition
 
 SHOP_REGION = "tdo"
 SHOP_PAGE_SIZE = 6
@@ -46,6 +64,8 @@ REJECTION_TEXT = {
     ShopRejected.UNKNOWN_ITEM: "Esse item não está à venda.",
     ShopRejected.INVALID_QUANTITY: "Quantidade inválida.",
     ShopRejected.DAILY_LIMIT: "Limite diário atingido para este item. Volte depois das 06:00.",
+    ShopRejected.SOLD_OUT: "Esgotado. Sila repõe o estoque com o tempo.",
+    ShopRejected.INSUFFICIENT_STOCK: "Estoque insuficiente para essa quantidade.",
     ShopRejected.NOT_ENOUGH_CROWNS: "Coroas insuficientes.",
     ShopRejected.INVENTORY_FULL: "Inventário cheio. Libere espaço antes de comprar.",
     ShopRejected.NOT_OWNED: "Você não tem mais esse item.",
@@ -53,36 +73,100 @@ REJECTION_TEXT = {
     ShopRejected.NOT_BUYABLE: "Sila não compra esse item.",
 }
 
+# Textos do molde (copiados sem alteração).
+SHOP_INTRO = "Sila empurra uma balança de latão para o centro do balcão. Não tira os olhos de você."
+SHOP_CLOSED = "A bancada de Sila está fechada para quem não está no Refúgio."
+SHOP_TAGLINE = "Aqui tudo tem preço, viajante. Até a sua pressa."
+EQUIPMENT_INTRO = (
+    "As prateleiras rangem sob o peso de aço e madeira. Sila separou o que sobrou da última "
+    "caravana. Nada ali parece ter chegado ao balcão por acaso."
+)
+SELL_INTRO = (
+    "Sila puxa um pequeno pano sobre o balcão e abre espaço para os itens que você trouxe. Ela "
+    "examina cada frasco com atenção, conferindo o conteúdo, o estado do recipiente e o que "
+    "ainda pode ser aproveitado antes de separar algumas moedas."
+)
+SELL_LINE = (
+    "Coloque tudo aqui. Eu avalio o que ainda presta e pago pelo que tiver valor. Não espere "
+    "que eu pague pelo que já perdeu a utilidade."
+)
+HEALING_BUY_FLAVOR = (
+    "Sila ergue o frasco contra a luz, observando o líquido avermelhado antes de colocá-lo "
+    "novamente sobre o balcão. Então empurra a garrafa alguns centímetros na sua direção."
+)
+HEALING_BUY_LINE = (
+    "Uma pode fechar um corte. Algumas podem manter você de pé até o fim da estrada. "
+    "Quantas vai levar?"
+)
+HEALING_SELL_FLAVOR = (
+    "Sila reúne as poções diante de você, confere a quantidade e separa as moedas sobre o "
+    "balcão antes de lhe fazer a pergunta."
+)
+HEALING_SELL_LINE = "Quantas vai vender?"
+
+CONSUMABLE_EMOJI = {
+    ConsumableFamily.HEALING: "❤️‍🩹",
+    ConsumableFamily.ANTIDOTE: "🧪",
+    ConsumableFamily.PURIFICATION: "🧪",
+}
+
+
+def _lines(*parts: str | None) -> str:
+    """Linhas seguidas (sem linha em branco), como no molde."""
+    return "\n".join(part for part in parts if part)
+
 
 def crowns_line(view: ShopView) -> str:
-    return f"👑 <b>Coroas</b> · <code>{number(view.crowns)}</code>"
+    return f"🪙 <b>Coroas</b> · {number(view.crowns)}"
 
 
 def _notice(notice: str | None) -> str | None:
     return f"⚠️ {escape(notice)}" if notice else None
 
 
+def _page_line(page: int, pages: int) -> str:
+    return f"📄 <b>Página</b> · {page + 1}/{pages}"
+
+
 def _shop_screen(text: str, *rows, back_to: str = CB_SHOP) -> Screen:
     return Screen(text, SILA_IMAGE, keyboard(*rows, back(back_to), home()), "HTML")
 
 
+def _emoji(family: ConsumableFamily) -> str:
+    return CONSUMABLE_EMOJI.get(family, "🧪")
+
+
+def _consumable(consumable_id: str) -> ShopConsumable | None:
+    return next(
+        (entry for entry in shop_consumables(SHOP_REGION) if entry.consumable_id == consumable_id),
+        None,
+    )
+
+
+def _clamp(value: int, low: int, high: int) -> int:
+    return max(low, min(high, value))
+
+
+def _slot_label(slot: str) -> str:
+    try:
+        return SLOT_LABELS.get(parse_equipment_slot(slot), slot)
+    except ValueError:
+        return slot
+
+
 def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
-    """Balcão de Sila: Coroas e as quatro entradas."""
-    intro = (
-        "Sila empurra uma balança de latão para o centro do balcão."
-        if view.at_shop
-        else "A bancada de Sila está fechada para quem não está no Refúgio."
-    )
-    text = blocks(
-        "🧪 <b>Loja de Sila</b>",
-        f"<i>{escape(intro)}</i>",
-        crowns_line(view),
-        _notice(notice) if notice else None,
-    )
+    """Balcão de Sila: título, Coroas e as três entradas."""
+    if view.at_shop:
+        intro = f"<i>{escape(SHOP_INTRO)}</i>"
+        tagline = f"— <i>{escape(SHOP_TAGLINE)}</i>"
+    else:
+        intro = f"<i>{escape(SHOP_CLOSED)}</i>"
+        tagline = None
+    text = _lines("🧪 <b>Loja</b>", intro, tagline, crowns_line(view), _notice(notice))
     rows = column(
-        button("🧴 Comprar Consumíveis", CB_SHOP_CONSUMABLES),
-        button("⚔️ Comprar Equipamento", "shop:e:0"),
-        button("💰 Vender", "shop:s:0"),
+        button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
+        button("⚔️ Equipamentos", "shop:e:0"),
+        button("🧾 Vender", "shop:s:0"),
     )
     return _shop_screen(text, *rows, back_to=CB_SILA_BACK)
 
@@ -92,46 +176,111 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
     lines = []
     buttons = []
     for entry in entries:
-        used = view.bought_today.get(entry.consumable_id, 0)
-        left = max(0, entry.daily_limit - used)
-        owned = view.owned_consumables.get(entry.consumable_id, 0)
-        lines.append(
-            f"• <b>{escape(entry.name)}</b> · {number(entry.price)} Coroas\n"
-            f"  Hoje: {left}/{entry.daily_limit} restantes · Você tem: {owned}"
-        )
-        buttons.append(
-            button(
-                f"Comprar {entry.name} ({number(entry.price)})",
-                f"shop:bc:{entry.consumable_id}",
-            )
-        )
-    text = blocks(
-        "🧴 <b>Consumíveis</b>", crowns_line(view), "\n".join(lines), _notice(notice)
+        emoji = _emoji(entry.family)
+        in_stock = view.stock.get(entry.consumable_id, 0)
+        lines.append(f"<b>{emoji} {escape(entry.name)} · ×{in_stock}</b>")
+        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas (un.)")
+        buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
+    pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
+    text = _lines(
+        "🧴 <b>Consumíveis</b>",
+        crowns_line(view),
+        _page_line(0, pages),
+        *lines,
+        _notice(notice),
     )
     return _shop_screen(text, *column(*buttons))
+
+
+def render_shop_buy_quantity(
+    view: ShopView, consumable_id: str, quantity: int = 1, notice: str | None = None
+) -> Screen:
+    """Quantidade de compra de um consumível (molde §4)."""
+    entry = _consumable(consumable_id)
+    if entry is None:
+        return render_shop_consumables(view, notice)
+    quantity = _clamp(quantity, 1, STACK_LIMIT)
+    healing = entry.family is ConsumableFamily.HEALING
+    flavor = HEALING_BUY_FLAVOR if healing else SHOP_FLAVOR.get(entry.name)
+    text = _lines(
+        f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+        f"<i>{escape(flavor)}</i>" if flavor else None,
+        f"— {escape(HEALING_BUY_LINE)}" if healing else None,
+        f"<b>📦 Quantidade</b> · {quantity}",
+        f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
+        f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
+        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        _notice(notice),
+    )
+    cid = consumable_id
+    minus = button("➖", f"shop:bq:{cid}:{max(1, quantity - 1)}")
+    plus = button("➕", f"shop:bq:{cid}:{min(STACK_LIMIT, quantity + 1)}")
+    buy = button("✅ Comprar", f"shop:bb:{cid}:{quantity}")
+    return _shop_screen(text, [minus, plus], [buy], back_to=CB_SHOP_CONSUMABLES)
 
 
 def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = None) -> Screen:
     entries = shop_equipment(SHOP_REGION)
     page, pages, start = page_bounds(len(entries), page, SHOP_PAGE_SIZE)
     chunk = entries[start : start + SHOP_PAGE_SIZE]
-    lines = [
-        f"{keycap(position)} <b>{escape(entry.display_name)}</b> · {escape(entry.slot)} · "
-        f"{number(entry.price)} Coroas"
-        for position, entry in enumerate(chunk, 1)
-    ]
-    buttons = [
-        button(keycap(position), f"shop:be:{start + position - 1}")
-        for position in range(1, len(chunk) + 1)
-    ]
-    text = blocks(
-        f"⚔️ <b>Equipamento Comum</b> · página {page + 1}/{pages}",
+    rarity = rarity_emoji("Comum")
+    lines = []
+    buttons = []
+    for offset, entry in enumerate(chunk):
+        lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
+        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
+        buttons.append(
+            button(f"{rarity} Comum · {entry.display_name}", f"shop:be:{start + offset}")
+        )
+    text = _lines(
+        "⚔️ <b>Equipamentos</b>",
+        f"<i>{escape(EQUIPMENT_INTRO)}</i>",
         crowns_line(view),
-        "\n".join(lines),
+        _page_line(page, pages),
+        *lines,
         _notice(notice),
     )
     nav = page_nav(page, pages, lambda n: f"shop:e:{n}")
-    return _shop_screen(text, *numeric_rows(buttons), nav)
+    return _shop_screen(text, *column(*buttons), nav)
+
+
+def render_shop_equipment_detail(
+    view: ShopView, index: int, notice: str | None = None
+) -> Screen:
+    """Detalhe de um equipamento à venda, com Comprar (molde §6)."""
+    entries = shop_equipment(SHOP_REGION)
+    entry = entries[index]
+    day = view.equipment_day or daily_cycle(datetime.now(UTC))
+    payload = shop_equipment_payload(entry, SHOP_REGION, day)
+    contribution = contribution_from_payload(
+        item_id=entry.template_id,
+        slot=payload["slot"],
+        item_level=payload["item_level"],
+        rarity=payload["rarity"],
+        payload=payload,
+    )
+    stats = (
+        [f"{icon} {label} · {value}" for icon, label, value in stat_parts(contribution)]
+        if contribution is not None
+        else []
+    )
+    rarity = rarity_emoji("Comum")
+    flavor = SHOP_FLAVOR.get(entry.display_name)
+    weapon = weapon_definition(entry.weapon_type_id)
+    kind = weapon.form_label if weapon is not None else _slot_label(entry.slot)
+    text = _lines(
+        f"<b>{rarity} {escape(entry.display_name)}</b>",
+        f"<i>{escape(flavor)}</i>" if flavor else None,
+        *stats,
+        f"<b>🧩 Tipo</b> · {escape(kind)}",
+        f"<b>✨ Grau</b> · {roman(equipment_grade(payload['item_level']))}",
+        f"<b>{rarity} Raridade</b> · Comum",
+        f"<b>🪙 Preço</b> · {number(entry.price)} Coroas",
+        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        _notice(notice),
+    )
+    buy = button("✅ Comprar", f"shop:bx:{index}")
+    return _shop_screen(text, *column(buy), back_to=f"shop:e:{index // SHOP_PAGE_SIZE}")
 
 
 def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -> Screen:
@@ -143,32 +292,59 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
         unit = consumable_buyback_price(entry.consumable_id)
         if owned <= 0 or unit is None:
             continue
-        consumable_lines.append(
-            f"• <b>{escape(entry.name)}</b> × {owned} · {number(unit)} Coroas cada"
-        )
-        consumable_buttons.append(
-            button(f"Vender 1 {entry.name} (+{number(unit)})", f"shop:sc:{entry.consumable_id}")
-        )
+        emoji = _emoji(entry.family)
+        consumable_lines.append(f"<b>{emoji} {escape(entry.name)} · ×{owned}</b>")
+        consumable_lines.append(f"🪙 Valor · {number(unit)} Coroas (un.)")
+        consumable_buttons.append(button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}"))
     items = view.sellable_equipment
     page, pages, start = page_bounds(len(items), page, SHOP_PAGE_SIZE)
     chunk = items[start : start + SHOP_PAGE_SIZE]
-    equipment_lines = [
-        f"{keycap(position)} <b>{escape(item.name)}</b> · {escape(item.rarity)} · "
-        f"nível {item.level} · {number(item.price)} Coroas"
-        for position, item in enumerate(chunk, 1)
-    ]
-    sell_buttons = [
-        button(keycap(position), f"shop:se:{item.item_id.hex}")
-        for position, item in enumerate(chunk, 1)
-    ]
+    equipment_lines = []
+    equipment_buttons = []
+    for item in chunk:
+        rarity = rarity_emoji(item.rarity)
+        equipment_lines.append(f"<b>{rarity} {escape(item.name)}</b>")
+        equipment_lines.append(f"🪙 Valor · {number(item.price)} Coroas")
+        equipment_buttons.append(button(f"{rarity} {item.name}", f"shop:se:{item.item_id.hex}"))
     empty = None if consumable_lines or equipment_lines else "Você não tem nada que Sila compre."
-    text = blocks(
-        f"💰 <b>Vender</b> · página {page + 1}/{pages}",
+    text = _lines(
+        "💰 <b>Vender</b>",
+        f"<i>{escape(SELL_INTRO)}</i>",
+        f"— {escape(SELL_LINE)}",
         crowns_line(view),
-        "\n".join(consumable_lines) or None,
-        "\n".join(equipment_lines) or None,
+        _page_line(page, pages),
+        *consumable_lines,
+        *equipment_lines,
         empty,
         _notice(notice),
     )
     nav = page_nav(page, pages, lambda n: f"shop:s:{n}")
-    return _shop_screen(text, *column(*consumable_buttons), *numeric_rows(sell_buttons), nav)
+    return _shop_screen(text, *column(*consumable_buttons, *equipment_buttons), nav)
+
+
+def render_shop_sell_quantity(
+    view: ShopView, consumable_id: str, quantity: int = 1, notice: str | None = None
+) -> Screen:
+    """Quantidade de venda de um consumível, só quando há mais de 1 unidade (molde §8)."""
+    entry = _consumable(consumable_id)
+    unit = consumable_buyback_price(consumable_id)
+    owned = view.owned_consumables.get(consumable_id, 0)
+    if entry is None or unit is None or owned <= 0:
+        return render_shop_sell(view, 0, notice)
+    quantity = _clamp(quantity, 1, owned)
+    healing = entry.family is ConsumableFamily.HEALING
+    text = _lines(
+        f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+        f"<i>{escape(HEALING_SELL_FLAVOR)}</i>" if healing else None,
+        f"— {escape(HEALING_SELL_LINE)}" if healing else None,
+        f"<b>📦 Quantidade</b> · {quantity}",
+        f"<b>🏷️ Preço</b> · {number(unit)} Coroas (un.)",
+        f"<b>🪙 Total</b> · {number(unit * quantity)} Coroas",
+        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        _notice(notice),
+    )
+    cid = consumable_id
+    minus = button("➖", f"shop:sq:{cid}:{max(1, quantity - 1)}")
+    plus = button("➕", f"shop:sq:{cid}:{min(owned, quantity + 1)}")
+    sell = button("✅ Vender", f"shop:sv:{cid}:{quantity}")
+    return _shop_screen(text, [minus, plus], [sell], back_to="shop:s:0")

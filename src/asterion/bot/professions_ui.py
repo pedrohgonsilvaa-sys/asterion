@@ -15,6 +15,8 @@ from asterion.application.crafting import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
+from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import (
@@ -185,21 +187,37 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     ]
 
 
+def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
+    return [
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · {item.owned}/{item.required}"
+        for item in ingredients
+    ]
+
+
 def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Screen:
+    """Molde de Receita (v4): título com emoji de raridade, atributos e Materiais."""
     recipe = view.recipe
     profession = PROFESSION_BY_ID[recipe.profession_id]
     recipe_index = RECIPE_DEFINITIONS.index(recipe)
+    title_icon = rarity_emoji(recipe.rarity) if recipe.rarity else recipe_icon(recipe)
+    description, tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
+    attributes: list[str] = []
+    if tipo:
+        attributes.append(f"🧩 <b>Tipo</b> · <code>{escape(tipo)}</code>")
+    if recipe.rarity:
+        emoji = rarity_emoji(recipe.rarity)
+        attributes.append(f"{emoji} <b>Raridade</b> · {escape(recipe.rarity)}")
+    attributes.append(f"⚒️ <b>Ofício</b> · {escape(profession.name)}")
+    attributes.append(f"🔓 Requisito · Nv. {recipe.required_level}")
     lines = [
-        f"{recipe_icon(recipe)} {escape(recipe.name)}",
+        f"<b>{title_icon} {escape(recipe.name)}</b>",
         "",
-        escape(recipe.description),
+        *([f"<i>{escape(description)}</i>", ""] if description else []),
+        *attributes,
         "",
-        f"{profession.emoji} Ofício · {escape(profession.name)}",
-        f"🔓 Requisito · Nv. {recipe.required_level}",
+        "📜 <b>Materiais Necessários:</b>",
         "",
-        "📜 Materiais Necessários",
-        "",
-        *_material_lines(view.ingredients),
+        *_material_lines_molde(view.ingredients),
     ]
     rows = [
         [_button("🛠️ Criar", f"craft:pv:{recipe_index}:{active_filter}:{page}")],
