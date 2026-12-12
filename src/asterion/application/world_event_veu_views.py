@@ -11,7 +11,12 @@ from sqlalchemy import func, select
 
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.equipment_configuration import load_equipment_configuration
-from asterion.application.world_event_veu import VeuEventError, VeuEventService
+from asterion.application.world_event_veu import (
+    CONSUMABLE_FAMILIES,
+    VeuEventError,
+    VeuEventService,
+)
+from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.class_trials import class_player_actions
@@ -19,6 +24,7 @@ from asterion.domain.veu_bestiary import creature
 from asterion.infrastructure.db.models import (
     Character,
     CharacterNotificationPreference,
+    ConsumableStack,
     VeuEventAction,
     VeuEventEnemyDecision,
     VeuEventNucleus,
@@ -67,9 +73,13 @@ class EnemyBar:
 
 @dataclass(frozen=True, slots=True)
 class HistoryLine:
-    kind: str  # enemy_damaged | barrier_absorbed | player_damaged
+    kind: str  # enemy_damaged | barrier_absorbed | player_damaged | player_action
     name: str
     amount: int
+    # Só em player_action: attack | defend | art | consumable, nome da Arte/Consumível e efeitos.
+    action: str = ""
+    label: str = ""
+    effects: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +109,11 @@ class NucleusScreen:
     telegraphs: tuple[str, ...]
     history: tuple[HistoryLine, ...]
     support: tuple[SupportLine, ...] = ()
+    # Estado de quem olha (spec do Véu §10): na luta = Núcleo atual é este e sem remoção.
+    in_fight: bool = True
+    consumables_used: int = 0
+    consumable_limit: int = ev.CONSUMABLE_LIMIT_PER_FIGHT
+    reentry_seconds: int = 0  # derrotado: segundos até poder entrar de novo
 
 
 @dataclass(frozen=True, slots=True)
@@ -346,6 +361,30 @@ class VeuEventViews:
             max_hp = int(character.max_hp)
             hp = int(participant.hp) if participant and participant.hp is not None else max_hp
             number = (open_round or round_).round_number if (open_round or round_) else 1
+            removed = participant is not None and participant.nucleus_removed_at is not None
+            in_fight = (
+                participant is not None
+                and not participant.voluntary_exit
+                and participant.current_nucleus_id == nucleus.id
+                and not removed
+            )
+            reentry = 0
+            if participant is not None and participant.reentry_available_at is not None:
+                reentry = _seconds(participant.reentry_available_at, now)
+            used = 0
+            if participant is not None:
+                count = (
+                    select(func.count())
+                    .select_from(VeuEventAction)
+                    .where(
+                        VeuEventAction.occurrence_id == occurrence.id,
+                        VeuEventAction.character_id == character.id,
+                        VeuEventAction.action_type == "consumable",
+                    )
+                )
+                if participant.defeated_at is not None:
+                    count = count.where(VeuEventAction.registered_at > participant.defeated_at)
+                used = int(await session.scalar(count) or 0)
             return NucleusScreen(
                 nucleus_key,
                 ev.NUCLEI_BY_KEY[nucleus_key].name,
@@ -358,12 +397,40 @@ class VeuEventViews:
                 max_hp,
                 slots,
                 acted,
-                participant is not None and number < participant.acts_from_round,
-                participant is not None and participant.nucleus_removed_at is not None,
+                (
+                    open_round is not None
+                    and participant is not None
+                    and number < participant.acts_from_round
+                ),
+                removed,
                 telegraphs,
                 history,
                 support,
+                in_fight,
+                used,
+                ev.CONSUMABLE_LIMIT_PER_FIGHT,
+                reentry,
             )
+
+    async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
+        """Consumíveis de combate do personagem que o Véu aceita: (id, nome, quantidade)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            rows = await session.execute(
+                select(ConsumableStack.consumable_id, ConsumableStack.quantity).where(
+                    ConsumableStack.character_id == character.id, ConsumableStack.quantity > 0
+                )
+            )
+            options = []
+            for item_id, quantity in rows.all():
+                item = cons.definition(item_id)
+                if (
+                    item is not None
+                    and item.use_context is cons.UseContext.COMBAT_PVE
+                    and item.family in CONSUMABLE_FAMILIES
+                ):
+                    options.append((item.id, item.name, int(quantity)))
+            return sorted(options, key=lambda option: (option[1], option[0]))
 
     async def _support(self, session, open_round) -> tuple[SupportLine, ...]:
         """Seção 🤝 Suporte: só ações de suporte direto a aliados registradas nesta rodada."""
@@ -372,10 +439,7 @@ class VeuEventViews:
         rows = (
             await session.scalars(
                 select(VeuEventAction)
-                .where(
-                    VeuEventAction.round_id == open_round.id,
-                    VeuEventAction.action_type == "art",
-                )
+                .where(VeuEventAction.round_id == open_round.id)
                 .order_by(VeuEventAction.registered_at, VeuEventAction.character_id)
             )
         ).all()
@@ -383,6 +447,13 @@ class VeuEventViews:
         for action in rows:
             source = await session.get(Character, action.character_id)
             if source is None:
+                continue
+            if action.action_type != "art":
+                # Ataque, defesa e Consumível também ficam visíveis (só o que foi escolhido).
+                item = cons.definition(action.target_ref or "")
+                detail = item.name if action.action_type == "consumable" and item else ""
+                if action.action_type in {"attack", "defend", "consumable"}:
+                    lines.append(SupportLine(source.name, action.action_type, detail))
                 continue
             info = await self._art_info(session, source, action.art_slot or 0)
             if info is None or info[0] not in {"ally", "all_allies"}:
@@ -457,7 +528,18 @@ class VeuEventViews:
         lines: list[HistoryLine] = []
         for item in last.result.get("history", ()):
             kind = item["kind"]
-            if kind == "enemy_damaged":
+            if kind == "player_action":
+                lines.append(
+                    HistoryLine(
+                        kind,
+                        names.get(item["character"], ""),
+                        int(item.get("damage", 0)),
+                        item.get("action", ""),
+                        item.get("label", ""),
+                        tuple(item.get("effects", ())),
+                    )
+                )
+            elif kind == "enemy_damaged":
                 lines.append(HistoryLine(kind, creature(item["enemy"]).name, item["amount"]))
             elif kind == "barrier_absorbed":
                 lines.append(HistoryLine(kind, "", item["amount"]))

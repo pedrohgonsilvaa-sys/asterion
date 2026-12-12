@@ -6,7 +6,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
@@ -16,6 +16,7 @@ from asterion.infrastructure.db.models import (
     Character,
     CharacterActiveArtSlot,
     VeuEventAction,
+    VeuEventEnemyDecision,
     VeuEventNucleus,
     VeuEventParticipant,
 )
@@ -56,6 +57,12 @@ async def _arena(svc, database, base, count=3, luminar=()):
     return occurrence, characters
 
 
+async def _clear_decisions(database) -> None:
+    """Entrar num Núcleo abre a rodada e grava a IA; estes testes escolhem a decisão à mão."""
+    async with database[1].begin() as session:
+        await session.execute(delete(VeuEventEnemyDecision))
+
+
 async def _participant(database, occurrence, character):
     async with database[1]() as session:
         return await session.get(VeuEventParticipant, (occurrence, character))
@@ -77,8 +84,10 @@ async def _set_participant(database, occurrence, character, **values):
 async def test_kit_debuff_lands_through_the_engine_round_lasts_two_rounds_and_expires(
     svc, database
 ):
-    occurrence, (hero, _a, _b) = await _arena(svc, database, 790000)
+    occurrence, (hero, idle, _b) = await _arena(svc, database, 790000)
     await svc.enter_nucleus(occurrence, hero, "A", now=NOW)
+    await svc.enter_nucleus(occurrence, idle, "A", now=NOW)  # quem não age mantém a rodada aberta
+    await _clear_decisions(database)  # entrar abriu a rodada com a IA; aqui a decisão é à mão
     round_ = await svc.open_round(occurrence, "A", now=NOW)
     await svc.register_action(round_.id, hero, "attack", now=NOW)
     # "Fechamento Súbito" (VEU-01): 90% ATQ + AGI −10% por 2T, escolhido pela IA da rodada.
@@ -105,8 +114,8 @@ async def test_kit_debuff_lands_through_the_engine_round_lasts_two_rounds_and_ex
 
 @pytest.mark.asyncio
 async def test_an_attack_debuff_changes_the_damage_the_engine_measures(svc, database):
-    occurrence, (clean, hurt, _c) = await _arena(svc, database, 791000)
-    for character in (clean, hurt):
+    occurrence, (clean, hurt, idle) = await _arena(svc, database, 791000)
+    for character in (clean, hurt, idle):  # ``idle`` não age: a rodada segue aberta
         await svc.enter_nucleus(occurrence, character, "A", now=NOW)
     await _set_participant(
         database, occurrence, hurt,
@@ -173,6 +182,7 @@ async def test_direct_heal_is_applied_in_the_same_batch_and_counts_as_significan
     await svc.enter_nucleus(occurrence, healer, "C", now=NOW)
     await svc.enter_nucleus(occurrence, ally, "C", now=NOW)
     await _set_participant(database, occurrence, ally, hp=Decimal(100))
+    await _clear_decisions(database)  # só a cura em teste, sem a resposta da IA
     round_ = await svc.open_round(occurrence, "C", now=NOW)
     await svc.register_action(
         round_.id, healer, "art", art_slot=1, target_ref=f"c:{ally.hex}", now=NOW
@@ -193,6 +203,7 @@ async def test_support_barrier_carries_over_and_is_listed_only_in_the_support_se
     occurrence, (healer, ally, _c) = await _arena(svc, database, 794000, luminar=(0,))
     for character in (healer, ally):
         await svc.enter_nucleus(occurrence, character, "C", now=NOW)
+    await _clear_decisions(database)  # só a Barreira em teste, sem a resposta da IA
     round_ = await svc.open_round(occurrence, "C", now=NOW)
     await svc.register_action(
         round_.id, healer, "art", art_slot=2, target_ref=f"c:{ally.hex}", now=NOW
@@ -216,8 +227,9 @@ async def test_support_barrier_carries_over_and_is_listed_only_in_the_support_se
 
 @pytest.mark.asyncio
 async def test_offensive_arts_never_appear_as_support(svc, database):
-    occurrence, (hero, _a, _b) = await _arena(svc, database, 795000)
+    occurrence, (hero, idle, _b) = await _arena(svc, database, 795000)
     await svc.enter_nucleus(occurrence, hero, "A", now=NOW)
+    await svc.enter_nucleus(occurrence, idle, "A", now=NOW)  # mantém a rodada aberta
     round_ = await svc.open_round(occurrence, "A", now=NOW)
     await svc.register_action(round_.id, hero, "art", art_slot=1, now=NOW)
     async with database[1]() as session:

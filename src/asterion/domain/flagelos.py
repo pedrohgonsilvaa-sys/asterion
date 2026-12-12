@@ -37,7 +37,7 @@ THRESHOLD = 500
 # §7.2 e §7.3: capacidade do encontro e relógio da oportunidade de ação.
 PARTICIPANT_CAP = 200
 assert PARTICIPANT_CAP == _WORLD_EVENT_PARTICIPANT_CAP
-TURN_SECONDS = 10
+TURN_SECONDS = 30  # decisão do autor (2026-12-11): 30 s por rodada, ou antes se todos agirem
 DECISION_WINDOW = timedelta(seconds=TURN_SECONDS)
 # §11: reentrada.
 REENTRY_DELAY = timedelta(minutes=2)
@@ -177,8 +177,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn, o Flagelo das Cinzas",
             "Varkhenn",
             10,
-            3_841,
-            27,
+            2_640,  # meta soulslike (2026-12-11): era 3.841; V4 (3.070) x0,86 -> 2.640
+            62,  # era 27 (x2,30)
             9,
             8,
             (
@@ -187,6 +187,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                     "sopro_de_fuligem",
                     "Sopro de Fuligem",
                     "0.80",
+                    4,  # recarga 4 turnos (decisão do autor, 2026-12-11)
                     dot_kind="burn",
                     dot_stacks=1,
                 ),
@@ -210,15 +211,15 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek, o Flagelo dos Laços",
             "Nharvek",
             20,
-            7_066,
-            49,
+            4_450,  # era 7.066; V4 (5.300) x0,84 -> 4.450
+            98,  # era 49 (x2,00)
             13,
             11,
             (
                 _hit("golpe_do_laco", "Golpe do Laço", "1.00"),
                 _hit_debuff("tranco_das_raizes", "Tranco das Raízes", "0.90", "AGI", 3),
                 _hit_debuff("no_de_peso", "Nó de Peso", "1.20", "DEF", 3),
-                _aoe("tensao_compartilhada", "Tensão Compartilhada", "0.80"),
+                _aoe("tensao_compartilhada", "Tensão Compartilhada", "0.92", 4),
                 _prepared("estrangulamento_final", "Estrangulamento Final"),
             ),
             "material.flagelo.fibra_laco_morto",
@@ -237,8 +238,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel, o Flagelo do Meridiano",
             "Azharel",
             30,
-            9_340,
-            62,
+            7_190,  # era 9.340; V4 (9.340) x0,77 -> 7.190
+            146,  # era 62 (x2,35)
             22,
             22,
             (
@@ -248,7 +249,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                 _aoe(
                     "meridiano_divergente",
                     "Meridiano Divergente",
-                    "0.80",
+                    "0.88",
                     4,
                     stat="AGI",
                     magnitude=-D("0.10"),
@@ -272,19 +273,20 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath, o Flagelo Rubro",
             "Hemrath",
             40,
-            14_159,
-            127,
+            10_125,  # era 14.159; V4 (15.575) x0,65 -> 10.125
+            241,  # era 127 (x1,90)
             31,
             32,
             (
                 _hit("golpe_de_salmoura", "Golpe de Salmoura", "1.00"),
                 _hit_debuff("pressao_de_valvula", "Pressão de Válvula", "0.90", "DEF", 3),
-                VeuAction(
+                # Meta soulslike (2026-12-11): era golpe único (DAMAGE, CD3). Hemrath não tinha
+                # AoE e, com N >= 10, o dano por jogador não chegava a ameaçar ninguém.
+                _aoe(
                     "soro_corrosivo",
                     "Soro Corrosivo",
-                    ActionKind.DAMAGE,
-                    D("0.85"),
-                    3,
+                    "0.85",
+                    4,
                     dot_kind="poison",
                     dot_stacks=1,
                 ),
@@ -315,8 +317,8 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann, o Flagelo do Contrapeso",
             "Korvann",
             50,
-            27_682,
-            155,
+            17_050,  # era 27.682; V4 (22.146) x0,77 -> 17.050
+            380,  # era 155 (x2,45)
             66,
             43,
             (
@@ -334,7 +336,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
                     second_stat="DEF",
                     second_magnitude=-D("0.08"),
                 ),
-                _aoe("ruptura_de_cabo", "Ruptura de Cabo", "0.85", 4),
+                _aoe("ruptura_de_cabo", "Ruptura de Cabo", "1.05", 4),
                 _prepared("queda_do_contrapeso", "Queda do Contrapeso"),
             ),
             "material.flagelo.peso_fraturado",
@@ -353,15 +355,15 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith, o Flagelo da Fratura",
             "Vaelith",
             60,
-            38_241,
-            254,
+            30_210,  # era 38.241; V4 (38.241) x0,79 -> 30.210
+            597,  # era 254 (x2,35)
             88,
             88,
             (
                 _hit("golpe_desalinhado", "Golpe Desalinhado", "1.00"),
                 _hit_debuff("duas_leituras", "Duas Leituras", "0.90", "ATQ", 3),
                 _hit("reflexo_partido", "Reflexo Partido", "1.25", 3),
-                _aoe("fratura_local", "Fratura Local", "0.80"),
+                _aoe("fratura_local", "Fratura Local", "0.80", 4),
                 _prepared("protocolo_incompativel", "Protocolo Incompatível"),
             ),
             "material.flagelo.fragmento_leitura_incompativel",

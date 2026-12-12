@@ -153,8 +153,9 @@ def build_round_scheduler() -> AsyncIOScheduler:
         if report.notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
             await deliver_veu_notices(outbox, veu_views, report.notices, now=now)
 
-    # Openings, 10 s rounds, the deadline and paying finished occurrences. The interval is
-    # short because the global decision window is 10 s.
+    # Openings, 30 s rounds (closed early when everyone present has acted), the deadline and
+    # paying finished occurrences. The interval is short so early closes and openings are
+    # picked up quickly.
     scheduler.add_job(
         run_veu_event_upkeep,
         "interval",

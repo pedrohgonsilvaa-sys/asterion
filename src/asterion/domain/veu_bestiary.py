@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 
-from asterion.domain.combat_math import CombatStats, enemy_stats
+from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.road import ARCHETYPE, CATEGORY
 from asterion.domain.world_events import phase_scale
 
@@ -308,6 +308,7 @@ VEU_CREATURES: tuple[VeuCreature, ...] = (
             _hit("impacto_irregular", "Impacto Irregular", "1.05"),
             _hit_debuff("torcao", "Torção", "0.85", "ATQ", "0.10", 3),
             _hit("pressao_de_massa", "Pressão de Massa", "1.30", 4),
+            _aoe("onda_de_massa", "Onda de Massa", "0.65", 5),
         ),
     ),
     VeuCreature(
@@ -339,6 +340,7 @@ VEU_CREATURES: tuple[VeuCreature, ...] = (
             _hit("golpe_do_portador", "Golpe do Portador", "1.00"),
             _two_targets("movimento_interno", "Movimento Interno", "0.90", 3),
             _barrier_hp("expulsao", "Expulsão", "0.06", 4),
+            _aoe("costelas_abertas", "Costelas Abertas", "0.65", 5),
         ),
     ),
     VeuCreature(
@@ -373,7 +375,7 @@ VEU_CREATURES: tuple[VeuCreature, ...] = (
         (
             _hit("golpe_da_margem", "Golpe da Margem", "1.00"),
             _hit_debuff("medida_contraditoria", "Medida Contraditória", "0.90", "DEF", "0.10", 3),
-            _aoe("linha_impossivel", "Linha Impossível", "0.75", 3),
+            _aoe("linha_impossivel", "Linha Impossível", "0.85", 2),
             VeuAction(
                 "preparar_a_ruptura", "Preparar a Ruptura", ActionKind.DAMAGE, D("1.75"), 5,
                 prepared=True, always_telegraphed=True, not_consecutive=True,
@@ -423,10 +425,46 @@ def stats_for(category: Category, engine_archetype: str, participants: int) -> C
     )
 
 
+# Meta "boss de soulslike" (decisão delegada, 2026-12-11; ver
+# docs/balance/META_BOSS_SOULSLIKE_2026-12-11.md e docs/balance/VEU_BALANCEAMENTO_2026-12-11.md).
+# Fator (HP, ATQ) por criatura, multiplicado junto da categoria, do arquétipo e da escala de
+# fase (um único ceil no fim). Valores de primeira passada, estimados por modelo: remedir com
+# ``tests/test_veu_balance.py``. Antes: todos (1, 1).
+VEU_TUNING: dict[str, tuple[Decimal, Decimal]] = {
+    # V2 (após a medição V1): ATQ subido até o golpe comum chegar a ~44% do HP do jogador; HP
+    # ajustado para o TTK de N=20 ficar em ~11-12 min. V1 entre parênteses.
+    "VEU-01": (D("0.79"), D("2.67")),  # (0,62; 1,30)
+    "VEU-02": (D("0.79"), D("2.86")),  # (0,62; 1,30)
+    "VEU-03": (D("0.79"), D("3.25")),  # (0,62; 1,30)
+    "VEU-04": (D("0.73"), D("3.25")),  # (0,57; 1,65)
+    "VEU-05": (D("0.73"), D("2.43")),  # (0,57; 1,65)
+    "VEU-06": (D("0.73"), D("3.30")),  # (0,57; 1,65)
+    "VEU-07": (D("0.97"), D("2.00")),  # (0,80; 1,05)
+    "VEU-08": (D("0.97"), D("1.79")),  # (0,80; 1,05)
+    "VEU-09": (D("1.70"), D("3.79")),  # (1,30; 1,85)
+    "VEU-13": (D("1.70"), D("2.72")),  # (1,30; 1,85)
+    "VEU-10": (D("1.30"), D("2.54")),  # (1,24; 1,65)
+    "VEU-11": (D("1.30"), D("2.43")),  # (1,24; 1,65)
+    "VEU-12": (D("0.83"), D("2.35")),  # (0,63; 1,60)
+    "VEU-14": (D("0.83"), D("3.36")),  # (0,63; 1,60)
+    "VEU-15": (D("1.35"), D("3.43")),  # (1,24; 2,40)
+    "VEU-16": (D("0.83"), D("2.50")),  # (0,65; 1,25)
+    "VEU-17": (D("0.83"), D("2.50")),  # (0,65; 1,25)
+    "VEU-18": (D("1.85"), D("2.52")),  # (1,85; 1,70): Preparada ~57% sem Defender, ~31% com
+}
+
+
 def creature_stats(creature_: VeuCreature, participants: int) -> CombatStats:
     """Falha explicitamente quando a fonte não mapeia o arquétipo para o motor."""
     if creature_.engine_archetype is None:
         raise UnresolvedArchetypeError(
             f"{creature_.code}: archetype {creature_.archetype!r} has no engine profile"
         )
-    return stats_for(creature_.category, creature_.engine_archetype, participants)
+    hp_factor, attack_factor = VEU_TUNING.get(creature_.code, (D(1), D(1)))
+    return enemy_stats(
+        EVENT_REFERENCE_LEVEL,
+        CATEGORY[creature_.category.value],
+        ARCHETYPE[creature_.engine_archetype],
+        phase_scale(participants),
+        StatMultipliers(hp_factor, attack_factor, D(1), D(1)),
+    )

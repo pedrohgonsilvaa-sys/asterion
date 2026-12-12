@@ -30,6 +30,7 @@ from asterion.bot.flagelo_ui import (
     error_text,
     render_ally_targets,
     render_combat,
+    render_consumables,
     render_flagelo,
     render_hub,
     render_notice,
@@ -129,6 +130,10 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     async def act(query: CallbackQuery) -> None:
         try:
             _, _, kind, number = (query.data or "").split(":")
+            if kind == "con":
+                options = await service.consumable_options(query.from_user.id)
+                await show(query, render_consumables(options, int(number)))
+                return
             if kind not in _ACTIONS and kind not in _ART_SLOTS:
                 raise ValueError
             if kind in _ART_SLOTS:
@@ -143,6 +148,19 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
                     await show(query, render_ally_targets(allies, kind, int(number)))
                     return
             await register(query, kind, int(number), None)
+            await combat(query)
+        except FlageloError as error:
+            await fail(query, error)
+        except ValueError:
+            await query.answer(error_text("invalid_action"), show_alert=True)
+
+    @router.callback_query(F.data.startswith("flg:c:"))
+    async def consumable(query: CallbackQuery) -> None:
+        try:
+            _, _, number, item_id = (query.data or "").split(":", 3)
+            await service.register_action(
+                query.from_user.id, int(number), "consumable", target_ref=item_id
+            )
             await combat(query)
         except FlageloError as error:
             await fail(query, error)

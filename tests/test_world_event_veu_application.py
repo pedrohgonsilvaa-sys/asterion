@@ -8,7 +8,7 @@ from decimal import Decimal
 from uuid import UUID
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from asterion.application.world_event_veu import (
     VeuEventError,
@@ -74,6 +74,11 @@ async def _running(svc, database, players: int = 2):
         await svc.join(occurrence.id, character, now=SLOT)
     await svc.start_occurrence(occurrence.id, now=SLOT + timedelta(minutes=1))
     return occurrence.id, characters
+
+
+async def _clear_decisions(database) -> None:
+    async with database[1].begin() as session:
+        await session.execute(delete(VeuEventEnemyDecision))
 
 
 async def _set_nuclei(database, occurrence_id: UUID, keys: str, state: ev.NucleusState):
@@ -210,7 +215,7 @@ async def test_enter_nucleus_and_switch_follow_the_closed_rules(svc, database):
     assert switched.current_nucleus == "B"
     async with database[1]() as session:
         row = await session.get(VeuEventParticipant, (occurrence_id, alfa))
-    assert row.acts_from_round == 2  # trocar: 1 rodada sem agir no destino
+    assert row.acts_from_round == 1  # trocar não bloqueia: age na rodada aberta do destino
     with pytest.raises(VeuEventError) as error:
         await svc.enter_nucleus(occurrence_id, beta, "D", now=SLOT)
     assert error.value.code == "nucleus_not_available"
@@ -224,13 +229,13 @@ async def test_enter_nucleus_and_switch_follow_the_closed_rules(svc, database):
 
 
 @pytest.mark.asyncio
-async def test_open_round_uses_the_ten_second_window_and_one_unresolved_round(svc, database):
+async def test_open_round_uses_the_thirty_second_window_and_one_unresolved_round(svc, database):
     occurrence_id, _ = await _running(svc, database)
     opened_at = SLOT + timedelta(minutes=2)
     first = await svc.open_round(occurrence_id, "A", now=opened_at)
     again = await svc.open_round(occurrence_id, "A", now=opened_at + timedelta(seconds=3))
     assert first.id == again.id and first.round_number == 1 and first.state == "OPEN"
-    assert first.decision_deadline - first.opened_at == timedelta(seconds=10)
+    assert first.decision_deadline - first.opened_at == timedelta(seconds=30)
     other = await svc.open_round(occurrence_id, "B", now=opened_at)
     assert other.id != first.id and other.round_number == 1
     await svc.resolve_round(first.id, now=first.decision_deadline)
@@ -244,8 +249,9 @@ async def test_open_round_uses_the_ten_second_window_and_one_unresolved_round(sv
 
 @pytest.mark.asyncio
 async def test_action_is_deterministic_idempotent_and_validated(svc, database):
-    occurrence_id, (alfa, beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta, gama) = await _running(svc, database, players=3)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    await svc.enter_nucleus(occurrence_id, gama, "A", now=SLOT)  # não age: a rodada segue aberta
     round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
     first = await svc.register_action(round_.id, alfa, "attack", now=SLOT)
     again = await svc.register_action(round_.id, alfa, "attack", now=SLOT + timedelta(seconds=2))
@@ -265,8 +271,9 @@ async def test_action_is_deterministic_idempotent_and_validated(svc, database):
 
 @pytest.mark.asyncio
 async def test_action_input_and_window_are_rejected(svc, database):
-    occurrence_id, (alfa, _beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta) = await _running(svc, database)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    await svc.enter_nucleus(occurrence_id, beta, "A", now=SLOT)  # não age: a rodada segue aberta
     round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
     for kwargs in (
         {"action_type": "stabilize"},
@@ -278,13 +285,13 @@ async def test_action_input_and_window_are_rejected(svc, database):
             await svc.register_action(round_.id, alfa, now=SLOT, **kwargs)
     art = await svc.register_action(round_.id, alfa, "art", art_slot=2, now=SLOT)
     assert art.art_slot == 2
-    late = SLOT + timedelta(seconds=11)
+    late = SLOT + timedelta(seconds=31)
     other = await svc.open_round(occurrence_id, "B", now=SLOT)
     with pytest.raises(VeuEventError) as error:
         await svc.register_action(other.id, alfa, "attack", now=late)
     assert error.value.code in {"decision_window_closed", "not_in_nucleus"}
     with pytest.raises(VeuEventError) as error:
-        await svc.register_action(round_.id, alfa, "attack", now=late)
+        await svc.register_action(round_.id, beta, "attack", now=late)
     assert error.value.code == "decision_window_closed"
 
 
@@ -292,6 +299,7 @@ async def test_action_input_and_window_are_rejected(svc, database):
 async def test_enemy_decision_is_seeded_idempotent_and_validated(svc, database):
     occurrence_id, (alfa, beta) = await _running(svc, database)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    await _clear_decisions(database)  # entrar abriu a rodada com a IA; o teste grava à mão
     round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
     first = await svc.register_enemy_decision(
         round_.id, "VEU-02", "pulsacao_irregular", target_ids=[alfa], now=SLOT
@@ -332,7 +340,7 @@ async def test_resolve_waits_for_the_window_and_runs_exactly_once(svc, database)
     round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
     await svc.register_action(round_.id, alfa, "attack", now=SLOT)
     with pytest.raises(VeuEventError) as error:
-        await svc.resolve_round(round_.id, now=SLOT + timedelta(seconds=9))
+        await svc.resolve_round(round_.id, now=SLOT + timedelta(seconds=29))
     assert error.value.code == "decision_window_open"
     due = round_.decision_deadline
     results = await asyncio.gather(*(svc.resolve_round(round_.id, now=due) for _ in range(4)))
@@ -374,8 +382,9 @@ async def test_three_idle_rounds_remove_from_nucleus_but_not_from_the_event(svc,
 
 @pytest.mark.asyncio
 async def test_action_resets_the_afk_counter(svc, database):
-    occurrence_id, (alfa, _beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta) = await _running(svc, database)
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
+    await svc.enter_nucleus(occurrence_id, beta, "A", now=SLOT)  # sem ele, agir fecharia já
     now = SLOT
     streaks = []
     for acted in (False, False, True):
@@ -455,6 +464,7 @@ async def test_boss_prepared_action_needs_telegraph_and_is_not_consecutive(svc, 
         await _set_nuclei(database, occurrence_id, keys, ev.NucleusState.RESOLVIDA)
         await svc.reevaluate_progress(occurrence_id, now=SLOT)
     await svc.enter_nucleus(occurrence_id, alfa, "I", now=SLOT)
+    await _clear_decisions(database)  # entrar abriu a rodada com a IA; o teste grava à mão
     first = await svc.open_round(occurrence_id, "I", now=SLOT)
     with pytest.raises(VeuEventError) as error:
         await svc.register_enemy_decision(first.id, "VEU-18", "preparar_a_ruptura", now=SLOT)

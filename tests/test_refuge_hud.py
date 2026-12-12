@@ -176,7 +176,7 @@ def test_flagelo_button_alone_after_arena_and_guild():
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
         ["🔥 Varkhenn, o Flagelo das Cinzas"],
-        ["🤝 Social"],
+        ["🤝 Social", "📅 Calendário"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
@@ -188,7 +188,7 @@ def test_removed_items_do_not_appear():
     screen = _screen(RefugeHud(gift_available=True, chronicle="Sem data ainda"))
     everything = screen.text + " ".join(b.text for b in _buttons(screen))
     for gone in (
-        "Poç", "Energia", "Calendário", "Locais descobertos", "Estrada das Cinzas",
+        "Poç", "Energia", "Locais descobertos", "Estrada das Cinzas",
         "Alda", "Oren", "Treinador de Armas", "Título", "━", "Missões",
     ):
         assert gone not in everything
@@ -205,12 +205,12 @@ def test_menu_layout_two_columns():
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],
         ["🏟️ Arena", "🏰 Guilda"],
-        ["🤝 Social"],
+        ["🤝 Social", "📅 Calendário"],
         ["🌌 Eventos", "📖 Códice"],
         ["🏆 Classificação", "🎁 Benefícios"],
         ["🌐 Comunidade", "⚙️ Configurações"],
     ]
-    pairs = {b.text: b.callback_data for b in _buttons(screen)}
+    pairs ={b.text: b.callback_data for b in _buttons(screen)}
     assert pairs["🌌 Eventos"] == "wev:hub"
     assert pairs["⛰️ Aventura"] == "adv:hub"  # só navegação: não move o personagem
 
@@ -218,7 +218,7 @@ def test_menu_layout_two_columns():
 def test_daily_gift_button_only_when_available_and_alone_on_first_row():
     available = _screen(RefugeHud(gift_available=True))
     first = available.keyboard.inline_keyboard[0]
-    assert [(b.text, b.callback_data) for b in first] == [("✨ Resgatar Dádiva Diária", "bn:gift")]
+    assert [(b.text, b.callback_data) for b in first] == [("🎁 Resgatar Dádiva Diária", "bn:gift")]
     claimed = _screen(RefugeHud(gift_available=False))
     assert all("Dádiva" not in b.text for b in _buttons(claimed))
 
