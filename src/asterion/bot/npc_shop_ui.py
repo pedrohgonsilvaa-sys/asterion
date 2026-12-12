@@ -297,7 +297,7 @@ def render_shop_equipment_detail(
         payload=payload,
     )
     stats = (
-        [f"{icon} {label} · {value}" for icon, label, value in stat_parts(contribution)]
+        [f"{icon} <b>{escape(label)}</b> · <code>{escape(value.lstrip('+'))}</code>" for icon, label, value in stat_parts(contribution)]
         if contribution is not None
         else []
     )
@@ -309,11 +309,11 @@ def render_shop_equipment_detail(
         f"<b>{rarity} {escape(entry.display_name)}</b>",
         f"<i>{escape(flavor)}</i>" if flavor else None,
         *stats,
-        f"<b>🧩 Tipo</b> · {escape(kind)}",
-        f"<b>✨ Grau</b> · {roman(equipment_grade(payload['item_level']))}",
-        f"<b>{rarity} Raridade</b> · Comum",
-        f"<b>🪙 Preço</b> · {number(entry.price)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        f"🧩 <b>Tipo</b> · <code>{escape(kind)}</code>",
+        f"✨ <b>Grau</b> · <code>{roman(equipment_grade(payload['item_level']))}</code>",
+        f"{rarity} <b>Raridade</b> · <code>Comum</code>",
+        f"🪙 <b>Preço</b> · <code>{number(entry.price)} Coroas</code>",
+        f"💼 <b>Possui</b> · <code>{number(view.crowns)} Coroas</code>",
         _notice(notice),
     )
     buy = button("✅ Comprar", f"shop:bx:{index}")
