@@ -208,10 +208,10 @@ def render_shop_buy_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(flavor)}</i>" if flavor else None,
         f"— {escape(HEALING_BUY_LINE)}" if healing else None,
+        f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
         f"<b>📦 Quantidade</b> · {quantity}",
         f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
         f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-        f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
         _notice(notice),
     )
     cid = consumable_id
