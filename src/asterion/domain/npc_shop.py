@@ -14,8 +14,10 @@ volta de Raro/Épico.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
+from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.professions import (
@@ -56,6 +58,15 @@ DAILY_PURCHASE_LIMITS = {
 
 # Refúgios com loja implementada (Regiões 2 a 6: pendência de conteúdo).
 SHOP_REGIONS = ("tdo",)
+
+# Estoque renovável da loja. Estoque máximo = limite diário da família (decisão do autor).
+# Reposição: a loja inteira volta ao máximo uma vez por dia, no mesmo corte das 06:00 do
+# limite diário (``daily_cycle``).
+STOCK_MAXIMUM = {
+    ConsumableFamily.HEALING: 5,
+    ConsumableFamily.ANTIDOTE: 3,
+    ConsumableFamily.PURIFICATION: 3,
+}
 
 
 def region_of_level(level: int) -> str:
@@ -188,6 +199,24 @@ def shop_equipment_item(template_id: str) -> tuple[str, ShopEquipment] | None:
             if entry.template_id == template_id:
                 return region_key, entry
     return None
+
+
+def stock_maximum(family: ConsumableFamily) -> int:
+    return STOCK_MAXIMUM[family]
+
+
+def restocked(
+    quantity: int, restocked_at: datetime, maximum: int, now: datetime
+) -> tuple[int, datetime]:
+    """Estoque depois da reposição diária.
+
+    Se ``now`` está em outro dia do jogo (ciclo das 06:00) que ``restocked_at``, o estoque
+    volta ao máximo e a âncora passa a ser ``now``. No mesmo dia, nada muda. Devolve também
+    a âncora: o instante da última reposição ou da última compra no dia.
+    """
+    if daily_cycle(restocked_at) != daily_cycle(now):
+        return maximum, now
+    return min(quantity, maximum), restocked_at
 
 
 def consumable_buyback_price(consumable_id: str) -> int | None:

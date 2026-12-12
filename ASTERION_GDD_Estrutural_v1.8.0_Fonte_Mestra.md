@@ -1656,7 +1656,7 @@ Escudo é categoria defensiva **separada** das famílias ofensivas, equipada só
 Regra completa: `docs/specs/ASTERION_ESPECIFICACAO_FINAL_PROFICIENCIAS_EQUIPAMENTO_v1_0_0.md`. Resumo normativo:
 
 - Proficiência de Arma é uma autorização **permanente** de equipar uma família de armas, limitada pela whitelist concreta da Classe. Não concede atributo, dano, bônus de ataque, Recarga, crítico, bloqueio, esquiva ou precisão; não cria árvore, maestria, XP de arma, níveis internos, penalidade por arma não treinada, postura, combo, ataque extra, dual wield, alcance, arremesso, projétil ou munição.
-- Famílias: **Espadas** (Espada 1H, Espada de Guerra 2H); **Lâminas** (Adaga 1H, Adaga de Arremesso 1H, Chakram 1H, Lâmina Dupla 2H); **Contundentes** (Maça 1H, Martelo de Guerra 2H); **Machados** (Machado 1H, Machado de Guerra 2H); **Hastes** (Lança 1H, Alabarda 2H, Azagaia 1H); **Arcos** (Arco 2H); **Bestas** (Besta de Mão 1H, Besta Pesada 2H); **Focos Arcanos** (Cetro 1H, Orbe 1H, Cajado 2H); e a categoria separada **Escudo**.
+- Famílias: **Espadas** (Espada 1H, Espada de Guerra 2H); **Lâminas** (Adaga 1H, Adaga de Arremesso 1H, Chakram 1H, Lâmina Dupla 2H); **Contundentes** (Martelo 1H, Martelo de Guerra 2H); **Machados** (Machado 1H, Machado de Guerra 2H); **Hastes** (Lança 1H, Alabarda 2H, Azagaia 1H); **Arcos** (Arco 2H); **Bestas** (Besta de Mão 1H, Besta Pesada 2H); **Focos Arcanos** (Cetro 1H, Orbe 1H, Cajado 2H); e a categoria separada **Escudo**.
 - Adaga de Arremesso, Chakram e Azagaia são só identidades de equipamento: não existe ação de arremesso, alcance, munição nem projétil.
 - Saem do catálogo-base: Espada Longa, Espada Bastarda, Faca de Combate, Kukri, Mangual e variantes, Glaive, Arco Curto, Arco de Guerra, Bastão (consolidado em Cajado), Varinha, Grimório, Adaga Cerimonial e qualquer Proficiência de Arremesso.
 
@@ -1664,12 +1664,12 @@ Regra completa: `docs/specs/ASTERION_ESPECIFICACAO_FINAL_PROFICIENCIAS_EQUIPAMEN
 
 | Classe | Armas permitidas |
 |---|---|
-| Sentinela | Espada, Espada de Guerra, Adaga, Adaga de Arremesso, Chakram, Lâmina Dupla, Maça, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Escudo |
+| Sentinela | Espada, Espada de Guerra, Adaga, Adaga de Arremesso, Chakram, Lâmina Dupla, Martelo, Martelo de Guerra, Machado, Machado de Guerra, Lança, Alabarda, Azagaia, Escudo |
 | Errante | Espada, Adaga, Adaga de Arremesso, Chakram, Lâmina Dupla, Besta de Mão, Machado |
 | Vigia | Espada, Adaga, Adaga de Arremesso, Chakram, Arco, Besta de Mão, Besta Pesada |
 | Tecelão | Cajado, Orbe, Cetro, Espada, Adaga |
-| Oráculo | Cajado, Orbe, Cetro, Maça, Adaga, Escudo |
-| Luminar | Cajado, Orbe, Cetro, Espada, Maça, Machado, Escudo |
+| Oráculo | Cajado, Orbe, Cetro, Martelo, Adaga, Escudo |
+| Luminar | Cajado, Orbe, Cetro, Espada, Martelo, Machado, Escudo |
 
 Uma Classe só pode aprender uma família que tenha ao menos uma arma permitida. Exemplo: o Errante aprende Espadas e equipa Espada, mas não Espada de Guerra.
 

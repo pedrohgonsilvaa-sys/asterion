@@ -1,0 +1,55 @@
+"""Textos narrativos da loja de Sila (itálico nas telas). Chave: nome exato do item."""
+
+# ruff: noqa: E501  (tabela de dados: uma linha por item)
+
+SHOP_FLAVOR: dict[str, str] = {
+    "__equipamento__": "Peças de segunda mão, remendadas por quem ainda acredita na estrada.",
+    # Consumíveis
+    "Preparado de Purificação": "Sila o coa duas vezes; a Cinza, diz ela, só sai do corpo à força.",
+    "Antídoto Cinzento": "Amargo como erva colhida à sombra, e mais confiável que qualquer promessa.",
+    # Armas
+    "Espada da Fuligem": "A lâmina escureceu no Braseiro e nunca mais voltou a brilhar.",
+    "Espada de Guerra do Último Caminho": "Pesada de quem a levou até o fim da estrada e não voltou.",
+    "Adaga da Cinza": "Curta e fria, esquecida no fundo de um fardo sem dono.",
+    "Adaga do Peregrino": "Feita para ser lançada e deixada para trás, como o resto da viagem.",
+    "Chakram do Poente": "O aro guarda o vermelho tardio do Ocaso no fio.",
+    "Lâmina Dupla das Cinzas": "Duas pontas, nenhuma promessa de que a mão sairá inteira.",
+    "Martelo do Posto": "Serviu para consertar portões antes de servir para outra coisa.",
+    "Martelo de Guerra do Carvão": "O cabo ainda cheira a brasa apagada.",
+    "Machado do Caminhante": "Abriu lenha e trilha, nessa ordem.",
+    "Machado de Guerra da Estrada Morta": "Veio de uma estrada que ninguém mais percorre.",
+    "Lança do Marco Enegrecido": "Foi cravada ao pé de um marco queimado e arrancada por teimosia.",
+    "Alabarda do Último Posto": "Guardou uma porta que já não existe.",
+    "Azagaia do Caminho": "Leve, feita para quem não pode parar para lutar.",
+    "Arco das Cinzas": "A madeira range como galho que lembra do fogo.",
+    "Besta de Mão do Vigia": "Cabe sob o manto de quem vigia e prefere não ser visto.",
+    "Besta Pesada do Caminho Velado": "Vinda de uma estrada que a névoa engoliu há muito tempo.",
+    "Cetro do Poente": "Segura-se com cuidado, como se ainda esperasse a luz de volta.",
+    "Orbe da Cinza Verde": "Um brilho doentio dorme no vidro, e Sila evita olhá-lo muito.",
+    "Cajado do Bosque Carbonizado": "A madeira é negra por dentro e firme por teimosia.",
+    "Escudo do Último Posto": "Marcado por golpes de quem resistiu um pouco mais que os outros.",
+    # Armaduras
+    "Capuz das Cinzas": "Cobre o rosto do vento e, às vezes, de quem o procura.",
+    "Veste do Caminhante": "Tecido gasto de tanta estrada, mas ainda inteiro.",
+    "Luvas de Fuligem": "Escurecidas de dentro para fora, como as mãos de quem as usou.",
+    "Botas da Estrada": "A sola guarda o pó de léguas que ninguém contou.",
+    "Elmo Leve da Fuligem": "Mais lembrança de proteção que proteção, mas ainda assim um abrigo.",
+    "Couraça Leve do Caminho": "Curtida às pressas por quem tinha pouco tempo e menos couro.",
+    "Manoplas Leves do Caminhante": "Dobram sem queixa, ao contrário de quem as vestia.",
+    "Passos Leves da Cinza": "Quem as calça quase não deixa rastro sobre o pó.",
+    "Elmo Médio do Último Posto": "Amassado de um lado, o lado que importou.",
+    "Couraça Média da Estrada": "O ferro foi batido em fogo baixo, sem pressa nem vaidade.",
+    "Manoplas Médias do Poente": "Frias ao toque, mesmo quando o dia ainda é quente.",
+    "Grevas Médias da Fuligem": "Rangem a cada passo e avisam que ainda há quem caminhe.",
+    "Elmo Pesado do Contraforte": "Sustentou muros antes de sustentar cabeças.",
+    "Couraça Pesada das Cinzas": "Pesa como o luto, e protege quase tanto quanto ele.",
+    "Manoplas Pesadas do Último Posto": "Seguraram muita coisa que não se devia soltar.",
+    "Grevas Pesadas do Caminho": "Cada passo nelas é uma decisão de continuar.",
+    # Joias
+    "Selo Enegrecido": "O metal escureceu como se tivesse atravessado um incêndio.",
+    "Selo do Galho Morto": "Entalhado em madeira que se recusou a apodrecer.",
+    "Selo do Poente": "A última luz do dia ficou presa na superfície gasta.",
+    "Relicário de Cinzas": "Guarda pouco, e é isso que o torna difícil de largar.",
+    "Relicário da Cinza Verde": "O fecho está frio, e o que há dentro, Sila prefere não dizer.",
+    "Relicário da Âncora Velada": "Prende quem o carrega a algo que já não se vê.",
+}

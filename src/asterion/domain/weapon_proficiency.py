@@ -136,7 +136,7 @@ IDENTITY_GROUP = MappingProxyType(
     }
 )
 # Whitelist concreta por Classe (autor: restaurada à tabela original da Especificação de
-# Proficiências v1.0.0, com Maça = Martelo). Os grupos (``IDENTITY_GROUP``) existem só como
+# Proficiências v1.0.0). Os grupos (``IDENTITY_GROUP``) existem só como
 # tags do contrato v1.2.0 e não limitam o que a Classe equipa. As 9 famílias continuam
 # valendo para treino e preço.
 CLASS_WEAPON_WHITELIST = MappingProxyType(

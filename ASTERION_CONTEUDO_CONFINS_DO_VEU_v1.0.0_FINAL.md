@@ -209,7 +209,7 @@ Escolha econômica, todos Raros +0, vinculados ao adquirir, item_level55:
 **Saídas:** `narrative.confins.protocolo_impossivel_encerrado` + `unlock.campaign.first_journey_complete`; `world_state` permanece sem alteração global pelo personagem. **Pagamento nominal:** 183.420 XP (sujeita ao cap60, sem reserva) +2.000 Coroas +3 Ferros +1 Couro +1 Musgo +3 Pós +1 Lendário entre três.
 
 Escolhas (todas +0, Vinculadas ao Adquirir, sem efeitos fora do orçamento Lendário):
-- `equipment.confins.campaign.p36.guarda_ultimo_protocolo` — **Guarda do Último Protocolo** · Arma Secundária · handedness1H, forma Maça, tag melee explícita;
+- `equipment.confins.campaign.p36.guarda_ultimo_protocolo` — **Guarda do Último Protocolo** · Arma Secundária · handedness1H, forma Martelo, tag melee explícita;
 - `equipment.confins.campaign.p36.selo_referencia_presente` — **Selo da Referência Presente** · Acessório;
 - `equipment.confins.campaign.p36.relicario_ordem_findada` — **Relicário da Ordem Findada** · Artefato.
 

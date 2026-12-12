@@ -82,7 +82,7 @@ anterior deste documento foram fechadas pelo autor:
 | # | Tema | Classe | Comportamento |
 |---|---|---|---|
 | 32 | 54 templates | B (§10–§11) | `domain/flagelo_catalog.py`; raridade/SW/Ofício por slot; todos +0; sem classe de armadura |
-| 33 | Armas | B (§10) | 18 identidades novas no registro de Weapon Metadata (forma, mãos, slot e tag explícitos). Maça 2H usa a identidade de Proficiência Martelo de Guerra (a única contundente de duas mãos) |
+| 33 | Armas | B (§10) | 18 identidades novas no registro de Weapon Metadata (forma, mãos, slot e tag explícitos). Martelo 2H usa a identidade de Proficiência Martelo de Guerra (a única contundente de duas mãos) |
 | 34 | Receitas | B (§12) | 54 Receitas especiais no Crafting global, IDs literais; só aparecem com `Unlock` |
 | 35 | Custo | A + B (§12) | `8/10/14 básicos × SW` + Catalisador/Fragmento de Aprimoramento do Grau + Núcleo de Masmorra × SW (só Lendário; ver #48) + 1 Fragmento do Flagelo × SW. Divisão dos básicos igual às Receitas regionais do mesmo Ofício (Ferreiro metal+4º 70/30, Curteiro couro+erva 70/30, Joalheiro metal+4º 60/40) |
 | 36 | Lendário no Crafting | A (GDD §49) | requisito de Ofício 16 e taxa `C(n)×SW×0,75` (valores globais do GDD; o código não tinha Lendário) |

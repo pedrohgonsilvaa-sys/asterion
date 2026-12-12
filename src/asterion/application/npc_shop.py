@@ -7,10 +7,10 @@ Inventário, e entrega o item. Sem espaço, a compra é recusada (nada vai para 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from enum import StrEnum
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -20,11 +20,16 @@ from asterion.application.inventory_capacity import inventory_capacity, inventor
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.npc_shop import (
     REGION_MAX_LEVEL,
+    SHOP_REGIONS,
+    ShopEquipment,
     buyback_price,
     consumable_buyback_price,
     equipment_reference_price,
+    restocked,
     shop_consumable,
+    shop_consumables,
     shop_equipment_item,
+    stock_maximum,
 )
 from asterion.domain.road import materialize_equipment
 from asterion.infrastructure.db.models import (
@@ -33,6 +38,7 @@ from asterion.infrastructure.db.models import (
     ConsumableStack,
     EquipmentItem,
     NpcShopDailyPurchase,
+    NpcShopStock,
     WorldState,
 )
 
@@ -46,6 +52,8 @@ class ShopRejected(StrEnum):
     UNKNOWN_ITEM = "unknown_item"
     INVALID_QUANTITY = "invalid_quantity"
     DAILY_LIMIT = "daily_limit"
+    SOLD_OUT = "sold_out"
+    INSUFFICIENT_STOCK = "insufficient_stock"
     NOT_ENOUGH_CROWNS = "not_enough_crowns"
     INVENTORY_FULL = "inventory_full"
     NOT_OWNED = "not_owned"
@@ -74,9 +82,32 @@ class SellableEquipment:
 class ShopView:
     crowns: int
     at_shop: bool
-    bought_today: dict[str, int]
     owned_consumables: dict[str, int]
     sellable_equipment: tuple[SellableEquipment, ...]
+    # Estoque atual da loja por consumível à venda (já com a reposição diária aplicada).
+    stock: dict[str, int] = field(default_factory=dict)
+    # Dia do jogo (ciclo das 06:00) que define os atributos sorteados dos equipamentos.
+    equipment_day: date | None = None
+
+
+def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
+    """Payload do item da loja com semente fixa por modelo e por dia do jogo.
+
+    Os atributos são sorteados de novo no reset diário (ciclo das 06:00) e ficam fixos
+    durante o dia. Assim o detalhe mostra os atributos exatos que a compra entrega.
+    """
+    payload = materialize_equipment(
+        f"npc_shop:{entry.template_id}:{day.isoformat()}",
+        "Comum",
+        REGION_MAX_LEVEL[region_key],
+        forced_name=None if entry.weapon_type_id else entry.display_name,
+        forced_slot=entry.slot,
+        weapon_type_id=entry.weapon_type_id,
+    )
+    payload["item_name"] = entry.display_name
+    payload["template_id"] = entry.template_id
+    payload["region_id"] = entry.region_id
+    return payload
 
 
 class NpcShopService:
@@ -142,8 +173,7 @@ class NpcShopService:
         return row.quantity if row is not None else 0
 
     async def view(self, actor: int, *, now: datetime | None = None) -> ShopView | None:
-        """Estado para desenhar a loja: Coroas, local, limites usados, itens vendáveis."""
-        cycle = daily_cycle(now or datetime.now(UTC))
+        """Estado para desenhar a loja: Coroas, local, consumíveis possuídos, itens vendáveis."""
         async with self.sessions() as session:
             character = await session.scalar(
                 select(Character).where(
@@ -153,15 +183,23 @@ class NpcShopService:
             if character is None:
                 return None
             at_shop = await self._at_shop(session, character)
-            bought = {
-                row.consumable_id: row.quantity
+            moment = now or datetime.now(UTC)
+            stock_rows = {
+                row.consumable_id: row
                 for row in await session.scalars(
-                    select(NpcShopDailyPurchase).where(
-                        NpcShopDailyPurchase.character_id == character.id,
-                        NpcShopDailyPurchase.cycle_date == cycle,
-                    )
+                    select(NpcShopStock).where(NpcShopStock.character_id == character.id)
                 )
             }
+            stock: dict[str, int] = {}
+            for region_key in SHOP_REGIONS:
+                for entry in shop_consumables(region_key):
+                    maximum = stock_maximum(entry.family)
+                    row = stock_rows.get(entry.consumable_id)
+                    stock[entry.consumable_id] = (
+                        maximum
+                        if row is None
+                        else restocked(row.quantity, row.restocked_at, maximum, moment)[0]
+                    )
             owned = {
                 row.consumable_id: row.quantity
                 for row in await session.scalars(
@@ -200,7 +238,12 @@ class NpcShopService:
                     )
                 )
             return ShopView(
-                character.crowns, at_shop, bought, owned, tuple(sellable)
+                character.crowns,
+                at_shop,
+                owned,
+                tuple(sellable),
+                stock,
+                daily_cycle(moment),
             )
 
     # ------------------------------------------------------------------ comprar
@@ -208,7 +251,8 @@ class NpcShopService:
     async def buy_consumable(
         self, actor: int, consumable_id: str, quantity: int = 1, *, now: datetime | None = None
     ) -> ShopOutcome:
-        cycle = daily_cycle(now or datetime.now(UTC))
+        moment = now or datetime.now(UTC)
+        cycle = daily_cycle(moment)
         async with self.sessions.begin() as session:
             character, rejected = await self._gate(session, actor)
             if rejected is not None:
@@ -226,6 +270,20 @@ class NpcShopService:
             bought = row.quantity if row is not None else 0
             if bought + quantity > entry.daily_limit:
                 return self._reject(character, ShopRejected.DAILY_LIMIT)
+            maximum = stock_maximum(entry.family)
+            stock_row = await session.get(
+                NpcShopStock, (character.id, consumable_id), with_for_update=True
+            )
+            if stock_row is None:
+                in_stock, anchor = maximum, moment
+            else:
+                in_stock, anchor = restocked(
+                    stock_row.quantity, stock_row.restocked_at, maximum, moment
+                )
+            if in_stock <= 0:
+                return self._reject(character, ShopRejected.SOLD_OUT)
+            if in_stock < quantity:
+                return self._reject(character, ShopRejected.INSUFFICIENT_STOCK)
             total = entry.price * quantity
             if character.crowns < total:
                 return self._reject(character, ShopRejected.NOT_ENOUGH_CROWNS)
@@ -243,6 +301,18 @@ class NpcShopService:
                 session, character
             ):
                 return self._reject(character, ShopRejected.INVENTORY_FULL)
+            if stock_row is None:
+                session.add(
+                    NpcShopStock(
+                        character_id=character.id,
+                        consumable_id=consumable_id,
+                        quantity=in_stock - quantity,
+                        restocked_at=anchor,
+                    )
+                )
+            else:
+                stock_row.quantity = in_stock - quantity
+                stock_row.restocked_at = anchor
             if stack is None:
                 session.add(
                     ConsumableStack(
@@ -265,7 +335,10 @@ class NpcShopService:
             character.crowns -= total
             return ShopOutcome(True, None, character.crowns, -total)
 
-    async def buy_equipment(self, actor: int, template_id: str) -> ShopOutcome:
+    async def buy_equipment(
+        self, actor: int, template_id: str, *, now: datetime | None = None
+    ) -> ShopOutcome:
+        day = daily_cycle(now or datetime.now(UTC))
         async with self.sessions.begin() as session:
             character, rejected = await self._gate(session, actor)
             if rejected is not None:
@@ -279,18 +352,7 @@ class NpcShopService:
                 return self._reject(character, ShopRejected.NOT_ENOUGH_CROWNS)
             if not await self._has_room(session, character):
                 return self._reject(character, ShopRejected.INVENTORY_FULL)
-            seed = f"npc_shop:{character.id}:{uuid4()}"
-            payload = materialize_equipment(
-                seed,
-                "Comum",
-                REGION_MAX_LEVEL[region_key],
-                forced_name=None if entry.weapon_type_id else entry.display_name,
-                forced_slot=entry.slot,
-                weapon_type_id=entry.weapon_type_id,
-            )
-            payload["item_name"] = entry.display_name
-            payload["template_id"] = entry.template_id
-            payload["region_id"] = entry.region_id
+            payload = shop_equipment_payload(entry, region_key, day)
             item_id, payload = equipment_instance_payload(payload)
             session.add(
                 EquipmentItem(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -19,9 +20,11 @@ from asterion.domain.npc_shop import (
     material_price,
     potion_price,
     region_of_level,
+    restocked,
     shop_consumable,
     shop_consumables,
     shop_equipment,
+    stock_maximum,
 )
 from asterion.domain.professions import RECIPE_DEFINITIONS, recipe_crown_cost
 from asterion.domain.road import equipment_rarity
@@ -75,6 +78,33 @@ def test_ocaso_sells_42_common_items_with_expected_composition():
     assert counts["Acessório"] == 3 and counts["Artefato"] == 3
     assert sum(counts[s] for s in ("Cabeça", "Torso", "Mãos", "Pés")) == 16
     assert all(i.price > 0 for i in items)
+
+
+def test_stock_maximum_matches_daily_limit_proposal():
+    entries = {e.consumable_id: e for e in shop_consumables("tdo")}
+    assert stock_maximum(entries["consumable.heal"].family) == 5
+    assert stock_maximum(entries["consumable.purification"].family) == 3
+
+
+def test_restocked_same_day_changes_nothing():
+    # Dia do jogo começa às 06:00 de Brasília (= 09:00 UTC). Mesmo dia: nada é reposto.
+    anchor = datetime(2026, 12, 12, 13, 0, tzinfo=UTC)  # 10:00 de Brasília
+    assert restocked(2, anchor, 5, anchor + timedelta(hours=5)) == (2, anchor)
+    assert restocked(2, anchor, 5, anchor + timedelta(hours=10)) == (2, anchor)
+
+
+def test_restocked_new_day_restores_full_stock_at_reset():
+    # Compra às 10:00 de Brasília do dia 12; o reset das 06:00 do dia 13 repõe tudo.
+    anchor = datetime(2026, 12, 12, 13, 0, tzinfo=UTC)
+    before_reset = datetime(2026, 12, 13, 8, 59, tzinfo=UTC)  # 05:59 de Brasília
+    at_reset = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)  # 06:00 de Brasília
+    assert restocked(0, anchor, 5, before_reset) == (0, anchor)
+    assert restocked(0, anchor, 5, at_reset) == (5, at_reset)
+    # Dias depois, continua no máximo (não acumula além do máximo).
+    assert restocked(3, anchor, 5, at_reset + timedelta(days=3)) == (
+        5,
+        at_reset + timedelta(days=3),
+    )
 
 
 def test_ocaso_consumables_and_daily_limits():

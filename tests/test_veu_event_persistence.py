@@ -1,4 +1,4 @@
-"""PostgreSQL persistence of A Ruptura do VÃ©u (Etapa 3): schema, constraints, migration."""
+﻿"""PostgreSQL persistence of A Ruptura do VÃ©u (Etapa 3): schema, constraints, migration."""
 
 from __future__ import annotations
 
@@ -666,8 +666,8 @@ def test_alembic_has_a_single_head_and_it_chains_the_veu_migrations():
     # a cabeÃ§a Ãºnica continua encadeando as migrations do VÃ©u.
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073; XP caÃ­do, 0074).
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073).
+    assert script.get_heads() == ["20261212_0076"]
     # Véu (0077) encadeia depois do Flagelo (0076), que vem após a 0075.
-    assert script.get_heads() == ["20261211_0077"]
     assert script.get_revision("20261205_0071").down_revision == "20261204_0070"
     assert script.get_revision("20261130_0069").down_revision == "20261130_0068"
     assert script.get_revision("20261130_0068").down_revision == "20261130_0067"

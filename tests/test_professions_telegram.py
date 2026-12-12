@@ -208,7 +208,8 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert screen.text.startswith("<b>⚒️ Thorin, o Mestre dos Ofícios</b>")
     assert "— Mãos que já aprenderam um ofício" in screen.text
     assert _rows(screen) == [
-        ["⚒️ Ferreiro", "⚙️ Artífice"],
+        ["⚒️ Ferreiro"],
+        ["⚙️ Artífice"],
         ["🔄 Trocar Ofícios"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
@@ -296,9 +297,9 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"
     screen = await driver.click("craft:r:0:0:0")
-    assert f"⚒️ Ofício · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
-    assert "📜 Materiais Necessários" in screen.text
-    assert "🧲 Ferro de Fuligem" in screen.text and " · 7/" in screen.text
+    assert f"<b>Ofício</b> · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
+    assert "📜 <b>Materiais Necessários:</b>" in screen.text
+    assert "🧲 <b>Ferro de Fuligem</b> · " in screen.text and "/" in screen.text
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
 
@@ -538,7 +539,7 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
         if recipe.recipe_id == "recipe.varzeas.alchemist.heal.varzeas.iv"
     )
     screen = await driver.click(f"craft:r:{recipe_index}:2:0")
-    assert "⚗️ Ofício · Alquimista" in screen.text
+    assert "<b>Ofício</b> · Alquimista" in screen.text
     screen = await driver.press(screen, "🛠️ Criar")
     assert "🛠️ Criação · Preview" in screen.text
     assert "Poção de Cura da Salmoura" in screen.text

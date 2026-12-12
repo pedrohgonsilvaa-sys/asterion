@@ -431,11 +431,10 @@ def render_confirm_initial(primary_index: int, secondary_index: int) -> Screen:
 
 def render_thorin_hub(primary: ProfessionProgress, secondary: ProfessionProgress) -> Screen:
     """Tela de Thorin para quem já possui os dois Ofícios (molde aprovado)."""
+    # Um botão por linha, do Ofício Principal ao Secundário (decisão do autor 2026-12-11).
     rows = [
-        [
-            _button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}"),
-            _button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}"),
-        ],
+        [_button(_label(primary.profession_id), f"prof:own:{_index(primary.profession_id)}")],
+        [_button(_label(secondary.profession_id), f"prof:own:{_index(secondary.profession_id)}")],
         [_button("🔄 Trocar Ofícios", "prof:change")],
         _back(EXIT_CALLBACK),
         _menu(),
