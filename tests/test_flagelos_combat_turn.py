@@ -133,6 +133,22 @@ def test_damage_of_an_action_is_shown_once_in_the_history():
     assert text.count("66") == 1
 
 
+def test_damage_over_time_shows_its_name_and_stacks():
+    history = (
+        {
+            "kind": "player_dot",
+            "dot": "poison",
+            "stacks": 2,
+            "character": "c1",
+            "amount": 30,
+        },
+    )
+    text = render_combat(_screen(history=history)).text
+    assert "Veneno" in text
+    assert "2 acúmulos" in text
+    assert "dano contínuo" not in text
+
+
 def test_combat_message_is_registered_for_live_refresh():
     view = _screen()
     assert render_combat(view).timer == f"flagelo:{view.event_id.hex}"

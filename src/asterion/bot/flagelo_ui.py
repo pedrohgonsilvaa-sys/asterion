@@ -15,13 +15,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.flagelos import CombatScreen, HubView
 from asterion.bot.action_history import action_line
-from asterion.bot.combat_ui import hp_bar
+from asterion.bot.combat_ui import consumable_summary, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
-from asterion.bot.ui_format import back_home
+from asterion.bot.ui_format import back_home, page_bounds, page_nav
 from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import consumable_emoji, material_emoji
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
@@ -188,6 +188,21 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     )
 
 
+_DOT_NAME = {
+    "poison": ("☣️", "Veneno"),
+    "bleed": ("🩸", "Sangramento"),
+    "burn": ("🔥", "Queimadura"),
+}
+
+
+def _dot_line(subject: str, amount: str, item: dict) -> str:
+    """Dano contínuo do jogador: nome do efeito e acúmulos, como no Desbravar."""
+    emoji, label = _DOT_NAME.get(item.get("dot", ""), ("🩸", "dano contínuo"))
+    stacks = int(item.get("stacks", 1))
+    noun = "acúmulo" if stacks == 1 else "acúmulos"
+    return f"{emoji} {subject} sofreu <b>{amount} de dano</b> por {label} · {stacks} {noun}."
+
+
 def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> str | None:
     """Histórico do combate (Alterações §J): o dano do Flagelo aparece sem o nome do golpe."""
     kind = item.get("kind")
@@ -213,7 +228,7 @@ def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> st
     if kind == "player_damaged":
         return f"{icon} {boss} causou <b>{amount} de dano</b> em {target}."
     if kind == "player_dot":
-        return f"🩸 {subject} sofreu <b>{amount} de dano contínuo</b>."
+        return _dot_line(subject, amount, item)
     if kind == "player_dodged":
         return f"💨 {subject} <b>esquivou</b> o golpe."
     return None
@@ -293,7 +308,6 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
         for slot, art in view.art_slots:
             rows.append([_button(art_label(art), f"flg:a:art{slot}:{number}")])
         rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
-    rows.append([_button("🔄 Atualizar", "flg:fight")])
     rows.append([_button("🚪 Sair do Combate", "flg:leave")])
     # ``timer`` liga o vigia: a tela se redesenha sozinha quando a rodada abre ou fecha.
     return Screen(
@@ -316,19 +330,29 @@ def render_ally_targets(rows_data, kind: str, number: int) -> Screen:
     )
 
 
-def render_consumables(options, number: int) -> Screen:
-    """Lista de Consumíveis (id, nome, quantidade) que o combate do Flagelo aceita."""
-    rows = [
-        [_button(f"🧪 {name} × {quantity}", f"flg:c:{number}:{item_id}")]
-        for item_id, name, quantity in options
-    ]
-    rows.append([_button("↩️ Retornar", "flg:fight")])
-    text = (
-        "🧪 <b>Escolha o Consumível</b>"
-        if options
-        else "🧪 Você não tem Consumíveis de combate."
-    )
-    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+CONSUMABLES_PER_PAGE = 5
+
+
+def render_consumables(options, number: int, page: int = 0) -> Screen:
+    """Consumíveis (id, nome, quantidade): título, descrição e páginas, como no Desbravar."""
+    back = [_button("↩️ Retornar", "flg:fight")]
+    if not options:
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[back])
+        return Screen("🧪 Você não tem Consumíveis de combate.", IMAGE, keyboard, "HTML")
+    page, pages, start = page_bounds(len(options), page, CONSUMABLES_PER_PAGE)
+    blocks = ["🧪 <b>Escolha o Consumível</b>"]
+    rows: list[list[InlineKeyboardButton]] = []
+    for item_id, name, quantity in options[start : start + CONSUMABLES_PER_PAGE]:
+        head = f"{consumable_emoji(name)} <b>{escape(name)}</b> · <code>{quantity}</code>"
+        summary = consumable_summary(item_id)
+        blocks.append("\n".join(part for part in (head, summary) if part))
+        rows.append([_button(name, f"flg:c:{number}:{item_id}")])
+    if pages > 1:
+        blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
+        rows.append(page_nav(page, pages, lambda target: f"flg:cp:{number}:{target}"))
+    rows.append(back)
+    keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
+    return Screen("\n\n".join(blocks), IMAGE, keyboard, "HTML")
 
 
 # Contração gramatical da Região ("nas Terras do Ocaso", "nos Vales dos Enforcados").
