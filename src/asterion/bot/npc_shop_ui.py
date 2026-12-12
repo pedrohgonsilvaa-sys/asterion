@@ -124,8 +124,13 @@ SHOP_SELL_TEXT = (
 
 
 def _lines(*parts: str | None) -> str:
-    """Linhas seguidas (sem linha em branco), como no molde."""
+    """Linhas seguidas, usadas dentro de um mesmo bloco."""
     return "\n".join(part for part in parts if part)
+
+
+def _blocks(*parts: str | None) -> str:
+    """Blocos separados por uma linha em branco."""
+    return "\n\n".join(part for part in parts if part)
 
 
 def crowns_line(view: ShopView) -> str:
@@ -204,19 +209,18 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
         emoji = _emoji(entry.family)
         in_stock = view.stock.get(entry.consumable_id, 0)
         lines.append(
-            f"{emoji} <b>{escape(entry.name)}</b> · <code>×{in_stock}</code>"
-        )
-        lines.append(
-            f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas (un.)</code>"
+            _lines(
+                f"{emoji} <b>{escape(entry.name)}</b> · <code>×{in_stock}</code>",
+                f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas (un.)</code>",
+            )
         )
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
-    text = _lines(
+    text = _blocks(
         "🧴 <b>Consumíveis</b>",
         f"<i>{escape(SHOP_CONSUMABLES_TEXT)}</i>",
-        crowns_line(view),
-        _page_line(0, pages),
-        *lines,
+        _lines(crowns_line(view), _page_line(0, pages)),
+        "\n\n".join(lines),
         _notice(notice),
     )
     return _shop_screen(text, *column(*buttons))
@@ -257,19 +261,20 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
     lines = []
     buttons = []
     for offset, entry in enumerate(chunk):
-        lines.append(f"{rarity} <b>{escape(entry.display_name)}</b>")
         lines.append(
-            f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas</code>"
+            _lines(
+                f"{rarity} <b>{escape(entry.display_name)}</b>",
+                f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas</code>",
+            )
         )
         buttons.append(
             button(entry.display_name, f"shop:be:{start + offset}")
         )
-    text = _lines(
+    text = _blocks(
         "⚔️ <b>Equipamentos</b>",
         f"<i>{escape(SHOP_EQUIPMENT_TEXT)}</i>",
-        crowns_line(view),
-        _page_line(page, pages),
-        *lines,
+        _lines(crowns_line(view), _page_line(page, pages)),
+        "\n\n".join(lines),
         _notice(notice),
     )
     nav = page_nav(page, pages, lambda n: f"shop:e:{n}")
@@ -326,10 +331,10 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
             continue
         emoji = _emoji(entry.family)
         consumable_lines.append(
-            f"{emoji} <b>{escape(entry.name)}</b> · <code>×{owned}</code>"
-        )
-        consumable_lines.append(
-            f"🪙 <b>Valor</b> · <code>{number(unit)} Coroas (un.)</code>"
+            _lines(
+                f"{emoji} <b>{escape(entry.name)}</b> · <code>×{owned}</code>",
+                f"🪙 <b>Valor</b> · <code>{number(unit)} Coroas (un.)</code>",
+            )
         )
         consumable_buttons.append(button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}"))
     items = view.sellable_equipment
@@ -339,20 +344,19 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
     equipment_buttons = []
     for item in chunk:
         rarity = rarity_emoji(item.rarity)
-        equipment_lines.append(f"{rarity} <b>{escape(item.name)}</b>")
         equipment_lines.append(
-            f"🪙 <b>Valor</b> · <code>{number(item.price)} Coroas</code>"
+            _lines(
+                f"{rarity} <b>{escape(item.name)}</b>",
+                f"🪙 <b>Valor</b> · <code>{number(item.price)} Coroas</code>",
+            )
         )
         equipment_buttons.append(button(item.name, f"shop:se:{item.item_id.hex}"))
     empty = None if consumable_lines or equipment_lines else "Você não tem nada que Sila compre."
-    text = _lines(
+    text = _blocks(
         "💰 <b>Vender</b>",
         f"<i>{escape(SHOP_SELL_TEXT)}</i>",
-        crowns_line(view),
-        _page_line(page, pages),
-        *consumable_lines,
-        *equipment_lines,
-        empty,
+        _lines(crowns_line(view), _page_line(page, pages)),
+        "\n\n".join([*consumable_lines, *equipment_lines]) or empty,
         _notice(notice),
     )
     nav = page_nav(page, pages, lambda n: f"shop:s:{n}")
