@@ -513,8 +513,26 @@ def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     picker = render_consumables([(HEAL, "Poção de Cura", 3)], 7)
     buttons = [(b.text, b.callback_data) for row in picker.keyboard.inline_keyboard for b in row]
     assert buttons == [
-        ("🧪 Poção de Cura × 3", f"flg:c:7:{HEAL}"),
+        ("Poção de Cura", f"flg:c:7:{HEAL}"),
         ("↩️ Retornar", "flg:fight"),
     ]
+    # Título, quantidade e a descrição de uma linha (como no Desbravar).
+    assert "Escolha o Consumível" in picker.text
+    assert "· <code>3</code>" in picker.text
+    assert "❤️ Cura" in picker.text
     assert "Nenhum" not in picker.text
     assert "não tem" in render_consumables([], 7).text
+
+
+def test_consumables_are_paged_with_navigation():
+    options = [(HEAL, f"Item {n}", 1) for n in range(7)]
+    first = render_consumables(options, 7)
+    assert "<code>1/2</code>" in first.text
+    nav = [b.callback_data for row in first.keyboard.inline_keyboard for b in row]
+    assert "flg:cp:7:1" in nav
+    items = [b for row in first.keyboard.inline_keyboard for b in row]
+    assert sum(b.callback_data.startswith("flg:c:7:") for b in items) == 5
+    second = render_consumables(options, 7, page=1)
+    assert "<code>2/2</code>" in second.text
+    names = [b.text for row in second.keyboard.inline_keyboard for b in row]
+    assert names == ["Item 5", "Item 6", "◀️ Anterior", "↩️ Retornar"]

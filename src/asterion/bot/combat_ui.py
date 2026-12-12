@@ -491,6 +491,10 @@ def _consumable_summary(item_id: str) -> str:
     }.get(item.family, "")
 
 
+# Resumo de uma linha por Consumível (o Flagelo usa o mesmo texto do Desbravar).
+consumable_summary = _consumable_summary
+
+
 def _numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
     return [[button] for button in buttons]
 
