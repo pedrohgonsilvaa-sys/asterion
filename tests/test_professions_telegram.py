@@ -266,7 +266,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
 
     # O Hub do Ofício entra diretamente na lista de Receitas do Ofício escolhido.
     screen = await driver.click("craft:list:all:0")
-    assert "🔎 Filtro · Todos" in screen.text and "📄 Página · 1/" in screen.text
+    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text and "📄 <b>Página</b> · <code>1/" in screen.text
     # Filtro ativo sem botão, demais em duas colunas (lógica do Inventário).
     assert ["⚒️ Ferreiro", "⚙️ Artífice"] in _rows(screen)
     assert "📚 Todos" not in _labels(screen)
@@ -275,7 +275,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     assert "🔒" not in screen.text and "Disponível" not in screen.text
 
     screen = await driver.press(screen, "⚒️ Ferreiro")
-    assert "🔎 Filtro · Ferreiro" in screen.text
+    assert "🔎 <b>Filtro</b> · <code>Ferreiro</code>" in screen.text
     assert ["⚙️ Artífice", "📚 Todos"] in _rows(screen)
     assert "⚒️ Ferreiro" not in _labels(screen)
     recipe_buttons = [
@@ -291,14 +291,15 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         assert recipe.unlock_id is None  # Receitas especiais desconhecidas não aparecem
 
     # Filtro de um Ofício inativo cai em Todos.
-    assert "🔎 Filtro · Todos" in (await driver.click("craft:list:2:0")).text
+    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in (await driver.click("craft:list:2:0")).text
 
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"
     screen = await driver.click("craft:r:0:0:0")
-    assert f"<b>Ofício</b> · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
+    assert f"⚒️ <b>Ofício</b> · <code>Ferreiro</code>" in screen.text
+    assert f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>" in screen.text
     assert "📜 <b>Materiais Necessários:</b>" in screen.text
-    assert "🧲 <b>Ferro de Fuligem</b> · " in screen.text and "/" in screen.text
+    assert "🧲 <b>Ferro de Fuligem</b> · <code>" in screen.text and "/" in screen.text
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
 
