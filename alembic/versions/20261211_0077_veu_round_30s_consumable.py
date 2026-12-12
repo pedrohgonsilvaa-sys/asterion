@@ -7,8 +7,8 @@
 Nenhuma linha existente muda no upgrade. O downgrade apaga as acoes ``consumable``, devolve a
 janela das rodadas ao valor fixo de 10 s e restaura os CHECKs antigos.
 
-Revision ID: 20261211_0074
-Revises: 20261211_0073
+Revision ID: 20261211_0077
+Revises: 20261211_0076
 Create Date: 2026-12-11 12:00:00
 """
 
@@ -16,8 +16,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "20261211_0074"
-down_revision: str | None = "20261211_0073"
+revision: str = "20261211_0077"
+down_revision: str | None = "20261211_0076"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

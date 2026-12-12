@@ -285,6 +285,8 @@ _CONSUMABLE_CALLBACK_KEYS = {
     # compact tokens keep Telegram callback payloads within its size limit.
     "consumable.heal.nareth.iii": "N",
     "consumable.purification.nareth.iii": "n",
+    "consumable.heal.altos.v": "Z",
+    "consumable.heal.confins.vi": "Y",
     "consumable.heal.varzeas.iv": "W",
     "consumable.purification.varzeas.iv": "w",
     "consumable.antidote.nareth.iii": "an",
@@ -1805,6 +1807,12 @@ def _dungeon_hud_lines(
     return lines
 
 
+# Contextos em que Arte/Defender em recarga continuam como botão (⏳ + número).
+_COOLDOWN_BUTTON_CONTEXTS = frozenset(
+    {"road", "prologue", "dungeon", "class_trial", "chronicle"}
+)
+
+
 def _render_combat(view: CombatView) -> Screen:
     state = view.combat
     is_trial = view.context == "class_trial"
@@ -2115,7 +2123,7 @@ def _render_combat(view: CombatView) -> Screen:
     target_button_rows = []
     # Prólogo §12: Atacar, Defender e depois as Artes, uma por linha.
     basics_first = {"attack": 0, "defend": 1}
-    if view.context in {"road", "prologue"} and available:
+    if view.context in _COOLDOWN_BUTTON_CONTEXTS and available:
         # Arte em recarga continua como botão, na mesma posição; o clique é barrado no
         # handler com um aviso (a validação de recarga do domínio segue valendo).
         arts_in_cooldown = [
@@ -2141,7 +2149,7 @@ def _render_combat(view: CombatView) -> Screen:
             label, hint = "⚔️ Atacar", ""
         elif action == "defend":
             label, hint = "🛡️ Defender", ""
-            if view.context in {"road", "prologue"} and player.last_action == "defend":
+            if view.context in _COOLDOWN_BUTTON_CONTEXTS and player.last_action == "defend":
                 label = "⏳🛡️ Defender (1)"
         else:
             art = player_actions[action]
@@ -2153,7 +2161,7 @@ def _render_combat(view: CombatView) -> Screen:
             if remaining_turns > 0:
                 label = (
                     f"⏳{label} ({remaining_turns})"
-                    if duel_lines is not None
+                    if duel_lines is not None or is_dungeon
                     else f"{label} · ⏳ {remaining_turns}T"
                 )
             hint = clean
@@ -2170,13 +2178,27 @@ def _render_combat(view: CombatView) -> Screen:
                         state, player_key, action, player_actions[action]
                     )
                 )
-        if is_trial:
+        if is_trial and action not in class_trial_action_ids(
+            state, actor_key=action_actor_key
+        ):
+            # Em recarga: botão visível; o clique ("b") só redesenha a tela.
+            callback = ClassTrialActionCallback.for_intent(
+                view.activity_id, state.version, 0, "b"
+            ).pack()
+        elif is_trial:
             action_ids = class_trial_action_ids(state, actor_key=action_actor_key)
             action_index = action_ids.index(action)
             targets = class_trial_target_ids(state, action, actor_key=action_actor_key)
             target_code = "s" if len(targets) > 1 else "d0" if len(targets) == 1 else "x"
             callback = ClassTrialActionCallback.for_intent(
                 view.activity_id, state.version, action_index, target_code
+            ).pack()
+        elif is_dungeon and action not in class_trial_action_ids(
+            state, actor_key=action_actor_key
+        ):
+            # Em recarga: botão visível; o clique ("b") só redesenha a tela.
+            callback = DungeonCombatCallback.for_intent(
+                view.run_id, view.activity_id, state.version, 0, "b"
             ).pack()
         elif is_dungeon:
             action_ids = class_trial_action_ids(state, actor_key=action_actor_key)

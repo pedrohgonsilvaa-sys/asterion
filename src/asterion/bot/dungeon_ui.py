@@ -155,6 +155,20 @@ FIRST_CLEAR_FEATS = {
 EXIT_LABEL = "🚪 Sair da Masmorra"
 ABANDON_LABEL = "🚪 Abandonar"
 LOBBY_STATUS = {"joined": "No grupo", "confirmed": "Confirmado", "invited": "Convidado"}
+# Motivo de bloqueio no lobby da party (mesmo padrão da Caçada em Grupo: nome + motivo).
+PARTY_BLOCK_TEXT = {
+    "foreground": "em outra atividade",
+    "discovery": "ainda não descobriu esta Masmorra",
+    "gate": "não cumpre os requisitos desta Masmorra",
+    "location": "sem posição no mundo",
+    "eligibility": "não está elegível agora",
+}
+PARTY_NOTICE_TEXT = {
+    "no_party": "🔒 Grupo · Crie ou entre em um Grupo para entrar com mais jogadores.",
+    "party_leader": "🔒 Grupo · Só o Líder escolhe quem entra.",
+    "stale": "⚠️ O Grupo mudou. Confira a seleção.",
+    "selection": "⚠️ Escolha de 1 a 4 integrantes, incluindo você.",
+}
 
 
 def _main_menu() -> list[InlineKeyboardButton]:
@@ -172,7 +186,7 @@ def _dungeon_title(view: DungeonView) -> str:
 def _notice(view: DungeonView) -> str | None:
     if view.reason == "foreground":
         return "🔒 Atividade · Conclua o primeiro plano atual"
-    return None
+    return PARTY_NOTICE_TEXT.get(view.reason or "")
 
 
 def _members(view: DungeonView) -> str | None:
@@ -226,6 +240,70 @@ def _list(view: DungeonView) -> Screen:
     )
 
 
+def _party_roster(view: DungeonView) -> Screen:
+    """Lobby vindo do Grupo: o Líder marca quem entra; bloqueado aparece com nome e motivo."""
+    from asterion.bot.groups_ui import revision36
+
+    key = FAMILY_KEYS.get(view.family_id, "c")
+    lines = []
+    rows = []
+    for index, (name, level, blocker, is_leader) in enumerate(view.roster):
+        chosen = bool(view.roster_mask & (1 << index))
+        mark = "☑️" if chosen else "⬜"
+        crown = " 👑" if is_leader else ""
+        lock = f" · 🔒 {PARTY_BLOCK_TEXT.get(blocker, blocker)}" if blocker else ""
+        lines.append(f"{mark} {escape(name)}{crown} · Nv.{level}{lock}")
+        if view.lobby_leader:
+            rows.append(
+                [_button(f"{mark} {name}", f"dungeon:gt:{key}:{view.roster_mask}:{index}")]
+            )
+    parts = [f"👥 Grupo\n{escape(view.dungeon_name)}", "\n".join(lines)]
+    if view.blocked:
+        parts.append(
+            "🚫 Não podem entrar agora:\n"
+            + "\n".join(
+                f"{escape(name)} · {PARTY_BLOCK_TEXT.get(reason, reason)}"
+                for name, reason in view.blocked
+            )
+        )
+    notice = PARTY_NOTICE_TEXT.get(view.reason or "")
+    if notice:
+        parts.append(notice)
+    if view.lobby_leader:
+        rows.append(
+            [
+                _button(
+                    "✅ Abrir Lobby",
+                    f"dungeon:gp:{key}:{view.roster_mask}:{revision36(view.roster_revision)}",
+                )
+            ]
+        )
+    else:
+        parts.append("Só o Líder escolhe quem entra.")
+    rows.append([_button("👥 Grupo", "group:root")])
+    rows.append(back(f"dungeon:m:{key}"))
+    return Screen(
+        "\n\n".join(parts), "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows)
+    )
+
+
+def render_party_invite(dungeon_name: str, leader_name: str, invite_id_hex: str) -> Screen:
+    """Convite enviado a cada integrante escolhido pelo Líder da Grupo."""
+    return Screen(
+        f"👥 Convite de Masmorra\n{escape(dungeon_name)}\n\n"
+        f"{escape(leader_name)} chamou você para entrar. O convite expira em 10 minutos.",
+        "dungeon_lobby",
+        InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    _button("Aceitar", f"dungeon:inv:{invite_id_hex}:y"),
+                    _button("Recusar", f"dungeon:inv:{invite_id_hex}:n"),
+                ]
+            ]
+        ),
+    )
+
+
 def _lobby(view: DungeonView) -> Screen:
     lines = []
     for index, (name, level, hp, max_hp, vigor, status) in enumerate(
@@ -240,7 +318,9 @@ def _lobby(view: DungeonView) -> Screen:
         f"👥 Grupo\n{escape(view.dungeon_name)}\n\n"
         f"Grupo · {len(view.party_members)}/4\n" + "\n".join(lines)
     )
-    if view.reason and view.reason.startswith("invited:"):
+    if view.reason == "pending_invites":
+        text += "\n\n⏳ Ainda há convites sem resposta. Aguarde ou espere o prazo."
+    elif view.reason and view.reason.startswith("invited:"):
         text += f"\n\n✅ Convite enviado para {escape(view.reason.removeprefix('invited:'))}."
     elif view.reason == "use_command":
         text += "\n\nConvide por nome exato enviando:\n/dungeon_invite Nome do Personagem"
@@ -304,6 +384,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
                     button("👤 Solo", f"dungeon:solo:{key}"),
                     button("👥 Grupo", f"dungeon:group:{key}"),
                 ],
+                *([[button("🤝 Abrir Grupo", "group:root")]] if view.reason == "no_party" else []),
                 back("dungeon:known"),
                 _main_menu(),
             ),
@@ -324,6 +405,8 @@ def _render_dungeons(view: DungeonView) -> Screen:
         )
     if view.kind == "lobby":
         return _lobby(view)
+    if view.kind == "party_roster":
+        return _party_roster(view)
     if view.kind in {"invite_declined", "cancelled"} or (
         view.kind == "expired" and view.run_id is None
     ):

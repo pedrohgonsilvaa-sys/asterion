@@ -1,4 +1,4 @@
-"""PostgreSQL persistence of A Ruptura do Véu (Etapa 3): schema, constraints, migration."""
+"""PostgreSQL persistence of A Ruptura do VÃ©u (Etapa 3): schema, constraints, migration."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ from asterion.infrastructure.db.models import (
     VeuEventRound,
 )
 
-SLOT = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)  # terça 12:00 em São Paulo
-OTHER_SLOT = datetime(2026, 11, 24, 23, 0, tzinfo=UTC)  # terça 20:00
+SLOT = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)  # terÃ§a 12:00 em SÃ£o Paulo
+OTHER_SLOT = datetime(2026, 11, 24, 23, 0, tzinfo=UTC)  # terÃ§a 20:00
 KEY = ev.occurrence_key(SLOT)
 A, B = 880001, 880002
 VEU_TABLES = {
@@ -144,7 +144,7 @@ async def _characters(database) -> tuple[UUID, UUID]:
 
 
 async def _setup(database):
-    """Occurrence with Núcleos A–I, two characters and both as participants."""
+    """Occurrence with NÃºcleos Aâ€“I, two characters and both as participants."""
     alfa, beta = await _characters(database)
     async with database[1].begin() as session:
         occurrence = _occurrence()
@@ -164,7 +164,7 @@ async def _rejected(database, *rows) -> None:
             session.add_all(rows)
 
 
-# ------------------------------------------------------------------ ocorrência
+# ------------------------------------------------------------------ ocorrÃªncia
 
 
 @pytest.mark.asyncio
@@ -185,7 +185,7 @@ async def test_occurrence_is_unique_per_server_and_slot_key(database):
     async with database[1].begin() as session:
         session.add(_occurrence())
     await _rejected(database, _occurrence())
-    # outro horário e outro servidor são ocorrências independentes
+    # outro horÃ¡rio e outro servidor sÃ£o ocorrÃªncias independentes
     async with database[1].begin() as session:
         session.add(_occurrence(OTHER_SLOT))
         session.add(_occurrence(server_id="outro"))
@@ -260,7 +260,7 @@ async def test_snapshot_n_and_phase_are_bounded(database):
             occurrence_id=occurrence_id, phase=phase, n=n, frozen_at=SLOT))
 
 
-# ------------------------------------------------------------------- Núcleos
+# ------------------------------------------------------------------- NÃºcleos
 
 
 @pytest.mark.asyncio
@@ -286,7 +286,7 @@ async def test_nucleus_is_unique_per_occurrence_and_bound_to_its_phase(database)
         other = _occurrence(OTHER_SLOT)
         session.add(other)
         await session.flush()
-        session.add_all(_nuclei(other.id))  # outra ocorrência repete A–I sem conflito
+        session.add_all(_nuclei(other.id))  # outra ocorrÃªncia repete Aâ€“I sem conflito
     wrong_phase = VeuEventNucleus(occurrence_id=occurrence_id, nucleus_key="D", phase=1,
                                   state="ATIVA", state_version=0)
     unknown_key = VeuEventNucleus(occurrence_id=occurrence_id, nucleus_key="J", phase=3,
@@ -367,7 +367,7 @@ async def test_round_number_is_unique_per_nucleus_and_independent_across_nuclei(
     async with database[1].begin() as session:
         first = _round(by_key["A"], 1)
         session.add(first)
-        session.add(_round(by_key["B"], 1))  # outro Núcleo, mesma numeração
+        session.add(_round(by_key["B"], 1))  # outro NÃºcleo, mesma numeraÃ§Ã£o
     async with database[1].begin() as session:
         await session.execute(text(
             "UPDATE veu_event_rounds SET state='RESOLVING', resolution_started_at=:t, "
@@ -388,7 +388,7 @@ async def test_round_has_one_resolution_path_and_one_open_round_per_nucleus(data
                                      resolution_started_at=SLOT))
     await _rejected(database, _round(by_key["B"], 1, state="OPEN", resolved_at=SLOT))
     await _rejected(database, _round(by_key["B"], 1, state="DONE"))
-    async with database[1].begin() as session:  # resolvida libera a próxima
+    async with database[1].begin() as session:  # resolvida libera a prÃ³xima
         session.add(_round(by_key["B"], 1, state="RESOLVED",
                            resolution_started_at=SLOT, resolved_at=SLOT))
         session.add(_round(by_key["B"], 2))
@@ -401,7 +401,7 @@ async def test_round_must_belong_to_a_nucleus_of_the_same_occurrence(database):
     await _rejected(database, stranger)
 
 
-# ----------------------------------------------------------------------- ações
+# ----------------------------------------------------------------------- aÃ§Ãµes
 
 
 @pytest.mark.asyncio
@@ -474,7 +474,7 @@ async def test_action_needs_a_participant_of_the_same_occurrence(database):
     await _rejected(database, _action(round_, uuid4(), id=uuid4()))
 
 
-# ------------------------------------------------------------------- decisões
+# ------------------------------------------------------------------- decisÃµes
 
 
 @pytest.mark.asyncio
@@ -502,7 +502,7 @@ async def test_enemy_decision_stores_the_unsigned_64_bit_seed_exactly(database):
         round_id=round_.id, enemy_key="VEU-03", action_key="x", seed=-1, committed_at=SLOT))
 
 
-# ---------------------------------------------------------------- participação
+# ---------------------------------------------------------------- participaÃ§Ã£o
 
 
 @pytest.mark.asyncio
@@ -534,7 +534,7 @@ async def test_afk_removal_from_the_nucleus_does_not_remove_from_the_event(datab
         row.current_nucleus_id = by_key["A"].id
         row.nucleus_entered_at = SLOT
         row.afk_streak = 2
-    async with database[1].begin() as session:  # 3ª rodada sem ação: sai do Núcleo
+    async with database[1].begin() as session:  # 3Âª rodada sem aÃ§Ã£o: sai do NÃºcleo
         row = await session.get(VeuEventParticipant, (occurrence_id, alfa))
         state = ev.afk_after_round(row.afk_streak, acted=False)
         assert state.removed
@@ -549,7 +549,7 @@ async def test_afk_removal_from_the_nucleus_does_not_remove_from_the_event(datab
         ]
     assert row.current_nucleus_id is None and row.nucleus_removed_at is not None
     assert row.voluntary_exit is False and row.left_at is None
-    # continua contando no N global; ele pode entrar de novo em outro Núcleo
+    # continua contando no N global; ele pode entrar de novo em outro NÃºcleo
     assert ev.valid_participant_count(records, SLOT + timedelta(minutes=2)) == 2
     async with database[1].begin() as session:
         row = await session.get(VeuEventParticipant, (occurrence_id, alfa))
@@ -626,7 +626,7 @@ async def test_voluntary_exit_is_event_level_and_consistent(database):
 async def test_participant_is_one_row_per_occurrence_and_character(database):
     occurrence_id, _, alfa, _ = await _setup(database)
     await _rejected(database, _participant(occurrence_id, alfa))
-    # o mesmo personagem entra em outra ocorrência (horário) sem conflito
+    # o mesmo personagem entra em outra ocorrÃªncia (horÃ¡rio) sem conflito
     async with database[1].begin() as session:
         other = _occurrence(OTHER_SLOT)
         session.add(other)
@@ -662,9 +662,12 @@ def _config(connection=None) -> Config:
 
 def test_alembic_has_a_single_head_and_it_chains_the_veu_migrations():
     script = ScriptDirectory.from_config(_config())
-    # O Despertar dos Flagelos (0060) e o Título persistido (0061) entraram depois do Véu:
-    # a cabeça única continua encadeando as migrations do Véu.
-    assert script.get_heads() == ["20261211_0074"]
+    # O Despertar dos Flagelos (0060) e o TÃ­tulo persistido (0061) entraram depois do VÃ©u:
+    # a cabeÃ§a Ãºnica continua encadeando as migrations do VÃ©u.
+    # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073; XP caÃ­do, 0074).
+    # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073).
+    # Véu (0077) encadeia depois do Flagelo (0076), que vem após a 0075.
+    assert script.get_heads() == ["20261211_0077"]
     assert script.get_revision("20261205_0071").down_revision == "20261204_0070"
     assert script.get_revision("20261130_0069").down_revision == "20261130_0068"
     assert script.get_revision("20261130_0068").down_revision == "20261130_0067"

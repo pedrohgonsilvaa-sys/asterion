@@ -642,6 +642,30 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
             },
             frozenset({VARZEAS_CATALYST_IV}),
         ),
+        (
+            "altos",
+            "Altos Cinéreos",
+            ("consumable.heal.altos.v",),
+            {
+                "Líquen de Pedreira": "material.altos.liquen_pedreira",
+                "Líquens de Pedreira": "material.altos.liquen_pedreira",
+                "Cinza de Basalto": "material.altos.cinza_basalto",
+                "Cinzas de Basalto": "material.altos.cinza_basalto",
+            },
+            frozenset(),
+        ),
+        (
+            "confins",
+            "Confins do Véu",
+            ("consumable.heal.confins.vi",),
+            {
+                "Musgo de Limiar": "material.confins.musgo_limiar",
+                "Musgos de Limiar": "material.confins.musgo_limiar",
+                "Pó de Referência": "material.confins.po_referencia",
+                "Pós de Referência": "material.confins.po_referencia",
+            },
+            frozenset(),
+        ),
     )
     for region_code, region_name, item_ids, material_ids, nonbinding in catalogs:
         for item_id in item_ids:

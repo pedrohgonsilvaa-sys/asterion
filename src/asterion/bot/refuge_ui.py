@@ -43,6 +43,7 @@ CB_ALDA = "refuge:alda"
 CB_OREN = "refuge:oren"
 CB_VAEL = "refuge:vael"
 CB_SILA = "refuge:sila"
+CB_SHOP = "shop:root"
 CB_HUD = "menu:back"
 CB_ADVENTURE = "adv:hub"
 CB_PROFESSIONS = "character:professions"
@@ -275,8 +276,8 @@ def render_oren() -> Screen:
 
 
 def render_sila() -> Screen:
-    """Sila, Alquimista: prateleiras cheias na fala; a loja ainda não está implementada."""
-    return _npc(SILA, SILA_LINES, npc_key("sila renn"))
+    """Sila, Alquimista: fala e entrada da loja (telas em ``npc_shop_ui``)."""
+    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🛒 Loja de Sila", CB_SHOP))
 
 
 def render_vael() -> Screen:

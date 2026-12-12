@@ -1,6 +1,6 @@
-from dataclasses import replace
+﻿from dataclasses import replace
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -58,6 +58,9 @@ def _player(character_class: str, *, agility: str = "11", hp: str = "200") -> Fi
 def _oraculo(stage: int, arts: tuple[str, ...]):
     definition = oraculo_stage_definition(stage, allowed_art_ids=arts)
     combat = start_combat(create_oraculo_trial_combat(_player("oraculo"), definition))
+    # As rolagens de combate são sementeadas pelo id (uuid4 aleatório): com um id sorteado,
+    # o inimigo às vezes quebra a barreira antes do teste verificar. Id fixo deixa determinístico.
+    combat.id = UUID("00000000-0000-0000-0000-000000000001")
     return definition, combat
 
 

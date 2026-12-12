@@ -4,15 +4,17 @@ from dataclasses import replace
 from uuid import UUID
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
-from asterion.application.dungeons import DungeonService
+from asterion.application.dungeons import DungeonService, DungeonView
 from asterion.bot.combat_ui import DungeonCombatCallback, class_trial_action_ids
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import (
     FAMILY_BY_KEY,
     render_dungeon_targets,
     render_dungeons,
+    render_party_invite,
 )
 from asterion.domain.combat import action_target_ids
 
@@ -66,13 +68,51 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data.startswith("dungeon:group:"))
     async def prepare_group(query: CallbackQuery):
+        # O lobby em grupo vem do Grupo (party): o Líder escolhe quem entra.
         family = family_of(query.data)
         view = (
-            await service.prepare_group(query.from_user.id, family)
+            await service.party_roster(query.from_user.id, family)
             if family
             else await resume_or_list(query.from_user.id)
         )
         await show(query, view)
+
+    @router.callback_query(F.data.startswith("dungeon:gt:"))
+    async def toggle_party_member(query: CallbackQuery):
+        try:
+            _, _, key, mask, index = (query.data or "").split(":")
+            family = FAMILY_BY_KEY.get(key)
+            mask, index = int(mask), int(index)
+            if family is None or not 0 <= index < 4:
+                raise ValueError("invalid party toggle")
+            view = await service.party_roster(query.from_user.id, family, mask ^ (1 << index))
+        except (ValueError, TypeError):
+            view = await resume_or_list(query.from_user.id)
+        await show(query, view)
+
+    @router.callback_query(F.data.startswith("dungeon:gp:"))
+    async def open_party_lobby(query: CallbackQuery):
+        try:
+            _, _, key, mask, revision = (query.data or "").split(":")
+            family = FAMILY_BY_KEY.get(key)
+            if family is None:
+                raise ValueError("invalid party lobby")
+            view = await service.open_party_lobby(
+                query.from_user.id, family, int(mask), int(revision, 36)
+            )
+        except (ValueError, TypeError):
+            view = await resume_or_list(query.from_user.id)
+        await show(query, view)
+        invited = view.invited if isinstance(view, DungeonView) else ()
+        for _name, telegram_id, invite_id in invited:
+            try:
+                screen = render_party_invite(view.dungeon_name, view.character_name, invite_id.hex)
+                await query.bot.send_message(
+                    telegram_id, screen.text, reply_markup=screen.keyboard
+                )
+            except TelegramAPIError:
+                # O convite segue gravado; o integrante o encontra ao abrir a Masmorra.
+                continue
 
     @router.callback_query(F.data.startswith("dungeon:conf:"))
     async def confirm_entry(query: CallbackQuery):

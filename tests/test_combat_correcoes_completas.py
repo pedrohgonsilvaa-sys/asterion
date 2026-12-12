@@ -92,6 +92,21 @@ def test_cooldown_notice_punctuation_and_plural():
     assert "·" not in art_cooldown_notice(combat, "a2")
 
 
+def test_art_in_cooldown_stays_as_button_in_class_trial_and_chronicle():
+    for context in ("class_trial", "chronicle"):
+        combat = _road_with_arts()
+        combat = act(combat, ART, target_id="enemy")
+        remaining = combat.fighters["player"].cooldowns[ART] - combat.fighters[
+            "player"
+        ].opportunity
+        assert remaining > 0
+        labels = _labels(render_combat(_view(combat, context=context)))
+        assert any("⏳" in label and str(remaining) in label for label in labels), (
+            context,
+            labels,
+        )
+
+
 # ----------------------------------------------------------------------- Defender
 
 

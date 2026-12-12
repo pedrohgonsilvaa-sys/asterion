@@ -56,15 +56,17 @@ LEVEL_BAND = {
 }
 
 # --- recompensa por contrato de Caça (XP, Coroas) -----------------------------
-# Valores de XP e Coroas que a v1.0.0 já fixou para o contrato de Caça de cada
-# região. Não há Material na caça diária (decisão do autor, 2026-12-09).
+# XP e Coroas do contrato de Caça de cada região. Base A: level_xp e
+# crowns_per_level no nível mínimo da faixa (docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
+# Perfil de contrato = XP 30% e Coroas 25% da base A, arredondando para cima
+# (2026-12-10). Não há Material na caça diária (decisão do autor, 2026-12-09).
 REWARD_PROFILES: dict[str, tuple[int, int, int]] = {
-    "REWARD_R1_CACA": (19, 3, 0),
-    "REWARD_R2_CACA": (49, 7, 0),
-    "REWARD_R3_CACA": (82, 11, 0),
-    "REWARD_R4_CACA": (117, 14, 0),
-    "REWARD_R5_CACA": (153, 18, 0),
-    "REWARD_R6_CACA": (193, 22, 0),
+    "REWARD_R1_CACA": (7, 2, 0),
+    "REWARD_R2_CACA": (7, 2, 0),
+    "REWARD_R3_CACA": (8, 3, 0),
+    "REWARD_R4_CACA": (8, 4, 0),
+    "REWARD_R5_CACA": (8, 4, 0),
+    "REWARD_R6_CACA": (8, 5, 0),
 }
 
 
