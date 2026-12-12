@@ -98,8 +98,10 @@ def render_links_hub() -> Screen:
     """Tela Social: descrição em itálico e botões com emoji, no molde dos outros menus."""
     keyboard = _keyboard(
         [
-            [_button("👥 Amigos", "so:friends"), _button("📩 Pedidos", "so:requests")],
-            [_button("🕯️ Recentes", "so:recents"), _button("🚫 Bloqueados", "so:blocked")],
+            [_button("👥 Amigos", "so:friends")],
+            [_button("📩 Pedidos", "so:requests")],
+            [_button("🕯️ Recentes", "so:recents")],
+            [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
             [_button("↩️ Retornar", "menu:back")],
         ]
