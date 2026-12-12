@@ -110,6 +110,18 @@ CONSUMABLE_EMOJI = {
     ConsumableFamily.PURIFICATION: "🧪",
 }
 
+SHOP_CONSUMABLES_TEXT = (
+    "Frascos, preparados e antídotos para manter você de pé quando a estrada cobrar o seu preço."
+)
+SHOP_EQUIPMENT_TEXT = (
+    "Equipamentos recuperados de caravanas e postos antigos. Sila separa cada peça pelo que "
+    "ainda consegue entregar em combate."
+)
+SHOP_SELL_TEXT = (
+    "Venda o que não precisa mais. Sila paga pelas peças e consumíveis que ainda têm utilidade, "
+    "mas não compra equipamentos que estejam equipados."
+)
+
 
 def _lines(*parts: str | None) -> str:
     """Linhas seguidas (sem linha em branco), como no molde."""
@@ -117,7 +129,13 @@ def _lines(*parts: str | None) -> str:
 
 
 def crowns_line(view: ShopView) -> str:
-    return f"🪙 <b>Coroas</b> · {number(view.crowns)}"
+    return f"🪙 <b>Coroas</b> · <code>{number(view.crowns)}</code>"
+    
+def backpack_line(view: ShopView) -> str:
+    return (
+        f"🎒 <b>Mochila</b> · <code>{number(view.inventory_used)}/"
+        f"{number(view.inventory_capacity)}</code>"
+    )
 
 
 def _notice(notice: str | None) -> str | None:
@@ -162,7 +180,14 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
     else:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
-    text = _lines("🧪 <b>Loja</b>", intro, tagline, crowns_line(view), _notice(notice))
+    text = _lines(
+        "🧪 <b>Loja</b>",
+        intro,
+        tagline,
+        crowns_line(view),
+        backpack_line(view),
+        _notice(notice),
+    )
     rows = column(
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0"),
@@ -178,12 +203,17 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
     for entry in entries:
         emoji = _emoji(entry.family)
         in_stock = view.stock.get(entry.consumable_id, 0)
-        lines.append(f"<b>{emoji} {escape(entry.name)} · ×{in_stock}</b>")
-        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas (un.)")
+        lines.append(
+            f"{emoji} <b>{escape(entry.name)}</b> · <code>×{in_stock}</code>"
+        )
+        lines.append(
+            f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas (un.)</code>"
+        )
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
     text = _lines(
         "🧴 <b>Consumíveis</b>",
+        f"<i>{escape(SHOP_CONSUMABLES_TEXT)}</i>",
         crowns_line(view),
         _page_line(0, pages),
         *lines,
@@ -206,10 +236,10 @@ def render_shop_buy_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(flavor)}</i>" if flavor else None,
         f"— {escape(HEALING_BUY_LINE)}" if healing else None,
-        f"<b>📦 Quantidade</b> · {quantity}",
-        f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
-        f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        f"📦 <b>Quantidade</b> · <code>{quantity}</code>",
+        f"🏷️ <b>Preço</b> · <code>{number(entry.price)} Coroas (un.)</code>",
+        f"🪙 <b>Total</b> · <code>{number(entry.price * quantity)} Coroas</code>",
+        f"💼 <b>Possui</b> · <code>{number(view.crowns)} Coroas</code>",
         _notice(notice),
     )
     cid = consumable_id
@@ -227,14 +257,16 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
     lines = []
     buttons = []
     for offset, entry in enumerate(chunk):
-        lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
-        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
+        lines.append(f"{rarity} <b>{escape(entry.display_name)}</b>")
+        lines.append(
+            f"🪙 <b>Valor</b> · <code>{number(entry.price)} Coroas</code>"
+        )
         buttons.append(
-            button(f"{rarity} Comum · {entry.display_name}", f"shop:be:{start + offset}")
+            button(entry.display_name, f"shop:be:{start + offset}")
         )
     text = _lines(
         "⚔️ <b>Equipamentos</b>",
-        f"<i>{escape(EQUIPMENT_INTRO)}</i>",
+        f"<i>{escape(SHOP_EQUIPMENT_TEXT)}</i>",
         crowns_line(view),
         _page_line(page, pages),
         *lines,
@@ -284,7 +316,7 @@ def render_shop_equipment_detail(
 
 
 def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -> Screen:
-    """Consumíveis (por pilha) e equipamentos não equipados, a 25% do preço de referência."""
+    """Consumíveis e equipamentos não equipados que Sila aceita comprar."""
     consumable_lines = []
     consumable_buttons = []
     for entry in shop_consumables(SHOP_REGION):
@@ -293,8 +325,12 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
         if owned <= 0 or unit is None:
             continue
         emoji = _emoji(entry.family)
-        consumable_lines.append(f"<b>{emoji} {escape(entry.name)} · ×{owned}</b>")
-        consumable_lines.append(f"🪙 Valor · {number(unit)} Coroas (un.)")
+        consumable_lines.append(
+            f"{emoji} <b>{escape(entry.name)}</b> · <code>×{owned}</code>"
+        )
+        consumable_lines.append(
+            f"🪙 <b>Valor</b> · <code>{number(unit)} Coroas (un.)</code>"
+        )
         consumable_buttons.append(button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}"))
     items = view.sellable_equipment
     page, pages, start = page_bounds(len(items), page, SHOP_PAGE_SIZE)
@@ -303,14 +339,15 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
     equipment_buttons = []
     for item in chunk:
         rarity = rarity_emoji(item.rarity)
-        equipment_lines.append(f"<b>{rarity} {escape(item.name)}</b>")
-        equipment_lines.append(f"🪙 Valor · {number(item.price)} Coroas")
-        equipment_buttons.append(button(f"{rarity} {item.name}", f"shop:se:{item.item_id.hex}"))
+        equipment_lines.append(f"{rarity} <b>{escape(item.name)}</b>")
+        equipment_lines.append(
+            f"🪙 <b>Valor</b> · <code>{number(item.price)} Coroas</code>"
+        )
+        equipment_buttons.append(button(item.name, f"shop:se:{item.item_id.hex}"))
     empty = None if consumable_lines or equipment_lines else "Você não tem nada que Sila compre."
     text = _lines(
         "💰 <b>Vender</b>",
-        f"<i>{escape(SELL_INTRO)}</i>",
-        f"— {escape(SELL_LINE)}",
+        f"<i>{escape(SHOP_SELL_TEXT)}</i>",
         crowns_line(view),
         _page_line(page, pages),
         *consumable_lines,
@@ -337,10 +374,10 @@ def render_shop_sell_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(HEALING_SELL_FLAVOR)}</i>" if healing else None,
         f"— {escape(HEALING_SELL_LINE)}" if healing else None,
-        f"<b>📦 Quantidade</b> · {quantity}",
-        f"<b>🏷️ Preço</b> · {number(unit)} Coroas (un.)",
-        f"<b>🪙 Total</b> · {number(unit * quantity)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        f"📦 <b>Quantidade</b> · <code>{quantity}</code>",
+        f"🏷️ <b>Preço</b> · <code>{number(unit)} Coroas (un.)</code>",
+        f"🪙 <b>Total</b> · <code>{number(unit * quantity)} Coroas</code>",
+        f"💼 <b>Possui</b> · <code>{number(view.crowns)} Coroas</code>",
         _notice(notice),
     )
     cid = consumable_id
