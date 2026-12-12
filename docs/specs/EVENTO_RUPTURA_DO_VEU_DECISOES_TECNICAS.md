@@ -1,8 +1,39 @@
 # A Ruptura do Véu — decisões técnicas (lacunas da v1.3.0)
 
 Fonte: especificação final v1.3.0. Onde ela não define a regra, vale o comportamento existente
-mais próximo do repositório. Nada abaixo muda número canônico. Janela de decisão: 10 s para
-todas as lutas (decisão autoral posterior à v1.3.0; a spec cita 20 s).
+mais próximo do repositório. Nada abaixo muda número canônico. Janela de decisão: 30 s, ou
+antes se todos os presentes agirem (exceção autoral de 2026-12-11, abaixo; antes era 10 s por
+decisão autoral posterior à v1.3.0, e a spec cita 20 s).
+
+## Exceção autoral de 2026-12-11: nova batalha (spec `ASTERION_RUPTURA_DO_VEU_BATALHA_v0.1.0.md`)
+
+Substitui, só no Véu, a v1.3.0 §13, §14 e §17 (janela e entrada). Registrada em
+`SOURCE_AUTHORITY.md`. Decisões delegadas aos agentes na mesma data estão marcadas.
+
+- Rodada de 30 s (`DECISION_WINDOW`). Fechamento antecipado: ao registrar uma ação, se todos os
+  presentes que agem (Núcleo atual, sem saída voluntária, sem remoção, `acts_from_round` <= rodada)
+  já agiram, `decision_deadline = agora` e a rodada resolve na hora. Sem presentes agindo, não
+  fecha. Sair do Núcleo ou do Evento reavalia o fechamento.
+- Entrada: `enter_nucleus` abre a rodada (e grava as decisões da IA) se o Núcleo está ATIVA e não
+  há rodada não resolvida; o jogador age na rodada aberta (`acts_from_round` = rodada aberta, ou
+  a próxima se a janela já passou). Troca de Núcleo sem bloqueio (`SWITCH_BLOCKED_ROUNDS = 0`).
+  Quem abre a rodada entra entre os alvos; quem entra com a rodada já aberta não é alvo nela
+  (decisão delegada: preserva a semente determinística).
+- Sair do Núcleo (e trocar de Núcleo, e sair do Evento) apaga a ação da rodada aberta e devolve o
+  Consumível (decisão delegada: impede agir num Núcleo e trocar para outro na mesma janela).
+- Quem não age em 30 s perde a vez, sem ação automática; AFK 1/3, 2/3, 3/3 inalterado.
+- Consumíveis: seis famílias do Flagelo, só `COMBAT_PVE`, recarga CD2 (mesmo Núcleo), no máximo 3
+  por luta. Luta = desde a última derrota na ocorrência (decisão delegada: sair e entrar de
+  Núcleo não zera o limite). O gasto ocorre ao registrar; Cura/Barreira de Consumível não contam
+  como contribuição (`credited=False` no motor). `ck_veu_action_type` aceita `consumable` e
+  `ck_veu_round_window` aceita `opened_at <= deadline <= opened_at + 30 s` (migration
+  `20261211_0074`).
+- Reentrada após derrota (2 min): volta com HP cheio e estado limpo (`hp = None`,
+  `combat_state = {}`). Corrige falha existente (voltava com HP 0 e era ignorado pelo simulador).
+- Tela: quem está na luta vê sempre Atacar, Defender, Artes, Consumíveis, Participantes,
+  Atualizar (`veu:r:`, só leitura) e Núcleos; Consumíveis em `veu:c:<chave>:<rodada>:<item>`.
+- O helper de Consumível foi duplicado em `application/world_event_veu.py` (e não extraído de
+  `application/flagelos.py`) para não tocar o Flagelo; extrair num módulo comum é opcional.
 
 - Início: no horário da agenda (§3.3, sem lobby parado). Fim: prazo de 60 min marca FRACASSADO;
   CONCLUIDO/FRACASSADO são acertados e viram ENCERRADO no mesmo ciclo do scheduler.

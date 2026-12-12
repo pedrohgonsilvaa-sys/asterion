@@ -26,7 +26,7 @@ NOW = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)
 
 def test_reference_level_and_global_constants():
     assert EVENT_REFERENCE_LEVEL == 30
-    assert ev.DECISION_WINDOW == timedelta(seconds=10)
+    assert ev.DECISION_WINDOW == timedelta(seconds=30)
     assert ev.ENTRY_WINDOW == timedelta(minutes=15)
     assert ev.DEADLINE == timedelta(minutes=60)
     assert ev.REENTRY_DELAY == timedelta(minutes=2)
@@ -40,7 +40,7 @@ def test_decision_timer_is_an_event_override_not_a_global_one():
     assert GROUP_HUNT_TURN_TIMEOUT_SECONDS == 180
     assert arena.TURN_TTL == timedelta(seconds=90)
     assert guild_battle.TURN_TTL == timedelta(seconds=60)
-    assert ev.decision_deadline(NOW) == NOW + timedelta(seconds=10)
+    assert ev.decision_deadline(NOW) == NOW + timedelta(seconds=30)
 
 
 def test_six_global_event_states_and_transitions():
@@ -291,12 +291,27 @@ def test_a_valid_action_resets_afk():
 
 
 def test_first_action_round_for_entry_and_switch():
-    # Sem rodada aberta, a primeira entrada age já na próxima; com rodada aberta espera.
+    # Exceção autoral 2026-12-11: sem rodada aberta age na próxima; com rodada aberta, nela.
     assert ev.first_action_round(None, 1, switching=False) == 1
-    assert ev.first_action_round(4, 5, switching=False) == 5
-    # Trocar de Núcleo: mais uma rodada observando (§14.2).
-    assert ev.first_action_round(None, 6, switching=True) == 7
-    assert ev.first_action_round(6, 7, switching=True) == 8
+    assert ev.first_action_round(4, 5, switching=False) == 4
+    # Trocar de Núcleo não bloqueia nenhuma rodada.
+    assert ev.SWITCH_BLOCKED_ROUNDS == 0
+    assert ev.SWITCH_ALLOWS_IMMEDIATE_ACTION is True
+    assert ev.first_action_round(None, 6, switching=True) == 6
+    assert ev.first_action_round(6, 7, switching=True) == 6
+
+
+def test_round_can_close_early_only_when_someone_acts_and_all_acted():
+    a, b = UUID(int=1), UUID(int=2)
+    assert not ev.round_can_close_early([], [])
+    assert not ev.round_can_close_early([], [a])
+    assert not ev.round_can_close_early([a, b], [a])
+    assert ev.round_can_close_early([a, b], [b, a])
+    assert ev.round_can_close_early([a], [a, b])
+
+
+def test_consumable_limit_per_fight_is_three():
+    assert ev.CONSUMABLE_LIMIT_PER_FIGHT == 3
 
 
 def test_significant_action_counts_only_real_impact():

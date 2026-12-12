@@ -3966,7 +3966,7 @@ class VeuEventRound(Base):
         CheckConstraint(_in_list("state", VeuRoundState), name="ck_veu_round_state"),
         CheckConstraint("round_number >= 1", name="ck_veu_round_number"),
         CheckConstraint(
-            "decision_deadline = opened_at + interval "
+            "decision_deadline >= opened_at AND decision_deadline <= opened_at + interval "
             f"'{int(VEU_DECISION_WINDOW.total_seconds())} seconds'",
             name="ck_veu_round_window",
         ),
@@ -4021,7 +4021,9 @@ class VeuEventAction(Base):
             name="fk_veu_action_participant",
             ondelete="CASCADE",
         ),
-        CheckConstraint("action_type IN ('attack','defend','art')", name="ck_veu_action_type"),
+        CheckConstraint(
+            "action_type IN ('attack','defend','art','consumable')", name="ck_veu_action_type"
+        ),
         CheckConstraint(
             "(action_type = 'art' AND art_slot IS NOT NULL AND art_slot BETWEEN 1 AND 3) "
             "OR (action_type <> 'art' AND art_slot IS NULL)",
