@@ -217,8 +217,10 @@ Esse número é capacidade do encontro, não multiplicador de poder.
 Cada oportunidade de ação usa:
 
 ```text
-TURN_SECONDS = 10
+TURN_SECONDS = 30
 ```
+
+Nota (decisão do autor, 2026-12-11): a rodada passa a 30 segundos, ou antes se todos os presentes agirem. Quem entra no meio da rodada age nela; quem não age a tempo perde a vez.
 
 Fluxo:
 
