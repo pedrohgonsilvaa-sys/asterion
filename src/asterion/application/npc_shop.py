@@ -238,12 +238,14 @@ class NpcShopService:
                     )
                 )
             return ShopView(
-                character.crowns,
-                at_shop,
-                owned,
-                tuple(sellable),
-                stock,
-                daily_cycle(moment),
+                crowns=character.crowns,
+                at_shop=at_shop,
+                owned_consumables=owned,
+                sellable_equipment=tuple(sellable),
+                stock=stock,
+                equipment_day=daily_cycle(moment),
+                inventory_used=await inventory_slots(session, character.id),
+                inventory_capacity=await inventory_capacity(session, character.id),
             )
 
     # ------------------------------------------------------------------ comprar
