@@ -407,7 +407,8 @@ def profession_router(
                 query.from_user.id, RECIPE_DEFINITIONS[recipe_index].recipe_id
             )
             if preview is None:
-                raise CraftingRejected()
+                await query.answer(STALE, show_alert=True)
+                return
             result = await crafting.commit(query.from_user.id, preview.receipt_id)
         except CraftingRejected as exc:
             await query.answer(craft_block_reason(getattr(exc, "code", None)), show_alert=True)
