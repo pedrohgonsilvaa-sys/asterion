@@ -40,7 +40,7 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
         ConsumableFamily.DISPELLER,
         ConsumableFamily.WARDING,
     }
-    assert len(CONSUMABLE_CATALOG) == 24
+    assert len(CONSUMABLE_CATALOG) == 26
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)
@@ -169,6 +169,12 @@ def test_catalog_names_real_grades_regions_and_targets():
             4,
             "Várzeas Carmesins",
             ConsumableTarget.SELF,
+        ),
+        "consumable.heal.altos.v": (
+            "Poção de Cura da Cinza", 5, "Altos Cinéreos", ConsumableTarget.SELF
+        ),
+        "consumable.heal.confins.vi": (
+            "Poção de Cura do Limiar", 6, "Confins do Véu", ConsumableTarget.SELF
         ),
     }
     assert set(expected) == set(CONSUMABLE_CATALOG)

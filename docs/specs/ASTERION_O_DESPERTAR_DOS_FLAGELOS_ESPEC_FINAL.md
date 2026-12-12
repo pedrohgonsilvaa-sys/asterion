@@ -312,8 +312,8 @@ Não criar classe mecânica de armadura. Veste/Leve/Média/Pesada não é
 categoria global.
 
 Armas: - Principal: espada, 1H, melee; - Secundária: adaga, 1H, melee; -
-2H: - TDO: maça; - VDE: espada; - Nareth: arco; - Várzeas: maça; -
-Altos: maça; - Confins: arco.
+2H: - TDO: martelo; - VDE: espada; - Nareth: arco; - Várzeas: martelo; -
+Altos: martelo; - Confins: arco.
 
 Usar metadata canônica de `form`, `handedness`, slot e tags; não inferir
 compatibilidade pelo nome.
@@ -326,7 +326,7 @@ compatibilidade pelo nome.
 
 1.  Lâmina da Última Brasa --- Principal --- Épico
 2.  Guarda da Fuligem Presa --- Secundária --- Raro
-3.  Maça do Entulho Morto --- 2H --- Lendário
+3.  Martelo do Entulho Morto --- 2H --- Lendário
 4.  Elmo da Cinza Baixa --- Cabeça --- Raro
 5.  Couraça do Poente Queimado --- Torso --- Épico
 6.  Luvas do Último Fôlego --- Mãos --- Raro
@@ -362,7 +362,7 @@ compatibilidade pelo nome.
 
 28. Lâmina da Salmoura Coagulada --- Principal --- Épico
 29. Guarda da Válvula Rubra --- Secundária --- Raro
-30. Maça da Matriz Sobrecarga --- 2H --- Lendário
+30. Martelo da Matriz Sobrecarga --- 2H --- Lendário
 31. Elmo da Pressão Carmesim --- Cabeça --- Raro
 32. Couraça do Fluxo Contido --- Torso --- Épico
 33. Luvas do Soro Corrosivo --- Mãos --- Raro
@@ -374,7 +374,7 @@ compatibilidade pelo nome.
 
 37. Lâmina do Contrapeso Invertido --- Principal --- Épico
 38. Guarda da Escora Profunda --- Secundária --- Raro
-39. Maça do Peso Suspenso --- 2H --- Lendário
+39. Martelo do Peso Suspenso --- 2H --- Lendário
 40. Elmo da Carga Distribuída --- Cabeça --- Raro
 41. Couraça da Sustentação Final --- Torso --- Épico
 42. Luvas do Cabo Tensionado --- Mãos --- Raro

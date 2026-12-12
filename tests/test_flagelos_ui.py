@@ -194,14 +194,13 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:art1:7",
         "flg:a:art2:7",
         "flg:a:con:7",
-        "flg:fight",
         "flg:leave",
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
         CombatScreen(uuid4(), "x", 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:fight", "flg:leave"]
+    assert _callbacks(acted) == ["flg:leave"]
 
 
 def test_notice_texts_follow_the_specification():

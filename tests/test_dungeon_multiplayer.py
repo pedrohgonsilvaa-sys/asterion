@@ -848,3 +848,6 @@ async def test_member_who_entered_without_vigor_gets_half_xp_and_crowns(database
         full_xp = (await component(full_id, "xp")).quantity
         half_xp = (await component(penalized_id, "xp")).quantity
         assert half_xp == (full_xp + 1) // 2
+        # D-PEND-10: o item garantido da masmorra ignora o Vigor.
+        assert await component(full_id, "equipment") is not None
+        assert await component(penalized_id, "equipment") is not None

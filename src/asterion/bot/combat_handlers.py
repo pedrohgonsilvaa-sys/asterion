@@ -290,6 +290,7 @@ def combat_router(
         except (KeyError, ValueError, TypeError):
             await query.answer()
             return
+        road_matched = False
         if road is not None and data.action.startswith(("a", "defend")):
             # Arte/Defender em recarga: o botão continua visível, mas o clique só avisa.
             current = await road.resume(query.from_user.id)
@@ -299,16 +300,18 @@ def combat_router(
                 and current.combat is not None
                 and current.activity_id == activity_id
             ):
+                road_matched = True
                 notice = art_cooldown_notice(current.combat, data.action)
                 if notice is not None:
                     await query.answer(notice, show_alert=True)
                     return
-        if road is None and data.action.startswith(("a", "defend")):
-            # Prólogo: mesma regra do Desbravar; o botão em recarga só avisa no clique.
+        if not road_matched and data.action.startswith(("a", "defend")):
+            # Prólogo, Provação e Crônica: mesma regra do Desbravar; o botão em recarga
+            # só avisa no clique.
             current_prologue = await service.resume(query.from_user.id)
             if (
                 current_prologue is not None
-                and current_prologue.context == "prologue"
+                and current_prologue.context in {"prologue", "class_trial", "chronicle"}
                 and current_prologue.activity_id == activity_id
             ):
                 notice = art_cooldown_notice(current_prologue.combat, data.action)

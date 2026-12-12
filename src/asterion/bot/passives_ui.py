@@ -36,12 +36,51 @@ CLASS_LABELS = {
 }
 
 
+# Texto narrativo das passivas raciais (decisão 2026-12-10). Os números são os de
+# ``creation_catalog.json``. Hemário e Velado vêm da spec v0.2.0 §4.2/4.3 (aprovados);
+# os outros três são TEXTO PROVISÓRIO DO NARRATIVE-DESIGNER, a revisar.
+RACE_PASSIVE_NARRATIVE = {
+    "hemario": (
+        "O sangue Hemário desperta quando o corpo se aproxima do fim. Ferido, você arranca "
+        "vida de cada golpe com mais avidez. Com 40% de HP ou menos, o Vampirismo recebe "
+        "+12%, limitado a 3% do seu HP Máximo por ação."
+    ),
+    "velado": (
+        "O Véu ainda ecoa em quem nasceu do lado de lá. O que te fortalece demora a se "
+        "apagar, e o que tenta te enfraquecer custa a se firmar. Buffs elegíveis com 2 "
+        "turnos ou mais duram mais em você, e Debuffs elegíveis têm mais dificuldade de "
+        "se fixar."
+    ),
+    # texto provisório do narrative-designer
+    "remanescente": (
+        "Quem sobreviveu às rupturas aprendeu a ceder sem quebrar. Seu corpo se ajusta ao "
+        "que a estrada pede: +1,5% de HP Máximo, ATQ, DEF e AGI. PER, Crítico, Esquiva e "
+        "Bloqueio ficam como estão."
+    ),
+    # texto provisório do narrative-designer
+    "cinereo": (
+        "O vento e a cinza ensinaram o seu povo a esperar o golpe de pé. Ao Defender, você "
+        "absorve mais do impacto: a redução de dano vai de 45% para 52%, e de 30% para 37% "
+        "durante a Ruptura Final."
+    ),
+    # texto provisório do narrative-designer
+    "alvorano": (
+        "A luz chega primeiro aos Alvoranos, e eles chegam logo depois. Você se move antes "
+        "do perigo: +5% de AGI, e Debuffs Numéricos removíveis perdem 12% de magnitude. "
+        "A duração dos efeitos não muda."
+    ),
+}
+
+
 def _race_section(race: str | None) -> str | None:
     content = RACE_CONTENT.get(race or "")
     if content is None:
         return None
     passive = content["passive"]
     heading = f"{passive['emoji']} <b>{escape(passive['name'])} · {escape(content['name'])}</b>"
+    narrative = RACE_PASSIVE_NARRATIVE.get(race or "")
+    if narrative is not None:
+        return blocks(heading, f"<i>{escape(narrative)}</i>")
     return blocks(heading, _format_markup(passive["description"]))
 
 

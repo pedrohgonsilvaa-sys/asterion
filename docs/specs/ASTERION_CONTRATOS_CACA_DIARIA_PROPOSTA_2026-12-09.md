@@ -50,7 +50,7 @@ Respostas do autor (2026-12-09):
 ### 2.4 Recompensa
 - Paga **na conclusão**, uma única vez, mesmo com cliques repetidos ou concorrência.
 - Só **XP e Coroas**, sem Material (ver 1, item 9).
-- Valores por contrato (3 criaturas), por região. Reaproveitam os valores de XP e Coroas que a v1.0.0 já fixou para o contrato de Caça de cada região (`domain/contracts_config.py`, `REWARD_PROFILES["REWARD_Rn_CACA"]`), sem número novo:
+- Valores por contrato (3 criaturas), por região. Reaproveitam os valores de XP e Coroas que a v1.0.0 já fixou para o contrato de Caça de cada região (`domain/contracts_config.py`, `REWARD_PROFILES["REWARD_Rn_CACA"]`), com o ajuste de XP de R1 a R3 decidido na Q8 (2026-12-10):
 
 | Região | XP | Coroas |
 |---|---|---|
@@ -114,22 +114,22 @@ Valem depois que os números (seção 3, item 1) forem fechados e aprovados.
 
 | # | Tema | Decisão |
 |---|---|---|
-| Q1 | XP e Coroas | Permanecem iguais aos da Caça da v1.0.0 por região (`src/asterion/domain/contracts_config.py`, `REWARD_PROFILES`) até a revisão econômica do systems-designer. |
+| Q1 | XP e Coroas | Valores da Caça da v1.0.0 por região como base, ajustados pela Q8 (XP de R1 a R3). Coroas inalteradas. Fonte: `src/asterion/domain/contracts_config.py`, `REWARD_PROFILES`. |
 | Q2 | Contratos ativos | Sem limite extra de contratos ativos além dos 3 aceites por dia. |
 | Q3 | Material | Não entra no diário. Pode voltar só em contratos temáticos futuros, decidido caso a caso. |
 | Q4 | Contrato não concluído | Contrato aceito e não concluído ocupa uma vaga do dia até o corte das 06h (como o código já faz). |
 | Q5 | Abandono | Abandonar libera a vaga do dia. Contrato concluído continua contando. Abandono não tem penalidade. |
 | Q6 | Vários contratos | Um abate avança todos os contratos aceitos da mesma região (como o código já faz). |
 | Q7 | Alvo da Caça | O contrato de Caça aceita qualquer criatura da região no lançamento. Tipo definido pode entrar depois como variante temática. |
-| Q8 | Base de referência | **Em aberto.** Falta a base de referência por região para validar a faixa de 20–30%. Aguarda o autor. |
+| Q8 | Base de referência | **Decidido por delegação do autor aos agentes (2026-12-10).** Base: `level_xp` e `crowns_per_level` no nível mínimo da faixa (`docs/CONTRATOS_REGIONAIS_CONFLITOS.md`). XP da Caça de R1, R2 e R3 sobe de 19, 49 e 82 para **24, 54 e 84** (20% cada). Coroas e R4 a R6 não mudam. Dentro da faixa 20–30%. Revisão do `game-director`: aceita. |
 
 ## Lacunas para o autor
 
-1. **Q8:** qual é a base de referência de ganho por região para validar a faixa de 20–30%? Sem ela, a revisão econômica do systems-designer não fecha.
+Nenhuma aberta nesta proposta. A revisão econômica do `systems-designer` fica registrada como acompanhamento (ver nota de risco: o teto de 3 contratos por dia altera o total diário, não só o percentual por contrato).
 
 ## Critérios de aceite (decisões de 2026-12-10)
 
-1. Os valores de XP e Coroas por região continuam iguais a `REWARD_PROFILES` da Caça da v1.0.0 (Q1).
+1. XP e Coroas por região seguem `REWARD_PROFILES`: XP de R1, R2 e R3 em 24, 54 e 84; Coroas e R4 a R6 inalterados (Q1 e Q8).
 2. Não existe limite de contratos ativos além de `DAILY_ACCEPT_LIMIT = 3` aceites por dia (Q2).
 3. Nenhum contrato do diário paga Material (Q3).
 4. Contrato aceito e não concluído continua ocupando a vaga do dia até o corte das 06h (Q4).

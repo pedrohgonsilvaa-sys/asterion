@@ -19,6 +19,7 @@ from asterion.domain.equipment import (
     parse_equipment_slot,
 )
 from asterion.domain.equipment_modifications import reroll_candidates
+from asterion.domain.equipment_special import special_label
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationError,
     EquipmentStatContribution,
@@ -81,6 +82,7 @@ class EquipmentItemView:
     region_label: str | None = None
     special_abilities: tuple[dict, ...] = ()
     template_id: str | None = None
+    special_line: str | None = None  # marcador "Especial" + efeito; None em Lendário comum
 
     @property
     def equipped(self) -> bool:
@@ -393,6 +395,7 @@ class EquipmentViewService:
             template_id=(
                 payload["template_id"] if isinstance(payload.get("template_id"), str) else None
             ),
+            special_line=special_label(payload),
         )
 
     def _validate_configuration(self, items: dict[EquipmentSlot, EquipmentItemView]) -> None:

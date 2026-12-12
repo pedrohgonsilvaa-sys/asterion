@@ -1,495 +1,497 @@
-# ASTERION — Recursos de Classe e Menu Passivas — v0.2.0 PARA APROVAÇÃO
+﻿> **Nota (2026-12-11):** os valores de Coroas do Legado (10.000 e 5.000) abaixo são antigos. Valem 0 / 125 / 250 / 500 / 1.000 e remoção de Marca 500, conforme Escala FINAL §4.4 e SOURCE_AUTHORITY (Sincronização 2026-12-05).
 
-Status: **AGUARDA APROVAÇÃO DO AUTOR**. Substitui a v0.1.0 PROPOSTA.
-Data: 2026-12-04. Decisões: autor escolheu a Opção A e delegou os valores.
+# ASTERION â€” Recursos de Classe e Menu Passivas â€” v0.2.0 PARA APROVAÃ‡ÃƒO
+
+Status: **AGUARDA APROVAÃ‡ÃƒO DO AUTOR**. Substitui a v0.1.0 PROPOSTA.
+Data: 2026-12-04. DecisÃµes: autor escolheu a OpÃ§Ã£o A e delegou os valores.
 
 ---
 
 ## Resumo do que muda
 
 1. **Errante ganha recurso de classe: Brecha.** Todas as 6 classes passam a ter um recurso gerado e consumido.
-2. **"Trama Encadeada" passa a se chamar "Urdidura"** na tela (só a cadeia da Provação do Tecelão).
-3. **Novo menu "📜 Passivas"** na tela Personagem: passiva de Raça, Recurso de Classe e passiva do Caminho.
+2. **"Trama Encadeada" passa a se chamar "Urdidura"** na tela (sÃ³ a cadeia da ProvaÃ§Ã£o do TecelÃ£o).
+3. **Novo menu "ðŸ“œ Passivas"** na tela Personagem: passiva de RaÃ§a, Recurso de Classe e passiva do Caminho.
 
 ---
 
-## Parte 1 — Brecha (recurso do Errante)
+## Parte 1 â€” Brecha (recurso do Errante)
 
-**Override do GDD:** o GDD v1.6.0 §56.3 diz que o Oportunismo "não é recurso" e o §56.8 diz "Errante não tem contador". Ao aprovar este documento, o autor autoriza registrar em `SOURCE_AUTHORITY.md` que esses dois trechos foram superados por esta spec.
+**Override do GDD:** o GDD v1.6.0 Â§56.3 diz que o Oportunismo "nÃ£o Ã© recurso" e o Â§56.8 diz "Errante nÃ£o tem contador". Ao aprovar este documento, o autor autoriza registrar em `SOURCE_AUTHORITY.md` que esses dois trechos foram superados por esta spec.
 
 **Ideia:** o Errante abre uma ferida (DoT ou Debuff) e depois golpeia a abertura.
 
 | Regra | Valor decidido |
 |---|---|
-| Onde fica | Marca interna no alvo (não é Buff/Debuff) |
-| Gera | Arte do Errante (Classe ou Caminho) que aplica com sucesso DoT ou Debuff normal a um inimigo. Gera depois da resolução. AoE: só no alvo primário |
-| Não gera | Ataque Básico, Defender, Consumível |
-| Consome | Próxima Arte de Dano Direto do Errante contra o alvo marcado. Consome no commit; errar não devolve |
-| Bônus base (sem Caminho) | **+10% de potência** |
+| Onde fica | Marca interna no alvo (nÃ£o Ã© Buff/Debuff) |
+| Gera | Arte do Errante (Classe ou Caminho) que aplica com sucesso DoT ou Debuff normal a um inimigo. Gera depois da resoluÃ§Ã£o. AoE: sÃ³ no alvo primÃ¡rio |
+| NÃ£o gera | Ataque BÃ¡sico, Defender, ConsumÃ­vel |
+| Consome | PrÃ³xima Arte de Dano Direto do Errante contra o alvo marcado. Consome no commit; errar nÃ£o devolve |
+| BÃ´nus base (sem Caminho) | **+10% de potÃªncia** |
 | Carrasco | **+15%** |
 | Sabotador | **+6%** |
-| Duração | **2T**, contados nas oportunidades do Errante |
+| DuraÃ§Ã£o | **2T**, contados nas oportunidades do Errante |
 | Alvos ao mesmo tempo | **1**. Gerar Brecha em outro alvo apaga a anterior |
-| Acúmulo | Máximo 1 Brecha por alvo, sem stacks. Gerar de novo no mesmo alvo renova para 2T |
-| Com Sentença (+8%, Carrasco) | **Acumula** |
-| Com Marca da Morte (+12%, Carrasco) | **Não acumula.** Arte que já recebe Marca da Morte não consome a Brecha; ela fica guardada |
-| Oportunismo | **Não muda** (+8%, +10% com Oportunismo Ampliado). A Brecha não conta como efeito negativo para o Oportunismo |
-| Interferência (Sabotador) | Não estende a Brecha |
-| Colapso Preparado | A Brecha não conta como efeito negativo |
-| Purificação / Dispel / Antídoto | Não removem a Brecha |
+| AcÃºmulo | MÃ¡ximo 1 Brecha por alvo, sem stacks. Gerar de novo no mesmo alvo renova para 2T |
+| Com SentenÃ§a (+8%, Carrasco) | **Acumula** |
+| Com Marca da Morte (+12%, Carrasco) | **NÃ£o acumula.** Arte que jÃ¡ recebe Marca da Morte nÃ£o consome a Brecha; ela fica guardada |
+| Oportunismo | **NÃ£o muda** (+8%, +10% com Oportunismo Ampliado). A Brecha nÃ£o conta como efeito negativo para o Oportunismo |
+| InterferÃªncia (Sabotador) | NÃ£o estende a Brecha |
+| Colapso Preparado | A Brecha nÃ£o conta como efeito negativo |
+| PurificaÃ§Ã£o / Dispel / AntÃ­doto | NÃ£o removem a Brecha |
 | Fim do combate | Limpa a Brecha |
-| Talento de duração | **Nenhum por enquanto.** Nenhum talento atual muda |
-| HUD | `🔪 1 (T)` no cartão do inimigo (padrão compacto, ver 4.4) |
+| Talento de duraÃ§Ã£o | **Nenhum por enquanto.** Nenhum talento atual muda |
+| HUD | `ðŸ”ª 1 (T)` no cartÃ£o do inimigo (padrÃ£o compacto, ver 4.4) |
 
-**Por que esses valores:** são os mesmos do padrão já usado no jogo. A Trama do Tecelão dá +10% base, +15% no Caminho principal e +6% no outro, e todos os recursos duram 2T. Bloquear o acúmulo com a Marca da Morte evita que o Carrasco some +15% +12% +8% numa só Arte.
-
----
-
-## Parte 2 — Urdidura
-
-- A cadeia da Provação do Tecelão aparece como **"Urdidura"** na tela.
-- O recurso de combate do Tecelão continua se chamando **Trama**.
-- A chave interna `trama_encadeada` não muda. Não precisa de migration e os dados salvos continuam válidos.
-- Textos a trocar: `src/asterion/bot/character_progression_ui.py:429` e `src/asterion/bot/combat_ui.py:1071`, além dos testes que verificam esses textos.
+**Por que esses valores:** sÃ£o os mesmos do padrÃ£o jÃ¡ usado no jogo. A Trama do TecelÃ£o dÃ¡ +10% base, +15% no Caminho principal e +6% no outro, e todos os recursos duram 2T. Bloquear o acÃºmulo com a Marca da Morte evita que o Carrasco some +15% +12% +8% numa sÃ³ Arte.
 
 ---
 
-## Parte 3 — Menu "📜 Passivas"
+## Parte 2 â€” Urdidura
 
-- Botão `📜 Passivas` na tela Personagem. `⬅️ Voltar` volta para Personagem. Só leitura.
+- A cadeia da ProvaÃ§Ã£o do TecelÃ£o aparece como **"Urdidura"** na tela.
+- O recurso de combate do TecelÃ£o continua se chamando **Trama**.
+- A chave interna `trama_encadeada` nÃ£o muda. NÃ£o precisa de migration e os dados salvos continuam vÃ¡lidos.
+- Textos a trocar: `src/asterion/bot/character_progression_ui.py:429` e `src/asterion/bot/combat_ui.py:1071`, alÃ©m dos testes que verificam esses textos.
 
-**Seção 1 — Raça:** nome e efeito da passiva, lidos de `creation_catalog.json` (Adaptabilidade, Eco do Véu, Tenacidade Cinérea, Fome Hemária, Primeiro Clarão).
+---
 
-**Seção 2 — Recurso de Classe:** O que é · Como gera · Como consome · Duração · Bônus do Caminho atual.
+## Parte 3 â€” Menu "ðŸ“œ Passivas"
+
+- BotÃ£o `ðŸ“œ Passivas` na tela Personagem. `â¬…ï¸ Voltar` volta para Personagem. SÃ³ leitura.
+
+**SeÃ§Ã£o 1 â€” RaÃ§a:** nome e efeito da passiva, lidos de `creation_catalog.json` (Adaptabilidade, Eco do VÃ©u, Tenacidade CinÃ©rea, Fome HemÃ¡ria, Primeiro ClarÃ£o).
+
+**SeÃ§Ã£o 2 â€” Recurso de Classe:** O que Ã© Â· Como gera Â· Como consome Â· DuraÃ§Ã£o Â· BÃ´nus do Caminho atual.
 
 | Classe | Recurso | Resumo |
 |---|---|---|
-| Sentinela | Retaliação | Gera ao Defender reduzindo Dano Direto. Consome no próximo Ataque Básico ou Arte de Dano Direto. 1T |
+| Sentinela | RetaliaÃ§Ã£o | Gera ao Defender reduzindo Dano Direto. Consome no prÃ³ximo Ataque BÃ¡sico ou Arte de Dano Direto. 1T |
 | Vigia | Mira | Fica no alvo; gera quando o Dano Direto acerta. Aumenta PER/CRIT. 2T |
-| Tecelão | Trama | Gera com Arte de dano ou Cura/Barreira. Consome na próxima Arte diferente da que gerou: +10%. 2T |
-| Oráculo | Presságio | Ofensivo: gera ao aplicar DoT/Debuff, consome no próximo dano naquele alvo. Defensivo: gera com Barreira/Buff, consome na próxima Cura/Barreira. +12%. 2T |
-| Luminar | Fulgor / Julgamento | Dano gera Fulgor, que a próxima Cura/Barreira consome. Suporte gera Julgamento, que o próximo dano consome. 2T |
+| TecelÃ£o | Trama | Gera com Arte de dano ou Cura/Barreira. Consome na prÃ³xima Arte diferente da que gerou: +10%. 2T |
+| OrÃ¡culo | PressÃ¡gio | Ofensivo: gera ao aplicar DoT/Debuff, consome no prÃ³ximo dano naquele alvo. Defensivo: gera com Barreira/Buff, consome na prÃ³xima Cura/Barreira. +12%. 2T |
+| Luminar | Fulgor / Julgamento | Dano gera Fulgor, que a prÃ³xima Cura/Barreira consome. Suporte gera Julgamento, que o prÃ³ximo dano consome. 2T |
 | Errante | Brecha | Ver Parte 1 |
 
-Os números da tela vêm das constantes do código, nunca de texto digitado à mão.
+Os nÃºmeros da tela vÃªm das constantes do cÃ³digo, nunca de texto digitado Ã  mÃ£o.
 
-**Seção 3 — Caminho:** nome e passiva do Caminho atual, lidos de `paths.py`. Sem Caminho: aviso do nível em que ele é liberado.
+**SeÃ§Ã£o 3 â€” Caminho:** nome e passiva do Caminho atual, lidos de `paths.py`. Sem Caminho: aviso do nÃ­vel em que ele Ã© liberado.
 
-**Linha das Artes:** a frase "✨ Trama Encadeada · prepara ou consome a janela" sai. No lugar, cada Arte que gera ou consome recurso mostra uma linha clara (exemplo: "Gera Trama, ou consome uma Trama ativa: +10%").
+**Linha das Artes:** a frase "âœ¨ Trama Encadeada Â· prepara ou consome a janela" sai. No lugar, cada Arte que gera ou consome recurso mostra uma linha clara (exemplo: "Gera Trama, ou consome uma Trama ativa: +10%").
 
-**Textos finais:** o narrative-designer escreve 3 variantes depois da aprovação.
+**Textos finais:** o narrative-designer escreve 3 variantes depois da aprovaÃ§Ã£o.
 
 ---
 
-## Parte 4 — Telas (aprovadas pelo autor em 2026-12-04, salvo a 4.5)
+## Parte 4 â€” Telas (aprovadas pelo autor em 2026-12-04, salvo a 4.5)
 
-Segue o `docs/auditoria_visual/GUIA_DE_ESTILO.md` e os moldes aprovados da Fase C1 (Artes §5.2 e Talentos §6.2).
+Segue o `docs/auditoria_visual/GUIA_DE_ESTILO.md` e os moldes aprovados da Fase C1 (Artes Â§5.2 e Talentos Â§6.2).
 
 ### 4.0 Regra de ordem das linhas (vale para todo o jogo)
 
-Em toda tela de detalhe de **Arte, Talento ou Passiva**, as linhas de informação seguem esta ordem:
+Em toda tela de detalhe de **Arte, Talento ou Passiva**, as linhas de informaÃ§Ã£o seguem esta ordem:
 
-1. **Dano ou Bônus** (`⚔️ Dano`, `⚔️ Bônus`, `⚔️ Efeito` quando o efeito é o número principal)
-2. **Duração** (`⏳ Duração`)
-3. **O restante** (Gera, Consome, Alvo, Recarga, Categoria, Requisito, Status…)
+1. **Dano ou BÃ´nus** (`âš”ï¸ Dano`, `âš”ï¸ BÃ´nus`, `âš”ï¸ Efeito` quando o efeito Ã© o nÃºmero principal)
+2. **DuraÃ§Ã£o** (`â³ DuraÃ§Ã£o`)
+3. **O restante** (Gera, Consome, Alvo, Recarga, Categoria, Requisito, Statusâ€¦)
 
-Linha que não existe na tela é pulada; a ordem das outras não muda. O programmer aplica a mesma ordem nas telas de Artes e Talentos já aprovadas na Fase C1.
+Linha que nÃ£o existe na tela Ã© pulada; a ordem das outras nÃ£o muda. O programmer aplica a mesma ordem nas telas de Artes e Talentos jÃ¡ aprovadas na Fase C1.
 
-### 4.1 Personagem — botões
+### 4.1 Personagem â€” botÃµes
 
-Ordem fixa, em pares. `🏛️ Legado` passa a aparecer **sempre** (hoje só aparece no Nv.60 ou com Legado; `legacy_applies` deixa de esconder o botão).
+Ordem fixa, em pares. `ðŸ›ï¸ Legado` passa a aparecer **sempre** (hoje sÃ³ aparece no Nv.60 ou com Legado; `legacy_applies` deixa de esconder o botÃ£o).
 
 ```
-[⚔️ Equipamentos]  [💼 Inventário]
-[🧿 Artes]         [🌳 Talentos]
-[🏛️ Legado]        [🗂️ Doutrinas]
-[📜 Passivas]      [🎨 Cosméticos]
-[📖 História]      [🏆 Feitos]
-[🏠 Menu Principal]
+[âš”ï¸ Equipamentos]  [ðŸ’¼ InventÃ¡rio]
+[ðŸ§¿ Artes]         [ðŸŒ³ Talentos]
+[ðŸ›ï¸ Legado]        [ðŸ—‚ï¸ Doutrinas]
+[ðŸ“œ Passivas]      [ðŸŽ¨ CosmÃ©ticos]
+[ðŸ“– HistÃ³ria]      [ðŸ† Feitos]
+[ðŸ  Menu Principal]
 ```
 
-### 4.2 Passivas — Errante Carrasco, Hemário
+### 4.2 Passivas â€” Errante Carrasco, HemÃ¡rio
 
 ```
 [asset: personagem]
 
-📜 **Passivas**
+ðŸ“œ **Passivas**
 
-*Tudo o que age em você sem precisar de um comando: o sangue da sua raça, o instinto da sua classe e a marca do seu Caminho.*
+*Tudo o que age em vocÃª sem precisar de um comando: o sangue da sua raÃ§a, o instinto da sua classe e a marca do seu Caminho.*
 
-🦇 **Fome Hemária · Hemário**
+ðŸ¦‡ **Fome HemÃ¡ria Â· HemÃ¡rio**
 
-*O sangue Hemário desperta quando o corpo se aproxima do fim. Ferido, você arranca vida de cada golpe com mais avidez. Com 40% de HP ou menos, o Vampirismo recebe +12%, limitado a 3% do seu HP Máximo por ação.*
+*O sangue HemÃ¡rio desperta quando o corpo se aproxima do fim. Ferido, vocÃª arranca vida de cada golpe com mais avidez. Com 40% de HP ou menos, o Vampirismo recebe +12%, limitado a 3% do seu HP MÃ¡ximo por aÃ§Ã£o.*
 
-🔪 **Brecha · Errante**
+ðŸ”ª **Brecha Â· Errante**
 
-*O Errante não luta de frente: ele abre feridas e espera o momento certo. Quando uma Arte sua aplica Veneno, Sangramento ou um Debuff, o inimigo fica com uma Brecha. A próxima Arte de Dano Direto contra ele atravessa essa abertura e causa mais dano. Só um inimigo pode estar marcado por vez.*
+*O Errante nÃ£o luta de frente: ele abre feridas e espera o momento certo. Quando uma Arte sua aplica Veneno, Sangramento ou um Debuff, o inimigo fica com uma Brecha. A prÃ³xima Arte de Dano Direto contra ele atravessa essa abertura e causa mais dano. SÃ³ um inimigo pode estar marcado por vez.*
 
-⚔️ **Bônus** · `+15% (Carrasco)`
-⏳ **Duração** · `2 Turnos`
-✨ **Gera** · `Arte com DoT ou Debuff`
-💥 **Consome** · `Arte de Dano Direto`
-🎯 **Alvo** · `1 Inimigo`
-🗡️ **Oportunismo** · `+8% em alvo com DoT/Debuff`
+âš”ï¸ **BÃ´nus** Â· `+15% (Carrasco)`
+â³ **DuraÃ§Ã£o** Â· `2 Turnos`
+âœ¨ **Gera** Â· `Arte com DoT ou Debuff`
+ðŸ’¥ **Consome** Â· `Arte de Dano Direto`
+ðŸŽ¯ **Alvo** Â· `1 Inimigo`
+ðŸ—¡ï¸ **Oportunismo** Â· `+8% em alvo com DoT/Debuff`
 
-☠️ **Sentença · Carrasco**
+â˜ ï¸ **SentenÃ§a Â· Carrasco**
 
-*O Carrasco reconhece quando a presa já não tem para onde fugir. Contra um inimigo à beira da morte, cada golpe vem para encerrar. Dano Direto contra alvo com 40% de HP ou menos causa +8% de Dano Final.*
+*O Carrasco reconhece quando a presa jÃ¡ nÃ£o tem para onde fugir. Contra um inimigo Ã  beira da morte, cada golpe vem para encerrar. Dano Direto contra alvo com 40% de HP ou menos causa +8% de Dano Final.*
 ```
 
 ```
-[↩️ Retornar]
-[🏠 Menu Principal]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-### 4.3 Passivas — Tecelão sem Caminho, Velado
+### 4.3 Passivas â€” TecelÃ£o sem Caminho, Velado
 
 ```
-📜 **Passivas**
+ðŸ“œ **Passivas**
 
-*Tudo o que age em você sem precisar de um comando: o sangue da sua raça, o instinto da sua classe e a marca do seu Caminho.*
+*Tudo o que age em vocÃª sem precisar de um comando: o sangue da sua raÃ§a, o instinto da sua classe e a marca do seu Caminho.*
 
-🌫️ **Eco do Véu · Velado**
+ðŸŒ«ï¸ **Eco do VÃ©u Â· Velado**
 
-*O Véu ainda ecoa em quem nasceu do lado de lá. O que te fortalece demora a se apagar, e o que tenta te enfraquecer custa a se firmar. Buffs elegíveis com 2 turnos ou mais duram mais em você, e Debuffs elegíveis têm mais dificuldade de se fixar.*
+*O VÃ©u ainda ecoa em quem nasceu do lado de lÃ¡. O que te fortalece demora a se apagar, e o que tenta te enfraquecer custa a se firmar. Buffs elegÃ­veis com 2 turnos ou mais duram mais em vocÃª, e Debuffs elegÃ­veis tÃªm mais dificuldade de se fixar.*
 
-🪄 **Trama · Tecelão**
+ðŸª„ **Trama Â· TecelÃ£o**
 
-*Cada Arte do Tecelão deixa um fio solto no ar. Se a próxima Arte for diferente da que criou o fio, as duas se entrelaçam e a segunda sai mais forte. Repetir a mesma Arte desfaz o fio.*
+*Cada Arte do TecelÃ£o deixa um fio solto no ar. Se a prÃ³xima Arte for diferente da que criou o fio, as duas se entrelaÃ§am e a segunda sai mais forte. Repetir a mesma Arte desfaz o fio.*
 
-⚔️ **Bônus** · `+10%`
-⏳ **Duração** · `2 Turnos`
-✨ **Gera** · `Arte de Dano, Cura ou Barreira`
-💥 **Consome** · `Arte Diferente`
+âš”ï¸ **BÃ´nus** Â· `+10%`
+â³ **DuraÃ§Ã£o** Â· `2 Turnos`
+âœ¨ **Gera** Â· `Arte de Dano, Cura ou Barreira`
+ðŸ’¥ **Consome** Â· `Arte Diferente`
 
-🎭 **Caminho**
+ðŸŽ­ **Caminho**
 
-*Você ainda não escolheu um Caminho. Quando escolher, ele muda o bônus da sua Trama.*
+*VocÃª ainda nÃ£o escolheu um Caminho. Quando escolher, ele muda o bÃ´nus da sua Trama.*
 ```
 
-As outras raças, classes e Caminhos seguem o mesmo molde; o narrative-designer escreve as descrições que faltam.
+As outras raÃ§as, classes e Caminhos seguem o mesmo molde; o narrative-designer escreve as descriÃ§Ãµes que faltam.
 
 ### 4.4 Brecha no combate
 
-Cartão do inimigo (padrão compacto de `combat_duel_hud.class_tokens`: `emoji quantidade (turnos)`), visível só para o Errante e seus aliados:
+CartÃ£o do inimigo (padrÃ£o compacto de `combat_duel_hud.class_tokens`: `emoji quantidade (turnos)`), visÃ­vel sÃ³ para o Errante e seus aliados:
 
 ```
-🐺 Lobo Cinzento
-❤️ 412/980
-🟥🟥🟥🟥⬛⬛⬛⬛⬛
-🩸 3 (2) 🔪 1 (2)
+ðŸº Lobo Cinzento
+â¤ï¸ 412/980
+ðŸŸ¥ðŸŸ¥ðŸŸ¥ðŸŸ¥â¬›â¬›â¬›â¬›â¬›
+ðŸ©¸ 3 (2) ðŸ”ª 1 (2)
 ```
 
-O Oportunismo não tem marcador (é passivo).
+O Oportunismo nÃ£o tem marcador (Ã© passivo).
 
-Histórico:
+HistÃ³rico:
 
 ```
-🔪 Kael abriu uma Brecha em Lobo Cinzento por 2 turnos.
-♻️ Brecha em Lobo Cinzento 1 instância(s) consumida(s), restam 0.
+ðŸ”ª Kael abriu uma Brecha em Lobo Cinzento por 2 turnos.
+â™»ï¸ Brecha em Lobo Cinzento 1 instÃ¢ncia(s) consumida(s), restam 0.
 ```
 
-### 4.5 Legado (AGUARDA APROVAÇÃO)
+### 4.5 Legado (AGUARDA APROVAÃ‡ÃƒO)
 
-Mesmo molde. A descrição em itálico muda conforme o Legado atual (tabela abaixo). Números vêm de `domain/legacy.py` (Nv.60; XP ×1,00 / ×1,75 / ×2,00 / ×2,25 / ×2,50 / ×2,75; custos 0 / 10.000 / 20.000 / 40.000 / 80.000 Coroas). A tela não muda nenhuma regra; só o visual.
+Mesmo molde. A descriÃ§Ã£o em itÃ¡lico muda conforme o Legado atual (tabela abaixo). NÃºmeros vÃªm de `domain/legacy.py` (Nv.60; XP Ã—1,00 / Ã—1,75 / Ã—2,00 / Ã—2,25 / Ã—2,50 / Ã—2,75; custos 0 / 10.000 / 20.000 / 40.000 / 80.000 Coroas). A tela nÃ£o muda nenhuma regra; sÃ³ o visual.
 
-**Descrição por Legado atual** (1 versão de cada; depois de aprovar o estilo, o narrative-designer faz as 3 variantes):
+**DescriÃ§Ã£o por Legado atual** (1 versÃ£o de cada; depois de aprovar o estilo, o narrative-designer faz as 3 variantes):
 
-| Legado atual | Descrição |
+| Legado atual | DescriÃ§Ã£o |
 |---|---|
-| Sem Legado | *Toda jornada tem um limite, e quem o alcança descobre que ainda há caminho além dele. A Ascensão devolve você ao primeiro passo, mas carrega tudo o que foi conquistado. Nenhum Legado foi deixado ainda: o seu nome é só o começo de uma história.* |
-| Legado I | *Você já caiu uma vez até o início e se levantou mais forte. O primeiro Legado é uma cicatriz que não dói: lembra que o fim de uma jornada pode ser só a véspera de outra.* |
-| Legado II | *Duas vidas inteiras cabem agora no mesmo corpo. O mundo ainda não sabe quem você é, mas as cinzas por onde você passa começam a reconhecer seus passos.* |
-| Legado III | *Três vezes você chegou ao topo e escolheu descer. Os veteranos param de rir quando ouvem o seu nome, porque ninguém recomeça tanto sem saber exatamente o que está buscando.* |
-| Legado IV | *Poucos chegaram tão longe, e menos ainda tiveram coragem de voltar ao início tantas vezes. Falta um último passo para que a sua história deixe de ser sua e se torne parte de Asterion.* |
-| Legado V | *Não há mais Ascensão a buscar. Cinco vidas, cinco recomeços, e um nome que agora pertence às crônicas. Daqui em diante, cada passo seu é a herança que outros tentarão alcançar.* |
+| Sem Legado | *Toda jornada tem um limite, e quem o alcanÃ§a descobre que ainda hÃ¡ caminho alÃ©m dele. A AscensÃ£o devolve vocÃª ao primeiro passo, mas carrega tudo o que foi conquistado. Nenhum Legado foi deixado ainda: o seu nome Ã© sÃ³ o comeÃ§o de uma histÃ³ria.* |
+| Legado I | *VocÃª jÃ¡ caiu uma vez atÃ© o inÃ­cio e se levantou mais forte. O primeiro Legado Ã© uma cicatriz que nÃ£o dÃ³i: lembra que o fim de uma jornada pode ser sÃ³ a vÃ©spera de outra.* |
+| Legado II | *Duas vidas inteiras cabem agora no mesmo corpo. O mundo ainda nÃ£o sabe quem vocÃª Ã©, mas as cinzas por onde vocÃª passa comeÃ§am a reconhecer seus passos.* |
+| Legado III | *TrÃªs vezes vocÃª chegou ao topo e escolheu descer. Os veteranos param de rir quando ouvem o seu nome, porque ninguÃ©m recomeÃ§a tanto sem saber exatamente o que estÃ¡ buscando.* |
+| Legado IV | *Poucos chegaram tÃ£o longe, e menos ainda tiveram coragem de voltar ao inÃ­cio tantas vezes. Falta um Ãºltimo passo para que a sua histÃ³ria deixe de ser sua e se torne parte de Asterion.* |
+| Legado V | *NÃ£o hÃ¡ mais AscensÃ£o a buscar. Cinco vidas, cinco recomeÃ§os, e um nome que agora pertence Ã s crÃ´nicas. Daqui em diante, cada passo seu Ã© a heranÃ§a que outros tentarÃ£o alcanÃ§ar.* |
 
-**A. Ainda não elegível (abaixo do Nv.60)**
+**A. Ainda nÃ£o elegÃ­vel (abaixo do Nv.60)**
 
 ```
 [asset: personagem]
 
-🏛️ **Legado**
+ðŸ›ï¸ **Legado**
 
-*(descrição de "Sem Legado")*
+*(descriÃ§Ã£o de "Sem Legado")*
 
-🏛️ **Legado** · `Sem Legado`
-✨ **XP** · `×1,00`
+ðŸ›ï¸ **Legado** Â· `Sem Legado`
+âœ¨ **XP** Â· `Ã—1,00`
 
-🔒 **Próximo** · `Legado I`
-⭐ **Requisito** · `Nv. 60`
-🪙 **Custo** · `Gratuito`
+ðŸ”’ **PrÃ³ximo** Â· `Legado I`
+â­ **Requisito** Â· `Nv. 60`
+ðŸª™ **Custo** Â· `Gratuito`
 
-⚠️ Alcance o Nv.60 para preparar a sua primeira Ascensão.
+âš ï¸ Alcance o Nv.60 para preparar a sua primeira AscensÃ£o.
 ```
 
 ```
-[🎗️ Marcas de Legado]
-[↩️ Retornar]
-[🏠 Menu Principal]
+[ðŸŽ—ï¸ Marcas de Legado]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-**B. Nv.60, falta requisito** (o aviso mostra o primeiro motivo pendente; só um aviso por tela)
+**B. Nv.60, falta requisito** (o aviso mostra o primeiro motivo pendente; sÃ³ um aviso por tela)
 
 ```
-🏛️ **Legado**
+ðŸ›ï¸ **Legado**
 
-*(descrição do Legado atual)*
+*(descriÃ§Ã£o do Legado atual)*
 
-🏛️ **Legado** · `Legado I`
-✨ **XP** · `×1,75`
+ðŸ›ï¸ **Legado** Â· `Legado I`
+âœ¨ **XP** Â· `Ã—1,75`
 
-🔓 **Próximo** · `Legado II`
-⭐ **Requisito** · `Nv. 60`
-🪙 **Custo** · `10.000 Coroas`
+ðŸ”“ **PrÃ³ximo** Â· `Legado II`
+â­ **Requisito** Â· `Nv. 60`
+ðŸª™ **Custo** Â· `10.000 Coroas`
 
-⚠️ Descanse num Braseiro permanente para ascender.
+âš ï¸ Descanse num Braseiro permanente para ascender.
 ```
 
-Motivos possíveis no aviso (texto atual, só ajustado ao molde):
-- `Reúna 10.000 Coroas para este Legado.`
+Motivos possÃ­veis no aviso (texto atual, sÃ³ ajustado ao molde):
+- `ReÃºna 10.000 Coroas para este Legado.`
 - `Descanse num Braseiro permanente para ascender.`
-- `Encerre atividades e vínculos incompatíveis antes de ascender.`
+- `Encerre atividades e vÃ­nculos incompatÃ­veis antes de ascender.`
 
-**C. Elegível**
-
-```
-🏛️ **Legado**
-
-*(descrição do Legado atual)*
-
-🏛️ **Legado** · `Legado I`
-✨ **XP** · `×1,75`
-
-✅ **Próximo** · `Legado II`
-⭐ **Requisito** · `Nv. 60`
-🪙 **Custo** · `10.000 Coroas`
-```
+**C. ElegÃ­vel**
 
 ```
-[🔱 Preparar Ascensão]
-[🎗️ Marcas de Legado]
-[↩️ Retornar]
-[🏠 Menu Principal]
-```
+ðŸ›ï¸ **Legado**
 
-**D. Confirmação**
+*(descriÃ§Ã£o do Legado atual)*
 
-```
-🔱 **Ascensão · Legado II**
+ðŸ›ï¸ **Legado** Â· `Legado I`
+âœ¨ **XP** Â· `Ã—1,75`
 
-*Você volta ao Nv.1. A campanha, as conquistas e os itens ficam com você; o XP que sobrou no Nv.60 se perde, e equipamentos incompatíveis voltam para o Inventário. Uma nova vaga de Marca de Legado é liberada.*
-
-🪙 **Custo** · `10.000 Coroas`
-✨ **XP** · `×1,75 → ×2,00`
-
-⚠️ Essa ação não pode ser desfeita.
+âœ… **PrÃ³ximo** Â· `Legado II`
+â­ **Requisito** Â· `Nv. 60`
+ðŸª™ **Custo** Â· `10.000 Coroas`
 ```
 
 ```
-[✅ Confirmar]  [❌ Cancelar]
-[🏠 Menu Principal]
+[ðŸ”± Preparar AscensÃ£o]
+[ðŸŽ—ï¸ Marcas de Legado]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-**E. Legado V (máximo)**
+**D. ConfirmaÃ§Ã£o**
 
 ```
-🏛️ **Legado**
+ðŸ”± **AscensÃ£o Â· Legado II**
 
-*(descrição do Legado atual)*
+*VocÃª volta ao Nv.1. A campanha, as conquistas e os itens ficam com vocÃª; o XP que sobrou no Nv.60 se perde, e equipamentos incompatÃ­veis voltam para o InventÃ¡rio. Uma nova vaga de Marca de Legado Ã© liberada.*
 
-🏛️ **Legado** · `Legado V`
-✨ **XP** · `×2,75`
+ðŸª™ **Custo** Â· `10.000 Coroas`
+âœ¨ **XP** Â· `Ã—1,75 â†’ Ã—2,00`
 
-🏆 **Próximo** · `Máximo Alcançado`
+âš ï¸ Essa aÃ§Ã£o nÃ£o pode ser desfeita.
 ```
 
 ```
-[🎗️ Marcas de Legado]
-[↩️ Retornar]
-[🏠 Menu Principal]
+[âœ… Confirmar]  [âŒ Cancelar]
+[ðŸ  Menu Principal]
 ```
 
-### 4.6 Marcas de Legado (AGUARDA APROVAÇÃO)
+**E. Legado V (mÃ¡ximo)**
 
-Mesmo molde. Só o visual muda; as regras ficam como estão em `domain/legacy_marks.py`: 1 vaga por Legado (máximo 5), ativar é grátis, remover custa 5.000 Coroas com Recarga de 7 dias e exige Braseiro permanente.
+```
+ðŸ›ï¸ **Legado**
+
+*(descriÃ§Ã£o do Legado atual)*
+
+ðŸ›ï¸ **Legado** Â· `Legado V`
+âœ¨ **XP** Â· `Ã—2,75`
+
+ðŸ† **PrÃ³ximo** Â· `MÃ¡ximo AlcanÃ§ado`
+```
+
+```
+[ðŸŽ—ï¸ Marcas de Legado]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
+```
+
+### 4.6 Marcas de Legado (AGUARDA APROVAÃ‡ÃƒO)
+
+Mesmo molde. SÃ³ o visual muda; as regras ficam como estÃ£o em `domain/legacy_marks.py`: 1 vaga por Legado (mÃ¡ximo 5), ativar Ã© grÃ¡tis, remover custa 5.000 Coroas com Recarga de 7 dias e exige Braseiro permanente.
 
 **Emojis das 10 Marcas** (novos):
 
 | Marca | Emoji | Tipo |
 |---|---|---|
-| Bolsa Funda | 🎒 | Capacidade |
-| Armazém Amplo | 📦 | Capacidade |
-| Entregas Guardadas | 📮 | Capacidade |
-| Banca Extra | 🏪 | Mercado |
-| Pregão Constante | 📣 | Mercado |
-| Sexta Doutrina | 🗂️ | Doutrinas |
-| Chamado do Braseiro | 🔥 | Retorno |
-| Vigia do Vigor | ⚡ | Aviso |
-| Mensageiro | 🕊️ | Aviso |
-| Lembrete de Recargas | ⏰ | Aviso |
+| Bolsa Funda | ðŸŽ’ | Capacidade |
+| ArmazÃ©m Amplo | ðŸ“¦ | Capacidade |
+| Entregas Guardadas | ðŸ“® | Capacidade |
+| Banca Extra | ðŸª | Mercado |
+| PregÃ£o Constante | ðŸ“£ | Mercado |
+| Sexta Doutrina | ðŸ—‚ï¸ | Doutrinas |
+| Chamado do Braseiro | ðŸ”¥ | Retorno |
+| Vigia do Vigor | âš¡ | Aviso |
+| Mensageiro | ðŸ•Šï¸ | Aviso |
+| Lembrete de Recargas | â° | Aviso |
 
-**A. Lista** (5 Marcas por página; botões um abaixo do outro; a ativa mostra ✅, a que ainda não funciona mostra ⏳)
+**A. Lista** (5 Marcas por pÃ¡gina; botÃµes um abaixo do outro; a ativa mostra âœ…, a que ainda nÃ£o funciona mostra â³)
 
 ```
 [asset: personagem]
 
-🎗️ **Marcas de Legado**
+ðŸŽ—ï¸ **Marcas de Legado**
 
-*Cada Ascensão deixa um sinal no que você carrega para a próxima vida. As Marcas não te tornam mais forte em combate: elas tornam a jornada mais leve. Você ganha uma vaga a cada Legado.*
+*Cada AscensÃ£o deixa um sinal no que vocÃª carrega para a prÃ³xima vida. As Marcas nÃ£o te tornam mais forte em combate: elas tornam a jornada mais leve. VocÃª ganha uma vaga a cada Legado.*
 
-📄 **Página** · `1/2`
+ðŸ“„ **PÃ¡gina** Â· `1/2`
 
-🎗️ **Vagas** · `1/1`
+ðŸŽ—ï¸ **Vagas** Â· `1/1`
 
-📜 **Marcas Ativas:**
+ðŸ“œ **Marcas Ativas:**
 
-🎒 Bolsa Funda
+ðŸŽ’ Bolsa Funda
 ```
 
 ```
-[✅ Bolsa Funda]
-[📦 Armazém Amplo]
-[📮 Entregas Guardadas]
-[🏪 Banca Extra]
-[📣 Pregão Constante]
-[▶️ Próxima]
-[↩️ Retornar]
-[🏠 Menu Principal]
+[âœ… Bolsa Funda]
+[ðŸ“¦ ArmazÃ©m Amplo]
+[ðŸ“® Entregas Guardadas]
+[ðŸª Banca Extra]
+[ðŸ“£ PregÃ£o Constante]
+[â–¶ï¸ PrÃ³xima]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-Sem Legado: `🎗️ **Vagas** · \`0/0\``, a lista de Ativas mostra `🚫 Vazio` e entra o aviso `⚠️ Cada Ascensão de Legado concede uma vaga de Marca.`
-Com Legado II e uma vaga livre, as Ativas mostram a Marca e um `🚫 Vazio`.
+Sem Legado: `ðŸŽ—ï¸ **Vagas** Â· \`0/0\``, a lista de Ativas mostra `ðŸš« Vazio` e entra o aviso `âš ï¸ Cada AscensÃ£o de Legado concede uma vaga de Marca.`
+Com Legado II e uma vaga livre, as Ativas mostram a Marca e um `ðŸš« Vazio`.
 
-**B. Detalhe — inativa, com vaga livre**
-
-```
-🏪 **Banca Extra**
-
-*Um comerciante de muitas vidas aprende a ocupar o espaço que outros deixam vazio. Sua barraca no Mercado cresce, e mais mercadorias ficam à vista ao mesmo tempo. +2 vagas de oferta na sua Loja.*
-
-⚔️ **Efeito** · `+2 Ofertas na Loja`
-🎋 **Tipo** · `Mercado`
-🪙 **Custo** · `Grátis`
-
-✨ **Status** · `Disponível`
-```
+**B. Detalhe â€” inativa, com vaga livre**
 
 ```
-[✅ Ativar Marca]
-[↩️ Retornar]
-[🏠 Menu Principal]
-```
+ðŸª **Banca Extra**
 
-**C. Detalhe — ativa**
+*Um comerciante de muitas vidas aprende a ocupar o espaÃ§o que outros deixam vazio. Sua barraca no Mercado cresce, e mais mercadorias ficam Ã  vista ao mesmo tempo. +2 vagas de oferta na sua Loja.*
 
-```
-🎒 **Bolsa Funda**
+âš”ï¸ **Efeito** Â· `+2 Ofertas na Loja`
+ðŸŽ‹ **Tipo** Â· `Mercado`
+ðŸª™ **Custo** Â· `GrÃ¡tis`
 
-*Quem já recomeçou tantas vezes aprende a carregar mais com menos. A bolsa parece a mesma, mas sempre cabe mais uma coisa. Inventário +10 espaços.*
-
-⚔️ **Efeito** · `Inventário +10`
-⏳ **Recarga** · `7 dias para trocar`
-🎋 **Tipo** · `Capacidade`
-🪙 **Remover** · `5.000 Coroas`
-🔥 **Local** · `Braseiro permanente`
-
-✅ **Status** · `Ativa`
+âœ¨ **Status** Â· `DisponÃ­vel`
 ```
 
 ```
-[❌ Remover Marca]
-[↩️ Retornar]
-[🏠 Menu Principal]
+[âœ… Ativar Marca]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-Na Recarga, entra a linha `⏳ **Disponível em** · \`12/12 18:00 UTC\`` e o botão Remover some.
-
-**D. Detalhe — sem vaga livre** (mesma tela da B, sem o botão Ativar)
+**C. Detalhe â€” ativa**
 
 ```
-✨ **Status** · `Sem vaga`
+ðŸŽ’ **Bolsa Funda**
 
-⚠️ Cada Ascensão de Legado concede uma vaga de Marca.
-```
+*Quem jÃ¡ recomeÃ§ou tantas vezes aprende a carregar mais com menos. A bolsa parece a mesma, mas sempre cabe mais uma coisa. InventÃ¡rio +10 espaÃ§os.*
 
-**E. Detalhe — ainda não funciona** (`available = False`)
+âš”ï¸ **Efeito** Â· `InventÃ¡rio +10`
+â³ **Recarga** Â· `7 dias para trocar`
+ðŸŽ‹ **Tipo** Â· `Capacidade`
+ðŸª™ **Remover** Â· `5.000 Coroas`
+ðŸ”¥ **Local** Â· `Braseiro permanente`
 
-```
-🔥 **Chamado do Braseiro**
-
-*O fogo de um Braseiro conhecido nunca esquece quem já se aqueceu nele. Uma vez por dia, ele chama você de volta. 1 viagem grátis por dia a um Braseiro permanente já descoberto.*
-
-⚔️ **Efeito** · `1 Viagem grátis por dia`
-🎋 **Tipo** · `Retorno`
-
-⏳ **Status** · `Em breve`
-```
-
-**F. Confirmar remoção**
-
-```
-❌ **Remover Bolsa Funda**
-
-*A vaga fica livre, e você pode ativar outra Marca sem pagar nada. A próxima troca só fica disponível depois da Recarga.*
-
-🪙 **Custo** · `5.000 Coroas`
-⏳ **Recarga** · `7 dias`
-🔥 **Local** · `Braseiro do Refúgio`
-👛 **Suas Coroas** · `12.430`
-
-⚠️ Essa ação não pode ser desfeita.
+âœ… **Status** Â· `Ativa`
 ```
 
 ```
-[✅ Confirmar]  [❌ Cancelar]
-[🏠 Menu Principal]
+[âŒ Remover Marca]
+[â†©ï¸ Retornar]
+[ðŸ  Menu Principal]
 ```
 
-Recusas (aviso `⚠️` no topo da tela, texto atual de `REJECTION_TEXT`, sem mudar): ex. `⚠️ Libere espaço no Inventário antes de remover.`
+Na Recarga, entra a linha `â³ **DisponÃ­vel em** Â· \`12/12 18:00 UTC\`` e o botÃ£o Remover some.
 
-**Descrições das outras Marcas** (mesmo estilo; números de `domain/legacy_marks.py`):
+**D. Detalhe â€” sem vaga livre** (mesma tela da B, sem o botÃ£o Ativar)
 
-| Marca | Descrição |
+```
+âœ¨ **Status** Â· `Sem vaga`
+
+âš ï¸ Cada AscensÃ£o de Legado concede uma vaga de Marca.
+```
+
+**E. Detalhe â€” ainda nÃ£o funciona** (`available = False`)
+
+```
+ðŸ”¥ **Chamado do Braseiro**
+
+*O fogo de um Braseiro conhecido nunca esquece quem jÃ¡ se aqueceu nele. Uma vez por dia, ele chama vocÃª de volta. 1 viagem grÃ¡tis por dia a um Braseiro permanente jÃ¡ descoberto.*
+
+âš”ï¸ **Efeito** Â· `1 Viagem grÃ¡tis por dia`
+ðŸŽ‹ **Tipo** Â· `Retorno`
+
+â³ **Status** Â· `Em breve`
+```
+
+**F. Confirmar remoÃ§Ã£o**
+
+```
+âŒ **Remover Bolsa Funda**
+
+*A vaga fica livre, e vocÃª pode ativar outra Marca sem pagar nada. A prÃ³xima troca sÃ³ fica disponÃ­vel depois da Recarga.*
+
+ðŸª™ **Custo** Â· `5.000 Coroas`
+â³ **Recarga** Â· `7 dias`
+ðŸ”¥ **Local** Â· `Braseiro do RefÃºgio`
+ðŸ‘› **Suas Coroas** Â· `12.430`
+
+âš ï¸ Essa aÃ§Ã£o nÃ£o pode ser desfeita.
+```
+
+```
+[âœ… Confirmar]  [âŒ Cancelar]
+[ðŸ  Menu Principal]
+```
+
+Recusas (aviso `âš ï¸` no topo da tela, texto atual de `REJECTION_TEXT`, sem mudar): ex. `âš ï¸ Libere espaÃ§o no InventÃ¡rio antes de remover.`
+
+**DescriÃ§Ãµes das outras Marcas** (mesmo estilo; nÃºmeros de `domain/legacy_marks.py`):
+
+| Marca | DescriÃ§Ã£o |
 |---|---|
-| Armazém Amplo | *Cada vida deixa algo guardado para a próxima. O seu depósito ganha prateleiras que antes não existiam. Armazém +25 espaços.* |
-| Entregas Guardadas | *Os mensageiros passam a reconhecer o seu nome e seguram por mais tempo o que é seu. Entregas Pendentes +10 espaços.* |
-| Pregão Constante | *Sua voz já é conhecida nas praças. Basta um chamado para que os compradores voltem a olhar. Recarga de Divulgar 25% menor.* |
-| Sexta Doutrina | *Tantas vidas ensinam mais de um jeito de lutar. Você guarda mais uma forma pronta para quando precisar. +1 Doutrina.* |
-| Vigia do Vigor | *O corpo aprende a avisar quando está pronto de novo. Você recebe um aviso quando o Vigor chega ao máximo.* |
-| Mensageiro | *Uma ave conhece o caminho até você. Ela traz a notícia quando uma oferta do Mercado é vendida ou expira.* |
-| Lembrete de Recargas | *Nenhuma espera passa despercebida. Você recebe um aviso quando a Recarga de Divulgar ou de Redistribuição termina.* |
+| ArmazÃ©m Amplo | *Cada vida deixa algo guardado para a prÃ³xima. O seu depÃ³sito ganha prateleiras que antes nÃ£o existiam. ArmazÃ©m +25 espaÃ§os.* |
+| Entregas Guardadas | *Os mensageiros passam a reconhecer o seu nome e seguram por mais tempo o que Ã© seu. Entregas Pendentes +10 espaÃ§os.* |
+| PregÃ£o Constante | *Sua voz jÃ¡ Ã© conhecida nas praÃ§as. Basta um chamado para que os compradores voltem a olhar. Recarga de Divulgar 25% menor.* |
+| Sexta Doutrina | *Tantas vidas ensinam mais de um jeito de lutar. VocÃª guarda mais uma forma pronta para quando precisar. +1 Doutrina.* |
+| Vigia do Vigor | *O corpo aprende a avisar quando estÃ¡ pronto de novo. VocÃª recebe um aviso quando o Vigor chega ao mÃ¡ximo.* |
+| Mensageiro | *Uma ave conhece o caminho atÃ© vocÃª. Ela traz a notÃ­cia quando uma oferta do Mercado Ã© vendida ou expira.* |
+| Lembrete de Recargas | *Nenhuma espera passa despercebida. VocÃª recebe um aviso quando a Recarga de Divulgar ou de RedistribuiÃ§Ã£o termina.* |
 
 
 ---
 
-## Critérios de aceite
+## CritÃ©rios de aceite
 
 Brecha:
-- CA1. Arte do Errante que aplica DoT/Debuff gera 1 Brecha no alvo; Ataque Básico, Defender e Consumível não geram.
-- CA2. A próxima Arte de Dano Direto nesse alvo consome a Brecha no commit: +10% sem Caminho, +15% Carrasco, +6% Sabotador. Errar não devolve.
-- CA3. A Brecha some após 2T do Errante. Nova Brecha em outro alvo apaga a anterior.
-- CA4. Multi-hit e AoE geram ou consomem no máximo uma vez por ação.
-- CA5. Arte com Marca da Morte não consome a Brecha. Sentença acumula.
-- CA6. Purificação, Dispel e Antídoto não removem a Brecha. Ela não conta para Oportunismo nem para Colapso Preparado. Interferência não a estende.
+- CA1. Arte do Errante que aplica DoT/Debuff gera 1 Brecha no alvo; Ataque BÃ¡sico, Defender e ConsumÃ­vel nÃ£o geram.
+- CA2. A prÃ³xima Arte de Dano Direto nesse alvo consome a Brecha no commit: +10% sem Caminho, +15% Carrasco, +6% Sabotador. Errar nÃ£o devolve.
+- CA3. A Brecha some apÃ³s 2T do Errante. Nova Brecha em outro alvo apaga a anterior.
+- CA4. Multi-hit e AoE geram ou consomem no mÃ¡ximo uma vez por aÃ§Ã£o.
+- CA5. Arte com Marca da Morte nÃ£o consome a Brecha. SentenÃ§a acumula.
+- CA6. PurificaÃ§Ã£o, Dispel e AntÃ­doto nÃ£o removem a Brecha. Ela nÃ£o conta para Oportunismo nem para Colapso Preparado. InterferÃªncia nÃ£o a estende.
 - CA7. Oportunismo continua +8% / +10%.
 - CA8. O fim do combate limpa a Brecha.
-- CA9. O cartão do inimigo mostra `🔪 1 (T)`, só para o Errante e aliados.
+- CA9. O cartÃ£o do inimigo mostra `ðŸ”ª 1 (T)`, sÃ³ para o Errante e aliados.
 
 Urdidura:
 - CA10. Grep "Trama Encadeada" em `src/` retorna 0 resultados.
-- CA11. A cadeia da Provação mostra "Urdidura"; a chave `trama_encadeada` continua igual.
+- CA11. A cadeia da ProvaÃ§Ã£o mostra "Urdidura"; a chave `trama_encadeada` continua igual.
 
 Passivas:
-- CA12. O botão `📜 Passivas` abre a tela e `⬅️ Voltar` volta para Personagem.
-- CA13. As 5 raças mostram o texto igual ao do `creation_catalog.json`.
-- CA14. As 6 classes mostram os 5 campos, com números iguais às constantes do código.
-- CA15. Personagem sem Caminho abre a tela sem erro e vê o aviso de liberação.
-- CA16. Abrir o menu não altera o personagem.
-- CA17. A frase "prepara ou consome a janela" não aparece mais.
+- CA12. O botÃ£o `ðŸ“œ Passivas` abre a tela e `â¬…ï¸ Voltar` volta para Personagem.
+- CA13. As 5 raÃ§as mostram o texto igual ao do `creation_catalog.json`.
+- CA14. As 6 classes mostram os 5 campos, com nÃºmeros iguais Ã s constantes do cÃ³digo.
+- CA15. Personagem sem Caminho abre a tela sem erro e vÃª o aviso de liberaÃ§Ã£o.
+- CA16. Abrir o menu nÃ£o altera o personagem.
+- CA17. A frase "prepara ou consome a janela" nÃ£o aparece mais.
 
 Personagem e Legado:
-- CA18. Os botões do Personagem seguem a ordem da 4.1; `🏛️ Legado` aparece para todos.
-- CA19. A tela do Legado mostra o estado certo (A a E) e só um aviso por vez.
-- CA20. A tela do Legado não muda nenhuma regra de Ascensão (os testes atuais de Legado continuam passando).
-- CA21. As telas de Marcas de Legado seguem a 4.6 e não mudam regra (os testes atuais de Marcas continuam passando).
+- CA18. Os botÃµes do Personagem seguem a ordem da 4.1; `ðŸ›ï¸ Legado` aparece para todos.
+- CA19. A tela do Legado mostra o estado certo (A a E) e sÃ³ um aviso por vez.
+- CA20. A tela do Legado nÃ£o muda nenhuma regra de AscensÃ£o (os testes atuais de Legado continuam passando).
+- CA21. As telas de Marcas de Legado seguem a 4.6 e nÃ£o mudam regra (os testes atuais de Marcas continuam passando).

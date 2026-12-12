@@ -90,7 +90,7 @@ A arma-assinatura é uma regra de direção visual. **Não cria restrição mec�
 | **Vigia** | **arco ou besta** como assinatura principal; faca/adaga de campo pode ser secundária. |
 | **Tecelão** | **arma-foco de Trama** claramente extraordinária e técnica: lâmina-foco, bastão-foco, cetro técnico, agulha/fuso de Trama ou equivalente. Uma espada comum isolada não basta. |
 | **Oráculo** | **arma-foco oracular/simbólica**: cajado/cetro oracular, bastão marcado ou lâmina simbólica ritual; pode combinar foco principal com lâmina curta secundária. |
-| **Luminar** | **cajado ou bastão de combate-foco** como assinatura preferencial das Aparências padrão; espada/maça podem aparecer como secundárias ou em artes especiais, sem substituir a leitura luminosa de sustentação. |
+| **Luminar** | **cajado ou bastão de combate-foco** como assinatura preferencial das Aparências padrão; espada/martelo podem aparecer como secundárias ou em artes especiais, sem substituir a leitura luminosa de sustentação. |
 
 ### Diferença entre as três Classes extraordinárias
 
@@ -587,7 +587,7 @@ Resistência, posição e Retaliação.
 
 - armadura média ou pesada;
 - placas parciais, malha e couro reforçado;
-- **arma de uma mão sempre visível**: espada, maça, martelo curto ou machado curto conforme a âncora;
+- **arma de uma mão sempre visível**: espada, martelo curto ou machado curto conforme a âncora;
 - **escudo sempre visível nas Aparências padrão de identificação de Classe**; pode estar no braço, apoiado ou preso às costas conforme a pose;
 - lança curta só quando puder coexistir com escudo sem comprometer a leitura/anatomia.
 
@@ -945,7 +945,7 @@ Não existe cor universal canônica.
 - armadura leve a pesada conforme indivíduo;
 - **cajado ou bastão de combate-foco sempre visível** como assinatura prioritária das Aparências padrão;
 - o cajado pode ser curto, médio ou longo, mas deve ser robusto, funcional e fisicamente utilizável;
-- espada curta, maça ou escudo podem existir como secundários quando a âncora pedir, sem substituir o cajado como leitura principal;
+- espada curta, martelo ou escudo podem existir como secundários quando a âncora pedir, sem substituir o cajado como leitura principal;
 - quando a Luz estiver ativa e as mãos precisarem ficar livres, o cajado permanece apoiado, preso ou em suporte de modo legível;
 - nenhum símbolo religioso é obrigatório.
 
@@ -6374,7 +6374,7 @@ A anatomia racial v2.0 da Bíblia Visual é obrigatória nesta Aparência e nunc
 
 - **Núcleo:** Vitalidade exteriorizada como Luz. A silhueta é firme, centrada e construída para permanência e sustentação.
 - **Traje:** proteção funcional de estrada, frente do torso clara, fechos estáveis, braços livres para sustentação/projeção; sem linguagem sacerdotal.
-- **Arma/foco:** família principal de **arma-foco luminosa fisicamente utilizável**. Cajado e bastão continuam centrais, mas podem alternar com **espada-foco, maça-foco ou lança curta-foco** quando a leitura de Luz permanecer inequívoca.
+- **Arma/foco:** família principal de **arma-foco luminosa fisicamente utilizável**. Cajado e bastão continuam centrais, mas podem alternar com **espada-foco, martelo-foco ou lança curta-foco** quando a leitura de Luz permanecer inequívoca.
 - **Extraordinário:** Luz pode estar ausente ou localizada em pequena intensidade; quando ativa, percorre ou emerge do praticante/foco de forma concentrada, nunca da cinza.
 - **Evitar:** paladino cristão, cruz, halo, asas, deus solar, branco/dourado como atalho moral, sacerdote genérico ou arma comum sem leitura de foco.
 
@@ -6432,7 +6432,7 @@ errante_das_cinzas/errante_das_cinzas_luminar_alvorano_feminino.png
 | 09 | Remanescente | Vigia | F | 38 | bronzeada média; rosto oval alongado, nariz curvo discreto e olhos estreitos; locs curtos castanho-escuros presos para trás por tira de tecido | alta, braços fortes e postura ereta | perfil direito quase completo, duas bestas de mão baixas, uma em cada mão, sem postura de pistoleiro; arnês de virotes legível; cabeça gira por cima do ombro esquerdo e o olhar sobe para a esquerda | Passagem das ruínas | `errante_das_cinzas/errante_das_cinzas_vigia_remanescente_feminino.png` |
 | 10 | Remanescente | Tecelão | F | 29 | castanha escura avermelhada; rosto em coração, nariz curto, lábios cheios e duas pequenas cicatrizes de trabalho na mandíbula; cabelo crespo curto assimétrico, mais cheio à direita | média, mãos finas e precisas | frontal assimétrico, espada curta-foco com aresta ígnea localizada na mão esquerda baixa e mão direita aberta sobre uma tensão; cabeça baixa e olhar dirigido para baixo à direita, acompanhando o ponto de resolução | Caminho quebrado | `errante_das_cinzas/errante_das_cinzas_tecelao_remanescente_feminino.png` |
 | 11 | Remanescente | Oráculo | F | 46 | castanha clara quente; rosto largo, nariz longo, olhos fundos e linhas de idade visíveis; ondulado castanho-escuro até os ombros, parcialmente trançado na lateral | média esguia, presença calma | frontal ligeiramente deslocado, lâmina ritual longa baixa com marcas discretas e bastão curto preso ao corpo; cabeça quase reta e olhos fixos para a frente, como aguardando uma possibilidade se confirmar | Estrada de cinzas | `errante_das_cinzas/errante_das_cinzas_oraculo_remanescente_feminino.png` |
-| 12 | Remanescente | Luminar | F | 33 | negra de subtom quente; rosto quadrado suave, nariz largo, sobrancelhas fortes e sorriso ausente mas expressão acolhedora; cachos pretos presos em coque baixo com franja curta natural | forte e equilibrada | 3/4 direito, maça-foco curta mantida horizontalmente baixa; pequeno traço de Luz no núcleo da arma, ombros abertos; cabeça voltada à esquerda e olhar atento para alguém fora do quadro | Charneca de fuligem | `errante_das_cinzas/errante_das_cinzas_luminar_remanescente_feminino.png` |
+| 12 | Remanescente | Luminar | F | 33 | negra de subtom quente; rosto quadrado suave, nariz largo, sobrancelhas fortes e sorriso ausente mas expressão acolhedora; cachos pretos presos em coque baixo com franja curta natural | forte e equilibrada | 3/4 direito, martelo-foco curto mantido horizontalmente baixo; pequeno traço de Luz no núcleo da arma, ombros abertos; cabeça voltada à esquerda e olhar atento para alguém fora do quadro | Charneca de fuligem | `errante_das_cinzas/errante_das_cinzas_luminar_remanescente_feminino.png` |
 | 13 | Velado | Sentinela | M | 32 | clara fria; rosto oval longo, mandíbula estreita, nariz reto e olhos cinza-aço muito estáveis; preto profundo liso até a mandíbula, repartido no centro | alto e longilíneo | 3/4 esquerdo com um pé sobre pedra baixa; escudo estreito protegendo o flanco e martelo de uma mão relaxado mas pronto; cabeça gira discretamente para a direita e o olhar desce para o terreno próximo | Borda do bosque calcinado | `errante_das_cinzas/errante_das_cinzas_sentinela_velado_masculino.png` |
 | 14 | Velado | Errante | M | 45 | oliva muito clara fria; rosto estreito, maçãs discretas, nariz longo e olhos verde-cinza; castanho-acinzentado liso médio preso em rabo baixo | esguio, ombros estreitos | avanço curto para a frente com o torso levemente inclinado; duas lâminas abertas em V baixo; cabeça solta do eixo do torso e olhar nítido para a esquerda | Passagem das ruínas | `errante_das_cinzas/errante_das_cinzas_errante_velado_masculino.png` |
 | 15 | Velado | Vigia | M | 28 | pálida neutra-fria; rosto simétrico, nariz fino, olhos azul-acinzentados e sobrancelhas quase retas; prateado escuro curto, penteado para trás sem volume | alto, leve e alinhado | corpo frontal com besta leve baixa atravessando a linha do quadril, sem mirar; cabeça alinhada ao observador e olhos no horizonte, ligeiramente acima da linha frontal | Caminho quebrado | `errante_das_cinzas/errante_das_cinzas_vigia_velado_masculino.png` |
@@ -6451,7 +6451,7 @@ errante_das_cinzas/errante_das_cinzas_luminar_alvorano_feminino.png
 | 28 | Cinéreo | Tecelão | M | 52 | castanha escura neutra; rosto largo envelhecido, nariz quebrado antigo, sobrancelhas grossas e barba grisalha curta; preto muito curto e denso, fortemente grisalho nas laterais | compacto, mãos grandes e ombros firmes | corpo frontal compacto, haste segmentada apoiada diagonalmente; ambas as mãos próximas ao foco como ajustando tensão; cabeça gira para a direita e os olhos verificam um ponto lateral da Trama | Borda do bosque calcinado | `errante_das_cinzas/errante_das_cinzas_tecelao_cinereo_masculino.png` |
 | 29 | Cinéreo | Oráculo | M | 34 | bronzeada média terrosa; rosto trapezoidal, nariz largo, olhos pequenos e maxilar marcado; ondulado preto curto com franja pesada lateral | médio denso, centro de gravidade baixo | quase frontal, lâmina curta assimétrica marcada ao lado do corpo; fios curtos entre dedos da mão livre, sem efeito brilhante; cabeça alinhada e olhos baixos para o centro frontal, como comparando duas possibilidades próximas | Passagem das ruínas | `errante_das_cinzas/errante_das_cinzas_oraculo_cinereo_masculino.png` |
 | 30 | Cinéreo | Luminar | M | 42 | negra de subtom neutro; rosto quadrado, maçãs largas, nariz reto e barba cheia curta; crespo preto médio em torções curtas presas atrás | alto e muito firme | 3/4 esquerdo, cajado curto apoiado no ombro sem pose heroica; outra mão junto ao centro do torso; cabeça se volta à esquerda e o olhar acompanha uma presença fora do quadro | Caminho quebrado | `errante_das_cinzas/errante_das_cinzas_luminar_cinereo_masculino.png` |
-| 31 | Cinéreo | Sentinela | F | 36 | negra retinta quente; rosto quadrado suave, nariz largo, sobrancelhas espessas e cicatriz curta na testa; crespo preto curto e muito denso, laterais naturais | robusta estável, pernas fortes | corpo frontal com peso assimétrico; escudo redondo apoiado no braço fora do centro e maça baixa; cabeça inclinada para a direita, olhos baixando para o flanco direito como avaliando um ataque próximo | Estrada de cinzas | `errante_das_cinzas/errante_das_cinzas_sentinela_cinereo_feminino.png` |
+| 31 | Cinéreo | Sentinela | F | 36 | negra retinta quente; rosto quadrado suave, nariz largo, sobrancelhas espessas e cicatriz curta na testa; crespo preto curto e muito denso, laterais naturais | robusta estável, pernas fortes | corpo frontal com peso assimétrico; escudo redondo apoiado no braço fora do centro e martelo baixo; cabeça inclinada para a direita, olhos baixando para o flanco direito como avaliando um ataque próximo | Estrada de cinzas | `errante_das_cinzas/errante_das_cinzas_sentinela_cinereo_feminino.png` |
 | 32 | Cinéreo | Errante | F | 27 | castanha média terrosa; rosto oval largo, nariz curto, olhos grandes e queixo forte; cacheado castanho-escuro médio preso em rabo baixo espesso | compacta e móvel | corpo quase frontal, uma perna já cruzando a outra para mudar de direção; lâmina de corte baixa e adaga curta alta; cabeça permanece frontal e o olhar sobe ligeiramente acima do observador | Charneca de fuligem | `errante_das_cinzas/errante_das_cinzas_errante_cinereo_feminino.png` |
 | 33 | Cinéreo | Vigia | F | 45 | bronzeada escura; rosto retangular com maçãs fortes, nariz longo e linhas de vento na pele; ondulado preto grosso até os ombros, preso em trança simples | alta e densa, mãos largas | 3/4 esquerdo em postura alta, duas bestas de mão compactas mantidas em alturas diferentes; sistema de virotes no arnês; cabeça acompanha a esquerda e o olhar distante segue o mesmo lado | Borda do bosque calcinado | `errante_das_cinzas/errante_das_cinzas_vigia_cinereo_feminino.png` |
 | 34 | Cinéreo | Tecelão | F | 32 | castanha escura quente; rosto largo, nariz arredondado, sobrancelhas retas e pequena cicatriz no queixo; crespo preto com laterais curtas e topo alto compacto | média robusta, braços fortes | 3/4 direito, adaga-foco robusta baixa e mão livre afastada do corpo; uma única linha tensionada liga foco e ponto próximo; cabeça baixa para a direita, olhos presos ao ponto de tensão | Passagem das ruínas | `errante_das_cinzas/errante_das_cinzas_tecelao_cinereo_feminino.png` |
@@ -6729,7 +6729,7 @@ Porte mais alto/alongado; orelhas longas pontiagudas orientadas para cima e para
 
 ### Sentinela
 - arma de uma mão + **escudo visível** em todas as imagens;
-- pode variar entre espada, maça, machado de uma mão ou lança curta funcional, sempre acompanhada de escudo;
+- pode variar entre espada, martelo, machado de uma mão ou lança curta funcional, sempre acompanhada de escudo;
 - postura de guarda, sustentação ou Retaliação legível.
 
 ### Errante
@@ -6753,7 +6753,7 @@ Porte mais alto/alongado; orelhas longas pontiagudas orientadas para cima e para
 ### Luminar
 - cajado ou bastão de combate-foco como assinatura;
 - Luz localizada e controlada quando a pose pedir;
-- não substituir a assinatura por espada ou maça comum.
+- não substituir a assinatura por espada ou martelo comum.
 
 ## 9. Escala, enquadramento e padrão técnico obrigatório
 
@@ -6796,7 +6796,7 @@ Reprovar:
 | Nº | ID | Classe | Apres. | Fenótipo & cabelo | Pose / armamento / olhar | Fundo | Arquivo |
 |---:|---|---|---|---|---|---|---|
 | 01 | SV-REM-SEN-M | Sentinela | M | castanho-escuro; crespo curto | Vigilância; espada de uma mão + escudo; torso 3/4 esquerdo, olhar à direita | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_remanescente_masculino.png` |
-| 02 | SV-REM-SEN-F | Sentinela | F | negra retinta; tranças presas | Preparação; maça de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_remanescente_feminino.png` |
+| 02 | SV-REM-SEN-F | Sentinela | F | negra retinta; tranças presas | Preparação; martelo de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_remanescente_feminino.png` |
 | 03 | SV-REM-ERR-M | Errante | M | bronzeado médio; ondulado curto | Deslocamento; duas adagas; passo lateral, olhar baixo à frente | Mata Suspensa | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_remanescente_masculino.png` |
 | 04 | SV-REM-ERR-F | Errante | F | castanha clara; cachos curtos | Vigilância; espada curta + adaga; 3/4 direito, olhar sobre o ombro esquerdo | Baixios Enredados | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_remanescente_feminino.png` |
 | 05 | SV-REM-VIG-M | Vigia | M | castanha escura; locs curtos presos | Contemplação; arco; frontal, olhar para cima à esquerda | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_vigia_remanescente_masculino.png` |
@@ -6830,7 +6830,7 @@ Reprovar:
 | Nº | ID | Classe | Apres. | Fenótipo & cabelo | Pose / armamento / olhar | Fundo | Arquivo |
 |---:|---|---|---|---|---|---|---|
 | 25 | SV-CIN-SEN-M | Sentinela | M | castanha terrosa; ondulado denso curto | Base firme; espada de uma mão + escudo; 3/4 esquerdo, olhar acima à direita | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_cinereo_masculino.png` |
-| 26 | SV-CIN-SEN-F | Sentinela | F | negra retinta; crespo preso alto | Preparação; maça de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_cinereo_feminino.png` |
+| 26 | SV-CIN-SEN-F | Sentinela | F | negra retinta; crespo preso alto | Preparação; martelo de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_cinereo_feminino.png` |
 | 27 | SV-CIN-ERR-M | Errante | M | bronze escuro; crespo baixo denso | Deslocamento; duas adagas; torso frontal, olhar baixo à frente | Mata Suspensa | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_cinereo_masculino.png` |
 | 28 | SV-CIN-ERR-F | Errante | F | castanha média; cacheado curto | Vigilância; espada curta + adaga; 3/4 direito, olhar sobre o ombro esquerdo | Baixios Enredados | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_cinereo_feminino.png` |
 | 29 | SV-CIN-VIG-M | Vigia | M | castanho-escuro; cacheado médio preso | Contemplação; arco; perfil esquerdo, olhar à esquerda | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_vigia_cinereo_masculino.png` |
@@ -6864,7 +6864,7 @@ Reprovar:
 | Nº | ID | Classe | Apres. | Fenótipo & cabelo | Pose / armamento / olhar | Fundo | Arquivo |
 |---:|---|---|---|---|---|---|---|
 | 49 | SV-ALV-SEN-M | Sentinela | M | bronze dourado; preto liso preso | Vigilância; espada de uma mão + escudo; 3/4 esquerdo, olhar à direita | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_alvorano_masculino.png` |
-| 50 | SV-ALV-SEN-F | Sentinela | F | oliva dourada clara; castanho-cobre trançado | Preparação; maça de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_alvorano_feminino.png` |
+| 50 | SV-ALV-SEN-F | Sentinela | F | oliva dourada clara; castanho-cobre trançado | Preparação; martelo de uma mão + escudo; perfil parcial direito, olhar à esquerda | Travessia Suspensa dos Vales | `sobrevivente_dos_vales/sobrevivente_dos_vales_sentinela_alvorano_feminino.png` |
 | 51 | SV-ALV-ERR-M | Errante | M | oliva média; cabelo preto ondulado curto | Deslocamento; duas adagas; passo diagonal, olhar baixo à frente | Mata Suspensa | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_alvorano_masculino.png` |
 | 52 | SV-ALV-ERR-F | Errante | F | dourada clara; castanho-cobre médio preso | Vigilância; espada curta + adaga; 3/4 direito, olhar sobre o ombro esquerdo | Baixios Enredados | `sobrevivente_dos_vales/sobrevivente_dos_vales_errante_alvorano_feminino.png` |
 | 53 | SV-ALV-VIG-M | Vigia | M | bronzeado dourado; preto preso baixo | Contemplação; arco; frontal, olhar acima à esquerda | Garganta dos Laços | `sobrevivente_dos_vales/sobrevivente_dos_vales_vigia_alvorano_masculino.png` |
@@ -8010,7 +8010,7 @@ Ação intensa deve ser minoria. A Aparência padrão deve privilegiar leitura c
 
 **Leitura imediata:** vitalidade, estabilidade e Luz exteriorizada pelo praticante.
 
-**Assinatura obrigatória:** **cajado ou bastão de combate-foco** sempre visível. Pode ser curto, médio ou longo; deve ser robusto e funcional. Espada/maça/escudo podem aparecer como secundários quando a âncora pedir.
+**Assinatura obrigatória:** **cajado ou bastão de combate-foco** sempre visível. Pode ser curto, médio ou longo; deve ser robusto e funcional. Espada/martelo/escudo podem aparecer como secundários quando a âncora pedir.
 
 **Traje:** proteção variável, composição centrada, frente do torso clara e braços livres para sustentação/projeção.
 
@@ -8114,7 +8114,7 @@ A identidade física vem da imagem racial anexada. A tabela abaixo controla prin
 | PV-REM-TEC-M | Tecelão | Masculina | **Contemplação** — bastão-foco curto de Trama na mão; outra mão examina relação espacial |
 | PV-REM-ORA-M | Oráculo | Masculina | **Contemplação** — cetro oracular curto + placa marcada; lâmina simbólica visível |
 | PV-REM-LUM-M | Luminar | Masculina | **Repouso** — cajado de combate-foco apoiado; sem Luz ativa |
-| PV-REM-SEN-F | Sentinela | Feminina | **Repouso** — maça apoiada + escudo médio visível |
+| PV-REM-SEN-F | Sentinela | Feminina | **Repouso** — martelo apoiado + escudo médio visível |
 | PV-REM-ERR-F | Errante | Feminina | **Vigilância** — duas lâminas curtas, uma em cada mão |
 | PV-REM-VIG-F | Vigia | Feminina | **Vigilância** — arco abaixado; adaga secundária visível |
 | PV-REM-TEC-F | Tecelão | Feminina | **Vigilância** — lâmina-foco baixa e bracelete técnico |
@@ -8148,7 +8148,7 @@ A identidade física vem da imagem racial anexada. A tabela abaixo controla prin
 | PV-CIN-TEC-M | Tecelão | Masculina | **Deslocamento** — haste segmentada de Trama baixa + lâmina-foco curta |
 | PV-CIN-ORA-M | Oráculo | Masculina | **Deslocamento** — bastão oracular marcado + pequeno sino + lâmina simbólica |
 | PV-CIN-LUM-M | Luminar | Masculina | **Deslocamento** — cajado de combate-foco curto; brilho ausente |
-| PV-CIN-SEN-F | Sentinela | Feminina | **Ação controlada** — guarda com maça + escudo robusto |
+| PV-CIN-SEN-F | Sentinela | Feminina | **Ação controlada** — guarda com martelo + escudo robusto |
 | PV-CIN-ERR-F | Errante | Feminina | **Preparação** — espada curta + adaga sendo acessadas |
 | PV-CIN-VIG-F | Vigia | Feminina | **Ação controlada** — arco recurvo robusto erguido + lâmina curta |
 | PV-CIN-TEC-F | Tecelão | Feminina | **Ação controlada** — lâmina-foco robusta e linhas de Trama localizadas |
@@ -8516,7 +8516,7 @@ Esta tabela complementa a coluna `Aparência padrão`. Em conflito de estado, pr
 | ID | Arma-assinatura obrigatória |
 |---|---|
 | PV-REM-SEN-M | espada de uma mão + escudo médio visível |
-| PV-REM-SEN-F | maça curta + escudo médio visível |
+| PV-REM-SEN-F | martelo curto + escudo médio visível |
 | PV-REM-ERR-M | espada curta + adaga, preferencialmente uma em cada mão |
 | PV-REM-ERR-F | duas adagas/lâminas curtas, uma em cada mão |
 | PV-REM-VIG-M | arco longo nas costas + faca de campo secundária |
@@ -8540,7 +8540,7 @@ Esta tabela complementa a coluna `Aparência padrão`. Em conflito de estado, pr
 | PV-VEL-LUM-M | cajado de combate-foco médio |
 | PV-VEL-LUM-F | bastão de combate-foco + Luz localizada mínima quando permitido |
 | PV-CIN-SEN-M | machado curto + escudo robusto |
-| PV-CIN-SEN-F | maça + escudo robusto |
+| PV-CIN-SEN-F | martelo + escudo robusto |
 | PV-CIN-ERR-M | duas facas longas/lâminas curtas de dorso largo |
 | PV-CIN-ERR-F | espada curta + adaga curta |
 | PV-CIN-VIG-M | arco robusto + faca de campo |
@@ -8589,7 +8589,7 @@ Esta tabela complementa a coluna `Aparência padrão`. Em conflito de estado, pr
 | ID | Classe | Apresentação | Idade | Pele | Cabelo | Constituição | Aparência padrão | Errante das Cinzas |
 |---|---|---|---|---|---|---|---|---|
 | PV-REM-SEN-M | Sentinela | Masculina | 24–29 | negra retinta | crespo curto preto | atlético leve | **Vigilância** — espada de uma mão baixa + escudo médio no braço | **Deslocamento** — espada baixa; casaco cinéreo reforçado |
-| PV-REM-SEN-F | Sentinela | Feminina | 31–37 | castanha média quente | cacheado castanho-escuro, médio | robusta funcional | **Repouso** — maça apoiada + escudo médio visível | **Vigilância** — escudo apoiado e maça na mão |
+| PV-REM-SEN-F | Sentinela | Feminina | 31–37 | castanha média quente | cacheado castanho-escuro, médio | robusta funcional | **Repouso** — martelo apoiado + escudo médio visível | **Vigilância** — escudo apoiado e martelo na mão |
 | PV-REM-ERR-M | Errante | Masculina | 40–48 | oliva média | ondulado preto, curto | compacta | **Deslocamento** — espada curta + adaga, uma em cada mão | **Vigilância** — espada leve baixa sob manto dividido |
 | PV-REM-ERR-F | Errante | Feminina | 27–34 | castanha clara quente | cacheado castanho, curto | esguia | **Vigilância** — duas lâminas curtas, uma em cada mão | **Deslocamento** — lâmina guardada, passos pela cinza |
 | PV-REM-VIG-M | Vigia | Masculina | 50–58 | castanho-escura | crespo grisalho, curto | robusta | **Contemplação** — arco nas costas; mãos livres; faca de campo visível | **Vigilância** — arco abaixado; cinza no manto curto |
@@ -8619,7 +8619,7 @@ Esta tabela complementa a coluna `Aparência padrão`. Em conflito de estado, pr
 | PV-VEL-TEC-F | Tecelão | Feminina | 34–42 | pálida fria | ondulado prateado, curto | média | **Preparação** — agulha/fuso de Trama + bracelete técnico | **Repouso** — bastão curto apoiado, tecido seco e desbotado |
 | PV-VEL-ORA-M | Oráculo | Masculina | 45–53 | oliva clara fria | liso preto com grisalho, curto | baixa/média e magra | **Repouso** — cajado oracular esguio apoiado + lâmina simbólica | **Preparação** — fio simples entre dedos, olhar antecipatório |
 | PV-VEL-ORA-F | Oráculo | Feminina | 24–31 | clara fria | liso branco, médio preso | longilínea | **Preparação** — duas lâminas simbólicas + cetro oracular curto | **Repouso** — objetos guardados sob manto de estrada |
-| PV-VEL-LUM-M | Luminar | Masculina | 38–46 | pálida rosada | liso castanho-acinzentado com grisalho | média | **Vigilância** — cajado de combate-foco baixo; postura centrada | **Preparação** — maça baixa e Luz pequena no antebraço |
+| PV-VEL-LUM-M | Luminar | Masculina | 38–46 | pálida rosada | liso castanho-acinzentado com grisalho | média | **Vigilância** — cajado de combate-foco baixo; postura centrada | **Preparação** — martelo baixo e Luz pequena no antebraço |
 | PV-VEL-LUM-F | Luminar | Feminina | 29–36 | oliva clara fria | ondulado preto, curto | esguia atlética | **Preparação** — bastão de combate-foco + Luz localizada mínima | **Contemplação** — bastão apoiado diante de limiar frio |
 
 ## Cinéreo
@@ -8631,7 +8631,7 @@ Esta tabela complementa a coluna `Aparência padrão`. Em conflito de estado, pr
 | ID | Classe | Apresentação | Idade | Pele | Cabelo | Constituição | Aparência padrão | Errante das Cinzas |
 |---|---|---|---|---|---|---|---|---|
 | PV-CIN-SEN-M | Sentinela | Masculina | 32–39 | castanha média terrosa | crespo curto preto e espesso | compacto e denso | **Deslocamento** — machado curto baixo + escudo robusto | **Ação controlada** — passo de interceptação; escudo opcional |
-| PV-CIN-SEN-F | Sentinela | Feminina | 24–31 | castanha escura quente | cacheado escuro preso curto | robusta e estável | **Ação controlada** — guarda com maça + escudo robusto | **Contemplação** — arma baixa diante de estrutura de carga |
+| PV-CIN-SEN-F | Sentinela | Feminina | 24–31 | castanha escura quente | cacheado escuro preso curto | robusta e estável | **Ação controlada** — guarda com martelo + escudo robusto | **Contemplação** — arma baixa diante de estrutura de carga |
 | PV-CIN-ERR-M | Errante | Masculina | 46–54 | negra retinta | crespo baixo, barba grisalha curta | médio-baixo e assentado | **Contemplação** — duas facas longas visíveis; uma guardada e outra baixa | **Ação controlada** — mudança lateral de linha, uma lâmina curta |
 | PV-CIN-ERR-F | Errante | Feminina | 28–35 | bronzeada média | ondulado preto e espesso, curto | média e firme | **Preparação** — espada curta + adaga sendo acessadas | **Repouso** — faca utilitária à cintura, mãos livres |
 | PV-CIN-VIG-M | Vigia | Masculina | 37–45 | castanho-escura | tranças curtas grossas presas | atlético denso | **Repouso** — arco robusto apoiado no ombro + faca de campo | **Ação controlada** — mira curta com arco tensionado |

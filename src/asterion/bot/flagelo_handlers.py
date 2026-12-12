@@ -190,6 +190,18 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
         except ValueError:
             await query.answer(error_text("invalid_action"), show_alert=True)
 
+    @router.callback_query(F.data.startswith("flg:cp:"))
+    async def consumable_page(query: CallbackQuery) -> None:
+        """Páginas da lista de Consumíveis: ``flg:cp:<rodada>:<página>``."""
+        try:
+            _, _, number, page = (query.data or "").split(":")
+            options = await service.consumable_options(query.from_user.id)
+            await show(query, render_consumables(options, int(number), int(page)))
+        except FlageloError as error:
+            await fail(query, error)
+        except ValueError:
+            await query.answer(error_text("invalid_action"), show_alert=True)
+
     @router.callback_query(F.data.startswith("flg:c:"))
     async def consumable(query: CallbackQuery) -> None:
         try:

@@ -43,6 +43,7 @@ CB_ALDA = "refuge:alda"
 CB_OREN = "refuge:oren"
 CB_VAEL = "refuge:vael"
 CB_SILA = "refuge:sila"
+CB_SHOP = "shop:root"
 CB_HUD = "menu:back"
 CB_ADVENTURE = "adv:hub"
 CB_PROFESSIONS = "character:professions"
@@ -161,9 +162,9 @@ def render_refuge_local() -> Screen:
     Caminho e Armazém abrem os sistemas existentes.
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
-    # Decisão do autor 2026-11-26 §4.2: Armazém foi para o Mercado e o Braseiro do
-    # Refúgio não aparece como botão próprio. Fase C2: 6 NPCs em pares; Retornar volta
-    # à ⛰️ Aventura (antes chamava ``tdo:explore`` e disparava um Desbravar).
+    # Fase C2: 6 NPCs em pares; o Braseiro do Refúgio em linha própria, logo abaixo dos
+    # NPCs (molde §10: revoga a remoção de 2026-11-26 §4.2). Retornar volta à ⛰️ Aventura
+    # (antes chamava ``tdo:explore`` e disparava um Desbravar).
     rows = pairs(
         [
             button("🧭 Alda", CB_ALDA),
@@ -174,7 +175,13 @@ def render_refuge_local() -> Screen:
             button("🎖️ Vael", CB_VAEL),
         ]
     )
-    return Screen(text, REFUGE_IMAGE_KEY, keyboard(*rows, *back_home(CB_ADVENTURE)), "HTML")
+    brazier = [button("🔥 Braseiro do Refúgio", CB_BRAZIER)]
+    return Screen(
+        text,
+        REFUGE_IMAGE_KEY,
+        keyboard(*rows, brazier, *back_home(CB_ADVENTURE)),
+        "HTML",
+    )
 
 
 def brazier_status(
@@ -277,8 +284,8 @@ def render_oren() -> Screen:
 
 
 def render_sila() -> Screen:
-    """Sila, Alquimista: prateleiras cheias na fala; a loja ainda não está implementada."""
-    return _npc(SILA, SILA_LINES, npc_key("sila renn"))
+    """Sila, Alquimista: fala e entrada da loja (telas em ``npc_shop_ui``)."""
+    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🧪 Loja", CB_SHOP))
 
 
 def render_vael() -> Screen:

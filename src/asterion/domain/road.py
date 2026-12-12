@@ -18,6 +18,7 @@ from asterion.domain.combat_math import (
     point_secondary_scale,
     resolve_combat_stats,
 )
+from asterion.domain.drop_table import EQUIPMENT_RARITY_BANDS
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import (
     RARITY_MULT,
@@ -2064,15 +2065,9 @@ def equipment_rarity(seed: str, category: str, elite_pity: int = 0, legendary_pi
             return "Lendário" if roll < 95 else "Mítico"
         if elite_pity >= 12:
             return "Épico" if roll < 80 else "Lendário" if roll < 99 else "Mítico"
-        bands = ((45, "Comum"), (87, "Raro"), (98, "Épico"), (99.9, "Lendário"), (100, "Mítico"))
-    elif category == "common":
-        bands = ((78, "Comum"), (97, "Raro"), (99.8, "Épico"), (100, "Lendário"))
-    elif category == "uncommon":
-        bands = ((65, "Comum"), (94, "Raro"), (99.5, "Épico"), (100, "Lendário"))
-    elif category == "boss":
-        # Hunt boss table: 25 / 45 / 25 / 4.7 / 0.3 (no pity defined by the author).
-        bands = ((25, "Comum"), (70, "Raro"), (95, "Épico"), (99.7, "Lendário"), (100, "Mítico"))
-    else:
+    # Tabela oficial (2026-12-10) em domain/drop_table.py; chefe sem pity definido.
+    bands = EQUIPMENT_RARITY_BANDS.get(category)
+    if bands is None:
         raise ValueError(f"equipment rarity is not configured for category {category!r}")
     for limit, rarity in bands:
         if roll < limit:
@@ -4372,17 +4367,45 @@ def create_player_versus_player_combat(
     )
 
 
+# Curva de dano por nível (decisão do autor, 2026-12-10, docs/decisoes/FINAL_ITEM4.md):
+# fator aplicado ao coeficiente de dano de cada ação, no nível de entrada e no máximo.
+# Níveis intermediários usam interpolação linear. Só o Roedor de Escombro tem curva; as outras
+# 7 criaturas de entrada ficam como exceção (kit inalterado, fator 1).
+LEVEL_DAMAGE_CURVE: dict[str, tuple[tuple[int, Decimal], tuple[int, Decimal]]] = {
+    "roedor_escombro": ((1, D("0.88")), (5, D("0.90"))),
+}
+
+
+def level_damage_factor(creature_id: str, level: int) -> Decimal:
+    """Multiplicador do coeficiente de dano da criatura no nível dado (1 sem curva)."""
+    curve = LEVEL_DAMAGE_CURVE.get(creature_id)
+    if curve is None:
+        return D(1)
+    (low_level, low_factor), (high_level, high_factor) = curve
+    if level <= low_level:
+        return low_factor
+    if level >= high_level:
+        return high_factor
+    return low_factor + (high_factor - low_factor) * D(level - low_level) / D(
+        high_level - low_level
+    )
+
+
 def _creature_actions(
     creature: Creature,
     prefix: str = "",
     *,
     actor_hp: Decimal | None = None,
     actor_attack: Decimal | None = None,
+    level: int | None = None,
 ) -> tuple[dict[str, Action], tuple[str, ...], tuple[str, ...]]:
     actions: dict[str, Action] = {}
     key_map: dict[str, str] = {}
+    damage_factor = level_damage_factor(creature.creature_id, level) if level is not None else D(1)
     for specification in creature.actions:
         key, label, coefficient, blocked_opportunities, debuff, duration = specification[:6]
+        if damage_factor != 1:
+            coefficient = D(coefficient) * damage_factor
         actual_key = f"{prefix}{key}"
         key_map[key] = actual_key
         native_dot_kind = specification[6] if len(specification) > 6 else None
@@ -4585,6 +4608,7 @@ def create_creature_party_combat(
             prefix,
             actor_hp=base_stats.hp,
             actor_attack=base_stats.attack,
+            level=specification.level,
         )
         actions.update(enemy_actions)
         fighters[specification.fighter_key] = Fighter(

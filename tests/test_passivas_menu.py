@@ -98,12 +98,16 @@ def test_trial_chain_is_shown_as_urdidura_and_internal_key_is_unchanged():
 
 # --- CA13 --------------------------------------------------------------------------
 @pytest.mark.parametrize("race", tuple(RACE_CONTENT))
-def test_race_passive_text_is_the_creation_catalog_text(race):
+def test_race_passive_text_is_narrative_with_the_catalog_numbers(race):
+    # Decisão 2026-12-10: texto narrativo; os números continuam os do catálogo.
     content = RACE_CONTENT[race]
     text = plain(render_passives(_view(race=race)).text)
-    expected = html.unescape(content["passive"]["description"].replace("**", "").strip("_"))
+    description = html.unescape(content["passive"]["description"].replace("**", ""))
+    numbers = re.findall(r"\d+(?:,\d+)?%|\d+ turnos", description)
     assert content["passive"]["name"] in text
-    assert expected in text
+    assert numbers
+    assert all(number in text for number in numbers)
+    assert description.strip("_") not in text
 
 
 # --- CA14 --------------------------------------------------------------------------

@@ -4,7 +4,7 @@ Amplia so o CHECK de ``action_type`` (attack, defend, art) para aceitar ``consum
 Nenhuma linha existente muda. O downgrade apaga as acoes ``consumable`` (so valem na rodada
 aberta) antes de restaurar o CHECK antigo.
 
-Revision ID: 20261211_0073
+Revision ID: 20261211_0076
 Revises: 20261206_0072
 Create Date: 2026-12-11 00:00:00
 """
@@ -13,8 +13,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "20261211_0073"
-down_revision: str | None = "20261206_0072"
+revision: str = "20261211_0076"
+down_revision: str | None = "20261211_0075"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

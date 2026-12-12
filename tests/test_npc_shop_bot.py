@@ -1,0 +1,247 @@
+"""Tela e handlers da loja de Sila (Refúgio do Ocaso)."""
+
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import pytest
+from aiogram.types import Message
+from sqlalchemy import select
+
+from asterion.application.npc_shop import NpcShopService, SellableEquipment, ShopView
+from asterion.bot import npc_shop_handlers, npc_shop_ui, refuge_ui
+from asterion.bot.npc_shop_handlers import npc_shop_router
+from asterion.domain.npc_shop import shop_equipment
+from asterion.infrastructure.db.models import ConsumableStack, EquipmentItem
+from tests.test_npc_shop_integration import REFUGE, _seed
+
+
+def _callbacks(screen):
+    return [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+
+
+def _view(**changes):
+    values = dict(
+        crowns=100,
+        at_shop=True,
+        owned_consumables={},
+        sellable_equipment=(),
+    )
+    values.update(changes)
+    return ShopView(**values)
+
+
+def test_sila_screen_links_to_shop():
+    screen = refuge_ui.render_sila()
+    assert "shop:root" in _callbacks(screen)
+    assert "refuge:local" in _callbacks(screen)
+
+
+def test_shop_root_and_consumables_show_prices_without_daily_limit():
+    root = npc_shop_ui.render_shop_root(_view())
+    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0", "shop:s:0"]
+    assert "🪙 <b>Coroas</b> · 100" in root.text
+    screen = npc_shop_ui.render_shop_consumables(
+        _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
+    )
+    assert "7 Coroas" in screen.text
+    # "×N" na lista é o estoque da loja, não a quantidade possuída.
+    assert "Poção de Cura · ×4" in screen.text
+    assert "×3" not in screen.text
+    assert "restantes" not in screen.text
+    assert "Hoje" not in screen.text
+    assert "shop:bc:consumable.heal" in _callbacks(screen)
+    assert all(len(c.encode()) <= 64 for c in _callbacks(screen))
+
+
+def test_buy_quantity_screen_has_steppers_and_buy_button():
+    screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
+    assert "<b>📦 Quantidade</b> · 2" in screen.text
+    assert "shop:bq:consumable.heal:1" in _callbacks(screen)
+    assert "shop:bq:consumable.heal:3" in _callbacks(screen)
+    assert "shop:bb:consumable.heal:2" in _callbacks(screen)
+
+
+def test_equipment_screen_is_paginated_with_short_callbacks():
+    first = npc_shop_ui.render_shop_equipment(_view(), 0)
+    assert "Página</b> · 1/" in first.text
+    assert "shop:be:0" in _callbacks(first)
+    assert "shop:e:1" in _callbacks(first)
+    last = npc_shop_ui.render_shop_equipment(_view(), 99)
+    assert "shop:e:" in "".join(_callbacks(last))
+    assert all(len(c.encode()) <= 64 for c in _callbacks(last))
+
+
+def test_sell_screen_lists_consumables_and_equipment():
+    item = SellableEquipment(uuid4(), "Espada Velha", "Comum", 5, 9)
+    screen = npc_shop_ui.render_shop_sell(
+        _view(owned_consumables={"consumable.heal": 2}, sellable_equipment=(item,))
+    )
+    assert "shop:sc:consumable.heal" in _callbacks(screen)
+    assert f"shop:se:{item.item_id.hex}" in _callbacks(screen)
+    assert "Espada Velha" in screen.text
+    empty = npc_shop_ui.render_shop_sell(_view())
+    assert "nada que Sila compre" in empty.text
+
+
+def _sword_index() -> int:
+    entries = shop_equipment("tdo")
+    return next(i for i, entry in enumerate(entries) if entry.display_name == "Espada da Fuligem")
+
+
+def test_equipment_detail_matches_molde_lines():
+    # Molde §6: atributos com "⚔️ ATQ" (nunca ATK), Tipo com o nome da arma, Grau e Raridade.
+    index = _sword_index()
+    screen = npc_shop_ui.render_shop_equipment_detail(
+        _view(equipment_day=date(2026, 12, 12)), index
+    )
+    text = screen.text
+    assert text.splitlines()[0] == "<b>⚪️ Espada da Fuligem</b>"
+    assert "⚔️ ATQ · +" in text
+    assert "ATK" not in text
+    assert "<b>🧩 Tipo</b> · Espada" in text
+    assert "<b>✨ Grau</b> · I" in text
+    assert "<b>⚪️ Raridade</b> · Comum" in text
+    assert "<b>🪙 Preço</b> · 50 Coroas" in text
+    assert "<b>💼 Possui</b> · 100 Coroas" in text
+    assert "<i>A lâmina escureceu no Braseiro e nunca mais voltou a brilhar.</i>" in text
+    assert f"shop:bx:{index}" in _callbacks(screen)
+
+
+def test_speech_lines_are_plain_on_quantity_screens_as_in_molde():
+    buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 1)
+    assert "— Uma pode fechar um corte." in buy.text
+    sell = npc_shop_ui.render_shop_sell_quantity(
+        _view(owned_consumables={"consumable.heal": 2}), "consumable.heal", 1
+    )
+    assert "— Quantas vai vender?" in sell.text
+
+
+def test_equipment_detail_uses_flavor_on_antidote_and_purification_quantity():
+    antidote = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.antidote.tdo.i", 1)
+    assert "<i>Amargo como erva colhida à sombra" in antidote.text
+    purification = npc_shop_ui.render_shop_buy_quantity(
+        _view(), "consumable.purification", 1
+    )
+    assert "<i>Sila o coa duas vezes" in purification.text
+
+
+def test_equipment_payload_is_fixed_within_the_day():
+    from asterion.application.npc_shop import shop_equipment_payload
+
+    # Semente = modelo + dia do jogo: nunca muda dentro do mesmo dia (não sorteia a cada tela).
+    day = date(2026, 12, 12)
+    for entry in shop_equipment("tdo"):
+        assert shop_equipment_payload(entry, "tdo", day) == shop_equipment_payload(
+            entry, "tdo", day
+        )
+
+
+def test_shop_root_outside_refuge_shows_notice():
+    screen = npc_shop_ui.render_shop_root(
+        _view(at_shop=False), npc_shop_ui.REJECTION_TEXT["location_required"]
+    )
+    assert "Refúgio do Ocaso" in screen.text
+
+
+def _query(data: str, actor: int):
+    return SimpleNamespace(
+        data=data,
+        from_user=SimpleNamespace(id=actor),
+        message=Message.model_construct(message_id=1),
+        answer=AsyncMock(),
+    )
+
+
+def _handler(service):
+    router = npc_shop_router(service, {})
+    return router.callback_query.handlers[0].callback
+
+
+@pytest.fixture
+def presented(monkeypatch):
+    calls = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "present", calls)
+    return calls
+
+
+@pytest.mark.asyncio
+async def test_handler_buys_and_sells_and_enforces_daily_limit(database, presented):
+    sessions = database[1]
+    character_id = await _seed(database, 920001, crowns=5000)
+    handler = _handler(NpcShopService(sessions, "ocaso"))
+
+    for _ in range(5):
+        await handler(_query("shop:bb:consumable.heal:1", 920001))
+    over = _query("shop:bb:consumable.heal:1", 920001)
+    await handler(over)
+    assert "Limite diário" in over.answer.await_args.args[0]
+    screen = presented.await_args.args[1]
+    assert "restantes" not in screen.text
+
+    # Com mais de 1 unidade, vender abre a quantidade (molde §8) em vez de vender.
+    await handler(_query("shop:sc:consumable.heal", 920001))
+    async with sessions() as session:
+        stack = await session.scalar(
+            select(ConsumableStack).where(
+                ConsumableStack.character_id == character_id,
+                ConsumableStack.consumable_id == "consumable.heal",
+            )
+        )
+        assert stack.quantity == 5
+    assert "Quantas vai vender" in presented.await_args.args[1].text
+    await handler(_query("shop:sv:consumable.heal:1", 920001))
+    async with sessions() as session:
+        stack = await session.scalar(
+            select(ConsumableStack).where(
+                ConsumableStack.character_id == character_id,
+                ConsumableStack.consumable_id == "consumable.heal",
+            )
+        )
+        assert stack.quantity == 4  # 5 compradas, 1 vendida de volta
+
+    # Equipamento: a lista abre o detalhe; só Comprar entrega o item.
+    await handler(_query("shop:be:0", 920001))
+    assert "✅ Comprar" in str(presented.await_args.args[1].keyboard)
+    await handler(_query("shop:bx:0", 920001))
+    async with sessions() as session:
+        item = await session.scalar(
+            select(EquipmentItem).where(EquipmentItem.character_id == character_id)
+        )
+        assert item is not None
+        assert item.payload["template_id"] == shop_equipment("tdo")[0].template_id
+    await handler(_query(f"shop:se:{item.id.hex}", 920001))
+    async with sessions() as session:
+        assert await session.get(EquipmentItem, item.id) is None
+
+
+@pytest.mark.asyncio
+async def test_insufficient_crowns_shows_only_popup(database, presented):
+    await _seed(database, 920003, crowns=0)
+    handler = _handler(NpcShopService(database[1], "ocaso"))
+    query = _query("shop:bb:consumable.heal:1", 920003)
+    await handler(query)
+    assert query.answer.await_args.args[0] == (
+        "Você não tem Coroas suficientes para comprar Poção de Cura."
+    )
+    assert query.answer.await_args.kwargs.get("show_alert") is True
+    presented.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handler_refuses_outside_refuge(database, presented):
+    sessions = database[1]
+    character_id = await _seed(database, 920002, crowns=500, location="Estrada das Cinzas")
+    assert REFUGE != "Estrada das Cinzas"
+    handler = _handler(NpcShopService(sessions, "ocaso"))
+    query = _query("shop:bb:consumable.heal:1", 920002)
+    await handler(query)
+    assert "Refúgio do Ocaso" in query.answer.await_args.args[0]
+    assert "Refúgio do Ocaso" in presented.await_args.args[1].text
+    async with sessions() as session:
+        assert (
+            await session.scalar(
+                select(ConsumableStack).where(ConsumableStack.character_id == character_id)
+            )
+        ) is None
