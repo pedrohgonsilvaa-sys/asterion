@@ -149,8 +149,8 @@ def render_recipe_list(
     lines = [
         "📚 Receitas",
         "",
-        "Consulte as Receitas que você descobriu e produza os itens que estiverem disponíveis "
-        "para seus Ofícios.",
+        "Consulte as Receitas que você descobriu, veja os materiais exigidos e produza os itens "
+        "que seus Ofícios permitem fabricar. Use o filtro para consultar cada Ofício separadamente.",
         "",
         f"🔎 Filtro · {filter_label(active_filter)}",
         f"📄 Página · {page + 1}/{pages}",
@@ -219,8 +219,11 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
         "",
         *_material_lines_molde(view.ingredients),
     ]
+    if recipe.output_kind == "rune":
+        potency = rune_potency(recipe.output_family or "Brasa", recipe.rarity or "Rara")
+        attributes.append(f"🔷 <b>Efeito</b> · <code>{escape(potency)}</code>")
     rows = [
-        [_button("🛠️ Criar", f"craft:pv:{recipe_index}:{active_filter}:{page}")],
+        [_button("🛠️ Criar", f"craft:make:{recipe_index}:{active_filter}:{page}")],
         [_button(RETURN, f"craft:list:{active_filter}:{page}")],
     ]
     return _screen(lines, rows, "crafting")
