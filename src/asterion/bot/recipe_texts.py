@@ -1,4 +1,4 @@
-﻿"""Textos narrativos e Tipo das Receitas (molde v4). Chave: nome da Receita."""
+"""Textos narrativos e Tipo das Receitas (molde v4). Chave: nome da Receita."""
 
 # ruff: noqa: E501  (tabela de dados: uma linha por Receita)
 

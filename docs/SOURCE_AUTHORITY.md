@@ -87,7 +87,7 @@ A implementação do Asterion deve usar como autoridade principal:
 **ASTERION — GDD Estrutural v1.8.0 — Fonte Mestra Consolidada**
 
 Arquivo vigente: `ASTERION_GDD_Estrutural_v1.8.0_Fonte_Mestra.md`.
-SHA-256 verificado: `90d4473b5421077077cb9724fede8277e72457377c4451d0d56bdcabda631a52` (hash do conteúdo com quebras de linha LF, como no git; um checkout Windows em CRLF é normalizado antes do hash). A v1.7.1 (`2d4ffe0f3310d0f64d54b06fc3038a616dae746f6f8bb61b59666c91645a7db9`) permanece no repositório como registro histórico.
+SHA-256 verificado: `262c8c9076f2fb0738e511a1e89ef22e8c20459d031a3e3f71b6f089c3d3bb39` (hash do conteúdo com quebras de linha LF, como no git; um checkout Windows em CRLF é normalizado antes do hash). A v1.7.1 (`2d4ffe0f3310d0f64d54b06fc3038a616dae746f6f8bb61b59666c91645a7db9`) permanece no repositório como registro histórico.
 
 Estado oficial:
 
@@ -105,7 +105,7 @@ Estado oficial:
 **ASTERION — Contrato Global de Weapon Metadata v1.2.0 FINAL**
 
 Arquivo vigente: `ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.2.0_FINAL.md`. A v1.1.2 (`ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.1.2_FINAL.md`) e a v1.1.1 (`ASTERION_CONTRATO_GLOBAL_WEAPON_METADATA_v1.1.1_FINAL.md`) estão **superadas** e permanecem no repositório como registro histórico.
-SHA-256 verificado: `89d2c7d30a6eb32677415d4920ddc0137f20a14e03b82de36d0d6a07711a14df` (hash do conteúdo com quebras de linha LF, como no git).
+SHA-256 verificado: `cc2f39988797438cdd57aa9a1535c2f7e58d0543da9969b471da2bc82071ad1a` (hash do conteúdo com quebras de linha LF, como no git).
 
 A v1.2.0 (2026-12-07, decisão do autor) entra com os **3 grupos de arma** (tags `weapon.compat.melee`, `weapon.compat.ranged`, `weapon.compat.magic`; Chakram, Adaga de Arremesso e Azagaia à distância; Cetro, Orbe e Cajado mágica; Escudo fora dos grupos), a whitelist concreta por Classe mantida (os grupos são só tags de metadata), Orbe e Cetro Nv.1 Comum = ATQ 1, o ID `maca` mantido (só o nome exibido é Martelo) e a **restauração das quatro categorias de armadura** (Vestes, Leve, Média, Pesada; §16 do contrato). A v1.1.2 (2026-12-06, decisão do autor) remove `weapon.form.mace`: só existem Martelo (1 mão) e Martelo de Guerra (2 mãos), e as seis armas que usavam a forma passam a `weapon.form.hammer`, mantendo mãos e slot. A v1.1.1 acrescentou sete formas descritivas (Chakram, Lâmina Dupla, Alabarda, Azagaia, Cetro, Orbe, Escudo), remove `weapon.form.rod`, publica o catálogo-base de 20 templates (§9.9), a identidade de Proficiência de cada arma publicada (§9.10) e a migração dos três drops legados de Terras do Ocaso (§10.5). A família de Proficiência é um registro separado; `weapon_family` continua fora do modelo de metadata.
 
