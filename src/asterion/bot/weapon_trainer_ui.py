@@ -13,10 +13,10 @@ from asterion.bot.ui_format import (
     back_home,
     blocks,
     button,
+    column,
     field,
     keyboard,
     number,
-    pairs,
 )
 from asterion.domain.weapon_proficiency import (
     FAMILY_LABELS,
