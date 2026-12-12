@@ -347,6 +347,7 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
         "⛰️ Aventura", "🌌 Eventos",
         "👤 Personagem", "🗺️ Mapa", "🏰 Guilda", "🏪 Mercado", "🏟️ Arena", "📖 Códice",
         "🏆 Classificação", "🌐 Comunidade", "🎁 Benefícios", "⚙️ Configurações",
+        "🤝 Social", "📅 Calendário",
     }
     update_id += 1
     await dispatcher.feed_raw_update(
