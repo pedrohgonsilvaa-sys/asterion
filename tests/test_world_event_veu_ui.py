@@ -150,15 +150,70 @@ def test_nucleus_screen_follows_the_closed_combat_pattern():
     assert "🛡️ A barreira absorveu <b>72 de dano</b>." in text
     assert "🤝" not in text  # sem suporte: seção omitida
     assert "Sua Ação" not in text and "Alterar" not in text
+    assert "🧪 Consumíveis: 0/3" in text
     assert _callbacks(screen) == [
         "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:art2:A:12",
-        "veu:p:A:0", "veu:back",
+        "veu:a:con:A:12", "veu:p:A:0", "veu:r:A", "veu:back",
     ]
+    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
+    assert labels == [
+        "⚔️ Atacar", "🛡️ Defender", "✨ Arte 1", "✨ Arte 2", "🧪 Consumíveis",
+        "👥 Participantes", "🔄 Atualizar", "↩️ Núcleos",
+    ]
+
+
+def test_actions_stay_visible_after_acting_and_while_waiting():
+    always = [
+        "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:art2:A:12",
+        "veu:a:con:A:12", "veu:p:A:0", "veu:r:A", "veu:back",
+    ]
+    acted = ui.render_nucleus(_screen(acted=True, consumables_used=2))
+    assert ui.ACTION_REGISTERED in acted.text and "🧪 Consumíveis: 2/3" in acted.text
+    assert _callbacks(acted) == always
+    waiting = ui.render_nucleus(_screen(waiting=True))
+    assert "⏳ Você age a partir do próximo turno." in waiting.text
+    assert _callbacks(waiting) == always
+    between_rounds = ui.render_nucleus(_screen(seconds_left=0))
+    assert _callbacks(between_rounds) == always
+
+
+def test_removed_or_defeated_player_gets_no_actions_and_a_way_back_in():
+    removed = ui.render_nucleus(_screen(removed=True, in_fight=False))
+    assert _callbacks(removed) == ["veu:n:A", "veu:r:A", "veu:back"]
+    assert "Entrar de novo" in removed.keyboard.inline_keyboard[0][0].text
+    defeated = ui.render_nucleus(_screen(in_fight=False, reentry_seconds=75))
+    assert "Reentrada em <code>01:15</code>" in defeated.text
+    assert defeated.keyboard.inline_keyboard[0][0].text == "🔁 Entrar de novo · 01:15"
+    assert _callbacks(defeated) == ["veu:n:A", "veu:r:A", "veu:back"]
 
 
 def test_inactive_nucleus_only_offers_the_way_back():
     screen = ui.render_nucleus(_screen(state="RESOLVIDA"))
     assert _callbacks(screen) == ["veu:back"]
+
+
+def test_consumable_screen_lists_items_and_returns_without_reentering():
+    screen = ui.render_consumables(
+        [("consumable.heal", "Poção de Cura", 2), ("consumable.warding.iv", "Resguardo", 1)],
+        "A",
+        12,
+    )
+    assert _callbacks(screen) == [
+        "veu:c:A:12:consumable.heal", "veu:c:A:12:consumable.warding.iv", "veu:r:A",
+    ]
+    assert screen.keyboard.inline_keyboard[0][0].text == "🧪 Poção de Cura × 2"
+    assert all(len(cb.encode()) <= 64 for cb in _callbacks(screen))
+    empty = ui.render_consumables([], "A", 12)
+    assert "não tem Consumíveis" in empty.text and _callbacks(empty) == ["veu:r:A"]
+
+
+def test_consumable_errors_use_the_flagelo_texts():
+    for code in (
+        "consumable_limit", "consumable_cooldown", "consumable_useless",
+        "consumable_no_target", "no_consumable",
+    ):
+        assert ui.error_text(code) != ui.error_text("unknown_code")
+    assert "3" in ui.error_text("consumable_limit")
 
 
 def test_targets_are_listed_only_for_living_enemies():
@@ -211,5 +266,5 @@ def test_router_registers_every_callback_family_used_by_the_screens():
     from asterion.bot.world_event_veu_handlers import veu_event_router
 
     router = veu_event_router(object(), object(), {})
-    # wev:hub, wev:cal, hub, back, n, a, ta, t, p
-    assert len(router.callback_query.handlers) == 9
+    # wev:hub, wev:cal, hub, back, n, r, c, a, ta, t, p
+    assert len(router.callback_query.handlers) == 11

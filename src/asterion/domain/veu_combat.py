@@ -27,6 +27,7 @@ from asterion.domain.combat import (
     DOT_STACK_CAPS,
     DOT_TICK_COEFFICIENTS,
     Effect,
+    resguardo_eligible,
 )
 from asterion.domain.combat_math import (
     CombatRng,
@@ -205,6 +206,10 @@ class PlayerUnit:
     # ``evasion_seed`` (Flagelos); o Véu não as usa.
     evasion: Decimal = D(0)
     evasion_streak: int = 0
+    # Resguardo (Consumível): 1 carga que bloqueia a próxima aplicação de debuff/DoT elegível,
+    # por ``ward_remaining`` rodadas (mesma regra do motor: ``ward_charges``/``ward_remaining``).
+    ward_charges: int = 0
+    ward_remaining: int = 0
 
     def state_data(self) -> dict:
         data = {
@@ -217,6 +222,9 @@ class PlayerUnit:
             data["dots"] = [dot.to_data() for dot in self.dots]
         if self.evasion_streak:
             data["evasion_streak"] = self.evasion_streak
+        if self.ward_charges and self.ward_remaining:
+            data["ward_charges"] = self.ward_charges
+            data["ward_remaining"] = self.ward_remaining
         return data
 
     def load_state(self, data: dict) -> None:
@@ -227,18 +235,29 @@ class PlayerUnit:
         self.effects = [PlayerEffect.from_data(item) for item in data.get("effects", ())]
         self.dots = [PlayerDot.from_data(item) for item in data.get("dots", ())]
         self.evasion_streak = int(data.get("evasion_streak", 0))
+        self.ward_charges = int(data.get("ward_charges", 0))
+        self.ward_remaining = int(data.get("ward_remaining", 0))
 
 
 @dataclass(frozen=True, slots=True)
 class SupportResult:
-    """Suporte direto medido pelo motor: o que uma Arte fez em outro participante."""
+    """Suporte direto medido pelo motor: o que uma Arte ou Consumível fez."""
 
     source: UUID
     target: UUID
-    kind: str  # heal | barrier | protection
+    # heal | barrier | protection | cleanse | dispel | ward (os três últimos: só Consumíveis)
+    kind: str
     amount: int = 0
     barrier_turns: int = 0
     effects: tuple[PlayerEffect, ...] = ()
+    # False em Consumível: a cura/Barreira vale para o jogador, mas não entra nas métricas
+    # de participação e ranking (``heal_by_character``/``barrier_absorbed_for``).
+    credited: bool = True
+    # cleanse: o que sai do jogador ("dot:<tipo>" ou id do efeito); remove_all: todas as pilhas
+    # do DoT (Antídoto). dispel: código do inimigo que perde o buff de ATQ (Dissipador).
+    removed: str = ""
+    remove_all: bool = False
+    enemy: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,6 +269,8 @@ class PlayerIntent:
     support: tuple[SupportResult, ...] = ()
     # O motor aplicou de fato um efeito novo/renovado/empilhado no inimigo (Flagelos).
     effect_applied: bool = False
+    # Nome da Arte ou do Consumível usado (só para o Histórico; vazio em ataque/defesa).
+    label: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,6 +405,22 @@ def _apply_player_dot(player: PlayerUnit, kind: str, stacks: int, snapshot: Deci
     current.source = source
 
 
+def _remove_player_status(player: PlayerUnit, removed: str, remove_all: bool) -> None:
+    """Purificação/Antídoto: tira do jogador o efeito (ou DoT) escolhido pelo motor."""
+    if removed.startswith("dot:"):
+        kind = removed[4:]
+        for index, dot in enumerate(player.dots):
+            if dot.kind != kind:
+                continue
+            if remove_all or len(dot.snapshots) <= 1:
+                player.dots.pop(index)  # Antídoto: todas as pilhas
+            else:
+                dot.snapshots.pop(0)  # Purificação: 1 pilha, a mais antiga
+            return
+        return
+    player.effects = [effect for effect in player.effects if effect.id != removed]
+
+
 def resolve_batch(
     enemies: dict[str, EnemyUnit],
     players: dict[UUID, PlayerUnit],
@@ -414,6 +451,12 @@ def resolve_batch(
     start_effects = {
         character_id: [e for e in player.effects if e.kind == "buff"]
         for character_id, player in players.items()
+    }
+    # Resguardo vale só se já estava ativo no início da rodada (como a Barreira de Consumível).
+    warded_at_start = {
+        character_id
+        for character_id, player in players.items()
+        if player.ward_charges > 0 and player.ward_remaining > 0
     }
 
     # 1) dano dos jogadores, ordem determinística; overkill não conta.
@@ -448,6 +491,30 @@ def resolve_batch(
                 outcome.defeated_enemies.append(enemy.code)
                 outcome.kills_by_character.setdefault(intent.character_id, []).append(enemy.code)
                 outcome.history.append({"kind": "enemy_defeated", "enemy": enemy.code})
+
+    # Ação de cada jogador na rodada (só apresentação): vai à frente do histórico.
+    outcome.history[0:0] = [
+        {
+            "kind": "player_action",
+            "character": str(intent.character_id),
+            "action": intent.kind,  # attack | defend | art | consumable
+            "label": intent.label,
+            "damage": outcome.damage_by_character.get(intent.character_id, 0),
+            "effects": sorted({result.kind for result in intent.support}),
+        }
+        for intent in sorted(intents, key=lambda i: str(i.character_id))
+    ]
+
+    # 1b) Dissipador (Consumível): tira o buff de ATQ do inimigo antes da resposta dele.
+    for intent in sorted(intents, key=lambda i: str(i.character_id)):
+        for result in intent.support:
+            if result.kind != "dispel" or start_hp.get(result.target, D(0)) <= 0:
+                continue
+            enemy = enemies.get(result.enemy)
+            if enemy is not None and enemy.buff_turns > 0 and enemy.buff_attack:
+                enemy.buff_attack = D(0)
+                enemy.buff_turns = 0
+                outcome.history.append({"kind": "enemy_dispelled", "enemy": enemy.code})
 
     # 2) resposta inimiga: decisões já comprometidas; inimigo derrotado nesta rodada ainda age
     # (as ações são simultâneas a partir do estado inicial, §13.4). A vida dos jogadores é
@@ -610,16 +677,25 @@ def resolve_batch(
                 room = target.max_hp - max(unclamped[result.target], D(0))
                 effective = max(D(0), min(D(result.amount), room))
                 unclamped[result.target] += effective
-                if effective > 0:
+                if effective > 0 and result.credited:
                     outcome.heal_by_character[result.source] = (
                         outcome.heal_by_character.get(result.source, 0) + int(effective)
                     )
             elif result.kind == "barrier" and result.amount > 0:
+                was_empty = target.barrier <= 0
                 target.barrier += D(result.amount)
                 target.barrier_turns = max(target.barrier_turns, result.barrier_turns)
-                target.barrier_source = result.source
+                if result.credited:
+                    target.barrier_source = result.source
+                elif was_empty:
+                    target.barrier_source = None
             elif result.kind == "protection":
                 pending_effects.setdefault(result.target, []).extend(result.effects)
+            elif result.kind == "cleanse":
+                _remove_player_status(target, result.removed, result.remove_all)
+            elif result.kind == "ward":
+                target.ward_charges = 1
+                target.ward_remaining = max(1, result.barrier_turns)
 
     # 3b) ticks de DoT já carregados (aplicados em rodadas anteriores), regra do motor.
     for character_id, player in sorted(players.items(), key=lambda item: str(item[0])):
@@ -680,10 +756,38 @@ def resolve_batch(
         _tick(player)
         if fresh_barrier:
             player.barrier_turns = turns_before
-        for target_id, kind, stacks, snapshot, source in pending_dots:
-            if target_id == character_id and player.hp > 0:
+        # Resguardo: bloqueia a primeira aplicação elegível desta rodada (DoT ou debuff de uma
+        # mesma ação inimiga) e se consome; o recém-aplicado não envelhece nesta rodada.
+        incoming_dots = [d for d in pending_dots if d[0] == character_id]
+        incoming_effects = list(pending_effects.get(character_id, ()))
+        if character_id in warded_at_start and player.hp > 0:
+            sources = [d[4] for d in incoming_dots] + [
+                e.source for e in incoming_effects if resguardo_eligible(engine_effect(e))
+            ]
+            if sources:
+                blocked = sources[0]
+                incoming_dots = [d for d in incoming_dots if d[4] != blocked]
+                incoming_effects = [
+                    e
+                    for e in incoming_effects
+                    if e.source != blocked or not resguardo_eligible(engine_effect(e))
+                ]
+                player.ward_charges = 0
+                player.ward_remaining = 0
+                outcome.history.append(
+                    {"kind": "ward_blocked", "character": str(character_id), "enemy": blocked}
+                )
+        fresh_ward = any(
+            r.kind == "ward" and r.target == character_id for i in intents for r in i.support
+        )
+        if player.ward_remaining > 0 and not fresh_ward:
+            player.ward_remaining -= 1
+            if player.ward_remaining == 0:
+                player.ward_charges = 0
+        for _target, kind, stacks, snapshot, source in incoming_dots:
+            if player.hp > 0:
                 _apply_player_dot(player, kind, stacks, snapshot, source)
-        for effect in pending_effects.get(character_id, ()):
+        for effect in incoming_effects:
             player.effects = [e for e in player.effects if e.id != effect.id]
             player.effects.append(
                 PlayerEffect(

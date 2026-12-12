@@ -17,6 +17,7 @@ from asterion.bot.world_event_veu_ui import (
     error_text,
     render_ally_targets,
     render_calendar,
+    render_consumables,
     render_events_menu,
     render_notice,
     render_nucleus,
@@ -28,6 +29,10 @@ from asterion.domain import world_event_veu as ev
 
 _ACTIONS = {"atk": ("attack", None), "def": ("defend", None)}
 _ART_SLOTS = {"art1": 1, "art2": 2, "art3": 3}
+# Botão fora de hora: além do alerta curto, a tela do Núcleo é redesenhada.
+_STALE_ERRORS = frozenset(
+    {"decision_window_closed", "action_already_registered", "waiting_next_round", "not_in_nucleus"}
+)
 
 
 async def deliver_veu_notices(
@@ -125,15 +130,41 @@ def veu_event_router(
             return
         await show(query, render_nucleus(screen))
 
-    async def register(query: CallbackQuery, kind: str, key: str, number: int, target) -> bool:
+    async def refresh(query: CallbackQuery, key: str) -> None:
+        """Redesenha a tela do Núcleo. Só leitura: não reentra nem registra nada."""
+        screen = await views.nucleus_screen(query.from_user.id, key)
+        if isinstance(query.message, Message):
+            await present(query.message, render_nucleus(screen), images, edit=True)
+
+    async def fail_in_nucleus(
+        query: CallbackQuery, error: VeuEventError, key: str | None
+    ) -> None:
+        """Alerta curto e, em botão fora de hora, a tela é atualizada (spec do Véu §10)."""
+        await query.answer(error_text(error.code), show_alert=True)
+        if key in ev.NUCLEI_BY_KEY and error.code in _STALE_ERRORS:
+            try:
+                await refresh(query, key)
+            except VeuEventError:
+                pass
+
+    async def register(
+        query: CallbackQuery,
+        kind: str,
+        key: str,
+        number: int,
+        target,
+        *,
+        item_id: str | None = None,
+    ) -> None:
+        """Registra a ação da rodada ``number``. Rodada velha: ``decision_window_closed``."""
         current = await views.current_round(key)
         if current is None or current[1].round_number != number:
-            await query.answer(error_text("decision_window_closed"), show_alert=True)
-            return False
-        occurrence_id, round_ = current
+            raise VeuEventError("decision_window_closed")
+        _occurrence_id, round_ = current
         character_id = await views.character_id(query.from_user.id)
-        action_type, slot = ("attack", None)
-        if kind in _ACTIONS:
+        if kind == "con":
+            action_type, slot, target = "consumable", None, item_id
+        elif kind in _ACTIONS:
             action_type, slot = _ACTIONS[kind]
         else:
             action_type, slot = "art", _ART_SLOTS[kind]
@@ -141,12 +172,42 @@ def veu_event_router(
             round_.id, character_id, action_type, art_slot=slot, target_ref=target
         )
         await query.answer(ACTION_REGISTERED)
-        return True
+
+    @router.callback_query(F.data.startswith("veu:r:"))
+    async def reload(query: CallbackQuery) -> None:
+        """🔄 Atualizar: só leitura, não reentra o jogador removido ou derrotado."""
+        key = (query.data or "").rsplit(":", 1)[1]
+        if key not in ev.NUCLEI_BY_KEY:
+            await query.answer(error_text("nucleus_not_available"), show_alert=True)
+            return
+        try:
+            screen = await views.nucleus_screen(query.from_user.id, key)
+        except VeuEventError as error:
+            await fail(query, error)
+            return
+        await show(query, render_nucleus(screen))
+
+    @router.callback_query(F.data.startswith("veu:c:"))
+    async def consumable(query: CallbackQuery) -> None:
+        key: str | None = None
+        try:
+            _, _, key, number, item_id = (query.data or "").split(":", 4)
+            await register(query, "con", key, int(number), None, item_id=item_id)
+            await refresh(query, key)
+        except VeuEventError as error:
+            await fail_in_nucleus(query, error, key)
+        except ValueError:
+            await query.answer(error_text("unknown"), show_alert=True)
 
     @router.callback_query(F.data.startswith("veu:a:"))
     async def act(query: CallbackQuery) -> None:
+        key: str | None = None
         try:
             _, _, kind, key, number = (query.data or "").split(":")
+            if kind == "con":
+                options = await views.consumable_options(query.from_user.id)
+                await show(query, render_consumables(options, key, int(number)))
+                return
             if kind not in _ACTIONS and kind not in _ART_SLOTS:
                 raise ValueError
             screen = await views.nucleus_screen(query.from_user.id, key)
@@ -181,8 +242,9 @@ def veu_event_router(
                 return
             target = alive[0].code if alive and needs_enemy else None
             await register(query, kind, key, int(number), target)
+            await refresh(query, key)
         except VeuEventError as error:
-            await fail(query, error)
+            await fail_in_nucleus(query, error, key)
         except ValueError:
             await query.answer(error_text("unknown"), show_alert=True)
 
@@ -203,17 +265,16 @@ def veu_event_router(
 
     @router.callback_query(F.data.startswith("veu:t:"))
     async def target(query: CallbackQuery) -> None:
+        key: str | None = None
         try:
             _, _, kind, key, number, code = (query.data or "").split(":")
             if kind not in _ACTIONS and kind not in _ART_SLOTS:
                 raise ValueError
             ref = f"c:{code[1:]}" if code.startswith("c") and len(code) == 33 else code
-            if await register(query, kind, key, int(number), ref):
-                screen = await views.nucleus_screen(query.from_user.id, key)
-                if isinstance(query.message, Message):
-                    await present(query.message, render_nucleus(screen), images, edit=True)
+            await register(query, kind, key, int(number), ref)
+            await refresh(query, key)
         except VeuEventError as error:
-            await fail(query, error)
+            await fail_in_nucleus(query, error, key)
         except ValueError:
             await query.answer(error_text("unknown"), show_alert=True)
 

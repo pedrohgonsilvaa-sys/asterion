@@ -177,6 +177,7 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:def:7",
         "flg:a:art1:7",
         "flg:a:art2:7",
+        "flg:a:con:7",
         "flg:fight",
         "flg:leave",
     ]

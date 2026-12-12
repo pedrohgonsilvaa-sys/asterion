@@ -147,7 +147,7 @@ def test_ranking_root_shows_only_lists_with_data():
     screen = render_ranking_root()
     assert screen.image_key == "menu.classificacao"
     assert screen.text.startswith("<b>🏆 Classificação</b>\n\n<i>Asterion lembra de quem")
-    assert _labels(screen) == [["📈 Nível", "🛡️ Classe"], ["🧝 Raça", "🔥 Elo"], *HOME]
+    assert _labels(screen) == [["📈 Nível", "🛡️ Classe"], ["🕯️ Raça", "🔥 Elo"], *HOME]
 
 
 def test_level_board_uses_one_block_per_adventurer():

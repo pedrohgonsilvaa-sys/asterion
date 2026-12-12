@@ -10,7 +10,7 @@ O que este módulo NÃO decide (``BLOCKED_RULES`` do domínio e lacunas da fonte
   isso exige. Aqui só se *lê* RESOLVIDA (``reevaluate_progress``); quem escreve é a
   integração de combate. ``nucleus_state_transitions``.
 - Destino dos Núcleos remanescentes ao trocar de fase: ficam como estão.
-- Troca de Núcleo (``switch_blocked_round_instant``): só a primeira entrada é aceita.
+- Troca de Núcleo: sem bloqueio (exceção autoral de 2026-12-11, spec do Véu §4).
 - Barreira (``barrier_duration``): decisão de inimigo com Barreira é recusada.
 - Escolha da ação do inimigo: o chamador informa; o serviço valida contra o kit e grava
   junto da semente determinística.
@@ -37,6 +37,7 @@ from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
@@ -46,6 +47,7 @@ from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
     CodexEntry,
+    ConsumableStack,
     VeuEventAction,
     VeuEventEnemyDecision,
     VeuEventNucleus,
@@ -55,7 +57,47 @@ from asterion.infrastructure.db.models import (
     VeuEventRound,
 )
 
-ACTION_TYPES = ("attack", "defend", "art")
+ACTION_TYPES = ("attack", "defend", "art", "consumable")
+# Mesmas famílias de combate do Flagelo (spec do Véu §8); o limite fica no domínio.
+CONSUMABLE_FAMILIES = (
+    cons.ConsumableFamily.HEALING,
+    cons.ConsumableFamily.PROTECTION,
+    cons.ConsumableFamily.PURIFICATION,
+    cons.ConsumableFamily.ANTIDOTE,
+    cons.ConsumableFamily.DISPELLER,
+    cons.ConsumableFamily.WARDING,
+)
+CONSUMABLE_LIMIT_PER_FIGHT = ev.CONSUMABLE_LIMIT_PER_FIGHT
+
+
+def _has_consumable_target(item, enemy_state: dict, participant) -> bool:
+    """O Consumível tem o que fazer? (Cura é checada à parte; Proteção e Resguardo sempre.)
+
+    Purificação: debuff ou DoT no jogador. Antídoto: um DoT. Dissipador: algum inimigo do
+    Núcleo com buff de ATQ ativo. Lê o estado salvo no início da rodada.
+    """
+    family = item.family
+    state = participant.combat_state or {}
+    dots = [
+        d for d in state.get("dots", ()) if int(d.get("remaining", 0)) > 0 and d.get("snapshots")
+    ]
+    if family is cons.ConsumableFamily.ANTIDOTE:
+        return bool(dots)
+    if family is cons.ConsumableFamily.PURIFICATION:
+        debuffs = [
+            e
+            for e in state.get("effects", ())
+            if e.get("kind", "debuff") == "debuff" and int(e.get("remaining", 0)) > 0
+        ]
+        return bool(dots or debuffs)
+    if family is cons.ConsumableFamily.DISPELLER:
+        return any(
+            int(unit.get("buff_turns", 0)) > 0
+            and Decimal(unit.get("buff_attack", "0")) != 0
+            and Decimal(unit.get("hp", "0")) > 0
+            for unit in (enemy_state or {}).values()
+        )
+    return True
 
 
 class VeuEventError(ValueError):
@@ -337,14 +379,19 @@ class VeuEventService:
     ) -> ParticipantView:
         """Saída voluntária do Evento (diferente de sair de um Núcleo). Idempotente."""
         now = _utc(now)
+        reopened: UUID | None = None
         async with self.sessions.begin() as session:
             occurrence = await self._load_occurrence(session, occurrence_id)
             participant = await self._participant(session, occurrence.id, character_id)
             if not participant.voluntary_exit:
+                reopened = await self._withdraw_open_action(session, participant)
                 participant.voluntary_exit = True
                 participant.left_at = now
                 participant.current_nucleus_id = None
-            return await self._participant_view(session, participant)
+            view = await self._participant_view(session, participant)
+        if reopened is not None:
+            await self._close_early_if_done(reopened, now)
+        return view
 
     async def list_participants(self, occurrence_id: UUID) -> list[ParticipantView]:
         async with self.sessions() as session:
@@ -365,8 +412,15 @@ class VeuEventService:
         *,
         now: datetime | None = None,
     ) -> ParticipantView:
-        """Entra ou troca de Núcleo ATIVA (§14.1, §14.2). Idempotente no mesmo Núcleo."""
+        """Entra ou troca de Núcleo ATIVA. Idempotente no mesmo Núcleo.
+
+        Exceção autoral de 2026-12-11 (spec do Véu §4): age já na rodada aberta (se a janela
+        ainda não fechou), sem bloqueio ao trocar; sem rodada aberta, a rodada abre na hora.
+        Quem volta de uma derrota entra com HP cheio e estado limpo.
+        """
         now = _utc(now)
+        withdrawn: UUID | None = None
+        needs_round = False
         async with self.sessions.begin() as session:
             occurrence = await self._load_occurrence(session, occurrence_id)
             if occurrence.state != ev.EventState.EM_ANDAMENTO.value:
@@ -388,8 +442,11 @@ class VeuEventService:
             ):
                 raise VeuEventError("reentry_pending")
             switching = participant.current_nucleus_id is not None
+            if switching:
+                # Trocar de Núcleo é sair do anterior: a ação aberta lá é apagada.
+                withdrawn = await self._withdraw_open_action(session, participant)
             unresolved = await session.scalar(
-                select(VeuEventRound.round_number).where(
+                select(VeuEventRound).where(
                     VeuEventRound.nucleus_id == nucleus.id,
                     VeuEventRound.state != ev.RoundState.RESOLVED.value,
                 )
@@ -399,27 +456,56 @@ class VeuEventService:
                     VeuEventRound.nucleus_id == nucleus.id
                 )
             )
-            participant.acts_from_round = ev.first_action_round(
-                unresolved, (last or 0) + 1, switching=switching
+            # Só age na rodada aberta se a janela ainda não fechou; senão, na próxima.
+            open_number = (
+                unresolved.round_number
+                if unresolved is not None
+                and unresolved.state == ev.RoundState.OPEN.value
+                and now <= unresolved.decision_deadline
+                else None
             )
+            needs_round = unresolved is None
+            participant.acts_from_round = ev.first_action_round(
+                open_number, (last or 0) + 1, switching=switching
+            )
+            if participant.hp is not None and participant.hp <= 0:
+                # Reentrada após derrota: HP cheio (``None`` = máximo) e estado limpo.
+                participant.hp = None
+                participant.combat_state = {}
             participant.current_nucleus_id = nucleus.id
             participant.nucleus_entered_at = now
             participant.nucleus_removed_at = None
             participant.afk_streak = 0
             await session.flush()
-            return await self._participant_view(session, participant)
+            view = await self._participant_view(session, participant)
+        if withdrawn is not None:
+            await self._close_early_if_done(withdrawn, now)
+        if needs_round:
+            # Sem rodada aberta: ela abre agora, já com quem entrou entre os presentes.
+            opened = await self.open_round(occurrence_id, nucleus_key, now=now)
+            if opened.opened_at == now:
+                await self.commit_enemy_decisions(opened.id, now=now)
+        return view
 
     async def leave_nucleus(
         self, occurrence_id: UUID, character_id: UUID, *, now: datetime | None = None
     ) -> ParticipantView:
-        """Volta ao painel de Núcleos sem punição e sem sair do Evento (§14.6)."""
-        _utc(now)
+        """Volta ao painel de Núcleos sem punição e sem sair do Evento.
+
+        Spec do Véu §9: a ação da rodada aberta é apagada (Consumível devolvido) e o
+        fechamento antecipado é reavaliado para quem ficou.
+        """
+        now = _utc(now)
         async with self.sessions.begin() as session:
             occurrence = await self._load_occurrence(session, occurrence_id)
             participant = await self._participant(session, occurrence.id, character_id)
+            reopened = await self._withdraw_open_action(session, participant)
             participant.current_nucleus_id = None
             participant.afk_streak = 0
-            return await self._participant_view(session, participant)
+            view = await self._participant_view(session, participant)
+        if reopened is not None:
+            await self._close_early_if_done(reopened, now)
+        return view
 
     # --------------------------------------------------------------------- rodadas
 
@@ -491,6 +577,9 @@ class VeuEventService:
             raise VeuEventError("invalid_art_slot")
         if target_ref is not None and len(target_ref) > 64:
             raise VeuEventError("invalid_target_ref")
+        if action_type == "consumable" and not target_ref:
+            raise VeuEventError("invalid_action_type")
+        resolve_now: datetime | None = None
         async with self.sessions.begin() as session:
             occurrence, round_, nucleus = await self._lock_round(session, round_id)
             if occurrence.state != ev.EventState.EM_ANDAMENTO.value:
@@ -514,6 +603,10 @@ class VeuEventService:
                 ):
                     raise VeuEventError("action_already_registered")
                 return self._action_view(existing, created=False)
+            if action_type == "consumable":
+                await self._spend_consumable(
+                    session, occurrence, round_, nucleus, participant, target_ref
+                )
             action = VeuEventAction(
                 id=action_id,
                 occurrence_id=occurrence.id,
@@ -529,7 +622,14 @@ class VeuEventService:
             session.add(action)
             participant.phases = sorted({*participant.phases, nucleus.phase})
             await session.flush()
-            return self._action_view(action, created=True)
+            view = self._action_view(action, created=True)
+            if await self._everyone_acted(session, occurrence, round_, nucleus):
+                # Todos os presentes agiram: a rodada fecha já, sem esperar os 30 s.
+                resolve_now = max(now, round_.opened_at)
+                round_.decision_deadline = resolve_now
+        if resolve_now is not None:
+            await self.resolve_round(round_id, now=resolve_now)
+        return view
 
     async def register_enemy_decision(
         self,
@@ -613,7 +713,8 @@ class VeuEventService:
     async def resolve_round(
         self, round_id: UUID, *, now: datetime | None = None
     ) -> ResolutionView:
-        """OPEN -> RESOLVING -> RESOLVED uma única vez, depois dos 10 s de decisão.
+        """OPEN -> RESOLVING -> RESOLVED uma única vez, depois dos 30 s de decisão (ou antes,
+        se o fechamento antecipado levou o prazo para agora).
 
         Aplica o AFK (1/3, 2/3, remoção do Núcleo na 3ª) e, com simulador, o combate em lote.
         Idempotente: a segunda chamada só devolve ``resolved_now=False``.
@@ -669,8 +770,16 @@ class VeuEventService:
                     removed.append(participant.character_id)
             history: list[dict] = []
             if self.simulator is not None:
+                # Ação de quem já saiu do Núcleo (ou do Evento) não entra no lote.
+                present_ids = {participant.character_id for participant in present}
                 history = await self._resolve_combat(
-                    session, occurrence, round_, nucleus, list(present), list(actions), now
+                    session,
+                    occurrence,
+                    round_,
+                    nucleus,
+                    list(present),
+                    [action for action in actions if action.character_id in present_ids],
+                    now,
                 )
             # A remoção por AFK vale depois do lote: o jogador ainda estava no Núcleo.
             for participant in present:
@@ -698,6 +807,171 @@ class VeuEventService:
             round_.resolved_at = now
             await session.flush()
             return ResolutionView(round_.id, True, streaks, tuple(removed))
+
+    @staticmethod
+    async def _everyone_acted(
+        session: AsyncSession,
+        occurrence: VeuEventOccurrence,
+        round_: VeuEventRound,
+        nucleus: VeuEventNucleus,
+    ) -> bool:
+        """Todos os presentes que agem nesta rodada já registraram ação (spec do Véu §5)."""
+        acting = (
+            await session.scalars(
+                select(VeuEventParticipant.character_id).where(
+                    VeuEventParticipant.occurrence_id == occurrence.id,
+                    VeuEventParticipant.current_nucleus_id == nucleus.id,
+                    VeuEventParticipant.voluntary_exit.is_(False),
+                    VeuEventParticipant.nucleus_removed_at.is_(None),
+                    VeuEventParticipant.acts_from_round <= round_.round_number,
+                )
+            )
+        ).all()
+        acted = (
+            await session.scalars(
+                select(VeuEventAction.character_id).where(VeuEventAction.round_id == round_.id)
+            )
+        ).all()
+        return ev.round_can_close_early(acting, acted)
+
+    async def _close_early_if_done(self, round_id: UUID, now: datetime) -> bool:
+        """Reavalia o fechamento antecipado (ex.: alguém saiu e os que ficaram já agiram)."""
+        close_at: datetime | None = None
+        async with self.sessions.begin() as session:
+            occurrence, round_, nucleus = await self._lock_round(session, round_id)
+            if (
+                occurrence.state == ev.EventState.EM_ANDAMENTO.value
+                and round_.state == ev.RoundState.OPEN.value
+                and await self._everyone_acted(session, occurrence, round_, nucleus)
+            ):
+                close_at = max(now, round_.opened_at)
+                if close_at < round_.decision_deadline:
+                    round_.decision_deadline = close_at
+                else:
+                    close_at = round_.decision_deadline
+        if close_at is None:
+            return False
+        return (await self.resolve_round(round_id, now=close_at)).resolved_now
+
+    @staticmethod
+    async def _withdraw_open_action(
+        session: AsyncSession, participant: VeuEventParticipant
+    ) -> UUID | None:
+        """Sair do Núcleo apaga a ação da rodada aberta e devolve o Consumível (spec §9).
+
+        Devolve o id da rodada aberta do Núcleo que o jogador deixa (ou ``None``), para o
+        chamador reavaliar o fechamento antecipado depois do commit.
+        """
+        nucleus_id = participant.current_nucleus_id
+        if nucleus_id is None:
+            return None
+        round_ = await session.scalar(
+            select(VeuEventRound)
+            .where(
+                VeuEventRound.nucleus_id == nucleus_id,
+                VeuEventRound.state == ev.RoundState.OPEN.value,
+            )
+            .with_for_update()
+        )
+        if round_ is None:
+            return None
+        action = await session.scalar(
+            select(VeuEventAction)
+            .where(
+                VeuEventAction.round_id == round_.id,
+                VeuEventAction.character_id == participant.character_id,
+            )
+            .with_for_update()
+        )
+        if action is not None:
+            if action.action_type == "consumable" and action.target_ref:
+                stack = await session.scalar(
+                    select(ConsumableStack)
+                    .where(
+                        ConsumableStack.character_id == participant.character_id,
+                        ConsumableStack.consumable_id == action.target_ref,
+                    )
+                    .with_for_update()
+                )
+                if stack is None:
+                    session.add(
+                        ConsumableStack(
+                            character_id=participant.character_id,
+                            consumable_id=action.target_ref,
+                            quantity=1,
+                        )
+                    )
+                else:
+                    stack.quantity = min(99, stack.quantity + 1)
+            await session.delete(action)
+            await session.flush()
+        return round_.id
+
+    @staticmethod
+    async def _spend_consumable(
+        session: AsyncSession,
+        occurrence: VeuEventOccurrence,
+        round_: VeuEventRound,
+        nucleus: VeuEventNucleus,
+        participant: VeuEventParticipant,
+        item_id: str | None,
+    ) -> None:
+        """Valida e gasta 1 unidade do Consumível ao registrar a ação (spec do Véu §8).
+
+        Mesmas regras do Flagelo. Luta = desde a última derrota na ocorrência; sair e entrar
+        de novo em Núcleo não zera o limite. Recarga CD2: não pode na rodada seguinte ao uso
+        (mesmo Núcleo). Uso devolvido ao sair apaga a linha, então não conta.
+        """
+        item = cons.definition(item_id or "")
+        if (
+            item is None
+            or item.use_context is not cons.UseContext.COMBAT_PVE
+            or item.family not in CONSUMABLE_FAMILIES
+        ):
+            raise VeuEventError("invalid_action_type")
+        used = (
+            select(func.count())
+            .select_from(VeuEventAction)
+            .where(
+                VeuEventAction.occurrence_id == occurrence.id,
+                VeuEventAction.character_id == participant.character_id,
+                VeuEventAction.action_type == "consumable",
+            )
+        )
+        if participant.defeated_at is not None:
+            used = used.where(VeuEventAction.registered_at > participant.defeated_at)
+        if int(await session.scalar(used) or 0) >= CONSUMABLE_LIMIT_PER_FIGHT:
+            raise VeuEventError("consumable_limit")
+        used_before = await session.scalar(
+            select(VeuEventAction.id)
+            .join(VeuEventRound, VeuEventRound.id == VeuEventAction.round_id)
+            .where(
+                VeuEventRound.nucleus_id == nucleus.id,
+                VeuEventRound.round_number == round_.round_number - 1,
+                VeuEventAction.character_id == participant.character_id,
+                VeuEventAction.action_type == "consumable",
+            )
+        )
+        if used_before is not None:
+            raise VeuEventError("consumable_cooldown")
+        if item.family is cons.ConsumableFamily.HEALING:
+            character = await session.get(Character, participant.character_id)
+            if participant.hp is None or character is None or participant.hp >= character.max_hp:
+                raise VeuEventError("consumable_useless")
+        if not _has_consumable_target(item, nucleus.enemy_state, participant):
+            raise VeuEventError("consumable_no_target")
+        stack = await session.scalar(
+            select(ConsumableStack)
+            .where(
+                ConsumableStack.character_id == participant.character_id,
+                ConsumableStack.consumable_id == item.id,
+                ConsumableStack.quantity > 0,
+            )
+            .with_for_update()
+        )
+        if stack is None:
+            raise VeuEventError("no_consumable")
+        stack.quantity -= 1
 
     async def _record_observations(
         self, session: AsyncSession, nucleus: VeuEventNucleus, character_ids: set[UUID]
@@ -1040,7 +1314,7 @@ class VeuEventService:
         }
 
     async def due_round_ids(self, occurrence_id: UUID, now: datetime) -> list[UUID]:
-        """Rodadas abertas cujos 10 s de decisão já passaram."""
+        """Rodadas abertas cujo prazo de decisão (30 s, ou o fechamento antecipado) passou."""
         async with self.sessions() as session:
             rows = await session.scalars(
                 select(VeuEventRound.id).where(

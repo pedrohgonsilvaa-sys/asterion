@@ -11,7 +11,7 @@ from html import escape
 
 from asterion.application.pvp import RankingView
 from asterion.application.ranking import LevelBoardView
-from asterion.bot.creation_ui import Screen
+from asterion.bot.creation_ui import RACE_CONTENT, Screen
 from asterion.bot.ui_format import (
     back_home,
     blocks,
@@ -35,7 +35,12 @@ ROOT_TEXT = (
     "que foram mais longe, os que mais venceram e os que enfrentaram o que ninguém mais "
     "ousou encarar. Escolha uma lista e descubra onde o seu nome está."
 )
-RACE_EMOJI = "🧝"
+# Emoji de "Raça" do menu de criação (🕯️ Raça) e de cada Raça, vindos do mesmo catálogo.
+RACE_EMOJI = "🕯️"
+
+
+def _race_emoji(key: str) -> str:
+    return RACE_CONTENT[key]["emoji"]
 LEVEL_TITLE = "📈 Classificação de Nível"
 LEVEL_TEXT = (
     "Os aventureiros que mais longe chegaram na estrada. Cada nível aqui custou noites mal "
@@ -139,7 +144,9 @@ def render_class_picker() -> Screen:
 
 
 def render_race_picker() -> Screen:
-    buttons = [button(f"{RACE_EMOJI} {RACE_LABEL[key]}", f"rk:r:{key}") for key in RACES]
+    buttons = [
+        button(f"{_race_emoji(key)} {RACE_LABEL[key]}", f"rk:r:{key}") for key in RACES
+    ]
     return _screen(
         blocks(f"<b>{RACE_EMOJI} Classificação por Raça</b>", narrative(ROOT_TEXT)),
         [*options(buttons), *back_home("rk:root")],
@@ -165,7 +172,7 @@ def render_level_board(
         callback, parent = f"rk:c:{character_class}", "rk:c"
     elif race is not None:
         title, text = RACE_BOARDS[race]
-        heading = f"{RACE_EMOJI} {title}"
+        heading = f"{_race_emoji(race)} {title}"
         callback, parent = f"rk:r:{race}", "rk:r"
     else:
         heading, text, callback, parent = LEVEL_TITLE, LEVEL_TEXT, "rk:lv", "rk:root"

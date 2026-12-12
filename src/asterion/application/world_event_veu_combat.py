@@ -18,7 +18,7 @@ alvo válido não faz nada.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -29,8 +29,18 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import veu_combat as vc
-from asterion.domain.combat import act, allowed_actions, player_actions_for
+from asterion.domain.combat import (
+    DotState,
+    Effect,
+    act,
+    allowed_actions,
+    consumable_effect_options,
+    player_actions_for,
+    use_combat_consumable,
+)
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.road import (
     CREATURES,
     CreatureCombatantSpec,
@@ -47,6 +57,8 @@ _ACTOR = "player"
 # Criatura-molde do motor: só o corpo da instância; atributos e HP vêm do estado do Evento.
 _MOLD = CREATURES[0]
 MAX_ALLIES = 3
+# Resguardo: duração do Consumível ("duration:2T" em ``consumables.FAMILY_POLICIES``).
+WARD_DURATION = 2
 
 
 @dataclass(slots=True)
@@ -121,23 +133,44 @@ class EngineRoundSimulator:
             if action.action_type == "defend":
                 intents.append(vc.PlayerIntent(ctx.character.id, "defend", None, 0))
                 continue
+            if action.action_type == "consumable":
+                # Consumível (Véu e Flagelos): o mesmo ``use_combat_consumable`` do Desbravar.
+                results = self._consumable(ctx, action.target_ref or "", enemies, key)
+                if results:
+                    intents.append(
+                        vc.PlayerIntent(
+                            ctx.character.id,
+                            "consumable",
+                            None,
+                            0,
+                            tuple(results),
+                            label=consumable_definition(action.target_ref or "").name,
+                        )
+                    )
+                continue
             art_id = self._art_id(ctx, action)
             solo = self._solo(ctx, enemies, key)
             definition = player_actions_for(solo, _ACTOR).get(art_id)
             mode = definition.target_mode if definition is not None else "opponent"
+            art_name = definition.name if definition is not None else ""
             if action.action_type == "art" and mode in {"ally", "all_allies", "self"}:
                 results = self._support(ctx, action, art_id, mode, contexts, enemies, key)
                 intents.append(
-                    vc.PlayerIntent(ctx.character.id, "art", None, 0, tuple(results))
+                    vc.PlayerIntent(
+                        ctx.character.id, "art", None, 0, tuple(results), label=art_name
+                    )
                 )
                 continue
             target = self._target(action, enemies)
             if target is None:
                 continue
             damage, updated = self._measure_with_result(solo, art_id, target)
-            intents.append(
-                self._attack_intent(ctx, action.action_type, target, damage, solo, updated)
+            intent = self._attack_intent(
+                ctx, action.action_type, target, damage, solo, updated
             )
+            if action.action_type == "art":
+                intent = replace(intent, label=art_name)
+            intents.append(intent)
         return RoundInputs(intents, players)
 
     def _attack_intent(self, ctx, action_type, target, damage, before, updated):
@@ -225,6 +258,130 @@ class EngineRoundSimulator:
         if updated.version == combat.version:
             return 0, None
         return max(0, int(before - updated.fighters[target].hp)), updated
+
+    # ---------------------------------------------------------------------- consumível
+
+    def _consumable(self, ctx, item_id: str, enemies, key: str) -> list[vc.SupportResult]:
+        """Efeito do Consumível, medido pelo motor sobre o estado inicial.
+
+        Roda ``use_combat_consumable`` (o mesmo do Desbravar) numa instância solo e devolve o que
+        mudou: Cura 22% e Proteção 12% do HP Máximo, Purificação (1 efeito/pilha), Antídoto (todas
+        as pilhas de 1 DoT), Dissipador (buff de ATQ do inimigo) e Resguardo (1 carga, 2 turnos).
+        Quando há mais de um alvo possível, vale o primeiro da ordem do motor. Não conta nas
+        métricas de participação.
+        """
+        item = consumable_definition(item_id)
+        if item is None:
+            return []
+        combat = self._solo(ctx, enemies, f"{key}|consumable")
+        if combat.order and combat.order[combat.turn_index] != _ACTOR:
+            combat.order = (_ACTOR, *(k for k in combat.order if k != _ACTOR))
+            combat.turn_index = 0
+        target_id: str | None = None
+        effect_id: str | None = None
+        if item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+            self._load_player_dots(combat, ctx)
+            options = consumable_effect_options(combat, item_id)
+            if not options:
+                return []
+            effect_id = options[0][0]
+        elif item.family is ConsumableFamily.DISPELLER:
+            target_id = self._load_enemy_buff(combat, enemies)
+            if target_id is None:
+                return []
+            options = consumable_effect_options(combat, item_id, target_id=target_id)
+            if not options:
+                return []
+            effect_id = options[0][0]
+        updated = use_combat_consumable(
+            combat, item_id, target_id=target_id, effect_id=effect_id, actor_key=_ACTOR
+        )
+        if updated.version == combat.version:
+            return []
+        event = next(
+            (e for e in reversed(updated.events) if e.action == f"consumable:{item_id}"), None
+        )
+        if event is None:
+            return []
+        who = ctx.character.id
+        results: list[vc.SupportResult] = []
+        if item.family in {ConsumableFamily.PURIFICATION, ConsumableFamily.ANTIDOTE}:
+            results.append(
+                vc.SupportResult(
+                    who,
+                    who,
+                    "cleanse",
+                    credited=False,
+                    removed=event.effect_id,
+                    remove_all=item.family is ConsumableFamily.ANTIDOTE,
+                )
+            )
+        elif item.family is ConsumableFamily.DISPELLER and target_id is not None:
+            results.append(
+                vc.SupportResult(who, who, "dispel", credited=False, enemy=target_id)
+            )
+        elif item.family is ConsumableFamily.WARDING:
+            if updated.fighters[_ACTOR].ward_charges > 0:
+                results.append(
+                    vc.SupportResult(
+                        who, who, "ward", barrier_turns=WARD_DURATION, credited=False
+                    )
+                )
+        if event.healed > 0:
+            results.append(vc.SupportResult(who, who, "heal", int(event.healed), credited=False))
+        if event.barrier_value > 0:
+            results.append(
+                vc.SupportResult(
+                    who,
+                    who,
+                    "barrier",
+                    int(event.barrier_value),
+                    int(event.barrier_duration),
+                    credited=False,
+                )
+            )
+        return results
+
+    @staticmethod
+    def _load_player_dots(combat, ctx) -> None:
+        """DoTs que o jogador carrega entram na instância, para o motor escolher o que tirar."""
+        dots = [
+            DotState(
+                dot.kind,
+                len(dot.snapshots),
+                dot.remaining,
+                dot.snapshots[0],
+                dot.source,
+                stack_snapshots=list(dot.snapshots),
+            )
+            for dot in (ctx.unit.dots if ctx.unit is not None else ())
+            if dot.snapshots and dot.remaining > 0
+        ]
+        if dots:
+            combat.dot_states[_ACTOR] = dots
+
+    @staticmethod
+    def _load_enemy_buff(combat, enemies) -> str | None:
+        """O buff de ATQ do inimigo (``buff_attack``) como efeito positivo do motor.
+
+        Devolve o código do primeiro inimigo (ordem estável) que o tem ativo, ou ``None``.
+        """
+        for code, unit in sorted(enemies.items()):
+            fighter = combat.fighters.get(code)
+            if fighter is None or unit.defeated or unit.buff_turns <= 0 or not unit.buff_attack:
+                continue
+            fighter.effects.append(
+                Effect(
+                    id=f"{code}:buff_attack",
+                    stat="attack",
+                    magnitude=unit.buff_attack,
+                    remaining=unit.buff_turns,
+                    applied_opportunity=0,
+                    kind="buff",
+                )
+            )
+            return code
+        return None
 
     # ------------------------------------------------------------------------- suporte
 

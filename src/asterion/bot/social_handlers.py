@@ -8,15 +8,14 @@ from uuid import UUID
 from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import CommandObject, CommandStart
-from aiogram.types import CallbackQuery, ForceReply, Message
+from aiogram.types import CallbackQuery, Message
 
 from asterion.application.social import SocialError, SocialService
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.social_ui import (
-    SEARCH_PROMPT,
+    SEARCH_KIND,
     error_text,
-    parse_ref,
     relato_keyboard,
     relato_message,
     render_blocked,
@@ -27,7 +26,15 @@ from asterion.bot.social_ui import (
     render_recents,
     render_relato,
     render_requests,
+    render_search_prompt,
     render_search_results,
+)
+from asterion.bot.text_prompt import (
+    PROMPTS,
+    HasPrompt,
+    PendingPrompt,
+    consume_reply,
+    show_on_prompt,
 )
 
 PROFILE_LINK_PREFIX = "perfil_"
@@ -89,7 +96,8 @@ def social_router(
             await show(query, render_requests(await social.requests(actor)))
         elif action == "search":
             if isinstance(query.message, Message):
-                await query.message.answer(SEARCH_PROMPT, reply_markup=ForceReply(selective=True))
+                await present(query.message, render_search_prompt(), images, edit=True)
+                PROMPTS.open(actor, SEARCH_KIND, query.message)
         elif action == "share":
             await share(query, actor)
             return True
@@ -149,20 +157,22 @@ def social_router(
         if not answered:
             await query.answer()
 
-    @router.message(
-        F.text,
-        F.reply_to_message.text.func(lambda text: parse_ref(text) is not None),
-        F.reply_to_message.from_user.is_bot,
-    )
-    async def search_reply(message: Message) -> None:
+    @router.message(F.text, HasPrompt(SEARCH_KIND))
+    async def search_text(message: Message, prompt: PendingPrompt) -> None:
         if message.from_user is None:
             return
+        actor = message.from_user.id
+        await consume_reply(message)
         try:
-            cards = await social.search(message.from_user.id, message.text or "")
+            cards = await social.search(actor, message.text or "")
         except SocialError as exc:
-            await message.answer(error_text(exc.code))
+            # Erro de texto: aviso na mesma tela e o pedido continua aberto.
+            PROMPTS.follow(actor, prompt)
+            screen = render_search_prompt(error_text(exc.code))
+            await show_on_prompt(message, prompt, screen, images)
             return
-        await present(message, render_search_results(cards), images)
+        PROMPTS.close(actor)
+        await show_on_prompt(message, prompt, render_search_results(cards), images)
 
     @router.message(CommandStart(deep_link=True, magic=F.args.startswith(PROFILE_LINK_PREFIX)))
     async def open_profile_link(message: Message, command: CommandObject) -> None:

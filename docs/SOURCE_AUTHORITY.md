@@ -159,7 +159,7 @@ Fecha, por decisão do autor (2026-11-13), as lacunas do Documento B de Contrato
 **ASTERION — O Despertar dos Flagelos — Especificação de Implementação V1.0.0**
 
 Arquivo: `docs/specs/ASTERION_DESPERTAR_DOS_FLAGELOS_V1_0_0.md`.
-SHA-256 verificado: `04bf379472aca6e8690c7bac3a7426e1ecf760287c0d6c79580f99044a5470e2`.
+SHA-256 verificado: `6eb7a08edf977572c9def63015f0640996136c577816fa44248c8acf990f1a51` (atualizado em 2026-12-11: rodada de 30 s, decisão do autor, no lugar de 10 s).
 Decisões técnicas e pendências: `docs/specs/ASTERION_DESPERTAR_DOS_FLAGELOS_DECISOES_TECNICAS.md`.
 
 Por decisão do autor (2026-11-25), O Despertar dos Flagelos é uma **exceção autoral formal ao GDD v1.7.1 §21 e §49.15**. A regra geral de Evento Mundial continua válida; a exceção vale **somente** para o sistema dos Flagelos e **não altera** o Evento Mundial genérico (`domain/world_events.py`) nem A Ruptura do Véu.
@@ -178,6 +178,21 @@ Também por decisão do autor (2026-11-25): IA simples e determinística (Prepar
 **Fechamentos da V1 (decisão do autor, 2026-11-25):** (1) **Bind:** os 54 equipamentos regionais do Flagelo são **Vinculados ao Adquirir**, pelo mecanismo global de Bind (sem sistema paralelo); (2) **Outros PvE equivalentes:** na V1 não existem; a contribuição é exatamente Caçada +1, Caçada em Grupo +1 por participante elegível, Desbravar +1, Contrato Regional +2, Missão Regional +4 e Masmorra +6, e nenhuma outra atividade concede pontos; (3) **Balanceamento:** kits e atributos baseline dos seis Flagelos permanecem como estão; a medição determinística sobre o motor real está em `docs/balance/FLAGELOS_BALANCEAMENTO_V1.md` (sem buff/nerf automático). Detalhe nas decisões #39, #50 e #51 de `docs/specs/ASTERION_DESPERTAR_DOS_FLAGELOS_DECISOES_TECNICAS.md`. A especificação final não foi editada (o SHA-256 acima continua válido).
 
 **Pendente:** imagens dos seis Flagelos (a cargo do autor).
+
+**Exceção autoral — meta "boss de soulslike" (2026-12-11, delegada aos agentes):** o autor definiu a meta ("so quero que o boss pareça um boss de soulslike", para todo balanceamento do RPG) e delegou os números ao Systems Designer. Os atributos dos Flagelos em `domain/flagelos.py` deixam de seguir a tabela 3.7 da Escala Nova onde estão listados em `docs/balance/META_BOSS_SOULSLIKE_2026-12-11.md` (HP e ATQ de cinco Flagelos; DEF e AGI seguem a 3.7). O kit de Hemrath muda: Soro Corrosivo passa de golpe único (CD3) para AoE (CD4, mesmo coeficiente 0,85 e Veneno). Ajuste de HP após a medição V4 (2026-12-11), só HP, para o TTK cair na meta: Varkhenn 3.070 -> 2.640; Nharvek 5.300 -> 4.450; Azharel 9.340 -> 7.190; Hemrath 15.575 -> 10.125; Korvann 22.146 -> 17.050; Vaelith 38.241 -> 30.210 (ATQ, DEF, AGI e kit inalterados). Valores são provisórios até a remedição V5. Nenhuma espec. foi editada (SHA-256 acima continua válido).
+
+## Exceção autoral — A Ruptura do Véu: nova batalha (2026-12-11)
+
+Arquivo: `docs/specs/ASTERION_RUPTURA_DO_VEU_BATALHA_v0.1.0.md`. Decisões técnicas: `docs/specs/EVENTO_RUPTURA_DO_VEU_DECISOES_TECNICAS.md`.
+
+Por decisão do autor (2026-12-11), que adotou para A Ruptura do Véu o modelo de combate do Flagelo já aprovado, e com os detalhes delegados aos agentes na mesma data, a batalha do Véu é uma **exceção autoral formal à especificação final v1.3.0 §13, §14 e §17 (janela e entrada)**. A exceção vale **somente** para A Ruptura do Véu e **não altera** o Evento Mundial genérico (`domain/world_events.py`) nem O Despertar dos Flagelos.
+
+- **Janela:** rodada de 30 s (no lugar dos 10 s da decisão anterior e dos 20 s da v1.3.0), ou antes se todos os presentes que agem já agirem (fechamento antecipado). Quem não age em 30 s perde a vez, sem ação automática; o contador AFK (1/3, 2/3, 3/3) continua.
+- **Entrada:** entrar num Núcleo abre a rodada (se não há) e o jogador age nela; não há espera pela próxima rodada nem bloqueio ao trocar de Núcleo. Sair do Núcleo apaga a ação da rodada aberta e devolve o Consumível. Quem entra no meio da rodada não é alvo do inimigo naquela rodada.
+- **Consumíveis:** as seis famílias de combate do Flagelo (Cura, Proteção, Purificação, Antídoto, Dissipador, Resguardo), mesma recarga (CD2), no máximo 3 por luta; luta = desde a última derrota na ocorrência (sair e entrar de Núcleo não zera). Cura e Barreira de Consumível não contam para contribuição nem ranking.
+- **Reentrada:** após a derrota, depois dos 2 min, o jogador volta com HP cheio e estado limpo (correção de falha existente: voltava com HP 0).
+- **Não muda:** agenda, Fases e Núcleos, N global por fase, ordem de resolução do lote, IA e kits, elegibilidade, recompensa, XP, Vigor (cobrado no acerto), ranking, prazo de 60 min e `settle_occurrence`. Nenhuma espec. foi editada.
+- **Meta "boss de soulslike" no Véu (2026-12-11, delegada aos agentes):** HP e ATQ de cada criatura recebem um fator extra (`VEU_TUNING` em `domain/veu_bestiary.py`, aplicado em `creature_stats`, um único ceil): valores V2, após a medição V1 (HP; ATQ): VEU-01 (0,79; 2,67), VEU-02 (0,79; 2,86), VEU-03 (0,79; 3,25); VEU-04 (0,73; 3,25), VEU-05 (0,73; 2,43), VEU-06 (0,73; 3,30); VEU-07 (0,97; 2,00), VEU-08 (0,97; 1,79); VEU-09 (1,70; 3,79), VEU-13 (1,70; 2,72); VEU-10 (1,30; 2,54), VEU-11 (1,30; 2,43); VEU-12 (0,83; 2,35), VEU-14 (0,83; 3,36); VEU-15 (1,35; 3,43); VEU-16/17 (0,83; 2,50); VEU-18 (1,85; 2,52). Antes da meta: 1,00 em todas. Desvio aceito: TTK de N=10 (18 a 26 min) não é perseguido, por causa do expoente N^0,88 da fonte, mantido. Mantidos: expoente de HP 0,88 e ATQ +1,5% por participante (`world_events.phase_scale`), categorias, arquétipos, DEF, AGI e kits, exceto que os Núcleos F e G (VEU-12 e VEU-15) receberam uma AoE nova em 2026-12-11, por autorização do autor; e o Chefe VEU-18 teve "Linha Impossível" ajustada de 0,75 (recarga 3) para 0,85 (recarga 2), decisão delegada aos agentes. Valores de primeira passada (estimados por modelo, não medidos); remedir com `tests/test_veu_balance.py`. Detalhe: `docs/balance/VEU_BALANCEAMENTO_2026-12-11.md`.
 
 ## Fontes regionais vigentes
 

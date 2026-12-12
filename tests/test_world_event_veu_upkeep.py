@@ -93,10 +93,10 @@ async def test_rounds_open_resolve_and_afk_runs_through_upkeep(svc, database):
     await upkeep.tick(start)
     await svc.enter_nucleus(occurrence, character, "A", now=start)
     report = await upkeep.tick(start + timedelta(seconds=1))
-    assert report.rounds_opened == 1
-    # Dentro dos 10 s nada resolve.
-    assert (await upkeep.tick(start + timedelta(seconds=5))).rounds_resolved == 0
-    report = await upkeep.tick(start + timedelta(seconds=12))
+    assert report.rounds_opened == 0  # entrar no Núcleo já abriu a rodada 1
+    # Dentro dos 30 s nada resolve.
+    assert (await upkeep.tick(start + timedelta(seconds=25))).rounds_resolved == 0
+    report = await upkeep.tick(start + timedelta(seconds=31))
     assert report.rounds_resolved == 1
     assert report.rounds_opened == 1  # a seguinte abre na hora
     (view,) = await svc.list_participants(occurrence)
@@ -114,10 +114,10 @@ async def test_three_idle_rounds_remove_player_and_stop_rounds(svc, database):
     await upkeep.tick(now)
     await svc.enter_nucleus(occurrence, character, "A", now=now)
     for step in range(1, 5):
-        await upkeep.tick(now + timedelta(seconds=step * 11))
+        await upkeep.tick(now + timedelta(seconds=step * 31))
     (view,) = await svc.list_participants(occurrence)
     assert view.nucleus_removed and view.current_nucleus is None
-    report = await upkeep.tick(now + timedelta(seconds=60))
+    report = await upkeep.tick(now + timedelta(seconds=200))
     assert report.rounds_opened == 0
 
 
@@ -169,7 +169,7 @@ async def test_concurrent_ticks_are_idempotent(svc, database):
     await svc.enter_nucleus(occurrence, character, "A", now=start)
     await upkeep.tick(start + timedelta(seconds=1))
     reports = await asyncio.gather(
-        *(upkeep.tick(start + timedelta(seconds=12)) for _ in range(4))
+        *(upkeep.tick(start + timedelta(seconds=31)) for _ in range(4))
     )
     assert sum(r.rounds_resolved for r in reports) == 1
     async with database[1]() as session:

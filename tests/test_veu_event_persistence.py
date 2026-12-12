@@ -336,7 +336,7 @@ async def test_deleting_the_occurrence_cascades_to_everything(database):
 
 
 @pytest.mark.asyncio
-async def test_round_is_created_with_the_ten_second_window(database):
+async def test_round_is_created_with_the_thirty_second_window(database):
     _, by_key, *_ = await _setup(database)
     async with database[1].begin() as session:
         session.add(_round(by_key["A"], opened_at=SLOT))
@@ -348,11 +348,17 @@ async def test_round_is_created_with_the_ten_second_window(database):
 
 
 @pytest.mark.asyncio
-async def test_round_window_must_be_exactly_ten_seconds(database):
+async def test_round_window_is_at_most_thirty_seconds_and_may_close_early(database):
     _, by_key, *_ = await _setup(database)
-    for seconds in (8, 9, 11, 20, 180):
+    # Mais de 30 s ou antes da abertura: recusado.
+    for seconds in (-1, 31, 60, 180):
         await _rejected(database, _round(
             by_key["A"], decision_deadline=SLOT + timedelta(seconds=seconds)))
+    # Fechamento antecipado (deadline = agora) e a janela cheia são aceitos.
+    async with database[1].begin() as session:
+        session.add(_round(by_key["A"], 1, state="RESOLVED", resolution_started_at=SLOT,
+                           resolved_at=SLOT, decision_deadline=SLOT))
+        session.add(_round(by_key["A"], 2, decision_deadline=SLOT + timedelta(seconds=30)))
 
 
 @pytest.mark.asyncio
@@ -437,6 +443,23 @@ async def test_action_type_is_limited_to_the_universal_actions_and_three_art_slo
         {"action_type": "attack", "art_slot": 1},
     ):
         await _rejected(database, _action(round_, beta, id=uuid4(), **bad))
+    # Consumível (spec do Véu, 2026-12-11): aceito com o item em target_ref e sem slot de Arte.
+    async with database[1].begin() as session:
+        other = _round(by_key["B"], 1)
+        session.add(other)
+        await session.flush()
+        session.add(
+            _action(
+                other, alfa, id=uuid4(), action_type="consumable", target_ref="consumable.heal"
+            )
+        )
+    async with database[1]() as session:
+        other = await session.scalar(
+            select(VeuEventRound).where(VeuEventRound.nucleus_id == by_key["B"].id)
+        )
+    await _rejected(
+        database, _action(other, beta, id=uuid4(), action_type="consumable", art_slot=1)
+    )
 
 
 @pytest.mark.asyncio
@@ -644,6 +667,7 @@ def test_alembic_has_a_single_head_and_it_chains_the_veu_migrations():
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073; XP caÃ­do, 0074).
     # A cabeÃ§a avanÃ§a com as migrations posteriores (loja NPC de Sila, 0073).
     assert script.get_heads() == ["20261212_0076"]
+    # Véu (0077) encadeia depois do Flagelo (0076), que vem após a 0075.
     assert script.get_revision("20261205_0071").down_revision == "20261204_0070"
     assert script.get_revision("20261130_0069").down_revision == "20261130_0068"
     assert script.get_revision("20261130_0068").down_revision == "20261130_0067"

@@ -14,6 +14,7 @@ from asterion.domain import flagelos as fl
 from asterion.domain.combat import DOT_TICK_COEFFICIENTS, DotState
 from asterion.domain.combat_math import dot_damage
 from asterion.infrastructure.db.models import FlageloEvent, FlageloParticipant, FlageloRound
+from tests.flagelo_open_round import open_or_current
 from tests.test_flagelos_service import (
     SERVER,
     T0,
@@ -66,9 +67,10 @@ async def test_dot_tick_is_credited_to_the_applier_after_leaving(database, appli
     service, event, (a, a_id), (b, b_id), tick = await _setup(database, applier_state=applier_state)
     assert tick > 0
     before = await _active(database)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     await service.register_action(b, round_.round_number, "attack", now=T0)
-    assert await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
+    # Decisão de 2026-12-11: todos agiram, então a rodada já fechou na própria ação.
+    assert not await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
     after = await _active(database)
     # Dano do ataque do B (1) + um tick do DoT do A: o Flagelo perdeu os dois.
     assert before.hp_current - after.hp_current == 1 + tick
@@ -82,11 +84,12 @@ async def test_dot_tick_is_credited_to_the_applier_after_leaving(database, appli
 
 async def test_dot_credit_does_not_duplicate_and_reaches_the_offensive_ranking(database):
     service, event, (a, a_id), (b, b_id), tick = await _setup(database, applier_state="left")
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     await service.register_action(b, round_.round_number, "attack", now=T0)
     deadline = T0 + fl.DECISION_WINDOW
-    assert await service.resolve_round(round_.id, now=deadline)
-    assert not await service.resolve_round(round_.id, now=deadline)  # rodada já resolvida
+    # Todos agiram: a rodada já fechou na ação de B (não há segunda resolução).
+    assert not await service.resolve_round(round_.id, now=deadline)
+    assert (await _active(database)).round_number == round_.round_number
     await service.tick(now=deadline)  # o job não repete o crédito
     assert (await _participant(database, event.id, a_id)).effective_damage == tick
     # Mata o Flagelo na rodada seguinte: o ranking ofensivo traz o aplicador com o valor do DoT.

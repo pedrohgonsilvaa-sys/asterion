@@ -43,7 +43,12 @@ CODEX_KEY = "codex.world_event.a_ruptura_do_veu"
 RULESET = "world_event_veu_v1"
 
 # Override exclusivo do Evento Mundial. Não altera PvE (180s), PvP (90s) nem Guilda (60s).
-DECISION_WINDOW = timedelta(seconds=10)
+# Exceção autoral de 2026-12-11 (docs/specs/ASTERION_RUPTURA_DO_VEU_BATALHA_v0.1.0.md): 30 s,
+# ou antes se todos os presentes que agem já agiram (mesmo número do Flagelo).
+DECISION_WINDOW = timedelta(seconds=30)
+
+# Consumíveis na rodada (spec do Véu §8): mesmas famílias e limite do Flagelo.
+CONSUMABLE_LIMIT_PER_FIGHT = 3
 
 PHASE_COUNT = 3
 NUCLEI_PER_PHASE = 3
@@ -331,22 +336,28 @@ def afk_after_round(streak: int, acted: bool) -> AfkState:
 
 # ----------------------------------------------------------- troca de Núcleo
 
-# §14.2: depois de trocar, o jogador fica 1 rodada sem poder agir na nova Núcleo. A fonte
-# não diz se essa rodada é a aberta no destino ou a próxima: ver ``BLOCKED_RULES``.
-SWITCH_BLOCKED_ROUNDS = 1
-SWITCH_ALLOWS_IMMEDIATE_ACTION = False
+# Exceção autoral de 2026-12-11 (spec do Véu §4): trocar de Núcleo não bloqueia nenhuma
+# rodada (a v1.3.0 §14.2 mandava esperar 1). Sair do Núcleo apaga a ação aberta.
+SWITCH_BLOCKED_ROUNDS = 0
+SWITCH_ALLOWS_IMMEDIATE_ACTION = True
 
 
 def first_action_round(
     open_round_number: int | None, next_round_number: int, *, switching: bool
 ) -> int:
-    """Primeira rodada em que o participante pode agir no Núcleo (§14.1, §14.2).
+    """Primeira rodada em que o participante pode agir no Núcleo (spec do Véu §4).
 
-    Entrar com rodada aberta: espera o próximo ciclo. Trocar de Núcleo: mais 1 rodada sem
-    agir, observando.
+    Entrar com rodada aberta: age nela (a v1.3.0 §14.1 mandava esperar a próxima). Sem rodada
+    aberta, age na próxima a abrir. Trocar de Núcleo não acrescenta espera.
     """
-    base = (open_round_number + 1) if open_round_number is not None else next_round_number
+    base = open_round_number if open_round_number is not None else next_round_number
     return base + (SWITCH_BLOCKED_ROUNDS if switching else 0)
+
+
+def round_can_close_early(acting: Collection, acted: Collection) -> bool:
+    """Fechamento antecipado (§5): há presentes agindo e todos já registraram ação."""
+    acting_set = set(acting)
+    return bool(acting_set) and acting_set <= set(acted)
 
 
 def significant_action(

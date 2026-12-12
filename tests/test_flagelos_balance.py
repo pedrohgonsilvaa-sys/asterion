@@ -19,12 +19,12 @@ from asterion.domain import flagelos as fl
 from tests import flagelo_balance as fb
 
 BASELINE = {
-    "varkhenn": (10, 3_841, 27, 9, 8),
-    "nharvek": (20, 7_066, 49, 13, 11),
-    "azharel": (30, 9_340, 62, 22, 22),
-    "hemrath": (40, 14_159, 127, 31, 32),
-    "korvann": (50, 27_682, 155, 66, 43),
-    "vaelith": (60, 38_241, 254, 88, 88),
+    "varkhenn": (10, 2_640, 62, 9, 8),
+    "nharvek": (20, 4_450, 98, 13, 11),
+    "azharel": (30, 7_190, 146, 22, 22),
+    "hemrath": (40, 10_125, 241, 31, 32),
+    "korvann": (50, 17_050, 380, 66, 43),
+    "vaelith": (60, 30_210, 597, 88, 88),
 }
 
 
@@ -73,8 +73,8 @@ async def test_the_measurement_is_deterministic_and_covers_every_requested_axis(
         "Restituição Rubra", "## 6. Escalonamento", "## Outliers",
     ):
         assert needle in text
-    # Faixas pedidas: 3, 5, 6–12 e 20+ participantes, e escalonamento 0/5/10 passos.
-    assert {3, 5, 6, 12, 20} <= set(fb.PARTICIPANT_COUNTS) and fb.SCALING_STEPS == (0, 5, 10)
+    # Lançamento (autor, 2026-12-11): ~10 por luta no mínimo, 20 a 30 jogadores; escala 0/5/10.
+    assert fb.PARTICIPANT_COUNTS == (10, 20, 30) and fb.SCALING_STEPS == (0, 5, 10)
     path = os.environ.get("ASTERION_BALANCE_REPORT")
     if path:
         Path(path).write_text(text, encoding="utf-8")

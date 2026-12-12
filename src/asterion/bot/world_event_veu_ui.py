@@ -13,6 +13,7 @@ from asterion.application.world_event_veu_views import (
     PanelView,
     ParticipantsPage,
 )
+from asterion.bot.action_history import action_line
 from asterion.bot.character_surfaces_ui import CLASS_NAMES
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
@@ -48,6 +49,12 @@ _ERRORS = {
     "not_in_nucleus": "Você não está neste Núcleo.",
     "action_already_registered": "Sua ação desta rodada já foi registrada.",
     "no_ally_target": "Não há aliado disponível para essa Arte.",
+    # Consumíveis (spec do Véu §8): mesmos textos do Flagelo.
+    "no_consumable": "Esse Consumível não está mais disponível.",
+    "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
+    "consumable_useless": "Sua vida já está cheia.",
+    "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
+    "consumable_limit": "Limite de 3 Consumíveis nesta luta atingido.",
 }
 
 
@@ -355,16 +362,49 @@ def render_nucleus(view: NucleusScreen) -> Screen:
         for entry in view.history:
             lines.append(_history_line(entry))
     rows: list[list[InlineKeyboardButton]] = []
-    if view.state == ev.NucleusState.ATIVA.value and not view.removed:
-        key = view.key
-        rn = view.round_number
+    active = view.state == ev.NucleusState.ATIVA.value
+    key = view.key
+    rn = view.round_number
+    if active and view.in_fight:
+        # Spec do Véu §10: quem está na luta vê sempre os botões (inclusive depois de agir).
+        if view.waiting:
+            lines.extend(["", "⏳ Você age a partir do próximo turno."])
+        elif view.acted:
+            lines.extend(["", ACTION_REGISTERED])
+        lines.extend(["", f"🧪 Consumíveis: {view.consumables_used}/{view.consumable_limit}"])
         rows.append([_button("⚔️ Atacar", f"veu:a:atk:{key}:{rn}")])
         rows.append([_button("🛡️ Defender", f"veu:a:def:{key}:{rn}")])
         for slot in view.art_slots:
-            rows.append([_button(f"Arte {slot}", f"veu:a:art{slot}:{key}:{rn}")])
+            rows.append([_button(f"✨ Arte {slot}", f"veu:a:art{slot}:{key}:{rn}")])
+        rows.append([_button("🧪 Consumíveis", f"veu:a:con:{key}:{rn}")])
         rows.append([_button("👥 Participantes", f"veu:p:{key}:0")])
+        rows.append([_button("🔄 Atualizar", f"veu:r:{key}")])
+    elif active:
+        # Removido por AFK ou derrotado: sem ação; "Entrar de novo" (derrotado: com a contagem).
+        label = "🔁 Entrar de novo"
+        if view.reentry_seconds > 0:
+            clock = _clock(view.reentry_seconds)
+            label += f" · {clock}"
+            lines.extend(["", f"💀 Você caiu. Reentrada em <code>{clock}</code>."])
+        rows.append([_button(label, f"veu:n:{key}")])
+        rows.append([_button("🔄 Atualizar", f"veu:r:{key}")])
     rows.append([_button("↩️ Núcleos", "veu:back")])
     return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+
+
+def render_consumables(options, key: str, number: int) -> Screen:
+    """Escolha do Consumível (id, nome, quantidade): ``veu:c:<chave>:<rodada>:<item>``."""
+    rows = [
+        [_button(f"🧪 {name} × {quantity}", f"veu:c:{key}:{number}:{item_id}")]
+        for item_id, name, quantity in options
+    ]
+    rows.append([_button("↩️ Retornar", f"veu:r:{key}")])
+    text = (
+        "🧪 <b>Escolha o Consumível</b>"
+        if options
+        else "🧪 Você não tem Consumíveis de combate."
+    )
+    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 _SUPPORT_TEXT = {
@@ -376,6 +416,14 @@ _SUPPORT_TEXT = {
 
 def _support_line(entry) -> str:
     """Só o que foi registrado; sem valores (adendo C: o resultado vai ao Histórico)."""
+    who = escape(entry.source)
+    if entry.kind == "attack":
+        return f"⚔️ {who} <b>ataca</b>."
+    if entry.kind == "defend":
+        return f"🛡️ {who} <b>defende</b>."
+    if entry.kind == "consumable":
+        item = f" {escape(entry.target)}" if entry.target else ""
+        return f"🧪 {who} <b>usa</b>{item}."
     icon, verb, preposition = _SUPPORT_TEXT[entry.kind]
     target = escape(entry.target) if entry.target else "todos os aliados"
     return f"{icon} {escape(entry.source)} <b>{verb}</b> {preposition}{target}."
@@ -386,6 +434,11 @@ def _enemy_name(view: NucleusScreen, code: str) -> str:
 
 
 def _history_line(entry) -> str:
+    if entry.kind == "player_action":
+        return (
+            action_line(entry.name, entry.action, entry.label, entry.amount, entry.effects)
+            or ""
+        )
     if entry.kind == "barrier_absorbed":
         return f"🛡️ A barreira absorveu <b>{_fmt(entry.amount)} de dano</b>."
     return f"⚔️ {escape(entry.name)} sofreu <b>{_fmt(entry.amount)} de dano</b>."

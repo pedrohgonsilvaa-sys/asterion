@@ -173,22 +173,18 @@ async def test_failure_pays_no_completion_reward(svc, database):
 
 
 @pytest.mark.asyncio
-async def test_switch_makes_the_player_wait_one_round(svc, database):
+async def test_switch_does_not_block_and_acts_in_the_destination_round(svc, database):
     occurrence, (hero,) = await _start(svc, database)
     now = SLOT + timedelta(seconds=2)
     await svc.enter_nucleus(occurrence, hero, "A", now=now)
     await svc.enter_nucleus(occurrence, hero, "B", now=now)
     first = await svc.open_round(occurrence, "B", now=now)
-    with pytest.raises(VeuEventError) as error:
-        await svc.register_action(first.id, hero, "attack", now=now)
-    assert error.value.code == "waiting_next_round"
-    await svc.resolve_round(first.id, now=first.decision_deadline)
-    # Quem espera não ganha AFK nem punição (§14.2).
-    (participant,) = await svc.list_participants(occurrence)
-    assert participant.afk_streak == 0
-    second = await svc.open_round(occurrence, "B", now=first.decision_deadline)
-    action = await svc.register_action(second.id, hero, "attack", now=first.decision_deadline)
+    action = await svc.register_action(first.id, hero, "attack", now=now)
     assert action.created
+    # Sozinho no Núcleo, agir fecha a rodada na hora (fechamento antecipado).
+    assert (await svc.get_round(first.id)).state == "RESOLVED"
+    (participant,) = await svc.list_participants(occurrence)
+    assert participant.afk_streak == 0 and participant.current_nucleus == "B"
 
 
 @pytest.mark.asyncio
@@ -198,10 +194,9 @@ async def test_defeat_removes_from_nucleus_and_allows_reentry_after_two_minutes(
     now = SLOT + timedelta(seconds=2)
     await svc.enter_nucleus(occurrence, hero, "A", now=now)
     round_ = await svc.open_round(occurrence, "A", now=now)
-    await svc.commit_enemy_decisions(round_.id, now=now)
-    await svc.register_action(round_.id, hero, "attack", now=now)
-    done = round_.decision_deadline
-    await svc.resolve_round(round_.id, now=done)
+    await svc.register_action(round_.id, hero, "attack", now=now)  # fecha na hora (sozinho)
+    done = now
+    assert (await svc.get_round(round_.id)).state == "RESOLVED"
     (participant,) = await svc.list_participants(occurrence)
     assert participant.current_nucleus is None and not participant.voluntary_exit
     with pytest.raises(VeuEventError) as error:
@@ -211,6 +206,17 @@ async def test_defeat_removes_from_nucleus_and_allows_reentry_after_two_minutes(
     assert again.current_nucleus == "A"
     # Mesma participação: o personagem não vira outra linha.
     assert len(await svc.list_participants(occurrence)) == 1
+    # Volta com HP cheio (``None`` = máximo) e estado limpo; já age na rodada que abriu.
+    async with database[1]() as session:
+        row = await session.get(VeuEventParticipant, (occurrence, hero))
+    assert row.hp is None and row.combat_state == {} and row.acts_from_round == 2
+    back = await svc.open_round(occurrence, "A", now=done + ev.REENTRY_DELAY)
+    assert back.round_number == 2
+    assert (
+        await svc.register_action(
+            back.id, hero, "defend", now=done + ev.REENTRY_DELAY + timedelta(seconds=1)
+        )
+    ).created
 
 
 @pytest.mark.asyncio
@@ -222,14 +228,15 @@ async def test_engine_simulator_uses_the_real_combat_engine_for_attack_and_defen
     now = SLOT + timedelta(seconds=2)
     for character in (attacker, defender):
         await svc.enter_nucleus(occurrence, character, "C", now=now)
+    # A rodada abriu quando o atacante entrou (a IA já decidiu); o defensor entrou no meio.
     round_ = await svc.open_round(occurrence, "C", now=now)
-    await svc.commit_enemy_decisions(round_.id, now=now)
-    await svc.register_action(round_.id, attacker, "attack", target_ref="VEU-07", now=now)
-    await svc.register_action(round_.id, defender, "defend", now=now)
     before = Decimal(
         (await svc.nucleus_enemy_state(occurrence, "C"))["VEU-07"]["hp"]
     )
-    await svc.resolve_round(round_.id, now=round_.decision_deadline)
+    await svc.register_action(round_.id, attacker, "attack", target_ref="VEU-07", now=now)
+    assert (await svc.get_round(round_.id)).state == "OPEN"  # falta o defensor
+    await svc.register_action(round_.id, defender, "defend", now=now)  # todos agiram: resolve
+    assert (await svc.get_round(round_.id)).state == "RESOLVED"
     state = await svc.nucleus_enemy_state(occurrence, "C")
     assert Decimal(state["VEU-07"]["hp"]) < before  # o motor causou dano real
     assert Decimal(state["VEU-08"]["hp"]) == Decimal(state["VEU-08"]["max_hp"])
@@ -242,6 +249,37 @@ async def test_engine_simulator_uses_the_real_combat_engine_for_attack_and_defen
     by_id = {row.character_id: row for row in rows}
     assert by_id[attacker].significant_actions == 1  # dano efetivo
     assert by_id[defender].significant_actions == 0  # Defender sem impacto não conta
+
+
+@pytest.mark.asyncio
+async def test_consumable_is_resolved_by_the_engine_and_does_not_count_as_contribution(database):
+    from asterion.application.world_event_veu_combat import EngineRoundSimulator
+    from asterion.infrastructure.db.models import ConsumableStack, VeuEventAction
+
+    svc = VeuEventService(database[1], SERVER, EngineRoundSimulator())
+    occurrence, (healer, other) = await _start(svc, database, players=2, base=785000)
+    now = SLOT + timedelta(seconds=2)
+    for character in (healer, other):
+        await svc.enter_nucleus(occurrence, character, "C", now=now)
+    async with database[1].begin() as session:
+        participant = await session.get(VeuEventParticipant, (occurrence, healer))
+        participant.hp = Decimal("100")
+        session.add(
+            ConsumableStack(character_id=healer, consumable_id="consumable.heal", quantity=1)
+        )
+    round_ = await svc.open_round(occurrence, "C", now=now)
+    await svc.register_action(
+        round_.id, healer, "consumable", target_ref="consumable.heal", now=now
+    )
+    await svc.register_action(round_.id, other, "defend", now=now)
+    assert (await svc.get_round(round_.id)).state == "RESOLVED"
+    async with database[1]() as session:
+        action = await session.scalar(
+            select(VeuEventAction).where(VeuEventAction.character_id == healer)
+        )
+        row = await session.get(VeuEventParticipant, (occurrence, healer))
+    assert action.valid is True and action.significant is False
+    assert row.significant_actions == 0  # Consumível não entra na contribuição
 
 
 async def _late_character(database):
