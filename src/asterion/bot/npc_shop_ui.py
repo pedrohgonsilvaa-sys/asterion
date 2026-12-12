@@ -74,7 +74,7 @@ REJECTION_TEXT = {
 }
 
 # Textos do molde (copiados sem alteração).
-SHOP_INTRO = "Sila empurra uma balança de latão para o centro do balcão. Não tira os olhos de você."
+SHOP_INTRO = "Sila empurra uma balança de latão para o centro do balcão. Seus dedos permanecem sobre a borda enquanto ela observa você em silêncio."
 SHOP_CLOSED = "A bancada de Sila está fechada para quem não está no Refúgio."
 SHOP_TAGLINE = "Aqui tudo tem preço, viajante. Até a sua pressa."
 EQUIPMENT_INTRO = (
@@ -162,7 +162,7 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
     else:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
-    text = _lines("🧪 <b>Loja</b>", intro, tagline, crowns_line(view), _notice(notice))
+    text = _lines("🧪 <b>Loja</b>", intro, tagline, "", crowns_line(view), _notice(notice))
     rows = column(
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0"),
@@ -184,8 +184,10 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
     text = _lines(
         "🧴 <b>Consumíveis</b>",
-        crowns_line(view),
+        "<i>Poções e preparados que ajudam a manter você vivo quando a estrada aperta.</i>",
         _page_line(0, pages),
+        "",
+        crowns_line(view),
         *lines,
         _notice(notice),
     )
@@ -206,10 +208,10 @@ def render_shop_buy_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(flavor)}</i>" if flavor else None,
         f"— {escape(HEALING_BUY_LINE)}" if healing else None,
+        f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
         f"<b>📦 Quantidade</b> · {quantity}",
         f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
         f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
         _notice(notice),
     )
     cid = consumable_id
@@ -230,13 +232,14 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
         lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
         lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
         buttons.append(
-            button(f"{rarity} Comum · {entry.display_name}", f"shop:be:{start + offset}")
+            button(f"{entry.display_name}", f"shop:be:{start + offset}")
         )
     text = _lines(
         "⚔️ <b>Equipamentos</b>",
         f"<i>{escape(EQUIPMENT_INTRO)}</i>",
-        crowns_line(view),
         _page_line(page, pages),
+        "",
+        crowns_line(view),
         *lines,
         _notice(notice),
     )

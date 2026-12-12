@@ -94,8 +94,23 @@ SOCIAL_TEXT = (
 )
 
 
-def render_links_hub() -> Screen:
-    """Tela Social: descrição em itálico e botões com emoji, no molde dos outros menus."""
+def render_links_hub(
+    friends: int = 0,
+    incoming: int = 0,
+    outgoing: int = 0,
+    recents: int = 0,
+    blocked: int = 0,
+) -> Screen:
+    text = (
+        "🤝 <b>Amigos</b> · <code>\\d</code>"
+    )
+    text = f"🤝 <b>Amigos</b> · <code>{friends}</code>\\n\\n" \\
+        "Você ainda não tem Amigos. Use Buscar Jogador." if friends == 0 else f"🤝 <b>Amigos</b> · <code>{friends}</code>"
+    text += f"\\n\\n📩 <b>Pedidos</b> · <code>{incoming}</code> recebidos · <code>{outgoing}</code> enviados"
+    text += "\\n\\n" + ("Nenhum pedido pendente." if incoming == 0 and outgoing == 0 else "Há pedidos pendentes.")
+    text += f"\\n\\n🕯️ <b>Recentes</b> · <code>{recents}</code>\\n\\nQuem jogar com você em Grupo, Masmorra, Arena, Duelo ou Troca aparece aqui por 14 dias."
+    text += f"\\n\\n🚫 <b>Bloqueados</b> · <code>{blocked}</code>\\n\\n" + ("Nenhum personagem bloqueado." if blocked == 0 else "Personagens bloqueados não podem interagir com você.")
+    text += "\\n\\n🔎 <b>Buscar Jogador</b>\\n\\n" + SEARCH_PROMPT
     keyboard = _keyboard(
         [
             [_button("👥 Amigos", "so:friends")],
@@ -103,10 +118,10 @@ def render_links_hub() -> Screen:
             [_button("🕯️ Recentes", "so:recents")],
             [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
-            [_button("↩️ Retornar", "menu:back")],
+            [_button("🏠 Menu Principal", "menu:back")],
         ]
     )
-    return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
+    return Screen(text, _IMAGE, keyboard, "HTML")
 
 def render_friends(view: CardPage) -> Screen:
     return _paged(view, "🤝 Amigos", "Você ainda não tem Amigos. Use Buscar Jogador.", "friends")

@@ -112,7 +112,7 @@ EMPTY_CANDIDATES_TEXT = (
     "masmorras e nas mãos de quem forja."
 )
 CANDIDATES_TEXT = "Escolha a peça que vai ocupar esta posição. Só aparece o que cabe nela."
-BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Arma Principal (2H)"
+BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
 
 
 def _field(emoji: str, label: str, value: str) -> str:
@@ -129,7 +129,12 @@ def stat_lines(item: EquipmentItemView) -> list[str]:
         f"{icon} {mono(f'{value} {label}')}"
         for icon, label, value in stat_parts(item.contribution, attack_icon="🗡️")
     ] if item.contribution is not None else []
-    return [" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2)]
+    # O bloco 2×2 é reservado a HP/ATQ/DEF/AGI. Precisão, Crítico, Esquiva e Bloqueio
+    # permanecem um por linha para não comprimir os modificadores percentuais.
+    return [
+        *[" · ".join(parts[index : index + 2]) for index in range(0, min(4, len(parts)), 2)],
+        *parts[4:],
+    ]
 
 
 def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocked: bool) -> str:
@@ -158,8 +163,6 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
         blocks.append(
             slot_block(emoji, label, slot_view.item, blocked=slot_view.blocked_by_two_handed)
         )
-        if slot_view.blocked_by_two_handed:
-            continue
         buttons.append(
             InlineKeyboardButton(
                 text=f"{emoji} {label}",

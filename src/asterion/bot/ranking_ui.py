@@ -191,20 +191,17 @@ def render_level_board(
         )
         for row in view.rows
     ]
-    info = "\n".join(
-        line
-        for line in (
-            _page_line(view.page, view.pages),
-            field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None,
-        )
-        if line
+    page_info = _page_line(view.page, view.pages)
+    position_info = (
+        field("📍", "Sua Posição", f"#{view.own_position}") if view.own_position else None
     )
     nav = page_nav(view.page, view.pages, lambda page: f"{callback}:{page}")
     return _screen(
         blocks(
             f"<b>{escape(heading)}</b>",
             narrative(text),
-            info,
+            page_info,
+            position_info,
             "\n\n".join(listing) if listing else EMPTY,
         ),
         [nav, *back_home(parent)],

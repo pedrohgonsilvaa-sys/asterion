@@ -213,7 +213,7 @@ def render_refuge_brazier(
         narrative(BRAZIER_RECOVERED_TEXT if recovered else BRAZIER_TEXT),
         brazier_status(name, hp, max_hp, emoji=emoji, guild_tag=guild_tag),
     )
-    rows = [] if hp >= max_hp else column(button("🔥 Recuperar-se", CB_REST))
+    rows = [] if hp >= max_hp else column(button("🔥 Descansar", CB_REST))
     return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
 
 

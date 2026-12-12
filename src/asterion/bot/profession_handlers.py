@@ -394,6 +394,29 @@ def profession_router(
             return
         await show_recipe(query, *state)
 
+    @router.callback_query(F.data.startswith("craft:make:"))
+    async def craft_direct(query: CallbackQuery):
+        state = _list_state(query.data.replace("craft:make:", "craft:pv:"), "craft:pv:")
+        if state is None:
+            await query.answer(STALE)
+            await show_recipe_list(query, FILTER_ALL, 0)
+            return
+        recipe_index, active_filter, page = state
+        try:
+            preview = await crafting.preview(
+                query.from_user.id, RECIPE_DEFINITIONS[recipe_index].recipe_id
+            )
+            if preview is None:
+                await query.answer(STALE, show_alert=True)
+                return
+            result = await crafting.commit(query.from_user.id, preview.receipt_id)
+        except CraftingRejected as exc:
+            await query.answer(craft_block_reason(getattr(exc, "code", None)), show_alert=True)
+            return
+        await query.answer()
+        if result is not None:
+            await show(query, render_craft_result(result, active_filter, page))
+
     @router.callback_query(F.data.startswith("craft:pv:"))
     async def craft_preview(query: CallbackQuery):
         state = _list_state(query.data, "craft:pv:")
