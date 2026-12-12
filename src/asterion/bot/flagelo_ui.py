@@ -7,6 +7,7 @@ ainda (imagens pendentes): usa a arte genérica de Eventos.
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from html import escape
 
@@ -16,10 +17,11 @@ from asterion.application.flagelos import CombatScreen, HubView
 from asterion.bot.action_history import action_line
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
+from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import back_home
 from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import consumable_emoji, material_emoji
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
@@ -217,6 +219,19 @@ def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> st
     return None
 
 
+SHORT_NARRATION_MAX = 150
+
+
+def short_narration(text: str) -> str:
+    """Primeiras frases inteiras da narração, até ~150 caracteres (2 a 3 linhas no celular)."""
+    picked: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if picked and len(" ".join([*picked, sentence])) > SHORT_NARRATION_MAX:
+            break
+        picked.append(sentence)
+    return " ".join(picked)
+
+
 def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Screen:
     """Combate do Flagelo (Fase C3 §21.2 e Alterações §J; a regra entra na Fase E3)."""
     region = _BY_NAME.get(view.name)
@@ -224,8 +239,10 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
     boss = region.flagelo.short_name if region is not None else view.name
     narration = COMBAT_NARRATIONS.get(region.flagelo.flagelo_id) if region is not None else None
     blocks = []
+    # A narração completa aparece no primeiro turno; depois, só as primeiras frases (2 a 3 linhas).
     if narration:
-        blocks.append(f"{icon} <i>{escape(narration)}</i>")
+        shown = narration if view.first_turn else short_narration(narration)
+        blocks.append(f"{icon} <i>{escape(shown)}</i>")
     blocks.extend(
         [
             "\n".join(
@@ -237,7 +254,7 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
             ),
             "\n".join(
                 (
-                    f"🧙 <b>{escape(view.self_name)}</b>",
+                    f"{class_emoji(view.self_class)} <b>{escape(view.self_name)}</b>",
                     f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
                     hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟩"),
                 )
@@ -248,7 +265,14 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
         blocks.append(f"⚠️ <i>O Flagelo prepara {escape(view.telegraph)}.</i>")
     history = []
     acts = []
+    # O dano de cada golpe já aparece na linha da ação do jogador: a linha "sofreu" repetia.
+    action_damage = any(
+        item.get("kind") == "player_action" and int(item.get("damage", 0)) > 0
+        for item in view.history
+    )
     for item in view.history:
+        if action_damage and item.get("kind") == "enemy_damaged":
+            continue
         line = _history_line(item, names or {}, boss, icon)
         if line:
             (acts if item.get("kind") == "player_action" else history).append(line)
@@ -256,24 +280,28 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
     history = [*acts[:10], *history[:8]]
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
     blocks.append("\n\n".join((heading, "\n".join(history))) if history else heading)
-    status = f"⏱️ <code>{view.seconds_left} s</code>"
+    # Sem contador na tela: o prazo é cuidado pelo vigia silencioso (combat_timer).
     if view.waiting:
-        status += "\n⏳ Você age a partir do próximo turno."
+        blocks.append("⏳ Você age a partir do próximo turno.")
     elif view.acted:
-        status += f"\n{ACTION_REGISTERED}"
-    blocks.append(status)
+        blocks.append(ACTION_REGISTERED)
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
         number = view.round_number
         rows.append([_button("⚔️ Atacar", f"flg:a:atk:{number}")])
         rows.append([_button("🛡️ Defender", f"flg:a:def:{number}")])
-        for slot in view.art_slots:
-            rows.append([_button(f"✨ Arte {slot}", f"flg:a:art{slot}:{number}")])
+        for slot, art in view.art_slots:
+            rows.append([_button(art_label(art), f"flg:a:art{slot}:{number}")])
         rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
     rows.append([_button("🔄 Atualizar", "flg:fight")])
     rows.append([_button("🚪 Sair do Combate", "flg:leave")])
+    # ``timer`` liga o vigia: a tela se redesenha sozinha quando a rodada abre ou fecha.
     return Screen(
-        "\n\n".join(blocks), "menu.despertar", InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+        "\n\n".join(blocks),
+        "menu.despertar",
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+        timer=f"flagelo:{view.event_id.hex}",
     )
 
 
@@ -291,7 +319,7 @@ def render_ally_targets(rows_data, kind: str, number: int) -> Screen:
 def render_consumables(options, number: int) -> Screen:
     """Lista de Consumíveis (id, nome, quantidade) que o combate do Flagelo aceita."""
     rows = [
-        [_button(f"🧪 {name} × {quantity}", f"flg:c:{number}:{item_id}")]
+        [_button(f"{consumable_emoji(name)} {name} × {quantity}", f"flg:c:{number}:{item_id}")]
         for item_id, name, quantity in options
     ]
     rows.append([_button("↩️ Retornar", "flg:fight")])

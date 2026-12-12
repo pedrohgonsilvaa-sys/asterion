@@ -15,7 +15,15 @@ from asterion.application.crafting import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
+from asterion.bot.item_lines import rarity_emoji
+from asterion.bot.recipe_texts import RECIPE_TEXTS
+from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.item_descriptions import (
+    CONSUMABLE_DESCRIPTIONS,
+    equipment_description,
+    rune_description,
+)
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
@@ -185,21 +193,53 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     ]
 
 
+def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
+    return [
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · {item.owned}/{item.required}"
+        for item in ingredients
+    ]
+
+
+def _own_description(recipe: RecipeDefinition) -> str | None:
+    """Descrição própria do produto da Receita (a mesma da Mochila), quando aprovada."""
+    if own := equipment_description(recipe.output_name or recipe.name, recipe.output_id):
+        return own
+    if own := equipment_description(recipe.name):
+        return own
+    if recipe.output_kind == "rune" and recipe.name in RUNE_EMOJI_BY_NAME:
+        return rune_description(recipe.name)
+    if recipe.output_kind == "consumable":
+        definition = consumable_definition(recipe.output_id or "")
+        if definition is not None:
+            return CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+    return None
+
+
 def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Screen:
+    """Molde de Receita (v4): título com emoji de raridade, atributos e Materiais."""
     recipe = view.recipe
     profession = PROFESSION_BY_ID[recipe.profession_id]
     recipe_index = RECIPE_DEFINITIONS.index(recipe)
+    title_icon = rarity_emoji(recipe.rarity) if recipe.rarity else recipe_icon(recipe)
+    description, tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
+    description = _own_description(recipe) or description
+    attributes: list[str] = []
+    if tipo:
+        attributes.append(f"🧩 <b>Tipo</b> · <code>{escape(tipo)}</code>")
+    if recipe.rarity:
+        emoji = rarity_emoji(recipe.rarity)
+        attributes.append(f"{emoji} Raridade · <code>{escape(recipe.rarity)}</code>")
+    attributes.append(f"⚒️ Ofício · <code>{escape(profession.name)}</code>")
+    attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
     lines = [
-        f"{recipe_icon(recipe)} {escape(recipe.name)}",
+        f"<b>{title_icon} {escape(recipe.name)}</b>",
         "",
-        escape(recipe.description),
+        *([f"<i>{escape(description)}</i>", ""] if description else []),
+        *attributes,
         "",
-        f"{profession.emoji} Ofício · {escape(profession.name)}",
-        f"🔓 Requisito · Nv. {recipe.required_level}",
+        "📜 <b>Materiais Necessários:</b>",
         "",
-        "📜 Materiais Necessários",
-        "",
-        *_material_lines(view.ingredients),
+        *_material_lines_molde(view.ingredients),
     ]
     rows = [
         [_button("🛠️ Criar", f"craft:pv:{recipe_index}:{active_filter}:{page}")],

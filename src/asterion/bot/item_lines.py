@@ -18,7 +18,7 @@ from asterion.domain.equipment_stats import (
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
 
 RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
 RARITY_NAMES = {
@@ -184,6 +184,8 @@ def item_icon(entry: Any) -> str:
         return material_emoji(getattr(entry, "title", "") or "")
     if entry.kind == "consumable":
         return consumable_emoji(getattr(entry, "title", "") or "")
+    if entry.kind == "rune":
+        return rune_emoji(getattr(entry, "title", "") or "")
     return KIND_ICON.get(entry.kind, "📦")
 
 
@@ -222,7 +224,7 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
         lines.append(_material_line(entry))
         return "\n".join(lines)
     if kind == "rune":
-        lines = [f"#{position} {warning}🔷 <b>{escape(entry.title)}</b>{quantity}"]
+        lines = [f"#{position} {warning}{rune_emoji(entry.title)} <b>{escape(entry.title)}</b>{quantity}"]  # noqa: E501
         grade = f"Grau {roman(int(entry.grade))}" if entry.grade else ""
         lines.append(f"{rarity_emoji(entry.rarity)} {mono(grade)}" if grade else rarity_emoji(entry.rarity))  # noqa: E501
         return "\n".join(lines)

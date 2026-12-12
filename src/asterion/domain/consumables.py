@@ -128,8 +128,8 @@ FAMILY_POLICIES = MappingProxyType(
             None,
             False,
             (
-                "restore_vigor:20",
-                "requires_vigor_at_most:80",
+                "restore_vigor:25",
+                "requires_vigor_below:50",
                 "maximum:100",
                 "daily_cycle:06:00:America/Sao_Paulo",
             ),

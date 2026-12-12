@@ -489,7 +489,21 @@ def test_supported_item_ids_fit_in_callback_and_target_ref():
 
 def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     view = CombatScreen(
-        uuid4(), "x", 7, 8, 1, 2, "Ana", 1, 2, (1,), False, False, None, (), 0
+        uuid4(),
+        "x",
+        7,
+        8,
+        1,
+        2,
+        "Ana",
+        1,
+        2,
+        ((1, "Impacto Resoluto"),),
+        False,
+        False,
+        None,
+        (),
+        0,
     )
     callbacks = [
         b.callback_data for row in render_combat(view).keyboard.inline_keyboard for b in row
@@ -499,7 +513,7 @@ def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     picker = render_consumables([(HEAL, "Poção de Cura", 3)], 7)
     buttons = [(b.text, b.callback_data) for row in picker.keyboard.inline_keyboard for b in row]
     assert buttons == [
-        ("🧪 Poção de Cura × 3", f"flg:c:7:{HEAL}"),
+        ("❤️‍🩹 Poção de Cura × 3", f"flg:c:7:{HEAL}"),
         ("↩️ Retornar", "flg:fight"),
     ]
     assert "Nenhum" not in picker.text

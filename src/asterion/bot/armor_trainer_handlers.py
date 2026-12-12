@@ -45,17 +45,16 @@ def armor_trainer_router(service: ArmorTrainerService, images: dict[str, str]) -
             await query.answer()
             return
         armor_class = parse_armor_class(value)
-        notice = None
+        # Recusa: só o popup (show_alert). Sem aviso embaixo da tela.
         if outcome.learned or outcome.already_owned:
             await query.answer()
         else:
-            notice = REJECTION_TEXT[outcome.reason]
-            await query.answer(notice, show_alert=True)
+            await query.answer(REJECTION_TEXT[outcome.reason], show_alert=True)
         if armor_class is None:
             await present(query.message, render_armor_trainer(outcome.view), images, edit=True)
             return
         await present(
-            query.message, render_armor_class(outcome.view, armor_class, notice), images, edit=True
+            query.message, render_armor_class(outcome.view, armor_class), images, edit=True
         )
 
     return router

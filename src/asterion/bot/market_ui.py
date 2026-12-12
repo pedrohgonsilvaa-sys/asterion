@@ -35,11 +35,12 @@ from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     EQUIPMENT_SLOT_DESCRIPTIONS,
-    RUNE_DESCRIPTION,
     WEAPON_FORM_DESCRIPTIONS,
+    equipment_description,
     material_description,
+    rune_description,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
 from asterion.domain.market import (
     LISTING_SLOTS,
     MARKET_FEE_PERCENT,
@@ -183,7 +184,7 @@ def item_icon(kind: str, title: str, rarity: str | None) -> str:
     if kind == "consumable":
         return consumable_emoji(title)
     if kind == "rune":
-        return "🔷"
+        return rune_emoji(title)
     return "📦"
 
 
@@ -207,6 +208,11 @@ def listing_description(row: ListingView) -> str | None:
     snapshot = row.item_snapshot or {}
     if row.kind == "equipment":
         payload = snapshot.get("payload") or {}
+        template_id = payload.get("template_id")
+        if own := equipment_description(
+            row.title, template_id if isinstance(template_id, str) else None
+        ):
+            return own
         lore = payload.get("lore")
         if isinstance(lore, str) and lore.strip():
             return lore.strip()
@@ -226,9 +232,9 @@ def listing_description(row: ListingView) -> str | None:
         from asterion.bot.inventory_ui import MATERIAL_DESCRIPTIONS
 
         key = str(snapshot.get("material_id") or "")
-        return MATERIAL_DESCRIPTIONS.get(key) or material_description(key)
+        return material_description(key) or MATERIAL_DESCRIPTIONS.get(key)
     if row.kind == "rune":
-        return RUNE_DESCRIPTION
+        return rune_description(row.title)
     return None
 
 

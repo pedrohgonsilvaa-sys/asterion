@@ -184,9 +184,9 @@ def test_errante_screen_shows_target_and_oportunismo_lines():
 
 def test_oraculo_screen_shows_both_omen_texts_on_separate_lines():
     info = CLASS_RESOURCES["oraculo"]
-    assert len(info.descriptions) == 2
+    assert len(info.descriptions) == 3
     text = plain(render_passives(_view(character_class="oraculo")).text)
-    first, second = info.descriptions
+    first, second = info.descriptions[:2]
     assert first in text and second in text
     assert text.index(first) < text.index(second)
     assert "\n" in text[text.index(first) + len(first) : text.index(second)]

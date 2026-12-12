@@ -181,19 +181,20 @@ def world_router(
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
 
-    async def trainings_done(actor: int) -> tuple[frozenset[str], bool]:
-        """Categorias de Darian já esgotadas (armas, armaduras, escudos) e se as três estão prontas.
+    async def trainings_done(actor: int) -> tuple[frozenset[str], bool, bool]:
+        """Categorias de Darian já esgotadas (armas, armaduras, escudos), se as três estão
+        prontas, e se a Classe pode aprender escudo (botão de Escudos no menu).
 
         ``trainers`` é (WeaponTrainerService, ArmorTrainerService). Escudo só conta se a Classe
-        pode aprendê-lo; sem ele na lista, não entra na conta.
+        pode aprendê-lo; sem ele na lista, não entra na conta nem no menu.
         """
         if trainers is None:
-            return frozenset(), False
+            return frozenset(), False, True
         weapon_service, armor_service = trainers
         weapon_view = await weapon_service.view(actor)
         armor_view = await armor_service.view(actor)
         if weapon_view is None or armor_view is None:
-            return frozenset(), False
+            return frozenset(), False, True
         weapons = [e for e in weapon_view.entries if e.family != ProficiencyFamily.SHIELD]
         shields = [e for e in weapon_view.entries if e.family == ProficiencyFamily.SHIELD]
         done: set[str] = set()
@@ -204,7 +205,7 @@ def world_router(
         if shields and all(e.owned for e in shields):
             done.add("shield")
         all_done = {"weapons", "armor"} <= done and (not shields or "shield" in done)
-        return frozenset(done), all_done
+        return frozenset(done), all_done, bool(shields)
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
@@ -604,8 +605,8 @@ def world_router(
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data == "refuge:darian":
-            done, all_done = await trainings_done(query.from_user.id)
-            screen = render_darian(done, all_done)
+            done, all_done, shield = await trainings_done(query.from_user.id)
+            screen = render_darian(done, all_done, shield=shield)
         elif data == "refuge:alda":
             screen = render_alda()
         elif data == "refuge:oren":

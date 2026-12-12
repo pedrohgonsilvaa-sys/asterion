@@ -26,6 +26,7 @@ from asterion.domain.guild_battle import (
     BATTLE_WEEKDAYS,
     open_registration,
 )
+from asterion.domain.item_names import consumable_emoji
 
 IMAGE = "world_events"
 OPENING_TEXT = "Uma ruptura surgiu no Véu.\nAlgo está atravessando."
@@ -395,7 +396,12 @@ def render_nucleus(view: NucleusScreen) -> Screen:
 def render_consumables(options, key: str, number: int) -> Screen:
     """Escolha do Consumível (id, nome, quantidade): ``veu:c:<chave>:<rodada>:<item>``."""
     rows = [
-        [_button(f"🧪 {name} × {quantity}", f"veu:c:{key}:{number}:{item_id}")]
+        [
+            _button(
+                f"{consumable_emoji(name)} {name} × {quantity}",
+                f"veu:c:{key}:{number}:{item_id}",
+            )
+        ]
         for item_id, name, quantity in options
     ]
     rows.append([_button("↩️ Retornar", f"veu:r:{key}")])
@@ -423,7 +429,8 @@ def _support_line(entry) -> str:
         return f"🛡️ {who} <b>defende</b>."
     if entry.kind == "consumable":
         item = f" {escape(entry.target)}" if entry.target else ""
-        return f"🧪 {who} <b>usa</b>{item}."
+        icon = consumable_emoji(entry.target) if entry.target else "🧪"
+        return f"{icon} {who} <b>usa</b>{item}."
     icon, verb, preposition = _SUPPORT_TEXT[entry.kind]
     target = escape(entry.target) if entry.target else "todos os aliados"
     return f"{icon} {escape(entry.source)} <b>{verb}</b> {preposition}{target}."

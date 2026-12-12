@@ -304,9 +304,9 @@ def test_armor_training_uses_canonical_terms():
         True,
         tuple(ArmorTrainerEntry(t, t.armor_class == "veste") for t in ARMOR_TERMS.values()),
     )
-    # Veste dominada não ganha botão; 3 restantes: par + um sozinho, depois Retornar/Menu.
+    # Veste dominada não ganha botão; 3 restantes, um abaixo do outro, depois Retornar/Menu.
     assert _labels(render_armor_trainer(view)) == [
-        ["🥋 Leve", "🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
+        ["🥋 Leve"], ["🦺 Média"], ["⛑️ Pesada"], ["↩️ Retornar"], ["🏠 Menu Principal"]
     ]
     media = render_armor_class(view, "media")
     assert "<b>Nível</b>" not in media.text  # override 2026-12-01: no level gate shown

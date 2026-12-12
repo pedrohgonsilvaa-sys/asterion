@@ -57,13 +57,13 @@ REFUGE_TEXT = (
     "pergunta de onde você veio, só se pretende voltar para a estrada."
 )
 BRAZIER_TEXT = (
-    "O fogo permanece aceso entre as pedras antigas, lançando calor sobre o abrigo e "
-    "mantendo este lugar seguro."
+    "O fogo permanece aceso entre as pedras antigas, lançando calor sobre o abrigo. Muros "
+    "remendados seguram o vento e a cinza do lado de fora. Quem se senta junto às brasas por "
+    "um tempo recupera o fôlego e volta à estrada."
 )
 BRAZIER_RECOVERED_TEXT = (
-    "Depois de passar algum tempo ao lado do braseiro, o calor devolve suas forças. A "
-    "vitalidade se recupera e o cansaço diminui, deixando o personagem pronto para "
-    "seguir novamente."
+    "Depois de algum tempo junto às brasas, o calor devolve suas forças. As feridas se fecham "
+    "devagar e o cansaço se desfaz como cinza ao vento. Você está pronto para seguir de novo."
 )
 # Decisão do autor 2026-11-29: título em negrito. Botões levam só o primeiro nome.
 # Decisão do autor 2026-12-02: narração em itálico e fala em texto normal.
@@ -225,19 +225,21 @@ DARIAN_CATEGORY_SCENES = {
 }
 
 
-def render_darian(done: frozenset[str] = frozenset(), all_done: bool = False) -> Screen:
+def render_darian(
+    done: frozenset[str] = frozenset(), all_done: bool = False, *, shield: bool = True
+) -> Screen:
     """Darian: treinamento de armas, armaduras e escudos.
 
     ``done`` traz as categorias já esgotadas (``weapons``, ``armor``, ``shield``); ``all_done``
-    liga a fala das três juntas, que substitui as falas de categoria.
+    liga a fala das três juntas, que substitui as falas de categoria. ``shield=False`` (a
+    Classe não aprende escudo) tira o botão de Escudos: a tela não aparece para ela.
     """
-    # Fase C2: os 3 treinamentos sempre aparecem; para quem não pode usar escudo, Darian
-    # recusa na própria tela de Escudos.
     trainings = [
         button("⚔️ Treinamento de Armas", "wpt:root"),
         button("🥋 Treinamento de Armaduras", "apt:root"),
-        button("🛡️ Treinamento de Escudos", "wpt:shield"),
     ]
+    if shield:
+        trainings.append(button("🛡️ Treinamento de Escudos", "wpt:shield"))
     if all_done:
         extra = DARIAN_ALL_DONE_SCENE
     else:
