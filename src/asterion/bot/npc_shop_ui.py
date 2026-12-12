@@ -143,7 +143,7 @@ def _notice(notice: str | None) -> str | None:
 
 
 def _page_line(page: int, pages: int) -> str:
-    return f"📄 <b>Página</b> · {page + 1}/{pages}"
+    return f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>"
 
 
 def _shop_screen(text: str, *rows, back_to: str = CB_SHOP) -> Screen:
