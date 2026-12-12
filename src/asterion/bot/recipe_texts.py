@@ -4,7 +4,12 @@
 
 RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     # --- Caminhante (Cinza) ---
-    "Arma do Caminhante": ("Forjada para quem anda sozinho e não espera que a estrada o poupe.", "Espada"),
+    "Arma do Caminhante": (
+        "Forjada em ferro-negro para quem atravessa estradas sem esperar que o caminho "
+        "lhe dê passagem. O peso é simples, o fio é direto e cada marca no metal lembra "
+        "que esta arma foi feita para continuar funcionando quando todo o resto falhar.",
+        "Espada",
+    ),
     "Guarda do Caminhante": ("Um disco de ferro riscado por tantas estradas que já não guarda o brilho de nenhuma.", "Adaga"),
     "Arma Pesada do Caminhante": ("Pesa nos ombros de quem a carrega, e é por isso que ainda ninguém a largou.", "Arco"),
     "Elmo de Fuligem": ("O ferro enegreceu antes de ser usado; a Fuligem chegou primeiro.", "Elmo"),
@@ -86,7 +91,11 @@ RECIPE_TEXTS: dict[str, tuple[str, str]] = {
     "Dissipador Hemaris": ("Fórmula de Hemaris, escura e limpa, que dissolve o que o sangue carrega.", "Consumível"),
     "Preparado de Resguardo Clínico": ("Feito às pressas numa sala fria, por quem já viu o pior e não comenta.", "Consumível"),
     # --- Runas ---
-    "Ferrão de Brasa": ("Uma brasa afiada, escondida na pedra, que espera ser tocada.", "Runa"),
+    "Ferrão de Brasa": (
+        "Uma brasa afiada, escondida na pedra, que espera ser tocada. Quando desperta, "
+        "concentra o calor da Fuligem no golpe e deixa a arma carregar a força da Brasa.",
+        "Runa",
+    ),
     "Lápide Cinzenta": ("Um nome apagado sobre cinza, que ainda pesa sobre quem o lê.", "Runa"),
     "Rastro do Andarilho": ("Marcas leves no pó, deixadas por quem sabia que seria seguido.", "Runa"),
     "Olho da Fresta": ("Uma pupila de luz num corte da rocha, atenta ao que se move.", "Runa"),
