@@ -203,6 +203,27 @@ def _dot_line(subject: str, amount: str, item: dict) -> str:
     return f"{emoji} {subject} sofreu <b>{amount} de dano</b> por {label} · {stacks} {noun}."
 
 
+_ART_EFFECT = {
+    "heal": "curou",
+    "barrier": "ergueu barreira",
+    "protection": "protegeu",
+    "cleanse": "removeu um efeito",
+    "dispel": "dissipou o inimigo",
+    "ward": "ganhou resguardo",
+}
+
+
+def _art_line(who: str, damage: int, effects) -> str:
+    """Linha de Arte sem o nome dela: o dano e os efeitos que o motor aplicou."""
+    parts = []
+    if damage > 0:
+        parts.append(f"causou <b>{_fmt(damage)} de dano</b>")
+    parts.extend(_ART_EFFECT[kind] for kind in effects if kind in _ART_EFFECT)
+    if not parts:
+        return f"✨ {who} usou uma Arte."
+    return f"✨ {who} {' · '.join(parts)}."
+
+
 def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> str | None:
     """Histórico do combate (Alterações §J): o dano do Flagelo aparece sem o nome do golpe."""
     kind = item.get("kind")
@@ -215,6 +236,13 @@ def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> st
     if kind == "enemy_healed":
         return f"🩸 {boss} recuperou <b>{amount} de vida</b>."
     found = names.get(item.get("character", ""))
+    if kind == "player_action" and item.get("action") == "art":
+        # Como no Desbravar: o Histórico mostra o resultado da Arte, nunca o nome dela.
+        return _art_line(
+            escape(found) if found else "Um combatente",
+            int(item.get("damage", 0)),
+            item.get("effects", ()),
+        )
     if kind == "player_action":
         return action_line(
             found or "",

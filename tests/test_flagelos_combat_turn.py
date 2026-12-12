@@ -133,6 +133,22 @@ def test_damage_of_an_action_is_shown_once_in_the_history():
     assert text.count("66") == 1
 
 
+def test_art_history_line_shows_the_result_not_the_art_name():
+    history = (
+        {
+            "kind": "player_action",
+            "character": "c1",
+            "action": "art",
+            "label": "Fio Cortante",
+            "damage": 149,
+            "effects": [],
+        },
+    )
+    text = render_combat(_screen(history=history)).text
+    assert "Fio Cortante" not in text
+    assert "causou <b>149 de dano</b>" in text
+
+
 def test_damage_over_time_shows_its_name_and_stacks():
     history = (
         {
