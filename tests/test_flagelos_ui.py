@@ -132,7 +132,22 @@ def test_each_flagelo_has_its_own_emoji_and_opening_narration():
         assert screen.text.startswith(f"{emoji} <b>{flagelo.name}</b>")
         combat = render_combat(
             CombatScreen(
-                uuid4(), flagelo.name, 1, 8, 1, 2, "Ana", 1, 2, (), False, False, None, (), 0
+                uuid4(),
+                flagelo.name,
+                1,
+                8,
+                1,
+                2,
+                "Ana",
+                1,
+                2,
+                (),
+                False,
+                False,
+                None,
+                (),
+                0,
+                first_turn=True,
             )
         )
         narration = COMBAT_NARRATIONS[flagelo.flagelo_id]
@@ -153,7 +168,7 @@ def test_combat_screen_actions_and_telegraph():
         "Ana",
         400,
         500,
-        (1, 2),
+        ((1, "Impacto Resoluto"), (2, "Golpe de Guarda")),
         False,
         False,
         "Última Fagulha",
@@ -162,6 +177,7 @@ def test_combat_screen_actions_and_telegraph():
             {"kind": "player_damaged", "character": "c1", "amount": 96},
         ),
         1,
+        first_turn=True,
     )
     screen = render_combat(view, {"c1": "Lyra"})
     assert screen.text.startswith("🔥 <i>Varkhenn se ergue da cinza")
