@@ -88,6 +88,8 @@ class ShopView:
     stock: dict[str, int] = field(default_factory=dict)
     # Dia do jogo (ciclo das 06:00) que define os atributos sorteados dos equipamentos.
     equipment_day: date | None = None
+    inventory_used: int = 0
+    inventory_capacity: int = 0
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
