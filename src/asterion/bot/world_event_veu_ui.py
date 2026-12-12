@@ -104,10 +104,10 @@ RUPTURE_TEXT = (
     "Em horas marcadas, o Véu que separa Asterion do que existe por trás dele se rasga. A "
     "fenda fica aberta por uma hora e se divide em três Fases; em cada Fase, três Núcleos de "
     "Ruptura precisam ser contidos, e quando dois deles caem, a fenda avança para a Fase "
-    "seguinte. Os aventureiros entram juntos, cada ação custa Vigor e as decisões são "
-    "rápidas: o Véu não espera quem hesita. Quem cai pode voltar à luta depois de dois "
-    "minutos, e quem ajuda a conter pelo menos duas Fases leva a sua parte da recompensa. Se "
-    "a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
+    "seguinte. Os aventureiros entram juntos, cada ação custa Vigor e as decisões são rápidas: "
+    "o Véu não espera quem hesita. Quem cai pode voltar à luta depois de dois minutos, e quem "
+    "ajuda a conter pelo menos duas Fases leva a sua parte da recompensa. Se a hora acabar "
+    "antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
 CALENDAR_TEXT = (
     "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
@@ -116,7 +116,7 @@ CALENDAR_TEXT = (
 # Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
 # encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
 BATTLE_DISPLAY_END = time(22, 0)
-_WEEKDAY_SHORT = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+_WEEKDAY_SHORT = ("📆 Seg", "📆 Ter", "📆 Qua", "📆 Qui", "📆 Sex", "📆 Sáb", "📆 Dom")
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
 _OPEN, _CLOSED = "🟢 Aberta", "🔴 Fechada"
 _BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
@@ -247,7 +247,7 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
     return Screen(
         "\n\n".join(sections),
         IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("wev:hub")]),
+        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("menu:back")]),
         "HTML",
     )
 
