@@ -31,19 +31,7 @@ RETURN = "↩️ Retornar"
 # Ofícios fica no Refúgio do Ocaso (Contrato Mestre de Telas UI v1.0.0 §7).
 EXIT_CALLBACK = "refuge:local"
 
-# Ícone da Receita na lista e no detalhe. ⚔️/🛡️/🧤/🧶 vêm do arquivo de fluxo; os demais
-# seguem os ícones de slot do Inventário.
-_RECIPE_SLOT_ICON = {
-    "Principal": "⚔️",
-    "2H": "⚔️",
-    "Secundária": "⚔️",
-    "Torso": "🛡️",
-    "Mãos": "🧤",
-    "Cabeça": "🪖",
-    "Pés": "🥾",
-    "Acessório": "💍",
-    "Artefato": "🧿",
-}
+# Receitas usam o marcador visual da Raridade. Não usar ícones de slot/arma na lista.
 _RECIPE_KIND_ICON = {"enchantment": "🧶", "rune": "🔷", "consumable": "🧪"}
 
 # Filtros da lista de Receitas: "all" ou o índice do Ofício em PROFESSION_IDS.
@@ -124,8 +112,8 @@ def _index(profession_id: str) -> int:
 
 
 def recipe_icon(recipe: RecipeDefinition) -> str:
-    if recipe.output_kind == "equipment":
-        return _RECIPE_SLOT_ICON.get(recipe.output_slot or "", "⚔️")
+    if recipe.rarity:
+        return rarity_emoji(recipe.rarity)
     return _RECIPE_KIND_ICON.get(recipe.output_kind, "📜")
 
 
@@ -147,17 +135,18 @@ def render_recipe_list(
         recipes = tuple(item for item in recipes if item.profession_id == profession_id)
     page, pages, _start, visible = page_slice(recipes, page)
     lines = [
-        "📚 Receitas",
+        "📚 <b>Receitas</b>",
         "",
-        "Consulte as Receitas que você descobriu e produza os itens que estiverem disponíveis "
-        "para seus Ofícios.",
+        "<i>Consulte as Receitas que você descobriu e produza os itens que seus Ofícios já "
+        "permitem criar. Cada Receita mostra seus requisitos, materiais e, quando aplicável, "
+        "o efeito produzido.</i>",
         "",
-        f"🔎 Filtro · {filter_label(active_filter)}",
-        f"📄 Página · {page + 1}/{pages}",
+        f"🔎 <b>Filtro</b> · <code>{escape(filter_label(active_filter))}</code>",
+        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
     ]
     if visible:
         lines.append("")
-        lines.extend(f"{recipe_icon(item)} {escape(item.name)}" for item in visible)
+        lines.extend(f"{recipe_icon(item)} <b>{escape(item.name)}</b>" for item in visible)
     rows = [
         [
             _button(
@@ -189,7 +178,8 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
 
 def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     return [
-        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · {item.owned}/{item.required}"
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · "
+        f"<code>{item.owned}/{item.required}</code>"
         for item in ingredients
     ]
 
@@ -206,9 +196,16 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
         attributes.append(f"🧩 <b>Tipo</b> · <code>{escape(tipo)}</code>")
     if recipe.rarity:
         emoji = rarity_emoji(recipe.rarity)
-        attributes.append(f"{emoji} <b>Raridade</b> · {escape(recipe.rarity)}")
-    attributes.append(f"⚒️ <b>Ofício</b> · {escape(profession.name)}")
-    attributes.append(f"🔓 Requisito · Nv. {recipe.required_level}")
+        attributes.append(f"{emoji} <b>Raridade</b> · <code>{escape(recipe.rarity)}</code>")
+    attributes.append(f"⚒️ <b>Ofício</b> · <code>{escape(profession.name)}</code>")
+    attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
+    if recipe.output_kind == "rune":
+        potency = rune_potency(
+            recipe.output_family or "Brasa",
+            recipe.rarity or "Rara",
+            recipe.grade,
+        )
+        attributes.append(f"✨ <b>Efeito</b> · <code>{escape(potency)}</code>")
     lines = [
         f"<b>{title_icon} {escape(recipe.name)}</b>",
         "",
@@ -220,7 +217,7 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
         *_material_lines_molde(view.ingredients),
     ]
     rows = [
-        [_button("🛠️ Criar", f"craft:pv:{recipe_index}:{active_filter}:{page}")],
+        [_button("🛠️ Criar", f"craft:do:{recipe_index}:{active_filter}:{page}")],
         [_button(RETURN, f"craft:list:{active_filter}:{page}")],
     ]
     return _screen(lines, rows, "crafting")
