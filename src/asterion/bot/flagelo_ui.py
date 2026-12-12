@@ -13,6 +13,7 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.flagelos import CombatScreen, HubView
+from asterion.bot.action_history import action_line
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import back_home
@@ -40,6 +41,8 @@ _ERRORS = {
     "no_consumable": "Esse Consumível não está mais disponível.",
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
     "consumable_useless": "Sua vida já está cheia.",
+    "consumable_no_target": "Esse Consumível não tem efeito para remover agora.",
+    "consumable_limit": "Limite de 3 Consumíveis nesta luta atingido.",
 }
 
 
@@ -195,6 +198,14 @@ def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> st
     if kind == "enemy_healed":
         return f"🩸 {boss} recuperou <b>{amount} de vida</b>."
     found = names.get(item.get("character", ""))
+    if kind == "player_action":
+        return action_line(
+            found or "",
+            item.get("action", ""),
+            item.get("label", ""),
+            int(item.get("damage", 0)),
+            item.get("effects", ()),
+        )
     target = escape(found) if found else "um combatente"
     subject = escape(found) if found else "Um combatente"
     if kind == "player_damaged":
@@ -235,13 +246,16 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
     )
     if view.telegraph:
         blocks.append(f"⚠️ <i>O Flagelo prepara {escape(view.telegraph)}.</i>")
-    history = [
-        line
-        for item in view.history
-        if (line := _history_line(item, names or {}, boss, icon))
-    ]
+    history = []
+    acts = []
+    for item in view.history:
+        line = _history_line(item, names or {}, boss, icon)
+        if line:
+            (acts if item.get("kind") == "player_action" else history).append(line)
+    # Ação de cada jogador primeiro (até 10), depois o que aconteceu (até 8).
+    history = [*acts[:10], *history[:8]]
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
-    blocks.append("\n\n".join((heading, "\n".join(history[:8]))) if history else heading)
+    blocks.append("\n\n".join((heading, "\n".join(history))) if history else heading)
     status = f"⏱️ <code>{view.seconds_left} s</code>"
     if view.waiting:
         status += "\n⏳ Você age a partir do próximo turno."

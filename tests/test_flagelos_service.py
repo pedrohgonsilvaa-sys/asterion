@@ -31,6 +31,7 @@ from asterion.infrastructure.db.models import (
     Quest,
     WorldState,
 )
+from tests.flagelo_open_round import open_or_current
 
 SERVER = "ocaso"
 T0 = datetime(2026, 11, 25, 15, 0, tzinfo=UTC)
@@ -180,8 +181,8 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
     assert (event.region_id, event.flagelo_id, event.hp_current, event.attack) == (
         "vde",
         "nharvek",
-        7_066,
-        49,
+        4_450,
+        98,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)
@@ -233,7 +234,7 @@ async def _spawn(database, service, region_id="tdo"):
 
 
 async def _round(service, actors, now, action="attack"):
-    round_ = await service.open_round(now=now)
+    round_ = await open_or_current(service, now)
     assert round_ is not None
     for actor in actors:
         slot = 1 if action == "art" else None
@@ -293,7 +294,7 @@ async def test_round_damage_is_shared_and_resolves_once(service, database):
     event = await _spawn(database, service)
     for actor, _ in players:
         await service.enter(actor, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     assert await service.open_round(now=T0) is None  # uma rodada aberta por vez
     for actor, _ in players[:-1]:
         assert await service.register_action(actor, round_.round_number, "attack", now=T0)
@@ -329,7 +330,7 @@ async def test_player_entering_mid_round_acts_in_the_open_round(service, databas
     (first, _), (late, _) = await _characters(database, 2)
     await _spawn(database, service)
     await service.enter(first, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     await service.enter(late, now=T0 + timedelta(seconds=10))
     assert await service.register_action(
         late, round_.round_number, "attack", now=T0 + timedelta(seconds=10)
@@ -341,7 +342,7 @@ async def test_defender_counts_only_real_prevention(service, database):
     await _spawn(database, service)
     await service.enter(hit, now=T0)
     await service.enter(spared, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     async with database[1].begin() as session:
         row = await session.get(FlageloRound, round_.id)
         row.decision = {"action_key": "golpe_de_cinza", "targets": [str(hit_id)], "seed": 0}
@@ -365,7 +366,7 @@ async def test_three_idle_rounds_remove_the_combatant(service, database):
     await service.enter(actor, now=T0)
     now = T0
     for _ in range(3):
-        round_ = await service.open_round(now=now)
+        round_ = await open_or_current(service, now)
         now += fl.DECISION_WINDOW
         await service.resolve_round(round_.id, now=now)
     async with database[1]() as session:
@@ -382,11 +383,11 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     event = await _spawn(database, service)
     async with database[1].begin() as session:
         row = await session.get(FlageloEvent, event.id)
-        row.hp_current = 3_000
+        row.hp_current = 2_000
     assert await service.apply_scaling(now=T0 + timedelta(minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 1
     scaled = await _active(database)
-    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (4_149, 28, 3_000)
+    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (2_852, 64, 2_000)
     await service.enter(actor, now=T0 + timedelta(minutes=16))
     assert await service.apply_scaling(now=T0 + timedelta(hours=3)) == 0
     await service.leave(actor, now=T0 + timedelta(hours=3))
@@ -394,8 +395,8 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     assert await service.apply_scaling(now=T0 + timedelta(hours=3, minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(hours=8)) == 9
     capped = await _active(database)
-    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 6_914, 36)
-    assert (capped.base_def, capped.base_agi, capped.hp_current) == (9, 8, 3_000)
+    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 4_752, 81)
+    assert (capped.base_def, capped.base_agi, capped.hp_current) == (9, 8, 2_000)
     assert await service.apply_scaling(now=T0 + timedelta(hours=12)) == 0
 
 
@@ -403,7 +404,7 @@ async def test_round_snapshot_is_stable(service, database):
     ((actor, _),) = await _characters(database, 1)
     await _spawn(database, service)
     await service.enter(actor, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     snapshot = dict(round_.boss_snapshot)
     async with database[1].begin() as session:
         participant = (await session.scalars(select(FlageloParticipant))).one()
@@ -438,7 +439,7 @@ async def test_death_resets_bar_settles_once_and_spawns_the_next_region(database
     await service.enter(players[3][0], now=T0)
     await service.leave(players[3][0], now=T0)
     now = T0
-    round_ = await service.open_round(now=now)
+    round_ = await open_or_current(service, now)
     for actor, _ in players[:3]:
         await service.register_action(actor, round_.round_number, "attack", now=now)
     # Os 3 agiram: a rodada fechou no último registro e derrotou o Flagelo (2026-12-11).
@@ -477,7 +478,7 @@ async def _eligible_kill(database, damage=60_000, *, service=None, players=None)
         await service.enter(actor, now=T0)
     now = T0
     for action in ("defend", "attack", "art"):
-        round_ = await service.open_round(now=now)
+        round_ = await open_or_current(service, now)
         async with database[1].begin() as session:
             row = await session.get(FlageloRound, round_.id)
             row.decision = {
@@ -566,7 +567,7 @@ async def test_restart_resumes_the_active_flagelo_from_the_database(database):
     ((actor, _),) = await _characters(database, 1)
     event = await _spawn(database, service)
     await service.enter(actor, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     await service.register_action(actor, round_.round_number, "attack", now=T0)
     restarted = FlageloService(database[1], SERVER, FakeSimulator(damage=10))
     # Sozinho, a ação já fechou a rodada: o reinício não a resolve de novo.
@@ -617,7 +618,7 @@ async def test_real_engine_attack_and_defend_through_the_existing_pipeline(datab
     event = await _spawn(database, service)
     for actor in (attacker, defender):
         await service.enter(actor, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     async with database[1].begin() as session:
         row = await session.get(FlageloRound, round_.id)
         row.decision = {"action_key": "golpe_de_cinza", "targets": [str(defender_id)], "seed": 0}

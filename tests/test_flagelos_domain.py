@@ -20,12 +20,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 3_841, 27, 9, 8),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 7_066, 49, 13, 11),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 9_340, 62, 22, 22),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 14_159, 127, 31, 32),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 27_682, 155, 66, 43),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 38_241, 254, 88, 88),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 2_640, 62, 9, 8),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 4_450, 98, 13, 11),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 7_190, 146, 22, 22),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 10_125, 241, 31, 32),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 17_050, 380, 66, 43),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 30_210, 597, 88, 88),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:
@@ -123,12 +123,14 @@ def test_ai_prepared_then_longest_cooldown_special_then_basic():
     kw = {"hp": D(100), "max_hp": D(100)}
     assert fl.choose_action("varkhenn", cooldowns={}, uses={}, **kw).key == "ultima_fagulha"
     cds = {"ultima_fagulha": 4}
-    # CD3 especiais antes da AoE sem recarga; empate pela ordem do kit.
+    # AoE CD4 (2026-12-11) antes dos CD3; depois, CD3 pela ordem do kit; por fim o básico.
+    assert fl.choose_action("varkhenn", cooldowns=cds, uses={}, **kw).key == "sopro_de_fuligem"
+    cds |= {"sopro_de_fuligem": 3}
     assert fl.choose_action("varkhenn", cooldowns=cds, uses={}, **kw).key == "cinza_no_pulso"
     cds |= {"cinza_no_pulso": 2}
     assert fl.choose_action("varkhenn", cooldowns=cds, uses={}, **kw).key == "peso_do_entulho"
     cds |= {"peso_do_entulho": 2}
-    assert fl.choose_action("varkhenn", cooldowns=cds, uses={}, **kw).key == "sopro_de_fuligem"
+    assert fl.choose_action("varkhenn", cooldowns=cds, uses={}, **kw).key == "golpe_de_cinza"
     all_cd = {"protocolo_incompativel": 1, "duas_leituras": 1, "reflexo_partido": 1}
     assert fl.choose_action("vaelith", cooldowns=all_cd, uses={}, **kw).key == "fratura_local"
     korvann = {

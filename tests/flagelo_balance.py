@@ -11,10 +11,18 @@ Não existe simulador de combate paralelo. A medição reaproveita o que o jogo 
 Só dados: nenhum valor de jogo é alterado e nenhum buff/nerf é aplicado. Tudo é semeado por
 texto (sem ``random``/relógio), então duas execuções dão exatamente o mesmo relatório.
 
-Perfil do participante (piso, não previsão): Sentinela no nível de referência do Flagelo, sem
-equipamento, Talentos nem Artes, só Atacar. Morto, volta depois da reentrada de 2 minutos com
-vida cheia (12 rodadas de 10 s). O Flagelo começa cheio no escalonamento medido (0, 5 ou 10
-passos): o escalonamento real não cura, então é um teto para o TTK.
+Perfil do participante (referência, decisão do autor de 2026-12-11: "tudo à disposição"):
+Sentinela no nível de referência do Flagelo, com equipamento Comum em todos os slots (nível do
+item = nível do personagem), um Talento por degrau implementado, três Artes, Poção de Cura
+(22% do HP Máximo, a cada 2 oportunidades) e Defender. Política fixa e determinística por
+rodada: Defender quando o Flagelo anuncia a Preparada; Poção quando falta ao menos o valor da
+cura; senão a Arte de maior dano fora de recarga; senão Atacar. Morto, volta depois da
+reentrada de 2 minutos (``REENTRY_DELAY`` ÷ ``TURN_SECONDS`` = 4 rodadas de 30 s) com vida
+cheia. O Flagelo começa cheio no escalonamento medido (0, 5 ou 10 passos): o escalonamento real
+não cura, então é um teto para o TTK.
+
+Simplificações declaradas: Poção limitada a 3 por luta (decisão do autor); Artes só de dano
+(sem Muralha Breve, Firmeza nem o −DEF da Quebra-Postura); Retaliação e Proteção não entram.
 """
 
 from __future__ import annotations
@@ -28,20 +36,53 @@ from uuid import UUID, uuid5
 
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from asterion.application.equipment import equipment_instance_payload
 from asterion.application.flagelo_combat import BossEffects, FlageloRoundSimulator
+from asterion.application.flagelos import CONSUMABLE_LIMIT_PER_FIGHT
 from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
+from asterion.domain.arts import SENTINEL_ART_IDS, SENTINEL_ART_LEVELS
+from asterion.domain.class_trials import sentinel_player_actions
 from asterion.domain.combat_math import resolve_combat_stats
+from asterion.domain.road import materialize_equipment
+from asterion.domain.talents import (
+    IMPLEMENTED_TALENT_LEVELS,
+    TALENT_CATEGORIES,
+    TALENT_DEFINITIONS,
+    TALENT_POINT_LEVELS,
+)
 from asterion.domain.veu_bestiary import ActionKind, VeuAction
-from asterion.infrastructure.db.models import Account, Character
+from asterion.infrastructure.db.models import (
+    Account,
+    Character,
+    CharacterActiveArtSlot,
+    CharacterEquipmentSlot,
+    CharacterTalentChoice,
+    EquipmentItem,
+)
 
 D = Decimal
 _NS = UUID(int=0xF1A6E105)
 
-PARTICIPANT_COUNTS = (3, 5, 6, 9, 12, 20, 30, 50)
+# Lançamento: 20 a 30 jogadores, no mínimo ~10 por luta (autor, 2026-12-11).
+PARTICIPANT_COUNTS = (10, 20, 30)
 SCALING_STEPS = (0, 5, 10)
 ABLATION_COUNT = 10
-REENTRY_ROUNDS = int(fl.REENTRY_DELAY.total_seconds() // fl.TURN_SECONDS)  # 12
+REENTRY_ROUNDS = int(fl.REENTRY_DELAY.total_seconds() // fl.TURN_SECONDS)  # 120 s ÷ 30 s = 4
+POTION_ITEM_ID = "consumable.heal"
+POTION_COOLDOWN = 2  # o Consumível só volta na 2ª oportunidade seguinte (combat.py)
+TALENT_CATEGORY = "Resistência"  # suposição de modelagem: uma linha só, a defensiva
+# (slot persistido, arma canônica) — as armas do Caminhante são corpo a corpo, como as Artes pedem.
+GEAR = (
+    ("Principal", "weapon.type.tdo.arma_caminhante"),
+    ("Secundária", "weapon.type.tdo.guarda_caminhante"),
+    ("Cabeça", None),
+    ("Torso", None),
+    ("Mãos", None),
+    ("Pés", None),
+    ("Acessório", None),
+    ("Artefato", None),
+)
 MAX_ROUNDS = 6_000  # 1000 min; acima disso o Flagelo é dado como "sem morte" na medição
 PROFILE_SAMPLES = 24  # personagens idênticos com sementes de combate distintas
 OUTLIER_LOW, OUTLIER_HIGH = D("0.67"), D("1.50")  # fração da mediana dos seis Flagelos
@@ -65,6 +106,78 @@ class Profile:
     evasion_agi_debuffed: Decimal
     damage: int  # média inteira do ataque básico (inclui os críticos do motor)
     damage_atk_debuffed: int  # mesmo ataque com ATQ −10%
+    arts: tuple[ArtStat, ...] = ()  # Artes equipadas, da de maior dano para a de menor
+    heal: int = 0  # cura da Poção (22% do HP Máximo, medida pelo motor com o jogador a meia vida)
+
+
+@dataclass(frozen=True, slots=True)
+class ArtStat:
+    art_id: str
+    damage: int  # média inteira do primeiro uso (motor)
+    damage_atk_debuffed: int
+    cooldown: int  # oportunidades até poder repetir (``sentinel_player_actions``)
+
+
+def _art_ids_for(level: int) -> tuple[str, ...]:
+    """Três Artes de dano do Sentinela liberadas no nível, pelo maior coeficiente."""
+    names = ("golpe_de_guarda", "quebra_postura", "impacto_resoluto", "golpe_de_rechaco")
+    ids = tuple(
+        SENTINEL_ART_IDS[n] for n in names if SENTINEL_ART_LEVELS[SENTINEL_ART_IDS[n]] <= level
+    )
+    # Uma Arte por vez: a configuração aceita no máximo 3 Artes juntas.
+    coefficients = {i: sentinel_player_actions((i,))[i].coefficient for i in ids}
+    return tuple(sorted(ids, key=lambda i: -coefficients[i])[:3])
+
+
+def _talent_choices_for(level: int) -> list[tuple[int, str]]:
+    """Um Talento por degrau implementado já liberado, na linha ``TALENT_CATEGORY``."""
+    column = TALENT_CATEGORIES.index(TALENT_CATEGORY)
+    choices = []
+    for tier in sorted(IMPLEMENTED_TALENT_LEVELS):
+        if tier > level:
+            continue
+        row = [
+            t for t in TALENT_DEFINITIONS.values()
+            if t.character_class == "sentinela" and t.level == tier
+        ]
+        pick = next(t for t in row if t.category == TALENT_CATEGORIES[column])
+        choices.append((TALENT_POINT_LEVELS.index(tier) + 1, pick.talent_id))
+    return choices
+
+
+async def _seed_loadout(session, character_id: UUID, level: int, index: int) -> None:
+    """Equipamento Comum em todos os slots, Talentos e três Artes (igual em todas as amostras)."""
+    placed: list[tuple[str, UUID]] = []
+    for slot, weapon_type_id in GEAR:
+        kwargs = {"weapon_type_id": weapon_type_id} if weapon_type_id else {"forced_slot": slot}
+        payload = materialize_equipment(f"balance|{level}|{slot}", "Comum", level, **kwargs)
+        item_id, payload = equipment_instance_payload(payload)
+        session.add(
+            EquipmentItem(
+                id=item_id, character_id=character_id,
+                source_key=f"balance:{level}:{index}:{slot}",
+                item_name=payload["item_name"], rarity=payload["rarity"], slot=payload["slot"],
+                item_level=payload["item_level"], bound=False, payload=payload,
+            )
+        )
+        placed.append((payload["slot"], item_id))
+    await session.flush()  # os itens existem antes dos slots que apontam para eles
+    for slot_name, item_id in placed:
+        session.add(
+            CharacterEquipmentSlot(
+                character_id=character_id, slot=slot_name, equipment_item_id=item_id
+            )
+        )
+    for point_slot, talent_id in _talent_choices_for(level):
+        session.add(
+            CharacterTalentChoice(
+                character_id=character_id, point_slot=point_slot, talent_id=talent_id
+            )
+        )
+    for slot_number, art_id in enumerate(_art_ids_for(level), start=1):
+        session.add(
+            CharacterActiveArtSlot(character_id=character_id, slot=slot_number, art_id=art_id)
+        )
 
 
 def _debuff(stat: str) -> dict:
@@ -98,16 +211,21 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
             )
             session.add(character)
             await session.flush()
+            await _seed_loadout(session, character.id, level, index)
             ids.append(character.id)
 
-    async def prepare(state: dict, tag: str):
+    async def prepare(
+        state: dict, tag: str, *, action_type="attack", art_slot=None, target_ref=None, hp=None
+    ):
         enemy = vc.EnemyUnit(
             boss.flagelo_id, D(boss.hp), D(boss.hp), D(boss.attack), D(boss.defense),
             agility=D(boss.agility),
         )
-        participants = [SimpleNamespace(character_id=i, hp=None, combat_state=state) for i in ids]
+        participants = [SimpleNamespace(character_id=i, hp=hp, combat_state=state) for i in ids]
         actions = [
-            SimpleNamespace(character_id=i, action_type="attack", art_slot=None, target_ref=None)
+            SimpleNamespace(
+                character_id=i, action_type=action_type, art_slot=art_slot, target_ref=target_ref
+            )
             for i in ids
         ]
         simulator = FlageloRoundSimulator(level, BossEffects())
@@ -122,6 +240,29 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
     agi = await prepare(_debuff("agility"), "agi")
     dfn = await prepare(_debuff("defense"), "def")
     first = base.players[ids[0]]
+    art_ids = _art_ids_for(level)
+    cooldowns = {a.id: a.cooldown for a in sentinel_player_actions(art_ids).values()}
+    arts = []
+    for slot_number, art_id in enumerate(art_ids, start=1):
+        plain = await prepare({}, f"art{slot_number}", action_type="art", art_slot=slot_number)
+        weak = await prepare(
+            _debuff("attack"), f"art{slot_number}w", action_type="art", art_slot=slot_number
+        )
+        arts.append(
+            ArtStat(
+                art_id,
+                int(sum(i.damage for i in plain.intents) // max(1, len(plain.intents))),
+                int(sum(i.damage for i in weak.intents) // max(1, len(weak.intents))),
+                int(cooldowns[art_id] or 1),
+            )
+        )
+    arts.sort(key=lambda a: -a.damage)
+    # Cura da Poção: jogador a meia vida (a cura é limitada ao que falta), medida pelo motor.
+    hurt = await prepare(
+        {}, "potion", action_type="consumable", target_ref=POTION_ITEM_ID,
+        hp=Decimal(int(first.max_hp) // 2),
+    )
+    heals = [s.amount for i in hurt.intents for s in i.support if s.kind == "heal"]
     return Profile(
         level=level,
         max_hp=int(first.max_hp),
@@ -131,6 +272,8 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
         evasion_agi_debuffed=agi.players[ids[0]].evasion,
         damage=int(sum(i.damage for i in base.intents) // len(base.intents)),
         damage_atk_debuffed=int(sum(i.damage for i in atk.intents) // len(atk.intents)),
+        arts=tuple(arts),
+        heal=int(sum(heals) // len(heals)) if heals else 0,
     )
 
 
@@ -186,7 +329,7 @@ class Result:
     participants: int
     steps: int
     killed: bool
-    rounds: int  # rodadas de relógio (10 s) até a morte, inclusive as sem ninguém presente
+    rounds: int  # rodadas de relógio (TURN_SECONDS = 30 s) até a morte, inclusive as vazias
     boss_hp: int
     deaths: int = 0
     damage_taken: int = 0
@@ -230,6 +373,11 @@ def simulate(
         )
 
     players = {i: dataclasses.replace(fresh(), character_id=i) for i in ids}
+    # Recargas por jogador: rodada a partir da qual cada Arte (e a Poção) volta a servir.
+    art_ready = {i: [0] * len(profile.arts) for i in ids}
+    potion_ready = dict.fromkeys(ids, 0)
+    # Limite de consumíveis por luta (decisão do autor, 2026-12-11): 3 Poções por luta.
+    potion_left = dict.fromkeys(ids, CONSUMABLE_LIMIT_PER_FIGHT)
     returns_at: dict[UUID, int] = {}
     result = Result(code, participants, steps, False, 0, max_hp)
     by_action: dict[str, dict[str, int]] = defaultdict(
@@ -240,6 +388,9 @@ def simulate(
         for character_id, back in list(returns_at.items()):
             if number >= back:
                 players[character_id] = dataclasses.replace(fresh(), character_id=character_id)
+                art_ready[character_id] = [0] * len(profile.arts)
+                potion_ready[character_id] = 0
+                potion_left[character_id] = CONSUMABLE_LIMIT_PER_FIGHT
                 del returns_at[character_id]
         present = sorted(i for i in ids if i not in returns_at)
         result.rounds = number
@@ -256,13 +407,15 @@ def simulate(
                 else profile.defense
             )
             weak = any(e.stat == "attack" for e in player.effects)
-            damage = profile.damage_atk_debuffed if weak else profile.damage
             player.evasion = (
                 profile.evasion_agi_debuffed
                 if any(e.stat == "agility" for e in player.effects)
                 else profile.evasion
             )
-            intents.append(vc.PlayerIntent(character_id, "attack", code, damage))
+            intents.append(
+                _tactic(profile, code, chosen, character_id, player, number, weak,
+                        art_ready[character_id], potion_ready, potion_left)
+            )
         outcome = vc.resolve_batch(
             {code: unit},
             {i: players[i] for i in present},
@@ -292,6 +445,33 @@ def simulate(
             break
     result.by_action = {key: dict(value) for key, value in by_action.items()}
     return result
+
+
+def _tactic(
+    profile: Profile, code: str, chosen: VeuAction, character_id: UUID, player: vc.PlayerUnit,
+    number: int, weak: bool, art_ready: list[int], potion_ready: dict[UUID, int],
+    potion_left: dict[UUID, int],
+) -> vc.PlayerIntent:
+    """Política fixa do jogador de referência (ver o docstring do módulo)."""
+    if chosen.prepared:
+        return vc.PlayerIntent(character_id, "defend", None, 0)
+    if (
+        profile.heal > 0
+        and potion_left[character_id] > 0
+        and number >= potion_ready[character_id]
+        and player.max_hp - player.hp >= profile.heal
+    ):
+        potion_left[character_id] -= 1
+        potion_ready[character_id] = number + POTION_COOLDOWN
+        heal = vc.SupportResult(character_id, character_id, "heal", profile.heal, credited=False)
+        return vc.PlayerIntent(character_id, "consumable", None, 0, (heal,))
+    for slot, art in enumerate(profile.arts):
+        if number >= art_ready[slot]:
+            art_ready[slot] = number + art.cooldown
+            damage = art.damage_atk_debuffed if weak else art.damage
+            return vc.PlayerIntent(character_id, "art", code, damage)
+    damage = profile.damage_atk_debuffed if weak else profile.damage
+    return vc.PlayerIntent(character_id, "attack", code, damage)
 
 
 def _choose(code: str, unit: vc.EnemyUnit, kit) -> VeuAction:
@@ -456,7 +636,7 @@ def attention(report: Report) -> list[str]:
                 f"(N = {ABLATION_COUNT}); sem ela as mortes caem de {base.deaths} para "
                 f"{report.ablation[(code, 'sem AoE')].deaths}."
             )
-    for n in (3, 5):
+    for n in PARTICIPANT_COUNTS[:2]:
         for region in fl.REGIONS:
             code = region.flagelo.flagelo_id
             r = report.ttk[(code, n)]
@@ -480,12 +660,18 @@ def render(report: Report) -> str:
     names = {r.flagelo.flagelo_id: r.flagelo.short_name for r in fl.REGIONS}
     out: list[str] = []
     add = out.append
-    add("# O Despertar dos Flagelos — medição de balanceamento (V1)")
+    add("# O Despertar dos Flagelos — medição de balanceamento (V2)")
     add("")
     add("Gerado por `tests/flagelo_balance.py` (determinístico; nenhum valor foi alterado).")
-    add("Piso, não previsão: Sentinela no nível do Flagelo, sem equipamento, Talentos nem Artes,")
-    add("só Atacar; morto volta em 2 min com vida cheia. Sem Artes de cura/Barreira e sem Defender")
-    add("(exceto onde dito). O Flagelo começa cheio em cada escalonamento medido.")
+    add(
+        f"Perfil de referência (decisão do autor, 2026-12-11): Sentinela no nível do Flagelo com "
+        f"equipamento Comum em todos os slots, um Talento ({TALENT_CATEGORY}) por degrau "
+        f"implementado, três Artes de dano, Poção de Cura e Defender. Rodada de "
+        f"{fl.TURN_SECONDS} s; morto volta em 2 min ({REENTRY_ROUNDS} rodadas) com vida cheia."
+    )
+    add("Política: Defender na Preparada; Poção se falta ao menos a cura; senão a Arte de maior")
+    add("dano fora de recarga; senão Atacar. Poção: 3 por luta (decisão do autor).")
+    add("O Flagelo começa cheio em cada escalonamento medido.")
     add("")
     add("## Perfil do participante (motor real)")
     add("")
@@ -497,6 +683,13 @@ def render(report: Report) -> str:
             f"| {names[code]} | {p.level} | {p.max_hp} | {p.defense:.0f} | {p.evasion:.1f} | "
             f"{p.damage} | {p.damage_atk_debuffed} |"
         )
+    add("")
+    add("| Flagelo | Poção (cura) | Artes (dano · recarga) |")
+    add("|---|---:|---|")
+    for code in codes:
+        p = report.profiles[code]
+        arts = "; ".join(f"{a.art_id.rsplit('.', 1)[-1]} {a.damage} · {a.cooldown}" for a in p.arts)
+        add(f"| {names[code]} | {p.heal} | {arts} |")
     add("")
     add("## 1. TTK (minutos, sem escalonamento)")
     add("")
@@ -654,7 +847,7 @@ def render(report: Report) -> str:
     else:
         add("- nenhum")
     add("")
-    add("Esquiva global: o Sentinela sem equipamento tem Esquiva 0, então a esquiva do Flagelo")
-    add("não é exercida nesta medição (a Esquiva real depende de equipamento e Talentos).")
+    add("Esquiva global: a Esquiva do jogador vem do equipamento e dos Talentos medidos (tabela do")
+    add("perfil); sem Esquiva no perfil, a esquiva do Flagelo não é exercida.")
     add("")
     return "\n".join(out)

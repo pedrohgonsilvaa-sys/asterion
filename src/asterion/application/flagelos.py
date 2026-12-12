@@ -94,10 +94,19 @@ from asterion.infrastructure.db.models import (
 # Caçada, Desbravar, Masmorra, PvP, Missões e Ofícios já consultam: nenhuma trava paralela.
 ACTIVITY_CONTENT = FLAGELO_ACTIVITY_CONTENT
 ACTION_TYPES = ("attack", "defend", "art", "consumable")
-# Consumíveis do combate do Flagelo: os mesmos do Desbravar (``use_combat_consumable``) que agem
-# só no próprio jogador e cabem no lote simultâneo: Cura e Proteção. Purificação, Antídoto,
-# Dissipador e Resguardo dependem de estado de efeitos que o lote do Flagelo não modela.
-CONSUMABLE_FAMILIES = (cons.ConsumableFamily.HEALING, cons.ConsumableFamily.PROTECTION)
+# Consumíveis do combate do Flagelo: todas as famílias de combate do Desbravar
+# (``use_combat_consumable``). Decisão do autor (2026-12-11).
+CONSUMABLE_FAMILIES = (
+    cons.ConsumableFamily.HEALING,
+    cons.ConsumableFamily.PROTECTION,
+    cons.ConsumableFamily.PURIFICATION,
+    cons.ConsumableFamily.ANTIDOTE,
+    cons.ConsumableFamily.DISPELLER,
+    cons.ConsumableFamily.WARDING,
+)
+# Máximo de Consumíveis por jogador por luta: da entrada no combate até sair (ou o Flagelo
+# morrer). Reentrar abre uma luta nova. Decisão do autor (2026-12-11).
+CONSUMABLE_LIMIT_PER_FIGHT = 3
 NOTICE_TOPIC = "flagelo.community_notice"
 OPEN, RESOLVING, RESOLVED = "OPEN", "RESOLVING", "RESOLVED"
 
@@ -129,6 +138,32 @@ def _utc(now: datetime | None) -> datetime:
 
 def _seconds(deadline: datetime | None, now: datetime) -> int:
     return 0 if deadline is None else max(0, int((deadline - now).total_seconds()))
+
+
+def _has_consumable_target(item, event, participant) -> bool:
+    """O Consumível tem o que fazer? (Cura e Proteção são checadas à parte; Resguardo sempre.)
+
+    Purificação: um debuff ou DoT no jogador. Antídoto: um DoT. Dissipador: o Flagelo com buff
+    de ATQ ativo. Lê o estado salvo no início da rodada (o que o lote usa ao resolver).
+    """
+    family = item.family
+    state = participant.combat_state or {}
+    dots = [
+        d for d in state.get("dots", ()) if int(d.get("remaining", 0)) > 0 and d.get("snapshots")
+    ]
+    if family is cons.ConsumableFamily.ANTIDOTE:
+        return bool(dots)
+    if family is cons.ConsumableFamily.PURIFICATION:
+        debuffs = [
+            e
+            for e in state.get("effects", ())
+            if e.get("kind", "debuff") == "debuff" and int(e.get("remaining", 0)) > 0
+        ]
+        return bool(dots or debuffs)
+    if family is cons.ConsumableFamily.DISPELLER:
+        unit = (event.enemy_state or {}).get("unit", {})
+        return int(unit.get("buff_turns", 0)) > 0 and Decimal(unit.get("buff_attack", "0")) != 0
+    return True
 
 
 def _metrics(row: FlageloParticipant) -> fl.ParticipationMetrics:
@@ -579,9 +614,16 @@ class FlageloService:
     async def enter(self, actor: int, *, now: datetime | None = None) -> UUID:
         """Entra (ou reentra) no combate do Flagelo ativo. Capacidade 200.
 
-        A primeira entrada custa 1 Vigor (nunca bloqueia por falta dele).
+        A primeira entrada custa 1 Vigor (nunca bloqueia por falta dele). Sem rodada aberta,
+        ela abre na hora (como no Véu), sem esperar o tick de 2 s; com rodada aberta, quem
+        entra age nela.
         """
         now = _utc(now)
+        event_id = await self._enter(actor, now)
+        await self.open_round(now=now)
+        return event_id
+
+    async def _enter(self, actor: int, now: datetime) -> UUID:
         async with self.sessions.begin() as session:
             event = await self.active_event(session, lock=True)
             if event is None:
@@ -834,6 +876,23 @@ class FlageloService:
             or item.family not in CONSUMABLE_FAMILIES
         ):
             raise FlageloError("invalid_action")
+        # Luta atual = desde a última entrada (``combat_entered_at``); uso devolvido ao sair
+        # apaga a linha, então não conta.
+        count = (
+            select(func.count())
+            .select_from(FlageloAction)
+            .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
+            .where(
+                FlageloRound.flagelo_id == event.id,
+                FlageloAction.character_id == character.id,
+                FlageloAction.action_type == "consumable",
+            )
+        )
+        if participant.combat_entered_at is not None:
+            count = count.where(FlageloAction.registered_at >= participant.combat_entered_at)
+        used_this_fight = int(await session.scalar(count) or 0)
+        if used_this_fight >= CONSUMABLE_LIMIT_PER_FIGHT:
+            raise FlageloError("consumable_limit")
         used_before = await session.scalar(
             select(FlageloAction.id)
             .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
@@ -850,6 +909,8 @@ class FlageloService:
             participant.hp is None or participant.hp >= character.max_hp
         ):
             raise FlageloError("consumable_useless")
+        if not _has_consumable_target(item, event, participant):
+            raise FlageloError("consumable_no_target")
         stack = await session.scalar(
             select(ConsumableStack)
             .where(

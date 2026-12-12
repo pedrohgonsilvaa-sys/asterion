@@ -21,6 +21,7 @@ from asterion.infrastructure.db.models import (
     FlageloParticipant,
     GameActivity,
 )
+from tests.flagelo_open_round import open_or_current
 from tests.test_dungeon_multiplayer import _seed_party
 from tests.test_flagelos_service import (
     SERVER,
@@ -144,7 +145,7 @@ async def test_defeat_of_the_player_releases(database):
     ((actor, _),) = await _characters(database, 1)
     await _spawn(database, service)
     await service.enter(actor, now=T0)
-    round_ = await service.open_round(now=T0)
+    round_ = await open_or_current(service, T0)
     assert await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
     async with database[1]() as session:
         participant = (await session.scalars(select(FlageloParticipant))).one()
@@ -158,7 +159,7 @@ async def test_inactivity_releases(service, database):
     await service.enter(actor, now=T0)
     now = T0
     for _ in range(fl.INACTIVE_ROUNDS):
-        round_ = await service.open_round(now=now)
+        round_ = await open_or_current(service, now)
         now += fl.DECISION_WINDOW
         await service.resolve_round(round_.id, now=now)
     assert await _active_contents(database, actor) == []
