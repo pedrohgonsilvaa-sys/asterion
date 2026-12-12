@@ -33,7 +33,7 @@ ERROR_COPY = {
     EquipmentMutationCode.INVALID_SLOT: "Slot indisponível.",
     EquipmentMutationCode.ITEM_LEVEL_REQUIRED: "Nível insuficiente para equipar.",
     EquipmentMutationCode.SECONDARY_BLOCKED_BY_TWO_HANDED: (
-        "Secundária bloqueada por arma de 2 mãos."
+        "Bloqueada pela Principal (2H)."
     ),
     EquipmentMutationCode.ITEM_EQUIPPED_IN_OTHER_SLOT: "Equipamento já está em uso.",
     EquipmentMutationCode.MYTHIC_LIMIT: "Limite de Mítico equipado atingido.",
