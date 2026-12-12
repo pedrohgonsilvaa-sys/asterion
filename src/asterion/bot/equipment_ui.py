@@ -129,7 +129,12 @@ def stat_lines(item: EquipmentItemView) -> list[str]:
         f"{icon} {mono(f'{value} {label}')}"
         for icon, label, value in stat_parts(item.contribution, attack_icon="🗡️")
     ] if item.contribution is not None else []
-    return [" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2)]
+    # O bloco 2×2 é reservado a HP/ATQ/DEF/AGI. Precisão, Crítico, Esquiva e Bloqueio
+    # permanecem um por linha para não comprimir os modificadores percentuais.
+    return [
+        *[" · ".join(parts[index : index + 2]) for index in range(0, min(4, len(parts)), 2)],
+        *parts[4:],
+    ]
 
 
 def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocked: bool) -> str:
