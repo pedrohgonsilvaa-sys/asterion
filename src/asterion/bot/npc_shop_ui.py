@@ -135,7 +135,8 @@ def _blocks(*parts: str | None) -> str:
 
 def crowns_line(view: ShopView) -> str:
     return f"🪙 <b>Coroas</b> · <code>{number(view.crowns)}</code>"
-    
+
+
 def backpack_line(view: ShopView) -> str:
     return (
         f"🎒 <b>Mochila</b> · <code>{number(view.inventory_used)}/"
@@ -297,7 +298,11 @@ def render_shop_equipment_detail(
         payload=payload,
     )
     stats = (
-        [f"{icon} <b>{escape(label)}</b> · <code>{escape(value.lstrip('+'))}</code>" for icon, label, value in stat_parts(contribution)]
+        [
+            f"{icon} <b>{escape(label)}</b> · "
+            f"<code>{escape(value.lstrip('+'))}</code>"
+            for icon, label, value in stat_parts(contribution)
+        ]
         if contribution is not None
         else []
     )
@@ -336,7 +341,9 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
                 f"🪙 <b>Valor</b> · <code>{number(unit)} Coroas (un.)</code>",
             )
         )
-        consumable_buttons.append(button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}"))
+        consumable_buttons.append(
+            button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}")
+        )
     items = view.sellable_equipment
     page, pages, start = page_bounds(len(items), page, SHOP_PAGE_SIZE)
     chunk = items[start : start + SHOP_PAGE_SIZE]
