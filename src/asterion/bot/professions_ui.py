@@ -155,8 +155,11 @@ def render_recipe_list(
     lines = [
         "📚 Receitas",
         "",
-        "Consulte as Receitas que você descobriu e produza os itens que estiverem disponíveis "
-        "para seus Ofícios.",
+        "<i>Consulte as Receitas que você descobriu, examine os materiais e recursos necessários "
+        "e escolha o que deseja fabricar. Reúna os componentes exigidos e, quando tiver tudo em "
+        "mãos, utilize seus Ofícios para transformar esses recursos em novos itens. Quanto mais "
+        "Receitas você descobrir e dominar, maiores serão as possibilidades de criação à sua "
+        "disposição.</i>",
         "",
         f"🔎 Filtro · {filter_label(active_filter)}",
         f"📄 Página · {page + 1}/{pages}",
