@@ -321,7 +321,14 @@ def test_equipment_root_blocks_secondary_for_two_handed_weapon():
     screen = render_equipment_root(_root({EquipmentSlot.PRINCIPAL: weapon}, blocked_secondary=True))
     assert "🔴 Lâmina &lt;da Ruptura&gt; +6" in screen.text
     assert "🤚 <b>Secundária:</b>\n🚫 Vazio" in screen.text
-    assert all(button.callback_data != "eq:s:s:4" for button in _buttons(screen))
+    # O botão continua visível: é ao tocar nele que o aviso de bloqueio aparece.
+    assert any(button.callback_data == "eq:s:s:4" for button in _buttons(screen))
+    blocked = render_equipment_candidates(
+        EquipmentCandidatesView(
+            uuid4(), 10, 4, EquipmentSlot.SECUNDARIA, (), blocked_by_two_handed=True
+        )
+    )
+    assert "🔒 Bloqueada pela Principal (2H)" in blocked.text
 
 
 def test_equipment_detail_follows_approved_layout():
