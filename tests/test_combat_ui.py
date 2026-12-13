@@ -824,7 +824,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         "❤️ <b>Luiken</b> recupera <code>220</code> HP."
     )
     assert consumable("consumable.purification.vde.ii", effect="weak") == (
-        "🍶 <b>Luiken</b> usa <b>Preparado de Purificação Enredada</b>.\n"
+        "🪢 <b>Luiken</b> usa <b>Preparado de Purificação Enredada</b>.\n"
         "✨ <b>Fraqueza</b> · Removido"
     )
     assert consumable("consumable.antidote.tdo.i", effect="dot:burn") == (
@@ -832,7 +832,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         "☣️ <b>Queimadura</b> · Removido"
     )
     assert consumable("consumable.protection.vde.ii", barrier=Decimal(120)) == (
-        "🥛 <b>Luiken</b> usa <b>Preparado de Proteção Enredada</b>.\n"
+        "🕸️ <b>Luiken</b> usa <b>Preparado de Proteção Enredada</b>.\n"
         "🔰 Barreira · <code>120</code> · <code>2T</code>"
     )
     assert consumable(

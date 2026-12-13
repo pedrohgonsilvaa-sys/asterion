@@ -320,6 +320,15 @@ def rune_potency_for(family: str, rarity: str, grade: int) -> str:
     )
 
 
+def rune_potency_by_attribute(attribute: str, rarity: str, grade: int) -> str:
+    """Valor da Runa (``"0.45%"`` ou ``"0.50 p.p."``) pelo atributo, raridade e Grau."""
+    return _scaled_potency(
+        attribute, rarity, grade,
+        rarity_names=("Rara", "Épica", "Lendária"),
+        grade_i=RUNE_GRADE_I, grade_vi=RUNE_GRADE_VI,
+    )
+
+
 def enchantment_potency_for(family: str, rarity: str, grade: int) -> str:
     try:
         attribute = ENCHANTMENT_FAMILIES[family]

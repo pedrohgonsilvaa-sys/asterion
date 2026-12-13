@@ -15,6 +15,7 @@ from asterion.domain.equipment_texts import equipment_description
 
 __all__ = [
     "CONSUMABLE_DESCRIPTIONS",
+    "CONSUMABLE_DESCRIPTIONS_MARKED",
     "EQUIPMENT_SLOT_DESCRIPTIONS",
     "RUNE_DESCRIPTION",
     "WEAPON_FORM_DESCRIPTIONS",
@@ -119,8 +120,13 @@ EQUIPMENT_SLOT_DESCRIPTIONS = {
 
 
 # Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
-CONSUMABLE_DESCRIPTIONS = {
+CONSUMABLE_DESCRIPTIONS_MARKED = {
     family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
+}
+# Mesmo texto sem as marcas ``**`` (telas que não destacam o efeito).
+CONSUMABLE_DESCRIPTIONS = {
+    family: description.replace("**", "")
+    for family, description in CONSUMABLE_DESCRIPTIONS_MARKED.items()
 }
 
 # Descrição genérica: só para Runa sem texto próprio.

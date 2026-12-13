@@ -193,15 +193,56 @@ def rune_emoji(name: str, default: str = "🔷") -> str:
 
 
 def consumable_emoji(name: str) -> str:
-    """Emoji do Consumível pela família do catálogo (nome exato); Cura usa ❤️‍🩹."""
+    """Emoji próprio do Consumível (um por item); sem emoji próprio, o da família."""
     from asterion.domain.consumables import CONSUMABLE_CATALOG
 
+    if name in _CONSUMABLE_EMOJI_BY_NAME:
+        return _CONSUMABLE_EMOJI_BY_NAME[name]
     for item in CONSUMABLE_CATALOG.values():
         if item.name == name:
             return _CONSUMABLE_EMOJI_BY_FAMILY.get(item.family.value, "🧪")
     return "❤️‍🩹" if name.startswith("Poção de Cura") else "🧪"
 
 
+def rune_attribute(name: str) -> str | None:
+    """Atributo que a Runa reforça (``ATQ``, ``DEF``…), pelo nome exibido."""
+    shown = display_name(name)
+    for runes in _RUNES_BY_GRADE.values():
+        for attribute, rune_name in runes.values():
+            if rune_name == shown:
+                return attribute
+    return None
+
+
+# Cada Consumível tem o seu emoji (decisão do autor, v1.4).
+_CONSUMABLE_EMOJI_BY_NAME = {
+    "Poção de Cura": "❤️‍🩹",
+    "Poção de Cura do Vale": "🍃",
+    "Poção de Cura de Nareth": "🌾",
+    "Poção de Cura da Salmoura": "🧂",
+    "Poção de Cura da Cinza": "🌋",
+    "Poção de Cura do Limiar": "🚪",
+    "Preparado de Purificação": "🍶",
+    "Preparado de Purificação Enredada": "🪢",
+    "Preparado de Purificação do Eixo": "⚙️",
+    "Preparado de Purificação dos Juncos": "🎋",
+    "Antídoto Cinzento": "🍵",
+    "Antídoto de Turfa": "🍂",
+    "Antídoto das Campinas": "🌼",
+    "Antídoto Ferruginoso": "🧫",
+    "Poção de Vigor": "🥤",
+    "Poção de Vigor dos Laços": "🧵",
+    "Poção de Vigor do Meridiano": "🧭",
+    "Poção de Vigor do Porto": "⚓",
+    "Preparado de Proteção Enredada": "🕸️",
+    "Preparado de Proteção do Prumo": "📐",
+    "Preparado de Proteção do Dique": "🧱",
+    "Dissipador": "🫗",
+    "Dissipador de Referência": "📍",
+    "Dissipador Hemaris": "🩸",
+    "Preparado de Resguardo": "🪻",
+    "Preparado de Resguardo Clínico": "⚕️",
+}
 _CONSUMABLE_EMOJI_BY_FAMILY = {
     "healing": "❤️‍🩹",
     "purification": "🍶",

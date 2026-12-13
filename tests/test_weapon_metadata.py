@@ -534,7 +534,7 @@ def test_errante_corte_duplo_detail_shows_two_hits_and_explicit_weapon_requireme
     detail = render_art_detail(view, art_id)
     assert "Corte Duplo" in detail.text
     assert "Dano · 60% ATQ por golpe" in plain(detail.text)
-    assert "Atinge · 2 vezes" in plain(detail.text)
+    assert "Atinge: 2 vezes" in plain(detail.text)
     assert "Recarga · 3 Rodadas" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in detail.text
 

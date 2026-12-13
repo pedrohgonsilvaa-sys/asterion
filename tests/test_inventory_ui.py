@@ -28,14 +28,14 @@ def test_protection_detail_matches_player_facing_source_without_floor():
             entries=(consumable_inventory_entry(item_id, 4),),
         )
     )
-    assert "🥛 <b>Preparado de Proteção Enredada</b>" in screen.text
+    assert "🕸️ <b>Preparado de Proteção Enredada</b>" in screen.text
     assert "✨ <b>Grau</b> · <code>II</code>" in screen.text
     assert "<i>" in screen.text
-    assert "🧪 <b>Tipo</b> · <code>Consumível · Proteção</code>" in screen.text
+    assert "🧪 <b>Tipo</b> · <code>Consumível</code>" in screen.text
+    # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
+    assert "<b>cria em você uma Barreira de 12% do seu HP Máximo por 2 turnos</b>" in screen.text
+    assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
-    assert "🔰 <b>Barreira</b> · <code>12% do HP Máximo</code>" in screen.text
-    assert "⏳ <b>Duração</b> · <code>2T</code>" in screen.text
-    assert "🎯 <b>Alvo</b> · <code>Próprio</code>" in screen.text
     assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
@@ -65,7 +65,8 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         )
         assert f"{consumable_emoji(item.name)} <b>{item.name}</b>" in screen.text
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
-        assert f"<code>{expected_family_lines[item.family.value]}</code>" in screen.text
+        assert "🧪 <b>Tipo</b> · <code>Consumível</code>" in screen.text
+        assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
         assert not any(
@@ -89,8 +90,7 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
         )
     )
     assert "🥤 <b>Poção de Vigor</b>" in usable.text
-    assert "<code>Consumível · Vigor</code>" in usable.text
-    assert "⚡ <b>Vigor</b> · <code>+25%</code>" in usable.text
+    assert "<b>recupera 25% do seu Vigor máximo</b>" in usable.text
     assert "🌙 <b>Uso</b> · <code>Fora de Combate</code>" in usable.text
     assert [button.text for row in usable.keyboard.inline_keyboard for button in row] == [
         "Usar",
@@ -374,14 +374,14 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     assert (
         "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
         "🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
-        "🔷 <b>Runa Cinérea</b> · <code>×2</code>"
+        "⚪️ <b>Runa Cinérea</b> · <code>×2</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
     assert _rows(screen) == [
         ["🧪 Poção de Vida"],
         ["🧲 Ferro de Fuligem"],
-        ["🔷 Runa Cinérea"],
+        ["⚪️ Runa Cinérea"],
         ["🛡️ Equipamentos", "🧪 Consumíveis"],
         ["🧱 Materiais", "🔷 Runas"],
         ["📦 Entregas", "🗄️ Armazém"],
@@ -560,7 +560,7 @@ def test_warehouse_uses_the_approved_layout_and_withdraw_buttons():
     assert "🗳️ <b>Espaço</b> · <code>2/100</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
     assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
-    assert "#2 🔷 <b>Runa Cinérea</b> · <code>×2</code>\n⚪️ <code>Grau I</code>" in screen.text
+    assert "#2 ⚪️ <b>Runa Cinérea</b> · <code>×2</code>\n✨ <code>Grau I</code>" in screen.text
     assert "Braseiro" not in screen.text
     callbacks = _callbacks(screen)
     assert callbacks[0].startswith("warehouse:withdraw:material:")
@@ -609,3 +609,8 @@ def test_warehouse_sources_keep_deposit_buttons_and_explain_unavailable_items():
     menu = render_warehouse_store_menu()
     assert {"warehouse:inventory:equipment", "warehouse:inventory:consumable",
             "warehouse:inventory:material", "warehouse:inventory:rune"} <= set(_callbacks(menu))
+
+
+def test_every_consumable_has_its_own_emoji():
+    emojis = [consumable_emoji(item.name) for item in CONSUMABLE_CATALOG.values()]
+    assert len(emojis) == len(set(emojis))
