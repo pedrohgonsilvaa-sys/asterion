@@ -58,9 +58,11 @@ REFUGE_TEXT = (
     "pergunta de onde você veio, só se pretende voltar para a estrada."
 )
 BRAZIER_TEXT = (
-    "O fogo permanece aceso entre as pedras antigas, lançando calor sobre o abrigo. Muros "
-    "remendados seguram o vento e a cinza do lado de fora. Quem se senta junto às brasas por "
-    "um tempo recupera o fôlego e volta à estrada."
+    "O fogo permanece aceso entre as pedras antigas, lançando sua luz sobre o abrigo e "
+    "mantendo as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante. "
+    "O corpo encontra descanso, as feridas podem ser cuidadas e o cansaço, enfim, cede. Mas o "
+    "abrigo é apenas uma pausa — cedo ou tarde, as chamas ficarão para trás e a estrada chamará "
+    "por você outra vez."
 )
 BRAZIER_RECOVERED_TEXT = (
     "Depois de algum tempo junto às brasas, o calor devolve suas forças. As feridas se fecham "
@@ -213,7 +215,7 @@ def render_refuge_brazier(
         narrative(BRAZIER_RECOVERED_TEXT if recovered else BRAZIER_TEXT),
         brazier_status(name, hp, max_hp, emoji=emoji, guild_tag=guild_tag),
     )
-    rows = [] if hp >= max_hp else column(button("🔥 Recuperar-se", CB_REST))
+    rows = [] if hp >= max_hp else column(button("🔥 Descansar", CB_REST))
     return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
 
 
