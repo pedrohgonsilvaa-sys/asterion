@@ -129,12 +129,12 @@ def test_all_rune_and_enchantment_slot_pools(slot, pool):
     }
     for rune_family in families:
         assert rune_compatible(slot, rune_family)  # v1.4: sem restrição por peça
-    for enchantment_family, effect in {
+    for enchantment_family, _effect in {
         "Fio Cinéreo": "ATQ", "Pele de Pedra": "DEF", "Passo de Fuligem": "AGI",
         "Marca da Fresta": "PER", "Eco do Presságio": "CRIT", "Sopro Persistente": "HP",
         "Véu de Desvio": "Esquiva", "Selo de Guarda": "Bloqueio",
     }.items():
-        assert enchantment_compatible(slot, enchantment_family) is (effect in pool)
+        assert enchantment_compatible(slot, enchantment_family)  # v1.4: sem restrição por peça
 
 
 def test_regional_and_global_component_potencies_are_exact():

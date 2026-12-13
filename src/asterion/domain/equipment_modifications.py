@@ -277,12 +277,11 @@ def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
 
 
 def enchantment_compatible(item_slot: str, family: str) -> bool:
+    """Qualquer Encantamento serve em qualquer equipamento (decisão do autor, v1.4)."""
     if family not in ENCHANTMENT_FAMILIES:
         return False
-    effect = ENCHANTMENT_FAMILIES[family]
-    return effect in component_effect_pool(item_slot) or (
-        _item_slot(item_slot) == "2H" and effect in component_effect_pool(item_slot, "B")
-    )
+    _item_slot(item_slot)
+    return True
 
 
 def enchantment_multiplier(item_slot: str, effect: str) -> int:

@@ -210,4 +210,4 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
     assert enchantment_potency_for("Pele de Casca", "Épico", 2) == "0.45%"
     assert enchantment_potency_for("Seiva da Matriarca", "Épico", 2) == "0.20%"
     assert enchantment_compatible("Principal", "Fio Enredado")
-    assert not enchantment_compatible("Torso", "Fio Enredado")
+    assert enchantment_compatible("Torso", "Fio Enredado")
