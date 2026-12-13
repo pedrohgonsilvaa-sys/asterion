@@ -15,3 +15,14 @@ def level_xp(level: int) -> int:
 def boss_milestone_xp(reference_level: int) -> int:
     """Marco de Chefe: ``ceil(0,03 × XP(n_ref))`` (3% do XP para subir, PR 2)."""
     return ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.03"))
+
+
+def xp_display(level: int, xp: int) -> tuple[int, int]:
+    """XP atual e necessário para mostrar nas telas.
+
+    No nível máximo não há próximo nível: mostra a barra cheia (990/990), em vez de 0/0.
+    """
+    if level >= MAX_LEVEL:
+        full = level_xp(MAX_LEVEL - 1)
+        return full, full
+    return int(xp or 0), level_xp(level)

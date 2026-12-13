@@ -372,9 +372,9 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     )
     header = "\n".join(
         (
+            *page_line(page, pages),
             _field("🔎", "Filtro", FILTER_LABELS[category]),
             _field("🗳️", "Espaço", f"{view.used_slots}/{view.capacity}"),
-            *page_line(page, pages),
         )
     )
     rows = inventory_item_buttons(entries)
