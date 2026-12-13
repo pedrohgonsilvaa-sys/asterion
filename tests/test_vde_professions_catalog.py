@@ -169,7 +169,7 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
     assert rune_potency_for("Casca", "Rara", 2) == "0.65%"
     assert rune_potency_for("Raízes", "Lendária", 2) == "0.75 p.p."
     assert rune_compatible("Principal", "Espinho")
-    assert not rune_compatible("Torso", "Espinho")
+    assert rune_compatible("Torso", "Espinho")
 
 
 def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():

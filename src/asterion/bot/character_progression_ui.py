@@ -932,12 +932,8 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     unlocked = art_id in view.available_art_ids
     card, extras = _split_art_card(mechanics)
     extras.extend(ART_OMEN_LINES.get(art_id, ()))
-    status = "Desbloqueada" if unlocked else "Bloqueada"
-    if definition is not None:
-        extras.append(f"Desbloqueio · Nv. {definition.min_level} ({status})")
-    else:
-        extras.append(f"Status · {status}")
-    # v1.4: o cartão traz só Dano, Alvo e Recarga; o resto vai para a descrição.
+    # v1.4: o cartão traz Dano, Alvo e Recarga, mais Status e Desbloqueio; o resto vai
+    # para a descrição.
     description = _art_description(art_id)
     parts.append(
         "\n\n".join(
@@ -950,6 +946,10 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
         ).join(("<i>", "</i>"))
     )
     parts.append("\n".join(_field_html(line) for line in card))
+    about = [_field_html(f"📑 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
+    if definition is not None:
+        about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
+    parts.append("\n".join(about))
     # Arte bloqueada abre só a leitura do detalhe (decisão do autor 2026-11-28).
     rows = []
     if unlocked:

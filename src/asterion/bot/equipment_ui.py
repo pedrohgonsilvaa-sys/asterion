@@ -238,7 +238,10 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
             str(rune.get("name") or RUNE_FAMILIES.get(family, (None, family or "Runa"))[1])
         )
         parts.append(
-            _component_lines(rune_emoji(name), "Runa", name, attribute, rune.get("potency"))
+            _component_lines(
+                rarity_emoji(rune.get("rarity")) if rune.get("rarity") else rune_emoji(name),
+                "Runa", name, attribute, rune.get("potency"),
+            )
         )
         if name in RUNE_EMOJI_BY_NAME:
             parts.append(f"<i>{escape(rune_description(name))}</i>")

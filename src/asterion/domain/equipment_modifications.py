@@ -266,9 +266,14 @@ def component_effect_pool(item_slot: str, affinity: str = "A") -> frozenset[str]
 
 
 def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
+    """Qualquer Runa serve em qualquer equipamento (decisão do autor, v1.4).
+
+    Só continua valendo a conferência da afinidade (2H tem A e B; as demais peças só A).
+    """
     if family not in RUNE_FAMILIES:
         return False
-    return RUNE_FAMILIES[family][0] in component_effect_pool(item_slot, affinity)
+    component_effect_pool(item_slot, affinity)
+    return True
 
 
 def enchantment_compatible(item_slot: str, family: str) -> bool:

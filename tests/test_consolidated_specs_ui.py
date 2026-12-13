@@ -511,7 +511,7 @@ def test_locked_art_detail_is_read_only_and_returns_to_its_page():
     screen = render_art_detail(_arts_view(), "path_art.sentinela.devastador.ariete")
     assert _labels(screen) == _NAV
     assert screen.keyboard.inline_keyboard[0][0].callback_data == "art:p:2"
-    assert "<b>Desbloqueio</b>: Nv. 12 (Bloqueada)" in screen.text
+    assert "🔓 <b>Desbloqueio</b> · <code>Nv. 12</code>" in screen.text
 
 
 def test_art_detail_chooses_the_slot_directly():
@@ -519,10 +519,11 @@ def test_art_detail_chooses_the_slot_directly():
     assert screen.text == (
         "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
-        + "\n\n<b>Recurso</b>: Consome Retaliação ativa\n"
-        "<b>Desbloqueio</b>: Nv. 1 (Desbloqueada)</i>\n\n"
+        + "\n\n<b>Recurso</b>: Consome Retaliação ativa</i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
-        "⏳ <b>Recarga</b> · <code>2 Rodadas</code>"
+        "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
+        "📑 <b>Status</b> · <code>Desbloqueada</code>\n"
+        "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"
     )
     assert _labels(screen) == [
         ["1️⃣ Equipar na Arte I"],
