@@ -42,16 +42,16 @@ ERROR_COPY = {
         "⚠️ Requer a Proficiência desta arma."
     ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_VESTE: (
-        "Proficiência de Armadura Veste não aprendida (Treinador, aba Armaduras)."
+        "⚠️ Requer a Proficiência desta armadura."
     ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_LEVE: (
-        "Proficiência de Armadura Leve não aprendida (Treinador, aba Armaduras)."
+        "⚠️ Requer a Proficiência desta armadura."
     ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_MEDIA: (
-        "Proficiência de Armadura Média não aprendida (Treinador, aba Armaduras)."
+        "⚠️ Requer a Proficiência desta armadura."
     ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_PESADA: (
-        "Proficiência de Armadura Pesada não aprendida (Treinador, aba Armaduras)."
+        "⚠️ Requer a Proficiência desta armadura."
     ),
     EquipmentMutationCode.WEAPON_CLASS_FORBIDDEN: "Sua Classe não pode usar esta arma.",
     EquipmentMutationCode.STALE_CONFIGURATION: "Configuração atualizada.",
