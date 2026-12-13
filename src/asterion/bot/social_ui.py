@@ -18,6 +18,7 @@ from asterion.application.social import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "links"
@@ -121,15 +122,39 @@ def render_links_hub() -> Screen:
     )
     return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
 
+FRIENDS_TEXT = (
+    "Seus Amigos aparecem aqui, reunidos em um só lugar para que você possa acompanhar seus "
+    "caminhos, conversar e interagir com eles enquanto percorre Asterion. Afinal, algumas "
+    "jornadas são feitas para serem compartilhadas."
+)
+
+
 def render_friends(view: CardPage) -> Screen:
-    return _paged(
-        view,
-        "🤝 Amigos",
-        "Você ainda não tem Amigos em Asterion. Use <b>Buscar Jogador</b> para encontrar outros "
-        "aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas jornadas "
-        "são melhores quando há alguém para percorrê-las ao seu lado.",
-        "friends",
+    """Molde 17: Amigos como linhas (emoji da Classe e Nv.), sem botão por amigo."""
+    if not view.cards:
+        return _paged(
+            view,
+            "🤝 Amigos",
+            "Você ainda não tem Amigos em Asterion. Use <b>Buscar Jogador</b> para encontrar "
+            "outros aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas "
+            "jornadas são melhores quando há alguém para percorrê-las ao seu lado.",
+            "friends",
+        )
+    pages = max(1, ceil(view.total / PAGE_SIZE))
+    entries = "\n\n".join(
+        f"{CLASS_EMOJI.get(card.character_class, '👤')} <b>{escape(card.name)}</b>\n"
+        f"📈 <code>Nv. {card.level}</code>"
+        for card in view.cards
     )
+    text = f"<b>🤝 Amigos</b>\n\n<i>{escape(FRIENDS_TEXT)}</i>\n\n{entries}"
+    navigation = []
+    if view.page > 0:
+        navigation.append(_button("←", f"so:friends:{view.page - 1}"))
+    if view.page + 1 < pages:
+        navigation.append(_button("→", f"so:friends:{view.page + 1}"))
+    rows = [navigation] if navigation else []
+    rows.extend([_BACK, home()])
+    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 def render_recents(view: CardPage) -> Screen:
