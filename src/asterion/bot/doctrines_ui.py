@@ -62,8 +62,8 @@ ROOT_TEXT = (
     "lutar, com as armas, as Artes e os Talentos certos, pronta para quando a estrada pedir."
 )
 DETAIL_TEXT = (
-    "Uma maneira de lutar guardada para quando for preciso. Ative-a para vesti-la inteira "
-    "de uma vez, ou ajuste cada parte antes."
+    "Uma forma de lutar moldada para quando a estrada exigir. Ative-a para vestir toda a "
+    "configuração de uma só vez ou ajuste cada peça ao seu gosto antes de entrar em combate."
 )
 ACTIVE_MARK, INACTIVE_MARK = "✅", "🚫"
 # Detalhe e edição em 3 páginas: 1 Equipamentos, 2 Artes, 3 Talentos (molde C1 §7).
@@ -76,7 +76,12 @@ EDIT_TEXT = "Mude o que precisar. O que você escolher aqui fica guardado nesta 
 ARTS_TITLE = "🧿 Artes da Doutrina"
 ARTS_TEXT = "Escolha quais Artes Ativas farão parte desta build."
 TALENTS_TITLE = "🌿 Talentos da Doutrina"
-TALENTS_TEXT = "Escolha como os Pontos de Talento serão distribuídos nesta build."
+TALENTS_TEXT = (
+    "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, um "
+    "instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas marcas "
+    "transformadas em habilidade — escolhas moldadas pela estrada que, uma vez adquiridas, "
+    "deixam de ser apenas vantagens e passam a fazer parte de quem você é."
+)
 TALENT_LEVELS = (5, 15, 25, 35, 45, 55)
 TALENT_LEVELS_PER_PAGE = 3
 TALENT_LOCKED, TALENT_AVAILABLE, TALENT_ACQUIRED = "🔒", "✨", "✅"
@@ -225,16 +230,17 @@ def _doctrine_page(
         if doctrine.is_active
         else f"{INACTIVE_MARK} {bold('Status')} · {mono('Inativa')}"
     )
+    # Molde: Página primeiro, uma linha em branco, depois o Status (só fora da edição).
     header = [f"📄 {bold('Página')} · {mono(f'{page}/{DOCTRINE_PAGES}')}"]
     if not editing:
-        header.insert(0, status)
+        header.append(status)
     if page == 1:
         body = [f"🛡️ {bold('Equipamentos:')}\n\n{_equipment_lines(doctrine)}"]
     elif page == 2:
         body = [f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}"]
     else:
         body = [f"🌳 {bold('Talentos:')}\n\n{_talent_lines(doctrine)}"]
-    return ["\n".join(header), *body]
+    return ["\n\n".join(header), *body]
 
 
 def _page_nav(page: int, prefix: dict[str, int], suffix: str) -> list[InlineKeyboardButton]:
@@ -418,7 +424,7 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
     return _screen(
         bold(TALENTS_TITLE),
         narrative(TALENTS_TEXT),
-        f"🎋 {bold('Pontos Disponíveis')} · {mono(str(available_talent_points(view, doctrine)))}",
+        f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
         *sections,
         rows=[*pairs(buttons), *navigation, *back_home(f"doc:ed:{keys}")],
     )

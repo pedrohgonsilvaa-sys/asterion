@@ -100,10 +100,10 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert screen.image_key == "world_events"
     assert _callbacks(screen) == [
         "wev:cal:0", "wev:cal:1", "wev:cal:2", "wev:cal:3",
-        "wev:cal:4", "wev:cal:5", "wev:cal:6", "wev:hub", "menu:back",
+        "wev:cal:4", "wev:cal:5", "wev:cal:6", "menu:back",
     ]  # fmt: skip
     labels = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert labels == DAY_KEYBOARD + [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert labels == DAY_KEYBOARD + [["🏠 Menu Principal"]]
     wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
     assert "📆 <b>Quarta</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
