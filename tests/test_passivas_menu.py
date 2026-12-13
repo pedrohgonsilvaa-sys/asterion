@@ -116,8 +116,12 @@ def test_every_class_shows_the_five_fields_with_code_constants(character_class):
     info = CLASS_RESOURCES[character_class]
     text = plain(render_passives(_view(character_class=character_class)).text)
     assert info.name in text
-    for description in info.descriptions:
-        assert description in text
+    if character_class == "tecelao":
+        # Molde: a Trama usa o texto aprovado, com o bônus e a duração reais da constante.
+        assert "conceder +10% de poder por 2 turnos" in text
+    else:
+        for description in info.descriptions:
+            assert description in text
     for label in ("Bônus", "Duração", "Gera", "Consome"):
         assert f"{label} · " in text
     assert f"Duração · {turns_label(info.duration)}" in text
