@@ -39,7 +39,7 @@ ERROR_COPY = {
     EquipmentMutationCode.MYTHIC_LIMIT: "Limite de Mítico equipado atingido.",
     EquipmentMutationCode.WEAPON_UNMAPPED: "Arma sem identidade registrada.",
     EquipmentMutationCode.WEAPON_PROFICIENCY_REQUIRED: (
-        "Requer a Proficiência desta arma (Treinador de Armas, no Refúgio)."
+        "⚠️ Requer a Proficiência desta arma."
     ),
     EquipmentMutationCode.ARMOR_PROFICIENCY_VESTE: (
         "Proficiência de Armadura Veste não aprendida (Treinador, aba Armaduras)."
