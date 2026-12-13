@@ -110,17 +110,24 @@ def _bar_lines(bar, label: str, emoji: str) -> list[str]:
     ]
 
 
-def render_hub(view: HubView) -> Screen:
-    """Despertar dos Flagelos (Fase C3 §21): uma barra e um botão por Flagelo."""
+HUB_PER_PAGE = 3
+
+
+def render_hub(view: HubView, page: int = 0) -> Screen:
+    """Despertar dos Flagelos (molde 27): 3 barras por página, com Página antes da lista."""
+    bars = [bar for bar in view.bars if fl.REGIONS_BY_ID.get(bar.region_id) is not None]
+    page, pages, start = page_bounds(len(bars), page, HUB_PER_PAGE)
     blocks = ["🔥 <b>Despertar dos Flagelos</b>", f"<i>{escape(HUB_TEXT)}</i>"]
+    if pages > 1:
+        blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
     rows: list[list[InlineKeyboardButton]] = []
-    for bar in view.bars:
-        region = fl.REGIONS_BY_ID.get(bar.region_id)
-        if region is None:
-            continue
+    for bar in bars[start : start + HUB_PER_PAGE]:
+        region = fl.REGIONS_BY_ID[bar.region_id]
         emoji = FLAGELO_EMOJI[region.flagelo.flagelo_id]
         blocks.append("\n".join(_bar_lines(bar, region.flagelo.short_name, emoji)))
         rows.append([_button(f"{emoji} {region.flagelo.name}", f"flg:f:{bar.region_id}")])
+    if pages > 1:
+        rows.append(page_nav(page, pages, lambda target: f"flg:hub:{target}"))
     rows.extend(back_home("wev:hub"))
     return Screen(
         "\n\n".join(blocks),
