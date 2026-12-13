@@ -303,9 +303,6 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
 
-    screen = await driver.press(screen, "🛠️ Criar")
-    assert "🛠️ Criação · Preview" in screen.text
-    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
     async with driver.sessions() as session:
         assert not (
             await session.scalars(
@@ -313,10 +310,10 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
             )
         ).all()
 
-    create_callback = _button(screen, "Criar").callback_data
+    # A criação é direta: o botão Criar conclui sem tela de preview.
+    create_callback = _button(screen, "🛠️ Criar").callback_data
     screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
-    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
     # Callback repetido não cria de novo.
     screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
@@ -540,12 +537,10 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
     )
     screen = await driver.click(f"craft:r:{recipe_index}:2:0")
     assert "<b>Ofício</b> · Alquimista" in screen.text
-    screen = await driver.press(screen, "🛠️ Criar")
-    assert "🛠️ Criação · Preview" in screen.text
-    assert "Poção de Cura da Salmoura" in screen.text
-    create_callback = _button(screen, "Criar").callback_data
+    create_callback = _button(screen, "🛠️ Criar").callback_data
     screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
+    assert "Poção de Cura da Salmoura" in screen.text
     screen = await driver.click(create_callback)
     assert "Criação concluída" in screen.text
 
