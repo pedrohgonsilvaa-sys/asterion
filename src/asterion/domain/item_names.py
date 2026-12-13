@@ -7,7 +7,10 @@ por ``display_name`` na hora de aparecer.
 
 from __future__ import annotations
 
-# Atributo → nome da Runa por Grau (1 Terras do Ocaso, 2 Vales, 3 Nareth, 4 Várzeas).
+from asterion.domain.approved_texts import MATERIAL_EMOJI_BY_NAME, RUNE_EMOJI_BY_NAME
+
+# Atributo → nome da Runa por Grau (1 Terras do Ocaso, 2 Vales, 3 Nareth, 4 Várzeas,
+# 5 Altos Cinéreos, 6 Confins do Véu).
 _RUNES_BY_GRADE: dict[int, dict[str, tuple[str, str]]] = {
     1: {
         "Brasa": ("ATQ", "Ferrão de Brasa"),
@@ -48,6 +51,28 @@ _RUNES_BY_GRADE: dict[int, dict[str, tuple[str, str]]] = {
         "Restituição": ("HP", "Sutura"),
         "Margem": ("Esquiva", "Correnteza"),
         "Válvula": ("Bloqueio", "Eclusa"),
+    },
+    # Graus V e VI: nomes de exibição aprovados pelo autor (as famílias seguem o nome da fonte
+    # regional). Emoji e descrição em ``approved_texts.RUNE_TEXTS``.
+    5: {
+        "Contrapeso": ("ATQ", "Contrapeso Mudo"),
+        "Contraforte": ("DEF", "Contraforte Velho"),
+        "Cornija": ("AGI", "Cornija Estreita"),
+        "Leitura": ("PER", "Leitura de Carga"),
+        "Tensão": ("CRIT", "Cabo Tenso"),
+        "Abrigo": ("HP", "Nicho do Peso"),
+        "Vento": ("Esquiva", "Vento da Escarpa"),
+        "Escora": ("Bloqueio", "Escora Firme"),
+    },
+    6: {
+        "Marco": ("ATQ", "Marco Duplo"),
+        "Resguardo": ("DEF", "Resguardo Conferido"),
+        "Passagem": ("AGI", "Passo Verificado"),
+        "Testemunha": ("PER", "Testemunha Dupla"),
+        "Fenda": ("CRIT", "Fenda do Limiar"),
+        "Permanência": ("HP", "Estado Mantido"),
+        "Desvio": ("Esquiva", "Rota Ausente"),
+        "Retorno": ("Bloqueio", "Volta Conferida"),
     },
 }
 
@@ -144,57 +169,10 @@ def display_name(name: str) -> str:
     return name
 
 
-# Emoji próprio de cada Material (Fase C1 §12). Catalisador de Elite e Pó de Têmpera
-# mantêm um emoji por família; o Grau os diferencia. O 🧱 fica só no filtro Materiais.
-_MATERIAL_EMOJI: dict[str, str] = {
-    "Ferro de Fuligem": "🧲",
-    "Couro Escoriado": "🐗",
-    "Erva Cinzenta": "🌾",
-    "Resíduo do Ocaso": "⚱️",
-    "Ferro Enredado": "🪝",
-    "Couro Musgoso": "🦌",
-    "Erva de Turfa": "🍂",
-    "Resina Enredada": "🍯",
-    "Bronze de Marco": "🔔",
-    "Couro de Horizonte": "🐎",
-    "Erva de Vento": "🍃",
-    "Pó de Eixo": "🧭",
-    "Ferro de Salmoura": "🧂",
-    "Couro de Várzea": "🐊",
-    "Junco Ferruginoso": "🎋",
-    "Soro Antigo": "🫗",
-    "Ferro de Contrapeso": "⚖️",
-    "Couro de Escarpa": "🐐",
-    "Líquen de Pedreira": "🍄",
-    "Cinza de Basalto": "🌋",
-    "Ferro de Baliza": "📍",
-    "Couro de Marcha": "🥾",
-    "Musgo de Limiar": "🌿",
-    "Pó de Referência": "✨",
-    "Brasa Sepulcral": "⚰️",
-    "Lanterna Morta": "🏮",
-    "Olho Partido": "👁️",
-    "Semente Mãe": "🌳",
-    "Raiz Funda": "🕳️",
-    "Nó Vivo": "🪢",
-    "Agulha Cega": "🗺️",
-    "Lente Submersa": "🔭",
-    "Coroa Invertida": "🔻",
-    "Febre Afogada": "⚕️",
-    "Gota Turva": "🫙",
-    "Pulso Rubro": "🫀",
-    "Peito do Colosso": "🗿",
-    "Pedra-Lastro": "⛏️",
-    "Chave Funda": "🏰",
-    "Folha do Retorno": "📚",
-    "Eco Contrário": "🌀",
-    "Cinza Densa": "♨️",
-    "Laço Morto": "🧵",
-    "Marco Partido": "🪦",
-    "Coágulo Rubro": "🩸",
-    "Peso Fraturado": "⚓",
-    "Leitura Avessa": "📜",
-}
+# Emoji próprio de cada Material (lista aprovada pelo autor, ``approved_texts``): cada
+# Catalisador de Elite e cada Pó de Têmpera tem o seu, por Grau. O 🧱 fica só no filtro
+# Materiais.
+_MATERIAL_EMOJI: dict[str, str] = dict(MATERIAL_EMOJI_BY_NAME)
 _MATERIAL_FAMILY_EMOJI = (("Catalisador de Elite", "⚗️"), ("Pó de Têmpera", "🪨"))
 
 
@@ -209,6 +187,27 @@ def material_emoji(name: str, default: str = "🧱") -> str:
     return default
 
 
+def rune_emoji(name: str, default: str = "🔷") -> str:
+    """Emoji próprio da Runa pelo nome exibido (aceita nomes antigos gravados)."""
+    return RUNE_EMOJI_BY_NAME.get(display_name(name), default)
+
+
 def consumable_emoji(name: str) -> str:
-    """Poção de Cura usa ❤️‍🩹 em todo lugar (Fase B); os demais Consumíveis, 🧪."""
+    """Emoji do Consumível pela família do catálogo (nome exato); Cura usa ❤️‍🩹."""
+    from asterion.domain.consumables import CONSUMABLE_CATALOG
+
+    for item in CONSUMABLE_CATALOG.values():
+        if item.name == name:
+            return _CONSUMABLE_EMOJI_BY_FAMILY.get(item.family.value, "🧪")
     return "❤️‍🩹" if name.startswith("Poção de Cura") else "🧪"
+
+
+_CONSUMABLE_EMOJI_BY_FAMILY = {
+    "healing": "❤️‍🩹",
+    "purification": "🍶",
+    "antidote": "🍵",
+    "vigor": "🥤",
+    "protection": "🥛",
+    "dispeller": "🫗",
+    "warding": "🪻",
+}

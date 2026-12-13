@@ -75,14 +75,21 @@ REJECTION_TEXT = {
 
 # Textos do molde (copiados sem alteração).
 SHOP_INTRO = (
-    "Sila empurra uma balança de latão para o centro do balcão. "
-    "Seus dedos permanecem sobre a borda enquanto ela observa você em silêncio."
+    "Sila empurra lentamente uma balança de latão até o centro do balcão. O metal range "
+    "contra a madeira. Seus dedos permanecem apoiados sobre a borda enquanto ela ergue os "
+    "olhos para você, avaliando-o em silêncio, como se já soubesse o que você veio buscar."
 )
 SHOP_CLOSED = "A bancada de Sila está fechada para quem não está no Refúgio."
-SHOP_TAGLINE = "Aqui tudo tem preço, viajante. Até a sua pressa."
+SHOP_TAGLINE = (
+    "Aqui, viajante, tudo tem um preço. Até aquilo que você não pode se dar ao luxo de "
+    "perder… até a sua pressa."
+)
 EQUIPMENT_INTRO = (
-    "As prateleiras rangem sob o peso de aço e madeira. Sila separou o que sobrou da última "
-    "caravana. Nada ali parece ter chegado ao balcão por acaso."
+    "As prateleiras rangem sob o peso de aço, madeira e tudo aquilo que sobreviveu à última "
+    "caravana. Sila organizou o que restou com cuidado, separando cada peça como quem conhece "
+    "o valor do que tem em mãos. Nada ali foi colocado por acaso — cada ferramenta, cada "
+    "material e cada fragmento parece esperar pelo momento certo para encontrar seu próximo "
+    "dono."
 )
 SELL_INTRO = (
     "Sila puxa um pequeno pano sobre o balcão e abre espaço para os itens que você trouxe. Ela "
@@ -94,12 +101,13 @@ SELL_LINE = (
     "que eu pague pelo que já perdeu a utilidade."
 )
 HEALING_BUY_FLAVOR = (
-    "Sila ergue o frasco contra a luz, observando o líquido avermelhado antes de colocá-lo "
-    "novamente sobre o balcão. Então empurra a garrafa alguns centímetros na sua direção."
+    "Sila ergue o frasco contra a luz, fazendo o líquido avermelhado brilhar por um instante. "
+    "Seus olhos percorrem o conteúdo antes de devolvê-lo ao balcão. Com dois dedos, empurra a "
+    "garrafa alguns centímetros na sua direção e cruza o olhar com o seu."
 )
 HEALING_BUY_LINE = (
-    "Uma pode fechar um corte. Algumas podem manter você de pé até o fim da estrada. "
-    "Quantas vai levar?"
+    "Uma fecha um corte. Algumas mantêm você de pé quando suas pernas já deveriam ter cedido. "
+    "Mas a estrada é longa, viajante… então me diga: quantas pretende levar?"
 )
 HEALING_SELL_FLAVOR = (
     "Sila reúne as poções diante de você, confere a quantidade e separa as moedas sobre o "
@@ -181,8 +189,8 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
     for entry in entries:
         emoji = _emoji(entry.family)
         in_stock = view.stock.get(entry.consumable_id, 0)
-        lines.append(f"<b>{emoji} {escape(entry.name)} · ×{in_stock}</b>")
-        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas (un.)")
+        lines.append(f"{emoji} {escape(entry.name)} · ×{in_stock}")
+        lines.append(f"🪙 Valor · {number(entry.price)} Coroas (un.)")
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
     text = _lines(
@@ -207,15 +215,22 @@ def render_shop_buy_quantity(
     quantity = _clamp(quantity, 1, STACK_LIMIT)
     healing = entry.family is ConsumableFamily.HEALING
     flavor = HEALING_BUY_FLAVOR if healing else SHOP_FLAVOR.get(entry.name)
-    text = _lines(
-        f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+    narrative = (
         f"<i>{escape(flavor)}</i>" if flavor else None,
-        f"— {escape(HEALING_BUY_LINE)}" if healing else None,
-        f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
-        f"<b>📦 Quantidade</b> · {quantity}",
-        f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
-        f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-        _notice(notice),
+        f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
+    )
+    text = "\n\n".join(
+        part
+        for part in (
+            f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+            *(line for line in narrative if line),
+            f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
+            f"<b>📦 Quantidade</b> · {quantity}\n"
+            f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
+            f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
+            _notice(notice),
+        )
+        if part
     )
     cid = consumable_id
     minus = button("➖", f"shop:bq:{cid}:{max(1, quantity - 1)}")
@@ -235,7 +250,7 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
         lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
         lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
         buttons.append(
-            button(f"{entry.display_name}", f"shop:be:{start + offset}")
+            button(f"{rarity} {entry.display_name}", f"shop:be:{start + offset}")
         )
     text = _lines(
         "⚔️ <b>Equipamentos</b>",

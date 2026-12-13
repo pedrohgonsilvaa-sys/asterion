@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from html import escape
 from math import ceil
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -16,13 +17,22 @@ from asterion.application.social import (
     RequestsView,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import home
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "links"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
 SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
-SEARCH_PROMPT = "Envie o nome, ou o começo do nome, do personagem."
+SEARCH_PROMPT = "✏️ Envie no chat o nome do jogador."
+SEARCH_TEXT = (
+    "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
+    "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "
+    "estrada e descubra outros personagens que cruzam o mesmo mundo que você. Talvez seja o "
+    "início de uma amizade, uma rivalidade… ou apenas mais um nome que sua jornada não "
+    "deixará esquecer."
+)
 
 _ERRORS = {
     "no_character": "Crie um personagem para usar Vínculos.",
@@ -66,7 +76,8 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-_BACK = [_button("← Social", "links:root")]
+# Molde 16-21: as telas do Social têm ↩️ Retornar e, depois, 🏠 Menu Principal.
+_BACK = [_button("↩️ Retornar", "links:root")]
 
 
 def _card_label(card: PlayerCard) -> str:
@@ -75,7 +86,10 @@ def _card_label(card: PlayerCard) -> str:
 
 def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     pages = max(1, ceil(view.total / PAGE_SIZE))
-    text = f"{title} · {view.total}\n\n{empty}" if not view.cards else f"{title} · {view.total}"
+    if view.cards:
+        text, parse_mode = f"{title} · {view.total}", None
+    else:
+        text, parse_mode = f"<b>{escape(title)}</b>\n\n<i>{escape(empty)}</i>", "HTML"
     rows = [[_button(_card_label(card), f"so:p:{card.character_id.hex}")] for card in view.cards]
     navigation = []
     if view.page > 0:
@@ -84,8 +98,8 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
         navigation.append(_button("→", f"so:{section}:{view.page + 1}"))
     if navigation:
         rows.append(navigation)
-    rows.append(_BACK)
-    return Screen(text, _IMAGE, _keyboard(rows))
+    rows.extend([_BACK, home()])
+    return Screen(text, _IMAGE, _keyboard(rows), parse_mode)
 
 
 SOCIAL_TEXT = (
@@ -141,27 +155,67 @@ def render_links_hub(
     )
     return Screen(text, _IMAGE, keyboard, "HTML")
 
+FRIENDS_TEXT = (
+    "Seus Amigos aparecem aqui, reunidos em um só lugar para que você possa acompanhar seus "
+    "caminhos, conversar e interagir com eles enquanto percorre Asterion. Afinal, algumas "
+    "jornadas são feitas para serem compartilhadas."
+)
+
+
 def render_friends(view: CardPage) -> Screen:
-    return _paged(view, "🤝 Amigos", "Você ainda não tem Amigos. Use Buscar Jogador.", "friends")
+    """Molde 17: Amigos como linhas (emoji da Classe e Nv.), sem botão por amigo."""
+    if not view.cards:
+        return _paged(
+            view,
+            "🤝 Amigos",
+            "Você ainda não tem Amigos em Asterion. Use <b>Buscar Jogador</b> para encontrar "
+            "outros aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas "
+            "jornadas são melhores quando há alguém para percorrê-las ao seu lado.",
+            "friends",
+        )
+    pages = max(1, ceil(view.total / PAGE_SIZE))
+    entries = "\n\n".join(
+        f"{CLASS_EMOJI.get(card.character_class, '👤')} <b>{escape(card.name)}</b>\n"
+        f"📈 <code>Nv. {card.level}</code>"
+        for card in view.cards
+    )
+    text = f"<b>🤝 Amigos</b>\n\n<i>{escape(FRIENDS_TEXT)}</i>\n\n{entries}"
+    navigation = []
+    if view.page > 0:
+        navigation.append(_button("←", f"so:friends:{view.page - 1}"))
+    if view.page + 1 < pages:
+        navigation.append(_button("→", f"so:friends:{view.page + 1}"))
+    rows = [navigation] if navigation else []
+    rows.extend([_BACK, home()])
+    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 def render_recents(view: CardPage) -> Screen:
     return _paged(
         view,
         "🕯️ Recentes",
-        "Quem jogar com você em Grupo, Masmorra, Arena, Duelo ou Troca aparece aqui por 14 dias.",
+        "Aqui ficam os aventureiros com quem seus caminhos se cruzaram recentemente. Quem jogar "
+        "com você em <b>Grupo, Masmorra, Arena, Duelo ou Troca</b> permanecerá nesta lista por "
+        "<b>14 dias</b>, antes que os rastros dessa jornada desapareçam.",
         "recents",
     )
 
 
 def render_blocked(view: CardPage) -> Screen:
-    return _paged(view, "🚫 Bloqueados", "Nenhum personagem bloqueado.", "blocked")
+    return _paged(
+        view,
+        "🚫 Bloqueados",
+        "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
+        "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo.",
+        "blocked",
+    )
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
     """Buscar Jogador: a própria tela vira o pedido de texto, como no Mercado."""
-    body = f"⚠️ {error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
-    return Screen(f"🔎 Buscar Jogador\n\n{body}", _IMAGE, _keyboard([_BACK]))
+    body = f"⚠️ {escape(error)}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
+    text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n{escape(body)}"
+    return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
 
 
 def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:
@@ -192,8 +246,15 @@ def render_requests(view: RequestsView) -> Screen:
             ]
         )
     if not rows:
-        lines.extend(["", "Nenhum pedido pendente."])
-    rows.append(_BACK)
+        return Screen(
+            "<b>📩 Pedidos</b>\n\n<i>Nenhum pedido aguarda sua resposta. Quando outro aventureiro "
+            "decidir cruzar seu caminho e enviar uma solicitação, ela aparecerá aqui para que você "
+            "possa aceitá-la — ou recusá-la.</i>",
+            _IMAGE,
+            _keyboard([_BACK, home()]),
+            "HTML",
+        )
+    rows.extend([_BACK, home()])
     return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
 
 

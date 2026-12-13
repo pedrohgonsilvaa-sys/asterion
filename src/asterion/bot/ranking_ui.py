@@ -17,6 +17,7 @@ from asterion.bot.ui_format import (
     blocks,
     button,
     field,
+    home,
     keyboard,
     mono,
     narrative,
@@ -34,6 +35,19 @@ ROOT_TEXT = (
     "Asterion lembra de quem deixa marca. Aqui ficam os nomes que mais se destacaram: os "
     "que foram mais longe, os que mais venceram e os que enfrentaram o que ninguém mais "
     "ousou encarar. Escolha uma lista e descubra onde o seu nome está."
+)
+# Molde 24: Legado em algarismos romanos (Legado I a V).
+_ROMAN = ("", "I", "II", "III", "IV", "V")
+# Molde 25: listas sem dados ainda; cada uma mostra o texto do molde, em itálico.
+EMPTY_CATEGORIES = {
+    "m": ("🗝️", "Masmorras"),
+    "f": ("👹", "Flagelos"),
+    "a": ("⚔️", "Abates"),
+    "g": ("🏰", "Guildas"),
+}
+EMPTY_CATEGORY_TEXT = (
+    "Nenhum aventureiro ainda chegou até aqui. O ranking permanece vazio, aguardando os "
+    "primeiros feitos que darão nome aos seus lugares."
 )
 # Emoji de "Raça" do menu de criação (🕯️ Raça) e de cada Raça, vindos do mesmo catálogo.
 RACE_EMOJI = "🕯️"
@@ -126,10 +140,15 @@ def render_ranking_root() -> Screen:
         button("🛡️ Classe", "rk:c"),
         button(f"{RACE_EMOJI} Raça", "rk:r"),
         button("🔥 Elo", "rk:e"),
+        button("🗝️ Masmorras", "rk:m"),
+        button("👹 Flagelos", "rk:f"),
+        button("⚔️ Abates", "rk:a"),
+        button("🏰 Guildas", "rk:g"),
     ]
+    # Molde 25: a tela da Classificação só tem 🏠 Menu Principal, sem Retornar.
     return _screen(
         blocks(f"<b>{escape(ROOT_TITLE)}</b>", narrative(ROOT_TEXT)),
-        [*options(buttons), *back_home("menu:back")],
+        [*options(buttons), home()],
     )
 
 
@@ -150,6 +169,18 @@ def render_race_picker() -> Screen:
     return _screen(
         blocks(f"<b>{RACE_EMOJI} Classificação por Raça</b>", narrative(ROOT_TEXT)),
         [*options(buttons), *back_home("rk:root")],
+    )
+
+
+def _roman(value: int) -> str:
+    return _ROMAN[value] if 0 <= value < len(_ROMAN) else str(value)
+
+
+def render_empty_category(key: str) -> Screen:
+    emoji, label = EMPTY_CATEGORIES[key]
+    return _screen(
+        blocks(f"<b>{emoji} Classificação de {label}</b>", narrative(EMPTY_CATEGORY_TEXT)),
+        [*back_home("rk:root")],
     )
 
 
@@ -185,6 +216,8 @@ def render_level_board(
                     row.name,
                     row.guild_tag,
                 ),
+                # Molde 24: a linha do Legado só aparece para quem já tem Legado.
+                *([f"⭐ {mono(f'Legado {_roman(row.legacy_level)}')}"] if row.legacy_level else []),
                 f"📈 {mono(f'Nv. {row.level}')}",
                 f"✨ {mono(f'{number(row.total_xp)} XP')}",
             )

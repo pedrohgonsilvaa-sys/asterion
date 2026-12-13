@@ -161,3 +161,6 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 ### Balanceamento (itens 2 e 4)
 - **D-PEND-11:** Poções de Cura das Regiões 5 e 6 não foram definidas pelo autor. Ficam com o game-designer (o autor pediu para decidir com ele).
 - **D-PEND-12:** `oaths.py:449` (média de nível da Provação) e `professions.py:1569` (divisão de materiais) passam para `ceil` (arredonda sempre para cima), como manda a escala.
+
+### Balanceamento: runas (2026-12-12)
+- **D-PEND-13:** a Runa Desvio (Esquiva) mantém 0,25 p.p. em Rara, Épica e Lendária nos Graus 1 e 3, pela regra Q(Grau) com arredondamento de 0,25 p.p. e mínimo (GDD v1.8.0 §49.8; Escala Nova v1.0.0). Sem número novo.

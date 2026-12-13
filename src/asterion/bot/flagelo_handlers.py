@@ -24,6 +24,8 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from asterion.application.flagelos import NOTICE_TOPIC, FlageloError, FlageloService
 from asterion.application.outbox import OUTBOX_HANDLERS, OutboxRetryLater, PermanentOutboxError
+from asterion.bot.combat_timer import Tick
+from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.creation_handlers import present
 from asterion.bot.flagelo_ui import (
     ACTION_REGISTERED,
@@ -42,12 +44,46 @@ logger = logging.getLogger(__name__)
 DEEP_LINK = "flagelo"
 _ACTIONS = {"atk": ("attack", None), "def": ("defend", None)}
 _ART_SLOTS = {"art1": 1, "art2": 2, "art3": 3}
+# Quando o jogador já agiu (ou espera o próximo turno), a rodada pode fechar antes do prazo
+# dele; relê a cada 2 s, que é o intervalo do job que fecha e abre as rodadas.
+FLAGELO_POLL_SECONDS = 2.0
+
+
+def _combat_timer(service: FlageloService):
+    """Fábrica do vigia silencioso (``combat_timer``) para o combate do Flagelo.
+
+    A rodada abre e fecha sozinha (prazo de 30 s ou todos agiram). Sem este vigia a tela só
+    era redesenhada quando o jogador tocava num botão, e o turno novo não aparecia.
+    """
+
+    def factory(message: Message, activity_id: UUID):
+        actor = message.chat.id
+
+        async def refresh() -> Tick | None:
+            try:
+                view = await service.combat_screen(actor)
+            except FlageloError:
+                return None
+            names = await service.names([item.get("character", "") for item in view.history])
+            wait = FLAGELO_POLL_SECONDS if view.acted or view.waiting else view.seconds_left
+            if wait <= 0:
+                wait = FLAGELO_POLL_SECONDS
+            return Tick(render_combat(view, names), None, float(wait))
+
+        async def expire() -> None:
+            # O job de 2 s resolve a rodada vencida; a próxima leitura já mostra o resultado.
+            return None
+
+        return refresh, expire
+
+    return factory
 
 
 def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     router = Router(name="flagelo")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
+    register_timer("flagelo", _combat_timer(service))
 
     async def show(query: CallbackQuery, screen) -> None:
         await query.answer()
@@ -79,6 +115,19 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             await fail(query, error)
             return
         await show(query, render_hub(view))
+
+    @router.callback_query(F.data.startswith("flg:hub:"))
+    async def hub_page(query: CallbackQuery) -> None:
+        try:
+            page = int((query.data or "").removeprefix("flg:hub:"))
+            view = await service.hub(query.from_user.id)
+        except (FlageloError, ValueError) as error:
+            if isinstance(error, FlageloError):
+                await fail(query, error)
+            else:
+                await query.answer()
+            return
+        await show(query, render_hub(view, page))
 
     @router.callback_query(F.data.startswith("flg:f:"))
     async def flagelo(query: CallbackQuery) -> None:
@@ -149,6 +198,18 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
                     return
             await register(query, kind, int(number), None)
             await combat(query)
+        except FlageloError as error:
+            await fail(query, error)
+        except ValueError:
+            await query.answer(error_text("invalid_action"), show_alert=True)
+
+    @router.callback_query(F.data.startswith("flg:cp:"))
+    async def consumable_page(query: CallbackQuery) -> None:
+        """Páginas da lista de Consumíveis: ``flg:cp:<rodada>:<página>``."""
+        try:
+            _, _, number, page = (query.data or "").split(":")
+            options = await service.consumable_options(query.from_user.id)
+            await show(query, render_consumables(options, int(number), int(page)))
         except FlageloError as error:
             await fail(query, error)
         except ValueError:

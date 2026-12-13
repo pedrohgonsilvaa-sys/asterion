@@ -21,7 +21,6 @@ from asterion.bot.professions_ui import (
     FILTER_ALL,
     change_block_reason,
     craft_block_reason,
-    render_craft_preview,
     render_craft_result,
     render_recipe_detail,
     render_recipe_list,
@@ -433,9 +432,18 @@ def profession_router(
             # O detalhe da Receita fica como está; o motivo vai no pop-up.
             await query.answer(craft_block_reason(exc.code), show_alert=True)
             return
+        if preview is None:
+            await query.answer()
+            return
+        # Molde 11: "🛠️ Criar" produz direto, sem a tela de Preview. A prévia ainda serve de base.
+        try:
+            result = await crafting.commit(query.from_user.id, preview.receipt_id)
+        except CraftingRejected as exc:
+            await query.answer(craft_block_reason(exc.code), show_alert=True)
+            return
         await query.answer()
-        if preview is not None:
-            await show(query, render_craft_preview(preview, active_filter, page))
+        if result is not None:
+            await show(query, render_craft_result(result, active_filter, page))
 
     @router.callback_query(F.data.startswith("craft:cf:"))
     async def craft_commit(query: CallbackQuery):

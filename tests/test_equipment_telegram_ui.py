@@ -320,8 +320,8 @@ def test_equipment_root_blocks_secondary_for_two_handed_weapon():
     )
     screen = render_equipment_root(_root({EquipmentSlot.PRINCIPAL: weapon}, blocked_secondary=True))
     assert "🔴 Lâmina &lt;da Ruptura&gt; +6" in screen.text
-    assert "🤚 <b>Secundária:</b>\n🔒 Bloqueada pela Principal (2H)" in screen.text
-    # O slot bloqueado continua com botão (padrão da tela); o toque mostra o aviso de bloqueio.
+    assert "🤚 <b>Secundária:</b>\n🚫 Vazio" in screen.text
+    # O botão do slot bloqueado continua visível; o aviso aparece ao tocar nele.
     assert any(button.callback_data == "eq:s:s:4" for button in _buttons(screen))
 
 
@@ -346,7 +346,7 @@ def test_equipment_detail_follows_approved_layout():
     screen = render_equipment_detail(EquipmentDetailView(uuid4(), 20, 7, item), context="s")
     assert screen.text.startswith("⚪️ <b>Adaga</b>\n\n<i>Uma lâmina curta e leve.</i>\n\n")
     assert (
-        "🗡️ <b>ATQ</b> · <code>+6</code>\n\n🔷 <b>Runa</b>"
+        "🗡️ <b>ATQ</b> · <code>+6</code>\n\n👁️ <b>Runa</b>"
     ) in screen.text
     assert (
         "✨ <b>Grau</b> · <code>I</code>\n"
@@ -355,7 +355,9 @@ def test_equipment_detail_follows_approved_layout():
         "🎓 <b>Proficiência</b> · <code>Lâminas</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     ) in screen.text
     assert screen.image_key == "character"
-    assert "🔷 <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
+    assert "👁️ <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
+    # A Runa instalada mostra a descrição aprovada, em itálico, logo abaixo.
+    assert "🎯 <code>+2% Precisão</code>\n\n<i>Um olho entalhado que espia por uma fresta" in screen.text  # noqa: E501
     assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+1% Precisão</code>" in screen.text  # noqa: E501
     assert "🌟 <b>Golpe da Ruptura</b> · <code>Passiva</code>\n\n<i>Dano adicional.</i>" in screen.text  # noqa: E501
     assert "+0" not in screen.text
@@ -580,3 +582,15 @@ def test_equipment_detail_shows_description_in_italics_below_the_title():
     own = _item(slot=EquipmentSlot.PRINCIPAL, item_slot="Principal", lore="Texto próprio.")
     own_text = render_equipment_detail(EquipmentDetailView(uuid4(), 10, 3, own), context="i").text
     assert "<i>Texto próprio.</i>" in own_text
+    # Descrição própria aprovada do item (por nome) vence o lore gravado e o texto por forma.
+    named = _item(
+        slot=EquipmentSlot.PRINCIPAL, item_slot="Principal", name="Arma do Caminhante",
+        enhancement=2, lore="Texto antigo.",
+    )  # fmt: skip
+    object.__setattr__(named, "weapon_form_label", "Espada")
+    named_text = render_equipment_detail(
+        EquipmentDetailView(uuid4(), 10, 3, named), context="i"
+    ).text
+    assert "<i>Aço reto e sem ornamento, forjado com Ferro de Fuligem" in named_text
+    assert "Texto antigo." not in named_text
+    assert "Uma lâmina larga" not in named_text

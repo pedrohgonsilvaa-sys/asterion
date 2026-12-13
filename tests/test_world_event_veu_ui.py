@@ -100,10 +100,10 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert screen.image_key == "world_events"
     assert _callbacks(screen) == [
         "wev:cal:0", "wev:cal:1", "wev:cal:2", "wev:cal:3",
-        "wev:cal:4", "wev:cal:5", "wev:cal:6", "wev:hub", "menu:back",
+        "wev:cal:4", "wev:cal:5", "wev:cal:6", "menu:back",
     ]  # fmt: skip
     labels = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
-    assert labels == DAY_KEYBOARD + [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert labels == DAY_KEYBOARD + [["🏠 Menu Principal"]]
     wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
     assert "📆 <b>Quarta</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
@@ -201,7 +201,7 @@ def test_consumable_screen_lists_items_and_returns_without_reentering():
     assert _callbacks(screen) == [
         "veu:c:A:12:consumable.heal", "veu:c:A:12:consumable.warding.iv", "veu:r:A",
     ]
-    assert screen.keyboard.inline_keyboard[0][0].text == "🧪 Poção de Cura × 2"
+    assert screen.keyboard.inline_keyboard[0][0].text == "❤️‍🩹 Poção de Cura × 2"
     assert all(len(cb.encode()) <= 64 for cb in _callbacks(screen))
     empty = ui.render_consumables([], "A", 12)
     assert "não tem Consumíveis" in empty.text and _callbacks(empty) == ["veu:r:A"]

@@ -716,6 +716,7 @@ def resolve_batch(
                 {
                     "kind": "player_dot",
                     "dot": dot.kind,
+                    "stacks": len(dot.snapshots),
                     "character": str(character_id),
                     "amount": shown,
                 }

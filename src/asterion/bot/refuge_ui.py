@@ -58,13 +58,15 @@ REFUGE_TEXT = (
     "pergunta de onde você veio, só se pretende voltar para a estrada."
 )
 BRAZIER_TEXT = (
-    "O fogo permanece aceso entre as pedras antigas, lançando calor sobre o abrigo e "
-    "mantendo este lugar seguro."
+    "O fogo permanece aceso entre as pedras antigas, lançando sua luz sobre o abrigo e "
+    "mantendo as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante. "
+    "O corpo encontra descanso, as feridas podem ser cuidadas e o cansaço, enfim, cede. Mas o "
+    "abrigo é apenas uma pausa — cedo ou tarde, as chamas ficarão para trás e a estrada chamará "
+    "por você outra vez."
 )
 BRAZIER_RECOVERED_TEXT = (
-    "Depois de passar algum tempo ao lado do braseiro, o calor devolve suas forças. A "
-    "vitalidade se recupera e o cansaço diminui, deixando o personagem pronto para "
-    "seguir novamente."
+    "Depois de algum tempo junto às brasas, o calor devolve suas forças. As feridas se fecham "
+    "devagar e o cansaço se desfaz como cinza ao vento. Você está pronto para seguir de novo."
 )
 # Decisão do autor 2026-11-29: título em negrito. Botões levam só o primeiro nome.
 # Decisão do autor 2026-12-02: narração em itálico e fala em texto normal.

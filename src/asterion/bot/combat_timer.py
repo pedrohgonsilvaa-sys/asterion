@@ -47,6 +47,8 @@ _tickets = itertools.count()
 class Tick:
     screen: Screen
     combat: Combat | None
+    # Segundos até a próxima leitura em combates sem ``Combat`` (Flagelo). None = nada a contar.
+    seconds: float | None = None
 
 
 Refresh = Callable[[], Awaitable[Tick | None]]
@@ -170,7 +172,7 @@ class CombatTicker:
             tick = await refresh()
             if tick is None:
                 return
-            left = _seconds(tick.combat)
+            left = tick.seconds if tick.combat is None else _seconds(tick.combat)
             if index == 0 and not redraw_first:
                 # The screen was just presented (it may be a sub-screen of the turn,
                 # such as Consumíveis): redrawing the HUD now would close it.

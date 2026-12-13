@@ -29,7 +29,11 @@ from asterion.bot.character_surfaces_ui import (
     render_bestiary_region,
     render_bestiary_root,
 )
-from asterion.bot.ranking_ui import render_level_board, render_ranking_root
+from asterion.bot.ranking_ui import (
+    render_empty_category,
+    render_level_board,
+    render_ranking_root,
+)
 from asterion.bot.shop_ui import render_orders, render_shop, render_terms
 from asterion.domain.payments import PAID, PATRON
 from asterion.infrastructure.db.models import Character, CharacterNotificationPreference
@@ -143,11 +147,39 @@ def test_bestiary_detail_uses_sections_and_returns_to_the_region():
 # ---- Classificação ---------------------------------------------------------------------
 
 
-def test_ranking_root_shows_only_lists_with_data():
+def test_ranking_root_lists_all_categories_of_molde_25():
     screen = render_ranking_root()
     assert screen.image_key == "menu.classificacao"
     assert screen.text.startswith("<b>🏆 Classificação</b>\n\n<i>Asterion lembra de quem")
-    assert _labels(screen) == [["📈 Nível", "🛡️ Classe"], ["🕯️ Raça", "🔥 Elo"], *HOME]
+    assert _labels(screen) == [
+        ["📈 Nível", "🛡️ Classe"],
+        ["🕯️ Raça", "🔥 Elo"],
+        ["🗝️ Masmorras", "👹 Flagelos"],
+        ["⚔️ Abates", "🏰 Guildas"],
+        ["🏠 Menu Principal"],
+    ]
+
+
+def test_empty_category_shows_molde_text_in_italic():
+    screen = render_empty_category("m")
+    assert screen.text == (
+        "<b>🗝️ Classificação de Masmorras</b>\n\n<i>Nenhum aventureiro ainda chegou até aqui. "
+        "O ranking permanece vazio, aguardando os primeiros feitos que darão nome aos seus "
+        "lugares.</i>"
+    )
+    assert _labels(screen) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+
+
+def test_level_board_shows_legacy_only_when_present():
+    view = LevelBoardView(
+        (LevelBoardRow(1, "Malethra", "tecelao", 60, 32600, None, 1),),
+        0,
+        1,
+        None,
+    )
+    assert "⭐ <code>Legado I</code>\n📈 <code>Nv. 60</code>" in render_level_board(view).text
+    plain = LevelBoardView((LevelBoardRow(2, "Dasto", "vigia", 12, 2371, None),), 0, 1, None)
+    assert "Legado" not in render_level_board(plain).text
 
 
 def test_level_board_uses_one_block_per_adventurer():

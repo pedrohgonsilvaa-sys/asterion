@@ -116,8 +116,12 @@ def test_every_class_shows_the_five_fields_with_code_constants(character_class):
     info = CLASS_RESOURCES[character_class]
     text = plain(render_passives(_view(character_class=character_class)).text)
     assert info.name in text
-    for description in info.descriptions:
-        assert description in text
+    if character_class == "tecelao":
+        # Molde: a Trama usa o texto aprovado, com o bônus e a duração reais da constante.
+        assert "conceder +10% de poder por 2 turnos" in text
+    else:
+        for description in info.descriptions:
+            assert description in text
     for label in ("Bônus", "Duração", "Gera", "Consome"):
         assert f"{label} · " in text
     assert f"Duração · {turns_label(info.duration)}" in text
@@ -188,9 +192,9 @@ def test_errante_screen_shows_target_and_oportunismo_lines():
 
 def test_oraculo_screen_shows_both_omen_texts_on_separate_lines():
     info = CLASS_RESOURCES["oraculo"]
-    assert len(info.descriptions) == 2
+    assert len(info.descriptions) == 3
     text = plain(render_passives(_view(character_class="oraculo")).text)
-    first, second = info.descriptions
+    first, second = info.descriptions[:2]
     assert first in text and second in text
     assert text.index(first) < text.index(second)
     assert "\n" in text[text.index(first) + len(first) : text.index(second)]

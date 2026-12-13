@@ -2,11 +2,26 @@
 
 A descrição da Adaga é a aprovada pelo autor (2026-11-28); as demais vêm dos moldes
 da Fase C1 (2026-12-03). Os Consumíveis terminam dizendo o que fazem.
-Uma descrição própria do item (``lore``)
-sempre tem prioridade sobre estas.
+A descrição própria de cada item
+(``equipment_texts``, por nome) tem prioridade sobre o texto por forma de arma ou por
+posição; depois dela vem o ``lore`` gravado no item.
+Runas, Materiais e Consumíveis aprovados vêm de ``approved_texts``.
 """
 
 from __future__ import annotations
+
+from asterion.domain.approved_texts import CONSUMABLE_TEXTS, MATERIAL_TEXTS, RUNE_TEXTS
+from asterion.domain.equipment_texts import equipment_description
+
+__all__ = [
+    "CONSUMABLE_DESCRIPTIONS",
+    "EQUIPMENT_SLOT_DESCRIPTIONS",
+    "RUNE_DESCRIPTION",
+    "WEAPON_FORM_DESCRIPTIONS",
+    "equipment_description",
+    "material_description",
+    "rune_description",
+]
 
 WEAPON_FORM_DESCRIPTIONS = {
     "Adaga": (
@@ -103,49 +118,28 @@ EQUIPMENT_SLOT_DESCRIPTIONS = {
 
 
 
+# Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
 CONSUMABLE_DESCRIPTIONS = {
-    "healing": (
-        "Um frasco de vidro grosso, selado com cera escura. O líquido é vermelho e "
-        "espesso, cheira a ferro e erva amarga; desce queimando e, por um instante, a "
-        "carne aberta lembra como se fechar. Recupera 22% do seu HP Máximo."
-    ),
-    "purification": (
-        "Uma essência clara que dissolve males que ainda se agarram ao corpo. Limpa o "
-        "organismo de maldições passageiras. Remove 1 efeito negativo de você."
-    ),
-    "antidote": (
-        "Um preparo amargo que combate venenos e queimaduras persistentes. Interrompe o "
-        "mal antes que ele consuma quem o sofre. Remove 1 efeito de dano contínuo (Veneno, "
-        "Sangramento ou Queimadura) de você."
-    ),
-    "vigor": (
-        "Uma infusão forte que devolve fôlego a quem já cansou de caminhar. Renova a "
-        "disposição para a jornada. Recupera 25% do seu Vigor máximo; só pode ser usado "
-        "fora de combate e com o Vigor abaixo da metade."
-    ),
-    "protection": (
-        "Um tônico que endurece o corpo por instantes, formando uma camada de proteção "
-        "contra o próximo golpe. Cria em você uma Barreira de 12% do seu HP Máximo por 2 "
-        "turnos."
-    ),
-    "dispeller": (
-        "Um pó volátil lançado contra o inimigo, capaz de desfazer proteções e "
-        "fortalecimentos que ele sustenta. Remove 1 efeito positivo removível do inimigo; "
-        "se o efeito acumular, ele perde 1 Acúmulo."
-    ),
-    "warding": (
-        "Um amuleto de uso único que guarda o portador contra a primeira influência hostil "
-        "que o alcançar. Por 2 turnos, bloqueia o primeiro efeito negativo removível que "
-        "tentar atingir você; o dano do golpe continua normalmente."
-    ),
+    family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
 }
 
-
-
+# Descrição genérica: só para Runa sem texto próprio.
 RUNE_DESCRIPTION = (
     "Um fragmento gravado com símbolos antigos, feito para ser encaixado em equipamentos. "
     "Sua marca reforça o objeto que a recebe."
 )
+
+
+def rune_description(name: str | None) -> str:
+    """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
+    if name:
+        from asterion.domain.item_names import display_name
+
+        entry = RUNE_TEXTS.get(display_name(name))
+        if entry is not None:
+            return entry[1]
+    return RUNE_DESCRIPTION
+
 
 # Famílias de Material, na ordem em que o prefixo do nome é testado.
 _MATERIAL_FAMILIES: tuple[tuple[str, str], ...] = (
@@ -252,6 +246,8 @@ _MATERIAL_FAMILIES: tuple[tuple[str, str], ...] = (
 
 
 def material_description(key: str) -> str | None:
-    """Descrição por família do Material (``material.<região>.<nome>``)."""
+    """Descrição do Material: a própria (aprovada) primeiro, depois a da família."""
+    if (entry := MATERIAL_TEXTS.get(key)) is not None:
+        return entry[2]
     stem = key.rsplit(".", 1)[-1]
     return next((text for prefix, text in _MATERIAL_FAMILIES if stem.startswith(prefix)), None)

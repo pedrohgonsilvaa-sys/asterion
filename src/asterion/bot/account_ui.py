@@ -15,7 +15,7 @@ from asterion.application.account import (
     RenameInputView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS
+from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS, PAGE_INTRO
 from asterion.bot.ui_format import back_home, field, number
 
 
@@ -137,6 +137,12 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
     total = len(pages)
     page = min(max(page, 1), total)
     parts = [f"{emoji} <b>{escape(title)}</b>"]
+    intro = PAGE_INTRO.get(key)
+    if intro:
+        # Molde do Tutorial: descrição, depois a paginação, depois um tópico por página.
+        parts.append(f"<i>{escape(intro)}</i>")
+        if total > 1:
+            parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
     for subtitle, text in pages[page - 1]:
         if subtitle:
             parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
@@ -144,7 +150,8 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
             parts.append(f"<i>{escape(text)}</i>")
     rows: list[list[InlineKeyboardButton]] = []
     if total > 1:
-        parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
+        if not intro:
+            parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
         nav = []
         if page > 1:
             nav.append(_button("◀️ Anterior", f"help:{key}:{page - 1}"))

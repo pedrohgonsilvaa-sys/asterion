@@ -491,6 +491,10 @@ def _consumable_summary(item_id: str) -> str:
     }.get(item.family, "")
 
 
+# Resumo de uma linha por Consumível (o Flagelo usa o mesmo texto do Desbravar).
+consumable_summary = _consumable_summary
+
+
 def _numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
     return [[button] for button in buttons]
 
@@ -1174,7 +1178,8 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     if family == ConsumableFamily.DISPELLER:
         removed = _removed_effect_summary(event)
         return (
-            f"🧪 <b>{actor_name}</b> usa <b>{item_name}</b> em <b>{target_name}</b>.\n"
+            f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b> "
+            f"em <b>{target_name}</b>.\n"
             f"✨ <b>{_effect_label(state, event.effect_id, target_id=event.target)}</b> · {removed}"
         )
     if family == ConsumableFamily.ANTIDOTE:

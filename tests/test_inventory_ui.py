@@ -28,7 +28,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
             entries=(consumable_inventory_entry(item_id, 4),),
         )
     )
-    assert "🧪 <b>Preparado de Proteção Enredada</b>" in screen.text
+    assert "🥛 <b>Preparado de Proteção Enredada</b>" in screen.text
     assert "✨ <b>Grau</b> · <code>II</code>" in screen.text
     assert "<i>" in screen.text
     assert "🧪 <b>Tipo</b> · <code>Consumível · Proteção</code>" in screen.text
@@ -88,7 +88,7 @@ def test_vigor_detail_only_exposes_use_when_backend_marks_it_available():
             vigor_usable=True,
         )
     )
-    assert "🧪 <b>Poção de Vigor</b>" in usable.text
+    assert "🥤 <b>Poção de Vigor</b>" in usable.text
     assert "<code>Consumível · Vigor</code>" in usable.text
     assert "⚡ <b>Vigor</b> · <code>+25%</code>" in usable.text
     assert "🌙 <b>Uso</b> · <code>Fora de Combate</code>" in usable.text
@@ -365,7 +365,9 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "inventory_category", uuid4(), used_slots=8, category="all", entries=entries
     )
     screen = render_inventory(view)
-    assert screen.text.startswith("<b>💼 Inventário</b>\n\n<i>Tudo o que você carrega pela estrada")
+    assert screen.text.startswith(
+        "<b>💼 Inventário</b>\n\n<i>Tudo o que você leva pela estrada ocupa um espaço"
+    )
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text

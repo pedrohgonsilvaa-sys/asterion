@@ -20,10 +20,10 @@ from asterion.bot.ui_format import (
 from asterion.domain.consumables import grade_label
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
-    RUNE_DESCRIPTION,
     material_description,
+    rune_description,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -201,8 +201,10 @@ def page_buttons(page: int, pages: int, prefix: str) -> list[list[InlineKeyboard
 # UI aprovada (Inventário, Entregas Pendentes e Armazém).
 INVENTORY_TITLE = "💼 Inventário"
 INVENTORY_TEXT = (
-    "Tudo o que você carrega pela estrada: o aço, os frascos, as lascas de coisas mortas. "
-    "A bolsa tem fundo, mas não é infinita, e cada espaço ocupado é uma escolha."
+    "Tudo o que você leva pela estrada ocupa um espaço: o aço que pode salvá-lo, os frascos "
+    "que podem mantê-lo de pé, as lascas de coisas mortas que talvez ainda tenham alguma "
+    "utilidade. A bolsa tem um fundo, e cada espaço ocupado é uma escolha — entre o que você "
+    "precisa agora e aquilo que pode fazer falta quando a estrada cobrar seu preço."
 )
 # Filtro vazio: um aviso só, sem negrito (molde C1 §3).
 EMPTY_FILTER_WARNINGS = {
@@ -288,18 +290,9 @@ def inventory_item_buttons(
     ]
 
 
-# Descrições de Material definidas pela Fonte; sem descrição, a linha não aparece.
-MATERIAL_DESCRIPTIONS = {
-    "material.tdo.residuo_ocaso": (
-        "Um resíduo condensado das forças que atravessam as regiões de Asterion."
-    ),
-    # Especificação visual 2026-11-28 (Detalhes — Couro Escoriado).
-    "material.tdo.couro_escoriado": (
-        "Um couro áspero e marcado por cortes, arrancado de criaturas que percorrem as "
-        "terras cobertas pela fuligem. Apesar da aparência ressecada, ainda conserva "
-        "resistência suficiente para ser aproveitado em trabalhos de couro."
-    ),
-}
+# Descrições de Material fora da lista aprovada (``approved_texts``); sem descrição, a linha
+# não aparece. A lista aprovada já cobre todos os Materiais atuais.
+MATERIAL_DESCRIPTIONS: dict[str, str] = {}
 # Marca no callback de Guardar aberto pelo detalhe do item: Cancelar e Retornar da
 # confirmação voltam ao detalhe (decisão do autor 2026-11-28).
 FROM_ITEM_DETAIL = "i"
@@ -364,7 +357,7 @@ def render_item_list(
 def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     """Detalhe do Material (§6): Grau, Quantidade, Tipo e Vínculo; ação Guardar."""
     icon = material_emoji(entry.title, MATERIAL_META.get(entry.key, ("🧱", ""))[0])
-    description = MATERIAL_DESCRIPTIONS.get(entry.key) or material_description(entry.key)
+    description = material_description(entry.key) or MATERIAL_DESCRIPTIONS.get(entry.key)
     grade = material_grade(entry)
     amounts = [
         *([_field("✨", "Grau", grade)] if grade else []),
@@ -484,8 +477,8 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
     rows = back_home(INVENTORY_BACK)
     return Screen(
         _blocks(
-            f"🔷 <b>{escape(entry.title)}</b>",
-            f"<i>{escape(RUNE_DESCRIPTION)}</i>",
+            f"{rune_emoji(entry.title)} <b>{escape(entry.title)}</b>",
+            f"<i>{escape(rune_description(entry.title))}</i>",
             "\n".join(fields),
         ),
         CHARACTER_SKIN,

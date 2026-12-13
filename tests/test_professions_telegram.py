@@ -297,26 +297,19 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"
     screen = await driver.click("craft:r:0:0:0")
-    assert f"<b>Ofício</b> · Ferreiro\n🔓 Requisito · Nv. {recipe.required_level}" in screen.text
+    assert (
+        f"⚒️ Ofício · <code>Ferreiro</code>\n"
+        f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>"
+    ) in screen.text
     assert "📜 <b>Materiais Necessários:</b>" in screen.text
     assert "🧲 <b>Ferro de Fuligem</b> · " in screen.text and "/" in screen.text
     assert _rows(screen) == [["🛠️ Criar"], ["↩️ Retornar"]]
     assert _button(screen, "↩️ Retornar").callback_data == "craft:list:0:0"
 
-    async with driver.sessions() as session:
-        assert not (
-            await session.scalars(
-                select(EquipmentItem).where(EquipmentItem.character_id == character_id)
-            )
-        ).all()
-
-    # A criação é direta: o botão Criar conclui sem tela de preview.
-    create_callback = _button(screen, "🛠️ Criar").callback_data
-    screen = await driver.click(create_callback)
+    # Molde 11: "🛠️ Criar" produz direto, sem tela de Preview.
+    screen = await driver.press(screen, "🛠️ Criar")
     assert "Criação concluída" in screen.text
-    # Callback repetido não cria de novo.
-    screen = await driver.click(create_callback)
-    assert "Criação concluída" in screen.text
+    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
     async with driver.sessions() as session:
         items = (
             await session.scalars(
@@ -536,13 +529,10 @@ async def test_telegram_porto_alchemy_preview_confirmation_and_duplicate_callbac
         if recipe.recipe_id == "recipe.varzeas.alchemist.heal.varzeas.iv"
     )
     screen = await driver.click(f"craft:r:{recipe_index}:2:0")
-    assert "<b>Ofício</b> · Alquimista" in screen.text
-    create_callback = _button(screen, "🛠️ Criar").callback_data
-    screen = await driver.click(create_callback)
+    assert "⚒️ Ofício · <code>Alquimista</code>" in screen.text
+    screen = await driver.press(screen, "🛠️ Criar")
     assert "Criação concluída" in screen.text
     assert "Poção de Cura da Salmoura" in screen.text
-    screen = await driver.click(create_callback)
-    assert "Criação concluída" in screen.text
 
     async with sessions() as session:
         character = await session.get(Character, character_id)

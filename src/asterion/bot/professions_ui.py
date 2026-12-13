@@ -17,7 +17,13 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.recipe_texts import RECIPE_TEXTS
+from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.item_descriptions import (
+    CONSUMABLE_DESCRIPTIONS,
+    equipment_description,
+    rune_description,
+)
 from asterion.domain.item_names import material_emoji
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
@@ -149,9 +155,11 @@ def render_recipe_list(
     lines = [
         "📚 Receitas",
         "",
-        "Consulte as Receitas que você descobriu, veja os materiais exigidos e produza os itens "
-        "que seus Ofícios permitem fabricar. "
-        "Use o filtro para consultar cada Ofício separadamente.",
+        "<i>Consulte as Receitas que você descobriu, examine os materiais e recursos necessários "
+        "e escolha o que deseja fabricar. Reúna os componentes exigidos e, quando tiver tudo em "
+        "mãos, utilize seus Ofícios para transformar esses recursos em novos itens. Quanto mais "
+        "Receitas você descobrir e dominar, maiores serão as possibilidades de criação à sua "
+        "disposição.</i>",
         "",
         f"🔎 Filtro · {filter_label(active_filter)}",
         f"📄 Página · {page + 1}/{pages}",
@@ -195,6 +203,21 @@ def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[st
     ]
 
 
+def _own_description(recipe: RecipeDefinition) -> str | None:
+    """Descrição própria do produto da Receita (a mesma da Mochila), quando aprovada."""
+    if own := equipment_description(recipe.output_name or recipe.name, recipe.output_id):
+        return own
+    if own := equipment_description(recipe.name):
+        return own
+    if recipe.output_kind == "rune" and recipe.name in RUNE_EMOJI_BY_NAME:
+        return rune_description(recipe.name)
+    if recipe.output_kind == "consumable":
+        definition = consumable_definition(recipe.output_id or "")
+        if definition is not None:
+            return CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+    return None
+
+
 def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Screen:
     """Molde de Receita (v4): título com emoji de raridade, atributos e Materiais."""
     recipe = view.recipe
@@ -202,14 +225,15 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     recipe_index = RECIPE_DEFINITIONS.index(recipe)
     title_icon = rarity_emoji(recipe.rarity) if recipe.rarity else recipe_icon(recipe)
     description, tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
+    description = _own_description(recipe) or description
     attributes: list[str] = []
     if tipo:
         attributes.append(f"🧩 <b>Tipo</b> · <code>{escape(tipo)}</code>")
     if recipe.rarity:
         emoji = rarity_emoji(recipe.rarity)
-        attributes.append(f"{emoji} <b>Raridade</b> · {escape(recipe.rarity)}")
-    attributes.append(f"⚒️ <b>Ofício</b> · {escape(profession.name)}")
-    attributes.append(f"🔓 Requisito · Nv. {recipe.required_level}")
+        attributes.append(f"{emoji} Raridade · <code>{escape(recipe.rarity)}</code>")
+    attributes.append(f"⚒️ Ofício · <code>{escape(profession.name)}</code>")
+    attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
     lines = [
         f"<b>{title_icon} {escape(recipe.name)}</b>",
         "",

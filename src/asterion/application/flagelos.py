@@ -187,6 +187,42 @@ async def _configuration_snapshot(session, character: Character) -> dict:
     }
 
 
+def _rebase_to_definition(event: FlageloEvent) -> bool:
+    """Alinha o Flagelo vivo aos números vigentes do domínio (HP, ATQ, DEF e AGI base).
+
+    Um Flagelo grava os números do momento em que nasceu e os mantinha até morrer; por isso
+    a luta em curso ignorava o balanceamento novo (HP da tela acima da meta). Mantém a
+    fração de HP atual e o escalonamento já ganho por abandono.
+    """
+    definition = fl.FLAGELOS_BY_ID[event.flagelo_id].flagelo
+    current = (event.base_hp, event.base_atq, event.base_def, event.base_agi)
+    target = (definition.hp, definition.attack, definition.defense, definition.agility)
+    if current == target:
+        return False
+    old_max = event.max_hp or 1
+    event.base_hp, event.base_atq, event.base_def, event.base_agi = target
+    event.max_hp = fl.effective_max_hp(event.base_hp, event.hp_scaling_bonus)
+    event.attack = fl.effective_attack(event.base_atq, event.atq_scaling_bonus)
+    event.hp_current = min(event.max_hp, event.hp_current * event.max_hp // old_max)
+    return True
+
+
+def _art_name(character: Character, art_id: str) -> str:
+    """Nome da Arte equipada, pelo mesmo catálogo das Artes de Classe (como no Véu)."""
+    from asterion.domain.arts import active_art_definition
+    from asterion.domain.class_trials import class_player_actions
+
+    definition = active_art_definition(art_id)
+    path = definition.path_id if definition is not None else character.selected_path
+    try:
+        action = class_player_actions(character.character_class, (art_id,), path).get(art_id)
+    except ValueError:
+        action = None
+    if action is not None:
+        return action.name
+    return art_id.rsplit(".", 1)[-1].replace("_", " ").title()
+
+
 def _boss_snapshot(event: FlageloEvent) -> dict:
     return {
         "max_hp": event.max_hp,
@@ -274,7 +310,7 @@ class CombatScreen:
     self_name: str
     self_hp: int
     self_max_hp: int
-    art_slots: tuple[int, ...]
+    art_slots: tuple[tuple[int, str], ...]  # (slot, nome da Arte equipada)
     acted: bool
     waiting: bool
     telegraph: str | None
@@ -283,6 +319,9 @@ class CombatScreen:
     # Escala atual (passos de 15 min sem combatente) e métricas do próprio personagem.
     scaling_steps: int = 0
     metrics: fl.ParticipationMetrics | None = None
+    # Classe do personagem (emoji no nome) e se a narração ainda cabe (só no primeiro turno).
+    self_class: str = ""
+    first_turn: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1698,6 +1737,8 @@ class FlageloService:
             event = await self.active_event(session, lock=True)
             if event is None:
                 return 0
+            if _rebase_to_definition(event):
+                event.version += 1
             count = await self._combatants(session, event.id)
             if count > 0:
                 if event.last_zero_combat_at is not None:
@@ -1758,7 +1799,7 @@ class FlageloService:
                 telegraph = fl.action(event.flagelo_id, open_round.decision["action_key"]).label
             arts = await load_active_art_configuration(session, character, lock_rows=False)
             slots = tuple(
-                int(entry["slot"])
+                (int(entry["slot"]), _art_name(character, str(entry.get("art_id", ""))))
                 for entry in arts.to_data().get("active_arts", ())
                 if isinstance(entry, dict) and entry.get("slot")
             )
@@ -1782,6 +1823,8 @@ class FlageloService:
                 participant.participation_points,
                 event.abandonment_steps,
                 _metrics(participant),
+                self_class=character.character_class,
+                first_turn=number <= participant.acts_from_round,
             )
 
     async def art_target_mode(self, actor: int, slot: int) -> str | None:

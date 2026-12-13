@@ -27,6 +27,7 @@ from asterion.bot.ui_format import (
     pairs,
     roman,
 )
+from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.equipment import EquipmentSlot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
@@ -36,8 +37,10 @@ from asterion.domain.equipment_modifications import (
 from asterion.domain.item_descriptions import (
     EQUIPMENT_SLOT_DESCRIPTIONS,
     WEAPON_FORM_DESCRIPTIONS,
+    equipment_description,
+    rune_description,
 )
-from asterion.domain.item_names import display_name
+from asterion.domain.item_names import display_name, rune_emoji
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -141,7 +144,8 @@ def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocke
     """``✋ **Principal:**`` e, na linha de baixo, a peça (ou Vazio/Bloqueada)."""
     head = f"{emoji} <b>{escape(label)}:</b>"
     if blocked:
-        return f"{head}\n{BLOCKED_SLOT_TEXT}"
+        # O aviso de bloqueio aparece só ao clicar no botão (molde 2), não dentro do bloco.
+        return f"{head}\n🚫 Vazio"
     if item is None:
         return f"{head}\n🚫 Vazio"
     favorite = "⭐" if item.favorite else ""
@@ -219,7 +223,11 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     rarity = _rarity_label(item.rarity)
     # Molde C1: o emoji do título é o da raridade, o mesmo da lista de Equipamentos.
     parts = [f"{rarity_emoji(item.rarity)} <b>{escape(_item_name(item))}</b>"]
-    if description := item.lore or _default_description(item):
+    if description := (
+        equipment_description(item.name, item.template_id)
+        or item.lore
+        or _default_description(item)
+    ):
         parts.append(f"<i>{escape(description)}</i>")
     # Molde C1: atributos | Runa e Encantamento | Grau, Raridade, Quantidade,
     # Empunhadura, Proficiência e Vínculo num bloco só.
@@ -235,7 +243,11 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         name = display_name(
             str(rune.get("name") or RUNE_FAMILIES.get(family, (None, family or "Runa"))[1])
         )
-        parts.append(_component_lines("🔷", "Runa", name, attribute, rune.get("potency")))
+        parts.append(
+            _component_lines(rune_emoji(name), "Runa", name, attribute, rune.get("potency"))
+        )
+        if name in RUNE_EMOJI_BY_NAME:
+            parts.append(f"<i>{escape(rune_description(name))}</i>")
     if item.enchantment:
         enchantment = item.enchantment
         family = str(enchantment.get("family") or "")

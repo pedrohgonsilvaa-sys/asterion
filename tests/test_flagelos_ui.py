@@ -40,14 +40,18 @@ def _bars(points=(420, 310, 271, 412, 198, 337), active=None):
 
 
 def test_hub_shows_the_six_bars_absolute_and_percent():
-    """Fase C3 §21: descrição, uma barra e um botão por Flagelo, sem o bloco do ativo."""
-    screen = render_hub(HubView(_bars(), None, None))
+    """Molde 27: 3 barras por página (2 páginas), com Página antes da lista."""
+    first = render_hub(HubView(_bars(), None, None), 0)
+    second = render_hub(HubView(_bars(), None, None), 1)
+    assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
+    assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
     for line in (
         "🔥 <b>Varkhenn</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>",
         "🕸️ <b>Nharvek</b> · <code>310/500</code>",
-        "🪞 <b>Vaelith</b> · <code>337/500</code>",
     ):
-        assert line in screen.text
+        assert line in first.text
+    assert "🪞 <b>Vaelith</b> · <code>337/500</code>" in second.text
+    screen = first
     assert screen.text.startswith(
         "🔥 <b>Despertar dos Flagelos</b>\n\n<i>Os Flagelos dormem sob as Regiões"
     )
@@ -55,8 +59,9 @@ def test_hub_shows_the_six_bars_absolute_and_percent():
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert labels[0] == "🔥 Varkhenn, o Flagelo das Cinzas"
     assert labels[-2:] == ["↩️ Retornar", "🏠 Menu Principal"]
-    assert _callbacks(screen)[:6] == [f"flg:f:{region.region_id}" for region in fl.REGIONS]
-    assert _callbacks(screen)[6:] == ["wev:hub", "menu:back"]
+    assert _callbacks(screen)[:3] == [f"flg:f:{region.region_id}" for region in fl.REGIONS[:3]]
+    assert _callbacks(second)[:3] == [f"flg:f:{region.region_id}" for region in fl.REGIONS[3:6]]
+    assert _callbacks(screen)[3:] == ["flg:hub:1", "wev:hub", "menu:back"]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
 
 
@@ -121,18 +126,34 @@ def test_each_flagelo_has_its_own_emoji_and_opening_narration():
         "korvann": "🗿",
         "vaelith": "🪞",
     }
-    hub = render_hub(HubView(_bars(), None, None))
-    labels = [b.text for row in hub.keyboard.inline_keyboard for b in row]
+    pages = [render_hub(HubView(_bars(), None, None), page) for page in (0, 1)]
+    labels = [b.text for hub in pages for row in hub.keyboard.inline_keyboard for b in row]
+    text = "\n".join(hub.text for hub in pages)
     for region in fl.REGIONS:
         flagelo = region.flagelo
         emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
         assert f"{emoji} {flagelo.name}" in labels
-        assert f"{emoji} <b>{flagelo.short_name}</b>" in hub.text
+        assert f"{emoji} <b>{flagelo.short_name}</b>" in text
         screen = render_flagelo(HubView(_bars(), None, None), region.region_id)
         assert screen.text.startswith(f"{emoji} <b>{flagelo.name}</b>")
         combat = render_combat(
             CombatScreen(
-                uuid4(), flagelo.name, 1, 8, 1, 2, "Ana", 1, 2, (), False, False, None, (), 0
+                uuid4(),
+                flagelo.name,
+                1,
+                8,
+                1,
+                2,
+                "Ana",
+                1,
+                2,
+                (),
+                False,
+                False,
+                None,
+                (),
+                0,
+                first_turn=True,
             )
         )
         narration = COMBAT_NARRATIONS[flagelo.flagelo_id]
@@ -153,7 +174,7 @@ def test_combat_screen_actions_and_telegraph():
         "Ana",
         400,
         500,
-        (1, 2),
+        ((1, "Impacto Resoluto"), (2, "Golpe de Guarda")),
         False,
         False,
         "Última Fagulha",
@@ -162,6 +183,7 @@ def test_combat_screen_actions_and_telegraph():
             {"kind": "player_damaged", "character": "c1", "amount": 96},
         ),
         1,
+        first_turn=True,
     )
     screen = render_combat(view, {"c1": "Lyra"})
     assert screen.text.startswith("🔥 <i>Varkhenn se ergue da cinza")
@@ -178,14 +200,13 @@ def test_combat_screen_actions_and_telegraph():
         "flg:a:art1:7",
         "flg:a:art2:7",
         "flg:a:con:7",
-        "flg:fight",
         "flg:leave",
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
         CombatScreen(uuid4(), "x", 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
-    assert _callbacks(acted) == ["flg:fight", "flg:leave"]
+    assert _callbacks(acted) == ["flg:leave"]
 
 
 def test_notice_texts_follow_the_specification():

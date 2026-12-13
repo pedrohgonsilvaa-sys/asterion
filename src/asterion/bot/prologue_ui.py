@@ -534,14 +534,9 @@ def render_prologue_outcome(view) -> Screen:
 
 
 BRAZIER_NARRATIONS = (
-    "O fogo permanece aceso entre as pedras. O calor atravessa o corpo, enquanto a estrada "
-    "permanece à frente, pronta para ser seguida. Os dedos voltam a sentir o próprio toque.",
-    "Você se aproxima das chamas e sente o frio da cinza se afastar do corpo. O braseiro crepita "
-    "baixo, como se estivesse ali à sua espera, e a estrada aguarda o próximo passo. Por um "
-    "instante, o cansaço parece menor.",
-    "Um braseiro de ferro, quase apagado, ainda guarda brasas vivas. Você se senta ao lado dele, "
-    "e por um instante o mundo parece menos hostil. Ao redor, a névoa recua um pouco, como se "
-    "também precisasse de descanso.",
+    "Um braseiro de ferro, quase apagado, guarda brasas vivas à beira da estrada. A cinza ao "
+    "redor ainda está morna, como se alguém tivesse acabado de sair. Junto dele, o mundo parece "
+    "menos hostil por um instante.",
 )
 
 
