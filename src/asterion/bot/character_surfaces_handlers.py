@@ -34,7 +34,6 @@ from asterion.bot.character_surfaces_ui import (
     render_codex_region,
     render_codex_root,
     render_history,
-    render_history_copy,
     render_profile,
 )
 from asterion.bot.character_ui import render_character
@@ -226,8 +225,8 @@ def character_surfaces_router(
             await query.answer("Personagem indisponível.", show_alert=True)
             return
         if social is None or community_chat_id is None:
-            await query.answer()
-            await present(query.message, render_history_copy(view), images, edit=True)
+            # Molde 29: sem tela intermediária com texto para copiar; só avisa.
+            await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
             return
         try:
             relato = await social.share_story(actor, daily=True)

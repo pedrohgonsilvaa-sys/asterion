@@ -17,7 +17,7 @@ from asterion.bot.action_history import action_line
 from asterion.bot.character_surfaces_ui import CLASS_NAMES
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, mono
+from asterion.bot.ui_format import back_home, home, mono
 from asterion.domain import world_event_veu as ev
 from asterion.domain.arena import ARENA_TIMEZONE, ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
@@ -248,7 +248,8 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
     return Screen(
         "\n\n".join(sections),
         IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("wev:hub")]),
+        # Molde 22: o Calendário não tem ↩️ Retornar, só 🏠 Menu Principal.
+        InlineKeyboardMarkup(inline_keyboard=[*day_rows, home()]),
         "HTML",
     )
 
