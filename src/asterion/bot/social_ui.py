@@ -89,7 +89,8 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     if view.cards:
         text, parse_mode = f"{title} · {view.total}", None
     else:
-        text, parse_mode = f"<b>{escape(title)}</b>\n\n<i>{escape(empty)}</i>", "HTML"
+        # ``empty`` já vem em HTML (pode ter <b>); quem chama escapa o que for texto puro.
+        text, parse_mode = f"<b>{escape(title)}</b>\n\n<i>{empty}</i>", "HTML"
     rows = [[_button(_card_label(card), f"so:p:{card.character_id.hex}")] for card in view.cards]
     navigation = []
     if view.page > 0:

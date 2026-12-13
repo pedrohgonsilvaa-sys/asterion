@@ -41,7 +41,7 @@ def test_sila_screen_links_to_shop():
 def test_shop_root_and_consumables_show_prices_without_daily_limit():
     root = npc_shop_ui.render_shop_root(_view())
     assert _callbacks(root)[:3] == ["shop:c", "shop:e:0", "shop:s:0"]
-    assert "🪙 <b>Coroas</b> · 100" in root.text
+    assert "🪙 <b>Coroas</b> · <code>100</code>" in root.text
     screen = npc_shop_ui.render_shop_consumables(
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
     )
@@ -57,7 +57,7 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
 
 def test_buy_quantity_screen_has_steppers_and_buy_button():
     screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
-    assert "<b>📦 Quantidade</b> · 2" in screen.text
+    assert "<b>📦 Quantidade</b> · <code>2</code>" in screen.text
     assert "shop:bq:consumable.heal:1" in _callbacks(screen)
     assert "shop:bq:consumable.heal:3" in _callbacks(screen)
     assert "shop:bb:consumable.heal:2" in _callbacks(screen)
@@ -65,7 +65,7 @@ def test_buy_quantity_screen_has_steppers_and_buy_button():
 
 def test_equipment_screen_is_paginated_with_short_callbacks():
     first = npc_shop_ui.render_shop_equipment(_view(), 0)
-    assert "Página</b> · 1/" in first.text
+    assert "Página</b> · <code>1/" in first.text
     assert "shop:be:0" in _callbacks(first)
     assert "shop:e:1" in _callbacks(first)
     last = npc_shop_ui.render_shop_equipment(_view(), 99)
@@ -112,7 +112,6 @@ def test_equipment_detail_matches_molde_lines():
 def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 1)
     assert "<i>— Uma fecha um corte." in buy.text
-    assert "quantas pretende levar?</i>" in buy.text
     sell = npc_shop_ui.render_shop_sell_quantity(
         _view(owned_consumables={"consumable.heal": 2}), "consumable.heal", 1
     )

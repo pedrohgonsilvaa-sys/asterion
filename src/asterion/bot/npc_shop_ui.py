@@ -29,10 +29,14 @@ from asterion.bot.item_lines import contribution_from_payload, rarity_emoji, sta
 from asterion.bot.npc_shop_texts import SHOP_FLAVOR
 from asterion.bot.ui_format import (
     back,
+    blocks,
     button,
     column,
+    field,
     home,
     keyboard,
+    mono,
+    narrative,
     number,
     page_bounds,
     page_nav,
@@ -109,6 +113,11 @@ HEALING_BUY_LINE = (
     "Uma fecha um corte. Algumas mantêm você de pé quando suas pernas já deveriam ter cedido. "
     "Mas a estrada é longa, viajante… então me diga: quantas pretende levar?"
 )
+CONSUMABLES_INTRO = (
+    "Frascos, preparados e antídotos para quando a estrada cobrar seu preço. Remédios para "
+    "fechar feridas, neutralizar venenos e devolver forças ao corpo — porque, em Asterion, "
+    "sobreviver ao que deveria ter matado você é apenas mais uma parte da jornada."
+)
 HEALING_SELL_FLAVOR = (
     "Sila reúne as poções diante de você, confere a quantidade e separa as moedas sobre o "
     "balcão antes de lhe fazer a pergunta."
@@ -128,7 +137,7 @@ def _lines(*parts: str | None) -> str:
 
 
 def crowns_line(view: ShopView) -> str:
-    return f"🪙 <b>Coroas</b> · {number(view.crowns)}"
+    return f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}"
 
 
 def _notice(notice: str | None) -> str | None:
@@ -136,7 +145,7 @@ def _notice(notice: str | None) -> str | None:
 
 
 def _page_line(page: int, pages: int) -> str:
-    return f"📄 <b>Página</b> · {page + 1}/{pages}"
+    return field("📄", "Página", f"{page + 1}/{pages}")
 
 
 def _shop_screen(text: str, *rows, back_to: str = CB_SHOP) -> Screen:
@@ -169,11 +178,11 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
     """Balcão de Sila: título, Coroas e as três entradas."""
     if view.at_shop:
         intro = f"<i>{escape(SHOP_INTRO)}</i>"
-        tagline = f"— <i>{escape(SHOP_TAGLINE)}</i>"
+        tagline = f"<i>— {escape(SHOP_TAGLINE)}</i>"
     else:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
-    text = _lines("🧪 <b>Loja</b>", intro, tagline, crowns_line(view), _notice(notice))
+    text = blocks("🧪 <b>Loja</b>", intro, tagline, crowns_line(view), _notice(notice))
     rows = column(
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0"),
@@ -184,20 +193,24 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
 
 def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen:
     entries = shop_consumables(SHOP_REGION)
-    lines = []
+    items = []
     buttons = []
     for entry in entries:
         emoji = _emoji(entry.family)
         in_stock = view.stock.get(entry.consumable_id, 0)
-        lines.append(f"{emoji} {escape(entry.name)} · ×{in_stock}")
-        lines.append(f"🪙 Valor · {number(entry.price)} Coroas (un.)")
+        # Molde 14: nome e Valor sem negrito, cada item em seu bloco.
+        items.append(
+            f"{emoji} {escape(entry.name)} · ×{in_stock}\n"
+            f"🪙 Valor · {mono(f'{number(entry.price)} Coroas (un.)')}"
+        )
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
-    text = _lines(
+    text = blocks(
         "🧴 <b>Consumíveis</b>",
-        crowns_line(view),
+        narrative(CONSUMABLES_INTRO),
         _page_line(0, pages),
-        *lines,
+        crowns_line(view),
+        "\n\n".join(items) or None,
         _notice(notice),
     )
     return _shop_screen(text, *column(*buttons))
@@ -213,22 +226,16 @@ def render_shop_buy_quantity(
     quantity = _clamp(quantity, 1, STACK_LIMIT)
     healing = entry.family is ConsumableFamily.HEALING
     flavor = HEALING_BUY_FLAVOR if healing else SHOP_FLAVOR.get(entry.name)
-    narrative = (
-        f"<i>{escape(flavor)}</i>" if flavor else None,
+    # Molde 15: descrição e fala de Sila em itálico, depois Possui, Quantidade/Preço e Total.
+    text = blocks(
+        f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+        narrative(flavor) if flavor else None,
         f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
-    )
-    text = "\n\n".join(
-        part
-        for part in (
-            f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
-            *(line for line in narrative if line),
-            f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
-            f"<b>📦 Quantidade</b> · {quantity}\n"
-            f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
-            f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-            _notice(notice),
-        )
-        if part
+        f"<b>🪙 Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
+        f"<b>📦 Quantidade</b> · {mono(str(quantity))}\n"
+        f"<b>🏷️ Preço</b> · {mono(f'{number(entry.price)} Coroas (un.)')}",
+        f"<b>🪙 Total</b> · {mono(f'{number(entry.price * quantity)} Coroas')}",
+        _notice(notice),
     )
     cid = consumable_id
     minus = button("➖", f"shop:bq:{cid}:{max(1, quantity - 1)}")
@@ -245,17 +252,20 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
     lines = []
     buttons = []
     for offset, entry in enumerate(chunk):
-        lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
-        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
+        # Molde 10: nome em negrito e Valor em linha própria, um bloco por item.
+        lines.append(
+            f"<b>{rarity} {escape(entry.display_name)}</b>\n"
+            f"<b>🪙 Valor</b> · {mono(f'{number(entry.price)} Coroas')}"
+        )
         buttons.append(
             button(f"{rarity} {entry.display_name}", f"shop:be:{start + offset}")
         )
-    text = _lines(
+    text = blocks(
         "⚔️ <b>Equipamentos</b>",
         f"<i>{escape(EQUIPMENT_INTRO)}</i>",
-        crowns_line(view),
         _page_line(page, pages),
-        *lines,
+        crowns_line(view),
+        "\n\n".join(lines) or None,
         _notice(notice),
     )
     nav = page_nav(page, pages, lambda n: f"shop:e:{n}")

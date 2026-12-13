@@ -1690,9 +1690,7 @@ def world_router(
         known, current, _road_view = await map_state(
             query.from_user.id
         )
-        # Sem Locais navegáveis (decisão do autor 2026-12-02): o Voltar do Mapa
-        # sempre retorna ao menu principal.
-        back_callback = "menu:back"
+        # Fluxo do molde 28: Menu Principal → Mapa → Menu Principal (sem Retornar).
         regions = [("Terras do Ocaso", "tdo", "🌘")]
         if VDE_GARGANTA in known or VDE_VIGILIA in known:
             regions.append(("Vales dos Enforcados", "vde", "🪢"))
@@ -1717,7 +1715,6 @@ def world_router(
             query.message,
             render_map_screen(
                 regions,
-                back_callback=back_callback,
                 from_local=from_local,
                 region_key=region_key_of(current) if current else None,
             ),

@@ -119,7 +119,7 @@ def render_adventure(region_key: str | None = None) -> Screen:
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
-            # Molde 28: Menu Principal → Aventura → Menu Principal, sem ↩️ Retornar.
+            # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
             home(),
         ),
         "HTML",

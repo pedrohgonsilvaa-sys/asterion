@@ -50,7 +50,6 @@ from asterion.bot.market_ui import (
     render_my_ads,
     render_my_shop,
     render_new_listing,
-    render_promotion_copy,
     render_public_shop,
     render_purchase_done,
     render_purchase_preview,
@@ -142,13 +141,14 @@ def market_router(
         return lambda code: f"https://t.me/{me.username}?start={DEEP_LINK_PREFIX}{code}"
 
     async def promote(query: CallbackQuery, actor: int) -> str | None:
+        if community_chat_id is None:
+            # Molde 29: sem tela com texto para copiar; só avisa, sem gastar a Recarga.
+            await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
+            return None
         promotion = await market.promote(actor)
         bot = query.bot
         builder = await deep_link(bot)
         link = builder(promotion.code) if builder else None
-        if community_chat_id is None:
-            await show(query, render_promotion_copy(promotion, link))
-            return None
         try:
             await bot.send_message(
                 community_chat_id,

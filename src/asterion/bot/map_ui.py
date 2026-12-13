@@ -39,7 +39,6 @@ MAP_GO_PREFIX = "world:map:go:"
 def render_map(
     regions: list[tuple[str, str, str]],
     *,
-    back_callback: str,
     from_local: bool = False,
     region_key: str | None = None,
 ) -> Screen:
@@ -53,7 +52,6 @@ def render_map(
     return Screen(
         blocks("🗺️ <b>Mapa</b>", narrative(MAP_TEXT)),
         map_image_key(region_key),
-        # Molde 28: Menu Principal → Mapa → Menu Principal, sem ↩️ Retornar.
         keyboard(*rows, home()),
         "HTML",
     )

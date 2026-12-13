@@ -289,13 +289,12 @@ async def test_edit_shop_asks_on_the_same_screen(database):
 
 
 @pytest.mark.asyncio
-async def test_promotion_without_community_shows_copy_text(database):
+async def test_promotion_without_community_does_not_open_copy_screen(database):
+    """Molde 29: sem Chat Global, Divulgar só avisa; não abre tela com texto para copiar."""
     await _seed(database)
     client = _Client(database)
     screen = await client.click(SELLER, "mkt:promote")
-    assert "📣 <b>Divulgar Loja</b>" in screen.text
-    assert "Copie o texto" in screen.text
-    assert "https://t.me/asterion_bot?start=shop_" in screen.text
+    assert screen is None  # só o aviso (alerta), nenhuma tela nova
 
 
 @pytest.mark.asyncio

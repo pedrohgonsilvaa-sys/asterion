@@ -19,7 +19,7 @@ from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import back_home, home, mono
 from asterion.domain import world_event_veu as ev
-from asterion.domain.arena import ARENA_TIMEZONE, ARENA_WINDOWS
+from asterion.domain.arena import ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
 from asterion.domain.guild_battle import (
     BATTLE_START_TIME,
@@ -111,16 +111,17 @@ RUPTURE_TEXT = (
     "conter pelo menos duas Fases leva a sua parte da recompensa.\n\n"
     "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
+# Molde 22 (texto copiado sem alteração).
 CALENDAR_TEXT = (
-    "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
-    "encontra a porta aberta."
+    "Os horários em que Asterion desperta, no fuso de Brasília. Acompanhe o ritmo da jornada "
+    "e esteja presente quando as portas se abrirem — porque quem chega na hora certa encontra "
+    "o caminho livre."
 )
 # Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
 # encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
 BATTLE_DISPLAY_END = time(22, 0)
-_WEEKDAY_SHORT = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+_WEEKDAY_SHORT = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
-_OPEN, _CLOSED = "🟢 Aberta", "🔴 Fechada"
 _BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
 
 
@@ -157,49 +158,33 @@ def _clock_emoji(moment: time) -> str:
 _DAY_NAMES = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 
 
-def _state_mark(is_open: bool | None) -> str:
-    """Estado aberto/fechado só existe no dia de hoje; em outros dias é ``None``."""
-    if is_open is None:
-        return ""
-    return f" · {mono(_OPEN if is_open else _CLOSED)}"
-
-
 def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
     """Eventos de um dia da semana (``0`` = Segunda), com horário de início para ordenar."""
     local = now.astimezone(ev.EVENT_TIMEZONE)
     is_today = local.weekday() == day
-    arena_local = now.astimezone(ARENA_TIMEZONE)
+    # Molde 22: hora em negrito numa linha e o nome do evento em monoespaçado na seguinte.
     events: list[tuple[time, str]] = [
         (
             RESET_TIME,
-            "\n".join(
-                (
-                    f"{_clock_emoji(RESET_TIME)} {mono(f'{RESET_TIME:%H:%M}')} · "
-                    "🌅 <b>Novo Dia</b>",
-                    f"🎁 {mono('Dádiva, Vigor e Tarefas Diárias')}",
-                )
-            ),
+            f"<b>{_clock_emoji(RESET_TIME)} {RESET_TIME:%H:%M}</b>\n{mono('🌅 Novo Dia')}",
         )
     ]
     if day in ev.SCHEDULE_WEEKDAYS:
         for start in ev.SCHEDULE_TIMES:
-            begins = datetime.combine(local.date(), start, ev.EVENT_TIMEZONE)
-            is_open = begins <= local < begins + ev.DEADLINE
             end = _end_of(start, ev.DEADLINE)
             events.append(
                 (
                     start,
-                    f"{_clock_emoji(start)} {_window(start, end)} · "
-                    f"🕳️ <b>Ruptura do Véu</b>{_state_mark(is_open if is_today else None)}",
+                    f"<b>{_clock_emoji(start)} {_window(start, end)}</b>\n"
+                    f"{mono('🕳️ Ruptura do Véu')}",
                 )
             )
     for start, end in ARENA_WINDOWS:
-        is_open = start <= arena_local.time() < end
         events.append(
             (
                 start,
-                f"{_clock_emoji(start)} {_window(start, end)} · "
-                f"🏆 <b>Arena da Vigília</b>{_state_mark(is_open if is_today else None)}",
+                f"<b>{_clock_emoji(start)} {_window(start, end)}</b>\n"
+                f"{mono('🏆 Arena da Vigília')}",
             )
         )
     if day in BATTLE_WEEKDAYS:
@@ -211,9 +196,9 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
         events.append(
             (
                 BATTLE_START_TIME,
-                f"{_clock_emoji(BATTLE_START_TIME)} "
-                f"{_window(BATTLE_START_TIME, BATTLE_DISPLAY_END)} · "
-                f"⚔️ <b>Batalha de Guildas</b>\n{inscription}",
+                f"<b>{_clock_emoji(BATTLE_START_TIME)} "
+                f"{_window(BATTLE_START_TIME, BATTLE_DISPLAY_END)}</b>\n"
+                f"{mono('⚔️ Batalha de Guildas')}\n{inscription}",
             )
         )
     return events
@@ -242,9 +227,10 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
         f"<i>{escape(CALENDAR_TEXT)}</i>",
         f"📆 <b>{_DAY_NAMES[day]}</b>\n\n" + "\n\n".join(text for _, text in events),
     ]
+    # Molde 22: os dias em duas fileiras, 3 (Seg a Qua) e 4 (Qui a Dom).
     day_rows = [
-        [_button(_WEEKDAY_SHORT[index], f"wev:cal:{index}") for index in range(4)],
-        [_button(_WEEKDAY_SHORT[index], f"wev:cal:{index}") for index in range(4, 7)],
+        [_button(f"📆 {_WEEKDAY_SHORT[index]}", f"wev:cal:{index}") for index in range(3)],
+        [_button(f"📆 {_WEEKDAY_SHORT[index]}", f"wev:cal:{index}") for index in range(3, 7)],
     ]
     return Screen(
         "\n\n".join(sections),
