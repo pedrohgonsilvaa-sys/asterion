@@ -73,12 +73,13 @@ def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
 
 
 CALENDAR_INTRO = (
-    "<i>Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora "
-    "certa encontra a porta aberta.</i>"
+    "<i>Os horários em que Asterion desperta, no fuso de Brasília. Acompanhe o ritmo da "
+    "jornada e esteja presente quando as portas se abrirem — porque quem chega na hora certa "
+    "encontra o caminho livre.</i>"
 )
 DAY_KEYBOARD = [
-    ["SEG", "TER", "QUA", "QUI"],
-    ["SEX", "SÁB", "DOM"],
+    ["📆 Seg", "📆 Ter", "📆 Qua"],
+    ["📆 Qui", "📆 Sex", "📆 Sáb", "📆 Dom"],
 ]
 
 
@@ -90,12 +91,11 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
         "📆 <b>Terça</b>\n\n"
-        "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
-        "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
-        "🕚 11:00 às 12:00 · 🏆 <b>Arena da Vigília</b> · <code>🔴 Fechada</code>\n\n"
-        "🕛 12:00 às 13:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🟢 Aberta</code>\n\n"
-        "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b> · <code>🔴 Fechada</code>\n\n"
-        "🕗 20:00 às 21:00 · 🕳️ <b>Ruptura do Véu</b> · <code>🔴 Fechada</code>"
+        "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
+        "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
+        "<b>🕛 12:00 às 13:00</b>\n<code>🕳️ Ruptura do Véu</code>\n\n"
+        "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
+        "<b>🕗 20:00 às 21:00</b>\n<code>🕳️ Ruptura do Véu</code>"
     )
     assert screen.image_key == "world_events"
     assert _callbacks(screen) == [
@@ -108,7 +108,7 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert "📆 <b>Quarta</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
-        "⚔️ <b>Batalha de Guildas</b>\n📝 Inscrições · <code>🟡 Abertas</code>"
+        "<code>⚔️ Batalha de Guildas</code>\n📝 Inscrições · <code>🟡 Abertas</code>"
     )
 
 
@@ -119,15 +119,14 @@ def test_calendar_other_day_lists_its_events_without_state():
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
         "📆 <b>Segunda</b>\n\n"
-        "🕕 <code>06:00</code> · 🌅 <b>Novo Dia</b>\n"
-        "🎁 <code>Dádiva, Vigor e Tarefas Diárias</code>\n\n"
-        "🕚 11:00 às 12:00 · 🏆 <b>Arena da Vigília</b>\n\n"
-        "🕖 19:00 às 20:00 · 🏆 <b>Arena da Vigília</b>"
+        "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
+        "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
+        "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>"
     )
     assert "Aberta" not in screen.text and "Fechada" not in screen.text
     sunday = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=6)
     assert sunday.text.endswith(
-        "21:00 às 22:00 · ⚔️ <b>Batalha de Guildas</b>\n📝 Inscrições"
+        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n📝 Inscrições"
     )
 
 

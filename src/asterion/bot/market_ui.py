@@ -809,23 +809,6 @@ def promotion_keyboard(link: str | None) -> InlineKeyboardMarkup | None:
     )
 
 
-def render_promotion_copy(promotion: Promotion, link: str | None) -> Screen:
-    """Divulgar Loja sem canal configurado (Fase C3 §8.3)."""
-    body = promotion_text(promotion)
-    if link:
-        body += f"\n{link}"
-    return Screen(
-        _html(
-            "📣 <b>Divulgar Loja</b>",
-            narrative("Copie o texto abaixo e publique no Chat Global."),
-            escape(body),
-        ),
-        IMAGE_KEY,
-        _keyboard(*back_home("mkt:ads")),
-        "HTML",
-    )
-
-
 # ------------------------------------------------------------- Negociação
 
 

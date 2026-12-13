@@ -8,7 +8,7 @@ Os estados (Regiões e Locais conhecidos) vêm do handler, que lê os serviços.
 from __future__ import annotations
 
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, blocks, button, column, keyboard, narrative
+from asterion.bot.ui_format import blocks, button, column, home, keyboard, narrative
 
 TDO_REGION = "Terras do Ocaso"
 CHARNECA_LABEL = "Charneca da Fuligem"
@@ -39,7 +39,6 @@ MAP_GO_PREFIX = "world:map:go:"
 def render_map(
     regions: list[tuple[str, str, str]],
     *,
-    back_callback: str,
     from_local: bool = False,
     region_key: str | None = None,
 ) -> Screen:
@@ -53,6 +52,6 @@ def render_map(
     return Screen(
         blocks("🗺️ <b>Mapa</b>", narrative(MAP_TEXT)),
         map_image_key(region_key),
-        keyboard(*rows, *back_home(back_callback)),
+        keyboard(*rows, home()),
         "HTML",
     )

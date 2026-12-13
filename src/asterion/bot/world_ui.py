@@ -110,7 +110,7 @@ def render_adventure(region_key: str | None = None) -> Screen:
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
-    from asterion.bot.ui_format import back_home, blocks, button, keyboard, narrative
+    from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
 
     return Screen(
         blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
@@ -119,7 +119,8 @@ def render_adventure(region_key: str | None = None) -> Screen:
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
-            *back_home("menu:back"),
+            # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
+            home(),
         ),
         "HTML",
     )

@@ -17,6 +17,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.recipe_texts import RECIPE_TEXTS
+from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.item_descriptions import (
@@ -135,6 +136,20 @@ def recipe_icon(recipe: RecipeDefinition) -> str:
     return _RECIPE_KIND_ICON.get(recipe.output_kind, "📜")
 
 
+def _recipe_icon_rarity(recipe: RecipeDefinition) -> str:
+    """Emoji de raridade da Receita (⚪️ Comum etc.); sem raridade, o ícone do tipo."""
+    return rarity_emoji(recipe.rarity) if recipe.rarity else recipe_icon(recipe)
+
+
+def _recipe_entry(recipe: RecipeDefinition) -> str:
+    _description, tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
+    rows = [f"<b>{_recipe_icon_rarity(recipe)} {escape(recipe.name)}</b>"]
+    if tipo:
+        rows.append(f"🧩 <b>Tipo</b> · {mono(tipo)}")
+    rows.append(f"🔓 <b>Requisito</b> · {mono(f'Nv. {recipe.required_level}')}")
+    return "\n".join(rows)
+
+
 def filter_label(active_filter: str) -> str:
     if active_filter == FILTER_ALL:
         return "Todos"
@@ -165,12 +180,13 @@ def render_recipe_list(
         f"📄 Página · {page + 1}/{pages}",
     ]
     if visible:
+        # Molde 11: cada Receita em bloco (nome, Tipo e Requisito), sem linha extra entre eles.
         lines.append("")
-        lines.extend(f"{recipe_icon(item)} {escape(item.name)}" for item in visible)
+        lines.append("\n\n".join(_recipe_entry(item) for item in visible))
     rows = [
         [
             _button(
-                f"{recipe_icon(item)} {item.name}",
+                f"{_recipe_icon_rarity(item)} {item.name}",
                 f"craft:r:{RECIPE_DEFINITIONS.index(item)}:{active_filter}:{page}",
             )
         ]
@@ -198,7 +214,8 @@ def _material_lines(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
 
 def _material_lines_molde(ingredients: tuple[IngredientPreview, ...]) -> list[str]:
     return [
-        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · {item.owned}/{item.required}"
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · "
+        f"{mono(f'{item.owned}/{item.required}')}"
         for item in ingredients
     ]
 
@@ -223,7 +240,7 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     recipe = view.recipe
     profession = PROFESSION_BY_ID[recipe.profession_id]
     recipe_index = RECIPE_DEFINITIONS.index(recipe)
-    title_icon = rarity_emoji(recipe.rarity) if recipe.rarity else recipe_icon(recipe)
+    title_icon = _recipe_icon_rarity(recipe)
     description, tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
     description = _own_description(recipe) or description
     attributes: list[str] = []
@@ -231,8 +248,8 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
         attributes.append(f"🧩 <b>Tipo</b> · <code>{escape(tipo)}</code>")
     if recipe.rarity:
         emoji = rarity_emoji(recipe.rarity)
-        attributes.append(f"{emoji} Raridade · <code>{escape(recipe.rarity)}</code>")
-    attributes.append(f"⚒️ Ofício · <code>{escape(profession.name)}</code>")
+        attributes.append(f"{emoji} <b>Raridade</b> · <code>{escape(recipe.rarity)}</code>")
+    attributes.append(f"⚒️ <b>Ofício</b> · <code>{escape(profession.name)}</code>")
     attributes.append(f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>")
     lines = [
         f"<b>{title_icon} {escape(recipe.name)}</b>",
@@ -247,6 +264,7 @@ def render_recipe_detail(view: RecipeView, active_filter: str, page: int) -> Scr
     rows = [
         [_button("🛠️ Criar", f"craft:pv:{recipe_index}:{active_filter}:{page}")],
         [_button(RETURN, f"craft:list:{active_filter}:{page}")],
+        [_button("🏠 Menu Principal", HOME_CALLBACK)],
     ]
     return _screen(lines, rows, "crafting")
 

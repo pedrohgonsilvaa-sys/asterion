@@ -57,12 +57,13 @@ REFUGE_TEXT = (
     "martelo de Thorin, a pena de Oren, o tilintar dos frascos de Sila. Aqui ninguém "
     "pergunta de onde você veio, só se pretende voltar para a estrada."
 )
+# Molde 23 (texto copiado sem alteração).
 BRAZIER_TEXT = (
-    "O fogo permanece aceso entre as pedras antigas, lançando sua luz sobre o abrigo e "
-    "mantendo as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante. "
-    "O corpo encontra descanso, as feridas podem ser cuidadas e o cansaço, enfim, cede. Mas o "
-    "abrigo é apenas uma pausa — cedo ou tarde, as chamas ficarão para trás e a estrada chamará "
-    "por você outra vez."
+    "Entre pedras antigas, o fogo permanece aceso, lançando sua luz sobre o abrigo e mantendo "
+    "as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante. O corpo "
+    "encontra descanso, as feridas podem ser cuidadas e o cansaço, enfim, cede. Mas o abrigo é "
+    "apenas uma pausa — cedo ou tarde, as chamas ficarão para trás e a estrada chamará por você "
+    "outra vez."
 )
 BRAZIER_RECOVERED_TEXT = (
     "Depois de algum tempo junto às brasas, o calor devolve suas forças. As feridas se fecham "

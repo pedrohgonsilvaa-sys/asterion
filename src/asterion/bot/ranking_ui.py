@@ -190,7 +190,7 @@ def _page_line(page: int, pages: int) -> str | None:
 
 def _name_line(position: int, emoji: str, name: str, tag: str | None) -> str:
     shown = f"[{tag}] {name}" if tag else name
-    return f"<b>#{position}</b> · {emoji} <b>{escape(shown)}</b>"
+    return f"<b>#{position} · {emoji} {escape(shown)}</b>"
 
 
 def render_level_board(
