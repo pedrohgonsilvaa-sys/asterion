@@ -77,8 +77,8 @@ CALENDAR_INTRO = (
     "certa encontra a porta aberta.</i>"
 )
 DAY_KEYBOARD = [
-    ["SEG", "TER", "QUA", "QUI"],
-    ["SEX", "SÁB", "DOM"],
+    ["📆 Seg", "📆 Ter", "📆 Qua", "📆 Qui"],
+    ["📆 Sex", "📆 Sáb", "📆 Dom"],
 ]
 
 

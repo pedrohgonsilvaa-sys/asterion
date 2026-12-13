@@ -101,16 +101,34 @@ def render_links_hub(
     recents: int = 0,
     blocked: int = 0,
 ) -> Screen:
-    text = (
-        "🤝 <b>Amigos</b> · <code>\\d</code>"
+    friends_text = (
+        "Você ainda não tem Amigos. Use Buscar Jogador." if friends == 0 else None
     )
-    text = f"🤝 <b>Amigos</b> · <code>{friends}</code>\\n\\n" \\
-        "Você ainda não tem Amigos. Use Buscar Jogador." if friends == 0 else f"🤝 <b>Amigos</b> · <code>{friends}</code>"
-    text += f"\\n\\n📩 <b>Pedidos</b> · <code>{incoming}</code> recebidos · <code>{outgoing}</code> enviados"
-    text += "\\n\\n" + ("Nenhum pedido pendente." if incoming == 0 and outgoing == 0 else "Há pedidos pendentes.")
-    text += f"\\n\\n🕯️ <b>Recentes</b> · <code>{recents}</code>\\n\\nQuem jogar com você em Grupo, Masmorra, Arena, Duelo ou Troca aparece aqui por 14 dias."
-    text += f"\\n\\n🚫 <b>Bloqueados</b> · <code>{blocked}</code>\\n\\n" + ("Nenhum personagem bloqueado." if blocked == 0 else "Personagens bloqueados não podem interagir com você.")
-    text += "\\n\\n🔎 <b>Buscar Jogador</b>\\n\\n" + SEARCH_PROMPT
+    requests_text = (
+        "Nenhum pedido pendente."
+        if incoming == 0 and outgoing == 0
+        else "Há pedidos pendentes."
+    )
+    blocked_text = (
+        "Nenhum personagem bloqueado."
+        if blocked == 0
+        else "Personagens bloqueados não podem interagir com você."
+    )
+    parts = [f"🤝 <b>Amigos</b> · <code>{friends}</code>"]
+    if friends_text is not None:
+        parts[0] += f"\n\n{friends_text}"
+    parts.append(
+        f"📩 <b>Pedidos</b> · <code>{incoming}</code> recebidos · "
+        f"<code>{outgoing}</code> enviados\n\n{requests_text}"
+    )
+    parts.append(
+        f"🕯️ <b>Recentes</b> · <code>{recents}</code>\n\n"
+        "Quem jogar com você em Grupo, Masmorra, Arena, Duelo ou Troca "
+        "aparece aqui por 14 dias."
+    )
+    parts.append(f"🚫 <b>Bloqueados</b> · <code>{blocked}</code>\n\n{blocked_text}")
+    parts.append("🔎 <b>Buscar Jogador</b>\n\n" + SEARCH_PROMPT)
+    text = "\n\n".join(parts)
     keyboard = _keyboard(
         [
             [_button("👥 Amigos", "so:friends")],

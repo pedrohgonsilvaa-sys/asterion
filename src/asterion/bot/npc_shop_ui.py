@@ -74,7 +74,10 @@ REJECTION_TEXT = {
 }
 
 # Textos do molde (copiados sem alteração).
-SHOP_INTRO = "Sila empurra uma balança de latão para o centro do balcão. Seus dedos permanecem sobre a borda enquanto ela observa você em silêncio."
+SHOP_INTRO = (
+    "Sila empurra uma balança de latão para o centro do balcão. "
+    "Seus dedos permanecem sobre a borda enquanto ela observa você em silêncio."
+)
 SHOP_CLOSED = "A bancada de Sila está fechada para quem não está no Refúgio."
 SHOP_TAGLINE = "Aqui tudo tem preço, viajante. Até a sua pressa."
 EQUIPMENT_INTRO = (

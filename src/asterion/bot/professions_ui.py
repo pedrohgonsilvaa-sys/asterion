@@ -150,7 +150,8 @@ def render_recipe_list(
         "📚 Receitas",
         "",
         "Consulte as Receitas que você descobriu, veja os materiais exigidos e produza os itens "
-        "que seus Ofícios permitem fabricar. Use o filtro para consultar cada Ofício separadamente.",
+        "que seus Ofícios permitem fabricar. "
+        "Use o filtro para consultar cada Ofício separadamente.",
         "",
         f"🔎 Filtro · {filter_label(active_filter)}",
         f"📄 Página · {page + 1}/{pages}",

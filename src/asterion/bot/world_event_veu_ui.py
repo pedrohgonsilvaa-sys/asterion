@@ -247,7 +247,7 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
     return Screen(
         "\n\n".join(sections),
         IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("menu:back")]),
+        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("wev:hub")]),
         "HTML",
     )
 
