@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 import asterion.application.pvpve as pvpve_module
 from asterion.bot.road_ui import render_road
+from asterion.domain.road import CREATURES
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
@@ -23,7 +24,6 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
-from asterion.domain.road import CREATURES
 from tests.test_road_integration import _seed_road
 from tests.test_round_integration import (
     _force_safe_common,
