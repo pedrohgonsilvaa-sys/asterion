@@ -18,12 +18,23 @@ from asterion.bot.ui_format import (
     page_nav,
 )
 from asterion.domain.consumables import grade_label
+from asterion.domain.equipment_modifications import (
+    EquipmentModificationError,
+    enchantment_potency_for,
+    rune_potency_by_attribute,
+)
 from asterion.domain.item_descriptions import (
-    CONSUMABLE_DESCRIPTIONS,
+    CONSUMABLE_DESCRIPTIONS_MARKED,
     material_description,
     rune_description,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
+from asterion.domain.item_names import (
+    consumable_emoji,
+    is_enchantment_name,
+    material_emoji,
+    rune_attribute,
+)
+from asterion.domain.recipe_items import is_recipe_item_title
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -110,62 +121,15 @@ MATERIAL_META = {
     "material.tdo.nucleo_vigia_partido": ("💠", "Núcleo de Chefe"),
 }
 
-CONSUMABLE_FAMILY_LABELS = {
-    "healing": "Cura",
-    "purification": "Purificação",
-    "antidote": "Antídoto",
-    "vigor": "Vigor",
-    "protection": "Proteção",
-    "dispeller": "Dissipador",
-    "warding": "Resguardo",
-}
+# v1.4: o cartão do Consumível mostra só Grau, Quantidade, Uso e Tipo; efeito e alvo ficam
+# na descrição. Só o Vigor se usa fora de combate.
+CONSUMABLE_USE_LINES = {"vigor": "🌙 Uso · Fora de Combate"}
 
-CONSUMABLE_DETAILS = {
-    "healing": (
-        "❤️ Cura · 22% HP Máximo",
-        "🎯 Alvo · Próprio",
-        "⚔️ Uso · Combate PvE",
-    ),
-    "purification": (
-        "✨ Purificação · 1 Efeito Negativo",
-        "🎯 Alvo · Próprio",
-        "⚔️ Uso · Combate PvE",
-    ),
-    "antidote": (
-        "☣️ Antídoto · 1 DoT",
-        "🎯 Alvo · Próprio",
-        "⚔️ Uso · Combate PvE",
-    ),
-    "vigor": (
-        "⚡ Vigor · +25%",
-        "🎯 Alvo · Próprio",
-        "🌙 Uso · Fora de Combate",
-    ),
-    "protection": (
-        "🔰 Barreira · 12% do HP Máximo",
-        "⏳ Duração · 2T",
-        "🎯 Alvo · Próprio",
-        "⚔️ Uso · Combate PvE",
-    ),
-    "dispeller": (
-        "✨ Dissipação · 1 Efeito Positivo Removível",
-        "🎯 Alvo · 1 Inimigo",
-        (
-            "ℹ️ Efeitos acumuláveis perdem 1 Acúmulo. "
-            "Efeitos protegidos ou não removíveis não são opções válidas."
-        ),
-        "⚔️ Uso · Combate PvE",
-    ),
-    "warding": (
-        "🛡️ Resguardo · 2T · 1 Carga",
-        "Bloqueia a primeira aplicação elegível de Efeito Negativo removível.",
-        (
-            "ℹ️ O Dano Direto associado continua normalmente. Não bloqueia Controle Rígido, fases, "
-            "mecânicas fixas ou efeitos protegidos."
-        ),
-        "⚔️ Uso · Combate PvE",
-    ),
-}
+
+def marked_html(text: str) -> str:
+    """Escapa o texto e troca ``**trecho**`` por negrito (``<b>``)."""
+    parts = escape(text).split("**")
+    return "".join(f"<b>{part}</b>" if index % 2 else part for index, part in enumerate(parts))
 
 
 def rarity_label(entry: InventoryEntry) -> str:
@@ -359,11 +323,10 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     icon = material_emoji(entry.title, MATERIAL_META.get(entry.key, ("🧱", ""))[0])
     description = material_description(entry.key) or MATERIAL_DESCRIPTIONS.get(entry.key)
     grade = material_grade(entry)
-    amounts = [
+    # Grau, Quantidade, Tipo e Vínculo ficam juntos, sem linha em branco entre eles (v1.4).
+    details = [
         *([_field("✨", "Grau", grade)] if grade else []),
         _field("📦", "Quantidade", entry.quantity),
-    ]
-    kind = [
         _field("🧱", "Tipo", "Material"),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
@@ -383,8 +346,7 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
         _blocks(
             f"{icon} <b>{escape(entry.title)}</b>",
             f"<i>{escape(description)}</i>" if description else None,
-            "\n".join(amounts),
-            "\n".join(kind),
+            "\n".join(details),
         ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=rows),
@@ -410,9 +372,9 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     )
     header = "\n".join(
         (
+            *page_line(page, pages),
             _field("🔎", "Filtro", FILTER_LABELS[category]),
             _field("🗳️", "Espaço", f"{view.used_slots}/{view.capacity}"),
-            *page_line(page, pages),
         )
     )
     rows = inventory_item_buttons(entries)
@@ -463,22 +425,50 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
     )
 
 
+def rune_effect_line(entry: InventoryEntry) -> str | None:
+    """``⚔️ ATQ · +0,45%``: o valor da raridade da própria Runa (v1.4)."""
+    from asterion.bot.item_lines import COMPONENT_STATS, rarity_name
+
+    attribute = rune_attribute(entry.title)
+    shown = rarity_name(entry.rarity) or ""
+    rarity = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária"}.get(shown)
+    if attribute is None or rarity is None or not entry.grade:
+        return None
+    try:
+        if is_enchantment_name(entry.title):
+            potency = enchantment_potency_for(entry.title, shown, int(entry.grade))
+        else:
+            potency = rune_potency_by_attribute(attribute, rarity, int(entry.grade))
+    except (EquipmentModificationError, ValueError):
+        return None
+    icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
+    return _field(icon, label, "+" + potency.replace(".", ",", 1))
+
+
 def render_rune_detail(entry: InventoryEntry) -> Screen:
     """Detalhe mínimo da Runa (sem ação de Forja): nome, raridade, Grau e quantidade."""
     from asterion.bot.item_lines import rarity_emoji, rarity_name
     from asterion.bot.ui_format import roman
 
+    effect = rune_effect_line(entry)
     fields = [
         *([_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []),
         _field(rarity_emoji(entry.rarity), "Raridade", rarity_name(entry.rarity) or "Comum"),
         _field("📦", "Quantidade", entry.quantity),
+        *([_field("✨", "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
+        *([_field("📖", "Tipo", "Receita")] if is_recipe_item_title(entry.title) else []),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
     rows = back_home(INVENTORY_BACK)
+    if is_recipe_item_title(entry.title) and (source := material_source(entry)):
+        rows.insert(
+            0, [InlineKeyboardButton(text="📖 Aprender", callback_data=f"inventory:learn:{source}")]
+        )
     return Screen(
         _blocks(
-            f"{rune_emoji(entry.title)} <b>{escape(entry.title)}</b>",
+            f"{rarity_emoji(entry.rarity)} <b>{escape(entry.title)}</b>",
             f"<i>{escape(rune_description(entry.title))}</i>",
+            effect,
             "\n".join(fields),
         ),
         CHARACTER_SKIN,
@@ -502,10 +492,8 @@ def _consumable_effect_line(line: str) -> str:
 def _render_consumable_detail(view: InventoryView) -> Screen:
     entry = view.entries[0]
     family = (entry.payload or {}).get("family", "")
-    label = CONSUMABLE_FAMILY_LABELS.get(family, "Consumível")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
-    description = CONSUMABLE_DESCRIPTIONS.get(family)
-    effects = [_consumable_effect_line(line) for line in CONSUMABLE_DETAILS.get(family, ())]
+    description = CONSUMABLE_DESCRIPTIONS_MARKED.get(family)
     rows = []
     if family == "vigor" and view.vigor_usable and entry.quantity > 0:
         rows.append(
@@ -519,20 +507,19 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     if stack_id := material_source(entry):
         rows.append([discard_button("consumable", stack_id)])
     rows.extend(back_home(INVENTORY_BACK))
-    # Molde C1 §4: efeito e alvo | Grau, Quantidade, Uso e Tipo.
-    usage = [line for line in effects if "<b>Uso</b>" in line]
-    effects = [line for line in effects if "<b>Uso</b>" not in line]
+    # v1.4: efeito e alvo vivem só na descrição (efeito em negrito); o cartão traz
+    # Grau, Quantidade, Uso e Tipo.
+    usage = [_consumable_effect_line(CONSUMABLE_USE_LINES.get(family, "⚔️ Uso · Combate PvE"))]
     return Screen(
         _blocks(
             f"{consumable_emoji(entry.title)} <b>{escape(entry.title)}</b>",
-            f"<i>{escape(description)}</i>" if description else None,
-            "\n".join(effects),
+            f"<i>{marked_html(description)}</i>" if description else None,
             "\n".join(
                 (
                     _field("✨", "Grau", grade),
                     _field("📦", "Quantidade", entry.quantity),
                     *usage,
-                    _field("🧪", "Tipo", f"Consumível · {label}"),
+                    _field("🧪", "Tipo", "Consumível"),
                 )
             ),
         ),

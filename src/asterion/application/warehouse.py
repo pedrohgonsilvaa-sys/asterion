@@ -30,6 +30,7 @@ from asterion.application.inventory_capacity import (
     warehouse_capacity,
     warehouse_slots,
 )
+from asterion.application.item_order import rarity_rank
 from asterion.domain.item_names import rune_title
 from asterion.infrastructure.db.models import (
     Character,
@@ -101,7 +102,7 @@ STACK_IDENTITY = {
 STACK_ORDER = {
     "material": ("material_id", "bound", "id"),
     "consumable": ("consumable_id", "id"),
-    "rune": ("family", "rarity", "grade", "bound", "id"),
+    "rune": ("rarity_rank", "family", "rarity", "grade", "bound", "id"),
 }
 
 
@@ -217,7 +218,11 @@ class WarehouseService:
                     await session.scalars(
                         select(EquipmentItem)
                         .where(EquipmentItem.character_id == character.id)
-                        .order_by(EquipmentItem.item_name, EquipmentItem.id)
+                        .order_by(
+                            rarity_rank(EquipmentItem.rarity),
+                            EquipmentItem.item_name,
+                            EquipmentItem.id,
+                        )
                     )
                 ).all()
                 equipped = set(
@@ -830,7 +835,11 @@ class WarehouseService:
             await session.scalars(
                 select(WarehouseEquipmentItem)
                 .where(WarehouseEquipmentItem.character_id == character_id)
-                .order_by(WarehouseEquipmentItem.item_name, WarehouseEquipmentItem.id)
+                .order_by(
+                    rarity_rank(WarehouseEquipmentItem.rarity),
+                    WarehouseEquipmentItem.item_name,
+                    WarehouseEquipmentItem.id,
+                )
             )
         ).all()
         entries = [
@@ -852,7 +861,14 @@ class WarehouseService:
             await session.scalars(
                 select(model)
                 .where(model.character_id == character_id, model.quantity > 0)
-                .order_by(*(getattr(model, column) for column in STACK_ORDER[kind]))
+                .order_by(
+                    *(
+                        rarity_rank(model.rarity)
+                        if column == "rarity_rank"
+                        else getattr(model, column)
+                        for column in STACK_ORDER[kind]
+                    )
+                )
             )
         ).all()
         return [

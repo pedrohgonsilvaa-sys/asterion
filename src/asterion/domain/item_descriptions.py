@@ -15,6 +15,7 @@ from asterion.domain.equipment_texts import equipment_description
 
 __all__ = [
     "CONSUMABLE_DESCRIPTIONS",
+    "CONSUMABLE_DESCRIPTIONS_MARKED",
     "EQUIPMENT_SLOT_DESCRIPTIONS",
     "RUNE_DESCRIPTION",
     "WEAPON_FORM_DESCRIPTIONS",
@@ -119,8 +120,13 @@ EQUIPMENT_SLOT_DESCRIPTIONS = {
 
 
 # Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
-CONSUMABLE_DESCRIPTIONS = {
+CONSUMABLE_DESCRIPTIONS_MARKED = {
     family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
+}
+# Mesmo texto sem as marcas ``**`` (telas que não destacam o efeito).
+CONSUMABLE_DESCRIPTIONS = {
+    family: description.replace("**", "")
+    for family, description in CONSUMABLE_DESCRIPTIONS_MARKED.items()
 }
 
 # Descrição genérica: só para Runa sem texto próprio.
@@ -130,10 +136,29 @@ RUNE_DESCRIPTION = (
 )
 
 
+ENCHANTMENT_DESCRIPTION = (
+    "Uma marca de ofício gravada para ser aplicada a um equipamento. Cada peça aceita só 1 "
+    "Encantamento: um novo substitui e destrói o anterior."
+)
+
+
+RECIPE_ITEM_DESCRIPTION = (
+    "Um registro de ofício, escrito por quem já sabia fazer. Ao usar, você aprende a Receita "
+    "e o registro se desfaz. Antes disso, ele pode ser vendido ou trocado."
+)
+
+
 def rune_description(name: str | None) -> str:
     """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
     if name:
-        from asterion.domain.item_names import display_name
+        from asterion.domain.item_names import display_name, is_enchantment_name
+
+        if is_enchantment_name(name):
+            return ENCHANTMENT_DESCRIPTION
+        from asterion.domain.recipe_items import is_recipe_item_title
+
+        if is_recipe_item_title(name):
+            return RECIPE_ITEM_DESCRIPTION
 
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:

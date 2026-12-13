@@ -92,9 +92,9 @@ def test_all_enhancement_multipliers_apply_to_core_and_secondaries(step, expecte
 
 def test_component_pools_and_two_handed_affinities():
     assert rune_compatible("2H", "Caminhante", "A")
-    assert not rune_compatible("2H", "Caminhante", "B")
+    assert rune_compatible("2H", "Caminhante", "B")  # v1.4: Runa em qualquer afinidade
     assert rune_compatible("2H", "Guarda", "B")
-    assert not rune_compatible("2H", "Guarda", "A")
+    assert rune_compatible("2H", "Guarda", "A")
     assert enchantment_compatible("2H", "Selo de Guarda")
     assert enchantment_multiplier("2H", "ATQ") == 2
     assert enchantment_multiplier("2H", "PER") == 2
@@ -106,7 +106,7 @@ def test_component_pools_and_two_handed_affinities():
     assert effective_enchantment_potency("2H", "Selo de Guarda", "Épico", 1) == (
         "0.25 p.p."
     )
-    assert not rune_compatible("Torso", "Brasa")
+    assert rune_compatible("Torso", "Brasa")  # v1.4: Runa serve em qualquer peça
 
 
 @pytest.mark.parametrize(
@@ -127,14 +127,14 @@ def test_all_rune_and_enchantment_slot_pools(slot, pool):
         "Brasa": "ATQ", "Pedra": "DEF", "Caminhante": "AGI", "Fresta": "PER",
         "Presságio": "CRIT", "Persistência": "HP", "Desvio": "Esquiva", "Guarda": "Bloqueio",
     }
-    for rune_family, effect in families.items():
-        assert rune_compatible(slot, rune_family) is (effect in pool)
-    for enchantment_family, effect in {
+    for rune_family in families:
+        assert rune_compatible(slot, rune_family)  # v1.4: sem restrição por peça
+    for enchantment_family, _effect in {
         "Fio Cinéreo": "ATQ", "Pele de Pedra": "DEF", "Passo de Fuligem": "AGI",
         "Marca da Fresta": "PER", "Eco do Presságio": "CRIT", "Sopro Persistente": "HP",
         "Véu de Desvio": "Esquiva", "Selo de Guarda": "Bloqueio",
     }.items():
-        assert enchantment_compatible(slot, enchantment_family) is (effect in pool)
+        assert enchantment_compatible(slot, enchantment_family)  # v1.4: sem restrição por peça
 
 
 def test_regional_and_global_component_potencies_are_exact():
@@ -270,7 +270,7 @@ def test_item_snapshot_validates_component_effect_grade_and_potency():
         "secondaries": [], "enchantment": None,
     }
     for rune in (
-        {"family": "Pedra", "rarity": "Rara", "grade": 1, "potency": "0.55%", "bound": False},
+        # v1.4: Runa de DEF em arma principal agora é válida (sem restrição por peça).
         {"family": "Brasa", "rarity": "Rara", "grade": 2, "potency": "0.40%", "bound": False},
         {"family": "Brasa", "rarity": "Rara", "grade": 1, "potency": "0.35 p.p.", "bound": False},
     ):

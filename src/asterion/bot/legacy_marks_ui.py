@@ -54,7 +54,8 @@ MARKS_TEXT = (
     "te tornam mais forte em combate: elas tornam a jornada mais leve. Você ganha uma "
     "vaga a cada Legado."
 )
-NO_SLOT_WARNING = "⚠️ Cada Ascensão de Legado concede uma vaga de Marca."
+# v1.4/1.5: o aviso de vaga vive na descrição, não numa linha à parte.
+NO_SLOT_TEXT = "Cada Ascensão de Legado concede uma vaga de Marca."
 IRREVERSIBLE_WARNING = "⚠️ Essa ação não pode ser desfeita."
 EMPTY_SLOT = "🚫 Vazio"
 BRAZIER_PLACE = "Braseiro permanente"
@@ -205,22 +206,18 @@ def render_legacy_marks(
     active_lines.extend([EMPTY_SLOT] * view.free_slots)
     if not active_lines:
         active_lines = [EMPTY_SLOT]
-    warning = _notice_line(notice) if notice else (NO_SLOT_WARNING if view.slots == 0 else None)
     text = blocks(
-        warning if notice else None,
+        _notice_line(notice) if notice else None,
         MARKS_TITLE,
-        f"<i>{escape(MARKS_TEXT)}</i>",
+        f"<i>{escape(MARKS_TEXT)}{' ' + escape(NO_SLOT_TEXT) if view.slots == 0 else ''}</i>",
         field("📄", "Página", f"{page + 1}/{pages}"),
         field("🎗️", "Vagas", f"{view.active_count}/{view.slots}"),
         "📜 <b>Marcas Ativas:</b>\n\n" + "\n".join(active_lines),
-        None if notice else warning,
     )
     rows = []
     for row in visible:
         mark = row.mark
-        if row.active:
-            prefix = "✅"
-        elif not mark.available:
+        if not mark.available:
             prefix = "⏳"
         else:
             prefix = MARK_EMOJI.get(mark.id, "🎗️")
@@ -267,14 +264,16 @@ def render_legacy_mark_detail(
             status = field("✨", "Status", "Disponível")
         else:
             status = field("✨", "Status", "Sem vaga")
-            warning = NO_SLOT_WARNING
+            warning = NO_SLOT_TEXT
     text = blocks(
         _notice_line(notice) if notice else None,
         f"{emoji} <b>{escape(mark.name)}</b>",
-        f"<i>{escape(MARK_DESCRIPTION.get(mark.id, mark.effect))}</i>",
+        "<i>"
+        + escape(MARK_DESCRIPTION.get(mark.id, mark.effect))
+        + (f" {escape(warning)}" if warning else "")
+        + "</i>",
         "\n".join(lines),
         status,
-        warning,
     )
     page = _page_of(view, mark_id)
     rows.extend(back_home(_list_callback(page)))

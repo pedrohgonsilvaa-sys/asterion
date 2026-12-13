@@ -135,6 +135,16 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
                     quantity=1,
                     bound=False,
                 ),
+                # v1.4: o Encantamento é um item na bolsa.
+                RuneStack(
+                    character_id=character.id,
+                    family="Pele de Pedra",
+                    rarity="Raro",
+                    grade=1,
+                    potency="0.20%",
+                    quantity=1,
+                    bound=False,
+                ),
             ]
         )
     dispatcher, bot = _dispatcher(database), _telegram()
@@ -203,9 +213,9 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
     screen = await _click(dispatcher, bot, f"em:e:{token}", actor=actor, update_id=index)
     index += 1
     assert screen.text.startswith("<b>✨ Encantamentos</b>")
-    assert _button(screen, "Pele de Pedra").callback_data.startswith("em:ep:")
+    assert _button(screen, "Pele de Pedra ×1").callback_data.startswith("em:ep:")
     screen = await _click(
-        dispatcher, bot, _button(screen, "Pele de Pedra").callback_data,
+        dispatcher, bot, _button(screen, "Pele de Pedra ×1").callback_data,
         actor=actor, update_id=index,
     )
     index += 1

@@ -269,6 +269,6 @@ async def test_screens_follow_ui_decisions_33_3(database):
     confirm = render_legacy_mark_removal(active, "bolsa_funda")
     assert f"<b>Local</b> · <code>{REFUGE}</code>" in confirm.text
     assert confirm.keyboard.inline_keyboard[0][0].callback_data == "lmk:offok:bolsa_funda"
-    assert "✅ Bolsa Funda" in [
+    assert "🎒 Bolsa Funda" in [
         row[0].text for row in render_legacy_marks(active).keyboard.inline_keyboard
     ]

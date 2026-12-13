@@ -169,7 +169,7 @@ def test_vde_grade_ii_rune_recipes_and_potencies_are_canonical():
     assert rune_potency_for("Casca", "Rara", 2) == "0.65%"
     assert rune_potency_for("Raízes", "Lendária", 2) == "0.75 p.p."
     assert rune_compatible("Principal", "Espinho")
-    assert not rune_compatible("Torso", "Espinho")
+    assert rune_compatible("Torso", "Espinho")
 
 
 def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
@@ -191,7 +191,7 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
     }
     assert {recipe.grade for recipe in recipes} == {2}
     assert {recipe.rarity for recipe in recipes} == {"Raro", "Épico"}
-    assert all(recipe.creation_enabled is False for recipe in recipes)
+    assert all(recipe.creation_enabled is True for recipe in recipes)
     assert not any("lendario" in recipe.recipe_id for recipe in recipes)
 
     rare = canonical_recipe("recipe.vde.artificer.enchantment.fio_enredado.raro")
@@ -210,4 +210,4 @@ def test_vde_grade_ii_enchantment_recipes_and_potencies_are_canonical():
     assert enchantment_potency_for("Pele de Casca", "Épico", 2) == "0.45%"
     assert enchantment_potency_for("Seiva da Matriarca", "Épico", 2) == "0.20%"
     assert enchantment_compatible("Principal", "Fio Enredado")
-    assert not enchantment_compatible("Torso", "Fio Enredado")
+    assert enchantment_compatible("Torso", "Fio Enredado")

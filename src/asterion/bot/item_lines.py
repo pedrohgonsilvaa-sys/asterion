@@ -185,6 +185,8 @@ def item_icon(entry: Any) -> str:
     if entry.kind == "consumable":
         return consumable_emoji(getattr(entry, "title", "") or "")
     if entry.kind == "rune":
+        if getattr(entry, "rarity", None):
+            return rarity_emoji(entry.rarity)  # a Runa usa o emoji da raridade (v1.4)
         return rune_emoji(getattr(entry, "title", "") or "")
     return KIND_ICON.get(entry.kind, "📦")
 
@@ -224,8 +226,8 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
         lines.append(_material_line(entry))
         return "\n".join(lines)
     if kind == "rune":
-        lines = [f"#{position} {warning}{rune_emoji(entry.title)} <b>{escape(entry.title)}</b>{quantity}"]  # noqa: E501
-        grade = f"Grau {roman(int(entry.grade))}" if entry.grade else ""
-        lines.append(f"{rarity_emoji(entry.rarity)} {mono(grade)}" if grade else rarity_emoji(entry.rarity))  # noqa: E501
+        lines = [f"#{position} {warning}{item_icon(entry)} <b>{escape(entry.title)}</b>{quantity}"]
+        if entry.grade:
+            lines.append(f"✨ {mono('Grau ' + roman(int(entry.grade)))}")
         return "\n".join(lines)
     return f"#{position} {warning}📦 <b>{escape(entry.title)}</b>{quantity}"

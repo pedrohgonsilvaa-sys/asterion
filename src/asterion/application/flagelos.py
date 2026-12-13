@@ -58,6 +58,7 @@ from asterion.application.flagelo_combat import (
 )
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.application.world_event_veu import RoundInputs
 from asterion.domain import consumables as cons
@@ -1692,7 +1693,8 @@ class FlageloService:
         if not await self._grant_once(session, event, character, "recipe", status, payload):
             return
         if found:
-            session.add(Unlock(character_id=character.id, unlock_id=found))
+            # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
+            await grant_recipe_item(session, character.id, found, f"recipe_item:{event.id}")
             reward["recipe"] = found
             reward["recipe_name"] = catalog.TEMPLATES_BY_RECIPE[found].name
 

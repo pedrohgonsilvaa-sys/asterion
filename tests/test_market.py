@@ -676,3 +676,29 @@ async def test_treasury_obra_fixes_a_lower_fee_on_new_listings(database):
     async with database[1]() as session:
         bps = set((await session.scalars(select(MarketListing.fee_bps))).all())
     assert bps == {500, 400}
+
+
+@pytest.mark.asyncio
+async def test_enchantment_item_can_be_sold_on_the_market(database):
+    """v1.4: o Encantamento é um item na bolsa e passa pelo mercado como a Runa."""
+    await _seed(database)
+    service = _service(database)
+    async with database[1].begin() as session:
+        seller = await _char(session, SELLER)
+        stack = RuneStack(
+            character_id=seller.id, family="Pele de Pedra", rarity="Raro", grade=1,
+            potency="0.20%", quantity=2, bound=False,
+        )
+        session.add(stack)
+        await session.flush()
+        stack_id = stack.id
+    entries = await service.sources(SELLER, "rune")
+    assert [(entry.title, entry.eligible) for entry in entries] == [("Pele de Pedra", True)]
+    listing = await service.create_listing(SELLER, "rune", stack_id, 1, 5, now=NOW)
+    await _buy(service, BUYER, listing.listing_id, 1)
+    async with database[1]() as session:
+        buyer = await _char(session, BUYER)
+        received = await session.scalar(select(RuneStack).where(RuneStack.character_id == buyer.id))
+        assert (received.family, received.quantity, received.potency) == (
+            "Pele de Pedra", 1, "0.20%",
+        )

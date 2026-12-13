@@ -16,6 +16,7 @@ from asterion.application.inventory_capacity import (
     inventory_slot_counts,
     pending_capacity,
 )
+from asterion.application.item_order import pending_rarity_rank, rarity_rank
 from asterion.application.vigor import reconcile_character_vigor, utcnow
 from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
@@ -343,6 +344,10 @@ class InventoryService:
                     .order_by(PendingItem.source_key, PendingItem.id)
                 )
             ).all()
+            # v1.3: da raridade menor para a maior (a ordem do banco já é a alfabética).
+            rows = sorted(
+                rows, key=lambda row: pending_rarity_rank((row.payload or {}).get("rarity"))
+            )
             blocked_rows = (
                 await session.scalars(
                     select(BlockedDelivery)
@@ -399,7 +404,9 @@ class InventoryService:
                 await session.scalars(
                     select(EquipmentItem)
                     .where(EquipmentItem.character_id == character_id)
-                    .order_by(EquipmentItem.item_name, EquipmentItem.id)
+                    .order_by(
+                        rarity_rank(EquipmentItem.rarity), EquipmentItem.item_name, EquipmentItem.id
+                    )
                 )
             ).all()
             equipped_slots = {
@@ -472,6 +479,7 @@ class InventoryService:
                     RuneStack.quantity > 0,
                 )
                 .order_by(
+                    rarity_rank(RuneStack.rarity),
                     RuneStack.family,
                     RuneStack.rarity,
                     RuneStack.grade,

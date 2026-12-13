@@ -638,23 +638,28 @@ async def test_pending_and_blocked_delivery_recover_capacity_race_after_preview(
 
 
 @pytest.mark.asyncio
-async def test_known_eco_recipe_requires_equipment_application(database):
+async def test_enchantment_is_crafted_as_an_item_in_the_bag(database):
+    """v1.4: o Artífice cria o Encantamento como item; ele cai na pilha da bolsa."""
     actor = 840107
     character_id = await _seed_active_professions(database, actor, "blacksmith", "artificer")
     await _set_profession_level(database, character_id, "artificer", 10)
-    async with database[1].begin() as session:
-        session.add(Unlock(character_id=character_id, unlock_id="recipe.tdo.vigia_partido.eco"))
+    await _add_materials(database, character_id, {RESIDUE: 3, IRON: 1})
     service = CraftingService(database[1], "ocaso")
+    recipe_id = "recipe.tdo.artificer.enchantment.pele_de_pedra.raro"
     view = await service.recipes(actor, "artificer")
-    assert view is not None
-    echo = next(
-        row for row in view.recipes if row.recipe.unlock_id == "recipe.tdo.vigia_partido.eco"
-    )
-    assert echo.known is True
-    assert echo.available is False
-    assert echo.reason == "requires_equipment"
-    with pytest.raises(CraftingRejected, match="requires_equipment"):
-        await service.preview(actor, echo.recipe.recipe_id)
+    row = next(row for row in view.recipes if row.recipe.recipe_id == recipe_id)
+    assert row.available is True
+    preview = await service.preview(actor, recipe_id)
+    assert preview is not None
+    await service.commit(actor, preview.receipt_id)
+    async with database[1]() as session:
+        stack = await session.scalar(
+            select(RuneStack).where(
+                RuneStack.character_id == character_id, RuneStack.family == "Pele de Pedra"
+            )
+        )
+    assert stack is not None and stack.quantity == 1
+    assert (stack.rarity, stack.grade, stack.potency) == ("Raro", 1, "0.20%")
 
 
 @pytest.mark.asyncio

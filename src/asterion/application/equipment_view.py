@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.item_order import rarity_rank
 from asterion.application.weapon_metadata import (
     WeaponMetadataPersistenceError,
     resolve_equipment_weapon,
@@ -233,7 +234,9 @@ class EquipmentViewService:
                 await session.scalars(
                     select(EquipmentItem)
                     .where(EquipmentItem.character_id == character.id)
-                    .order_by(EquipmentItem.item_name, EquipmentItem.id)
+                    .order_by(
+                        rarity_rank(EquipmentItem.rarity), EquipmentItem.item_name, EquipmentItem.id
+                    )
                 )
             ).all()
             candidates: list[EquipmentItemView] = []

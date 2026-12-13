@@ -19,6 +19,7 @@ from asterion.application.legacy import (
     LegacyService,
 )
 from asterion.application.prologue import PrologueService
+from asterion.application.recipe_items import RecipeLearnError, learn_recipe
 from asterion.application.road import (
     ALTOS_ABRIGO_LABEL,
     ALTOS_BASTILHA_LABEL,
@@ -1156,6 +1157,29 @@ def world_router(
         entry = next((item for item in view.entries if material_source(item) == source), None)
         screen = render_rune_detail(entry) if entry is not None else render_inventory(view)
         await present(query.message, screen, images, edit=True)
+
+    @router.callback_query(F.data.startswith("inventory:learn:"))
+    async def inventory_learn(query: CallbackQuery):
+        """Usa o item "Receita: X": aprende a Receita e o item some (v1.4)."""
+        if inventory is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        source = (query.data or "").removeprefix("inventory:learn:")
+        try:
+            name = await learn_recipe(
+                inventory.sessions, inventory.server_id, query.from_user.id, UUID(source)
+            )
+            await query.answer(f"Receita aprendida: {name}.", show_alert=True)
+        except (RecipeLearnError, ValueError) as exc:
+            code = getattr(exc, "code", "item_missing")
+            text = {
+                "already_known": "Você já conhece esta Receita.",
+                "item_missing": "Este item não está mais na sua bolsa.",
+            }.get(code, "Não foi possível aprender agora.")
+            await query.answer(text, show_alert=True)
+        view = await inventory.category(query.from_user.id, "runes")
+        if view is not None:
+            await present(query.message, render_inventory(view), images, edit=True)
 
     @router.callback_query(F.data == "warehouse:root")
     @router.callback_query(F.data == "warehouse:root:refuge")

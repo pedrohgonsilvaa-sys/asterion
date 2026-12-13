@@ -62,7 +62,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
         for recipe in RECIPE_DEFINITIONS
         if recipe.unlock_id == "recipe.tdo.vigia_partido.eco"
     )
-    assert echo.creation_enabled is False
+    assert echo.creation_enabled is True  # v1.4: Encantamento agora é criado como item
     matriarch = next(
         recipe
         for recipe in RECIPE_DEFINITIONS
@@ -89,7 +89,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
         ("material.vde.nucleo_matriarca_das_raizes", 1),
     )
     assert recipe_crown_cost(matriarch, 20) == 16
-    assert matriarch.creation_enabled is False
+    assert matriarch.creation_enabled is True  # v1.4
     assert MATERIAL_NAMES[IRON] == "Ferro de Fuligem"
     assert MATERIAL_NAMES[RESIDUE] == "Resíduo do Ocaso"
     assert MATERIAL_NAMES[CATALYST_I] == "Catalisador de Elite I"

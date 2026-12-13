@@ -289,7 +289,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
             for button in row
         )
         detail = render_talent_detail(view, talents[1])
-        assert "🌿 Adquirir" in [
+        assert "✅ Adquirir" in [
             button.text for row in detail.keyboard.inline_keyboard for button in row
         ]
 
@@ -319,7 +319,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         assert "📑 <b>Status</b>" in art_detail.text
         if character_class == "vigia":
             assert "Dano · 40% ATQ" in plain(render_art_detail(art_view, art_ids[2]).text)
-            assert "Atinge · 3 vezes" in plain(render_art_detail(art_view, art_ids[2]).text)
+            assert "Atinge: 3 vezes" in plain(render_art_detail(art_view, art_ids[2]).text)
         if character_class == "luminar":
             detail = render_art_detail(art_view, art_ids[1])
             assert "Cura · 85% ATQ" in plain(detail.text)

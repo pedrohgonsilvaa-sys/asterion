@@ -61,7 +61,7 @@ def test_couro_escoriado_detail_follows_the_spec():
         "<i>Couro curtido pelo uso e marcado por arranhões fundos. Vem das criaturas que "
         "rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de "
         "couro.</i>\n\n"
-        "✨ <b>Grau</b> · <code>I</code>\n📦 <b>Quantidade</b> · <code>1</code>\n\n"
+        "✨ <b>Grau</b> · <code>I</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
         "🧱 <b>Tipo</b> · <code>Material</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
     assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]

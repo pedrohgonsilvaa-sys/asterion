@@ -12,8 +12,8 @@ from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.narrative_choices import (
     backfill_prologue_choices,
 )
-from asterion.application.progression import level_xp
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.domain.leveling import xp_display
 from asterion.domain.payments import patron_active
 from asterion.infrastructure.db.models import (
     Brazier,
@@ -101,11 +101,11 @@ class WorldService:
                 c.max_hp,
                 c.vigor,
                 c.max_vigor,
-                c.xp,
+                xp_display(c.level, c.xp)[0],
                 region=world.region,
                 location=world.location,
                 level=c.level,
-                xp_required=level_xp(c.level) if c.level < 60 else 0,
+                xp_required=xp_display(c.level, c.xp)[1],
                 selected_path=c.selected_path,
                 legacy_level=c.legacy_level,
                 crowns=c.crowns,

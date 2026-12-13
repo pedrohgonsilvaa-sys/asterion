@@ -110,7 +110,10 @@ def test_old_rune_names_only_map_to_grade_three_and_never_swap_grades_five_and_s
 def test_rune_detail_uses_the_own_emoji_and_description():
     entry = InventoryEntry(kind="rune", key="k", title="Sangria", rarity="Rara", grade=4)
     screen = render_rune_detail(entry)
-    assert screen.text.startswith("🩸 <b>Sangria</b>\n\n<i>O corte de emergência")
+    # v1.4: o emoji da Runa é o da raridade (Rara = 🔵), com o valor da raridade em ATQ... CRIT.
+    assert screen.text.startswith("🔵 <b>Sangria</b>\n\n<i>O corte de emergência")
+    assert "💥 <b>Crítico</b> · <code>+0,50 p.p.</code>" in screen.text
+    assert "0,35%" not in screen.text and "Só cabe" not in screen.text
 
 
 def test_material_texts_match_the_catalog_names_and_resolve_descriptions():

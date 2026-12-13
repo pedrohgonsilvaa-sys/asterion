@@ -184,7 +184,7 @@ def item_icon(kind: str, title: str, rarity: str | None) -> str:
     if kind == "consumable":
         return consumable_emoji(title)
     if kind == "rune":
-        return rune_emoji(title)
+        return rarity_emoji(rarity) if rarity else rune_emoji(title)  # v1.4
     return "📦"
 
 

@@ -266,18 +266,22 @@ def component_effect_pool(item_slot: str, affinity: str = "A") -> frozenset[str]
 
 
 def rune_compatible(item_slot: str, family: str, affinity: str = "A") -> bool:
+    """Qualquer Runa serve em qualquer equipamento (decisão do autor, v1.4).
+
+    Só continua valendo a conferência da afinidade (2H tem A e B; as demais peças só A).
+    """
     if family not in RUNE_FAMILIES:
         return False
-    return RUNE_FAMILIES[family][0] in component_effect_pool(item_slot, affinity)
+    component_effect_pool(item_slot, affinity)
+    return True
 
 
 def enchantment_compatible(item_slot: str, family: str) -> bool:
+    """Qualquer Encantamento serve em qualquer equipamento (decisão do autor, v1.4)."""
     if family not in ENCHANTMENT_FAMILIES:
         return False
-    effect = ENCHANTMENT_FAMILIES[family]
-    return effect in component_effect_pool(item_slot) or (
-        _item_slot(item_slot) == "2H" and effect in component_effect_pool(item_slot, "B")
-    )
+    _item_slot(item_slot)
+    return True
 
 
 def enchantment_multiplier(item_slot: str, effect: str) -> int:
@@ -313,6 +317,15 @@ def rune_potency_for(family: str, rarity: str, grade: int) -> str:
         attribute = RUNE_FAMILIES[family][0]
     except KeyError as exc:
         raise EquipmentModificationError("Unknown Rune family.") from exc
+    return _scaled_potency(
+        attribute, rarity, grade,
+        rarity_names=("Rara", "Épica", "Lendária"),
+        grade_i=RUNE_GRADE_I, grade_vi=RUNE_GRADE_VI,
+    )
+
+
+def rune_potency_by_attribute(attribute: str, rarity: str, grade: int) -> str:
+    """Valor da Runa (``"0.45%"`` ou ``"0.50 p.p."``) pelo atributo, raridade e Grau."""
     return _scaled_potency(
         attribute, rarity, grade,
         rarity_names=("Rara", "Épica", "Lendária"),
