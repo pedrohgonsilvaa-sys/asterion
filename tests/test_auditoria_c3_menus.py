@@ -154,7 +154,7 @@ def test_ranking_root_lists_all_categories_of_molde_25():
     assert _labels(screen) == [
         ["📈 Nível", "🛡️ Classe"],
         ["🕯️ Raça", "🔥 Elo"],
-        ["🗝️ Masmorras", "👹 Flagelos"],
+        ["🗝️ Masmorras", "🐉 Flagelos"],
         ["⚔️ Abates", "🏰 Guildas"],
         ["🏠 Menu Principal"],
     ]

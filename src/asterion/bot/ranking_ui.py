@@ -41,7 +41,7 @@ _ROMAN = ("", "I", "II", "III", "IV", "V")
 # Molde 25: listas sem dados ainda; cada uma mostra o texto do molde, em itálico.
 EMPTY_CATEGORIES = {
     "m": ("🗝️", "Masmorras"),
-    "f": ("👹", "Flagelos"),
+    "f": ("🐉", "Flagelos"),
     "a": ("⚔️", "Abates"),
     "g": ("🏰", "Guildas"),
 }
@@ -141,7 +141,7 @@ def render_ranking_root() -> Screen:
         button(f"{RACE_EMOJI} Raça", "rk:r"),
         button("🔥 Elo", "rk:e"),
         button("🗝️ Masmorras", "rk:m"),
-        button("👹 Flagelos", "rk:f"),
+        button("🐉 Flagelos", "rk:f"),
         button("⚔️ Abates", "rk:a"),
         button("🏰 Guildas", "rk:g"),
     ]
