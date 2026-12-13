@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from html import escape
 from math import ceil
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -75,7 +76,10 @@ def _card_label(card: PlayerCard) -> str:
 
 def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     pages = max(1, ceil(view.total / PAGE_SIZE))
-    text = f"{title} · {view.total}\n\n{empty}" if not view.cards else f"{title} · {view.total}"
+    if view.cards:
+        text, parse_mode = f"{title} · {view.total}", None
+    else:
+        text, parse_mode = f"<b>{escape(title)}</b>\n\n<i>{escape(empty)}</i>", "HTML"
     rows = [[_button(_card_label(card), f"so:p:{card.character_id.hex}")] for card in view.cards]
     navigation = []
     if view.page > 0:
@@ -85,7 +89,7 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     if navigation:
         rows.append(navigation)
     rows.append(_BACK)
-    return Screen(text, _IMAGE, _keyboard(rows))
+    return Screen(text, _IMAGE, _keyboard(rows), parse_mode)
 
 
 SOCIAL_TEXT = (
@@ -109,20 +113,35 @@ def render_links_hub() -> Screen:
     return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
 
 def render_friends(view: CardPage) -> Screen:
-    return _paged(view, "🤝 Amigos", "Você ainda não tem Amigos. Use Buscar Jogador.", "friends")
+    return _paged(
+        view,
+        "🤝 Amigos",
+        "Você ainda não tem Amigos em Asterion. Use <b>Buscar Jogador</b> para encontrar outros "
+        "aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas jornadas "
+        "são melhores quando há alguém para percorrê-las ao seu lado.",
+        "friends",
+    )
 
 
 def render_recents(view: CardPage) -> Screen:
     return _paged(
         view,
         "🕯️ Recentes",
-        "Quem jogar com você em Grupo, Masmorra, Arena, Duelo ou Troca aparece aqui por 14 dias.",
+        "Aqui ficam os aventureiros com quem seus caminhos se cruzaram recentemente. Quem jogar "
+        "com você em <b>Grupo, Masmorra, Arena, Duelo ou Troca</b> permanecerá nesta lista por "
+        "<b>14 dias</b>, antes que os rastros dessa jornada desapareçam.",
         "recents",
     )
 
 
 def render_blocked(view: CardPage) -> Screen:
-    return _paged(view, "🚫 Bloqueados", "Nenhum personagem bloqueado.", "blocked")
+    return _paged(
+        view,
+        "🚫 Bloqueados",
+        "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
+        "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo.",
+        "blocked",
+    )
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
@@ -159,7 +178,14 @@ def render_requests(view: RequestsView) -> Screen:
             ]
         )
     if not rows:
-        lines.extend(["", "Nenhum pedido pendente."])
+        return Screen(
+            "<b>📩 Pedidos</b>\n\n<i>Nenhum pedido aguarda sua resposta. Quando outro aventureiro "
+            "decidir cruzar seu caminho e enviar uma solicitação, ela aparecerá aqui para que você "
+            "possa aceitá-la — ou recusá-la.</i>",
+            _IMAGE,
+            _keyboard([_BACK]),
+            "HTML",
+        )
     rows.append(_BACK)
     return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
 
