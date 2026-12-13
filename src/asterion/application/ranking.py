@@ -28,6 +28,7 @@ class LevelBoardRow:
     level: int
     total_xp: int
     guild_tag: str | None
+    legacy_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +111,7 @@ class RankingService:
                 character.level,
                 total_xp(character.level, character.xp),
                 tags.get(character.id),
+                character.legacy_level,
             )
             for index, character in enumerate(found, start=1)
         )
