@@ -179,8 +179,10 @@ def equipment_router(
                 return
             slot_view = next(row for row in root.slots if row.slot == slot)
             if slot_view.blocked_by_two_handed:
-                await query.answer()
-                await present(query.message, render_equipment_root(root), images, edit=True)
+                await query.answer(
+                    ERROR_COPY[EquipmentMutationCode.SECONDARY_BLOCKED_BY_TWO_HANDED],
+                    show_alert=True,
+                )
             elif slot_view.item is not None:
                 detail = await read_service.detail(
                     query.from_user.id, slot_view.item.item_instance_id
