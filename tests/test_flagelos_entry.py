@@ -125,7 +125,8 @@ async def _snapshot(database):
 
 
 def _assert_six_bars(text: str, points: dict[str, int]) -> None:
-    for region in fl.REGIONS:
+    # Molde 27: 3 barras por página; esta chamada vê a primeira página.
+    for region in fl.REGIONS[:3]:
         value = points.get(region.region_id, 0)
         label = region.flagelo.short_name
         assert f"<b>{label}</b> · <code>{value}/{fl.THRESHOLD}</code>" in text
