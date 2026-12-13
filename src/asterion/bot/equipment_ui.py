@@ -118,6 +118,9 @@ CANDIDATES_TEXT = "Escolha a peça que vai ocupar esta posição. Só aparece o 
 BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
 
 
+SINGLE_LINE_LABELS = frozenset({"Precisão", "Crítico", "Esquiva", "Bloqueio"})
+
+
 def _field(emoji: str, label: str, value: str) -> str:
     return f"{emoji} <b>{escape(label)}</b> · <code>{escape(value)}</code>"
 
@@ -127,12 +130,16 @@ def _item_name(item: EquipmentItemView) -> str:
 
 
 def stat_lines(item: EquipmentItemView) -> list[str]:
-    """Atributos da peça, no máximo 2 por linha (molde C1)."""
-    parts = [
-        f"{icon} {mono(f'{value} {label}')}"
-        for icon, label, value in stat_parts(item.contribution, attack_icon="🗡️")
-    ] if item.contribution is not None else []
-    return [" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2)]
+    """ATQ, DEF, HP e AGI em pares por linha; Precisão, Crítico, Esquiva e Bloqueio um por linha."""
+    if item.contribution is None:
+        return []
+    paired: list[str] = []
+    single: list[str] = []
+    for icon, label, value in stat_parts(item.contribution, attack_icon="🗡️"):
+        text = f"{icon} {mono(f'{value} {label}')}"
+        (single if label in SINGLE_LINE_LABELS else paired).append(text)
+    lines = [" · ".join(paired[index : index + 2]) for index in range(0, len(paired), 2)]
+    return lines + single
 
 
 def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocked: bool) -> str:

@@ -298,7 +298,7 @@ def test_equipment_root_shows_four_slots_per_page():
     second = render_equipment_root(view, 1)
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
     assert (
-        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code> · 💥 <code>+1% Crítico</code>"
+        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
     ) in second.text
     assert "🥾 <b>Pés:</b>\n🚫 Vazio" in second.text
     assert "💍 <b>Acessório:</b>\n🚫 Vazio" in second.text
