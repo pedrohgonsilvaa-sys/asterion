@@ -699,4 +699,6 @@ async def test_enchantment_item_can_be_sold_on_the_market(database):
     async with database[1]() as session:
         buyer = await _char(session, BUYER)
         received = await session.scalar(select(RuneStack).where(RuneStack.character_id == buyer.id))
-        assert (received.family, received.quantity, received.potency) == ("Pele de Pedra", 1, "0.20%")
+        assert (received.family, received.quantity, received.potency) == (
+            "Pele de Pedra", 1, "0.20%",
+        )
