@@ -139,8 +139,7 @@ def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocke
     """``✋ **Principal:**`` e, na linha de baixo, a peça (ou Vazio/Bloqueada)."""
     head = f"{emoji} <b>{escape(label)}:</b>"
     if blocked:
-        # O aviso de bloqueio aparece só ao clicar no botão (molde 2), não dentro do bloco.
-        return f"{head}\n🚫 Vazio"
+        return f"{head}\n{escape(BLOCKED_SLOT_TEXT)}"
     if item is None:
         return f"{head}\n🚫 Vazio"
     favorite = "⭐" if item.favorite else ""
@@ -162,8 +161,6 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
         blocks.append(
             slot_block(emoji, label, slot_view.item, blocked=slot_view.blocked_by_two_handed)
         )
-        if slot_view.blocked_by_two_handed:
-            continue
         buttons.append(
             InlineKeyboardButton(
                 text=f"{emoji} {label}",
