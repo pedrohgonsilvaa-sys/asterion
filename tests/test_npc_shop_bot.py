@@ -109,7 +109,7 @@ def test_equipment_detail_matches_molde_lines():
     assert f"shop:bx:{index}" in _callbacks(screen)
 
 
-def test_speech_lines_are_plain_on_quantity_screens_as_in_molde():
+def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 1)
     assert "<i>— Uma fecha um corte." in buy.text
     sell = npc_shop_ui.render_shop_sell_quantity(

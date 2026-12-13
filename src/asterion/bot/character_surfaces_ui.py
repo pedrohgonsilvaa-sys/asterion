@@ -355,6 +355,16 @@ def render_codex_category(view: KnowledgeView, category: str) -> Screen:
     return _codex_screen(title, description, rows, CODEX_CATEGORY_ART.get(category, CODEX_IMAGE))
 
 
+# Dados reais da Região, da Fonte Regional vigente (Terras do Ocaso v1.0.18 FINAL, §1).
+# Sem a Região Chefe, que é spoiler e fica para decisão do autor.
+REGION_SUMMARY = {
+    TDO_REGION_ID: (
+        "Faixa recomendada: Nv.1–10 · Saída: Nv.11 para os Vales dos Enforcados · "
+        "Campanha: As Cinzas da Ruptura"
+    ),
+}
+
+
 def render_codex_region(view: KnowledgeView, region_id: str) -> Screen:
     region_labels = _region_labels()
     if region_id not in region_labels:
@@ -368,7 +378,10 @@ def render_codex_region(view: KnowledgeView, region_id: str) -> Screen:
     ]
     rows.extend(back_home("kb:c:r"))
     return _codex_screen(
-        _short_label(region_labels[region_id]), None, rows, CODEX_CATEGORY_ART["regions"]
+        _short_label(region_labels[region_id]),
+        REGION_SUMMARY.get(region_id),
+        rows,
+        CODEX_CATEGORY_ART["regions"],
     )
 
 

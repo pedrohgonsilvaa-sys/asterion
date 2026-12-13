@@ -14,8 +14,10 @@ from asterion.bot.creation_ui import RACE_CONTENT, Screen, _format_markup
 from asterion.bot.ui_format import back_home, blocks, field, keyboard
 from asterion.domain.class_resources import (
     CLASS_RESOURCES,
-    NO_PATH_NOTICE,
     PATH_PASSIVE_TEXTS,
+    TRAMA_BONUS_BASE,
+    TRAMA_DURATION,
+    signed_percent,
     turns_label,
 )
 from asterion.domain.class_trials import TRIAL_LEVEL
@@ -27,24 +29,29 @@ PASSIVES_TEXT = (
     "pela sua classe e a marca deixada pelo seu Caminho. São forças que caminham com você, "
     "silenciosas e constantes, definindo aquilo que você é mesmo quando não está lutando."
 )
-CLASS_LABELS = {
-    "sentinela": "Sentinela",
-    "errante": "Errante",
-    "vigia": "Vigia",
-    "tecelao": "Tecelão",
-    "oraculo": "Oráculo",
-    "luminar": "Luminar",
-}
+# Molde: cada passiva é um título ``nome · categoria`` seguido de um texto em itálico.
+TRAMA_TEXT = (
+    "Toda Arte do Tecelão deixa no campo um fio de energia suspenso — seja de **Dano, Cura ou "
+    "Barreira**. Ao conjurar uma Arte diferente, o Tecelão pode puxar esse fio, consumindo-o "
+    "para fortalecer a nova manifestação e conceder **{bonus} de poder por {turns} turnos**. "
+    "Mas fios não suportam a repetição: ao conjurar a mesma Arte novamente, o fio se desfaz, "
+    "perdendo sua força antes que possa ser aproveitado."
+)
+NO_PATH_TEXT = (
+    "Seu Caminho ainda permanece oculto, aguardando o momento certo para se revelar. No "
+    "**Nível {level}**, ele desperta e passa a moldar a forma como {possessive} **{resource}** "
+    "se manifesta, alterando aquilo que você é capaz de fazer com {pronoun}."
+)
 
 
-# Texto narrativo das passivas raciais (decisão 2026-12-10). Os números são os de
-# ``creation_catalog.json``. Hemário e Velado vêm da spec v0.2.0 §4.2/4.3 (aprovados);
-# os outros três são TEXTO PROVISÓRIO DO NARRATIVE-DESIGNER, a revisar.
+# Texto narrativo das passivas raciais. Hemário segue o molde aprovado; os números são os
+# do ``creation_catalog.json``. Os outros são TEXTO PROVISÓRIO DO NARRATIVE-DESIGNER, a revisar.
 RACE_PASSIVE_NARRATIVE = {
     "hemario": (
-        "O sangue Hemário desperta quando o corpo se aproxima do fim. Ferido, você arranca "
-        "vida de cada golpe com mais avidez. Com 40% de HP ou menos, o Vampirismo recebe "
-        "+12%, limitado a 3% do seu HP Máximo por ação."
+        "O sangue Hemário desperta quando o corpo se aproxima do fim. À beira da morte, cada "
+        "golpe se torna uma oportunidade de arrancar vida do inimigo. Enquanto estiver com "
+        "**40% de HP ou menos**, seu **Vampirismo recebe +12%**, permitindo recuperar mais "
+        "vitalidade a cada ataque, limitado a **3% do seu HP Máximo por ação**."
     ),
     "velado": (
         "O Véu ainda ecoa em quem nasceu do lado de lá. O que te fortalece demora a se "
@@ -73,27 +80,37 @@ RACE_PASSIVE_NARRATIVE = {
 }
 
 
+def _titled(emoji: str, name: str, category: str) -> str:
+    """``🦇 **Fome Hemária** · `Raça```, o título de cada passiva no molde."""
+    return f"{emoji} <b>{escape(name)}</b> · <code>{escape(category)}</code>"
+
+
 def _race_section(race: str | None) -> str | None:
     content = RACE_CONTENT.get(race or "")
     if content is None:
         return None
     passive = content["passive"]
-    heading = f"{passive['emoji']} <b>{escape(passive['name'])} · {escape(content['name'])}</b>"
+    heading = _titled(passive["emoji"], passive["name"], "Raça")
     narrative = RACE_PASSIVE_NARRATIVE.get(race or "")
     if narrative is not None:
-        return blocks(heading, f"<i>{escape(narrative)}</i>")
+        return blocks(heading, f"<i>{_format_markup(narrative)}</i>")
     return blocks(heading, _format_markup(passive["description"]))
+
+
+def _resource_text(character_class: str, info) -> str:
+    if character_class == "tecelao":
+        # Números reais do sistema (bônus e duração da Trama), não valores fixos no texto.
+        text = TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)
+        return f"<i>{_format_markup(text)}</i>"
+    return "\n\n".join(f"<i>{escape(text)}</i>" for text in info.descriptions)
 
 
 def _resource_section(character_class: str, selected_path: str | None) -> str | None:
     info = CLASS_RESOURCES.get(character_class)
     if info is None:
         return None
-    heading = (
-        f"{info.emoji} <b>{escape(info.name)} · "
-        f"{escape(CLASS_LABELS.get(character_class, character_class.title()))}</b>"
-    )
-    # Ordem da spec 4.0: Bônus, Duração e, depois, o restante.
+    heading = _titled(info.emoji, info.name, "Classe")
+    # Campos numéricos mantidos (Bônus, Duração, ...) até o Pedro decidir se saem do molde.
     fields = [
         field("⚔️", "Bônus", info.bonus_for(selected_path)),
         field("⏳", "Duração", turns_label(info.duration)),
@@ -101,21 +118,24 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
         field("💥", "Consome", info.consumes),
         *(field(emoji, label, value) for emoji, label, value in info.extras),
     ]
-    descriptions = "\n\n".join(f"<i>{escape(text)}</i>" for text in info.descriptions)
-    return blocks(heading, descriptions, "\n".join(fields))
+    return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
 
 
 def _path_section(character_class: str, selected_path: str | None) -> str:
     path = PATH_DEFINITIONS.get(selected_path or "")
     if path is None:
         info = CLASS_RESOURCES.get(character_class)
-        notice = NO_PATH_NOTICE.format(
+        resource = info.name if info else "Recurso de Classe"
+        possessive = info.possessive if info else "o seu"
+        feminine = possessive == "a sua"
+        notice = NO_PATH_TEXT.format(
             level=TRIAL_LEVEL,
-            possessive=info.possessive if info else "o seu",
-            resource=info.name if info else "recurso de classe",
+            possessive="sua" if feminine else "seu",
+            resource=resource,
+            pronoun="ela" if feminine else "ele",
         )
-        return blocks("🎭 <b>Caminho</b>", f"<i>{escape(notice)}</i>")
-    heading = f"{path.emoji} <b>{escape(path.passive_name)} · {escape(path.name)}</b>"
+        return blocks("🎭 <b>Caminho</b>", f"<i>{_format_markup(notice)}</i>")
+    heading = _titled(path.emoji, path.passive_name, path.name)
     return blocks(
         heading,
         f"<i>{escape(PATH_PASSIVE_TEXTS[path.path_id])}</i>",

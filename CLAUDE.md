@@ -60,3 +60,12 @@ O Pedro, dono do jogo, não programa. Fale com ele em português simples e expli
 4. Numere cada atualização com uma versão nova, no formato v1.0, v1.1, v1.2 e assim por diante. Cada versão deve ter uma frase curta em português dizendo o que mudou.
 5. Explique tudo em português simples. Se usar um termo técnico (como "ramo", "commit" ou "pull request"), explique em uma frase o que ele significa.
 6. Antes de enviar mudanças ao GitHub (`git push`), confirme com o Pedro.
+
+### Fluxo atual (decidido pelo Pedro, dezembro de 2026)
+
+- O **bot beta** é o bot da VPS cadastrada no projeto. Ainda não tem jogadores reais; os jogadores entram depois.
+- Ordem: ramo de trabalho → **bot beta** (workflow `beta-deploy`, disparado à mão pela aba Actions, escolhendo o ramo) → se funcionar, PR → `main`.
+- Quem publica no beta é o workflow `beta-deploy`. Ele faz backup do banco antes, usa a mesma fila do deploy da `main` e não roda sozinho nos PRs.
+- Para saber o que está no beta, veja o último `beta-deploy` na aba Actions (o resumo mostra o ramo). Para voltar, rode `beta-deploy` escolhendo `main`.
+- Rever esta regra quando houver jogadores reais no bot de jogo.
+- Não apagar nem migrar dados do banco sem perguntar ao Pedro.

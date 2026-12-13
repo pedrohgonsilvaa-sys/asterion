@@ -83,9 +83,10 @@ def _class_label(character_class: str) -> str:
 TALENTS_PER_PAGE = 6
 TALENT_CATEGORY_EMOJI = {"Pressão": "🎋", "Resistência": "🌾", "Técnica": "🎍"}
 TALENTS_TEXT = (
-    "Cada luta deixa alguma coisa no corpo: um reflexo mais rápido, uma pele mais dura, "
-    "um hábito que salva a vida. Talentos são essas marcas, e uma vez escolhidos passam "
-    "a ser parte de quem você é."
+    "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, "
+    "um instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas "
+    "marcas transformadas em habilidade — escolhas moldadas pela estrada que, uma vez "
+    "adquiridas, deixam de ser apenas vantagens e passam a fazer parte de quem você é."
 )
 TALENT_TIER_SIZE = 3
 TALENT_RESPEC_TEXT = (
@@ -151,8 +152,8 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     parts = [
         "<b>🌳 Talentos</b>",
         f"<i>{escape(TALENTS_TEXT)}</i>",
-        f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>\n"
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+        f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
         "\n\n".join(blocks),
     ]
     if view.foreground:
