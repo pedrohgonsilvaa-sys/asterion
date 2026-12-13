@@ -162,8 +162,6 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
         blocks.append(
             slot_block(emoji, label, slot_view.item, blocked=slot_view.blocked_by_two_handed)
         )
-        if slot_view.blocked_by_two_handed:
-            continue
         buttons.append(
             InlineKeyboardButton(
                 text=f"{emoji} {label}",

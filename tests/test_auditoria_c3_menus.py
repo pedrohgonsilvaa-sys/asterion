@@ -197,7 +197,7 @@ def test_level_board_uses_one_block_per_adventurer():
         "<b>📈 Classificação de Nível</b>\n\n<i>Os aventureiros que mais longe chegaram na "
         "estrada. Cada nível aqui custou noites mal dormidas, feridas mal fechadas e muita "
         "cinza no caminho. Os nomes do topo são os que o Refúgio mais ouve contar.</i>\n\n"
-        "📄 <b>Página</b> · <code>1/10</code>\n📍 <b>Sua Posição</b> · <code>#42</code>\n\n"
+        "📄 <b>Página</b> · <code>1/10</code>\n\n📍 <b>Sua Posição</b> · <code>#42</code>\n\n"
         "<b>#1 · 🛡️ [RSN] Cael</b>\n📈 <code>Nv. 34</code>\n✨ <code>412.880 XP</code>\n\n"
         "<b>#2 · 🗡️ Lyra</b>\n📈 <code>Nv. 33</code>\n✨ <code>398.120 XP</code>"
     )
