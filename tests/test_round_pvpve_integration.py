@@ -72,6 +72,9 @@ async def test_round_can_continue_to_pve_immediately_without_extending_cadence(
     # Fixa a criatura: um sorteio de elite interromperia a ronda antes do teste.
     monkeypatch.setattr(round_module, "select_creature", lambda seed, level, **kwargs: CREATURES[0])
     actor, service = await _seed_round(database, 992702, pvpve=True)
+    import asterion.application.round as round_module
+
+    _force_safe_common(monkeypatch, round_module)
     prepared = await service.prepare_round(actor, 5)
     started = await service.start_round(actor, prepared.round_id, prepared.state_version)
     assert started.kind == "hunt_queue"

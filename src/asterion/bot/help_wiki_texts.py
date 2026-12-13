@@ -56,82 +56,60 @@ HELP_TOPICS = (
      "conhece e, se for o caso, o fim da sua jornada."),
 )
 
+PAGE_INTRO: dict[str, str] = {
+    "start": (
+        "O primeiro passo da jornada: do nome que você escolhe à primeira fogueira que "
+        "encontrar. Aqui começa sua história — com as ferramentas que carrega, os recursos "
+        "que aprende a usar e tudo aquilo de que precisará para permanecer vivo enquanto a "
+        "estrada se abre diante de você."
+    ),
+}
 HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
     "start": (
         (
-            ("",
-             "O começo da jornada, do nome do personagem até a primeira fogueira, e as "
-             "ferramentas que você usa para continuar vivo."),
             ("👤 Criação",
              "Você escolhe, nesta ordem, Nome, Gênero, Raça e Classe, e confirma tudo antes "
              "de partir. O nome tem de 3 a 16 letras de A a Z, sem acentos, números nem "
-             "espaços, e é único no servidor. Classe e Raça não mudam depois; o Caminho, sim"
-             " (ver a página Caminho). Cada conta do Telegram tem um personagem por "
-             "servidor, e abrir o jogo em vários aparelhos continua sendo o mesmo "
-             "personagem."),
-            ("🐺 Cinzas na Estrada",
+             "espaços, e é único no servidor. Classe e Raça não mudam depois; o Caminho, sim "
+             "(ver a página Caminho). Cada conta do Telegram tem um personagem por servidor, "
+             "e abrir o jogo em vários aparelhos continua sendo o mesmo personagem."),
+        ),
+        (
+            ("🐺 Prólogo",
              "O Prólogo é um único combate, feito para ensinar o básico. O inimigo é "
              "sorteado entre o Cão Cinéreo e o Corvo de Fuligem; você não escolhe. Atacar, "
              "Defender e a primeira Arte da sua Classe ficam disponíveis desde o primeiro "
              "turno. Vencer rende 8 XP e 1 Coroa, e a bolsa dos destroços traz mais 2 "
              "Coroas e 1 Resíduo do Ocaso, uma vez por personagem. Perder também encerra o "
              "Prólogo, só sem os 8 XP. Nada disso gasta Vigor."),
+        ),
+        (
             ("🎒 Equipamentos Iniciais",
              "Todo personagem nasce com a arma da Classe equipada, uma armadura completa de "
              "4 peças (Cabeça, Torso, Mãos e Pés), todas Comuns, +0 e Grau I, e 3 Poções de "
              "Cura. Sentinela leva Espada e armadura Pesada; Errante, Adaga e Leve; Vigia, "
              "Arco e Leve; Tecelão, Cajado e Veste; Oráculo, Orbe e Veste; Luminar, Cetro e "
-             "Média. Tudo é vinculado a você e não pode ser vendido. Não há Arma Secundária;"
-             " Acessório e Artefato começam vazios. Isso acontece uma única vez, na criação,"
-             " e o Legado não repete."),
-            ("🔥 Braseiro",
+             "Média. Tudo é vinculado a você e não pode ser vendido. Não há Arma Secundária; "
+             "Acessório e Artefato começam vazios. Isso acontece uma única vez, na criação, "
+             "e o Legado não repete."),
+        ),
+        (
+            ("🔥 Braseiros",
              "Braseiros são fogueiras seguras. Descansar num Braseiro restaura o HP por "
              "completo e remove os estados comuns de combate, mas não devolve Vigor. O "
              "primeiro é o Braseiro da Estrada, no fim do Prólogo. Quando você é derrotado, "
              "é nele, ou no Braseiro mais próximo, que o caminho recomeça."),
+        ),
+        (
             ("⚡ Vigor",
              "Vigor é o fôlego que o jogo cobra para você entrar em uma luta. Ele é gasto "
-             "uma vez, na entrada, e não a cada turno nem a cada golpe. Entrar em um combate"
-             " do Desbravar, numa Masmorra, num Flagelo, numa partida de PvP ou na Ruptura "
+             "uma vez, na entrada, e não a cada turno nem a cada golpe. Entrar em um combate "
+             "do Desbravar, numa Masmorra, num Flagelo, numa partida de PvP ou na Ruptura "
              "custa 1 Vigor. O máximo depende da Classe e do nível: entre 31 e 34 no Nv. 1, "
              "e entre 123 e 135 no Nv. 60. Você recupera 1 Vigor a cada 10 minutos, e subir "
              "de nível recalcula o máximo. Se o Vigor estiver em 0, a luta não é bloqueada, "
              "mas rende metade do XP, metade das Coroas e metade da chance de materiais e "
              "drops. Deslocar-se entre Locais não custa Vigor, e o Braseiro não o restaura."),
-        ),
-        (
-            ("🧪 Poções e Preparados",
-             "O Alquimista faz sete tipos de consumíveis. Todos os de combate compartilham a"
-             " mesma espera de 2 turnos e gastam a sua ação do turno. Só valem em combate "
-             "contra criaturas (nunca em PvP), e só se estiverem no seu Inventário na hora."),
-            ("❤️‍🩹 Poção de Cura",
-             "Recupera 22% do HP máximo de quem a usa. É a única que você já tem na criação."),
-            ("🌀 Preparado de Purificação",
-             "Remove 1 efeito negativo de você."),
-            ("🧫 Antídoto",
-             "Remove todos os acúmulos de 1 efeito de dano contínuo (como Veneno ou "
-             "Sangramento) de você."),
-            ("⚡ Poção de Vigor",
-             "Devolve 25% do Vigor máximo, arredondado para cima, mas só quando o seu Vigor "
-             "está abaixo de 50% do máximo. Usa-se fora de combate, 1 vez por dia (o dia "
-             "reinicia às 06:00 de Brasília), e nunca passa do máximo. Não é vendida por "
-             "dinheiro real."),
-            ("🛡️ Preparado de Proteção",
-             "Dá uma Barreira de 12% do seu HP máximo por 2 turnos. Não soma consigo mesmo: "
-             "usar de novo troca o valor pelo novo e reinicia a duração. Exige Alquimista "
-             "Nv. 5 e Grau II ou mais."),
-            ("💨 Dissipador",
-             "Remove 1 efeito positivo de 1 inimigo (se o efeito acumula, tira o acúmulo "
-             "mais antigo). Não funciona contra fases, mecânicas fixas e efeitos protegidos "
-             "de Chefe. Exige Alquimista Nv. 10 e Grau III ou mais."),
-            ("🔰 Preparado de Resguardo",
-             "Por 2 turnos, bloqueia por inteiro a primeira aplicação de um efeito negativo "
-             "que teria sucesso em você (o dano da ação continua). Guarda só 1 carga. Não "
-             "bloqueia atordoamento. Exige Alquimista Nv. 12 e Grau IV ou mais."),
-            ("📍 Versões das Regiões",
-             "Cada Região tem as suas versões, por exemplo Poção de Cura do Vale e Poção de "
-             "Cura de Nareth. O efeito de cada tipo é o mesmo; muda o Grau e os materiais da"
-             " Receita. O limite de usos por luta está na página Combate."),
         ),
     ),
     "combat": (

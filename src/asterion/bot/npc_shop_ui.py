@@ -101,12 +101,13 @@ SELL_LINE = (
     "que eu pague pelo que já perdeu a utilidade."
 )
 HEALING_BUY_FLAVOR = (
-    "Sila ergue o frasco contra a luz, observando o líquido avermelhado antes de colocá-lo "
-    "novamente sobre o balcão. Então empurra a garrafa alguns centímetros na sua direção."
+    "Sila ergue o frasco contra a luz, fazendo o líquido avermelhado brilhar por um instante. "
+    "Seus olhos percorrem o conteúdo antes de devolvê-lo ao balcão. Com dois dedos, empurra a "
+    "garrafa alguns centímetros na sua direção e cruza o olhar com o seu."
 )
 HEALING_BUY_LINE = (
-    "Uma pode fechar um corte. Algumas podem manter você de pé até o fim da estrada. "
-    "Quantas vai levar?"
+    "Uma fecha um corte. Algumas mantêm você de pé quando suas pernas já deveriam ter cedido. "
+    "Mas a estrada é longa, viajante… então me diga: quantas pretende levar?"
 )
 HEALING_SELL_FLAVOR = (
     "Sila reúne as poções diante de você, confere a quantidade e separa as moedas sobre o "
@@ -188,8 +189,8 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
     for entry in entries:
         emoji = _emoji(entry.family)
         in_stock = view.stock.get(entry.consumable_id, 0)
-        lines.append(f"<b>{emoji} {escape(entry.name)} · ×{in_stock}</b>")
-        lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas (un.)")
+        lines.append(f"{emoji} {escape(entry.name)} · ×{in_stock}")
+        lines.append(f"🪙 Valor · {number(entry.price)} Coroas (un.)")
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
     pages = page_bounds(len(entries), 0, SHOP_PAGE_SIZE)[1]
     text = _lines(
@@ -212,15 +213,22 @@ def render_shop_buy_quantity(
     quantity = _clamp(quantity, 1, STACK_LIMIT)
     healing = entry.family is ConsumableFamily.HEALING
     flavor = HEALING_BUY_FLAVOR if healing else SHOP_FLAVOR.get(entry.name)
-    text = _lines(
-        f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+    narrative = (
         f"<i>{escape(flavor)}</i>" if flavor else None,
-        f"— {escape(HEALING_BUY_LINE)}" if healing else None,
-        f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
-        f"<b>📦 Quantidade</b> · {quantity}",
-        f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
-        f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
-        _notice(notice),
+        f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
+    )
+    text = "\n\n".join(
+        part
+        for part in (
+            f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
+            *(line for line in narrative if line),
+            f"<b>🪙 Possui</b> · {number(view.crowns)} Coroas",
+            f"<b>📦 Quantidade</b> · {quantity}\n"
+            f"<b>🏷️ Preço</b> · {number(entry.price)} Coroas (un.)",
+            f"<b>🪙 Total</b> · {number(entry.price * quantity)} Coroas",
+            _notice(notice),
+        )
+        if part
     )
     cid = consumable_id
     minus = button("➖", f"shop:bq:{cid}:{max(1, quantity - 1)}")
