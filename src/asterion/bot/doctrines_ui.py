@@ -230,16 +230,17 @@ def _doctrine_page(
         if doctrine.is_active
         else f"{INACTIVE_MARK} {bold('Status')} · {mono('Inativa')}"
     )
+    # Molde: Página primeiro, uma linha em branco, depois o Status (só fora da edição).
     header = [f"📄 {bold('Página')} · {mono(f'{page}/{DOCTRINE_PAGES}')}"]
     if not editing:
-        header.insert(0, status)
+        header.append(status)
     if page == 1:
         body = [f"🛡️ {bold('Equipamentos:')}\n\n{_equipment_lines(doctrine)}"]
     elif page == 2:
         body = [f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}"]
     else:
         body = [f"🌳 {bold('Talentos:')}\n\n{_talent_lines(doctrine)}"]
-    return ["\n".join(header), *body]
+    return ["\n\n".join(header), *body]
 
 
 def _page_nav(page: int, prefix: dict[str, int], suffix: str) -> list[InlineKeyboardButton]:

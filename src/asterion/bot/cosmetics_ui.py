@@ -33,9 +33,9 @@ ITEMS_PER_PAGE = 5
 
 ROOT_TITLE = "🎨 Cosméticos"
 ROOT_INTRO = (
-    "Antes do nome, as pessoas veem a roupa; antes da roupa, a fama. Escolha como Asterion "
-    "vai enxergar você na estrada: o traje, o título que o precede e a moldura que guarda "
-    "o seu retrato."
+    "Antes que alguém conheça seu nome, verá suas vestes. Antes de ouvir sua história, ouvirá "
+    "o que dizem sobre você. Escolha como Asterion reconhecerá sua presença na estrada: o traje "
+    "que veste, o título que carrega e a moldura que dará forma ao seu retrato."
 )
 INITIAL_APPEARANCE_EMOJI = "🌒"
 CATEGORY_EMOJI = {"appearance": "👘", "title": "🎖️", "frame": "🖼️"}
@@ -43,13 +43,15 @@ CATEGORY_EMOJI = {"appearance": "👘", "title": "🎖️", "frame": "🖼️"}
 CATEGORY_HEADERS = {
     "appearance": (
         "👘 Aparências",
-        "O que você veste conta onde você esteve. Escolha o traje que vai acompanhar seu "
-        "personagem pelos caminhos de Asterion.",
+        "O que você veste carrega marcas da estrada e revela, antes mesmo das palavras, por "
+        "onde você já passou. Escolha o traje que irá acompanhar seu personagem pelos caminhos "
+        "de Asterion — e que contará ao mundo um pouco da história que você ainda vai escrever.",
     ),
     "title": (
         "🎖️ Títulos",
-        "Alguns nomes são recebidos ao nascer. Outros precisam ser conquistados. Escolha "
-        "qual marca da sua jornada acompanhará seu nome por Asterion.",
+        "Alguns nomes são recebidos ao nascer. Outros precisam ser conquistados na estrada. "
+        "Escolha o título que acompanhará seu nome por Asterion — a marca da sua jornada que "
+        "será lembrada antes mesmo de sua história ser contada.",
     ),
     "frame": (
         "🖼️ Molduras",
@@ -166,8 +168,8 @@ def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
     current = next((entry for entry in _entries(view, kind) if entry[4]), None)
     head = f"{CATEGORY_EMOJI[kind]} <b>{label}:</b>\n"
     if current is None:
-        return f"{head}🚫 Nenhuma"
-    return f"{head}{_rarity_prefix(current[3])}{escape(current[1])}"
+        return f"{head}🚫 <code>Nenhuma</code>"
+    return f"{head}{_rarity_prefix(current[3])}<code>{escape(current[1])}</code>"
 
 
 def render_cosmetics_root(view: CosmeticsView) -> Screen:
@@ -201,9 +203,9 @@ def render_cosmetic_category(
     entries = _entries(view, kind)
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
-    # Molde C1 §9.1: o equipado leva ✅ colado ao emoji; os demais, só emoji e nome.
+    # Molde §7/§8: emoji, depois ✅ colado quando equipado; o nome vai em código.
     lines = [
-        f"{'✅' if equipped else ''}{emoji} {escape(name)}"
+        f"{emoji}{'✅' if equipped else ''} <code>{escape(name)}</code>"
         for emoji, name, _, _, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
