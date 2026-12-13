@@ -141,7 +141,7 @@ def test_doctrine_root_lists_system_names_and_the_registered_active_one():
 def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     inactive = _doctrine("Doutrina I")
     first = render_doctrine_detail(_collection(inactive), inactive)
-    assert first.text.startswith("<b>🗂️ Doutrina I</b>\n\n<i>Uma maneira de lutar guardada")
+    assert first.text.startswith("<b>🗂️ Doutrina I</b>\n\n<i>Uma forma de lutar moldada")
     assert "🚫 <b>Status</b> · <code>Inativa</code>\n📄 <b>Página</b> · <code>1/3</code>" in (
         first.text
     )
@@ -213,7 +213,7 @@ def test_doctrine_talent_pages_follow_level_requirements_and_states():
     view = _collection(doctrine, level=15)
     first = render_talent_page(view, doctrine, 0)
     available = talent_points_at_level(15) - 1
-    assert f"🎋 <b>Pontos Disponíveis</b> · <code>{available}</code>" in first.text
+    assert f"🌿 <b>Pontos de Talento</b> · <code>{available}</code>" in first.text
     for level in (5, 15, 25):
         assert f"📜 <b>Requer Nv. {level}</b>" in first.text
     assert "Requer Nv. 35" not in first.text

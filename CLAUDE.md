@@ -49,3 +49,14 @@ Comparam o dano de dois golpes sem fixar o crítico, então falham por sorteio:
 
 - `test_talents_tier25_unlock.py::test_publicly_acquired_vigia_tier25_effects_are_per_combat_and_per_target`
 - `test_talents_tier15_unlock.py::test_publicly_acquired_sentinela_talents_drive_retalie_and_guard_barrier`
+
+## Regras de publicação (bot de teste e bot de jogo)
+
+O Pedro, dono do jogo, não programa. Fale com ele em português simples e explique qualquer termo técnico. Estas regras valem em toda conversa nova.
+
+1. Toda mudança passa primeiro pelo **bot de teste**. Antes de ir ao ar, ela precisa rodar lá e passar nos testes automáticos do projeto (comandos na seção "Testes" acima).
+2. O **bot de jogo** (o que os jogadores usam) só recebe uma mudança depois da confirmação explícita do Pedro, dada na conversa.
+3. Alguns jogadores já testam o bot de teste. Antes de qualquer mudança que os afete, avise o Pedro para ele avisar os jogadores.
+4. Numere cada atualização com uma versão nova, no formato v1.0, v1.1, v1.2 e assim por diante. Cada versão deve ter uma frase curta em português dizendo o que mudou.
+5. Explique tudo em português simples. Se usar um termo técnico (como "ramo", "commit" ou "pull request"), explique em uma frase o que ele significa.
+6. Antes de enviar mudanças ao GitHub (`git push`), confirme com o Pedro.

@@ -17,7 +17,7 @@ from asterion.bot.action_history import action_line
 from asterion.bot.character_surfaces_ui import CLASS_NAMES
 from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, mono
+from asterion.bot.ui_format import back_home, home, mono
 from asterion.domain import world_event_veu as ev
 from asterion.domain.arena import ARENA_TIMEZONE, ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
@@ -105,10 +105,11 @@ RUPTURE_TEXT = (
     "Em horas marcadas, o Véu que separa Asterion do que existe por trás dele se rasga. A "
     "fenda fica aberta por uma hora e se divide em três Fases; em cada Fase, três Núcleos de "
     "Ruptura precisam ser contidos, e quando dois deles caem, a fenda avança para a Fase "
-    "seguinte. Os aventureiros entram juntos, cada ação custa Vigor e as decisões são "
-    "rápidas: o Véu não espera quem hesita. Quem cai pode voltar à luta depois de dois "
-    "minutos, e quem ajuda a conter pelo menos duas Fases leva a sua parte da recompensa. Se "
-    "a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
+    "seguinte.\n\n"
+    "Os aventureiros entram juntos, cada ação custa Vigor e as decisões são rápidas: o Véu não "
+    "espera quem hesita. Quem cai pode voltar à luta depois de dois minutos, e quem ajuda a "
+    "conter pelo menos duas Fases leva a sua parte da recompensa.\n\n"
+    "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
 CALENDAR_TEXT = (
     "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
@@ -248,7 +249,8 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
     return Screen(
         "\n\n".join(sections),
         IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=[*day_rows, *back_home("wev:hub")]),
+        # Molde 22: o Calendário não tem ↩️ Retornar, só 🏠 Menu Principal.
+        InlineKeyboardMarkup(inline_keyboard=[*day_rows, home()]),
         "HTML",
     )
 

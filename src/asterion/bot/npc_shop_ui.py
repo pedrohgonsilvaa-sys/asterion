@@ -74,12 +74,22 @@ REJECTION_TEXT = {
 }
 
 # Textos do molde (copiados sem alteração).
-SHOP_INTRO = "Sila empurra uma balança de latão para o centro do balcão. Não tira os olhos de você."
+SHOP_INTRO = (
+    "Sila empurra lentamente uma balança de latão até o centro do balcão. O metal range "
+    "contra a madeira. Seus dedos permanecem apoiados sobre a borda enquanto ela ergue os "
+    "olhos para você, avaliando-o em silêncio, como se já soubesse o que você veio buscar."
+)
 SHOP_CLOSED = "A bancada de Sila está fechada para quem não está no Refúgio."
-SHOP_TAGLINE = "Aqui tudo tem preço, viajante. Até a sua pressa."
+SHOP_TAGLINE = (
+    "Aqui, viajante, tudo tem um preço. Até aquilo que você não pode se dar ao luxo de "
+    "perder… até a sua pressa."
+)
 EQUIPMENT_INTRO = (
-    "As prateleiras rangem sob o peso de aço e madeira. Sila separou o que sobrou da última "
-    "caravana. Nada ali parece ter chegado ao balcão por acaso."
+    "As prateleiras rangem sob o peso de aço, madeira e tudo aquilo que sobreviveu à última "
+    "caravana. Sila organizou o que restou com cuidado, separando cada peça como quem conhece "
+    "o valor do que tem em mãos. Nada ali foi colocado por acaso — cada ferramenta, cada "
+    "material e cada fragmento parece esperar pelo momento certo para encontrar seu próximo "
+    "dono."
 )
 SELL_INTRO = (
     "Sila puxa um pequeno pano sobre o balcão e abre espaço para os itens que você trouxe. Ela "
@@ -238,7 +248,7 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
         lines.append(f"<b>{rarity} {escape(entry.display_name)}</b>")
         lines.append(f"<b>🪙 Valor</b> · {number(entry.price)} Coroas")
         buttons.append(
-            button(f"{rarity} Comum · {entry.display_name}", f"shop:be:{start + offset}")
+            button(f"{rarity} {entry.display_name}", f"shop:be:{start + offset}")
         )
     text = _lines(
         "⚔️ <b>Equipamentos</b>",

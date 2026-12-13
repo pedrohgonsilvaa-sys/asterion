@@ -23,8 +23,9 @@ from asterion.domain.paths import PATH_DEFINITIONS
 
 PASSIVES_TITLE = "📜 <b>Passivas</b>"
 PASSIVES_TEXT = (
-    "Tudo o que age em você sem precisar de um comando: o sangue da sua raça, o instinto "
-    "da sua classe e a marca do seu Caminho."
+    "Tudo o que age em você sem exigir um comando: o sangue da sua raça, o instinto moldado "
+    "pela sua classe e a marca deixada pelo seu Caminho. São forças que caminham com você, "
+    "silenciosas e constantes, definindo aquilo que você é mesmo quando não está lutando."
 )
 CLASS_LABELS = {
     "sentinela": "Sentinela",

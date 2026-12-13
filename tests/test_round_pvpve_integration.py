@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 import asterion.application.pvpve as pvpve_module
 from asterion.bot.road_ui import render_road
+from asterion.domain.road import CREATURES
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
@@ -66,6 +67,10 @@ async def test_round_pvpve_exposure_uses_existing_three_minute_frontier(database
 async def test_round_can_continue_to_pve_immediately_without_extending_cadence(
     database, monkeypatch
 ):
+    import asterion.application.round as round_module
+
+    # Fixa a criatura: um sorteio de elite interromperia a ronda antes do teste.
+    monkeypatch.setattr(round_module, "select_creature", lambda seed, level, **kwargs: CREATURES[0])
     actor, service = await _seed_round(database, 992702, pvpve=True)
     import asterion.application.round as round_module
 
@@ -186,8 +191,12 @@ async def test_round_scheduler_resolves_expired_pvpve_queue(database, monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_round_queue_cancel_continues_the_same_batch(database):
+async def test_round_queue_cancel_continues_the_same_batch(database, monkeypatch):
     actor, service = await _seed_round(database, 992706, pvpve=True)
+    import asterion.application.round as round_module
+
+    # Sem isto, a luta do lote pode cair por variação de combate e a rodada vira "interrompida".
+    _force_safe_common(monkeypatch, round_module)
     prepared = await service.prepare_round(actor, 5)
     queued = await service.start_round(actor, prepared.round_id, prepared.state_version)
     assert queued.kind == "hunt_queue"

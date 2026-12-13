@@ -62,8 +62,8 @@ ROOT_TEXT = (
     "lutar, com as armas, as Artes e os Talentos certos, pronta para quando a estrada pedir."
 )
 DETAIL_TEXT = (
-    "Uma maneira de lutar guardada para quando for preciso. Ative-a para vesti-la inteira "
-    "de uma vez, ou ajuste cada parte antes."
+    "Uma forma de lutar moldada para quando a estrada exigir. Ative-a para vestir toda a "
+    "configuração de uma só vez ou ajuste cada peça ao seu gosto antes de entrar em combate."
 )
 ACTIVE_MARK, INACTIVE_MARK = "✅", "🚫"
 # Detalhe e edição em 3 páginas: 1 Equipamentos, 2 Artes, 3 Talentos (molde C1 §7).
@@ -76,7 +76,12 @@ EDIT_TEXT = "Mude o que precisar. O que você escolher aqui fica guardado nesta 
 ARTS_TITLE = "🧿 Artes da Doutrina"
 ARTS_TEXT = "Escolha quais Artes Ativas farão parte desta build."
 TALENTS_TITLE = "🌿 Talentos da Doutrina"
-TALENTS_TEXT = "Escolha como os Pontos de Talento serão distribuídos nesta build."
+TALENTS_TEXT = (
+    "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, um "
+    "instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas marcas "
+    "transformadas em habilidade — escolhas moldadas pela estrada que, uma vez adquiridas, "
+    "deixam de ser apenas vantagens e passam a fazer parte de quem você é."
+)
 TALENT_LEVELS = (5, 15, 25, 35, 45, 55)
 TALENT_LEVELS_PER_PAGE = 3
 TALENT_LOCKED, TALENT_AVAILABLE, TALENT_ACQUIRED = "🔒", "✨", "✅"
@@ -418,7 +423,7 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
     return _screen(
         bold(TALENTS_TITLE),
         narrative(TALENTS_TEXT),
-        f"🎋 {bold('Pontos Disponíveis')} · {mono(str(available_talent_points(view, doctrine)))}",
+        f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
         *sections,
         rows=[*pairs(buttons), *navigation, *back_home(f"doc:ed:{keys}")],
     )
