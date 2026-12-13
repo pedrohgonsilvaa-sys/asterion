@@ -376,7 +376,7 @@ async def test_settings_commands_navigation_and_no_noop_buttons(database):
         button.text for row in screen.reply_markup.inline_keyboard for button in row
     }
     assert {
-        "⚔️ Desbravar", "🗝️ Masmorras", "🌘 Refúgio do Ocaso", "↩️ Retornar", "🏠 Menu Principal"
+        "⚔️ Desbravar", "🗝️ Masmorras", "🌘 Refúgio do Ocaso", "🏠 Menu Principal"
     } == labels
     update_id += 1
     await dispatcher.feed_raw_update(
