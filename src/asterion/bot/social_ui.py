@@ -17,13 +17,21 @@ from asterion.application.social import (
     RequestsView,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import home
 from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "links"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
 SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
-SEARCH_PROMPT = "Envie o nome, ou o começo do nome, do personagem."
+SEARCH_PROMPT = "✏️ Envie no chat o nome do jogador."
+SEARCH_TEXT = (
+    "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
+    "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "
+    "estrada e descubra outros personagens que cruzam o mesmo mundo que você. Talvez seja o "
+    "início de uma amizade, uma rivalidade… ou apenas mais um nome que sua jornada não "
+    "deixará esquecer."
+)
 
 _ERRORS = {
     "no_character": "Crie um personagem para usar Vínculos.",
@@ -67,7 +75,8 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-_BACK = [_button("← Social", "links:root")]
+# Molde 16-21: as telas do Social têm ↩️ Retornar e, depois, 🏠 Menu Principal.
+_BACK = [_button("↩️ Retornar", "links:root")]
 
 
 def _card_label(card: PlayerCard) -> str:
@@ -88,7 +97,7 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
         navigation.append(_button("→", f"so:{section}:{view.page + 1}"))
     if navigation:
         rows.append(navigation)
-    rows.append(_BACK)
+    rows.extend([_BACK, home()])
     return Screen(text, _IMAGE, _keyboard(rows), parse_mode)
 
 
@@ -146,8 +155,9 @@ def render_blocked(view: CardPage) -> Screen:
 
 def render_search_prompt(error: str | None = None) -> Screen:
     """Buscar Jogador: a própria tela vira o pedido de texto, como no Mercado."""
-    body = f"⚠️ {error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
-    return Screen(f"🔎 Buscar Jogador\n\n{body}", _IMAGE, _keyboard([_BACK]))
+    body = f"⚠️ {escape(error)}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
+    text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n{escape(body)}"
+    return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
 
 
 def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:
@@ -183,10 +193,10 @@ def render_requests(view: RequestsView) -> Screen:
             "decidir cruzar seu caminho e enviar uma solicitação, ela aparecerá aqui para que você "
             "possa aceitá-la — ou recusá-la.</i>",
             _IMAGE,
-            _keyboard([_BACK]),
+            _keyboard([_BACK, home()]),
             "HTML",
         )
-    rows.append(_BACK)
+    rows.extend([_BACK, home()])
     return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
 
 
