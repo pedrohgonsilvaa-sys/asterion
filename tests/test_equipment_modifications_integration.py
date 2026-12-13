@@ -14,14 +14,13 @@ from asterion.application.equipment_modifications import (
     EquipmentModificationRejected,
     EquipmentModificationService,
 )
-from asterion.domain.professions import CATALYST_I, FRAGMENT_I, IRON, RESIDUE
+from asterion.domain.equipment_modifications import enchantment_potency_for
+from asterion.domain.professions import FRAGMENT_I
 from asterion.infrastructure.db.models import (
     Character,
-    CharacterProfession,
     EquipmentItem,
     MaterialStack,
     RuneStack,
-    Unlock,
 )
 from tests.test_equipment_integration import _add_item
 from tests.test_road_integration import _seed_road
@@ -183,8 +182,9 @@ async def test_two_handed_rune_affinities_and_unequipped_no_version_change(datab
     guarda = await _rune(database, character_id, "Guarda", "0.25 p.p.")
     service = EquipmentModificationService(database[1], "ocaso")
 
-    incompatible = await service.rune_preview(actor, item_id, "A", guarda)
-    assert incompatible is not None and incompatible.reason == "RUNE_UNAVAILABLE"
+    # v1.4: qualquer Runa entra em qualquer afinidade; a Runa de Bloqueio também cabe na A.
+    anywhere = await service.rune_preview(actor, item_id, "A", guarda)
+    assert anywhere is not None and anywhere.available
     for affinity, rune_id in (("A", brasa), ("B", guarda)):
         preview = await service.rune_preview(actor, item_id, affinity, rune_id)
         assert preview is not None and preview.available
@@ -204,28 +204,42 @@ async def test_two_handed_rune_affinities_and_unequipped_no_version_change(datab
     assert snapshot.contribution().rune_points[7] > 0  # Bloqueio
 
 
+async def _enchantment(database, character_id: UUID, family: str, rarity: str, *, quantity=1,
+                       bound=False):
+    """v1.4: o Encantamento é um item na bolsa (pilha de ``rune_stacks``)."""
+    async with database[1].begin() as session:
+        row = RuneStack(
+            character_id=character_id, family=family, rarity=rarity, grade=1,
+            potency=enchantment_potency_for(family, rarity, 1), quantity=quantity, bound=bound,
+        )
+        session.add(row)
+        await session.flush()
+        return str(row.id)
+
+
 @pytest.mark.asyncio
-async def test_enchantment_consumes_materials_and_replaces_existing_component(database):
+async def test_enchantment_item_is_consumed_and_replaces_existing_component(database):
     actor = 870104
     character_id = await _seed(database, actor)
     item_id = await _item(database, character_id, "c2:enchant:head", "Cabeça", equipped=True)
-    await _materials(database, character_id, {RESIDUE: 12, IRON: 5, CATALYST_I: 2})
-    async with database[1].begin() as session:
-        session.add(CharacterProfession(character_id=character_id, slot="primary",
-                                        profession_id="artificer", level=10, pxp=0))
+    rare_id = await _enchantment(database, character_id, "Pele de Pedra", "Raro", quantity=2)
+    epic_id = await _enchantment(database, character_id, "Sopro Persistente", "Épico")
     service = EquipmentModificationService(database[1], "ocaso")
-    rare_id = "recipe.tdo.artificer.enchantment.pele_de_pedra.raro"
-    epic_id = "recipe.tdo.artificer.enchantment.sopro_persistente.epico"
 
+    listing = await service.enchantments(actor, item_id)
+    assert {c["name"] for c in listing.details["candidates"]} == {
+        "Pele de Pedra", "Sopro Persistente",
+    }
     preview = await service.enchantment_preview(actor, item_id, rare_id)
     assert preview is not None and preview.available
-    assert preview.details["crown_cost"] == 5
     await service.apply_enchantment(actor, item_id, rare_id,
                                     expected_item_version=preview.item_version,
                                     expected_configuration_version=preview.combat_configuration_version,
                                     expected_preview_token=preview.details["token"])
     _, item = await _state(database, character_id, item_id)
     assert item.payload["enchantment"]["family"] == "Pele de Pedra"
+    async with database[1]() as session:
+        assert (await session.get(RuneStack, UUID(rare_id))).quantity == 1
     with pytest.raises(EquipmentModificationRejected, match="STALE"):
         await service.apply_enchantment(actor, item_id, rare_id,
                                         expected_item_version=preview.item_version,
@@ -242,48 +256,35 @@ async def test_enchantment_consumes_materials_and_replaces_existing_component(da
     character, item = await _state(database, character_id, item_id)
     assert item.payload["enchantment"]["family"] == "Sopro Persistente"
     assert item.payload["enchantment"]["potency"] == "0.20%"
-    assert character.crowns == 4985
+    async with database[1]() as session:
+        assert await session.get(RuneStack, UUID(epic_id)) is None
+    assert character.crowns == 5000  # aplicar o item não cobra Coroas
     assert character.combat_configuration_version == preview.combat_configuration_version + 2
 
 
 @pytest.mark.asyncio
-async def test_echo_enchantment_requires_unlock_and_consumes_boss_core_once(database):
+async def test_echo_enchantment_item_keeps_its_special_effect_id(database):
     actor = 870105
     character_id = await _seed(database, actor)
     item_id = await _item(database, character_id, "c2:enchant:echo", "Acessório")
-    await _materials(database, character_id, {
-        RESIDUE: 5, IRON: 2, CATALYST_I: 1,
-        "material.tdo.nucleo_vigia_partido": 1,
-    })
-    async with database[1].begin() as session:
-        session.add(CharacterProfession(character_id=character_id, slot="primary",
-                                        profession_id="artificer", level=10, pxp=0))
+    stack_id = await _enchantment(database, character_id, "Eco do Vigia Partido", "Épico")
     service = EquipmentModificationService(database[1], "ocaso")
-    recipe_id = "recipe.tdo.vigia_partido.eco"
-    unavailable = await service.enchantment_preview(actor, item_id, recipe_id)
-    assert unavailable is not None and unavailable.reason == "RECIPE"
-    async with database[1].begin() as session:
-        session.add(Unlock(character_id=character_id, unlock_id=recipe_id))
-    available = await service.enchantment_preview(actor, item_id, recipe_id)
+    other = await service.enchantment_preview(actor, item_id, "nao-e-uma-pilha")
+    assert other is not None and other.reason == "RECIPE"
+    available = await service.enchantment_preview(actor, item_id, stack_id)
     assert available is not None and available.available
-    assert available.details["crown_cost"] == 10
-    await service.apply_enchantment(actor, item_id, recipe_id,
+    await service.apply_enchantment(actor, item_id, stack_id,
                                     expected_item_version=available.item_version,
                                     expected_configuration_version=available.combat_configuration_version,
                                     expected_preview_token=available.details["token"])
     _, item = await _state(database, character_id, item_id)
-    assert item.payload["enchantment"]["enchantment_id"] == recipe_id
-    assert item.payload["enchantment"]["potency"] == "0.25 p.p."
-    with pytest.raises(EquipmentModificationRejected, match="STALE"):
-        await service.apply_enchantment(actor, item_id, recipe_id,
+    assert item.payload["enchantment"]["family"] == "Eco do Vigia Partido"
+    assert item.payload["enchantment"]["enchantment_id"] == "recipe.tdo.vigia_partido.eco"
+    with pytest.raises(EquipmentModificationRejected):
+        await service.apply_enchantment(actor, item_id, stack_id,
                                         expected_item_version=available.item_version,
                                         expected_configuration_version=available.combat_configuration_version,
                                         expected_preview_token=available.details["token"])
-    async with database[1]() as session:
-        core = await session.scalar(select(MaterialStack).where(
-            MaterialStack.character_id == character_id,
-            MaterialStack.material_id == "material.tdo.nucleo_vigia_partido"))
-        assert core is None
 
 
 @pytest.mark.asyncio

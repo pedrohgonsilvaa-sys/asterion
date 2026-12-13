@@ -28,6 +28,10 @@ from asterion.application.professions import (
     ProfessionService,
 )
 from asterion.application.safe_location import current_permanent_brazier
+from asterion.domain.equipment_modifications import (
+    ENCHANTMENT_FAMILIES,
+    enchantment_potency_for,
+)
 from asterion.domain.flagelo_catalog import TEMPLATES_BY_RECIPE
 from asterion.domain.guild_works import discounted
 from asterion.domain.professions import (
@@ -546,7 +550,7 @@ class CraftingService:
         2026-11-25), sem depender do estado dos ingredientes."""
         if recipe.output_kind == "equipment" and recipe.recipe_id in TEMPLATES_BY_RECIPE:
             return True
-        return ingredients_bound if recipe.output_kind in {"equipment", "rune"} else False
+        return recipe.output_kind in {"equipment", "rune", "enchantment"} and ingredients_bound
 
     async def _recipe_view_for_session(
         self,
@@ -565,7 +569,7 @@ class CraftingService:
         delivery = await self._delivery_destination(session, character, recipe, view.result_bound)
         if (
             view.reason is None
-            and recipe.output_kind in {"equipment", "consumable", "rune"}
+            and recipe.output_kind in {"equipment", "consumable", "rune", "enchantment"}
             and delivery != "Inventário"
         ):
             view = replace(
@@ -576,7 +580,7 @@ class CraftingService:
         return replace(view, delivery=delivery)
 
     async def _delivery_destination(self, session, character, recipe, result_bound: bool) -> str:
-        if recipe.output_kind not in {"equipment", "consumable", "rune"}:
+        if recipe.output_kind not in {"equipment", "consumable", "rune", "enchantment"}:
             return "Indisponível em C1"
         if recipe.output_kind == "consumable":
             stack = await session.scalar(
@@ -594,11 +598,14 @@ class CraftingService:
                 await inventory_capacity(session, character.id)
             ):
                 return "Inventário"
-        elif recipe.output_kind == "rune":
+        elif recipe.output_kind in {"rune", "enchantment"}:
+            stack_family = (
+                recipe.name if recipe.name in ENCHANTMENT_FAMILIES else recipe.output_family
+            )
             stack = await session.scalar(
                 select(RuneStack).where(
                     RuneStack.character_id == character.id,
-                    RuneStack.family == recipe.output_family,
+                    RuneStack.family == stack_family,
                     RuneStack.rarity == recipe.rarity,
                     RuneStack.grade == recipe.grade,
                     RuneStack.bound.is_(result_bound),
@@ -762,15 +769,24 @@ class CraftingService:
                 1,
             )
             result = output_payload
-        elif recipe.output_kind == "rune":
+        elif recipe.output_kind in {"rune", "enchantment"}:
             family = recipe.output_family
+            if recipe.output_kind == "enchantment" and recipe.name in ENCHANTMENT_FAMILIES:
+                family = recipe.name  # ex.: "Eco do Vigia Partido" usa a família "Marca da Fresta"
             if family is None or recipe.rarity is None:
                 raise CraftingRejected(CraftingErrorCode.UNKNOWN_RECIPE)
+            # v1.4: o Encantamento é um item guardado na mesma pilha das Runas (``rune_stacks``),
+            # distinguido pelo nome da família; ``rune`` na chave do resultado é só o formato.
+            potency = (
+                enchantment_potency_for(family, recipe.rarity, recipe.grade)
+                if recipe.output_kind == "enchantment"
+                else rune_potency(family, recipe.rarity, recipe.grade)
+            )
             output_payload = {
                 "family": family,
                 "rarity": recipe.rarity,
                 "grade": recipe.grade,
-                "potency": rune_potency(family, recipe.rarity, recipe.grade),
+                "potency": potency,
                 "bound": view.result_bound,
             }
             delivery = await self._deliver_rune(

@@ -121,8 +121,9 @@ RUNE_INSTALL_TEXT = (
 )
 ENCHANTMENTS_TITLE = "✨ Encantamentos"
 ENCHANTMENTS_TEXT = (
-    "Escolha um equipamento para consultar os Encantamentos compatíveis disponíveis. Cada "
-    "opção apresenta seu nome, raridade, Grau e atributo antes da aplicação."
+    "Estes são os Encantamentos que você carrega na bolsa. Para ter mais, crie no Ofício de "
+    "Artífice ou compre de outro jogador no Mercado. Cada opção apresenta nome, raridade, "
+    "Grau e atributo antes da aplicação."
 )
 ENCHANTMENT_APPLY_TEXT = (
     "Confira o Encantamento selecionado, seu efeito e o recurso necessário antes de "
@@ -389,7 +390,7 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
         ),
     ]
     if not candidates:
-        parts.append("Nenhuma Receita de Encantamento disponível.")
+        parts.append("⚠️ Você não carrega nenhum Encantamento que sirva nesta peça.")
     if not preview.available:
         parts.append(_reason(preview))
     rows = []
@@ -398,7 +399,8 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
         rows.append(
             [
                 _button(
-                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}",
+                    f"{rarity_emoji(_value(candidate, 'rarity'))} {_value(candidate, 'name', '')}"
+                    f" ×{_value(candidate, 'quantity', 1)}",
                     f"em:ep:{item_id}:{index}:{preview.item_version}:{preview.combat_configuration_version}",
                 )
             ]

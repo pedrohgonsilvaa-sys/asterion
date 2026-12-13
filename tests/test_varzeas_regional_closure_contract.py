@@ -507,7 +507,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
     }
     for recipe_id, (
         profession, name, slot_or_stat, output_kind, rarity, sw, level,
-        creation_enabled, expected_crowns, expected_materials,
+        _creation_enabled, expected_crowns, expected_materials,
     ) in expected_specials.items():
         recipe = RECIPE_BY_ID[recipe_id]
         assert (recipe.profession_id, recipe.required_level) == profession
@@ -520,7 +520,7 @@ def test_varzeas_consumables_and_three_special_recipes_use_exact_published_costs
         assert recipe.required_level == level
         # Recipe discovery is gated separately from equipment/enchantment output.
         assert recipe.unlock_id == recipe_id
-        assert recipe.creation_enabled is creation_enabled
+        assert recipe.creation_enabled is True  # v1.4: Encantamento agora é criado como item
         assert recipe_crown_cost(recipe, 40) == expected_crowns
         assert {
             material.material_id: material.quantity

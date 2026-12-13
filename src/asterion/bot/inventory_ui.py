@@ -20,6 +20,7 @@ from asterion.bot.ui_format import (
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
     EquipmentModificationError,
+    enchantment_potency_for,
     rune_potency_by_attribute,
 )
 from asterion.domain.item_descriptions import (
@@ -27,7 +28,12 @@ from asterion.domain.item_descriptions import (
     material_description,
     rune_description,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji, rune_attribute
+from asterion.domain.item_names import (
+    consumable_emoji,
+    is_enchantment_name,
+    material_emoji,
+    rune_attribute,
+)
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -423,13 +429,15 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
     from asterion.bot.item_lines import COMPONENT_STATS, rarity_name
 
     attribute = rune_attribute(entry.title)
-    rarity = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária"}.get(
-        rarity_name(entry.rarity) or ""
-    )
+    shown = rarity_name(entry.rarity) or ""
+    rarity = {"Raro": "Rara", "Épico": "Épica", "Lendário": "Lendária"}.get(shown)
     if attribute is None or rarity is None or not entry.grade:
         return None
     try:
-        potency = rune_potency_by_attribute(attribute, rarity, int(entry.grade))
+        if is_enchantment_name(entry.title):
+            potency = enchantment_potency_for(entry.title, shown, int(entry.grade))
+        else:
+            potency = rune_potency_by_attribute(attribute, rarity, int(entry.grade))
     except (EquipmentModificationError, ValueError):
         return None
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
@@ -446,6 +454,7 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
         *([_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []),
         _field(rarity_emoji(entry.rarity), "Raridade", rarity_name(entry.rarity) or "Comum"),
         _field("📦", "Quantidade", entry.quantity),
+        *([_field("✨", "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
     rows = back_home(INVENTORY_BACK)

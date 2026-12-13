@@ -730,7 +730,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement("material.special.confins.core.regente_fraturado", 1),
             ),
             fixed_crown_cost=40,
-            creation_enabled=False,
             unlock_id="recipe.confins.regente.eco_encerramento",
             description="Encantamento Épico de PER · Grau VI · +0,50 p.p.",
         ),
@@ -790,7 +789,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(VIGIA_CORE, 1),
             ),
             fixed_crown_cost=10,
-            creation_enabled=False,
             unlock_id="recipe.tdo.vigia_partido.eco",
             description="Encantamento Épico de PER · Grau I",
         ),
@@ -812,7 +810,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(MATRIARCH_CORE, 1),
             ),
             fixed_crown_cost=16,
-            creation_enabled=False,
             unlock_id="recipe.vde.matriarca.seiva",
             description="Encantamento Épico de HP · Grau II",
         ),
@@ -919,7 +916,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(NARETH_ARCHON_CORE, 1),
             ),
             fixed_crown_cost=22,
-            creation_enabled=False,
             unlock_id="recipe.nareth.calibracao_do_arconte",
             description="Encantamento Épico de PER · Grau III",
         ),
@@ -940,7 +936,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(VARZEAS_MATRIX_CORE, 1),
             ),
             fixed_crown_cost=28,
-            creation_enabled=False,
             unlock_id="recipe.varzeas.matriz.regulacao",
             description="Encantamento Épico de HP · Grau IV · +0,30% HP",
         ),
@@ -1002,7 +997,6 @@ def _special_recipes() -> list[RecipeDefinition]:
                 MaterialRequirement(ALTOS_COLOSSUS_CORE, 1),
             ),
             fixed_crown_cost=34,
-            creation_enabled=False,
             unlock_id="recipe.altos.colosso.continuidade",
             description="Encantamento Épico de Bloqueio · Grau V · +0,50 p.p.",
         ),
@@ -1135,7 +1129,6 @@ def _enchantment_recipes() -> list[RecipeDefinition]:
                         ),
                     ),
                     fixed_crown_cost=cost,
-                    creation_enabled=False,
                     description=f"Encantamento {rarity} · {stat} · Grau I",
                 )
             )
@@ -1180,7 +1173,6 @@ def _vde_enchantment_recipes() -> list[RecipeDefinition]:
                         ),
                     ),
                     fixed_crown_cost=cost,
-                    creation_enabled=False,
                     description=f"Encantamento {rarity} · {stat} · Grau II",
                 )
             )
@@ -1226,7 +1218,6 @@ def _nareth_enchantment_recipes() -> list[RecipeDefinition]:
                         ),
                     ),
                     fixed_crown_cost=cost,
-                    creation_enabled=False,
                     description=f"Encantamento {rarity} · {stat} · Grau III",
                 )
             )
@@ -1270,7 +1261,6 @@ def _varzeas_enchantment_recipes() -> list[RecipeDefinition]:
                         ),
                     ),
                     fixed_crown_cost=cost,
-                    creation_enabled=False,
                     description=f"Encantamento {rarity} · {stat} · Grau IV",
                 )
             )

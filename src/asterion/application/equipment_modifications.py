@@ -27,6 +27,7 @@ from asterion.application.inventory_capacity import inventory_capacity, inventor
 from asterion.application.professions import REFUGE
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
+    ENCHANTMENT_FAMILIES,
     dismantle_quantities,
     effective_enchantment_potency,
     enchantment_compatible,
@@ -49,22 +50,16 @@ from asterion.domain.professions import (
     MATERIAL_NAMES,
     RECIPE_BY_ID,
     RESIDUE,
-    SLOT_CAPS,
     MaterialRequirement,
-    ProfessionSlot,
-    apply_profession_pxp,
-    recipe_pxp,
 )
 from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
-    CharacterProfession,
     DungeonRun,
     DungeonRunMember,
     EquipmentItem,
     MaterialStack,
     RuneStack,
-    Unlock,
     WorldState,
 )
 
@@ -229,51 +224,50 @@ class EquipmentModificationService:
             },
         )
 
+    async def _enchantment_stacks(self, session, character, item) -> list[RuneStack]:
+        """Encantamentos na bolsa (v1.4): pilhas de ``rune_stacks`` com nome de Encantamento."""
+        rows = (
+            await session.scalars(
+                select(RuneStack)
+                .where(
+                    RuneStack.character_id == character.id,
+                    RuneStack.quantity > 0,
+                    RuneStack.family.in_(tuple(ENCHANTMENT_FAMILIES)),
+                )
+                .order_by(RuneStack.family, RuneStack.rarity, RuneStack.grade, RuneStack.id)
+            )
+        ).all()
+        return [
+            row
+            for row in rows
+            if row.grade <= equipment_grade(item.item_level)
+            and enchantment_compatible(item.slot, row.family)
+        ]
+
+    def _enchantment_candidate(self, item, row: RuneStack) -> dict[str, Any]:
+        return {
+            # ``recipe_id`` guarda o id da pilha: é a chave que as telas já usam.
+            "recipe_id": str(row.id),
+            "name": row.family,
+            "rarity": row.rarity,
+            "grade": row.grade,
+            "stat": ENCHANTMENT_FAMILIES[row.family],
+            "potency": effective_enchantment_potency(
+                item.slot, row.family, row.rarity, row.grade
+            ),
+            "quantity": row.quantity,
+            "bound": row.bound,
+            "craftable": True,
+        }
+
     async def enchantments(self, actor: int, item_id: UUID) -> OperationPreview | None:
         async with self.sessions() as session:
             context = await self._read_context(session, actor, item_id)
             if context is None:
                 return None
             character, item, equipped = context
-            profession = await session.scalar(
-                select(CharacterProfession).where(
-                    CharacterProfession.character_id == character.id,
-                    CharacterProfession.profession_id == "artificer",
-                )
-            )
-            unlocks = set(
-                (
-                    await session.scalars(
-                        select(Unlock.unlock_id).where(Unlock.character_id == character.id)
-                    )
-                ).all()
-            )
-            candidates = []
-            for recipe in RECIPE_BY_ID.values():
-                if recipe.output_kind != "enchantment":
-                    continue
-                if recipe.unlock_id is not None and recipe.unlock_id not in unlocks:
-                    continue
-                if not enchantment_compatible(item.slot, recipe.output_family or ""):
-                    continue
-                if recipe.grade > equipment_grade(item.item_level):
-                    continue
-                candidates.append(
-                    {
-                        "recipe_id": recipe.recipe_id,
-                        "name": recipe.name,
-                        "rarity": recipe.rarity,
-                        "grade": recipe.grade,
-                        "stat": recipe.output_id,
-                        "potency": effective_enchantment_potency(
-                            item.slot,
-                            recipe.output_family or "",
-                            recipe.rarity or "",
-                            recipe.grade,
-                        ),
-                        "craftable": bool(profession and profession.level >= recipe.required_level),
-                    }
-                )
+            stacks = await self._enchantment_stacks(session, character, item)
+            candidates = [self._enchantment_candidate(item, row) for row in stacks]
             reason = "FOREGROUND" if await self._mutation_blocked(session, character.id) else None
             if reason is None and not await self._safe_location(session, character.id):
                 reason = "LOCATION"
@@ -290,56 +284,52 @@ class EquipmentModificationService:
                 },
             )
 
+    @staticmethod
+    def _enchantment_token(stack: RuneStack, item: EquipmentItem) -> str:
+        parts = [
+            str(stack.id),
+            str(stack.quantity),
+            str(int(stack.bound)),
+            str(item.id),
+            str((item.payload or {}).get("item_version", 0)),
+        ]
+        return sha256("|".join(parts).encode()).hexdigest()[:8]
+
     async def enchantment_preview(
         self, actor: int, item_id: UUID, recipe_id: str
     ) -> OperationPreview | None:
+        """``recipe_id`` é o id da pilha de Encantamento na bolsa (v1.4)."""
         async with self.sessions() as session:
             context = await self._read_context(session, actor, item_id)
             if context is None:
                 return None
             character, item, equipped = context
-            recipe = RECIPE_BY_ID.get(recipe_id)
-            if recipe is None or recipe.output_kind != "enchantment":
+            try:
+                stack_id = UUID(recipe_id)
+            except ValueError:
+                stack_id = None
+            stack = (
+                await session.scalar(
+                    select(RuneStack).where(
+                        RuneStack.id == stack_id, RuneStack.character_id == character.id
+                    )
+                )
+                if stack_id is not None
+                else None
+            )
+            if stack is None or stack.quantity <= 0 or stack.family not in ENCHANTMENT_FAMILIES:
                 return await self._preview(
                     session, character, item, equipped, False, "RECIPE", {}
                 )
-            profession = await session.scalar(
-                select(CharacterProfession).where(
-                    CharacterProfession.character_id == character.id,
-                    CharacterProfession.profession_id == "artificer",
-                )
-            )
-            known = (
-                recipe.unlock_id is None
-                or await session.scalar(
-                    select(Unlock.id).where(
-                        Unlock.character_id == character.id, Unlock.unlock_id == recipe.unlock_id
-                    )
-                )
-                is not None
-            )
-            requirements = tuple(recipe.fixed_materials)
-            materials, result_bound = await self._ingredient_preview(
-                session, character.id, requirements
-            )
-            token = self._ingredient_token(materials, recipe_id, item, character)
             reason = None
             if await self._mutation_blocked(session, character.id):
                 reason = "FOREGROUND"
             elif not await self._safe_location(session, character.id):
                 reason = "LOCATION"
-            elif not known:
-                reason = "RECIPE"
-            elif profession is None or profession.level < recipe.required_level:
-                reason = "PROFESSION"
-            elif recipe.grade > equipment_grade(item.item_level) or not enchantment_compatible(
-                item.slot, recipe.output_family or ""
+            elif stack.grade > equipment_grade(item.item_level) or not enchantment_compatible(
+                item.slot, stack.family
             ):
                 reason = "INCOMPATIBLE"
-            elif any(row["owned"] < row["required"] for row in materials):
-                reason = "MATERIALS"
-            elif character.crowns < (recipe.fixed_crown_cost or 0):
-                reason = "CROWNS"
             return await self._preview(
                 session,
                 character,
@@ -349,23 +339,11 @@ class EquipmentModificationService:
                 reason,
                 {
                     "current": (item.payload or {}).get("enchantment"),
-                    "candidate": {
-                        "recipe_id": recipe.recipe_id,
-                        "name": recipe.name,
-                        "rarity": recipe.rarity,
-                        "grade": recipe.grade,
-                        "stat": recipe.output_id,
-                        "potency": effective_enchantment_potency(
-                            item.slot,
-                            recipe.output_family or "",
-                            recipe.rarity or "",
-                            recipe.grade,
-                        ),
-                    },
-                    "materials": materials,
-                    "crown_cost": recipe.fixed_crown_cost or 0,
-                    "result_bound": result_bound or item.bound,
-                    "token": token,
+                    "candidate": self._enchantment_candidate(item, stack),
+                    "materials": [],
+                    "crown_cost": 0,
+                    "result_bound": stack.bound or item.bound,
+                    "token": self._enchantment_token(stack, item),
                 },
             )
 
@@ -583,6 +561,7 @@ class EquipmentModificationService:
         expected_configuration_version: int,
         expected_preview_token: str,
     ) -> OperationPreview | None:
+        """Encaixa 1 Encantamento da bolsa no equipamento (v1.4). O anterior é destruído."""
         async with self.sessions.begin() as session:
             context = await self._locked_context(
                 session, actor, item_id, expected_item_version, expected_configuration_version
@@ -591,74 +570,54 @@ class EquipmentModificationService:
                 return None
             character, item, equipped = context
             await self._require_safe_location(session, character.id)
-            recipe = RECIPE_BY_ID.get(recipe_id)
-            if recipe is None or recipe.output_kind != "enchantment":
-                raise EquipmentModificationRejected("RECIPE")
-            if (
-                recipe.unlock_id is not None
-                and await session.scalar(
-                    select(Unlock.id).where(
-                        Unlock.character_id == character.id,
-                        Unlock.unlock_id == recipe.unlock_id,
-                    )
-                )
-                is None
-            ):
-                raise EquipmentModificationRejected("RECIPE")
-            profession = await session.scalar(
-                select(CharacterProfession)
-                .where(
-                    CharacterProfession.character_id == character.id,
-                    CharacterProfession.profession_id == "artificer",
-                )
+            try:
+                stack_id = UUID(recipe_id)
+            except ValueError as exc:
+                raise EquipmentModificationRejected("RECIPE") from exc
+            stack = await session.scalar(
+                select(RuneStack)
+                .where(RuneStack.id == stack_id, RuneStack.character_id == character.id)
                 .with_for_update()
             )
-            if profession is None or profession.level < recipe.required_level:
-                raise EquipmentModificationRejected("PROFESSION")
-            if recipe.grade > equipment_grade(item.item_level) or not enchantment_compatible(
-                item.slot, recipe.output_family or ""
+            if stack is None or stack.quantity <= 0 or stack.family not in ENCHANTMENT_FAMILIES:
+                raise EquipmentModificationRejected("RECIPE")
+            if stack.grade > equipment_grade(item.item_level) or not enchantment_compatible(
+                item.slot, stack.family
             ):
                 raise EquipmentModificationRejected("INCOMPATIBLE")
-            cost = recipe.fixed_crown_cost or 0
-            if character.crowns < cost:
-                raise EquipmentModificationRejected("CROWNS")
-            ingredients, result_bound = await self._ingredient_preview(
-                session, character.id, tuple(recipe.fixed_materials), lock=True
-            )
-            if any(row["owned"] < row["required"] for row in ingredients):
-                raise EquipmentModificationRejected("MATERIALS")
-            if (
-                self._ingredient_token(ingredients, recipe_id, item, character)
-                != expected_preview_token
-            ):
+            if self._enchantment_token(stack, item) != expected_preview_token:
                 raise EquipmentModificationRejected("STALE")
             old_configuration = await self._old_configuration(session, character, equipped)
-            for row in ingredients:
-                await self._consume_exact_stacks(session, row["stacks"])
-            character.crowns -= cost
+            family, rarity, grade, bound = stack.family, stack.rarity, stack.grade, stack.bound
+            stack.quantity -= 1
+            if stack.quantity == 0:
+                await session.delete(stack)
+                await session.flush()
             payload = dict(item.payload or {})
             payload["enchantment"] = {
-                "enchantment_id": recipe.recipe_id,
-                "name": recipe.name,
-                "family": recipe.output_family,
-                "rarity": recipe.rarity,
-                "grade": recipe.grade,
-                "potency": enchantment_potency_for(
-                    recipe.output_family or "", recipe.rarity or "", recipe.grade
-                ),
-                "bound": result_bound,
+                "enchantment_id": family,
+                "name": family,
+                "family": family,
+                "rarity": rarity,
+                "grade": grade,
+                "potency": enchantment_potency_for(family, rarity, grade),
+                "bound": bound,
             }
-            if recipe.output_id and recipe.output_id.startswith("enchant."):
-                payload["enchantment"]["effect_id"] = recipe.output_id
-            if result_bound:
+            for recipe in RECIPE_BY_ID.values():
+                if (
+                    recipe.output_kind == "enchantment"
+                    and recipe.name == family
+                    and recipe.rarity == rarity
+                    and recipe.grade == grade
+                ):
+                    payload["enchantment"]["enchantment_id"] = recipe.recipe_id
+                    if recipe.output_id and recipe.output_id.startswith("enchant."):
+                        payload["enchantment"]["effect_id"] = recipe.output_id
+                    break
+            if bound:
                 item.bound = True
                 payload["bound"] = True
             self._save_payload(item, payload)
-            gained = recipe_pxp(recipe.required_level, profession.level, recipe.grade)
-            next_level, next_pxp = apply_profession_pxp(
-                profession.level, profession.pxp, gained, SLOT_CAPS[ProfessionSlot(profession.slot)]
-            )
-            profession.level, profession.pxp = next_level, next_pxp
             await self._update_active_configuration(session, character, equipped, old_configuration)
         return await self.enchantments(actor, item_id)
 

@@ -20,6 +20,7 @@ from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.equipment_modifications import enchantment_potency_for
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     equipment_description,
@@ -314,7 +315,12 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         lines.append(f"{recipe.rarity} · {escape(output_label)}")
     if view.item_level is not None:
         lines.append(f"📈 Nível do Item · {view.item_level}")
-    if recipe.output_kind == "rune":
+    if recipe.output_kind == "enchantment":
+        potency = enchantment_potency_for(
+            recipe.output_family or "", recipe.rarity or "", recipe.grade
+        )
+        lines.append(f"✨ Efeito · {escape(potency)} · Grau {recipe.grade}")
+    elif recipe.output_kind == "rune":
         potency = rune_potency(recipe.output_family or "Brasa", recipe.rarity or "Rara")
         lines.append(
             f"🔷 Família · {escape(recipe.output_family or '')} · Grau I · {escape(potency)}"
@@ -330,7 +336,7 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
             f"🎒 Destino · {escape(view.delivery)}",
         ]
     )
-    if recipe.output_kind in {"equipment", "rune"}:
+    if recipe.output_kind in {"equipment", "rune", "enchantment"}:
         lines.append("🔗 Vinculado" if view.result_bound else "🔓 Negociável")
     if recipe.output_kind == "equipment":
         lines.append("✨ Secundários · Gerados uma vez ao confirmar")
@@ -346,7 +352,7 @@ def render_craft_result(view: CraftPreviewView, active_filter: str, page: int) -
     lines = ["✅ Criação concluída", "", escape(view.recipe.output_name or view.recipe.name)]
     if view.item_level is not None:
         lines.append(f"{view.recipe.rarity} · Nv.{view.item_level}")
-    elif view.recipe.output_kind == "rune":
+    elif view.recipe.output_kind in {"rune", "enchantment"}:
         rune = payload.get("rune", {})
         lines.append(
             f"{escape(str(rune.get('rarity', view.recipe.rarity)))} · "

@@ -259,7 +259,7 @@ async def test_vigor_inventory_callback_revalidates_and_refreshes_the_detail(dat
         ),
     )
     detail = telegram.session.make_request.call_args.args[1]
-    assert "⚡ <b>Vigor</b> · <code>+25%</code>" in detail.text
+    assert "<b>recupera 25% do seu Vigor máximo</b>" in detail.text
     use_callback = detail.reply_markup.inline_keyboard[0][0].callback_data
     assert use_callback == "consumable:vigor:consumable.vigor.tdo.i"
 

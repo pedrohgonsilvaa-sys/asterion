@@ -136,10 +136,19 @@ RUNE_DESCRIPTION = (
 )
 
 
+ENCHANTMENT_DESCRIPTION = (
+    "Uma marca de ofício gravada para ser aplicada a um equipamento. Cada peça aceita só 1 "
+    "Encantamento: um novo substitui e destrói o anterior."
+)
+
+
 def rune_description(name: str | None) -> str:
     """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
     if name:
-        from asterion.domain.item_names import display_name
+        from asterion.domain.item_names import display_name, is_enchantment_name
+
+        if is_enchantment_name(name):
+            return ENCHANTMENT_DESCRIPTION
 
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
