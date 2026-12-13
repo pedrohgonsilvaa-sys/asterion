@@ -23,6 +23,7 @@ from asterion.infrastructure.db.models import (
     RewardEvent,
     WorldState,
 )
+from asterion.domain.road import CREATURES
 from tests.test_road_integration import _seed_road
 from tests.test_round_integration import (
     _force_safe_common,
@@ -66,6 +67,10 @@ async def test_round_pvpve_exposure_uses_existing_three_minute_frontier(database
 async def test_round_can_continue_to_pve_immediately_without_extending_cadence(
     database, monkeypatch
 ):
+    import asterion.application.round as round_module
+
+    # Fixa a criatura: um sorteio de elite interromperia a ronda antes do teste.
+    monkeypatch.setattr(round_module, "select_creature", lambda seed, level, **kwargs: CREATURES[0])
     actor, service = await _seed_round(database, 992702, pvpve=True)
     prepared = await service.prepare_round(actor, 5)
     started = await service.start_round(actor, prepared.round_id, prepared.state_version)
