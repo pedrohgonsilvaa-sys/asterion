@@ -42,7 +42,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.sentinela.retaliacao_persistente': (
         '+1T de duração da Retaliação, sem carga extra',
-        'Uma chance de resposta não se apaga de imediato. O Sentinela mantém a tensão da guarda até o momento certo chegar. A Retaliação dura 1 turno a mais, sem carga extra.',
+        'Uma chance de resposta não se apaga de imediato. O Sentinela mantém a tensão da guarda até o momento certo chegar. A Retaliação dura 1 turno a mais, sem carga extra. Você não ganha cargas a mais: a mesma Retaliação apenas fica pronta por mais tempo.',
     ),
     'talent.sentinela.olho_de_combate': (
         '+2% CRIT',
@@ -50,7 +50,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.sentinela.barreira_densa': (
         'Barreiras recebidas +5%',
-        'Quando uma proteção se forma ao redor do Sentinela, encontra uma base mais estável. O corpo sustenta a defesa em vez de apenas depender dela. As Barreiras que você recebe ficam 5% mais fortes.',
+        'Quando uma proteção se forma ao redor do Sentinela, encontra uma base mais estável. O corpo sustenta a defesa em vez de apenas depender dela. As Barreiras que você recebe ficam 5% mais fortes. O aumento vale sobre o valor de cada Barreira que você recebe.',
     ),
     'talent.sentinela.contrapeso': (
         'após Retaliação → +4% DEF 1T',
@@ -62,7 +62,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.sentinela.postura_de_ferro': (
         'Defender +2%',
-        'Defender-se é um ato consciente, não uma reação desesperada. A postura se mantém firme mesmo quando o combate tenta quebrá-la. Defender fica 2% mais eficaz.',
+        'Defender-se é um ato consciente, não uma reação desesperada. A postura se mantém firme mesmo quando o combate tenta quebrá-la. Defender fica 2% mais eficaz. O ganho vale a cada vez que você usa Defender.',
     ),
     'talent.sentinela.vigilia': (
         'primeira vez ≤50% HP → recebe 1 Retaliação',
@@ -118,7 +118,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.errante.oportunismo_ampliado': (
         'Oportunismo +8% → +10%',
-        'Uma abertura pequena vira vantagem decisiva para quem sabe esperar o momento certo. O bônus do Oportunismo sobe de 8% para 10%.',
+        'Uma abertura pequena vira vantagem decisiva para quem sabe esperar o momento certo. O bônus do Oportunismo sobe de 8% para 10%. Sempre que você aproveitar a abertura, o ganho passa a ser maior do que antes.',
     ),
     'talent.errante.sobrevivencia': (
         'próprio HP ≤40% → +5% DEF',
@@ -134,7 +134,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.errante.pele_endurecida': (
         '−8% dano de DoT',
-        'Anos de combate deixaram o corpo calejado contra feridas que persistem. Você recebe 8% menos dano de DoT.',
+        'Anos de combate deixaram o corpo calejado contra feridas que persistem. Você recebe 8% menos dano de DoT. O desconto vale sobre o dano contínuo que você sofre.',
     ),
     'talent.errante.ritmo_predatorio': (
         'após Oportunismo → +5% AGI no próximo turno',
@@ -146,7 +146,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.errante.primeiro_desvio': (
         'primeiro Dano Direto recebido no combate −8%',
-        'O primeiro golpe de uma batalha raramente o pega desprevenido. O primeiro Dano Direto que você recebe no combate fica 8% menor.',
+        'O primeiro golpe de uma batalha raramente o pega desprevenido. O primeiro Dano Direto que você recebe no combate fica 8% menor. O desconto vale apenas para o primeiro Dano Direto do combate; os seguintes chegam com força total.',
     ),
     'talent.errante.instinto_de_fuga': (
         'primeira vez ≤30% HP → +10% Esquiva até próximo turno',
@@ -174,7 +174,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.vigia.mira_estavel': (
         'Mira +1T',
-        'Encontrado o alvo, o Vigia não solta a leitura. Ele espera, e o disparo certo chega no tempo certo. A Mira dura 1 turno a mais.',
+        'Encontrado o alvo, o Vigia não solta a leitura. Ele espera, e o disparo certo chega no tempo certo. A Mira dura 1 turno a mais. Isso dá mais tempo para aproveitar a Mira antes que a leitura do alvo se perca.',
     ),
     'talent.vigia.perfuracao_calculada': (
         '+2% PER',
@@ -182,7 +182,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.vigia.antecipacao': (
         'primeiro Dano Direto recebido −7%',
-        'A observação começa antes do confronto. O primeiro golpe hostil raramente surpreende quem já o esperava. O primeiro Dano Direto que você recebe fica 7% menor.',
+        'A observação começa antes do confronto. O primeiro golpe hostil raramente surpreende quem já o esperava. O primeiro Dano Direto que você recebe fica 7% menor. O desconto vale apenas para o primeiro Dano Direto do combate; os seguintes chegam com força total.',
     ),
     'talent.vigia.aquisicao_rapida': (
         'primeiro Dano Direto contra alvo sem Mira gera 1 Mira extra, 1×/alvo/combate',
@@ -206,7 +206,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.vigia.couro_de_campo': (
         '−8% dano de DoT',
-        'A vida nas trilhas deixou marcas no Vigia, e também o ensinou a suportá-las. O mal que persiste no corpo pesa menos. Você recebe 8% menos dano de DoT.',
+        'A vida nas trilhas deixou marcas no Vigia, e também o ensinou a suportá-las. O mal que persiste no corpo pesa menos. Você recebe 8% menos dano de DoT. O desconto vale sobre o dano contínuo que você sofre.',
     ),
     'talent.vigia.leitura_de_movimento': (
         'ao aplicar −AGI → +5% AGI 1T',
@@ -246,7 +246,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.tecelao.trama_duradoura': (
         'janela de consumo 2 → 3T',
-        'Nem toda tensão precisa ser resolvida de imediato. O Tecelão conserva um fio preparado sem perder o controle sobre ele. A Trama fica pronta por 3 turnos, em vez de 2.',
+        'Nem toda tensão precisa ser resolvida de imediato. O Tecelão conserva um fio preparado sem perder o controle sobre ele. A Trama fica pronta por 3 turnos, em vez de 2. Isso dá uma rodada a mais para consumir a Trama com a Arte certa antes que o fio se desfaça.',
     ),
     'talent.tecelao.fio_perfurante': (
         '+2% PER',
@@ -254,7 +254,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.tecelao.protecao_tecida': (
         'Barreiras recebidas +5%',
-        'Uma Barreira bem construída é mais que uma camada: ela se ajusta ao corpo e absorve melhor o que tenta atravessá-la. As Barreiras que você recebe ficam 5% mais fortes.',
+        'Uma Barreira bem construída é mais que uma camada: ela se ajusta ao corpo e absorve melhor o que tenta atravessá-la. As Barreiras que você recebe ficam 5% mais fortes. O aumento vale sobre o valor de cada Barreira que você recebe.',
     ),
     'talent.tecelao.alternancia_fluida': (
         'consumir Trama → +5% AGI 1T',
@@ -318,7 +318,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.oraculo.sinal_persistente': (
         'Presságio +1T',
-        'Nem todo presságio se apaga quando o momento passa. Alguns permanecem até revelar seu verdadeiro significado. O Presságio dura 1 turno a mais.',
+        'Nem todo presságio se apaga quando o momento passa. Alguns permanecem até revelar seu verdadeiro significado. O Presságio dura 1 turno a mais. O Presságio fica disponível por mais tempo antes de se desfazer.',
     ),
     'talent.oraculo.destino_exposto': (
         '+2% CRIT',
@@ -338,7 +338,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.oraculo.destino_adiado': (
         'primeiro Dano Direto recebido −7%',
-        'Nem tudo precisa acontecer quando parece inevitável. O Oráculo encontra um instante para adiar o que deveria atingi-lo. O primeiro Dano Direto que você recebe fica 7% menor.',
+        'Nem tudo precisa acontecer quando parece inevitável. O Oráculo encontra um instante para adiar o que deveria atingi-lo. O primeiro Dano Direto que você recebe fica 7% menor. O desconto vale apenas para o primeiro Dano Direto do combate; os seguintes chegam com força total.',
     ),
     'talent.oraculo.pressagio_flexivel': (
         'primeiro Presságio que expira sem uso renova 1T',
@@ -390,7 +390,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.luminar.contraluz_persistente': (
         'Fulgor/Julgamento +1T',
-        'A luz não precisa se apagar de imediato. O Luminar a sustenta enquanto ainda houver propósito. Fulgor e Julgamento duram 1 turno a mais.',
+        'A luz não precisa se apagar de imediato. O Luminar a sustenta enquanto ainda houver propósito. Fulgor e Julgamento duram 1 turno a mais. Os dois efeitos permanecem ativos por mais tempo antes de se apagarem.',
     ),
     'talent.luminar.luz_perfurante': (
         '+2% PER',
@@ -398,7 +398,7 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
     ),
     'talent.luminar.egide_densa': (
         'Barreiras aplicadas +4%',
-        'Uma proteção sustentada pelo Luminar ganha corpo e resiste mesmo sob pressão. As Barreiras que você aplica ficam 4% mais fortes.',
+        'Uma proteção sustentada pelo Luminar ganha corpo e resiste mesmo sob pressão. As Barreiras que você aplica ficam 4% mais fortes. O aumento vale sobre o valor de cada Barreira que você aplica.',
     ),
     'talent.luminar.alternancia_radiante': (
         'consumir Fulgor/Julgamento → +4% AGI 1T',

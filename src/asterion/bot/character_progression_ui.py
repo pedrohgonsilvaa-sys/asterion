@@ -204,6 +204,27 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     )
 
 
+_TALENT_SIMPLE_GAIN = re.compile(r"^\+\d+(?:,\d+)?% (?:HP|ATQ|DEF|AGI|PER|CRIT|Esquiva|Bloqueio)$")
+# Efeitos curtos e objetivos que cabem no cartão (v1.5); o resto fica na descrição.
+TALENT_CARD_EFFECTS = {
+    "talent.tecelao.trama_duradoura": "Duração da Trama (2T → 3T)",
+    "talent.sentinela.retaliacao_persistente": "Duração da Retaliação (+1T)",
+    "talent.vigia.mira_estavel": "Duração da Mira (+1T)",
+    "talent.oraculo.sinal_persistente": "Duração do Presságio (+1T)",
+    "talent.luminar.contraluz_persistente": "Duração de Fulgor e Julgamento (+1T)",
+    "talent.errante.oportunismo_ampliado": "Bônus do Oportunismo (8% → 10%)",
+    "talent.sentinela.barreira_densa": "Barreiras recebidas (+5%)",
+    "talent.tecelao.protecao_tecida": "Barreiras recebidas (+5%)",
+    "talent.luminar.egide_densa": "Barreiras aplicadas (+4%)",
+    "talent.sentinela.postura_de_ferro": "Defender (+2%)",
+    "talent.errante.pele_endurecida": "Dano de DoT recebido (−8%)",
+    "talent.vigia.couro_de_campo": "Dano de DoT recebido (−8%)",
+    "talent.vigia.antecipacao": "Primeiro Dano Direto recebido (−7%)",
+    "talent.errante.primeiro_desvio": "Primeiro Dano Direto recebido (−8%)",
+    "talent.oraculo.destino_adiado": "Primeiro Dano Direto recebido (−7%)",
+}
+
+
 def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     icon, state = _talent_state(view, talent)
     effect, narrative = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
@@ -211,26 +232,27 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
     if narrative:
         parts.append(f"<i>{escape(narrative)}</i>")
-    detail_lines = [
-        f"{talent_effect_emoji(effect)} <b>Efeito</b> · <code>{escape(effect)}</code>",
-    ]
-    if duration := duration_line(TALENT_DURATIONS.get(talent.talent_id)):
-        detail_lines.append(_field_html(duration))
-    detail_lines.append(
-        f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>"
+    # v1.5: o cartão é um bloco só. Efeito aparece apenas para aumento de atributo ou
+    # efeito curto e objetivo; o resto fica na descrição.
+    card_effect = TALENT_CARD_EFFECTS.get(talent.talent_id) or (
+        stat_names(effect) if _TALENT_SIMPLE_GAIN.match(effect) else None
     )
+    detail_lines = []
+    if card_effect:
+        detail_lines.append(
+            f"{talent_effect_emoji(card_effect)} <b>Efeito</b> · <code>{escape(card_effect)}</code>"
+        )
+    detail_lines.append(f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>")
+    detail_lines.append(f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>")
+    detail_lines.append(f"{icon} <b>Status</b> · <code>{escape(state)}</code>")
     parts.append("\n".join(detail_lines))
-    parts.append(
-        f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>\n"
-        f"{icon} <b>Status</b> · <code>{escape(state)}</code>"
-    )
     rows = []
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
     if state == "Disponível" and not view.foreground:
         rows.append(
             [
                 _button(
-                    "🌿 Adquirir",
+                    "✅ Adquirir",
                     f"tal:a:{_base36(index)}:{_base36(view.combat_configuration_version)}",
                 )
             ]
@@ -810,6 +832,35 @@ def _extra_line_html(line: str) -> str:
     return escape(text.replace(" · ", ": ", 1))
 
 
+_STAT_NAMES = (
+    (re.compile(r"\bCRIT\b"), "Crítico"),
+    (re.compile(r"\bPER\b"), "Precisão"),
+)
+_RESOURCE_SENTENCE = re.compile(
+    r"^Recurso: Gera (?P<n>[^,]+?)(?: no alvo)?, ou consome (?:uma?|um) (?P=n) ativ[ao]: (?P<b>.+)$"
+)
+
+
+def stat_names(text: str) -> str:
+    """Troca siglas de subatributos pelo nome completo (CRIT → Crítico)."""
+    for pattern, name in _STAT_NAMES:
+        text = pattern.sub(name, text)
+    return text
+
+
+def _merge_extra(line: str) -> str:
+    """Linha extra da Arte vira frase, para entrar no mesmo parágrafo da descrição."""
+    text = stat_names(_extra_line_html(line))
+    plain = re.sub(r"</?b>", "", text)
+    if match := _RESOURCE_SENTENCE.match(plain):
+        name, bonus = match.group("n"), match.group("b")
+        return (
+            f"<b>Recurso</b>: gera {name}; se já houver {name} ativa, ela é consumida "
+            f"e a Arte recebe {bonus}."
+        )
+    return text if text.rstrip().endswith((".", "!", "?")) else text + "."
+
+
 def _field_html(line: str) -> str:
     """``⚔️ Dano · 110% ATQ`` → ``⚔️ <b>Dano</b> · <code>110% ATQ</code>``."""
     match = _FIELD_LINE.match(line)
@@ -935,12 +986,13 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     # v1.4: o cartão traz Dano, Alvo e Recarga, mais Status e Desbloqueio; o resto vai
     # para a descrição.
     description = _art_description(art_id)
+    # v1.5: Recurso e demais linhas entram no mesmo parágrafo da descrição.
     parts.append(
-        "\n\n".join(
+        " ".join(
             block
             for block in (
                 f"{escape(description)}" if description else "",
-                "\n".join(_extra_line_html(line) for line in extras),
+                *(_merge_extra(line) for line in extras),
             )
             if block
         ).join(("<i>", "</i>"))

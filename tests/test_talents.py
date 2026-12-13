@@ -289,7 +289,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
             for button in row
         )
         detail = render_talent_detail(view, talents[1])
-        assert "🌿 Adquirir" in [
+        assert "✅ Adquirir" in [
             button.text for row in detail.keyboard.inline_keyboard for button in row
         ]
 

@@ -519,7 +519,7 @@ def test_art_detail_chooses_the_slot_directly():
     assert screen.text == (
         "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
-        + "\n\n<b>Recurso</b>: Consome Retaliação ativa</i>\n\n"
+        + " <b>Recurso</b>: Consome Retaliação ativa.</i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "📑 <b>Status</b> · <code>Desbloqueada</code>\n"
@@ -740,3 +740,14 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
     assert "Raridade" not in detail.text
     assert "🌐 <b>Origem</b> · <code>Prólogo</code>" in detail.text
     assert "✅ Equipar" not in _flat(detail)
+
+
+def test_v15_resource_is_merged_into_description_and_stats_have_full_names():
+    from asterion.bot.character_progression_ui import _merge_extra, stat_names
+
+    merged = _merge_extra("🪄 Recurso · Gera Trama, ou consome uma Trama ativa: +10%")
+    assert merged == (
+        "<b>Recurso</b>: gera Trama; se já houver Trama ativa, ela é consumida "
+        "e a Arte recebe +10%."
+    )
+    assert stat_names("+2% CRIT e +3% PER") == "+2% Crítico e +3% Precisão"

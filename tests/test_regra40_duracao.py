@@ -64,7 +64,7 @@ def test_talent_detail_shows_duration_only_when_it_has_one():
                 without = (character_class, talents, talent)
     cls, talents, talent = with_duration
     text = render_talent_detail(_view(cls, talents), talent).text
-    expected = duration_line(TALENT_DURATIONS[talent.talent_id])
-    assert expected.split(" · ")[1] in text and "⌛" in text
+    # v1.5: o cartão do Talento não tem mais a linha de duração; ela fica na descrição.
+    assert duration_line(TALENT_DURATIONS[talent.talent_id]) and "⌛" not in text
     cls, talents, talent = without
     assert "⌛" not in render_talent_detail(_view(cls, talents), talent).text

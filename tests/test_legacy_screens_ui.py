@@ -218,7 +218,7 @@ def test_list_has_five_marks_per_page_with_navigation_and_state_icons():
     assert "Marcas Ativas:" in text and "🎒 Bolsa Funda" in text
     labels = _labels(first)
     assert labels[:5] == [
-        "✅ Bolsa Funda",
+        "🎒 Bolsa Funda",
         "📦 Armazém Amplo",
         "📮 Entregas Guardadas",
         "🏪 Banca Extra",
@@ -244,7 +244,8 @@ def test_list_without_legacy_shows_empty_slot_and_the_slot_warning():
     text = plain(render_legacy_marks(_marks(legacy=0)).text)
     assert "Vagas · 0/0" in text
     assert "🚫 Vazio" in text
-    assert "⚠️ Cada Ascensão de Legado concede uma vaga de Marca." in text
+    assert "Cada Ascensão de Legado concede uma vaga de Marca." in text
+    assert "⚠️ Cada Ascensão" not in text
 
 
 def test_list_with_one_free_slot_shows_the_mark_and_an_empty_slot():
@@ -295,7 +296,7 @@ def test_detail_without_free_slot_has_no_activate_button_and_one_warning():
     screen = render_legacy_mark_detail(view, "banca_extra")
     text = plain(screen.text)
     assert "Status · Sem vaga" in text
-    assert text.count("⚠️") == 1
+    assert text.count("⚠️") == 0 and "Cada Ascensão de Legado concede uma vaga de Marca." in text
     assert "✅ Ativar Marca" not in _labels(screen)
 
 
