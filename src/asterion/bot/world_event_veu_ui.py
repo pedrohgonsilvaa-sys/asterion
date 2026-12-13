@@ -105,10 +105,11 @@ RUPTURE_TEXT = (
     "Em horas marcadas, o Véu que separa Asterion do que existe por trás dele se rasga. A "
     "fenda fica aberta por uma hora e se divide em três Fases; em cada Fase, três Núcleos de "
     "Ruptura precisam ser contidos, e quando dois deles caem, a fenda avança para a Fase "
-    "seguinte. Os aventureiros entram juntos, cada ação custa Vigor e as decisões são "
-    "rápidas: o Véu não espera quem hesita. Quem cai pode voltar à luta depois de dois "
-    "minutos, e quem ajuda a conter pelo menos duas Fases leva a sua parte da recompensa. Se "
-    "a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
+    "seguinte.\n\n"
+    "Os aventureiros entram juntos, cada ação custa Vigor e as decisões são rápidas: o Véu não "
+    "espera quem hesita. Quem cai pode voltar à luta depois de dois minutos, e quem ajuda a "
+    "conter pelo menos duas Fases leva a sua parte da recompensa.\n\n"
+    "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
 CALENDAR_TEXT = (
     "Os horários em que Asterion se move, no horário de Brasília. Quem chega na hora certa "
