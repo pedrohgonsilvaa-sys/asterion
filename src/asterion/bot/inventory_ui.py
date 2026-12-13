@@ -34,6 +34,7 @@ from asterion.domain.item_names import (
     material_emoji,
     rune_attribute,
 )
+from asterion.domain.recipe_items import is_recipe_item_title
 
 # UI aprovada: até 6 itens por página, cada um com seu botão numérico.
 PAGE_SIZE = 6
@@ -455,9 +456,14 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
         _field(rarity_emoji(entry.rarity), "Raridade", rarity_name(entry.rarity) or "Comum"),
         _field("📦", "Quantidade", entry.quantity),
         *([_field("✨", "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
+        *([_field("📖", "Tipo", "Receita")] if is_recipe_item_title(entry.title) else []),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
     rows = back_home(INVENTORY_BACK)
+    if is_recipe_item_title(entry.title) and (source := material_source(entry)):
+        rows.insert(
+            0, [InlineKeyboardButton(text="📖 Aprender", callback_data=f"inventory:learn:{source}")]
+        )
     return Screen(
         _blocks(
             f"{rarity_emoji(entry.rarity)} <b>{escape(entry.title)}</b>",

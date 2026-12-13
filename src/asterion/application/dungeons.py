@@ -24,6 +24,7 @@ from asterion.application.equipment_configuration import (
 )
 from asterion.application.flagelo_contributions import record_contribution
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import CHARNECA, RUINS, RoadService
 from asterion.application.social_graph import record_recent_contacts
 from asterion.application.vigor import reconcile_character_vigor
@@ -3058,7 +3059,10 @@ class DungeonService:
                 and vigor_keep_drop(member_seed, "recipe", penalized)
             )
             if recipe_revealed:
-                await self._ensure_unlock(session, character.id, family.recipe_unlock)
+                # v1.4: a Receita especial vem como item na bolsa; usar o item a aprende.
+                await grant_recipe_item(
+                    session, character.id, family.recipe_unlock, f"{source}:recipe"
+                )
                 components.append(
                     RewardComponent(
                         reward_event_id=event.id,

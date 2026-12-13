@@ -149,6 +149,10 @@ def rune_title(family: str, grade: int | None = None) -> str:
     """
     if is_enchantment_name(family):
         return family
+    from asterion.domain.recipe_items import is_recipe_item_family, recipe_item_title
+
+    if is_recipe_item_family(family):
+        return recipe_item_title(family)
     if grade is not None and (entry := _RUNES_BY_GRADE.get(int(grade), {}).get(family)):
         return entry[1]
     for runes in _RUNES_BY_GRADE.values():

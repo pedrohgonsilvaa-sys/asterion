@@ -142,6 +142,12 @@ ENCHANTMENT_DESCRIPTION = (
 )
 
 
+RECIPE_ITEM_DESCRIPTION = (
+    "Um registro de ofício, escrito por quem já sabia fazer. Ao usar, você aprende a Receita "
+    "e o registro se desfaz. Antes disso, ele pode ser vendido ou trocado."
+)
+
+
 def rune_description(name: str | None) -> str:
     """Descrição própria da Runa pelo nome exibido; sem texto próprio, a genérica."""
     if name:
@@ -149,6 +155,10 @@ def rune_description(name: str | None) -> str:
 
         if is_enchantment_name(name):
             return ENCHANTMENT_DESCRIPTION
+        from asterion.domain.recipe_items import is_recipe_item_title
+
+        if is_recipe_item_title(name):
+            return RECIPE_ITEM_DESCRIPTION
 
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
