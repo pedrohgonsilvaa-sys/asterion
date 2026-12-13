@@ -201,8 +201,10 @@ def page_buttons(page: int, pages: int, prefix: str) -> list[list[InlineKeyboard
 # UI aprovada (Inventário, Entregas Pendentes e Armazém).
 INVENTORY_TITLE = "💼 Inventário"
 INVENTORY_TEXT = (
-    "Tudo o que você carrega pela estrada: o aço, os frascos, as lascas de coisas mortas. "
-    "A bolsa tem fundo, mas não é infinita, e cada espaço ocupado é uma escolha."
+    "Tudo o que você leva pela estrada ocupa um espaço: o aço que pode salvá-lo, os frascos "
+    "que podem mantê-lo de pé, as lascas de coisas mortas que talvez ainda tenham alguma "
+    "utilidade. A bolsa tem um fundo, e cada espaço ocupado é uma escolha — entre o que você "
+    "precisa agora e aquilo que pode fazer falta quando a estrada cobrar seu preço."
 )
 # Filtro vazio: um aviso só, sem negrito (molde C1 §3).
 EMPTY_FILTER_WARNINGS = {

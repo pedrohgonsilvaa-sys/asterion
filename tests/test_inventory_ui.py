@@ -365,7 +365,9 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "inventory_category", uuid4(), used_slots=8, category="all", entries=entries
     )
     screen = render_inventory(view)
-    assert screen.text.startswith("<b>💼 Inventário</b>\n\n<i>Tudo o que você carrega pela estrada")
+    assert screen.text.startswith(
+        "<b>💼 Inventário</b>\n\n<i>Tudo o que você leva pela estrada ocupa um espaço"
+    )
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text

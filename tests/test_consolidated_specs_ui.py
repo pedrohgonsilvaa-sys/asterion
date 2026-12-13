@@ -142,7 +142,7 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     inactive = _doctrine("Doutrina I")
     first = render_doctrine_detail(_collection(inactive), inactive)
     assert first.text.startswith("<b>🗂️ Doutrina I</b>\n\n<i>Uma forma de lutar moldada")
-    assert "🚫 <b>Status</b> · <code>Inativa</code>\n📄 <b>Página</b> · <code>1/3</code>" in (
+    assert "📄 <b>Página</b> · <code>1/3</code>\n\n🚫 <b>Status</b> · <code>Inativa</code>" in (
         first.text
     )
     assert "✋ <b>Principal:</b>\n🚫 Vazio\n\n🤚 <b>Secundária:</b>\n🚫 Vazio" in first.text
