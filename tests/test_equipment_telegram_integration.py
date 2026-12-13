@@ -307,7 +307,7 @@ async def test_telegram_slot_swap_and_two_handed_equipment_use_authoritative_ser
         update_id=9206,
     )
     assert "✋ <b>Principal:</b>\n🔵 Lança Longa" in screen.text
-    assert "🤚 <b>Secundária:</b>\n🔒 Bloqueada" in screen.text
+    assert "🤚 <b>Secundária:</b>\n🚫 Vazio" in screen.text
     character, equipped = await _equipped_state(database, actor)
     assert equipped == {
         EquipmentSlot.CABECA.value: second_head,

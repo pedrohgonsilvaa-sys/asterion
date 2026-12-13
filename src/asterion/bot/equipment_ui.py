@@ -115,7 +115,7 @@ EMPTY_CANDIDATES_TEXT = (
     "masmorras e nas mãos de quem forja."
 )
 CANDIDATES_TEXT = "Escolha a peça que vai ocupar esta posição. Só aparece o que cabe nela."
-BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Arma Principal (2H)"
+BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
 
 
 def _field(emoji: str, label: str, value: str) -> str:
@@ -139,7 +139,8 @@ def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocke
     """``✋ **Principal:**`` e, na linha de baixo, a peça (ou Vazio/Bloqueada)."""
     head = f"{emoji} <b>{escape(label)}:</b>"
     if blocked:
-        return f"{head}\n{BLOCKED_SLOT_TEXT}"
+        # O aviso de bloqueio aparece só ao clicar no botão (molde 2), não dentro do bloco.
+        return f"{head}\n🚫 Vazio"
     if item is None:
         return f"{head}\n🚫 Vazio"
     favorite = "⭐" if item.favorite else ""
