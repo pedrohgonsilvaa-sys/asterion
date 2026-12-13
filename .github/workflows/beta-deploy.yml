@@ -1,0 +1,60 @@
+# Publica um ramo no bot BETA (mesma VPS), sem juntar na main.
+# Como usar: aba Actions > "beta-deploy" > Run workflow > escolha o ramo.
+# Para voltar ao normal: rode de novo escolhendo o ramo "main".
+name: beta-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Ramo a publicar no bot beta (ex.: beta-moldes-317-326, ou main para voltar)"
+        required: true
+        default: "main"
+
+# Mesma fila do deploy da main: nunca dois deploys ao mesmo tempo.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - name: Conferir ramo pedido
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          if ! printf '%s' "$BRANCH" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+            echo "Nome de ramo invalido: $BRANCH"; exit 1
+          fi
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
+
+      - name: Preparar chave SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Criar e conferir backup antes do deploy
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "cd ${{ secrets.VPS_PATH }} && mkdir -p backups && stamp=\$(date -u +%Y%m%d%H%M%S) && dump=backups/pre-beta-\${stamp}.dump && docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T postgres pg_dump -U asterion -d asterion -Fc > \"\${dump}\" && test -s \"\${dump}\" || { echo 'Falha ao criar backup .dump. Pare.'; exit 1; }"
+
+      - name: Publicar ramo no bot beta
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "cd ${{ secrets.VPS_PATH }} && echo 'Estava publicado agora:' \$(git rev-parse --abbrev-ref HEAD) \$(git rev-parse --short HEAD) && git fetch origin '$BRANCH' && git checkout --detach FETCH_HEAD && echo 'Publicando:' \$(git rev-parse --short HEAD) && (docker ps -aq --filter name=_asterion-bot-1 | xargs -r docker rm -f) && docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build"
+
+      - name: Registrar o que foi publicado
+        if: always()
+        run: |
+          echo "### Bot beta" >> "$GITHUB_STEP_SUMMARY"
+          echo "Ramo pedido: \`$BRANCH\`. Execucao: $GITHUB_RUN_ID." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conferir logs do bot
+        if: always()
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "cd ${{ secrets.VPS_PATH }} && docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail 100 migrate bot"
