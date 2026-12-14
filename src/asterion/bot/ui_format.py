@@ -169,7 +169,6 @@ def cosmetic_lines(
     """Título, Aparência e Moldura (se equipada), nesta ordem, para o HUD (v2.0)."""
     from asterion.application.cosmetic_catalog import (
         COSMETICS_BY_ID,
-        DEFAULT_APPEARANCE_NAME,
         INITIAL_TITLE,
     )
 
@@ -185,8 +184,7 @@ def cosmetic_lines(
     appearance = COSMETICS_BY_ID.get(appearance_id) if appearance_id else None
     if appearance is not None:
         lines.append(f"{appearance.emoji or '👘'} {mono(appearance.name)}")
-    else:
-        lines.append(f"{INITIAL_APPEARANCE_EMOJI} {mono(DEFAULT_APPEARANCE_NAME)}")
+    # v2.10: sem Aparência equipada, a linha não aparece (a inicial não é mostrada no HUD).
     frame = COSMETICS_BY_ID.get(frame_id) if frame_id else None
     if frame is not None:
         lines.append(f"{frame.emoji or '🖼️'} {mono(frame.name)}")

@@ -66,8 +66,8 @@ def test_hud_shows_title_appearance_and_frame_together_in_order():
     lines = text.split("\n")
     assert lines[0] == "🪄 <b>Malethra</b> · <code>Nv. 60</code>"
     assert lines[1] == "🚶 <code>Caminhante das Cinzas</code>"
-    assert lines[2] == "🌒 <code>Viajante de Asterion</code>"
-    assert "Laço das Cinzas" in lines[3] and len(lines) == 4
+    # Sem Aparência equipada, a linha não aparece; a Moldura equipada aparece.
+    assert "Laço das Cinzas" in lines[2] and len(lines) == 3
 
 
 def test_passives_text_is_sent_without_photo_when_caption_is_too_long():
