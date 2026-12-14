@@ -166,28 +166,18 @@ def cosmetic_lines(
     appearance_id: str | None = None,
     frame_id: str | None = None,
 ) -> list[str]:
-    """Título, Aparência e Moldura (se equipada), nesta ordem, para o HUD (v2.0)."""
-    from asterion.application.cosmetic_catalog import (
-        COSMETICS_BY_ID,
-        INITIAL_TITLE,
-    )
+    """Título, Aparência e Moldura (se equipada) do HUD, com emojis fixos (v2.11).
 
-    title_name = title or DEFAULT_TITLE
-    title_def = COSMETICS_BY_ID.get(title_id) if title_id else None
-    if title_def is not None and title_def.emoji:
-        title_emoji = title_def.emoji
-    elif title_name == INITIAL_TITLE.name:
-        title_emoji = INITIAL_TITLE_EMOJI
-    else:
-        title_emoji = "🎖️"
-    lines = [f"{title_emoji} {mono(title_name)}"]
+    🎖️ Título, 👘 Aparência (sem seleção vale a Aparência inicial) e 🖼️ Moldura.
+    """
+    from asterion.application.cosmetic_catalog import COSMETICS_BY_ID, DEFAULT_APPEARANCE_NAME
+
+    lines = [f"🎖️ {mono(title or DEFAULT_TITLE)}"]
     appearance = COSMETICS_BY_ID.get(appearance_id) if appearance_id else None
-    if appearance is not None:
-        lines.append(f"{appearance.emoji or '👘'} {mono(appearance.name)}")
-    # v2.10: sem Aparência equipada, a linha não aparece (a inicial não é mostrada no HUD).
+    lines.append(f"👘 {mono(appearance.name if appearance else DEFAULT_APPEARANCE_NAME)}")
     frame = COSMETICS_BY_ID.get(frame_id) if frame_id else None
     if frame is not None:
-        lines.append(f"{frame.emoji or '🖼️'} {mono(frame.name)}")
+        lines.append(f"🖼️ {mono(frame.name)}")
     return lines
 
 
