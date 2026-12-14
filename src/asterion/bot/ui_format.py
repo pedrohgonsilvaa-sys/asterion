@@ -154,6 +154,43 @@ def roman(value: int) -> str:
     return result
 
 
+# Emoji do Título inicial (v2.0): diferente do 🎖️ genérico dos demais Títulos.
+INITIAL_TITLE_EMOJI = "🚶"
+INITIAL_APPEARANCE_EMOJI = "🌒"
+
+
+def cosmetic_lines(
+    *,
+    title: str | None,
+    title_id: str | None = None,
+    appearance_id: str | None = None,
+    frame_id: str | None = None,
+) -> list[str]:
+    """Título, Aparência e Moldura (se equipada), nesta ordem, para o HUD (v2.0)."""
+    from asterion.application.cosmetic_catalog import (
+        COSMETICS_BY_ID,
+        INITIAL_TITLE,
+    )
+
+    title_name = title or DEFAULT_TITLE
+    title_def = COSMETICS_BY_ID.get(title_id) if title_id else None
+    if title_def is not None and title_def.emoji:
+        title_emoji = title_def.emoji
+    elif title_name == INITIAL_TITLE.name:
+        title_emoji = INITIAL_TITLE_EMOJI
+    else:
+        title_emoji = "🎖️"
+    lines = [f"{title_emoji} {mono(title_name)}"]
+    appearance = COSMETICS_BY_ID.get(appearance_id) if appearance_id else None
+    if appearance is not None:
+        lines.append(f"{appearance.emoji or '👘'} {mono(appearance.name)}")
+    # v2.10: sem Aparência equipada, a linha não aparece (a inicial não é mostrada no HUD).
+    frame = COSMETICS_BY_ID.get(frame_id) if frame_id else None
+    if frame is not None:
+        lines.append(f"{frame.emoji or '🖼️'} {mono(frame.name)}")
+    return lines
+
+
 def identity(
     *,
     emoji: str,
@@ -162,8 +199,12 @@ def identity(
     legacy_level: int = 0,
     guild_tag: str | None = None,
     title: str | None = None,
+    title_id: str | None = None,
+    appearance_id: str | None = None,
+    frame_id: str | None = None,
 ) -> str:
-    """``🗡️ **[RSN] Oheen** · `Nv. 1` · `Legado I` `` e ``🎖️ `Caminhante das Cinzas` ``.
+    """``🗡️ **[RSN] Oheen** · `Nv. 1` · `Legado I` `` e, logo abaixo, sem espaço entre elas,
+    as linhas de Título, Aparência e Moldura (se equipada).
 
     TAG da Guilda e nome em negrito; sem Guilda, a TAG some; sem Legado, ``· Legado I``
     some; o Título fica em monoespaçado e, sem Título, vale o Título inicial persistido.
@@ -176,7 +217,9 @@ def identity(
     return "\n".join(
         (
             f"{emoji} <b>{escape(tag + name)}</b> · {level_text}",
-            f"🎖️ {mono(title or DEFAULT_TITLE)}",
+            *cosmetic_lines(
+                title=title, title_id=title_id, appearance_id=appearance_id, frame_id=frame_id
+            ),
         )
     )
 

@@ -81,7 +81,8 @@ def _class_label(character_class: str) -> str:
 
 
 TALENTS_PER_PAGE = 6
-TALENT_CATEGORY_EMOJI = {"Pressão": "🎋", "Resistência": "🌾", "Técnica": "🎍"}
+# v2.0: um emoji neutro e igual para todas as Categorias de Talento.
+TALENT_CATEGORY_EMOJI = "🏷️"
 TALENTS_TEXT = (
     "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, "
     "um instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas "
@@ -225,23 +226,30 @@ TALENT_CARD_EFFECTS = {
 }
 
 
+def _talent_description_html(effect: str, narrative: str) -> str:
+    """Parágrafo em itálico, com o efeito em negrito: da primeira frase com número até o fim."""
+    if not narrative:
+        return f"<i><b>{escape(effect)}</b></i>"
+    sentences = re.split(r"(?<=\.) ", narrative)
+    start = next(
+        (i for i, sentence in enumerate(sentences) if any(ch.isdigit() for ch in sentence)),
+        None,
+    )
+    if start is None:
+        return f"<i>{escape(narrative)}</i>"
+    flavor = " ".join(sentences[:start])
+    bold = f"<b>{escape(' '.join(sentences[start:]))}</b>"
+    return f"<i>{escape(flavor)} {bold}</i>" if flavor else f"<i>{bold}</i>"
+
+
 def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     icon, state = _talent_state(view, talent)
     effect, narrative = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
-    category = TALENT_CATEGORY_EMOJI.get(talent.category, "🌿")
+    category = TALENT_CATEGORY_EMOJI
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
-    if narrative:
-        parts.append(f"<i>{escape(narrative)}</i>")
-    # v1.5: o cartão é um bloco só. Efeito aparece apenas para aumento de atributo ou
-    # efeito curto e objetivo; o resto fica na descrição.
-    card_effect = TALENT_CARD_EFFECTS.get(talent.talent_id) or (
-        stat_names(effect) if _TALENT_SIMPLE_GAIN.match(effect) else None
-    )
+    # v2.0: o efeito não tem mais linha própria; fica em negrito na descrição.
+    parts.append(_talent_description_html(effect, narrative))
     detail_lines = []
-    if card_effect:
-        detail_lines.append(
-            f"{talent_effect_emoji(card_effect)} <b>Efeito</b> · <code>{escape(card_effect)}</code>"
-        )
     detail_lines.append(f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>")
     detail_lines.append(f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>")
     detail_lines.append(f"{icon} <b>Status</b> · <code>{escape(state)}</code>")
@@ -740,9 +748,6 @@ def _art_mechanics_lines(action) -> list[str]:
     if action.manifestation_kind == "triade_encarnada":
         lines.extend(
             (
-                "🐺 Último Lobo · Dano Direto 155% ATQ",
-                "🦉 Última Coruja · Dano Direto 95% ATQ e −20% AGI (2T)",
-                "🐻 Último Urso · Barreira 120% ATQ (2T)",
                 "A própria Tríade não altera a última manifestação.",
             )
         )
@@ -752,7 +757,7 @@ def _art_mechanics_lines(action) -> list[str]:
     elif action.target_mode in {"ally", "ally_or_self"}:
         target = "Você ou Aliado"
     elif action.target_mode == "all_opponents":
-        target = "Todos os Inimigos"
+        target = "Área"
     elif action.target_mode == "all_allies":
         target = "Todos os Aliados"
     else:
@@ -786,11 +791,11 @@ ART_CATEGORY_EMOJI = {
 # Regras de Presságio das Artes do Oráculo, mostradas junto da mecânica da Arte.
 ART_OMEN_LINES = {
     ORACULO_ART_IDS["augurio_favoravel"]: (
-        "🔮 Buff positivo bem-sucedido · gera Presságio Defensivo no alvo.",
+        "Quando um Buff positivo é aplicado com sucesso, a Arte gera Presságio Defensivo no alvo.",
     ),
     ORACULO_ART_IDS["selo_da_queda"]: (
-        "🔮 Debuff normal aplicado com sucesso · gera Presságio Ofensivo no alvo.",
-        "🔮 Presságio Ofensivo preexistente no alvo · fortalece o Dano Direto.",
+        "Quando um Debuff normal é aplicado com sucesso, a Arte gera Presságio Ofensivo no alvo.",
+        "Se o alvo já tinha Presságio Ofensivo, o Dano Direto da Arte fica mais forte.",
     ),
 }
 _FIELD_LINE = re.compile(r"^(\S+) ([^·]+?) · (.+)$")
@@ -836,9 +841,13 @@ _STAT_NAMES = (
     (re.compile(r"\bCRIT\b"), "Crítico"),
     (re.compile(r"\bPER\b"), "Precisão"),
 )
-_RESOURCE_SENTENCE = re.compile(
-    r"^Recurso: Gera (?P<n>[^,]+?)(?: no alvo)?, ou consome (?:uma?|um) (?P=n) ativ[ao]: (?P<b>.+)$"
+# Rótulos de linhas que só repetem números que a descrição da Arte já conta por extenso.
+_REDUNDANT_LABELS = (
+    "Duração", "Efeito", "Aplica", "Barreira", "Atinge", "Cura", "Em si", "ATQ", "DEF", "AGI",
+    "Precisão", "Crítico", "Esquiva", "Bloqueio", "Cura recebida", "Próximo Dano Direto",
+    "Próximo Dano Direto recebido", "Marca da Morte", "Condenação",
 )
+_FEMININE_RESOURCES = {"Trama", "Urdidura", "Brecha", "Retaliação", "Mira"}
 
 
 def stat_names(text: str) -> str:
@@ -848,17 +857,115 @@ def stat_names(text: str) -> str:
     return text
 
 
-def _merge_extra(line: str) -> str:
-    """Linha extra da Arte vira frase, para entrar no mesmo parágrafo da descrição."""
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _numbers(text: str) -> set[float]:
+    return {float(token.replace(",", ".")) for token in _NUMBER.findall(text)}
+
+
+def _covered_by(description: str, text: str) -> bool:
+    """Todos os números da linha já aparecem na descrição da Arte."""
+    numbers = _numbers(text)
+    return bool(numbers) and numbers <= _numbers(description)
+
+
+def _turns(text: str) -> str:
+    return re.sub(r"\((\d+)T\)", lambda m: f"por {m[1]} turno{'s' if m[1] != '1' else ''}", text)
+
+
+def _active(name: str) -> tuple[str, str]:
+    """(ativa|ativo, a|o) pelo gênero do Recurso."""
+    return ("ativa", "a") if name.split()[0] in _FEMININE_RESOURCES else ("ativo", "o")
+
+
+def _resource_sentence(value: str) -> str:
+    """``Gera Trama, ou consome uma Trama ativa: +10%`` vira frases corridas, sem dois pontos."""
+    if match := re.match(
+        r"^Gera (?P<n>[^,]+?)(?P<w> no alvo)?, ou consome (?:uma?|um) (?P<c>.+?) "
+        r"ativ[ao]: (?P<b>.+)$",
+        value,
+    ):
+        gen, cons, bonus = match.group("n"), match.group("c"), match.group("b")
+        where = match.group("w") or ""
+        ativo, pron = _active(cons)
+        sem = "ela" if pron == "a" else "ele"
+        return (
+            f"Se já houver {cons} {ativo}{where}, a Arte {pron} consome e recebe {bonus}; "
+            f"sem {sem}, a Arte gera {gen}{where}."
+        )
+    sentences = []
+    for piece in value.split("; "):
+        if match := re.match(r"^Gera (?P<n>.+)$", piece):
+            sentences.append(f"A Arte gera {match.group('n')}.")
+        elif match := re.match(r"^Consome (?P<n>.+?) no alvo: (?P<b>.+)$", piece):
+            n = match.group("n")
+            sentences.append(
+                f"Se o alvo tiver {n}, a Arte {_active(n)[1]} consome e recebe {match.group('b')}."
+            )
+        elif match := re.match(r"^Consome (?P<n>.+?) ativ[ao]: (?P<b>.+)$", piece):
+            n = match.group("n")
+            ativo, pron = _active(n)
+            sentences.append(
+                f"Se houver {n} {ativo}, a Arte {pron} consome e recebe {match.group('b')}."
+            )
+        elif match := re.match(r"^Consome (?P<n>.+?): (?P<b>.+)$", piece):
+            n = match.group("n")
+            sentences.append(
+                f"Se houver {n}, a Arte {_active(n)[1]} consome e recebe {match.group('b')}."
+            )
+        elif match := re.match(r"^Consome (?P<n>.+?) ativ[ao]$", piece):
+            n = match.group("n")
+            ativo, pron = _active(n)
+            sentences.append(f"Se houver {n} {ativo}, a Arte {pron} consome.")
+        else:
+            sentences.append(piece if piece.endswith(".") else piece + ".")
+    return " ".join(sentences)
+
+
+def _effect_phrase(value: str) -> str:
+    """Valor de uma condição (``+5% Crítico``, ``aplica −20% ATQ por 2T``) em verbo e objeto."""
+    value = _turns(value)
+    if match := re.match(r"^\+(?P<n>[\d.,]+)% (?P<s>.+)$", value):
+        what = match.group("s")
+        what = what if what.startswith("potência") else f"de {what}"
+        return f"a Arte recebe +{match.group('n')}% {what}"
+    if match := re.match(r"^[−-](?P<n>[\d.,]+)% (?P<s>.+?) (?P<d>por .+)$", value):
+        return f"reduz em {match.group('n')}% o {match.group('s')} do alvo {match.group('d')}"
+    return value
+
+
+def _merge_extra(line: str, description: str = "") -> str:
+    """Linha extra da Arte vira frase corrida, para entrar no mesmo parágrafo da descrição.
+
+    Sem dois pontos e sem o formato ``Rótulo: valor``. A linha que só repete números que a
+    descrição da Arte já explica é omitida.
+    """
     text = stat_names(_extra_line_html(line))
     plain = re.sub(r"</?b>", "", text)
-    if match := _RESOURCE_SENTENCE.match(plain):
-        name, bonus = match.group("n"), match.group("b")
+    label, sep, value = plain.partition(": ")
+    if label == "Recurso" and sep:
+        return _resource_sentence(value)
+    if label == "Aplica":
+        return ""
+    if _covered_by(description, plain):
+        return ""
+    if not sep:
+        return plain if plain.rstrip().endswith((".", "!", "?")) else plain + "."
+    if label == "Duração":
+        return f"O efeito dura {value.lower()}."
+    if label.startswith("Por tipo distinto"):
+        bonus, _, maximum = value.partition(" · máximo ")
+        bonus = bonus.removesuffix(" potência").strip()
         return (
-            f"<b>Recurso</b>: gera {name}; se já houver {name} ativa, ela é consumida "
-            f"e a Arte recebe {bonus}."
+            "Para cada tipo distinto de DoT ou Debuff normal no alvo no início da ação, a Arte "
+            f"recebe {bonus} de potência, até o máximo de {maximum}."
         )
-    return text if text.rstrip().endswith((".", "!", "?")) else text + "."
+    if label == "Precisão na ação":
+        return f"A Arte recebe {value} de Precisão."
+    if label in _REDUNDANT_LABELS:
+        return _turns(f"{label} {value}") + "."
+    return f"{label[:1].upper()}{label[1:]}, {_effect_phrase(value)}."
 
 
 def _field_html(line: str) -> str:
@@ -992,7 +1099,7 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
             block
             for block in (
                 f"{escape(description)}" if description else "",
-                *(_merge_extra(line) for line in extras),
+                *(_merge_extra(line, description or "") for line in extras),
             )
             if block
         ).join(("<i>", "</i>"))

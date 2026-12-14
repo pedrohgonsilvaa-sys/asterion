@@ -92,6 +92,9 @@ def render_character(
                 legacy_level=view.legacy_level,
                 guild_tag=view.guild_tag,
                 title=view.selected_title,
+                title_id=view.selected_title_id,
+                appearance_id=view.selected_appearance_id,
+                frame_id=view.selected_frame_id,
             )
         )
     if stats is not None:

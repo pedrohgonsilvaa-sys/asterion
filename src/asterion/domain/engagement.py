@@ -122,7 +122,17 @@ def material_name(material_id: str) -> str:
 RECRUIT_LINK_WINDOW = timedelta(hours=72)
 RECRUIT_MAX_LEVEL_EXCLUSIVE = 10
 RECRUITER_MIN_LEVEL = 10
-RECRUIT_MILESTONES: dict[int, int] = {10: 10, 30: 20, 60: 30}
+RECRUIT_MILESTONES: dict[int, int] = {10: 10, 20: 15, 30: 20, 60: 30}
+# v2.8: além das Coroas, cada marco paga materiais (para o recruta e para quem recrutou).
+RECRUIT_MILESTONE_ITEMS: dict[int, Bundle] = {
+    10: Bundle(basics=2),
+    20: Bundle(fragments=2),
+    30: Bundle(fragments=2),
+    60: Bundle(fragments=3),
+}
+# v2.9: o recruta ganha poções de boas-vindas ao usar o código do recrutador.
+RECRUIT_WELCOME_POTION = "consumable.heal"
+RECRUIT_WELCOME_POTIONS = 2
 RECRUITER_PAID_RECRUITS = 10
 RECRUIT_CODE_LENGTH = 8
 _RECRUIT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"

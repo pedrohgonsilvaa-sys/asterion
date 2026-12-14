@@ -322,7 +322,8 @@ def awakening_bar(points: int, threshold: int) -> str:
 def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     """HUD do Refúgio do Ocaso (decisão fechada do autor) em HTML do Telegram.
 
-    Ordem: título; identidade, Título, Patrono e Coroas; HP, Vigor e XP; Flagelo.
+    Ordem: título; identidade, Título, Aparência, Moldura, Coroas e Patrono; HP, Vigor e XP;
+    Flagelo.
     Valores ``atual/máximo`` sem espaços ao redor da barra.
     """
     from asterion.bot.ui_format import HP_FILL, VIGOR_FILL, XP_FILL, identity, mono
@@ -336,9 +337,12 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
             legacy_level=view.legacy_level,
             guild_tag=hud.guild_tag,
             title=view.selected_title,
+            title_id=view.selected_title_id,
+            appearance_id=view.selected_appearance_id,
+            frame_id=view.selected_frame_id,
         ),
-        patron_line(view.patron_active, view.patron_until),
         f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}",
+        patron_line(view.patron_active, view.patron_until),
     ]
     header = [line for line in header if line]
     stats = [

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
+from asterion.application.cosmetic_selection import selected_cosmetic_ids
 from asterion.application.narrative_choices import (
     backfill_prologue_choices,
 )
@@ -47,6 +48,10 @@ class WorldView:
     selected_path: str | None = None
     legacy_level: int = 0
     selected_title: str | None = None
+    # Aparência e Moldura equipadas (ids do catálogo); sem seleção, vale a Aparência inicial.
+    selected_appearance_id: str | None = None
+    selected_frame_id: str | None = None
+    selected_title_id: str | None = None
     # True only on the rest that opens the Menu, for the §32.3 onboarding invite.
     first_menu: bool = False
     crowns: int = 0
@@ -91,6 +96,7 @@ class WorldService:
                 )
             )
             patron = await session.get(PatronAccount, c.telegram_id)
+            cosmetic_ids = await selected_cosmetic_ids(session, c.id)
             return WorldView(
                 "menu" if c.stage == "menu:ready" else "brazier",
                 c.id,
@@ -115,6 +121,9 @@ class WorldService:
                     if selected_title_id in COSMETICS_BY_ID
                     else c.title
                 ),
+                selected_title_id=cosmetic_ids.get("title"),
+                selected_appearance_id=cosmetic_ids.get("appearance"),
+                selected_frame_id=cosmetic_ids.get("frame"),
                 patron_active=patron is not None
                 and patron_active(datetime.now(UTC), patron.active_until),
                 patron_until=patron.active_until if patron is not None else None,

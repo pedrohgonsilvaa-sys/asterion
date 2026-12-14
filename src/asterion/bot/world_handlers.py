@@ -1151,10 +1151,18 @@ def world_router(
         if inventory is None or not isinstance(query.message, Message):
             return
         source = (query.data or "").removeprefix("inventory:rune:")
-        view = await inventory.category(query.from_user.id, "runes")
+        # Runas, Encantamentos e Receitas moram na mesma pilha, mas em seções diferentes.
+        view = await inventory.category(query.from_user.id, "all")
         if view is None:
             return
-        entry = next((item for item in view.entries if material_source(item) == source), None)
+        entry = next(
+            (
+                item
+                for item in view.entries
+                if item.kind == "rune" and material_source(item) == source
+            ),
+            None,
+        )
         screen = render_rune_detail(entry) if entry is not None else render_inventory(view)
         await present(query.message, screen, images, edit=True)
 
@@ -1177,7 +1185,7 @@ def world_router(
                 "item_missing": "Este item não está mais na sua bolsa.",
             }.get(code, "Não foi possível aprender agora.")
             await query.answer(text, show_alert=True)
-        view = await inventory.category(query.from_user.id, "runes")
+        view = await inventory.category(query.from_user.id, "recipes")
         if view is not None:
             await present(query.message, render_inventory(view), images, edit=True)
 

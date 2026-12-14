@@ -439,8 +439,8 @@ async def test_luz_level_gate_persistence_ui_doctrine_and_path_revalidation(data
     assert eligible is not None and LUZ in eligible.available_art_ids
     screen = render_art_detail(eligible, LUZ)
     assert "Luz Restauradora" in plain(screen.text)
-    assert "70% ATQ" in plain(screen.text) and "35% ATQ" in plain(screen.text)
-    assert "2T" in plain(screen.text) and "Recarga · 4 Rodadas" in plain(screen.text)
+    assert "70% ATQ" in plain(screen.text) and "35% do ATQ" in plain(screen.text)
+    assert "2 turnos" in plain(screen.text) and "Recarga · 4 Rodadas" in plain(screen.text)
     assert "Você ou Aliado" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)
 

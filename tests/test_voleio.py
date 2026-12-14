@@ -151,7 +151,7 @@ def test_voleio_has_canonical_id_level_weapon_requirement_and_hud_contract():
     assert not weapon_requirement_satisfied(definition, frozenset({"weapon.compat.melee"}))
     lines = _art_mechanics_lines(action)
     assert "⚔️ Dano · 75% ATQ" in lines
-    assert "🎯 Alvo · Todos os Inimigos" in lines
+    assert "🎯 Alvo · Área" in lines
     assert "⏳ Recarga · 3 Rodadas" in lines
 
 

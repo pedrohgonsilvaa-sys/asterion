@@ -124,10 +124,11 @@ def test_state_c_eligible_shows_prepare_button_and_no_warning():
 def test_state_d_confirmation_shows_cost_xp_change_and_irreversible_warning():
     screen = render_legacy(_legacy(legacy=1, can_ascend=True), confirmation_key="abc")
     text = plain(screen.text)
-    assert "🔱 Ascensão · Legado II" in text
+    assert "🔱 Ascensão ao Legado II" in text
     assert f"Custo · {LEGACY_ASCENSION_COSTS[2]} Coroas" in text
     assert "XP · ×1,75 → ×2,00" in text
-    assert "⚠️ Essa ação não pode ser desfeita." in text
+    assert "Essa ação não pode ser desfeita." in text
+    assert "⚠️ Essa ação" not in text
     assert [row[0].text for row in screen.keyboard.inline_keyboard[:1]] == ["✅ Confirmar"]
     first_row = screen.keyboard.inline_keyboard[0]
     assert [b.text for b in first_row] == ["✅ Confirmar", "❌ Cancelar"]

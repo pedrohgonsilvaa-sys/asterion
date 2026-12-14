@@ -519,7 +519,7 @@ def test_art_detail_chooses_the_slot_directly():
     assert screen.text == (
         "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
-        + " <b>Recurso</b>: Consome Retaliação ativa.</i>\n\n"
+        + " Se houver Retaliação ativa, a Arte a consome.</i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "📑 <b>Status</b> · <code>Desbloqueada</code>\n"
@@ -747,7 +747,7 @@ def test_v15_resource_is_merged_into_description_and_stats_have_full_names():
 
     merged = _merge_extra("🪄 Recurso · Gera Trama, ou consome uma Trama ativa: +10%")
     assert merged == (
-        "<b>Recurso</b>: gera Trama; se já houver Trama ativa, ela é consumida "
-        "e a Arte recebe +10%."
+        "Se já houver Trama ativa, a Arte a consome e recebe +10%; sem ela, a Arte gera Trama."
     )
+    assert ":" not in merged
     assert stat_names("+2% CRIT e +3% PER") == "+2% Crítico e +3% Precisão"

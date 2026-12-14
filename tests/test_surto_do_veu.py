@@ -434,7 +434,7 @@ async def test_surto_level_gate_three_slots_persistence_and_ui(database):
     assert "1 Inimigo" in plain(detail.text)
     assert "3 Rodadas" in plain(detail.text)
     assert "Requisito de arma" not in plain(detail.text)
-    assert "se já houver Trama ativa, ela é consumida e a Arte recebe +10%." in plain(detail.text)
+    assert "Se já houver Trama ativa, a Arte a consome e recebe +10%" in plain(detail.text)
     assert "prepara ou consome a janela" not in plain(detail.text)
 
     await service.equip_art(actor, 1, FIO)

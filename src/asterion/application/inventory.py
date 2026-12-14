@@ -21,7 +21,8 @@ from asterion.application.vigor import reconcile_character_vigor, utcnow
 from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot
-from asterion.domain.item_names import rune_title
+from asterion.domain.item_names import is_enchantment_name, rune_title
+from asterion.domain.recipe_items import is_recipe_item_family
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
     Character,
@@ -53,7 +54,9 @@ REGIONAL_RUNE_TITLES = {
     'Válvula': rune_title('Válvula'),
 }
 
-VALID_CATEGORIES = ("all", "equipment", "consumables", "materials", "runes")
+VALID_CATEGORIES = (
+    "all", "equipment", "consumables", "materials", "runes", "enchantments", "recipes"
+)
 
 MATERIAL_LABELS = {
     "material.tdo.ferro_de_fuligem": "Ferro de Fuligem",
@@ -396,7 +399,9 @@ class InventoryService:
     ) -> list[InventoryEntry]:
         if category == "all":
             entries: list[InventoryEntry] = []
-            for part in ("equipment", "consumables", "materials", "runes"):
+            for part in (
+                "equipment", "consumables", "materials", "runes", "enchantments", "recipes"
+            ):
                 entries.extend(await self._entries(session, character_id, part))
             return entries
         if category == "equipment":
@@ -488,6 +493,13 @@ class InventoryService:
                 )
             )
         ).all()
+        # Encantamentos e Receitas ficam guardados junto das Runas, mas têm seção própria.
+        def _section(family: str) -> str:
+            if is_recipe_item_family(family):
+                return "recipes"
+            return "enchantments" if is_enchantment_name(family) else "runes"
+
+        rows = [row for row in rows if _section(row.family) == category]
         return [
             InventoryEntry(
                 kind="rune",
