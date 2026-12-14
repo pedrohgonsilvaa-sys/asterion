@@ -7,6 +7,7 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import DailyGiftResult, DailyGiftView, Granted
 from asterion.application.recruitment import RecruitmentView
 from asterion.bot.creation_ui import Screen
@@ -15,6 +16,7 @@ from asterion.domain.engagement import (
     DAILY_GIFT,
     RECRUIT_LINK_WINDOW,
     RECRUIT_MILESTONES,
+    RECRUIT_PRESTIGE,
     RECRUITER_MIN_LEVEL,
     Bundle,
     bundle_materials,
@@ -181,6 +183,19 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
         f"🪙 <b>Nv. {milestone}</b> · {_m(f'{_n(crowns)} Coroas')}"
         for milestone, crowns in RECRUIT_MILESTONES.items()
     )
+    prestige_lines = []
+    for item in RECRUIT_PRESTIGE:
+        cosmetic = COSMETICS_BY_ID[item.cosmetic_id]
+        kind_emoji = {"title": "🎖️", "frame": "🖼️", "appearance": "👘"}[cosmetic.cosmetic_type]
+        reached = view.recruits_at.get(item.milestone, 0) >= item.recruits
+        noun = "recruta" if item.recruits == 1 else "recrutas"
+        prestige_lines.append(
+            f"{cosmetic.emoji or kind_emoji} <b>{escape(cosmetic.name)}</b> · "
+            f"{_m(f'{item.recruits} {noun} no Nv. {item.milestone}')} {'✅' if reached else '🔒'}"
+        )
+    prestige = (
+        "🏅 <b>Prestígio</b>\n" + "\n".join(prestige_lines) if prestige_lines else None
+    )
     claim = (
         f"🪙 <b>Disponível</b> · {_m(f'{_n(view.claimable_crowns)} Coroas')}"
         if view.claimable_crowns
@@ -200,6 +215,7 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
             f"<i>{escape(text)}</i>",
             "\n".join(identity),
             milestones,
+            prestige,
             claim,
             escape(notice) if notice else None,
         ),

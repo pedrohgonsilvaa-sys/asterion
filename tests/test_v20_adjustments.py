@@ -83,3 +83,17 @@ def test_passives_text_is_sent_without_photo_when_caption_is_too_long():
     )
     assert _caption_too_long(longest)
     assert not _caption_too_long(Screen("curto", "character", None))
+
+
+def test_call_screen_lists_existing_prestige_rewards_with_progress():
+    from asterion.application.recruitment import RecruitmentView
+    from asterion.bot.benefits_ui import render_call
+
+    view = RecruitmentView(
+        code="ABCD2345", recruits=3, recruits_at={10: 3, 30: 3, 60: 0}, claimable_crowns=0,
+        is_recruit=False, can_link=False, recruiter_eligible=True, prestige=(),
+    )
+    text = render_call(view, None).text
+    assert "Prestígio" in text
+    assert "Guia da Estrada" in text and "Arauto de Asterion" in text
+    assert text.count("✅") == 2 and text.count("🔒") == 3
