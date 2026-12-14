@@ -89,8 +89,8 @@ CALL_TEXT = (
     "personagem novo, antes do Nv. {level}, e quem convida precisa estar no Nv. {level} ou acima."
 )
 RECRUIT_TEXT = (
-    "Se alguém trouxe você até aqui, use o código dessa pessoa. Ela recebe Coroas quando "
-    "você alcançar os marcos; você não perde nada."
+    "Se alguém trouxe você até aqui, use o código dessa pessoa. Você ganha 2 Poções de Cura "
+    "de boas-vindas, e ela recebe Coroas quando você alcançar os marcos."
 )
 CODES_TEXT = (
     "De vez em quando, Asterion espalha códigos em eventos, na Comunidade e em datas "

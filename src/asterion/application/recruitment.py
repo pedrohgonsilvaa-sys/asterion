@@ -22,12 +22,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import EngagementError, grant_bundle
+from asterion.application.item_escrow import return_to_owner
 from asterion.domain.engagement import (
     RECRUIT_LINK_WINDOW,
     RECRUIT_MAX_LEVEL_EXCLUSIVE,
     RECRUIT_MILESTONE_ITEMS,
     RECRUIT_MILESTONES,
     RECRUIT_PRESTIGE,
+    RECRUIT_WELCOME_POTION,
+    RECRUIT_WELCOME_POTIONS,
     RECRUITER_MIN_LEVEL,
     RECRUITER_PAID_RECRUITS,
     generate_recruit_code,
@@ -218,6 +221,15 @@ class RecruitmentService:
             )
         )
         await session.flush()
+        # v2.9: boas-vindas ao recruta (uma vez só, pois o vínculo só existe uma vez).
+        await return_to_owner(
+            session,
+            character,
+            "consumable",
+            {"consumable_id": RECRUIT_WELCOME_POTION, "bound": False},
+            RECRUIT_WELCOME_POTIONS,
+            f"benefit:recruit_welcome:{character.telegram_id}",
+        )
         await record_linked_cooccurrence(
             session,
             server_id=self.server_id,

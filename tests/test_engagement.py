@@ -534,3 +534,21 @@ async def test_missed_day_is_not_paid_twice_next_claim_gives_only_one_gift(datab
     assert await _crowns(database, ANA) == 10  # Dia 1 (10) + Dia 2 (só materiais)
     thursday = wednesday + timedelta(days=1)
     assert (await service.claim(ANA, now=thursday)).day == 3  # e segue normalmente
+
+
+@pytest.mark.asyncio
+async def test_recruit_gets_welcome_potions_once_when_using_the_code(database):
+    from asterion.infrastructure.db.models import ConsumableStack
+
+    service, code = await _recruit_setup(database)
+    await service.link(BEA, code, now=NOW)
+    async with database[1]() as session:
+        rows = (
+            await session.execute(
+                select(ConsumableStack.consumable_id, ConsumableStack.quantity)
+                .join(Character, Character.id == ConsumableStack.character_id)
+                .where(Character.telegram_id == BEA)
+            )
+        ).all()
+    assert rows == [("consumable.heal", 2)]
+    assert await _code(service.link(BEA, code, now=NOW)) == "recruit_already_linked"

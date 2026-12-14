@@ -130,6 +130,9 @@ RECRUIT_MILESTONE_ITEMS: dict[int, Bundle] = {
     30: Bundle(fragments=2),
     60: Bundle(fragments=3),
 }
+# v2.9: o recruta ganha poções de boas-vindas ao usar o código do recrutador.
+RECRUIT_WELCOME_POTION = "consumable.heal"
+RECRUIT_WELCOME_POTIONS = 2
 RECRUITER_PAID_RECRUITS = 10
 RECRUIT_CODE_LENGTH = 8
 _RECRUIT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
