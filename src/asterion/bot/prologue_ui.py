@@ -294,7 +294,7 @@ def _art_name(name: str) -> str:
     return re.sub(r"^[^\w]+", "", name).strip()
 
 
-def art_label(name: str, action_id: str = "") -> str:
+def art_label(name: str, action_id: str = "", action=None) -> str:
     """Art button/history label: the Art's own emoji and name (Bloco UI 1 §7).
 
     The emoji comes from the Art's canonical name when it carries one, or from the
@@ -311,6 +311,14 @@ def art_label(name: str, action_id: str = "") -> str:
         first_name = FIRST_ARTS[character_class][0]
         if action_id == art_id or _art_name(first_name) == clean:
             return f"{first_name.split(' ', 1)[0]} {clean}"
+    if action is not None:
+        # v2.11: mesmo emoji da tela de Artes (por tipo da Arte), não mais o ✨ genérico.
+        from asterion.bot.character_progression_ui import _art_emoji
+
+        try:
+            return f"{_art_emoji(action)} {clean}"
+        except AttributeError:
+            pass
     return f"✨ {clean}"
 
 
@@ -346,7 +354,7 @@ def _history_lines(combat, player, enemy, enemy_emoji: str) -> list[str]:
                 lines.append(f"⚔️ O golpe atinge {foe} e causa {_damage(event.damage)}.")
             else:
                 lines.append(
-                    f"{escape(art_label(action.name, event.action))} atinge {foe} "
+                    f"{escape(art_label(action.name, event.action, action))} atinge {foe} "
                     f"e causa {_damage(event.damage)}."
                 )
         else:
