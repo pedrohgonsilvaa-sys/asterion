@@ -1772,7 +1772,7 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
     assert "🗳️ <b>Espaço</b> · <code>8/20</code>" in first.text
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
     assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×3</code>\n✨ <code>Grau I</code>" in first.text  # noqa: E501
-    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [3, 3]
+    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [1, 1]
     assert "pending:root:1" in callbacks(first)
 
     second = await click("pending:root:1")

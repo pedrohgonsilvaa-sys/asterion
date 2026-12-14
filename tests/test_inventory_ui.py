@@ -497,7 +497,9 @@ def test_pending_deliveries_use_the_approved_layout_and_claim_buttons():
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
     assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n✨ <code>Grau I</code>" in screen.text
     assert "Origem" not in screen.text and "⚠️" not in screen.text
-    assert _rows(screen) == [["1️⃣", "2️⃣"], ["↩️ Retornar"]]
+    assert _rows(screen)[0] == ["🧲 Ferro de Fuligem"]
+    assert _rows(screen)[-1] == ["↩️ Retornar"] and len(_rows(screen)) == 3
+    assert "Página</b> · <code>1/1</code>\n\n🗳️" in screen.text
     assert _callbacks(screen) == ["pending:claim:pending1", "pending:claim:pending2", "inventory:root"]  # noqa: E501
 
 
@@ -507,8 +509,9 @@ def test_pending_numeric_rows_follow_the_distribution(count):
         InventoryEntry(kind="material", key=f"pending-{n}", title="Ferro", quantity=1)
         for n in range(count)
     )
-    sizes = [len(row) for row in _numbered(render_inventory(_pending_view(entries)))]
-    assert sizes == numeric_row_sizes(count)
+    screen = render_inventory(_pending_view(entries))
+    names = [row for row in _rows(screen) if row[0].endswith("Ferro")]
+    assert len(names) == count and all(len(row) == 1 for row in names)
 
 
 def test_pending_paginates_and_keeps_capacity():

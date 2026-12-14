@@ -14,7 +14,6 @@ from asterion.bot.ui_format import (
     back_home,
     keycap,
     mono,
-    numeric_rows,
     page_nav,
     percent_text,
 )
@@ -403,13 +402,21 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
         else f"<i>{escape(PENDING_EMPTY_TEXT)}</i>"
     )
     header = "\n".join(
-        (_field("🗳️", "Espaço", f"{view.pending_count}/{view.pending_capacity}"), *page_line(page, pages))  # noqa: E501
+        (
+            *page_line(page, pages),
+            "",
+            _field("🗳️", "Espaço", f"{view.pending_count}/{view.pending_capacity}"),
+        )
     )
     callbacks = [
         "pending:retry" if entry.kind == "blocked_delivery" else f"pending:claim:{_hex(entry.key)}"
         for entry in entries
     ]
-    rows = numeric_rows(numbered_buttons(callbacks))
+    # v1.9: um botão por item, com o emoji e o nome (em vez de 1, 2, 3…).
+    rows = [
+        [InlineKeyboardButton(text=f"{_entry_icon(entry)} {_entry_name(entry)}", callback_data=cb)]
+        for entry, cb in zip(entries, callbacks, strict=True)
+    ]
     rows.append(page_nav(page, pages, lambda target: f"pending:root:{target}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:root")])
     waiting = (

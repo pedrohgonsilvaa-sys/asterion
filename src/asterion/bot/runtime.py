@@ -59,6 +59,7 @@ from asterion.application.world import WorldService
 from asterion.application.world_event_veu import VeuEventService
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.application.world_events import WorldEventService
+from asterion.bot.alert_emoji import AlertEmojiMiddleware
 from asterion.bot.armor_trainer_handlers import armor_trainer_router
 from asterion.bot.asset_catalog import build_asset_images
 from asterion.bot.benefits_handlers import benefits_router
@@ -434,4 +435,6 @@ def get_bot_runtime() -> BotRuntime:
     bot = Bot(token=settings.telegram_bot_token)
     # UI v1.6.2, 66.1 item 6: nas Terras do Ocaso o retorno se chama Voltar ao Refúgio.
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
+    # v1.9: todo pop-up (aviso que pisca) começa com emoji.
+    bot.session.middleware(AlertEmojiMiddleware())
     return BotRuntime(bot=bot, dispatcher=dispatcher)

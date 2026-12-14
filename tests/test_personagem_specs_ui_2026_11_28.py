@@ -80,7 +80,7 @@ def test_pending_empty_state_uses_the_explanatory_text():
         "<b>📦 Entregas Pendentes</b>\n\n"
         "<i>Itens recebidos durante a jornada permanecem aqui quando não podem ser enviados "
         "diretamente para o inventário.</i>\n\n"
-        "🗳️ <b>Espaço</b> · <code>0/20</code>\n📄 <b>Página</b> · <code>1/1</code>\n\n"
+        "📄 <b>Página</b> · <code>1/1</code>\n\n🗳️ <b>Espaço</b> · <code>0/20</code>\n\n"
         "<i>Não há entregas aguardando recebimento. Quando um item não puder ser enviado "
         "diretamente ao inventário, ele aparecerá aqui.</i>"
     )
@@ -104,7 +104,7 @@ def test_warehouse_empty_state_uses_the_explanatory_text():
         "<b>🗄️ Armazém</b>\n\n"
         "<i>Itens armazenados permanecem guardados separadamente do inventário e podem ser "
         "retirados quando necessário.</i>\n\n"
-        "🗳️ <b>Espaço</b> · <code>0/100</code>\n📄 <b>Página</b> · <code>1/1</code>\n\n"
+        "📄 <b>Página</b> · <code>1/1</code>\n\n🗳️ <b>Espaço</b> · <code>0/100</code>\n\n"
         "<i>O Armazém ainda não possui itens armazenados. Os itens depositados aqui ficarão "
         "disponíveis para retirada quando necessário.</i>"
     )

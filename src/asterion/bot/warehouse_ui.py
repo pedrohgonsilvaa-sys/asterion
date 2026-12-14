@@ -240,8 +240,9 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
         listing.append(block)
     header = "\n".join(
         (
-            _field("🗳️", "Espaço", f"{view.inventory_used}/{view.inventory_capacity}"),
             *page_line(page, pages),
+            "",
+            _field("🗳️", "Espaço", f"{view.inventory_used}/{view.inventory_capacity}"),
         )
     )
     rows = numeric_rows(numbered_buttons(callbacks))
@@ -301,8 +302,9 @@ def _render_root(view: WarehouseView, page: int, back_to_refuge: bool) -> Screen
     )
     header = "\n".join(
         (
-            _field("🗳️", "Espaço", f"{view.warehouse_used}/{view.warehouse_capacity}"),
             *page_line(page, pages),
+            "",
+            _field("🗳️", "Espaço", f"{view.warehouse_used}/{view.warehouse_capacity}"),
         )
     )
     callbacks = [
