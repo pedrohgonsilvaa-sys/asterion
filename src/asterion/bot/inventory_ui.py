@@ -388,6 +388,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     header = "\n".join(
         (
             *page_line(page, pages),
+            "",  # linha em branco entre Pagina e Filtro (v3.2)
             _field("🔎", "Filtro", FILTER_LABELS[category]),
             _field("🗳️", "Espaço", f"{view.used_slots}/{capacity_label(view.capacity)}"),
         )
