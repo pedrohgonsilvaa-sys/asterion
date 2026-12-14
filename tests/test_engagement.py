@@ -252,14 +252,16 @@ async def test_link_gives_nothing_and_milestones_pay_each_side_once(database):
     assert await _code(service.claim(BEA, now=NOW)) == "nothing_to_claim"
 
     await _set_level(database, BEA, 30)
-    assert (await service.view(BEA, now=NOW)).claimable_crowns == 30
-    assert (await service.claim(BEA, now=NOW)).crowns == 30
-    assert (await service.claim(ANA, now=NOW)).crowns == 30
+    # v2.8: marcos 10, 20 e 30 pagam 10 + 15 + 20 Coroas, mais materiais.
+    assert (await service.view(BEA, now=NOW)).claimable_crowns == 45
+    assert (await service.claim(BEA, now=NOW)).crowns == 45
+    assert sum((await _materials(database, BEA)).values()) == 6  # 2 básicos + 2 + 2 Pós
+    assert (await service.claim(ANA, now=NOW)).crowns == 45
     assert await _code(service.claim(BEA, now=NOW)) == "nothing_to_claim"
     await _set_level(database, BEA, 60)
     assert (await service.claim(BEA, now=NOW)).crowns == 30
     assert (await service.claim(ANA, now=NOW)).crowns == 30
-    assert await _crowns(database, ANA) == 60 and await _crowns(database, BEA) == 60
+    assert await _crowns(database, ANA) == 75 and await _crowns(database, BEA) == 75
 
 
 @pytest.mark.asyncio
@@ -316,10 +318,10 @@ async def test_only_ten_recruits_pay_the_recruiter_but_all_count_for_prestige(da
         await _make(database, actor, "Recruta" + chr(97 + index))
         await service.link(actor, code, now=NOW + timedelta(seconds=index))
         await _set_level(database, actor, 60)
-    assert (await service.claim(ANA, now=NOW)).crowns == 600
+    assert (await service.claim(ANA, now=NOW)).crowns == 750
     assert await _code(service.claim(ANA, now=NOW)) == "nothing_to_claim"
     # Each recruit still receives their own side.
-    assert (await service.claim(920011, now=NOW)).crowns == 60
+    assert (await service.claim(920011, now=NOW)).crowns == 75
     view = await service.view(ANA, now=NOW)
     assert view.recruits == 12 and view.prestige == (
         "Guia da Estrada",

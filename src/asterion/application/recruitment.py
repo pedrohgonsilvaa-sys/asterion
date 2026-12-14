@@ -21,10 +21,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
-from asterion.application.engagement import EngagementError
+from asterion.application.engagement import EngagementError, grant_bundle
 from asterion.domain.engagement import (
     RECRUIT_LINK_WINDOW,
     RECRUIT_MAX_LEVEL_EXCLUSIVE,
+    RECRUIT_MILESTONE_ITEMS,
     RECRUIT_MILESTONES,
     RECRUIT_PRESTIGE,
     RECRUITER_MIN_LEVEL,
@@ -172,13 +173,23 @@ class RecruitmentService:
             total = 0
             for milestone in await self._due_as_recruit(session, actor, character, link):
                 total += self._pay(session, actor, milestone, "recruit", character, now)
+                await self._pay_items(session, character, actor, milestone, "recruit")
             for recruit, milestone in await self._due_as_recruiter(session, actor):
                 total += self._pay(session, recruit, milestone, "recruiter", character, now)
+                await self._pay_items(session, character, recruit, milestone, "recruiter")
             await self._grant_prestige(session, character, actor, now)
             if total == 0:
                 raise EngagementError("nothing_to_claim")
             character.crowns += total
             return RecruitmentPayout(total)
+
+    async def _pay_items(self, session, character, recruit: int, milestone: int, side: str):
+        """Materiais do marco (entram pelo mesmo caminho da Dádiva; sem espaço, vão às Entregas)."""
+        bundle = RECRUIT_MILESTONE_ITEMS.get(milestone)
+        if bundle is not None:
+            await grant_bundle(
+                session, character, bundle, f"benefit:recruit:{recruit}:{milestone}:{side}"
+            )
 
     def _pay(self, session, recruit: int, milestone: int, side: str, character, now) -> int:
         crowns = RECRUIT_MILESTONES[milestone]
