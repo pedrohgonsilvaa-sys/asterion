@@ -1619,7 +1619,7 @@ def art_cooldown_notice(state: Combat, action: str) -> str | None:
     if remaining <= 0:
         return None
     definition = player_actions_for(state, "player").get(art_id)
-    name = art_label(definition.name, art_id) if definition is not None else "Arte"
+    name = art_label(definition.name, art_id, definition) if definition is not None else "Arte"
     faltam = "falta 1 turno" if remaining == 1 else f"faltam {remaining} turnos"
     return f"{name} está em tempo de recarga, {faltam}."
 
@@ -2160,7 +2160,7 @@ def _render_combat(view: CombatView) -> Screen:
             art = player_actions[action]
             clean = art.name.removeprefix("🎴 ").strip().removeprefix("🗡️ ")
             # Bloco UI 1 §7: the button is the character's real Art, emoji + name.
-            label = art_label(art.name, action)
+            label = art_label(art.name, action, art)
             # Arte em recarga: o nome do botão mostra quantos turnos faltam.
             remaining_turns = player.cooldowns.get(action, 0) - player.opportunity
             if remaining_turns > 0:
