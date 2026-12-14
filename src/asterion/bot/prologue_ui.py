@@ -312,7 +312,7 @@ def art_label(name: str, action_id: str = "", action=None) -> str:
         if action_id == art_id or _art_name(first_name) == clean:
             return f"{first_name.split(' ', 1)[0]} {clean}"
     if action is not None:
-        # v2.11: mesmo emoji da tela de Artes (por tipo da Arte), não mais o ✨ genérico.
+        # v2.12: mesmo emoji da tela de Artes (por tipo da Arte), não mais o ✨ genérico.
         from asterion.bot.character_progression_ui import _art_emoji
 
         try:

@@ -7943,7 +7943,7 @@ class RoadService:
             elif row.kind == "bestiary":
                 reward_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
             else:
-                # v2.11: nome e emoji do Material iguais aos do Inventário (approved_texts).
+                # v2.12: nome e emoji do Material iguais aos do Inventário (approved_texts).
                 known = MATERIAL_TEXTS.get(row.item_id or "")
                 raw_label = labels.get(row.item_id) or (
                     known[0] if known else (row.item_id or row.kind)

@@ -1,4 +1,4 @@
-"""v2.11: emoji das Artes no combate, emoji dos Materiais e descoberta de Masmorra."""
+"""v2.12: emoji das Artes no combate, emoji dos Materiais e descoberta de Masmorra."""
 
 from uuid import uuid4
 
