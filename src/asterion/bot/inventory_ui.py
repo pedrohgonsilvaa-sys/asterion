@@ -16,6 +16,7 @@ from asterion.bot.ui_format import (
     mono,
     numeric_rows,
     page_nav,
+    percent_text,
 )
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
@@ -373,6 +374,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     header = "\n".join(
         (
             *page_line(page, pages),
+            "",
             _field("🔎", "Filtro", FILTER_LABELS[category]),
             _field("🗳️", "Espaço", f"{view.used_slots}/{view.capacity}"),
         )
@@ -442,7 +444,7 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
     except (EquipmentModificationError, ValueError):
         return None
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    return _field(icon, label, "+" + potency.replace(".", ",", 1))
+    return _field(icon, label, "+" + percent_text(potency).replace(".", ",", 1))
 
 
 def render_rune_detail(entry: InventoryEntry) -> Screen:

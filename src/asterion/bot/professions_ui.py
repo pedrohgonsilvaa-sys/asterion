@@ -17,7 +17,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import page_buttons, page_slice
 from asterion.bot.item_lines import rarity_emoji
 from asterion.bot.recipe_texts import RECIPE_TEXTS
-from asterion.bot.ui_format import HOME_CALLBACK, mono
+from asterion.bot.ui_format import HOME_CALLBACK, mono, percent_text
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import enchantment_potency_for
@@ -319,11 +319,12 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         potency = enchantment_potency_for(
             recipe.output_family or "", recipe.rarity or "", recipe.grade
         )
-        lines.append(f"✨ Efeito · {escape(potency)} · Grau {recipe.grade}")
+        lines.append(f"✨ Efeito · {escape(percent_text(potency))} · Grau {recipe.grade}")
     elif recipe.output_kind == "rune":
         potency = rune_potency(recipe.output_family or "Brasa", recipe.rarity or "Rara")
         lines.append(
-            f"🔷 Família · {escape(recipe.output_family or '')} · Grau I · {escape(potency)}"
+            f"🔷 Família · {escape(recipe.output_family or '')} · Grau I · "
+            f"{escape(percent_text(potency))}"
         )
     elif recipe.output_kind == "consumable":
         item = consumable_definition(recipe.output_id or "")

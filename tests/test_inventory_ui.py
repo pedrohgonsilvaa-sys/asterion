@@ -370,7 +370,7 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     )
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
-    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/1</code>\n\n🔎 <b>Filtro</b>" in screen.text
     assert (
         "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
         "🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n"

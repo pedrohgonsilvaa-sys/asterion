@@ -291,3 +291,44 @@ async def test_vigor_inventory_callback_revalidates_and_refreshes_the_detail(dat
         )
         assert character.vigor == 65
         assert quantity == 0
+
+
+@pytest.mark.asyncio
+async def test_equipment_list_groups_same_name_and_orders_rarity_inside_each_group(database):
+    actor, _ = await _seed_road(database, 773077)
+    sessions = database[1]
+    async with sessions() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+        for index, (name, rarity) in enumerate(
+            [
+                ("Adaga B", "Mítico"),
+                ("Adaga A", "Épico"),
+                ("Adaga B", "Comum"),
+                ("Adaga A", "Comum"),
+                ("Adaga B", "Raro"),
+            ]
+        ):
+            session.add(
+                EquipmentItem(
+                    character_id=character.id,
+                    source_key=f"test:inventory:group:{index}",
+                    item_name=name,
+                    rarity=rarity,
+                    slot="Arma Principal",
+                    item_level=1,
+                    bound=False,
+                    payload={},
+                )
+            )
+        await session.commit()
+
+    equipment = await InventoryService(sessions, "ocaso").category(actor, "equipment")
+    assert [(entry.title, entry.rarity) for entry in equipment.entries] == [
+        ("Adaga A", "Comum"),
+        ("Adaga A", "Épico"),
+        ("Adaga B", "Comum"),
+        ("Adaga B", "Raro"),
+        ("Adaga B", "Mítico"),
+    ]

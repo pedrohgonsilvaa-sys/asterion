@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import percent_text
 from asterion.domain.item_names import material_emoji
 
 
@@ -35,7 +36,7 @@ def _label(entry: Any) -> str:
 def _amount(value: Any) -> str:
     if isinstance(value, Decimal):
         value = format(value, "f")
-    return escape(str(value))
+    return escape(percent_text(str(value)))
 
 
 def _component_line(number: int, entry: Any, *, icon: str) -> str:
@@ -179,7 +180,7 @@ def _forge_item_block(item: Any, *, enhancement: bool = False) -> str:
 
 
 def _effect_text(attribute: str, potency: Any) -> str:
-    amount = str(potency).replace("p.p.", " p.p.").replace(".", ",").strip()
+    amount = percent_text(str(potency)).replace(".", ",").strip()
     return f"+{amount} {attribute}"
 
 

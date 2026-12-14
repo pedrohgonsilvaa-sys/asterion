@@ -731,7 +731,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             ),
             fixed_crown_cost=40,
             unlock_id="recipe.confins.regente.eco_encerramento",
-            description="Encantamento Épico de PER · Grau VI · +0,50 p.p.",
+            description="Encantamento Épico de PER · Grau VI · +0,50%",
         ),
         RecipeDefinition(
             recipe_id="recipe.tdo.cripta.relicario_sem_nome",
@@ -998,7 +998,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             ),
             fixed_crown_cost=34,
             unlock_id="recipe.altos.colosso.continuidade",
-            description="Encantamento Épico de Bloqueio · Grau V · +0,50 p.p.",
+            description="Encantamento Épico de Bloqueio · Grau V · +0,50%",
         ),
         RecipeDefinition(
             recipe_id="recipe.altos.pedreira.relicario_peso_suspenso",

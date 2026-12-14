@@ -251,3 +251,11 @@ def numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboar
         rows.append(buttons[start : start + size])
         start += size
     return rows
+
+
+def percent_text(text: str) -> str:
+    """Mostra pontos percentuais como porcentagem (``0.50 p.p.`` → ``0.50%``).
+
+    Só para exibição: o valor guardado no banco continua o mesmo.
+    """
+    return text.replace(" p.p.", "%").replace("p.p.", "%")

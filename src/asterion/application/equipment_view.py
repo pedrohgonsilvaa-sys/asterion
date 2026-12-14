@@ -235,7 +235,7 @@ class EquipmentViewService:
                     select(EquipmentItem)
                     .where(EquipmentItem.character_id == character.id)
                     .order_by(
-                        rarity_rank(EquipmentItem.rarity), EquipmentItem.item_name, EquipmentItem.id
+                        EquipmentItem.item_name, rarity_rank(EquipmentItem.rarity), EquipmentItem.id
                     )
                 )
             ).all()

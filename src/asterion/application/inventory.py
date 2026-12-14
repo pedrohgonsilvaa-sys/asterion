@@ -344,9 +344,13 @@ class InventoryService:
                     .order_by(PendingItem.source_key, PendingItem.id)
                 )
             ).all()
-            # v1.3: da raridade menor para a maior (a ordem do banco já é a alfabética).
+            # v1.7: itens iguais juntos; dentro de cada grupo, da raridade menor para a maior.
             rows = sorted(
-                rows, key=lambda row: pending_rarity_rank((row.payload or {}).get("rarity"))
+                rows,
+                key=lambda row: (
+                    (row.payload or {}).get("item_name", ""),
+                    pending_rarity_rank((row.payload or {}).get("rarity")),
+                ),
             )
             blocked_rows = (
                 await session.scalars(
@@ -405,7 +409,7 @@ class InventoryService:
                     select(EquipmentItem)
                     .where(EquipmentItem.character_id == character_id)
                     .order_by(
-                        rarity_rank(EquipmentItem.rarity), EquipmentItem.item_name, EquipmentItem.id
+                        EquipmentItem.item_name, rarity_rank(EquipmentItem.rarity), EquipmentItem.id
                     )
                 )
             ).all()
@@ -479,8 +483,8 @@ class InventoryService:
                     RuneStack.quantity > 0,
                 )
                 .order_by(
-                    rarity_rank(RuneStack.rarity),
                     RuneStack.family,
+                    rarity_rank(RuneStack.rarity),
                     RuneStack.rarity,
                     RuneStack.grade,
                     RuneStack.bound,

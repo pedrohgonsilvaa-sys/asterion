@@ -18,3 +18,11 @@ def test_rarity_order_runs_from_common_to_mythic_and_matches_game_rarities():
     assert RARITY_ORDER == tuple(RARITY_SECONDARY_COUNTS)
     ranked = sorted(["Mítico", "Comum", "Lendário", "Raro", "Épico"], key=pending_rarity_rank)
     assert ranked == ["Comum", "Raro", "Épico", "Lendário", "Mítico"]
+
+
+def test_percent_text_replaces_percentage_points_for_display():
+    from asterion.bot.ui_format import percent_text
+
+    assert percent_text("+0,50 p.p.") == "+0,50%"
+    assert percent_text("0.50 p.p.") == "0.50%"
+    assert percent_text("0.45%") == "0.45%"

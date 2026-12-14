@@ -102,7 +102,7 @@ STACK_IDENTITY = {
 STACK_ORDER = {
     "material": ("material_id", "bound", "id"),
     "consumable": ("consumable_id", "id"),
-    "rune": ("rarity_rank", "family", "rarity", "grade", "bound", "id"),
+    "rune": ("family", "rarity_rank", "rarity", "grade", "bound", "id"),
 }
 
 
@@ -219,8 +219,8 @@ class WarehouseService:
                         select(EquipmentItem)
                         .where(EquipmentItem.character_id == character.id)
                         .order_by(
-                            rarity_rank(EquipmentItem.rarity),
                             EquipmentItem.item_name,
+                            rarity_rank(EquipmentItem.rarity),
                             EquipmentItem.id,
                         )
                     )
@@ -836,8 +836,8 @@ class WarehouseService:
                 select(WarehouseEquipmentItem)
                 .where(WarehouseEquipmentItem.character_id == character_id)
                 .order_by(
-                    rarity_rank(WarehouseEquipmentItem.rarity),
                     WarehouseEquipmentItem.item_name,
+                    rarity_rank(WarehouseEquipmentItem.rarity),
                     WarehouseEquipmentItem.id,
                 )
             )
