@@ -67,6 +67,7 @@ def test_header_is_the_default_identity_with_tag_legacy_and_title():
     assert lines[1].split("\n") == [
         "🏹 <b>[CIN] Oppan</b> · <code>Nv. 1</code> · <code>Legado I</code>",
         "🎖️ <code>Aliado do Refúgio</code>",
+        "🌒 <code>Viajante de Asterion</code>",
         "🪙 <b>Coroas</b> · <code>1.500</code>",
     ]
     assert "Atirador" not in text and "Caminho" not in text and "Vigia" not in text
@@ -95,7 +96,7 @@ def test_legacy_uses_roman_numerals(level, expected):
 def test_equipped_title_appears_and_no_title_shows_the_starting_title():
     assert "🎖️ <code>Guardião da Chama</code>" in _screen(selected_title="Guardião da Chama").text
     text = _screen(selected_title=None).text
-    assert "🎖️ <code>Caminhante das Cinzas</code>" in text
+    assert "🚶 <code>Caminhante das Cinzas</code>" in text
     assert "Primeiros Passos" not in text and "Título" not in text
 
 

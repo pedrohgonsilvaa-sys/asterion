@@ -27,7 +27,7 @@ async def test_new_character_persists_the_starting_title_and_hud_shows_it(databa
     assert view.selected_title == "Caminhante das Cinzas"
     assert view.patron_active is False
     text = render_refuge_dashboard(view).text
-    assert "🎖️ <code>Caminhante das Cinzas</code>" in text
+    assert "🚶 <code>Caminhante das Cinzas</code>" in text
     assert "Patrono" not in text
 
 

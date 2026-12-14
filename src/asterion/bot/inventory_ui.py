@@ -36,8 +36,10 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.recipe_items import is_recipe_item_title
 
-# UI aprovada: até 6 itens por página, cada um com seu botão numérico.
+# Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
+# v2.0: a lista do Inventário mostra até 10 itens por página.
+INVENTORY_PAGE_SIZE = 10
 
 RARITY_ICON = {
     "Comum": "⚪",
@@ -141,13 +143,15 @@ def rarity_label(entry: InventoryEntry) -> str:
     return f"{RARITY_ICON[label]} {label}"
 
 
-def page_slice(entries: tuple, page: int) -> tuple[int, int, int, tuple]:
+def page_slice(
+    entries: tuple, page: int, size: int = PAGE_SIZE
+) -> tuple[int, int, int, tuple]:
     """Clamp the page so a stale button still lands on a page that exists."""
 
-    pages = max(1, -(-len(entries) // PAGE_SIZE))
+    pages = max(1, -(-len(entries) // size))
     page = min(max(page, 0), pages - 1)
-    start = page * PAGE_SIZE
-    return page, pages, start, entries[start : start + PAGE_SIZE]
+    start = page * size
+    return page, pages, start, entries[start : start + size]
 
 
 def page_line(page: int, pages: int) -> list[str]:
@@ -177,6 +181,8 @@ EMPTY_FILTER_WARNINGS = {
     "consumables": "⚠️ Você não carrega nenhum Consumível agora.",
     "materials": "⚠️ Você não carrega nenhum Material agora.",
     "runes": "⚠️ Você não carrega nenhuma Runa agora.",
+    "enchantments": "⚠️ Você não carrega nenhum Encantamento agora.",
+    "recipes": "⚠️ Você não carrega nenhuma Receita agora.",
 }
 PENDING_TITLE = "📦 Entregas Pendentes"
 PENDING_TEXT = (
@@ -193,6 +199,8 @@ FILTER_LABELS = {
     "consumables": "Consumíveis",
     "materials": "Materiais",
     "runes": "Runas",
+    "enchantments": "Encantamentos",
+    "recipes": "Receitas",
 }
 # MD 02: o filtro ativo não tem botão; os demais ficam em duas colunas, na ordem abaixo.
 # Retornar do detalhe de um item: volta ao último filtro escolhido pelo jogador.
@@ -205,6 +213,8 @@ FILTER_BUTTONS = (
     ("consumables", "🧪 Consumíveis", "inventory:category:consumables"),
     ("materials", "🧱 Materiais", "inventory:category:materials"),
     ("runes", "🔷 Runas", "inventory:category:runes"),
+    ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
+    ("recipes", "📖 Receitas", "inventory:category:recipes"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
@@ -364,7 +374,7 @@ def render_inventory(view: InventoryView, page: int = 0) -> Screen:
 
 def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
-    page, pages, start, entries = page_slice(view.entries, page)
+    page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
         "\n".join(inventory_line(entry) for entry in entries)
         if entries

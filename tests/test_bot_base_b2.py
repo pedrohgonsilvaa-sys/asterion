@@ -832,7 +832,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     )
     screen = _last_screen(bot)
     # Título inicial persistido primeiro; depois os Títulos conquistados.
-    assert "🎖️✅ <code>Caminhante das Cinzas</code>" in screen.text
+    assert "🚶 <b>Caminhante das Cinzas</b> (✅)" in screen.text
     await dispatcher.feed_raw_update(
         bot,
         callback_update(
@@ -851,7 +851,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
         bot, callback_update("character:root", actor=actor, update_id=6)
     )
     character_screen = _last_screen(bot)
-    assert "🎖️ <code>Vigia das Cinzas</code>" in character_screen.text
+    assert "🔥 <code>Vigia das Cinzas</code>" in character_screen.text
 
     await dispatcher.feed_raw_update(
         bot, callback_update("character:root", actor=actor, update_id=8)

@@ -517,3 +517,18 @@ async def test_attempts_are_limited_per_minute_and_per_hour(database):
     assert await _code(service.redeem(ANA, "NAO-EXISTE", now=moment)) == "promo_rate_limited"
     moment = NOW + timedelta(minutes=61)
     assert await _code(service.redeem(ANA, "NAO-EXISTE", now=moment)) == "promo_invalid"
+
+
+@pytest.mark.asyncio
+async def test_missed_day_is_not_paid_twice_next_claim_gives_only_one_gift(database):
+    """Terça sem resgate; na quarta o jogador recebe só UMA Dádiva (a pendente), sem acumular."""
+    await _make(database, ANA, "Ana")
+    service = DailyGiftService(database[1], SERVER)
+    assert (await service.claim(ANA, now=NOW)).day == 1  # dia 1
+    wednesday = NOW + timedelta(days=2)  # pulou um dia
+    paid = await service.claim(ANA, now=wednesday)
+    assert (paid.day, paid.already_claimed) == (2, False)
+    assert (await service.claim(ANA, now=wednesday)).already_claimed  # nada em dobro no mesmo dia
+    assert await _crowns(database, ANA) == 10  # Dia 1 (10) + Dia 2 (só materiais)
+    thursday = wednesday + timedelta(days=1)
+    assert (await service.claim(ANA, now=thursday)).day == 3  # e segue normalmente

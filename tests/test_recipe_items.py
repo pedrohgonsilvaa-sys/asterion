@@ -30,7 +30,7 @@ async def test_special_recipe_is_delivered_as_an_item_and_learned_on_use(databas
         stack_id = stack.id
 
     inventory = InventoryService(sessions, "ocaso")
-    view = await inventory.category(actor, "runes")
+    view = await inventory.category(actor, "recipes")
     entry = view.entries[0]
     assert entry.title == "Receita: Relicário dos Sem-Nome"
     screen = render_rune_detail(entry)

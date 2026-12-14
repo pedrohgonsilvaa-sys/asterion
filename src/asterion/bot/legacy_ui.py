@@ -56,14 +56,14 @@ LEGACY_DESCRIPTIONS = {
 CONFIRM_TEXT = (
     "Você volta ao Nv.1. A campanha, as conquistas e os itens ficam com você; o XP que "
     f"sobrou no Nv.{LEGACY_ASCENSION_LEVEL} se perde, e equipamentos incompatíveis voltam "
-    "para o Inventário. Uma nova vaga de Marca de Legado é liberada."
+    "para o Inventário. Uma nova vaga de Marca de Legado é liberada. "
+    "Essa ação não pode ser desfeita."
 )
 SUCCESS_TEXT = (
     "Ascensão concluída. Sua campanha e conquistas permanecem; sua progressão foi "
     "reiniciada no Nv.1. Equipamentos incompatíveis continuam no Inventário. "
     "Uma nova vaga de Marca de Legado foi liberada."
 )
-IRREVERSIBLE_WARNING = "⚠️ Essa ação não pode ser desfeita."
 
 
 def legacy_label(level: int) -> str:
@@ -97,7 +97,7 @@ def render_legacy(
     if confirmation_key is not None and view.legacy_level < MAX_LEGACY_LEVEL:
         next_level = view.legacy_level + 1
         text = blocks(
-            f"🔱 <b>Ascensão · {escape(legacy_label(next_level))}</b>",
+            f"🔱 <b>Ascensão ao {escape(legacy_label(next_level))}</b>",
             f"<i>{escape(CONFIRM_TEXT)}</i>",
             "\n".join(
                 (
@@ -110,7 +110,6 @@ def render_legacy(
                     ),
                 )
             ),
-            IRREVERSIBLE_WARNING,
         )
         rows = [
             [

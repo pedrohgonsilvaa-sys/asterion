@@ -79,7 +79,8 @@ def test_hud_layout_and_menu_order():
     assert blocks[0] == "<b>🌘 Terras do Ocaso</b>"
     assert blocks[1].splitlines() == [
         "🏹 <b>Ornn</b> · <code>Nv. 1</code> · <code>Legado I</code>",
-        "🎖️ <code>Caminhante das Cinzas</code>",
+        "🚶 <code>Caminhante das Cinzas</code>",
+        "🌒 <code>Viajante de Asterion</code>",
         "🪙 <b>Coroas</b> · <code>1.250</code>",
     ]
     assert blocks[2].splitlines() == [

@@ -1,6 +1,8 @@
 """aiogram adapters. Identity is always from Telegram's authenticated sender."""
 
+import html
 import logging
+import re
 from collections.abc import Awaitable, Callable
 
 from aiogram import F, Router
@@ -244,6 +246,14 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
     return media, cache_key, path
 
 
+def _caption_too_long(screen: Screen) -> bool:
+    """A legenda de foto vale até 1024 caracteres visíveis (sem contar as marcas HTML)."""
+    visible = screen.text
+    if screen.parse_mode and screen.parse_mode.upper() == "HTML":
+        visible = html.unescape(re.sub(r"<[^>]+>", "", visible))
+    return len(visible) > 1024
+
+
 async def present(
     message: Message, screen: Screen, images: dict[str, str], *, edit=False
 ) -> int | None:
@@ -282,6 +292,10 @@ async def _present(
     message: Message, screen: Screen, images: dict[str, str], *, edit=False
 ) -> int | None:
     media, cache_key, path = await _screen_media(screen, images, message.chat)
+    if media and _caption_too_long(screen):
+        # v2.0: o Telegram recusa legenda de foto acima de 1024 caracteres; a tela longa
+        # (ex.: Passivas) vai como texto, sem a foto, em vez de falhar ao abrir.
+        media = None
     if edit:
         try:
             if media:
@@ -353,6 +367,7 @@ async def _present(
                     "message to edit not found",
                     "message can't be edited",
                     "message_id_invalid",
+                    "there is no media in the message to edit",
                 )
             ):
                 raise

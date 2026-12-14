@@ -106,19 +106,19 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'path_art.errante.carrasco.corte_de_execucao': (
         'Você golpeia como quem cumpre uma sentença, sem pressa e sem dúvida. O corte '
         'deixa a Marca da Morte, e a sua próxima Arte de Carrasco contra esse inimigo bate '
-        'mais forte. Causa 135% do ATQ e deixa a Marca da Morte: a sua próxima Arte direta '
+        'mais forte. Causa 135% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta '
         'de Carrasco, em até 2 turnos, causa +12%.'
     ),
     'path_art.errante.carrasco.hemorragia': (
         'Você abre um corte que não fecha e deixa o sangue fazer o resto. O inimigo começa '
         'a sangrar e recebe a Marca da Morte. Causa 95% do ATQ, aplica Sangramento e deixa '
-        'a Marca da Morte: a sua próxima Arte direta de Carrasco, em até 2 turnos, causa '
+        'a Marca da Morte, e a sua próxima Arte direta de Carrasco, em até 2 turnos, causa '
         '+12%.'
     ),
     'path_art.errante.carrasco.marca_da_morte': (
         'Você risca o inimigo com a ponta da lâmina, quase com cuidado. O golpe é leve, '
         'mas a marca fica, e a sua próxima Arte de Carrasco contra ele bate mais forte. '
-        'Causa 80% do ATQ e deixa a Marca da Morte: a sua próxima Arte direta de Carrasco, '
+        'Causa 80% do ATQ e deixa a Marca da Morte, e a sua próxima Arte direta de Carrasco, '
         'em até 2 turnos, causa +12%.'
     ),
     'path_art.errante.carrasco.ceifa': (
@@ -344,7 +344,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     'path_art.oraculo.invocador.triade_encarnada': (
         'Você chama de volta a última fera que respondeu ao seu chamado, agora inteira e '
         'mais forte. O lobo morde com fúria, a coruja fere e prende os passos, ou o urso '
-        'protege com uma barreira maior. Repete a última fera chamada, mais forte: o Lobo '
+        'protege com uma barreira maior. Repete a última fera chamada, mais forte. O Lobo '
         'causa 155% do ATQ; a Coruja causa 95% do ATQ e aplica −20% AGI por 2 turnos; o '
         'Urso cria uma Barreira de 120% do ATQ por 2 turnos.'
     ),
@@ -381,7 +381,7 @@ ART_DESCRIPTIONS: dict[str, str] = {
     ),
     'path_art.luminar.guardiao.egide_compartilhada': (
         'Você divide a sua égide em dois escudos de luz. As duas barreiras seguram os '
-        'golpes que viriam a seguir. Cria duas Barreiras por 2 turnos: uma de 90% do ATQ '
+        'golpes que viriam a seguir. Cria duas Barreiras por 2 turnos, uma de 90% do ATQ '
         'no aliado escolhido e outra de 45% do ATQ em você.'
     ),
     'path_art.luminar.guardiao.purgacao_luminosa': (

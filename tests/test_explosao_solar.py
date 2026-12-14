@@ -157,7 +157,7 @@ def test_solar_has_canonical_class_art_and_shared_aoe_action_contract():
 
     lines = _art_mechanics_lines(class_player_actions("luminar", (SOLAR,))[SOLAR])
     assert "⚔️ Dano · 85% ATQ" in lines
-    assert "🎯 Alvo · Todos os Inimigos" in lines
+    assert "🎯 Alvo · Área" in lines
     assert "⏳ Recarga · 3 Rodadas" in lines
 
 
@@ -467,7 +467,7 @@ async def test_solar_level_gate_configuration_persistence_doctrine_and_ui(databa
     screen = render_art_detail(eligible, SOLAR)
     assert "Explosão Solar" in plain(screen.text)
     assert "85% ATQ" in plain(screen.text)
-    assert "Todos os Inimigos" in plain(screen.text)
+    assert "Alvo · Área" in plain(screen.text)
     assert "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)
 
