@@ -7,6 +7,7 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.inventory import InventoryEntry, InventoryView
+from asterion.application.inventory_capacity import capacity_label
 from asterion.bot.creation_ui import Screen
 from asterion.bot.item_lines import equipment_name, item_icon, list_item, rarity_emoji
 from asterion.bot.ui_format import (
@@ -388,7 +389,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
         (
             *page_line(page, pages),
             _field("🔎", "Filtro", FILTER_LABELS[category]),
-            _field("🗳️", "Espaço", f"{view.used_slots}/{view.capacity}"),
+            _field("🗳️", "Espaço", f"{view.used_slots}/{capacity_label(view.capacity)}"),
         )
     )
     rows = inventory_item_buttons(entries)
@@ -558,7 +559,7 @@ def render_discard_confirm(view) -> Screen:
     fields = [
         _field("🎒", "Item", view.title),
         _field("📦", "Quantidade", view.quantity),
-        _field("💼", "Inventário", f"{view.inventory_used}/{view.inventory_capacity}"),
+        _field("💼", "Inventário", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
         _field("🗄️", "Armazém", f"{view.warehouse_used}/{view.warehouse_capacity}"),
     ]
     if getattr(view, "equipped", False):

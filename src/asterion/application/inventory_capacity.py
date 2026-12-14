@@ -28,6 +28,15 @@ from asterion.infrastructure.db.models import (
 INVENTORY_CAPACITY = 60
 WAREHOUSE_CAPACITY = 100
 PENDING_CAPACITY = 20
+UNLIMITED_CAPACITY = 1_000_000
+
+# Personagem de teste do bot beta (Malethra): bolsa sem limite, a pedido do autor.
+# O id só existe no banco beta.
+UNLIMITED_BAG_CHARACTERS = frozenset({UUID("d43c90b7-ecda-4c7a-b702-d69f488055ca")})
+
+
+def capacity_label(capacity: int) -> str:
+    return "∞" if capacity >= UNLIMITED_CAPACITY else str(capacity)
 
 
 async def has_legacy_mark(session: AsyncSession, character_id: UUID, mark: LegacyMarkId) -> bool:
@@ -42,6 +51,8 @@ async def has_legacy_mark(session: AsyncSession, character_id: UUID, mark: Legac
 
 async def inventory_capacity(session: AsyncSession, character_id: UUID) -> int:
     """Inventory slots for this character, including Bolsa Funda."""
+    if character_id in UNLIMITED_BAG_CHARACTERS:
+        return UNLIMITED_CAPACITY
     bonus = await has_legacy_mark(session, character_id, LegacyMarkId.BOLSA_FUNDA)
     return INVENTORY_CAPACITY + (INVENTORY_BONUS if bonus else 0)
 
