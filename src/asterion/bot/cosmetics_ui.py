@@ -215,9 +215,9 @@ def render_cosmetic_category(
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
     # Molde §7/§8: emoji, depois ✅ colado quando equipado; o nome vai em código.
-    # v2.0: ``🎖️ **Nome** (✅)``, o mesmo formato dos itens do Inventário.
+    # v2.0: ``🎖️ **Nome** (✅)``, nome em monoespaçado, como o Título do HUD.
     lines = [
-        f"{emoji} <b>{escape(name)}</b>{' (✅)' if equipped else ''}"
+        f"{emoji} <code>{escape(name)}</code>{' (✅)' if equipped else ''}"
         for emoji, name, _, _, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.

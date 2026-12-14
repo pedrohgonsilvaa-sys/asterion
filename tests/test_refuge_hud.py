@@ -67,7 +67,6 @@ def test_header_is_the_default_identity_with_tag_legacy_and_title():
     assert lines[1].split("\n") == [
         "🏹 <b>[CIN] Oppan</b> · <code>Nv. 1</code> · <code>Legado I</code>",
         "🎖️ <code>Aliado do Refúgio</code>",
-        "🌒 <code>Viajante de Asterion</code>",
         "🪙 <b>Coroas</b> · <code>1.500</code>",
     ]
     assert "Atirador" not in text and "Caminho" not in text and "Vigia" not in text

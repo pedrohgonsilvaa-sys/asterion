@@ -23,8 +23,7 @@ def test_identity_variants():
     full = identity(emoji="🏹", name="Oppan", level=1, legacy_level=1, guild_tag="CIN")
     assert full == (
         "🏹 <b>[CIN] Oppan</b> · <code>Nv. 1</code> · <code>Legado I</code>\n"
-        "🚶 <code>Caminhante das Cinzas</code>\n"
-        "🌒 <code>Viajante de Asterion</code>"
+        "🚶 <code>Caminhante das Cinzas</code>"
     )
     assert identity(emoji="🏹", name="Oppan", level=12).startswith(
         "🏹 <b>Oppan</b> · <code>Nv. 12</code>\n"

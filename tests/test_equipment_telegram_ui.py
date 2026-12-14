@@ -191,8 +191,7 @@ def test_character_hub_follows_approved_layout():
     assert screen.text == (
         "👤 <b>Personagem</b>\n\n"
         "🏹 <b>[CIN] Oppan</b> · <code>Nv. 1</code>\n"
-        "🚶 <code>Caminhante das Cinzas</code>\n"
-        "🌒 <code>Viajante de Asterion</code>"
+        "🚶 <code>Caminhante das Cinzas</code>"
     )
     assert _texts(screen) == [
         ["⚔️ Equipamentos", "💼 Inventário"],
