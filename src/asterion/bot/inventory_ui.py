@@ -16,6 +16,7 @@ from asterion.bot.ui_format import (
     mono,
     numeric_rows,
     page_nav,
+    roman,
 )
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
@@ -240,6 +241,9 @@ def _entry_name(entry: InventoryEntry) -> str:
     payload = entry.payload or {}
     if entry.kind == "equipment":
         return equipment_name(entry.title, int(payload.get("enhancement", 0) or 0))
+    # O mesmo Encantamento existe em seis Graus: o Grau distingue os botões.
+    if entry.kind == "rune" and entry.grade and is_enchantment_name(entry.title):
+        return f"{entry.title} {roman(int(entry.grade))}"
     return entry.title
 
 
@@ -458,7 +462,6 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
 def render_rune_detail(entry: InventoryEntry) -> Screen:
     """Detalhe mínimo da Runa (sem ação de Forja): nome, raridade, Grau e quantidade."""
     from asterion.bot.item_lines import rarity_emoji, rarity_name
-    from asterion.bot.ui_format import roman
 
     effect = rune_effect_line(entry)
     fields = [
