@@ -1,6 +1,6 @@
-# ASTERION · Mapa do modo Desbravar (v2.10)
+# ASTERION · Mapa do modo Desbravar (v2.11)
 
-Documento feito para o Pedro corrigir os eventos. Ele lista **cada tela** que aparece quando o jogador aperta Desbravar e **cada evento** que pode sair, dizendo o que está estranho em cada um. Tudo vem do código atual do jogo (ramo de trabalho, versão v2.11 já incluída). Os textos dos eventos estão copiados do jogo, sem mudança.
+Documento feito para o Pedro corrigir os eventos. Ele lista **cada tela** que aparece quando o jogador aperta Desbravar e **cada evento** que pode sair, dizendo o que está estranho em cada um. Tudo vem do código atual do jogo (ramo de trabalho, versão v2.12 já incluída). Os textos dos eventos estão copiados do jogo, sem mudança.
 
 Como ler: "Tela" diz qual desenho de tela o evento usa. **Molde** = tela bonita padrão (arte + título em negrito + narração em itálico + 🎁 Recompensas + botões ⚔️ Desbravar / ↩️ Retornar / 🏠 Menu Principal). **Genérica** = tela simples antiga (texto corrido, sem arte).
 
@@ -43,12 +43,12 @@ Travas: nos 4 Locais das Terras do Ocaso (Estrada, Charneca, Bosque, Ruínas) s�
 | T4 | ⏳ Desbravar · Disponível em mm:ss | recarga (fora das Terras do Ocaso) | voltar ao Local | nenhuma | ver estranho E1 |
 | T5 | 🔒 Limite recente atingido | 6 tentativas em 1 hora | voltar ao Local | nenhuma | idem |
 | T6 | **Combate** (tela de luta) | evento de Luta | Atacar, Defender, Artes, Consumíveis | arte da criatura; sem arte, usa a arte do Local | 22 criaturas ainda sem arte (ver documento de criaturas) |
-| T7 | **Vitória** (molde) | luta ganha | Desbravar, Retornar, Menu | arte do Local | recompensas agora com emoji de material (v2.11) |
+| T7 | **Vitória** (molde) | luta ganha | Desbravar, Retornar, Menu | arte do Local | recompensas agora com emoji de material (v2.12) |
 | T8 | **Derrota** (molde) | luta perdida | Descansar, Menu | arte do Braseiro | HP vira 1 até Descansar |
 | T9 | **Descoberta com molde** (Cripta, Galerias, Caminho Ocidental, Marco, Luzes, Pedra Marcada, Estrutura Enterrada) | 7 eventos | Desbravar, Retornar, Menu | arte própria só para Cripta e Galerias; os outros usam a arte do Local | ok |
 | T10 | **Braseiro com molde** (Vento Morto, Galhos Mortos, Poente) | 3 eventos | Desbravar, Descansar, Retornar, Menu | arte do Braseiro | mostra HP (o molde manda) |
 | T11 | **Passagem para outra Região** | sorteio 5% | Desbravar, Retornar, Menu | mapa da Região de destino | ok |
-| T12 | **Braseiro/Masmorra do sorteio especial** | sorteio especial | Desbravar, (Descansar), Retornar, Menu | Masmorra: arte da Masmorra (corrigido na v2.11); Braseiro: arte do Braseiro | era aqui o erro do print 4 |
+| T12 | **Braseiro/Masmorra do sorteio especial** | sorteio especial | Desbravar, (Descansar), Retornar, Menu | Masmorra: arte da Masmorra (corrigido na v2.12); Braseiro: arte do Braseiro | era aqui o erro do print 4 |
 | T13 | **Tela genérica de evento** | todos os outros 283 eventos | só "← Aventura" | **nenhuma** (sem imagem) | ver estranho E2 a E7 |
 | T14 | Encontro contra outro jogador (PvPvE) | 50% das lutas, se houver rival | Assumir Combate etc. | arte da criatura | só aparece com 2 jogadores na Região |
 | T15 | Resultado de Crônica (🌌) | objetivos da Crônica no Desbravar | ← Aventura | nenhuma | usa a tela genérica |
@@ -57,7 +57,7 @@ Travas: nos 4 Locais das Terras do Ocaso (Estrada, Charneca, Bosque, Ruínas) s�
 
 ## 3. O que está estranho (lista para corrigir)
 
-**Já corrigido na v2.11:** descoberta de Masmorra com arte errada, descrição rasa e HP desnecessário (T12); emoji de material nas recompensas da Vitória (T7) e nos recibos dos eventos de Recurso (T13); emoji das Artes na tela de combate (T6).
+**Já corrigido na v2.12:** descoberta de Masmorra com arte errada, descrição rasa e HP desnecessário (T12); emoji de material nas recompensas da Vitória (T7) e nos recibos dos eventos de Recurso (T13); emoji das Artes na tela de combate (T6).
 
 **Ainda estranho (esperando decisão do Pedro):**
 

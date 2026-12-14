@@ -1187,7 +1187,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
     )
 
 
-# v2.11: texto de cada Masmorra achada no Desbravar (vista de fora, ao encontrar a entrada).
+# v2.12: texto de cada Masmorra achada no Desbravar (vista de fora, ao encontrar a entrada).
 # Só usa o que os textos de entrada de cada Masmorra já dizem; nenhum número novo.
 HUB_DUNGEON_DISCOVERY_TEXT: dict[str, str] = {
     "dungeon.tdo.cripta_ocaso": CRYPT_DISCOVERY_TEXT,
@@ -1254,7 +1254,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
     found = [line for line in (view.result_text or "").split("\n") if line.strip()]
     rows = list(_discovery_keyboard(view).inline_keyboard)
     if kind == "dungeon":
-        # v2.11: arte da própria Masmorra, descrição própria e sem a barra de HP.
+        # v2.12: arte da própria Masmorra, descrição própria e sem a barra de HP.
         family_id = view.result_id.removeprefix("explore.hub.dungeon.")
         family = DUNGEON_FAMILIES[family_id]
         emoji = FAMILY_EMOJI.get(family_id, "🗝️")

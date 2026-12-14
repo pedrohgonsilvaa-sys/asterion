@@ -1,4 +1,4 @@
-# ASTERION · Criaturas e ambientes sem arte (v2.10)
+# ASTERION · Criaturas e ambientes sem arte (v2.11)
 
 Documento para o Pedro entregar a uma IA de imagem (Midjourney) e gerar os assets que faltam. Cada criatura tem: ficha, descrição em português, **prompt pronto em inglês** (no formato do Guia Midjourney v1.2.0) e o que evitar. Cada ambiente tem descrição e prompt de cenário.
 
