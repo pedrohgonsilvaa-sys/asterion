@@ -564,9 +564,9 @@ def test_consumable_options_use_stable_effect_identity_and_shared_cd2_budget():
 
 def test_dissipator_event_keeps_removal_semantics_after_effect_changes_and_codec():
     cases = (
-        (False, 1, "effect", "Removido"),
-        (True, 2, "stack", "1 Acúmulo Removido"),
-        (True, 1, "stack", "1 Acúmulo Removido"),
+        (False, 1, "effect", "removeu <b>Brado de Guerra</b>"),
+        (True, 2, "stack", "removeu 1 acúmulo de <b>Brado de Guerra</b>"),
+        (True, 1, "stack", "removeu 1 acúmulo de <b>Brado de Guerra</b>"),
     )
     for index, (stackable, stacks, expected_kind, expected_label) in enumerate(cases):
         state = _combat()
@@ -619,7 +619,7 @@ def test_dissipator_event_keeps_removal_semantics_after_effect_changes_and_codec
             )
         )
         rendered = event_line(restored, event)
-        assert rendered.endswith(f"· {expected_label}")
+        assert expected_label in rendered
         assert rendered == event_line(used, event)
 
 
@@ -661,8 +661,8 @@ def test_legacy_dissipator_event_defaults_to_neutral_label_without_current_state
     )
     rendered = event_line(restored, event)
     assert event.effect_removal_kind is None
-    assert rendered.endswith("· Removido")
-    assert "1 Acúmulo Removido" not in rendered
+    assert rendered.endswith("com uma poção.")
+    assert "1 acúmulo" not in rendered
 
 
 def test_antidote_removes_all_selected_dot_stacks_and_purification_removes_one():

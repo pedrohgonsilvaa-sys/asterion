@@ -1327,7 +1327,8 @@ def _brazier_found_line(line: str) -> str:
     if match:
         return f"✨ <code>{match.group(1)} XP</code>"
     if line.startswith("🔥 "):
-        return f"🔥 <code>{escape(line.removeprefix('🔥 ').strip())}</code>"
+        name = line.removeprefix("🔥 ").strip().removesuffix("descoberto.").strip()
+        return f"🔥 <code>{escape(name)}</code>"
     return escape(line)
 
 

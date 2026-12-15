@@ -864,7 +864,7 @@ def event_line(
         target_part = f" contra {escape(target.name)}" if target is not None else ""
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"🛡️ {actor_name} usou Defender."
+        return f"{actor_name} se defendeu até o próximo turno."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":
@@ -876,9 +876,9 @@ def event_line(
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         target = _fighter_for_event(state, event.target)
         target_name = escape(target.name if target else actor.name)
-        return f"🛡️ Resguardo bloqueia <b>{effect}</b> em {target_name}."
+        return f"🛡️ {target_name} bloqueou <b>{effect}</b> com Resguardo."
     if event.action.startswith("consumable:"):
-        return _consumable_event_line(state, event, actor_name)
+        return _consumable_event_line(state, event, actor_name, compact=compact)
     actions = state.player_actions if event.actor == "player" else state.enemy_actions
     action = actions.get(event.action)
     if action is None:
@@ -1149,6 +1149,9 @@ def event_line(
                 )
     return line
 
+_DOT_NAMES_PT = {"poison": "Veneno", "bleed": "Sangramento", "burn": "Queimadura"}
+
+
 def _effect_label(state: Combat, effect_id: str, *, target_id: str) -> str:
     if effect_id.startswith("dot:"):
         return escape(
@@ -1158,6 +1161,8 @@ def _effect_label(state: Combat, effect_id: str, *, target_id: str) -> str:
                 "dot:burn": "Queimadura",
             }.get(effect_id, "DoT")
         )
+    if effect_id in _DOT_NAMES_PT:
+        return _DOT_NAMES_PT[effect_id]
     action = state.enemy_actions.get(effect_id) or state.player_actions.get(effect_id)
     if action is not None:
         return escape(action.name)
@@ -1202,34 +1207,41 @@ def _action_effect_removal_line(state: Combat, event: CombatEvent) -> str:
     return f"✨ {label} em {target_name}: " + ", ".join(removed) + "."
 
 
-def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -> str:
+def _consumable_event_line(
+    state: Combat, event: CombatEvent, actor_name: str, *, compact: bool = False
+) -> str:
     item_id = event.action.removeprefix("consumable:")
     item = definition(item_id)
-    item_name = escape(item.name if item is not None else item_id)
     target_name = escape(state.fighters[event.target].name)
     family = item.family if item is not None else None
-    line = f"{consumable_emoji(item_name)} {actor_name} usou {item_name}."
     if family == ConsumableFamily.HEALING:
         # Só o resultado: a Poção em si não aparece no Histórico.
         return f"❤️ {target_name} recuperou <b>{number(event.healed)} de HP</b>."
     if family == ConsumableFamily.PROTECTION:
-        return f"{line}\n🔰 Barreira · <code>{number(event.barrier_value)}</code> · <code>2T</code>"
-    if family == ConsumableFamily.WARDING:
-        return f"{line}\n🛡️ Resguardo · <code>2T</code> · <code>1 Carga</code>"
-    if family == ConsumableFamily.DISPELLER:
-        removed = _removed_effect_summary(event)
+        if compact:
+            return ""  # a Barreira tem linha própria no Histórico
         return (
-            f"{consumable_emoji(item_name)} {actor_name} usou {item_name} "
-            f"em {target_name}.\n"
-            f"✨ <b>{_effect_label(state, event.effect_id, target_id=event.target)}</b> · {removed}"
+            f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
+            "por 2 turnos."
         )
-    if family == ConsumableFamily.ANTIDOTE:
+    if family == ConsumableFamily.WARDING:
+        return f"🛡️ {target_name} recebeu <b>Resguardo</b> por 2 turnos."
+    if family in {
+        ConsumableFamily.DISPELLER,
+        ConsumableFamily.ANTIDOTE,
+        ConsumableFamily.PURIFICATION,
+    }:
         effect = _effect_label(state, event.effect_id, target_id=event.target)
-        return f"{line}\n☣️ <b>{effect}</b> · Removido"
-    if family == ConsumableFamily.PURIFICATION:
-        effect = _effect_label(state, event.effect_id, target_id=event.target)
-        return f"{line}\n✨ <b>{effect}</b> · Removido"
-    return line
+        if family == ConsumableFamily.DISPELLER:
+            what = (
+                f"1 acúmulo de <b>{effect}</b>"
+                if event.effect_removal_kind == "stack"
+                else f"<b>{effect}</b>"
+            )
+            return f"✨ {actor_name} removeu {what} de {target_name} com uma poção."
+        return f"✨ {actor_name} removeu <b>{effect}</b> com uma poção."
+    item_name = escape(item.name if item is not None else item_id)
+    return f"{consumable_emoji(item_name)} {actor_name} usou {item_name}."
 
 
 def _removed_effect_summary(event: CombatEvent) -> str:

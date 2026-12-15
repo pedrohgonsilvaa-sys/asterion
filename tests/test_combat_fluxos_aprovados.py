@@ -68,7 +68,7 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     history = _history(combat)
     assert (
         f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> "
-        "por <b>1 turno</b>."
+        "por <b>1 turno</b> com o ataque."
     ) in history
     assert history.count(enemy.name) == 1
 
@@ -114,7 +114,7 @@ def test_dot_tick_is_its_own_event_and_never_a_new_creature_attack():
         )
     )
     history = _history(combat)
-    assert "🔥 Queimadura causou <b>8 de dano</b> em Oblek." in history
+    assert "🔥 Oblek recebeu <b>8 de dano</b> por <b>Queimadura</b>." in history
     assert history.count("8 de dano") == 1
 
 

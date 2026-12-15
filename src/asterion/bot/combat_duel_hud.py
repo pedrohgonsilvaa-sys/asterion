@@ -284,14 +284,14 @@ def _dot_tick_line(state, tick, number) -> str | None:
     if not (emoji and victim and tick.damage > 0):
         return None
     # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
-    return f"{emoji} {label} causou <b>{number(tick.damage)} de dano</b> em {victim}."
+    return f"{emoji} {victim} recebeu <b>{number(tick.damage)} de dano</b> por <b>{label}</b>."
 
 
 def _dot_recoil_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not victim or tick.damage <= 0:
         return None
-    return f"🩸 {victim} sofreu <b>{number(tick.damage)} de dano</b> por sangramento ao agir."
+    return f"🩸 {victim} recebeu <b>{number(tick.damage)} de dano</b> por <b>Sangramento</b>."
 
 
 def history_lines(state, viewer_key: str) -> list[str]:
@@ -405,7 +405,13 @@ def _target_suffix(target_name: str) -> str:
 
 
 def _effect_clauses(
-    event, target_name: str, number, *, on_self: bool = False, show_target: bool = True
+    event,
+    target_name: str,
+    number,
+    *,
+    on_self: bool = False,
+    show_target: bool = True,
+    basic: bool = False,
 ) -> list[str]:
     """Efeitos de uma mesma ação, como orações de uma única linha do Histórico.
 
@@ -419,11 +425,12 @@ def _effect_clauses(
         label = STAT_LABEL.get(stat, stat.upper())
         amount = f"<b>{sign}{number(abs(event.applied_effect_magnitude) * 100)}% {label}</b>"
         duration = turns_text(event.applied_effect_duration)
+        origin = " com o ataque" if basic and event.applied_effect_kind == "debuff" else ""
         clauses.append(
             f"recebeu {amount} por {duration}"
             if on_self
             else f"aplicou {amount}{_target_suffix(target_name) if show_target else ''} "
-            f"por {duration}"
+            f"por {duration}{origin}"
         )
     if (
         event.dot_kind
@@ -431,9 +438,13 @@ def _effect_clauses(
         and not event.action.startswith("dot:")
         and DOT_LABEL.get(event.dot_kind)
     ):
-        clauses.append(
-            f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>{_target_suffix(target_name)}"
-        )
+        applied = f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>"
+        if basic:
+            # Golpe comum: diz de onde veio o efeito ("com o ataque").
+            suffix = _target_suffix(target_name) if show_target and target_name else ""
+            clauses.append(f"{applied}{suffix} com o ataque")
+        else:
+            clauses.append(f"{applied}{_target_suffix(target_name)}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
@@ -491,6 +502,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         number,
         on_self=target is actor,
         show_target=len(state.fighters) > 2,
+        basic=plain_attack,
     )
     prepared = event.prepared_resolution
     origin = (

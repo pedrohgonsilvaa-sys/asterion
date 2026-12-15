@@ -1385,3 +1385,26 @@ async def test_rastros_galhos_is_unique_and_gives_minimum_xp_with_codex_line(dat
         r for r in BOSQUE_EXPLORATION_PROFILE.results if r.result_id.endswith("rastros_galhos")
     )
     assert rastros.unique is True
+
+
+@pytest.mark.asyncio
+async def test_braziers_of_other_regions_give_minimum_xp_only_the_first_time(database):
+    actor = 880398
+    service = await _seed_charneca(database, actor=actor, level=4, location=CHARNECA)
+    async with database[1].begin() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+        for brazier_id in (
+            "vde.brazier.mata_suspensa",
+            "nareth.brazier.canal_alto",
+            "varzeas.brazier.horto_seco",
+            "bonfire.altos.ponte_alta",
+            "bonfire.confins.limiar_firme",
+        ):
+            before = character.xp
+            first = await service._first_brazier_xp(session, character, brazier_id)
+            assert first > 0 and character.xp == before + first, brazier_id
+            session.add(Brazier(character_id=character.id, brazier_id=brazier_id))
+            await session.flush()
+            assert await service._first_brazier_xp(session, character, brazier_id) == 0

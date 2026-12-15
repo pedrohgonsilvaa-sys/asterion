@@ -149,7 +149,7 @@ def test_history_never_names_the_art_and_marks_defend():
     history = _history(combat)
     assert "Quebra" not in history
     assert "🛡️ Oblek causou <b>79 de dano.</b>" in history
-    assert "🛡️ Oblek usou Defender." in history
+    assert "Oblek se defendeu até o próximo turno." in history
 
 
 def test_history_enemy_uses_its_own_emoji_never_the_sword():
@@ -199,9 +199,9 @@ def test_dot_tick_appears_once_after_the_affected_actors_turn():
             )
         )
     lines = duel.history_lines(combat, "player")
-    ticks = [line for line in lines if line.startswith("☣️ Veneno causou")]
+    ticks = [line for line in lines if line.startswith("☣️ Oblek recebeu")]
     assert len(ticks) == len(set(ticks))
-    assert "☣️ Veneno causou <b>12 de dano</b> em Oblek." in lines
+    assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():
@@ -228,7 +228,7 @@ def test_dot_application_is_explained_in_the_history():
     )
     # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
     assert (
-        f"🐺 {enemy.name} causou <b>20 de dano</b> e aplicou <b>Queimadura</b> em Oblek."
+        f"🐺 {enemy.name} causou <b>20 de dano</b> e aplicou <b>Queimadura</b> com o ataque."
     ) in _history(combat)
 
 
