@@ -99,10 +99,7 @@ def render_character(
         )
     if stats is not None:
         # UI aprovada: Coroas junto da identidade; Vida na barra, HP nos atributos.
-        if view is not None:
-            parts[-1] += f"\n🪙 <b>Coroas</b> · {mono(number(stats.crowns))}"
-        else:
-            parts.append(f"🪙 <b>Coroas</b> · {mono(number(stats.crowns))}")
+        parts.append(f"🪙 <b>Coroas</b> · {mono(number(stats.crowns))}")
         parts.extend(
             (
                 resource_bars(

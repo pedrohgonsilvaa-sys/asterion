@@ -78,12 +78,12 @@ def test_hud_layout_and_menu_order():
     blocks = screen.text.split("\n\n")
     assert blocks[0] == "<b>🌘 Terras do Ocaso</b>"
     assert blocks[1].splitlines() == [
-        "🏹 <b>Ornn</b> · <code>Nv. 1</code> · <code>Legado I</code>",
+        "🏹 <b>Ornn</b> · <code>Nv. 1</code>",
+        "⭐ Legado I",
         "🎖️ <code>Caminhante das Cinzas</code>",
-        "👘 <code>Viajante de Asterion</code>",
-        "🪙 <b>Coroas</b> · <code>1.250</code>",
     ]
-    assert blocks[2].splitlines() == [
+    assert blocks[2].splitlines() == ["🪙 <b>Coroas</b> · <code>1.250</code>"]
+    assert blocks[3].splitlines() == [
         "❤️ <b>Vida</b> · <code>631/631</code>",
         "🟩" * 10,
         "⚡ <b>Vigor</b> · <code>100/100</code>",
@@ -91,7 +91,7 @@ def test_hud_layout_and_menu_order():
         "✨ <b>XP</b> · <code>320/4.800</code>",
         "🟦" + "⬜" * 9,
     ]
-    assert len(blocks) == 3
+    assert len(blocks) == 4
     assert _labels(screen) == [
         ["⛰️ Aventura", "🗺️ Mapa"],
         ["👤 Personagem", "🏪 Mercado"],

@@ -63,12 +63,11 @@ def test_hud_shows_title_appearance_and_frame_together_in_order():
         emoji="🪄", name="Malethra", level=60, title="Caminhante das Cinzas",
         appearance_id=None, frame_id="cosmetic.frame.chamado.laco_das_cinzas",
     )
-    lines = text.split("\n")
-    assert lines[0] == "🪄 <b>Malethra</b> · <code>Nv. 60</code>"
-    assert lines[1] == "🎖️ <code>Caminhante das Cinzas</code>"
-    # Emojis fixos: 🎖️ Título, 👘 Aparência (a inicial vale sem seleção) e 🖼️ Moldura.
-    assert lines[2] == "👘 <code>Viajante de Asterion</code>"
-    assert lines[3].startswith("🖼️ ") and "Laço das Cinzas" in lines[3] and len(lines) == 4
+    # v3.4: o HUD e o Personagem não mostram mais Aparência nem Moldura.
+    assert text.split("\n") == [
+        "🪄 <b>Malethra</b> · <code>Nv. 60</code>",
+        "🎖️ <code>Caminhante das Cinzas</code>",
+    ]
 
 
 def test_passives_text_is_sent_without_photo_when_caption_is_too_long():
@@ -100,12 +99,13 @@ def test_call_screen_lists_existing_prestige_rewards_with_progress():
     assert text.count("✅") == 2 and text.count("🔒") == 3
 
 
-def test_hud_shows_the_equipped_appearance_with_the_fixed_emoji():
+def test_hud_hides_appearance_and_legacy_until_it_exists():
     from asterion.application.cosmetic_catalog import COSMETICS
 
     appearance = next(item for item in COSMETICS if item.cosmetic_type == "appearance")
     text = identity(emoji="🪄", name="Malethra", level=60, appearance_id=appearance.cosmetic_id)
-    assert f"👘 <code>{appearance.name}</code>" in text.split("\n")
+    assert "👘" not in text and "Legado" not in text
+    assert "⭐ Legado I" in identity(emoji="🪄", name="Malethra", level=60, legacy_level=1)
 
 
 def test_v30_inventory_list_shows_second_line_per_kind_with_blank_lines_between_items():
