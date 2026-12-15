@@ -39,8 +39,8 @@ RARITY_NAMES = {
 }
 # (campo da contribuição, emoji, rótulo, é percentual)
 STAT_ROWS = (
-    ("hp", "❤️", "HP", False),
     ("attack", "⚔️", "ATQ", False),
+    ("hp", "❤️", "HP", False),
     ("defense", "🛡️", "DEF", False),
     ("agility", "💨", "AGI", False),
     ("per", "🎯", "Precisão", True),
@@ -114,14 +114,31 @@ def stat_parts(
     return parts
 
 
-def stat_line(contribution: EquipmentStatContribution | None, *, attack_icon: str = "⚔️") -> str:
-    """``🗡️ `+9 ATQ` · 💨 `+2 AGI` `` — valor e rótulo juntos em monoespaçado."""
+def stat_lines(
+    contribution: EquipmentStatContribution | None, *, attack_icon: str = "⚔️"
+) -> list[str]:
+    """Molde único dos atributos de uma peça (Inventário, Equipamentos e Trocar equipamento).
+
+    Primários (ATQ, HP, DEF, AGI) ficam lado a lado, 2 por linha, sempre antes dos
+    subatributos. Cada subatributo (Precisão, Crítico, Esquiva, Bloqueio) fica sozinho
+    na própria linha.
+    """
     if contribution is None:
-        return ""
-    return " · ".join(
-        f"{icon} {mono(f'{value} {label}')}"
-        for icon, label, value in stat_parts(contribution, attack_icon=attack_icon)
-    )
+        return []
+    primary, secondary = [], []
+    for (_, _, _, percentage), (icon, label, value) in zip(
+        [row for row in STAT_ROWS if getattr(contribution, row[0]) != 0],
+        stat_parts(contribution, attack_icon=attack_icon),
+        strict=True,
+    ):
+        (secondary if percentage else primary).append(f"{icon} {mono(f'{value} {label}')}")
+    lines = [" · ".join(primary[i : i + 2]) for i in range(0, len(primary), 2)]
+    return lines + secondary
+
+
+def stat_line(contribution: EquipmentStatContribution | None, *, attack_icon: str = "⚔️") -> str:
+    """Atributos em linhas separadas pelo molde de ``stat_lines``."""
+    return "\n".join(stat_lines(contribution, attack_icon=attack_icon))
 
 
 def contribution_from_payload(

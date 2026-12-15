@@ -298,7 +298,7 @@ def test_equipment_root_shows_four_slots_per_page():
     second = render_equipment_root(view, 1)
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
     assert (
-        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code> · 💥 <code>+1% Crítico</code>"
+        "🧤 <b>Mãos:</b>\n⚪️ Luvas de Cinza\n💨 <code>+3 AGI</code>\n💥 <code>+1% Crítico</code>"
     ) in second.text
     assert "🥾 <b>Pés:</b>\n🚫 Vazio" in second.text
     assert "💍 <b>Acessório:</b>\n🚫 Vazio" in second.text
@@ -600,3 +600,21 @@ def test_equipment_detail_shows_description_in_italics_below_the_title():
     assert "<i>Aço reto e sem ornamento, forjado com Ferro de Fuligem" in named_text
     assert "Texto antigo." not in named_text
     assert "Uma lâmina larga" not in named_text
+
+
+def test_stat_lines_primarios_lado_a_lado_e_subatributos_um_por_linha():
+    from asterion.bot.item_lines import stat_lines
+
+    lines = stat_lines(
+        _stats(
+            attack=Decimal("27"), agility=Decimal("8"), defense=Decimal("3"),
+            per=Decimal("2.5"), crit=Decimal("2"), block=Decimal("1"),
+        ),
+        attack_icon="🗡️",
+    )
+    assert len(lines) == 5
+    assert "ATQ" in lines[0] and "AGI" not in lines[0] or "·" in lines[0]
+    assert lines[0].count("·") == 1 and "ATQ" in lines[0] and "DEF" in lines[0]
+    assert "AGI" in lines[1] and "·" not in lines[1]
+    for line, label in zip(lines[2:], ("Precisão", "Crítico", "Bloqueio"), strict=True):
+        assert label in line and "·" not in line

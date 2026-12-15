@@ -18,10 +18,12 @@ from asterion.bot.item_lines import (
     rarity_emoji,
     stat_parts,
 )
+from asterion.bot.item_lines import (
+    stat_lines as _stat_lines,
+)
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
-    mono,
     page_bounds,
     page_nav,
     pairs,
@@ -127,12 +129,8 @@ def _item_name(item: EquipmentItemView) -> str:
 
 
 def stat_lines(item: EquipmentItemView) -> list[str]:
-    """Atributos da peça, no máximo 2 por linha (molde C1)."""
-    parts = [
-        f"{icon} {mono(f'{value} {label}')}"
-        for icon, label, value in stat_parts(item.contribution, attack_icon="🗡️")
-    ] if item.contribution is not None else []
-    return [" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2)]
+    """Atributos da peça pelo molde único de ``item_lines`` (primários juntos, subs separados)."""
+    return _stat_lines(item.contribution, attack_icon="🗡️")
 
 
 def slot_block(emoji: str, label: str, item: EquipmentItemView | None, *, blocked: bool) -> str:
