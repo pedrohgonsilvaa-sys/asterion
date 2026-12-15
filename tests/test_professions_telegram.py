@@ -293,7 +293,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         assert recipe.unlock_id is None  # Receitas especiais desconhecidas não aparecem
 
     # Filtro de um Ofício inativo cai em Todos.
-    assert "🔎 Filtro · Todos" in (await driver.click("craft:list:2:0")).text
+    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in (await driver.click("craft:list:2:0")).text
 
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"
