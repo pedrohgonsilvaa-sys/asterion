@@ -177,8 +177,8 @@ def render_recipe_list(
         "Receitas você descobrir e dominar, maiores serão as possibilidades de criação à sua "
         "disposição.</i>",
         "",
-        f"🔎 Filtro · {filter_label(active_filter)}",
-        f"📄 Página · {page + 1}/{pages}",
+        f"🔎 <b>Filtro</b> · <code>{filter_label(active_filter)}</code>",
+        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
     ]
     if visible:
         # Molde 11: cada Receita em bloco (nome, Tipo e Requisito), sem linha extra entre eles.
