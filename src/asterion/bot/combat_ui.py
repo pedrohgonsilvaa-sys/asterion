@@ -864,7 +864,7 @@ def event_line(
         target_part = f" contra {escape(target.name)}" if target is not None else ""
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"{actor_name} se defendeu até o próximo turno."
+        return f"🛡️ {actor_name} se defendeu até o próximo turno."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":

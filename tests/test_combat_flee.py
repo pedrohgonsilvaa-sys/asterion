@@ -242,3 +242,20 @@ def test_brazier_discovery_uses_monospace_name_and_the_braziers_own_art():
     assert "🔥 <code>Braseiro do Vento Morto</code>" in screen.text
     assert "✨ <code>3 XP</code>" in screen.text
     assert screen.image_key == "tdo.brazier.vento_morto"
+
+
+def test_marco_dos_viajantes_shows_rewards_with_codex_updated_line():
+    from asterion.bot.road_ui import CODEX_UPDATED_LINE, render_road
+
+    view = RoadView(
+        "exploration",
+        uuid4(),
+        "Estrada das Cinzas",
+        attempt_id=uuid4(),
+        result_id="explore.tdo.estrada.marco_viajantes",
+        exploration_category="great_discovery",
+        result_text="✨ XP · 456",
+    )
+    text = render_road(view).text
+    assert "🎁 <b>Recompensas:</b>" in text and "✨ <code>456 XP</code>" in text
+    assert "Marco dos Viajantes" in text and CODEX_UPDATED_LINE in text

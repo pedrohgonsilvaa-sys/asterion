@@ -1172,6 +1172,9 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
 }
 # Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
 EXTRA_REWARD_LINES = {
+    "explore.tdo.estrada.marco_viajantes": CODEX_UPDATED_LINE,
+    "explore.tdo.estrada.luzes": CODEX_UPDATED_LINE,
+    "explore.tdo.charneca.pedra_marcada": CODEX_UPDATED_LINE,
     "explore.tdo.bosque.estrutura_enterrada": CODEX_UPDATED_LINE,
     "explore.tdo.bosque.caminho_ocidental": CODEX_UPDATED_LINE,
 }
