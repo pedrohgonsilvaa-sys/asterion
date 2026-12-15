@@ -250,6 +250,23 @@ def test_gift_shows_one_day_per_block_with_region_materials():
     assert _labels(screen) == [["🎁 Resgatar"], *HOME]
 
 
+def test_gift_after_claiming_day_7_marks_only_the_claimed_days():
+    # Depois de resgatar o dia 7 a roda volta (next_day=1), mas o dia 1 NÃO pode aparecer resgatado.
+    screen = render_gift(DailyGiftView(1, True, "Terras do Ocaso", 7))
+    assert screen.text.count("✅") == 7 and "❌" not in screen.text
+    after_day_3 = render_gift(DailyGiftView(4, True, None, 3))
+    assert "✅ <b>Dia 3</b>" in after_day_3.text and "❌ <b>Dia 4</b>" in after_day_3.text
+    assert _labels(after_day_3) == [*HOME]
+
+
+def test_gift_claim_message_lists_the_prizes():
+    from asterion.application.engagement import Granted, GrantedItem
+    from asterion.bot.benefits_ui import render_gift_claimed
+
+    text = render_gift_claimed(7, Granted(25, (GrantedItem("Pó de Têmpera I", 2),)))
+    assert "Dia 7 resgatado" in text and "25 Coroas" in text and "2 Pó de Têmpera I" in text
+
+
 def test_code_prompt_swaps_the_request_for_the_warning():
     assert render_code_prompt().text.endswith("✏️ Envie no chat o Código de Asterion.")
     failed = render_code_prompt("Código inválido.")

@@ -159,7 +159,10 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     """Dádiva Diária (Fase C3 §26): um dia por bloco; ✅ resgatado, ❌ ainda não."""
     days = []
     for index, bundle in enumerate(DAILY_GIFT, start=1):
-        done = index < view.next_day or (view.claimed_today and index == view.next_day)
+        if view.claimed_day is not None:
+            done = index <= view.claimed_day
+        else:
+            done = index < view.next_day
         mark = "✅" if done else "❌"
         days.append("\n".join([f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]))
     rows = []
@@ -172,6 +175,11 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
         _keyboard(rows),
         "HTML",
     )
+
+
+def render_gift_claimed(day: int, granted: Granted) -> str:
+    """Mensagem enviada no chat com os prêmios que acabaram de ser resgatados."""
+    return _html(f"🎁 <b>Dádiva Diária · Dia {day} resgatado</b>", rewards(granted_html(granted)))
 
 
 def _milestone_items(milestone: int) -> str:

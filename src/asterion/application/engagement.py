@@ -40,6 +40,8 @@ class DailyGiftView:
     claimed_today: bool
     # Região atual: define os materiais e o Pó de Têmpera de cada dia (None = Prólogo).
     region: str | None = None
+    # Dia resgatado hoje (None se ainda não resgatou). É ele, e não next_day, que marca a tela.
+    claimed_day: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +98,12 @@ class DailyGiftService:
             region = await session.scalar(
                 select(WorldState.region).where(WorldState.character_id == character.id)
             )
-            return DailyGiftView(_next_day(total), claimed is not None, region)
+            return DailyGiftView(
+                _next_day(total),
+                claimed is not None,
+                region,
+                claimed.claim_day if claimed is not None else None,
+            )
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> DailyGiftResult:
         """§32.1: idempotent per account, server and daily cycle; a missed day only waits."""

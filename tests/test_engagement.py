@@ -187,6 +187,19 @@ async def test_daily_claim_is_idempotent_per_cycle_and_resets_at_six(database):
 
 
 @pytest.mark.asyncio
+async def test_view_after_claiming_day_7_reports_day_7_not_day_1(database):
+    await _make(database, ANA, "Ana")
+    service = DailyGiftService(database[1], SERVER)
+    for offset in range(7):
+        result = await service.claim(ANA, now=NOW + timedelta(days=offset))
+    assert result.day == 7
+    view = await service.view(ANA, now=NOW + timedelta(days=6))
+    assert (view.claimed_today, view.claimed_day, view.next_day) == (True, 7, 1)
+    tomorrow = await service.view(ANA, now=NOW + timedelta(days=7))
+    assert (tomorrow.claimed_today, tomorrow.claimed_day, tomorrow.next_day) == (False, None, 1)
+
+
+@pytest.mark.asyncio
 async def test_concurrent_daily_claims_pay_once(database):
     await _make(database, ANA, "Ana")
     service = DailyGiftService(database[1], SERVER)

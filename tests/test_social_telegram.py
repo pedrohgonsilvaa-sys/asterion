@@ -212,8 +212,17 @@ async def test_daily_gift_screen_claims_and_hides_the_button(database):
     screen = await client.click(ANA, "bn:gift")
     assert "🎁 Resgatar" in _labels(screen) and "❌ <b>Dia 7</b>" in screen.text
     assert "✅" not in screen.text
-    claimed = await client.click(ANA, "bn:gift:claim")
+    message = await client.click(ANA, "bn:gift:claim")
+    # A última coisa enviada ao chat é a mensagem com os prêmios resgatados.
+    assert "Dia 1 resgatado" in message.text and "10 Coroas" in message.text
+    edits = [
+        call.args[1]
+        for call in client.bot.session.make_request.call_args_list
+        if isinstance(call.args[1], EditMessageText)
+    ]
+    claimed = edits[-1]
     assert "✅ <b>Dia 1</b>\n🪙 <code>10 Coroas</code>" in claimed.text
+    assert "❌ <b>Dia 2</b>" in claimed.text
     assert "🎁 Resgatar" not in _labels(claimed)
 
 

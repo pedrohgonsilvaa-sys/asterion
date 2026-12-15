@@ -19,6 +19,7 @@ from asterion.bot.benefits_ui import (
     render_code_prompt,
     render_community,
     render_gift,
+    render_gift_claimed,
     render_promo_result,
     render_recruit_prompt,
 )
@@ -79,6 +80,10 @@ def benefits_router(
         elif data == "bn:gift:claim":
             result = await gifts.claim(actor)
             await show(query, render_gift(await gifts.view(actor), result))
+            if result.granted is not None and isinstance(query.message, Message):
+                await query.message.answer(
+                    render_gift_claimed(result.day, result.granted), parse_mode="HTML"
+                )
         elif data == "bn:call":
             await show(query, await call_screen(query.bot, actor))
         elif data == "bn:call:claim":
