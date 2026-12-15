@@ -7,6 +7,7 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import DailyGiftResult, DailyGiftView, Granted
 from asterion.application.recruitment import RecruitmentView
 from asterion.bot.creation_ui import Screen
@@ -14,7 +15,9 @@ from asterion.bot.ui_format import back_home, pairs, rewards
 from asterion.domain.engagement import (
     DAILY_GIFT,
     RECRUIT_LINK_WINDOW,
+    RECRUIT_MILESTONE_ITEMS,
     RECRUIT_MILESTONES,
+    RECRUIT_PRESTIGE,
     RECRUITER_MIN_LEVEL,
     Bundle,
     bundle_materials,
@@ -81,13 +84,13 @@ GIFT_TEXT = (
 )
 CALL_TEXT = (
     "Traga alguém novo para a estrada e o Refúgio paga pela companhia. Passe o seu código a "
-    "quem ainda não começou: quando essa pessoa chegar a certos níveis, você recebe Coroas "
-    "por cada marco. O código precisa ser usado nas primeiras {hours} horas do personagem "
-    "novo, antes do Nv. {level}, e quem convida precisa estar no Nv. {level} ou acima."
+    "quem ainda não começou: quando essa pessoa chegar a certos níveis, você recebe Coroas e "
+    "materiais por cada marco. O código precisa ser usado nas primeiras {hours} horas do "
+    "personagem novo, antes do Nv. {level}, e quem convida precisa estar no Nv. {level} ou acima."
 )
 RECRUIT_TEXT = (
-    "Se alguém trouxe você até aqui, use o código dessa pessoa. Ela recebe Coroas quando "
-    "você alcançar os marcos; você não perde nada."
+    "Se alguém trouxe você até aqui, use o código dessa pessoa. Você ganha 2 Poções de Cura "
+    "de boas-vindas, e ela recebe Coroas quando você alcançar os marcos."
 )
 CODES_TEXT = (
     "De vez em quando, Asterion espalha códigos em eventos, na Comunidade e em datas "
@@ -171,6 +174,16 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     )
 
 
+def _milestone_items(milestone: int) -> str:
+    """`` + 2 Pó de Têmpera`` ou `` + 2 materiais básicos``, conforme o marco."""
+    bundle = RECRUIT_MILESTONE_ITEMS.get(milestone)
+    if bundle is None:
+        return ""
+    if bundle.fragments:
+        return f" + {_m(f'{bundle.fragments} Pó de Têmpera')}"
+    return f" + {_m(f'{bundle.basics} materiais básicos')}"
+
+
 def render_call(view: RecruitmentView, link: str | None, notice: str | None = None) -> Screen:
     """Chamado de Asterion (Fase C3 §27)."""
     identity = [f"🎟️ <b>Código</b> · {_m(view.code)}"]
@@ -178,8 +191,21 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
         identity.append(f"🔗 <b>Link</b> · {_m(link)}")
     identity.append(f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}")
     milestones = "\n".join(
-        f"🪙 <b>Nv. {milestone}</b> · {_m(f'{_n(crowns)} Coroas')}"
+        f"🪙 <b>Nv. {milestone}</b> · {_m(f'{_n(crowns)} Coroas')}{_milestone_items(milestone)}"
         for milestone, crowns in RECRUIT_MILESTONES.items()
+    )
+    prestige_lines = []
+    for item in RECRUIT_PRESTIGE:
+        cosmetic = COSMETICS_BY_ID[item.cosmetic_id]
+        kind_emoji = {"title": "🎖️", "frame": "🖼️", "appearance": "👘"}[cosmetic.cosmetic_type]
+        reached = view.recruits_at.get(item.milestone, 0) >= item.recruits
+        noun = "recruta" if item.recruits == 1 else "recrutas"
+        prestige_lines.append(
+            f"{cosmetic.emoji or kind_emoji} <b>{escape(cosmetic.name)}</b> · "
+            f"{_m(f'{item.recruits} {noun} no Nv. {item.milestone}')} {'✅' if reached else '🔒'}"
+        )
+    prestige = (
+        "🏅 <b>Prestígio</b>\n" + "\n".join(prestige_lines) if prestige_lines else None
     )
     claim = (
         f"🪙 <b>Disponível</b> · {_m(f'{_n(view.claimable_crowns)} Coroas')}"
@@ -200,6 +226,7 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
             f"<i>{escape(text)}</i>",
             "\n".join(identity),
             milestones,
+            prestige,
             claim,
             escape(notice) if notice else None,
         ),

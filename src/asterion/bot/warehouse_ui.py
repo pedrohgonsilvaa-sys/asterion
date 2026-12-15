@@ -7,6 +7,7 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.inventory import origin_label
+from asterion.application.inventory_capacity import capacity_label
 from asterion.application.warehouse import WarehouseView
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import (
@@ -169,7 +170,7 @@ def _render_store_confirmation(view: WarehouseView, *, from_item: bool) -> Scree
     )
     capacity = "\n".join(
         (
-            _field("💼", "Inventário", f"{view.inventory_used}/{view.inventory_capacity}"),
+            _field("💼", "Inventário", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
             _field("🗄️", "Armazém", f"{view.warehouse_used}/{view.warehouse_capacity}"),
         )
     )
@@ -240,7 +241,7 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
         listing.append(block)
     header = "\n".join(
         (
-            _field("🗳️", "Espaço", f"{view.inventory_used}/{view.inventory_capacity}"),
+            _field("🗳️", "Espaço", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
             *page_line(page, pages),
         )
     )
@@ -329,6 +330,6 @@ def _render_root(view: WarehouseView, page: int, back_to_refuge: bool) -> Screen
 
 def _capacity_lines(view: WarehouseView) -> list[str]:
     return [
-        f"Inventário · {view.inventory_used}/{view.inventory_capacity}",
+        f"Inventário · {view.inventory_used}/{capacity_label(view.inventory_capacity)}",
         f"Armazém · {view.warehouse_used}/{view.warehouse_capacity}",
     ]

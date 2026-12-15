@@ -43,6 +43,7 @@ from asterion.application.ttk_telemetry import (
     record_hunt,
 )
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
     CombatConsumableOption,
@@ -7942,8 +7943,14 @@ class RoadService:
             elif row.kind == "bestiary":
                 reward_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
             else:
-                label = html_escape(str(labels.get(row.item_id, row.item_id or row.kind)))
-                reward_lines.append(f"📦 <code>{_thousands(row.quantity)} {label}</code>")
+                # v2.12: nome e emoji do Material iguais aos do Inventário (approved_texts).
+                known = MATERIAL_TEXTS.get(row.item_id or "")
+                raw_label = labels.get(row.item_id) or (
+                    known[0] if known else (row.item_id or row.kind)
+                )
+                label = html_escape(str(raw_label))
+                emoji = known[1] if known else "📦"
+                reward_lines.append(f"{emoji} <code>{_thousands(row.quantity)} {label}</code>")
         from asterion.infrastructure.db.models import CombatRecord, Encounter
 
         # Resumo do combate: dano que o jogador causou (o snapshot tem os eventos da luta).

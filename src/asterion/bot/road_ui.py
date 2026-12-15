@@ -59,6 +59,7 @@ from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
 from asterion.bot.ui_format import blocks
+from asterion.domain.item_names import material_emoji
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -218,6 +219,18 @@ def _round_screen(view) -> Screen | None:
             inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
         ),
     )
+
+
+def _receipt_with_material_emoji(receipt: str) -> str:
+    """Recibo em texto simples (eventos genéricos): 📦 vira o emoji do Material, como no Inventário."""
+    lines = []
+    for raw in receipt.split("\n"):
+        item = _RECEIPT_ITEM.fullmatch(raw.strip())
+        if item is not None:
+            lines.append(f"{material_emoji(item.group(1), '📦')} {escape(item.group(1))} · {item.group(2)}")
+        else:
+            lines.append(escape(raw))
+    return "\n".join(lines)
 
 
 def render_road(view: RoadView) -> Screen:
@@ -429,7 +442,7 @@ def render_road(view: RoadView) -> Screen:
                 f"{escape(view.result_text or 'A exploração foi interrompida.')}"
             )
         else:
-            text = f"🧭 Desbravar\n\n{title}\n{subtitle}\n\n{escape(view.result_text or '')}"
+            text = f"🧭 Desbravar\n\n{title}\n{subtitle}\n\n{_receipt_with_material_emoji(view.result_text or '')}"
             if view.result_id == "explore.tdo.charneca.braseiro":
                 text += "\n\n🔥 Braseiro do Vento Morto · Descoberto"
             elif view.result_id == "explore.tdo.charneca.cripta":
@@ -1174,23 +1187,103 @@ def render_passage_discovery(view: RoadView) -> Screen:
     )
 
 
+# v2.12: texto de cada Masmorra achada no Desbravar (vista de fora, ao encontrar a entrada).
+# Só usa o que os textos de entrada de cada Masmorra já dizem; nenhum número novo.
+HUB_DUNGEON_DISCOVERY_TEXT: dict[str, str] = {
+    "dungeon.tdo.cripta_ocaso": CRYPT_DISCOVERY_TEXT,
+    "dungeon.tdo.galerias_vigia": GALERIAS_DISCOVERY_TEXT,
+    "dungeon.vde.fosso_raizes": (
+        "Sob a Mata Suspensa, uma passarela de tábuas velhas se perde no vazio. Raízes cruzam o "
+        "fosso como cordas esticadas, e em cada nó amarrado alguém deixou uma marca de passagem. "
+        "Lá embaixo, a escuridão não mostra fundo."
+    ),
+    "dungeon.vde.santuario_no_antigo": (
+        "No fim do Claustro das Raízes, uma escada de pedra lavrada desce entre raízes vivas que "
+        "atravessam as paredes. O lugar é bem mais velho do que o nome que lhe deram, e algo ainda "
+        "protege o que as raízes apertam."
+    ),
+    "dungeon.nareth.galerias_meridiano": (
+        "Nos Canais Secos, uma comporta antiga se abre para tubos e trilhos que correm em linhas "
+        "retas demais. A rede de manutenção continua no lugar, e seus corredores parecem voltar "
+        "sempre ao ponto de onde saíram."
+    ),
+    "dungeon.nareth.observatorio_afundado": (
+        "Do Observatório do Eixo, uma escada inclinada leva ao setor soterrado, onde a pedra "
+        "perdeu o prumo. As marcas de medição ainda estão nas paredes, e nenhuma concorda com a "
+        "outra."
+    ),
+    "dungeon.varzeas.enfermaria_afundada": (
+        "Nos Brejos do Pulso, uma porta baixa mal sai da água. Do outro lado, leitos de pedra "
+        "emergem alinhados, e a marca da triagem ainda cobre as paredes. Nenhuma alta foi dada a "
+        "ninguém."
+    ),
+    "dungeon.varzeas.cisterna_transferencia": (
+        "Nas Galerias de Transferência, um duto largo desce até tanques e canais cheios de um "
+        "líquido rubro e parado. Dentro das paredes, as bombas ainda estalam, como as de um "
+        "sistema que nunca foi desligado."
+    ),
+    "dungeon.altos.pedreira_contrapeso": (
+        "Nas Pedreiras Suspensas, uma rampa de arrasto desce para o corte da pedra. Guindastes "
+        "antigos pendem no alto, e cabos grossos cruzam o ar. Os ciclos continuam, mesmo sem "
+        "ninguém para pedir."
+    ),
+    "dungeon.altos.bastilha_profunda": (
+        "Na Bastilha de Carga, uma escada fria desce até placas de ordem escritas por prioridade. "
+        "Algumas mandam abrir a passagem, outras mandam fechá-la, e nenhuma foi revogada."
+    ),
+    "dungeon.confins.arquivo_retorno": (
+        "Nas Estradas Ausentes, uma porta de registro guarda placas de entrada e de saída "
+        "intactas, lado a lado. Algumas se repetem, com o mesmo nome e a mesma marca."
+    ),
+    "dungeon.confins.camara_contradicoes": (
+        "Do Nó Central parte um corredor de referência até uma câmara onde as paredes guardam "
+        "duas versões do mesmo registro. Cada placa afirma uma coisa, e a vizinha afirma o "
+        "oposto."
+    ),
+}
+
+
 def render_hub_discovery(view: RoadView) -> Screen:
     """Braseiro e/ou Masmorra achados no Desbravar do hub (decisão do autor 2026-12-02)."""
+    from asterion.application.dungeons import DUNGEON_FAMILIES
     from asterion.application.road import BRAZIER_DETAILS
+    from asterion.bot.dungeon_ui import FAMILY_EMOJI
     from asterion.bot.ui_format import blocks
 
     kind = view.result_id.split(".")[2]
     found = [line for line in (view.result_text or "").split("\n") if line.strip()]
     rows = list(_discovery_keyboard(view).inline_keyboard)
-    brazier_id = None
-    if kind == "brazier":
-        brazier_id = view.result_id.removeprefix("explore.hub.brazier.")
-    title = "<b>🔥 Braseiro</b>" if kind == "brazier" else "<b>🗝️ Masmorra</b>"
+    if kind == "dungeon":
+        # v2.12: arte da própria Masmorra, descrição própria e sem a barra de HP.
+        family_id = view.result_id.removeprefix("explore.hub.dungeon.")
+        family = DUNGEON_FAMILIES[family_id]
+        emoji = FAMILY_EMOJI.get(family_id, "🗝️")
+        body = HUB_DUNGEON_DISCOVERY_TEXT.get(family_id, GALERIAS_DISCOVERY_TEXT)
+        parts = [
+            f"<b>{emoji} {escape(family.name)}</b>",
+            f"<i>{escape(body)}</i>",
+            f"📍 <code>{escape(family.entry_display)} · {escape(family.range_label)}</code>",
+            "\n".join(
+                [
+                    "🎁 <b>Recompensas:</b>",
+                    "",
+                    f"🗝️ <b>Descoberta</b> · <code>{escape(family.name)}</code>",
+                ]
+            ),
+        ]
+        return Screen(
+            blocks(*parts),
+            family_id,
+            InlineKeyboardMarkup(inline_keyboard=rows),
+            parse_mode="HTML",
+        )
+    brazier_id = view.result_id.removeprefix("explore.hub.brazier.")
+    title = "<b>🔥 Braseiro</b>"
     parts = [
         title,
         "<i>O caminho se abre diante de você. Agora você sabe onde fica.</i>",
         _hp_line(view),
-        "\n".join(["🎁 <b>Recompensas:</b>", *(escape(line) for line in found)]),
+        "\n".join(["🎁 <b>Recompensas:</b>", "", *(escape(line) for line in found)]),
     ]
     if brazier_id in BRAZIER_DETAILS:
         rows.insert(
@@ -1199,7 +1292,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
         )
     return Screen(
         blocks(*parts),
-        location_key(view.location),
+        brazier_id if brazier_id in BRAZIER_DETAILS else location_key(view.location),
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
@@ -1304,7 +1397,9 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif (coroas := _RECEIPT_COROAS.fullmatch(line)) is not None:
             reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
-            reward_lines.append(f"📦 <code>{item.group(2)} {escape(item.group(1))}</code>")
+            reward_lines.append(
+                f"{material_emoji(item.group(1), '📦')} <code>{item.group(2)} {escape(item.group(1))}</code>"
+            )
         elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
             reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
         elif line.startswith("📖 "):

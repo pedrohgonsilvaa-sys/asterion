@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS
 from asterion.application.chronicle_codex import sync_chronicle_codex
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
+from asterion.application.cosmetic_selection import selected_cosmetic_ids
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     resolve_character_combat_stats,
@@ -73,6 +74,9 @@ class IdentityView:
     legacy_level: int
     selected_title: str | None
     guild_tag: str | None
+    selected_title_id: str | None = None
+    selected_appearance_id: str | None = None
+    selected_frame_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +292,7 @@ class CharacterSurfacesService:
                 .join(GuildMember, GuildMember.guild_id == Guild.id)
                 .where(GuildMember.character_id == character.id, Guild.status == "active")
             )
+            cosmetic_ids = await selected_cosmetic_ids(session, character.id)
             return IdentityView(
                 name=character.name,
                 character_class=character.character_class,
@@ -299,6 +304,9 @@ class CharacterSurfacesService:
                     else character.title
                 ),
                 guild_tag=guild_tag,
+                selected_title_id=selected_title_id,
+                selected_appearance_id=cosmetic_ids.get("appearance"),
+                selected_frame_id=cosmetic_ids.get("frame"),
             )
 
     async def profile(self, actor_id: int) -> ProfileView | None:

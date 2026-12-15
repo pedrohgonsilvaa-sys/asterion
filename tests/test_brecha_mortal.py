@@ -601,7 +601,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     detail = render_art_detail(view, BRECHA_ID)
     assert "Desbloqueio · Nv. 34" in plain(detail.text)
     assert "130% ATQ" in plain(detail.text)
-    assert "+10% Precisão" in plain(detail.text)
+    assert "+10% de Precisão" in plain(detail.text)
     assert "Arma corpo a corpo compatível" not in plain(detail.text)
 
     screen = render_combat(
@@ -612,7 +612,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
         button
         for row in screen.keyboard.inline_keyboard
         for button in row
-        if button.text == "✨ Brecha Mortal"
+        if button.text.endswith(" Brecha Mortal")
     )
     assert CombatCallback.unpack(button.callback_data).action == "a2"
     resolved = act(state, BRECHA_ID, target_id="enemy")

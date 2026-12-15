@@ -429,7 +429,7 @@ def test_selo_detail_and_doctrine_show_class_level_and_no_weapon_gate():
     assert "Nv. 34" in plain(screen.text)
     assert "100% ATQ" in plain(screen.text)
     assert "10% DEF" in plain(screen.text)
-    assert "2T" in plain(screen.text) and "Recarga · 3 Rodadas" in plain(screen.text)
+    assert "2 turnos" in plain(screen.text) and "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)
     assert "Presságio Ofensivo" in plain(screen.text)
 

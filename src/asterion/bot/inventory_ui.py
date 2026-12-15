@@ -7,6 +7,7 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.inventory import InventoryEntry, InventoryView
+from asterion.application.inventory_capacity import capacity_label
 from asterion.bot.creation_ui import Screen
 from asterion.bot.item_lines import equipment_name, item_icon, list_item, rarity_emoji
 from asterion.bot.ui_format import (
@@ -16,6 +17,7 @@ from asterion.bot.ui_format import (
     mono,
     numeric_rows,
     page_nav,
+    roman,
 )
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
@@ -36,8 +38,10 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.recipe_items import is_recipe_item_title
 
-# UI aprovada: até 6 itens por página, cada um com seu botão numérico.
+# Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
+# v2.0: a lista do Inventário mostra até 10 itens por página.
+INVENTORY_PAGE_SIZE = 10
 
 RARITY_ICON = {
     "Comum": "⚪",
@@ -141,13 +145,15 @@ def rarity_label(entry: InventoryEntry) -> str:
     return f"{RARITY_ICON[label]} {label}"
 
 
-def page_slice(entries: tuple, page: int) -> tuple[int, int, int, tuple]:
+def page_slice(
+    entries: tuple, page: int, size: int = PAGE_SIZE
+) -> tuple[int, int, int, tuple]:
     """Clamp the page so a stale button still lands on a page that exists."""
 
-    pages = max(1, -(-len(entries) // PAGE_SIZE))
+    pages = max(1, -(-len(entries) // size))
     page = min(max(page, 0), pages - 1)
-    start = page * PAGE_SIZE
-    return page, pages, start, entries[start : start + PAGE_SIZE]
+    start = page * size
+    return page, pages, start, entries[start : start + size]
 
 
 def page_line(page: int, pages: int) -> list[str]:
@@ -177,6 +183,8 @@ EMPTY_FILTER_WARNINGS = {
     "consumables": "⚠️ Você não carrega nenhum Consumível agora.",
     "materials": "⚠️ Você não carrega nenhum Material agora.",
     "runes": "⚠️ Você não carrega nenhuma Runa agora.",
+    "enchantments": "⚠️ Você não carrega nenhum Encantamento agora.",
+    "recipes": "⚠️ Você não carrega nenhuma Receita agora.",
 }
 PENDING_TITLE = "📦 Entregas Pendentes"
 PENDING_TEXT = (
@@ -193,6 +201,8 @@ FILTER_LABELS = {
     "consumables": "Consumíveis",
     "materials": "Materiais",
     "runes": "Runas",
+    "enchantments": "Encantamentos",
+    "recipes": "Receitas",
 }
 # MD 02: o filtro ativo não tem botão; os demais ficam em duas colunas, na ordem abaixo.
 # Retornar do detalhe de um item: volta ao último filtro escolhido pelo jogador.
@@ -205,6 +215,8 @@ FILTER_BUTTONS = (
     ("consumables", "🧪 Consumíveis", "inventory:category:consumables"),
     ("materials", "🧱 Materiais", "inventory:category:materials"),
     ("runes", "🔷 Runas", "inventory:category:runes"),
+    ("enchantments", "✨ Encantamentos", "inventory:category:enchantments"),
+    ("recipes", "📖 Receitas", "inventory:category:recipes"),
     (None, "📦 Entregas", "pending:root"),
     (None, "🗄️ Armazém", "warehouse:root"),
 )
@@ -230,6 +242,9 @@ def _entry_name(entry: InventoryEntry) -> str:
     payload = entry.payload or {}
     if entry.kind == "equipment":
         return equipment_name(entry.title, int(payload.get("enhancement", 0) or 0))
+    # O mesmo Encantamento existe em seis Graus: o Grau distingue os botões.
+    if entry.kind == "rune" and entry.grade and is_enchantment_name(entry.title):
+        return f"{entry.title} {roman(int(entry.grade))}"
     return entry.title
 
 
@@ -364,17 +379,22 @@ def render_inventory(view: InventoryView, page: int = 0) -> Screen:
 
 def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
-    page, pages, start, entries = page_slice(view.entries, page)
+    page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
         "\n".join(inventory_line(entry) for entry in entries)
         if entries
         else EMPTY_FILTER_WARNINGS[category]
     )
-    header = "\n".join(
+    # v2.12: linha em branco entre a Página e o Filtro/Espaço.
+    header = "\n\n".join(
         (
-            *page_line(page, pages),
-            _field("🔎", "Filtro", FILTER_LABELS[category]),
-            _field("🗳️", "Espaço", f"{view.used_slots}/{view.capacity}"),
+            "\n".join(page_line(page, pages)),
+            "\n".join(
+                (
+                    _field("🔎", "Filtro", FILTER_LABELS[category]),
+                    _field("🗳️", "Espaço", f"{view.used_slots}/{capacity_label(view.capacity)}"),
+                )
+            ),
         )
     )
     rows = inventory_item_buttons(entries)
@@ -448,7 +468,6 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
 def render_rune_detail(entry: InventoryEntry) -> Screen:
     """Detalhe mínimo da Runa (sem ação de Forja): nome, raridade, Grau e quantidade."""
     from asterion.bot.item_lines import rarity_emoji, rarity_name
-    from asterion.bot.ui_format import roman
 
     effect = rune_effect_line(entry)
     fields = [
@@ -545,7 +564,7 @@ def render_discard_confirm(view) -> Screen:
     fields = [
         _field("🎒", "Item", view.title),
         _field("📦", "Quantidade", view.quantity),
-        _field("💼", "Inventário", f"{view.inventory_used}/{view.inventory_capacity}"),
+        _field("💼", "Inventário", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
         _field("🗄️", "Armazém", f"{view.warehouse_used}/{view.warehouse_capacity}"),
     ]
     if getattr(view, "equipped", False):

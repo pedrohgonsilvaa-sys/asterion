@@ -21,7 +21,13 @@ from asterion.application.cosmetic_catalog import (
 from asterion.application.cosmetics import CosmeticCategoryView, CosmeticsView
 from asterion.application.knowledge_catalog import ACHIEVEMENT_BY_ID
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, page_bounds, page_nav
+from asterion.bot.ui_format import (
+    INITIAL_APPEARANCE_EMOJI,
+    INITIAL_TITLE_EMOJI,
+    back_home,
+    page_bounds,
+    page_nav,
+)
 
 TYPE_CODES = {kind: str(index) for index, kind in enumerate(COSMETIC_TYPES)}
 TYPE_BY_CODE = {value: key for key, value in TYPE_CODES.items()}
@@ -37,7 +43,6 @@ ROOT_INTRO = (
     "o que dizem sobre você. Escolha como Asterion reconhecerá sua presença na estrada: o traje "
     "que veste, o título que carrega e a moldura que dará forma ao seu retrato."
 )
-INITIAL_APPEARANCE_EMOJI = "🌒"
 CATEGORY_EMOJI = {"appearance": "👘", "title": "🎖️", "frame": "🖼️"}
 # (título, texto da tela)
 CATEGORY_HEADERS = {
@@ -148,7 +153,13 @@ def _entries(view: CosmeticsView, kind: str) -> list[tuple[str, str, str, str | 
         name = _initial_title(view)
         rarity = INITIAL_TITLE.rarity if name == INITIAL_TITLE.name else None
         entries.append(
-            (CATEGORY_EMOJI["title"], name, INITIAL_TITLE_CODE, rarity, selected is None)
+            (
+                INITIAL_TITLE_EMOJI if name == INITIAL_TITLE.name else CATEGORY_EMOJI["title"],
+                name,
+                INITIAL_TITLE_CODE,
+                rarity,
+                selected is None,
+            )
         )
     for item in _owned(_category(view, kind)):
         definition = COSMETICS_BY_ID[item.cosmetic_id]
@@ -204,8 +215,9 @@ def render_cosmetic_category(
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
     # Molde §7/§8: emoji, depois ✅ colado quando equipado; o nome vai em código.
+    # v2.0: ``🎖️ **Nome** (✅)``, nome em monoespaçado, como o Título do HUD.
     lines = [
-        f"{emoji}{'✅' if equipped else ''} <code>{escape(name)}</code>"
+        f"{emoji} <code>{escape(name)}</code>{' (✅)' if equipped else ''}"
         for emoji, name, _, _, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
@@ -280,7 +292,11 @@ def _initial_detail(view: CosmeticsView, code: str) -> Screen:
         kind,
         code,
         name,
-        emoji=INITIAL_APPEARANCE_EMOJI if kind == "appearance" else CATEGORY_EMOJI[kind],
+        emoji=(
+            INITIAL_APPEARANCE_EMOJI
+            if kind == "appearance"
+            else INITIAL_TITLE_EMOJI if known else CATEGORY_EMOJI[kind]
+        ),
         description=initial.description if known else None,
         rarity=initial.rarity if known else None,
         origin=initial.origin if known else None,

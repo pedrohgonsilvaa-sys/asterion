@@ -119,7 +119,7 @@ def test_b4_ui_describes_new_thresholds_resource_use_and_area_targeting():
         "tecelao", (CONJURADOR_ART_IDS["rasgo_conjurado"],), selected_path="conjurador"
     )
     assert any(
-        "Todos os Inimigos" in line
+        "Alvo · Área" in line
         for line in _art_mechanics_lines(conjurador[CONJURADOR_ART_IDS["rasgo_conjurado"]])
     )
     runico = class_player_actions(

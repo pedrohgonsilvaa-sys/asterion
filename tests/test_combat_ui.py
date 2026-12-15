@@ -339,7 +339,7 @@ def test_campaign_solo_path_art_uses_short_frozen_slot_callback():
         button
         for row in screen.keyboard.inline_keyboard
         for button in row
-        if button.text == "✨ Aríete"
+        if button.text.endswith(" Aríete")
     )
     assert len(button.callback_data.encode("utf-8")) <= 64
     assert CombatCallback.unpack(button.callback_data).action == "a2"

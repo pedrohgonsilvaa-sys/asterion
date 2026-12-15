@@ -28,7 +28,7 @@ from asterion.bot.craft_service_ui import public_service_block, service_block
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
-from asterion.bot.ui_format import back_home, field, narrative, page_bounds, page_nav
+from asterion.bot.ui_format import back_home, field, narrative, page_bounds, page_nav, roman
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.craft_services import SERVICE_SLOTS
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
@@ -40,13 +40,19 @@ from asterion.domain.item_descriptions import (
     material_description,
     rune_description,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
+from asterion.domain.item_names import (
+    consumable_emoji,
+    is_enchantment_name,
+    material_emoji,
+    rune_emoji,
+)
 from asterion.domain.market import (
     LISTING_SLOTS,
     MARKET_FEE_PERCENT,
     SHOP_DESCRIPTION_MAX,
     SHOP_NAME_MAX,
 )
+from asterion.domain.recipe_items import is_recipe_item_title
 from asterion.domain.weapon_metadata import (
     resolve_weapon_metadata,
     weapon_definition,
@@ -66,6 +72,8 @@ FILTER_BUTTONS = (
     ("c", "🧪 Consumíveis"),
     ("m", "🧱 Materiais"),
     ("r", "🔷 Runas"),
+    ("n", "✨ Encantamentos"),
+    ("x", "📖 Receitas"),
 )
 FILTER_LABELS = {
     ALL_CODE: "Todos",
@@ -73,7 +81,11 @@ FILTER_LABELS = {
     "c": "Consumíveis",
     "m": "Materiais",
     "r": "Runas",
+    "n": "Encantamentos",
+    "x": "Receitas",
 }
+# Encantamentos e Receitas são guardados como Runas (mesmo ``kind``), com filtro próprio.
+RUNE_SECTION_CODES = ("r", "n", "x")
 
 ERROR_MESSAGES = {
     "character_missing": "Crie um personagem antes de abrir o Mercado.",
@@ -630,7 +642,22 @@ def filter_kinds(code: str) -> tuple[str, ...]:
     """Tipos de item de um filtro; ``a`` (Todos) cobre os quatro, na ordem da Mochila."""
     if code == ALL_CODE:
         return FILTER_ORDER
+    if code in RUNE_SECTION_CODES:
+        return ("rune",)
     return (KIND_BY_CODE[code],)
+
+
+def _rune_section(title: str) -> str:
+    if is_recipe_item_title(title):
+        return "x"
+    return "n" if is_enchantment_name(title) else "r"
+
+
+def _source_name(entry: NegotiableEntry) -> str:
+    """O Encantamento leva o Grau no nome: o mesmo nome existe em seis Graus."""
+    if entry.kind == "rune" and entry.grade and is_enchantment_name(entry.title):
+        return f"{entry.title} {roman(int(entry.grade))}"
+    return entry.title
 
 
 def _hidden_warning(hidden: int) -> str | None:
@@ -642,7 +669,7 @@ def _hidden_warning(hidden: int) -> str | None:
 
 
 def _source_line(entry: NegotiableEntry) -> str:
-    line = f"{_entry_icon(entry)} {_b(entry.title)}"
+    line = f"{_entry_icon(entry)} {_b(_source_name(entry))}"
     if entry.kind != "equipment":
         line += f" · <code>{entry.quantity}</code>"
     return line
@@ -661,6 +688,8 @@ def render_sources(
 
     ``listings`` é ``(anúncios, vagas)``; só a tela Vender mostra a linha Anúncios.
     """
+    if code in RUNE_SECTION_CODES:
+        entries = [entry for entry in entries if _rune_section(entry.title) == code]
     eligible = [entry for entry in entries if entry.eligible]
     hidden = len(entries) - len(eligible)
     page, pages, start = page_bounds(len(eligible), page, PAGE_SIZE)
@@ -671,7 +700,7 @@ def render_sources(
     rows = [
         [
             _button(
-                f"{_entry_icon(entry)} {entry.title}",
+                f"{_entry_icon(entry)} {_source_name(entry)}",
                 f"{prefix}:pick:{KIND_CODES[entry.kind]}:{pack(entry.id)}:{entry.quantity}",
             )
         ]

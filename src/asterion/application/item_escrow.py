@@ -83,6 +83,8 @@ class NegotiableEntry:
     reason: str | None
     # Equipamento: atributos para a tela de anúncio (apresentação).
     contribution: EquipmentStatContribution | None = None
+    # Runas, Encantamentos e Receitas.
+    grade: int | None = None
 
 
 def equipment_contribution(
@@ -226,7 +228,9 @@ async def negotiable_entries(
         await session.scalars(
             select(model)
             .where(model.character_id == character_id, model.quantity > 0)
-            .order_by(model.id)
+            .order_by(
+                *((model.family, model.rarity, model.grade) if kind == "rune" else ()), model.id
+            )
         )
     ).all()
     entries = []
@@ -241,6 +245,7 @@ async def negotiable_entries(
                 getattr(row, "rarity", None),
                 not reason,
                 reason,
+                grade=row.grade if kind == "rune" else None,
             )
         )
     return tuple(entries)

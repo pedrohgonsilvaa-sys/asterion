@@ -295,6 +295,11 @@ def test_b4_c_ui_describes_omen_debuff_veredito_and_dynamic_triad_forms():
     )[INVOCADOR_ART_IDS["triade_encarnada"]]
     lines = _art_mechanics_lines(triad)
     assert _art_category(triad) == "Manifestação"
-    assert any("Lobo" in line and "155% ATQ" in line for line in lines)
-    assert any("Coruja" in line and "−20% AGI" in line for line in lines)
-    assert any("Urso" in line and "120% ATQ" in line for line in lines)
+    # v2.0: as três formas ficam só na descrição da Arte, sem repetir nas linhas de mecânica.
+    from asterion.domain.art_texts import ART_DESCRIPTIONS
+
+    text = ART_DESCRIPTIONS[INVOCADOR_ART_IDS["triade_encarnada"]]
+    assert "Lobo" in text and "155% do ATQ" in text
+    assert "Coruja" in text and "−20% AGI" in text
+    assert "Urso" in text and "120% do ATQ" in text
+    assert not any("Último Lobo" in line for line in lines)

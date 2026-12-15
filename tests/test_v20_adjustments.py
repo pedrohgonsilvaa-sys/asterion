@@ -1,0 +1,108 @@
+"""v2.0: ajustes de Inventário, Talentos, Artes, Cosméticos, HUD e telas longas."""
+
+from __future__ import annotations
+
+import re
+from uuid import uuid4
+
+from asterion.application.active_arts import ActiveArtCharacterView
+from asterion.application.character_surfaces import PassivesView
+from asterion.bot.character_progression_ui import (
+    ACTIVE_ART_IDS_BY_CLASS,
+    PATH_DEFINITIONS,
+    _talent_description_html,
+    render_art_detail,
+)
+from asterion.bot.creation_handlers import _caption_too_long
+from asterion.bot.creation_ui import Screen
+from asterion.bot.inventory_ui import FILTER_LABELS, INVENTORY_PAGE_SIZE, filter_rows
+from asterion.bot.passives_ui import RACE_CONTENT, render_passives
+from asterion.bot.ui_format import identity
+from asterion.domain.class_resources import CLASS_RESOURCES
+from asterion.domain.talent_texts import TALENT_TEXTS
+
+
+def test_inventory_lists_ten_items_and_has_enchantment_and_recipe_sections():
+    assert INVENTORY_PAGE_SIZE == 10
+    assert FILTER_LABELS["enchantments"] == "Encantamentos"
+    assert FILTER_LABELS["recipes"] == "Receitas"
+    texts = [button.text for row in filter_rows("all") for button in row]
+    assert "✨ Encantamentos" in texts and "📖 Receitas" in texts
+
+
+def test_talent_effect_is_bold_inside_the_italic_description():
+    effect, narrative = TALENT_TEXTS["talent.sentinela.aco_desperto"]
+    html = _talent_description_html(effect, narrative)
+    assert html.startswith("<i>") and html.endswith("</i>")
+    assert "<b>Concede +1% ATQ.</b>" in html
+    assert "<b>Algo" not in html
+
+
+def test_arts_have_no_label_colon_and_area_target():
+    for character_class, art_ids in ACTIVE_ART_IDS_BY_CLASS.items():
+        paths = [k for k, d in PATH_DEFINITIONS.items() if d.character_class == character_class]
+        for path in (None, *paths):
+            view = ActiveArtCharacterView(
+                character_id=uuid4(), character_name="x", character_class=character_class,
+                level=60, selected_path=path, combat_configuration_version=1, slots=(),
+                available_art_ids=tuple(art_ids), foreground=False,
+            )
+            for art_id in art_ids:
+                try:
+                    text = render_art_detail(view, art_id).text
+                except Exception:  # noqa: BLE001 - Arte de outro Caminho
+                    continue
+                description = text.split("\n\n")[1]
+                assert "Recurso:" not in description and "<b>Recurso</b>" not in description
+                assert ": " not in re.sub(r"</?[bi]>", "", description), description
+                assert "Todos os Inimigos" not in text
+
+
+def test_hud_shows_title_appearance_and_frame_together_in_order():
+    text = identity(
+        emoji="🪄", name="Malethra", level=60, title="Caminhante das Cinzas",
+        appearance_id=None, frame_id="cosmetic.frame.chamado.laco_das_cinzas",
+    )
+    lines = text.split("\n")
+    assert lines[0] == "🪄 <b>Malethra</b> · <code>Nv. 60</code>"
+    assert lines[1] == "🎖️ <code>Caminhante das Cinzas</code>"
+    # Emojis fixos: 🎖️ Título, 👘 Aparência (a inicial vale sem seleção) e 🖼️ Moldura.
+    assert lines[2] == "👘 <code>Viajante de Asterion</code>"
+    assert lines[3].startswith("🖼️ ") and "Laço das Cinzas" in lines[3] and len(lines) == 4
+
+
+def test_passives_text_is_sent_without_photo_when_caption_is_too_long():
+    longest = max(
+        (
+            render_passives(
+                PassivesView(race=race, character_class=cls, selected_path=None, level=60)
+            )
+            for race in RACE_CONTENT
+            for cls in CLASS_RESOURCES
+        ),
+        key=lambda screen: len(screen.text),
+    )
+    assert _caption_too_long(longest)
+    assert not _caption_too_long(Screen("curto", "character", None))
+
+
+def test_call_screen_lists_existing_prestige_rewards_with_progress():
+    from asterion.application.recruitment import RecruitmentView
+    from asterion.bot.benefits_ui import render_call
+
+    view = RecruitmentView(
+        code="ABCD2345", recruits=3, recruits_at={10: 3, 30: 3, 60: 0}, claimable_crowns=0,
+        is_recruit=False, can_link=False, recruiter_eligible=True, prestige=(),
+    )
+    text = render_call(view, None).text
+    assert "Prestígio" in text
+    assert "Guia da Estrada" in text and "Arauto de Asterion" in text
+    assert text.count("✅") == 2 and text.count("🔒") == 3
+
+
+def test_hud_shows_the_equipped_appearance_with_the_fixed_emoji():
+    from asterion.application.cosmetic_catalog import COSMETICS
+
+    appearance = next(item for item in COSMETICS if item.cosmetic_type == "appearance")
+    text = identity(emoji="🪄", name="Malethra", level=60, appearance_id=appearance.cosmetic_id)
+    assert f"👘 <code>{appearance.name}</code>" in text.split("\n")

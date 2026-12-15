@@ -3679,7 +3679,7 @@ class RecruitmentClaim(Base):
 
     __tablename__ = "recruitment_claims"
     __table_args__ = (
-        CheckConstraint("milestone IN (10,30,60)", name="ck_recruitment_claim_milestone"),
+        CheckConstraint("milestone IN (10,20,30,60)", name="ck_recruitment_claim_milestone"),
         CheckConstraint("side IN ('recruit','recruiter')", name="ck_recruitment_claim_side"),
     )
 
