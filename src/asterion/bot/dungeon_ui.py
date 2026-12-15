@@ -30,9 +30,9 @@ from asterion.bot.ui_format import (
     back,
     blocks,
     button,
+    column,
     mono,
     narrative,
-    options,
     reward_html,
     rewards,
 )
@@ -247,7 +247,7 @@ def _list(view: DungeonView) -> Screen:
     return Screen(
         blocks(DUNGEONS_TITLE, narrative(text)),
         "dungeon_crypt",
-        _kb(*options(buttons), back("adv:hub"), _main_menu()),
+        _kb(*column(*buttons), back("adv:hub"), _main_menu()),
         "HTML",
     )
 
@@ -292,10 +292,31 @@ def _party_roster(view: DungeonView) -> Screen:
         )
     else:
         parts.append("Só o Líder escolhe quem entra.")
-    rows.append([_button("👥 Grupo", "group:root")])
+    if view.lobby_leader and len(view.roster) < 4:
+        parts.append("Para chamar mais um jogador: /grupo convidar Nome.")
+    rows.append([_button("⚙️ Gerenciar Grupo", "group:root")])
     rows.append(back(f"dungeon:m:{key}"))
     return Screen(
         "\n\n".join(parts), "dungeon_lobby", InlineKeyboardMarkup(inline_keyboard=rows)
+    )
+
+
+def _no_party(view: DungeonView) -> Screen:
+    """Grupo da Masmorra sem Grupo ativo: criar o Grupo ou ver convites recebidos."""
+    key = FAMILY_KEYS.get(view.family_id, "c")
+    text = (
+        f"👥 Grupo · {escape(view.dungeon_name)}\n\n"
+        "Você ainda não tem um Grupo. Crie um e convide outro jogador com "
+        "/grupo convidar Nome, ou aceite um convite que você recebeu."
+    )
+    return Screen(
+        text,
+        "dungeon_lobby",
+        _kb(
+            [_button("🛡️ Criar Grupo", f"dungeon:gc:{key}")],
+            [_button("📩 Convites", "group:inbox")],
+            back(f"dungeon:m:{key}"),
+        ),
     )
 
 
@@ -376,6 +397,8 @@ def _render_dungeons(view: DungeonView) -> Screen:
         return _list(view)
     if view.kind in {"empty", "hidden"}:
         return _none()
+    if view.kind == "detail" and view.reason == "no_party":
+        return _no_party(view)
     if view.kind == "detail":
         key = FAMILY_KEYS.get(view.family_id)
         if key is None:
@@ -396,7 +419,6 @@ def _render_dungeons(view: DungeonView) -> Screen:
                     button("👤 Solo", f"dungeon:solo:{key}"),
                     button("👥 Grupo", f"dungeon:group:{key}"),
                 ],
-                *([[button("🤝 Abrir Grupo", "group:root")]] if view.reason == "no_party" else []),
                 back("dungeon:known"),
                 _main_menu(),
             ),

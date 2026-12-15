@@ -54,8 +54,11 @@ CB_WAREHOUSE = "warehouse:root:refuge"
 REFUGE_TEXT = (
     "Muros remendados com pedra de ruína seguram o vento e a cinza do lado de fora. No "
     "centro, o braseiro nunca se apaga, e à volta dele o abrigo trabalha sem pressa: o "
-    "martelo de Thorin, a pena de Oren, o tilintar dos frascos de Sila. Aqui ninguém "
-    "pergunta de onde você veio, só se pretende voltar para a estrada."
+    "martelo de Thorin, a pena de Oren, o tilintar dos frascos de Sila.\n\n"
+    "Aqui ninguém pergunta de onde você veio, só se pretende voltar para a estrada. "
+    "Há quem durma sentado, de armas ao colo, e quem encare o fogo em silêncio, contando "
+    "os que não voltaram. O Refúgio não promete nada além de calor, pedra firme e uma "
+    "noite sem sobressaltos."
 )
 # Molde 23 (texto copiado sem alteração).
 BRAZIER_TEXT = (

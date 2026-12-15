@@ -89,8 +89,11 @@ ADVENTURE_ENTRY = "adv:hub"
 ADVENTURE_TEXT = (
     "Além dos muros do Refúgio, a cinza cobre tudo por igual: estrada, ruína e osso. Há "
     "trilhas que só aparecem para quem insiste em caminhar, portas que esperam debaixo da "
-    "terra e coisas que espreitam entre uma coisa e outra. Cada passo para fora é uma escolha, "
-    "e as Terras do Ocaso não esquecem quem as atravessa."
+    "terra e coisas que espreitam entre uma coisa e outra.\n\n"
+    "Cada passo para fora é uma escolha, e as Terras do Ocaso não esquecem quem as "
+    "atravessa. O vento traz o cheiro de ferro velho e de fumaça fria, e ninguém sabe "
+    "dizer o que ainda caminha lá fora. Quem parte leva só o que carrega, e o que "
+    "deixa para trás pode não estar ali na volta."
 )
 
 

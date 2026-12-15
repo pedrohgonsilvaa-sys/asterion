@@ -340,9 +340,10 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
             **base,
         )
     )
-    # Fase C2: 2 Masmorras (par) lado a lado.
+    # v1.12: Masmorras uma abaixo da outra.
     assert _labels(known) == [
-        ["⛓️ Cripta do Ocaso", "🏛️ Galerias do Vigia"],
+        ["⛓️ Cripta do Ocaso"],
+        ["🏛️ Galerias do Vigia"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
