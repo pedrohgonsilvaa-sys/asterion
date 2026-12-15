@@ -267,7 +267,8 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     # Decisão do autor 2026-12-02: o molde de Thorin não tem mais o botão Receitas no Hub;
     # a lista de Receitas segue acessível pelo callback direto (ponto em aberto).
     screen = await driver.click("craft:list:all:0")
-    assert "🔎 Filtro · Todos" in screen.text and "📄 Página · 1/" in screen.text
+    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
+    assert "📄 <b>Página</b> · <code>1/" in screen.text
     # Filtro ativo sem botão, demais em duas colunas (lógica do Inventário).
     assert ["⚒️ Ferreiro", "⚙️ Artífice"] in _rows(screen)
     assert "📚 Todos" not in _labels(screen)
@@ -276,7 +277,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     assert "🔒" not in screen.text and "Disponível" not in screen.text
 
     screen = await driver.press(screen, "⚒️ Ferreiro")
-    assert "🔎 Filtro · Ferreiro" in screen.text
+    assert "🔎 <b>Filtro</b> · <code>Ferreiro</code>" in screen.text
     assert ["⚙️ Artífice", "📚 Todos"] in _rows(screen)
     assert "⚒️ Ferreiro" not in _labels(screen)
     recipe_buttons = [
@@ -292,7 +293,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         assert recipe.unlock_id is None  # Receitas especiais desconhecidas não aparecem
 
     # Filtro de um Ofício inativo cai em Todos.
-    assert "🔎 Filtro · Todos" in (await driver.click("craft:list:2:0")).text
+    assert "🔎 <b>Filtro</b> · <code>Todos</code>" in (await driver.click("craft:list:2:0")).text
 
     recipe = RECIPE_DEFINITIONS[0]
     assert recipe.profession_id == "blacksmith"

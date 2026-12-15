@@ -49,7 +49,7 @@ async def test_flee_button_is_shown_and_flee_ends_the_fight_without_reward(
     assert view.hp <= before  # o inimigo age antes de o jogador sair
     screen = render_road(view)
     assert screen.text.startswith("🏃 <b>Fuga</b>")
-    assert "Sem recompensas" in screen.text
+    assert "não há recompensa" in screen.text
     assert [b.callback_data for b in _buttons(screen)] == [
         "tdo:explore",
         "tdo:explore:back",
@@ -166,7 +166,7 @@ def test_desbravar_victory_stacks_equal_items_in_one_line():
     assert "<code>2 Ferros de Fuligem</code>" in text
 
 
-def test_consumable_screen_paginates_ten_per_page_one_button_per_row():
+def test_consumable_screen_paginates_five_per_page_one_button_per_row():
     import dataclasses
 
     from asterion.bot.combat_ui import render_combat
@@ -184,11 +184,13 @@ def test_consumable_screen_paginates_ten_per_page_one_button_per_row():
     )
     first = render_combat(dataclasses.replace(base, consumable_page=0))
     second = render_combat(dataclasses.replace(base, consumable_page=1))
-    assert "📄 Página · 1/2" in first.text and "📄 Página · 2/2" in second.text
+    assert "📄 <b>Página</b> · <code>1/" in first.text
+    assert "<code>2/" in second.text
     rows = first.keyboard.inline_keyboard
-    assert all(len(row) == 1 for row in rows[:10])  # um botão por linha
+    assert all(len(row) == 1 for row in rows[:5])  # um botão por linha
     assert rows[-1][0].text == "↩️ Retornar"
-    assert sum(1 for row in rows if row[0].callback_data.startswith("cf:")) >= 11
+    assert "📦 <code>5 unidades</code>" in first.text
+    assert "⚕" not in first.text and "Proteção Enredada" not in first.text
 
 
 def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():

@@ -15,13 +15,13 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.flagelos import CombatScreen, HubView
 from asterion.bot.action_history import action_line
-from asterion.bot.combat_ui import consumable_summary, hp_bar
+from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import back_home, page_bounds, page_nav
 from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
-from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_names import consumable_emoji, consumable_short_name, material_emoji
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
@@ -378,10 +378,9 @@ def render_consumables(options, number: int, page: int = 0) -> Screen:
     blocks = ["🧪 <b>Escolha o Consumível</b>"]
     rows: list[list[InlineKeyboardButton]] = []
     for item_id, name, quantity in options[start : start + CONSUMABLES_PER_PAGE]:
-        head = f"{consumable_emoji(name)} <b>{escape(name)}</b> · <code>{quantity}</code>"
-        summary = consumable_summary(item_id)
-        blocks.append("\n".join(part for part in (head, summary) if part))
-        rows.append([_button(f"{consumable_emoji(name)} {name}", f"flg:c:{number}:{item_id}")])
+        blocks.append(consumable_block(item_id, name, quantity))
+        label = f"{consumable_emoji(name)} {consumable_short_name(name)}"
+        rows.append([_button(label, f"flg:c:{number}:{item_id}")])
     if pages > 1:
         blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
         rows.append(page_nav(page, pages, lambda target: f"flg:cp:{number}:{target}"))
