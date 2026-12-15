@@ -283,7 +283,12 @@ def render_generic_event(view: RoadView) -> Screen:
     title = "🌌 <b>Crônica</b>" if is_chronicle else _EVENT_TITLES.get(
         view.exploration_category or "", "🧭 <b>Acontecimento</b>"
     )
-    parts = [title, f"<i>{escape(' '.join(narration))}</i>" if narration else None]
+    # Recurso: cada linha da narração vira um parágrafo (itálico por parágrafo); os outros eventos seguem numa linha só.
+    if narration and view.exploration_category == "resource":
+        narration_text = "\n\n".join(f"<i>{escape(line)}</i>" for line in narration)
+    else:
+        narration_text = f"<i>{escape(' '.join(narration))}</i>" if narration else None
+    parts = [title, narration_text]
     only_updates = bool(reward_lines) and all(
         line in {CODEX_UPDATED_LINE, BESTIARY_UPDATED_LINE} for line in reward_lines
     )
