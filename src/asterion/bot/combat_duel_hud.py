@@ -547,7 +547,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         )
     if event.effective_healing and action is not None and action.heal_coefficient:
         lines.append(
-            f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de vida.</b>"
+            f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de HP</b>."
         )
     if event.aim_gained > 0 and (
         "vigia.mira_gerada" in event.path_triggers

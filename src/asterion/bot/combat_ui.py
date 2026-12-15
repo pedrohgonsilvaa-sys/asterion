@@ -820,7 +820,7 @@ def _class_resource_update_line(
             continue
         target = _fighter_for_event(state, target_id)
         target_suffix = (
-            f" em <b>{escape(target.name)}</b>"
+            f" em {escape(target.name)}"
             if target is not None and target.id != event.actor_entity_id
             else ""
         )
@@ -945,8 +945,7 @@ def event_line(
         return ""  # a cura tem linha própria no Histórico
     elif action.heal_coefficient and event.healed:
         line = (
-            f"❤️ {actor_name} cura {target_name} em "
-            f"<code>{number(event.healed)}</code> HP."
+            f"❤️ {target_name} recuperou <b>{number(event.healed)} de HP</b>."
         )
     elif action.target_effects and not action.coefficient and compact:
         return ""  # os efeitos têm linhas próprias no Histórico
@@ -1200,7 +1199,7 @@ def _action_effect_removal_line(state: Combat, event: CombatEvent) -> str:
         removed.append(
             f"<b>{_effect_label(state, effect_id, target_id=event.target)}</b> · {detail}"
         )
-    return f"✨ {label} em <b>{target_name}</b>: " + ", ".join(removed) + "."
+    return f"✨ {label} em {target_name}: " + ", ".join(removed) + "."
 
 
 def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -> str:
@@ -1209,9 +1208,10 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     item_name = escape(item.name if item is not None else item_id)
     target_name = escape(state.fighters[event.target].name)
     family = item.family if item is not None else None
-    line = f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b>."
+    line = f"{consumable_emoji(item_name)} {actor_name} usou {item_name}."
     if family == ConsumableFamily.HEALING:
-        return f"{line}\n❤️ <b>{target_name}</b> recupera <code>{number(event.healed)}</code> HP."
+        # Só o resultado: a Poção em si não aparece no Histórico.
+        return f"❤️ {target_name} recuperou <b>{number(event.healed)} de HP</b>."
     if family == ConsumableFamily.PROTECTION:
         return f"{line}\n🔰 Barreira · <code>{number(event.barrier_value)}</code> · <code>2T</code>"
     if family == ConsumableFamily.WARDING:
@@ -1219,8 +1219,8 @@ def _consumable_event_line(state: Combat, event: CombatEvent, actor_name: str) -
     if family == ConsumableFamily.DISPELLER:
         removed = _removed_effect_summary(event)
         return (
-            f"{consumable_emoji(item_name)} <b>{actor_name}</b> usa <b>{item_name}</b> "
-            f"em <b>{target_name}</b>.\n"
+            f"{consumable_emoji(item_name)} {actor_name} usou {item_name} "
+            f"em {target_name}.\n"
             f"✨ <b>{_effect_label(state, event.effect_id, target_id=event.target)}</b> · {removed}"
         )
     if family == ConsumableFamily.ANTIDOTE:

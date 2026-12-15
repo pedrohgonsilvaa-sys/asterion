@@ -222,3 +222,23 @@ def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():
     text = render_road(altos).text
     assert CODEX_UPDATED_LINE in text and "Caderno de Resgate" not in text
     assert "Recompensas" not in text  # só "Atualizado": linha solta, sem cabeçalho
+
+
+def test_brazier_discovery_uses_monospace_name_and_the_braziers_own_art():
+    from asterion.bot.road_ui import render_brazier_discovery
+
+    view = RoadView(
+        "exploration",
+        uuid4(),
+        "Charneca da Fuligem",
+        attempt_id=uuid4(),
+        result_id="explore.tdo.charneca.braseiro",
+        exploration_category="great_discovery",
+        result_text="✨ XP · 3",
+        hp=10,
+        max_hp=100,
+    )
+    screen = render_brazier_discovery(view)
+    assert "🔥 <code>Braseiro do Vento Morto</code>" in screen.text
+    assert "✨ <code>3 XP</code>" in screen.text
+    assert screen.image_key == "tdo.brazier.vento_morto"

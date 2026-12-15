@@ -206,7 +206,7 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
         "através de uma habilidade."
     ) in text
     assert "🔰 Oblek recebeu <b>63 de Barreira</b> por 2 turnos." in text
-    assert "❤️‍🩹 Oblek recuperou <b>95 de vida.</b>" in text
+    assert "❤️‍🩹 Oblek recuperou <b>95 de HP</b>." in text
     # Tick de DoT é evento próprio, com o dano real.
     assert "☣️ Veneno causou <b>12 de dano</b> em Oblek." in text
 

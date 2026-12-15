@@ -1321,6 +1321,16 @@ HUB_DUNGEON_DISCOVERY_TEXT: dict[str, str] = {
 }
 
 
+def _brazier_found_line(line: str) -> str:
+    """Linha de recompensa do Braseiro achado: nome e XP em monoespaçado."""
+    match = _XP_IN_RECEIPT.search(line)
+    if match:
+        return f"✨ <code>{match.group(1)} XP</code>"
+    if line.startswith("🔥 "):
+        return f"🔥 <code>{escape(line.removeprefix('🔥 ').strip())}</code>"
+    return escape(line)
+
+
 def render_hub_discovery(view: RoadView) -> Screen:
     """Braseiro e/ou Masmorra achados no Desbravar do hub (decisão do autor 2026-12-02)."""
     from asterion.application.dungeons import DUNGEON_FAMILIES
@@ -1361,7 +1371,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
         title,
         "<i>O caminho se abre diante de você. Agora você sabe onde fica.</i>",
         _hp_line(view),
-        "\n".join(["🎁 <b>Recompensas:</b>", "", *(escape(line) for line in found)]),
+        "\n".join(["🎁 <b>Recompensas:</b>", "", *(_brazier_found_line(line) for line in found)]),
     ]
     if brazier_id in BRAZIER_DETAILS:
         rows.insert(
@@ -1391,7 +1401,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append(f"🔥 <b>Braseiro</b> · <code>{name.removeprefix('Braseiro ')}</code>")
+    reward_lines.append(f"🔥 <code>{name}</code>")
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
@@ -1400,7 +1410,8 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
     rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
-    return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+    # A arte é a do próprio Braseiro, não a do Local onde ele foi achado.
+    return Screen(text, brazier_id, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
 # ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.

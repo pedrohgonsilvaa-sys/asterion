@@ -5004,8 +5004,17 @@ class RoadService:
                     if await self._add_bestiary_evidence(
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     ):
+                        # Primeira vez que o habitat é registrado: XP mínimo (a mesma
+                        # fração dos outros achados de conhecimento) e Códice atualizado.
+                        xp = _fixed_percent_xp(4, "0.025")
+                        c.xp += xp
+                        components.append(
+                            ("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.025"})
+                        )
                         components.append(("bestiary_habitat", chosen, 3, {}))
-                        receipt_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                        receipt_lines.append(f"✨ XP · {xp}")
+                        receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                        should_consolidate = True
 
         for kind, item_id, quantity, payload in components:
             s.add(

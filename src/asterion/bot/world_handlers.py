@@ -107,6 +107,9 @@ from asterion.domain.weapon_proficiency import ProficiencyFamily
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
 
 
+REST_FULL_HP_NOTICE = "Você já está com a vida cheia. Não há o que descansar agora."
+
+
 def _discard_error(code: str) -> str:
     if code == "EQUIPPED":
         return "Desequipe o equipamento antes de descartá-lo."
@@ -529,6 +532,19 @@ def world_router(
             await query.answer()
             return
         brazier_id = (query.data or "").removeprefix("world:rest:")
+        current = pending if pending is not None else (
+            await road.resume(query.from_user.id) if road is not None else None
+        )
+        if current is not None and current.max_hp and current.hp >= current.max_hp:
+            await query.answer(REST_FULL_HP_NOTICE, show_alert=True)
+            return
+        if not from_defeat and pending is not None and pending.kind in {
+            "exploration",
+            "hunt_victory",
+        }:
+            # Descansar na tela de resultado (ex.: Braseiro achado no Desbravar): o resultado
+            # pendente é confirmado antes, senão a Região não volta a ser a do Braseiro.
+            await acknowledged_road_view(query.from_user.id)
         view = (
             await road.rest(
                 query.from_user.id,
@@ -635,6 +651,10 @@ def world_router(
     async def refuge_rest(query: CallbackQuery):
         if await foreground(query):
             await query.answer()
+            return
+        current = await road.resume(query.from_user.id) if road is not None else None
+        if current is not None and current.max_hp and current.hp >= current.max_hp:
+            await query.answer(REST_FULL_HP_NOTICE, show_alert=True)
             return
         rested = (
             await road.rest(query.from_user.id, expected_brazier_id=REFUGE_BRAZIER_ID)
