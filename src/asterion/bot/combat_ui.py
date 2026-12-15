@@ -455,6 +455,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
         return {"c": "combat", "i": "items", "t": "targets"}.get(self.parent)
 
 
+CONSUMABLES_PER_PAGE = 10
 HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
@@ -483,24 +484,17 @@ def _consumable_summary(item_id: str) -> str:
     if item is None:
         return ""
     return {
-        ConsumableFamily.HEALING: "❤️ Cura · 22% HP Máximo",
-        ConsumableFamily.PURIFICATION: "✨ Purificação · 1 Efeito Negativo",
-        ConsumableFamily.ANTIDOTE: "☣️ Antídoto · 1 DoT",
-        ConsumableFamily.PROTECTION: "🔰 Barreira · 12% HP Máximo · 2T",
-        ConsumableFamily.DISPELLER: "✨ Dissipação · 1 Efeito Positivo",
-        ConsumableFamily.WARDING: "🛡️ Resguardo · 2T · 1 Carga",
+        ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
+        ConsumableFamily.PURIFICATION: "✨ Remove (1) Efeito Negativo",
+        ConsumableFamily.ANTIDOTE: "☣️ Remove (1) Veneno ou Sangramento",
+        ConsumableFamily.PROTECTION: "🔰 Barreira de 12% do HP Máximo (2T)",
+        ConsumableFamily.DISPELLER: "💨 Remove (1) Efeito Positivo do inimigo",
+        ConsumableFamily.WARDING: "🛡️ Bloqueia o 1º Efeito Negativo (1C, 2T)",
     }.get(item.family, "")
 
 
 # Resumo de uma linha por Consumível (o Flagelo usa o mesmo texto do Desbravar).
 consumable_summary = _consumable_summary
-
-
-def _short_consumable_name(name: str) -> str:
-    """Nome curto para o botão (2 por linha): "Preparado de Proteção X" vira "Prot. X"."""
-    if name.startswith("Preparado de Proteção "):
-        return "Prot. " + name.removeprefix("Preparado de Proteção ")
-    return name.removeprefix("Preparado de ")
 
 
 def _numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
@@ -568,18 +562,26 @@ def _render_consumable_selection(view: CombatView) -> Screen:
     lines: list[str] = []
 
     if screen == "items":
+        item_ids = _consumable_item_ids(view)
+        # 10 itens por página; sem o campo de página (outros contextos), mostra todos.
+        paged = hasattr(view, "consumable_page")
+        pages = max(1, -(-len(item_ids) // CONSUMABLES_PER_PAGE)) if paged else 1
+        page = min(max(int(getattr(view, "consumable_page", 0) or 0), 0), pages - 1)
+        if paged:
+            item_ids = item_ids[page * CONSUMABLES_PER_PAGE : (page + 1) * CONSUMABLES_PER_PAGE]
         lines = [
             "🧪 <b>Consumíveis</b>",
-            "<i>Escolha o que usar neste turno.</i>",
+            "<i>Escolha o preparado que vai usar agora. Cada um gasta a sua ação "
+            "e tem um limite de usos por luta.</i>",
+            f"📄 Página · {page + 1}/{pages}",
+            "",
             f"❤️ HP <code>{number(player.hp)}/{number(player.stats.hp)}</code> · "
             f"Turno {player.opportunity}",
             "",
         ]
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
-        item_ids = _consumable_item_ids(view)
         quantities = dict(view.consumable_quantities)
-        item_buttons = []
         for item_id in item_ids:
             item = definition(item_id)
             assert item is not None
@@ -592,25 +594,45 @@ def _render_consumable_selection(view: CombatView) -> Screen:
                     "",
                 ]
             )
-            item_buttons.append(
-                InlineKeyboardButton(
-                    text=f"{emoji} {_short_consumable_name(item.name)}",
-                    callback_data=CombatConsumableFlowCallback.for_step(
-                        view.activity_id,
-                        state.version,
-                        "i",
-                        item_id=item_id,
-                    ).pack(),
-                )
+            # Um botão por linha, com o nome completo e o emoji do item.
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=f"{emoji} {item.name}",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id,
+                            state.version,
+                            "i",
+                            item_id=item_id,
+                        ).pack(),
+                    )
+                ]
             )
-        # Dois botões por linha, cada um com o emoji do item.
-        rows.extend(
-            item_buttons[index : index + 2] for index in range(0, len(item_buttons), 2)
-        )
+        if pages > 1:
+            nav = []
+            if page > 0:
+                nav.append(
+                    InlineKeyboardButton(
+                        text="⬅️ Anterior",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id, state.version, "o", effect_id=str(page - 1)
+                        ).pack(),
+                    )
+                )
+            if page < pages - 1:
+                nav.append(
+                    InlineKeyboardButton(
+                        text="Próxima ➡️",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id, state.version, "o", effect_id=str(page + 1)
+                        ).pack(),
+                    )
+                )
+            rows.append(nav)
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="↩️ Voltar ao Combate",
+                    text="↩️ Retornar",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "b", parent="combat"
                     ).pack(),

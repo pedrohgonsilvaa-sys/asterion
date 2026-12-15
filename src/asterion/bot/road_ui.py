@@ -59,7 +59,7 @@ from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
 from asterion.bot.ui_format import blocks
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import material_emoji, pluralize_item
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -362,6 +362,7 @@ def render_road(view: RoadView) -> Screen:
                 combat_actor_key=view.combat_actor_key,
                 consumable_options=view.consumable_options,
                 consumable_screen=view.consumable_screen,
+                consumable_page=view.consumable_page,
                 selected_consumable_id=view.selected_consumable_id,
                 selected_target_id=view.selected_target_id,
                 selection_parent=view.selection_parent,
@@ -1468,7 +1469,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif line.startswith("<code>📖 Bestiário Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
     reward_lines = [
-        f"{material_emoji(line[1], '📦')} <code>{stacked[line[1]]} {escape(line[1])}</code>"
+        f"{material_emoji(line[1], '📦')} "
+        f"<code>{stacked[line[1]]} {escape(pluralize_item(line[1], stacked[line[1]]))}</code>"
         if isinstance(line, tuple)
         else line
         for line in reward_lines

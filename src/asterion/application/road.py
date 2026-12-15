@@ -75,6 +75,7 @@ from asterion.domain.hub_discovery import (
     brazier_find_percent,
     dungeon_find_percent,
 )
+from asterion.domain.item_names import pluralize_item
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.region_passage import (
     NEXT_REGION,
@@ -786,6 +787,7 @@ class RoadView:
     consumable_notice: str | None = None
     consumable_quantities: tuple[tuple[str, int], ...] = ()
     consumable_budget_limit: int = 0
+    consumable_page: int = 0
     ready_consumable_option: CombatConsumableOption | None = None
     route_available: bool = False
     route_destinations: tuple[str, ...] = ()
@@ -7956,7 +7958,10 @@ class RoadService:
                 )
                 label = html_escape(str(raw_label))
                 emoji = known[1] if known else "📦"
-                reward_lines.append(f"{emoji} <code>{_thousands(row.quantity)} {label}</code>")
+                reward_lines.append(
+                    f"{emoji} <code>{_thousands(row.quantity)} "
+                    f"{pluralize_item(label, int(row.quantity))}</code>"
+                )
         from asterion.infrastructure.db.models import CombatRecord, Encounter
 
         # Resumo do combate: dano que o jogador causou (o snapshot tem os eventos da luta).

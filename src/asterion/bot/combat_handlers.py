@@ -1,5 +1,7 @@
 """Intent-only aiogram adapter for authoritative Foreground combat."""
 
+from dataclasses import replace
+
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
@@ -398,6 +400,12 @@ def combat_router(
                 data.state_version,
                 screen="items",
             )
+            if view is not None and data.effect_id and data.effect_id.isdecimal():
+                # Página da lista de Consumíveis (10 por página).
+                try:
+                    view = replace(view, consumable_page=int(data.effect_id))
+                except TypeError:
+                    pass
         elif data.step == "i" and item_id is not None:
             view = await consumable_selection(
                 query.from_user.id,

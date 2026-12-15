@@ -41,7 +41,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import action_target_ids
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import material_emoji, pluralize_item
 
 
 def _button(label: str, callback: str) -> InlineKeyboardButton:
@@ -218,7 +218,9 @@ def _reward(line: str, view: DungeonView) -> str:
     family = DUNGEON_FAMILIES.get(view.family_id)
     if family is not None and line.startswith(f"📦 {family.core_name} · "):
         quantity = line.rsplit("· ", 1)[-1]
-        return f"{material_emoji(family.core_name)} {mono(f'{quantity} {family.core_name}')}"
+        count = int(quantity) if quantity.isdigit() else 1
+        shown = pluralize_item(family.core_name, count)
+        return f"{material_emoji(family.core_name)} {mono(f'{quantity} {shown}')}"
     if line.startswith("🛡️ "):
         # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome`": emoji da raridade, quantidade e nome;
         # o nível do item não aparece (decisão do autor 2026-12-15).

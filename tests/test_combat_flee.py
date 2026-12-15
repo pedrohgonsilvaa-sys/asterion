@@ -162,5 +162,30 @@ def test_desbravar_victory_stacks_equal_items_in_one_line():
         ),
     )
     text = _desbravar_combat_victory(view).text
-    assert text.count("Ferro de Fuligem") == 1
-    assert "<code>2 Ferro de Fuligem</code>" in text
+    assert text.count("Ferros de Fuligem") == 1
+    assert "<code>2 Ferros de Fuligem</code>" in text
+
+
+def test_consumable_screen_paginates_ten_per_page_one_button_per_row():
+    import dataclasses
+
+    from asterion.bot.combat_ui import render_combat
+    from asterion.domain.consumables import CONSUMABLE_CATALOG
+    from tests.test_combat_ui import _combat_view_with_consumables
+
+    ids = tuple(
+        item_id
+        for item_id, item in CONSUMABLE_CATALOG.items()
+        if item.use_context.value == "combat_pve"
+    )
+    base = _combat_view_with_consumables(ids, screen="items")
+    base = dataclasses.replace(
+        base, consumable_quantities=tuple((item_id, 5) for item_id in ids)
+    )
+    first = render_combat(dataclasses.replace(base, consumable_page=0))
+    second = render_combat(dataclasses.replace(base, consumable_page=1))
+    assert "📄 Página · 1/2" in first.text and "📄 Página · 2/2" in second.text
+    rows = first.keyboard.inline_keyboard
+    assert all(len(row) == 1 for row in rows[:10])  # um botão por linha
+    assert rows[-1][0].text == "↩️ Retornar"
+    assert sum(1 for row in rows if row[0].callback_data.startswith("cf:")) >= 11
