@@ -375,7 +375,7 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "🧪 <b>Poção de Vida</b> · <code>×4</code>\n"
         "✨ <b>Grau</b> · <code>I</code>\n\n"
         "🧲 <b>Ferro de Fuligem</b> · <code>×7</code>\n"
-        "🌘 <b>Região</b> · <code>Terras do Ocaso</code>\n\n"
+        "🌘 <code>Terras do Ocaso</code>\n\n"
         "⚪️ <b>Runa Cinérea</b> · <code>×2</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text

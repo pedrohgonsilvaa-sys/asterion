@@ -314,6 +314,11 @@ def material_region(key: str) -> tuple[str, str] | None:
     if prefix == "flagelo":
         for region in REGIONS:
             if region.flagelo.fragment_material_id == key:
+                # O emoji é o da própria Região no jogo (o do Flagelo é outro).
+                for label in _region_by_prefix().values():
+                    head, _, name = label.partition(" ")
+                    if name.split(" · Nv.")[0] == region.region:
+                        return head, region.region
                 return region.emoji, region.region
         return None
     labels = _region_by_prefix()
@@ -373,7 +378,8 @@ def item_extra_lines(entry: InventoryEntry) -> list[str]:
         return [_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []
     if entry.kind == "material":
         region = material_region(entry.key)
-        return [_field(region[0], "Região", region[1])] if region else []
+        # v3.5: só o emoji e o nome da Região, sem a palavra "Região".
+        return [f"{region[0]} {mono(region[1])}"] if region else []
     if entry.kind == "rune":
         if is_recipe_item_title(entry.title):
             profession = _recipe_profession(entry)
