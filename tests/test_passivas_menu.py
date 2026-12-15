@@ -157,8 +157,8 @@ def test_resource_numbers_match_the_constants_used_by_combat():
             "vigia",
             "atirador",
             (
-                f"+{MIRA_ATIRADOR_PER_PER_STACK} p.p. PER",
-                f"+{MIRA_ATIRADOR_CRIT} p.p. CRIT",
+                f"+{MIRA_ATIRADOR_PER_PER_STACK}% PER",
+                f"+{MIRA_ATIRADOR_CRIT}% CRIT",
                 f"{MIRA_MAX_ATIRADOR} Miras",
             ),
         ),

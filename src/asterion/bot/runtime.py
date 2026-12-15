@@ -88,6 +88,7 @@ from asterion.bot.metrics_middleware import MetricsMiddleware
 from asterion.bot.npc_shop_handlers import npc_shop_router
 from asterion.bot.oath_handlers import oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
+from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.pvp_handlers import pvp_router
 from asterion.bot.ranking_handlers import ranking_router
@@ -434,4 +435,6 @@ def get_bot_runtime() -> BotRuntime:
     bot = Bot(token=settings.telegram_bot_token)
     # UI v1.6.2, 66.1 item 6: nas Terras do Ocaso o retorno se chama Voltar ao Refúgio.
     bot.session.middleware(TdoReturnLabelMiddleware(_character_region))
+    # v3.0: nenhum pop-up do Telegram leva emoji.
+    bot.session.middleware(PopupPlainTextMiddleware())
     return BotRuntime(bot=bot, dispatcher=dispatcher)

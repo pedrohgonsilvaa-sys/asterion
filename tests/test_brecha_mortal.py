@@ -618,7 +618,7 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     resolved = act(state, BRECHA_ID, target_id="enemy")
     line = event_line(resolved, _event(resolved), viewer_key="player")
     assert "Brecha Mortal" not in line
-    assert "PER da ação · +10 p.p." in line
+    assert "PER da ação · +10%" in line
 
     round_service = RoundService(None, "ocaso")
     round_state = type("Round", (), {"prepared_heal": False, "prepared_purify": False})()

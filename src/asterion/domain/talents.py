@@ -59,7 +59,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Ponta Revidada", "Ação com Retaliação: +4 p.p. PER."),
+                ("Ponta Revidada", "Ação com Retaliação: +4% PER."),
                 ("Placas Internas", "+2% DEF"),
                 (
                     "Guarda Preparada",
@@ -78,7 +78,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             35,
             (
-                ("Olho de Combate", "+2 p.p. CRIT"),
+                ("Olho de Combate", "+2% CRIT"),
                 ("Barreira Densa", "Barreiras recebidas +5%."),
                 ("Contrapeso", "Após Retaliação, +4% DEF por 1T."),
             ),
@@ -86,8 +86,8 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Ponta Penetrante", "+2 p.p. PER"),
-                ("Postura de Ferro", "Defender +2 p.p."),
+                ("Ponta Penetrante", "+2% PER"),
+                ("Postura de Ferro", "Defender +2%"),
                 ("Vigília", "Na primeira vez em que fica com ≤50% HP, recebe 1 Retaliação."),
             ),
         ),
@@ -116,15 +116,15 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Brecha Exposta", "Ação com Oportunismo +4 p.p. PER."),
-                ("Reflexo", "+1 p.p. Esquiva"),
-                ("Sangue Frio", "Esquiva bem-sucedida: próximo Dano Direto em 2T +5 p.p. CRIT."),
+                ("Brecha Exposta", "Ação com Oportunismo +4% PER."),
+                ("Reflexo", "+1% Esquiva"),
+                ("Sangue Frio", "Esquiva bem-sucedida: próximo Dano Direto em 2T +5% CRIT."),
             ),
         ),
         (
             25,
             (
-                ("Precisão Cruel", "+2 p.p. CRIT"),
+                ("Precisão Cruel", "+2% CRIT"),
                 ("Couro Leve", "+2% DEF"),
                 ("Passos da Sombra", "Ao aplicar efeito negativo, +5% AGI até o próximo turno."),
             ),
@@ -134,13 +134,13 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 ("Oportunismo Ampliado", "Oportunismo +8%→+10%."),
                 ("Sobrevivência", "Com ≤40% HP, recebe +5% DEF."),
-                ("Desvio Ofensivo", "Após Esquiva, próximo Dano Direto +4 p.p. PER."),
+                ("Desvio Ofensivo", "Após Esquiva, próximo Dano Direto +4% PER."),
             ),
         ),
         (
             45,
             (
-                ("Fio Perfurante", "+2 p.p. PER"),
+                ("Fio Perfurante", "+2% PER"),
                 ("Pele Endurecida", "−8% dano de DoT recebido."),
                 ("Ritmo Predatório", "Após Oportunismo, +5% AGI no próximo turno."),
             ),
@@ -152,7 +152,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Primeiro Desvio", "Primeiro Dano Direto recebido no combate −8%."),
                 (
                     "Instinto de Fuga",
-                    "Na primeira vez com ≤30% HP, +10 p.p. Esquiva até o próximo turno.",
+                    "Na primeira vez com ≤30% HP, +10% Esquiva até o próximo turno.",
                 ),
             ),
         ),
@@ -169,7 +169,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Olho Afiado", "+2 p.p. CRIT"),
+                ("Olho Afiado", "+2% CRIT"),
                 ("Postura Vigilante", "+2% DEF"),
                 ("Mira Estável", "Mira +1T."),
             ),
@@ -177,7 +177,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             25,
             (
-                ("Perfuração Calculada", "+2 p.p. PER"),
+                ("Perfuração Calculada", "+2% PER"),
                 ("Antecipação", "Primeiro Dano Direto recebido −7%."),
                 (
                     "Aquisição Rápida",
@@ -196,7 +196,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Ponto Fraco", "Com ≥3 Mira, +2 p.p. CRIT."),
+                ("Ponto Fraco", "Com ≥3 Mira, +2% CRIT."),
                 ("Couro de Campo", "−8% dano de DoT recebido."),
                 ("Leitura de Movimento", "Ao aplicar −AGI, +5% AGI por 1T."),
             ),
@@ -208,7 +208,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Último Horizonte", "Com ≤35% HP, recebe +6% DEF."),
                 (
                     "Caçada Metódica",
-                    "Ao atingir alvo com Mira máxima, próximo Dano Direto em 2T +3 p.p. PER.",
+                    "Ao atingir alvo com Mira máxima, próximo Dano Direto em 2T +3% PER.",
                 ),
             ),
         ),
@@ -225,7 +225,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Fenda Precisa", "+2 p.p. CRIT"),
+                ("Fenda Precisa", "+2% CRIT"),
                 ("Véu Denso", "+2% DEF"),
                 ("Trama Duradoura", "Janela de consumo de Trama 2→3T."),
             ),
@@ -233,7 +233,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             25,
             (
-                ("Fio Perfurante", "+2 p.p. PER"),
+                ("Fio Perfurante", "+2% PER"),
                 ("Proteção Tecida", "Barreiras recebidas +5%."),
                 ("Alternância Fluida", "Consumir Trama concede +5% AGI por 1T."),
             ),
@@ -241,7 +241,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             35,
             (
-                ("Trama Agressiva", "Trama consumida por dano +2 p.p. potência."),
+                ("Trama Agressiva", "Trama consumida por dano +2% potência."),
                 ("Reforço do Véu", "Enquanto sob Barreira, +5% DEF."),
                 ("Fio Persistente", "Primeira Trama que expira sem uso no combate renova por 1T."),
             ),
@@ -253,7 +253,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Tecelagem Defensiva", "Primeira Barreira própria no combate +10%."),
                 (
                     "Eco de Alternância",
-                    "Consumir Trama com Arte diferente concede próximo ataque em 2T +3 p.p. PER.",
+                    "Consumir Trama com Arte diferente concede próximo ataque em 2T +3% PER.",
                 ),
             ),
         ),
@@ -267,7 +267,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Véu de Emergência", "Na primeira vez com ≤30% HP, Barreira de 6% HP por 1T."),
                 (
                     "Trama Precisa",
-                    "Ofensiva consumida +2 p.p. CRIT; Cura/Barreira consumida +2% potência.",
+                    "Ofensiva consumida +2% CRIT; Cura/Barreira consumida +2% potência.",
                 ),
             ),
         ),
@@ -284,7 +284,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Presságio Cortante", "Presságio ofensivo consumido +2 p.p. PER."),
+                ("Presságio Cortante", "Presságio ofensivo consumido +2% PER."),
                 ("Véu Cauteloso", "+2% DEF"),
                 ("Sinal Persistente", "Presságio +1T."),
             ),
@@ -292,7 +292,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             25,
             (
-                ("Destino Exposto", "+2 p.p. CRIT"),
+                ("Destino Exposto", "+2% CRIT"),
                 ("Antevisão Defensiva", "Enquanto sob Barreira, +5% DEF."),
                 ("Leitura dos Sinais", "Ao aplicar Presságio em inimigo, +5% AGI por 1T."),
             ),
@@ -323,7 +323,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 ("Última Visão", "Na primeira vez com ≤30% HP, Barreira de 6% HP por 1T."),
                 (
                     "Sinais Convergentes",
-                    "Presságio defensivo consumido +3% potência; ofensivo consumido +2 p.p. CRIT.",
+                    "Presságio defensivo consumido +3% potência; ofensivo consumido +2% CRIT.",
                 ),
             ),
         ),
@@ -340,7 +340,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Julgamento Preciso", "Ofensiva fortalecida por Julgamento +2 p.p. CRIT."),
+                ("Julgamento Preciso", "Ofensiva fortalecida por Julgamento +2% CRIT."),
                 ("Corpo Consagrado", "+2% DEF"),
                 ("Contraluz Persistente", "Fulgor/Julgamento +1T."),
             ),
@@ -348,7 +348,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             25,
             (
-                ("Luz Perfurante", "+2 p.p. PER"),
+                ("Luz Perfurante", "+2% PER"),
                 ("Égide Densa", "Barreiras aplicadas +4%."),
                 ("Alternância Radiante", "Consumir Fulgor/Julgamento concede +4% AGI por 1T."),
             ),
@@ -386,7 +386,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
                 (
                     "Contraluz Perfeita",
                     "Fulgor consumido em Cura/Barreira +2% potência; Julgamento em Dano Direto "
-                    "+2 p.p. PER.",
+                    "+2% PER.",
                 ),
             ),
         ),

@@ -252,17 +252,18 @@ def patron_line(active: bool, until=None, *, now=None) -> str | None:
 
     Decisão do autor 2026-11-27: sem Patrono ativo, a HUD não mostra linha nenhuma.
     """
+    from asterion.bot.ui_format import mono
+
     if not active:
         return None
     if until is None:
-        return "👑 <b>Patrono de Asterion</b>"
+        return f"👑 {mono('Patrono de Asterion')}"
     from datetime import UTC, datetime
-
-    from asterion.bot.ui_format import mono
 
     seconds = (until - (now or datetime.now(UTC))).total_seconds()
     days = max(1, -(-int(seconds) // 86400))
-    return f"👑 <b>Patrono de Asterion</b> · {mono(f'{days} Dias' if days != 1 else '1 Dia')}"
+    name = mono("Patrono de Asterion")
+    return f"👑 {name} · {mono(f'{days} Dias' if days != 1 else '1 Dia')}"
 
 
 def flagelo_heading(region_id: str) -> str:
@@ -341,10 +342,16 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
             appearance_id=view.selected_appearance_id,
             frame_id=view.selected_frame_id,
         ),
-        f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}",
-        patron_line(view.patron_active, view.patron_until),
+        # v3.4: Patrono (só se ativo) e Coroas formam um bloco logo abaixo da identidade.
+        "\n".join(
+            line
+            for line in (
+                patron_line(view.patron_active, view.patron_until),
+                f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}",
+            )
+            if line
+        ),
     ]
-    header = [line for line in header if line]
     stats = [
         f"❤️ <b>Vida</b> · {mono(f'{number(int(view.hp))}/{number(int(view.max_hp))}')}",
         bar(view.hp, view.max_hp, HP_FILL),
@@ -353,7 +360,7 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
         f"✨ <b>XP</b> · {mono(f'{number(view.xp)}/{number(view.xp_required)}')}",
         bar(view.xp, view.xp_required, XP_FILL),
     ]
-    parts = [f"<b>{REFUGE_TITLE}</b>", "\n".join(header), "\n".join(stats)]
+    parts = [f"<b>{REFUGE_TITLE}</b>", *header, "\n".join(stats)]
     if hud.flagelo is not None:
         # Decisão do autor 2026-11-26 §5.2: emoji exclusivo + "Despertar de <nome curto>";
         # a barra começa vermelha e fica toda roxa em 100%.

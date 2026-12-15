@@ -379,10 +379,12 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
         "⚱️ <b>Resíduo do Ocaso</b>\n\n"
         "<i>Resíduo condensado das forças que atravessam as Terras do Ocaso. Ele é recolhido "
         "ao fim da jornada pela região, até nos destroços do Prólogo. Complementa o ferro e "
-        "outros materiais nos trabalhos de ofício.</i>\n\n"
+        "outros materiais nos trabalhos de ofício. Brilha fraco, como brasa que esqueceu de "
+        "apagar. Ninguém sabe dizer de onde a região o tira, só que ele reaparece onde algo "
+        "acabou de cair.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n"
-        "🧱 <b>Tipo</b> · <code>Material</code>\n"
+        "🔖 <b>Tipo</b> · <code>Material</code>\n"
         "🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
     assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]

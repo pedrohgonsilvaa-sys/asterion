@@ -979,7 +979,7 @@ def event_line(
             and _fighter_side(state, owner_key) == _fighter_side(state, viewer_key)
         )
         if viewer_can_see:
-            line += f" PER da ação · +{number(event.path_per_bonus)} p.p."
+            line += f" PER da ação · +{number(event.path_per_bonus)}%"
     if event.barrier_absorbed:
         line += f" Barreira absorve <code>{number(event.barrier_absorbed)}</code>."
     removal = _action_effect_removal_line(state, event)
@@ -1454,7 +1454,7 @@ def _action_resource_hints(
             if modifier.component == "precision_bonus":
                 description = (
                     "alvo com DoT ou Debuff normal válido no início da ação"
-                    f" · +{number(modifier.magnitude)} p.p. PER"
+                    f" · +{number(modifier.magnitude)}% PER"
                 )
             elif modifier.component == "final_damage_bonus":
                 description = (
@@ -1470,7 +1470,7 @@ def _action_resource_hints(
             ):
                 description = (
                     f"alvo com {condition.minimum}+ Miras no início da ação · "
-                    f"+{number(modifier.magnitude)} p.p. CRIT"
+                    f"+{number(modifier.magnitude)}% CRIT"
                 )
             elif (
                 condition.resource == "retaliation"
@@ -1478,7 +1478,7 @@ def _action_resource_hints(
             ):
                 description = (
                     "Retaliação ativa no início da ação · "
-                    f"+{number(modifier.magnitude)} p.p. PER"
+                    f"+{number(modifier.magnitude)}% PER"
                 )
             else:
                 description = (
@@ -2078,7 +2078,7 @@ def _render_combat(view: CombatView) -> Screen:
                 "precision": "PRE",
             }.get(effect.stat, effect.stat.upper())
             amount = (
-                f"{number(effect.magnitude)} p.p."
+                f"{number(effect.magnitude)}%"
                 if effect.stat_modifier_mode == "percentage_points"
                 else f"{number(effect.magnitude * 100)}%"
             )

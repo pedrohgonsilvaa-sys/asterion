@@ -218,7 +218,7 @@ def test_tiro_calculado_conditional_definition_survives_snapshot_and_ui():
         _action_resource_hints(restored, "player", TIRO_CALCULADO, restored_action)
     )
     assert "2+ Miras no início da ação" in hints
-    assert "+10 p.p. CRIT" in hints
+    assert "+10% CRIT" in hints
 
     actor = restored.fighters["player"]
     target = restored.fighters["enemy"]

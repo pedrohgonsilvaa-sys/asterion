@@ -48,7 +48,8 @@ def test_inventory_shows_quantity_for_equipment_too():
     )
     screen = render_inventory(view)
     assert (
-        "⚪️ <b>Adaga</b> · <code>×1</code>\n🐗 <b>Couro Escoriado</b> · <code>×1</code>"
+        "⚪️ <b>Adaga</b> · <code>×1</code>\n\n🐗 <b>Couro Escoriado</b> · <code>×1</code>\n"
+        "🌘 <code>Terras do Ocaso</code>"
     ) in screen.text
     assert "🗳️ <b>Espaço</b> · <code>4/60</code>" in screen.text
     assert screen.image_key == SKIN
@@ -60,9 +61,10 @@ def test_couro_escoriado_detail_follows_the_spec():
         "🐗 <b>Couro Escoriado</b>\n\n"
         "<i>Couro curtido pelo uso e marcado por arranhões fundos. Vem das criaturas que "
         "rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de "
-        "couro.</i>\n\n"
+        "couro. Fica áspero ao toque e cheira a poeira e sangue seco. Os curtidores do Refúgio "
+        "o reconhecem pelas cicatrizes antes de perguntar de que bicho veio.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
-        "🧱 <b>Tipo</b> · <code>Material</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
+        "🔖 <b>Tipo</b> · <code>Material</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
     assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert all(len(data.encode()) <= 64 for data in _callbacks(screen))

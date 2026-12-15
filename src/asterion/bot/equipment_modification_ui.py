@@ -179,7 +179,7 @@ def _forge_item_block(item: Any, *, enhancement: bool = False) -> str:
 
 
 def _effect_text(attribute: str, potency: Any) -> str:
-    amount = str(potency).replace("p.p.", " p.p.").replace(".", ",").strip()
+    amount = str(potency).replace(" p.p.", "%").replace(".", ",").strip()
     return f"+{amount} {attribute}"
 
 

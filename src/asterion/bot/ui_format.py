@@ -166,19 +166,11 @@ def cosmetic_lines(
     appearance_id: str | None = None,
     frame_id: str | None = None,
 ) -> list[str]:
-    """Título, Aparência e Moldura (se equipada) do HUD, com emojis fixos (v2.11).
+    """Título do HUD e da tela do Personagem (v3.4: sem Aparência e sem Moldura).
 
-    🎖️ Título, 👘 Aparência (sem seleção vale a Aparência inicial) e 🖼️ Moldura.
+    Os parâmetros de Aparência e Moldura continuam aceitos, mas não aparecem mais.
     """
-    from asterion.application.cosmetic_catalog import COSMETICS_BY_ID, DEFAULT_APPEARANCE_NAME
-
-    lines = [f"🎖️ {mono(title or DEFAULT_TITLE)}"]
-    appearance = COSMETICS_BY_ID.get(appearance_id) if appearance_id else None
-    lines.append(f"👘 {mono(appearance.name if appearance else DEFAULT_APPEARANCE_NAME)}")
-    frame = COSMETICS_BY_ID.get(frame_id) if frame_id else None
-    if frame is not None:
-        lines.append(f"🖼️ {mono(frame.name)}")
-    return lines
+    return [f"🎖️ {mono(title or DEFAULT_TITLE)}"]
 
 
 def identity(
@@ -202,11 +194,12 @@ def identity(
     tag = f"[{guild_tag}] " if guild_tag else ""
     # Correções oficiais 2026-11-26 §4.1: nível e Legado em monos separados.
     level_text = mono(f"Nv. {level}")
-    if legacy_level > 0:
-        level_text += f" · {mono(f'Legado {roman(legacy_level)}')}"
+    # v3.4: o Legado só aparece quando já existe, numa linha própria em texto normal.
+    legacy_lines = [f"⭐ Legado {roman(legacy_level)}"] if legacy_level > 0 else []
     return "\n".join(
         (
             f"{emoji} <b>{escape(tag + name)}</b> · {level_text}",
+            *legacy_lines,
             *cosmetic_lines(
                 title=title, title_id=title_id, appearance_id=appearance_id, frame_id=frame_id
             ),

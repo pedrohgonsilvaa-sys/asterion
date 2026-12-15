@@ -34,7 +34,7 @@ async def test_special_recipe_is_delivered_as_an_item_and_learned_on_use(databas
     entry = view.entries[0]
     assert entry.title == "Receita: Relicário dos Sem-Nome"
     screen = render_rune_detail(entry)
-    assert "📖 <b>Tipo</b> · <code>Receita</code>" in screen.text
+    assert "🔖 <b>Tipo</b> · <code>Receita</code>" in screen.text
     assert any(
         button.callback_data.startswith("inventory:learn:")
         for row in screen.keyboard.inline_keyboard
