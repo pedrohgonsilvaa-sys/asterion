@@ -184,7 +184,8 @@ def test_consumable_screen_paginates_five_per_page_one_button_per_row():
     )
     first = render_combat(dataclasses.replace(base, consumable_page=0))
     second = render_combat(dataclasses.replace(base, consumable_page=1))
-    assert "📄 Página · 1/" in first.text and "📄 Página · 2/" in second.text
+    assert "📄 <b>Página</b> · <code>1/" in first.text
+    assert "<code>2/" in second.text
     rows = first.keyboard.inline_keyboard
     assert all(len(row) == 1 for row in rows[:5])  # um botão por linha
     assert rows[-1][0].text == "↩️ Retornar"

@@ -589,12 +589,12 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             "<i>Escolha o consumível que vai usar agora. Cada um gasta a sua ação e tem "
             "um limite de usos por luta.</i>",
             "",
-            f"📄 Página · {page + 1}/{pages}",
+            f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
             "",
         ]
         budget = int(getattr(view, "consumable_budget_limit", 0) or 0)
         if budget:
-            lines.extend([f"🏥 Usos · {state.consumable_uses}/{budget}", ""])
+            lines.extend([f"🏥 <b>Usos</b> · <code>{state.consumable_uses}/{budget}</code>", ""])
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
         quantities = dict(view.consumable_quantities)

@@ -1028,21 +1028,26 @@ def _flee_narration(view: RoadView) -> str:
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
     options = (
-        f"Você vê a brecha e vira as costas para {creature}, que ainda tem fôlego para um "
-        "último golpe. O ferro rasga o ar atrás de você enquanto a trilha engole seus passos."
-        f"\n\nQuando o rumor da perseguição se perde entre as cinzas de {place}, você para, "
-        "apoia as mãos nos joelhos e conta o que ainda lhe pertence: a vida, e mais nada.",
-        f"Recuar não é covardia quando o chão de {place} já escolheu o vencedor. "
-        f"Você solta a guarda, aceita o último golpe de {creature} e corre.\n\n"
-        "O fôlego queima, a armadura pesa, mas os passos seguem. A luta fica para trás, "
-        "inacabada, com o gosto amargo de quem ainda tem contas a acertar.",
         f"{creature} avança uma última vez, e você já não está mais lá. A fuligem de {place} "
-        "se levanta atrás de seus passos e cobre a retirada.\n\n"
-        "Não há glória em fugir, só a chance de tentar de novo. O Ocaso, por ora, "
-        "deixa você ir.",
+        "se levanta atrás de seus passos e cobre a retirada. O ferro rasga o ar vazio onde "
+        "você estava há um instante.\n\n"
+        "Você corre sem olhar para trás, com o peito em brasa e a respiração falhando. "
+        "Não há glória em fugir, só a chance de tentar de novo. O Ocaso, por ora, deixa você ir. "
+        "Sem vitória, não há recompensa.",
+        f"Você vê a brecha e vira as costas para {creature}, que ainda tem fôlego para um "
+        f"último golpe. A trilha de {place} engole seus passos, e o rumor da perseguição "
+        "morre entre as cinzas.\n\n"
+        "Quando enfim para, apoia as mãos nos joelhos e conta o que ainda lhe pertence: "
+        "a vida, e mais nada. O Ocaso guarda a dívida para outro dia. "
+        "Sem vitória, não há recompensa.",
+        f"Recuar não é covardia quando o chão de {place} já escolheu o vencedor. "
+        f"Você solta a guarda, aceita o último golpe de {creature} e corre, com a armadura "
+        "pesando e o fôlego queimando.\n\n"
+        "A luta fica para trás, inacabada, com o gosto amargo de quem ainda tem contas a "
+        "acertar. Cada passo seguinte é um juramento de voltar mais forte. "
+        "Sem vitória, não há recompensa.",
     )
-    text = _result_variant(view, options).replace("\n\n", " ")
-    return f"{text} Sem vitória, não há recompensa."
+    return _result_variant(view, options)
 
 
 def render_tdo_hunt_fled(view: RoadView) -> Screen:
@@ -1051,9 +1056,6 @@ def render_tdo_hunt_fled(view: RoadView) -> Screen:
 
     text = blocks(
         "🏃 <b>Fuga</b>",
-        "📜 <b>Consequências:</b>\n\n"
-        "✨ <code>Nenhum XP perdido</code>\n"
-        "⚠️ <code>Vigor e consumíveis gastos não voltam</code>",
         f"<i>{_flee_narration(view)}</i>",
     )
     image = location_key(view.location) if view.location else "road_defeat"

@@ -267,7 +267,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     # Decisão do autor 2026-12-02: o molde de Thorin não tem mais o botão Receitas no Hub;
     # a lista de Receitas segue acessível pelo callback direto (ponto em aberto).
     screen = await driver.click("craft:list:all:0")
-    assert "🔎 Filtro · Todos" in screen.text and "📄 Página · 1/" in screen.text
+    assert "🔎 Filtro · Todos" in screen.text and "📄 <b>Página</b> · <code>1/" in screen.text
     # Filtro ativo sem botão, demais em duas colunas (lógica do Inventário).
     assert ["⚒️ Ferreiro", "⚙️ Artífice"] in _rows(screen)
     assert "📚 Todos" not in _labels(screen)

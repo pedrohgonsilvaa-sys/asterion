@@ -178,7 +178,7 @@ def render_recipe_list(
         "disposição.</i>",
         "",
         f"🔎 Filtro · {filter_label(active_filter)}",
-        f"📄 Página · {page + 1}/{pages}",
+        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
     ]
     if visible:
         # Molde 11: cada Receita em bloco (nome, Tipo e Requisito), sem linha extra entre eles.
