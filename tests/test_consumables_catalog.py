@@ -247,13 +247,13 @@ def test_official_consumable_budget_policy():
         "boss": 3,
     }
     assert dict(DUNGEON_RUN_CONSUMABLE_LIMITS) == {
-        "stable": 6,
-        "fractured": 5,
-        "rupture": 4,
+        "stable": 3,
+        "fractured": 3,
+        "rupture": 3,
     }
     assert dict(OTHER_CONSUMABLE_LIMITS) == {"world_event": 3, "oath_trial": 3, "pvp": 0}
     assert consumable_limit("encounter", "elite") == 3
-    assert consumable_limit("dungeon_run", "rupture") == 4
+    assert consumable_limit("dungeon_run", "rupture") == 3
     assert consumable_limit("world_event") == 3
     assert consumable_limit("oath_trial") == 3
     assert consumable_limit("pvp") == 0

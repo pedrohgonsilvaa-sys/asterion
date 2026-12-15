@@ -262,7 +262,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🔒 Travas",
              "A sua Configuração de Combate fica travada durante a run inteira, inclusive "
              "entre encontros. Consumíveis têm um limite de usos por jogador e por run, que "
-             "não zera após derrota, Retry nem Braseiro: 6 usos na dificuldade Estável. Ter "
+             "não zera após derrota, Retry nem Braseiro: 3 usos em qualquer dificuldade. Ter "
              "mais unidades no Inventário não dá mais usos."),
             ("⏳ Tempo",
              "Uma run inativa por 4 horas ou aberta por 24 horas expira. Sair da tela, "
