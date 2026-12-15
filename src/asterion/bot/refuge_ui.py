@@ -60,7 +60,7 @@ REFUGE_TEXT = (
 # Molde 23 (texto copiado sem alteração).
 BRAZIER_TEXT = (
     "Entre pedras antigas, o fogo permanece aceso, lançando sua luz sobre o abrigo e mantendo "
-    "as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante. O corpo "
+    "as sombras da estrada à distância. Aqui, o mundo parece silenciar por um instante.\n\nO corpo "
     "encontra descanso, as feridas podem ser cuidadas e o cansaço, enfim, cede. Mas o abrigo é "
     "apenas uma pausa — cedo ou tarde, as chamas ficarão para trás e a estrada chamará por você "
     "outra vez."

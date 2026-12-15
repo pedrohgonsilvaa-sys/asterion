@@ -13,6 +13,8 @@ from asterion.bot.combat_ui import (
     class_trial_action_ids,
     dungeon_enemy_cards,
     dungeon_enemy_icon,
+    dungeon_enemy_names,
+    dungeon_narration_with_emoji,
     hp_bar,
     render_combat,
 )
@@ -217,6 +219,14 @@ def _reward(line: str, view: DungeonView) -> str:
     if family is not None and line.startswith(f"📦 {family.core_name} · "):
         quantity = line.rsplit("· ", 1)[-1]
         return f"{material_emoji(family.core_name)} {mono(f'{quantity} {family.core_name}')}"
+    if line.startswith("🛡️ "):
+        # "🛡️ Nome · Raridade · Nv.N" -> "🟣 `1 Nome`": emoji da raridade, quantidade e nome;
+        # o nível do item não aparece (decisão do autor 2026-12-15).
+        from asterion.bot.item_lines import RARITY_EMOJI
+
+        name, *rest = line.removeprefix("🛡️ ").split(" · ")
+        rarity = rest[0] if rest else ""
+        return f"{RARITY_EMOJI.get(rarity, '🛡️')} {mono(f'1 {name}')}"
     if line.startswith("📜 Receita · "):
         name = line.removeprefix("📜 Receita · ").removesuffix(" · Revelada")
         return f"📜 {mono(f'1 Receita · {name}')}"
@@ -471,8 +481,12 @@ def _render_dungeons(view: DungeonView) -> Screen:
         text = blocks(
             "🏆 <b>Masmorra Concluída</b>",
             _story(view, "completed"),
-            rewards(_reward(line, view) for line in view.reward_lines),
-            f"✅ <b>Feito Desbloqueado</b> · {mono(feat)}" if feat else None,
+            rewards(
+                [
+                    *(_reward(line, view) for line in view.reward_lines),
+                    f"🏆 {mono(feat)}" if feat else None,
+                ]
+            ),
         )
         return Screen(
             text,
@@ -538,13 +552,22 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
     key_by_id = {fighter.id: key for key, fighter in state.fighters.items()}
     target_keys = [key_by_id[target_id] for target_id in targets]
     viewer = actor_key if actor_key in state.fighters else "player"
+    names = dungeon_enemy_names(state)
     rows = []
     for index, fighter in enumerate(target_fighters):
         callback = DungeonCombatCallback.for_intent(
             view.run_id, view.activity_id, state.version, action_index, f"d{index:x}"
         ).pack()
         icon = dungeon_enemy_icon(fighter, view.family_id) if fighter.side == "enemy" else "✨"
-        rows.append([_button(f"{icon} {fighter.name}", callback)])
+        label = (
+            names.get(key_by_id.get(fighter.id), fighter.name)
+            if fighter.side == "enemy"
+            else fighter.name
+        )
+        rows.append((fighter, [_button(f"{icon} {label}", callback)]))
+    # Só a ordem de exibição muda (mais forte primeiro); o índice do callback não.
+    rows.sort(key=lambda item: -item[0].stats.hp)
+    rows = [row for _fighter, row in rows]
     rows.append(
         [
             _button(
@@ -555,7 +578,10 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
             )
         ]
     )
-    narration = combat_narration(view)
+    narration = dungeon_narration_with_emoji(
+        combat_narration(view), state, view.family_id
+    )
+    target_keys = sorted(target_keys, key=lambda key: -state.fighters[key].stats.hp)
     cards = dungeon_enemy_cards(
         state, viewer, with_effects=False, keys=target_keys, family_id=view.family_id
     )

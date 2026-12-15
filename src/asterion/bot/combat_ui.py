@@ -1678,13 +1678,20 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
 
 
 def _dungeon_card(
-    state: Combat, key: str, viewer_key: str, *, icon: str, color: str, with_effects: bool
+    state: Combat,
+    key: str,
+    viewer_key: str,
+    *,
+    icon: str,
+    color: str,
+    with_effects: bool,
+    name: str | None = None,
 ) -> list[str]:
     from asterion.bot import combat_duel_hud as duel
 
     fighter = state.fighters[key]
     lines = [
-        f"{icon} <b>{escape(fighter.name)}</b>",
+        f"{icon} <b>{escape(name or fighter.name)}</b>",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
         hp_bar(fighter.hp, fighter.stats.hp, color=color),
     ]
@@ -1706,8 +1713,40 @@ def _dungeon_living_enemy_keys(state: Combat) -> list[str]:
             and not state.fighters[key].encounter_hidden
             and state.fighters[key].hp > 0
         ),
-        key=lambda key: (state.fighters[key].id, key),
+        # O inimigo mais forte (maior HP máximo) vem primeiro; os demais por id.
+        key=lambda key: (-state.fighters[key].stats.hp, state.fighters[key].id, key),
     )
+
+
+def dungeon_enemy_names(state: Combat) -> dict[str, str]:
+    """Nome de exibição de cada inimigo; nomes repetidos ganham ``(1)``, ``(2)``..."""
+    keys = [key for key in state.fighters if _fighter_side(state, key) == "enemy"]
+    keys.sort(key=lambda key: (state.fighters[key].id, key))
+    totals: dict[str, int] = {}
+    for key in keys:
+        name = state.fighters[key].name
+        totals[name] = totals.get(name, 0) + 1
+    seen: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for key in keys:
+        name = state.fighters[key].name
+        if totals[name] > 1:
+            seen[name] = seen.get(name, 0) + 1
+            names[key] = f"{name} ({seen[name]})"
+        else:
+            names[key] = name
+    return names
+
+
+def dungeon_narration_with_emoji(narration: str, state: Combat, family_id: str | None) -> str:
+    """Emoji do monstro principal no início da narração (Masmorra)."""
+    if not narration:
+        return narration
+    keys = _dungeon_living_enemy_keys(state)
+    if not keys:
+        return narration
+    fighter = state.fighters[keys[0]]
+    return f"{dungeon_enemy_icon(fighter, family_id)} {narration}"
 
 
 def dungeon_enemy_cards(
@@ -1720,6 +1759,7 @@ def dungeon_enemy_cards(
 ) -> list[str]:
     """Cartões 🟥 dos inimigos vivos, separados por linha em branco (combate e alvos)."""
     prepared_source = _fighter_for_event(state, state.prepared_source)
+    display_names = dungeon_enemy_names(state)
     lines: list[str] = []
     for key in _dungeon_living_enemy_keys(state) if keys is None else keys:
         fighter = state.fighters[key]
@@ -1733,6 +1773,7 @@ def dungeon_enemy_cards(
                 ),
                 color="🟥",
                 with_effects=with_effects,
+                name=display_names.get(key),
             )
         )
         lines.append("")
@@ -1753,7 +1794,9 @@ def _dungeon_hud_lines(
     from asterion.bot.dungeon_texts import combat_narration
 
     resolved = duel.has_resolved_action(state)
-    narration = combat_narration(view)
+    narration = dungeon_narration_with_emoji(
+        combat_narration(view), state, getattr(view, "family_id", None)
+    )
     lines: list[str] = [narration, ""] if narration else []
     if getattr(view, "member_status", None) == "defeated":
         lines.extend(
@@ -1802,14 +1845,16 @@ def _dungeon_hud_lines(
         )
         lines.append("")
     recent = duel.history_lines(state, player_key)
-    lines.extend(
-        [
-            f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
-            "",
-            "\n".join(recent) if recent else escape(state.opening_log or ""),
-            "",
-        ]
-    )
+    # Sem Histórico vazio: o nome da sala (opening_log) era do código antigo e não aparece.
+    if recent:
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                "",
+                "\n".join(recent),
+                "",
+            ]
+        )
     return lines
 
 
