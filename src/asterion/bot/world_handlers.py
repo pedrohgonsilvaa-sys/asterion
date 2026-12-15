@@ -299,6 +299,18 @@ def world_router(
         if message.from_user and await resume_altos(message, message.from_user.id):
             return
         road_view = await road.resume(message.from_user.id) if road and message.from_user else None
+        if road_view is not None and road_view.kind in {
+            "exploration",
+            "hunt_victory",
+            "hunt_defeat",
+        }:
+            # /menu com um resultado encerrado (Vitória, Derrota, evento) abre o menu, como
+            # o /start; o resultado continua pendente nos botões da própria tela.
+            road_view = None
+            screen = await resume_world_or_prologue(message.from_user.id)
+            if screen:
+                await present(message, screen, images)
+                return
         if road_view is not None:
             refuge_screen = await refuge_home(message.from_user.id)
             if refuge_screen is not None:

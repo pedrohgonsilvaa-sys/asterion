@@ -496,6 +496,13 @@ def _consumable_summary(item_id: str) -> str:
 consumable_summary = _consumable_summary
 
 
+def _short_consumable_name(name: str) -> str:
+    """Nome curto para o botão (2 por linha): "Preparado de Proteção X" vira "Prot. X"."""
+    if name.startswith("Preparado de Proteção "):
+        return "Prot. " + name.removeprefix("Preparado de Proteção ")
+    return name.removeprefix("Preparado de ")
+
+
 def _numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButton]]:
     return [[button] for button in buttons]
 
@@ -561,7 +568,13 @@ def _render_consumable_selection(view: CombatView) -> Screen:
     lines: list[str] = []
 
     if screen == "items":
-        lines = ["🧪 Consumíveis", f"Turno {player.opportunity} · <b>{escape(player.name)}</b>", ""]
+        lines = [
+            "🧪 <b>Consumíveis</b>",
+            "<i>Escolha o que usar neste turno.</i>",
+            f"❤️ HP <code>{number(player.hp)}/{number(player.stats.hp)}</code> · "
+            f"Turno {player.opportunity}",
+            "",
+        ]
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
         item_ids = _consumable_item_ids(view)
@@ -570,17 +583,18 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         for item_id in item_ids:
             item = definition(item_id)
             assert item is not None
+            emoji = consumable_emoji(item.name)
             lines.extend(
                 [
-                    f"{consumable_emoji(item.name)} {escape(item.name)} · "
-                    f"{quantities.get(item_id, 0)}",
+                    f"{emoji} <b>{escape(item.name)}</b> · "
+                    f"<code>×{quantities.get(item_id, 0)}</code>",
                     _consumable_summary(item_id),
                     "",
                 ]
             )
             item_buttons.append(
                 InlineKeyboardButton(
-                    text=item.name,
+                    text=f"{emoji} {_short_consumable_name(item.name)}",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id,
                         state.version,
@@ -589,11 +603,14 @@ def _render_consumable_selection(view: CombatView) -> Screen:
                     ).pack(),
                 )
             )
-        rows.extend(_numeric_rows(item_buttons))
+        # Dois botões por linha, cada um com o emoji do item.
+        rows.extend(
+            item_buttons[index : index + 2] for index in range(0, len(item_buttons), 2)
+        )
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="← Combate",
+                    text="↩️ Voltar ao Combate",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "b", parent="combat"
                     ).pack(),

@@ -118,3 +118,30 @@ async def test_start_opens_main_menu_not_the_pending_victory(telegram):  # noqa:
     sent = telegram.session.make_request.call_args.args[1]
     text = getattr(sent, "text", None) or getattr(sent, "caption", "")
     assert "Vitória" not in text
+
+
+@pytest.mark.asyncio
+async def test_menu_command_opens_menu_not_the_pending_victory(telegram):  # noqa: F811
+    from asterion.bot.world_handlers import world_router
+
+    victory = RoadView(
+        "hunt_victory",
+        uuid4(),
+        "Estrada das Cinzas",
+        activity_id=uuid4(),
+        creature="Cão Cinéreo",
+        reward_lines=("✨ <code>1 XP</code>",),
+    )
+    road = AsyncMock()
+    road.resume.return_value = victory
+    service = AsyncMock()
+    service.resume.return_value = None
+    prologue = AsyncMock()
+    prologue.resume.return_value = None
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(world_router(service, {}, road=road, prologue=prologue))
+    await dispatcher.feed_raw_update(telegram, message_update("/menu"))
+    for call in telegram.session.make_request.call_args_list:
+        sent = call.args[1]
+        text = getattr(sent, "text", None) or getattr(sent, "caption", "") or ""
+        assert "Vitória" not in text

@@ -628,12 +628,13 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
             consumable_quantities=view.consumable_quantities,
         )
     )
-    assert "🧪 Consumíveis" in menu.text
-    assert "❤️‍🩹 Poção de Cura · 2" in menu.text
+    assert "🧪 <b>Consumíveis</b>" in menu.text
+    assert "Escolha o que usar neste turno." in menu.text
+    assert "❤️‍🩹 <b>Poção de Cura</b> · <code>×2</code>" in menu.text
     assert "❤️ Cura · 22% HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [
-        "Poção de Cura",
-        "← Combate",
+        "❤️‍🩹 Poção de Cura",
+        "↩️ Voltar ao Combate",
     ]
     item_callback = CombatConsumableFlowCallback.unpack(
         menu.keyboard.inline_keyboard[0][0].callback_data

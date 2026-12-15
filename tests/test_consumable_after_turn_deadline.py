@@ -49,4 +49,4 @@ async def test_items_screen_renders_with_regional_protection_in_inventory(databa
         actor, view.activity_id, view.combat.version, screen="items"
     )
     buttons = [b.text for row in render_road(items).keyboard.inline_keyboard for b in row]
-    assert "Poção de Cura" in buttons
+    assert any(label.endswith("Poção de Cura") for label in buttons)
