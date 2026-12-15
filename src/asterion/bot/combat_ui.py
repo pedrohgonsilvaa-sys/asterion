@@ -489,7 +489,7 @@ def _consumable_summary(item_id: str) -> str:
         ConsumableFamily.ANTIDOTE: "☣️ Remove (1) Veneno ou Sangramento",
         ConsumableFamily.PROTECTION: "🔰 Barreira de 12% do HP Máximo (2T)",
         ConsumableFamily.DISPELLER: "💨 Remove (1) Efeito Positivo do inimigo",
-        ConsumableFamily.WARDING: "🛡️ Bloqueia o 1º Efeito Negativo (1C, 2T)",
+        ConsumableFamily.WARDING: "🛡️ Bloqueia o 1º Efeito Negativo (2T)",
     }.get(item.family, "")
 
 
@@ -556,7 +556,6 @@ def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
 
 def _render_consumable_selection(view: CombatView) -> Screen:
     state = view.combat
-    player = state.fighters["player"]
     screen = view.consumable_screen
     rows: list[list[InlineKeyboardButton]] = []
     lines: list[str] = []
@@ -571,14 +570,16 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             item_ids = item_ids[page * CONSUMABLES_PER_PAGE : (page + 1) * CONSUMABLES_PER_PAGE]
         lines = [
             "🧪 <b>Consumíveis</b>",
-            "<i>Escolha o preparado que vai usar agora. Cada um gasta a sua ação "
-            "e tem um limite de usos por luta.</i>",
+            "",
+            "<i>Escolha o consumível que vai usar agora. Cada um gasta a sua ação e tem "
+            "um limite de usos por luta.</i>",
+            "",
             f"📄 Página · {page + 1}/{pages}",
             "",
-            f"❤️ HP <code>{number(player.hp)}/{number(player.stats.hp)}</code> · "
-            f"Turno {player.opportunity}",
-            "",
         ]
+        budget = int(getattr(view, "consumable_budget_limit", 0) or 0)
+        if budget:
+            lines.extend([f"🏥 Usos · {state.consumable_uses}/{budget}", ""])
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
         quantities = dict(view.consumable_quantities)

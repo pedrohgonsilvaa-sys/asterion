@@ -241,6 +241,15 @@ _EVENT_TITLES = {
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
 }
+BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
+# Toda atualização do Códice aparece assim, em qualquer tela (decisão do autor 2026-12-15).
+CODEX_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
+
+
+def _is_codex_receipt(line: str) -> bool:
+    return line.startswith("📖 Códice")
+
+
 _RECEIPT_REWARD_START = ("✨", "🪙", "📦", "📖", "🌌", "🧭 Trilha", "🔥", "🗝️", "<b>", "<code>")
 _RECEIPT_XP_LINE = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_CROWNS_LINE = re.compile(r"🪙 Coroas · ([\d.]+)")
@@ -263,6 +272,9 @@ def render_generic_event(view: RoadView) -> Screen:
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
             emoji = material_emoji(item.group(1), "📦")
             reward_lines.append(f"{emoji} <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif _is_codex_receipt(line):
+            if CODEX_UPDATED_LINE not in reward_lines:
+                reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith(("<b>", "<code>")):
             reward_lines.append(line)
         else:
@@ -272,7 +284,11 @@ def render_generic_event(view: RoadView) -> Screen:
         view.exploration_category or "", "🧭 <b>Acontecimento</b>"
     )
     parts = [title, f"<i>{escape(' '.join(narration))}</i>" if narration else None]
-    parts.append(rewards(reward_lines) or None)
+    only_updates = bool(reward_lines) and all(
+        line in {CODEX_UPDATED_LINE, BESTIARY_UPDATED_LINE} for line in reward_lines
+    )
+    # Só "Atualizado" (Códice/Bestiário): as linhas aparecem soltas, sem o cabeçalho.
+    parts.append("\n".join(reward_lines) if only_updates else rewards(reward_lines) or None)
     keyboard = _discovery_keyboard(view)
     if view.attempt_id is not None:
         # Retornar confirma este resultado em particular (clique antigo não confirma outro).
@@ -514,7 +530,7 @@ def render_road(view: RoadView) -> Screen:
             elif view.result_id == "explore.tdo.bosque.braseiro":
                 text += "\n\n🔥 Braseiro dos Galhos Mortos · Descoberto"
             elif view.result_id == "explore.tdo.bosque.estrutura_enterrada":
-                text += "\n\n📖 Códice · Antigos Asterianos atualizado"
+                text += "\n\n📖 Códice Atualizado"
         buttons = []
         if _is_tdo_desbravar_result(view):
             # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
@@ -1099,7 +1115,9 @@ ESTRUTURA_DISCOVERY_TEXT = (
 CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
     "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
     "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
-    "galhos."
+    "galhos.\n"
+    "Uma trilha a oeste do Bosque foi registrada. Ela ainda não abre nenhum acesso novo: é "
+    "conhecimento do mundo, guardado para o futuro."
 )
 GALERIAS_DISCOVERY_TEXT = (
     "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
@@ -1153,10 +1171,11 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
 }
 # Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
 EXTRA_REWARD_LINES = {
-    "explore.tdo.bosque.estrutura_enterrada": (
-        "📖 <b>Códice</b> · <code>Antigos Asterianos atualizado</code>"
-    ),
+    "explore.tdo.bosque.estrutura_enterrada": CODEX_UPDATED_LINE,
+    "explore.tdo.bosque.caminho_ocidental": CODEX_UPDATED_LINE,
 }
+# Descobertas de puro conhecimento: sem a linha "Descoberta" (nada foi desbloqueado).
+_NO_DISCOVERY_LINE = frozenset({"explore.tdo.bosque.caminho_ocidental"})
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 
@@ -1173,7 +1192,8 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+    if view.result_id not in _NO_DISCOVERY_LINE:
+        reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
     if view.result_id in EXTRA_REWARD_LINES:
         reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
     text = blocks(
@@ -1435,7 +1455,7 @@ _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
-BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
+
 
 
 def _desbravar_combat_victory(view: RoadView) -> Screen:
@@ -1464,6 +1484,9 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
             reward_lines.append(("item", name))
         elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
             reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
+        elif _is_codex_receipt(line):
+            if CODEX_UPDATED_LINE not in reward_lines:
+                reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
         elif line.startswith("<code>📖 Bestiário Atualizado"):

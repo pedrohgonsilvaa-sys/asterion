@@ -5005,6 +5005,7 @@ class RoadService:
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     ):
                         components.append(("bestiary_habitat", chosen, 3, {}))
+                        receipt_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
 
         for kind, item_id, quantity, payload in components:
             s.add(

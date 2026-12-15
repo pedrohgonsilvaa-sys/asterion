@@ -189,3 +189,34 @@ def test_consumable_screen_paginates_ten_per_page_one_button_per_row():
     assert all(len(row) == 1 for row in rows[:10])  # um botão por linha
     assert rows[-1][0].text == "↩️ Retornar"
     assert sum(1 for row in rows if row[0].callback_data.startswith("cf:")) >= 11
+
+
+def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():
+    from asterion.bot.road_ui import CODEX_UPDATED_LINE, render_road
+
+    ocidental = RoadView(
+        "exploration",
+        uuid4(),
+        "Bosque Calcinado",
+        attempt_id=uuid4(),
+        result_id="explore.tdo.bosque.caminho_ocidental",
+        exploration_category="knowledge",
+        result_text="✨ XP · 5",
+    )
+    text = render_road(ocidental).text
+    assert "Uma trilha a oeste do Bosque foi registrada." in text
+    assert "✨ <code>5 XP</code>" in text and CODEX_UPDATED_LINE in text
+    assert "Descoberta" not in text
+
+    altos = RoadView(
+        "exploration",
+        uuid4(),
+        "Estrada das Cinzas",
+        attempt_id=uuid4(),
+        result_id="explore.altos.x",
+        exploration_category="knowledge",
+        result_text="Algo foi registrado.\n📖 Códice · Caderno de Resgate Rasgado",
+    )
+    text = render_road(altos).text
+    assert CODEX_UPDATED_LINE in text and "Caderno de Resgate" not in text
+    assert "Recompensas" not in text  # só "Atualizado": linha solta, sem cabeçalho
