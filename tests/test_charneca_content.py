@@ -1346,7 +1346,7 @@ async def test_descansar_after_hunt_defeat_restores_hp(database, monkeypatch, ha
 
 
 @pytest.mark.asyncio
-async def test_rastros_galhos_gives_minimum_xp_and_codex_line_only_the_first_time(database):
+async def test_rastros_galhos_is_unique_and_gives_minimum_xp_with_codex_line(database):
     from asterion.domain.road import BOSQUE_LOCATION
     from asterion.infrastructure.db.models import BestiaryEntry
 
@@ -1376,7 +1376,12 @@ async def test_rastros_galhos_gives_minimum_xp_and_codex_line_only_the_first_tim
             before = character.xp
             await service._settle_bosque_exploration(session, character, attempt, "texto")
             receipts.append((attempt.progress["receipt_text"], character.xp - before))
-    first, second = receipts
+    first, _second = receipts
     assert first[1] > 0 and "✨ XP · " in first[0]
-    assert "📖 Códice Atualizado" in first[0]
-    assert second[1] == 0 and "Códice Atualizado" not in second[0]
+    assert first[0].index("✨ XP") < first[0].index("📖 Códice Atualizado")
+    from asterion.domain.road import BOSQUE_EXPLORATION_PROFILE
+
+    rastros = next(
+        r for r in BOSQUE_EXPLORATION_PROFILE.results if r.result_id.endswith("rastros_galhos")
+    )
+    assert rastros.unique is True
