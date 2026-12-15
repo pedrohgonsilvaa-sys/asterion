@@ -60,7 +60,7 @@ async def test_clicking_attack_in_crypt_routes_through_the_live_dungeon_service(
     fight = replace(fight, ordinal=5, dungeon_name="Enfermaria Afundada")
     screen = render_dungeons(fight)
     attack = _button(screen, "⚔️ Atacar")
-    assert "Masmorra ·" not in screen.text and "📜 Histórico" in screen.text
+    assert "Masmorra ·" not in screen.text and "🛡️ Câmara" not in screen.text
     assert attack.callback_data.startswith("df:")
     assert len(attack.callback_data.encode("utf-8")) <= 64
     callback = DungeonCombatCallback.unpack(attack.callback_data)

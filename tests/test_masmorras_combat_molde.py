@@ -35,7 +35,8 @@ async def test_solo_combat_screen_follows_the_desbravar_mold(database):
     screen = render_dungeons(view)
 
     assert "Masmorra ·" not in screen.text
-    assert screen.text.startswith("<i>")
+    # Emoji do monstro principal no início da narração (decisão do autor 2026-12-15).
+    assert " <i>" in screen.text.split("\n")[0] and not screen.text.startswith("<i>")
     assert "🟥" * 10 in screen.text
     assert "<b>📜 Histórico</b> · 🌐 <code>Turno 1</code>" in screen.text
     assert "✨" not in screen.text and "👉" not in screen.text
