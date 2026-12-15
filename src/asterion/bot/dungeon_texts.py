@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from html import escape
 
+from asterion.bot.boss_phase_texts import PHASE_TEXTS
 from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
 
 # Emoji de criaturas que não aparecem na tabela do documento nem no Desbravar.
@@ -62,8 +63,33 @@ def defeat_brazier_text(family_id: str, count: int, *, solo: bool) -> str:
     return rotating(family["defeat_brazier"][mode_key(solo)], count)
 
 
+def phase_narration(view) -> str:
+    """Narração da última virada de fase do chefe (vazia se ele ainda não virou)."""
+    state = getattr(view, "combat", None)
+    if state is None:
+        return ""
+    column = 0 if is_solo(view) else 1
+    triggered = set(getattr(state, "phase_triggered_ids", ()))
+    for trigger in reversed(tuple(getattr(state, "phase_triggers", ()))):
+        if trigger.trigger_id in triggered and trigger.trigger_id in PHASE_TEXTS:
+            return PHASE_TEXTS[trigger.trigger_id][column]
+    # O Sem-Nome vira pela vida, sem gatilho de fase.
+    for fighter in getattr(state, "fighters", {}).values():
+        if getattr(fighter, "name", "") != "O Sem-Nome" or fighter.hp <= 0:
+            continue
+        ratio = fighter.hp / fighter.stats.hp if fighter.stats.hp else 1
+        if ratio <= 0.35:
+            return PHASE_TEXTS["sem_nome.35"][column]
+        if ratio <= 0.70:
+            return PHASE_TEXTS["sem_nome.70"][column]
+    return ""
+
+
 def combat_narration(view) -> str:
     """Narração do encontro, em HTML itálico; igual no combate e em "Escolha o Alvo"."""
+    phase = phase_narration(view)
+    if phase:
+        return phase
     opening = combat_opening(
         getattr(view, "family_id", ""), int(getattr(view, "ordinal", 0)), solo=is_solo(view)
     )
