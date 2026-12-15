@@ -392,7 +392,7 @@ async def test_common_encounter_budget_rejection_does_not_consume_stock(database
             view.combat.ruleset,
             view.combat.version,
         )
-        combat.consumable_uses = 1
+        combat.consumable_uses = 3
         combat.fighters["player"].cooldowns["consumable"] = 0
         encounter.snapshot = encode(combat)
         await session.commit()
@@ -404,7 +404,7 @@ async def test_common_encounter_budget_rejection_does_not_consume_stock(database
         consumable_id="consumable.protection.vde.ii",
     )
     assert rejected is not None and rejected.combat.version == view.combat.version
-    assert rejected.combat.consumable_uses == 1
+    assert rejected.combat.consumable_uses == 3
     assert await _stack_quantity(database, actor, "consumable.protection.vde.ii") == 1
 
 

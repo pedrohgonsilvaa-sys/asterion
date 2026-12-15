@@ -14,7 +14,7 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.domain.creation import STARTING_CHARACTER_TITLE
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import material_emoji, pluralize_item
 
 BACK_LABEL = "↩️ Retornar"
 HOME_LABEL = "🏠 Menu Principal"
@@ -82,7 +82,8 @@ def reward_html(line: str) -> str:
     item = _LEGACY_ITEM.match(line)
     if item:
         name, quantity = item.groups()
-        return f"{material_emoji(name, '📦')} {mono(f'{quantity} {name}')}"
+        shown = pluralize_item(name, int(quantity)) if quantity.isdigit() else name
+        return f"{material_emoji(name, '📦')} {mono(f'{quantity} {shown}')}"
     return escape(line)
 
 

@@ -63,7 +63,7 @@ def test_rewards_block_has_blank_line_and_no_plus_or_multiplier():
     assert block == "🎁 <b>Recompensas:</b>\n\n✨ <code>320 XP</code>\n🪙 <code>3 Coroas</code>"
     assert reward_html("✨ XP · 1.234") == "✨ <code>1.234 XP</code>"
     assert reward_html("🪙 Coroas · 80") == "🪙 <code>80 Coroas</code>"
-    assert reward_html("📦 Ferro de Fuligem · 3") == "🧲 <code>3 Ferro de Fuligem</code>"
+    assert reward_html("📦 Ferro de Fuligem · 3") == "🧲 <code>3 Ferros de Fuligem</code>"
     for line in VICTORY_REWARD_LINES:
         assert "+" not in line and "x3" not in line.lower()
 

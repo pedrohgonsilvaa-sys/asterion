@@ -7653,6 +7653,36 @@ def pass_turn(state: Combat, actor_key: str) -> Combat:
         return updated
 
 
+FLEE_ACTION = "flee"
+
+
+def flee(state: Combat, actor_key: str | None = None) -> Combat:
+    """Fugir (GDD §18.3, spec Penalidade de Morte v0.2.0 §6): o turno acaba sem ataque, os
+    inimigos agem normalmente e, se o jogador ainda estiver de pé, o resultado é ``fled``.
+
+    Não falha por sorteio. Se a ação do inimigo zerar o HP, o resultado continua sendo a
+    derrota. Só vale em combate solo; Grupo e PvP têm regra própria.
+    """
+    actor_key = actor_key or active_player_key(state)
+    if state.result or state.party_mode or actor_key is None:
+        return state
+    if active_player_key(state) != actor_key:
+        return state
+    if turn_expired(state):
+        return pass_turn(state, actor_key)
+    with localcontext() as ctx:
+        ctx.prec = PRECISION
+        updated = deepcopy(state)
+        _perform(updated, actor_key, "hold")
+        if not updated.result:
+            _end_turn(updated)
+            _advance_to_player(updated)
+        if not updated.result:
+            _finish_combat(updated, "fled")
+        updated.version += 1
+        return updated
+
+
 def withdraw_fighter(state: Combat, fighter_key: str) -> Combat:
     """Remove an AFK fighter as defeated; the team fights on (Batalha de Guildas).
 

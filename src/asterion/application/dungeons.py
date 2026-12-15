@@ -955,6 +955,7 @@ class DungeonView:
     selected_target_id: str | None = None
     selection_parent: str = "items"
     consumable_notice: str | None = None
+    consumable_page: int = 0
     ready_consumable_option: CombatConsumableOption | None = None
     trial_stage_caption: str | None = None
     reward_lines: tuple[str, ...] = ()

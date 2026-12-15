@@ -171,8 +171,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🧪 Consumíveis em Combate",
              "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e cada luta "
-             "tem um limite de usos por jogador: Comum 1, Incomum 1, Elite 2 e Chefe 3 por "
-             "encontro; 2 em Evento Mundial; 3 por Provação do Juramento; e nenhum em PvP. "
+             "tem um limite de usos por jogador: 3 por luta (criaturas, Evento Mundial e "
+             "Provação do Juramento) e nenhum em PvP. "
              "Na Masmorra o limite é por run (ver a página Masmorras). O botão Consumíveis "
              "fica indisponível quando você não tem nenhum utilizável ou já esgotou o "
              "limite."),
@@ -262,7 +262,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🔒 Travas",
              "A sua Configuração de Combate fica travada durante a run inteira, inclusive "
              "entre encontros. Consumíveis têm um limite de usos por jogador e por run, que "
-             "não zera após derrota, Retry nem Braseiro: 6 usos na dificuldade Estável. Ter "
+             "não zera após derrota, Retry nem Braseiro: 3 usos em qualquer dificuldade. Ter "
              "mais unidades no Inventário não dá mais usos."),
             ("⏳ Tempo",
              "Uma run inativa por 4 horas ou aberta por 24 horas expira. Sair da tela, "

@@ -27,6 +27,7 @@ from asterion.bot.road_combat_text import (
     road_narrations_for_name,
 )
 from asterion.domain.combat import (
+    FLEE_ACTION,
     Combat,
     CombatConsumableOption,
     CombatEvent,
@@ -454,6 +455,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
         return {"c": "combat", "i": "items", "t": "targets"}.get(self.parent)
 
 
+CONSUMABLES_PER_PAGE = 10
 HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
@@ -482,12 +484,12 @@ def _consumable_summary(item_id: str) -> str:
     if item is None:
         return ""
     return {
-        ConsumableFamily.HEALING: "❤️ Cura · 22% HP Máximo",
-        ConsumableFamily.PURIFICATION: "✨ Purificação · 1 Efeito Negativo",
-        ConsumableFamily.ANTIDOTE: "☣️ Antídoto · 1 DoT",
-        ConsumableFamily.PROTECTION: "🔰 Barreira · 12% HP Máximo · 2T",
-        ConsumableFamily.DISPELLER: "✨ Dissipação · 1 Efeito Positivo",
-        ConsumableFamily.WARDING: "🛡️ Resguardo · 2T · 1 Carga",
+        ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
+        ConsumableFamily.PURIFICATION: "✨ Remove (1) Efeito Negativo",
+        ConsumableFamily.ANTIDOTE: "☣️ Remove (1) Veneno ou Sangramento",
+        ConsumableFamily.PROTECTION: "🔰 Barreira de 12% do HP Máximo (2T)",
+        ConsumableFamily.DISPELLER: "💨 Remove (1) Efeito Positivo do inimigo",
+        ConsumableFamily.WARDING: "🛡️ Bloqueia o 1º Efeito Negativo (2T)",
     }.get(item.family, "")
 
 
@@ -554,45 +556,84 @@ def _effect_display_name(state: Combat, target_id: str, selection: str) -> str:
 
 def _render_consumable_selection(view: CombatView) -> Screen:
     state = view.combat
-    player = state.fighters["player"]
     screen = view.consumable_screen
     rows: list[list[InlineKeyboardButton]] = []
     lines: list[str] = []
 
     if screen == "items":
-        lines = ["🧪 Consumíveis", f"Turno {player.opportunity} · <b>{escape(player.name)}</b>", ""]
+        item_ids = _consumable_item_ids(view)
+        # 10 itens por página; sem o campo de página (outros contextos), mostra todos.
+        paged = hasattr(view, "consumable_page")
+        pages = max(1, -(-len(item_ids) // CONSUMABLES_PER_PAGE)) if paged else 1
+        page = min(max(int(getattr(view, "consumable_page", 0) or 0), 0), pages - 1)
+        if paged:
+            item_ids = item_ids[page * CONSUMABLES_PER_PAGE : (page + 1) * CONSUMABLES_PER_PAGE]
+        lines = [
+            "🧪 <b>Consumíveis</b>",
+            "",
+            "<i>Escolha o consumível que vai usar agora. Cada um gasta a sua ação e tem "
+            "um limite de usos por luta.</i>",
+            "",
+            f"📄 Página · {page + 1}/{pages}",
+            "",
+        ]
+        budget = int(getattr(view, "consumable_budget_limit", 0) or 0)
+        if budget:
+            lines.extend([f"🏥 Usos · {state.consumable_uses}/{budget}", ""])
         if view.consumable_notice:
             lines.extend([escape(view.consumable_notice), ""])
-        item_ids = _consumable_item_ids(view)
         quantities = dict(view.consumable_quantities)
-        item_buttons = []
         for item_id in item_ids:
             item = definition(item_id)
             assert item is not None
+            emoji = consumable_emoji(item.name)
             lines.extend(
                 [
-                    f"{consumable_emoji(item.name)} {escape(item.name)} · "
-                    f"{quantities.get(item_id, 0)}",
+                    f"{emoji} <b>{escape(item.name)}</b> · "
+                    f"<code>×{quantities.get(item_id, 0)}</code>",
                     _consumable_summary(item_id),
                     "",
                 ]
             )
-            item_buttons.append(
-                InlineKeyboardButton(
-                    text=item.name,
-                    callback_data=CombatConsumableFlowCallback.for_step(
-                        view.activity_id,
-                        state.version,
-                        "i",
-                        item_id=item_id,
-                    ).pack(),
-                )
+            # Um botão por linha, com o nome completo e o emoji do item.
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=f"{emoji} {item.name}",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id,
+                            state.version,
+                            "i",
+                            item_id=item_id,
+                        ).pack(),
+                    )
+                ]
             )
-        rows.extend(_numeric_rows(item_buttons))
+        if pages > 1:
+            nav = []
+            if page > 0:
+                nav.append(
+                    InlineKeyboardButton(
+                        text="⬅️ Anterior",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id, state.version, "o", effect_id=str(page - 1)
+                        ).pack(),
+                    )
+                )
+            if page < pages - 1:
+                nav.append(
+                    InlineKeyboardButton(
+                        text="Próxima ➡️",
+                        callback_data=CombatConsumableFlowCallback.for_step(
+                            view.activity_id, state.version, "o", effect_id=str(page + 1)
+                        ).pack(),
+                    )
+                )
+            rows.append(nav)
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="← Combate",
+                    text="↩️ Retornar",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "b", parent="combat"
                     ).pack(),
@@ -1677,13 +1718,20 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
 
 
 def _dungeon_card(
-    state: Combat, key: str, viewer_key: str, *, icon: str, color: str, with_effects: bool
+    state: Combat,
+    key: str,
+    viewer_key: str,
+    *,
+    icon: str,
+    color: str,
+    with_effects: bool,
+    name: str | None = None,
 ) -> list[str]:
     from asterion.bot import combat_duel_hud as duel
 
     fighter = state.fighters[key]
     lines = [
-        f"{icon} <b>{escape(fighter.name)}</b>",
+        f"{icon} <b>{escape(name or fighter.name)}</b>",
         f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
         hp_bar(fighter.hp, fighter.stats.hp, color=color),
     ]
@@ -1705,8 +1753,40 @@ def _dungeon_living_enemy_keys(state: Combat) -> list[str]:
             and not state.fighters[key].encounter_hidden
             and state.fighters[key].hp > 0
         ),
-        key=lambda key: (state.fighters[key].id, key),
+        # O inimigo mais forte (maior HP máximo) vem primeiro; os demais por id.
+        key=lambda key: (-state.fighters[key].stats.hp, state.fighters[key].id, key),
     )
+
+
+def dungeon_enemy_names(state: Combat) -> dict[str, str]:
+    """Nome de exibição de cada inimigo; nomes repetidos ganham ``(1)``, ``(2)``..."""
+    keys = [key for key in state.fighters if _fighter_side(state, key) == "enemy"]
+    keys.sort(key=lambda key: (state.fighters[key].id, key))
+    totals: dict[str, int] = {}
+    for key in keys:
+        name = state.fighters[key].name
+        totals[name] = totals.get(name, 0) + 1
+    seen: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for key in keys:
+        name = state.fighters[key].name
+        if totals[name] > 1:
+            seen[name] = seen.get(name, 0) + 1
+            names[key] = f"{name} ({seen[name]})"
+        else:
+            names[key] = name
+    return names
+
+
+def dungeon_narration_with_emoji(narration: str, state: Combat, family_id: str | None) -> str:
+    """Emoji do monstro principal no início da narração (Masmorra)."""
+    if not narration:
+        return narration
+    keys = _dungeon_living_enemy_keys(state)
+    if not keys:
+        return narration
+    fighter = state.fighters[keys[0]]
+    return f"{dungeon_enemy_icon(fighter, family_id)} {narration}"
 
 
 def dungeon_enemy_cards(
@@ -1719,6 +1799,7 @@ def dungeon_enemy_cards(
 ) -> list[str]:
     """Cartões 🟥 dos inimigos vivos, separados por linha em branco (combate e alvos)."""
     prepared_source = _fighter_for_event(state, state.prepared_source)
+    display_names = dungeon_enemy_names(state)
     lines: list[str] = []
     for key in _dungeon_living_enemy_keys(state) if keys is None else keys:
         fighter = state.fighters[key]
@@ -1732,6 +1813,7 @@ def dungeon_enemy_cards(
                 ),
                 color="🟥",
                 with_effects=with_effects,
+                name=display_names.get(key),
             )
         )
         lines.append("")
@@ -1752,7 +1834,9 @@ def _dungeon_hud_lines(
     from asterion.bot.dungeon_texts import combat_narration
 
     resolved = duel.has_resolved_action(state)
-    narration = combat_narration(view)
+    narration = dungeon_narration_with_emoji(
+        combat_narration(view), state, getattr(view, "family_id", None)
+    )
     lines: list[str] = [narration, ""] if narration else []
     if getattr(view, "member_status", None) == "defeated":
         lines.extend(
@@ -1801,14 +1885,16 @@ def _dungeon_hud_lines(
         )
         lines.append("")
     recent = duel.history_lines(state, player_key)
-    lines.extend(
-        [
-            f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
-            "",
-            "\n".join(recent) if recent else escape(state.opening_log or ""),
-            "",
-        ]
-    )
+    # Sem Histórico vazio: o nome da sala (opening_log) era do código antigo e não aparece.
+    if recent:
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                "",
+                "\n".join(recent),
+                "",
+            ]
+        )
     return lines
 
 
@@ -2328,6 +2414,27 @@ def _render_combat(view: CombatView) -> Screen:
                     text="🧪 Consumível",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "o"
+                    ).pack(),
+                )
+            ]
+        )
+    if (
+        view.context == "road"
+        and not state.party_mode
+        and not state.result
+        and buttons
+        and view.consumable_screen is None
+    ):
+        # Fugir (spec Penalidade de Morte §6): só em combate solo do Desbravar/Caçada,
+        # quando o jogador pode agir. Os grupos e o PvP têm regra própria.
+        keyboard_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🏃 Fugir",
+                    callback_data=CombatCallback(
+                        activity=view.activity_id.hex,
+                        version=state.version,
+                        action=FLEE_ACTION,
                     ).pack(),
                 )
             ]

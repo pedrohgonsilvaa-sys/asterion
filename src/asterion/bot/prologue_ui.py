@@ -543,7 +543,7 @@ def render_prologue_outcome(view) -> Screen:
 
 BRAZIER_NARRATIONS = (
     "Um braseiro de ferro, quase apagado, guarda brasas vivas à beira da estrada. A cinza ao "
-    "redor ainda está morna, como se alguém tivesse acabado de sair. Junto dele, o mundo parece "
+    "redor ainda está morna, como se alguém tivesse acabado de sair.\n\nJunto dele, o mundo parece "
     "menos hostil por um instante.",
 )
 

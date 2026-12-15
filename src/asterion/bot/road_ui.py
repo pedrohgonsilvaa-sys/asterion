@@ -59,7 +59,7 @@ from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.tdo_hub_ui import BACK_TO_REFUGE, refuge_hub_rows, render_camara
 from asterion.bot.ui_format import blocks
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import material_emoji, pluralize_item
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 
 
@@ -241,6 +241,15 @@ _EVENT_TITLES = {
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
 }
+BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
+# Toda atualização do Códice aparece assim, em qualquer tela (decisão do autor 2026-12-15).
+CODEX_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
+
+
+def _is_codex_receipt(line: str) -> bool:
+    return line.startswith("📖 Códice")
+
+
 _RECEIPT_REWARD_START = ("✨", "🪙", "📦", "📖", "🌌", "🧭 Trilha", "🔥", "🗝️", "<b>", "<code>")
 _RECEIPT_XP_LINE = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_CROWNS_LINE = re.compile(r"🪙 Coroas · ([\d.]+)")
@@ -263,6 +272,9 @@ def render_generic_event(view: RoadView) -> Screen:
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
             emoji = material_emoji(item.group(1), "📦")
             reward_lines.append(f"{emoji} <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif _is_codex_receipt(line):
+            if CODEX_UPDATED_LINE not in reward_lines:
+                reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith(("<b>", "<code>")):
             reward_lines.append(line)
         else:
@@ -272,7 +284,11 @@ def render_generic_event(view: RoadView) -> Screen:
         view.exploration_category or "", "🧭 <b>Acontecimento</b>"
     )
     parts = [title, f"<i>{escape(' '.join(narration))}</i>" if narration else None]
-    parts.append(rewards(reward_lines) or None)
+    only_updates = bool(reward_lines) and all(
+        line in {CODEX_UPDATED_LINE, BESTIARY_UPDATED_LINE} for line in reward_lines
+    )
+    # Só "Atualizado" (Códice/Bestiário): as linhas aparecem soltas, sem o cabeçalho.
+    parts.append("\n".join(reward_lines) if only_updates else rewards(reward_lines) or None)
     keyboard = _discovery_keyboard(view)
     if view.attempt_id is not None:
         # Retornar confirma este resultado em particular (clique antigo não confirma outro).
@@ -362,6 +378,7 @@ def render_road(view: RoadView) -> Screen:
                 combat_actor_key=view.combat_actor_key,
                 consumable_options=view.consumable_options,
                 consumable_screen=view.consumable_screen,
+                consumable_page=view.consumable_page,
                 selected_consumable_id=view.selected_consumable_id,
                 selected_target_id=view.selected_target_id,
                 selection_parent=view.selection_parent,
@@ -399,6 +416,8 @@ def render_road(view: RoadView) -> Screen:
                 screen.media_seed,
             )
         return screen
+    if view.kind == "hunt_fled":
+        return render_tdo_hunt_fled(view)
     if view.kind in {"hunt_victory", "hunt_defeat"} and _is_tdo_hunt(view):
         return render_tdo_hunt_result(view)
     if view.kind == "hunt_defeat":
@@ -511,7 +530,7 @@ def render_road(view: RoadView) -> Screen:
             elif view.result_id == "explore.tdo.bosque.braseiro":
                 text += "\n\n🔥 Braseiro dos Galhos Mortos · Descoberto"
             elif view.result_id == "explore.tdo.bosque.estrutura_enterrada":
-                text += "\n\n📖 Códice · Antigos Asterianos atualizado"
+                text += "\n\n📖 Códice Atualizado"
         buttons = []
         if _is_tdo_desbravar_result(view):
             # Decisão do autor 2026-11-29 (Entregas 2 e 2c): todo resultado do Desbravar
@@ -990,19 +1009,65 @@ def _victory_narration(view: RoadView) -> str:
     options = (
         f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
         "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
-        "a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas "
+        "a fuligem sobre o que restou do embate.\n\nVocê recupera o fôlego, confere as marcas "
         "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
         "caminho está livre.",
         f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
         "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
-        "já não parece tão hostil. Você limpa a lâmina, observa os vestígios da luta e guarda "
+        "já não parece tão hostil.\n\nVocê limpa a lâmina, observa os vestígios da luta e guarda "
         "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
         f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
         f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
-        "fraco das brasas ao longe. A vitória é pequena diante da vastidão da região, mas "
+        "fraco das brasas ao longe.\n\nA vitória é pequena diante da vastidão da região, mas "
         "basta para que cada passo seguinte seja dado com mais firmeza.",
     )
     return _result_variant(view, options)
+
+
+def _flee_narration(view: RoadView) -> str:
+    creature = escape(view.creature) if view.creature else "a criatura"
+    place = escape(view.location)
+    options = (
+        f"Você vê a brecha e vira as costas para {creature}, que ainda tem fôlego para um "
+        "último golpe. O ferro rasga o ar atrás de você enquanto a trilha engole seus passos."
+        f"\n\nQuando o rumor da perseguição se perde entre as cinzas de {place}, você para, "
+        "apoia as mãos nos joelhos e conta o que ainda lhe pertence: a vida, e mais nada.",
+        f"Recuar não é covardia quando o chão de {place} já escolheu o vencedor. "
+        f"Você solta a guarda, aceita o último golpe de {creature} e corre.\n\n"
+        "O fôlego queima, a armadura pesa, mas os passos seguem. A luta fica para trás, "
+        "inacabada, com o gosto amargo de quem ainda tem contas a acertar.",
+        f"{creature} avança uma última vez, e você já não está mais lá. A fuligem de {place} "
+        "se levanta atrás de seus passos e cobre a retirada.\n\n"
+        "Não há glória em fugir, só a chance de tentar de novo. O Ocaso, por ora, "
+        "deixa você ir.",
+    )
+    return _result_variant(view, options)
+
+
+def render_tdo_hunt_fled(view: RoadView) -> Screen:
+    """Fuga do combate solo do Desbravar: sem recompensa, sem perda de XP, sem Braseiro."""
+    from asterion.bot.ui_format import blocks, button, keyboard
+
+    text = blocks(
+        "🏃 <b>Fuga</b>",
+        f"<i>{_flee_narration(view)}</i>",
+        "📜 <b>Consequência</b>\n"
+        "• Sem recompensas deste combate\n"
+        "• Nenhum XP perdido\n"
+        "• Vigor e consumíveis gastos não voltam",
+        _hp_line(view),
+    )
+    image = location_key(view.location) if view.location else "road_defeat"
+    return Screen(
+        text,
+        image,
+        keyboard(
+            [button("⚔️ Desbravar", "tdo:explore")],
+            [button("↩️ Retornar", DESBRAVAR_BACK)],
+            [button("🏠 Menu Principal", "menu:back")],
+        ),
+        parse_mode="HTML",
+    )
 
 
 def _defeat_narration(view: RoadView) -> str:
@@ -1014,7 +1079,7 @@ def _defeat_narration(view: RoadView) -> str:
     )
     return (
         "O último golpe chega antes que a guarda se refaça, e o chão sobe ao encontro do seu "
-        "rosto. A luta se apaga num gosto de cinza e ferro. Quando os olhos voltam a abrir, é o "
+        "rosto. A luta se apaga num gosto de cinza e ferro.\n\nQuando os olhos voltam a abrir, é o "
         f"calor {brazier} que devolve o ar aos pulmões; o corpo está inteiro, mas a queda "
         "ainda pesa em cada respiração."
     )
@@ -1050,7 +1115,9 @@ ESTRUTURA_DISCOVERY_TEXT = (
 CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
     "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
     "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
-    "galhos."
+    "galhos.\n"
+    "Uma trilha a oeste do Bosque foi registrada. Ela ainda não abre nenhum acesso novo: é "
+    "conhecimento do mundo, guardado para o futuro."
 )
 GALERIAS_DISCOVERY_TEXT = (
     "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "
@@ -1104,10 +1171,11 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
 }
 # Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
 EXTRA_REWARD_LINES = {
-    "explore.tdo.bosque.estrutura_enterrada": (
-        "📖 <b>Códice</b> · <code>Antigos Asterianos atualizado</code>"
-    ),
+    "explore.tdo.bosque.estrutura_enterrada": CODEX_UPDATED_LINE,
+    "explore.tdo.bosque.caminho_ocidental": CODEX_UPDATED_LINE,
 }
+# Descobertas de puro conhecimento: sem a linha "Descoberta" (nada foi desbloqueado).
+_NO_DISCOVERY_LINE = frozenset({"explore.tdo.bosque.caminho_ocidental"})
 _XP_IN_RECEIPT = re.compile(r"✨ XP · ([\d.]+)")
 
 
@@ -1124,7 +1192,8 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     reward_lines = []
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+    if view.result_id not in _NO_DISCOVERY_LINE:
+        reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
     if view.result_id in EXTRA_REWARD_LINES:
         reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
     text = blocks(
@@ -1386,7 +1455,7 @@ _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
-BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
+
 
 
 def _desbravar_combat_victory(view: RoadView) -> Screen:
@@ -1397,7 +1466,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
 
     receipt = view.result_text or ""
     creature = _RECEIPT_CREATURE.search(receipt)
-    reward_lines = []
+    reward_lines: list = []
+    stacked: dict[str, int] = {}
     for raw in receipt.splitlines():
         line = raw.strip()
         if (xp := _RECEIPT_XP.fullmatch(line)) is not None:
@@ -1405,15 +1475,29 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif (coroas := _RECEIPT_COROAS.fullmatch(line)) is not None:
             reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
-            reward_lines.append(
-                f"{material_emoji(item.group(1), '📦')} <code>{item.group(2)} {escape(item.group(1))}</code>"
-            )
+            # Itens iguais ficam empilhados numa linha só ("2 Ferro de Fuligem").
+            name, quantity = item.group(1), int(item.group(2))
+            if name in stacked:
+                stacked[name] += quantity
+                continue
+            stacked[name] = quantity
+            reward_lines.append(("item", name))
         elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
             reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
+        elif _is_codex_receipt(line):
+            if CODEX_UPDATED_LINE not in reward_lines:
+                reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
         elif line.startswith("<code>📖 Bestiário Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
+    reward_lines = [
+        f"{material_emoji(line[1], '📦')} "
+        f"<code>{stacked[line[1]]} {escape(pluralize_item(line[1], stacked[line[1]]))}</code>"
+        if isinstance(line, tuple)
+        else line
+        for line in reward_lines
+    ]
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",

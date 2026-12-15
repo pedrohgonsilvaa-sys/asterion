@@ -272,3 +272,39 @@ _CONSUMABLE_EMOJI_BY_FAMILY = {
     "dispeller": "🫗",
     "warding": "🪻",
 }
+
+
+_PLURAL_STOP = frozenset({"de", "do", "da", "dos", "das", "e", "em", "a", "o", "no", "na"})
+
+
+def _plural_word(word: str) -> str:
+    lower = word.lower()
+    if lower.endswith("ão"):
+        return word[:-2] + "ões"
+    if lower.endswith("al"):
+        return word[:-2] + "ais"
+    if lower.endswith("m"):
+        return word[:-1] + "ns"
+    if lower.endswith(("r", "z")):
+        return word + "es"
+    if lower.endswith("s"):
+        return word
+    return word + "s"
+
+
+def pluralize_item(name: str, quantity: int) -> str:
+    """Nome do item no plural quando a quantidade passa de 1 ("2 Ferros de Fuligem").
+
+    Flexiona o substantivo e os adjetivos que vêm antes da primeira preposição; o resto
+    (``de Fuligem``, ``I``) fica como está.
+    """
+    if quantity <= 1:
+        return name
+    words = name.split(" ")
+    out = []
+    for index, word in enumerate(words):
+        if word.lower() in _PLURAL_STOP:
+            out.extend(words[index:])
+            break
+        out.append(_plural_word(word))
+    return " ".join(out)
