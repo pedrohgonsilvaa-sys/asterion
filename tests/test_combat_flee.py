@@ -1,0 +1,120 @@
+"""v1.x: Fugir do combate solo do Desbravar, parágrafos de Vitória/Derrota e /start."""
+
+from dataclasses import replace
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+from aiogram import Dispatcher
+
+from asterion.application.road import RoadView
+from asterion.bot.combat_ui import CombatCallback
+from asterion.bot.creation_handlers import creation_router
+from asterion.bot.road_ui import render_road
+from asterion.domain.combat import FLEE_ACTION, flee
+from asterion.domain.road import creature_for
+from tests.helpers.pvpve import start_manual_hunt_after_no_match
+from tests.test_bosque_integration import _seed_bosque
+from tests.test_creation_ui import message_update, telegram  # noqa: F401
+
+
+def _buttons(screen):
+    return [b for row in screen.keyboard.inline_keyboard for b in row]
+
+
+@pytest.mark.asyncio
+async def test_flee_button_is_shown_and_flee_ends_the_fight_without_reward(
+    database, monkeypatch
+):
+    import asterion.application.road as road_module
+
+    actor = 998601
+    _, service, _ = await _seed_bosque(database, actor, level=5)
+    monkeypatch.setattr(
+        road_module, "select_creature", lambda *_a, **_k: creature_for("carnical_fuligem")
+    )
+    combat = await start_manual_hunt_after_no_match(service, actor, monkeypatch)
+
+    # O botão 🏃 Fugir aparece na tela de combate.
+    labels = [b.text for b in _buttons(render_road(combat))]
+    assert "🏃 Fugir" in labels
+    flee_button = next(b for b in _buttons(render_road(combat)) if b.text == "🏃 Fugir")
+    assert CombatCallback.unpack(flee_button.callback_data).action == FLEE_ACTION
+
+    before = combat.combat.fighters["player"].hp
+    view = await service.action(actor, combat.activity_id, combat.combat.version, FLEE_ACTION)
+    if view.kind == "hunt_defeat":
+        pytest.skip("o inimigo derrubou o personagem na ação dele: é derrota, não fuga")
+    assert view.kind == "hunt_fled"
+    assert view.hp <= before  # o inimigo age antes de o jogador sair
+    screen = render_road(view)
+    assert screen.text.startswith("🏃 <b>Fuga</b>")
+    assert "Sem recompensas" in screen.text
+    assert [b.callback_data for b in _buttons(screen)] == [
+        "tdo:explore",
+        "tdo:explore:back",
+        "menu:back",
+    ]
+    # Nada fica pendente: nem Vitória nem Derrota para confirmar.
+    current = await service.resume(actor)
+    assert current is None or current.kind not in {"hunt_victory", "hunt_defeat", "combat"}
+    # Clique repetido no botão antigo não vira recompensa nem outra fuga.
+    again = await service.action(actor, combat.activity_id, combat.combat.version, FLEE_ACTION)
+    assert again is None or again.kind != "hunt_victory"
+
+
+@pytest.mark.asyncio
+async def test_flee_domain_is_noop_after_the_fight_ended(database, monkeypatch):
+    import asterion.application.road as road_module
+
+    actor = 998602
+    _, service, _ = await _seed_bosque(database, actor, level=5)
+    monkeypatch.setattr(
+        road_module, "select_creature", lambda *_a, **_k: creature_for("carnical_fuligem")
+    )
+    combat = await start_manual_hunt_after_no_match(service, actor, monkeypatch)
+    state = combat.combat
+    fled = flee(state)
+    if fled.result == "fled":
+        assert flee(fled) is fled
+    assert state.result is None  # não altera o estado original
+
+
+def test_victory_and_defeat_narrations_are_split_in_paragraphs():
+    from asterion.bot.road_ui import _defeat_narration, _victory_narration
+
+    for seed in range(3):
+        view = RoadView(
+            "hunt_victory",
+            uuid4(),
+            "Estrada das Cinzas",
+            activity_id=__import__("uuid").UUID(int=seed),
+            creature="Cão Cinéreo",
+        )
+        assert "\n\n" in _victory_narration(view)
+    assert "\n\n" in _defeat_narration(replace(view, kind="hunt_defeat"))
+
+
+@pytest.mark.asyncio
+async def test_start_opens_main_menu_not_the_pending_victory(telegram):  # noqa: F811
+    victory = RoadView(
+        "hunt_victory",
+        uuid4(),
+        "Estrada das Cinzas",
+        activity_id=uuid4(),
+        creature="Cão Cinéreo",
+        reward_lines=("✨ <code>1 XP</code>",),
+    )
+    service = AsyncMock()
+    service.has_character.return_value = True
+    service.start.return_value = MagicMock(step="menu", screen_message_id=None)
+    road = AsyncMock()
+    road.resume.return_value = victory
+    world = AsyncMock()
+    world.resume.return_value = None
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(creation_router(service, {}, world=world, road=road))
+    await dispatcher.feed_raw_update(telegram, message_update("/start"))
+    sent = telegram.session.make_request.call_args.args[1]
+    text = getattr(sent, "text", None) or getattr(sent, "caption", "")
+    assert "Vitória" not in text

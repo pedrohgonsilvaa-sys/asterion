@@ -27,6 +27,7 @@ from asterion.bot.road_combat_text import (
     road_narrations_for_name,
 )
 from asterion.domain.combat import (
+    FLEE_ACTION,
     Combat,
     CombatConsumableOption,
     CombatEvent,
@@ -2328,6 +2329,27 @@ def _render_combat(view: CombatView) -> Screen:
                     text="🧪 Consumível",
                     callback_data=CombatConsumableFlowCallback.for_step(
                         view.activity_id, state.version, "o"
+                    ).pack(),
+                )
+            ]
+        )
+    if (
+        view.context == "road"
+        and not state.party_mode
+        and not state.result
+        and buttons
+        and view.consumable_screen is None
+    ):
+        # Fugir (spec Penalidade de Morte §6): só em combate solo do Desbravar/Caçada,
+        # quando o jogador pode agir. Os grupos e o PvP têm regra própria.
+        keyboard_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🏃 Fugir",
+                    callback_data=CombatCallback(
+                        activity=view.activity_id.hex,
+                        version=state.version,
+                        action=FLEE_ACTION,
                     ).pack(),
                 )
             ]

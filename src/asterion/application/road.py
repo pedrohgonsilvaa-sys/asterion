@@ -45,10 +45,12 @@ from asterion.application.vigor import reconcile_character_vigor, spend_action_v
 from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
+    FLEE_ACTION,
     CombatConsumableOption,
     act,
     active_player_key,
     combat_consumable_options,
+    flee,
     turn_expired,
     use_combat_consumable,
 )
@@ -2119,11 +2121,15 @@ class RoadService:
             if consumable_id is None:
                 if action is None:
                     return await self._combat_view(s, c, activity)
-                updated = act(
-                    combat,
-                    action,
-                    target_id=target_id,
-                    effect_id=effect_id,
+                updated = (
+                    flee(combat)
+                    if action == FLEE_ACTION
+                    else act(
+                        combat,
+                        action,
+                        target_id=target_id,
+                        effect_id=effect_id,
+                    )
                 )
             else:
                 context = await s.scalar(
@@ -2222,7 +2228,53 @@ class RoadService:
                 return await self._settle_road_defeat(
                     s, c, activity, updated, world, context=context, record=record
                 )
+            elif updated.result == "fled":
+                return await self._settle_road_flee(s, c, activity, updated, context=context)
             return await self._combat_view(s, c, activity)
+
+    async def _settle_road_flee(self, s, c, activity, combat, *, context=None):
+        """Fugir de combate solo do Desbravar/Caçada (spec Penalidade de Morte §6.1).
+
+        Sem XP, Coroas, drops nem Bestiário; sem perda nem recuperação de XP caído. Vigor e
+        consumíveis gastos continuam gastos. O personagem fica com o HP que tinha e volta à
+        tela de origem, sem passar pelo Braseiro.
+        """
+        activity.status = "completed"
+        activity.last_valid_action_at = datetime.now(UTC)
+        if activity.content_id == HUNT_CONTENT:
+            # Mesma regra da derrota: a Caçada debita o Vigor do encontro.
+            await reconcile_character_vigor(s, c)
+            spend_action_vigor(c)
+        if context is not None:
+            context.result_acknowledged = True
+        if activity.content_id == EXPLORE_CONTENT:
+            attempt = await s.scalar(
+                select(ExplorationAttempt)
+                .where(ExplorationAttempt.activity_id == activity.id)
+                .with_for_update()
+            )
+            if attempt is not None:
+                attempt.status = "completed"
+                attempt.completed_at = datetime.now(UTC)
+                attempt.result_acknowledged = True
+                attempt.progress = {
+                    **(attempt.progress or {}),
+                    "receipt_text": "Você fugiu do combate.",
+                    "fled": True,
+                    "settled": True,
+                }
+        return RoadView(
+            "hunt_fled",
+            c.id,
+            _location_label(context.local_id if context is not None else None),
+            activity_id=activity.id,
+            vigor=c.vigor,
+            max_vigor=c.max_vigor,
+            name=c.name,
+            hp=c.hp,
+            max_hp=c.max_hp,
+            creature=creature_for(context.creature_id).name if context is not None else None,
+        )
 
     async def consumable_selection(
         self,

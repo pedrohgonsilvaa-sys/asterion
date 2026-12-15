@@ -399,6 +399,8 @@ def render_road(view: RoadView) -> Screen:
                 screen.media_seed,
             )
         return screen
+    if view.kind == "hunt_fled":
+        return render_tdo_hunt_fled(view)
     if view.kind in {"hunt_victory", "hunt_defeat"} and _is_tdo_hunt(view):
         return render_tdo_hunt_result(view)
     if view.kind == "hunt_defeat":
@@ -990,19 +992,65 @@ def _victory_narration(view: RoadView) -> str:
     options = (
         f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
         "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
-        "a fuligem sobre o que restou do embate. Você recupera o fôlego, confere as marcas "
+        "a fuligem sobre o que restou do embate.\n\nVocê recupera o fôlego, confere as marcas "
         "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
         "caminho está livre.",
         f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
         "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
-        "já não parece tão hostil. Você limpa a lâmina, observa os vestígios da luta e guarda "
+        "já não parece tão hostil.\n\nVocê limpa a lâmina, observa os vestígios da luta e guarda "
         "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
         f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
         f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
-        "fraco das brasas ao longe. A vitória é pequena diante da vastidão da região, mas "
+        "fraco das brasas ao longe.\n\nA vitória é pequena diante da vastidão da região, mas "
         "basta para que cada passo seguinte seja dado com mais firmeza.",
     )
     return _result_variant(view, options)
+
+
+def _flee_narration(view: RoadView) -> str:
+    creature = escape(view.creature) if view.creature else "a criatura"
+    place = escape(view.location)
+    options = (
+        f"Você vê a brecha e vira as costas para {creature}, que ainda tem fôlego para um "
+        "último golpe. O ferro rasga o ar atrás de você enquanto a trilha engole seus passos."
+        f"\n\nQuando o rumor da perseguição se perde entre as cinzas de {place}, você para, "
+        "apoia as mãos nos joelhos e conta o que ainda lhe pertence: a vida, e mais nada.",
+        f"Recuar não é covardia quando o chão de {place} já escolheu o vencedor. "
+        f"Você solta a guarda, aceita o último golpe de {creature} e corre.\n\n"
+        "O fôlego queima, a armadura pesa, mas os passos seguem. A luta fica para trás, "
+        "inacabada, com o gosto amargo de quem ainda tem contas a acertar.",
+        f"{creature} avança uma última vez, e você já não está mais lá. A fuligem de {place} "
+        "se levanta atrás de seus passos e cobre a retirada.\n\n"
+        "Não há glória em fugir, só a chance de tentar de novo. O Ocaso, por ora, "
+        "deixa você ir.",
+    )
+    return _result_variant(view, options)
+
+
+def render_tdo_hunt_fled(view: RoadView) -> Screen:
+    """Fuga do combate solo do Desbravar: sem recompensa, sem perda de XP, sem Braseiro."""
+    from asterion.bot.ui_format import blocks, button, keyboard
+
+    text = blocks(
+        "🏃 <b>Fuga</b>",
+        f"<i>{_flee_narration(view)}</i>",
+        "📜 <b>Consequência</b>\n"
+        "• Sem recompensas deste combate\n"
+        "• Nenhum XP perdido\n"
+        "• Vigor e consumíveis gastos não voltam",
+        _hp_line(view),
+    )
+    image = location_key(view.location) if view.location else "road_defeat"
+    return Screen(
+        text,
+        image,
+        keyboard(
+            [button("⚔️ Desbravar", "tdo:explore")],
+            [button("↩️ Retornar", DESBRAVAR_BACK)],
+            [button("🏠 Menu Principal", "menu:back")],
+        ),
+        parse_mode="HTML",
+    )
 
 
 def _defeat_narration(view: RoadView) -> str:
@@ -1014,7 +1062,7 @@ def _defeat_narration(view: RoadView) -> str:
     )
     return (
         "O último golpe chega antes que a guarda se refaça, e o chão sobe ao encontro do seu "
-        "rosto. A luta se apaga num gosto de cinza e ferro. Quando os olhos voltam a abrir, é o "
+        "rosto. A luta se apaga num gosto de cinza e ferro.\n\nQuando os olhos voltam a abrir, é o "
         f"calor {brazier} que devolve o ar aos pulmões; o corpo está inteiro, mas a queda "
         "ainda pesa em cada respiração."
     )

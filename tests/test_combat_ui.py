@@ -605,10 +605,11 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     view = _combat_view_with_consumables(("consumable.heal",))
     hud = render_combat(view)
     assert hud.keyboard is not None
-    assert hud.keyboard.inline_keyboard[-1][0].text == "🧪 Consumível"
-    open_callback = CombatConsumableFlowCallback.unpack(
-        hud.keyboard.inline_keyboard[-1][0].callback_data
+    consumable_row = next(
+        row for row in hud.keyboard.inline_keyboard if row[0].text == "🧪 Consumível"
     )
+    assert hud.keyboard.inline_keyboard[-1][0].text in {"🧪 Consumível", "🏃 Fugir"}
+    open_callback = CombatConsumableFlowCallback.unpack(consumable_row[0].callback_data)
     assert open_callback.step == "o"
     assert open_callback.activity_id == view.activity_id
     assert open_callback.state_version == view.combat.version

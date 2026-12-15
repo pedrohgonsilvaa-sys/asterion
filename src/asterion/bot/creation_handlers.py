@@ -548,6 +548,15 @@ def creation_router(
                 refuge_screen = await tdo_refuge_screen(actor, world_view)
                 if refuge_screen is not None:
                     return refuge_screen
+            if (
+                not world_fallback
+                and road_view is not None
+                and road_view.kind in {"exploration", "hunt_victory", "hunt_defeat"}
+            ):
+                # /start com um resultado já encerrado (Vitória, Derrota ou evento do
+                # Desbravar) abre o Menu Principal, não a tela de resultado. O resultado
+                # continua pendente e é confirmado nos botões da própria tela.
+                road_view = None
             if road_view is not None and (
                 road_view.kind in {"combat", "exploration", "hunt_victory", "hunt_defeat"}
                 or road_view.kind.startswith("round_")
