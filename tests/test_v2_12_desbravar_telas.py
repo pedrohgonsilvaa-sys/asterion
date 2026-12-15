@@ -57,3 +57,10 @@ def test_generic_event_receipt_shows_material_emoji():
     text = render_road(view).text
     assert "🧲 Ferro de Fuligem · 1" in text
     assert "📦" not in text
+
+
+def test_every_road_material_has_its_own_emoji():
+    from asterion.application.road import MATERIAL_LABELS
+    from asterion.domain.item_names import material_emoji
+
+    assert [n for n in MATERIAL_LABELS.values() if material_emoji(n, "?") == "?"] == []
