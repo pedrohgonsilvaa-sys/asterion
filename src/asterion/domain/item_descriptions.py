@@ -142,6 +142,45 @@ ENCHANTMENT_DESCRIPTION = (
 )
 
 
+# v3.0: o Encantamento ganha uma descrição pelo atributo que reforça, com a regra ao fim.
+_ENCHANTMENT_RULE = "Cada peça aceita só 1 Encantamento: um novo substitui e destrói o anterior."
+ENCHANTMENT_ATTRIBUTE_TEXTS = {
+    "ATQ": (
+        "Uma marca de ofício gravada no gume da peça, que afia o golpe de quem a empunha e faz cada ferida pesar mais."  # noqa: E501
+    ),  # noqa: E501
+    "DEF": (
+        "Uma marca de ofício gravada na face da peça, que endurece o que a cobre e faz o corpo ceder menos ao que o atinge."  # noqa: E501
+    ),  # noqa: E501
+    "AGI": (
+        "Uma marca de ofício gravada nas juntas da peça, que aliviam o passo de quem a veste e adiantam o primeiro movimento."  # noqa: E501
+    ),  # noqa: E501
+    "PER": (
+        "Uma marca de ofício gravada onde a vista alcança, que firma a mira de quem a porta e leva o golpe ao ponto fraco."  # noqa: E501
+    ),  # noqa: E501
+    "CRIT": (
+        "Uma marca de ofício gravada no fio da peça, que guarda o instante certo e faz o golpe cair onde o dano é maior."  # noqa: E501
+    ),  # noqa: E501
+    "HP": (
+        "Uma marca de ofício gravada junto ao corpo, que reforça a reserva de vida de quem a veste e adia o fim."  # noqa: E501
+    ),  # noqa: E501
+    "Esquiva": (
+        "Uma marca de ofício gravada na borda da peça, que torna o corpo mais difícil de alcançar e faz o golpe errar o alvo."  # noqa: E501
+    ),  # noqa: E501
+    "Bloqueio": (
+        "Uma marca de ofício gravada na guarda da peça, que firma o braço de quem a segura e faz o golpe morrer no escudo."  # noqa: E501
+    ),  # noqa: E501
+}
+
+
+def enchantment_description(name: str | None) -> str:
+    """Descrição do Encantamento pelo atributo da família, mais a regra de 1 por peça."""
+    from asterion.domain.equipment_modifications import ENCHANTMENT_FAMILIES
+
+    attribute = ENCHANTMENT_FAMILIES.get(name or "")
+    text = ENCHANTMENT_ATTRIBUTE_TEXTS.get(attribute or "")
+    return f"{text} {_ENCHANTMENT_RULE}" if text else ENCHANTMENT_DESCRIPTION
+
+
 RECIPE_ITEM_DESCRIPTION = (
     "Um registro de ofício, escrito por quem já sabia fazer. Ao usar, você aprende a Receita "
     "e o registro se desfaz. Antes disso, ele pode ser vendido ou trocado."
@@ -154,7 +193,7 @@ def rune_description(name: str | None) -> str:
         from asterion.domain.item_names import display_name, is_enchantment_name
 
         if is_enchantment_name(name):
-            return ENCHANTMENT_DESCRIPTION
+            return enchantment_description(name)
         from asterion.domain.recipe_items import is_recipe_item_title
 
         if is_recipe_item_title(name):

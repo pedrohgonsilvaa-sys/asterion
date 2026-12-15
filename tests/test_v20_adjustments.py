@@ -106,3 +106,38 @@ def test_hud_shows_the_equipped_appearance_with_the_fixed_emoji():
     appearance = next(item for item in COSMETICS if item.cosmetic_type == "appearance")
     text = identity(emoji="🪄", name="Malethra", level=60, appearance_id=appearance.cosmetic_id)
     assert f"👘 <code>{appearance.name}</code>" in text.split("\n")
+
+
+def test_v30_inventory_list_shows_second_line_per_kind_with_blank_lines_between_items():
+    from asterion.application.inventory import InventoryEntry
+    from asterion.bot.inventory_ui import inventory_line, material_region
+    from asterion.domain.recipe_items import _by_family, recipe_item_title
+
+    material = InventoryEntry(
+        kind="material", key="material.tdo.catalisador_elite_v", title="Catalisador", quantity=3
+    )
+    assert inventory_line(material).splitlines()[1] == (
+        "🌋 <b>Região</b> · <code>Altos Cinéreos</code>"
+    )
+    assert material_region("material.flagelo.fibra_laco_morto") == ("🪢", "Vales dos Enforcados")
+    consumable = InventoryEntry(kind="consumable", key="x", title="Poção", quantity=2, grade=3)
+    assert inventory_line(consumable).splitlines()[1] == "✨ <b>Grau</b> · <code>III</code>"
+    title = recipe_item_title(next(iter(_by_family())))
+    recipe = InventoryEntry(kind="rune", key="x", title=title, quantity=1, rarity="Raro", grade=1)
+    lines = inventory_line(recipe).splitlines()
+    assert "(Receita)" in lines[0] and lines[1].split("</b>")[0].endswith("Ofício")
+
+
+def test_v30_popups_lose_every_emoji():
+    from asterion.bot.popup_text import strip_emoji
+
+    assert strip_emoji("⚠️ Ação expirada.") == "Ação expirada."
+    assert strip_emoji("Você ganhou 🪙 50 Coroas ✅") == "Você ganhou 50 Coroas"
+
+
+def test_v30_enchantment_description_follows_the_attribute():
+    from asterion.domain.item_descriptions import rune_description
+
+    text = rune_description("Fio Cinéreo")
+    assert "golpe" in text and "substitui e destrói" in text
+    assert text != rune_description("Pele de Pedra")

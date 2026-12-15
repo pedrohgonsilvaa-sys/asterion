@@ -144,8 +144,8 @@ _MIRA = ClassResourceInfo(
     base_bonus=f"Até {MIRA_MAX_BASE} Miras no alvo",
     path_bonus={
         "atirador": (
-            f"Até {MIRA_MAX_ATIRADOR} Miras · +{MIRA_ATIRADOR_PER_PER_STACK} p.p. PER por "
-            f"Mira · +{MIRA_ATIRADOR_CRIT} p.p. CRIT com {MIRA_MAX_ATIRADOR} Miras (Atirador)"
+            f"Até {MIRA_MAX_ATIRADOR} Miras · +{MIRA_ATIRADOR_PER_PER_STACK}% PER por "
+            f"Mira · +{MIRA_ATIRADOR_CRIT}% CRIT com {MIRA_MAX_ATIRADOR} Miras (Atirador)"
         ),
         "rastreador": (
             f"Até {MIRA_MAX_RASTREADOR} Miras em até {MIRA_RASTREADOR_TARGETS} alvos "

@@ -245,13 +245,16 @@ def _entry_name(entry: InventoryEntry) -> str:
     # O mesmo Encantamento existe em seis Graus: o Grau distingue os botões.
     if entry.kind == "rune" and entry.grade and is_enchantment_name(entry.title):
         return f"{entry.title} {roman(int(entry.grade))}"
+    if entry.kind == "rune" and is_recipe_item_title(entry.title):
+        return _recipe_name(entry.title)
     return entry.title
 
 
 def inventory_line(entry: InventoryEntry) -> str:
     """``⚪️ **Adaga** · `×1` `` — uma linha por item (MD 02)."""
     name = escape(_entry_name(entry))
-    return f"{_entry_icon(entry)} <b>{name}</b> · {mono(f'×{entry.quantity}')}"
+    head = f"{_entry_icon(entry)} <b>{name}</b> · {mono(f'×{entry.quantity}')}"
+    return "\n".join((head, *item_extra_lines(entry)))
 
 
 def inventory_item_buttons(
@@ -279,6 +282,105 @@ FROM_ITEM_DETAIL = "i"
 
 def _field(emoji: str, label: str, value) -> str:
     return f"{emoji} <b>{escape(label)}</b> · <code>{escape(str(value))}</code>"
+
+
+# v3.0: um único emoji de Tipo para todos os itens (o ✨ é do Grau e conflitava).
+TYPE_EMOJI = "🔖"
+
+_ROMAN_REGION_ORDER = ("i", "ii", "iii", "iv", "v", "vi")
+
+
+def _region_by_prefix() -> dict[str, str]:
+    from asterion.application import knowledge_catalog as kc
+
+    return {
+        "tdo": kc.TDO_REGION_LABEL,
+        "vde": kc.VDE_REGION_LABEL,
+        "nareth": kc.NARETH_REGION_LABEL,
+        "varzeas": kc.VARZEAS_REGION_LABEL,
+        "altos": kc.ALTOS_REGION_LABEL,
+        "confins": kc.CONFINS_REGION_LABEL,
+    }
+
+
+def material_region(key: str) -> tuple[str, str] | None:
+    """(emoji, nome) da Região do Material; ``None`` se a origem não for regional."""
+    from asterion.domain.flagelos import REGIONS
+
+    parts = key.split(".")
+    if len(parts) != 3 or parts[0] != "material":
+        return None
+    prefix, stem = parts[1], parts[2]
+    if prefix == "flagelo":
+        for region in REGIONS:
+            if region.flagelo.fragment_material_id == key:
+                return region.emoji, region.region
+        return None
+    labels = _region_by_prefix()
+    # Os Catalisadores e Pós de Têmpera dos Graus altos usam o prefixo ``tdo``: a Região
+    # vem do numeral romano do fim do nome.
+    tail = stem.rsplit("_", 1)[-1]
+    if stem.startswith(("catalisador_elite_", "fragmento_aprimoramento_")) and (
+        tail in _ROMAN_REGION_ORDER
+    ):
+        prefix = tuple(labels)[_ROMAN_REGION_ORDER.index(tail)]
+    label = labels.get(prefix)
+    if label is None:
+        return None
+    head, _, name = label.partition(" ")
+    return head, name.split(" · Nv.")[0]
+
+
+def _display_potency(potency: str) -> str:
+    """``2.00 p.p.`` → ``2,00%``: pontos percentuais aparecem sempre como ``%``."""
+    return potency.replace(" p.p.", "%").replace(".", ",", 1)
+
+
+def _recipe_name(title: str) -> str:
+    """``Receita: Guarda da Raiz Tensa`` → ``Guarda da Raiz Tensa (Receita)``."""
+    from asterion.domain.recipe_items import TITLE_PREFIX
+
+    return f"{title.removeprefix(TITLE_PREFIX)} (Receita)"
+
+
+def _recipe_profession(entry: InventoryEntry) -> tuple[str, str] | None:
+    from asterion.domain.professions import PROFESSION_BY_ID
+    from asterion.domain.recipe_items import recipe_for_item_title
+
+    recipe = recipe_for_item_title(entry.title) if is_recipe_item_title(entry.title) else None
+    if recipe is None or recipe.profession_id not in PROFESSION_BY_ID:
+        return None
+    profession = PROFESSION_BY_ID[recipe.profession_id]
+    return profession.emoji, profession.name
+
+
+def item_extra_lines(entry: InventoryEntry) -> list[str]:
+    """Linhas sob o nome do item na lista: atributos, Grau, Região, Ofício (v3.0)."""
+    from asterion.bot.item_lines import contribution_from_payload, stat_parts
+
+    if entry.kind == "equipment":
+        contribution = contribution_from_payload(
+            item_id=entry.key, slot=entry.slot, item_level=entry.item_level,
+            rarity=entry.rarity, payload=entry.payload,
+        )  # fmt: skip
+        if contribution is None:
+            return []
+        return [
+            _field(icon, label, value)
+            for icon, label, value in stat_parts(contribution, attack_icon="🗡️")
+        ]
+    if entry.kind == "consumable":
+        return [_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []
+    if entry.kind == "material":
+        region = material_region(entry.key)
+        return [_field(region[0], "Região", region[1])] if region else []
+    if entry.kind == "rune":
+        if is_recipe_item_title(entry.title):
+            profession = _recipe_profession(entry)
+            return [_field(profession[0], "Ofício", profession[1])] if profession else []
+        effect = rune_effect_line(entry)
+        return [effect] if effect else []
+    return []
 
 
 def _blocks(*parts: str | None) -> str:
@@ -342,7 +444,7 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     details = [
         *([_field("✨", "Grau", grade)] if grade else []),
         _field("📦", "Quantidade", entry.quantity),
-        _field("🧱", "Tipo", "Material"),
+        _field(TYPE_EMOJI, "Tipo", "Material"),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
     rows = []
@@ -381,7 +483,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
     page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
-        "\n".join(inventory_line(entry) for entry in entries)
+        "\n\n".join(inventory_line(entry) for entry in entries)
         if entries
         else EMPTY_FILTER_WARNINGS[category]
     )
@@ -462,7 +564,24 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
     except (EquipmentModificationError, ValueError):
         return None
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    return _field(icon, label, "+" + potency.replace(".", ",", 1))
+    return _field(icon, label, "+" + _display_potency(potency))
+
+
+def _recipe_detail_lines(entry: InventoryEntry) -> list[str]:
+    """Receita: o Ofício que a exige, o que ela ensina e o nível de Ofício necessário."""
+    from asterion.domain.recipe_items import recipe_for_item_title
+
+    if not is_recipe_item_title(entry.title):
+        return []
+    recipe = recipe_for_item_title(entry.title)
+    if recipe is None:
+        return []
+    lines = []
+    if profession := _recipe_profession(entry):
+        lines.append(_field(profession[0], "Ofício", profession[1]))
+    lines.append(_field("📖", "Ensina", recipe.output_name or recipe.name))
+    lines.append(_field("📈", "Nível do Ofício", recipe.required_level))
+    return lines
 
 
 def render_rune_detail(entry: InventoryEntry) -> Screen:
@@ -470,12 +589,15 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
     from asterion.bot.item_lines import rarity_emoji, rarity_name
 
     effect = rune_effect_line(entry)
+    recipe_lines = _recipe_detail_lines(entry)
+    shown_title = _recipe_name(entry.title) if is_recipe_item_title(entry.title) else entry.title
     fields = [
         *([_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []),
         _field(rarity_emoji(entry.rarity), "Raridade", rarity_name(entry.rarity) or "Comum"),
         _field("📦", "Quantidade", entry.quantity),
-        *([_field("✨", "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
-        *([_field("📖", "Tipo", "Receita")] if is_recipe_item_title(entry.title) else []),
+        *([_field(TYPE_EMOJI, "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
+        *([_field(TYPE_EMOJI, "Tipo", "Receita")] if is_recipe_item_title(entry.title) else []),
+        *recipe_lines,
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
     rows = back_home(INVENTORY_BACK)
@@ -485,7 +607,7 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
         )
     return Screen(
         _blocks(
-            f"{rarity_emoji(entry.rarity)} <b>{escape(entry.title)}</b>",
+            f"{rarity_emoji(entry.rarity)} <b>{escape(shown_title)}</b>",
             f"<i>{escape(rune_description(entry.title))}</i>",
             effect,
             "\n".join(fields),
@@ -538,7 +660,7 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
                     _field("✨", "Grau", grade),
                     _field("📦", "Quantidade", entry.quantity),
                     *usage,
-                    _field("🧪", "Tipo", "Consumível"),
+                    _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )
             ),
         ),

@@ -150,6 +150,123 @@ MATERIAL_TEXTS: dict[str, tuple[str, str, str]] = {
     "material.flagelo.fragmento_leitura_incompativel": ("Leitura Avessa", "📜", "Uma lasca clara que parece guardar duas leituras do mesmo instante, sem que uma anule a outra. Quem a examina vê coisas diferentes sem poder dizer qual está certa. No Último Refúgio ela é registrada em duplicata e sempre por duas testemunhas. Recolhida do corpo de Vaelith, o Flagelo da Fratura, nos Confins do Véu, depois da queda. O nome oficial é Fragmento de Leitura Incompatível. Sua existência não prova que o Avesso tenha vontade nem que haja viagem no tempo."),
 }
 
+MATERIAL_EXTENSIONS: dict[str, str] = {
+    "material.tdo.ferro_de_fuligem": (
+        'Pesa mais do que parece e deixa uma mancha escura nos dedos que não sai com água. Os ferreiros do Refúgio dizem que a fuligem nunca vai embora, só muda de dono.'
+    ),
+    "material.tdo.couro_escoriado": (
+        'Fica áspero ao toque e cheira a poeira e sangue seco. Os curtidores do Refúgio o reconhecem pelas cicatrizes antes de perguntar de que bicho veio.'
+    ),
+    "material.tdo.erva_cinzenta": (
+        'As folhas se desfazem em cinza se apertadas com força. Os boticários do Refúgio a colhem de manhã, antes que o vento do Ocaso leve o pouco de vida que ela guarda.'
+    ),
+    "material.tdo.residuo_ocaso": (
+        'Brilha fraco, como brasa que esqueceu de apagar. Ninguém sabe dizer de onde a região o tira, só que ele reaparece onde algo acabou de cair.'
+    ),
+    "material.tdo.catalisador_elite_i": (
+        'É morno ao toque, mesmo depois de dias longe do corpo que o carregava. Os ferreiros o guardam à parte, porque ele só serve a quem sabe a hora de usá-lo.'
+    ),
+    "material.tdo.fragmento_aprimoramento_i": (
+        'Escorre entre os dedos como areia cinzenta e deixa um brilho tênue na palma. Quem aprimora uma peça com ele costuma jurar que o metal respondeu.'
+    ),
+    "material.vde.ferro_enredado": (
+        'Vem com fiapos de raiz presos nas dobras, que não saem nem na fornalha. Os ferreiros dizem que ele lembra o formato do que o prendeu e resiste a ser endireitado.'
+    ),
+    "material.vde.couro_musgoso": (
+        'Fica úmido mesmo depois de seco e solta um cheiro de terra funda. Os curtidores da Vigília do Vale o lavam três vezes e ainda assim ele guarda o verde nas costuras.'
+    ),
+    "material.vde.erva_de_turfa": (
+        'Tem um amargor que fica na língua por horas. Os coletores amarram uma corda na cintura antes de colhê-la, e não por superstição.'
+    ),
+    "material.vde.resina_enredada": (
+        'Endurece devagar, e quem a toca com a mão nua leva o rastro dela por um dia inteiro. Alguns guias do Vale a usam para marcar o caminho entre as árvores.'
+    ),
+    "material.vde.catalisador_elite_ii": (
+        'Pulsa de leve, num compasso que não é o de ninguém por perto. Os ferreiros o tratam com luvas grossas e não o deixam sozinho na oficina.'
+    ),
+    "material.vde.fragmento_aprimoramento_ii": (
+        'Tem a cor da névoa do Vale e se acomoda nas frestas do metal como orvalho. Dizem que ele sussurra quando a peça está pronta para receber mais.'
+    ),
+    "material.nareth.bronze_de_marco": (
+        'Traz gravados, às vezes, restos de letras que ninguém consegue ler por inteiro. Os Cartógrafos do Meridiano o separam em silêncio, como quem guarda um mapa desfeito.'
+    ),
+    "material.nareth.couro_de_horizonte": (
+        'É seco e esticado, com a cor do capim queimado. Os viajantes dizem que um casaco feito dele sente a mudança do tempo antes de quem o veste.'
+    ),
+    "material.nareth.erva_de_vento": (
+        'Estala ao vento como papel fino e se espalha ao menor descuido. Os boticários a guardam em jarros fechados, porque ela parece querer voltar ao campo.'
+    ),
+    "material.nareth.po_de_eixo": (
+        'Tem um brilho metálico baixo e se agarra à pele como farinha. Os Mantenedores dizem que cada grão foi parte de algo que girava antes de parar.'
+    ),
+    "material.nareth.catalisador_elite_iii": (
+        'É frio e leve, sem peso que combine com o tamanho. Os ferreiros o usam com pressa, como quem sabe que a Planície cobra o que se demora.'
+    ),
+    "material.nareth.fragmento_aprimoramento_iii": (
+        'Tem o tom dourado seco dos campos de Nareth e levanta poeira fina a cada toque. Dizem que quem o usa sente o vento mudar de direção por um instante.'
+    ),
+    "material.varzeas.ferro_de_salmoura": (
+        'Cria uma crosta branca nas bordas, que racha em placas quando secam. Os ferreiros dizem que ele nunca para de enferrujar, só aprende a esperar.'
+    ),
+    "material.varzeas.couro_de_varzea": (
+        'É escorregadio e escuro, com um brilho gorduroso que não sai. Os curtidores o deixam secar longe do fogo, porque ele solta o cheiro do lodo ao menor calor.'
+    ),
+    "material.varzeas.junco_ferruginoso": (
+        'Mancha de vermelho tudo o que embrulha e racha ao dobrar. Os artesãos das Várzeas o trançam ainda molhado, antes que a cor vire ferrugem de verdade.'
+    ),
+    "material.varzeas.soro_antigo": (
+        'Fica turvo se agitado e clareia devagar, como se decidisse o que fazer. Os alquimistas o guardam com a tampa lacrada e não explicam por quê.'
+    ),
+    "material.varzeas.catalisador_elite_iv": (
+        'Tem uma cor de ferida recente que não escurece com o tempo. Os ferreiros o seguram com pinças e evitam olhá-lo por muito tempo.'
+    ),
+    "material.varzeas.fragmento_aprimoramento_iv": (
+        'Tinge de rosa o que toca e deixa um gosto de sal no ar. Dizem que a peça aprimorada com ele sempre parece úmida ao amanhecer.'
+    ),
+    "material.altos.ferro_contrapeso": (
+        'É denso e frio, com marcas de cabo ainda gravadas na superfície. Os Mantenedores do Peso o reconhecem pelo som: ele bate como sino abafado.'
+    ),
+    "material.altos.couro_escarpa": (
+        'É duro e quebradiço nas bordas, mas aguenta frio que racharia outros couros. Os caçadores dos Altos dizem que ele nunca esquenta por inteiro.'
+    ),
+    "material.altos.liquen_pedreira": (
+        'Solta um pó pálido quando esfregado e cheira a pedra molhada. Os coletores levam uma faca curta para arrancá-lo, e voltam sempre com as mãos arranhadas.'
+    ),
+    "material.altos.cinza_basalto": (
+        'É escura como carvão e pesa mais do que a cinza comum. Os Mantenedores dizem que ela não vem de fogo algum, só de pedra que lembra ter sido fogo.'
+    ),
+    "material.tdo.catalisador_elite_v": (
+        'Faz o ar ao redor tremer, como calor sobre pedra. Os ferreiros dos Altos o fundem de madrugada, quando o vento cai e a oficina fica quieta.'
+    ),
+    "material.tdo.fragmento_aprimoramento_v": (
+        'Tem o brilho metálico do basalto polido e arranha o vidro se esfregado. Dizem que a peça aprimorada com ele fica mais difícil de empunhar, mas não de quebrar.'
+    ),
+    "material.confins.ferro_baliza": (
+        'Fica quente em um lado e gelado no outro, sem que ninguém explique. Os guias do Véu dizem que cada baliza aponta para um caminho que já não existe.'
+    ),
+    "material.confins.couro_marcha": (
+        'É duro e surrado, com a marca de passos que não eram dele. Os viajantes dizem que botas feitas desse couro nunca se perdem, apenas demoram a chegar.'
+    ),
+    "material.confins.musgo_limiar": (
+        'É frio e solta uma umidade que parece vir de outro lugar. Os alquimistas dizem que ele cresce só onde a luz hesita antes de entrar.'
+    ),
+    "material.confins.po_referencia": (
+        'Cintila de leve quando ninguém olha e some do vidro onde se guarda. Os cartógrafos o espalham sobre o pergaminho, esperando que ele mostre o que o mapa esqueceu.'
+    ),
+    "material.tdo.catalisador_elite_vi": (
+        'Parece mais leve a cada vez que é erguido e deixa um zumbido nos ouvidos. Os ferreiros o usam uma vez só, porque dizem que ele não perdoa a segunda.'
+    ),
+    "material.tdo.fragmento_aprimoramento_vi": (
+        'Tem a cor do céu antes da noite e some entre os dedos se apertado. Dizem que quem aprimora uma peça com ele ouve, por um instante, o Véu respirar.'
+    ),
+}
+
+# v3.0: as descrições curtas ganham um fecho no mesmo tamanho das aprovadas mais detalhadas.
+MATERIAL_TEXTS = {
+    key: (name, emoji, f"{text} {MATERIAL_EXTENSIONS[key]}" if key in MATERIAL_EXTENSIONS else text)
+    for key, (name, emoji, text) in MATERIAL_TEXTS.items()
+}
+
 MATERIAL_EMOJI_BY_NAME: dict[str, str] = {
     name: emoji for name, emoji, _ in MATERIAL_TEXTS.values()
 }
