@@ -171,8 +171,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
         (
             ("🧪 Consumíveis em Combate",
              "Os consumíveis (ver a página Tutorial) gastam 1 ação e 1 unidade, e cada luta "
-             "tem um limite de usos por jogador: Comum 1, Incomum 1, Elite 2 e Chefe 3 por "
-             "encontro; 2 em Evento Mundial; 3 por Provação do Juramento; e nenhum em PvP. "
+             "tem um limite de usos por jogador: 3 por luta (criaturas, Evento Mundial e "
+             "Provação do Juramento) e nenhum em PvP. "
              "Na Masmorra o limite é por run (ver a página Masmorras). O botão Consumíveis "
              "fica indisponível quando você não tem nenhum utilizável ou já esgotou o "
              "limite."),

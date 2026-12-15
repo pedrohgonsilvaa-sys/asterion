@@ -654,7 +654,7 @@ async def test_action_after_the_deadline_deals_no_damage(database):
 
 
 @pytest.mark.asyncio
-async def test_consumables_stop_at_two_per_occurrence(database):
+async def test_consumables_stop_at_three_per_occurrence(database):
     await _seed(database)
     service = _service(database)
     occurrence_id = await _open(service)
@@ -677,7 +677,7 @@ async def test_consumables_stop_at_two_per_occurrence(database):
             .values(hp=D("50"))
         )
     view = await service.fight(A, occurrence_id, now=FIGHTING)
-    assert view.consumable_budget_limit == 2
+    assert view.consumable_budget_limit == 3
     used = await service.consume_for_activity(
         A,
         view.activity_id,
@@ -688,12 +688,12 @@ async def test_consumables_stop_at_two_per_occurrence(database):
         now=FIGHTING,
     )
     assert isinstance(used, CombatView)
-    assert used.consumable_budget_limit == 1
+    assert used.consumable_budget_limit == 2
     async with database[1].begin() as session:
         await session.execute(
             update(WorldEventParticipation)
             .where(WorldEventParticipation.occurrence_id == occurrence_id)
-            .values(consumable_uses=2)
+            .values(consumable_uses=3)
         )
     blocked = await service.consume_for_activity(
         A,

@@ -241,9 +241,9 @@ def test_official_recipe_and_cycle_metadata():
 
 def test_official_consumable_budget_policy():
     assert dict(ENCOUNTER_CONSUMABLE_LIMITS) == {
-        "common": 1,
-        "uncommon": 1,
-        "elite": 2,
+        "common": 3,
+        "uncommon": 3,
+        "elite": 3,
         "boss": 3,
     }
     assert dict(DUNGEON_RUN_CONSUMABLE_LIMITS) == {
@@ -251,10 +251,10 @@ def test_official_consumable_budget_policy():
         "fractured": 5,
         "rupture": 4,
     }
-    assert dict(OTHER_CONSUMABLE_LIMITS) == {"world_event": 2, "oath_trial": 3, "pvp": 0}
-    assert consumable_limit("encounter", "elite") == 2
+    assert dict(OTHER_CONSUMABLE_LIMITS) == {"world_event": 3, "oath_trial": 3, "pvp": 0}
+    assert consumable_limit("encounter", "elite") == 3
     assert consumable_limit("dungeon_run", "rupture") == 4
-    assert consumable_limit("world_event") == 2
+    assert consumable_limit("world_event") == 3
     assert consumable_limit("oath_trial") == 3
     assert consumable_limit("pvp") == 0
     assert dict(ROUND_CONSUMABLE_LIMITS) == dict(ENCOUNTER_CONSUMABLE_LIMITS)

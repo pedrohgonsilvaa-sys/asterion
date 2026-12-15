@@ -520,13 +520,13 @@ CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
 STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})
 
 ENCOUNTER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"common": 1, "uncommon": 1, "elite": 2, "boss": 3}
+    {"common": 3, "uncommon": 3, "elite": 3, "boss": 3}
 )
 DUNGEON_RUN_CONSUMABLE_LIMITS = MappingProxyType(
     {"stable": 6, "fractured": 5, "rupture": 4}
 )
 OTHER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"world_event": 2, "oath_trial": 3, "pvp": 0}
+    {"world_event": 3, "oath_trial": 3, "pvp": 0}
 )
 
 
