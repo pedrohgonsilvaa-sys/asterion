@@ -2,7 +2,7 @@
 # ruff: noqa: E501
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from hashlib import sha256
 from uuid import UUID
@@ -3519,6 +3519,35 @@ EXPLORATION_PROFILES = {
             ),
         ),
     ),
+}
+
+# v2.14 (decisão do Pedro, 2026-12-15): eventos que não davam nada saem do Desbravar. Todos os de
+# Atmosfera e os Narrativos sem efeito no jogo. Ficam só os Narrativos que o código usa
+# (recompensa, Códice ou molde próprio). Categoria sem evento é pulada no sorteio, e os
+# resultados de Crônica entram depois, por ``desbravar_offer``. ``EXPLORATION_PROFILES`` continua
+# sendo a tabela completa da Fonte; o jogo sorteia em ``PLAYABLE_EXPLORATION_PROFILES``.
+_NARRATIVE_WITH_EFFECT = frozenset(
+    {
+        "explore.tdo.estrada.luzes",
+        "explore.tdo.charneca.vento_morto",
+        "explore.vde.garganta.sinos_sem_maos",
+        "explore.nareth.campinas.duas_medidas_mesma_estrada",
+        "explore.nareth.canais.pedra_raspada",
+        "explore.varzeas.diques.agua_sobe_sem_chuva",
+        "explore.altos.escarpa.caderno_resgate_rasgado",
+    }
+)
+PLAYABLE_EXPLORATION_PROFILES = {
+    local_id: replace(
+        profile,
+        results=tuple(
+            result
+            for result in profile.results
+            if result.category != "atmospheric"
+            and (result.category != "narrative" or result.result_id in _NARRATIVE_WITH_EFFECT)
+        ),
+    )
+    for local_id, profile in EXPLORATION_PROFILES.items()
 }
 
 HUNT_PROFILES = {

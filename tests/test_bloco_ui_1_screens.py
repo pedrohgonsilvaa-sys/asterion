@@ -6,7 +6,6 @@ from decimal import Decimal
 from uuid import uuid4
 
 from asterion.application.road import REFUGE, RoadView
-from asterion.application.tdo_explore import ExploreResult
 from asterion.application.world import WorldView
 from asterion.bot import refuge_ui
 from asterion.bot.asset_catalog import location_key
@@ -17,7 +16,6 @@ from asterion.bot.prologue_ui import (
     render_scene,
 )
 from asterion.bot.road_ui import render_road
-from asterion.bot.tdo_hub_ui import render_explore_entry, render_explore_result
 from asterion.bot.ui_format import bar, reward_html, rewards
 from asterion.bot.world_ui import render_refuge_dashboard
 
@@ -150,36 +148,6 @@ def test_brazier_shows_only_hp_and_hides_recover_when_full():
 
 
 # ---- §3 Explorar ----------------------------------------------------------------------
-
-
-def test_explore_entry_has_three_paths_status_without_name_and_back():
-    screen = render_explore_entry(_view(xp=1240), remaining=2)
-    assert "Ornn" not in screen.text and "Vigia" not in screen.text
-    assert "✨ <code>1.240/4.800</code>\n" + "🟦" * 2 + "⬜" * 8 in screen.text
-    assert _labels(screen) == [
-        ["👣 Seguir pela estrada"],
-        ["🌲 Seguir pela trilha"],
-        ["🪨 Explorar os arredores"],
-        ["↩️ Retornar"],
-    ]
-    assert set(_callbacks(screen)[:3]) == {"tdo:explore:go"}
-    assert _callbacks(screen)[-1] == "menu:back"
-    empty = render_explore_entry(_view(), remaining=0)
-    assert "Não há mais o que explorar por aqui." in empty.text
-    assert _labels(empty) == [["↩️ Retornar"]]
-
-
-def test_explore_discovery_mold():
-    screen = render_explore_result(
-        ExploreResult("discovered", label="Charneca da Fuligem", xp=120)
-    )
-    assert screen.text.startswith("🌫️ <b>Charneca da Fuligem</b>\n\n<i>Depois de atravessar")
-    assert (
-        "🎁 <b>Recompensas:</b>\n\n🗺️ <b>Descoberta da Charneca da Fuligem</b>\n"
-        "✨ <code>120 XP</code>"
-    ) in screen.text
-    assert screen.image_key == location_key("Charneca da Fuligem")
-    assert _labels(screen) == [["🧭 Continuar explorando"], ["↩️ Retornar"]]
 
 
 # ---- §4 Caçadas -----------------------------------------------------------------------

@@ -233,6 +233,65 @@ def _receipt_with_material_emoji(receipt: str) -> str:
     return "\n".join(lines)
 
 
+# v2.14 (decisão do Pedro, 2026-12-15): todo evento do Desbravar usa o molde padrão
+# (arte do Local, título em negrito, narração em itálico, 🎁 Recompensas, botões do molde).
+_EVENT_TITLES = {
+    "resource": "⛏️ <b>Recurso</b>",
+    "knowledge": "📖 <b>Conhecimento</b>",
+    "great_discovery": "🔍 <b>Grande Descoberta</b>",
+    "narrative": "🧭 <b>Acontecimento</b>",
+}
+_RECEIPT_REWARD_START = ("✨", "🪙", "📦", "📖", "🌌", "🧭 Trilha", "🔥", "🗝️", "<b>", "<code>")
+_RECEIPT_XP_LINE = re.compile(r"✨ XP · ([\d.]+)")
+_RECEIPT_CROWNS_LINE = re.compile(r"🪙 Coroas · ([\d.]+)")
+
+
+def render_generic_event(view: RoadView) -> Screen:
+    """Evento do Desbravar sem molde próprio (Recurso, Conhecimento, descobertas, Crônica)."""
+    from asterion.bot.ui_format import rewards
+
+    lines = [line.strip() for line in (view.result_text or "").split("\n") if line.strip()]
+    narration = [line for line in lines if not line.startswith(_RECEIPT_REWARD_START)]
+    reward_lines = []
+    for line in lines:
+        if line in narration:
+            continue
+        if (xp := _RECEIPT_XP_LINE.fullmatch(line)) is not None:
+            reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+        elif (crowns := _RECEIPT_CROWNS_LINE.fullmatch(line)) is not None:
+            reward_lines.append(f"🪙 <code>{crowns.group(1)} Coroas</code>")
+        elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
+            emoji = material_emoji(item.group(1), "📦")
+            reward_lines.append(f"{emoji} <code>{item.group(2)} {escape(item.group(1))}</code>")
+        elif line.startswith(("<b>", "<code>")):
+            reward_lines.append(line)
+        else:
+            reward_lines.append(escape(line))
+    is_chronicle = any(line.startswith("🌌") for line in lines)
+    title = "🌌 <b>Crônica</b>" if is_chronicle else _EVENT_TITLES.get(
+        view.exploration_category or "", "🧭 <b>Acontecimento</b>"
+    )
+    parts = [title, f"<i>{escape(' '.join(narration))}</i>" if narration else None]
+    parts.append(rewards(reward_lines) or None)
+    keyboard = _discovery_keyboard(view)
+    if view.attempt_id is not None:
+        # Retornar confirma este resultado em particular (clique antigo não confirma outro).
+        rows = [list(row) for row in keyboard.inline_keyboard]
+        rows[1] = [
+            InlineKeyboardButton(
+                text="↩️ Retornar",
+                callback_data=f"{DESBRAVAR_RETURN_PREFIX}{view.attempt_id.hex}",
+            )
+        ]
+        keyboard = InlineKeyboardMarkup(inline_keyboard=rows)
+    return Screen(
+        blocks(*parts),
+        location_key(view.location),
+        keyboard,
+        parse_mode="HTML",
+    )
+
+
 def render_road(view: RoadView) -> Screen:
     if view.kind == "invalid_location":
         return Screen(
@@ -431,6 +490,8 @@ def render_road(view: RoadView) -> Screen:
             return render_crypt_discovery(view)
         if view.result_id in BRAZIER_DISCOVERY:
             return render_brazier_discovery(view)
+        if view.exploration_category != "combat":
+            return render_generic_event(view)
     if view.kind == "exploration":
         title, subtitle = _location_copy(view.location)
         if view.recovery_brazier and view.recovery_location:
@@ -495,38 +556,6 @@ def render_road(view: RoadView) -> Screen:
             [_local_return(view.location)],
         ]
         return Screen(text, "explore_prepare", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
-    if view.kind == "explore_cooldown":
-        location_line = f"{_location_copy(view.location)[0]}\n\n" if view.location != ROAD else ""
-        text = (
-            f"🧭 Desbravar\n\n{location_line}"
-            "⏳ Desbravar · Disponível em "
-            f"<code>{escape(view.result_text or '00:00')}</code>"
-        )
-        return Screen(
-            text,
-            "explore_cooldown",
-            InlineKeyboardMarkup(inline_keyboard=[[_local_return(view.location)]]),
-            parse_mode="HTML",
-        )
-    if view.kind == "explore_throttle":
-        return Screen(
-            "Aguarde um instante.",
-            "explore_cooldown",
-            InlineKeyboardMarkup(inline_keyboard=[[_local_return(view.location)]]),
-        )
-    if view.kind == "explore_limit":
-        location_line = f"{_location_copy(view.location)[0]}\n\n" if view.location != ROAD else ""
-        text = (
-            f"🧭 Desbravar\n\n{location_line}"
-            "🔒 Desbravar · Limite recente atingido\n"
-            f"⏳ Disponível em · <code>{escape(view.result_text or '00:00')}</code>"
-        )
-        return Screen(
-            text,
-            "explore_limit",
-            InlineKeyboardMarkup(inline_keyboard=[[_local_return(view.location)]]),
-            parse_mode="HTML",
-        )
     if view.kind in {
         "road", "refuge", "charneca", "bosque", "ruinas",
         "vde_garganta", "vde_vigilia", "vde_mata", "vde_baixios", "vde_claustro", "vde_berco",
@@ -548,22 +577,12 @@ def render_road(view: RoadView) -> Screen:
 def _hub_desbravar(lines, keyboard, explore_state, explore_message) -> None:
     """Desbravar nas vilas: o botão aparece quando o Desbravar está liberado."""
     if explore_state == "available":
-        lines.append("🧭 Desbravar · Disponível")
         keyboard.append(
             [InlineKeyboardButton(text="Desbravar", callback_data="road:explore:start")]
         )
-    elif explore_state == "cooldown":
-        lines.append(
-            "⏳ Desbravar · Em recarga"
-            + (f" · {escape(explore_message)}" if explore_message else "")
-        )
-    elif explore_state == "limit":
-        lines.append(
-            "🔒 Desbravar · Limite recente atingido"
-            + (f" · {escape(explore_message)}" if explore_message else "")
-        )
     else:
         lines.append("🚫 Desbravar · Indisponível neste Local")
+
 
 def render_current_local(
     view: RoadView,
@@ -636,19 +655,8 @@ def render_current_local(
         if not view.explore_enabled:
             lines.append("🔒 Desbravar · Indisponível no momento")
         elif explore_state == "available":
-            lines.append("🧭 Desbravar · Disponível")
             keyboard.append(
                 [InlineKeyboardButton(text="Desbravar", callback_data="road:explore:start")]
-            )
-        elif explore_state == "cooldown":
-            lines.append(
-                "⏳ Desbravar · Em recarga"
-                + (f" · {escape(explore_message)}" if explore_message else "")
-            )
-        elif explore_state == "limit":
-            lines.append(
-                "🔒 Desbravar · Limite recente atingido"
-                + (f" · {escape(explore_message)}" if explore_message else "")
             )
         else:
             lines.append("🚫 Desbravar · Indisponível neste Local")

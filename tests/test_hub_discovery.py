@@ -1,6 +1,5 @@
 """Braseiros e Masmorras achados no Desbravar do hub (decisão do autor 2026-12-02)."""
 
-from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -43,11 +42,6 @@ def _pin(monkeypatch, *, brazier: int, dungeon: int) -> None:
         if purpose in rolls
         else original(seed, purpose, modulo),
     )
-
-    async def allowed(*args, **kwargs):
-        return SimpleNamespace(allowed=True)
-
-    monkeypatch.setattr(road_module, "acquire_action_slot", allowed)
 
 
 async def _braziers(database, character_id):

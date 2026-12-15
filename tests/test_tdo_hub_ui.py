@@ -11,9 +11,7 @@ from asterion.application.road import (
     RUINS,
     RoadView,
 )
-from asterion.application.tdo_explore import ExploreResult
 from asterion.bot.road_ui import render_current_local
-from asterion.bot.tdo_hub_ui import render_explore_result
 from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.tdo_explore import (
     BOSQUE_LOCATION_ID,
@@ -212,27 +210,3 @@ def test_camara_screen_post_p6_exact_text_with_ancora():
     assert _callbacks(screen) == ["road:route:refuge"]
     for forbidden in ("road:hunt", "road:explore:start", "world:round"):
         assert forbidden not in _callbacks(screen)
-
-
-def test_camara_discovery_result_is_neutral():
-    discovered = ExploreResult(
-        "discovered", location_id=CAMARA_LOCATION_ID, label=CAMARA, xp=120, camara_codex=True
-    )
-    screen = render_explore_result(discovered)
-    assert TEXTO_CAMARA_DESCOBERTA in screen.text
-    assert "Âncora" not in screen.text
-    assert "<code>120 XP</code>" in screen.text and "agora é conhecida" in screen.text
-    assert "Vigor" not in screen.text
-
-
-def test_explore_result_other_states_use_source_texts():
-    assert "Aguarde um instante." in render_explore_result(ExploreResult("cooldown")).text
-    assert (
-        "Não há mais o que explorar por aqui."
-        in render_explore_result(ExploreResult("unavailable")).text
-    )
-    shown = render_explore_result(
-        ExploreResult("discovered", location_id=CHARNECA_LOCATION_ID, label=CHARNECA, xp=120)
-    )
-    assert "Charneca da Fuligem" in shown.text and "agora é conhecida" in shown.text
-    assert TEXTO_CAMARA_DESCOBERTA not in shown.text
