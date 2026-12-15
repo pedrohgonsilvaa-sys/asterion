@@ -220,7 +220,7 @@ def test_conditional_resource_requirements_and_consumption_are_visible_to_owner_
     text = render_combat(view).text
     assert "Exige Mira <code>4</code> no alvo principal" in text
     assert "disponível: Cão Cinéreo 4" in text
-    assert "Mira: em <b>Cão Cinéreo</b> <code>4</code> acúmulo(s) consumida(s)" in text
+    assert "Mira: em Cão Cinéreo <code>4</code> acúmulo(s) consumida(s)" in text
     assert "restam <code>0</code>" in text
 
     hidden = event_line(
@@ -407,7 +407,7 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "⏳🛡️ Defender (1)", "🗡️ Golpe de Guarda"
     ]
     assert "· 🌐 <code>Turno 3</code>" in screen.text
-    assert "usou Defender." in screen.text
+    assert "se defendeu até o próximo turno." in screen.text
     assert "Arte de Classe" not in screen.text
     # Reconnect uses the same persisted log and controls.
     assert render_combat(await prologue.resume(1)) == screen
@@ -824,30 +824,24 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         )
 
     assert consumable("consumable.heal", healed=Decimal(220)) == (
-        "❤️‍🩹 <b>Luiken</b> usa <b>Poção de Cura</b>.\n"
-        "❤️ <b>Luiken</b> recupera <code>220</code> HP."
+        "❤️ Luiken recuperou <b>220 de HP</b>."
     )
     assert consumable("consumable.purification.vde.ii", effect="weak") == (
-        "🪢 <b>Luiken</b> usa <b>Preparado de Purificação Enredada</b>.\n"
-        "✨ <b>Fraqueza</b> · Removido"
+        "✨ Luiken removeu <b>Fraqueza</b> com uma poção."
     )
     assert consumable("consumable.antidote.tdo.i", effect="dot:burn") == (
-        "🍵 <b>Luiken</b> usa <b>Antídoto Cinzento</b>.\n"
-        "☣️ <b>Queimadura</b> · Removido"
+        "✨ Luiken removeu <b>Queimadura</b> com uma poção."
     )
     assert consumable("consumable.protection.vde.ii", barrier=Decimal(120)) == (
-        "🕸️ <b>Luiken</b> usa <b>Preparado de Proteção Enredada</b>.\n"
-        "🔰 Barreira · <code>120</code> · <code>2T</code>"
+        "🔰 Luiken recebeu <b>120 de Barreira</b> por 2 turnos."
     )
     assert consumable(
         "consumable.dispeller.iii", target="enemy", effect="rally"
     ) == (
-        "🫗 <b>Luiken</b> usa <b>Dissipador</b> em <b>Cão Cinéreo</b>.\n"
-        "✨ <b>Brado de Guerra</b> · Removido"
+        "✨ Luiken removeu <b>Brado de Guerra</b> de Cão Cinéreo com uma poção."
     )
     assert consumable("consumable.warding.iv") == (
-        "🪻 <b>Luiken</b> usa <b>Preparado de Resguardo</b>.\n"
-        "🛡️ Resguardo · <code>2T</code> · <code>1 Carga</code>"
+        "🛡️ Luiken recebeu <b>Resguardo</b> por 2 turnos."
     )
 
     damage = event_line(
@@ -875,7 +869,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
     assert damage == (
         "🐺 Cão Cinéreo causou <b>12 de dano</b> em Luiken."
     )
-    assert blocked == "🛡️ Resguardo bloqueia <b>Fraqueza</b> em Luiken."
+    assert blocked == "🛡️ Luiken bloqueou <b>Fraqueza</b> com Resguardo."
     assert "weak" not in blocked
 
 

@@ -2467,7 +2467,7 @@ BOSQUE_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.bosque.braseiro", 100, "Braseiro dos Galhos Mortos encontrado.", unique=False),
         ExplorationResultDefinition("estrutura_enterrada", "great_discovery", "explore.tdo.bosque.estrutura_enterrada", 50, "Uma estrutura enterrada foi encontrada sob as raízes.", unique=True),
         ExplorationResultDefinition("caminho_ocidental", "knowledge", "explore.tdo.bosque.caminho_ocidental", 60, "O Caminho Ocidental foi reconhecido entre as árvores.", unique=True),
-        ExplorationResultDefinition("rastros_galhos", "knowledge", "explore.tdo.bosque.rastros_galhos", 40, "Rastros entre os galhos indicam a passagem de criaturas conhecidas. Você lê as marcas e reconhece por onde elas costumam andar."),
+        ExplorationResultDefinition("rastros_galhos", "knowledge", "explore.tdo.bosque.rastros_galhos", 40, "Entre os galhos quebrados, marcas fundas riscam a cinza: pegadas pesadas, cascos arrastados e o rastro fino de algo que desce das copas. Você se agacha, toca a terra ainda morna e reconhece o passo de quem passou por ali. As criaturas do Bosque não vagam ao acaso. Cada trilha leva a uma toca, e agora você sabe onde procurar.", unique=True),
         ExplorationResultDefinition("arvores_fumegam", "narrative", "explore.tdo.bosque.arvores_fumegam", 55, "Árvores que Ainda Fumegam."),
         ExplorationResultDefinition("cinzas_raizes", "narrative", "explore.tdo.bosque.cinzas_raizes", 45, "Cinzas sob as Raízes."),
         ExplorationResultDefinition("cervo_escoriado", "combat", "explore.tdo.bosque.combat.cervo_escoriado", 25, "Um Cervo Escoriado surge entre as raízes.", creature_id="cervo_escoriado"),

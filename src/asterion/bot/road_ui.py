@@ -241,7 +241,7 @@ _EVENT_TITLES = {
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
 }
-BESTIARY_UPDATED_LINE = "<b><code>📖 Bestiário Atualizado</code></b>"
+BESTIARY_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
 # Toda atualização do Códice aparece assim, em qualquer tela (decisão do autor 2026-12-15).
 CODEX_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
 
@@ -1177,6 +1177,9 @@ DISCOVERY_MOLDES: dict[str, tuple[str, str, str | None, str]] = {
 }
 # Linha extra de recompensa, quando a descoberta também atualiza algo além da Descoberta.
 EXTRA_REWARD_LINES = {
+    "explore.tdo.estrada.marco_viajantes": CODEX_UPDATED_LINE,
+    "explore.tdo.estrada.luzes": CODEX_UPDATED_LINE,
+    "explore.tdo.charneca.pedra_marcada": CODEX_UPDATED_LINE,
     "explore.tdo.bosque.estrutura_enterrada": CODEX_UPDATED_LINE,
     "explore.tdo.bosque.caminho_ocidental": CODEX_UPDATED_LINE,
 }
@@ -1326,6 +1329,39 @@ HUB_DUNGEON_DISCOVERY_TEXT: dict[str, str] = {
 }
 
 
+def _brazier_found_line(line: str) -> str:
+    """Linha de recompensa do Braseiro achado: nome e XP em monoespaçado."""
+    match = _XP_IN_RECEIPT.search(line)
+    if match:
+        return f"✨ <code>{match.group(1)} XP</code>"
+    if line.startswith("🔥 "):
+        name = line.removeprefix("🔥 ").strip().removesuffix("descoberto.").strip()
+        return f"🔥 <code>{escape(name)}</code>"
+    return escape(line)
+
+
+def _hub_brazier_has_xp(found: list[str]) -> bool:
+    return any(_XP_IN_RECEIPT.search(line) for line in found)
+
+
+def _hub_brazier_text(found: list[str]) -> str:
+    if _hub_brazier_has_xp(found):
+        return "O caminho se abre diante de você. Agora você sabe onde fica."
+    return (
+        "Você reconhece o caminho pelo cheiro de cinza e brasa. O braseiro continua aceso, "
+        "paciente, esperando por quem sempre volta."
+    )
+
+
+def _hub_brazier_block(found: list[str]) -> str:
+    # XP primeiro e depois o Braseiro; sem XP (já conhecido), só o Braseiro, sem recompensas.
+    xp_lines = [_brazier_found_line(line) for line in found if _XP_IN_RECEIPT.search(line)]
+    other = [_brazier_found_line(line) for line in found if not _XP_IN_RECEIPT.search(line)]
+    if not xp_lines:
+        return "\n".join(other)
+    return "\n".join(["🎁 <b>Recompensas:</b>", "", *xp_lines, *other])
+
+
 def render_hub_discovery(view: RoadView) -> Screen:
     """Braseiro e/ou Masmorra achados no Desbravar do hub (decisão do autor 2026-12-02)."""
     from asterion.application.dungeons import DUNGEON_FAMILIES
@@ -1364,9 +1400,9 @@ def render_hub_discovery(view: RoadView) -> Screen:
     title = "<b>🔥 Braseiro</b>"
     parts = [
         title,
-        "<i>O caminho se abre diante de você. Agora você sabe onde fica.</i>",
+        f"<i>{_hub_brazier_text(found)}</i>",
         _hp_line(view),
-        "\n".join(["🎁 <b>Recompensas:</b>", "", *(escape(line) for line in found)]),
+        _hub_brazier_block(found),
     ]
     if brazier_id in BRAZIER_DETAILS:
         rows.insert(
@@ -1387,25 +1423,51 @@ def _hp_bar(hp, max_hp) -> str:
     return "🟩" * filled + "⬜" * (10 - filled)
 
 
+# Quando o Braseiro já era conhecido: sem recompensas, só o reencontro (decisão do autor).
+BRAZIER_REVISIT_TEXT: dict[str, str] = {
+    "tdo.brazier.vento_morto": (
+        "Você reconhece o desenho das pedras antes mesmo de vê-las. A fogueira do Vento Morto "
+        "ainda respira sob a cinza, fiel como um cão que esperou o dono voltar."
+    ),
+    "tdo.brazier.galhos_mortos": (
+        "O cheiro de resina queimada guia seus passos de volta. Entre os galhos secos, a brasa "
+        "continua ali, pequena e teimosa, guardando o lugar que você já conhece."
+    ),
+    "tdo.brazier.poente": (
+        "As colunas partidas surgem contra o último sol, e o braseiro de pedra ainda arde como "
+        "se nunca tivesse sido esquecido. Você já conhece este abrigo, e ele conhece você."
+    ),
+}
+
+
 def render_brazier_discovery(view: RoadView) -> Screen:
-    """Braseiro do Desbravar com o molde do Prólogo: HP, Descansar e narrativa."""
+    """Braseiro do Desbravar com o molde do Prólogo: HP, Descansar e narrativa.
+
+    Primeira vez: ✨ XP e depois o Braseiro, em "Recompensas". Nas seguintes, só o Braseiro
+    (sem recompensas) e uma narração de reencontro.
+    """
     from asterion.bot.ui_format import blocks
 
     name, brazier_id, body = BRAZIER_DISCOVERY[view.result_id]
     xp = _XP_IN_RECEIPT.search(view.result_text or "")
-    reward_lines = []
+    brazier_line = f"🔥 <code>{name}</code>"
     if xp:
-        reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
-    reward_lines.append(f"🔥 <b>Braseiro</b> · <code>{name.removeprefix('Braseiro ')}</code>")
+        reward_block = "\n".join(
+            ["🎁 <b>Recompensas:</b>", "", f"✨ <code>{xp.group(1)} XP</code>", brazier_line]
+        )
+    else:
+        body = BRAZIER_REVISIT_TEXT.get(brazier_id, body)
+        reward_block = brazier_line
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
         f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
-        "\n".join(["🎁 <b>Recompensas:</b>", "", *reward_lines]),
+        reward_block,
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
     rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
-    return Screen(text, location_key(view.location), InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+    # A arte é a do próprio Braseiro, não a do Local onde ele foi achado.
+    return Screen(text, brazier_id, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
 
 
 # ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
@@ -1495,7 +1557,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
                 reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
-        elif line.startswith("<code>📖 Bestiário Atualizado"):
+        elif line.startswith("<code>📖 Códice Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
     reward_lines = [
         f"{material_emoji(line[1], '📦')} "

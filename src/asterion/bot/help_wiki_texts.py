@@ -868,7 +868,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Dominado. Você avança encontrando, enfrentando e vencendo a criatura, "
              "aprendendo os golpes dela e conhecendo o lugar onde vive. O progresso exato é "
              "oculto: o jogo mostra o estágio, não a conta. Ao ganhar um estágio ou um "
-             "marco, a tela de recompensa mostra Bestiário Atualizado."),
+             "marco, a tela de recompensa mostra Códice Atualizado."),
             ("📚 Códice de Asterion",
              "Registra o que você descobre do mundo, a partir de achados e eventos. Alguns "
              "trechos pedem mais de uma evidência: 2 para uma corroboração simples, 3 para "

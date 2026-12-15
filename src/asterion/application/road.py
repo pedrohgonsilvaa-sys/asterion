@@ -3440,7 +3440,7 @@ class RoadService:
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
                     receipt_lines.append(
-                        "<b><code>📖 Bestiário Atualizado</code></b>"
+                        "<b><code>📖 Códice Atualizado</code></b>"
                     )
                 for kind, item_id, quantity, payload in components:
                     s.add(
@@ -3565,7 +3565,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
-                        receipt_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                        receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -3635,7 +3635,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             should_consolidate = True
 
@@ -3673,18 +3673,33 @@ class RoadService:
                 lines.append(f"✨ XP · {xp}")
                 should_consolidate = True
             if attempt.result_id == "explore.vde.mata.braseiro_das_copas":
+                xp = await self._first_brazier_xp(s, c, VDE_MATA_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=VDE_MATA_BRAZIER)
                 await self._ensure(
                     s, LocationDiscovery, character_id=c.id, location_id=VDE_MATA_LOCATION
                 )
                 components.append(("brazier", VDE_MATA_BRAZIER, 1, {}))
             elif attempt.result_id == "explore.vde.baixios.braseiro_turfa_fria":
+                xp = await self._first_brazier_xp(s, c, VDE_BAIXIOS_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=VDE_BAIXIOS_BRAZIER)
                 await self._ensure(
                     s, LocationDiscovery, character_id=c.id, location_id=VDE_BAIXIOS_LOCATION
                 )
                 components.append(("brazier", VDE_BAIXIOS_BRAZIER, 1, {}))
             elif attempt.result_id == "explore.vde.claustro.braseiro_pedras_enlacadas":
+                xp = await self._first_brazier_xp(s, c, VDE_CLAUSTRO_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=VDE_CLAUSTRO_BRAZIER)
                 await self._ensure(
                     s, LocationDiscovery, character_id=c.id, location_id=VDE_CLAUSTRO_LOCATION
@@ -3789,7 +3804,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                lines.append("<b><code>📖 Códice Atualizado</code></b>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -3843,6 +3858,11 @@ class RoadService:
                     fragment_id="codex.fragment.nareth.campinas.divergent_measures",
                 )
             elif attempt.result_id == "explore.nareth.canais.braseiro_canal_alto":
+                xp = await self._first_brazier_xp(s, c, NARETH_BRAZIER_CANAIS)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=NARETH_BRAZIER_CANAIS)
                 await self._ensure(s, LocationDiscovery, character_id=c.id, location_id=NARETH_CANAIS_LOCATION)
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id="codex.location.canais_secos")
@@ -3856,6 +3876,11 @@ class RoadService:
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id="codex.history.rede_de_medicao")
                 await self._ensure(s, CodexFragment, character_id=c.id, entry_id="codex.history.rede_de_medicao", fragment_id="codex.fragment.nareth.canais.measurement_gate")
             elif attempt.result_id == "explore.nareth.campos.braseiro_linha_quebrada":
+                xp = await self._first_brazier_xp(s, c, NARETH_BRAZIER_CAMPOS)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=NARETH_BRAZIER_CAMPOS)
                 await self._ensure(s, LocationDiscovery, character_id=c.id, location_id=NARETH_CAMPOS_LOCATION)
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id="codex.location.campos_invertidos")
@@ -3865,6 +3890,11 @@ class RoadService:
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id="codex.mystery.linha_que_nao_fecha")
                 await self._ensure(s, CodexFragment, character_id=c.id, entry_id="codex.mystery.linha_que_nao_fecha", fragment_id="codex.fragment.nareth.campos.line_does_not_close")
             elif attempt.result_id == "explore.nareth.observatorio.braseiro_do_eixo":
+                xp = await self._first_brazier_xp(s, c, NARETH_BRAZIER_OBSERVATORIO)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(s, Brazier, character_id=c.id, brazier_id=NARETH_BRAZIER_OBSERVATORIO)
                 await self._ensure(s, LocationDiscovery, character_id=c.id, location_id=NARETH_OBSERVATORIO_LOCATION)
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id="codex.location.observatorio_do_eixo")
@@ -3945,7 +3975,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                lines.append("<b><code>📖 Códice Atualizado</code></b>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -3998,6 +4028,11 @@ class RoadService:
                     entry_id="codex.location.brejos_do_pulso",
                 )
                 if attempt.result_id == "explore.varzeas.brejos.braseiro_juncos_baixos":
+                    xp = await self._first_brazier_xp(s, c, VARZEAS_BREJOS_BRAZIER)
+                    if xp:
+                        components.append(("xp", None, xp, {"first_brazier": True}))
+                        lines.append(f"✨ XP · {xp}")
+                        should_consolidate = True
                     await self._ensure(s, Brazier, character_id=c.id, brazier_id=VARZEAS_BREJOS_BRAZIER)
                     await self._ensure(
                         s,
@@ -4053,6 +4088,11 @@ class RoadService:
                     "explore.varzeas.hortos.canteiro_dupla_funcao": "codex.fragment.varzeas.hortos.canteiro_dupla_funcao",
                 }.get(attempt.result_id)
                 if attempt.result_id == "explore.varzeas.hortos.braseiro_horto_seco":
+                    xp = await self._first_brazier_xp(s, c, VARZEAS_HORTOS_BRAZIER)
+                    if xp:
+                        components.append(("xp", None, xp, {"first_brazier": True}))
+                        lines.append(f"✨ XP · {xp}")
+                        should_consolidate = True
                     await self._ensure(s, Brazier, character_id=c.id, brazier_id=VARZEAS_HORTOS_BRAZIER)
                 if fragment_id is not None:
                     await self._ensure(
@@ -4066,6 +4106,11 @@ class RoadService:
                 entry_id = "codex.location.galerias_transferencia"
                 await self._ensure(s, CodexEntry, character_id=c.id, entry_id=entry_id)
                 if attempt.result_id == "explore.varzeas.galerias.braseiro_valvulas":
+                    xp = await self._first_brazier_xp(s, c, VARZEAS_GALERIAS_BRAZIER)
+                    if xp:
+                        components.append(("xp", None, xp, {"first_brazier": True}))
+                        lines.append(f"✨ XP · {xp}")
+                        should_consolidate = True
                     await self._ensure(s, Brazier, character_id=c.id, brazier_id=VARZEAS_GALERIAS_BRAZIER)
                     fragment_id = "codex.fragment.varzeas.galerias.braseiro_valvulas"
                 elif attempt.result_id == "explore.varzeas.galerias.entrada_cisterna_transferencia":
@@ -4165,7 +4210,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4213,6 +4258,11 @@ class RoadService:
                 )
                 lines.append("📖 Códice · Caderno de Resgate Rasgado")
             elif attempt.result_id == "explore.altos.pontes.braseiro_ponte_alta":
+                xp = await self._first_brazier_xp(s, c, ALTOS_PONTES_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4236,6 +4286,11 @@ class RoadService:
                 )
                 lines.append("📖 Códice · Livro de Prioridades de Travessia")
             elif attempt.result_id == "explore.altos.pedreiras.braseiro_pedreira_velha":
+                xp = await self._first_brazier_xp(s, c, ALTOS_PEDREIRA_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4276,6 +4331,11 @@ class RoadService:
                 )
                 lines.append("📖 Códice · Mapa de Extração Recortado")
             elif attempt.result_id == "explore.altos.bastilha.braseiro_externo":
+                xp = await self._first_brazier_xp(s, c, ALTOS_BASTILHA_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4403,7 +4463,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4472,6 +4532,11 @@ class RoadService:
                 components.append(("codex", entry_id, 1, {"fragment_id": fragment_id}))
                 lines.append("📖 Códice · Caderno de Ida e Volta")
             elif attempt.result_id == "explore.confins.estradas.braseiro_conferida":
+                xp = await self._first_brazier_xp(s, c, CONFINS_ESTRADA_CONFERIDA_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4507,6 +4572,11 @@ class RoadService:
                 components.append(("codex", entry_id, 1, {"fragment_id": fragment_id}))
                 lines.append("📖 Códice · Memória de Fundação")
             elif attempt.result_id == "explore.confins.fraturas.braseiro_limiar":
+                xp = await self._first_brazier_xp(s, c, CONFINS_LIMIAR_FIRME_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4542,6 +4612,11 @@ class RoadService:
                 components.append(("codex", entry_id, 1, {"fragment_id": fragment_id}))
                 lines.append("📖 Códice · Ficha de Duas Posições")
             elif attempt.result_id == "explore.confins.no.braseiro_retorno":
+                xp = await self._first_brazier_xp(s, c, CONFINS_NO_RETORNO_BRAZIER)
+                if xp:
+                    components.append(("xp", None, xp, {"first_brazier": True}))
+                    lines.append(f"✨ XP · {xp}")
+                    should_consolidate = True
                 await self._ensure(
                     s,
                     Brazier,
@@ -4673,7 +4748,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             should_consolidate = True
 
@@ -4877,7 +4952,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             should_consolidate = True
 
@@ -4989,6 +5064,13 @@ class RoadService:
                 )
                 if habitat is None:
                     without_habitat.append(creature_id)
+            # Evento único: o XP mínimo (a mesma fração dos outros achados de conhecimento)
+            # vem na única vez em que ele aparece.
+            xp = _fixed_percent_xp(4, "0.025")
+            c.xp += xp
+            components.append(("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.025"}))
+            receipt_lines.insert(1, f"✨ XP · {xp}")
+            should_consolidate = True
             eligible = without_habitat or identifiable
             if eligible:
                 chosen = eligible[_draw_int(attempt.seed, "habitat", len(eligible))]
@@ -5005,7 +5087,7 @@ class RoadService:
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     ):
                         components.append(("bestiary_habitat", chosen, 3, {}))
-                        receipt_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                        receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
 
         for kind, item_id, quantity, payload in components:
             s.add(
@@ -5095,7 +5177,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Bestiário Atualizado</code></b>"
+                    "<b><code>📖 Códice Atualizado</code></b>"
                 )
             consolidate = True
         elif attempt.category == "resource":
@@ -5454,9 +5536,14 @@ class RoadService:
             len(known_braziers)
         ):
             brazier_id = missing[_draw_int(seed, "hub-brazier-pick", len(missing))]
+            xp = await self._first_brazier_xp(s, c, brazier_id)
             await self._ensure(s, Brazier, character_id=c.id, brazier_id=brazier_id)
             name = BRAZIER_DETAILS[brazier_id][1]
-            found.append(("brazier", brazier_id, f"🔥 {name} descoberto."))
+            line = f"🔥 {name} descoberto."
+            if xp:
+                line = f"✨ XP · {xp}\n{line}"
+                await consolidate_character_level(s, c)
+            found.append(("brazier", brazier_id, line))
 
         families = REGION_DISCOVERABLE_DUNGEONS.get(region_key, ())
         unlock_of = {f: DUNGEON_FAMILIES[f].discovery_unlock for f in families}
@@ -7487,6 +7574,31 @@ class RoadService:
             )
         )
 
+    async def _first_brazier_xp(self, s, c, brazier_id: str) -> int:
+        """XP mínimo só na primeira vez que o Braseiro é achado (molde da 1ª Região: 8%).
+
+        O nível de referência é o do meio da faixa do Local, como nos Braseiros do Ocaso
+        (Charneca 4, Bosque 6, Ruínas 9).
+        """
+        if not await self._brazier_is_new(s, c, brazier_id):
+            return 0
+        detail = BRAZIER_DETAILS.get(brazier_id)
+        band = LOCATION_LEVEL_BANDS.get(detail[0]) if detail else None
+        if band is None and detail:
+            region = self._travel_region(detail[0])
+            bands = [
+                b
+                for loc, b in LOCATION_LEVEL_BANDS.items()
+                if self._travel_region(loc) == region
+            ]
+            if bands:
+                band = (min(b[0] for b in bands), max(b[1] for b in bands))
+        if band is None:
+            return 0
+        xp = _fixed_percent_xp(band[0] + (band[1] - band[0]) // 2, "0.08")
+        c.xp += xp
+        return xp
+
     async def _brazier_is_new(self, s, c, brazier_id: str) -> bool:
         """True se o personagem ainda não registrou este Braseiro (só a primeira vez dá XP)."""
         found = await s.scalar(
@@ -7950,7 +8062,7 @@ class RoadService:
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "bestiary":
-                reward_lines.append("<b><code>📖 Bestiário Atualizado</code></b>")
+                reward_lines.append("<b><code>📖 Códice Atualizado</code></b>")
             else:
                 # v2.12: nome e emoji do Material iguais aos do Inventário (approved_texts).
                 known = MATERIAL_TEXTS.get(row.item_id or "")

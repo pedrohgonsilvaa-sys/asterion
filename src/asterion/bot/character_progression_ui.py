@@ -605,7 +605,12 @@ def _art_mechanics_lines(action) -> list[str]:
             f"🌀 Efeito · −{_percent(action.attack_debuff)}% {stat} ({action.duration}T)"
         )
     if action.native_dot_kind:
-        lines.append(f"☣️ Aplica · {action.native_dot_kind.title()}")
+        lines.append(
+            "☣️ Aplica · "
+            + {"poison": "Veneno", "bleed": "Sangramento", "burn": "Queimadura"}.get(
+                action.native_dot_kind, action.native_dot_kind
+            )
+        )
     if action.self_effect_id and action.self_effect_stat:
         stat = {
             "attack": "ATQ",

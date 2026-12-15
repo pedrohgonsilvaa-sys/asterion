@@ -48,6 +48,7 @@ from asterion.infrastructure.db.models import (
     ConsumableStack,
     DungeonRun,
     DungeonRunMember,
+    ExplorationAttempt,
     GameActivity,
     LocationDiscovery,
     Quest,
@@ -437,3 +438,66 @@ async def test_legacy_rest_callback_is_rejected_after_prologue_menu(database):
         c = await session.get(Character, character_id)
         assert c.hp == Decimal("17.5")
     assert bot.session.make_request.await_count >= 2
+
+
+def _alerts(bot) -> list[str]:
+    return [
+        call.args[1].text
+        for call in bot.session.make_request.await_args_list
+        if call.args[1].__class__.__name__ == "AnswerCallbackQuery"
+        and getattr(call.args[1], "show_alert", False)
+    ]
+
+
+async def test_rest_after_brazier_discovery_heals_without_the_unavailable_notice(database):
+    brazier_id = BRAZIER_FOR_LOCATION[REFUGE]
+    character_id = await _seed_brazier_character(database, 1, REFUGE, brazier_id)
+    async with database[1].begin() as session:
+        session.add(
+            ExplorationAttempt(
+                character_id=character_id,
+                local_id=CHARNECA_LOCATION,
+                ruleset_version="gdd-1.4.7-baseline-1.0",
+                seed="braseiro-achado",
+                category="great_discovery",
+                result_id="explore.tdo.charneca.braseiro",
+                status="completed",
+                state_version=1,
+                progress={"result_text": "Braseiro do Vento Morto encontrado."},
+            )
+        )
+    bot = Bot("123456:local-test-token")
+    bot.session.make_request = AsyncMock(return_value=True)
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(
+        world_router(
+            WorldService(database[1], "ocaso"), {}, road=RoadService(database[1], "ocaso")
+        )
+    )
+    await dispatcher.feed_raw_update(
+        bot, callback_update(f"world:rest:{brazier_id}", actor=1)
+    )
+    async with database[1]() as session:
+        c = await session.get(Character, character_id)
+        assert c.hp == c.max_hp == Decimal("100")
+    assert _alerts(bot) == []
+
+
+async def test_rest_with_full_hp_warns_that_there_is_nothing_to_rest(database):
+    brazier_id = BRAZIER_FOR_LOCATION[REFUGE]
+    character_id = await _seed_brazier_character(database, 1, REFUGE, brazier_id)
+    async with database[1].begin() as session:
+        c = await session.get(Character, character_id)
+        c.hp = c.max_hp
+    bot = Bot("123456:local-test-token")
+    bot.session.make_request = AsyncMock(return_value=True)
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(
+        world_router(
+            WorldService(database[1], "ocaso"), {}, road=RoadService(database[1], "ocaso")
+        )
+    )
+    await dispatcher.feed_raw_update(
+        bot, callback_update(f"world:rest:{brazier_id}", actor=1)
+    )
+    assert _alerts(bot) == ["Você já está com a vida cheia. Não há o que descansar agora."]

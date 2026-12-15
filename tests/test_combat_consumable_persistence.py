@@ -842,7 +842,7 @@ async def test_multidevice_callback_after_menu_open_is_idempotent_and_reconnects
     # Histórico mostra o último Turno; como o jogador não agiu no Turno 2, a última ação
     # dele (a Poção, Turno 1) aparece junto da resposta do inimigo.
     assert "<code>Turno 2</code>" in reconnected.text
-    assert reconnected.text.count("usa <b>Poção de Cura</b>") == 1
+    assert reconnected.text.count("recuperou <b>") == 1
     assert not any(
         button.text == "🧪 Consumível"
         for row in reconnected.keyboard.inline_keyboard
@@ -1056,7 +1056,8 @@ async def test_postgres_dissipator_event_remains_stable_after_reapplication_and_
     )
     assert recorded.effect_removal_kind == "effect"
     original_line = event_line(used.combat, recorded)
-    assert original_line.endswith("✨ <b>Brado de Guerra</b> · Removido")
+    assert "removeu <b>Brado de Guerra</b> de " in original_line
+    assert original_line.endswith("com uma poção.")
     assert await _stack_quantity(database, actor, item_id) == 0
 
     def reapply_same_buff(combat):
@@ -1081,4 +1082,4 @@ async def test_postgres_dissipator_event_remains_stable_after_reapplication_and_
     )
     assert persisted_event.effect_removal_kind == "effect"
     assert event_line(reconnected.combat, persisted_event) == original_line
-    assert original_line.endswith("· Removido")
+    assert original_line.endswith("com uma poção.")

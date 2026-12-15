@@ -1343,3 +1343,68 @@ async def test_descansar_after_hunt_defeat_restores_hp(database, monkeypatch, ha
         )
     assert rested is not None and rested.kind != "hunt_defeat"
     assert character.hp == character.max_hp
+
+
+@pytest.mark.asyncio
+async def test_rastros_galhos_is_unique_and_gives_minimum_xp_with_codex_line(database):
+    from asterion.domain.road import BOSQUE_LOCATION
+    from asterion.infrastructure.db.models import BestiaryEntry
+
+    actor = 880399
+    service = await _seed_charneca(database, actor=actor, level=6, location=CHARNECA)
+    async with database[1]() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+        session.add(BestiaryEntry(character_id=character.id, creature_id="cervo_escoriado"))
+        await session.flush()
+        receipts = []
+        for seed in ("a", "b"):
+            attempt = ExplorationAttempt(
+                character_id=character.id,
+                local_id=BOSQUE_LOCATION,
+                ruleset_version="gdd-1.4.7-baseline-1.0",
+                seed=seed,
+                category="knowledge",
+                result_id="explore.tdo.bosque.rastros_galhos",
+                status="completed",
+                state_version=1,
+                progress={"result_text": seed},
+            )
+            session.add(attempt)
+            await session.flush()
+            before = character.xp
+            await service._settle_bosque_exploration(session, character, attempt, "texto")
+            receipts.append((attempt.progress["receipt_text"], character.xp - before))
+    first, _second = receipts
+    assert first[1] > 0 and "✨ XP · " in first[0]
+    assert first[0].index("✨ XP") < first[0].index("📖 Códice Atualizado")
+    from asterion.domain.road import BOSQUE_EXPLORATION_PROFILE
+
+    rastros = next(
+        r for r in BOSQUE_EXPLORATION_PROFILE.results if r.result_id.endswith("rastros_galhos")
+    )
+    assert rastros.unique is True
+
+
+@pytest.mark.asyncio
+async def test_braziers_of_other_regions_give_minimum_xp_only_the_first_time(database):
+    actor = 880398
+    service = await _seed_charneca(database, actor=actor, level=4, location=CHARNECA)
+    async with database[1].begin() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+        for brazier_id in (
+            "vde.brazier.mata_suspensa",
+            "nareth.brazier.canal_alto",
+            "varzeas.brazier.horto_seco",
+            "bonfire.altos.ponte_alta",
+            "bonfire.confins.limiar_firme",
+        ):
+            before = character.xp
+            first = await service._first_brazier_xp(session, character, brazier_id)
+            assert first > 0 and character.xp == before + first, brazier_id
+            session.add(Brazier(character_id=character.id, brazier_id=brazier_id))
+            await session.flush()
+            assert await service._first_brazier_xp(session, character, brazier_id) == 0
