@@ -145,3 +145,22 @@ async def test_menu_command_opens_menu_not_the_pending_victory(telegram):  # noq
         sent = call.args[1]
         text = getattr(sent, "text", None) or getattr(sent, "caption", "") or ""
         assert "Vitória" not in text
+
+
+def test_desbravar_victory_stacks_equal_items_in_one_line():
+    from asterion.bot.road_ui import _desbravar_combat_victory
+
+    view = RoadView(
+        "exploration",
+        uuid4(),
+        "Bosque Calcinado",
+        activity_id=uuid4(),
+        exploration_category="combat",
+        result_text=(
+            "Combate · Carniçal de Fuligem\n✨ XP · 1\n🪙 Coroas · 4\n"
+            "📦 Ferro de Fuligem · 1\n📦 Ferro de Fuligem · 1"
+        ),
+    )
+    text = _desbravar_combat_victory(view).text
+    assert text.count("Ferro de Fuligem") == 1
+    assert "<code>2 Ferro de Fuligem</code>" in text

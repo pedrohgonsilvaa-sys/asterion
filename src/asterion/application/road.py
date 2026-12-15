@@ -7905,8 +7905,24 @@ class RoadService:
             "material.varzeas.fragmento_aprimoramento_iv": "Pó de Têmpera IV",
         }
         reward_lines = []
+        merged: dict[str, int] = {}
+        for row in rows:
+            if row.kind == "material" and row.item_id:
+                # Materiais iguais ficam empilhados numa linha só.
+                merged[row.item_id] = merged.get(row.item_id, 0) + row.quantity
+        seen_materials: set[str] = set()
         for row in rows:
             payload = row.payload or {}
+            if row.kind == "material" and row.item_id:
+                if row.item_id in seen_materials:
+                    continue
+                seen_materials.add(row.item_id)
+                row = SimpleNamespace(
+                    kind=row.kind,
+                    item_id=row.item_id,
+                    payload=payload,
+                    quantity=merged[row.item_id],
+                )
             # Bloco UI 1 §3/§4: valor em monoespaçado, quantidade em linguagem natural.
             if row.kind == "xp":
                 reward_lines.append(f"✨ <code>{_thousands(row.quantity)} XP</code>")

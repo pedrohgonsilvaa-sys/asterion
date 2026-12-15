@@ -1445,7 +1445,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
 
     receipt = view.result_text or ""
     creature = _RECEIPT_CREATURE.search(receipt)
-    reward_lines = []
+    reward_lines: list = []
+    stacked: dict[str, int] = {}
     for raw in receipt.splitlines():
         line = raw.strip()
         if (xp := _RECEIPT_XP.fullmatch(line)) is not None:
@@ -1453,15 +1454,25 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif (coroas := _RECEIPT_COROAS.fullmatch(line)) is not None:
             reward_lines.append(f"🪙 <code>{coroas.group(1)} Coroas</code>")
         elif (item := _RECEIPT_ITEM.fullmatch(line)) is not None:
-            reward_lines.append(
-                f"{material_emoji(item.group(1), '📦')} <code>{item.group(2)} {escape(item.group(1))}</code>"
-            )
+            # Itens iguais ficam empilhados numa linha só ("2 Ferro de Fuligem").
+            name, quantity = item.group(1), int(item.group(2))
+            if name in stacked:
+                stacked[name] += quantity
+                continue
+            stacked[name] = quantity
+            reward_lines.append(("item", name))
         elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
             reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
         elif line.startswith("<code>📖 Bestiário Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
+    reward_lines = [
+        f"{material_emoji(line[1], '📦')} <code>{stacked[line[1]]} {escape(line[1])}</code>"
+        if isinstance(line, tuple)
+        else line
+        for line in reward_lines
+    ]
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",
