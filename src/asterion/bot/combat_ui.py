@@ -43,7 +43,7 @@ from asterion.domain.consumables import (
     ConsumableFamily,
     definition,
 )
-from asterion.domain.item_names import consumable_emoji
+from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -455,7 +455,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
         return {"c": "combat", "i": "items", "t": "targets"}.get(self.parent)
 
 
-CONSUMABLES_PER_PAGE = 10
+CONSUMABLES_PER_PAGE = 5
 HISTORY_HEADING = "<b>📜 Histórico</b>"
 
 
@@ -485,12 +485,27 @@ def _consumable_summary(item_id: str) -> str:
         return ""
     return {
         ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
-        ConsumableFamily.PURIFICATION: "✨ Remove (1) Efeito Negativo",
-        ConsumableFamily.ANTIDOTE: "☣️ Remove (1) Veneno ou Sangramento",
-        ConsumableFamily.PROTECTION: "🔰 Barreira de 12% do HP Máximo (2T)",
-        ConsumableFamily.DISPELLER: "💨 Remove (1) Efeito Positivo do inimigo",
-        ConsumableFamily.WARDING: "🛡️ Bloqueia o 1º Efeito Negativo (2T)",
+        ConsumableFamily.PURIFICATION: "✨ Remove 1 Efeito Negativo",
+        ConsumableFamily.ANTIDOTE: "☣️ Remove 1 Veneno ou Sangramento",
+        ConsumableFamily.PROTECTION: "🔰 Barreira 12% do HP Máximo (2T)",
+        ConsumableFamily.DISPELLER: "💨 Remove 1 Efeito Positivo do inimigo",
+        ConsumableFamily.WARDING: "🛡️ Bloqueia 1º Efeito Negativo (2T)",
     }.get(item.family, "")
+
+
+def consumable_block(item_id: str, name: str, quantity: int) -> str:
+    """Item da lista: emoji + nome curto, efeito e quantidade (como o Pedro definiu)."""
+    emoji = consumable_emoji(name)
+    unit = "unidade" if quantity == 1 else "unidades"
+    return "\n".join(
+        part
+        for part in (
+            f"{emoji} <b>{escape(consumable_short_name(name))}</b>",
+            _consumable_summary(item_id),
+            f"📦 <code>{quantity} {unit}</code>",
+        )
+        if part
+    )
 
 
 # Resumo de uma linha por Consumível (o Flagelo usa o mesmo texto do Desbravar).
@@ -562,7 +577,7 @@ def _render_consumable_selection(view: CombatView) -> Screen:
 
     if screen == "items":
         item_ids = _consumable_item_ids(view)
-        # 10 itens por página; sem o campo de página (outros contextos), mostra todos.
+        # 5 itens por página; sem o campo de página (outros contextos), mostra todos.
         paged = hasattr(view, "consumable_page")
         pages = max(1, -(-len(item_ids) // CONSUMABLES_PER_PAGE)) if paged else 1
         page = min(max(int(getattr(view, "consumable_page", 0) or 0), 0), pages - 1)
@@ -587,19 +602,12 @@ def _render_consumable_selection(view: CombatView) -> Screen:
             item = definition(item_id)
             assert item is not None
             emoji = consumable_emoji(item.name)
-            lines.extend(
-                [
-                    f"{emoji} <b>{escape(item.name)}</b> · "
-                    f"<code>×{quantities.get(item_id, 0)}</code>",
-                    _consumable_summary(item_id),
-                    "",
-                ]
-            )
+            lines.extend([consumable_block(item_id, item.name, quantities.get(item_id, 0)), ""])
             # Um botão por linha, com o nome completo e o emoji do item.
             rows.append(
                 [
                     InlineKeyboardButton(
-                        text=f"{emoji} {item.name}",
+                        text=f"{emoji} {consumable_short_name(item.name)}",
                         callback_data=CombatConsumableFlowCallback.for_step(
                             view.activity_id,
                             state.version,
@@ -853,22 +861,22 @@ def event_line(
         # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto
         # em nenhum Histórico (nem nas telas de missão/chefe).
         target = _fighter_for_event(state, event.target)
-        target_part = f" contra <b>{escape(target.name)}</b>" if target is not None else ""
-        return f"☄️ <b>{actor_name}</b> prepara um golpe pesado{target_part}."
+        target_part = f" contra {escape(target.name)}" if target is not None else ""
+        return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"🛡️ <b>{actor_name}</b> usou Defender."
+        return f"🛡️ {actor_name} usou Defender."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":
             # Espera do motor sem consequência mecânica: não vira ruído no Histórico
             # (nada de "aguarda" opaco).
             return ""
-        return f"⏳ <b>{actor_name}</b> perdeu a oportunidade."
+        return f"⏳ {actor_name} perdeu a oportunidade."
     if event.action == "resguardo:block":
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         target = _fighter_for_event(state, event.target)
         target_name = escape(target.name if target else actor.name)
-        return f"🛡️ Resguardo bloqueia <b>{effect}</b> em <b>{target_name}</b>."
+        return f"🛡️ Resguardo bloqueia <b>{effect}</b> em {target_name}."
     if event.action.startswith("consumable:"):
         return _consumable_event_line(state, event, actor_name)
     actions = state.player_actions if event.actor == "player" else state.enemy_actions
@@ -880,9 +888,9 @@ def event_line(
                 "dot:bleed": "Sangramento",
                 "dot:burn": "Queimadura",
             }.get(event.action, "Dano contínuo")
-            line = f"☣️ <b>{actor_name}</b> sofre <b>{dot}</b>."
+            line = f"☣️ {actor_name} sofre <b>{dot}</b>."
         else:
-            line = f"✨ <b>{actor_name}</b> age no combate."
+            line = f"✨ {actor_name} age no combate."
         removal = _action_effect_removal_line(state, event)
         return f"{line}{' ' + removal if removal else ''}"
     target = _fighter_for_event(state, event.target) or actor
@@ -903,14 +911,14 @@ def event_line(
         # O Histórico mostra o resultado, nunca o nome da Arte.
         if action.heal_coefficient:
             line = (
-                f"✨ <b>{actor_name}</b> cura <b>{target_name}</b>. Cura efetiva · "
+                f"✨ {actor_name} cura {target_name}. Cura efetiva · "
                 f"<code>{number(event.effective_healing)}</code> HP. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         else:
             line = (
-                f"🛡️ <b>{actor_name}</b> ergue uma Barreira "
-                f"em <b>{target_name}</b>. Barreira · "
+                f"🛡️ {actor_name} ergue uma Barreira "
+                f"em {target_name}. Barreira · "
                 f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
             )
         update = _class_resource_update_line(state, event, viewer_key)
@@ -925,34 +933,34 @@ def event_line(
     if event.actor == "player" and event.action == "attack":
         if event.critical:
             line = (
-                f"💥 <b>Crítico!</b> <b>{actor_name}</b> causou "
+                f"💥 <b>Crítico!</b> {actor_name} causou "
                 f"<b>{number(event.damage)} de dano!</b>"
             )
         else:
             line = (
-                f"⚔️ <b>{actor_name}</b> causou "
+                f"⚔️ {actor_name} causou "
                 f"<b>{number(event.damage)} de dano.</b>"
             )
     elif action.heal_coefficient and event.healed and compact:
         return ""  # a cura tem linha própria no Histórico
     elif action.heal_coefficient and event.healed:
         line = (
-            f"❤️ <b>{actor_name}</b> cura <b>{target_name}</b> em "
+            f"❤️ {actor_name} cura {target_name} em "
             f"<code>{number(event.healed)}</code> HP."
         )
     elif action.target_effects and not action.coefficient and compact:
         return ""  # os efeitos têm linhas próprias no Histórico
     elif action.target_effects and not action.coefficient:
         line = (
-            f"✨ <b>{actor_name}</b> aplicou um efeito em <b>{target_name}</b> "
+            f"✨ {actor_name} aplicou um efeito em {target_name} "
             "através de uma habilidade."
         )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
         line = (
-            f"{emoji} <b>{actor_name}</b> causou <b>{number(event.damage)} de dano</b> "
-            f"em <b>{target_name}</b>."
+            f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano</b> "
+            f"em {target_name}."
         )
     if event.critical and not (event.actor == "player" and event.action == "attack"):
         line = "💥 <b>Crítico!</b> " + line
@@ -995,14 +1003,14 @@ def event_line(
         duration = f"<code>{action.self_effect_duration}T</code>"
         if action.self_effect_kind == "buff":
             line = _one_turn_bold(
-                f"✨ <b>{actor_name}</b> eleva a própria "
+                f"✨ {actor_name} eleva a própria "
                 f"{stat_label} em <code>{magnitude}%</code> por {duration} "
                 "através de uma habilidade.",
                 action.self_effect_duration,
             )
         else:
             line += (
-                f" <b>{actor_name}</b> reduz a própria {stat_label} em "
+                f" {actor_name} reduz a própria {stat_label} em "
                 f"<code>{magnitude}%</code> por {duration}."
             )
     if event.path_per_bonus > 0 and not compact:
@@ -1062,15 +1070,7 @@ def event_line(
             owner_key is not None
             and _fighter_side(state, owner_key) == _fighter_side(state, viewer_key)
         ):
-            owner_actions = player_actions_for(state, owner_key)
-            origin_action = owner_actions.get(event.action)
-            origin_name = (
-                origin_action.name if origin_action is not None else "Arte de Tecelão"
-            )
-            line += (
-                " 🪄 Trama gerada · origem "
-                f"<b>{escape(origin_name)}</b>."
-            )
+                        line += " 🪄 <b>Trama</b> gerada."
     if (
         not compact
         and "errante.brecha_gerada" in event.path_triggers
@@ -1093,7 +1093,7 @@ def event_line(
             brecha = state.fighters[owner_key].path_state.get("errante_brecha")
             if isinstance(brecha, dict) and int(brecha.get("remaining", 0)) > 0:
                 line += (
-                    f" 🔪 Brecha aberta em <b>{escape(target.name)}</b> "
+                    f" 🔪 Brecha aberta em {escape(target.name)} "
                     f"· <code>{int(brecha['remaining'])}T</code>."
                 )
     if (
@@ -1119,7 +1119,7 @@ def event_line(
             mark = marks.get(target.id) if isinstance(marks, dict) else None
             if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
                 line += (
-                    f" 🔮 Presságio Ofensivo gerado em <b>{escape(target.name)}</b> "
+                    f" 🔮 Presságio Ofensivo gerado em {escape(target.name)} "
                     f"· <code>{int(mark['remaining'])}T</code>."
                 )
     if (
@@ -1145,7 +1145,7 @@ def event_line(
             mark = marks.get(target.id) if isinstance(marks, dict) else None
             if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
                 line += (
-                    f" 🔮 Presságio Defensivo gerado em <b>{escape(target.name)}</b> "
+                    f" 🔮 Presságio Defensivo gerado em {escape(target.name)} "
                     f"· <code>{int(mark['remaining'])}T</code>."
                 )
     return line

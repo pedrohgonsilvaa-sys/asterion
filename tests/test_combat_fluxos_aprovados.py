@@ -84,7 +84,7 @@ def test_prepared_resolution_explains_its_origin_without_the_art_name():
         )
     )
     history = _history(combat)
-    assert "causou <b>90 de dano</b> através de uma ação preparada." in history
+    assert "causou <b>90 de dano</b> com o golpe poderoso preparado." in history
     assert action.name not in history
 
 

@@ -261,8 +261,33 @@ _CONSUMABLE_EMOJI_BY_NAME = {
     "Dissipador de Referência": "📍",
     "Dissipador Hemaris": "🩸",
     "Preparado de Resguardo": "🪻",
-    "Preparado de Resguardo Clínico": "⚕️",
+    "Preparado de Resguardo Clínico": "🩹",
 }
+# Nomes curtos, só para as telas de Consumíveis do combate (o nome completo segue no catálogo).
+_CONSUMABLE_SHORT_NAMES = {
+    "Poção de Cura do Vale": "Poção do Vale",
+    "Poção de Cura de Nareth": "Poção de Nareth",
+    "Poção de Cura da Salmoura": "Poção da Salmoura",
+    "Poção de Cura da Cinza": "Poção da Cinza",
+    "Poção de Cura do Limiar": "Poção do Limiar",
+    "Preparado de Purificação": "Frasco Purificador",
+    "Preparado de Purificação Enredada": "Frasco Enredado",
+    "Preparado de Purificação do Eixo": "Frasco do Eixo",
+    "Preparado de Purificação dos Juncos": "Frasco dos Juncos",
+    "Poção de Vigor dos Laços": "Poção dos Laços",
+    "Poção de Vigor do Meridiano": "Poção do Meridiano",
+    "Poção de Vigor do Porto": "Poção do Porto",
+    "Preparado de Proteção Enredada": "Preparado Enredado",
+    "Preparado de Proteção do Prumo": "Preparado do Prumo",
+    "Preparado de Proteção do Dique": "Preparado do Dique",
+    "Preparado de Resguardo Clínico": "Resguardo Clínico",
+}
+
+
+def consumable_short_name(name: str) -> str:
+    return _CONSUMABLE_SHORT_NAMES.get(name, name)
+
+
 _CONSUMABLE_EMOJI_BY_FAMILY = {
     "healing": "❤️‍🩹",
     "purification": "🍶",

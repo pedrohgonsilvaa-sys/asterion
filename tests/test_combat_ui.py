@@ -630,7 +630,9 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     )
     assert "🧪 <b>Consumíveis</b>" in menu.text
     assert "📄 Página · 1/1" in menu.text
-    assert "❤️‍🩹 <b>Poção de Cura</b> · <code>×2</code>" in menu.text
+    assert "<b>Poção de Cura</b>\n❤️ Recupera 22% do HP Máximo\n📦 <code>2 unidades</code>" in (
+        menu.text
+    )
     assert "❤️ Recupera 22% do HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [
         "❤️‍🩹 Poção de Cura",
@@ -871,9 +873,9 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         ),
     )
     assert damage == (
-        "🐺 <b>Cão Cinéreo</b> causou <b>12 de dano</b> em <b>Luiken</b>."
+        "🐺 Cão Cinéreo causou <b>12 de dano</b> em Luiken."
     )
-    assert blocked == "🛡️ Resguardo bloqueia <b>Fraqueza</b> em <b>Luiken</b>."
+    assert blocked == "🛡️ Resguardo bloqueia <b>Fraqueza</b> em Luiken."
     assert "weak" not in blocked
 
 

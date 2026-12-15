@@ -494,7 +494,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     )
     prepared = event.prepared_resolution
     origin = (
-        " através de uma ação preparada"
+        " com o golpe poderoso preparado"
         if prepared
         else " através de uma habilidade"
         if is_art
@@ -507,7 +507,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     ):
         # O Histórico mostra o resultado, nunca o nome da Arte ou do golpe.
         tail = (" e " + _join(clauses)) if clauses else ""
-        suffix = " através de uma ação preparada" if prepared else ""
+        suffix = " com o golpe poderoso preparado" if prepared else ""
         if event.critical:
             amount = (
                 f"<b>{number(event.damage)} de dano!</b>"

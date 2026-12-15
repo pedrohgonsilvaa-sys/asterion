@@ -1041,7 +1041,8 @@ def _flee_narration(view: RoadView) -> str:
         "Não há glória em fugir, só a chance de tentar de novo. O Ocaso, por ora, "
         "deixa você ir.",
     )
-    return _result_variant(view, options)
+    text = _result_variant(view, options).replace("\n\n", " ")
+    return f"{text} Sem vitória, não há recompensa."
 
 
 def render_tdo_hunt_fled(view: RoadView) -> Screen:
@@ -1050,12 +1051,10 @@ def render_tdo_hunt_fled(view: RoadView) -> Screen:
 
     text = blocks(
         "🏃 <b>Fuga</b>",
+        "📜 <b>Consequências:</b>\n\n"
+        "✨ <code>Nenhum XP perdido</code>\n"
+        "⚠️ <code>Vigor e consumíveis gastos não voltam</code>",
         f"<i>{_flee_narration(view)}</i>",
-        "📜 <b>Consequência</b>\n"
-        "• Sem recompensas deste combate\n"
-        "• Nenhum XP perdido\n"
-        "• Vigor e consumíveis gastos não voltam",
-        _hp_line(view),
     )
     image = location_key(view.location) if view.location else "road_defeat"
     return Screen(

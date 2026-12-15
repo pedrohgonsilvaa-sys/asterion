@@ -149,7 +149,7 @@ def test_history_never_names_the_art_and_marks_defend():
     history = _history(combat)
     assert "Quebra" not in history
     assert "🛡️ Oblek causou <b>79 de dano.</b>" in history
-    assert "🛡️ <b>Oblek</b> usou Defender." in history
+    assert "🛡️ Oblek usou Defender." in history
 
 
 def test_history_enemy_uses_its_own_emoji_never_the_sword():
