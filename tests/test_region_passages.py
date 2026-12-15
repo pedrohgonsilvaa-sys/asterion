@@ -78,7 +78,7 @@ def _no_throttle(monkeypatch) -> None:
     async def allowed(*args, **kwargs):
         return SimpleNamespace(allowed=True)
 
-    monkeypatch.setattr(road_module, "acquire_action_slot", allowed)
+    monkeypatch.setattr(road_module, "_unused_throttle", allowed, raising=False)
 
 
 async def _passages(database, character_id):

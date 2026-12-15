@@ -225,33 +225,6 @@ async def test_desbravar_has_no_five_minute_cooldown_nor_six_per_hour_limit(
 
 
 @pytest.mark.asyncio
-async def test_desbravar_three_second_antispam_has_no_effect_on_reward(database, monkeypatch):
-    actor = 880205
-    service = await _seed_charneca(database, actor=actor, level=4, location=CHARNECA)
-    _atmospheric(monkeypatch)
-    first = await service.explore(actor)
-    assert first.kind == "exploration"
-    await service.acknowledge_result(actor)
-    # Segundo clique imediato: recusado sem efeito.
-    second = await service.explore(actor)
-    assert second.kind == "explore_throttle"
-    async with database[1]() as session:
-        attempts = await session.scalar(select(func.count(ExplorationAttempt.id)))
-        throttle = await session.scalar(select(CharacterActionThrottle))
-        vigor = await session.scalar(select(Character.vigor))
-    assert attempts == 1
-    assert vigor == 100
-    # Nada fica "em resolucao" depois do commit (item 6).
-    assert throttle.resolving is False
-    await _backdate_throttle(database, seconds=3)
-    third = await service.explore(actor)
-    assert third.kind == "exploration"
-
-
-# ---- item 2 / criterio 7: Vigor 4 so quando paga economia -------------------------------
-
-
-@pytest.mark.asyncio
 async def test_repeatable_economy_is_capped_by_vigor_over_many_attempts(database, monkeypatch):
     actor = 880206
     service = await _seed_charneca(database, actor=actor, level=4, vigor=25, location=CHARNECA)

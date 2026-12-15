@@ -55,5 +55,48 @@ def test_generic_event_receipt_shows_material_emoji():
         exploration_category="resource",
     )
     text = render_road(view).text
-    assert "🧲 Ferro de Fuligem · 1" in text
+    assert "🧲 <code>1 Ferro de Fuligem</code>" in text
+    assert "🎁 <b>Recompensas:</b>" in text
     assert "📦" not in text
+
+
+def test_every_road_material_has_its_own_emoji():
+    from asterion.application.road import MATERIAL_LABELS
+    from asterion.domain.item_names import material_emoji
+
+    assert [n for n in MATERIAL_LABELS.values() if material_emoji(n, "?") == "?"] == []
+
+
+def test_generic_event_uses_standard_mold_with_local_art_and_buttons():
+    view = RoadView(
+        "exploration",
+        uuid4(),
+        RUINS,
+        attempt_id=uuid4(),
+        result_id="explore.tdo.ruinas.estruturas_guarda",
+        result_text="Estruturas de guarda foram registradas.\n✨ XP · 12",
+        exploration_category="knowledge",
+    )
+    screen = render_road(view)
+    assert screen.image_key == "local:" + RUINS
+    assert "<b>Conhecimento</b>" in screen.text
+    assert "<i>Estruturas de guarda foram registradas.</i>" in screen.text
+    assert "✨ <code>12 XP</code>" in screen.text
+    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
+    assert labels == ["⚔️ Desbravar", "↩️ Retornar", "🏠 Menu Principal"]
+
+
+def test_desbravar_has_no_empty_atmospheric_or_narrative_events():
+    from asterion.domain.road import PLAYABLE_EXPLORATION_PROFILES
+
+    results = [r for p in PLAYABLE_EXPLORATION_PROFILES.values() for r in p.results]
+    assert not [r for r in results if r.category == "atmospheric"]
+    assert {r.result_id for r in results if r.category == "narrative"} == {
+        "explore.tdo.estrada.luzes",
+        "explore.tdo.charneca.vento_morto",
+        "explore.vde.garganta.sinos_sem_maos",
+        "explore.nareth.campinas.duas_medidas_mesma_estrada",
+        "explore.nareth.canais.pedra_raspada",
+        "explore.varzeas.diques.agua_sobe_sem_chuva",
+        "explore.altos.escarpa.caderno_resgate_rasgado",
+    }

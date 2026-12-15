@@ -43,7 +43,6 @@ from asterion.infrastructure.db.models import (
     Account,
     Brazier,
     Character,
-    CharacterActionThrottle,
     CodexEntry,
     ConsumableStack,
     EquipmentItem,
@@ -1154,7 +1153,7 @@ async def test_p2_codex_entry_does_not_consume_explore_stone_unique(database, mo
         ),
     )
     monkeypatch.setitem(
-        road_application.EXPLORATION_PROFILES, CHARNECA_LOCATION, custom
+        road_application.PLAYABLE_EXPLORATION_PROFILES, CHARNECA_LOCATION, custom
     )
     async with database[1]() as session:
         character = await session.scalar(
@@ -1191,9 +1190,7 @@ async def test_p2_codex_entry_does_not_consume_explore_stone_unique(database, mo
         )
         assert character.xp == 4
         attempt.created_at = datetime.now(UTC) - timedelta(minutes=6)
-        # Bloco C: so resta o anti-spam tecnico de 3 s.
-        throttle = await session.scalar(select(CharacterActionThrottle))
-        throttle.last_click_at = datetime.now(UTC) - timedelta(seconds=10)
+        # v2.14: sem travas de recarga nem anti-spam.
         await session.commit()
 
     second = await service.explore(actor)

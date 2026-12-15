@@ -14,7 +14,6 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.action_throttle import ACTION_DESBRAVAR, acquire_action_slot
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS, BestiaryRecorder
 from asterion.application.chronicle_activities import desbravar_offer, settle_desbravar
@@ -192,6 +191,7 @@ from asterion.domain.road import (
     NARETH_POSTO_CANAIS_ROUTE,
     NARETH_POSTO_LOCATION,
     NARETH_REGION_UNLOCK,
+    PLAYABLE_EXPLORATION_PROFILES,
     ROAD_EXPLORATION_PROFILE,
     ROAD_LOCATION,
     RUINS_BRAZIER,
@@ -875,6 +875,17 @@ HUB_DESBRAVAR_DELEGATES = {
         (CONFINS_ESTRADAS_AUSENTES_LOCATION, 0),
         (CONFINS_FRATURAS_LIMIAR_LOCATION, 0),
         (CONFINS_NO_CENTRAL_LOCATION, 0),
+    ),
+}
+
+
+# Evento do Local que descobre uma Masmorra -> desbloqueio gravado (v2.14).
+DUNGEON_DISCOVERY_EVENTS = {
+    "explore.tdo.charneca.cripta": "dungeon.tdo.cripta_ocaso",
+    "explore.tdo.ruinas.galerias": "dungeon.tdo.galerias_vigia",
+    "explore.nareth.canais.entrada_galerias_meridiano": "dungeon.nareth.galerias_meridiano",
+    "explore.nareth.observatorio.entrada_observatorio_afundado": (
+        "dungeon.nareth.observatorio_afundado"
     ),
 }
 
@@ -2567,7 +2578,7 @@ class RoadService:
                 hunt_profile = await self._available_local_profile(s, c, world, "explore")
             if hunt_profile is None:
                 return None
-            explore_profile = EXPLORATION_PROFILES[hunt_profile.local_id]
+            explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
             attempt_local_id = _exploration_local_id(hunt_profile)
             await self._retry_blocked_deliveries(s, c)
             if c.delivery_blocked:
@@ -2595,50 +2606,8 @@ class RoadService:
                     else await self._attempt_view(s, c, attempt)
                 )
             now = datetime.now(UTC)
-            if _tdo_desbravar_unrestricted(attempt_local_id):
-                # v1.0.18 (33.7): só anti-spam técnico de 3 s. Não segura a flag
-                # "em resolução" após o commit: a trava de linha do personagem já
-                # serializa cliques concorrentes dentro desta transação.
-                decision = await acquire_action_slot(
-                    s, c.id, ACTION_DESBRAVAR, now, hold=False
-                )
-                if not decision.allowed:
-                    return self._explore_throttle_view(c, hunt_profile.label, decision)
-            else:
-                recent = (
-                    await s.scalar(
-                        select(func.count(ExplorationAttempt.id)).where(
-                            ExplorationAttempt.character_id == c.id,
-                            ExplorationAttempt.local_id == attempt_local_id,
-                            ExplorationAttempt.created_at >= now - timedelta(minutes=60),
-                        )
-                    )
-                    or 0
-                )
-                last = await s.scalar(
-                    select(ExplorationAttempt)
-                    .where(
-                        ExplorationAttempt.character_id == c.id,
-                        ExplorationAttempt.local_id == attempt_local_id,
-                    )
-                    .order_by(ExplorationAttempt.created_at.desc())
-                    .limit(1)
-                )
-                if recent >= 6:
-                    sixth = await s.scalar(
-                        select(ExplorationAttempt)
-                        .where(
-                            ExplorationAttempt.character_id == c.id,
-                            ExplorationAttempt.local_id == attempt_local_id,
-                            ExplorationAttempt.created_at >= now - timedelta(minutes=60),
-                        )
-                        .order_by(ExplorationAttempt.created_at.desc())
-                        .offset(5)
-                        .limit(1)
-                    )
-                    return self._explore_limit_view(c, recent, last, now, sixth, hunt_profile.label)
-                if last and last.created_at and last.created_at > now - timedelta(minutes=5):
-                    return self._explore_limit_view(c, recent, last, now, location=hunt_profile.label)
+            # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
+            # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
             seed = uuid4().hex
             # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
             # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
@@ -2722,19 +2691,52 @@ class RoadService:
                     )
                 ):
                     resolved_unique = (*resolved_unique, "explore.confins.no.camara_contradicoes")
+            # v2.14 (decisão do Pedro, 2026-12-15): o XP de uma descoberta só vale na primeira
+            # vez. Se a Masmorra já foi achada (pelo sorteio especial ou por outro evento), o
+            # evento do Local que a descobre não sai de novo.
+            known_dungeon_unlocks = set(
+                (
+                    await s.scalars(
+                        select(Unlock.unlock_id).where(
+                            Unlock.character_id == c.id,
+                            Unlock.unlock_id.in_(tuple(DUNGEON_DISCOVERY_EVENTS.values())),
+                        )
+                    )
+                ).all()
+            )
+            resolved_unique = (
+                *resolved_unique,
+                *(
+                    result_id
+                    for result_id, unlock_id in DUNGEON_DISCOVERY_EVENTS.items()
+                    if unlock_id in known_dungeon_unlocks
+                ),
+            )
             offer = await desbravar_offer(
                 s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
             )
             if offer.forced is not None:
                 result = (offer.forced.category, offer.forced.result_id, offer.forced.text)
             else:
-                result = _explore_result(
-                    seed,
-                    c.level,
-                    tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows),
-                    tuple(str(item) for item in resolved_unique),
-                    offer.profile,
-                )
+                recent_keys = tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows)
+                resolved = tuple(str(item) for item in resolved_unique)
+                try:
+                    result = _explore_result(seed, c.level, recent_keys, resolved, offer.profile)
+                except ValueError:
+                    # v2.14: sem Atmosfera, um personagem abaixo do nível das criaturas do Local
+                    # pode ficar sem evento elegível; nesse caso usa a tabela completa da Fonte.
+                    full = tuple(
+                        item
+                        for item in EXPLORATION_PROFILES[hunt_profile.local_id].results
+                        if item not in offer.profile.results
+                    )
+                    result = _explore_result(
+                        seed,
+                        c.level,
+                        recent_keys,
+                        resolved,
+                        replace(offer.profile, results=(*offer.profile.results, *full)),
+                    )
             category, result_id, result_text = result
             if (
                 category == "combat"
@@ -2890,7 +2892,6 @@ class RoadService:
             hunt_profile = await self._available_local_profile(s, c, world, "explore")
             if hunt_profile is None:
                 return None
-            attempt_local_id = _exploration_local_id(hunt_profile)
             blocking = await self._road_blocking_view(s, c)
             if blocking is not None:
                 return blocking
@@ -2918,42 +2919,6 @@ class RoadService:
                         else await self._attempt_view(s, c, attempt)
                     )
                 return None
-            now = datetime.now(UTC)
-            if not _tdo_desbravar_unrestricted(attempt_local_id):
-                recent = (
-                    await s.scalar(
-                        select(func.count(ExplorationAttempt.id)).where(
-                            ExplorationAttempt.character_id == c.id,
-                            ExplorationAttempt.local_id == attempt_local_id,
-                            ExplorationAttempt.created_at >= now - timedelta(minutes=60),
-                        )
-                    )
-                    or 0
-                )
-                last = await s.scalar(
-                    select(ExplorationAttempt)
-                    .where(
-                        ExplorationAttempt.character_id == c.id,
-                        ExplorationAttempt.local_id == attempt_local_id,
-                    )
-                    .order_by(ExplorationAttempt.created_at.desc())
-                    .limit(1)
-                )
-                if recent >= 6:
-                    sixth = await s.scalar(
-                        select(ExplorationAttempt)
-                        .where(
-                            ExplorationAttempt.character_id == c.id,
-                            ExplorationAttempt.local_id == attempt_local_id,
-                            ExplorationAttempt.created_at >= now - timedelta(minutes=60),
-                        )
-                        .order_by(ExplorationAttempt.created_at.desc())
-                        .offset(5)
-                        .limit(1)
-                    )
-                    return self._explore_limit_view(c, recent, last, now, sixth, hunt_profile.label)
-                if last and last.created_at and last.created_at > now - timedelta(minutes=5):
-                    return self._explore_limit_view(c, recent, last, now, location=hunt_profile.label)
             return RoadView(
                 "explore_prepare",
                 c.id,
@@ -6458,33 +6423,6 @@ class RoadService:
             )
         )
         explore_available = True
-        if hunt_profile is not None and not _tdo_desbravar_unrestricted(
-            _exploration_local_id(hunt_profile)
-        ):
-            now = datetime.now(UTC)
-            attempt_local_id = _exploration_local_id(hunt_profile)
-            recent = (
-                await s.scalar(
-                    select(func.count(ExplorationAttempt.id)).where(
-                        ExplorationAttempt.character_id == c.id,
-                        ExplorationAttempt.local_id == attempt_local_id,
-                        ExplorationAttempt.created_at >= now - timedelta(minutes=60),
-                    )
-                )
-                or 0
-            )
-            last = await s.scalar(
-                select(ExplorationAttempt)
-                .where(
-                    ExplorationAttempt.character_id == c.id,
-                    ExplorationAttempt.local_id == attempt_local_id,
-                )
-                .order_by(ExplorationAttempt.created_at.desc())
-                .limit(1)
-            )
-            explore_available = not (
-                recent >= 6 or (last is not None and last.created_at > now - timedelta(minutes=5))
-            )
         known_brazier_ids = set(
             (await s.scalars(select(Brazier.brazier_id).where(Brazier.character_id == c.id))).all()
         )
@@ -7979,49 +7917,6 @@ class RoadService:
             reward_lines=tuple(reward_lines),
             creature=creature_for(context.creature_id).name,
             variant=VARIANT_LABELS.get(context.variant, context.variant),
-        )
-
-    def _explore_limit_view(self, c, recent, last, now, sixth=None, location=ROAD):
-        if recent >= 6:
-            attempts = (
-                [sixth.created_at + timedelta(minutes=60)] if sixth and sixth.created_at else []
-            )
-            available_at = min(attempts) if attempts else now
-            return RoadView(
-                "explore_limit",
-                c.id,
-                location,
-                vigor=c.vigor,
-                max_vigor=c.max_vigor,
-                name=c.name,
-                hp=c.hp,
-                max_hp=c.max_hp,
-                result_text=_remaining(available_at, now),
-            )
-        available_at = last.created_at + timedelta(minutes=5)
-        return RoadView(
-            "explore_cooldown",
-            c.id,
-            location,
-            vigor=c.vigor,
-            max_vigor=c.max_vigor,
-            name=c.name,
-            hp=c.hp,
-            max_hp=c.max_hp,
-            result_text=_remaining(available_at, now),
-        )
-
-    def _explore_throttle_view(self, c, location, decision):
-        """Anti-spam técnico (3 s / 1 em resolução): sem efeito sobre recompensa."""
-        return RoadView(
-            "explore_throttle",
-            c.id,
-            location,
-            vigor=c.vigor,
-            max_vigor=c.max_vigor,
-            name=c.name,
-            hp=c.hp,
-            max_hp=c.max_hp,
         )
 
     async def _explore_retry_available(self, s, c, attempt) -> bool:

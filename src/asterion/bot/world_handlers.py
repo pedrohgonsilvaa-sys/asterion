@@ -93,7 +93,6 @@ from asterion.bot.road_ui import (
     render_invalid_location_menu,
     render_road,
 )
-from asterion.bot.tdo_hub_ui import render_explore_result
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
@@ -664,11 +663,6 @@ def world_router(
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
         # com as listas de criaturas e eventos dos Locais da Região.
         event = await road.explore(actor)
-        if event is not None and event.kind == "explore_throttle":
-            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
-            await query.answer("Aguarde um instante.")
-            await present(query.message, render_road(view), images, edit=True)
-            return
         if event is None:
             # Diagnóstico: sem evento, mostra o motivo em vez de só a tela do Local.
             reason = await road.explore_diagnosis(actor)
@@ -753,22 +747,6 @@ def world_router(
             images,
             edit=True,
         )
-
-    @router.callback_query(F.data == "tdo:explore:go")
-    async def tdo_explore_action(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        if tdo_explore is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        result = await tdo_explore.explore(query.from_user.id)
-        if result.status in {"cooldown", "busy"}:
-            # 66.2: clique antes de 3 s é recusado sem efeito, com aviso curto.
-            await query.answer("Aguarde um instante.")
-            return
-        await query.answer()
-        await present(query.message, render_explore_result(result), images, edit=True)
 
     async def acknowledged_road_view(actor: int):
         """Confirma os resultados pendentes (Caçada e/ou Desbravar), como ``road:local`` já faz.
@@ -990,10 +968,6 @@ def world_router(
             await query.answer()
             return
         view = await road.explore(query.from_user.id)
-        if view is not None and view.kind == "explore_throttle":
-            # 33.2 item 1 / UI 66.2: anti-spam de 3 s, recusado sem efeito.
-            await query.answer("Aguarde um instante.")
-            return
         await query.answer()
         if view is not None:
             await present(query.message, render_road(view), images, edit=True)
@@ -1648,12 +1622,6 @@ def world_router(
             if explore_view is not None:
                 if explore_view.kind == "explore_prepare":
                     explore_state = "available"
-                elif explore_view.kind == "explore_cooldown":
-                    explore_state = "cooldown"
-                    explore_message = explore_view.result_text
-                elif explore_view.kind == "explore_limit":
-                    explore_state = "limit"
-                    explore_message = explore_view.result_text
         dungeon = None
         family_by_location = {
             CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:m:c"),
