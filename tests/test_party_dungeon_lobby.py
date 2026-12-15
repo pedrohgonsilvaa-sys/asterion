@@ -105,11 +105,13 @@ def test_roster_screen_for_non_leader_has_no_toggle_or_open_button():
     assert not any(item.startswith(("dungeon:gt:", "dungeon:gp:")) for item in callbacks)
 
 
-def test_detail_without_party_points_to_group():
+def test_detail_without_party_offers_create_group_and_invites():
     view = replace(_roster_view([], 0), kind="detail", reason="no_party")
     screen = render_dungeons(view)
-    assert "group:root" in _callbacks(screen)
-    assert "Crie ou entre em um Grupo" in screen.text
+    callbacks = _callbacks(screen)
+    assert "group:root" not in callbacks
+    assert "dungeon:gc:c" in callbacks and "group:inbox" in callbacks
+    assert "/grupo convidar" in screen.text
 
 
 # ---- Social no HUD, com as cinco abas ---------------------------------------------------

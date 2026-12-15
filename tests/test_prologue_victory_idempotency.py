@@ -322,7 +322,8 @@ def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
     assert screen.text.startswith("🗝️ <b>Masmorras</b>\n\n<i>Você conhece mais de um caminho")
     rows = [[(b.text, b.callback_data) for b in row] for row in screen.keyboard.inline_keyboard]
     assert rows == [
-        [("⛓️ Cripta do Ocaso", "dungeon:m:c"), ("🏛️ Galerias do Vigia", "dungeon:m:g")],
+        [("⛓️ Cripta do Ocaso", "dungeon:m:c")],
+        [("🏛️ Galerias do Vigia", "dungeon:m:g")],
         [("↩️ Retornar", "adv:hub")],
         [("🏠 Menu Principal", "menu:back")],
     ]

@@ -8,6 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.dungeons import DungeonService, DungeonView
+from asterion.application.groups import GroupError
 from asterion.bot.combat_ui import DungeonCombatCallback, class_trial_action_ids
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import (
@@ -19,7 +20,7 @@ from asterion.bot.dungeon_ui import (
 from asterion.domain.combat import action_target_ids
 
 
-def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
+def dungeon_router(service: DungeonService, images: dict[str, str], groups=None) -> Router:
     router = Router(name="dungeons")
     router.callback_query.filter(F.message.chat.type == "private")
     router.message.filter(F.chat.type == "private")
@@ -76,6 +77,21 @@ def dungeon_router(service: DungeonService, images: dict[str, str]) -> Router:
             else await resume_or_list(query.from_user.id)
         )
         await show(query, view)
+
+    @router.callback_query(F.data.startswith("dungeon:gc:"))
+    async def create_party(query: CallbackQuery):
+        # Sem Grupo: cria o Grupo aqui mesmo e abre a tela de Grupo da Masmorra.
+        family = family_of(query.data)
+        if family is None or groups is None:
+            await show(query, await resume_or_list(query.from_user.id))
+            return
+        try:
+            await groups.create_group(query.from_user.id)
+        except GroupError as exc:
+            if exc.code != "already_in_group":
+                await query.answer("Não foi possível criar o Grupo agora.", show_alert=True)
+                return
+        await show(query, await service.party_roster(query.from_user.id, family))
 
     @router.callback_query(F.data.startswith("dungeon:gt:"))
     async def toggle_party_member(query: CallbackQuery):

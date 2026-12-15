@@ -363,7 +363,7 @@ def get_bot_runtime() -> BotRuntime:
     )
     dispatcher.include_router(profession_router(professions, crafting, settings.creation_images))
     dispatcher.include_router(class_trial_router(class_trials, settings.creation_images))
-    dispatcher.include_router(dungeon_router(dungeons, settings.creation_images))
+    dispatcher.include_router(dungeon_router(dungeons, settings.creation_images, groups))
     dispatcher.include_router(
         combat_router(
             prologue,
