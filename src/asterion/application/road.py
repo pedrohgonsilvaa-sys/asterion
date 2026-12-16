@@ -3386,7 +3386,7 @@ class RoadService:
 
     @staticmethod
     def _vestigios_minimum_xp(c, components) -> str:
-        """Vestígios na Fuligem sem Códice novo: recompensa mínima (2,5% do XP do nível 4)."""
+        """Vestígios na Fuligem: todo achado dá XP (2,5% do XP do nível 4)."""
         xp = _fixed_percent_xp(4, "0.025")
         c.xp += xp
         components.append(("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.025"}))
@@ -3394,14 +3394,16 @@ class RoadService:
 
     @staticmethod
     def _habitat_minimum_xp(c, attempt, extra: list[str]) -> list[str]:
-        """v1.20 (pedido do Pedro): Conhecimento das Terras do Ocaso que não atualiza o Códice
-        dá a recompensa mínima (2,5% do XP do nível de referência do Local)."""
+        """v1.21 (pedido do Pedro): todo Conhecimento de habitat das Terras do Ocaso dá XP
+        (2,5% do XP do nível de referência do Local), com ou sem Códice novo."""
         reference = TDO_HABITAT_MINIMUM_XP_REFERENCE.get(attempt.result_id)
         if reference is None:
             return extra
         xp = _fixed_percent_xp(reference, "0.025")
         c.xp += xp
-        return [*extra, f"✨ XP · {xp}"]
+        codex = [line for line in extra if line.startswith("📖 ")]
+        rest = [line for line in extra if not line.startswith("📖 ")]
+        return [*rest, f"✨ XP · {xp}", *codex]
 
     async def _knowledge_habitat(self, s, c, attempt) -> None:
         """Achado de Conhecimento: registra o habitat de uma criatura já conhecida no Códice."""
@@ -3465,8 +3467,7 @@ class RoadService:
                 if added
                 else [f"{context} {HABITAT_KNOWN_TEXT}"]
             )
-            if not added:
-                extra = self._habitat_minimum_xp(c, attempt, extra)
+            extra = self._habitat_minimum_xp(c, attempt, extra)
             if added:
                 event = await s.scalar(
                     select(RewardEvent).where(
@@ -3735,14 +3736,13 @@ class RoadService:
                         "result_text": f"{base_text}\n\n{context_text}",
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
-                    if added_habitat:
-                        receipt_lines.append("📖 <code>Códice Atualizado</code>")
-            if not added_habitat:
-                # v1.14 (pedido do Pedro, 2026-12-16): sem atualizar o Códice, o evento dá a
-                # recompensa mínima (2,5%, o mesmo percentual das descobertas menores).
-                xp = _fixed_percent_xp(10, "0.025")
-                c.xp += xp
-                receipt_lines.append(f"✨ XP · {xp}")
+            # v1.21 (pedido do Pedro, 2026-12-16): todo Conhecimento dá XP (2,5%, o mesmo
+            # percentual das descobertas menores), achando algo novo ou não.
+            xp = _fixed_percent_xp(10, "0.025")
+            c.xp += xp
+            receipt_lines.append(f"✨ XP · {xp}")
+            if added_habitat:
+                receipt_lines.append("📖 <code>Códice Atualizado</code>")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -5043,12 +5043,12 @@ class RoadService:
                         "result_text": f"{base_text}\n\n{context_text}",
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
+                if not added:
+                    receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
+                receipt_lines.append(self._vestigios_minimum_xp(c, components))
+                should_consolidate = True
                 if added:
                     receipt_lines.append("📖 <code>Códice Atualizado</code>")
-                else:
-                    receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
-                    receipt_lines.append(self._vestigios_minimum_xp(c, components))
-                    should_consolidate = True
             else:
                 receipt_lines.append(HABITAT_VAGUE_TEXT)
                 receipt_lines.append(self._vestigios_minimum_xp(c, components))

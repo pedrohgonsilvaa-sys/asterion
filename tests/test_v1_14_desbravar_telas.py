@@ -86,3 +86,27 @@ def test_codex_only_event_still_shows_the_rewards_block():
         )
     )
     assert "🎁 <b>Recompensas:</b>" in screen.text
+
+
+def test_found_brazier_screens_have_no_name_line_and_rested_screen_has_recovery_text():
+    from asterion.bot.road_ui import is_brazier_result, render_brazier_rested
+
+    revisit = _view("explore.tdo.ruinas.braseiro", "Braseiro do Poente encontrado.")
+    assert is_brazier_result(revisit)
+    screen = render_road(revisit)
+    assert "🎁" not in screen.text
+    assert "🔥 <code>Braseiro do Poente</code>" not in screen.text
+    rested = render_brazier_rested("tdo.brazier.poente", revisit)
+    assert "As feridas se fecham" in rested.text
+    assert [b.text for row in rested.keyboard.inline_keyboard for b in row] == [
+        "⚔️ Desbravar",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
+
+
+def test_resource_title_is_recursos_encontrados():
+    screen = render_road(
+        _view("explore.tdo.estrada.ferro", "Narração.\n🪙 Coroas · 3", "resource")
+    )
+    assert "Recursos Encontrados" in screen.text

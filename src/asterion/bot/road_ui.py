@@ -235,7 +235,7 @@ def _receipt_with_material_emoji(receipt: str) -> str:
 # v2.14 (decisão do Pedro, 2026-12-15): todo evento do Desbravar usa o molde padrão
 # (arte do Local, título em negrito, narração em itálico, 🎁 Recompensas, botões do molde).
 _EVENT_TITLES = {
-    "resource": "⛏️ <b>Achado no Caminho</b>",
+    "resource": "⛏️ <b>Recursos Encontrados</b>",
     "knowledge": "📖 <b>Conhecimento</b>",
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
@@ -1066,7 +1066,7 @@ def _hub_brazier_block(found: list[str]) -> str:
     xp_lines = [_brazier_found_line(line) for line in found if _XP_IN_RECEIPT.search(line)]
     other = [_brazier_found_line(line) for line in found if not _XP_IN_RECEIPT.search(line)]
     if not xp_lines:
-        return "\n".join(other)
+        return ""
     return "\n".join(["🎁 <b>Recompensas:</b>", "", *xp_lines, *other])
 
 
@@ -1164,7 +1164,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
         )
     else:
         body = BRAZIER_REVISIT_TEXT.get(brazier_id, body)
-        reward_block = brazier_line
+        reward_block = None
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
@@ -1175,6 +1175,27 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     rows = [rest_row, *_discovery_keyboard(view).inline_keyboard]
     # A arte é a do próprio Braseiro, não a do Local onde ele foi achado.
     return Screen(text, brazier_id, InlineKeyboardMarkup(inline_keyboard=rows), parse_mode="HTML")
+
+
+def is_brazier_result(view) -> bool:
+    """Resultado do Desbravar que é um Braseiro achado (da tabela do Local ou do sorteio)."""
+    result_id = getattr(view, "result_id", None) or ""
+    return result_id in BRAZIER_DISCOVERY or result_id.startswith("explore.hub.brazier.")
+
+
+def render_brazier_rested(brazier_id: str, view) -> Screen:
+    """Depois de Descansar num Braseiro achado no Desbravar: texto de descanso e HP cheio."""
+    from asterion.application.road import BRAZIER_DETAILS
+    from asterion.bot.refuge_ui import BRAZIER_RECOVERED_TEXT
+    from asterion.bot.ui_format import blocks
+
+    name = BRAZIER_DETAILS[brazier_id][1] if brazier_id in BRAZIER_DETAILS else "Braseiro"
+    text = blocks(
+        f"<b>🔥 {escape(name)}</b>",
+        f"<i>{escape(BRAZIER_RECOVERED_TEXT)}</i>",
+        _hp_line(view, label=False),
+    )
+    return Screen(text, brazier_id, _discovery_keyboard(view), parse_mode="HTML")
 
 
 # ↩️ Retornar dos resultados do Desbravar: confirma o resultado e abre a ⚔️ Aventura.
