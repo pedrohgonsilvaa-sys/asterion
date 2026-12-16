@@ -35,3 +35,22 @@ def test_victory_narration_mentions_codex_only_when_updated():
     with_codex = _victory_narration(view, codex=True)
     assert with_codex.startswith(plain)
     assert "Códice" in with_codex and "Códice" not in plain
+
+
+def test_boss_phase_turn_appears_in_history_in_bold():
+    from asterion.bot.boss_phase_texts import PHASE_TEXTS
+    from asterion.bot.combat_duel_hud import _phase_turn_lines
+
+    trigger_id = "galleries.last_order"
+    state = SimpleNamespace(
+        party_mode=False,
+        mechanic_events=[
+            SimpleNamespace(round=2, action=f"phase:{trigger_id}"),
+            SimpleNamespace(round=2, action=f"phase:{trigger_id}:barrier"),
+            SimpleNamespace(round=3, action=f"phase:{trigger_id}"),
+        ],
+    )
+    lines = _phase_turn_lines(state, 2)
+    inner = PHASE_TEXTS[trigger_id][0].removeprefix("<i>").removesuffix("</i>")
+    assert lines == [f"<b>{inner}</b>"]
+    assert _phase_turn_lines(state, 1) == []

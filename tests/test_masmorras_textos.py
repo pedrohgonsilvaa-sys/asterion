@@ -43,7 +43,7 @@ def test_every_key_and_variant_has_text(family_id):
             }
             assert all(openings)
             mode = "solo" if solo else "group"
-            # v1.23: o chefe (encontro 5) tem 4 variantes e 5 linhas ou mais.
+            # v1.23: o chefe (encontro 5) tem 4 variantes de cerca de 5 linhas.
             expected = 4 if ordinal == 5 else 3
             assert len(FAMILY_TEXTS[family_id]["openings"][ordinal][mode]) == expected
 
@@ -101,11 +101,11 @@ def test_enemy_emoji_prefers_game_then_document():
 
 @pytest.mark.parametrize("family_id", FAMILIES)
 def test_boss_openings_have_four_variants_and_real_depth(family_id):
-    """v1.23: o chefe tem 4 variantes de 5 linhas ou mais (aprox. 200+ caracteres)."""
+    """v1.23: o chefe tem 4 variantes de cerca de 5 linhas do Telegram (100 a 190 caracteres)."""
     for mode in ("solo", "group"):
         variants = FAMILY_TEXTS[family_id]["openings"][5][mode]
         assert len(set(variants)) == 4
-        assert all(len(_plain(text)) >= 200 for text in variants), (family_id, mode)
+        assert all(100 <= len(_plain(text)) <= 190 for text in variants), (family_id, mode)
 
 
 def test_opening_variant_changes_between_runs_but_not_inside_one():
