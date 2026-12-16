@@ -3551,6 +3551,7 @@ class RoadService:
                     if habitat is None:
                         without_habitat.append(creature)
             eligible = without_habitat or identifiable
+            added_habitat = False
             if eligible:
                 chosen = eligible[_draw_int(attempt.seed, "habitat", len(eligible))]
                 entry = await s.scalar(
@@ -3559,7 +3560,6 @@ class RoadService:
                     .with_for_update()
                 )
                 if entry is not None:
-                    added_habitat = False
                     if chosen in without_habitat:
                         added_habitat = await self._add_bestiary_evidence(
                             s, entry, c.id, chosen, "habitat:estrada", "habitat", 3
@@ -3574,6 +3574,12 @@ class RoadService:
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
                         receipt_lines.append("<code>📖 Códice Atualizado</code>")
+            if not added_habitat:
+                # v1.14 (pedido do Pedro, 2026-12-16): sem atualizar o Códice, o evento dá a
+                # recompensa mínima (2,5%, o mesmo percentual das descobertas menores).
+                xp = _fixed_percent_xp(10, "0.025")
+                c.xp += xp
+                receipt_lines.append(f"✨ XP · {xp}")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -4866,16 +4872,6 @@ class RoadService:
                         components.append(("bestiary_habitat", creature_id, 3, {}))
                         receipt_lines.append("<code>📖 Códice Atualizado</code>")
 
-        elif (
-            attempt.category == "narrative"
-            and attempt.result_id == "explore.tdo.charneca.vento_morto"
-        ):
-            xp = _fixed_percent_xp(4, "0.025")
-            c.xp += xp
-            components.append(("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.025"}))
-            receipt_lines.append(f"✨ XP · {xp}")
-            should_consolidate = True
-
         for kind, item_id, quantity, payload in components:
             s.add(
                 RewardComponent(
@@ -5257,6 +5253,7 @@ class RoadService:
                 )
             )
             lines.append(f"✨ XP · {xp}")
+            lines.append("<code>📖 Códice Atualizado</code>")
             consolidate = True
 
         for kind, item_id, quantity, payload in components:

@@ -1630,7 +1630,8 @@ async def test_rastros_without_identifiable_creature_keeps_only_base_text(databa
         lambda *args: ("knowledge", "explore.tdo.estrada.rastros_cinereos", "Texto-base."),
     )
     first = await service.explore(actor)
-    assert first.result_text == "Texto-base."
+    # v1.14: sem criatura identificável, o evento dá a recompensa mínima (7 XP).
+    assert first.result_text == "Texto-base.\n\n✨ XP · 7"
     async with database[1]() as session:
         attempt = await session.scalar(select(ExplorationAttempt))
         assert "context_creature_id" not in attempt.progress

@@ -2445,7 +2445,6 @@ CHARNECA_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("cripta", "great_discovery", "explore.tdo.charneca.cripta", 50, "Entrada da Cripta do Ocaso encontrada.", unique=True),
         ExplorationResultDefinition("pedra_marcada", "knowledge", "explore.tdo.charneca.pedra_marcada", 60, "A Pedra Marcada foi examinada.", unique=True),
         ExplorationResultDefinition("vestigios_fuligem", "knowledge", "explore.tdo.charneca.vestigios_fuligem", 40, "Vestígios de criaturas foram observados na fuligem."),
-        ExplorationResultDefinition("vento_morto", "narrative", "explore.tdo.charneca.vento_morto", 65, "Na Charneca, o vento cai de repente. A fuligem que corria rente ao chão fica suspensa por um instante, e nenhum som atravessa o silêncio. Depois o ar volta a se mover, vindo de lugar nenhum, e você entende por que chamam este trecho de Vento Morto: ele não sopra, apenas espera.", unique=True),
         ExplorationResultDefinition("cinzas_nao_assentam", "narrative", "explore.tdo.charneca.cinzas_nao_assentam", 35, "As cinzas não assentam sobre o terreno."),
         ExplorationResultDefinition("peregrino_calcinado", "combat", "explore.tdo.charneca.combat.peregrino_calcinado", 35, "Um Peregrino Calcinado surge na Charneca.", creature_id="peregrino_calcinado"),
         ExplorationResultDefinition("aranha_cinza", "combat", "explore.tdo.charneca.combat.aranha_cinza", 35, "Uma Aranha de Cinza surge na Charneca.", min_level=3, creature_id="aranha_cinza"),
@@ -3531,7 +3530,6 @@ EXPLORATION_PROFILES = {
 _NARRATIVE_WITH_EFFECT = frozenset(
     {
         "explore.tdo.estrada.luzes",
-        "explore.tdo.charneca.vento_morto",
         "explore.vde.garganta.sinos_sem_maos",
         "explore.nareth.campinas.duas_medidas_mesma_estrada",
         "explore.nareth.canais.pedra_raspada",
