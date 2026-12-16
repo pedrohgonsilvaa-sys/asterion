@@ -14,7 +14,6 @@ from asterion.bot.combat_ui import (
     dungeon_enemy_cards,
     dungeon_enemy_icon,
     dungeon_enemy_names,
-    dungeon_narration_with_emoji,
     hp_bar,
     render_combat,
 )
@@ -642,9 +641,7 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
             )
         ]
     )
-    narration = dungeon_narration_with_emoji(
-        combat_narration(view), state, view.family_id
-    )
+    # v1.23: a tela de alvo não repete a narração; só título e cartões dos oponentes.
     target_keys = sorted(target_keys, key=lambda key: -state.fighters[key].stats.hp)
     cards = dungeon_enemy_cards(
         state, viewer, with_effects=False, keys=target_keys, family_id=view.family_id
@@ -653,7 +650,6 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
         [
             "🎯 <b>Escolha o Alvo</b>",
             "",
-            *([narration, ""] if narration else []),
             *cards,
         ]
     ).rstrip()

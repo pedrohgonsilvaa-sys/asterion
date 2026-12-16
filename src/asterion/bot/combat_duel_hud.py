@@ -418,7 +418,29 @@ def history_lines(state, viewer_key: str) -> list[str]:
                     lines.append(line)
         lines.extend(_event_lines(state, event, viewer_key, event_line, number))
         flush_ticks(event, last=event is shown[-1])
+        last_of_round = not any(
+            later.round == event.round for later in shown[shown.index(event) + 1 :]
+        )
+        if last_of_round:
+            lines.extend(_phase_turn_lines(state, event.round))
     return [line for line in lines if line]
+
+
+def _phase_turn_lines(state, round_number: int) -> list[str]:
+    """v1.23: a virada de fase do chefe aparece no Histórico, em negrito (frase inteira)."""
+    from asterion.bot.boss_phase_texts import PHASE_TEXTS
+
+    column = 1 if getattr(state, "party_mode", False) else 0
+    lines: list[str] = []
+    for mechanic in state.mechanic_events:
+        if mechanic.round != round_number or not mechanic.action.startswith("phase:"):
+            continue
+        texts = PHASE_TEXTS.get(mechanic.action.removeprefix("phase:"))
+        if texts is None:
+            continue
+        inner = texts[column].removeprefix("<i>").removesuffix("</i>")
+        lines.append(f"<b>{inner}</b>")
+    return lines
 
 
 def actor_icon(state, actor, actor_key: str) -> str:

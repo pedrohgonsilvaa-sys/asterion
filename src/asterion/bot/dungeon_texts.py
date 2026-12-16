@@ -48,11 +48,13 @@ def rotating(options: tuple[str, ...], position: int) -> str:
     return options[(max(1, position) - 1) % len(options)]
 
 
-def combat_opening(family_id: str, ordinal: int, *, solo: bool) -> str:
+def combat_opening(family_id: str, ordinal: int, *, solo: bool, salt: int = 0) -> str:
+    """Abertura do encontro. ``salt`` (v1.23) muda a variante de uma incursão para outra,
+    mas fica fixo dentro da mesma incursão (combate e "Escolha o Alvo" mostram o mesmo)."""
     family = _family(family_id)
     if not family or ordinal not in family["openings"]:
         return ""
-    return rotating(family["openings"][ordinal][mode_key(solo)], ordinal)
+    return rotating(family["openings"][ordinal][mode_key(solo)], ordinal + salt)
 
 
 def defeat_brazier_text(family_id: str, count: int, *, solo: bool) -> str:
@@ -90,8 +92,13 @@ def combat_narration(view) -> str:
     phase = phase_narration(view)
     if phase:
         return phase
+    run_id = getattr(view, "run_id", None)
+    salt = int(run_id.int % 997) if hasattr(run_id, "int") else 0
     opening = combat_opening(
-        getattr(view, "family_id", ""), int(getattr(view, "ordinal", 0)), solo=is_solo(view)
+        getattr(view, "family_id", ""),
+        int(getattr(view, "ordinal", 0)),
+        solo=is_solo(view),
+        salt=salt,
     )
     if opening:
         return opening

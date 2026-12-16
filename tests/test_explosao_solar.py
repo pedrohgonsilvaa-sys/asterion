@@ -261,7 +261,8 @@ def test_solar_consumes_julgamento_once_and_applies_path_power_to_every_target(p
         for event in events
     ) == 1
     resource_event = next(event for event in events if event.class_resource_changes)
-    assert "Julgamento consumido" in event_line(
+    # v1.23: o Histórico não repete o gasto de recursos (já aparece nos stacks do topo).
+    assert "Julgamento consumido" not in event_line(
         result, resource_event, viewer_key="player"
     )
     assert "Julgamento consumido" not in event_line(

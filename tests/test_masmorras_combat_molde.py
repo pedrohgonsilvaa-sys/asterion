@@ -63,7 +63,8 @@ async def test_target_screen_has_cards_buttons_and_return(database):
     narration = combat_narration(second)
     assert narration.startswith("<i>") and narration in render_dungeons(second).text
     assert screen.text.startswith("🎯 <b>Escolha o Alvo</b>")
-    assert narration in screen.text
+    # v1.23: a tela de alvo não repete a narração, só título e cartões dos oponentes.
+    assert narration not in screen.text
     assert screen.text.count("🟥" * 10) >= 1 and screen.text.count("❤️") == 2
     labels = _labels(screen)
     assert len(labels) == 3 and labels[-1] == "↩️ Retornar"

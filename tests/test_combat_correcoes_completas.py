@@ -148,7 +148,7 @@ def test_history_names_the_art_and_marks_defend():
     _event(combat, actor="player", action="defend", target="player")
     history = _history(combat)
     assert "🌀 Oblek usou <b>Quebra-Postura</b> e causou <b>79 de dano.</b>" in history
-    assert "🛡️ Oblek se defendeu até o próximo turno." in history
+    assert "🛡️ Oblek se defendeu e recebe menos dano no próximo golpe inimigo." in history
 
 
 def test_history_enemy_uses_its_own_emoji_never_the_sword():
