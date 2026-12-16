@@ -282,15 +282,15 @@ def test_aim_gain_line_and_interpor_token():
     assert "🧱 1 (2)" in text
 
 
-def test_every_creature_has_one_base_narrative_without_local_opening():
+def test_every_creature_has_three_narratives_without_local_opening():
     from asterion.bot.road_combat_text import ROAD_CREATURE_TEXT, road_narrations_for_name
     from asterion.domain.road import CREATURE_CATALOG
 
     for creature in CREATURE_CATALOG:
         if creature.creature_id in ROAD_CREATURE_TEXT:
             options = road_narrations_for_name(creature.name, "")
-            assert len(options) == 1, creature.creature_id
-            assert not options[0].startswith("Em "), creature.creature_id
+            assert len(options) == 3, creature.creature_id  # v1.24: base + 2 variantes
+            assert all(not text.startswith("Em ") for text in options), creature.creature_id
 
 
 def test_pvp_room_uses_the_molde_with_duel_narrative():
