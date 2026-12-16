@@ -142,13 +142,12 @@ def _history(combat):
     return text.split("Histórico", 1)[1]
 
 
-def test_history_never_names_the_art_and_marks_defend():
+def test_history_names_the_art_and_marks_defend():
     combat = _road_with_arts()
     _event(combat, actor="player", action=ART, target="enemy", damage=79)
     _event(combat, actor="player", action="defend", target="player")
     history = _history(combat)
-    assert "Quebra" not in history
-    assert "🛡️ Oblek causou <b>79 de dano.</b>" in history
+    assert "🌀 Oblek usou <b>Quebra-Postura</b> e causou <b>79 de dano.</b>" in history
     assert "🛡️ Oblek se defendeu até o próximo turno." in history
 
 
@@ -199,9 +198,9 @@ def test_dot_tick_appears_once_after_the_affected_actors_turn():
             )
         )
     lines = duel.history_lines(combat, "player")
-    ticks = [line for line in lines if line.startswith("☣️ Oblek recebeu")]
+    ticks = [line for line in lines if line.startswith("☣️ <b>Veneno</b> causou")]
     assert len(ticks) == len(set(ticks))
-    assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in lines
+    assert "☣️ <b>Veneno</b> causou <b>12 de dano</b> em Oblek." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():
@@ -228,7 +227,8 @@ def test_dot_application_is_explained_in_the_history():
     )
     # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
     assert (
-        f"🐺 {enemy.name} causou <b>20 de dano</b> e aplicou <b>Queimadura</b> com o ataque."
+        f"🐺 {enemy.name} usou <b>Mordida Faminta</b>, causou <b>20 de dano</b> e aplicou "
+        "<b>Queimadura</b> em Oblek por 2 turnos."
     ) in _history(combat)
 
 
@@ -316,7 +316,7 @@ def test_crypt_discovery_screen_is_exact():
         "passagem é frio e antigo, carregando a sensação de que aquele lugar permaneceu "
         "oculto por muito tempo.</i>\n\n"
         "🎁 <b>Recompensas:</b>\n\n✨ <code>616 XP</code>\n"
-        "🗝️ <b>Descoberta</b> · <code>Cripta do Ocaso</code>"
+        "🗝️ <code>Cripta do Ocaso</code>"
     )
     assert screen.image_key == "dungeon.tdo.cripta_ocaso"
     assert "Descoberta</b>\n" not in screen.text.split("\n\n")[0]

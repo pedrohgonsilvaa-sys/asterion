@@ -1638,6 +1638,59 @@ async def test_rastros_without_identifiable_creature_keeps_only_base_text(databa
 
 
 @pytest.mark.asyncio
+async def test_knowledge_sinais_margem_registers_habitat_in_the_codex(database, monkeypatch):
+    import asterion.application.road as road_module
+
+    actor, service = await _seed_road(database, 771130)
+    await service.travel(actor, ROAD)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("knowledge", "explore.tdo.estrada.sinais_margem", "Texto-base."),
+    )
+    first = await service.explore(actor)
+    assert first.result_text.startswith("Texto-base.")
+    assert "Os sinais combinam com" in first.result_text
+    assert "<code>📖 Códice Atualizado</code>" in first.result_text
+    async with database[1]() as session:
+        assert (
+            await session.scalar(
+                select(func.count(BestiaryEvidence.id)).where(
+                    BestiaryEvidence.evidence_id == "habitat:estrada"
+                )
+            )
+            == 1
+        )
+    resumed = await service.resume(actor)
+    assert resumed.result_text == first.result_text
+
+
+@pytest.mark.asyncio
+async def test_knowledge_sinais_margem_without_known_creature_says_so(database, monkeypatch):
+    import asterion.application.road as road_module
+
+    actor, service = await _seed_road(database, 771131)
+    async with database[1]() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == actor))
+        await session.execute(
+            delete(BestiaryEvidence).where(BestiaryEvidence.character_id == character.id)
+        )
+        await session.execute(
+            delete(BestiaryEntry).where(BestiaryEntry.character_id == character.id)
+        )
+        await session.commit()
+    await service.travel(actor, ROAD)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("knowledge", "explore.tdo.estrada.sinais_margem", "Texto-base."),
+    )
+    first = await service.explore(actor)
+    assert road_module.HABITAT_VAGUE_TEXT in first.result_text
+    assert "Códice Atualizado" not in first.result_text
+
+
+@pytest.mark.asyncio
 async def test_exploration_retry_is_server_authoritative_after_cooldown(database, monkeypatch):
     import asterion.application.road as road_module
 

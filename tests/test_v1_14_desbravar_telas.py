@@ -1,4 +1,4 @@
-"""v1.14: ajustes de telas do Desbravar pedidos pelo Pedro (2026-12-16)."""
+"""v1.18: ajustes de telas do Desbravar pedidos pelo Pedro (2026-12-16)."""
 
 from decimal import Decimal
 from uuid import uuid4

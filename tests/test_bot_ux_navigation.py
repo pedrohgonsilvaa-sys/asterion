@@ -1,15 +1,10 @@
 from unittest.mock import AsyncMock
-from uuid import uuid4
 
 import pytest
 from aiogram import Bot, Dispatcher
 from sqlalchemy import select
 
-from asterion.application.road import CHARNECA, RoadView
 from asterion.application.world import WorldService
-from asterion.bot.road_ui import (
-    render_current_local,
-)
 from asterion.bot.world_handlers import world_router
 from asterion.bot.world_ui import render_adventure
 from asterion.infrastructure.db.models import Character, WorldState
@@ -47,38 +42,6 @@ def test_adventure_hub_exposes_only_shared_activities():
     # Fluxo de UI aprovado §1.5: Desbravar, Masmorras e Retornar.
     # Entrega 2c (2026-11-29): Refúgio do Ocaso entra no menu Aventura.
     assert set(_callbacks(screen)) == {"tdo:explore", "dungeon:known", "refuge:local", "menu:back"}
-
-
-
-
-
-
-def test_local_is_the_entry_for_explore_without_hunt_or_round():
-    local = render_current_local(
-        RoadView(
-            "charneca",
-            uuid4(),
-            CHARNECA,
-            name="Aster",
-            hp=120,
-            max_hp=200,
-            vigor=75,
-            max_vigor=100,
-            familiar=True,
-            brazier_label="Braseiro do Vento Morto",
-        ),
-        explore_state="available",
-    )
-    # Decisão do autor 2026-11-29: Caçada e Ronda saíram do jogo.
-    assert "road:hunt" not in _callbacks(local)
-    assert "world:round" not in _callbacks(local)
-    assert _buttons(local)["road:explore:start"] == "Desbravar"
-    assert "road:round:new:5" not in _callbacks(local)
-    assert _buttons(local)["road:route:refuge"] == "↩️ Retornar"
-    # v1.0.18: nas Terras do Ocaso o hub do Refúgio substitui "Viajar".
-    assert "world:map:fromlocal" not in _callbacks(local)
-    assert "❤️ HP · 120/200" in local.text
-    assert "⚡ Vigor · 75/100" in local.text
 
 
 

@@ -1214,18 +1214,18 @@ def _consumable_event_line(
     item = definition(item_id)
     target_name = escape(state.fighters[event.target].name)
     family = item.family if item is not None else None
+    item_name = escape(item.name if item is not None else item_id)
+    used = f"{consumable_emoji(item_name)} {actor_name} usou <b>{item_name}</b> e"
     if family == ConsumableFamily.HEALING:
-        # Só o resultado: a Poção em si não aparece no Histórico.
-        return f"❤️ {target_name} recuperou <b>{number(event.healed)} de HP</b>."
+        heal = f"<b>{number(event.healed)} de HP</b>"
+        if state.fighters[event.target].name == actor_name or compact:
+            return f"{used} recuperou {heal}."
+        return f"{used} curou {target_name} em {heal}."
     if family == ConsumableFamily.PROTECTION:
-        if compact:
-            return ""  # a Barreira tem linha própria no Histórico
-        return (
-            f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
-            "por 2 turnos."
-        )
+        barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
+        return f"{used} recebeu {barrier} por 2 turnos."
     if family == ConsumableFamily.WARDING:
-        return f"🛡️ {target_name} recebeu <b>Resguardo</b> por 2 turnos."
+        return f"{used} recebeu <b>Resguardo</b> por 2 turnos."
     if family in {
         ConsumableFamily.DISPELLER,
         ConsumableFamily.ANTIDOTE,
@@ -1238,9 +1238,8 @@ def _consumable_event_line(
                 if event.effect_removal_kind == "stack"
                 else f"<b>{effect}</b>"
             )
-            return f"✨ {actor_name} removeu {what} de {target_name} com uma poção."
-        return f"✨ {actor_name} removeu <b>{effect}</b> com uma poção."
-    item_name = escape(item.name if item is not None else item_id)
+            return f"{used} removeu {what} de {target_name}."
+        return f"{used} removeu <b>{effect}</b>."
     return f"{consumable_emoji(item_name)} {actor_name} usou {item_name}."
 
 

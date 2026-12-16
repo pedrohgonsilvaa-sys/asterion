@@ -52,26 +52,9 @@ LEGACY_LABELS = {
 
 
 def render_campaign(location: str | None = None) -> Screen:
-    location_icon = {
-        "Estrada das Cinzas": "🔥",
-        "Refúgio do Ocaso": "🏚️",
-        "Charneca da Fuligem": "🌑",
-        "Bosque Calcinado": "🌲",
-        "Ruínas do Vigia": "🪨",
-    }.get(location, "📍")
-    current = (
-        f"📍 Local Atual\n{location_icon} {escape(location)}\nTerras do Ocaso\n\n"
-        if location
-        else ""
-    )
-    text = (
-        "📖 Campanha\n\n"
-        f"{current}"
-        "Siga a história: veja o Local Atual ou abra o Mapa."
-    )
+    text = "📖 Campanha\n\nSiga a história: abra o Mapa."
     keyboard = [
         [
-            InlineKeyboardButton(text="Local Atual", callback_data="world:local"),
             InlineKeyboardButton(text="Mapa", callback_data="world:map"),
         ],
         [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],

@@ -14,7 +14,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.road import CAMARA, CHARNECA, REFUGE, ROAD, RoadView
 from asterion.application.world import WorldView
 from asterion.bot.groups_ui import render_hunt_unlock_blocked
-from asterion.bot.road_ui import render_current_local, render_road
+from asterion.bot.road_ui import render_road
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
     TDO_REGION,
@@ -180,17 +180,6 @@ def test_menu_principal_rendering_is_not_used_inside_tdo_refuge_screen():
     assert "world:adventure" not in callbacks
     assert "adv:hub" in callbacks
     assert screen.image_key == "region.tdo"
-
-
-def test_outside_tdo_local_screen_keeps_campanha_return():
-    view = RoadView("vde_garganta", uuid4(), "Garganta dos Laços", name="Heroa", hp=10, max_hp=10)
-    screen = render_current_local(view)
-    pairs = [(b.text, b.callback_data) for row in screen.keyboard.inline_keyboard for b in row]
-    assert ("← Campanha", "world:adventure") in pairs
-    assert all(text != BACK_TO_REFUGE_LABEL for text, _ in pairs)
-
-
-# --- Caçar (66.1 item 3, 66.4) ---------------------------------------------
 
 
 def test_group_hunt_block_cites_every_member_without_level_number():

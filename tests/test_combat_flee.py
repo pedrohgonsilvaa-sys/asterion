@@ -221,7 +221,7 @@ def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():
     )
     text = render_road(altos).text
     assert CODEX_UPDATED_LINE in text and "Caderno de Resgate" not in text
-    assert "Recompensas" not in text  # só "Atualizado": linha solta, sem cabeçalho
+    assert "Recompensas" in text  # v1.16: Conhecimento mostra Recompensas com o Códice Atualizado
 
 
 def test_brazier_discovery_uses_monospace_name_and_the_braziers_own_art():
@@ -259,3 +259,24 @@ def test_marco_dos_viajantes_shows_rewards_with_codex_updated_line():
     text = render_road(view).text
     assert "🎁 <b>Recompensas:</b>" in text and "✨ <code>456 XP</code>" in text
     assert "Marco dos Viajantes" in text and CODEX_UPDATED_LINE in text
+
+
+def test_knowledge_screen_has_two_paragraphs_and_rewards_with_codex_updated():
+    view = RoadView(
+        "exploration",
+        uuid4(),
+        "Estrada das Cinzas",
+        attempt_id=uuid4(),
+        result_id="explore.tdo.charneca.vestigios_fuligem",
+        exploration_category="knowledge",
+        result_text=(
+            "Primeira frase do achado. Segunda frase do achado. Terceira frase do achado. "
+            "Quarta frase do achado.\n\n"
+            "Os sinais combinam com Aranha de Cinza, que costuma frequentar este lugar."
+            "\n\n<b><code>📖 Códice Atualizado</code></b>"
+        ),
+    )
+    text = render_road(view).text
+    assert text.count("<i>") == 2
+    assert "🎁 <b>Recompensas:</b>" in text
+    assert "📖 Códice Atualizado" in text

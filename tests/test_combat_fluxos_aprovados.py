@@ -67,13 +67,13 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     )
     history = _history(combat)
     assert (
-        f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> "
-        "por <b>1 turno</b> com o ataque."
+        f"{enemy.name} usou <b>Mordida Faminta</b>, causou <b>100 de dano</b> "
+        "e aplicou <b>-8% ATQ</b> por <b>1 turno</b>."
     ) in history
     assert history.count(enemy.name) == 1
 
 
-def test_prepared_resolution_explains_its_origin_without_the_art_name():
+def test_prepared_resolution_explains_its_origin_and_names_the_action():
     combat = _road()
     enemy = combat.fighters["enemy"]
     action_id, action = next(iter(combat.enemy_actions.items()))
@@ -85,7 +85,7 @@ def test_prepared_resolution_explains_its_origin_without_the_art_name():
     )
     history = _history(combat)
     assert "causou <b>90 de dano</b> com o golpe poderoso preparado." in history
-    assert action.name not in history
+    assert action.name in history
 
 
 def test_enemy_acting_twice_across_turns_is_explained_by_initiative():
@@ -114,7 +114,7 @@ def test_dot_tick_is_its_own_event_and_never_a_new_creature_attack():
         )
     )
     history = _history(combat)
-    assert "🔥 Oblek recebeu <b>8 de dano</b> por <b>Queimadura</b>." in history
+    assert "🔥 <b>Queimadura</b> causou <b>8 de dano</b> em Oblek." in history
     assert history.count("8 de dano") == 1
 
 
@@ -158,7 +158,7 @@ def test_galleries_discovery_reuses_the_discovery_shell():
     )
     assert screen.text.startswith("🏛️ <b>Galerias do Vigia</b>\n\n<i>")
     assert "🎁 <b>Recompensas:</b>\n\n✨ <code>1136 XP</code>\n" in screen.text
-    assert "🗝️ <b>Descoberta</b> · <code>Galerias do Vigia</code>" in screen.text
+    assert "🗝️ <code>Galerias do Vigia</code>" in screen.text
     assert "Cripta do Ocaso" not in screen.text and "Feito" not in screen.text
     assert screen.image_key == "dungeon.tdo.galerias_vigia"
     assert _buttons(screen) == [
