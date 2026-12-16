@@ -304,7 +304,7 @@ EXPLORATION_CATEGORY_WEIGHTS = {
 }
 EXPLORATION_SUBWEIGHTS = {
     "great_discovery": (("marco_viajantes", 100),),
-    "knowledge": (("rastros_cinereos", 60),),
+    "knowledge": (("rastros_cinereos", 60), ("sinais_margem", 40)),
     "narrative": (("luzes", 70), ("vozes_vento", 30)),
     "combat": (("dog_cinereo", 40), ("corvo_fuligem", 35), ("peregrino_calcinado", 25)),
     "resource": (("ferro", 30), ("couro", 30), ("erva", 20), ("residuo", 20)),
@@ -2422,6 +2422,7 @@ ROAD_EXPLORATION_PROFILE = ExplorationLocationProfile(
     results=(
         ExplorationResultDefinition("marco_viajantes", "great_discovery", "explore.tdo.estrada.marco_viajantes", 100, "Um marco de pedra inclina-se à margem da estrada. Marcas gastas ao redor mostram que viajantes paravam aqui muito antes das passagens mais recentes.", unique=True),
         ExplorationResultDefinition("rastros_cinereos", "knowledge", "explore.tdo.estrada.rastros_cinereos", 60, "Marcas interrompidas atravessam a fuligem e desaparecem alguns passos adiante. Há sinais suficientes para reconhecer que alguma criatura utiliza esta rota."),
+        ExplorationResultDefinition("sinais_margem", "knowledge", "explore.tdo.estrada.sinais_margem", 40, "Pedras movidas, tecido preso aos espinhos e cinza revolvida mostram que viajantes ainda usam as margens da Estrada para descansar ou passar despercebidos. Você confere os sinais um a um, e nenhum deles é recente demais para ser seguro, nem velho demais para ser esquecido."),
         ExplorationResultDefinition("luzes", "narrative", "explore.tdo.estrada.luzes", 70, "Uma luz pálida surge entre as pedras por alguns instantes. Não há chama nem calor suficiente para explicá-la; quando você se aproxima, ela já desapareceu.", unique=True),
         ExplorationResultDefinition("vozes_vento", "narrative", "explore.tdo.estrada.vozes_vento", 30, "O vento atravessa a estrada e traz um som que lembra uma voz distante. Quando você tenta segui-lo, resta apenas o ruído da cinza contra a pedra."),
         ExplorationResultDefinition("dog_cinereo", "combat", "explore.tdo.estrada.combat.dog_cinereo", 40, "Um Cão Cinéreo surge entre as cinzas.", creature_id="dog_cinereo"),
@@ -2487,8 +2488,9 @@ RUINS_EXPLORATION_PROFILE = ExplorationLocationProfile(
     results=(
         ExplorationResultDefinition("braseiro_poente", "great_discovery", "explore.tdo.ruinas.braseiro", 100, "Braseiro do Poente encontrado.", unique=False),
         ExplorationResultDefinition("galerias_vigia", "great_discovery", "explore.tdo.ruinas.galerias", 50, "A entrada das Galerias do Vigia foi descoberta.", unique=True),
-        ExplorationResultDefinition("estruturas_guarda", "knowledge", "explore.tdo.ruinas.estruturas_guarda", 40, "Estruturas de guarda foram registradas.", unique=True),
-        ExplorationResultDefinition("ocupacao_posterior", "knowledge", "explore.tdo.ruinas.ocupacao_posterior", 40, "Sinais de ocupação posterior foram encontrados.", unique=True),
+        ExplorationResultDefinition("estruturas_guarda", "knowledge", "explore.tdo.ruinas.estruturas_guarda", 40, "Entre o entulho das Ruínas, restos de muralhas baixas e degraus de vigia ainda seguem uma ordem antiga. Alguém posicionou cada pedra para enxergar a estrada, e você reconhece o desenho de uma guarda que nunca saiu do posto.", unique=True),
+        ExplorationResultDefinition("ocupacao_posterior", "knowledge", "explore.tdo.ruinas.ocupacao_posterior", 40, "Sobre os muros dos antigos Vigias, há fogueiras apagadas e remendos de pedra tosca, feitos por mãos que vieram depois. Quem se abrigou aqui não pertencia à guarda, e foi embora sem deixar nome.", unique=True),
+        ExplorationResultDefinition("marcas_patrulha", "knowledge", "explore.tdo.ruinas.marcas_patrulha", 20, "Na poeira das Ruínas, sulcos regulares correm de uma arcada à outra, sempre pelo mesmo caminho, como se alguém ainda fizesse a ronda. Você mede os passos com o olhar e percebe que nada aqui se move ao acaso: o que patrulha estas pedras conhece o trajeto de cor."),
         ExplorationResultDefinition("passos_ninguem", "narrative", "explore.tdo.ruinas.passos_ninguem", 50, "Passos onde Ninguém Passa."),
         ExplorationResultDefinition("pedra_vigilia", "narrative", "explore.tdo.ruinas.pedra_vigilia", 50, "Pedra ainda em Vigília."),
         ExplorationResultDefinition("vigia_rachado", "combat", "explore.tdo.ruinas.combat.vigia_rachado", 28, "Um Vigia Rachado bloqueia o caminho.", creature_id="vigia_rachado"),
@@ -2916,7 +2918,7 @@ ALTOS_ESCARPA_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition(
             "caderno_resgate_rasgado", "narrative",
             "explore.altos.escarpa.caderno_resgate_rasgado", 70,
-            "Um Caderno de Resgate Rasgado foi encontrado e registrado no Códice.",
+            "Preso entre duas pedras da Escarpa, um caderno rasgado guarda anotações de uma equipe de resgate. Metade das páginas se perdeu, mas o que sobrou basta para saber que alguém tentou voltar por aqui.",
             min_level=41, unique=True,
         ),
         ExplorationResultDefinition(
@@ -3097,7 +3099,7 @@ ALTOS_PEDREIRAS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition(
             "mapa_extracao", "knowledge",
             "explore.altos.pedreiras.mapa_extracao", 60,
-            "O Mapa de Extração Recortado foi registrado no Códice.",
+            "Entre as lajes da Pedreira, um mapa recortado mostra os veios que já foram cortados e os que ficaram. Alguém arrancou as bordas com pressa, como se não quisesse que o resto fosse lido.",
             min_level=45, unique=True,
         ),
         ExplorationResultDefinition(
@@ -3428,7 +3430,7 @@ EXPLORATION_PROFILES = {
             ),
             ExplorationResultDefinition(
                 "ficha_dupla", "knowledge", "explore.confins.fraturas.ficha_dupla", 60,
-                "A Ficha de Duas Posições acrescenta um fragmento observado ao Códice.",
+                "Uma ficha de metal traz duas posições gravadas para o mesmo ponto, uma sobre a outra. Ninguém explica qual delas era a verdadeira, e a ficha não ajuda a escolher.",
                 min_level=55, unique=True,
             ),
             ExplorationResultDefinition(
