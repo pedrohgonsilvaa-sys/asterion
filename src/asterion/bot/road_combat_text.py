@@ -6,6 +6,7 @@ o combate, e a primeira linha do Histórico (quando ainda não houve golpe).
 
 from typing import NamedTuple
 
+from asterion.bot.road_creature_variants import ROAD_CREATURE_VARIANTS
 from asterion.domain.road import CREATURE_CATALOG
 
 
@@ -722,9 +723,13 @@ def fill_local(text: str, location: str) -> str:
 def road_narrations_for_name(name: str | None, location: str) -> tuple[str, ...] | None:
     """Narrações de pareamento da criatura, com o local (``None`` sem texto próprio).
 
-    Até a Fase D só existe a narração base; as variantes novas entram depois.
+    A primeira é a narração base; as outras vêm de ``ROAD_CREATURE_VARIANTS`` (v1.24).
     """
     creature_id = _CREATURE_ID_BY_NAME.get(name or "")
     if creature_id is None or creature_id not in ROAD_CREATURE_TEXT:
         return None
-    return (fill_local(ROAD_CREATURE_TEXT[creature_id].narration, location),)
+    texts = (
+        ROAD_CREATURE_TEXT[creature_id].narration,
+        *ROAD_CREATURE_VARIANTS.get(creature_id, ()),
+    )
+    return tuple(fill_local(text, location) for text in texts)
