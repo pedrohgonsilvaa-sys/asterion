@@ -70,7 +70,7 @@ def test_codex_line_is_not_bold_and_defeat_has_no_damage_or_hp_label():
     event = render_road(
         _view(
             "explore.tdo.estrada.rastros_cinereos",
-            "Texto.\n<code>📖 Códice Atualizado</code>",
+            "Texto.\n📖 <code>Códice Atualizado</code>",
             "knowledge",
         )
     )

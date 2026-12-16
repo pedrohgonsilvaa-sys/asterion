@@ -273,10 +273,10 @@ def test_knowledge_screen_has_two_paragraphs_and_rewards_with_codex_updated():
             "Primeira frase do achado. Segunda frase do achado. Terceira frase do achado. "
             "Quarta frase do achado.\n\n"
             "Os sinais combinam com Aranha de Cinza, que costuma frequentar este lugar."
-            "\n\n<b><code>📖 Códice Atualizado</code></b>"
+            "\n\n📖 <code>Códice Atualizado</code>"
         ),
     )
     text = render_road(view).text
     assert text.count("<i>") == 2
     assert "🎁 <b>Recompensas:</b>" in text
-    assert "📖 Códice Atualizado" in text
+    assert "📖 <code>Códice Atualizado</code>" in text
