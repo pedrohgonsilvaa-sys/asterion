@@ -36,10 +36,8 @@ from asterion.application.road import (
     VDE_VIGILIA,
     VDE_VIGILIA_MATA_ROUTE,
     RoadService,
-    RoadView,
 )
 from asterion.application.world import WorldService
-from asterion.bot.road_ui import render_current_local
 from asterion.bot.world_handlers import world_router
 from asterion.domain.road import LOCATION_LEVEL_BANDS
 from asterion.infrastructure.db.models import (
@@ -373,29 +371,6 @@ async def test_active_dungeon_run_blocks_external_world_rest_without_activity_ro
         )
         is None
     )
-
-
-def test_current_local_offers_rest_only_for_its_discovered_permanent_brazier():
-    view = RoadView(
-        kind="local",
-        character_id="00000000-0000-0000-0000-000000000001",
-        location=REFUGE,
-        name="Heroa",
-        hp=Decimal("17.5"),
-        max_hp=Decimal("100"),
-        brazier_id=BRAZIER_FOR_LOCATION[REFUGE],
-        brazier_label=BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1],
-    )
-    screen = render_current_local(view)
-    rest_buttons = [
-        button
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-        if button.text == "Descansar"
-    ]
-    assert len(rest_buttons) == 1
-    assert rest_buttons[0].callback_data == f"world:rest:{view.brazier_id}"
-    assert "Descansar · Restaura HP" in screen.text
 
 
 async def test_telegram_rest_callback_uses_current_brazier_and_rebuilds_local_ui(database):

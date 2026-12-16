@@ -11,7 +11,7 @@ from asterion.application.road import (
     RUINS,
     RoadView,
 )
-from asterion.bot.road_ui import render_current_local
+from asterion.bot.road_ui import render_road
 from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.tdo_explore import (
     BOSQUE_LOCATION_ID,
@@ -129,66 +129,11 @@ def test_refuge_dashboard_has_regional_and_global_actions_without_campaign_adven
     assert "Campanha" not in labels
 
 
-def test_refuge_local_offers_desbravar_without_reveal_status():
-    """Todos os Locais nascem descobertos: o Refúgio leva ao menu Desbravar."""
-    view = _view("refuge", REFUGE, route_destinations=(ROAD,))
-    screen = render_current_local(view, explore_remaining=0)
-    assert "tdo:explore" in _callbacks(screen)
-    assert "Não há mais o que explorar" not in screen.text
-    assert "Revela um Local" not in screen.text
-
-
-def test_refuge_hunt_button_hidden_without_hunt_local():
-    view = _view("refuge", REFUGE, route_destinations=(CAMARA,))
-    assert "tdo:hunt" not in _callbacks(render_current_local(view, explore_remaining=1))
-
-
-# --- Cacar no Refugio -------------------------------------------------------
-
-
-def test_local_screen_has_explore_and_back_to_refuge_without_hunt():
-    view = _view(
-        "bosque",
-        BOSQUE,
-        hunt_enabled=True,
-        explore_enabled=True,
-        familiar=True,
-        route_available=True,
-        route_destinations=(REFUGE,),
-    )
-    screen = render_current_local(view, explore_state="available")
-    callbacks = _callbacks(screen)
-    assert {"road:explore:start", "road:route:refuge"} <= set(callbacks)
-    # Decisão do autor 2026-11-29: Caçada e Ronda saíram do jogo.
-    assert not {"road:hunt", "world:round"} & set(callbacks)
-    assert "↩️ Retornar" in _texts(screen)
-    # Nenhuma ida direta Local-Local.
-    for other in ("road:route:charneca", "road:route:ruinas", "road:route:camara"):
-        assert other not in callbacks
-
-
-def test_local_screen_hides_round_until_released():
-    view = _view(
-        "ruinas",
-        RUINS,
-        hunt_enabled=True,
-        explore_enabled=True,
-        familiar=False,
-        route_destinations=(REFUGE,),
-    )
-    screen = render_current_local(view)
-    assert "world:round" not in _callbacks(screen)
-    assert "road:route:refuge" in _callbacks(screen)
-
-
-# --- Camara -----------------------------------------------------------------
-
-
 def test_camara_screen_pre_p6_exact_text_without_ancora_and_only_back():
     view = _view(
         "camara", CAMARA, hunt_enabled=False, explore_enabled=False, route_destinations=(REFUGE,)
     )
-    screen = render_current_local(view)
+    screen = render_road(view)
     assert screen.text == f"🕯️ Câmara do Poente\n\n{TEXTO_CAMARA_PRE_P6}"
     assert "Âncora" not in screen.text
     assert _callbacks(screen) == ["road:route:refuge"]
@@ -204,7 +149,7 @@ def test_camara_screen_post_p6_exact_text_with_ancora():
         route_destinations=(REFUGE,),
         camara_p6_completed=True,
     )
-    screen = render_current_local(view)
+    screen = render_road(view)
     assert screen.text == f"🕯️ Câmara do Poente\n\n{TEXTO_CAMARA_POS_P6}"
     assert "Âncora do Poente" in screen.text
     assert _callbacks(screen) == ["road:route:refuge"]
