@@ -164,19 +164,20 @@ def test_history_enemy_uses_its_own_emoji_never_the_sword():
     assert line.startswith("🐺") and "⚔️" not in line
 
 
-def test_history_hides_enemy_hold_and_prepare_never_names_the_art():
+def test_history_hides_enemy_hold_and_prepare_names_the_art():
     combat = _road()
     enemy = combat.fighters["enemy"]
     _event(combat, actor="enemy", action="hold", actor_entity_id=enemy.id)
     _event(
-        combat, actor="enemy", action="prepare:leap", target="player",
+        combat, actor="enemy", action="prepare:charge", target="player",
         actor_entity_id=enemy.id,
     )
     _event(combat, actor="player", action="attack", target="enemy", damage=10)
     history = _history(combat)
     assert "aguarda" not in history
-    assert "prepara um golpe pesado" in history
-    assert "leap" not in history.lower()
+    assert "reúne forças para" in history
+    assert "próximo turno" in history
+    assert "Investida Curta" in history
 
 
 def test_player_lost_opportunity_is_reported():

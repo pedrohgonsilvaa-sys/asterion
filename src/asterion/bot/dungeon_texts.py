@@ -111,15 +111,26 @@ def _creature_key(table: dict[str, str], name: str) -> str | None:
 
 def enemy_emoji(fighter, family_id: str | None = None, *, prepared: bool = False) -> str:
     """Emoji do cartão: o do jogo quando existe, senão o do documento, senão o marcador."""
+    own = creature_own_emoji(fighter, family_id)
+    if own:
+        return own
+    if prepared:
+        return "☄️"  # sem emoji próprio (ex.: Prova de Classe): mantém o marcador
+    return _FALLBACK_EMOJI["takes_turn"] if fighter.takes_turn else _FALLBACK_EMOJI["passive"]
+
+
+def creature_own_emoji(fighter, family_id: str | None = None) -> str | None:
+    """Emoji próprio da criatura (jogo ou documento); ``None`` quando não tem."""
     from asterion.bot.road_combat_text import creature_emoji_for_name
 
-    if prepared:
-        return "☄️"
     game = creature_emoji_for_name(fighter.name)
     if game:
         return game
-    table = CREATURE_EMOJI.get(family_id or "", {})
-    key = _creature_key(table, fighter.name)
-    if key:
-        return table[key]
-    return _FALLBACK_EMOJI["takes_turn"] if fighter.takes_turn else _FALLBACK_EMOJI["passive"]
+    tables = (
+        [CREATURE_EMOJI.get(family_id, {})] if family_id else list(CREATURE_EMOJI.values())
+    )
+    for table in tables:
+        key = _creature_key(table, fighter.name)
+        if key:
+            return table[key]
+    return None

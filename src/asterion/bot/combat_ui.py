@@ -862,6 +862,16 @@ def event_line(
         # em nenhum Histórico (nem nas telas de missão/chefe).
         target = _fighter_for_event(state, event.target)
         target_part = f" contra {escape(target.name)}" if target is not None else ""
+        from asterion.bot.dungeon_texts import creature_own_emoji
+
+        own = creature_own_emoji(actor)
+        art = state.enemy_actions.get(event.action.removeprefix("prepare:"))
+        if own and art is not None and getattr(art, "name", ""):
+            # v1.22: a criatura usa o próprio emoji e o Histórico cita a habilidade.
+            return (
+                f"{own} {actor_name} reúne forças para <b>{escape(art.name)}</b>. "
+                "O golpe virá no próximo turno."
+            )
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
         return f"🛡️ {actor_name} se defendeu até o próximo turno."
@@ -1869,8 +1879,20 @@ def _dungeon_hud_lines(
         prepared = state.enemy_actions.get(state.prepared_action)
         source = _fighter_for_event(state, state.prepared_source)
         if prepared is not None and source is not None:
-            # Estado preparado visível, sem o nome da Arte.
-            lines.extend([f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""])
+            # Estado preparado visível: emoji da criatura e nome da habilidade (v1.22).
+            from asterion.bot.dungeon_texts import creature_own_emoji
+
+            own = creature_own_emoji(source, getattr(view, "family_id", None))
+            if own and getattr(prepared, "name", ""):
+                lines.extend(
+                    [
+                        f"{own} <b>{escape(source.name)}</b> reúne forças para "
+                        f"<b>{escape(prepared.name)}</b>.",
+                        "",
+                    ]
+                )
+            else:
+                lines.extend([f"☄️ <b>{escape(source.name)}</b> prepara um golpe pesado.", ""])
     allies = sorted(
         (key for key in state.fighters if _fighter_side(state, key) == "player"),
         key=lambda key: (state.fighters[key].id, key),
