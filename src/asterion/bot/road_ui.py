@@ -241,9 +241,9 @@ _EVENT_TITLES = {
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
 }
-BESTIARY_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
+BESTIARY_UPDATED_LINE = "<code>📖 Códice Atualizado</code>"
 # Toda atualização do Códice aparece assim, em qualquer tela (decisão do autor 2026-12-15).
-CODEX_UPDATED_LINE = "<b><code>📖 Códice Atualizado</code></b>"
+CODEX_UPDATED_LINE = "<code>📖 Códice Atualizado</code>"
 
 
 def _is_codex_receipt(line: str) -> bool:
@@ -497,7 +497,7 @@ def render_road(view: RoadView) -> Screen:
                 blocks(
                     "💀 <b>Derrota</b>",
                     f"<i>{_defeat_narration(view)}</i>",
-                    f"{_hp_line(view)}{_damage_line(view)}",
+                    _hp_line(view),
                 ),
                 brazier_id or location_key(view.location or view.recovery_location),
                 _defeat_keyboard(rest_row),
@@ -1202,7 +1202,7 @@ def render_crypt_discovery(view: RoadView) -> Screen:
     if xp:
         reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
     if view.result_id not in _NO_DISCOVERY_LINE:
-        reward_lines.append(f"🗝️ <b>Descoberta</b> · <code>{discovery_name}</code>")
+        reward_lines.append(f"🗝️ <code>{discovery_name}</code>")
     if view.result_id in EXTRA_REWARD_LINES:
         reward_lines.append(EXTRA_REWARD_LINES[view.result_id])
     text = blocks(
@@ -1240,6 +1240,16 @@ BRAZIER_DISCOVERY: dict[str, tuple[str, str, str]] = {
 }
 
 
+REGION_EMOJI = {
+    "tdo": "🌘",
+    "vde": "🪢",
+    "nareth": "🌾",
+    "varzeas": "🥀",
+    "altos": "🌋",
+    "confins": "🌫️",
+}
+
+
 def render_passage_discovery(view: RoadView) -> Screen:
     """Passagem para outra Região: molde da descoberta, com a arte da Região de destino."""
     from asterion.application.road import BRAZIER_DETAILS
@@ -1250,17 +1260,19 @@ def render_passage_discovery(view: RoadView) -> Screen:
     region_name = REGION_NAMES[region_key]
     brazier_name = BRAZIER_DETAILS[PASSAGE_BRAZIER[region_key]][1]
     body = (
-        f"Uma trilha esquecida se abre diante de você. Do outro lado, {region_name} espera, "
-        "e não promete misericórdia. Agora você sabe o caminho até lá e pode segui-lo pelo "
-        "Mapa quando quiser."
+        "Entre pedras caídas e troncos secos, uma trilha que o mapa nunca registrou se abre "
+        "diante de você. O chão guarda marcas de quem tentou seguir por ela e não voltou. "
+        f"Do outro lado, {region_name} espera, e não promete misericórdia. Agora o caminho "
+        "é seu, e o Mapa o levará até lá quando você quiser."
     )
+    emoji = REGION_EMOJI.get(region_key, "🗺️")
     text = blocks(
         "<b>🗺️ Passagem</b>",
         f"<i>{body}</i>",
         "\n".join(
             [
                 "🎁 <b>Recompensas:</b>", "",
-                f"🔍 <b>Descoberta</b> · <code>Passagem para {region_name}</code>",
+                f"{emoji} <code>{region_name}</code>",
                 f"🔥 <code>{brazier_name}</code>",
             ]
         ),
@@ -1344,9 +1356,29 @@ def _hub_brazier_has_xp(found: list[str]) -> bool:
     return any(_XP_IN_RECEIPT.search(line) for line in found)
 
 
-def _hub_brazier_text(found: list[str]) -> str:
+# Narração do Braseiro achado pelo sorteio do Desbravar, quando não há texto próprio do Local.
+HUB_BRAZIER_FOUND_TEXT = (
+    "Entre a cinza e a pedra fria, uma brasa teima em respirar. Alguém manteve este fogo "
+    "vivo para quem viesse depois, e o calor que sobe dele é o primeiro sinal de abrigo que "
+    "você encontra por aqui. Agora você sabe o caminho até ele."
+)
+HUB_BRAZIER_ESTRADA_TEXT = (
+    "À margem da Estrada, meio coberto de fuligem, um círculo de pedras guarda uma brasa "
+    "que ninguém apagou. O calor é pouco, mas basta para marcar o lugar: viajantes passaram "
+    "por aqui, descansaram e deixaram o fogo esperando por quem viesse atrás."
+)
+
+
+def _hub_brazier_text(found: list[str], brazier_id: str = "") -> str:
     if _hub_brazier_has_xp(found):
-        return "O caminho se abre diante de você. Agora você sabe onde fica."
+        for _name, known_id, body in BRAZIER_DISCOVERY.values():
+            if known_id == brazier_id:
+                return body
+        if brazier_id == "tdo.brazier.estrada":
+            return HUB_BRAZIER_ESTRADA_TEXT
+        return HUB_BRAZIER_FOUND_TEXT
+    if brazier_id in BRAZIER_REVISIT_TEXT:
+        return BRAZIER_REVISIT_TEXT[brazier_id]
     return (
         "Você reconhece o caminho pelo cheiro de cinza e brasa. O braseiro continua aceso, "
         "paciente, esperando por quem sempre volta."
@@ -1373,22 +1405,20 @@ def render_hub_discovery(view: RoadView) -> Screen:
     found = [line for line in (view.result_text or "").split("\n") if line.strip()]
     rows = list(_discovery_keyboard(view).inline_keyboard)
     if kind == "dungeon":
-        # v2.12: arte da própria Masmorra, descrição própria e sem a barra de HP.
+        # Mesmo molde da Cripta: arte da Masmorra, narração própria e Recompensas (XP e nome).
         family_id = view.result_id.removeprefix("explore.hub.dungeon.")
         family = DUNGEON_FAMILIES[family_id]
         emoji = FAMILY_EMOJI.get(family_id, "🗝️")
         body = HUB_DUNGEON_DISCOVERY_TEXT.get(family_id, GALERIAS_DISCOVERY_TEXT)
+        reward_lines = []
+        xp = _XP_IN_RECEIPT.search(view.result_text or "")
+        if xp:
+            reward_lines.append(f"✨ <code>{xp.group(1)} XP</code>")
+        reward_lines.append(f"🗝️ <code>{escape(family.name)}</code>")
         parts = [
-            f"<b>{emoji} {escape(family.name)}</b>",
+            f"{emoji} <b>{escape(family.name)}</b>",
             f"<i>{escape(body)}</i>",
-            f"📍 <code>{escape(family.entry_display)} · {escape(family.range_label)}</code>",
-            "\n".join(
-                [
-                    "🎁 <b>Recompensas:</b>",
-                    "",
-                    f"🗝️ <b>Descoberta</b> · <code>{escape(family.name)}</code>",
-                ]
-            ),
+            "\n".join(["🎁 <b>Recompensas:</b>", "", *reward_lines]),
         ]
         return Screen(
             blocks(*parts),
@@ -1397,10 +1427,11 @@ def render_hub_discovery(view: RoadView) -> Screen:
             parse_mode="HTML",
         )
     brazier_id = view.result_id.removeprefix("explore.hub.brazier.")
-    title = "<b>🔥 Braseiro</b>"
+    brazier_name = BRAZIER_DETAILS[brazier_id][1] if brazier_id in BRAZIER_DETAILS else "Braseiro"
+    title = f"<b>🔥 {escape(brazier_name)}</b>"
     parts = [
         title,
-        f"<i>{_hub_brazier_text(found)}</i>",
+        f"<i>{_hub_brazier_text(found, brazier_id)}</i>",
         _hp_line(view),
         _hub_brazier_block(found),
     ]
@@ -1461,7 +1492,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
-        f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        f"❤️ <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
         reward_block,
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
@@ -1492,7 +1523,7 @@ def _discovery_keyboard(view: RoadView):
 def _hp_line(view) -> str:
     """HP abaixo da narração: número e barra."""
     return (
-        f"❤️ <b>HP</b> · <code>{view.hp}/{view.max_hp}</code>\n"
+        f"❤️ <code>{view.hp}/{view.max_hp}</code>\n"
         f"{_hp_bar(view.hp, view.max_hp)}"
     )
 
@@ -1605,7 +1636,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     text = blocks(
         "💀 <b>Derrota</b>",
         f"<i>{_defeat_narration(view)}</i>",
-        f"{_hp_line(view)}{_damage_line(view)}",
+        _hp_line(view),
     )
     # Derrota mostra a arte do Braseiro usado e oferece Descansar primeiro.
     from asterion.application.road import BRAZIER_DETAILS

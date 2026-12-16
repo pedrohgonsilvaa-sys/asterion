@@ -894,6 +894,14 @@ DUNGEON_DISCOVERY_EVENTS = {
 }
 
 
+# Nível de referência do XP de descoberta de cada Masmorra das Terras do Ocaso (mesmos valores
+# dos eventos "Entrada da Cripta" e "Galerias do Vigia" da tabela do Local).
+HUB_DUNGEON_XP_REFERENCE = {
+    "dungeon.tdo.cripta_ocaso": 4,
+    "dungeon.tdo.galerias_vigia": 9,
+}
+
+
 def _tdo_desbravar_unrestricted(attempt_local_id: str) -> bool:
     return attempt_local_id in _TDO_DESBRAVAR_LOCAL_IDS
 
@@ -3440,7 +3448,7 @@ class RoadService:
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
                     receipt_lines.append(
-                        "<b><code>📖 Códice Atualizado</code></b>"
+                        "<code>📖 Códice Atualizado</code>"
                     )
                 for kind, item_id, quantity, payload in components:
                     s.add(
@@ -3565,7 +3573,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
-                        receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                        receipt_lines.append("<code>📖 Códice Atualizado</code>")
         attempt.progress = {
             **(attempt.progress or {}),
             "receipt_text": "\n\n".join(receipt_lines),
@@ -3635,7 +3643,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -3804,7 +3812,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                lines.append("<code>📖 Códice Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -3975,7 +3983,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                lines.append("<code>📖 Códice Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -4210,7 +4218,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4463,7 +4471,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4748,7 +4756,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -4856,6 +4864,7 @@ class RoadService:
                     )
                     if added:
                         components.append(("bestiary_habitat", creature_id, 3, {}))
+                        receipt_lines.append("<code>📖 Códice Atualizado</code>")
 
         elif (
             attempt.category == "narrative"
@@ -4952,7 +4961,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -5087,7 +5096,7 @@ class RoadService:
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     ):
                         components.append(("bestiary_habitat", chosen, 3, {}))
-                        receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                        receipt_lines.append("<code>📖 Códice Atualizado</code>")
 
         for kind, item_id, quantity, payload in components:
             s.add(
@@ -5177,7 +5186,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<b><code>📖 Códice Atualizado</code></b>"
+                    "<code>📖 Códice Atualizado</code>"
                 )
             consolidate = True
         elif attempt.category == "resource":
@@ -5564,9 +5573,16 @@ class RoadService:
         ):
             family_id = missing_dungeons[_draw_int(seed, "hub-dungeon-pick", len(missing_dungeons))]
             await self._ensure(s, Unlock, character_id=c.id, unlock_id=unlock_of[family_id])
-            found.append(
-                ("dungeon", family_id, f"🗝️ Masmorra descoberta: {DUNGEON_FAMILIES[family_id].name}.")
-            )
+            line = f"🗝️ Masmorra descoberta: {DUNGEON_FAMILIES[family_id].name}."
+            # v1.14 (pedido do Pedro, 2026-12-16): a Masmorra achada no sorteio dá o mesmo XP
+            # do evento do Local (8% do nível de referência), uma vez, na primeira descoberta.
+            reference = HUB_DUNGEON_XP_REFERENCE.get(family_id)
+            if reference is not None:
+                xp = _fixed_percent_xp(reference, "0.08")
+                c.xp += xp
+                line = f"✨ XP · {xp}\n{line}"
+                await consolidate_character_level(s, c)
+            found.append(("dungeon", family_id, line))
         return found
 
     async def _grant_hub_discovery(
@@ -8062,7 +8078,7 @@ class RoadService:
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "bestiary":
-                reward_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                reward_lines.append("<code>📖 Códice Atualizado</code>")
             else:
                 # v2.12: nome e emoji do Material iguais aos do Inventário (approved_texts).
                 known = MATERIAL_TEXTS.get(row.item_id or "")
