@@ -206,7 +206,7 @@ def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():
         result_text="✨ XP · 5",
     )
     text = render_road(ocidental).text
-    assert "Uma trilha a oeste do Bosque foi registrada." in text
+    assert "Você grava cada curva na memória" in text
     assert "✨ <code>5 XP</code>" in text and CODEX_UPDATED_LINE in text
     assert "Descoberta" not in text
 
@@ -273,10 +273,10 @@ def test_knowledge_screen_has_two_paragraphs_and_rewards_with_codex_updated():
             "Primeira frase do achado. Segunda frase do achado. Terceira frase do achado. "
             "Quarta frase do achado.\n\n"
             "Os sinais combinam com Aranha de Cinza, que costuma frequentar este lugar."
-            "\n\n<b><code>📖 Códice Atualizado</code></b>"
+            "\n\n📖 <code>Códice Atualizado</code>"
         ),
     )
     text = render_road(view).text
     assert text.count("<i>") == 2
     assert "🎁 <b>Recompensas:</b>" in text
-    assert "📖 Códice Atualizado" in text
+    assert "📖 <code>Códice Atualizado</code>" in text

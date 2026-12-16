@@ -926,17 +926,14 @@ async def test_charneca_unique_discovery_rewards_and_reveals_are_idempotent(data
         crypt_attempt = await settle(
             "explore.tdo.charneca.cripta", "great_discovery", "crypt"
         )
-        wind_attempt = await settle(
-            "explore.tdo.charneca.vento_morto", "narrative", "wind"
-        )
         atmosphere_attempt = await settle(
             "explore.tdo.charneca.cinzas_nao_assentam", "narrative", "ash"
         )
         assert all(
             (attempt.progress or {}).get("settled")
-            for attempt in (brazier_attempt, crypt_attempt, wind_attempt, atmosphere_attempt)
+            for attempt in (brazier_attempt, crypt_attempt, atmosphere_attempt)
         )
-        assert character.xp == 30
+        assert character.xp == 26
         assert await session.scalar(
             select(func.count(Brazier.id)).where(
                 Brazier.character_id == character.id,
@@ -958,7 +955,7 @@ async def test_charneca_unique_discovery_rewards_and_reveals_are_idempotent(data
                     select(RewardEvent.id).where(RewardEvent.character_id == character.id)
                 ),
             )
-        ) == 3
+        ) == 2
 
 
 @pytest.mark.asyncio
@@ -1378,7 +1375,7 @@ async def test_rastros_galhos_is_unique_and_gives_minimum_xp_with_codex_line(dat
             receipts.append((attempt.progress["receipt_text"], character.xp - before))
     first, _second = receipts
     assert first[1] > 0 and "✨ XP · " in first[0]
-    assert first[0].index("✨ XP") < first[0].index("📖 Códice Atualizado")
+    assert first[0].index("✨ XP") < first[0].index("📖 <code>Códice Atualizado")
     from asterion.domain.road import BOSQUE_EXPLORATION_PROFILE
 
     rastros = next(

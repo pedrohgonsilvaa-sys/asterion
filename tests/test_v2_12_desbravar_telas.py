@@ -93,7 +93,6 @@ def test_desbravar_has_no_empty_atmospheric_or_narrative_events():
     assert not [r for r in results if r.category == "atmospheric"]
     assert {r.result_id for r in results if r.category == "narrative"} == {
         "explore.tdo.estrada.luzes",
-        "explore.tdo.charneca.vento_morto",
         "explore.vde.garganta.sinos_sem_maos",
         "explore.nareth.campinas.duas_medidas_mesma_estrada",
         "explore.nareth.canais.pedra_raspada",

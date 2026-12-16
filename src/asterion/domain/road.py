@@ -2446,7 +2446,6 @@ CHARNECA_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("cripta", "great_discovery", "explore.tdo.charneca.cripta", 50, "Entrada da Cripta do Ocaso encontrada.", unique=True),
         ExplorationResultDefinition("pedra_marcada", "knowledge", "explore.tdo.charneca.pedra_marcada", 60, "A Pedra Marcada foi examinada.", unique=True),
         ExplorationResultDefinition("vestigios_fuligem", "knowledge", "explore.tdo.charneca.vestigios_fuligem", 40, "Entre as poças de fuligem, a cinza guarda marcas que o vento ainda não apagou: arrastos, pegadas fundas e tufos de pelo preso aos espinhos. Você se agacha e acompanha o rastro até onde a terra permite."),
-        ExplorationResultDefinition("vento_morto", "narrative", "explore.tdo.charneca.vento_morto", 65, "Uma área identificada como Vento Morto foi observada." , unique=True),
         ExplorationResultDefinition("cinzas_nao_assentam", "narrative", "explore.tdo.charneca.cinzas_nao_assentam", 35, "As cinzas não assentam sobre o terreno."),
         ExplorationResultDefinition("peregrino_calcinado", "combat", "explore.tdo.charneca.combat.peregrino_calcinado", 35, "Um Peregrino Calcinado surge na Charneca.", creature_id="peregrino_calcinado"),
         ExplorationResultDefinition("aranha_cinza", "combat", "explore.tdo.charneca.combat.aranha_cinza", 35, "Uma Aranha de Cinza surge na Charneca.", min_level=3, creature_id="aranha_cinza"),
@@ -2489,8 +2488,8 @@ RUINS_EXPLORATION_PROFILE = ExplorationLocationProfile(
     results=(
         ExplorationResultDefinition("braseiro_poente", "great_discovery", "explore.tdo.ruinas.braseiro", 100, "Braseiro do Poente encontrado.", unique=False),
         ExplorationResultDefinition("galerias_vigia", "great_discovery", "explore.tdo.ruinas.galerias", 50, "A entrada das Galerias do Vigia foi descoberta.", unique=True),
-        ExplorationResultDefinition("estruturas_guarda", "knowledge", "explore.tdo.ruinas.estruturas_guarda", 40, "Estruturas de guarda foram registradas.", unique=True),
-        ExplorationResultDefinition("ocupacao_posterior", "knowledge", "explore.tdo.ruinas.ocupacao_posterior", 40, "Sinais de ocupação posterior foram encontrados.", unique=True),
+        ExplorationResultDefinition("estruturas_guarda", "knowledge", "explore.tdo.ruinas.estruturas_guarda", 40, "Entre o entulho das Ruínas, restos de muralhas baixas e degraus de vigia ainda seguem uma ordem antiga. Alguém posicionou cada pedra para enxergar a estrada, e você reconhece o desenho de uma guarda que nunca saiu do posto.", unique=True),
+        ExplorationResultDefinition("ocupacao_posterior", "knowledge", "explore.tdo.ruinas.ocupacao_posterior", 40, "Sobre os muros dos antigos Vigias, há fogueiras apagadas e remendos de pedra tosca, feitos por mãos que vieram depois. Quem se abrigou aqui não pertencia à guarda, e foi embora sem deixar nome.", unique=True),
         ExplorationResultDefinition("marcas_patrulha", "knowledge", "explore.tdo.ruinas.marcas_patrulha", 20, "Na poeira das Ruínas, sulcos regulares correm de uma arcada à outra, sempre pelo mesmo caminho, como se alguém ainda fizesse a ronda. Você mede os passos com o olhar e percebe que nada aqui se move ao acaso: o que patrulha estas pedras conhece o trajeto de cor."),
         ExplorationResultDefinition("passos_ninguem", "narrative", "explore.tdo.ruinas.passos_ninguem", 50, "Passos onde Ninguém Passa."),
         ExplorationResultDefinition("pedra_vigilia", "narrative", "explore.tdo.ruinas.pedra_vigilia", 50, "Pedra ainda em Vigília."),
@@ -2919,7 +2918,7 @@ ALTOS_ESCARPA_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition(
             "caderno_resgate_rasgado", "narrative",
             "explore.altos.escarpa.caderno_resgate_rasgado", 70,
-            "Um Caderno de Resgate Rasgado foi encontrado e registrado no Códice.",
+            "Preso entre duas pedras da Escarpa, um caderno rasgado guarda anotações de uma equipe de resgate. Metade das páginas se perdeu, mas o que sobrou basta para saber que alguém tentou voltar por aqui.",
             min_level=41, unique=True,
         ),
         ExplorationResultDefinition(
@@ -3100,7 +3099,7 @@ ALTOS_PEDREIRAS_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition(
             "mapa_extracao", "knowledge",
             "explore.altos.pedreiras.mapa_extracao", 60,
-            "O Mapa de Extração Recortado foi registrado no Códice.",
+            "Entre as lajes da Pedreira, um mapa recortado mostra os veios que já foram cortados e os que ficaram. Alguém arrancou as bordas com pressa, como se não quisesse que o resto fosse lido.",
             min_level=45, unique=True,
         ),
         ExplorationResultDefinition(
@@ -3431,7 +3430,7 @@ EXPLORATION_PROFILES = {
             ),
             ExplorationResultDefinition(
                 "ficha_dupla", "knowledge", "explore.confins.fraturas.ficha_dupla", 60,
-                "A Ficha de Duas Posições acrescenta um fragmento observado ao Códice.",
+                "Uma ficha de metal traz duas posições gravadas para o mesmo ponto, uma sobre a outra. Ninguém explica qual delas era a verdadeira, e a ficha não ajuda a escolher.",
                 min_level=55, unique=True,
             ),
             ExplorationResultDefinition(
@@ -3533,7 +3532,6 @@ EXPLORATION_PROFILES = {
 _NARRATIVE_WITH_EFFECT = frozenset(
     {
         "explore.tdo.estrada.luzes",
-        "explore.tdo.charneca.vento_morto",
         "explore.vde.garganta.sinos_sem_maos",
         "explore.nareth.campinas.duas_medidas_mesma_estrada",
         "explore.nareth.canais.pedra_raspada",
