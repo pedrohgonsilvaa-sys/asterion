@@ -645,7 +645,12 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         lines.append(event_line(state, event, viewer_key=viewer_key, compact=True))
         if clauses:
             lines.append(f"✨ {actor_name} {_join(clauses)}{origin}.")
-    if event.barrier_value and event.barrier_duration and not barrier_done:
+    if (
+        event.barrier_value
+        and event.barrier_duration
+        and not barrier_done
+        and not event.action.startswith("consumable:")
+    ):
         lines.append(
             f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
             f"por {turns_text(event.barrier_duration)}."
