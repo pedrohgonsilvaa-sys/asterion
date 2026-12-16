@@ -23,6 +23,7 @@ from asterion.bot.dungeon_texts import (
     defeat_brazier_text,
     family_text,
     is_solo,
+    run_salt,
 )
 from asterion.bot.tdo_navigation_labels import MAIN_MENU_CALLBACK, MAIN_MENU_LABEL
 from asterion.bot.ui_format import (
@@ -410,7 +411,7 @@ def _lobby(view: DungeonView) -> Screen:
 
 def _story(view: DungeonView, key: str) -> str:
     """Texto da Masmorra (já em HTML itálico) na variante Solo/Grupo da run."""
-    return family_text(view.family_id, key, solo=is_solo(view))
+    return family_text(view.family_id, key, solo=is_solo(view), salt=run_salt(view))
 
 
 def _closed(view: DungeonView, title: str, key: str) -> Screen:
