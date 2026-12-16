@@ -183,7 +183,7 @@ def test_art_use_is_reported_with_its_name_and_result():
     assert "Histórico" in screen.text
     # v1.14: o Histórico diz qual Arte foi usada e o resultado.
     history = screen.text.split("Histórico", 1)[1]
-    assert "usou <b>🏹 Disparo Preciso</b>" in history
+    assert "🏹 Aster usou <b>Disparo Preciso</b>" in history
     assert re.search(r"causou <b>\d+ de dano[.!]</b>", history)
 
 

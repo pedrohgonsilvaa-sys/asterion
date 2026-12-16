@@ -514,7 +514,15 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     )
     used = ""
     if action_name and (is_art or used_enemy):
-        # O nome da Arte já traz o emoji dela (ex.: "🏹 Disparo Preciso").
+        # O emoji da Arte abre a linha; o nome dela vem sem o emoji (ex.: "🏹 Disparo Preciso").
+        if is_art:
+            from asterion.bot.character_progression_ui import _art_emoji
+
+            first, _, rest = action_name.partition(" ")
+            if rest and not first[:1].isalnum():
+                icon, action_name = first, rest
+            else:
+                icon = _art_emoji(action)
         used = f"usou <b>{escape(action_name)}</b> e "
     # Uma ação = uma linha: dano, efeitos no alvo, DoT aplicado e efeito em si mesmo
     # entram juntos, com a origem (habilidade / ação preparada) quando não há dano.

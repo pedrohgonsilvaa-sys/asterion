@@ -201,12 +201,12 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     )
     text = render_combat(_view(combat)).text
     # v1.14: Arte sem dano diz o que foi usado e o efeito, em uma linha.
-    assert "🛡️ Oblek usou <b>Postura</b> e recebeu <b>+12% DEF</b> por 2 turnos." in text
-    assert "🛡️ Oblek usou <b>Postura</b> e aplicou <b>-10% DEF</b> por 2 turnos." in text
+    assert "⚔️ Oblek usou <b>Postura</b> e recebeu <b>+12% DEF</b> por 2 turnos." in text
+    assert "⚔️ Oblek usou <b>Postura</b> e aplicou <b>-10% DEF</b> por 2 turnos." in text
     assert (
-        "🛡️ Oblek usou <b>Postura</b> e recebeu <b>63 de Barreira</b> por 2 turnos."
+        "⚔️ Oblek usou <b>Postura</b> e recebeu <b>63 de Barreira</b> por 2 turnos."
     ) in text
-    assert "🛡️ Oblek usou <b>Cura</b> e recuperou <b>95 de HP</b>." in text
+    assert "✨ Oblek usou <b>Cura</b> e recuperou <b>95 de HP</b>." in text
     # Tick de DoT é evento próprio, com o dano real.
     assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in text
 
@@ -258,11 +258,11 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
     combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
     text = render_combat(_view(combat)).text
-    assert "🛡️ Oblek usou <b>🏹 Disparo Preciso</b> e causou <b>84 de dano.</b>" in text
+    assert "🏹 Oblek usou <b>Disparo Preciso</b> e causou <b>84 de dano.</b>" in text
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
     assert (
-        "💥 <b>Crítico!</b> Oblek usou <b>🏹 Disparo Preciso</b> e causou <b>140 de dano!</b>"
+        "💥 <b>Crítico!</b> Oblek usou <b>Disparo Preciso</b> e causou <b>140 de dano!</b>"
     ) in text
 
 
