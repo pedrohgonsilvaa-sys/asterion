@@ -176,7 +176,6 @@ def test_history_hides_enemy_hold_and_prepare_names_the_art():
     history = _history(combat)
     assert "aguarda" not in history
     assert "reúne forças para" in history
-    assert "próximo turno" in history
     assert "Investida Curta" in history
 
 

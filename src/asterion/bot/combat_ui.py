@@ -869,8 +869,7 @@ def event_line(
         if own and art is not None and getattr(art, "name", ""):
             # v1.22: a criatura usa o próprio emoji e o Histórico cita a habilidade.
             return (
-                f"{own} {actor_name} reúne forças para <b>{escape(art.name)}</b>. "
-                "O golpe virá no próximo turno."
+                f"{own} {actor_name} reúne forças para <b>{escape(art.name)}</b>."
             )
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
