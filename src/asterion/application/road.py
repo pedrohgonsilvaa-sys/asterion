@@ -3426,13 +3426,11 @@ class RoadService:
                     added = await self._add_bestiary_evidence(
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     )
-            context = (
-                f"Os sinais combinam com <b>{html_escape(name)}</b>, "
-                "que costuma frequentar este lugar."
-            )
-            extra = [context]
-            extra.append(
-                "<b><code>📖 Códice Atualizado</code></b>" if added else HABITAT_KNOWN_TEXT
+            context = f"Os sinais combinam com {name}, que costuma frequentar este lugar."
+            extra = (
+                [context, "<b><code>📖 Códice Atualizado</code></b>"]
+                if added
+                else [f"{context} {HABITAT_KNOWN_TEXT}"]
             )
             if added:
                 event = await s.scalar(
@@ -5006,7 +5004,7 @@ class RoadService:
                 if added:
                     receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
                 else:
-                    receipt_lines.append(CHARNECA_VESTIGIOS_KNOWN_TEXT)
+                    receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
             else:
                 receipt_lines.append(
                     "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."

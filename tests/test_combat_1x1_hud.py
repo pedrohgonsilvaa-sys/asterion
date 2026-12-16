@@ -208,7 +208,7 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     ) in text
     assert "✨ Oblek usou <b>Cura</b> e recuperou <b>95 de HP</b>." in text
     # Tick de DoT é evento próprio, com o dano real.
-    assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in text
+    assert "☣️ <b>Veneno</b> causou <b>12 de dano</b> em Oblek." in text
 
 
 # ----------------------------------------------------------- narrativas
@@ -313,3 +313,27 @@ def test_opportunism_has_no_duration_so_it_never_enters_the_effect_bar():
     )
     text = render_combat(_view(combat)).text
     assert "🥷" not in text and "💨 -10% (2)" in text  # só o debuff, com duração
+
+
+def test_potions_in_history_say_who_used_which_potion_and_what_it_did():
+    combat = _road()
+    player = combat.fighters["player"].id
+    combat.events.append(
+        CombatEvent(
+            0, 1, "player", "consumable:consumable.heal", "player", healed=D(16),
+        )
+    )
+    combat.events.append(
+        CombatEvent(
+            1, 1, "player", "consumable:consumable.protection.vde.ii", "player",
+            barrier_value=D(40), barrier_duration=2,
+        )
+    )
+    text = render_combat(_view(combat)).text.split("Histórico")[1]
+    assert "Oblek usou <b>Poção de Cura</b> e recuperou <b>16 de HP</b>." in text
+    assert (
+        "Oblek usou <b>Preparado de Proteção Enredada</b> e recebeu "
+        "<b>40 de Barreira</b> por 2 turnos."
+    ) in text
+    assert text.count("40 de Barreira") == 1
+    assert player is not None

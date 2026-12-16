@@ -255,6 +255,18 @@ _RECEIPT_XP_LINE = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_CROWNS_LINE = re.compile(r"🪙 Coroas · ([\d.]+)")
 
 
+def _two_paragraphs(text: str) -> list[str]:
+    """Divide o texto em 2 parágrafos no limite de frase que deixa os tamanhos mais parecidos."""
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    if len(sentences) < 2:
+        return [text.strip()]
+    best = min(
+        range(1, len(sentences)),
+        key=lambda cut: abs(len(" ".join(sentences[:cut])) - len(" ".join(sentences[cut:]))),
+    )
+    return [" ".join(sentences[:best]), " ".join(sentences[best:])]
+
+
 def render_generic_event(view: RoadView) -> Screen:
     """Evento do Desbravar sem molde próprio (Recurso, Conhecimento, descobertas, Crônica)."""
     from asterion.bot.ui_format import rewards
@@ -284,12 +296,17 @@ def render_generic_event(view: RoadView) -> Screen:
         view.exploration_category or "", "🧭 <b>Acontecimento</b>"
     )
     # Recurso: cada linha da narração vira um parágrafo (itálico por parágrafo); os outros eventos seguem numa linha só.
-    if narration and view.exploration_category == "resource":
+    if narration and view.exploration_category == "knowledge":
+        # Conhecimento: texto dividido em 2 parágrafos de tamanho parecido.
+        narration_text = "\n\n".join(
+            f"<i>{escape(part)}</i>" for part in _two_paragraphs(" ".join(narration))
+        )
+    elif narration and view.exploration_category == "resource":
         narration_text = "\n\n".join(f"<i>{escape(line)}</i>" for line in narration)
     else:
         narration_text = f"<i>{escape(' '.join(narration))}</i>" if narration else None
     parts = [title, narration_text]
-    only_updates = bool(reward_lines) and all(
+    only_updates = view.exploration_category != "knowledge" and bool(reward_lines) and all(
         line in {CODEX_UPDATED_LINE, BESTIARY_UPDATED_LINE} for line in reward_lines
     )
     # Só "Atualizado" (Códice/Bestiário): as linhas aparecem soltas, sem o cabeçalho.
@@ -1461,7 +1478,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
-        f"❤️ · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        f"❤️ <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
         reward_block,
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
@@ -1491,9 +1508,9 @@ def _discovery_keyboard(view: RoadView):
 
 def _hp_line(view, *, label: bool = True) -> str:
     """HP abaixo da narração: número e barra (sem a palavra HP nas telas de Braseiro)."""
-    word = "<b>HP</b> " if label else ""
+    word = "<b>HP</b> · " if label else ""
     return (
-        f"❤️ {word}· <code>{view.hp}/{view.max_hp}</code>\n"
+        f"❤️ {word}<code>{view.hp}/{view.max_hp}</code>\n"
         f"{_hp_bar(view.hp, view.max_hp)}"
     )
 

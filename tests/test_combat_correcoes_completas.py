@@ -198,9 +198,9 @@ def test_dot_tick_appears_once_after_the_affected_actors_turn():
             )
         )
     lines = duel.history_lines(combat, "player")
-    ticks = [line for line in lines if line.startswith("☣️ Oblek recebeu")]
+    ticks = [line for line in lines if line.startswith("☣️ <b>Veneno</b> causou")]
     assert len(ticks) == len(set(ticks))
-    assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in lines
+    assert "☣️ <b>Veneno</b> causou <b>12 de dano</b> em Oblek." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():
@@ -227,8 +227,8 @@ def test_dot_application_is_explained_in_the_history():
     )
     # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
     assert (
-        f"🐺 {enemy.name} usou <b>Mordida Faminta</b> e causou <b>20 de dano</b> e aplicou "
-        "<b>Queimadura</b> por 2 turnos com o ataque."
+        f"🐺 {enemy.name} usou <b>Mordida Faminta</b>, causou <b>20 de dano</b> e aplicou "
+        "<b>Queimadura</b> em Oblek por 2 turnos."
     ) in _history(combat)
 
 

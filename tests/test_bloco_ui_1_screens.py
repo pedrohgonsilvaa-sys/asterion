@@ -134,7 +134,7 @@ def test_brazier_shows_only_hp_and_hides_recover_when_full():
     hurt = refuge_ui.render_refuge_brazier(
         "Ornn", Decimal(420), Decimal(631), emoji="🏹", guild_tag="CIN"
     )
-    assert "<b>🏹 [CIN] Ornn</b>\n❤️ · <code>420/631</code>\n" in hurt.text
+    assert "<b>🏹 [CIN] Ornn</b>\n❤️ <code>420/631</code>\n" in hurt.text
     assert "Vigor" not in hurt.text
     assert _labels(hurt) == [["🔥 Descansar"], ["↩️ Retornar"]]
     full = refuge_ui.render_refuge_brazier("Ornn", Decimal(631), Decimal(631), emoji="🏹")

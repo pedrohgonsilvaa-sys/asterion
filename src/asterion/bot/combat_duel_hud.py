@@ -279,6 +279,43 @@ def _entity_key(state, identifier) -> str | None:
     return None
 
 
+def _consumable_duel_line(state, event, actor_name: str, target_name: str, number) -> str:
+    """Poção no molde novo: quem usou, qual poção e o que ela fez."""
+    from asterion.bot.combat_ui import _effect_label
+    from asterion.domain.consumables import ConsumableFamily, definition
+    from asterion.domain.item_names import consumable_emoji
+
+    item_id = event.action.removeprefix("consumable:")
+    item = definition(item_id)
+    name = escape(item.name if item is not None else item_id)
+    emoji = consumable_emoji(name)
+    head = f"{emoji} {actor_name} usou <b>{name}</b>"
+    family = item.family if item is not None else None
+    if family == ConsumableFamily.HEALING:
+        who = "" if target_name == actor_name else f" em {target_name}"
+        return f"{head}{who} e recuperou <b>{number(event.healed)} de HP</b>."
+    if family == ConsumableFamily.PROTECTION:
+        turns = turns_text(event.barrier_duration or 2)
+        return f"{head} e recebeu <b>{number(event.barrier_value)} de Barreira</b> por {turns}."
+    if family == ConsumableFamily.WARDING:
+        return f"{head} e recebeu <b>Resguardo</b> por {turns_text(2)}."
+    if family in {
+        ConsumableFamily.DISPELLER,
+        ConsumableFamily.ANTIDOTE,
+        ConsumableFamily.PURIFICATION,
+    }:
+        effect = _effect_label(state, event.effect_id, target_id=event.target)
+        if family == ConsumableFamily.DISPELLER:
+            what = (
+                f"1 acúmulo de <b>{effect}</b>"
+                if event.effect_removal_kind == "stack"
+                else f"<b>{effect}</b>"
+            )
+            return f"{head} e removeu {what} de {target_name}."
+        return f"{head} e removeu <b>{effect}</b>."
+    return f"{head}."
+
+
 def _dot_tick_line(state, tick, number) -> str | None:
     """Tick de DoT: evento próprio, com o dano real, nunca como novo ataque da criatura."""
     emoji, label = DOT_EMOJI.get(tick.dot_kind), DOT_LABEL.get(tick.dot_kind)
@@ -286,14 +323,14 @@ def _dot_tick_line(state, tick, number) -> str | None:
     if not (emoji and victim and tick.damage > 0):
         return None
     # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
-    return f"{emoji} {victim} recebeu <b>{number(tick.damage)} de dano</b> por <b>{label}</b>."
+    return f"{emoji} <b>{label}</b> causou <b>{number(tick.damage)} de dano</b> em {victim}."
 
 
 def _dot_recoil_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not victim or tick.damage <= 0:
         return None
-    return f"🩸 {victim} recebeu <b>{number(tick.damage)} de dano</b> por <b>Sangramento</b>."
+    return f"🩸 <b>Sangramento</b> causou <b>{number(tick.damage)} de dano</b> em {victim}."
 
 
 def history_lines(state, viewer_key: str) -> list[str]:
@@ -532,7 +569,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         number,
         on_self=target is actor,
         show_target=len(state.fighters) > 2,
-        basic=plain_attack,
+        basic=plain_attack and not used,
     )
     prepared = event.prepared_resolution
     origin = (
@@ -547,27 +584,27 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     elif (is_art or plain_attack) and event.damage > 0 and not (
         action is not None and action.heal_coefficient
     ):
-        tail = (" e " + _join(clauses)) if clauses else ""
         suffix = " com o golpe poderoso preparado" if prepared else ""
-        if event.critical:
-            amount = (
-                f"<b>{number(event.damage)} de dano!</b>"
-                if not tail and not suffix
-                else f"<b>{number(event.damage)} de dano</b>"
-            )
-            end = "" if not tail and not suffix else "!"
-            lines.append(
-                f"💥 <b>Crítico!</b> {actor_name} {used}causou {amount}{tail}{suffix}{end}"
-            )
-        elif tail or suffix:
-            lines.append(
-                f"{icon} {actor_name} {used}causou <b>{number(event.damage)} de dano</b>"
-                f"{tail}{suffix}."
-            )
+        crit = event.critical
+        end = "!" if crit else "."
+        bare = not clauses and not suffix
+        # Só o dano: o ponto/exclamação fica dentro do negrito (convenção do molde).
+        dmg = (
+            f"<b>{number(event.damage)} de dano{end}</b>"
+            if bare
+            else f"<b>{number(event.damage)} de dano</b>"
+        )
+        if used and clauses:
+            # "usou X, causou N de dano e aplicou Veneno por 3 turnos."
+            body = f"usou <b>{escape(action_name)}</b>, " + _join([f"causou {dmg}", *clauses])
         else:
-            lines.append(
-                f"{icon} {actor_name} {used}causou <b>{number(event.damage)} de dano.</b>"
-            )
+            tail = (" e " + _join(clauses)) if clauses else ""
+            body = f"{used}causou {dmg}{tail}"
+        tail_end = "" if bare else end
+        if crit:
+            lines.append(f"💥 <b>Crítico!</b> {actor_name} {body}{suffix}{tail_end}")
+        else:
+            lines.append(f"{icon} {actor_name} {body}{suffix}{tail_end}")
         if is_art:
             spent = _class_resource_update_line(state, event, viewer_key)
             if spent:
@@ -600,6 +637,10 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             spent = _class_resource_update_line(state, event, viewer_key)
             if spent:
                 lines.append(spent)
+    elif event.action.startswith("consumable:"):
+        consumable = _consumable_duel_line(state, event, actor_name, target_name, number)
+        lines.append(consumable)
+        barrier_done = True
     else:
         lines.append(event_line(state, event, viewer_key=viewer_key, compact=True))
         if clauses:
