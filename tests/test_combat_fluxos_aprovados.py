@@ -67,13 +67,13 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     )
     history = _history(combat)
     assert (
-        f"{enemy.name} causou <b>100 de dano</b> e aplicou <b>-8% ATQ</b> "
-        "por <b>1 turno</b> com o ataque."
+        f"{enemy.name} usou <b>Mordida Faminta</b> e causou <b>100 de dano</b> "
+        "e aplicou <b>-8% ATQ</b> por <b>1 turno</b> com o ataque."
     ) in history
     assert history.count(enemy.name) == 1
 
 
-def test_prepared_resolution_explains_its_origin_without_the_art_name():
+def test_prepared_resolution_explains_its_origin_and_names_the_action():
     combat = _road()
     enemy = combat.fighters["enemy"]
     action_id, action = next(iter(combat.enemy_actions.items()))
@@ -85,7 +85,7 @@ def test_prepared_resolution_explains_its_origin_without_the_art_name():
     )
     history = _history(combat)
     assert "causou <b>90 de dano</b> com o golpe poderoso preparado." in history
-    assert action.name not in history
+    assert action.name in history
 
 
 def test_enemy_acting_twice_across_turns_is_explained_by_initiative():

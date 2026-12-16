@@ -527,6 +527,14 @@ RASTROS_CONTEXT_TEXT = {
     "corvo_fuligem": "Pequenas marcas interrompem a cinza junto a riscos estreitos no chão. Algo pousa e parte repetidamente deste trecho da Estrada.",
     "peregrino_calcinado": "Passadas irregulares seguem por alguns metros antes de desaparecer entre pedra e fuligem. O mesmo padrão já foi associado aos Peregrinos da região.",
 }
+CHARNECA_VESTIGIOS_CONTEXT_TEXT = {
+    "aranha_cinza": "Fios finos e pegajosos cruzam as pedras, e pequenas covas rasas se repetem sob as raízes secas. Algo de muitas patas faz a Charneca de teia e de toca.",
+    "cervo_escoriado": "Cascos fundos rasgam a fuligem e galhos baixos estão partidos na altura de um grande corpo. Uma criatura pesada percorre a Charneca em silêncio, sempre pelas mesmas trilhas.",
+    "peregrino_calcinado": "Passos arrastados seguem em linha torta e somem entre a pedra e a cinza. O padrão lembra o dos Peregrinos, que ainda andam pela Charneca sem destino.",
+}
+CHARNECA_VESTIGIOS_KNOWN_TEXT = (
+    "Você já conhecia esses sinais, então nada novo foi registrado no Códice desta vez."
+)
 MATERIAL_LABELS = {
     "material.confins.ferro_baliza": "Ferro de Baliza",
     "material.confins.couro_marcha": "Couro de Marcha",
@@ -4844,6 +4852,7 @@ class RoadService:
                     )
                     .with_for_update()
                 )
+                added = False
                 if entry is not None and creature_id in without_habitat:
                     added = await self._add_bestiary_evidence(
                         s,
@@ -4856,6 +4865,23 @@ class RoadService:
                     )
                     if added:
                         components.append(("bestiary_habitat", creature_id, 3, {}))
+                context_text = CHARNECA_VESTIGIOS_CONTEXT_TEXT.get(creature_id)
+                if context_text:
+                    attempt.progress = {
+                        **(attempt.progress or {}),
+                        "context_creature_id": creature_id,
+                        "context_materialized": True,
+                        "result_text": f"{base_text}\n\n{context_text}",
+                    }
+                    receipt_lines[0] = attempt.progress["result_text"]
+                if added:
+                    receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                else:
+                    receipt_lines.append(CHARNECA_VESTIGIOS_KNOWN_TEXT)
+            else:
+                receipt_lines.append(
+                    "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."
+                )
 
         elif (
             attempt.category == "narrative"

@@ -142,13 +142,12 @@ def _history(combat):
     return text.split("Histórico", 1)[1]
 
 
-def test_history_never_names_the_art_and_marks_defend():
+def test_history_names_the_art_and_marks_defend():
     combat = _road_with_arts()
     _event(combat, actor="player", action=ART, target="enemy", damage=79)
     _event(combat, actor="player", action="defend", target="player")
     history = _history(combat)
-    assert "Quebra" not in history
-    assert "🛡️ Oblek causou <b>79 de dano.</b>" in history
+    assert "🛡️ Oblek usou <b>Quebra-Postura</b> e causou <b>79 de dano.</b>" in history
     assert "🛡️ Oblek se defendeu até o próximo turno." in history
 
 
@@ -228,7 +227,8 @@ def test_dot_application_is_explained_in_the_history():
     )
     # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
     assert (
-        f"🐺 {enemy.name} causou <b>20 de dano</b> e aplicou <b>Queimadura</b> com o ataque."
+        f"🐺 {enemy.name} usou <b>Mordida Faminta</b> e causou <b>20 de dano</b> e aplicou "
+        "<b>Queimadura</b> por 2 turnos com o ataque."
     ) in _history(combat)
 
 

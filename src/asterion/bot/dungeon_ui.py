@@ -75,11 +75,16 @@ DUNGEONS_NONE_TEXT = (
 )
 DUNGEONS_ONE_TEXT = (
     "Você já sabe onde fica uma das portas. Ela continua lá, fechada sob a cinza, guardando o "
-    "que ninguém veio buscar. Outras devem existir, à espera de quem tenha coragem de procurar."
+    "que ninguém veio buscar. Outras devem existir, à espera de quem tenha coragem de procurar.\n\n"
+    "Quem desce não encontra mapas nem promessas, só corredores que lembram de quem passou. "
+    "Entre sozinho ou chame companhia, mas saiba que a escuridão lá embaixo cobra de todos."
 )
 DUNGEONS_TEXT = (
     "Você conhece mais de um caminho para baixo. Cada porta guarda um silêncio diferente, e "
-    "nenhuma delas promete volta. Escolha qual escuridão vai enfrentar hoje."
+    "nenhuma delas promete volta. Escolha qual escuridão vai enfrentar hoje.\n\n"
+    "Do lado de baixo, o ar é frio e parado, e as paredes guardam o que a cinza não "
+    "alcançou: ossos, marcas e nomes meio apagados. Quem desce pode ir só ou em Grupo, mas "
+    "ninguém sobe igual ao que entrou."
 )
 DUNGEON_INTRO_TEXT = (
     "Uma passagem esquecida conduz para além das trilhas conhecidas. O ar muda à medida que "
@@ -91,12 +96,18 @@ DUNGEON_ENTRY_TEXT = {
     "dungeon.tdo.cripta_ocaso": (
         "Uma escada de pedra desce para o escuro sob a cinza. Do fundo sobe um cheiro de "
         "fuligem velha e de nomes que alguém quis apagar. Lá embaixo, algo ainda revira as "
-        "cinzas."
+        "cinzas.\n\n"
+        "Os degraus são largos e gastos, como se muitos tivessem descido e poucos voltado. "
+        "Nas paredes, nichos abertos guardam ossos e velas que ninguém acendeu, e o silêncio "
+        "tem o peso de uma cripta que ainda não terminou de enterrar seus mortos."
     ),
     "dungeon.tdo.galerias_vigia": (
         "Sob as Ruínas do Vigia, uma porta estreita espera fechada, limpa demais para um lugar "
         "abandonado. Do outro lado não há som nenhum, só a certeza de que tudo ali dentro "
-        "continua em ordem, à espera de alguém para vigiar."
+        "continua em ordem, à espera de alguém para vigiar.\n\n"
+        "Além dela, galerias longas e retas seguem sob arcos de pedra, com portas pesadas "
+        "alinhadas como sentinelas. Nada ali apodreceu nem se perdeu, e é justamente isso que "
+        "inquieta: alguém ainda cuida deste lugar, e não gosta de visitas."
     ),
     "dungeon.vde.fosso_raizes": (
         "A Mata Suspensa se abre num vazio sem fundo, cruzado por raízes esticadas como cordas. "

@@ -2445,7 +2445,7 @@ CHARNECA_EXPLORATION_PROFILE = ExplorationLocationProfile(
         ExplorationResultDefinition("braseiro", "great_discovery", "explore.tdo.charneca.braseiro", 100, "Braseiro do Vento Morto encontrado.", unique=False),
         ExplorationResultDefinition("cripta", "great_discovery", "explore.tdo.charneca.cripta", 50, "Entrada da Cripta do Ocaso encontrada.", unique=True),
         ExplorationResultDefinition("pedra_marcada", "knowledge", "explore.tdo.charneca.pedra_marcada", 60, "A Pedra Marcada foi examinada.", unique=True),
-        ExplorationResultDefinition("vestigios_fuligem", "knowledge", "explore.tdo.charneca.vestigios_fuligem", 40, "Vestígios de criaturas foram observados na fuligem."),
+        ExplorationResultDefinition("vestigios_fuligem", "knowledge", "explore.tdo.charneca.vestigios_fuligem", 40, "Entre as poças de fuligem, a cinza guarda marcas que o vento ainda não apagou: arrastos, pegadas fundas e tufos de pelo preso aos espinhos. Você se agacha e acompanha o rastro até onde a terra permite."),
         ExplorationResultDefinition("vento_morto", "narrative", "explore.tdo.charneca.vento_morto", 65, "Uma área identificada como Vento Morto foi observada." , unique=True),
         ExplorationResultDefinition("cinzas_nao_assentam", "narrative", "explore.tdo.charneca.cinzas_nao_assentam", 35, "As cinzas não assentam sobre o terreno."),
         ExplorationResultDefinition("peregrino_calcinado", "combat", "explore.tdo.charneca.combat.peregrino_calcinado", 35, "Um Peregrino Calcinado surge na Charneca.", creature_id="peregrino_calcinado"),

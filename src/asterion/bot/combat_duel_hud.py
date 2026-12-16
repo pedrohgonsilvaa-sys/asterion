@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from html import escape
 
+from asterion.domain.combat import DOT_DURATIONS
+
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
 DUEL_CONTEXTS = frozenset({"road", "pvpve", "pvp_arena", "pvp_duel", "pvp_room"})
@@ -399,6 +401,11 @@ def _join(clauses: list[str]) -> str:
     return ", ".join(clauses[:-1]) + " e " + clauses[-1]
 
 
+def _dot_turns(count: int | None) -> str:
+    """' por N turnos' do DoT aplicado ('' se a duração não for conhecida)."""
+    return f" por {turns_text(count)}" if count else ""
+
+
 def _target_suffix(target_name: str) -> str:
     """ ' em <alvo>' quando o alvo deve aparecer ('' no 1v1, onde não há dúvida de quem é)."""
     return f" em {target_name}" if target_name else ""
@@ -438,13 +445,14 @@ def _effect_clauses(
         and not event.action.startswith("dot:")
         and DOT_LABEL.get(event.dot_kind)
     ):
+        dot_turns = DOT_DURATIONS.get(event.dot_kind)
         applied = f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>"
         if basic:
             # Golpe comum: diz de onde veio o efeito ("com o ataque").
             suffix = _target_suffix(target_name) if show_target and target_name else ""
-            clauses.append(f"{applied}{suffix} com o ataque")
+            clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)} com o ataque")
         else:
-            clauses.append(f"{applied}{_target_suffix(target_name)}")
+            clauses.append(f"{applied}{_target_suffix(target_name)}{_dot_turns(dot_turns)}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
@@ -493,7 +501,21 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and event.action not in {"defend", "hold"}
     )
     lines: list[str] = []
+    barrier_done = False
+    heal_done = False
     icon = actor_icon(state, actor, actor_key)
+    # v1.14: o Histórico diz o que foi usado (emoji + nome da Arte, ou a ação da criatura).
+    action_name = getattr(action, "name", "") if action is not None else ""
+    used_enemy = (
+        bool(action_name)
+        and event.action in state.enemy_actions
+        and not event.dodged
+        and not event.action.startswith(("prepare:", "consumable:", "dot:"))
+    )
+    used = ""
+    if action_name and (is_art or used_enemy):
+        # O nome da Arte já traz o emoji dela (ex.: "🏹 Disparo Preciso").
+        used = f"usou <b>{escape(action_name)}</b> e "
     # Uma ação = uma linha: dano, efeitos no alvo, DoT aplicado e efeito em si mesmo
     # entram juntos, com a origem (habilidade / ação preparada) quando não há dano.
     clauses = _effect_clauses(
@@ -517,7 +539,6 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     elif (is_art or plain_attack) and event.damage > 0 and not (
         action is not None and action.heal_coefficient
     ):
-        # O Histórico mostra o resultado, nunca o nome da Arte ou do golpe.
         tail = (" e " + _join(clauses)) if clauses else ""
         suffix = " com o golpe poderoso preparado" if prepared else ""
         if event.critical:
@@ -527,23 +548,46 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
                 else f"<b>{number(event.damage)} de dano</b>"
             )
             end = "" if not tail and not suffix else "!"
-            lines.append(f"💥 <b>Crítico!</b> {actor_name} causou {amount}{tail}{suffix}{end}")
+            lines.append(
+                f"💥 <b>Crítico!</b> {actor_name} {used}causou {amount}{tail}{suffix}{end}"
+            )
         elif tail or suffix:
             lines.append(
-                f"{icon} {actor_name} causou <b>{number(event.damage)} de dano</b>"
+                f"{icon} {actor_name} {used}causou <b>{number(event.damage)} de dano</b>"
                 f"{tail}{suffix}."
             )
         else:
-            lines.append(f"{icon} {actor_name} causou <b>{number(event.damage)} de dano.</b>")
+            lines.append(
+                f"{icon} {actor_name} {used}causou <b>{number(event.damage)} de dano.</b>"
+            )
         if is_art:
             spent = _class_resource_update_line(state, event, viewer_key)
             if spent:
                 lines.append(spent)
     elif is_art or plain_attack:
-        # Arte/golpe sem dano: efeitos com origem; Barreira e cura têm linha própria.
-        if clauses:
-            lead = "☄️" if prepared else "✨" if is_art else icon
-            lines.append(f"{lead} {actor_name} {_join(clauses)}{origin}.")
+        # Arte/golpe sem dano: o que foi usado e o efeito (Barreira, cura, efeitos).
+        extra = list(clauses)
+        if is_art and event.barrier_value and event.barrier_duration:
+            barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
+            when = turns_text(event.barrier_duration)
+            extra.append(
+                f"recebeu {barrier} por {when}"
+                if target is actor
+                else f"concedeu {barrier} a {target_name} por {when}"
+            )
+            barrier_done = True
+        if is_art and event.effective_healing and action.heal_coefficient:
+            heal = f"<b>{number(event.effective_healing)} de HP</b>"
+            extra.append(
+                f"recuperou {heal}" if target is actor else f"curou {target_name} em {heal}"
+            )
+            heal_done = True
+        lead = "☄️" if prepared else icon
+        if extra:
+            first = used if used else ""
+            lines.append(f"{lead} {actor_name} {first}{_join(extra)}{origin if not used else ''}.")
+        elif used:
+            lines.append(f"{lead} {actor_name} usou <b>{escape(action_name)}</b>.")
         if is_art:
             spent = _class_resource_update_line(state, event, viewer_key)
             if spent:
@@ -552,12 +596,17 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         lines.append(event_line(state, event, viewer_key=viewer_key, compact=True))
         if clauses:
             lines.append(f"✨ {actor_name} {_join(clauses)}{origin}.")
-    if event.barrier_value and event.barrier_duration:
+    if event.barrier_value and event.barrier_duration and not barrier_done:
         lines.append(
             f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
             f"por {turns_text(event.barrier_duration)}."
         )
-    if event.effective_healing and action is not None and action.heal_coefficient:
+    if (
+        event.effective_healing
+        and action is not None
+        and action.heal_coefficient
+        and not heal_done
+    ):
         lines.append(
             f"❤️‍🩹 {target_name} recuperou <b>{number(event.effective_healing)} de HP</b>."
         )

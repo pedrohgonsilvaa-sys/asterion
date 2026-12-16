@@ -126,7 +126,8 @@ def test_creature_basic_attack_uses_its_own_emoji_without_clan_tag():
     combat.events.append(CombatEvent(0, 1, "player", "attack", "enemy", damage=10))
     text = render_combat(_view(combat)).text
     # O emoji do inimigo é o da criatura (nunca o ⚔️ genérico do jogador).
-    assert f"🐺 {combat.fighters['enemy'].name} causou <b>63 de dano.</b>" in text
+    name = combat.fighters["enemy"].name
+    assert f"🐺 {name} usou <b>Mordida Faminta</b> e causou <b>63 de dano.</b>" in text
 
 
 def test_clan_tag_comes_from_the_fighter_name_and_npcs_have_none():
@@ -199,14 +200,13 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
         )
     )
     text = render_combat(_view(combat)).text
-    # Efeito sem dano: uma linha com a origem (habilidade), sem o nome da Arte.
-    assert "✨ Oblek recebeu <b>+12% DEF</b> por 2 turnos através de uma habilidade." in text
+    # v1.14: Arte sem dano diz o que foi usado e o efeito, em uma linha.
+    assert "🛡️ Oblek usou <b>Postura</b> e recebeu <b>+12% DEF</b> por 2 turnos." in text
+    assert "🛡️ Oblek usou <b>Postura</b> e aplicou <b>-10% DEF</b> por 2 turnos." in text
     assert (
-        "✨ Oblek aplicou <b>-10% DEF</b> por 2 turnos "
-        "através de uma habilidade."
+        "🛡️ Oblek usou <b>Postura</b> e recebeu <b>63 de Barreira</b> por 2 turnos."
     ) in text
-    assert "🔰 Oblek recebeu <b>63 de Barreira</b> por 2 turnos." in text
-    assert "❤️‍🩹 Oblek recuperou <b>95 de HP</b>." in text
+    assert "🛡️ Oblek usou <b>Cura</b> e recuperou <b>95 de HP</b>." in text
     # Tick de DoT é evento próprio, com o dano real.
     assert "☣️ Oblek recebeu <b>12 de dano</b> por <b>Veneno</b>." in text
 
@@ -258,11 +258,12 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
     combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
     text = render_combat(_view(combat)).text
-    assert "🛡️ Oblek causou <b>84 de dano.</b>" in text
-    assert "Disparo Preciso" not in text.split("Histórico")[1]
+    assert "🛡️ Oblek usou <b>🏹 Disparo Preciso</b> e causou <b>84 de dano.</b>" in text
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
-    assert "💥 <b>Crítico!</b> Oblek causou <b>140 de dano!</b>" in text
+    assert (
+        "💥 <b>Crítico!</b> Oblek usou <b>🏹 Disparo Preciso</b> e causou <b>140 de dano!</b>"
+    ) in text
 
 
 def test_aim_gain_line_and_interpor_token():
