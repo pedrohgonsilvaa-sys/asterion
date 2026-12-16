@@ -683,7 +683,28 @@ def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
     return options[seed % len(options)]
 
 
-def _victory_narration(view: RoadView) -> str:
+def _codex_victory_sentence(view: RoadView) -> str:
+    """v1.23: quando o Códice atualiza na luta, a narração diz o que o personagem aprendeu."""
+    creature = escape(view.creature) if view.creature else "a criatura"
+    options = (
+        f"Enquanto o ar assenta, você repassa cada investida e passa a entender como "
+        f"{creature} se porta: o ritmo dos golpes, a hora de recuar. Tudo fica anotado no Códice.",
+        f"O combate deixou uma lição. Agora você sabe como {creature} se move e quando "
+        "baixa a guarda, e registra o que aprendeu nas páginas do Códice.",
+        f"Você grava na memória os hábitos de {creature}: de onde parte o ataque, o que "
+        "desperta a fúria. O saber vira linhas novas no seu Códice.",
+        f"Ninguém ensina isso: só a luta. Você conhece agora o jeito de {creature} "
+        "e anota cada detalhe no Códice, para o próximo encontro.",
+    )
+    return _result_variant(view, options)
+
+
+def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
+    base = _base_victory_narration(view)
+    return f"{base}\n\n{_codex_victory_sentence(view)}" if codex else base
+
+
+def _base_victory_narration(view: RoadView) -> str:
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
     options = (
@@ -1298,7 +1319,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
     named = replace(view, creature=creature.group(1).strip() if creature else view.creature)
     text = blocks(
         "🏆 <b>Vitória</b>",
-        f"<i>{_victory_narration(named)}</i>",
+        f"<i>{_victory_narration(named, codex=CODEX_UPDATED_LINE in reward_lines)}</i>",
         rewards(_victory_codex(reward_lines)),
     )
     return Screen(
@@ -1318,7 +1339,7 @@ def render_tdo_hunt_result(view: RoadView) -> Screen:
     if view.kind == "hunt_victory":
         text = blocks(
             "🏆 <b>Vitória</b>",
-            f"<i>{_victory_narration(view)}</i>",
+            f"<i>{_victory_narration(view, codex=any(_is_codex_receipt(line) for line in view.reward_lines))}</i>",
             rewards(_victory_codex(view.reward_lines)),
         )
         return Screen(text, image, _result_keyboard(), parse_mode="HTML")

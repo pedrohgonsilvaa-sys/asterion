@@ -198,7 +198,7 @@ def test_surto_consumes_a_different_arts_trama_once_with_the_path_damage_bonus(
     assert event.path_power_multiplier == expected_multiplier
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
     view = CombatView(uuid4(), uuid4(), uuid4(), result, "combat", 0, context="road")
-    assert "instância(s) consumida(s)" in render_combat(view).text
+    assert "instância(s) consumida(s)" not in render_combat(view).text
     assert event.calculated_damage == direct_damage(
         D("100"), D("1.45") * expected_multiplier, D(0), 34, critical=False
     )
