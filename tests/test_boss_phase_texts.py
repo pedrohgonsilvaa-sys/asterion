@@ -38,4 +38,4 @@ def test_last_triggered_phase_wins():
     assert "Última Ordem" in phase_narration(view)
     assert combat_narration(view) == phase_narration(view)
     first = _view(["galleries.order_of_containment"])
-    assert "fragmentos de guarda acordam" in phase_narration(first)
+    assert "fragmentos de guarda despertam" in phase_narration(first)
