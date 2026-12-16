@@ -82,6 +82,8 @@ from asterion.bot.refuge_ui import (
     render_vael,
 )
 from asterion.bot.road_ui import (
+    is_brazier_result,
+    render_brazier_rested,
     render_invalid_location_menu,
     render_road,
 )
@@ -530,6 +532,12 @@ def world_router(
         if current is not None and current.max_hp and current.hp >= current.max_hp:
             await query.answer(REST_FULL_HP_NOTICE, show_alert=True)
             return
+        rested_at_found_brazier = (
+            not from_defeat
+            and pending is not None
+            and pending.kind == "exploration"
+            and is_brazier_result(pending)
+        )
         if not from_defeat and pending is not None and pending.kind in {
             "exploration",
             "hunt_victory",
@@ -548,6 +556,15 @@ def world_router(
         )
         if view is not None and isinstance(query.message, Message):
             await query.answer()
+            if rested_at_found_brazier:
+                # Braseiro achado no Desbravar: fica na tela do Braseiro, com o texto de descanso.
+                await present(
+                    query.message,
+                    render_brazier_rested(brazier_id, view),
+                    images,
+                    edit=True,
+                )
+                return
             if from_defeat and view.location in HUB_LOCATION_LABELS:
                 await present(
                     query.message,
