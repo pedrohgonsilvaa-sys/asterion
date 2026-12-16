@@ -228,7 +228,7 @@ def test_dot_application_is_explained_in_the_history():
     # Dano e aplicação da mesma ação numa única linha, com o emoji do ator.
     assert (
         f"🐺 {enemy.name} usou <b>Mordida Faminta</b>, causou <b>20 de dano</b> e aplicou "
-        "<b>Queimadura</b> em Oblek por 2 turnos."
+        "<b>Queimadura</b> por 2 turnos."
     ) in _history(combat)
 
 
