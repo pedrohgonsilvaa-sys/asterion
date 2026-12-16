@@ -236,7 +236,7 @@ def _receipt_with_material_emoji(receipt: str) -> str:
 # v2.14 (decisão do Pedro, 2026-12-15): todo evento do Desbravar usa o molde padrão
 # (arte do Local, título em negrito, narração em itálico, 🎁 Recompensas, botões do molde).
 _EVENT_TITLES = {
-    "resource": "⛏️ <b>Recurso</b>",
+    "resource": "⛏️ <b>Achado no Caminho</b>",
     "knowledge": "📖 <b>Conhecimento</b>",
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
