@@ -220,8 +220,9 @@ def test_conditional_resource_requirements_and_consumption_are_visible_to_owner_
     text = render_combat(view).text
     assert "Exige Mira <code>4</code> no alvo principal" in text
     assert "disponível: Cão Cinéreo 4" in text
-    assert "Mira: em Cão Cinéreo <code>4</code> acúmulo(s) consumida(s)" in text
-    assert "restam <code>0</code>" in text
+    # v1.23: o gasto de Mira não é repetido no Histórico.
+    assert "acúmulo(s) consumida(s)" not in text
+    assert "restam <code>0</code>" not in text
 
     hidden = event_line(
         state,
@@ -407,7 +408,7 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "⏳🛡️ Defender (1)", "🗡️ Golpe de Guarda"
     ]
     assert "· 🌐 <code>Turno 3</code>" in screen.text
-    assert "se defendeu até o próximo turno." in screen.text
+    assert "se defendeu e recebe menos dano no próximo golpe inimigo." in screen.text
     assert "Arte de Classe" not in screen.text
     # Reconnect uses the same persisted log and controls.
     assert render_combat(await prologue.resume(1)) == screen
@@ -896,3 +897,22 @@ async def test_purse_callback_credits_and_shows_the_line_once(database, telegram
     assert "2 Coroas" not in shown()
     async with database[1]() as session:
         assert (await session.scalar(select(Character))).crowns == 2
+
+
+def test_consumable_button_stays_visible_during_cooldown_like_defender():
+    """v1.23: em recarga o botão não some; mostra ⏳ e o clique só avisa."""
+    from dataclasses import replace
+
+    view = _combat_view_with_consumables(("consumable.heal",))
+    player = view.combat.fighters["player"]
+    player.cooldowns["consumable"] = player.opportunity + 1
+    cooling = replace(view, consumable_options=())
+    hud = render_combat(cooling)
+    assert hud.keyboard is not None
+    texts = [row[0].text for row in hud.keyboard.inline_keyboard]
+    assert "⏳🧪 Consumível (1)" in texts
+    assert "🧪 Consumível" not in texts
+    # Sem estoque, não há botão nenhum.
+    empty = replace(view, consumable_options=(), consumable_quantities=())
+    empty_texts = [row[0].text for row in render_combat(empty).keyboard.inline_keyboard]
+    assert not any("Consumível" in text for text in empty_texts)

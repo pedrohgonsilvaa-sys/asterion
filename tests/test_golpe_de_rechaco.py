@@ -636,7 +636,7 @@ def test_golpe_de_rechaco_target_callback_ui_and_reconnect_preserve_action_conte
     duplicate = act(restored_after, "a2", target_id="enemy")
     assert duplicate is restored_after
     line = event_line(restored_after, _art_event(restored_after), viewer_key="player")
-    assert "Retaliação" in line and "consumida" in line
+    assert "consumida" not in line
 
 
 def test_round_uses_equipped_rechaco_and_does_not_invent_it_when_unequipped():

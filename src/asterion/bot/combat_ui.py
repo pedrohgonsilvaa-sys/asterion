@@ -780,57 +780,10 @@ def _class_resource_update_line(
     event: CombatEvent,
     viewer_key: str | None,
 ) -> str:
-    if not event.class_resource_changes or viewer_key not in state.fighters:
-        return ""
-    actor_key = next(
-        (
-            key
-            for key, fighter in state.fighters.items()
-            if fighter.id == (event.actor_entity_id or event.actor)
-        ),
-        event.actor,
-    )
-    if (
-        actor_key not in state.fighters
-        or _fighter_side(state, actor_key) != _fighter_side(state, viewer_key)
-    ):
-        return ""
-    labels = {
-        "retaliation": "Retaliação",
-        "aim": "Mira",
-        "trama": "Trama",
-        "omen_offensive": "Presságio Ofensivo",
-        "omen_defensive": "Presságio Defensivo",
-        "luminar_state": "Fulgor/Julgamento",
-        "errante_brecha": "Brecha",
-    }
-    updates: list[str] = []
-    for resource, target_id, consumed, remaining in event.class_resource_changes:
-        if resource == "luminar_state":
-            consumed_label = (
-                "Julgamento"
-                if "luminar.julgamento_consumido" in event.path_triggers
-                else "Fulgor"
-                if "luminar.fulgor_consumido" in event.path_triggers
-                else "Fulgor/Julgamento"
-            )
-            updates.append(
-                f"{consumed_label} consumido · restam <code>{remaining}</code>"
-            )
-            continue
-        target = _fighter_for_event(state, target_id)
-        target_suffix = (
-            f" em {escape(target.name)}"
-            if target is not None and target.id != event.actor_entity_id
-            else ""
-        )
-        noun = "acúmulo(s)" if resource == "aim" else "instância(s)"
-        updates.append(
-            f"{labels.get(resource, 'Recurso')}:{target_suffix} "
-            f"<code>{consumed}</code> {noun} consumida(s) · "
-            f"restam <code>{remaining}</code>"
-        )
-    return "♻️ " + "; ".join(updates) + "."
+    """v1.23: sempre vazio. O gasto de Trama, Mira, Presságio etc. já aparece nos stacks
+    do topo da tela, então o Histórico não repete ("Trama: 1 instância(s) consumida(s)")
+    em nenhum combate. Mantida para os chamadores não mudarem."""
+    return ""
 
 
 def event_line(
@@ -873,7 +826,7 @@ def event_line(
             )
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
-        return f"🛡️ {actor_name} se defendeu até o próximo turno."
+        return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":
@@ -2439,7 +2392,28 @@ def _render_combat(view: CombatView) -> Screen:
     # Bloco UI 1 §7: Atacar, Defender and the Art, one per row.
     keyboard_rows = [[button] for button in buttons]
     keyboard_rows.extend(target_button_rows)
-    if not is_trial and view.consumable_options:
+    consumable_on_cooldown = (
+        not is_trial
+        and not view.consumable_options
+        and bool(view.consumable_quantities)
+        and not state.result
+        and state.tutorial_stage == "normal"
+        and state.external_consumables_allowed
+        and player.cooldowns.get("consumable", 0) > player.opportunity
+    )
+    if consumable_on_cooldown:
+        # v1.23: como o Defender, o botão não some durante a recarga de 1 turno.
+        keyboard_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="⏳🧪 Consumível (1)",
+                    callback_data=CombatConsumableFlowCallback.for_step(
+                        view.activity_id, state.version, "o"
+                    ).pack(),
+                )
+            ]
+        )
+    elif not is_trial and view.consumable_options:
         keyboard_rows.append(
             [
                 InlineKeyboardButton(

@@ -204,9 +204,8 @@ def test_selo_consumes_target_offensive_omen_with_path_power_and_regenerates_aft
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
     line = event_line(resolved, event, viewer_key="player")
-    assert "Presságio Ofensivo:" in line
-    assert "instância(s) consumida(s)" in line
-    assert "restam <code>0</code>" in line
+    assert "instância(s) consumida(s)" not in line
+    assert "restam <code>0</code>" not in line
     assert "Presságio Ofensivo gerado" in line and "2T" in line
     assert "Presságio Ofensivo gerado" not in event_line(
         resolved, event, viewer_key="enemy"

@@ -367,6 +367,27 @@ def creature_result_image_key(
     return creature_image_key(creature_id, location, variant)
 
 
+def _enemy_for_turn(combat, candidates: list):
+    """v1.23: a arte fica travada; só gira entre os oponentes vivos (um por turno).
+
+    Com um único oponente vivo a imagem nunca muda. Com vários, o turno 1 mostra o
+    primeiro, o turno 2 o segundo, e assim por diante (volta ao início no fim da lista).
+    """
+    if not candidates:
+        return []
+    turn = max(1, int(getattr(combat, "round", 1) or 1))
+    shift = (turn - 1) % len(candidates)
+    return candidates[shift:] + candidates[:shift]
+
+
+def _combat_media_seed(screen: Screen, combat) -> str | None:
+    """Mesma variante de imagem em todas as telas do mesmo combate."""
+    if screen.media_seed:
+        return screen.media_seed
+    combat_id = getattr(combat, "id", None)
+    return f"combat:{combat_id}" if combat_id else None
+
+
 def with_creature_art(
     screen: Screen,
     combat,
@@ -375,14 +396,19 @@ def with_creature_art(
 ) -> Screen:
     """Use the enemy's map and state art on an overland encounter screen."""
     fighters = getattr(combat, "fighters", {})
-    for key, fighter in fighters.items():
-        side = getattr(fighter, "side", "") or ("player" if key == "player" else "enemy")
-        if side != "enemy" or getattr(fighter, "hp", 0) <= 0:
-            continue
+    living = [
+        (fighter, key)
+        for key, fighter in fighters.items()
+        if (getattr(fighter, "side", "") or ("player" if key == "player" else "enemy"))
+        == "enemy"
+        and getattr(fighter, "hp", 0) > 0
+    ]
+    for fighter, key in _enemy_for_turn(combat, living):
         creature_id = _creature_id_for_fighter(fighter, key)
         if creature_id:
             return replace(
                 screen,
+                media_seed=_combat_media_seed(screen, combat),
                 image_key=creature_image_key(
                     creature_id,
                     location,
@@ -419,15 +445,18 @@ def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
         ),
         key=lambda pair: (getattr(pair[0], "id", ""), pair[1]),
     )
-    for fighter, key in living:
+    for fighter, key in _enemy_for_turn(combat, living):
         creature_id = _creature_id_for_fighter(fighter, key)
         if creature_id:
             return replace(
                 screen,
+                media_seed=_combat_media_seed(screen, combat),
                 image_key=creature_image_key(creature_id, stem),
                 fallback_image_key=family_id,
             )
-    return replace(screen, image_key=family_id)
+    return replace(
+        screen, media_seed=_combat_media_seed(screen, combat), image_key=family_id
+    )
 
 
 def _boss_identity(value: str) -> str:
