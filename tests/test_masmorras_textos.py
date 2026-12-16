@@ -12,6 +12,7 @@ from asterion.bot.dungeon_texts import (
     defeat_brazier_text,
     enemy_emoji,
     family_text,
+    family_texts,
 )
 from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
 
@@ -115,3 +116,32 @@ def test_opening_variant_changes_between_runs_but_not_inside_one():
     assert combat_opening(family_id, 5, solo=True, salt=7) == combat_opening(
         family_id, 5, solo=True, salt=7
     )
+
+
+@pytest.mark.parametrize("family_id", FAMILIES)
+def test_v125_out_of_combat_texts_have_three_distinct_variants(family_id):
+    for key in TEXT_KEYS:
+        for solo in (True, False):
+            options = family_texts(family_id, key, solo=solo)
+            assert len(options) == 3 and len(set(options)) == 3, (family_id, key, solo)
+            for text in options:
+                assert text.startswith("<i>") and text.endswith("</i>")
+                inner = text.removeprefix("<i>").removesuffix("</i>")
+                assert "<" not in inner and ">" not in inner and "{" not in inner
+                if solo:
+                    assert "grupo" not in _plain(text).lower(), (family_id, key, text)
+            if key == "defeat_final":
+                assert all("perd" in text for text in options)
+            if key == "abandon" and not solo:
+                assert all("demais" in text for text in options)
+
+
+def test_v125_variant_follows_run_salt_and_stays_fixed_in_a_run():
+    family_id = FAMILIES[0]
+    picks = [family_text(family_id, "entry", solo=True, salt=salt) for salt in range(3)]
+    assert len(set(picks)) == 3
+    assert family_text(family_id, "entry", solo=True, salt=7) == family_text(
+        family_id, "entry", solo=True, salt=7
+    )
+    # Sem salt (sem incursão), mostra o texto original.
+    assert family_text(family_id, "entry", solo=True) == FAMILY_TEXTS[family_id]["entry"]["solo"]

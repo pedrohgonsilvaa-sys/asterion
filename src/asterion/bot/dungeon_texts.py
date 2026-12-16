@@ -3,6 +3,9 @@
 Os textos vêm de ``dungeon_texts_data`` (gerado de docs/rascunhos/TEXTOS_MASMORRAS_v2.md) e
 já estão em HTML do Telegram (escapados, em itálico). Solo = run com 1 membro; Grupo = mais.
 A variante de abertura e da Derrota com Braseiro roda 1-2-3 pela ordem, nunca por sorteio.
+Entrada, Braseiro, Derrota final, Expiração, Abandono e Conclusão (v1.25) têm 3 variantes
+(a original + 2 de ``dungeon_texts_variants``), escolhidas pela incursão: a mesma incursão
+sempre vê a mesma, e incursões diferentes variam.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from html import escape
 
 from asterion.bot.boss_phase_texts import PHASE_TEXTS
 from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
+from asterion.bot.dungeon_texts_variants import EXTRA_TEXTS
 
 # Emoji de criaturas que não aparecem na tabela do documento nem no Desbravar.
 _FALLBACK_EMOJI = {"takes_turn": "🐺", "passive": "✦"}
@@ -37,10 +41,28 @@ def _family(family_id: str) -> dict | None:
     return FAMILY_TEXTS.get(family_id)
 
 
-def family_text(family_id: str, key: str, *, solo: bool) -> str:
-    """Texto único (entry, brazier, defeat_final, expired, abandon, completed); '' sem texto."""
+def family_texts(family_id: str, key: str, *, solo: bool) -> tuple[str, ...]:
+    """Todas as variantes de um texto único (a original primeiro); vazio sem texto."""
     family = _family(family_id)
-    return family[key][mode_key(solo)] if family else ""
+    if not family:
+        return ()
+    mode = mode_key(solo)
+    extra = EXTRA_TEXTS.get(family_id, {}).get(key, {}).get(mode, ())
+    return (family[key][mode], *extra)
+
+
+def run_salt(view) -> int:
+    """Número fixo da incursão (vem do ``run_id``); 0 quando ainda não há incursão."""
+    run_id = getattr(view, "run_id", None)
+    return int(run_id.int % 997) if hasattr(run_id, "int") else 0
+
+
+def family_text(family_id: str, key: str, *, solo: bool, salt: int = 0) -> str:
+    """Texto único (entry, brazier, defeat_final, expired, abandon, completed); '' sem texto.
+
+    ``salt`` escolhe a variante: fixo dentro da mesma incursão, diferente entre incursões."""
+    options = family_texts(family_id, key, solo=solo)
+    return options[salt % len(options)] if options else ""
 
 
 def rotating(options: tuple[str, ...], position: int) -> str:
@@ -92,8 +114,7 @@ def combat_narration(view) -> str:
     phase = phase_narration(view)
     if phase:
         return phase
-    run_id = getattr(view, "run_id", None)
-    salt = int(run_id.int % 997) if hasattr(run_id, "int") else 0
+    salt = run_salt(view)
     opening = combat_opening(
         getattr(view, "family_id", ""),
         int(getattr(view, "ordinal", 0)),
