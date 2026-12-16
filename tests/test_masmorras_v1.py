@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 from asterion.application.dungeons import DungeonService, DungeonView
 from asterion.bot.dungeon_handlers import dungeon_router
+from asterion.bot.dungeon_texts import family_texts
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.domain.combat import action_target_ids
 from asterion.infrastructure.db.combat_codec import decode, encode
@@ -392,7 +393,9 @@ async def test_f_last_defeat_ends_run_with_failed_screen(database):
     async with sessions() as session:
         assert (await session.get(DungeonRun, entered.run_id)).status == "failed"
     screen = render_dungeons(failed)
-    assert screen.text.startswith("💀 <b>Masmorra Fracassada</b>\n\n<i>Você cai, e o silêncio")
+    # v1.25: a Derrota final tem 3 variantes; a incursão escolhe uma delas.
+    assert screen.text.startswith("💀 <b>Masmorra Fracassada</b>\n\n<i>")
+    assert any(text in screen.text for text in family_texts(CRYPT, "defeat_final", solo=True))
     assert _labels(screen) == ["🚪 Sair da Masmorra", "🏠 Menu Principal"]
     assert _callbacks(screen)[0] == "dungeon:known"
 
@@ -427,7 +430,10 @@ async def test_g_individual_abandon_keeps_group_running(database):
     follower = await service.resume(actors[1])
 
     confirm = render_dungeons(replace(follower, kind="confirm_abandon"))
-    assert "<i>Ainda dá para voltar. Mas a Cripta não espera" in confirm.text
+    # v1.25: o texto de Abandono tem 3 variantes; a incursão escolhe uma delas.
+    assert any(
+        text in confirm.text for text in family_texts(CRYPT, "abandon", solo=False)
+    )
     assert "a expedição dos demais continua sem você" in confirm.text
     assert _labels(confirm) == ["❌ Abandonar Masmorra", "↩️ Retornar"]
 
@@ -483,7 +489,9 @@ async def test_h_run_expires_with_narrative_screen_and_no_refund(database):
         assert (await session.get(DungeonRun, entered.run_id)).status == "expired"
     assert await _vigor(sessions, character_id) == 99
     screen = render_dungeons(expired)
-    assert screen.text.startswith("⌛ <b>Masmorra Expirada</b>\n\n<i>A Cripta esperou, e o tempo")
+    # v1.25: o texto de Expiração tem 3 variantes; a incursão escolhe uma delas.
+    assert screen.text.startswith("⌛ <b>Masmorra Expirada</b>\n\n<i>")
+    assert any(text in screen.text for text in family_texts(CRYPT, "expired", solo=True))
     assert "Vigor" not in screen.text and "devolvido" not in screen.text
     assert _callbacks(screen) == ["dungeon:known", "menu:back"]
 
