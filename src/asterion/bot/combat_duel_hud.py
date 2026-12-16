@@ -484,12 +484,13 @@ def _effect_clauses(
     ):
         dot_turns = DOT_DURATIONS.get(event.dot_kind)
         applied = f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>"
+        # No 1v1 o alvo é óbvio e não é citado; em batalha em grupo o alvo aparece.
+        suffix = _target_suffix(target_name) if show_target and target_name else ""
         if basic:
             # Golpe comum: diz de onde veio o efeito ("com o ataque").
-            suffix = _target_suffix(target_name) if show_target and target_name else ""
             clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)} com o ataque")
         else:
-            clauses.append(f"{applied}{_target_suffix(target_name)}{_dot_turns(dot_turns)}")
+            clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
