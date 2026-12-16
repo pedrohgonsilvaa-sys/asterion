@@ -25,10 +25,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "dog_cinereo": RoadCreatureText(
         "🐺",
         (
-            "Um rosnado grave sobe da fuligem antes que você veja de onde vem. Das cinzas de "
-            "{local} sai um cão de pelo cinza, costelas marcando a pele e focinho sujo de brasa. "
-            "Ele não corre: fareja o ar devagar, como quem reconhece um cheiro antigo e já decidiu "
-            "o que fazer com ele."
+            "Um rosnado grave sobe da fuligem. Das cinzas de {local} sai um cão magro, de pelo "
+            "cinza e focinho sujo de brasa. Ele fareja o ar, sem pressa de atacar."
         ),
         "O animal avança alguns passos, testa a distância e baixa o corpo, pronto para atacar.",
     ),
@@ -36,26 +34,24 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🐦",
         (
             "Um corvo de penas acinzentadas pousa a poucos passos e inclina a cabeça. Ele observa "
-            "você com um olho só, sem pressa, como quem calcula o peso da sua mochila e quanto "
-            "tempo você ainda aguenta de pé."
+            "você com um olho só, sem pressa, calculando quanto ainda aguenta."
         ),
         "O pássaro abre as asas, espalhando fuligem, e se prepara para avançar.",
     ),
     "alfa_cinereo": RoadCreatureText(
         "🐺",
         (
-            "O bando inteiro se cala ao mesmo tempo. Da fumaça que cobre {local} sai um cão maior "
-            "que os outros, com cicatrizes brancas cruzando o focinho. Ele para no meio do caminho "
-            "sem rosnar: já sabe como isso termina."
+            "O bando inteiro se cala. Da fumaça de {local} sai um cão maior que os outros, com "
+            "cicatrizes brancas no focinho. Ele para sem rosnar: já sabe como isso termina."
         ),
         "O líder ergue a cabeça, reconhece o perigo e avança com o corpo baixo.",
     ),
     "peregrino_calcinado": RoadCreatureText(
         "🧍",
         (
-            "Um homem de pele queimada arrasta o cajado pela cinza, murmurando uma prece rouca. "
-            "Ele não olha para você. Reza como se você fosse parte de um castigo que ele viu "
-            "chegar há muito tempo."
+            "Um homem de pele queimada arrasta o cajado pela cinza, murmurando uma prece "
+            "rouca. Ele "
+            "não olha para você: reza como se você fosse um castigo antigo."
         ),
         "A figura ergue o cajado e avança, sem dizer uma palavra.",
     ),
@@ -71,8 +67,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🦌",
         (
             "Entre as raízes, a pelagem de um cervo aparece coberta de cortes e sangue seco. Ele "
-            "não foge. Baixa a cabeça e mostra os chifres, como quem já lutou demais hoje para "
-            "recuar agora."
+            "não foge: baixa a cabeça e mostra os chifres, cansado demais para recuar."
         ),
         "O cervo bate as patas no chão e avança com os chifres baixos.",
     ),
@@ -80,7 +75,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🦴",
         (
             "Um corpo quase sem pelos se arrasta pela cinza, deixando um rastro de pó. O pescoço "
-            "estala quando a cabeça se ergue, devagar, e as narinas se abrem na sua direção."
+            "estala quando a cabeça se ergue, e as narinas se abrem na sua direção."
         ),
         "A criatura cambaleia em sua direção, sem hesitar.",
     ),
@@ -95,9 +90,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "vigia_rachado": RoadCreatureText(
         "🗿",
         (
-            "Uma estátua de pedra se move com um rangido longo. Poeira escorre das fendas do corpo "
-            "enquanto a cabeça gira na sua direção, como se esperasse por você desde antes de "
-            "existir estrada."
+            "Uma estátua de pedra se move com um rangido longo. Poeira escorre das fendas enquanto "
+            "a cabeça gira para você, como se esperasse desde antes de existir estrada."
         ),
         "A pedra estala quando a criatura ergue o braço e avança devagar, mas firme.",
     ),
@@ -113,17 +107,15 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🕯️",
         (
             "A luz do fim de tarde escorre pela armadura de um guardião alto, que avança contra o "
-            "sol como se o poente fosse seu inimigo. A cada passo, as placas soltam um clarão "
-            "vermelho. Ele firma a lança no chão, e você entende que não há passagem sem luta."
+            "sol. As placas soltam um clarão vermelho a cada passo. Não há passagem sem luta."
         ),
         "O guardião firma a lança e avança na direção do caminho.",
     ),
     "viuva_fuligem": RoadCreatureText(
         "🕷️",
         (
-            "Um fio cinzento pende diante do seu rosto, balançando devagar. Na ponta dele, uma "
-            "aranha de patas finas gira o corpo para você, paciente, como quem sabe que a teia já "
-            "está pronta."
+            "Um fio cinzento pende diante do seu rosto, balançando. Na ponta dele, uma aranha de "
+            "patas finas gira o corpo para você, paciente: a teia já está pronta."
         ),
         "A aranha se move de lado e avança com o bote.",
     ),
@@ -139,17 +131,15 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🐺",
         (
             "Uma silhueta pálida se destaca contra o céu, no alto da colina. Ela desce sem pressa, "
-            "e cada passo afunda no capim, como se o campo inteiro reconhecesse quem comanda esta "
-            "caçada."
+            "e o capim se curva a cada passo, como se o campo soubesse quem caça aqui."
         ),
         "O líder firma as patas e mede a distância antes do primeiro ataque.",
     ),
     "alfa_salmoura": RoadCreatureText(
         "🐺",
         (
-            "A água da várzea se agita, e um animal enorme se ergue com o pelo encharcado de sal e "
-            "lama. Ele sacode o corpo devagar, espalhando gotas que ardem nos olhos, e rosna baixo "
-            "sem desviar o olhar."
+            "A água da várzea se agita, e um animal enorme se ergue, o pelo encharcado de sal e "
+            "lama. Ele sacode o corpo e rosna baixo, sem desviar o olhar."
         ),
         "O líder sacode a água do corpo e avança pelo lodo.",
     ),
@@ -180,9 +170,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "coletor_hematico": RoadCreatureText(
         "🩸",
         (
-            "Entre os tubos da várzea, uma figura de vestes manchadas para junto aos recipientes e "
-            "vira o rosto. As mãos guardam o vermelho seco de muitas coletas. O olhar pousa em "
-            "você com a calma de quem já escolheu a próxima amostra."
+            "Entre os tubos da várzea, uma figura de vestes manchadas vira o rosto. Suas mãos "
+            "guardam o vermelho seco de muitas coletas, e ela já escolheu a próxima amostra."
         ),
         "O coletor estende as ferramentas de coleta e avança.",
     ),
@@ -190,7 +179,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🌱",
         (
             "As mudas se agitam nos canteiros, e uma massa de raízes se levanta do chão. Os galhos "
-            "se esticam na sua direção, devagar, como braços que aprenderam a andar há pouco."
+            "se esticam na sua direção, como braços que aprenderam a andar há pouco."
         ),
         "A criatura estende os galhos e avança arrastando raízes pelo chão.",
     ),
@@ -213,9 +202,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "galgo_meridiano": RoadCreatureText(
         "🐺",
         (
-            "Uma sombra veloz corta o campo em linha reta e para de repente, a poucos passos, "
-            "levantando poeira. É um galgo magro, de músculos tensos, à espera do seu primeiro "
-            "movimento."
+            "Uma sombra veloz corta o campo em linha reta e para de repente, a poucos passos. É um "
+            "galgo magro, de músculos tensos, à espera do seu primeiro movimento."
         ),
         "O galgo freia de repente e se lança sobre você.",
     ),
@@ -271,8 +259,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🪓",
         (
             "Um golpe seco ecoa pela mata. Da sombra de um tronco sai uma figura de carapaça "
-            "rachada, que range a cada movimento. Ela para à sua frente, ombros tensos, e o "
-            "silêncio que vem depois é pior que qualquer grito."
+            "rachada, que range a cada passo. O silêncio que ela traz pesa mais que um grito."
         ),
         "A criatura ergue a carapaça e se prepara para golpear.",
     ),
@@ -287,9 +274,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "serpe_eixo": RoadCreatureText(
         "🐍",
         (
-            "A serpe avança sem uma curva, como se o caminho inteiro tivesse sido traçado para "
-            "ela. Para a poucos passos de você, a língua corta o ar, e o silêncio pesa como "
-            "chumbo."
+            "A serpe avança sem uma curva, como se o caminho tivesse sido traçado para ela. Para a "
+            "poucos passos, a língua corta o ar, e o silêncio pesa como chumbo."
         ),
         "A serpe se enrola e ataca num bote certeiro.",
     ),
@@ -297,7 +283,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🗿",
         (
             "Uma figura de pedra gira o corpo com um rangido longo e passa a mirar você. Atrás "
-            "dela, a linha do horizonte de {local} parece feita para emoldurar o seu fim."
+            "dela, o horizonte de {local} parece feito para emoldurar o seu fim."
         ),
         "A estátua gira o corpo e avança em sua direção.",
     ),
@@ -313,7 +299,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🕷️",
         (
             "Uma pata afasta as folhas com cuidado, e um abdômen vermelho-vivo surge na sombra. A "
-            "aranha se ergue em alerta, cada pelo do corpo vibrando de vontade de atacar."
+            "aranha se ergue em alerta, cada pelo vibrando de vontade de atacar."
         ),
         "A aranha salta de sob as folhas e avança.",
     ),
@@ -321,8 +307,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🦌",
         (
             "Um cervo cruza o campo quase sem peso, e o contorno some contra o céu. Quando você o "
-            "encontra de novo, ele já está parado diante de você, como se nunca tivesse saído "
-            "dali."
+            "encontra de novo, ele já está diante de você, parado."
         ),
         "O cervo se move devagar e então investe de repente.",
     ),
@@ -330,7 +315,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🪵",
         (
             "Um tronco range e se endireita no meio do caminho, como se tivesse decidido andar. A "
-            "madeira estala a cada passo, e cada nó da casca parece um olho antigo fixo em você."
+            "madeira estala a cada passo, e cada nó parece um olho fixo em você."
         ),
         "A casca range e se inclina, pronta para atacar.",
     ),
@@ -338,7 +323,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🐴",
         (
             "Cascos batem no chão, e o animal avança de lado, com a cabeça virada para trás. É um "
-            "trote que não deveria existir, como se o corpo tivesse sido montado ao contrário."
+            "trote que não deveria existir, como um corpo montado ao contrário."
         ),
         "A criatura fica parada por um instante e avança com passos invertidos.",
     ),
@@ -346,8 +331,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🕯️",
         (
             "Uma figura caminha de costas na sua direção, balançando uma lanterna apagada. Os "
-            "passos são firmes, sem hesitação, e ela só para quando a própria sombra cobre os seus "
-            "pés."
+            "passos são firmes, e ela só para quando a sombra cobre os seus pés."
         ),
         "O guardião gira a lanterna e avança sem olhar para trás.",
     ),
@@ -363,16 +347,15 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🐺",
         (
             "Um lobo se ergue entre as raízes de {local}, e o musgo escorre do pelo a cada passo. "
-            "Ele fixa os olhos em você sem pressa, como um caçador que cresceu junto com a mata."
+            "Ele fixa os olhos em você, como um caçador criado junto com a mata."
         ),
         "O lobo rosna baixo, abaixa o corpo e avança.",
     ),
     "peregrino_enredado": RoadCreatureText(
         "🧍",
         (
-            "Um peregrino se debate contra os cipós e, mesmo preso, avança na sua direção, "
-            "arrastando o corpo pela trilha. Cada passo é uma luta, mas o olhar não se desvia do "
-            "seu."
+            "Um peregrino se debate contra os cipós e, mesmo preso, avança arrastando o corpo pela "
+            "trilha. Cada passo é uma luta, mas o olhar não se desvia do seu."
         ),
         "O peregrino puxa os cipós e avança em sua direção.",
     ),
@@ -395,9 +378,9 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "no_feroz": RoadCreatureText(
         "🌿",
         (
-            "A trilha parece se enrolar sobre si mesma, e cada nó da vegetação aperta o caminho um "
-            "pouco mais. No centro, a criatura se ergue, tensa como corda prestes a arrebentar, e "
-            "os nós estalam a cada movimento dela."
+            "A trilha parece se enrolar sobre si mesma, e cada nó da vegetação aperta o "
+            "caminho. No "
+            "centro, a criatura se ergue, tensa como corda prestes a arrebentar."
         ),
         "A criatura se desenrola de uma vez e avança.",
     ),
@@ -412,9 +395,8 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "viuva_cipos": RoadCreatureText(
         "🕷️",
         (
-            "Uma aranha desce por um fio verde e para diante de você, balançando no ar com as "
-            "patas longas e curvas. Ela não se apressa: a teia inteira é dela, e cada vibração "
-            "denuncia onde você está."
+            "Uma aranha desce por um fio verde e para diante de você, balançando no ar. Ela não se "
+            "apressa: a teia inteira é dela, e cada vibração revela onde você está."
         ),
         "A aranha se solta do fio e avança em sua direção.",
     ),
@@ -422,8 +404,7 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🗿",
         (
             "Um braço de pedra se ergue no centro do claustro, e as raízes do chão estalam em "
-            "volta. A estátua desperta devagar e fecha a passagem, com a calma de quem nunca "
-            "precisou correr."
+            "volta. A estátua desperta devagar e fecha a passagem, sem pressa."
         ),
         "A estátua solta as raízes do chão e avança.",
     ),
@@ -631,40 +612,40 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
     "roedor_escombro": RoadCreatureText(
         "🐀",
         (
-            "Pedras soltas rolam num canto de {local}, e um roedor magro sai do entulho, "
-            "farejando."
+            "Pedras soltas rolam num canto de {local}. Do entulho sai um roedor magro, de costelas "
+            "à mostra, farejando o ar com a pressa de quem não come há dias."
         ),
         "O roedor mostra os dentes e avança entre os escombros.",
     ),
     "lesma_turfa": RoadCreatureText(
         "🐌",
         (
-            "A turfa se mexe em {local}. Uma lesma escura, grossa como um braço, se arrasta "
-            "na sua direção."
+            "A turfa se mexe em {local}, e algo escuro se solta dela. Uma lesma grossa como um "
+            "braço se arrasta na sua direção, deixando um rastro de lodo frio."
         ),
         "A lesma ergue o corpo mole e avança devagar.",
     ),
     "broto_estrangulador": RoadCreatureText(
         "🌿",
         (
-            "Um broto de raiz se desenrola numa coluna de {local}, procurando algo em que "
-            "se enrolar."
+            "Um broto de raiz se desenrola numa coluna de {local}, devagar, como um dedo à procura "
+            "de apoio. Ao sentir você, ele se vira e começa a se esticar."
         ),
         "O broto se estica e avança para enlaçar você.",
     ),
     "lebre_marco_torto": RoadCreatureText(
         "🐇",
         (
-            "Uma lebre para junto de um marco torto em {local} e encara você, imóvel, antes "
-            "de se firmar nas patas."
+            "Uma lebre para junto de um marco torto em {local} e encara você, imóvel. Os olhos não "
+            "piscam. Só quando as patas se firmam você entende: ela não vai fugir."
         ),
         "A lebre bate as patas no chão e avança.",
     ),
     "aferidor_solto": RoadCreatureText(
         "⚙️",
         (
-            "Um aferidor solto se arrasta pela plataforma de {local}, com as peças rangendo "
-            "a cada passo."
+            "Um aferidor solto se arrasta pela plataforma de {local}, as peças rangendo a cada "
+            "passo. Ele para e aponta o mecanismo para você, como quem mede o que resta."
         ),
         "O aferidor gira as peças soltas e avança.",
     ),
@@ -672,15 +653,16 @@ ROAD_CREATURE_TEXT: dict[str, RoadCreatureText] = {
         "🐌",
         (
             "Um caramujo de casca pálida sobe por um canteiro de {local}, deixando um rastro "
-            "úmido atrás de si."
+            "úmido. "
+            "Ao sentir você, recolhe os cornos e vira a casca como escudo."
         ),
         "O caramujo recolhe os chifres e avança.",
     ),
     "enguia_tubo": RoadCreatureText(
         "🐍",
         (
-            "Algo escorrega por uma tubulação aberta em {local}. Uma enguia comprida desce "
-            "até o chão e se ergue."
+            "Algo escorrega por uma tubulação aberta em {local}. Uma enguia comprida desce até o "
+            "chão, luzidia de limo, e se ergue diante de você, de boca aberta."
         ),
         "A enguia se enrola e avança num bote curto.",
     ),
