@@ -206,7 +206,7 @@ def test_codex_updates_use_one_standard_line_and_descobertas_follow_the_mold():
         result_text="✨ XP · 5",
     )
     text = render_road(ocidental).text
-    assert "Uma trilha a oeste do Bosque foi registrada." in text
+    assert "Você grava cada curva na memória" in text
     assert "✨ <code>5 XP</code>" in text and CODEX_UPDATED_LINE in text
     assert "Descoberta" not in text
 

@@ -305,11 +305,7 @@ def render_generic_event(view: RoadView) -> Screen:
     else:
         narration_text = f"<i>{escape(' '.join(narration))}</i>" if narration else None
     parts = [title, narration_text]
-    only_updates = view.exploration_category != "knowledge" and bool(reward_lines) and all(
-        line in {CODEX_UPDATED_LINE, BESTIARY_UPDATED_LINE} for line in reward_lines
-    )
-    # Só "Atualizado" (Códice/Bestiário): as linhas aparecem soltas, sem o cabeçalho.
-    parts.append("\n".join(reward_lines) if only_updates else rewards(reward_lines) or None)
+    parts.append(rewards(reward_lines) or None)
     keyboard = _discovery_keyboard(view)
     if view.attempt_id is not None:
         # Retornar confirma este resultado em particular (clique antigo não confirma outro).
@@ -786,16 +782,17 @@ PEDRA_DISCOVERY_TEXT = (
     "algum lugar."
 )
 ESTRUTURA_DISCOVERY_TEXT = (
-    "Sob as raízes, a terra cede e revela o contorno de uma construção de pedra coberta de "
-    "fuligem. Símbolos gastos cobrem as paredes, e o silêncio ao redor faz parecer que a "
-    "estrutura espera por alguém capaz de lê-los."
+    "Sob as raízes do Bosque, a terra cede e revela o contorno de uma construção de pedra "
+    "coberta de fuligem. Os blocos se encaixam sem argamassa, e os símbolos gastos nas "
+    "paredes pertencem aos Antigos Asterianos, que ergueram aqui algo muito antes de a cinza "
+    "cair. O silêncio ao redor parece esperar por alguém capaz de lê-los."
 )
 CAMINHO_OCIDENTAL_DISCOVERY_TEXT = (
-    "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada. Ninguém "
-    "a usa há anos, mas quem souber onde olhar ainda consegue segui-la pelo emaranhado de "
-    "galhos.\n"
-    "Uma trilha a oeste do Bosque foi registrada. Ela ainda não abre nenhum acesso novo: é "
-    "conhecimento do mundo, guardado para o futuro."
+    "Entre troncos tortos, marcas de passos antigos formam uma trilha quase apagada, que "
+    "segue para o oeste. Ninguém a usa há anos, e os galhos já a engoliram em quase toda "
+    "parte, mas quem souber onde olhar ainda consegue acompanhá-la.\n"
+    "Você grava cada curva na memória, sem saber aonde ela leva nem se alguém ainda espera "
+    "no fim."
 )
 GALERIAS_DISCOVERY_TEXT = (
     "Uma fenda se abre entre as pedras das ruínas, e de dentro dela sobe um ar pesado, "

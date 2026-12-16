@@ -75,3 +75,14 @@ def test_codex_line_is_not_bold_and_defeat_has_no_damage_or_hp_label():
         )
     )
     assert "<b><code>📖" not in event.text
+
+
+def test_codex_only_event_still_shows_the_rewards_block():
+    screen = render_road(
+        _view(
+            "explore.tdo.ruinas.estruturas_guarda",
+            "Texto do achado.\n📖 <code>Códice Atualizado</code>",
+            "great_discovery",
+        )
+    )
+    assert "🎁 <b>Recompensas:</b>" in screen.text
