@@ -534,7 +534,7 @@ CHARNECA_VESTIGIOS_CONTEXT_TEXT = {
     "peregrino_calcinado": "Passos arrastados seguem em linha torta e somem entre a pedra e a cinza. O padrão lembra o dos Peregrinos, que ainda andam pela Charneca sem destino.",
 }
 CHARNECA_VESTIGIOS_KNOWN_TEXT = (
-    "Você já conhecia esses sinais, então nada novo foi registrado no Códice desta vez."
+    "Você já havia lido esses mesmos sinais antes. Reconhece cada marca, e elas não têm mais nada a lhe dizer."
 )
 # v1.15: achados de Conhecimento que só tinham texto. Agora registram no Códice o habitat de
 # uma criatura que o personagem já conhece naquele Local (sem XP: a regra não define um valor).
@@ -565,10 +565,16 @@ HABITAT_KNOWLEDGE_RESULTS = frozenset(
     }
 )
 HABITAT_KNOWN_TEXT = (
-    "Você já conhecia esses sinais, então nada novo foi registrado no Códice desta vez."
+    "Você já havia lido esses mesmos sinais antes. Reconhece cada marca, e elas não têm mais nada a lhe dizer."
 )
+# Nível de referência do XP mínimo dos Conhecimentos de habitat das Terras do Ocaso (o mesmo
+# que cada Local já usa nos outros eventos: Estrada 10, Ruínas 9).
+TDO_HABITAT_MINIMUM_XP_REFERENCE = {
+    "explore.tdo.estrada.sinais_margem": 10,
+    "explore.tdo.ruinas.marcas_patrulha": 9,
+}
 HABITAT_VAGUE_TEXT = (
-    "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."
+    "As marcas estão apagadas demais para dizer que criatura as deixou. Você segue adiante sem uma resposta."
 )
 MATERIAL_LABELS = {
     "material.confins.ferro_baliza": "Ferro de Baliza",
@@ -3378,6 +3384,25 @@ class RoadService:
         ):
             await self._knowledge_habitat(s, c, attempt)
 
+    @staticmethod
+    def _vestigios_minimum_xp(c, components) -> str:
+        """Vestígios na Fuligem sem Códice novo: recompensa mínima (2,5% do XP do nível 4)."""
+        xp = _fixed_percent_xp(4, "0.025")
+        c.xp += xp
+        components.append(("xp", None, xp, {"reference_level": 4, "fixed_percent": "0.025"}))
+        return f"✨ XP · {xp}"
+
+    @staticmethod
+    def _habitat_minimum_xp(c, attempt, extra: list[str]) -> list[str]:
+        """v1.20 (pedido do Pedro): Conhecimento das Terras do Ocaso que não atualiza o Códice
+        dá a recompensa mínima (2,5% do XP do nível de referência do Local)."""
+        reference = TDO_HABITAT_MINIMUM_XP_REFERENCE.get(attempt.result_id)
+        if reference is None:
+            return extra
+        xp = _fixed_percent_xp(reference, "0.025")
+        c.xp += xp
+        return [*extra, f"✨ XP · {xp}"]
+
     async def _knowledge_habitat(self, s, c, attempt) -> None:
         """Achado de Conhecimento: registra o habitat de uma criatura já conhecida no Códice."""
         local_id = attempt.local_id
@@ -3416,7 +3441,7 @@ class RoadService:
         receipt = str(progress.get("receipt_text") or progress.get("result_text") or "")
         eligible = without_habitat or identifiable
         if not eligible:
-            extra = [HABITAT_VAGUE_TEXT]
+            extra = self._habitat_minimum_xp(c, attempt, [HABITAT_VAGUE_TEXT])
         else:
             chosen = eligible[_draw_int(attempt.seed, "habitat", len(eligible))]
             name = creature_for(chosen).name
@@ -3440,6 +3465,8 @@ class RoadService:
                 if added
                 else [f"{context} {HABITAT_KNOWN_TEXT}"]
             )
+            if not added:
+                extra = self._habitat_minimum_xp(c, attempt, extra)
             if added:
                 event = await s.scalar(
                     select(RewardEvent).where(
@@ -3459,6 +3486,7 @@ class RoadService:
                     )
         progress["receipt_text"] = "\n\n".join([receipt, *extra] if receipt else extra)
         attempt.progress = progress
+        await consolidate_character_level(s, c)
 
     async def _settle_exploration_core(self, s, c, attempt, combat=None):
         if (attempt.progress or {}).get("settled"):
@@ -5019,10 +5047,12 @@ class RoadService:
                     receipt_lines.append("<code>📖 Códice Atualizado</code>")
                 else:
                     receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
+                    receipt_lines.append(self._vestigios_minimum_xp(c, components))
+                    should_consolidate = True
             else:
-                receipt_lines.append(
-                    "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."
-                )
+                receipt_lines.append(HABITAT_VAGUE_TEXT)
+                receipt_lines.append(self._vestigios_minimum_xp(c, components))
+                should_consolidate = True
 
         for kind, item_id, quantity, payload in components:
             s.add(

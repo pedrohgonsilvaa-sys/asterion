@@ -23,11 +23,22 @@ def _view(result_id, text, category="great_discovery", **extra):
     )
 
 
-def test_events_without_reward_were_removed():
+def test_system_words_do_not_appear_in_knowledge_narration():
+    from asterion.application.road import HABITAT_KNOWN_TEXT, HABITAT_VAGUE_TEXT
+
+    for text in (HABITAT_KNOWN_TEXT, HABITAT_VAGUE_TEXT):
+        assert "Códice" not in text and "registrad" not in text
+    texts = [
+        r.text
+        for p in PLAYABLE_EXPLORATION_PROFILES.values()
+        for r in p.results
+        if r.category == "knowledge"
+    ]
+    assert not [text for text in texts if "Códice" in text]
     estrada = {r.key for r in PLAYABLE_EXPLORATION_PROFILES[ROAD_LOCATION].results}
     ruinas = {r.key for r in PLAYABLE_EXPLORATION_PROFILES[RUINS_LOCATION].results}
-    assert "sinais_margem" not in estrada
-    assert "marcas_patrulha" not in ruinas
+    assert "sinais_margem" in estrada
+    assert "marcas_patrulha" in ruinas
 
 
 def test_hub_dungeon_screen_shows_xp_and_no_location_line():
