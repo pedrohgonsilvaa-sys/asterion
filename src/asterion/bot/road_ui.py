@@ -1401,7 +1401,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
     parts = [
         title,
         f"<i>{_hub_brazier_text(found)}</i>",
-        _hp_line(view),
+        _hp_line(view, label=False),
         _hub_brazier_block(found),
     ]
     if brazier_id in BRAZIER_DETAILS:
@@ -1461,7 +1461,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     text = blocks(
         f"<b>🔥 {name}</b>",
         f"<i>{body}</i>",
-        f"❤️ HP · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        f"❤️ · <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
         reward_block,
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
@@ -1489,10 +1489,11 @@ def _discovery_keyboard(view: RoadView):
     )
 
 
-def _hp_line(view) -> str:
-    """HP abaixo da narração: número e barra."""
+def _hp_line(view, *, label: bool = True) -> str:
+    """HP abaixo da narração: número e barra (sem a palavra HP nas telas de Braseiro)."""
+    word = "<b>HP</b> " if label else ""
     return (
-        f"❤️ <b>HP</b> · <code>{view.hp}/{view.max_hp}</code>\n"
+        f"❤️ {word}· <code>{view.hp}/{view.max_hp}</code>\n"
         f"{_hp_bar(view.hp, view.max_hp)}"
     )
 
