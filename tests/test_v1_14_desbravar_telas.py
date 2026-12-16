@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from asterion.application.road import RoadView
 from asterion.bot.road_ui import render_road
-from asterion.domain.road import PLAYABLE_EXPLORATION_PROFILES, RUINS_LOCATION, ROAD_LOCATION
+from asterion.domain.road import PLAYABLE_EXPLORATION_PROFILES, ROAD_LOCATION, RUINS_LOCATION
 
 
 def _view(result_id, text, category="great_discovery", **extra):
@@ -57,6 +57,10 @@ def test_codex_line_is_not_bold_and_defeat_has_no_damage_or_hp_label():
     assert "dano causado" not in defeat.text
     assert "HP" not in defeat.text
     event = render_road(
-        _view("explore.tdo.estrada.rastros_cinereos", "Texto.\n<code>📖 Códice Atualizado</code>", "knowledge")
+        _view(
+            "explore.tdo.estrada.rastros_cinereos",
+            "Texto.\n<code>📖 Códice Atualizado</code>",
+            "knowledge",
+        )
     )
     assert "<b><code>📖" not in event.text
