@@ -18,7 +18,6 @@ from asterion.application.action_throttle import (
 )
 from asterion.application.road import CHARNECA, ROAD
 from asterion.bot.groups_ui import render_hunt_unlock_blocked
-from asterion.bot.road_ui import render_current_local
 from asterion.domain.road import (
     BOSQUE_EXPLORATION_PROFILE,
     BOSQUE_PROFILE,
@@ -37,7 +36,6 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 from tests.test_charneca_content import _seed_charneca
-from tests.test_road_integration import _seed_road
 
 TDO_EXPLORATION_PROFILES = (
     ROAD_EXPLORATION_PROFILE,
@@ -166,19 +164,6 @@ async def _road_view(database, service, actor):
 
 
 @pytest.mark.asyncio
-async def test_road_shows_hunt_and_desbravar_after_p1(database):
-    actor = 880203
-    _, service = await _seed_road(database, actor)
-    view = await _road_view(database, service, actor)
-    screen = render_current_local(view, explore_state="available")
-    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert "Caçar" not in labels
-    assert "Desbravar" in labels
-
-
-# ---- itens 1 e 6 / criterio 6: sem recarga de 5 min, sem limite 6/60 min, so anti-spam ---
-
-
 async def _backdate_throttle(database, seconds=10):
     async with database[1].begin() as session:
         await session.execute(

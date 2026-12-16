@@ -38,8 +38,6 @@ from asterion.application.road import (
     CONFINS_REGION_LABEL,
     CONFINS_ULTIMO_REFUGIO_LABEL,
     NARETH_CAMPINAS,
-    NARETH_CANAIS,
-    NARETH_OBSERVATORIO,
     NARETH_POSTO,
     NARETH_REGION,
     REFUGE,
@@ -47,14 +45,9 @@ from asterion.application.road import (
     RUINS,
     VARZEAS_BREJOS,
     VARZEAS_DIQUES,
-    VARZEAS_GALERIAS,
-    VARZEAS_HORTOS,
     VARZEAS_PORTO,
     VARZEAS_REGION,
-    VDE_BAIXIOS,
-    VDE_CLAUSTRO,
     VDE_GARGANTA,
-    VDE_MATA,
     VDE_VIGILIA,
     RoadService,
     region_key_of,
@@ -89,7 +82,6 @@ from asterion.bot.refuge_ui import (
     render_vael,
 )
 from asterion.bot.road_ui import (
-    render_current_local,
     render_invalid_location_menu,
     render_road,
 )
@@ -1605,7 +1597,7 @@ def world_router(
             "oren_cal",
             InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="← Local Atual", callback_data="world:local")]
+                    [InlineKeyboardButton(text="← Menu", callback_data="world:local")]
                 ]
             ),
         )
@@ -1647,51 +1639,9 @@ def world_router(
             view = await road.resume(actor)
         if road is None or view is None or view.kind not in local_kinds:
             return None
-        explore_state = None
-        explore_message = None
-        if view.location in {ROAD, CHARNECA, BOSQUE, RUINS, VDE_GARGANTA, VDE_MATA, VDE_BAIXIOS, VDE_CLAUSTRO, NARETH_CAMPINAS, VARZEAS_DIQUES, VARZEAS_BREJOS, VARZEAS_HORTOS, VARZEAS_GALERIAS, ALTOS_ESCARPA_LABEL, ALTOS_PONTES_LABEL, ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, CONFINS_MARCHA_LABEL, VDE_VIGILIA, NARETH_POSTO, VARZEAS_PORTO, ALTOS_ABRIGO_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL} and view.explore_enabled:
-            explore_view = await road.prepare_explore(actor)
-            if explore_view is not None:
-                if explore_view.kind == "explore_prepare":
-                    explore_state = "available"
-        dungeon = None
-        family_by_location = {
-            CHARNECA: ("dungeon.tdo.cripta_ocaso", "dungeon:m:c"),
-            RUINS: ("dungeon.tdo.galerias_vigia", "dungeon:m:g"),
-            VDE_CLAUSTRO: ("dungeon.vde.santuario_no_antigo", "dungeon:m:s"),
-            NARETH_CANAIS: (
-                "dungeon.nareth.galerias_meridiano",
-                "dungeon:m:n",
-            ),
-            NARETH_OBSERVATORIO: (
-                "dungeon.nareth.observatorio_afundado",
-                "dungeon:m:o",
-            ),
-            CONFINS_ESTRADAS_AUSENTES_LABEL: (
-                "dungeon.confins.arquivo_retorno",
-                "dungeon:m:a",
-            ),
-            CONFINS_NO_CENTRAL_LABEL: (
-                "dungeon.confins.camara_contradicoes",
-                "dungeon:m:v",
-            ),
-        }
-        family = family_by_location.get(view.location)
-        if dungeons is not None and family is not None:
-            detail = await dungeons.detail(actor, family[0])
-            if detail is not None and detail.kind != "hidden":
-                dungeon = (detail.dungeon_name, family[1])
-        explore_remaining = None
-        if view.location == REFUGE and tdo_explore is not None:
-            remaining = await tdo_explore.remaining(actor)
-            explore_remaining = len(remaining) if remaining is not None else None
-        local_screen = render_current_local(
-            view,
-            explore_state=explore_state,
-            explore_message=explore_message,
-            dungeon=dungeon,
-            explore_remaining=explore_remaining,
-        )
+        # Decisão do autor 2026-12-16: a tela "Local Atual" foi removida; o menu de Aventura
+        # da Região ocupa o lugar dela.
+        local_screen = render_adventure(region_key_of(view.location))
         if (chronicle_activities is not None and await chronicle_activities.here(actor)) or (
             chronicle_encounters is not None and await chronicle_encounters.here(actor)
         ):

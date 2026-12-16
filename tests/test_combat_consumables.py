@@ -661,7 +661,7 @@ def test_legacy_dissipator_event_defaults_to_neutral_label_without_current_state
     )
     rendered = event_line(restored, event)
     assert event.effect_removal_kind is None
-    assert rendered.endswith("com uma poção.")
+    assert rendered.endswith("de Cão Cinéreo.")
     assert "1 acúmulo" not in rendered
 
 

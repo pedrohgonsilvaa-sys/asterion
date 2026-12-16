@@ -824,24 +824,25 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         )
 
     assert consumable("consumable.heal", healed=Decimal(220)) == (
-        "❤️ Luiken recuperou <b>220 de HP</b>."
+        "❤️‍🩹 Luiken usou <b>Poção de Cura</b> e recuperou <b>220 de HP</b>."
     )
     assert consumable("consumable.purification.vde.ii", effect="weak") == (
-        "✨ Luiken removeu <b>Fraqueza</b> com uma poção."
+        "🪢 Luiken usou <b>Preparado de Purificação Enredada</b> e removeu <b>Fraqueza</b>."
     )
     assert consumable("consumable.antidote.tdo.i", effect="dot:burn") == (
-        "✨ Luiken removeu <b>Queimadura</b> com uma poção."
+        "🍵 Luiken usou <b>Antídoto Cinzento</b> e removeu <b>Queimadura</b>."
     )
     assert consumable("consumable.protection.vde.ii", barrier=Decimal(120)) == (
-        "🔰 Luiken recebeu <b>120 de Barreira</b> por 2 turnos."
+        "🕸️ Luiken usou <b>Preparado de Proteção Enredada</b> e recebeu "
+        "<b>120 de Barreira</b> por 2 turnos."
     )
     assert consumable(
         "consumable.dispeller.iii", target="enemy", effect="rally"
     ) == (
-        "✨ Luiken removeu <b>Brado de Guerra</b> de Cão Cinéreo com uma poção."
+        "🫗 Luiken usou <b>Dissipador</b> e removeu <b>Brado de Guerra</b> de Cão Cinéreo."
     )
     assert consumable("consumable.warding.iv") == (
-        "🛡️ Luiken recebeu <b>Resguardo</b> por 2 turnos."
+        "🪻 Luiken usou <b>Preparado de Resguardo</b> e recebeu <b>Resguardo</b> por 2 turnos."
     )
 
     damage = event_line(
