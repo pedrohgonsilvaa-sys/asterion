@@ -35,6 +35,7 @@ from asterion.application.inventory_capacity import (
     inventory_slots,
     pending_capacity,
 )
+from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
@@ -527,6 +528,48 @@ RASTROS_CONTEXT_TEXT = {
     "corvo_fuligem": "Pequenas marcas interrompem a cinza junto a riscos estreitos no chão. Algo pousa e parte repetidamente deste trecho da Estrada.",
     "peregrino_calcinado": "Passadas irregulares seguem por alguns metros antes de desaparecer entre pedra e fuligem. O mesmo padrão já foi associado aos Peregrinos da região.",
 }
+CHARNECA_VESTIGIOS_CONTEXT_TEXT = {
+    "aranha_cinza": "Fios finos e pegajosos cruzam as pedras, e pequenas covas rasas se repetem sob as raízes secas. Algo de muitas patas faz a Charneca de teia e de toca.",
+    "cervo_escoriado": "Cascos fundos rasgam a fuligem e galhos baixos estão partidos na altura de um grande corpo. Uma criatura pesada percorre a Charneca em silêncio, sempre pelas mesmas trilhas.",
+    "peregrino_calcinado": "Passos arrastados seguem em linha torta e somem entre a pedra e a cinza. O padrão lembra o dos Peregrinos, que ainda andam pela Charneca sem destino.",
+}
+CHARNECA_VESTIGIOS_KNOWN_TEXT = (
+    "Você já conhecia esses sinais, então nada novo foi registrado no Códice desta vez."
+)
+# v1.15: achados de Conhecimento que só tinham texto. Agora registram no Códice o habitat de
+# uma criatura que o personagem já conhece naquele Local (sem XP: a regra não define um valor).
+HABITAT_KNOWLEDGE_RESULTS = frozenset(
+    {
+        "explore.tdo.estrada.sinais_margem",
+        "explore.tdo.ruinas.marcas_patrulha",
+        "explore.vde.garganta.pegadas_no_barranco",
+        "explore.vde.garganta.cordas_arrastadas",
+        "explore.vde.mata.rastros_nas_copas",
+        "explore.vde.baixios.rastros_na_turfa",
+        "explore.vde.claustro.passos_de_vigia",
+        "explore.nareth.campinas.pegadas_alongadas",
+        "explore.nareth.campinas.medidas_na_pedra",
+        "explore.nareth.canais.marcas_de_vazao",
+        "explore.nareth.campos.rastros_no_capim",
+        "explore.nareth.observatorio.placas_calibracao",
+        "explore.varzeas.diques.marcas_nivel",
+        "explore.varzeas.diques.ferrugem_camadas",
+        "explore.varzeas.brejos.bolhas_sob_turfa",
+        "explore.varzeas.hortos.fibras_suporte",
+        "explore.varzeas.galerias.reservatorio_vazio",
+        "explore.altos.escarpa.fissuras_antigas",
+        "explore.altos.escarpa.marcas_resgate",
+        "explore.altos.pontes.marcas_cabos",
+        "explore.altos.pedreiras.marcas_peso",
+        "explore.altos.bastilha.selos_reemitidos",
+    }
+)
+HABITAT_KNOWN_TEXT = (
+    "Você já conhecia esses sinais, então nada novo foi registrado no Códice desta vez."
+)
+HABITAT_VAGUE_TEXT = (
+    "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."
+)
 MATERIAL_LABELS = {
     "material.confins.ferro_baliza": "Ferro de Baliza",
     "material.confins.couro_marcha": "Couro de Marcha",
@@ -3318,6 +3361,98 @@ class RoadService:
             components.append(("rune", family, 1, rune_payload))
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
+        already_settled = bool((attempt.progress or {}).get("settled"))
+        await self._settle_exploration_core(s, c, attempt, combat)
+        if (
+            not already_settled
+            and attempt.category == "knowledge"
+            and attempt.result_id in HABITAT_KNOWLEDGE_RESULTS
+        ):
+            await self._knowledge_habitat(s, c, attempt)
+
+    async def _knowledge_habitat(self, s, c, attempt) -> None:
+        """Achado de Conhecimento: registra o habitat de uma criatura já conhecida no Códice."""
+        local_id = attempt.local_id
+        identifiable: list[str] = []
+        without_habitat: list[str] = []
+        habitat_id = f"habitat:{local_id}"
+        if local_id in {ROAD, ROAD_LOCATION}:
+            # A Estrada guarda o habitat com a chave curta do Códice ("habitat:estrada").
+            local_id, habitat_id = "tdo.location.estrada_das_cinzas", "habitat:estrada"
+        for creature_id, presentation in CREATURE_PRESENTATION.items():
+            if local_id not in presentation.habitats:
+                continue
+            try:
+                profile = creature_for(creature_id)
+            except (StopIteration, KeyError):
+                continue
+            entry = await s.scalar(
+                select(BestiaryEntry).where(
+                    BestiaryEntry.character_id == c.id,
+                    BestiaryEntry.creature_id == creature_id,
+                )
+            )
+            if entry is None or c.level < profile.unlock_level:
+                continue
+            identifiable.append(creature_id)
+            habitat = await s.scalar(
+                select(BestiaryEvidence).where(
+                    BestiaryEvidence.character_id == c.id,
+                    BestiaryEvidence.creature_id == creature_id,
+                    BestiaryEvidence.evidence_id == habitat_id,
+                )
+            )
+            if habitat is None:
+                without_habitat.append(creature_id)
+        progress = dict(attempt.progress or {})
+        receipt = str(progress.get("receipt_text") or progress.get("result_text") or "")
+        eligible = without_habitat or identifiable
+        if not eligible:
+            extra = [HABITAT_VAGUE_TEXT]
+        else:
+            chosen = eligible[_draw_int(attempt.seed, "habitat", len(eligible))]
+            name = creature_for(chosen).name
+            added = False
+            if chosen in without_habitat:
+                entry = await s.scalar(
+                    select(BestiaryEntry)
+                    .where(
+                        BestiaryEntry.character_id == c.id,
+                        BestiaryEntry.creature_id == chosen,
+                    )
+                    .with_for_update()
+                )
+                if entry is not None:
+                    added = await self._add_bestiary_evidence(
+                        s, entry, c.id, chosen, habitat_id, "habitat", 3
+                    )
+            context = f"Os sinais combinam com {name}, que costuma frequentar este lugar."
+            extra = (
+                [context, "<b><code>📖 Códice Atualizado</code></b>"]
+                if added
+                else [f"{context} {HABITAT_KNOWN_TEXT}"]
+            )
+            if added:
+                event = await s.scalar(
+                    select(RewardEvent).where(
+                        RewardEvent.character_id == c.id,
+                        RewardEvent.source_id == f"explore:{attempt.id}",
+                    )
+                )
+                if event is not None:
+                    s.add(
+                        RewardComponent(
+                            reward_event_id=event.id,
+                            kind="bestiary_habitat",
+                            item_id=chosen,
+                            quantity=3,
+                            payload={},
+                        )
+                    )
+        progress["receipt_text"] = "\n\n".join([receipt, *extra] if receipt else extra)
+        attempt.progress = progress
+
+    async def _settle_exploration_core(self, s, c, attempt, combat=None):
         if (attempt.progress or {}).get("settled"):
             return
         # O Despertar dos Flagelos §4.2: Desbravar concluído +1, uma vez por tentativa.
@@ -4844,6 +4979,7 @@ class RoadService:
                     )
                     .with_for_update()
                 )
+                added = False
                 if entry is not None and creature_id in without_habitat:
                     added = await self._add_bestiary_evidence(
                         s,
@@ -4856,6 +4992,23 @@ class RoadService:
                     )
                     if added:
                         components.append(("bestiary_habitat", creature_id, 3, {}))
+                context_text = CHARNECA_VESTIGIOS_CONTEXT_TEXT.get(creature_id)
+                if context_text:
+                    attempt.progress = {
+                        **(attempt.progress or {}),
+                        "context_creature_id": creature_id,
+                        "context_materialized": True,
+                        "result_text": f"{base_text}\n\n{context_text}",
+                    }
+                    receipt_lines[0] = attempt.progress["result_text"]
+                if added:
+                    receipt_lines.append("<b><code>📖 Códice Atualizado</code></b>")
+                else:
+                    receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
+            else:
+                receipt_lines.append(
+                    "Os sinais são vagos demais para você ligá-los a alguma criatura que já conheça."
+                )
 
         elif (
             attempt.category == "narrative"

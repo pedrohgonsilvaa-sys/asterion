@@ -175,15 +175,15 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     assert "O som" not in screen.text and "Eltharin" not in screen.text
 
 
-def test_art_use_is_reported_by_result_without_naming_the_art():
+def test_art_use_is_reported_with_its_name_and_result():
     view = combat_view("dog_cinereo")
     combat = act(act(act(view.combat, "attack"), "defend"), "art")
     screen = render_combat(CombatView(view.activity_id, view.encounter_id, view.character_id,
                                       combat, view.stage, 0))
     assert "Histórico" in screen.text
-    # O Histórico mostra o resultado; o nome da Arte fica só no botão.
+    # v1.14: o Histórico diz qual Arte foi usada e o resultado.
     history = screen.text.split("Histórico", 1)[1]
-    assert "Disparo Preciso" not in history
+    assert "🏹 Aster usou <b>Disparo Preciso</b>" in history
     assert re.search(r"causou <b>\d+ de dano[.!]</b>", history)
 
 

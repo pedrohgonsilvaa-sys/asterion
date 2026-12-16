@@ -75,11 +75,16 @@ DUNGEONS_NONE_TEXT = (
 )
 DUNGEONS_ONE_TEXT = (
     "Você já sabe onde fica uma das portas. Ela continua lá, fechada sob a cinza, guardando o "
-    "que ninguém veio buscar. Outras devem existir, à espera de quem tenha coragem de procurar."
+    "que ninguém veio buscar. Outras devem existir, à espera de quem tenha coragem de procurar.\n\n"
+    "Quem desce não encontra mapas nem promessas, só corredores que lembram de quem passou. "
+    "Entre sozinho ou chame companhia, mas saiba que a escuridão lá embaixo cobra de todos."
 )
 DUNGEONS_TEXT = (
     "Você conhece mais de um caminho para baixo. Cada porta guarda um silêncio diferente, e "
-    "nenhuma delas promete volta. Escolha qual escuridão vai enfrentar hoje."
+    "nenhuma delas promete volta. Escolha qual escuridão vai enfrentar hoje.\n\n"
+    "Do lado de baixo, o ar é frio e parado, e as paredes guardam o que a cinza não "
+    "alcançou: ossos, marcas e nomes meio apagados. Quem desce pode ir só ou em Grupo, mas "
+    "ninguém sobe igual ao que entrou."
 )
 DUNGEON_INTRO_TEXT = (
     "Uma passagem esquecida conduz para além das trilhas conhecidas. O ar muda à medida que "
@@ -91,56 +96,91 @@ DUNGEON_ENTRY_TEXT = {
     "dungeon.tdo.cripta_ocaso": (
         "Uma escada de pedra desce para o escuro sob a cinza. Do fundo sobe um cheiro de "
         "fuligem velha e de nomes que alguém quis apagar. Lá embaixo, algo ainda revira as "
-        "cinzas."
+        "cinzas.\n\n"
+        "Os degraus são largos e gastos, como se muitos tivessem descido e poucos voltado. "
+        "Nas paredes, nichos abertos guardam ossos e velas que ninguém acendeu, e o silêncio "
+        "tem o peso de uma cripta que ainda não terminou de enterrar seus mortos."
     ),
     "dungeon.tdo.galerias_vigia": (
-        "Sob as Ruínas do Vigia, uma porta estreita espera fechada, limpa demais para um lugar "
-        "abandonado. Do outro lado não há som nenhum, só a certeza de que tudo ali dentro "
-        "continua em ordem, à espera de alguém para vigiar."
+        "Sob as Ruínas do Vigia, uma porta estreita espera fechada, limpa demais para um "
+        "lugar abandonado. Do outro lado não há som nenhum, só a certeza de que tudo ali "
+        "dentro continua em ordem, à espera de alguém para vigiar.\n\n"
+        "Além dela, galerias longas e retas seguem sob arcos de pedra, com portas pesadas "
+        "alinhadas como sentinelas. Nada ali apodreceu nem se perdeu, e é justamente isso que "
+        "inquieta: alguém ainda cuida deste lugar, e não gosta de visitas."
     ),
     "dungeon.vde.fosso_raizes": (
-        "A Mata Suspensa se abre num vazio sem fundo, cruzado por raízes esticadas como cordas. "
-        "Uma passarela velha desce entre elas, marcada por quem passou antes. Nem todos deixaram "
-        "marca na volta."
+        "A Mata Suspensa se abre num vazio sem fundo, cruzado por raízes esticadas como "
+        "cordas. Uma passarela velha desce entre elas, marcada por quem passou antes. Nem "
+        "todos deixaram marca na volta.\n\n"
+        "O ar é úmido e pesa como musgo. Lá embaixo, as raízes se fecham em nós grossos e a "
+        "luz some antes de tocar o chão. Algo se prende a elas, e não é apenas madeira."
     ),
     "dungeon.vde.santuario_no_antigo": (
-        "No fundo do Claustro das Raízes, pedra lavrada e raiz viva disputam a mesma entrada, e "
-        "nenhuma das duas cede. O que elas apertam lá dentro ainda tem quem o proteja."
+        "No fundo do Claustro das Raízes, pedra lavrada e raiz viva disputam a mesma entrada, "
+        "e nenhuma das duas cede. O que elas apertam lá dentro ainda tem quem o proteja.\n\n"
+        "O musgo cobre o altar, mas as marcas de um culto antigo ainda aparecem sob ele. O "
+        "que foi atado aqui já foi sagrado, e a raiz o guarda como quem teme que ele escape."
     ),
     "dungeon.nareth.galerias_meridiano": (
         "Uma comporta antiga nos Canais Secos guarda a descida. Abaixo da planície, trilhos e "
-        "tubos correm em linhas retas demais, e quem entra percebe tarde que todo corredor volta "
-        "ao ponto de partida."
+        "tubos correm em linhas retas demais, e quem entra percebe tarde que todo corredor "
+        "volta ao ponto de partida.\n\n"
+        "As paredes são lisas e as linhas, perfeitas. É justamente isso que inquieta: nada "
+        "ali foi feito para quem anda, e cada curva devolve você a um lugar que já conhecia."
     ),
     "dungeon.nareth.observatorio_afundado": (
-        "Uma escada inclinada desce do Observatório do Eixo para uma pedra que perdeu o prumo. "
-        "Lá embaixo, marcas de medição cobrem as paredes, e nenhuma concorda com a outra."
+        "Uma escada inclinada desce do Observatório do Eixo para uma pedra que perdeu o "
+        "prumo. Lá embaixo, marcas de medição cobrem as paredes, e nenhuma concorda com a "
+        "outra.\n\n"
+        "Lentes quebradas e réguas tortas cobrem o piso. Quem mediu o céu daqui perdeu a "
+        "medida de si mesmo, e as paredes guardam o que sobrou de seus cálculos."
     ),
     "dungeon.varzeas.enfermaria_afundada": (
         "Nos Brejos do Pulso, uma porta baixa deixa escapar água parada e cheiro de remédio "
-        "velho. Lá dentro, leitos de pedra esperam em fila. Ninguém que entrou ali recebeu alta."
+        "velho. Lá dentro, leitos de pedra esperam em fila. Ninguém que entrou ali recebeu "
+        "alta.\n\n"
+        "A água escorre entre os leitos e abafa os passos. Faixas, frascos e cartas de "
+        "cuidado jazem esquecidos, e em algum canto uma voz ainda chama por quem ninguém "
+        "curou."
     ),
     "dungeon.varzeas.cisterna_transferencia": (
-        "Um duto largo nas Galerias de Transferência pulsa sob a sua mão. Do outro lado, bombas "
-        "estalam dentro das paredes e um líquido rubro corre por canais que ninguém desligou."
+        "Um duto largo nas Galerias de Transferência pulsa sob a sua mão. Do outro lado, "
+        "bombas estalam dentro das paredes e um líquido rubro corre por canais que ninguém "
+        "desligou.\n\n"
+        "O calor sobe das tubulações e o chão vibra a cada batida distante. Algo bombeia a "
+        "vida de um lado para o outro, e não parece saber quando parar."
     ),
     "dungeon.altos.pedreira_contrapeso": (
-        "Uma rampa de arrasto desce das Pedreiras Suspensas até o corte. Guindastes rangem sobre "
-        "o vazio, e cabos grossos ainda se movem, cumprindo um trabalho que ninguém mandou parar."
+        "Uma rampa de arrasto desce das Pedreiras Suspensas até o corte. Guindastes rangem "
+        "sobre o vazio, e cabos grossos ainda se movem, cumprindo um trabalho que ninguém "
+        "mandou parar.\n\n"
+        "Blocos de pedra pendem sobre o corte, presos por cabos que rangem ao vento. Cada "
+        "passo sobre as plataformas lembra que o contrapeso foi feito para cair em algum "
+        "momento."
     ),
     "dungeon.altos.bastilha_profunda": (
-        "Uma escada fria desce da Bastilha de Carga. Nas paredes, placas de ordem mandam abrir e "
-        "mandam fechar a mesma passagem. Nenhuma foi revogada, e lá embaixo algo ainda obedece a "
-        "todas."
+        "Uma escada fria desce da Bastilha de Carga. Nas paredes, placas de ordem mandam "
+        "abrir e mandam fechar a mesma passagem. Nenhuma foi revogada, e lá embaixo algo "
+        "ainda obedece a todas.\n\n"
+        "Os corredores cheiram a ferro frio e a tinta de ordens antigas. Em cada porta há um "
+        "selo, e cada selo contradiz o anterior. Quem ficou ali embaixo continua cumprindo "
+        "todos eles."
     ),
     "dungeon.confins.arquivo_retorno": (
-        "Nas Estradas Ausentes, uma porta de registro guarda os nomes de quem partiu e de quem "
-        "voltou. Alguns nomes aparecem duas vezes. Antes de entrar, você se pergunta se o seu já "
-        "está lá."
+        "Nas Estradas Ausentes, uma porta de registro guarda os nomes de quem partiu e de "
+        "quem voltou. Alguns nomes aparecem duas vezes. Antes de entrar, você se pergunta se "
+        "o seu já está lá.\n\n"
+        "Prateleiras sobem até onde a vista alcança, cheias de registros de entrada e de "
+        "saída. Alguns volumes estão abertos, e as páginas parecem escritas com a sua letra."
     ),
     "dungeon.confins.camara_contradicoes": (
         "Do Nó Central, um corredor leva a uma câmara onde cada parede afirma uma coisa e a "
-        "vizinha afirma o oposto. Lá dentro, toda certeza que você trouxer vai ser posta à prova."
+        "vizinha afirma o oposto. Lá dentro, toda certeza que você trouxer vai ser posta à "
+        "prova.\n\n"
+        "As paredes discutem em silêncio, cada uma com suas gravuras e suas certezas. Nenhuma "
+        "está inteira, e atravessar o espaço entre elas exige escolher em qual delas "
+        "acreditar."
     ),
 }
 # Feito de primeira conclusão de cada Masmorra (knowledge_catalog). Sem Feito: sem linha.
