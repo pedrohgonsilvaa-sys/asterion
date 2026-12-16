@@ -1375,7 +1375,7 @@ async def test_rastros_galhos_is_unique_and_gives_minimum_xp_with_codex_line(dat
             receipts.append((attempt.progress["receipt_text"], character.xp - before))
     first, _second = receipts
     assert first[1] > 0 and "✨ XP · " in first[0]
-    assert first[0].index("✨ XP") < first[0].index("📖 Códice Atualizado")
+    assert first[0].index("✨ XP") < first[0].index("📖 <code>Códice Atualizado")
     from asterion.domain.road import BOSQUE_EXPLORATION_PROFILE
 
     rastros = next(

@@ -405,7 +405,7 @@ def render_encounter(view: CombatView | EncounterResultView) -> Screen:
         if view.feat:
             lines.append(f"🎖️ Feito · {view.feat}")
     if view.bestiary_stage:
-        lines.append("<code>📖 Códice Atualizado</code>")
+        lines.append("📖 <code>Códice Atualizado</code>")
     return Screen("\n".join(lines), _IMAGE, back, parse_mode="HTML")
 
 

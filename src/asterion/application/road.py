@@ -3461,7 +3461,7 @@ class RoadService:
                     )
             context = f"Os sinais combinam com {name}, que costuma frequentar este lugar."
             extra = (
-                [context, "<code>📖 Códice Atualizado</code>"]
+                [context, "📖 <code>Códice Atualizado</code>"]
                 if added
                 else [f"{context} {HABITAT_KNOWN_TEXT}"]
             )
@@ -3611,7 +3611,7 @@ class RoadService:
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
                     receipt_lines.append(
-                        "<code>📖 Códice Atualizado</code>"
+                        "📖 <code>Códice Atualizado</code>"
                     )
                 for kind, item_id, quantity, payload in components:
                     s.add(
@@ -3736,7 +3736,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                     if added_habitat:
-                        receipt_lines.append("<code>📖 Códice Atualizado</code>")
+                        receipt_lines.append("📖 <code>Códice Atualizado</code>")
             if not added_habitat:
                 # v1.14 (pedido do Pedro, 2026-12-16): sem atualizar o Códice, o evento dá a
                 # recompensa mínima (2,5%, o mesmo percentual das descobertas menores).
@@ -3812,7 +3812,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -3981,7 +3981,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<code>📖 Códice Atualizado</code>")
+                lines.append("📖 <code>Códice Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = NARETH_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -4152,7 +4152,7 @@ class RoadService:
             )
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
-                lines.append("<code>📖 Códice Atualizado</code>")
+                lines.append("📖 <code>Códice Atualizado</code>")
             should_consolidate = True
         elif attempt.category == "resource":
             material_id = VARZEAS_EXPLORATION_RESOURCE_MATERIALS.get(attempt.result_id)
@@ -4387,7 +4387,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4640,7 +4640,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             should_consolidate = True
         elif attempt.category == "resource":
@@ -4925,7 +4925,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -5044,7 +5044,7 @@ class RoadService:
                     }
                     receipt_lines[0] = attempt.progress["result_text"]
                 if added:
-                    receipt_lines.append("<code>📖 Códice Atualizado</code>")
+                    receipt_lines.append("📖 <code>Códice Atualizado</code>")
                 else:
                     receipt_lines[0] = f"{receipt_lines[0]} {CHARNECA_VESTIGIOS_KNOWN_TEXT}"
                     receipt_lines.append(self._vestigios_minimum_xp(c, components))
@@ -5139,7 +5139,7 @@ class RoadService:
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
                 receipt_lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             should_consolidate = True
 
@@ -5274,7 +5274,7 @@ class RoadService:
                         s, entry, c.id, chosen, habitat_id, "habitat", 3
                     ):
                         components.append(("bestiary_habitat", chosen, 3, {}))
-                        receipt_lines.append("<code>📖 Códice Atualizado</code>")
+                        receipt_lines.append("📖 <code>Códice Atualizado</code>")
 
         for kind, item_id, quantity, payload in components:
             s.add(
@@ -5364,7 +5364,7 @@ class RoadService:
             if bestiary is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary))
                 lines.append(
-                    "<code>📖 Códice Atualizado</code>"
+                    "📖 <code>Códice Atualizado</code>"
                 )
             consolidate = True
         elif attempt.category == "resource":
@@ -5435,7 +5435,7 @@ class RoadService:
                 )
             )
             lines.append(f"✨ XP · {xp}")
-            lines.append("<code>📖 Códice Atualizado</code>")
+            lines.append("📖 <code>Códice Atualizado</code>")
             consolidate = True
 
         for kind, item_id, quantity, payload in components:
@@ -8257,7 +8257,7 @@ class RoadService:
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "bestiary":
-                reward_lines.append("<code>📖 Códice Atualizado</code>")
+                reward_lines.append("📖 <code>Códice Atualizado</code>")
             else:
                 # v2.12: nome e emoji do Material iguais aos do Inventário (approved_texts).
                 known = MATERIAL_TEXTS.get(row.item_id or "")

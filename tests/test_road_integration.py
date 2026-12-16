@@ -1331,7 +1331,7 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
         "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
     assert any(
-        "<code>📖 Códice Atualizado</code>" == line for line in immediate.reward_lines
+        "📖 <code>Códice Atualizado</code>" == line for line in immediate.reward_lines
     )
 
 
@@ -1549,7 +1549,7 @@ async def test_rastros_context_is_persisted_for_reconnect(database, monkeypatch)
     )
     first = await service.explore(actor)
     assert "Texto-base dos rastros." in first.result_text
-    assert "<code>📖 Códice Atualizado</code>" in first.result_text
+    assert "📖 <code>Códice Atualizado</code>" in first.result_text
     resumed = await service.resume(actor)
     assert resumed.result_text == first.result_text
     async with database[1]() as session:
@@ -1651,7 +1651,7 @@ async def test_knowledge_sinais_margem_registers_habitat_in_the_codex(database, 
     first = await service.explore(actor)
     assert first.result_text.startswith("Texto-base.")
     assert "Os sinais combinam com" in first.result_text
-    assert "<code>📖 Códice Atualizado</code>" in first.result_text
+    assert "📖 <code>Códice Atualizado</code>" in first.result_text
     async with database[1]() as session:
         assert (
             await session.scalar(

@@ -240,11 +240,11 @@ _EVENT_TITLES = {
     "great_discovery": "🔍 <b>Grande Descoberta</b>",
     "narrative": "🧭 <b>Acontecimento</b>",
 }
-BESTIARY_UPDATED_LINE = "<code>📖 Códice Atualizado</code>"
+BESTIARY_UPDATED_LINE = "📖 <code>Códice Atualizado</code>"
 # Toda atualização do Códice aparece assim, em qualquer tela (decisão do autor 2026-12-15).
-CODEX_UPDATED_LINE = "<code>📖 Códice Atualizado</code>"
+CODEX_UPDATED_LINE = "📖 <code>Códice Atualizado</code>"
 # Vitória (decisão do autor 2026-12-16): o Códice Atualizado vai só em monoespaçado.
-VICTORY_CODEX_LINE = "<code>📖 Códice Atualizado</code>"
+VICTORY_CODEX_LINE = "📖 <code>Códice Atualizado</code>"
 
 
 def _victory_codex(lines):
@@ -256,7 +256,7 @@ def _victory_codex(lines):
 
 
 def _is_codex_receipt(line: str) -> bool:
-    return line.startswith("📖 Códice")
+    return line.startswith(("📖 Códice", "📖 <code>Códice"))
 
 
 _RECEIPT_REWARD_START = ("✨", "🪙", "📦", "📖", "🌌", "🧭 Trilha", "🔥", "🗝️", "<b>", "<code>")
@@ -1271,7 +1271,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
                 reward_lines.append(CODEX_UPDATED_LINE)
         elif line.startswith("📖 "):
             reward_lines.append(escape(line))
-        elif line.startswith("<code>📖 Códice Atualizado"):
+        elif line.startswith("📖 <code>Códice Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)
     reward_lines = [
         f"{material_emoji(line[1], '📦')} "
