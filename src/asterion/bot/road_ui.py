@@ -687,14 +687,14 @@ def _codex_victory_sentence(view: RoadView) -> str:
     """v1.23: quando o Códice atualiza na luta, a narração diz o que o personagem aprendeu."""
     creature = escape(view.creature) if view.creature else "a criatura"
     options = (
-        f"Enquanto o ar assenta, você repassa cada investida e passa a entender como "
-        f"{creature} se porta: o ritmo dos golpes, a hora de recuar. Tudo fica anotado no Códice.",
-        f"O combate deixou uma lição. Agora você sabe como {creature} se move e quando "
-        "baixa a guarda, e registra o que aprendeu nas páginas do Códice.",
-        f"Você grava na memória os hábitos de {creature}: de onde parte o ataque, o que "
-        "desperta a fúria. O saber vira linhas novas no seu Códice.",
-        f"Ninguém ensina isso: só a luta. Você conhece agora o jeito de {creature} "
-        "e anota cada detalhe no Códice, para o próximo encontro.",
+        f"Enquanto o pó assenta, você repassa cada investida: como {creature} media a "
+        "distância, onde descarregava o peso. Na próxima vez, saberá o que esperar.",
+        f"Algo do que viu fica gravado na memória: o ritmo dos golpes de {creature}, o "
+        "ponto onde hesitou. Esse saber agora é seu.",
+        f"A luta ensinou mais do que feriu. Você já sabe como {creature} se move e onde "
+        "ela cede, e isso vai pesar no próximo encontro.",
+        f"Ninguém ensina isso: só a luta. Você agora conhece o jeito de {creature}, de "
+        "onde parte o ataque e o que desperta a fúria.",
     )
     return _result_variant(view, options)
 
