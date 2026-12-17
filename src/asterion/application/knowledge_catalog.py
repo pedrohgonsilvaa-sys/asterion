@@ -1603,6 +1603,12 @@ ACHIEVEMENTS = (
         "Concluiu pela primeira vez a Pedreira do Contrapeso em dificuldade Estável.",
     ),
     AchievementPresentation(
+        "achievement.altos.bastilha_primeira",
+        "Carga em Ordem",
+        "pve",
+        "Concluiu pela primeira vez a Bastilha de Carga em dificuldade Estável.",
+    ),
+    AchievementPresentation(
         "achievement.confins.primeira_marcha",
         "Primeira Marcha",
         "exploration",

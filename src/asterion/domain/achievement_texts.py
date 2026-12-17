@@ -188,6 +188,9 @@ ACHIEVEMENT_DESCRIPTIONS: dict[str, str] = {
     "achievement.altos.pedreira_primeira": (
         "Você atravessou a Pedreira do Contrapeso até o fim pela primeira vez."
     ),
+    "achievement.altos.bastilha_primeira": (
+        "Você atravessou a Bastilha de Carga até o fim pela primeira vez."
+    ),
     "achievement.confins.primeira_marcha": (
         "Você concluiu Onde o Véu Afina."
     ),

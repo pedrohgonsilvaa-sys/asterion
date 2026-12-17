@@ -254,6 +254,30 @@ COSMETICS = (
         "Viajante do Véu",
         "achievement.confins.regiao",
     ),
+    CosmeticDefinition(
+        "cosmetic.frame.altos.contrapeso_partido",
+        "frame",
+        "Contrapeso Partido",
+        "achievement.altos.pedreira_primeira",
+    ),
+    CosmeticDefinition(
+        "cosmetic.frame.altos.ponte_de_fuligem",
+        "frame",
+        "Ponte de Fuligem",
+        "achievement.altos.bastilha_primeira",
+    ),
+    CosmeticDefinition(
+        "cosmetic.frame.altos.altos_cinereos",
+        "frame",
+        "Altos Cinéreos",
+        "achievement.altos.regiao",
+    ),
+    CosmeticDefinition(
+        "cosmetic.appearance.altos.sobrevivente_dos_altos",
+        "appearance",
+        "Sobrevivente dos Altos",
+        "achievement.altos.colosso_silenciado",
+    ),
     *(
         CosmeticDefinition(cosmetic_id, kind, name, None, "Chamado de Asterion")
         for cosmetic_id, kind, name in (
@@ -329,6 +353,10 @@ _RARITY_AND_EMOJI = {
     "Última Referência": ("Lendário", "📍"),
     "Guardião de Testemunhas": ("Épico", "🗝️"),
     "Viajante do Véu": ("Lendário", "🕸️"),
+    "Contrapeso Partido": ("Raro", "⛓️"),
+    "Ponte de Fuligem": ("Épico", "🌉"),
+    "Altos Cinéreos": ("Lendário", "⛰️"),
+    "Sobrevivente dos Altos": ("Lendário", "🌬️"),
     "Guia da Estrada": ("Raro", "🗺️"),
     "Voz que Reúne": ("Épico", "📯"),
     "Laço das Cinzas": ("Raro", "🪢"),
@@ -472,6 +500,16 @@ _APPROVED_DESCRIPTIONS = {
     "Persistente sem Protocolo": (
         "Um nome de quem seguiu em frente quando nenhuma regra servia e foi "
         "preciso insistir por conta própria."
+    ),
+    "Contrapeso Partido": (
+        "Uma moldura de basalto e correntes, marcada por cargas que já não sustentam peso algum."
+    ),
+    "Ponte de Fuligem": (
+        "Uma moldura de cabos tensos e vigas escurecidas, que ainda geme sob o vento."
+    ),
+    "Altos Cinéreos": (
+        "Uma moldura reservada a quem atravessou o vento, o basalto e o vazio "
+        "até o Coração do Colosso."
     ),
     "Moldura Ferruginosa": (
         "Uma moldura de metal corroído, marcada pela ferrugem das Várzeas e "
@@ -628,6 +666,10 @@ _APPEARANCE_LORE = {
         "decidisse o fim. Alguns cortaram as cordas e fugiram pela floresta, vestidos com "
         "o couro que arrancaram dos próprios carrascos. Os poucos que desceram vivos "
         "guardaram um pedaço de corda, para lembrar que escaparam."
+    ),
+    "Sobrevivente dos Altos": (
+        "Uma aparência marcada pelo vento, pela fuligem e pelo peso de quem atravessou "
+        "os Altos Cinéreos."
     ),
     "Sobrevivente das Várzeas": (
         "Na noite em que a água das Várzeas ficou vermelha, as vilas da margem afundaram "
