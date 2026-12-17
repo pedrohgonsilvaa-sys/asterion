@@ -71,6 +71,40 @@ def _m(text: str) -> str:
     return f"<code>{escape(text)}</code>"
 
 
+_PREPOSITIONS = {"de", "da", "do", "das", "dos", "e"}
+
+
+def _plural_word(word: str) -> str:
+    if word.endswith("ão"):
+        return word[:-2] + "ões"
+    if word.endswith("s") or not word[-1:].isalpha():
+        return word
+    if word.endswith(("al", "el", "ol", "ul")):
+        return word[:-1] + "is"
+    if word.endswith("m"):
+        return word[:-1] + "ns"
+    if word.endswith(("r", "z")):
+        return word + "es"
+    return word + "s"
+
+
+def plural_name(name: str, quantity: int) -> str:
+    """Plural quando a quantidade passa de 1: 'Ferro de Fuligem' -> 'Ferros de Fuligem'."""
+    if quantity <= 1:
+        return name
+    words = name.split()
+    for index, word in enumerate(words):
+        if word.lower() in _PREPOSITIONS:
+            break
+        words[index] = _plural_word(word)
+    return " ".join(words)
+
+
+def _material_line(name: str, quantity: int) -> str:
+    label = f"{quantity} {plural_name(name, quantity)}"
+    return f"{material_emoji(name, '📦')} {_m(label)}"
+
+
 def _n(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
@@ -133,7 +167,7 @@ def _bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
         lines.append(f"🪙 {_m(f'{_n(bundle.crowns)} Coroas')}")
     for material_id, quantity in bundle_materials(bundle, region).items():
         name = material_name(material_id)
-        lines.append(f"{material_emoji(name, '📦')} {_m(f'{quantity} {name}')}")
+        lines.append(_material_line(name, quantity))
     return lines
 
 
@@ -151,10 +185,7 @@ def granted_html(granted: Granted) -> list[str]:
     lines = []
     if granted.crowns:
         lines.append(f"🪙 {_m(f'{_n(granted.crowns)} Coroas')}")
-    lines.extend(
-        f"{material_emoji(item.name, '📦')} {_m(f'{item.quantity} {item.name}')}"
-        for item in granted.items
-    )
+    lines.extend(_material_line(item.name, item.quantity) for item in granted.items)
     return lines
 
 
@@ -185,7 +216,7 @@ def _milestone_items(milestone: int) -> list[str]:
     lines = []
     for material_id, quantity in bundle_materials(bundle, RECRUIT_MATERIAL_REGION).items():
         name = material_name(material_id)
-        lines.append(f"{material_emoji(name, '📦')} {_m(f'{quantity} {name}')}")
+        lines.append(_material_line(name, quantity))
     return lines
 
 
