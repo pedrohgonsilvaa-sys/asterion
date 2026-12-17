@@ -592,7 +592,7 @@ _AURA_LOG = {
         "🧩 Os Fragmentos de Guarda concedem <b>-{value}%</b> de dano recebido a {target}."
     ),
     "galleries.conductors.preceptor_defense": (
-        "⚙️ Os Condutores de Guarda concedem <b>+{value}%</b> de defesa a {target}."
+        "⚙️ {target} recebeu <b>+{value}% DEF</b> dos Condutores de Guarda."
     ),
 }
 _FRAGMENT_PHASES = {"galleries.order_of_containment", "galleries.last_order"}
