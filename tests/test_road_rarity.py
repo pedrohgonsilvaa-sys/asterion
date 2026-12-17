@@ -106,7 +106,8 @@ def test_combat_screen_shows_variant_and_rarity_texts():
     text = "\n".join(_duel_hud_lines(view, state, "player", state.fighters["player"]))
     for extra in creature_trait_narrations("furious", "mythic", state.id.int):
         assert extra.split(".")[0][:20] in text
-    assert "Criatura Mítica" in text
+    assert "Criatura Mítica" not in text
+    assert "mais forte e mais valiosa" not in text
     common = create_road_combat(
         uuid4(), "Heroa", "sentinela", "remanescente", Decimal(702), DOG, 10, None
     )
