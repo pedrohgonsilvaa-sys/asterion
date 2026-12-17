@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -40,6 +40,8 @@ class DailyGiftView:
     claimed_today: bool
     # Região atual: define os materiais e o Pó de Têmpera de cada dia (None = Prólogo).
     region: str | None = None
+    # Datas (ciclos) dos dias já resgatados na rodada atual: o item i é o Dia i+1.
+    claimed_dates: tuple[date, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +98,22 @@ class DailyGiftService:
             region = await session.scalar(
                 select(WorldState.region).where(WorldState.character_id == character.id)
             )
-            return DailyGiftView(_next_day(total), claimed is not None, region)
+            done = total % len(DAILY_GIFT)
+            if done == 0 and total > 0 and claimed is not None:
+                done = len(DAILY_GIFT)
+            dates: tuple[date, ...] = ()
+            if done:
+                rows = await session.scalars(
+                    select(DailyGiftClaim.cycle_date)
+                    .where(
+                        DailyGiftClaim.telegram_id == actor,
+                        DailyGiftClaim.server_id == self.server_id,
+                    )
+                    .order_by(DailyGiftClaim.cycle_date.desc())
+                    .limit(done)
+                )
+                dates = tuple(reversed(list(rows)))
+            return DailyGiftView(_next_day(total), claimed is not None, region, dates)
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> DailyGiftResult:
         """§32.1: idempotent per account, server and daily cycle; a missed day only waits."""
