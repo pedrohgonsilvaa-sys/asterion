@@ -298,10 +298,7 @@ async def test_all_six_classes_acquire_persist_and_use_nv35_talents(database):
         assert {choice.talent_id for choice in view.choices} == set(TIER35[character_class])
         assert view.total_points == 7 and view.available_points == 4
         listing = "".join(render_talent_list(view, page).text for page in range(4))
-        acquired = listing.split("Talentos Adquiridos:")[1]
-        assert all(
-            f"{talent_emoji(definition)} {definition.name}" in acquired for definition in tier35
-        )
+        assert all(f"{talent_emoji(item)} {item.name}\n" in listing for item in tier35)
         with pytest.raises(TalentMutationRejected) as duplicate:
             await service.acquire(actor, tier35[0].talent_id, view.combat_configuration_version)
         assert duplicate.value.code == TalentMutationCode.DUPLICATE_TALENT

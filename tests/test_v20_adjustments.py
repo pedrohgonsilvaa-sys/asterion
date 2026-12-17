@@ -128,7 +128,8 @@ def test_v30_inventory_list_shows_second_line_per_kind_with_blank_lines_between_
     title = recipe_item_title(next(iter(_by_family())))
     recipe = InventoryEntry(kind="rune", key="x", title=title, quantity=1, rarity="Raro", grade=1)
     lines = inventory_line(recipe).splitlines()
-    assert "(Receita)" in lines[0] and lines[1].split("</b>")[0].endswith("Ofício")
+    assert "(Receita)" not in lines[0] and "Receita: " not in lines[0]
+    assert lines[1].startswith("📖 <b>Receita</b> · <code>")
 
 
 def test_v30_popups_lose_every_emoji():

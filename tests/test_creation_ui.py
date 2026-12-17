@@ -1,4 +1,6 @@
+import html
 import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,6 +27,7 @@ from asterion.bot.creation_ui import (
     render,
 )
 from asterion.bot.prologue_ui import render_scene
+from asterion.domain.class_resources import CLASS_RESOURCES
 from asterion.domain.creation import CLASSES, PROLOGUE, RACES, Creation
 
 
@@ -53,7 +56,9 @@ def test_render_all_pages_with_telegram_limits_and_no_image_placeholders(step):
             character_class="errante",
         )
     )
-    assert len(screen.text.encode("utf-16-le")) // 2 <= 1024
+    # O Telegram conta só os caracteres visíveis da legenda, sem as marcas HTML.
+    visible = html.unescape(re.sub(r"<[^>]+>", "", screen.text))
+    assert len(visible.encode("utf-16-le")) // 2 <= 1024
     assert "[Imagem" not in screen.text
     assert "Guilda" not in screen.text and "Aparência" not in screen.text
     if screen.keyboard:
@@ -176,6 +181,8 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
     assert "🎭 <b>Caminhos Futuros</b>" not in screen.text
     assert "🎴 Artes de Classe" not in screen.text
     assert "🧭 Para quem é" not in screen.text
+    info = CLASS_RESOURCES[cls]
+    assert f"{info.emoji} <b>{info.name}</b> · <code>Passiva</code>" in screen.text
     assert all(path["name"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert all(path["description"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [

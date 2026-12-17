@@ -48,6 +48,7 @@ from asterion.bot.doctrines_ui import (
 )
 from asterion.bot.inventory_ui import render_material_detail
 from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
+from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.talent_texts import TALENT_EMOJI
 from asterion.domain.talents import TALENTS_BY_CLASS, talent_points_at_level
@@ -519,9 +520,10 @@ def test_art_detail_chooses_the_slot_directly():
     screen = render_art_detail(_arts_view(), SENTINEL_ART_IDS["golpe_de_guarda"])
     assert screen.text == (
         "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
-        + "Você firma o escudo à frente e avança com o peso do corpo atrás da lâmina. O "
-        "golpe sai direto, sem floreio, e acerta o inimigo antes que ele saia da sua "
-        "guarda. <b>Causa 110% do ATQ. Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
+        + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]].replace(
+            "Causa 110% do ATQ.", "<b>Causa 110% do ATQ."
+        )
+        + " Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "📑 <b>Status</b> · <code>Desbloqueada</code>\n"

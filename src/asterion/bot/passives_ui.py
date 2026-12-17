@@ -7,11 +7,12 @@ vêm de ``domain.paths``; a descrição da raça é o texto do ``creation_catalo
 
 from __future__ import annotations
 
+import re
 from html import escape
 
 from asterion.application.character_surfaces import PassivesView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen, _format_markup
-from asterion.bot.ui_format import back_home, blocks, field, italic_bold_tail, keyboard
+from asterion.bot.ui_format import back_home, blocks, field, keyboard
 from asterion.domain.class_resources import (
     CLASS_RESOURCES,
     PATH_PASSIVE_TEXTS,
@@ -96,12 +97,17 @@ def _race_section(race: str | None) -> str | None:
     return blocks(heading, _format_markup(passive["description"]))
 
 
-def _resource_text(character_class: str, info) -> str:
+def resource_passive_paragraphs(character_class: str, info) -> list[str]:
+    """Parágrafos da passiva de classe, em Markdown simples (``**negrito**``)."""
     if character_class == "tecelao":
         # Números reais do sistema (bônus e duração da Trama), não valores fixos no texto.
-        text = TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)
-        return f"<i>{_format_markup(text)}</i>"
-    return "\n\n".join(italic_bold_tail(text, fallback_last=True) for text in info.descriptions)
+        return [TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)]
+    return list(info.descriptions)
+
+
+def _resource_text(character_class: str, info) -> str:
+    paragraphs = resource_passive_paragraphs(character_class, info)
+    return "\n\n".join(f"<i>{_format_markup(text)}</i>" for text in paragraphs)
 
 
 def _resource_section(character_class: str, selected_path: str | None) -> str | None:
@@ -109,9 +115,17 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     if info is None:
         return None
     heading = _titled(info.emoji, info.name, "Classe")
-    # v1.32: Bônus, Duração, Gera e Consome saíram daqui; vão para a criação de personagem.
+    # Bônus, Duração, Gera e Consome saíram desta tela (pedido do Pedro): quem precisa deles
+    # os lê na criação de personagem. Só os campos extras da classe continuam aqui.
     fields = [field(emoji, label, value) for emoji, label, value in info.extras]
     return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
+
+
+def _path_text(text: str) -> str:
+    """Itálico, com a última frase (o efeito do Caminho) em negrito."""
+    *flavor, effect = re.split(r"(?<=[.!?]) ", text)
+    bold = f"<b>{escape(effect)}</b>"
+    return f"<i>{escape(' '.join(flavor))} {bold}</i>" if flavor else f"<i>{bold}</i>"
 
 
 def _path_section(character_class: str, selected_path: str | None) -> str:
@@ -131,7 +145,7 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
     heading = _titled(path.emoji, path.passive_name, path.name)
     return blocks(
         heading,
-        italic_bold_tail(PATH_PASSIVE_TEXTS[path.path_id], fallback_last=True),
+        _path_text(PATH_PASSIVE_TEXTS[path.path_id]),
         field("⚔️", "Efeito", path.passive_summary),
     )
 
