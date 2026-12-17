@@ -708,6 +708,18 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
             f"A batalha ensinou mais do que feriu: você já conhece o ritmo de {creature}, "
             "o ponto onde cede e o que desperta sua fúria. "
             "Da próxima vez, isso fará toda a diferença.",
+            f"{creature} cai de joelhos e se apaga, e o rumor da luta se dissolve nas "
+            f"ruínas de {place}. Suas mãos ainda formigam do último impacto.\n\n"
+            "Só agora você percebe o que os olhos guardaram: o modo como atacava, o "
+            "momento de recuar e o vazio logo depois do golpe. Não é pouca coisa.",
+            f"Nas cinzas de {place}, {creature} dá o último suspiro. Você apoia a lâmina "
+            "no chão e deixa o corpo descansar por um instante.\n\n"
+            "A luta foi uma lição cruel e eficaz. Você leu os sinais, entendeu o padrão "
+            "e guardou tudo. Quando voltar a encontrar algo assim, não será pego de surpresa.",
+            f"O embate termina como começou, em silêncio, com {creature} caído e a poeira "
+            f"de {place} subindo devagar. O fôlego volta aos poucos.\n\n"
+            "Cada golpe trocado deixou uma pista: o tempo entre investidas, o ponto fraco "
+            "na postura, a hora certa de resistir. Você leva esse conhecimento consigo.",
         )
     else:
         options = (
@@ -727,6 +739,18 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
             "Por um instante, nem o vento ousa se mover.\n\n"
             "Cada músculo lembra o custo da luta, e a armadura pesa como nunca. "
             "Ainda assim, o próximo passo vem mais firme.",
+            f"{creature} dá o último suspiro, e {place} volta ao seu murmúrio de cinzas. "
+            "O sangue pulsa nos ouvidos, e o corpo pede descanso.\n\n"
+            "Você ajeita a armadura e olha o horizonte escuro. A estrada continua, "
+            "e o Ocaso ainda espera por quem tiver a coragem de seguir.",
+            f"O golpe final cala {creature}, e o vento de {place} leva embora o último "
+            "rastro do confronto. Nada resta além de ferro frio e fuligem.\n\n"
+            "Você respira fundo, guarda a arma e dá o primeiro passo de volta à trilha, "
+            "com as marcas da luta como prova de que ainda está de pé.",
+            f"Quando {creature} enfim tomba, o chão de {place} parece aliviado. "
+            "As brasas ao longe tremulam como se nada tivesse acontecido.\n\n"
+            "Você enxuga o suor e confere o que a batalha lhe custou. Não foi pouco, "
+            "mas o caminho segue aberto, e é por ele que você vai.",
         )
     return _result_variant(view, options)
 

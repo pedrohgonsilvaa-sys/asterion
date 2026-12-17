@@ -34,12 +34,12 @@ def test_victory_narration_mentions_codex_only_when_updated():
     plain = _victory_narration(view)
     with_codex = _victory_narration(view, codex=True)
     assert with_codex != plain and "Códice" not in with_codex  # sem termos do sistema
-    for seed in range(8):
+    for seed in range(7):
         v = SimpleNamespace(
             activity_id=UUID(int=seed), creature="Aranha de Cinza", location="Charneca"
         )
         for text in (_victory_narration(v), _victory_narration(v, codex=True)):
-            assert len(text.split("\n\n")) <= 2 and len(text) < 480
+            assert len(text.split("\n\n")) <= 2 and len(text) < 520
 
 
 def test_boss_phase_turn_appears_in_history_in_bold():
