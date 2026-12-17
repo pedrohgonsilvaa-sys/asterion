@@ -197,9 +197,9 @@ async def test_benefits_menu_lists_only_what_exists_before_monetization(database
     client = _Client(database)
     screen = await client.click(ANA, "bn:root")
     assert _labels(screen) == {
-        "🎁 Dádiva",
-        "📣 Chamado",
-        "🎟️ Códigos",
+        "🎁 Dádiva Diária",
+        "📣 Chamado de Asterion",
+        "🎟️ Códigos de Asterion",
         "↩️ Retornar",
         "🏠 Menu Principal",
     }

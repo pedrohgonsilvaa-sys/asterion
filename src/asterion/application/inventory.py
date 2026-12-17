@@ -16,7 +16,7 @@ from asterion.application.inventory_capacity import (
     inventory_slot_counts,
     pending_capacity,
 )
-from asterion.application.item_order import pending_rarity_rank, rarity_rank
+from asterion.application.item_order import name_then_rarity_key, rarity_rank
 from asterion.application.vigor import reconcile_character_vigor, utcnow
 from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
@@ -207,6 +207,10 @@ def consumable_inventory_entry(
     )
 
 
+def _entry_order(entry: InventoryEntry) -> tuple[str, int]:
+    return name_then_rarity_key(entry.title, entry.rarity)
+
+
 class InventoryService:
     """Server-authoritative read model for Inventory and Pending navigation.
 
@@ -347,9 +351,12 @@ class InventoryService:
                     .order_by(PendingItem.source_key, PendingItem.id)
                 )
             ).all()
-            # v1.3: da raridade menor para a maior (a ordem do banco já é a alfabética).
+            # v1.29: ordem alfabética e, em nomes iguais, da raridade menor para a maior.
             rows = sorted(
-                rows, key=lambda row: pending_rarity_rank((row.payload or {}).get("rarity"))
+                rows,
+                key=lambda row: name_then_rarity_key(
+                    self.pending_entry(row).title, (row.payload or {}).get("rarity")
+                ),
             )
             blocked_rows = (
                 await session.scalars(
@@ -425,7 +432,7 @@ class InventoryService:
                     )
                 ).all()
             }
-            return [
+            return sorted([
                 InventoryEntry(
                     kind="equipment",
                     key=str(row.id),
@@ -438,7 +445,7 @@ class InventoryService:
                     equipped_slot=equipped_slots.get(row.id),
                 )
                 for row in rows
-            ]
+            ], key=_entry_order)
         if category == "consumables":
             rows = (
                 await session.scalars(
@@ -450,10 +457,10 @@ class InventoryService:
                     .order_by(ConsumableStack.consumable_id)
                 )
             ).all()
-            return [
+            return sorted([
                 consumable_inventory_entry(row.consumable_id, row.quantity, row.id)
                 for row in rows
-            ]
+            ], key=_entry_order)
         if category == "materials":
             rows = (
                 await session.scalars(
@@ -465,7 +472,7 @@ class InventoryService:
                     .order_by(MaterialStack.material_id, MaterialStack.bound, MaterialStack.id)
                 )
             ).all()
-            return [
+            return sorted([
                 InventoryEntry(
                     kind="material",
                     key=row.material_id,
@@ -475,7 +482,7 @@ class InventoryService:
                     payload={"warehouse_source_id": str(row.id)},
                 )
                 for row in rows
-            ]
+            ], key=_entry_order)
         rows = (
             await session.scalars(
                 select(RuneStack)
@@ -500,7 +507,7 @@ class InventoryService:
             return "enchantments" if is_enchantment_name(family) else "runes"
 
         rows = [row for row in rows if _section(row.family) == category]
-        return [
+        return sorted([
             InventoryEntry(
                 kind="rune",
                 key=str(row.id),
@@ -512,7 +519,7 @@ class InventoryService:
                 payload={"warehouse_source_id": str(row.id)},
             )
             for row in rows
-        ]
+        ], key=_entry_order)
 
     @staticmethod
     def pending_entry(row: PendingItem | BlockedDelivery) -> InventoryEntry:

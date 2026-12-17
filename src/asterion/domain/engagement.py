@@ -47,6 +47,7 @@ class Bundle:
     crowns: int = 0
     basics: int = 0
     fragments: int = 0
+    same_basic: int = 0  # unidades do 1º material básico da Região (ex.: 2 Ferro)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +110,8 @@ def bundle_materials(bundle: Bundle, region: str | None) -> dict[str, int]:
     counts: Counter[str] = Counter(
         supply.basics[index % len(supply.basics)] for index in range(bundle.basics)
     )
+    if bundle.same_basic:
+        counts[supply.basics[0]] += bundle.same_basic
     if bundle.fragments:
         counts[supply.fragment] += bundle.fragments
     return dict(counts)
@@ -125,7 +128,7 @@ RECRUITER_MIN_LEVEL = 10
 RECRUIT_MILESTONES: dict[int, int] = {10: 10, 20: 15, 30: 20, 60: 30}
 # v2.8: além das Coroas, cada marco paga materiais (para o recruta e para quem recrutou).
 RECRUIT_MILESTONE_ITEMS: dict[int, Bundle] = {
-    10: Bundle(basics=2),
+    10: Bundle(same_basic=2),
     20: Bundle(fragments=2),
     30: Bundle(fragments=2),
     60: Bundle(fragments=3),

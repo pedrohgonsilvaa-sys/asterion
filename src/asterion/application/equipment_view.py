@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.item_order import rarity_rank
+from asterion.application.item_order import name_then_rarity_key, rarity_rank
 from asterion.application.weapon_metadata import (
     WeaponMetadataPersistenceError,
     resolve_equipment_weapon,
@@ -267,7 +267,12 @@ class EquipmentViewService:
                 character.level,
                 character.combat_configuration_version,
                 target,
-                tuple(candidates),
+                tuple(
+                    sorted(
+                        candidates,
+                        key=lambda view: name_then_rarity_key(view.name, view.rarity),
+                    )
+                ),
             )
 
     async def _character(self, session: AsyncSession, actor: int) -> Character | None:
