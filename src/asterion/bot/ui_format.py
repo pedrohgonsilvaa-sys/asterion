@@ -131,6 +131,26 @@ def pairs_last_alone(buttons: list[InlineKeyboardButton]) -> list[list[InlineKey
     return [*pairs(buttons[:-1]), [buttons[-1]]]
 
 
+def italic_bold_tail(text: str, *, fallback_last: bool = False) -> str:
+    """Parágrafo em itálico com a informação importante em negrito.
+
+    O negrito vai da primeira frase com número até o fim; sem número, só a última frase
+    quando ``fallback_last`` está ligado (senão, nada em negrito).
+    """
+    sentences = re.split(r"(?<=[.!?]) ", text)
+    start = next(
+        (i for i, sentence in enumerate(sentences) if any(ch.isdigit() for ch in sentence)),
+        None,
+    )
+    if start is None and fallback_last and len(sentences) > 1:
+        start = len(sentences) - 1
+    if start is None:
+        return f"<i>{escape(text)}</i>"
+    flavor = " ".join(sentences[:start])
+    bold = f"<b>{escape(' '.join(sentences[start:]))}</b>"
+    return f"<i>{escape(flavor)} {bold}</i>" if flavor else f"<i>{bold}</i>"
+
+
 def keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row])
 

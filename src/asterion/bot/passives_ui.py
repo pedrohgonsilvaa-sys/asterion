@@ -11,14 +11,13 @@ from html import escape
 
 from asterion.application.character_surfaces import PassivesView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen, _format_markup
-from asterion.bot.ui_format import back_home, blocks, field, keyboard
+from asterion.bot.ui_format import back_home, blocks, field, italic_bold_tail, keyboard
 from asterion.domain.class_resources import (
     CLASS_RESOURCES,
     PATH_PASSIVE_TEXTS,
     TRAMA_BONUS_BASE,
     TRAMA_DURATION,
     signed_percent,
-    turns_label,
 )
 from asterion.domain.class_trials import TRIAL_LEVEL
 from asterion.domain.paths import PATH_DEFINITIONS
@@ -55,26 +54,26 @@ RACE_PASSIVE_NARRATIVE = {
     ),
     "velado": (
         "O Véu ainda ecoa em quem nasceu do lado de lá. O que te fortalece demora a se "
-        "apagar, e o que tenta te enfraquecer custa a se firmar. Buffs elegíveis com 2 "
-        "turnos ou mais duram mais em você, e Debuffs elegíveis têm mais dificuldade de "
-        "se fixar."
+        "apagar, e o que tenta te enfraquecer custa a se firmar. **Buffs elegíveis com 2 "
+        "turnos ou mais duram mais** em você, e **Debuffs elegíveis têm mais dificuldade de "
+        "se fixar**."
     ),
     # texto provisório do narrative-designer
     "remanescente": (
         "Quem sobreviveu às rupturas aprendeu a ceder sem quebrar. Seu corpo se ajusta ao "
-        "que a estrada pede: +1,5% de HP Máximo, ATQ, DEF e AGI. PER, Crítico, Esquiva e "
+        "que a estrada pede: **+1,5% de HP Máximo, ATQ, DEF e AGI**. PER, Crítico, Esquiva e "
         "Bloqueio ficam como estão."
     ),
     # texto provisório do narrative-designer
     "cinereo": (
         "O vento e a cinza ensinaram o seu povo a esperar o golpe de pé. Ao Defender, você "
-        "absorve mais do impacto: a redução de dano vai de 45% para 52%, e de 30% para 37% "
+        "absorve mais do impacto: a redução de dano vai de **45% para 52%**, e de **30% para 37%** "
         "durante a Ruptura Final."
     ),
     # texto provisório do narrative-designer
     "alvorano": (
         "A luz chega primeiro aos Alvoranos, e eles chegam logo depois. Você se move antes "
-        "do perigo: +5% de AGI, e Debuffs Numéricos removíveis perdem 12% de magnitude. "
+        "do perigo: **+5% de AGI**, e Debuffs Numéricos removíveis perdem **12% de magnitude**. "
         "A duração dos efeitos não muda."
     ),
 }
@@ -102,7 +101,7 @@ def _resource_text(character_class: str, info) -> str:
         # Números reais do sistema (bônus e duração da Trama), não valores fixos no texto.
         text = TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)
         return f"<i>{_format_markup(text)}</i>"
-    return "\n\n".join(f"<i>{escape(text)}</i>" for text in info.descriptions)
+    return "\n\n".join(italic_bold_tail(text, fallback_last=True) for text in info.descriptions)
 
 
 def _resource_section(character_class: str, selected_path: str | None) -> str | None:
@@ -110,14 +109,8 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     if info is None:
         return None
     heading = _titled(info.emoji, info.name, "Classe")
-    # Campos numéricos mantidos (Bônus, Duração, ...) até o Pedro decidir se saem do molde.
-    fields = [
-        field("⚔️", "Bônus", info.bonus_for(selected_path)),
-        field("⏳", "Duração", turns_label(info.duration)),
-        field("✨", "Gera", info.generates),
-        field("💥", "Consome", info.consumes),
-        *(field(emoji, label, value) for emoji, label, value in info.extras),
-    ]
+    # v1.32: Bônus, Duração, Gera e Consome saíram daqui; vão para a criação de personagem.
+    fields = [field(emoji, label, value) for emoji, label, value in info.extras]
     return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
 
 
@@ -138,7 +131,7 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
     heading = _titled(path.emoji, path.passive_name, path.name)
     return blocks(
         heading,
-        f"<i>{escape(PATH_PASSIVE_TEXTS[path.path_id])}</i>",
+        italic_bold_tail(PATH_PASSIVE_TEXTS[path.path_id], fallback_last=True),
         field("⚔️", "Efeito", path.passive_summary),
     )
 

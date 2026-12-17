@@ -48,7 +48,6 @@ from asterion.bot.doctrines_ui import (
 )
 from asterion.bot.inventory_ui import render_material_detail
 from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
-from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.talent_texts import TALENT_EMOJI
 from asterion.domain.talents import TALENTS_BY_CLASS, talent_points_at_level
@@ -154,7 +153,7 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in second.text
     assert _labels(second)[1] == ["◀️ Anterior", "▶️ Próxima"]
     third = render_doctrine_detail(_collection(inactive), inactive, 3)
-    assert "🌳 <b>Talentos:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in third.text
+    assert "🌳 <b>Talentos Adquiridos:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in third.text
     assert _labels(third) == [
         ["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
@@ -520,8 +519,9 @@ def test_art_detail_chooses_the_slot_directly():
     screen = render_art_detail(_arts_view(), SENTINEL_ART_IDS["golpe_de_guarda"])
     assert screen.text == (
         "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
-        + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]]
-        + " Se houver Retaliação ativa, a Arte a consome.</i>\n\n"
+        + "Você firma o escudo à frente e avança com o peso do corpo atrás da lâmina. O "
+        "golpe sai direto, sem floreio, e acerta o inimigo antes que ele saia da sua "
+        "guarda. <b>Causa 110% do ATQ. Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
         "📑 <b>Status</b> · <code>Desbloqueada</code>\n"

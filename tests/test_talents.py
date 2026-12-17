@@ -280,8 +280,8 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         listing = render_talent_list(view)
         both = "".join(render_talent_list(view, page).text for page in range(3))
         assert sum(talent.name in both for talent in talents) == 18
-        assert "Requer Nv. 15" in both
-        assert "Disponível" in both and "Adquirido" in both
+        assert "🔒" in both and "<code>Nv. 15</code>" in both
+        assert "Talentos Adquiridos" in both
         assert "<code>1</code>" in listing.text
         assert all(
             len(button.callback_data.encode("utf-8")) <= 64

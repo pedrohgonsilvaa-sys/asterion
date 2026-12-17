@@ -138,8 +138,10 @@ def test_creation_layout_and_navigation_follow_contract():
     assert "<i>Uma poça parada devolve o seu reflexo" in gender.text
     race = render(Creation(uuid4(), step="race"))
     assert [[button.text for button in row] for row in race.keyboard.inline_keyboard] == [
-        ["🕯️ Remanescente", "🌘 Velado"],
-        ["🌪️ Cinéreo", "🩸 Hemário"],
+        ["🕯️ Remanescente"],
+        ["🌘 Velado"],
+        ["🌪️ Cinéreo"],
+        ["🩸 Hemário"],
         ["☀️ Alvorano"],
         ["↩️ Retornar"],
     ]

@@ -43,6 +43,23 @@ def _pairs(buttons: list) -> list[list]:
     return [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
 
 
+def _options(buttons: list) -> list[list]:
+    """Quantidade par: dois por linha; ímpar: um abaixo do outro."""
+    return _pairs(buttons) if len(buttons) % 2 == 0 else [[button] for button in buttons]
+
+
+def _class_passive_html(key: str) -> str:
+    """Passiva da Classe, para o jogador novo saber o que ela faz antes de escolher."""
+    from asterion.bot.passives_ui import _resource_text
+    from asterion.domain.class_resources import CLASS_RESOURCES
+
+    info = CLASS_RESOURCES.get(key)
+    if info is None:
+        return ""
+    heading = f"{info.emoji} <b>{escape(info.name)}</b> · <code>Passiva</code>"
+    return f"{heading}\n\n{_resource_text(key, info)}"
+
+
 def _format_markup(text: str) -> str:
     """Convert the catalog's readable Markdown into Telegram-safe HTML."""
     text = escape(text)
@@ -112,7 +129,7 @@ def render(state: Creation) -> Screen:
             [button("↩️ Retornar", "backname")],
         ]
     elif step == "race":
-        rows = _pairs([button(_label("race", race), f"r{i}") for i, race in enumerate(RACES)])
+        rows = _options([button(_label("race", race), f"r{i}") for i, race in enumerate(RACES)])
         rows.append([button("↩️ Retornar", "backgender")])
     elif step == "class":
         rows = _pairs([button(_label("class", cls), f"c{i}") for i, cls in enumerate(CLASSES)])
@@ -147,8 +164,11 @@ def render(state: Creation) -> Screen:
         image_key = f"char.{step.split(':')[1]}.{state.gender}"
     elif state.gender and state.race and step.startswith("class:"):
         image_key = f"char.{state.race}.{state.gender}.{step.split(':')[1]}"
+    body = _format_markup(text)
+    if step.startswith("class:") and (passive := _class_passive_html(step.split(":", 1)[1])):
+        body = f"{body}\n\n{passive}"
     return Screen(
-        _format_markup(text),
+        body,
         image_key,
         InlineKeyboardMarkup(inline_keyboard=rows) if rows else None,
         "HTML",
