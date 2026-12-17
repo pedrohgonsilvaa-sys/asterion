@@ -427,20 +427,33 @@ def history_lines(state, viewer_key: str) -> list[str]:
 
 
 def _phase_turn_lines(state, round_number: int) -> list[str]:
-    """v1.23: a virada de fase do chefe aparece no Histórico, em negrito (frase inteira)."""
-    from asterion.bot.boss_phase_texts import PHASE_TEXTS
+    """v1.27: a virada de fase do chefe aparece no Histórico em uma linha curta, com o
+    emoji do chefe e em negrito. A descrição longa fica só na narração do topo."""
+    from asterion.bot.boss_phase_texts import SHORT_LOG_TEXTS
 
-    column = 1 if getattr(state, "party_mode", False) else 0
     lines: list[str] = []
     for mechanic in state.mechanic_events:
         if mechanic.round != round_number or not mechanic.action.startswith("phase:"):
             continue
-        texts = PHASE_TEXTS.get(mechanic.action.removeprefix("phase:"))
-        if texts is None:
+        text = SHORT_LOG_TEXTS.get(mechanic.action.removeprefix("phase:"))
+        if text is None:
             continue
-        inner = texts[column].removeprefix("<i>").removesuffix("</i>")
-        lines.append(f"<b>{inner}</b>")
+        lines.append(f"{_boss_icon(state)} <b>{text}</b>")
     return lines
+
+
+def _boss_icon(state) -> str:
+    """Emoji do chefe em combate (o inimigo da luta); ⚠️ quando não há como saber."""
+    from asterion.bot.dungeon_texts import creature_own_emoji
+    from asterion.bot.road_combat_text import creature_emoji_for_name
+
+    for fighter in getattr(state, "fighters", {}).values():
+        if getattr(fighter, "character_class", ""):
+            continue
+        icon = creature_emoji_for_name(fighter.name) or creature_own_emoji(fighter)
+        if icon:
+            return icon
+    return "⚠️"
 
 
 def actor_icon(state, actor, actor_key: str) -> str:
@@ -451,7 +464,9 @@ def actor_icon(state, actor, actor_key: str) -> str:
 
     if getattr(actor, "character_class", ""):
         return class_emoji(actor.character_class)
-    return creature_emoji_for_name(actor.name) or "🐺"
+    from asterion.bot.dungeon_texts import creature_own_emoji
+
+    return creature_emoji_for_name(actor.name) or creature_own_emoji(actor) or "🐺"
 
 
 def _join(clauses: list[str]) -> str:
@@ -524,6 +539,18 @@ def _effect_clauses(
     return clauses
 
 
+def _revived_name(state, event, actor) -> str:
+    """Nome de quem foi reerguido por esta ação ('' se a ação não reergueu ninguém)."""
+    for mechanic in reversed(state.mechanic_events):
+        if mechanic.round != event.round:
+            break
+        if mechanic.action.startswith("revive:") and mechanic.actor_entity_id == actor.id:
+            revived = state.fighters.get(mechanic.action.removeprefix("revive:"))
+            if revived is not None:
+                return escape(revived.name)
+    return ""
+
+
 def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     from asterion.bot.combat_ui import (
         _class_resource_update_line,
@@ -564,6 +591,8 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     barrier_done = False
     heal_done = False
     icon = actor_icon(state, actor, actor_key)
+    if plain_attack and event.action == "attack" and getattr(actor, "character_class", ""):
+        icon = "⚔️"  # ataque normal = emoji do botão "Atacar", não o da classe
     # v1.14: o Histórico diz o que foi usado (emoji + nome da Arte, ou a ação da criatura).
     action_name = getattr(action, "name", "") if action is not None else ""
     used_enemy = (
@@ -655,7 +684,14 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             first = used if used else ""
             lines.append(f"{lead} {actor_name} {first}{_join(extra)}{origin if not used else ''}.")
         elif used:
-            lines.append(f"{lead} {actor_name} usou <b>{escape(action_name)}</b>.")
+            revived = _revived_name(state, event, actor)
+            if revived:
+                lines.append(
+                    f"{lead} {actor_name} usou <b>{escape(action_name)}</b> e reergueu "
+                    f"<b>{revived}</b>."
+                )
+            else:
+                lines.append(f"{lead} {actor_name} usou <b>{escape(action_name)}</b>.")
         if is_art:
             spent = _class_resource_update_line(state, event, viewer_key)
             if spent:

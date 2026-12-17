@@ -13,10 +13,10 @@ from asterion.bot.ui_format import (
     back_home,
     blocks,
     button,
+    column,
     field,
     keyboard,
     number,
-    pairs,
 )
 from asterion.domain.weapon_proficiency import (
     FAMILY_LABELS,
@@ -229,7 +229,7 @@ def render_weapon_trainer(view: TrainerView, notice: str | None = None) -> Scree
     return Screen(
         _with_notice(text, notice),
         DARIAN_IMAGE,
-        keyboard(*pairs(buttons), *back_home("refuge:darian")),
+        keyboard(*column(*buttons), *back_home("refuge:darian")),
         "HTML",
     )
 

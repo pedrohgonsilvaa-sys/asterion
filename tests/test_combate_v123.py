@@ -37,13 +37,14 @@ def test_victory_narration_mentions_codex_only_when_updated():
     assert with_codex != plain and "Códice" not in with_codex  # sem termos do sistema
 
 
-def test_boss_phase_turn_appears_in_history_in_bold():
-    from asterion.bot.boss_phase_texts import PHASE_TEXTS
+def test_boss_phase_turn_appears_in_history_short_and_bold():
+    from asterion.bot.boss_phase_texts import SHORT_LOG_TEXTS
     from asterion.bot.combat_duel_hud import _phase_turn_lines
 
     trigger_id = "galleries.last_order"
     state = SimpleNamespace(
         party_mode=False,
+        fighters={},
         mechanic_events=[
             SimpleNamespace(round=2, action=f"phase:{trigger_id}"),
             SimpleNamespace(round=2, action=f"phase:{trigger_id}:barrier"),
@@ -51,6 +52,5 @@ def test_boss_phase_turn_appears_in_history_in_bold():
         ],
     )
     lines = _phase_turn_lines(state, 2)
-    inner = PHASE_TEXTS[trigger_id][0].removeprefix("<i>").removesuffix("</i>")
-    assert lines == [f"<b>{inner}</b>"]
+    assert lines == [f"⚠️ <b>{SHORT_LOG_TEXTS[trigger_id]}</b>"]
     assert _phase_turn_lines(state, 1) == []

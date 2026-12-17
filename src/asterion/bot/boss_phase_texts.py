@@ -105,3 +105,31 @@ PHASE_TEXTS: dict[str, tuple[str, str]] = {
         '<i>O Retorno vem sem Ida. Ele não se aproxima: aparece, e o que ainda não aconteceu ao grupo já aconteceu a ele, que já conhece o resultado.</i>',
     ),
 }
+
+# Linha curta do Histórico (a descrição longa fica só na narração do topo). Vale para solo e grupo.
+SHORT_LOG_TEXTS: dict[str, str] = {
+    "galleries.order_of_containment": "Os fragmentos de guarda despertam.",
+    "galleries.last_order": "Os fragmentos se erguem e o Custódio cumpre a Última Ordem.",
+    "sem_nome.70": "A cinza escolhe um rosto.",
+    "sem_nome.35": "O rosto se apaga.",
+    "fosso.phase.ii": "As cordas de raiz se retesam.",
+    "fosso.phase.iii": "As cordas cedem e tudo despenca.",
+    "sanctuary.phase.ii": "O Nó se fecha ao redor do Guardião.",
+    "sanctuary.phase.iii": "Raiz e pedra viram um só corpo.",
+    "nareth.galleries.same_trajectory": "O trajeto recomeça.",
+    "nareth.galleries.trajectory_closes": "O trajeto se fecha em círculo.",
+    "nareth.observatory.correct_the_world": "Os eixos travam: tudo o que erra será corrigido.",
+    "nareth.observatory.absolute_reference": "Resta só a Referência Absoluta.",
+    "varzeas.infirmary.persistence": "Ele se recusa a cair.",
+    "varzeas.infirmary.no_discharge": "Sem Alta, ele segue.",
+    "varzeas.cistern.increasing_pressure": "O Coração acelera.",
+    "varzeas.cistern.final_transfer": "A última transferência começa.",
+    "altos.pedreira.phase.ii": "A carga muda de lado.",
+    "altos.pedreira.phase.iii": "O Peso desce sem fim.",
+    "altos.bastilha.phase.ii": "Os pontos de ancoragem se acendem.",
+    "altos.bastilha.phase.iii": "A Ancoragem Ativa prende a ponte inteira.",
+    "confins.contradicoes.phase.ii": "A Testemunha confirma as duas versões.",
+    "confins.contradicoes.phase.iii": "Ela testemunha o que nunca vai acontecer.",
+    "confins.arquivo.phase.ii": "Ele chega antes do golpe.",
+    "confins.arquivo.phase.iii": "O Retorno vem sem Ida.",
+}
