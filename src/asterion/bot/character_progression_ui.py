@@ -38,7 +38,11 @@ from asterion.domain.path_arts import (
 )
 from asterion.domain.paths import PATH_DEFINITIONS
 from asterion.domain.talent_texts import TALENT_EMOJI, TALENT_TEXTS
-from asterion.domain.talents import IMPLEMENTED_TALENT_LEVELS, TalentDefinition
+from asterion.domain.talents import (
+    IMPLEMENTED_TALENT_LEVELS,
+    TALENT_DEFINITIONS,
+    TalentDefinition,
+)
 
 
 def _base36(value: int) -> str:
@@ -86,9 +90,9 @@ TALENT_CATEGORY_EMOJI = "🏷️"
 TALENTS_TEXT = (
     "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, "
     "um instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas "
-    "marcas transformadas em habilidade — escolhas moldadas pela estrada que, uma vez "
-    "adquiridas, deixam de ser apenas vantagens e passam a fazer parte de quem você é."
+    "marcas transformadas em habilidade."
 )
+TALENT_ACQUIRED_MIN_LINES = 5
 TALENT_TIER_SIZE = 3
 TALENT_RESPEC_TEXT = (
     "Desaprender custa caro. Você esquece o que o corpo aprendeu e recupera os pontos "
@@ -164,27 +168,31 @@ def talent_page_of(view: TalentView, talent: TalentDefinition) -> int:
 def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     """Lista paginada (6 por página, 2 faixas de nível); é a primeira tela de Talentos.
 
-    Cada Talento ocupa duas linhas: emoji próprio e nome; estado na linha de baixo.
+    Cada Talento ocupa uma linha, como nas Artes: cadeado se bloqueado, emoji se liberado.
     """
     talents = view.talents
     pages = max(1, -(-len(talents) // TALENTS_PER_PAGE))
     page = min(max(page, 0), pages - 1)
     start = page * TALENTS_PER_PAGE
     version = _base36(view.combat_configuration_version)
-    blocks, rows = [], []
+    lines, rows = [], []
     for offset, talent in enumerate(talents[start : start + TALENTS_PER_PAGE]):
-        icon, state = _talent_state(view, talent)
-        emoji = talent_emoji(talent)
-        blocks.append(
-            f"{emoji} <b>{escape(talent.name)}</b>\n{icon} <code>{escape(state)}</code>"
-        )
+        icon, _state = _talent_state(view, talent)
+        # Mesma lógica das Artes: cadeado se bloqueado, emoji do Talento se liberado.
+        locked = icon == "🔒"
+        state = "🔒" if locked else talent_emoji(talent)
+        lines.append(f"{state} <b>{escape(talent.name)}</b> · <code>Nv. {talent.level}</code>")
         rows.append(
-            [
-                _button(
-                    f"{emoji} {talent.name}", f"tal:d:{_base36(start + offset)}:{version}"
-                )
-            ]
+            [_button(f"{state} {talent.name}", f"tal:d:{_base36(start + offset)}:{version}")]
         )
+    acquired = []
+    for choice in sorted(view.choices, key=lambda item: item.point_slot):
+        definition = TALENT_DEFINITIONS.get(choice.talent_id)
+        if definition is not None:
+            acquired.append(f"{talent_emoji(definition)} {escape(definition.name)}")
+    acquired.extend(
+        "🚫 Vazio" for _ in range(max(0, TALENT_ACQUIRED_MIN_LINES - len(acquired)))
+    )
     rows.append([_button("🌿 Redistribuição de Talentos", f"tal:respec:{version}")])
     rows.append(page_nav(page, pages, lambda target: f"tal:p:{target}"))
     rows.extend(back_home("character:root"))
@@ -193,7 +201,8 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         f"<i>{escape(TALENTS_TEXT)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
-        "\n\n".join(blocks),
+        "\n".join(lines),
+        "📜 <b>Talentos Adquiridos:</b>\n\n" + "\n".join(acquired),
     ]
     if view.foreground:
         parts.append("🔒 <b>Configuração</b> · <code>Bloqueada durante a atividade</code>")
@@ -1099,16 +1108,27 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     # para a descrição.
     description = _art_description(art_id)
     # v1.5: Recurso e demais linhas entram no mesmo parágrafo da descrição.
-    parts.append(
-        " ".join(
-            block
-            for block in (
-                f"{escape(description)}" if description else "",
-                *(_merge_extra(line, description or "") for line in extras),
-            )
-            if block
-        ).join(("<i>", "</i>"))
+    # Parágrafo em itálico; da primeira frase com número em diante (dano, alvo, duração,
+    # Recurso) vai em negrito, igual aos Talentos.
+    sentences = re.split(r"(?<=\.) ", description) if description else []
+    start = next(
+        (i for i, sentence in enumerate(sentences) if any(ch.isdigit() for ch in sentence)),
+        len(sentences),
     )
+    flavor = escape(" ".join(sentences[:start]))
+    # As linhas extras já vêm com o HTML escapado de ``_merge_extra``.
+    mechanics_text = " ".join(
+        block
+        for block in (
+            escape(" ".join(sentences[start:])),
+            *(_merge_extra(line, description or "") for line in extras),
+        )
+        if block
+    )
+    pieces = [flavor] if flavor else []
+    if mechanics_text:
+        pieces.append(f"<b>{mechanics_text}</b>")
+    parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
     about = [_field_html(f"📑 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
     if definition is not None:

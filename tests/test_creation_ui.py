@@ -1,4 +1,6 @@
+import html
 import json
+import re
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -54,7 +56,9 @@ def test_render_all_pages_with_telegram_limits_and_no_image_placeholders(step):
             character_class="errante",
         )
     )
-    assert len(screen.text.encode("utf-16-le")) // 2 <= 1024
+    # O Telegram conta só os caracteres visíveis da legenda, sem as marcas HTML.
+    visible = html.unescape(re.sub(r"<[^>]+>", "", screen.text))
+    assert len(visible.encode("utf-16-le")) // 2 <= 1024
     assert "[Imagem" not in screen.text
     assert "Guilda" not in screen.text and "Aparência" not in screen.text
     if screen.keyboard:
