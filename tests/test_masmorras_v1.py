@@ -469,12 +469,14 @@ async def test_g_abandon_callback_shows_abandoned_screen():
     service.known.assert_not_awaited()
 
 
-def test_g_abandoned_screen_has_own_title_and_only_main_menu():
+def test_g_abandoned_screen_has_own_title_and_masmorras_and_main_menu():
     for reason in ("failed", "left"):
         screen = render_dungeons(replace(_view("abandoned"), reason=reason))
         assert screen.text.startswith("🚪 <b>Masmorra Abandonada</b>\n\n<i>")
         assert "Fracassada" not in screen.text
-        assert len(_labels(screen)) == 1 and "Menu Principal" in _labels(screen)[0]
+        labels = _labels(screen)
+        assert labels[0] == "🗝️ Masmorras" and "Menu Principal" in labels[1]
+        assert len(labels) == 2 and _callbacks(screen)[0] == "dungeon:known"
 
 
 # ---- H. Expiração -------------------------------------------------------------------

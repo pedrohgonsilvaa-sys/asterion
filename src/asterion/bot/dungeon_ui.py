@@ -555,7 +555,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
         return Screen(
             blocks(ABANDONED_TITLE, text),
             "dungeon_crypt",
-            _kb(_main_menu()),
+            _kb([button("🗝️ Masmorras", "dungeon:known")], _main_menu()),
             "HTML",
         )
     if view.kind == "failed":
