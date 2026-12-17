@@ -1818,7 +1818,10 @@ def fighter_label(state: Combat, fighter) -> str:
     if fighter is None:
         return ""
     key = next((k for k, value in state.fighters.items() if value is fighter), None)
-    name = dungeon_enemy_names(state).get(key) if key is not None else None
+    try:
+        name = dungeon_enemy_names(state).get(key) if key is not None else None
+    except AttributeError:  # lutador sem lado definido (dublê de teste): usa o nome puro
+        name = None
     return escape(name or fighter.name)
 
 
