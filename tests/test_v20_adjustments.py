@@ -23,7 +23,7 @@ from asterion.domain.talent_texts import TALENT_TEXTS
 
 
 def test_inventory_lists_ten_items_and_has_enchantment_and_recipe_sections():
-    assert INVENTORY_PAGE_SIZE == 10
+    assert INVENTORY_PAGE_SIZE == 7
     assert FILTER_LABELS["enchantments"] == "Encantamentos"
     assert FILTER_LABELS["recipes"] == "Receitas"
     texts = [button.text for row in filter_rows("all") for button in row]

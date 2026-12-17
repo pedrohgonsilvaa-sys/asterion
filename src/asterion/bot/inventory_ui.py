@@ -40,8 +40,8 @@ from asterion.domain.recipe_items import is_recipe_item_title
 
 # Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
-# v2.0: a lista do Inventário mostra até 10 itens por página.
-INVENTORY_PAGE_SIZE = 10
+# v2.0: a lista do Inventário mostra até 7 itens por página (v1.30).
+INVENTORY_PAGE_SIZE = 7
 
 RARITY_ICON = {
     "Comum": "⚪",
