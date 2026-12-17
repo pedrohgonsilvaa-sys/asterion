@@ -287,7 +287,7 @@ def flagelo_epithet(region_id: str) -> str | None:
 # Variações dos avisos (v1.x): uma é sorteada a cada vez que a tela é montada.
 # ``{e}`` é o título do Flagelo, ex.: "O Flagelo das Cinzas".
 AWAKENING_NEAR_VARIANTS = (
-    "⚠️ O ar pesa. {e} está perto.",
+    "⚠️ O ar pesa no peito. {e} está perto.",
     "⚠️ A terra range. {e} se aproxima.",
     "⚠️ Um frio antigo desce. {e} está perto.",
 )
