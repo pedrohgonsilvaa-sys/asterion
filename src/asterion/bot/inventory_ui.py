@@ -36,7 +36,7 @@ from asterion.domain.item_names import (
     material_emoji,
     rune_attribute,
 )
-from asterion.domain.recipe_items import is_recipe_item_title
+from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 
 # Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
@@ -251,7 +251,9 @@ def _entry_name(entry: InventoryEntry) -> str:
 
 def inventory_line(entry: InventoryEntry) -> str:
     """``⚪️ **Adaga** · `×1` `` — uma linha por item (MD 02)."""
-    name = escape(_entry_name(entry))
+    # Receita: o tipo vai na linha 📖 abaixo, então o nome não leva "(Receita)".
+    is_recipe = entry.kind == "rune" and is_recipe_item_title(entry.title)
+    name = escape(entry.title.removeprefix(TITLE_PREFIX) if is_recipe else _entry_name(entry))
     head = f"{_entry_icon(entry)} <b>{name}</b> · {mono(f'×{entry.quantity}')}"
     return "\n".join((head, *item_extra_lines(entry)))
 
@@ -382,7 +384,7 @@ def item_extra_lines(entry: InventoryEntry) -> list[str]:
     if entry.kind == "rune":
         if is_recipe_item_title(entry.title):
             profession = _recipe_profession(entry)
-            return [_field(profession[0], "Ofício", profession[1])] if profession else []
+            return [_field("📖", "Receita", profession[1])] if profession else []
         effect = rune_effect_line(entry)
         return [effect] if effect else []
     return []
