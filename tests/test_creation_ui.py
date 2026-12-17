@@ -27,6 +27,7 @@ from asterion.bot.creation_ui import (
     render,
 )
 from asterion.bot.prologue_ui import render_scene
+from asterion.domain.class_resources import CLASS_RESOURCES
 from asterion.domain.creation import CLASSES, PROLOGUE, RACES, Creation
 
 
@@ -180,6 +181,8 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
     assert "🎭 <b>Caminhos Futuros</b>" not in screen.text
     assert "🎴 Artes de Classe" not in screen.text
     assert "🧭 Para quem é" not in screen.text
+    info = CLASS_RESOURCES[cls]
+    assert f"{info.emoji} <b>{info.name}</b> · <code>Passiva</code>" in screen.text
     assert all(path["name"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert all(path["description"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [

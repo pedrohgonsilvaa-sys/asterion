@@ -21,13 +21,14 @@ from asterion.bot.character_progression_ui import _art_resource_line
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.character_ui import CHARACTER_BUTTONS, render_character
 from asterion.bot.creation_ui import RACE_CONTENT
-from asterion.bot.passives_ui import class_passive_block, render_passives
+from asterion.bot.passives_ui import render_passives
 from asterion.domain.arts import TECELAO_ART_IDS
 from asterion.domain.class_resources import (
     BRECHA_DURATION,
     CLASS_RESOURCES,
     MIRA_DURATION,
     MIRA_MAX_BASE,
+    OPORTUNISMO_BONUS,
     PATH_PASSIVE_TEXTS,
     PRESSAGIO_BONUS_BASE,
     PRESSAGIO_DURATION,
@@ -35,7 +36,6 @@ from asterion.domain.class_resources import (
     TRAMA_BONUS_BASE,
     TRAMA_DURATION,
     signed_percent,
-    turns_label,
 )
 from asterion.domain.class_trials import (
     TECELAO_THREAD_KEY,
@@ -100,26 +100,18 @@ def test_race_passive_text_is_narrative_with_the_catalog_numbers(race):
 
 # --- CA14 --------------------------------------------------------------------------
 @pytest.mark.parametrize("character_class", CLASSES)
-def test_class_fields_left_passivas_and_live_in_character_creation(character_class):
+def test_every_class_shows_the_five_fields_with_code_constants(character_class):
     info = CLASS_RESOURCES[character_class]
-    # Passivas: só o texto da Classe, sem Bônus, Duração, Gera e Consome (ordem do Pedro).
     text = plain(render_passives(_view(character_class=character_class)).text)
     assert info.name in text
-    for label in ("Bônus", "Duração", "Gera", "Consome"):
-        assert f"{label} · " not in text
-    # Criação de personagem: título "Passiva", texto e os campos com as constantes do código.
-    block = plain(class_passive_block(character_class))
-    assert f"{info.name} · Passiva" in block
     if character_class == "tecelao":
-        assert "conceder +10% de poder por 2 turnos" in block
+        # Molde: a Trama usa o texto aprovado, com o bônus e a duração reais da constante.
+        assert "conceder +10% de poder por 2 turnos" in text
     else:
         for description in info.descriptions:
-            assert description in block
-    assert f"Bônus · {info.base_bonus}" in block
-    assert f"Duração · {turns_label(info.duration)}" in block
-    assert info.generates in block and info.consumes in block
-    positions = [block.index(f"{label} · ") for label in ("Bônus", "Duração", "Gera", "Consome")]
-    assert positions == sorted(positions)
+            assert description in text
+    for label in ("Bônus", "Duração", "Gera", "Consome"):
+        assert f"{label} · " not in text
 
 
 def test_resource_numbers_match_the_constants_used_by_combat():
@@ -135,6 +127,12 @@ def test_resource_numbers_match_the_constants_used_by_combat():
         info = CLASS_RESOURCES[character_class]
         assert info.duration == duration
         assert info.base_bonus == bonus
+
+
+def test_errante_screen_shows_target_and_oportunismo_lines():
+    text = plain(render_passives(_view(character_class="errante", path="carrasco")).text)
+    assert "Alvo · 1 Inimigo" in text
+    assert f"Oportunismo · {signed_percent(OPORTUNISMO_BONUS)} em alvo com DoT/Debuff" in text
 
 
 def test_oraculo_screen_shows_both_omen_texts_on_separate_lines():

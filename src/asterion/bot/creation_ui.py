@@ -43,6 +43,20 @@ def _pairs(buttons: list) -> list[list]:
     return [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
 
 
+def _with_class_passive(character_class: str, detail: str) -> str:
+    """Acrescenta a passiva de classe (``🪄 Trama · Passiva``) ao texto da classe."""
+    from asterion.bot.passives_ui import resource_passive_paragraphs
+    from asterion.domain.class_resources import CLASS_RESOURCES
+
+    info = CLASS_RESOURCES.get(character_class)
+    if info is None:
+        return detail
+    paragraphs = "\n\n".join(
+        f"_{text}_" for text in resource_passive_paragraphs(character_class, info)
+    )
+    return f"{detail}\n\n{info.emoji} **{info.name}** · `Passiva`\n\n{paragraphs}"
+
+
 def _format_markup(text: str) -> str:
     """Convert the catalog's readable Markdown into Telegram-safe HTML."""
     text = escape(text)
@@ -89,7 +103,6 @@ def render(state: Creation) -> Screen:
         )
 
     rows = []
-    class_passive = ""
     step = state.step
     if step == PROLOGUE:
         from asterion.bot.prologue_ui import render_scene
@@ -113,7 +126,7 @@ def render(state: Creation) -> Screen:
             [button("↩️ Retornar", "backname")],
         ]
     elif step == "race":
-        # Uma raça por linha: são cinco, número ímpar, e em pares sobraria um botão solto.
+        # Um botão por linha: são 5 raças (número ímpar), então pares deixariam um sobrando.
         rows = [[button(_label("race", race), f"r{i}")] for i, race in enumerate(RACES)]
         rows.append([button("↩️ Retornar", "backgender")])
     elif step == "class":
@@ -126,12 +139,7 @@ def render(state: Creation) -> Screen:
         data = _entity(kind, key)
         text = data["detail"]
         if not race_page:
-            # Passiva da Classe explicada para quem está criando o personagem.
-            from asterion.bot.passives_ui import class_passive_block
-
-            passive = class_passive_block(key)
-            if passive:
-                class_passive = passive
+            text = _with_class_passive(key, text)
         rows = [
             [button(f"{data['emoji']} Escolher {data['name']}", "choose")],
             [button("↩️ Retornar", "races" if race_page else "classes")],
@@ -157,7 +165,7 @@ def render(state: Creation) -> Screen:
     elif state.gender and state.race and step.startswith("class:"):
         image_key = f"char.{state.race}.{state.gender}.{step.split(':')[1]}"
     return Screen(
-        _format_markup(text) + (f"\n\n{class_passive}" if class_passive else ""),
+        _format_markup(text),
         image_key,
         InlineKeyboardMarkup(inline_keyboard=rows) if rows else None,
         "HTML",
