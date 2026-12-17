@@ -146,9 +146,9 @@ def test_flagelo_block_has_bold_name_then_bar_and_percent():
     ("points", "percent", "alert"),
     [
         (345, 69, None),
-        (350, 70, "⚠️ O Flagelo das Cinzas se aproxima."),
-        (495, 99, "⚠️ O Flagelo das Cinzas se aproxima."),
-        (500, 100, "‼️ O Flagelo das Cinzas despertou!"),
+        (350, 70, "⚠️ O ar pesa. O Flagelo das Cinzas está perto."),
+        (495, 99, "⚠️ O ar pesa. O Flagelo das Cinzas está perto."),
+        (500, 100, "‼️ O Flagelo das Cinzas despertou. Não há mais tempo."),
     ],
 )
 def test_flagelo_alert_by_percent(points, percent, alert):

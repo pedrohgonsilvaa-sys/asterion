@@ -293,9 +293,9 @@ def awakening_alert(region_id: str, percent: int) -> str | None:
     if epithet is None:
         return None
     if percent >= 100:
-        return f"‼️ {escape(epithet)} despertou!"
+        return f"‼️ {escape(epithet)} despertou. Não há mais tempo."
     if percent >= 70:
-        return f"⚠️ {escape(epithet)} se aproxima."
+        return f"⚠️ O ar pesa. {escape(epithet)} está perto."
     return None
 
 
