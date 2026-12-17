@@ -144,17 +144,45 @@ def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
         positive = [layer.remaining for layer in fighter.barriers if layer.remaining > 0]
         value = percent(fighter.barrier)
         tokens.append(f"🔰 {value} ({min(positive)})" if positive else f"🔰 {value}")
+    # Efeitos iguais (mesmo atributo e tipo) de fontes diferentes se multiplicam no motor;
+    # o HUD mostra um só ícone com o total e o maior prazo restante.
+    merged: dict[tuple[str, str], list] = {}
+    order: list[tuple[str, str] | object] = []
     for effect in fighter.effects:
         if effect.stat == "interpor_next_direct" and effect.remaining > 0:
-            tokens.append(f"🧱 1 ({effect.remaining})")
+            order.append(f"🧱 1 ({effect.remaining})")
             continue
         emoji = STAT_EMOJI.get(effect.stat)
         if emoji is None or effect.remaining <= 0:
             continue
-        sign = "-" if effect.kind == "debuff" else "+"
-        scale = 1 if effect.stat_modifier_mode == "percentage_points" else 100
-        amount = percent(abs(effect.magnitude) * scale)
-        tokens.append(f"{emoji} {sign}{amount}% ({effect.remaining})")
+        if effect.stat_modifier_mode == "percentage_points":
+            sign = "-" if effect.kind == "debuff" else "+"
+            order.append(
+                f"{emoji} {sign}{percent(abs(effect.magnitude))}% ({effect.remaining})"
+            )
+            continue
+        group = (effect.stat, effect.kind)
+        if group not in merged:
+            merged[group] = []
+            order.append(group)
+        merged[group].append(effect)
+    for item in order:
+        if isinstance(item, str):
+            tokens.append(item)
+            continue
+        effects = merged[item]
+        stat, kind = item
+        factor = 1.0
+        for effect in effects:
+            step = 1 - float(effect.magnitude) if kind == "debuff" else 1 + float(effect.magnitude)
+            factor *= step ** max(1, effect.stacks) if len(effects) > 1 else 1
+        if len(effects) == 1:
+            total = abs(effects[0].magnitude) * 100
+        else:
+            total = abs(1 - factor) * 100
+        sign = "-" if kind == "debuff" else "+"
+        remaining = max(effect.remaining for effect in effects)
+        tokens.append(f"{STAT_EMOJI[stat]} {sign}{percent(round(total, 1))}% ({remaining})")
     by_kind: dict[str, list] = {}
     for dot in state.dot_states.get(fighter.id, ()):
         by_kind.setdefault(dot.kind, []).append(dot)
@@ -197,9 +225,7 @@ def _aura_tokens(state, fighter) -> list[str]:
         if key in aura.target_fighter_keys:
             count = alive(aura.source_fighter_keys)
             if count:
-                emoji = _AURA_SOURCE_EMOJI.get(aura.aura_id, "") + STAT_EMOJI.get(
-                    aura.stat, "✨"
-                )
+                emoji = STAT_EMOJI.get(aura.stat, "✨")
                 tokens.append(f"{emoji} +{percent(aura.multiplier_per_source * count * 100)}%")
     return tokens
 
@@ -600,8 +626,6 @@ _AURA_LOG = {
         "⚰️ As Lápides sem Nome concedem <b>+{value}% DEF</b> a {target}."
     ),
 }
-# Emoji da origem do bônus, mostrado no HUD ao lado do valor (ex.: "⚰️🛡️ +15%").
-_AURA_SOURCE_EMOJI = {"crypt.tombstones.defense": "⚰️"}
 _FRAGMENT_PHASES = {"galleries.order_of_containment", "galleries.last_order"}
 
 
