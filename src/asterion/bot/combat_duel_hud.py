@@ -457,6 +457,7 @@ def history_lines(state, viewer_key: str) -> list[str]:
         )
         if last_of_round:
             lines.extend(_phase_turn_lines(state, event.round))
+            lines.extend(_aura_turn_lines(state, event.round))
     return [line for line in lines if line]
 
 
@@ -588,40 +589,47 @@ def _revived_name(state, event, actor) -> str:
 
 _AURA_LOG = {
     "galleries.fragments.boss_damage_reduction": (
-        "🧩 A guarda dos Fragmentos reduziu o dano recebido em <b>{value}%</b>."
+        "🧩 Os Fragmentos de Guarda concedem <b>-{value}%</b> de dano recebido a {target}."
     ),
     "galleries.conductors.preceptor_defense": (
-        "⚙️ A guarda dos Condutores reforçou a defesa em <b>+{value}%</b>."
+        "⚙️ Os Condutores de Guarda concedem <b>+{value}%</b> de defesa a {target}."
     ),
 }
+_FRAGMENT_PHASES = {"galleries.order_of_containment", "galleries.last_order"}
 
 
-def _aura_log_lines(state, event, target) -> list[str]:
-    """Mostra no Histórico o que Fragmentos e Condutores de Guarda deram neste golpe."""
-    if event.damage <= 0 or event.dodged or event.action.startswith(("dot:", "revive:")):
-        return []
-    key = next((k for k, value in state.fighters.items() if value is target), None)
-    if key is None:
-        return []
+def _aura_turn_lines(state, round_number: int) -> list[str]:
+    """Quando Fragmentos/Condutores surgem (ou voltam), o bônus entra no Histórico como uma
+    habilidade usada; o valor fica também na pilha de efeitos abaixo do chefe."""
+    mechanics = [m for m in getattr(state, "mechanic_events", ()) if m.round == round_number]
+    phases = {m.action.removeprefix("phase:") for m in mechanics if m.action.startswith("phase:")}
+    revived = {
+        m.action.removeprefix("revive:") for m in mechanics if m.action.startswith("revive:")
+    }
     lines: list[str] = []
-
-    def living(aura) -> list:
-        return [
-            state.fighters[k]
+    for aura in (*getattr(state, "damage_auras", ()), *getattr(state, "stat_auras", ())):
+        template = _AURA_LOG.get(aura.aura_id)
+        if template is None:
+            continue
+        fragments = aura.aura_id.startswith("galleries.fragments")
+        appeared = (
+            bool(phases & _FRAGMENT_PHASES)
+            if fragments
+            else round_number == 1 or bool(revived & set(aura.source_fighter_keys))
+        )
+        living = [
+            k
             for k in aura.source_fighter_keys
             if k in state.fighters and state.fighters[k].hp > 0
         ]
-
-    for aura in (*getattr(state, "damage_auras", ()), *getattr(state, "stat_auras", ())):
-        template = _AURA_LOG.get(aura.aura_id)
-        if template is None or key not in aura.target_fighter_keys:
-            continue
-        sources = living(aura)
-        if not sources:
+        target = next(
+            (state.fighters[k] for k in aura.target_fighter_keys if k in state.fighters), None
+        )
+        if not appeared or not living or target is None:
             continue
         per = getattr(aura, "reduction_per_source", None) or aura.multiplier_per_source
-        value = percent(per * len(sources) * 100)
-        lines.append(template.format(value=value))
+        value = percent(per * len(living) * 100)
+        lines.append(template.format(value=value, target=escape(target.name)))
     return lines
 
 
@@ -834,7 +842,6 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
                     f"🔮 {actor_name} recebeu <b>{label}</b> por "
                     f"{turns_text(int(mark['remaining']))}."
                 )
-    lines.extend(_aura_log_lines(state, event, target))
     if (
         event.action == "defend"
         and actor.character_class == "sentinela"

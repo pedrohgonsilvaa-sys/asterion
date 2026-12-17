@@ -56,12 +56,12 @@ def test_boss_phase_turn_appears_in_history_short_bold_italic():
     assert _phase_turn_lines(state, 1) == []
 
 
-def test_guard_auras_show_what_they_give_in_the_history():
+def test_guard_auras_appear_in_history_when_they_show_up():
     from decimal import Decimal
 
-    from asterion.bot.combat_duel_hud import _aura_log_lines
+    from asterion.bot.combat_duel_hud import _aura_turn_lines
 
-    boss = SimpleNamespace(hp=100)
+    boss = SimpleNamespace(hp=100, name="Custódio do Primeiro Selo")
     state = SimpleNamespace(
         fighters={
             "enemy": boss,
@@ -74,14 +74,16 @@ def test_guard_auras_show_what_they_give_in_the_history():
                 source_fighter_keys=("fragment_1", "fragment_2"),
                 target_fighter_keys=("enemy",),
                 reduction_per_source=Decimal("0.05"),
+                reduction_mode="per_source",
             ),
         ),
         stat_auras=(),
+        mechanic_events=[
+            SimpleNamespace(round=3, action="phase:galleries.order_of_containment"),
+        ],
     )
-    event = SimpleNamespace(damage=50, dodged=False, action="attack")
-    assert _aura_log_lines(state, event, boss) == [
-        "🧩 A guarda dos Fragmentos reduziu o dano recebido em <b>10%</b>."
+    assert _aura_turn_lines(state, 3) == [
+        "🧩 Os Fragmentos de Guarda concedem <b>-10%</b> de dano recebido a "
+        "Custódio do Primeiro Selo."
     ]
-    state.fighters["fragment_1"].hp = 0
-    state.fighters["fragment_2"].hp = 0
-    assert _aura_log_lines(state, event, boss) == []
+    assert _aura_turn_lines(state, 2) == []

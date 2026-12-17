@@ -876,12 +876,7 @@ def event_line(
         if outcome == "enemy_acted_first":
             return f"🛡️ {actor_name} vai se defender até o próximo turno."
         if outcome != "waiting":
-            prevented = int(outcome)
-            if prevented > 0:
-                return (
-                    f"🛡️ {actor_name} se defendeu e evitou "
-                    f"<b>{number(prevented)} de dano</b>."
-                )
+            # O dano evitado aparece no golpe do inimigo; aqui só diz que defendeu.
             return f"🛡️ {actor_name} se defendeu."
         return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
     if event.action == "hold":
