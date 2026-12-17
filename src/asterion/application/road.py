@@ -196,6 +196,7 @@ from asterion.domain.road import (
     NARETH_POSTO_LOCATION,
     NARETH_REGION_UNLOCK,
     PLAYABLE_EXPLORATION_PROFILES,
+    RARITY_STATS,
     ROAD_EXPLORATION_PROFILE,
     ROAD_LOCATION,
     RUINS_BRAZIER,
@@ -265,8 +266,10 @@ from asterion.domain.road import (
     materialize_equipment,
     powerlevel_factor,
     rune_potency,
+    scale_reward_by_rarity,
     select_creature,
     select_exploration_result,
+    select_rarity,
     select_variant,
     weighted_choice,
 )
@@ -2015,6 +2018,7 @@ class RoadService:
             profile, creature, reference_level or c.level, seed=seed
         )
         variant = select_variant(seed, creature, profile=profile)
+        rarity = select_rarity(seed)
         combat_id = uuid4()
         equipment_configuration = await load_equipment_configuration(s, c)
         active_art_configuration = await load_active_art_configuration(s, c)
@@ -2032,6 +2036,7 @@ class RoadService:
             equipment_configuration=equipment_configuration,
             location_label=profile.label,
             active_art_ids=active_art_configuration.art_ids,
+            rarity=rarity,
         )
         combat.configuration_snapshot = (combat.configuration_snapshot or {}) | (
             active_art_configuration.to_data()
@@ -2904,6 +2909,7 @@ class RoadService:
                 creature = creature_for(creature_id)
                 level = hunt_enemy_level(hunt_profile, creature, c.level, seed=seed)
                 variant = select_variant(seed, creature, profile=hunt_profile)
+                rarity = select_rarity(seed)
                 equipment_configuration = await load_equipment_configuration(s, c)
                 active_art_configuration = await load_active_art_configuration(s, c)
                 reconcile_character_hp(c, equipment_configuration)
@@ -2920,6 +2926,7 @@ class RoadService:
                     equipment_configuration=equipment_configuration,
                     location_label=hunt_profile.label,
                     active_art_ids=active_art_configuration.art_ids,
+                    rarity=rarity,
                 )
                 combat.configuration_snapshot = (combat.configuration_snapshot or {}) | (
                     active_art_configuration.to_data()
@@ -3041,6 +3048,18 @@ class RoadService:
                 max_hp=c.max_hp,
             )
 
+    async def _activity_rarity(self, s, activity_id) -> str | None:
+        """Raridade gravada na "foto" do combate (None: Comum ou combate antigo)."""
+        from asterion.infrastructure.db.models import CombatRecord, Encounter
+
+        snapshot = await s.scalar(
+            select(CombatRecord.snapshot)
+            .join(Encounter, Encounter.id == CombatRecord.encounter_id)
+            .where(Encounter.game_activity_id == activity_id)
+        )
+        rarity = (snapshot or {}).get("rarity")
+        return rarity if rarity in RARITY_STATS else None
+
     async def _settle_hunt(
         self,
         s,
@@ -3098,6 +3117,8 @@ class RoadService:
             powerlevel_factor=powerlevel_factor(level_gap),
             legacy_factor=legacy_xp_factor(c.legacy_level),
         )
+        creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+        xp = scale_reward_by_rarity(xp, creature_rarity)
         c.xp += xp
         crowns_award = vigor_scaled(
             with_bonus(
@@ -3107,6 +3128,7 @@ class RoadService:
             ),
             penalized,
         )
+        crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
         c.crowns += crowns_award
         components = [("xp", None, xp, {})]
         if crowns_award:
@@ -3577,6 +3599,8 @@ class RoadService:
                     player_level=c.level,
                     legacy_factor=legacy_xp_factor(c.legacy_level),
                 )
+                creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+                xp = scale_reward_by_rarity(xp, creature_rarity)
                 c.xp += xp
                 components = [("xp", None, xp, {})]
                 receipt_lines = [base_text, f"✨ XP · {xp}"]
@@ -3585,6 +3609,7 @@ class RoadService:
                 # coefficient, independently of the full Hunt reward.
                 crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
                 crowns_award = vigor_scaled(crowns_award, penalized)
+                crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
                 c.crowns += crowns_award
                 components.append(("crowns", None, crowns_award, {}))
                 receipt_lines.append(f"🪙 Coroas · {crowns_award}")
@@ -3790,12 +3815,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
@@ -3960,12 +3988,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
@@ -4131,12 +4162,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
@@ -4365,12 +4399,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
@@ -4604,12 +4641,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
@@ -4895,12 +4935,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
+            crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
             receipt_lines.append(f"🪙 Coroas · {crowns_award}")
@@ -5106,12 +5149,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
+            crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
             c.crowns += crowns_award
             components.append(("crowns", None, crowns_award, {}))
             receipt_lines.append(f"🪙 Coroas · {crowns_award}")
@@ -5331,12 +5377,15 @@ class RoadService:
                 player_level=c.level,
                 legacy_factor=legacy_xp_factor(c.legacy_level),
             )
+            creature_rarity = await self._activity_rarity(s, context.game_activity_id)
+            xp = scale_reward_by_rarity(xp, creature_rarity)
             c.xp += xp
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
             award = ceil_crowns(Decimal("0.15"), context.enemy_level)
             award = vigor_scaled(award, penalized)
+            award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")

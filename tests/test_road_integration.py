@@ -1056,6 +1056,56 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
 
 
 @pytest.mark.asyncio
+async def test_manual_hunt_with_epic_rarity_pays_bonus_and_keeps_rarity_in_snapshot(
+    database, monkeypatch
+):
+    import asterion.application.road as road_module
+    from asterion.domain.road import creature_for, crowns, scale_reward_by_rarity
+
+    _weak_enemy(monkeypatch)
+    actor, service = await _seed_road(database, 771_130, vigor=100)
+    creature = creature_for("dog_cinereo")
+    monkeypatch.setattr(road_module, "select_creature", lambda *args, **kwargs: creature)
+    monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
+    monkeypatch.setattr(road_module, "select_rarity", lambda seed: "epic")
+    await service.travel(actor, ROAD)
+    view = await service.start_hunt(actor)
+    assert view.combat.rarity == "epic"
+    for _ in range(100):
+        if view.kind != "combat":
+            break
+        action = "art" if "art" in allowed_actions(view.combat) else "attack"
+        view = await service.action(actor, view.activity_id, view.combat.version, action)
+    assert view.kind == "hunt_victory"
+    await service.acknowledge_result(actor)
+
+    async with database[1]() as session:
+        character = await session.scalar(
+            select(Character).where(Character.telegram_id == actor)
+        )
+        context = await session.scalar(
+            select(HuntContext).where(HuntContext.game_activity_id == view.activity_id)
+        )
+        reward = await session.scalar(
+            select(RewardEvent).where(
+                RewardEvent.character_id == character.id,
+                RewardEvent.source_id == f"activity:{view.activity_id}",
+            )
+        )
+        components = list(
+            (
+                await session.scalars(
+                    select(RewardComponent).where(RewardComponent.reward_event_id == reward.id)
+                )
+            ).all()
+        )
+        crowns_paid = sum(row.quantity for row in components if row.kind == "crowns")
+        assert crowns_paid == scale_reward_by_rarity(
+            crowns(context.enemy_level, context.category), "epic"
+        )
+
+
+@pytest.mark.asyncio
 async def test_inventory_slots_pending_cap_and_overflow_are_auditable(database):
     actor, service = await _seed_road(database, 771105)
     async with database[1]() as session:

@@ -102,6 +102,12 @@ def _no_desbravar_pvpve_encounter(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_creature_rarity(monkeypatch):
+    """v1.0: Raridade de criatura sai por sorteio; os testes fixam Comum salvo override."""
+    monkeypatch.setattr("asterion.application.road.select_rarity", lambda seed: None)
+
+
+@pytest.fixture(autouse=True)
 def _no_region_passage(monkeypatch):
     """Desbravar acha a Passagem em 5%; os testes fixam 0% salvo override."""
     monkeypatch.setattr("asterion.application.road.REGION_PASSAGE_PERCENT", 0)
