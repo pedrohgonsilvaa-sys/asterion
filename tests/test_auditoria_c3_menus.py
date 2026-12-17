@@ -361,6 +361,6 @@ def test_gift_marks_only_claimed_days_and_shows_their_dates():
     view = DailyGiftView(3, True, "Terras do Ocaso", (date(2026, 12, 16), date(2026, 12, 17)))
     text = render_gift(view).text
     assert "✅ <b>Dia 2</b>" in text and "❌ <b>Dia 3</b>" in text
-    assert "📆 <code>Resgatado em 16/12</code>" in text
-    assert "📆 <code>Resgatado em 17/12</code>" in text
+    assert "📆 Resgatado em 16/12" in text
+    assert "📆 Resgatado em 17/12" in text
     assert text.count("Resgatado em") == 2
