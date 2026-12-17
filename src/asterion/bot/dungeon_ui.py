@@ -196,6 +196,20 @@ FIRST_CLEAR_FEATS = {
 }
 EXIT_LABEL = "🚪 Sair da Masmorra"
 ABANDON_LABEL = "🚪 Abandonar"
+# Tela do abandono voluntário (só o jogador que confirmou; a derrota tem texto próprio).
+ABANDONED_TITLE = "🚪 <b>Masmorra Abandonada</b>"
+ABANDONED_TEXT = {
+    "solo": (
+        "<i>Você vira as costas para a Cripta, e ela não pede que fique. A cinza fecha o "
+        "caminho atrás de seus passos, sem pressa e sem rancor. O que foi ganho lá dentro "
+        "não sai com você. Mas você sai, e isso também é uma escolha.</i>"
+    ),
+    "group": (
+        "<i>Você vira as costas para a Cripta, e ela não pede que fique. A cinza fecha o "
+        "caminho atrás de seus passos, e os demais seguem sem você. O que foi ganho lá "
+        "dentro não sai com você. Mas você sai, e isso também é uma escolha.</i>"
+    ),
+}
 LOBBY_STATUS = {"joined": "No grupo", "confirmed": "Confirmado", "invited": "Convidado"}
 # Motivo de bloqueio no lobby da party (mesmo padrão da Caçada em Grupo: nome + motivo).
 PARTY_BLOCK_TEXT = {
@@ -502,7 +516,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             screen = replace(screen, keyboard=InlineKeyboardMarkup(inline_keyboard=rows))
         return screen
     active = view.member_status == "active"
-    abandon = [button("❌ Abandonar Masmorra", f"dungeon:confirm:{run}")] if active else []
+    abandon = [button(ABANDON_LABEL, f"dungeon:confirm:{run}")] if active else []
     if view.kind == "brazier":
         text = blocks(
             "🔥 <b>Braseiro da Masmorra</b>",
@@ -536,6 +550,14 @@ def _render_dungeons(view: DungeonView) -> Screen:
             _kb(*rows, abandon),
             "HTML",
         )
+    if view.kind == "abandoned":
+        text = ABANDONED_TEXT["group" if view.reason == "left" else "solo"]
+        return Screen(
+            blocks(ABANDONED_TITLE, text),
+            "dungeon_crypt",
+            _kb([button("🗝️ Masmorras", "dungeon:known")], _main_menu()),
+            "HTML",
+        )
     if view.kind == "failed":
         return _closed(view, "💀 <b>Masmorra Fracassada</b>", "defeat_final")
     if view.kind == "expired":
@@ -563,7 +585,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             blocks(_dungeon_title(view), _story(view, "abandon")),
             "dungeon_crypt",
             _kb(
-                [button("❌ Abandonar Masmorra", f"dungeon:a:{run}")],
+                [button(ABANDON_LABEL, f"dungeon:a:{run}")],
                 [button("↩️ Retornar", f"dungeon:back:{run}")],
             ),
             "HTML",

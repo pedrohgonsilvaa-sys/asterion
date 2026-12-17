@@ -435,7 +435,7 @@ async def test_g_individual_abandon_keeps_group_running(database):
         text in confirm.text for text in family_texts(CRYPT, "abandon", solo=False)
     )
     assert "a expedição dos demais continua sem você" in confirm.text
-    assert _labels(confirm) == ["❌ Abandonar Masmorra", "↩️ Retornar"]
+    assert _labels(confirm) == ["🚪 Abandonar", "↩️ Retornar"]
 
     left = await service.abandon(actors[1], follower.run_id, follower.state_version)
 
@@ -454,7 +454,7 @@ async def test_g_individual_abandon_keeps_group_running(database):
 
 
 @pytest.mark.asyncio
-async def test_g_abandon_callback_returns_to_dungeon_list():
+async def test_g_abandon_callback_shows_abandoned_screen():
     actor = 790210
     service = AsyncMock()
     service.abandon.return_value = _view("left")
@@ -466,7 +466,17 @@ async def test_g_abandon_callback_returns_to_dungeon_list():
     )
 
     service.abandon.assert_awaited_once_with(actor, run_id, 3)
-    service.known.assert_awaited_once_with(actor)
+    service.known.assert_not_awaited()
+
+
+def test_g_abandoned_screen_has_own_title_and_masmorras_and_main_menu():
+    for reason in ("failed", "left"):
+        screen = render_dungeons(replace(_view("abandoned"), reason=reason))
+        assert screen.text.startswith("🚪 <b>Masmorra Abandonada</b>\n\n<i>")
+        assert "Fracassada" not in screen.text
+        labels = _labels(screen)
+        assert labels[0] == "🗝️ Masmorras" and "Menu Principal" in labels[1]
+        assert len(labels) == 2 and _callbacks(screen)[0] == "dungeon:known"
 
 
 # ---- H. Expiração -------------------------------------------------------------------
