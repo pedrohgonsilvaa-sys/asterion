@@ -3500,10 +3500,8 @@ class RoadService:
             return
         base_text = (attempt.progress or {}).get("result_text", "")
         if combat is not None:
-            # Resumo do combate: dano que o jogador causou (não só o recebido).
-            dealt = sum(event.damage for event in combat.events if event.actor == "player")
-            if dealt:
-                base_text = f"{base_text}\n⚔️ Dano causado · {dealt}"
+            # v1.26: a linha de dano causado não aparece mais no resultado.
+            pass
         if attempt.local_id in {
             ALTOS_ESCARPA_LOCATION,
             ALTOS_PONTES_LOCATION,
@@ -8270,21 +8268,6 @@ class RoadService:
                     f"{emoji} <code>{_thousands(row.quantity)} "
                     f"{pluralize_item(label, int(row.quantity))}</code>"
                 )
-        from asterion.infrastructure.db.models import CombatRecord, Encounter
-
-        # Resumo do combate: dano que o jogador causou (o snapshot tem os eventos da luta).
-        record = await s.scalar(
-            select(CombatRecord)
-            .join(Encounter, CombatRecord.encounter_id == Encounter.id)
-            .where(Encounter.game_activity_id == activity.id)
-        )
-        if record is not None:
-            fight = decode(
-                record.snapshot, record.id, activity.ruleset_version, activity.state_version
-            )
-            dealt = sum(event.damage for event in fight.events if event.actor == "player")
-            if dealt:
-                reward_lines.insert(0, f"⚔️ <code>{_thousands(dealt)} de dano causado</code>")
         return RoadView(
             "hunt_victory",
             c.id,

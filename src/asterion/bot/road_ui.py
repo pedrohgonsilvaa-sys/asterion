@@ -690,28 +690,43 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
     place = escape(view.location)
     if codex:
         options = (
-            f"{creature} tomba, e {place} se cala. Você ainda ouve o compasso dos golpes.\n\n"
-            f"Algo do que viu fica gravado: como {creature} media a distância e onde "
-            "descarregava o peso.",
-            f"O último golpe encontra o alvo, e {creature} cede entre as cinzas de {place}.\n\n"
-            "Durante a luta você aprendeu a ler seus movimentos. Na próxima vez, saberá o que esperar.",
-            f"O silêncio volta a {place}, e {creature} já não se move.\n\n"
-            "Você repassa cada investida e entende de onde partia o ataque. Esse saber agora é seu.",
-            f"{creature} desaba, e a fuligem de {place} cobre o que restou da luta.\n\n"
-            f"A batalha ensinou mais do que feriu: você já conhece o ritmo de {creature} "
-            "e o que desperta sua fúria.",
+            f"{creature} tomba, e {place} se cala de repente. O último estertor se perde "
+            "entre as cinzas, e você ainda ouve o compasso dos golpes martelando a cabeça.\n\n"
+            f"Algo do que viu fica gravado: como {creature} media a distância, onde "
+            "descarregava o peso e o instante exato em que baixava a guarda. "
+            "Esse saber custou caro, mas agora é seu.",
+            f"O último golpe encontra o alvo, e {creature} cede entre as cinzas de {place}. "
+            "O corpo pesa, a lâmina treme, e o silêncio demora a voltar.\n\n"
+            "Durante a luta você aprendeu a ler seus movimentos, um a um, "
+            "até antecipar cada investida. Na próxima vez, saberá o que esperar.",
+            f"O silêncio volta a {place}, e {creature} já não se move. "
+            "A fuligem se levanta devagar, e só então você sente o peso de cada golpe trocado.\n\n"
+            "Você repassa cada investida e entende de onde partia o ataque, "
+            "e o que vinha logo depois dele. Esse saber agora é seu.",
+            f"{creature} desaba, e a fuligem de {place} cobre o que restou da luta. "
+            "O ar morno carrega o cheiro de ferro e cinza.\n\n"
+            f"A batalha ensinou mais do que feriu: você já conhece o ritmo de {creature}, "
+            "o ponto onde cede e o que desperta sua fúria. "
+            "Da próxima vez, isso fará toda a diferença.",
         )
     else:
         options = (
-            f"{creature} tomba entre as cinzas de {place}. O silêncio pesa mais do que o "
-            "rumor da luta.\n\n"
-            "Você recupera o fôlego e segue, ciente de que o Ocaso nunca cede por muito tempo.",
-            f"O último golpe encontra o alvo, e {creature} cede. O terreno de {place} volta a respirar.\n\n"
-            "Você limpa a lâmina e confere as marcas no corpo. O caminho, por ora, está livre.",
-            f"{creature} se desfaz em quietude, e o eco do combate morre entre as ruínas de {place}.\n\n"
-            "Resta só a própria respiração e o brilho fraco das brasas ao longe.",
-            f"A fuligem assenta sobre {creature}, e {place} fica em silêncio.\n\n"
-            "Cada músculo lembra o custo da luta. Ainda assim, o próximo passo vem mais firme.",
+            f"{creature} tomba entre as cinzas de {place}, e o silêncio que se segue pesa "
+            "mais do que o rumor da luta. Só o vento morno arrasta a fuligem sobre o que restou.\n\n"
+            "Você recupera o fôlego e confere as marcas deixadas no corpo. "
+            "Segue adiante, ciente de que o Ocaso nunca cede por muito tempo.",
+            f"O último golpe encontra o alvo, e {creature} cede. O terreno de {place} volta a "
+            "respirar, e o cheiro de cinza e metal paira no ar.\n\n"
+            "Você limpa a lâmina e confere as marcas no corpo, sentindo o custo do confronto "
+            "em cada músculo. O caminho, por ora, está livre.",
+            f"{creature} se desfaz em quietude, e o eco do combate morre devagar entre as "
+            f"ruínas de {place}. Nada mais se move além da fuligem.\n\n"
+            "Resta só a própria respiração e o brilho fraco das brasas ao longe. "
+            "A vitória é pequena, mas basta para o próximo passo.",
+            f"A fuligem assenta sobre {creature}, e {place} fica em silêncio. "
+            "Por um instante, nem o vento ousa se mover.\n\n"
+            "Cada músculo lembra o custo da luta, e a armadura pesa como nunca. "
+            "Ainda assim, o próximo passo vem mais firme.",
         )
     return _result_variant(view, options)
 
@@ -1291,8 +1306,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
                 continue
             stacked[name] = quantity
             reward_lines.append(("item", name))
-        elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
-            reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
+        elif _RECEIPT_DAMAGE.fullmatch(line) is not None:
+            continue  # v1.26: dano causado nunca aparece
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)

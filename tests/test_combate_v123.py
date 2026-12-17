@@ -39,7 +39,7 @@ def test_victory_narration_mentions_codex_only_when_updated():
             activity_id=UUID(int=seed), creature="Aranha de Cinza", location="Charneca"
         )
         for text in (_victory_narration(v), _victory_narration(v, codex=True)):
-            assert len(text.split("\n\n")) <= 2 and len(text) < 330
+            assert len(text.split("\n\n")) <= 2 and len(text) < 480
 
 
 def test_boss_phase_turn_appears_in_history_in_bold():
