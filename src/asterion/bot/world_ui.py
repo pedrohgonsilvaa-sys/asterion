@@ -284,18 +284,34 @@ def flagelo_epithet(region_id: str) -> str | None:
     return epithet[:1].upper() + epithet[1:]
 
 
+# Variações dos avisos (v1.x): uma é sorteada a cada vez que a tela é montada.
+# ``{e}`` é o título do Flagelo, ex.: "O Flagelo das Cinzas".
+AWAKENING_NEAR_VARIANTS = (
+    "⚠️ O ar pesa. {e} está perto.",
+    "⚠️ A terra range. {e} se aproxima.",
+    "⚠️ Um frio antigo desce. {e} está perto.",
+)
+AWAKENING_AWAKE_VARIANTS = (
+    "‼️ {e} despertou. Não há mais tempo.",
+    "‼️ {e} despertou. Não há para onde fugir.",
+    "‼️ {e} abriu os olhos. O Despertar chegou.",
+)
+
+
 def awakening_alert(region_id: str, percent: int) -> str | None:
     """Alerta do Despertar (decisão do autor 2026-11-29 §1).
 
     100% desperta; 70–99% se aproxima; abaixo de 70%, nenhum alerta.
     """
+    import random
+
     epithet = flagelo_epithet(region_id)
     if epithet is None:
         return None
     if percent >= 100:
-        return f"‼️ {escape(epithet)} despertou. Não há mais tempo."
+        return random.choice(AWAKENING_AWAKE_VARIANTS).format(e=escape(epithet))
     if percent >= 70:
-        return f"⚠️ O ar pesa. {escape(epithet)} está perto."
+        return random.choice(AWAKENING_NEAR_VARIANTS).format(e=escape(epithet))
     return None
 
 

@@ -146,9 +146,9 @@ def test_flagelo_block_has_bold_name_then_bar_and_percent():
     ("points", "percent", "alert"),
     [
         (345, 69, None),
-        (350, 70, "⚠️ O ar pesa. O Flagelo das Cinzas está perto."),
-        (495, 99, "⚠️ O ar pesa. O Flagelo das Cinzas está perto."),
-        (500, 100, "‼️ O Flagelo das Cinzas despertou. Não há mais tempo."),
+        (350, 70, "near"),
+        (495, 99, "near"),
+        (500, 100, "awake"),
     ],
 )
 def test_flagelo_alert_by_percent(points, percent, alert):
@@ -159,7 +159,14 @@ def test_flagelo_alert_by_percent(points, percent, alert):
     status = RegionStatus(RegionBar("tdo", "🌑", "Ocaso", points, 500, percent, awake), awake)
     block = _screen(RefugeHud(flagelo=status)).text.split("\n\n")[-1].split("\n")
     # O alerta fica acima do título do Despertar (decisão do autor 2026-11-29).
-    assert block[:-2] == ([alert] if alert else [])
+    from asterion.bot.world_ui import AWAKENING_AWAKE_VARIANTS, AWAKENING_NEAR_VARIANTS
+
+    allowed = {
+        None: [],
+        "near": [v.format(e="O Flagelo das Cinzas") for v in AWAKENING_NEAR_VARIANTS],
+        "awake": [v.format(e="O Flagelo das Cinzas") for v in AWAKENING_AWAKE_VARIANTS],
+    }[alert]
+    assert (block[:-2] == []) if alert is None else (len(block[:-2]) == 1 and block[0] in allowed)
     assert block[-2] == "🔥 <b>Despertar de Varkhenn</b>"
     assert block[-1].endswith(f" <code>{percent}%</code>")
     if percent >= 100:
