@@ -45,7 +45,6 @@ from asterion.domain.consumables import (
     definition,
 )
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
-from asterion.domain.road import RARITY_EMOJIS, RARITY_LABELS
 
 
 class CombatCallback(CallbackData, prefix="fight"):
@@ -1712,14 +1711,14 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
             chosen = variants[state.id.int % len(variants)]
             narrative = f"{road_text.emoji} <i>{escape(chosen)}</i>"
         rival_icon = road_text.emoji
-        for extra in creature_trait_narrations(state.variant, state.rarity, state.id.int):
-            narrative += f"\n\n<i>{escape(extra)}</i>"
-        rarity_label = RARITY_LABELS.get(state.rarity or "")
-        if rarity_label:
-            narrative += (
-                f"\n\n{RARITY_EMOJIS[state.rarity]} <b>Criatura {rarity_label}</b>"
-                " · mais forte e mais valiosa"
-            )
+        extras = creature_trait_narrations(state.variant, state.rarity, state.id.int)
+        if extras:
+            # Um parágrafo só: a raridade aparece nas molduras, não em texto.
+            base = escape(chosen) if variants is not None else None
+            if base is not None:
+                narrative = f"{road_text.emoji} <i>{base} {escape(' '.join(extras))}</i>"
+            else:
+                narrative += f" <i>{escape(' '.join(extras))}</i>"
     else:
         narrative = duel.to_html(duel.choose_narrative(
                 duel.NARRATIVE_KEY.get(view.context, view.context), state.id
