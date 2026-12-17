@@ -37,7 +37,7 @@ def test_victory_narration_mentions_codex_only_when_updated():
     assert with_codex != plain and "Códice" not in with_codex  # sem termos do sistema
 
 
-def test_boss_phase_turn_appears_in_history_short_and_bold():
+def test_boss_phase_turn_appears_in_history_short_bold_italic():
     from asterion.bot.boss_phase_texts import SHORT_LOG_TEXTS
     from asterion.bot.combat_duel_hud import _phase_turn_lines
 
@@ -52,5 +52,5 @@ def test_boss_phase_turn_appears_in_history_short_and_bold():
         ],
     )
     lines = _phase_turn_lines(state, 2)
-    assert lines == [f"⚠️ <b>{SHORT_LOG_TEXTS[trigger_id]}</b>"]
+    assert lines == [f"⚠️ <b><i>{SHORT_LOG_TEXTS[trigger_id]}</i></b>"]
     assert _phase_turn_lines(state, 1) == []

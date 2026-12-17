@@ -786,6 +786,31 @@ def _class_resource_update_line(
     return ""
 
 
+def _enemy_acted_before(state: Combat, event: CombatEvent, side: str) -> bool:
+    """True se alguém do outro lado já agiu (golpe, habilidade) antes deste evento, na
+    mesma rodada. Espera do motor e eventos internos não contam."""
+    for other in state.events:
+        if (
+            other.round != event.round
+            or other.sequence >= event.sequence
+            or other.internal
+            or other.action in {"hold", "defend"}
+            or other.action.startswith("dot:")
+        ):
+            continue
+        key = next(
+            (
+                k
+                for k, fighter in state.fighters.items()
+                if fighter.id == (other.actor_entity_id or other.actor) or k == other.actor
+            ),
+            None,
+        )
+        if key is not None and _fighter_side(state, key) != side:
+            return True
+    return False
+
+
 def event_line(
     state: Combat,
     event: CombatEvent,
@@ -826,6 +851,12 @@ def event_line(
             )
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
+        # O inimigo já agiu nesta rodada (era mais rápido): a defesa não pegou esse golpe e
+        # vale só para a próxima ação dele, até o começo do próximo turno do jogador.
+        actor_side = _fighter_side(state, actor_key) if actor_key else event.actor
+        enemy_acted_first = _enemy_acted_before(state, event, actor_side)
+        if enemy_acted_first:
+            return f"🛡️ {actor_name} vai se defender até o próximo turno."
         return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor

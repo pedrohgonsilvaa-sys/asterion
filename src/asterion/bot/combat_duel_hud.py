@@ -164,7 +164,41 @@ def effect_tokens(state, fighter, class_tokens: list[str]) -> list[str]:
             tokens.append(
                 f"{emoji} {sum(d.stacks for d in dots)} ({max(d.remaining for d in dots)})"
             )
+    tokens.extend(_aura_tokens(state, fighter))
     tokens.extend(class_tokens)
+    return tokens
+
+
+def _aura_tokens(state, fighter) -> list[str]:
+    """Bônus que vêm de aliados vivos (Fragmentos e Condutores de Guarda), sem turnos.
+
+    Mostra no HUD o que antes era invisível: ``🧩 -10%`` (dano recebido) ou ``🛡️ +20%`` (DEF).
+    """
+    key = next((k for k, value in state.fighters.items() if value is fighter), None)
+    if key is None:
+        return []
+
+    def alive(source_keys) -> int:
+        return sum(
+            1
+            for source in source_keys
+            if source in state.fighters and state.fighters[source].hp > 0
+        )
+
+    tokens: list[str] = []
+    for aura in getattr(state, "damage_auras", ()):
+        if key in aura.target_fighter_keys and aura.reduction_per_source > 0:
+            count = alive(aura.source_fighter_keys)
+            if count:
+                times = 1 if aura.reduction_mode == "any_source" else count
+                value = aura.reduction_per_source * times
+                tokens.append(f"🧩 -{percent(value * 100)}%")
+    for aura in getattr(state, "stat_auras", ()):
+        if key in aura.target_fighter_keys:
+            count = alive(aura.source_fighter_keys)
+            if count:
+                emoji = STAT_EMOJI.get(aura.stat, "✨")
+                tokens.append(f"{emoji} +{percent(aura.multiplier_per_source * count * 100)}%")
     return tokens
 
 
@@ -428,7 +462,8 @@ def history_lines(state, viewer_key: str) -> list[str]:
 
 def _phase_turn_lines(state, round_number: int) -> list[str]:
     """v1.27: a virada de fase do chefe aparece no Histórico em uma linha curta, com o
-    emoji do chefe e em negrito. A descrição longa fica só na narração do topo."""
+    emoji do chefe, em negrito e itálico (é narração, mas com destaque). A descrição longa
+    fica só na narração do topo."""
     from asterion.bot.boss_phase_texts import SHORT_LOG_TEXTS
 
     lines: list[str] = []
@@ -438,7 +473,7 @@ def _phase_turn_lines(state, round_number: int) -> list[str]:
         text = SHORT_LOG_TEXTS.get(mechanic.action.removeprefix("phase:"))
         if text is None:
             continue
-        lines.append(f"{_boss_icon(state)} <b>{text}</b>")
+        lines.append(f"{_boss_icon(state)} <b><i>{text}</i></b>")
     return lines
 
 
