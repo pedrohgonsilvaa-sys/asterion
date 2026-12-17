@@ -191,7 +191,11 @@ class RecruitmentService:
         bundle = RECRUIT_MILESTONE_ITEMS.get(milestone)
         if bundle is not None:
             await grant_bundle(
-                session, character, bundle, f"benefit:recruit:{recruit}:{milestone}:{side}"
+                session,
+                character,
+                bundle,
+                f"benefit:recruit:{recruit}:{milestone}:{side}",
+                region="Terras do Ocaso",
             )
 
     def _pay(self, session, recruit: int, milestone: int, side: str, character, now) -> int:
