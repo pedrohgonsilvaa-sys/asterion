@@ -18,7 +18,6 @@ from asterion.domain.class_resources import (
     TRAMA_BONUS_BASE,
     TRAMA_DURATION,
     signed_percent,
-    turns_label,
 )
 from asterion.domain.class_trials import TRIAL_LEVEL
 from asterion.domain.paths import PATH_DEFINITIONS
@@ -97,12 +96,17 @@ def _race_section(race: str | None) -> str | None:
     return blocks(heading, _format_markup(passive["description"]))
 
 
-def _resource_text(character_class: str, info) -> str:
+def resource_passive_paragraphs(character_class: str, info) -> list[str]:
+    """Parágrafos da passiva de classe, em Markdown simples (``**negrito**``)."""
     if character_class == "tecelao":
         # Números reais do sistema (bônus e duração da Trama), não valores fixos no texto.
-        text = TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)
-        return f"<i>{_format_markup(text)}</i>"
-    return "\n\n".join(f"<i>{escape(text)}</i>" for text in info.descriptions)
+        return [TRAMA_TEXT.format(bonus=signed_percent(TRAMA_BONUS_BASE), turns=TRAMA_DURATION)]
+    return list(info.descriptions)
+
+
+def _resource_text(character_class: str, info) -> str:
+    paragraphs = resource_passive_paragraphs(character_class, info)
+    return "\n\n".join(f"<i>{_format_markup(text)}</i>" for text in paragraphs)
 
 
 def _resource_section(character_class: str, selected_path: str | None) -> str | None:
@@ -110,14 +114,9 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     if info is None:
         return None
     heading = _titled(info.emoji, info.name, "Classe")
-    # Campos numéricos mantidos (Bônus, Duração, ...) até o Pedro decidir se saem do molde.
-    fields = [
-        field("⚔️", "Bônus", info.bonus_for(selected_path)),
-        field("⏳", "Duração", turns_label(info.duration)),
-        field("✨", "Gera", info.generates),
-        field("💥", "Consome", info.consumes),
-        *(field(emoji, label, value) for emoji, label, value in info.extras),
-    ]
+    # Bônus, Duração, Gera e Consome saíram desta tela (pedido do Pedro): quem precisa deles
+    # os lê na criação de personagem. Só os campos extras da classe continuam aqui.
+    fields = [field(emoji, label, value) for emoji, label, value in info.extras]
     return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
 
 
