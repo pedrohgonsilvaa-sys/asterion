@@ -213,12 +213,6 @@ COSMETICS = (
         None,
     ),
     CosmeticDefinition(
-        "cosmetic.appearance.varzeas.capa_porto_salmoura",
-        "appearance",
-        "Capa do Porto da Salmoura",
-        None,
-    ),
-    CosmeticDefinition(
         "cosmetic.title.confins.testemunha_rota",
         "title",
         "Testemunha de Rota",
@@ -322,7 +316,6 @@ _RARITY_AND_EMOJI = {
     "Moldura Ferruginosa": ("Raro", "🔩"),
     "Moldura de Vidro Escurecido": ("Épico", "🪟"),
     "Sobrevivente das Várzeas": ("Épico", "🌊"),
-    "Capa do Porto da Salmoura": ("Lendário", "⚓"),
     "Testemunha de Rota": ("Raro", "🛤️"),
     "Leitor de Incoerências": ("Épico", "🔍"),
     "Arquivo Duplo": ("Épico", "🗃️"),
@@ -485,9 +478,6 @@ _APPROVED_DESCRIPTIONS = {
         "Uma aparência marcada pelo sal, pela lama e pelo caminho de quem "
         "atravessou as Várzeas Carmesins."
     ),
-    "Capa do Porto da Salmoura": (
-        "Uma aparência de capa pesada, de quem conhece os cais e as marés do Porto da Salmoura."
-    ),
     "Testemunha de Rota": (
         "Um nome de quem acompanhou uma rota até o fim e pode contar o que ela revelou."
     ),
@@ -634,12 +624,6 @@ _APPEARANCE_LORE = {
         "antes do amanhecer. Quem sobreviveu passou dias agarrado aos telhados, com a "
         "roupa encharcada de sal e lama rubra. Ninguém lavou essas roupas depois: elas são "
         "o registro do que a várzea levou."
-    ),
-    "Capa do Porto da Salmoura": (
-        "No Porto da Salmoura, a capa encerada é dada a quem ajuda a puxar um barco da "
-        "tempestade. Não se compra nem se pede; só se recebe das mãos de um pescador, sem "
-        "cerimônia. Quem a carrega fora do porto leva junto uma dívida antiga de gratidão, "
-        "e qualquer cais da costa a reconhece."
     ),
     "Viajante do Véu": (
         "Os primeiros a entrar nos Confins do Véu voltaram mudos, e as roupas deles nunca "
