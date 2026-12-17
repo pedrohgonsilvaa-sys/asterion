@@ -153,8 +153,8 @@ ROOM_TEXT = (
     "Passe o código para quem vai lutar. Cada um escolhe o lado; quando os dois times "
     "estiverem cheios, o líder inicia o combate."
 )
-JOIN_ROOM_PROMPT = "✏️ Envie no chat o código da Arena de Duelo."
-DUEL_PROMPT = "✏️ Envie no chat o nome do personagem que deseja desafiar."
+JOIN_ROOM_PROMPT = "<i>Envie no chat o código da Arena de Duelo.</i>"
+DUEL_PROMPT = "<i>Envie no chat o nome do personagem que deseja desafiar.</i>"
 VICTORY_TEXT = (
     "Uma vitória que reforça sua posição entre os competidores da Arena da Vigília."
 )

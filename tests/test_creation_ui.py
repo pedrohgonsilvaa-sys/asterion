@@ -118,7 +118,7 @@ def test_confirmation_uses_selected_race_passive_and_class(race, cls):
         )
     )
     assert (
-        "⚠️ Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem."
+        "Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem.</i>"
         in screen.text
     )
     assert CLASS_CONTENT[cls]["name"] in screen.text

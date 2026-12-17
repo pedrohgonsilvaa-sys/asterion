@@ -310,8 +310,6 @@ class CreationService:
                     rejected_name=None,
                     step="confirm"
                     if state.editing and state.gender and state.race and state.character_class
-                    else "race"
-                    if state.gender
                     else "gender",
                     editing=False,
                 )

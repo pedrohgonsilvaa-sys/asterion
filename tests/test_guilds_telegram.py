@@ -367,8 +367,8 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     screen = await client.click(alpha, _button(screen, "👑 Iniciar Fundação"))
     assert "👑 <b>Definir Nome</b>" in screen.text
     assert screen.text.endswith(
-        "✏️ Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem espaços, "
-        "números ou acentos."
+        "<i>Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem espaços, "
+        "números ou acentos.</i>"
     )
     screen = await client.say(alpha, "Au")
     # Fase C3 §A: o erro do texto digitado fica no lugar do pedido ✏️.

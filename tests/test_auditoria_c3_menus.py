@@ -348,7 +348,8 @@ def test_rename_prompt_has_no_reservation_warning():
         "✏️ <b>Renomear</b>\n\n<i>Um nome novo não apaga o que foi feito com o antigo, mas é "
         "ele que os outros vão ler daqui em diante.</i>\n\n"
         "🏷️ <b>Nome Atual</b> · <code>Cael</code>\n🪙 <b>Custo</b> · <code>250 Coroas</code>\n"
-        "⏳ <b>Recarga</b> · <code>30 Dias</code>\n\n✏️ Envie no chat o novo nome do personagem."
+        "⏳ <b>Recarga</b> · <code>30 Dias</code>\n\n"
+        "<i>Envie no chat o novo nome do personagem.</i>"
     )
     assert "reservado" not in screen.text
 

@@ -25,7 +25,7 @@ _IMAGE = "links"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
 SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
-SEARCH_PROMPT = "✏️ Envie no chat o nome do jogador."
+SEARCH_PROMPT = "<i>Envie no chat o nome do jogador.</i>"
 SEARCH_TEXT = (
     "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
     "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "

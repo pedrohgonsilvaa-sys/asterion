@@ -248,7 +248,7 @@ def test_history_screen_and_input_state():
     assert writing.text == (
         "<b>✍️ Escrever História</b>\n\n<i>Toda história começa por um nome. Escolha o título "
         "que vai abrir o relato do seu personagem.</i>\n\n"
-        "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
+        "<i>Envie no chat o título da sua história. Use de 5 a 16 caracteres.</i>"
     )
     assert _labels(writing) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     story_step = render_history(
@@ -257,7 +257,7 @@ def test_history_screen_and_input_state():
     assert story_step.text == (
         "<b>✍️ Escrever História</b>\n\n<i>Agora conte o resto: de onde você veio, o que as "
         "cinzas levaram e o que ainda mantém você de pé.</i>\n\n"
-        "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
+        "<i>Envie no chat a sua história. Use até 1.200 caracteres.</i>"
     )
     saved = render_history(
         ProfileView("Olev", 1, "sentinela", None, "Veio do <sul>.", 1, history_title="Cinzas")

@@ -152,8 +152,7 @@ def render(state: Creation) -> Screen:
             f"👤 **Nome** · `{state.name or ''}`\n"
             f"🎭 **Gênero** · `{(state.gender or '').capitalize()}`\n"
             f"{race['emoji']} **Raça** · `{race['name']}`\n"
-            f"⚜️ **Classe** · `{klass['name']}`\n\n"
-            f"{SCREENS['confirm_warning']}"
+            f"⚜️ **Classe** · `{klass['name']}`"
         )
         rows = [
             [button("✅ Confirmar", "confirm")],

@@ -86,11 +86,11 @@ def test_recipe_detail_comes_before_the_price():
     index = RECIPE_DEFINITIONS.index(WEAPON)
     detail = render_recipe_offer(index)
     assert f"svc:rp:{index}" in _callbacks(detail)
-    assert "✏️ Envie" not in detail.text
+    assert "Envie no chat" not in detail.text
     asking = render_recipe_offer(index, asking=True)
-    assert asking.text.endswith("✏️ Envie no chat o preço em Coroas.")
+    assert asking.text.endswith("<i>Envie no chat o preço em Coroas.</i>")
     failed = render_recipe_offer(index, asking=True, error="O preço precisa ser de pelo menos 1.")
-    assert "⚠️" in failed.text and "✏️ Envie" not in failed.text
+    assert "⚠️" in failed.text and "Envie no chat" not in failed.text
 
 
 def test_public_list_and_offer_never_offer_a_suspended_service():

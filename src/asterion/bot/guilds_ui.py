@@ -363,7 +363,7 @@ def render_invite_prompt(guild: GuildView, *, error: str | None = None) -> Scree
     return _screen(
         blocks(
             "📨 <b>Convidar</b>",
-            _ask("✏️ Envie no chat o nome do personagem que deseja convidar.", error),
+            _ask("<i>Envie no chat o nome do personagem que deseja convidar.</i>", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -527,7 +527,7 @@ def render_deposit_prompt(guild: GuildView, *, error: str | None = None) -> Scre
         blocks(
             "🪙 <b>Depositar</b>",
             _field("🪙", "Saldo", f"{_crowns(guild.viewer_crowns)} Coroas"),
-            _ask("✏️ Envie no chat a quantia de Coroas.", error),
+            _ask("<i>Envie no chat a quantia de Coroas.</i>", error),
         ),
         [_back(f"guild:dep:{pack(guild.guild_id)}")],
     )
@@ -640,7 +640,7 @@ def render_finance_prompt(
         blocks(
             f"{OBRA_EMOJI[kind]} <b>{escape(OBRA_LABELS[kind])}</b>",
             _field("🪙", label, f"{_crowns(balance)} Coroas"),
-            _ask("✏️ Envie no chat a quantia de Coroas.", error),
+            _ask("<i>Envie no chat a quantia de Coroas.</i>", error),
         ),
         [_back(f"guild:obra:{pack(guild.guild_id)}:{kind.value}", "↩️ Obras")],
     )
@@ -666,7 +666,7 @@ def render_rename_name(guild: GuildView, *, error: str | None = None) -> Screen:
                 "Escolha um novo nome para sua Guilda. O nome será usado para identificar "
                 "sua Guilda em Asterion."
             ),
-            _ask("✏️ Envie no chat o novo nome da Guilda.", error),
+            _ask("<i>Envie no chat o novo nome da Guilda.</i>", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -678,7 +678,7 @@ def render_rename_tag(guild: GuildView, new_name: str, *, error: str | None = No
             "🏷️ <b>Renomear Guilda</b>",
             "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG Atual", guild.tag))),
             narrative("Escolha uma nova TAG para identificar sua Guilda de forma abreviada."),
-            _ask("✏️ Envie no chat a nova TAG da Guilda.", error),
+            _ask("<i>Envie no chat a nova TAG da Guilda.</i>", error),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -945,8 +945,8 @@ def render_found_name(*, error: str | None = None) -> Screen:
                 "aventureiros e usado para identificar sua Guilda em Asterion."
             ),
             _ask(
-                "✏️ Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem "
-                "espaços, números ou acentos.",
+                "<i>Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem "
+                "espaços, números ou acentos.</i>",
                 error,
             ),
         ),
@@ -963,7 +963,10 @@ def render_found_tag(name: str = "", *, error: str | None = None) -> Screen:
                 "exibido para outros aventureiros e usado para identificar sua Guilda em "
                 "Asterion."
             ),
-            _ask("✏️ Envie no chat o acrônimo da Guilda. Use exatamente 3 letras, de A a Z.", error),
+            _ask(
+                "<i>Envie no chat o acrônimo da Guilda. Use exatamente 3 letras, de A a Z.</i>",
+                error,
+            ),
         ),
         [_back("guild:foundname")],
     )

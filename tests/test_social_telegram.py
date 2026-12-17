@@ -239,7 +239,7 @@ async def test_code_reply_redeems(database):
     again = await client.say(ANA, "teste-1")
     # Fase C3, seção A: o aviso fica na tela, no lugar do pedido.
     assert "⚠️ Você já resgatou este Código." in again.text
-    assert "✏️ Envie no chat" not in again.text
+    assert "<i>Envie no chat o código de quem" not in again.text
 
 
 @pytest.mark.asyncio

@@ -277,7 +277,7 @@ SEARCH_TEXT = (
     "Cada aventureiro que monta uma loja recebe um código próprio, que nunca muda. Com ele "
     "você encontra a Loja de quem quiser, seja divulgada em grupo ou passada de mão em mão."
 )
-SEARCH_PROMPT = "✏️ Envie no chat o código da Loja."
+SEARCH_PROMPT = "<i>Envie no chat o código da Loja.</i>"
 PUBLIC_SHOP_TEXT = (
     "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar "
     "adiante."
@@ -357,7 +357,7 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
     )
 
 
-BUY_QUANTITY_PROMPT = "✏️ Envie no chat a quantidade desejada. Há {available} à venda."
+BUY_QUANTITY_PROMPT = "<i>Envie no chat a quantidade desejada. Há {available} à venda.</i>"
 
 
 def render_buy_quantity(row: ListingView, error: str | None = None) -> Screen:
@@ -472,13 +472,14 @@ EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a comprar pelo preço antigo precisa abrir "
     "o item de novo."
 )
-EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço por unidade, em Coroas."
+EDIT_PRICE_PROMPT = "<i>Envie no chat o novo preço por unidade, em Coroas.</i>"
 EDIT_SHOP_TEXT = (
     "O nome e a descrição aparecem para quem visita a sua loja. O código da Loja nunca muda."
 )
-NAME_PROMPT = f"✏️ Envie no chat o nome da Loja. Use até {SHOP_NAME_MAX} caracteres."
+NAME_PROMPT = f"<i>Envie no chat o nome da Loja. Use até {SHOP_NAME_MAX} caracteres.</i>"
 DESCRIPTION_PROMPT = (
-    f"✏️ Envie no chat a descrição da Loja. Use até {SHOP_DESCRIPTION_MAX} caracteres, sem links."
+    f"<i>Envie no chat a descrição da Loja. Use até {SHOP_DESCRIPTION_MAX} caracteres, "
+    "sem links.</i>"
 )
 
 
@@ -731,8 +732,8 @@ NEW_LISTING_TEXT = (
     "Defina quanto do item vai para a loja e quanto cobra por cada unidade. A quantidade "
     "escolhida fica reservada na Loja quando você confirmar."
 )
-LISTING_QUANTITY_PROMPT = "✏️ Envie no chat a quantidade desejada."
-LISTING_PRICE_PROMPT = "✏️ Envie no chat o preço por unidade, em Coroas."
+LISTING_QUANTITY_PROMPT = "<i>Envie no chat a quantidade desejada.</i>"
+LISTING_PRICE_PROMPT = "<i>Envie no chat o preço por unidade, em Coroas.</i>"
 CONFIRM_LISTING_TEXT = (
     "Confira os termos antes de pôr o item à venda. Ao confirmar, a quantidade fica reservada "
     "na sua Loja até ser vendida ou removida."
@@ -846,7 +847,7 @@ TRADE_START_TEXT = (
     "dono até os dois confirmarem a mesma proposta. Coroas não entram na Negociação, só itens "
     "negociáveis. O convite fica aberto por 5 minutos e depois é encerrado sozinho."
 )
-TRADE_START_PROMPT = "✏️ Envie no chat o nome do jogador."
+TRADE_START_PROMPT = "<i>Envie no chat o nome do jogador.</i>"
 TRADE_TEXT = (
     "Cada lado põe os seus itens na mesa. A troca só acontece quando os dois confirmarem a "
     "mesma proposta."
@@ -978,7 +979,7 @@ def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> S
             narrative(TRADE_PICK_TEXT),
             "\n".join(_entry_lines(entry)),
             _warning(error)
-            or f"✏️ Envie no chat a quantidade desejada. Você tem {entry.quantity}.",
+            or f"<i>Envie no chat a quantidade desejada. Você tem {entry.quantity}.</i>",
         ),
         IMAGE_KEY,
         _keyboard(*back_home("trd:add")),
@@ -987,7 +988,7 @@ def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> S
 
 
 def trade_edit_prompt(total: int) -> str:
-    return f"✏️ Envie no chat a nova quantidade. Você tem {total}."
+    return f"<i>Envie no chat a nova quantidade. Você tem {total}.</i>"
 
 
 def render_trade_closed(text: str) -> Screen:

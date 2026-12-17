@@ -165,12 +165,12 @@ HISTORY_TITLE_TEXT = (
     "Toda história começa por um nome. Escolha o título que vai abrir o relato do seu "
     "personagem."
 )
-HISTORY_TITLE_INPUT = "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
+HISTORY_TITLE_INPUT = "Envie no chat o título da sua história. Use de 5 a 16 caracteres."
 HISTORY_STORY_TEXT = (
     "Agora conte o resto: de onde você veio, o que as cinzas levaram e o que ainda mantém "
     "você de pé."
 )
-HISTORY_STORY_INPUT = "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
+HISTORY_STORY_INPUT = "Envie no chat a sua história. Use até 1.200 caracteres."
 HISTORY_SHARED = "📣 História divulgada no Chat Global."
 HISTORY_SHARE_DAILY = "⚠️ Você já divulgou sua história hoje. Tente de novo amanhã."
 HISTORY_COPY_TEXT = "Copie o texto abaixo e publique no Chat Global da Comunidade:"
@@ -191,7 +191,7 @@ def render_history(
         ]
         if notice:
             parts.append(escape(notice))
-        parts.append(escape(HISTORY_TITLE_INPUT if title_step else HISTORY_STORY_INPUT))
+        parts.append(f"<i>{escape(HISTORY_TITLE_INPUT if title_step else HISTORY_STORY_INPUT)}</i>")
         rows = back_home("character:profile")
         return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
     parts = [f"<b>{escape(HISTORY_TITLE)}</b>", f"<i>{escape(HISTORY_TEXT)}</i>"]

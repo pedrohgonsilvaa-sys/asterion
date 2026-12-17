@@ -302,7 +302,7 @@ def render_recruit_prompt(error: str | None = None) -> Screen:
         _html(
             "🎟️ <b>Código de Convite</b>",
             f"<i>{escape(RECRUIT_TEXT)}</i>",
-            _warning(error) or "✏️ Envie no chat o código de quem convidou você.",
+            _warning(error) or "<i>Envie no chat o código de quem convidou você.</i>",
         ),
         "menu.chamado",
         _keyboard(back_home("bn:call")),

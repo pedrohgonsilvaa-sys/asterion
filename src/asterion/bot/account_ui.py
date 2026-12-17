@@ -222,7 +222,7 @@ def render_rename_prompt(error: str | None = None, *, name: str | None = None) -
             "✏️ <b>Renomear</b>",
             f"<i>{escape(RENAME_TEXT)}</i>",
             _rename_lines(name),
-            f"⚠️ {escape(error)}" if error else "✏️ Envie no chat o novo nome do personagem.",
+            f"⚠️ {escape(error)}" if error else "<i>Envie no chat o novo nome do personagem.</i>",
         ),
         "menu.configuracoes",
         _keyboard(back_home("account:root")),

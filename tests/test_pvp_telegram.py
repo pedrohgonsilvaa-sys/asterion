@@ -316,7 +316,7 @@ def test_room_screens_follow_the_md():
         ["🏠 Menu Principal"],
     ]
     join = render_join_room()
-    assert join.text.endswith("\n\n✏️ Envie no chat o código da Arena de Duelo.")
+    assert join.text.endswith("\n\n<i>Envie no chat o código da Arena de Duelo.</i>")
     wrong = render_join_room("Arena de Duelo não encontrada.")
     assert wrong.text.endswith("\n\n⚠️ Arena de Duelo não encontrada.")
     assert "✏️" not in wrong.text
@@ -401,7 +401,7 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     assert hub.text.startswith("🏟️ <b>Arena</b>")
     await client.click(A, "pvp:duel")
     assert client.screen_of(A).text.endswith(
-        "✏️ Envie no chat o nome do personagem que deseja desafiar."
+        "<i>Envie no chat o nome do personagem que deseja desafiar.</i>"
     )
     preview = await client.say(A, "Beta")
     assert "Nv. 30 · Sentinela" in preview.text
@@ -468,7 +468,7 @@ async def test_room_1x1_through_buttons_edits_the_same_message(database):
     assert f"<code>{code}</code>" in again.text
 
     prompt = await client.click(B, "pvp:rm:join")
-    assert prompt.text.endswith("✏️ Envie no chat o código da Arena de Duelo.")
+    assert prompt.text.endswith("<i>Envie no chat o código da Arena de Duelo.</i>")
     wrong = await client.say(B, "ZZZZZZ")
     assert wrong.text.endswith(
         "⚠️ Arena de Duelo não encontrada. Confira o código e tente de novo."

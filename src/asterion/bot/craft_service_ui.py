@@ -132,8 +132,8 @@ EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a contratar pelo preço antigo precisa abrir "
     "o Serviço de novo."
 )
-PRICE_PROMPT = "✏️ Envie no chat o preço em Coroas."
-EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço em Coroas."
+PRICE_PROMPT = "<i>Envie no chat o preço em Coroas.</i>"
+EDIT_PRICE_PROMPT = "<i>Envie no chat o novo preço em Coroas.</i>"
 PUBLIC_SERVICES_TEXT = (
     "Você traz os materiais; o artesão executa a Receita para você e cobra pelo trabalho."
 )
