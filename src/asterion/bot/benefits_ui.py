@@ -163,7 +163,7 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
         mark = "✅" if done else "❌"
         lines = [f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]
         if done:
-            lines.append(f"<i>Resgatado em {view.claimed_dates[index - 1]:%d/%m}</i>")
+            lines.append(f"📆 <code>Resgatado em {view.claimed_dates[index - 1]:%d/%m}</code>")
         days.append("\n".join(lines))
     rows = []
     if not view.claimed_today:
