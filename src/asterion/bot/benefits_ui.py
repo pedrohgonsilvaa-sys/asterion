@@ -159,9 +159,12 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     """Dádiva Diária (Fase C3 §26): um dia por bloco; ✅ resgatado, ❌ ainda não."""
     days = []
     for index, bundle in enumerate(DAILY_GIFT, start=1):
-        done = index < view.next_day or (view.claimed_today and index == view.next_day)
+        done = index <= len(view.claimed_dates)
         mark = "✅" if done else "❌"
-        days.append("\n".join([f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]))
+        lines = [f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]
+        if done:
+            lines.append(f"📆 <code>Resgatado em {view.claimed_dates[index - 1]:%d/%m}</code>")
+        days.append("\n".join(lines))
     rows = []
     if not view.claimed_today:
         rows.append([_button("🎁 Resgatar", "bn:gift:claim")])
