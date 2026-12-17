@@ -473,5 +473,5 @@ def test_benefits_shows_the_shop_only_when_open():
     def labels(screen):
         return {b.text for row in screen.keyboard.inline_keyboard for b in row}
 
-    assert "🔱 Patrono" not in labels(render_benefits())
-    assert "🔱 Patrono" in labels(render_benefits(shop_open=True))
+    assert "🔱 Patrono de Asterion" not in labels(render_benefits())
+    assert "🔱 Patrono de Asterion" in labels(render_benefits(shop_open=True))
