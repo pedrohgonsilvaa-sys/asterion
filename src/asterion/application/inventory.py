@@ -16,7 +16,7 @@ from asterion.application.inventory_capacity import (
     inventory_slot_counts,
     pending_capacity,
 )
-from asterion.application.item_order import name_then_rarity_key, pending_rarity_rank, rarity_rank
+from asterion.application.item_order import name_then_rarity_key, rarity_rank
 from asterion.application.vigor import reconcile_character_vigor, utcnow
 from asterion.domain.consumables import ConsumableFamily, vigor_potion_usable
 from asterion.domain.consumables import definition as consumable_definition
@@ -207,7 +207,7 @@ def consumable_inventory_entry(
     )
 
 
-def _entry_order(entry: "InventoryEntry") -> tuple[str, int]:
+def _entry_order(entry: InventoryEntry) -> tuple[str, int]:
     return name_then_rarity_key(entry.title, entry.rarity)
 
 
