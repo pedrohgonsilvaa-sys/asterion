@@ -89,6 +89,7 @@ def render(state: Creation) -> Screen:
         )
 
     rows = []
+    class_passive = ""
     step = state.step
     if step == PROLOGUE:
         from asterion.bot.prologue_ui import render_scene
@@ -112,7 +113,8 @@ def render(state: Creation) -> Screen:
             [button("↩️ Retornar", "backname")],
         ]
     elif step == "race":
-        rows = _pairs([button(_label("race", race), f"r{i}") for i, race in enumerate(RACES)])
+        # Uma raça por linha: são cinco, número ímpar, e em pares sobraria um botão solto.
+        rows = [[button(_label("race", race), f"r{i}")] for i, race in enumerate(RACES)]
         rows.append([button("↩️ Retornar", "backgender")])
     elif step == "class":
         rows = _pairs([button(_label("class", cls), f"c{i}") for i, cls in enumerate(CLASSES)])
@@ -123,6 +125,13 @@ def render(state: Creation) -> Screen:
         key = step.split(":", 1)[1]
         data = _entity(kind, key)
         text = data["detail"]
+        if not race_page:
+            # Passiva da Classe explicada para quem está criando o personagem.
+            from asterion.bot.passives_ui import class_passive_block
+
+            passive = class_passive_block(key)
+            if passive:
+                class_passive = passive
         rows = [
             [button(f"{data['emoji']} Escolher {data['name']}", "choose")],
             [button("↩️ Retornar", "races" if race_page else "classes")],
@@ -148,7 +157,7 @@ def render(state: Creation) -> Screen:
     elif state.gender and state.race and step.startswith("class:"):
         image_key = f"char.{state.race}.{state.gender}.{step.split(':')[1]}"
     return Screen(
-        _format_markup(text),
+        _format_markup(text) + (f"\n\n{class_passive}" if class_passive else ""),
         image_key,
         InlineKeyboardMarkup(inline_keyboard=rows) if rows else None,
         "HTML",

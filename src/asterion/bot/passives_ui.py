@@ -110,15 +110,28 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     if info is None:
         return None
     heading = _titled(info.emoji, info.name, "Classe")
-    # Campos numéricos mantidos (Bônus, Duração, ...) até o Pedro decidir se saem do molde.
+    # Bônus, Duração, Gera e Consome saíram daqui (ordem do Pedro): ficam na criação de
+    # personagem, em ``class_passive_block``.
+    return blocks(heading, _resource_text(character_class, info))
+
+
+def class_passive_block(character_class: str) -> str | None:
+    """Passiva da Classe para a criação de personagem: título, texto e os campos numéricos."""
+    info = CLASS_RESOURCES.get(character_class)
+    if info is None:
+        return None
     fields = [
-        field("⚔️", "Bônus", info.bonus_for(selected_path)),
+        field("⚔️", "Bônus", info.bonus_for(None)),
         field("⏳", "Duração", turns_label(info.duration)),
         field("✨", "Gera", info.generates),
         field("💥", "Consome", info.consumes),
         *(field(emoji, label, value) for emoji, label, value in info.extras),
     ]
-    return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
+    return blocks(
+        _titled(info.emoji, info.name, "Passiva"),
+        _resource_text(character_class, info),
+        "\n".join(fields),
+    )
 
 
 def _path_section(character_class: str, selected_path: str | None) -> str:

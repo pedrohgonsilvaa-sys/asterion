@@ -239,7 +239,7 @@ def _doctrine_page(
     elif page == 2:
         body = [f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}"]
     else:
-        body = [f"🌳 {bold('Talentos:')}\n\n{_talent_lines(doctrine)}"]
+        body = [f"🌳 {bold('Talentos Adquiridos:')}\n\n{_talent_lines(doctrine)}"]
     return ["\n\n".join(header), *body]
 
 
