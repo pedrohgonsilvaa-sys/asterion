@@ -524,7 +524,7 @@ def test_pending_paginates_and_keeps_capacity():
     view = _pending_view(entries)
     first = render_inventory(view)
     assert "<code>20/20</code>" in first.text
-    assert "📄 <b>Página</b> · <code>1/3</code>" in first.text
+    assert "📄 <b>Página</b> · <code>1/4</code>" in first.text
     assert "pending:root:1" in _callbacks(first)
     assert _rows(first)[-2:] == [["▶️ Próxima"], ["↩️ Retornar"]]
 
