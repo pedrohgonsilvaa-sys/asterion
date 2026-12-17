@@ -1664,16 +1664,16 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
         bot, callback_update("inventory:category:materials", actor=actor)
     )
     first = bot.session.make_request.call_args.args[1]
-    # v1.30: 7 por página, 16 pilhas → 3 páginas.
-    assert first.text.count("Couro Escoriado") == 7
+    # v1.31: 8 por página, 16 pilhas → 2 páginas.
+    assert first.text.count("Couro Escoriado") == 8
     labels = [b.text for row in first.reply_markup.inline_keyboard for b in row]
     assert "▶️ Próxima" in labels and "◀️ Anterior" not in labels
 
     await dispatcher.feed_raw_update(
-        bot, callback_update("inventory:category:materials:2", update_id=3, actor=actor)
+        bot, callback_update("inventory:category:materials:1", update_id=3, actor=actor)
     )
     last = bot.session.make_request.call_args.args[1]
-    assert last.text.count("Couro Escoriado") == 2
+    assert last.text.count("Couro Escoriado") == 8
     detail = next(
         b.callback_data
         for row in last.reply_markup.inline_keyboard
@@ -1694,7 +1694,7 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     )
     back = bot.session.make_request.call_args.args[1]
     assert "🔎 <b>Filtro</b> · <code>Materiais</code>" in back.text
-    assert back.text.count("Couro Escoriado") == 2
+    assert back.text.count("Couro Escoriado") == 8
 
 
 @pytest.mark.asyncio

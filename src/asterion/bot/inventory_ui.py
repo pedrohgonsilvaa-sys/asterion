@@ -40,8 +40,8 @@ from asterion.domain.recipe_items import is_recipe_item_title
 
 # Entregas, Armazém, Forja e Ofícios: até 6 itens por página.
 PAGE_SIZE = 6
-# v2.0: a lista do Inventário mostra até 7 itens por página (v1.30).
-INVENTORY_PAGE_SIZE = 7
+# v2.0: a lista do Inventário mostra até 8 itens por página (v1.31).
+INVENTORY_PAGE_SIZE = 8
 
 RARITY_ICON = {
     "Comum": "⚪",
@@ -171,10 +171,9 @@ def page_buttons(page: int, pages: int, prefix: str) -> list[list[InlineKeyboard
 # UI aprovada (Inventário, Entregas Pendentes e Armazém).
 INVENTORY_TITLE = "💼 Inventário"
 INVENTORY_TEXT = (
-    "Tudo o que você leva pela estrada ocupa um espaço: o aço que pode salvá-lo, os frascos "
-    "que podem mantê-lo de pé, as lascas de coisas mortas que talvez ainda tenham alguma "
-    "utilidade. A bolsa tem um fundo, e cada espaço ocupado é uma escolha — entre o que você "
-    "precisa agora e aquilo que pode fazer falta quando a estrada cobrar seu preço."
+    "Tudo o que você leva pela estrada ocupa um espaço. A bolsa tem um fundo, e cada "
+    "espaço ocupado é uma escolha: o que você precisa agora ou o que pode fazer falta "
+    "quando a estrada cobrar seu preço."
 )
 # Filtro vazio: um aviso só, sem negrito (molde C1 §3).
 EMPTY_FILTER_WARNINGS = {

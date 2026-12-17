@@ -431,10 +431,10 @@ def test_unknown_legacy_consumable_does_not_break_inventory_renderer():
     assert "🧪 <b>legacy.unknown</b> · <code>×2</code>" in screen.text
 
 
-def test_inventory_paginates_seven_items_per_page_with_nav_above_return():
+def test_inventory_paginates_eight_items_per_page_with_nav_above_return():
     view = _category_view("all", _materials(24))
     first = render_inventory(view)
-    assert "📄 <b>Página</b> · <code>1/4</code>" in first.text
+    assert "📄 <b>Página</b> · <code>1/3</code>" in first.text
     assert _rows(first)[-3:] == [["▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     middle = render_inventory(view, 1)
     assert _rows(middle)[-3:] == [
@@ -444,11 +444,11 @@ def test_inventory_paginates_seven_items_per_page_with_nav_above_return():
     ]
     assert "inventory:category:all:0" in _callbacks(middle)
     assert "inventory:category:all:2" in _callbacks(middle)
-    last = render_inventory(view, 3)
+    last = render_inventory(view, 2)
     assert _rows(last)[-3:] == [["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
-    assert len(_rows(last)) == 3 + 4 + 3  # 3 itens, 4 filas de filtros, navegação, retorno e menu
+    assert len(_rows(last)) == 8 + 4 + 3  # 8 itens, 4 filas de filtros, navegação, retorno e menu
     assert render_inventory(view, 99).text == last.text
-    assert all(len(render_inventory(view, page).text) <= 4096 for page in range(4))
+    assert all(len(render_inventory(view, page).text) <= 4096 for page in range(3))
 
 
 def test_inventory_numeric_buttons_open_each_item_detail():
@@ -524,7 +524,7 @@ def test_pending_paginates_and_keeps_capacity():
     view = _pending_view(entries)
     first = render_inventory(view)
     assert "<code>20/20</code>" in first.text
-    assert "📄 <b>Página</b> · <code>1/4</code>" in first.text
+    assert "📄 <b>Página</b> · <code>1/3</code>" in first.text
     assert "pending:root:1" in _callbacks(first)
     assert _rows(first)[-2:] == [["▶️ Próxima"], ["↩️ Retornar"]]
 
