@@ -552,3 +552,21 @@ async def test_recruit_gets_welcome_potions_once_when_using_the_code(database):
         ).all()
     assert rows == [("consumable.heal", 2)]
     assert await _code(service.link(BEA, code, now=NOW)) == "recruit_already_linked"
+
+
+@pytest.mark.asyncio
+async def test_daily_view_marks_only_claimed_days_with_their_dates(database):
+    """Bug: depois de resgatar o dia 2, o dia 3 também aparecia como resgatado."""
+    await _make(database, ANA, "Ana")
+    service = DailyGiftService(database[1], SERVER)
+    await service.claim(ANA, now=NOW)
+    day2 = NOW + timedelta(days=1)
+    await service.claim(ANA, now=day2)
+    view = await service.view(ANA, now=day2)
+    assert view.claimed_today is True
+    assert len(view.claimed_dates) == 2
+    assert view.claimed_dates[0] < view.claimed_dates[1]
+    # Dia seguinte, ainda sem resgatar: continuam só 2 resgatados.
+    day3 = NOW + timedelta(days=2)
+    view = await service.view(ANA, now=day3)
+    assert (view.claimed_today, len(view.claimed_dates)) == (False, 2)
