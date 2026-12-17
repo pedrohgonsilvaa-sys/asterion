@@ -16,6 +16,7 @@ from asterion.bot.asset_catalog import (
     with_dungeon_creature_art,
 )
 from asterion.bot.creation_ui import COPY, Screen
+from asterion.bot.creature_trait_texts import creature_trait_narrations
 from asterion.bot.prologue_ui import (
     _prologue_card,
     art_label,
@@ -1711,6 +1712,8 @@ def _duel_hud_lines(view: CombatView, state: Combat, player_key: str, player) ->
             chosen = variants[state.id.int % len(variants)]
             narrative = f"{road_text.emoji} <i>{escape(chosen)}</i>"
         rival_icon = road_text.emoji
+        for extra in creature_trait_narrations(state.variant, state.rarity, state.id.int):
+            narrative += f"\n\n<i>{escape(extra)}</i>"
         rarity_label = RARITY_LABELS.get(state.rarity or "")
         if rarity_label:
             narrative += (
