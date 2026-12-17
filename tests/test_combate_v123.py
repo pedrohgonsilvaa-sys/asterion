@@ -1,7 +1,7 @@
 """v1.23: arte do combate travada, giro por turno e narração do Códice."""
 
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from asterion.bot.asset_catalog import _enemy_for_turn, with_creature_art
 from asterion.bot.combat_ui import _class_resource_update_line
@@ -33,8 +33,13 @@ def test_victory_narration_mentions_codex_only_when_updated():
     view = SimpleNamespace(activity_id=uuid4(), creature="Aranha de Cinza", location="Charneca")
     plain = _victory_narration(view)
     with_codex = _victory_narration(view, codex=True)
-    assert with_codex.startswith(plain)
     assert with_codex != plain and "Códice" not in with_codex  # sem termos do sistema
+    for seed in range(7):
+        v = SimpleNamespace(
+            activity_id=UUID(int=seed), creature="Aranha de Cinza", location="Charneca"
+        )
+        for text in (_victory_narration(v), _victory_narration(v, codex=True)):
+            assert len(text.split("\n\n")) <= 2 and len(text) < 520
 
 
 def test_boss_phase_turn_appears_in_history_in_bold():

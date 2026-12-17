@@ -683,45 +683,75 @@ def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
     return options[seed % len(options)]
 
 
-def _codex_victory_sentence(view: RoadView) -> str:
-    """v1.23: quando o Códice atualiza na luta, a narração diz o que o personagem aprendeu."""
-    creature = escape(view.creature) if view.creature else "a criatura"
-    options = (
-        f"Enquanto o pó assenta, você repassa cada investida: como {creature} media a "
-        "distância, onde descarregava o peso. Na próxima vez, saberá o que esperar.",
-        f"Algo do que viu fica gravado na memória: o ritmo dos golpes de {creature}, o "
-        "ponto onde hesitou. Esse saber agora é seu.",
-        f"A luta ensinou mais do que feriu. Você já sabe como {creature} se move e onde "
-        "ela cede, e isso vai pesar no próximo encontro.",
-        f"Ninguém ensina isso: só a luta. Você agora conhece o jeito de {creature}, de "
-        "onde parte o ataque e o que desperta a fúria.",
-    )
-    return _result_variant(view, options)
-
-
 def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
-    base = _base_victory_narration(view)
-    return f"{base}\n\n{_codex_victory_sentence(view)}" if codex else base
-
-
-def _base_victory_narration(view: RoadView) -> str:
+    """v1.26: no máximo 2 parágrafos curtos. Com o Códice atualizado, o 2º conta o que o
+    personagem aprendeu (sem termos do sistema)."""
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
-    options = (
-        f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
-        "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
-        "a fuligem sobre o que restou do embate.\n\nVocê recupera o fôlego, confere as marcas "
-        "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
-        "caminho está livre.",
-        f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
-        "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
-        "já não parece tão hostil.\n\nVocê limpa a lâmina, observa os vestígios da luta e guarda "
-        "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
-        f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
-        f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
-        "fraco das brasas ao longe.\n\nA vitória é pequena diante da vastidão da região, mas "
-        "basta para que cada passo seguinte seja dado com mais firmeza.",
-    )
+    if codex:
+        options = (
+            f"{creature} tomba, e {place} se cala de repente. O último estertor se perde "
+            "entre as cinzas, e você ainda ouve o compasso dos golpes martelando a cabeça.\n\n"
+            f"Algo do que viu fica gravado: como {creature} media a distância, onde "
+            "descarregava o peso e o instante exato em que baixava a guarda. "
+            "Esse saber custou caro, mas agora é seu.",
+            f"O último golpe encontra o alvo, e {creature} cede entre as cinzas de {place}. "
+            "O corpo pesa, a lâmina treme, e o silêncio demora a voltar.\n\n"
+            "Durante a luta você aprendeu a ler seus movimentos, um a um, "
+            "até antecipar cada investida. Na próxima vez, saberá o que esperar.",
+            f"O silêncio volta a {place}, e {creature} já não se move. "
+            "A fuligem se levanta devagar, e só então você sente o peso de cada golpe trocado.\n\n"
+            "Você repassa cada investida e entende de onde partia o ataque, "
+            "e o que vinha logo depois dele. Esse saber agora é seu.",
+            f"{creature} desaba, e a fuligem de {place} cobre o que restou da luta. "
+            "O ar morno carrega o cheiro de ferro e cinza.\n\n"
+            f"A batalha ensinou mais do que feriu: você já conhece o ritmo de {creature}, "
+            "o ponto onde cede e o que desperta sua fúria. "
+            "Da próxima vez, isso fará toda a diferença.",
+            f"{creature} cai de joelhos e se apaga, e o rumor da luta se dissolve nas "
+            f"ruínas de {place}. Suas mãos ainda formigam do último impacto.\n\n"
+            "Só agora você percebe o que os olhos guardaram: o modo como atacava, o "
+            "momento de recuar e o vazio logo depois do golpe. Não é pouca coisa.",
+            f"Nas cinzas de {place}, {creature} dá o último suspiro. Você apoia a lâmina "
+            "no chão e deixa o corpo descansar por um instante.\n\n"
+            "A luta foi uma lição cruel e eficaz. Você leu os sinais, entendeu o padrão "
+            "e guardou tudo. Quando voltar a encontrar algo assim, não será pego de surpresa.",
+            f"O embate termina como começou, em silêncio, com {creature} caído e a poeira "
+            f"de {place} subindo devagar. O fôlego volta aos poucos.\n\n"
+            "Cada golpe trocado deixou uma pista: o tempo entre investidas, o ponto fraco "
+            "na postura, a hora certa de resistir. Você leva esse conhecimento consigo.",
+        )
+    else:
+        options = (
+            f"{creature} tomba entre as cinzas de {place}, e o silêncio que se segue pesa "
+            "mais do que o rumor da luta. Só o vento morno arrasta a fuligem sobre o que restou.\n\n"
+            "Você recupera o fôlego e confere as marcas deixadas no corpo. "
+            "Segue adiante, ciente de que o Ocaso nunca cede por muito tempo.",
+            f"O último golpe encontra o alvo, e {creature} cede. O terreno de {place} volta a "
+            "respirar, e o cheiro de cinza e metal paira no ar.\n\n"
+            "Você limpa a lâmina e confere as marcas no corpo, sentindo o custo do confronto "
+            "em cada músculo. O caminho, por ora, está livre.",
+            f"{creature} se desfaz em quietude, e o eco do combate morre devagar entre as "
+            f"ruínas de {place}. Nada mais se move além da fuligem.\n\n"
+            "Resta só a própria respiração e o brilho fraco das brasas ao longe. "
+            "A vitória é pequena, mas basta para o próximo passo.",
+            f"A fuligem assenta sobre {creature}, e {place} fica em silêncio. "
+            "Por um instante, nem o vento ousa se mover.\n\n"
+            "Cada músculo lembra o custo da luta, e a armadura pesa como nunca. "
+            "Ainda assim, o próximo passo vem mais firme.",
+            f"{creature} dá o último suspiro, e {place} volta ao seu murmúrio de cinzas. "
+            "O sangue pulsa nos ouvidos, e o corpo pede descanso.\n\n"
+            "Você ajeita a armadura e olha o horizonte escuro. A estrada continua, "
+            "e o Ocaso ainda espera por quem tiver a coragem de seguir.",
+            f"O golpe final cala {creature}, e o vento de {place} leva embora o último "
+            "rastro do confronto. Nada resta além de ferro frio e fuligem.\n\n"
+            "Você respira fundo, guarda a arma e dá o primeiro passo de volta à trilha, "
+            "com as marcas da luta como prova de que ainda está de pé.",
+            f"Quando {creature} enfim tomba, o chão de {place} parece aliviado. "
+            "As brasas ao longe tremulam como se nada tivesse acontecido.\n\n"
+            "Você enxuga o suor e confere o que a batalha lhe custou. Não foi pouco, "
+            "mas o caminho segue aberto, e é por ele que você vai.",
+        )
     return _result_variant(view, options)
 
 
@@ -1300,8 +1330,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
                 continue
             stacked[name] = quantity
             reward_lines.append(("item", name))
-        elif (dealt := _RECEIPT_DAMAGE.fullmatch(line)) is not None:
-            reward_lines.append(f"⚔️ <code>{dealt.group(1)} de dano causado</code>")
+        elif _RECEIPT_DAMAGE.fullmatch(line) is not None:
+            continue  # v1.26: dano causado nunca aparece
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)
