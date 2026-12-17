@@ -567,13 +567,12 @@ def test_varzeas_closure_catalog_has_all_feats_codex_and_unassigned_cosmetics():
         "Moldura Ferruginosa": "frame",
         "Moldura de Vidro Escurecido": "frame",
         "Sobrevivente das Várzeas": "appearance",
-        "Capa do Porto da Salmoura": "appearance",
     }
     cosmetics = [
         item for item in COSMETICS_BY_ID.values()
         if item.cosmetic_id.startswith("cosmetic.") and ".varzeas." in item.cosmetic_id
     ]
-    assert len(cosmetics) == 8
+    assert len(cosmetics) == 7
     assert {item.name: item.cosmetic_type for item in cosmetics} == expected_cosmetics
     assert all(item.achievement_id is None for item in cosmetics)
     assert all(item.origin == "Concessão não definida pela Fonte" for item in cosmetics)
