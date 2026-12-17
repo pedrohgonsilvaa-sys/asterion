@@ -42,13 +42,14 @@ def test_victory_narration_mentions_codex_only_when_updated():
             assert len(text.split("\n\n")) <= 2 and len(text) < 520
 
 
-def test_boss_phase_turn_appears_in_history_in_bold():
-    from asterion.bot.boss_phase_texts import PHASE_TEXTS
+def test_boss_phase_turn_appears_in_history_short_bold_italic():
+    from asterion.bot.boss_phase_texts import SHORT_LOG_TEXTS
     from asterion.bot.combat_duel_hud import _phase_turn_lines
 
     trigger_id = "galleries.last_order"
     state = SimpleNamespace(
         party_mode=False,
+        fighters={},
         mechanic_events=[
             SimpleNamespace(round=2, action=f"phase:{trigger_id}"),
             SimpleNamespace(round=2, action=f"phase:{trigger_id}:barrier"),
@@ -56,6 +57,38 @@ def test_boss_phase_turn_appears_in_history_in_bold():
         ],
     )
     lines = _phase_turn_lines(state, 2)
-    inner = PHASE_TEXTS[trigger_id][0].removeprefix("<i>").removesuffix("</i>")
-    assert lines == [f"<b>{inner}</b>"]
+    assert lines == [f"⚠️ <b><i>{SHORT_LOG_TEXTS[trigger_id]}</i></b>"]
     assert _phase_turn_lines(state, 1) == []
+
+
+def test_guard_auras_appear_in_history_when_they_show_up():
+    from decimal import Decimal
+
+    from asterion.bot.combat_duel_hud import _aura_turn_lines
+
+    boss = SimpleNamespace(hp=100, name="Custódio do Primeiro Selo")
+    state = SimpleNamespace(
+        fighters={
+            "enemy": boss,
+            "fragment_1": SimpleNamespace(hp=5),
+            "fragment_2": SimpleNamespace(hp=5),
+        },
+        damage_auras=(
+            SimpleNamespace(
+                aura_id="galleries.fragments.boss_damage_reduction",
+                source_fighter_keys=("fragment_1", "fragment_2"),
+                target_fighter_keys=("enemy",),
+                reduction_per_source=Decimal("0.05"),
+                reduction_mode="per_source",
+            ),
+        ),
+        stat_auras=(),
+        mechanic_events=[
+            SimpleNamespace(round=3, action="phase:galleries.order_of_containment"),
+        ],
+    )
+    assert _aura_turn_lines(state, 3) == [
+        "🧩 Os Fragmentos de Guarda concedem <b>-10%</b> de dano recebido a "
+        "Custódio do Primeiro Selo."
+    ]
+    assert _aura_turn_lines(state, 2) == []

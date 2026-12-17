@@ -787,6 +787,50 @@ def _class_resource_update_line(
     return ""
 
 
+def _enemy_acted_before(state: Combat, event: CombatEvent, side: str) -> bool:
+    """True se alguém do outro lado já agiu (golpe, habilidade) antes deste evento, na
+    mesma rodada. Espera do motor e eventos internos não contam."""
+    for other in state.events:
+        if (
+            other.round != event.round
+            or other.sequence >= event.sequence
+            or other.internal
+            or other.action in {"hold", "defend"}
+            or other.action.startswith("dot:")
+        ):
+            continue
+        key = next(
+            (
+                k
+                for k, fighter in state.fighters.items()
+                if fighter.id == (other.actor_entity_id or other.actor) or k == other.actor
+            ),
+            None,
+        )
+        if key is not None and _fighter_side(state, key) != side:
+            return True
+    return False
+
+
+def _defend_outcome(state: Combat, event: CombatEvent, actor, side: str) -> str | None:
+    """O que a defesa virou no log.
+
+    Um número (texto): dano evitado pelo golpe que a defesa já pegou (a defesa foi usada).
+    ``"enemy_acted_first"``: o inimigo já agiu antes na rodada e ainda não bateu de novo,
+    então a defesa vale para a próxima ação dele.
+    ``"waiting"``: o inimigo ainda não agiu depois da defesa.
+    """
+    mine = {actor.id} | {k for k, f in state.fighters.items() if f is actor}
+    for later in state.events:
+        if later.sequence <= event.sequence or later.internal:
+            continue
+        if later.target in mine and later.target_defending:
+            return str(later.defender_prevented_damage)
+    if _enemy_acted_before(state, event, side):
+        return "enemy_acted_first"
+    return "waiting"
+
+
 def event_line(
     state: Combat,
     event: CombatEvent,
@@ -827,6 +871,14 @@ def event_line(
             )
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
+        # O inimigo já agiu nesta rodada (era mais rápido): a defesa não pegou esse golpe e
+        # vale só para a próxima ação dele, até o começo do próximo turno do jogador.
+        outcome = _defend_outcome(state, event, actor, _fighter_side(state, actor_key))
+        if outcome == "enemy_acted_first":
+            return f"🛡️ {actor_name} vai se defender até o próximo turno."
+        if outcome != "waiting":
+            # O dano evitado aparece no golpe do inimigo; aqui só diz que defendeu.
+            return f"🛡️ {actor_name} se defendeu."
         return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor

@@ -25,7 +25,6 @@ from asterion.bot.ui_format import (
     mono,
     narrative,
     number,
-    options,
     pairs,
 )
 from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
@@ -265,7 +264,7 @@ def render_darian(
     return Screen(
         npc_text(DARIAN, DARIAN_LINES + extra),
         npc_key("darian veyr"),
-        keyboard(*options(trainings), *back_home(CB_LOCAL)),
+        keyboard(*column(*trainings), *back_home(CB_LOCAL)),
         "HTML",
     )
 

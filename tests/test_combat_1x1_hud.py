@@ -108,8 +108,8 @@ def test_state_b_shows_unified_history_header_after_first_action():
 def test_normal_attack_and_critical_use_the_closed_conventions():
     combat = _resolved(_road(), damage=63)
     text = render_combat(_view(combat)).text
-    # Emoji oficial do ator (classe Sentinela), nunca a espada genérica.
-    assert "🛡️ Oblek causou <b>63 de dano.</b>" in text
+    # Ataque normal usa o emoji do botão "Atacar" (decisão do Pedro), não o da classe.
+    assert "⚔️ Oblek causou <b>63 de dano.</b>" in text
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
