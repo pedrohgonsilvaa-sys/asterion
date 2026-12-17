@@ -683,45 +683,36 @@ def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
     return options[seed % len(options)]
 
 
-def _codex_victory_sentence(view: RoadView) -> str:
-    """v1.23: quando o Códice atualiza na luta, a narração diz o que o personagem aprendeu."""
-    creature = escape(view.creature) if view.creature else "a criatura"
-    options = (
-        f"Enquanto o pó assenta, você repassa cada investida: como {creature} media a "
-        "distância, onde descarregava o peso. Na próxima vez, saberá o que esperar.",
-        f"Algo do que viu fica gravado na memória: o ritmo dos golpes de {creature}, o "
-        "ponto onde hesitou. Esse saber agora é seu.",
-        f"A luta ensinou mais do que feriu. Você já sabe como {creature} se move e onde "
-        "ela cede, e isso vai pesar no próximo encontro.",
-        f"Ninguém ensina isso: só a luta. Você agora conhece o jeito de {creature}, de "
-        "onde parte o ataque e o que desperta a fúria.",
-    )
-    return _result_variant(view, options)
-
-
 def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
-    base = _base_victory_narration(view)
-    return f"{base}\n\n{_codex_victory_sentence(view)}" if codex else base
-
-
-def _base_victory_narration(view: RoadView) -> str:
+    """v1.26: no máximo 2 parágrafos curtos. Com o Códice atualizado, o 2º conta o que o
+    personagem aprendeu (sem termos do sistema)."""
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
-    options = (
-        f"O último golpe encontra o alvo e {creature} tomba entre as cinzas de {place}. "
-        "O silêncio que se segue pesa mais do que o rumor da luta: só o vento morno arrasta "
-        "a fuligem sobre o que restou do embate.\n\nVocê recupera o fôlego, confere as marcas "
-        "deixadas no corpo e na armadura e segue adiante com a certeza de que, por ora, o "
-        "caminho está livre.",
-        f"{creature} cede, enfim, e o terreno de {place} volta a respirar. Entre o cheiro "
-        "de cinza e metal, cada músculo lembra o custo do confronto, mas a trilha à frente "
-        "já não parece tão hostil.\n\nVocê limpa a lâmina, observa os vestígios da luta e guarda "
-        "o que a batalha deixou, ciente de que o Ocaso nunca cede por muito tempo.",
-        f"O corpo de {creature} se desfaz em quietude, e o eco do combate morre devagar "
-        f"entre as ruínas de {place}. Resta apenas o som da própria respiração e o brilho "
-        "fraco das brasas ao longe.\n\nA vitória é pequena diante da vastidão da região, mas "
-        "basta para que cada passo seguinte seja dado com mais firmeza.",
-    )
+    if codex:
+        options = (
+            f"{creature} tomba, e {place} se cala. Você ainda ouve o compasso dos golpes.\n\n"
+            f"Algo do que viu fica gravado: como {creature} media a distância e onde "
+            "descarregava o peso.",
+            f"O último golpe encontra o alvo, e {creature} cede entre as cinzas de {place}.\n\n"
+            "Durante a luta você aprendeu a ler seus movimentos. Na próxima vez, saberá o que esperar.",
+            f"O silêncio volta a {place}, e {creature} já não se move.\n\n"
+            "Você repassa cada investida e entende de onde partia o ataque. Esse saber agora é seu.",
+            f"{creature} desaba, e a fuligem de {place} cobre o que restou da luta.\n\n"
+            f"A batalha ensinou mais do que feriu: você já conhece o ritmo de {creature} "
+            "e o que desperta sua fúria.",
+        )
+    else:
+        options = (
+            f"{creature} tomba entre as cinzas de {place}. O silêncio pesa mais do que o "
+            "rumor da luta.\n\n"
+            "Você recupera o fôlego e segue, ciente de que o Ocaso nunca cede por muito tempo.",
+            f"O último golpe encontra o alvo, e {creature} cede. O terreno de {place} volta a respirar.\n\n"
+            "Você limpa a lâmina e confere as marcas no corpo. O caminho, por ora, está livre.",
+            f"{creature} se desfaz em quietude, e o eco do combate morre entre as ruínas de {place}.\n\n"
+            "Resta só a própria respiração e o brilho fraco das brasas ao longe.",
+            f"A fuligem assenta sobre {creature}, e {place} fica em silêncio.\n\n"
+            "Cada músculo lembra o custo da luta. Ainda assim, o próximo passo vem mais firme.",
+        )
     return _result_variant(view, options)
 
 
