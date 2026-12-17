@@ -214,9 +214,9 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
             view = await service.abandon(query.from_user.id, *run_args(query.data))
         except (ValueError, TypeError, IndexError):
             view = await resume_or_list(query.from_user.id)
-        if view is not None and view.kind == "left":
-            # Abandono individual: quem sai volta ao menu de Masmorras.
-            view = await service.known(query.from_user.id)
+        if view is not None and view.kind in {"left", "failed"}:
+            # Abandono voluntário: tela "Masmorra Abandonada" (a derrota não passa aqui).
+            view = replace(view, kind="abandoned", reason=view.kind)
         await show(query, view)
 
     @router.callback_query(F.data.startswith("dungeon:back:"))
