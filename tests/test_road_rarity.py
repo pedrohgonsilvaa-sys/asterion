@@ -74,3 +74,41 @@ def test_rarity_survives_snapshot_and_old_snapshots_still_load():
     old = encode(_combat(None))
     old.pop("rarity")  # combate salvo antes da v1.0
     assert decode(old, uuid4(), state.ruleset, 1).rarity is None
+
+
+def test_trait_narrations_cover_every_variant_and_rarity_with_three_texts():
+    from asterion.bot.creature_trait_texts import (
+        RARITY_NARRATIONS,
+        VARIANT_NARRATIONS,
+        creature_trait_narrations,
+    )
+    from asterion.domain.road import RARITY_STATS, VARIANTS
+
+    assert set(VARIANT_NARRATIONS) == set(VARIANTS)
+    assert set(RARITY_NARRATIONS) == set(RARITY_STATS) - {"common"}
+    assert all(len(v) == 3 for v in (*VARIANT_NARRATIONS.values(), *RARITY_NARRATIONS.values()))
+    assert creature_trait_narrations(None, None, 7) == []
+    assert len(creature_trait_narrations("furious", "rare", 7)) == 2
+    assert creature_trait_narrations("furious", None, 7)
+
+
+def test_combat_screen_shows_variant_and_rarity_texts():
+    from types import SimpleNamespace
+
+    from asterion.bot.combat_ui import _duel_hud_lines
+    from asterion.bot.creature_trait_texts import creature_trait_narrations
+
+    state = create_road_combat(
+        uuid4(), "Heroa", "sentinela", "remanescente", Decimal(702), DOG, 10, "furious",
+        rarity="mythic",
+    )
+    view = SimpleNamespace(context="road", location="Estrada das Cinzas")
+    text = "\n".join(_duel_hud_lines(view, state, "player", state.fighters["player"]))
+    for extra in creature_trait_narrations("furious", "mythic", state.id.int):
+        assert extra.split(".")[0][:20] in text
+    assert "Criatura Mítica" in text
+    common = create_road_combat(
+        uuid4(), "Heroa", "sentinela", "remanescente", Decimal(702), DOG, 10, None
+    )
+    plain = "\n".join(_duel_hud_lines(view, common, "player", common.fighters["player"]))
+    assert "Criatura" not in plain
