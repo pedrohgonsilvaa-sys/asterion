@@ -445,7 +445,13 @@ def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
         ),
         key=lambda pair: (getattr(pair[0], "id", ""), pair[1]),
     )
-    for fighter, key in _enemy_for_turn(combat, living):
+    # A arte gira só entre os oponentes que têm imagem; lacaios sem arte (Lápides,
+    # Condutores, Marcos...) nunca derrubam a tela para a imagem da masmorra.
+    with_art = _creature_ids_with_art(str(assets_root()))
+    drawable = [
+        pair for pair in living if _creature_id_for_fighter(pair[0], pair[1]) in with_art
+    ]
+    for fighter, key in _enemy_for_turn(combat, drawable or living):
         creature_id = _creature_id_for_fighter(fighter, key)
         if creature_id:
             return replace(
@@ -457,6 +463,15 @@ def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
     return replace(
         screen, media_seed=_combat_media_seed(screen, combat), image_key=family_id
     )
+
+
+@lru_cache(maxsize=4)
+def _creature_ids_with_art(root: str) -> frozenset[str]:
+    """Criaturas que têm imagem própria (lápides, condutores etc. não têm)."""
+    prefix = creature_image_key("")
+    images = build_asset_images((), Path(root))
+    ids = (key[len(prefix):] for key in images if key.startswith(prefix))
+    return frozenset(creature for creature in ids if ":" not in creature)
 
 
 def _boss_identity(value: str) -> str:

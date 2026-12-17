@@ -502,7 +502,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             screen = replace(screen, keyboard=InlineKeyboardMarkup(inline_keyboard=rows))
         return screen
     active = view.member_status == "active"
-    abandon = [button("❌ Abandonar Masmorra", f"dungeon:confirm:{run}")] if active else []
+    abandon = [button("🚪 Abandonar Masmorra", f"dungeon:confirm:{run}")] if active else []
     if view.kind == "brazier":
         text = blocks(
             "🔥 <b>Braseiro da Masmorra</b>",
@@ -563,7 +563,7 @@ def _render_dungeons(view: DungeonView) -> Screen:
             blocks(_dungeon_title(view), _story(view, "abandon")),
             "dungeon_crypt",
             _kb(
-                [button("❌ Abandonar Masmorra", f"dungeon:a:{run}")],
+                [button("🚪 Abandonar Masmorra", f"dungeon:a:{run}")],
                 [button("↩️ Retornar", f"dungeon:back:{run}")],
             ),
             "HTML",

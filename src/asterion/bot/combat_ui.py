@@ -853,13 +853,13 @@ def event_line(
         ),
         event.actor,
     )
-    actor_name = escape(actor.name)
+    actor_name = fighter_label(state, actor)
     if event.action.startswith("prepare:"):
         # Só existe evento de preparação quando o domínio guardou a Ação Preparada
         # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto
         # em nenhum Histórico (nem nas telas de missão/chefe).
         target = _fighter_for_event(state, event.target)
-        target_part = f" contra {escape(target.name)}" if target is not None else ""
+        target_part = f" contra {fighter_label(state, target)}" if target is not None else ""
         from asterion.bot.dungeon_texts import creature_own_emoji
 
         own = creature_own_emoji(actor)
@@ -890,7 +890,7 @@ def event_line(
     if event.action == "resguardo:block":
         effect = _effect_label(state, event.effect_id, target_id=event.target)
         target = _fighter_for_event(state, event.target)
-        target_name = escape(target.name if target else actor.name)
+        target_name = fighter_label(state, target or actor)
         return f"🛡️ {target_name} bloqueou <b>{effect}</b> com Resguardo."
     if event.action.startswith("consumable:"):
         return _consumable_event_line(state, event, actor_name, compact=compact)
@@ -909,7 +909,7 @@ def event_line(
         removal = _action_effect_removal_line(state, event)
         return f"{line}{' ' + removal if removal else ''}"
     target = _fighter_for_event(state, event.target) or actor
-    target_name = escape(target.name)
+    target_name = fighter_label(state, target)
     if event.dodged:
         # Vários alvos: diz de quem era o golpe (o 1x1 usa a linha do HUD, sem nome).
         return f"⚡️ {target_name} esquivou do golpe de {actor_name}."
@@ -1810,6 +1810,16 @@ def dungeon_enemy_names(state: Combat) -> dict[str, str]:
         else:
             names[key] = name
     return names
+
+
+def fighter_label(state: Combat, fighter) -> str:
+    """Nome do lutador pronto para o Histórico (já escapado). Inimigos com nome repetido
+    levam ``(1)``, ``(2)``, igual ao HUD, em todos os combates."""
+    if fighter is None:
+        return ""
+    key = next((k for k, value in state.fighters.items() if value is fighter), None)
+    name = dungeon_enemy_names(state).get(key) if key is not None else None
+    return escape(name or fighter.name)
 
 
 def dungeon_narration_with_emoji(narration: str, state: Combat, family_id: str | None) -> str:
