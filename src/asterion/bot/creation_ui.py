@@ -43,6 +43,20 @@ def _pairs(buttons: list) -> list[list]:
     return [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
 
 
+def _with_class_passive(character_class: str, detail: str) -> str:
+    """Acrescenta a passiva de classe (``🪄 Trama · Passiva``) ao texto da classe."""
+    from asterion.bot.passives_ui import resource_passive_paragraphs
+    from asterion.domain.class_resources import CLASS_RESOURCES
+
+    info = CLASS_RESOURCES.get(character_class)
+    if info is None:
+        return detail
+    paragraphs = "\n\n".join(
+        f"_{text}_" for text in resource_passive_paragraphs(character_class, info)
+    )
+    return f"{detail}\n\n{info.emoji} **{info.name}** · `Passiva`\n\n{paragraphs}"
+
+
 def _format_markup(text: str) -> str:
     """Convert the catalog's readable Markdown into Telegram-safe HTML."""
     text = escape(text)
@@ -112,7 +126,8 @@ def render(state: Creation) -> Screen:
             [button("↩️ Retornar", "backname")],
         ]
     elif step == "race":
-        rows = _pairs([button(_label("race", race), f"r{i}") for i, race in enumerate(RACES)])
+        # Um botão por linha: são 5 raças (número ímpar), então pares deixariam um sobrando.
+        rows = [[button(_label("race", race), f"r{i}")] for i, race in enumerate(RACES)]
         rows.append([button("↩️ Retornar", "backgender")])
     elif step == "class":
         rows = _pairs([button(_label("class", cls), f"c{i}") for i, cls in enumerate(CLASSES)])
@@ -123,6 +138,8 @@ def render(state: Creation) -> Screen:
         key = step.split(":", 1)[1]
         data = _entity(kind, key)
         text = data["detail"]
+        if not race_page:
+            text = _with_class_passive(key, text)
         rows = [
             [button(f"{data['emoji']} Escolher {data['name']}", "choose")],
             [button("↩️ Retornar", "races" if race_page else "classes")],
