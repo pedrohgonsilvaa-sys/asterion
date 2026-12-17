@@ -1003,6 +1003,8 @@ class Combat:
     resolving_prepared: bool = False
     response_window_seen: bool = False
     variant: str | None = None
+    # v1.0: raridade da criatura (None = Comum ou combate salvo antes da v1.0).
+    rarity: str | None = None
     dot_states: dict[str, list[DotState]] = field(default_factory=dict)
     effect_sequence: int = 0
     application_sequence: int = 0

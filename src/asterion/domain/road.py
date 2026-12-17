@@ -3792,6 +3792,63 @@ def select_variant(
     return VARIANT_POOL[creature.creature_id][family % len(VARIANT_POOL[creature.creature_id])]
 
 
+# v1.0 — Raridades de criatura (Comum, Rara, Épica, Lendária, Mítica).
+# Números aprovados pelo Pedro. Chances em décimos de por cento (soma = 1000).
+RARITY_ORDER = ("common", "rare", "epic", "legendary", "mythic")
+RARITY_LABELS = {
+    "common": "Comum",
+    "rare": "Rara",
+    "epic": "Épica",
+    "legendary": "Lendária",
+    "mythic": "Mítica",
+}
+RARITY_EMOJIS = {"rare": "🔷", "epic": "🟣", "legendary": "🟠", "mythic": "🔴"}
+RARITY_CHANCE_PERMILLE = {
+    "common": 740,
+    "rare": 180,
+    "epic": 60,
+    "legendary": 18,
+    "mythic": 2,
+}
+# Vida e ataque da criatura; a recompensa (XP e Coroas) multiplica depois.
+RARITY_STATS = {
+    "common": StatMultipliers(D(1), D(1), D(1), D(1)),
+    "rare": StatMultipliers(D("1.10"), D("1.06"), D(1), D(1)),
+    "epic": StatMultipliers(D("1.22"), D("1.12"), D(1), D(1)),
+    "legendary": StatMultipliers(D("1.40"), D("1.20"), D(1), D(1)),
+    "mythic": StatMultipliers(D("1.70"), D("1.35"), D(1), D(1)),
+}
+RARITY_REWARD = {
+    "common": D(1),
+    "rare": D("1.20"),
+    "epic": D("1.50"),
+    "legendary": D(2),
+    "mythic": D(3),
+}
+
+
+def select_rarity(seed: str) -> str | None:
+    """Sorteia a raridade pela semente. ``None`` = Comum (sem marca nem bônus)."""
+    roll = int.from_bytes(sha256(f"{seed}:rarity".encode()).digest(), "big") % 1000
+    threshold = 0
+    for rarity in RARITY_ORDER:
+        threshold += RARITY_CHANCE_PERMILLE[rarity]
+        if roll < threshold:
+            return None if rarity == "common" else rarity
+    return None
+
+
+def rarity_reward_factor(rarity: str | None) -> Decimal:
+    return RARITY_REWARD.get(rarity or "common", D(1))
+
+
+def scale_reward_by_rarity(amount: int, rarity: str | None) -> int:
+    """Aplica o bônus de recompensa da raridade, arredondando para cima."""
+    if not rarity or amount <= 0:
+        return amount
+    return int((D(amount) * rarity_reward_factor(rarity)).to_integral_value(rounding="ROUND_CEILING"))
+
+
 def road_enemy_stats(
     creature: Creature,
     level: int,
@@ -4223,6 +4280,7 @@ def create_road_combat(
     ruleset_version: str | None = None,
     location_label: str = "Estrada das Cinzas",
     active_art_ids: tuple[str, ...] | None = None,
+    rarity: str | None = None,
 ) -> Combat:
     flavor = (
         "A Estrada guarda ameaças entre as cinzas."
@@ -4250,6 +4308,7 @@ def create_road_combat(
         opening_log=opening_log,
         active_art_ids=active_art_ids,
         player_first=True,
+        rarity=rarity,
     )
 
 
@@ -4269,6 +4328,7 @@ def create_creature_combat(
     opening_log: str = "",
     active_art_ids: tuple[str, ...] | None = None,
     player_first: bool = False,
+    rarity: str | None = None,
 ) -> Combat:
     return create_creature_party_combat(
         combat_id,
@@ -4276,7 +4336,7 @@ def create_creature_combat(
         character_class,
         race,
         hp,
-        (CreatureCombatantSpec(creature, level, "enemy", variant),),
+        (CreatureCombatantSpec(creature, level, "enemy", variant, rarity=rarity),),
         player_level=player_level,
         equipment_configuration=equipment_configuration,
         ruleset_version=ruleset_version,
@@ -4294,6 +4354,7 @@ class CreatureCombatantSpec:
     fighter_key: str
     variant: str | None = None
     stat_multipliers: StatMultipliers | None = None
+    rarity: str | None = None
     campaign_boss_group_size: int | None = None
     passive: bool = False
     required_for_victory: bool = True
@@ -4631,6 +4692,8 @@ def create_creature_party_combat(
             scales = (campaign_boss_multipliers(specification.campaign_boss_group_size),)
         elif specification.stat_multipliers is not None:
             scales = (specification.stat_multipliers,)
+        if specification.rarity:
+            scales = (*scales, RARITY_STATS[specification.rarity])
         base_stats = road_enemy_stats(
             creature, specification.level, specification.variant, *scales
         )
@@ -4685,6 +4748,7 @@ def create_creature_party_combat(
             flavor=flavor,
             opening_log=opening_log,
             variant=enemies[0].variant if len(enemies) == 1 else None,
+            rarity=enemies[0].rarity if len(enemies) == 1 else None,
             ai_priority=ai_priorities.get("enemy", ()),
             configuration_snapshot=(
                 equipment.to_data(runtime_ruleset) if equipment is not None else None
