@@ -44,7 +44,7 @@ async def test_solo_combat_screen_follows_the_desbravar_mold(database):
     assert screen.fallback_image_key == CRYPT
     labels = _labels(screen)
     assert labels[0] == "⚔️ Atacar" and labels[-1] == "🚪 Abandonar"
-    assert "❌ Abandonar Masmorra" not in labels
+    assert "🚪 Abandonar Masmorra" not in labels
     assert _callbacks(screen)[-1].startswith("dungeon:confirm:")
 
 

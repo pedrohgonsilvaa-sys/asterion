@@ -11,7 +11,7 @@ from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import DailyGiftResult, DailyGiftView, Granted
 from asterion.application.recruitment import RecruitmentView
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, pairs, rewards
+from asterion.bot.ui_format import back_home, column, rewards
 from asterion.domain.engagement import (
     DAILY_GIFT,
     RECRUIT_LINK_WINDOW,
@@ -25,6 +25,7 @@ from asterion.domain.engagement import (
 )
 from asterion.domain.item_names import material_emoji
 
+RECRUIT_MATERIAL_REGION = "Terras do Ocaso"
 _REF = re.compile(r"\nRef: (bn:[\w-]+)$")
 
 _ERRORS = {
@@ -39,7 +40,7 @@ _ERRORS = {
     "nothing_to_claim": "Ainda não há recompensa para resgatar.",
     "promo_invalid": "Código inválido.",
     "promo_expired": "Este Código expirou.",
-    "promo_exhausted": "Este Código atingiu o limite de resgates.",
+    "promo_exhausted": "Outro aventureiro resgatou este Código antes de você.",
     "promo_already_redeemed": "Você já resgatou este Código.",
     "promo_rate_limited": "Muitas tentativas. Aguarde um pouco e tente de novo.",
 }
@@ -94,7 +95,9 @@ RECRUIT_TEXT = (
 )
 CODES_TEXT = (
     "De vez em quando, Asterion espalha códigos em eventos, na Comunidade e em datas "
-    "especiais. Cada código vale uma vez por personagem e pode ter prazo."
+    "especiais. Cada código vale uma vez por personagem e pode ter prazo. "
+    "Envie no chat o Código de Asterion e resgate as recompensas. Mas seja rápido: "
+    "outro aventureiro pode resgatar no seu lugar."
 )
 COMMUNITY_TEXT = (
     "Fora da estrada também há fogueira. No Chat Global os aventureiros trocam notícias, "
@@ -107,18 +110,18 @@ def _warning(error: str | None) -> str | None:
 
 
 def render_benefits(*, shop_open: bool = False) -> Screen:
-    """Benefícios (Fase C3 §25): botões em pares; sem o Patrono, Códigos fica sozinho."""
+    """Benefícios: botões um abaixo do outro (Patrono só aparece com a loja aberta)."""
     buttons = [
-        _button("🎁 Dádiva", "bn:gift"),
-        _button("📣 Chamado", "bn:call"),
-        _button("🎟️ Códigos", "bn:code"),
+        _button("🎁 Dádiva Diária", "bn:gift"),
+        _button("📣 Chamado de Asterion", "bn:call"),
+        _button("🎟️ Códigos de Asterion", "bn:code"),
     ]
     if shop_open:
-        buttons.append(_button("🔱 Patrono", "pay:root"))
+        buttons.append(_button("🔱 Patrono de Asterion", "pay:root"))
     return Screen(
         _html("🎁 <b>Benefícios</b>", f"<i>{escape(BENEFITS_TEXT)}</i>"),
         "menu.beneficios",
-        _keyboard([*pairs(buttons), *back_home("menu:back")]),
+        _keyboard([*column(*buttons), *back_home("menu:back")]),
         "HTML",
     )
 
@@ -174,14 +177,16 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     )
 
 
-def _milestone_items(milestone: int) -> str:
-    """`` + 2 Pó de Têmpera`` ou `` + 2 materiais básicos``, conforme o marco."""
+def _milestone_items(milestone: int) -> list[str]:
+    """Materiais do marco, sempre os das Terras do Ocaso, com emoji (uma linha por material)."""
     bundle = RECRUIT_MILESTONE_ITEMS.get(milestone)
     if bundle is None:
-        return ""
-    if bundle.fragments:
-        return f" + {_m(f'{bundle.fragments} Pó de Têmpera')}"
-    return f" + {_m(f'{bundle.basics} materiais básicos')}"
+        return []
+    lines = []
+    for material_id, quantity in bundle_materials(bundle, RECRUIT_MATERIAL_REGION).items():
+        name = material_name(material_id)
+        lines.append(f"{material_emoji(name, '📦')} {_m(f'{quantity} {name}')}")
+    return lines
 
 
 def render_call(view: RecruitmentView, link: str | None, notice: str | None = None) -> Screen:
@@ -190,8 +195,14 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
     if link:
         identity.append(f"🔗 <b>Link</b> · {_m(link)}")
     identity.append(f"👥 <b>Recrutas</b> · {_m(str(view.recruits))}")
-    milestones = "\n".join(
-        f"🪙 <b>Nv. {milestone}</b> · {_m(f'{_n(crowns)} Coroas')}{_milestone_items(milestone)}"
+    milestones = "\n\n".join(
+        "\n".join(
+            [
+                f"📈 <b>Nv. {milestone}</b>",
+                f"🪙 {_m(f'{_n(crowns)} Coroas')}",
+                *_milestone_items(milestone),
+            ]
+        )
         for milestone, crowns in RECRUIT_MILESTONES.items()
     )
     prestige_lines = []
@@ -199,13 +210,14 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
         cosmetic = COSMETICS_BY_ID[item.cosmetic_id]
         kind_emoji = {"title": "🎖️", "frame": "🖼️", "appearance": "👘"}[cosmetic.cosmetic_type]
         reached = view.recruits_at.get(item.milestone, 0) >= item.recruits
-        noun = "recruta" if item.recruits == 1 else "recrutas"
+        noun = "Recruta" if item.recruits == 1 else "Recrutas"
+        mark = "✅" if reached else "🔒"
         prestige_lines.append(
-            f"{cosmetic.emoji or kind_emoji} <b>{escape(cosmetic.name)}</b> · "
-            f"{_m(f'{item.recruits} {noun} no Nv. {item.milestone}')} {'✅' if reached else '🔒'}"
+            f"{kind_emoji} <b>{escape(cosmetic.name)}</b>\n"
+            f"{mark} {_m(f'{item.recruits} {noun} no Nv. {item.milestone}')}"
         )
     prestige = (
-        "🏅 <b>Prestígio</b>\n" + "\n".join(prestige_lines) if prestige_lines else None
+        "🏅 <b>Prestígio</b>\n\n" + "\n\n".join(prestige_lines) if prestige_lines else None
     )
     claim = (
         f"🪙 <b>Disponível</b> · {_m(f'{_n(view.claimable_crowns)} Coroas')}"
@@ -242,7 +254,7 @@ def render_code_prompt(error: str | None = None) -> Screen:
         _html(
             "🎟️ <b>Códigos de Asterion</b>",
             f"<i>{escape(CODES_TEXT)}</i>",
-            _warning(error) or "✏️ Envie no chat o Código de Asterion.",
+            _warning(error),
         ),
         "menu.codigos",
         _keyboard(back_home("bn:root")),
@@ -267,7 +279,11 @@ def render_recruit_prompt(error: str | None = None) -> Screen:
 def render_promo_result(code: str, granted: Granted) -> Screen:
     """Código resgatado (Fase C3 §28): recompensas no padrão ``reward_line``."""
     return Screen(
-        _html("✅ <b>Código Resgatado</b>", rewards(granted_html(granted))),
+        _html(
+            "✅ <b>Código Resgatado</b>",
+            rewards(granted_html(granted)),
+            "<i>Confira o que chegou no seu Inventário.</i>",
+        ),
         "menu.codigos",
         _keyboard(back_home("bn:root")),
         "HTML",

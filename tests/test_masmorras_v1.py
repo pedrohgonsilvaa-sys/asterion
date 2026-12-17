@@ -435,7 +435,7 @@ async def test_g_individual_abandon_keeps_group_running(database):
         text in confirm.text for text in family_texts(CRYPT, "abandon", solo=False)
     )
     assert "a expedição dos demais continua sem você" in confirm.text
-    assert _labels(confirm) == ["❌ Abandonar Masmorra", "↩️ Retornar"]
+    assert _labels(confirm) == ["🚪 Abandonar Masmorra", "↩️ Retornar"]
 
     left = await service.abandon(actors[1], follower.run_id, follower.state_version)
 

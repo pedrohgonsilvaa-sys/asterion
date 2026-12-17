@@ -238,9 +238,14 @@ async def test_level_board_filters_by_class_and_race_and_finds_the_actor(databas
 def test_benefits_pairs_and_patron_only_with_the_shop_open():
     closed = render_benefits()
     assert closed.image_key == "menu.beneficios"
-    assert _labels(closed) == [["🎁 Dádiva", "📣 Chamado"], ["🎟️ Códigos"], *HOME]
+    assert _labels(closed) == [
+        ["🎁 Dádiva Diária"],
+        ["📣 Chamado de Asterion"],
+        ["🎟️ Códigos de Asterion"],
+        *HOME,
+    ]
     opened = render_benefits(shop_open=True)
-    assert _labels(opened)[1] == ["🎟️ Códigos", "🔱 Patrono"]
+    assert _labels(opened)[3] == ["🔱 Patrono de Asterion"]
 
 
 def test_gift_shows_one_day_per_block_with_region_materials():
@@ -251,9 +256,9 @@ def test_gift_shows_one_day_per_block_with_region_materials():
 
 
 def test_code_prompt_swaps_the_request_for_the_warning():
-    assert render_code_prompt().text.endswith("✏️ Envie no chat o Código de Asterion.")
+    assert render_code_prompt().text.endswith("no seu lugar.</i>")
     failed = render_code_prompt("Código inválido.")
-    assert failed.text.endswith("⚠️ Código inválido.") and "✏️" not in failed.text
+    assert failed.text.endswith("⚠️ Código inválido.")
 
 
 def _shop(price: int | None = 1990) -> ShopView:
