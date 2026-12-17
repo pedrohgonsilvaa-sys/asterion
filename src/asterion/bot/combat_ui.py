@@ -811,6 +811,25 @@ def _enemy_acted_before(state: Combat, event: CombatEvent, side: str) -> bool:
     return False
 
 
+def _defend_outcome(state: Combat, event: CombatEvent, actor, side: str) -> str | None:
+    """O que a defesa virou no log.
+
+    Um número (texto): dano evitado pelo golpe que a defesa já pegou (a defesa foi usada).
+    ``"enemy_acted_first"``: o inimigo já agiu antes na rodada e ainda não bateu de novo,
+    então a defesa vale para a próxima ação dele.
+    ``"waiting"``: o inimigo ainda não agiu depois da defesa.
+    """
+    mine = {actor.id} | {k for k, f in state.fighters.items() if f is actor}
+    for later in state.events:
+        if later.sequence <= event.sequence or later.internal:
+            continue
+        if later.target in mine and later.target_defending:
+            return str(later.defender_prevented_damage)
+    if _enemy_acted_before(state, event, side):
+        return "enemy_acted_first"
+    return "waiting"
+
+
 def event_line(
     state: Combat,
     event: CombatEvent,
@@ -853,10 +872,17 @@ def event_line(
     if event.action == "defend":
         # O inimigo já agiu nesta rodada (era mais rápido): a defesa não pegou esse golpe e
         # vale só para a próxima ação dele, até o começo do próximo turno do jogador.
-        actor_side = _fighter_side(state, actor_key) if actor_key else event.actor
-        enemy_acted_first = _enemy_acted_before(state, event, actor_side)
-        if enemy_acted_first:
+        outcome = _defend_outcome(state, event, actor, _fighter_side(state, actor_key))
+        if outcome == "enemy_acted_first":
             return f"🛡️ {actor_name} vai se defender até o próximo turno."
+        if outcome != "waiting":
+            prevented = int(outcome)
+            if prevented > 0:
+                return (
+                    f"🛡️ {actor_name} se defendeu e evitou "
+                    f"<b>{number(prevented)} de dano</b>."
+                )
+            return f"🛡️ {actor_name} se defendeu."
         return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor

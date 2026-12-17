@@ -586,6 +586,45 @@ def _revived_name(state, event, actor) -> str:
     return ""
 
 
+_AURA_LOG = {
+    "galleries.fragments.boss_damage_reduction": (
+        "🧩 A guarda dos Fragmentos reduziu o dano recebido em <b>{value}%</b>."
+    ),
+    "galleries.conductors.preceptor_defense": (
+        "⚙️ A guarda dos Condutores reforçou a defesa em <b>+{value}%</b>."
+    ),
+}
+
+
+def _aura_log_lines(state, event, target) -> list[str]:
+    """Mostra no Histórico o que Fragmentos e Condutores de Guarda deram neste golpe."""
+    if event.damage <= 0 or event.dodged or event.action.startswith(("dot:", "revive:")):
+        return []
+    key = next((k for k, value in state.fighters.items() if value is target), None)
+    if key is None:
+        return []
+    lines: list[str] = []
+
+    def living(aura) -> list:
+        return [
+            state.fighters[k]
+            for k in aura.source_fighter_keys
+            if k in state.fighters and state.fighters[k].hp > 0
+        ]
+
+    for aura in (*getattr(state, "damage_auras", ()), *getattr(state, "stat_auras", ())):
+        template = _AURA_LOG.get(aura.aura_id)
+        if template is None or key not in aura.target_fighter_keys:
+            continue
+        sources = living(aura)
+        if not sources:
+            continue
+        per = getattr(aura, "reduction_per_source", None) or aura.multiplier_per_source
+        value = percent(per * len(sources) * 100)
+        lines.append(template.format(value=value))
+    return lines
+
+
 def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     from asterion.bot.combat_ui import (
         _class_resource_update_line,
@@ -795,6 +834,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
                     f"🔮 {actor_name} recebeu <b>{label}</b> por "
                     f"{turns_text(int(mark['remaining']))}."
                 )
+    lines.extend(_aura_log_lines(state, event, target))
     if (
         event.action == "defend"
         and actor.character_class == "sentinela"
