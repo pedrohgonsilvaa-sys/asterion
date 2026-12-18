@@ -201,5 +201,5 @@ def test_history_of_enemy_only_turn_keeps_the_player_attack_of_the_previous_turn
     player_damage = next(e.damage for e in combat.events if e.actor == "player")
     history = _history(combat)
     # Aceita o golpe crítico ("dano!") e o normal ("dano."): o crítico é sorteado.
-    assert f"{player.name} causou <b>{player_damage} de dano" in history
+    assert f"{player.name} atacou: <b>{player_damage}." in history
     assert "57 de dano" in history

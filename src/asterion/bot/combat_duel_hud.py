@@ -722,16 +722,13 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and not event.action.startswith(("prepare:", "consumable:", "dot:"))
     )
     used = ""
-    if action_name and (is_art or used_enemy):
-        # O emoji da Arte abre a linha; o nome dela vem sem o emoji (ex.: "🏹 Disparo Preciso").
-        if is_art:
-            from asterion.bot.character_progression_ui import _art_emoji
+    if is_art and action_name:
+        # Arte: só o emoji dela abre a linha; o nome não aparece no Histórico.
+        from asterion.bot.character_progression_ui import _art_emoji
 
-            first, _, rest = action_name.partition(" ")
-            if rest and not first[:1].isalnum():
-                icon, action_name = first, rest
-            else:
-                icon = _art_emoji(action)
+        first, _, rest = action_name.partition(" ")
+        icon = first if rest and not first[:1].isalnum() else _art_emoji(action)
+    if action_name and used_enemy:
         used = f"usou <b>{escape(action_name)}</b> e "
     # Uma ação = uma linha: dano, efeitos no alvo, DoT aplicado e efeito em si mesmo
     # entram juntos, com a origem (habilidade / ação preparada) quando não há dano.
@@ -778,7 +775,14 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             if bare
             else f"<b>{number(event.damage)} de dano</b>"
         )
-        if used and clauses:
+        if plain_attack and event.actor == "player" and not clauses and not where and not suffix:
+            # Ataque normal: linha curta, só com o dano (pedido do Pedro).
+            if crit:
+                lines.append(f"💥 {actor_name} causou crítico: <b>{number(event.damage)}!</b>")
+            else:
+                lines.append(f"⚔️ {actor_name} atacou: <b>{number(event.damage)}.</b>")
+            body = None
+        elif used and clauses:
             # "usou X, causou N de dano e aplicou Veneno por 3 turnos."
             body = f"usou <b>{escape(action_name)}</b>, " + _join(
                 [f"causou {dmg}{where}", *clauses]
@@ -787,7 +791,9 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             tail = (" e " + _join(clauses)) if clauses else ""
             body = f"{used}causou {dmg}{where}{tail}"
         tail_end = "" if bare else end
-        if crit:
+        if body is None:
+            pass
+        elif crit:
             lines.append(f"💥 <b>Crítico!</b> {actor_name} {body}{suffix}{tail_end}")
         else:
             lines.append(f"{icon} {actor_name} {body}{suffix}{tail_end}")

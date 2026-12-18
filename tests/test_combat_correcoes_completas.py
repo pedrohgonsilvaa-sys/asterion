@@ -147,7 +147,7 @@ def test_history_names_the_art_and_marks_defend():
     _event(combat, actor="player", action=ART, target="enemy", damage=79)
     _event(combat, actor="player", action="defend", target="player")
     history = _history(combat)
-    assert "🌀 Oblek usou <b>Quebra-Postura</b> e causou <b>79 de dano.</b>" in history
+    assert "🌀 Oblek causou <b>79 de dano.</b>" in history
     assert "🛡️ Oblek se defendeu e recebe menos dano no próximo golpe inimigo." in history
 
 
@@ -175,8 +175,7 @@ def test_history_hides_enemy_hold_and_prepare_names_the_art():
     _event(combat, actor="player", action="attack", target="enemy", damage=10)
     history = _history(combat)
     assert "aguarda" not in history
-    assert "reúne forças para" in history
-    assert "Investida Curta" in history
+    assert "prepara um golpe pesado" in history and "reúne forças" not in history
 
 
 def test_player_lost_opportunity_is_reported():
