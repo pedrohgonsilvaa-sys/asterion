@@ -78,8 +78,13 @@ CALENDAR_INTRO = (
     "encontra o caminho livre.</i>"
 )
 DAY_KEYBOARD = [
-    ["📆 Seg", "📆 Ter", "📆 Qua"],
-    ["📆 Qui", "📆 Sex", "📆 Sáb", "📆 Dom"],
+    ["📆 Segunda-feira"],
+    ["📆 Terça-feira"],
+    ["📆 Quarta-feira"],
+    ["📆 Quinta-feira"],
+    ["📆 Sexta-feira"],
+    ["📆 Sábado"],
+    ["📆 Domingo"],
 ]
 
 
@@ -90,14 +95,14 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert screen.text == (
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
-        "📆 <b>Terça</b>\n\n"
+        "📆 <b>Terça-feira</b>\n\n"
         "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
         "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
         "<b>🕛 12:00 às 13:00</b>\n<code>🕳️ Ruptura do Véu</code>\n\n"
         "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
         "<b>🕗 20:00 às 21:00</b>\n<code>🕳️ Ruptura do Véu</code>"
     )
-    assert screen.image_key == "world_events"
+    assert screen.image_key == "menu.calendario"
     assert _callbacks(screen) == [
         "wev:cal:0", "wev:cal:1", "wev:cal:2", "wev:cal:3",
         "wev:cal:4", "wev:cal:5", "wev:cal:6", "menu:back",
@@ -105,7 +110,7 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     labels = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert labels == DAY_KEYBOARD + [["🏠 Menu Principal"]]
     wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
-    assert "📆 <b>Quarta</b>" in wednesday.text
+    assert "📆 <b>Quarta-feira</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
         "<code>⚔️ Batalha de Guildas</code>\n📝 Inscrições · <code>🟡 Abertas</code>"
@@ -118,7 +123,7 @@ def test_calendar_other_day_lists_its_events_without_state():
     assert screen.text == (
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
-        "📆 <b>Segunda</b>\n\n"
+        "📆 <b>Segunda-feira</b>\n\n"
         "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
         "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
         "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>"

@@ -120,7 +120,6 @@ CALENDAR_TEXT = (
 # Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
 # encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
 BATTLE_DISPLAY_END = time(22, 0)
-_WEEKDAY_SHORT = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
 _BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
 
@@ -155,7 +154,15 @@ def _clock_emoji(moment: time) -> str:
     return _CLOCKS[moment.hour % 12]
 
 
-_DAY_NAMES = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
+_DAY_NAMES = (
+    "Segunda-feira",
+    "Terça-feira",
+    "Quarta-feira",
+    "Quinta-feira",
+    "Sexta-feira",
+    "Sábado",
+    "Domingo",
+)
 
 
 def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
@@ -227,14 +234,11 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
         f"<i>{escape(CALENDAR_TEXT)}</i>",
         f"📆 <b>{_DAY_NAMES[day]}</b>\n\n" + "\n\n".join(text for _, text in events),
     ]
-    # Molde 22: os dias em duas fileiras, 3 (Seg a Qua) e 4 (Qui a Dom).
-    day_rows = [
-        [_button(f"📆 {_WEEKDAY_SHORT[index]}", f"wev:cal:{index}") for index in range(3)],
-        [_button(f"📆 {_WEEKDAY_SHORT[index]}", f"wev:cal:{index}") for index in range(3, 7)],
-    ]
+    # Um botão por linha, com o nome completo do dia (pedido do autor, 2026-12-18).
+    day_rows = [[_button(f"📆 {_DAY_NAMES[index]}", f"wev:cal:{index}")] for index in range(7)]
     return Screen(
         "\n\n".join(sections),
-        IMAGE,
+        "menu.calendario",
         # Molde 22: o Calendário não tem ↩️ Retornar, só 🏠 Menu Principal.
         InlineKeyboardMarkup(inline_keyboard=[*day_rows, home()]),
         "HTML",
