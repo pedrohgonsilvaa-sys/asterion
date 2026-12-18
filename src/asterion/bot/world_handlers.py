@@ -68,6 +68,7 @@ from asterion.bot.inventory_ui import (
     render_material_detail,
     render_rune_detail,
 )
+from asterion.bot.legacy_ui import ascension_block_message
 from asterion.bot.map_ui import MAP_GO_PREFIX
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.refuge_hud import RefugeHudLoader
@@ -1532,8 +1533,8 @@ def world_router(
 
     @router.callback_query(F.data.startswith("legacy:prepare:"))
     async def legacy_prepare(query: CallbackQuery):
-        await query.answer()
         if legacy is None or not isinstance(query.message, Message):
+            await query.answer()
             await restore_context(query)
             return
         try:
@@ -1543,16 +1544,24 @@ def world_router(
                 expected_configuration_version=expected_version,
             )
         except (ValueError, LegacyActionRejected):
+            await query.answer()
             view = await legacy.view(query.from_user.id)
             if view is not None:
                 await present(query.message, render_legacy(view), images, edit=True)
             return
         if prepared is None:
+            await query.answer()
             await restore_context(query)
             return
         if prepared.confirmation_key is None:
+            # Sem aviso fixo na tela: o motivo aparece em pop-up ao tocar no botão.
+            await query.answer(
+                ascension_block_message(prepared.view) or "Ascensão indisponível agora.",
+                show_alert=True,
+            )
             await present(query.message, render_legacy(prepared.view), images, edit=True)
             return
+        await query.answer()
         await present(
             query.message,
             render_legacy(prepared.view, confirmation_key=prepared.confirmation_key.hex),

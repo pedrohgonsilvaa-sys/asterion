@@ -81,11 +81,21 @@ def cost_label(cost: int) -> str:
 def _reason_warning(reason: LegacyReason, cost: int) -> str | None:
     return {
         LegacyReason.CROWNS_REQUIRED: f"Reúna {number(cost)} Coroas para este Legado.",
-        LegacyReason.SAFE_LOCATION_REQUIRED: "Descanse num Braseiro permanente para ascender.",
         LegacyReason.ACTIVITY_LOCKED: (
             "Encerre atividades e vínculos incompatíveis antes de ascender."
         ),
     }.get(reason)
+
+
+def ascension_block_message(view: LegacyView) -> str | None:
+    """Motivo que aparece em pop-up ao tocar em Preparar Ascensão sem poder ascender."""
+    for reason in view.reasons:
+        if reason is LegacyReason.LEVEL_REQUIRED:
+            return f"Alcance o Nv. {LEGACY_ASCENSION_LEVEL} para preparar a sua próxima Ascensão."
+        warning = _reason_warning(reason, view.ascension_cost)
+        if warning:
+            return warning
+    return None
 
 
 def render_legacy(
@@ -132,7 +142,6 @@ def render_legacy(
         f"🏛️ <b>{escape(legacy_label(view.legacy_level))}</b>",
         field("✨", "XP", xp_label(view.xp_factor)),
     ]
-    notice: str | None = None
     if maximum:
         state = field("🏆", "Próximo", "Máximo Alcançado")
     else:
@@ -143,12 +152,6 @@ def render_legacy(
             emoji = "✅"
         else:
             emoji = "🔓"
-        if not view.can_ascend:
-            for reason in view.reasons:
-                warning = _reason_warning(reason, view.ascension_cost)
-                if warning:
-                    notice = f"⚠️ {warning}"
-                    break
         state = "\n".join(
             (
                 field(emoji, "Próximo", next_label),
@@ -166,10 +169,10 @@ def render_legacy(
         f"<i>{escape(LEGACY_DESCRIPTIONS[description_level])}</i>",
         "\n".join(lines),
         state,
-        notice_html or (escape(notice) if notice else None),
+        notice_html,
     )
     rows: list[list[InlineKeyboardButton]] = []
-    if view.can_ascend and not succeeded:
+    if not maximum and not succeeded:
         rows.append(
             [
                 InlineKeyboardButton(

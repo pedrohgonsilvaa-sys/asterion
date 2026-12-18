@@ -17,7 +17,6 @@ from asterion.application.equipment_configuration import (
     reconcile_character_hp,
 )
 from asterion.application.guild_battle_locks import character_roster_locked
-from asterion.application.safe_location import current_permanent_brazier
 from asterion.application.vigor import sync_max_vigor
 from asterion.domain.legacy import (
     LEGACY_ASCENSION_LEVEL,
@@ -50,7 +49,6 @@ CONFIRMATION_LIFETIME = timedelta(minutes=10)
 class LegacyReason(StrEnum):
     LEVEL_REQUIRED = "level_required"
     CROWNS_REQUIRED = "crowns_required"
-    SAFE_LOCATION_REQUIRED = "safe_location_required"
     ACTIVITY_LOCKED = "activity_locked"
     LEGACY_MAX_REACHED = "legacy_max_reached"
 
@@ -96,8 +94,8 @@ class LegacyResult:
 class LegacyService:
     """Own the only public path for Legado ascension (I through V).
 
-    Each rank requires the previous one (the stored rank itself) and Nv.60, plus a
-    permanent Braseiro and no incompatible activity. The rank cost is paid in
+    Each rank requires the previous one (the stored rank itself) and Nv.60, plus
+    no incompatible activity. The rank cost is paid in
     Coroas inside the same transaction. Campaign progress is not required.
 
     Every mutation locks Character first, matching activity/configuration writers.
@@ -270,12 +268,6 @@ class LegacyService:
         world = await session.scalar(
             select(WorldState).where(WorldState.character_id == character.id)
         )
-        # Any discovered permanent Braseiro is safe. P36 ends in the Confins and
-        # Braseiro travel never crosses regions, so requiring the Refúgio do
-        # Ocaso would make the first Ascensão unreachable.
-        safe_location = (
-            await current_permanent_brazier(session, character.id) is not None
-        )
         cost = legacy_ascension_cost(character.legacy_level)
         reasons: list[LegacyReason] = []
         if character.legacy_level >= MAX_LEGACY_LEVEL:
@@ -284,8 +276,6 @@ class LegacyService:
             reasons.append(LegacyReason.LEVEL_REQUIRED)
         if character.crowns < cost:
             reasons.append(LegacyReason.CROWNS_REQUIRED)
-        if not safe_location:
-            reasons.append(LegacyReason.SAFE_LOCATION_REQUIRED)
         if await self._has_incompatible_activity(session, character.id):
             reasons.append(LegacyReason.ACTIVITY_LOCKED)
         can_ascend = not reasons
