@@ -300,7 +300,6 @@ def render_offerable(
     """Tela do Ofício (Fase C3 §10.2): Receitas que podem virar Serviço, 8 por página (v1.35)."""
     profession = PROFESSION_BY_ID[profession_id]
     available = [row for row in recipes if row.reason is None]
-    hidden = len(recipes) - len(available)
     page, pages, start = page_bounds(len(available), page, OFFERABLE_PAGE_SIZE)
     visible = available[start : start + OFFERABLE_PAGE_SIZE]
     prof_index = PROFESSION_IDS.index(profession_id)
@@ -315,23 +314,15 @@ def render_offerable(
     ]
     rows.append(page_nav(page, pages, lambda target: f"svc:prof:{prof_index}:{target}"))
     if not available:
-        warning = None
         listing = narrative("Nenhuma Receita disponível no seu nível de Ofício.")
     else:
         listing = "\n\n".join(_recipe_preview(row.recipe) for row in visible)
-        if hidden == 1:
-            warning = "⚠️ 1 Receita acima do seu nível de Ofício não aparece."
-        elif hidden:
-            warning = f"⚠️ {hidden} Receitas acima do seu nível de Ofício não aparecem."
-        else:
-            warning = None
     return Screen(
         _html(
             f"{profession.emoji} <b>{escape(profession.name)}</b>",
             narrative(OFFERABLE_TEXT),
             field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             listing,
-            warning,
         ),
         IMAGE_KEY,
         _keyboard(*rows, *back_home("svc:new")),

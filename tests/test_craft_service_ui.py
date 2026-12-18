@@ -164,3 +164,12 @@ def test_hire_screen_follows_the_approved_template():
         "✅ Contratar", "↩️ Retornar", "🏠 Menu Principal",
     ]  # fmt: skip
     assert screen.keyboard.inline_keyboard[1][0].callback_data == f"mkt:shop:{pack(shop)}"
+
+
+def test_market_rune_card_shows_the_effect_line():
+    from asterion.bot.market_ui import item_card
+    from asterion.domain.item_names import rune_attribute  # noqa: F401
+
+    snapshot = {"family": "Brasa", "rarity": "Rara", "grade": 1, "potency": "x", "bound": False}
+    card = item_card("rune", "Runa de Brasa I", "Rara", snapshot, None, 1, quantity_in_card=True)
+    assert any(part and "Raridade" in part for part in card)

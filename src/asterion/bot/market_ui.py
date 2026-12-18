@@ -321,6 +321,7 @@ def item_card(
     e dados. ``quantity_in_card`` põe a Quantidade entre os dados; senão ela fica de fora, para
     a tela somá-la ao Valor no fim."""
     snapshot = snapshot or {}
+    effect = None
     qty = quantity_field(quantity, quantity_label) if quantity_in_card else None
     if kind == "equipment":
         facts = _equipment_facts(snapshot, rarity, qty)
@@ -347,21 +348,28 @@ def item_card(
             field("🔖", "Tipo", "Material"),
         ]
     else:
+        from asterion.application.inventory import InventoryEntry
+        from asterion.bot.inventory_ui import _recipe_detail_lines, rune_effect_line
         from asterion.bot.item_lines import rarity_name
 
         grade = snapshot.get("grade")
+        rune = InventoryEntry(
+            kind="rune", key="x", title=title, rarity=rarity, grade=int(grade) if grade else None
+        )
+        effect = rune_effect_line(rune)
         facts = [
             *([field("✨", "Grau", roman(int(grade)))] if grade else []),
             field(rarity_emoji(rarity), "Raridade", rarity_name(rarity) or "Comum"),
             *([qty] if qty else []),
             *([field("🔖", "Tipo", "Encantamento")] if is_enchantment_name(title) else []),
             *([field("🔖", "Tipo", "Receita")] if is_recipe_item_title(title) else []),
+            *_recipe_detail_lines(rune),
         ]
     description = item_description(kind, title, snapshot)
     return [
         f"{icon or item_icon(kind, title, rarity)} {_b(title)}",
         narrative(description) if description else None,
-        "\n".join(_stat_lines(contribution)) or None,
+        "\n".join(_stat_lines(contribution)) or effect,
         "\n".join(facts),
     ]
 
