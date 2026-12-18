@@ -129,7 +129,7 @@ def render_legacy(
         or LegacyReason.LEGACY_MAX_REACHED in view.reasons
     )
     lines = [
-        field("🏛️", "Legado", legacy_label(view.legacy_level)),
+        f"🏛️ <b>{escape(legacy_label(view.legacy_level))}</b>",
         field("✨", "XP", xp_label(view.xp_factor)),
     ]
     notice: str | None = None
@@ -139,15 +139,11 @@ def render_legacy(
         next_label = legacy_label(view.legacy_level + 1)
         if LegacyReason.LEVEL_REQUIRED in view.reasons:
             emoji = "🔒"
-            ordinal = "primeira" if view.legacy_level == 0 else "próxima"
-            notice = (
-                f"⚠️ Alcance o Nv.{LEGACY_ASCENSION_LEVEL} para preparar a sua {ordinal} "
-                "Ascensão."
-            )
         elif view.can_ascend:
             emoji = "✅"
         else:
             emoji = "🔓"
+        if not view.can_ascend:
             for reason in view.reasons:
                 warning = _reason_warning(reason, view.ascension_cost)
                 if warning:

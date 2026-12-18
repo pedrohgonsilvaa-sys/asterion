@@ -74,7 +74,7 @@ def test_state_a_below_level_60_shows_a_single_level_warning():
     assert "🔒 Próximo · Legado I" in text
     assert "Requisito · Nv. 60" in text
     assert "Custo · Gratuito" in text
-    assert "⚠️ Alcance o Nv.60 para preparar a sua primeira Ascensão." in text
+    assert "Alcance o Nv.60" not in text
     assert text.count("⚠️") == 1
     assert _labels(screen) == ["🎗️ Marcas de Legado", "↩️ Retornar", "🏠 Menu Principal"]
     assert screen.text.count("<i>") == 1
