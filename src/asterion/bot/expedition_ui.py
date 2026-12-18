@@ -31,7 +31,7 @@ _BACK_TO_EXPEDITION = [InlineKeyboardButton(text="↩️ Retornar", callback_dat
 EXPEDITION_TEXT = (
     "A Expedição é a jornada da Guilda por uma rota perigosa das Terras do Ocaso. Toda "
     "segunda-feira, às 18:00, a Guilda parte e segue por 3 estágios de 24 horas. O Líder ou um "
-    f"Vice Líder escolhe até {ROSTER_MAX} aventureiros para a viagem. Em cada estágio, os "
+    f"Oficial escolhe até {ROSTER_MAX} aventureiros para a viagem. Em cada estágio, os "
     "participantes escolhem entre três opções; quem não responde segue a opção padrão. A "
     "pontuação final define o resultado, as recompensas dos participantes e a parte que vai "
     "para a Tesouraria."
@@ -124,7 +124,7 @@ def _forming(view, lines, rows) -> None:
         )
     else:
         lines.append(
-            "<i>Os aventureiros da Expedição são escolhidos pelo Líder e pelos Vice Líderes "
+            "<i>Os aventureiros da Expedição são escolhidos pelo Líder e pelos Oficiais "
             "até a hora da Partida. Acompanhe a lista por aqui; quem estiver nela poderá "
             "fazer suas escolhas a cada estágio.</i>"
         )

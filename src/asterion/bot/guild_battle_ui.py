@@ -241,10 +241,15 @@ def fingerprint(candidates: tuple[MemberOption, ...]) -> str:
     return "".join(_ALPHABET[byte % 64] for byte in digest[:4])
 
 
-def _draft_lines(draft: Draft, candidates: tuple[MemberOption, ...]) -> list[str]:
+def _tagged(tag: str, name: str) -> str:
+    """``[ROS] Malethra``: a TAG da Guilda sempre antes do nome do jogador."""
+    return f"[{tag}] {name}" if tag else name
+
+
+def _draft_lines(draft: Draft, candidates: tuple[MemberOption, ...], tag: str = "") -> list[str]:
     def name(index: int) -> str:
         crown = "👑 " if index == draft.champion else ""
-        return f"{crown}{escape(candidates[index].name)}"
+        return f"{crown}{escape(_tagged(tag, candidates[index].name))}"
 
     def joined(indexes: tuple[int, ...]) -> str:
         return ", ".join(name(i) for i in indexes) or "—"
@@ -278,7 +283,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
         "🛡️ Batalha de Guildas · Inscrição",
         f"{_when(hub.next_starts_at)}",
         "",
-        *_draft_lines(draft, candidates),
+        *_draft_lines(draft, candidates, hub.guild_tag),
         "",
         prompts[step],
     ]
@@ -289,7 +294,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
             rows.append(
                 [
                     _button(
-                        f"👑 {candidates[index].name}",
+                        f"👑 {_tagged(hub.guild_tag, candidates[index].name)}",
                         f"gb:d:{fp}:{draft.crown(index).pack()}",
                     )
                 ]
@@ -302,7 +307,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
                 rows.append(
                     [
                         _button(
-                            f"{item.name} · Nv. {item.level}",
+                            f"{_tagged(hub.guild_tag, item.name)} · Nv. {item.level}",
                             f"gb:d:{fp}:{draft.pick(index).pack()}",
                         )
                     ]
@@ -328,7 +333,7 @@ def render_review(hub: GuildBattleHubView, draft: Draft) -> Screen:
         "🛡️ Batalha de Guildas · Revisar Inscrição",
         f"{_when(hub.next_starts_at)}",
         "",
-        *_draft_lines(draft, hub.candidates),
+        *_draft_lines(draft, hub.candidates, hub.guild_tag),
         "",
         "Depois do pareamento, às 20:30, o roster fica travado: ninguém dele pode sair "
         "da Guilda nem ser removido até o resultado. Até 20:50, o Líder pode trocar por "
@@ -357,11 +362,13 @@ def _roster_lines(registration: RegistrationView, *, show_confirmation: bool) ->
             continue
         lines.extend(["", _SLOT_TITLES[slot]])
         for row in entries:
-            lines.append(_roster_line(row, show_confirmation=show_confirmation))
+            lines.append(
+                _roster_line(row, show_confirmation=show_confirmation, tag=registration.guild_tag)
+            )
     return lines
 
 
-def _roster_line(row: RosterSlotView, *, show_confirmation: bool) -> str:
+def _roster_line(row: RosterSlotView, *, show_confirmation: bool, tag: str = "") -> str:
     crown = " 👑 Campeão" if row.is_champion else ""
     if row.replaced:
         state = " · substituído"
@@ -369,7 +376,7 @@ def _roster_line(row: RosterSlotView, *, show_confirmation: bool) -> str:
         state = ""
     else:
         state = " · ✅ confirmado" if row.confirmed else " · ⏳ aguardando"
-    return f"· {escape(row.name)}{crown}{state}"
+    return f"· {escape(_tagged(tag, row.name))}{crown}{state}"
 
 
 def _own_slot(hub: GuildBattleHubView) -> RosterSlotView | None:
@@ -557,7 +564,8 @@ def render_substitution(registration: RegistrationView, replaced: RosterSlotView
             rows.append(
                 [
                     _button(
-                        f"{row.name} · {_KIND_LABELS[row.slot]}{crown}",
+                        f"{_tagged(registration.guild_tag, row.name)} · "
+                        f"{_KIND_LABELS[row.slot]}{crown}",
                         f"gb:sb:{pack(row.character_id)}",
                     )
                 ]
@@ -565,14 +573,15 @@ def render_substitution(registration: RegistrationView, replaced: RosterSlotView
     else:
         crown = " O reserva também herda o papel de Campeão." if replaced.is_champion else ""
         text = (
-            f"🛡️ Substituir {escape(replaced.name)} · {_KIND_LABELS[replaced.slot]}\n\n"
+            f"🛡️ Substituir {escape(_tagged(registration.guild_tag, replaced.name))} · "
+            f"{_KIND_LABELS[replaced.slot]}\n\n"
             f"Escolha o reserva que entra. Ele também precisa confirmar até 20:50.{crown}"
         )
         for row in reserves:
             rows.append(
                 [
                     _button(
-                        row.name,
+                        _tagged(registration.guild_tag, row.name),
                         f"gb:sbok:{pack(replaced.character_id)}:{pack(row.character_id)}",
                     )
                 ]

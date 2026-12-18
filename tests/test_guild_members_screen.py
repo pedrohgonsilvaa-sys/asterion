@@ -49,7 +49,7 @@ def test_members_are_listed_leader_first_with_tag_class_and_legacy():
     assert text.index("Malethra") < text.index("Bravo") < text.index("Cedar")
     assert "#1 👑 <b>[ROS] Malethra</b> · <code>Líder</code>" in text
     assert "🪄 <b>Tecelão</b> · <code>Nv. 60</code>\n🏛️ <b>Legado I</b>" in text
-    assert "#2 🎖️ <b>[ROS] Bravo</b> · <code>Vice Líder</code>" in text
+    assert "#2 🎖️ <b>[ROS] Bravo</b> · <code>Oficial</code>" in text
     assert "#3 👤 <b>[ROS] Cedar</b> · <code>Membro</code>" in text
     assert text.count("🏛️") == 1  # só quem tem Legado
 

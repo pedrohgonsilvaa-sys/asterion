@@ -74,7 +74,7 @@ NO_GUILD_TEXT = (
 PUBLIC_GUILD_TEXT = (
     "Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os seus "
     "Membros sabem. Para descobrir, peça para entrar ou procure o Líder. Se o recrutamento "
-    "estiver aberto, sua solicitação chega ao Líder e aos Vice Líderes, que decidem se você "
+    "estiver aberto, sua solicitação chega ao Líder e aos Oficiais, que decidem se você "
     "será aceito."
 )
 FOUND_TEXT = (
@@ -85,14 +85,14 @@ FOUND_TEXT = (
 )
 MY_APPLICATIONS_TEXT = (
     "Estas são as Guildas para as quais você pediu para entrar. Enquanto a solicitação "
-    "estiver Aguardando, o Líder ou um Vice Líder ainda vai decidir. Uma resposta chega "
+    "estiver Aguardando, o Líder ou um Oficial ainda vai decidir. Uma resposta chega "
     "assim que isso acontecer. Solicitações recusadas continuam visíveis por alguns dias, "
     "e você pode cancelar uma pendente a qualquer momento."
 )
 MEMBERS_TEXT = (
     "Estes são os aventureiros que marcham sob a bandeira da Guilda, do Líder ao Membro mais "
     "recente. Cada um mostra Classe, Nível e Legado, se houver. O Líder promove, rebaixa, "
-    "expulsa e transfere a liderança. Os Vice Líderes só podem expulsar Membros comuns."
+    "expulsa e transfere a liderança. Os Oficiais só podem expulsar Membros comuns."
 )
 TREASURY_TEXT = (
     "Os recursos da Guilda são compartilhados entre seus membros e ficam guardados na "
@@ -140,7 +140,7 @@ OBRA_EMOJI = {kind: emoji for kind, emoji, _label in OBRAS}
 
 ROLE_LABELS = {
     GuildRole.LEADER: "Líder",
-    GuildRole.OFFICER: "Vice Líder",
+    GuildRole.OFFICER: "Oficial",
     GuildRole.MEMBER: "Membro",
 }
 ROLE_EMOJI = {GuildRole.LEADER: "👑", GuildRole.OFFICER: "🎖️", GuildRole.MEMBER: "👤"}
@@ -395,7 +395,7 @@ _ROMAN_LEGACY = ("", "I", "II", "III", "IV", "V")
 
 
 def render_members(guild: GuildView) -> Screen:
-    """Membros da Guilda; Líder e Vice Líder veem os botões de gerência."""
+    """Membros da Guilda; Líder e Oficial veem os botões de gerência."""
     gid = pack(guild.guild_id)
     manager = _can_manage(guild)
     ordered = sorted(guild.members, key=lambda m: _ROLE_ORDER[m.role])
@@ -450,7 +450,7 @@ def _member_row(
             _button(shift, f"guild:{shift_action}:{gid}:{cid}"),
             _button("🚪", f"guild:kick:{gid}:{cid}"),
         ]
-    # Vice Líder: só expulsa Membro comum; cargo e promoção são do Líder.
+    # Oficial: só expulsa Membro comum; cargo e promoção são do Líder.
     kick = (
         _button("🚪", f"guild:kick:{gid}:{cid}")
         if member.role is GuildRole.MEMBER
@@ -469,7 +469,7 @@ DENY_MESSAGES = {
     DENY_TARGET_LEADER: "Ação proibida: só o Líder pode alterar o cargo do Líder, e ninguém o expulsa.",  # noqa: E501
     DENY_SELF: "Ação inválida: você não pode fazer isso com o seu próprio cargo.",
     DENY_LEADER_ONLY: "Ação proibida: só o Líder pode promover, rebaixar ou transferir a liderança.",  # noqa: E501
-    DENY_KICK_VICE: "Ação proibida: um Vice Líder não pode expulsar outro Vice Líder.",
+    DENY_KICK_VICE: "Ação proibida: um Oficial não pode expulsar outro Oficial.",
 }
 
 
@@ -544,7 +544,7 @@ def render_recruit(guild: GuildView) -> Screen:
             narrative(
                 "Defina se a sua Guilda estará disponível para receber solicitações de entrada. "
                 "Com o recrutamento aberto, ela aparece na lista de Guildas e qualquer aventureiro "
-                "livre pode pedir para entrar; o Líder e os Vice Líderes decidem quem é aceito. "
+                "livre pode pedir para entrar; o Líder e os Oficiais decidem quem é aceito. "
                 "Com ele fechado, a Guilda só recebe quem for convidado."
             ),
             _field("🚪", "Recrutamento", _recruitment_label(guild.recruitment)),
@@ -966,7 +966,7 @@ def render_dissolve(guild: GuildView) -> Screen:
                 narrative(
                     "Uma Guilda só pode ser dissolvida quando o Líder for o único Membro. "
                     "Remova os demais Membros antes de continuar. Se preferir manter a Guilda, "
-                    "você também pode transferir a liderança para um Vice Líder e sair. "
+                    "você também pode transferir a liderança para um Oficial e sair. "
                     "Nada é apagado enquanto a Guilda tiver outros Membros."
                 ),
                 "⚠️ A Guilda não pode ser dissolvida enquanto houver outros membros.",
@@ -1075,7 +1075,7 @@ def render_inbox(invites: Sequence[GuildInviteView]) -> Screen:
                 "✉️ <b>Convites</b>",
                 narrative(
                     "Você não possui convites de Guilda pendentes no momento. Quando o Líder ou "
-                    "um Vice Líder de uma Guilda convidar o seu personagem, o convite aparece "
+                    "um Oficial de uma Guilda convidar o seu personagem, o convite aparece "
                     "aqui e você pode aceitar ou recusar. Enquanto isso, você também pode "
                     "procurar uma Guilda aberta e pedir para entrar."
                 ),

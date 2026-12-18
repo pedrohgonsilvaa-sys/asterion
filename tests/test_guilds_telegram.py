@@ -110,7 +110,7 @@ def test_public_page_has_the_base_description_and_recruitment():
         "🏰 <b>[AUR] Aurora</b>\n\n"
         "<i>Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os "
         "seus Membros sabem. Para descobrir, peça para entrar ou procure o Líder. Se o "
-        "recrutamento estiver aberto, sua solicitação chega ao Líder e aos Vice Líderes, "
+        "recrutamento estiver aberto, sua solicitação chega ao Líder e aos Oficiais, "
         "que decidem se você será aceito.</i>\n\n"
         "👥 <b>Membros</b> · <code>2/5</code>\n"
         "🚪 <b>Recrutamento</b> · <code>Aberto</code>"

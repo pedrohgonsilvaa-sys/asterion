@@ -698,7 +698,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         if parts[1] == "kick":
             text = f"Remover {name} da Guilda? Ele só poderá entrar em outra após 12 horas."
         else:
-            text = f"Transferir a liderança para {name}? Você passará a ser Vice Líder."
+            text = f"Transferir a liderança para {name}? Você passará a ser Oficial."
         await query.answer()
         await show(
             query,
