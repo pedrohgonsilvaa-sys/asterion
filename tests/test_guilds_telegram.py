@@ -109,7 +109,9 @@ def test_public_page_has_the_base_description_and_recruitment():
     assert screen.text == (
         "🏰 <b>[AUR] Aurora</b>\n\n"
         "<i>Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os "
-        "seus Membros sabem. Para descobrir, peça para entrar ou procure o Líder.</i>\n\n"
+        "seus Membros sabem. Para descobrir, peça para entrar ou procure o Líder. Se o "
+        "recrutamento estiver aberto, sua solicitação chega ao Líder e aos Oficiais, "
+        "que decidem se você será aceito.</i>\n\n"
         "👥 <b>Membros</b> · <code>2/5</code>\n"
         "🚪 <b>Recrutamento</b> · <code>Aberto</code>"
     )
@@ -363,7 +365,7 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     assert "👑 <b>Fundar Guilda</b>" in screen.text
     assert "<code>500 Coroas</code>" in screen.text
     assert "👥 <b>Capacidade Inicial</b> · <code>5 Membros</code>" in screen.text
-    assert "⚠️ O custo é cobrado só na confirmação" in screen.text
+    assert "o custo só é descontado na confirmação" in screen.text
     screen = await client.click(alpha, _button(screen, "👑 Iniciar Fundação"))
     assert "👑 <b>Definir Nome</b>" in screen.text
     assert screen.text.endswith(

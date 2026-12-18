@@ -118,8 +118,9 @@ _BACK_TO_GUILD = [_button("↩️ Retornar", "guild:root")]
 _BACK_TO_HUB = [_button("↩️ Retornar", "gb:hub")]
 BATTLE_TEXT = (
     "Duas Guildas se enfrentam em duas frentes. Cada frente é disputada separadamente, e o "
-    "resultado das batalhas define a vencedora. Em caso de empate geral, um Campeão 1v1 "
-    "decide o confronto."
+    "resultado das batalhas define a vencedora. Em caso de empate geral, um Campeão de cada "
+    "Guilda decide o confronto numa batalha 1v1. O Líder inscreve a Guilda e escolhe os "
+    "combatentes; depois do pareamento, cada combatente confirma a entrada."
 )
 STANDINGS_PAGE = 50
 
@@ -233,10 +234,15 @@ def fingerprint(candidates: tuple[MemberOption, ...]) -> str:
     return "".join(_ALPHABET[byte % 64] for byte in digest[:4])
 
 
-def _draft_lines(draft: Draft, candidates: tuple[MemberOption, ...]) -> list[str]:
+def _tagged(tag: str, name: str) -> str:
+    """``[ROS] Malethra``: a TAG da Guilda sempre antes do nome do jogador."""
+    return f"[{tag}] {name}" if tag else name
+
+
+def _draft_lines(draft: Draft, candidates: tuple[MemberOption, ...], tag: str = "") -> list[str]:
     def name(index: int) -> str:
         crown = "👑 " if index == draft.champion else ""
-        return f"{crown}{escape(candidates[index].name)}"
+        return f"{crown}{escape(_tagged(tag, candidates[index].name))}"
 
     def joined(indexes: tuple[int, ...]) -> str:
         return ", ".join(name(i) for i in indexes) or "—"
@@ -270,7 +276,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
         "🛡️ Batalha de Guildas · Inscrição",
         f"{_when(hub.next_starts_at)}",
         "",
-        *_draft_lines(draft, candidates),
+        *_draft_lines(draft, candidates, hub.guild_tag),
         "",
         prompts[step],
     ]
@@ -281,7 +287,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
             rows.append(
                 [
                     _button(
-                        f"👑 {candidates[index].name}",
+                        f"👑 {_tagged(hub.guild_tag, candidates[index].name)}",
                         f"gb:d:{fp}:{draft.crown(index).pack()}",
                     )
                 ]
@@ -294,7 +300,7 @@ def render_draft(hub: GuildBattleHubView, draft: Draft) -> Screen:
                 rows.append(
                     [
                         _button(
-                            f"{item.name} · Nv. {item.level}",
+                            f"{_tagged(hub.guild_tag, item.name)} · Nv. {item.level}",
                             f"gb:d:{fp}:{draft.pick(index).pack()}",
                         )
                     ]
@@ -320,7 +326,7 @@ def render_review(hub: GuildBattleHubView, draft: Draft) -> Screen:
         "🛡️ Batalha de Guildas · Revisar Inscrição",
         f"{_when(hub.next_starts_at)}",
         "",
-        *_draft_lines(draft, hub.candidates),
+        *_draft_lines(draft, hub.candidates, hub.guild_tag),
         "",
         "A Inscrição vai de 20:30 até 21:00. No pareamento, às 21:00, o roster fica "
         "travado e a batalha começa na hora. Quem tiver saído da Guilda até lá é trocado "
@@ -349,14 +355,14 @@ def _roster_lines(registration: RegistrationView) -> list[str]:
             continue
         lines.extend(["", _SLOT_TITLES[slot]])
         for row in entries:
-            lines.append(_roster_line(row))
+            lines.append(_roster_line(row, tag=registration.guild_tag))
     return lines
 
 
-def _roster_line(row: RosterSlotView) -> str:
+def _roster_line(row: RosterSlotView, *, tag: str = "") -> str:
     crown = " 👑 Campeão" if row.is_champion else ""
     state = " · substituído" if row.replaced else ""
-    return f"· {escape(row.name)}{crown}{state}"
+    return f"· {escape(_tagged(tag, row.name))}{crown}{state}"
 
 
 def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
@@ -374,9 +380,10 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
                 "🛡️ <b>Batalha de Guildas</b>",
                 f"<i>{escape(BATTLE_TEXT)}</i>",
                 guild_line,
-                f"📅 <b>Próxima Batalha</b> · <code>{_short_when(hub.next_starts_at)}</code>\n"
-                f"📝 <b>Inscrição</b> · "
-                f"<code>{_short_when(schedule.registration_closes_at)}</code>",
+                f"⚔️ <b>Próxima Batalha</b>\n"
+                f"📅 <code>{_short_when(hub.next_starts_at)}</code>\n\n"
+                f"📝 <b>Inscrição</b>\n"
+                f"📅 <code>{_short_when(schedule.registration_closes_at)}</code>",
             )
         )
         inscribe = (

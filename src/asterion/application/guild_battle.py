@@ -121,6 +121,7 @@ class RegistrationView:
     status: str
     roster: tuple[RosterSlotView, ...]
     opponent_name: str | None
+    guild_tag: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1158,7 +1159,12 @@ class GuildBattleService:
                 other = await session.get(Guild, other_id)
                 opponent_name = other.name if other is not None else None
         return RegistrationView(
-            guild.name, registration.starts_at, registration.status, roster, opponent_name
+            guild.name,
+            registration.starts_at,
+            registration.status,
+            roster,
+            opponent_name,
+            guild.tag,
         )
 
     async def _advisory_lock(self, session) -> None:

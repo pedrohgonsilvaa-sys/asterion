@@ -306,3 +306,20 @@ def test_scheduler_registers_both_jobs():
 
     job_ids = {job.id for job in build_round_scheduler().get_jobs()}
     assert {"oath-upkeep", "expedition-upkeep"} <= job_ids
+
+
+@pytest.mark.asyncio
+async def test_expedition_hub_shows_tag_numeric_date_and_remove_buttons(database):
+    await seed_expedition(database)
+    service = ExpeditionService(database[1], "ocaso", (ROUTE,))
+    client = _Client(expedition_router(service, {}))
+    hub = await client.click(LEADER, "exp:hub")
+    assert "🕕 <b>Partida</b>\n📅 <code>" in hub.text
+    assert "Segunda" not in hub.text
+    first = next(item for item in _buttons(hub) if item.startswith("exp:t:"))
+    after = await client.click(LEADER, first)
+    assert "#1 " in after.text and "<b>[" in after.text  # [TAG] antes do nome
+    rows = [[b.text for b in row] for row in after.reply_markup.inline_keyboard]
+    selected = next(row for row in rows if row[0].startswith("#1 "))
+    assert selected[1] == "❌" and "[" in selected[0]
+    assert sum(1 for row in rows if len(row) == 2 and row[1] == "❌") == 1
