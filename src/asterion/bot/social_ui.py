@@ -16,6 +16,7 @@ from asterion.application.social import (
     RelatoView,
     RequestsView,
 )
+from asterion.bot.asset_catalog import character_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
 from asterion.bot.world_ui import CLASS_EMOJI
@@ -33,9 +34,7 @@ SEARCH_PROMPT = (
 SEARCH_TEXT = (
     "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
     "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "
-    "estrada e descubra outros personagens que cruzam o mesmo mundo que você. Talvez seja o "
-    "início de uma amizade, uma rivalidade… ou apenas mais um nome que sua jornada não "
-    "deixará esquecer."
+    "estrada e descubra outros personagens que cruzam o mesmo mundo que você."
 )
 
 _ERRORS = {
@@ -50,7 +49,8 @@ _ERRORS = {
     "sent_full": "Você atingiu o limite de pedidos enviados.",
     "blocked_full": f"Sua lista já tem o máximo de {MAX_BLOCKED} Bloqueados.",
     "request_gone": "Este pedido não existe mais.",
-    "query_invalid": "Envie de 2 a 16 caracteres.",
+    "query_invalid": "Nome inválido. Envie de 2 a 16 caracteres.",
+    "name_not_found": "Nome incorreto: nenhum aventureiro com esse nome.",
     "search_rate_limited": "Muitas buscas em pouco tempo. Tente de novo em um minuto.",
     "no_story": "Escreva uma História antes de compartilhar.",
     "story_too_long": "Encurte a História para compartilhar.",
@@ -97,19 +97,22 @@ def _day(moment: datetime) -> str:
 
 
 def _entry(number: int, card: PlayerCard, date_label: str | None = None) -> str:
-    """Bloco de um jogador: #N 🏹 Nome (negrito) · Nv. X, Legado (se houver) e data."""
+    """Bloco de um jogador: #N 🏹 [TAG] Nome (negrito) · Nv. X, Legado (se houver) e data."""
     emoji = CLASS_EMOJI.get(card.character_class, "👤")
-    lines = [f"#{number} {emoji} <b>{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
+    tag = f"[{escape(card.guild_tag)}] " if card.guild_tag else ""
+    lines = [f"#{number} {emoji} <b>{tag}{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
     if card.legacy_level > 0:
-        lines.append(f"{_LEGACY_EMOJI} Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}")
+        lines.append(
+            f"{_LEGACY_EMOJI} <code>Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}</code>"
+        )
     if date_label and card.since is not None:
         lines.append(f"📅 {date_label} {_day(card.since)}")
     return "\n".join(lines)
 
 
-def _profile_button(number: int, card: PlayerCard) -> InlineKeyboardButton:
+def _profile_button(number: int, card: PlayerCard, origin: str) -> InlineKeyboardButton:
     emoji = CLASS_EMOJI.get(card.character_class, "👤")
-    return _button(f"#{number} {emoji}", f"so:p:{card.character_id.hex}")
+    return _button(f"#{number} {emoji}", f"so:p:{card.character_id.hex}:{origin}")
 
 
 def _roster(
@@ -120,6 +123,7 @@ def _roster(
     section: str,
     date_label: str | None,
     actions,
+    origin: str,
 ) -> Screen:
     """Lista numerada de jogadores; ``actions(card)`` devolve os botões depois do #N."""
     if not view.cards:
@@ -132,7 +136,7 @@ def _roster(
     )
     text = f"<b>{escape(title)}</b>\n\n<i>{escape(description)}</i>\n\n{entries}"
     rows = [
-        [_profile_button(first + index, card), *actions(card)]
+        [_profile_button(first + index, card, origin), *actions(card)]
         for index, card in enumerate(view.cards)
     ]
     pages = max(1, ceil(view.total / PAGE_SIZE))
@@ -218,7 +222,7 @@ def render_friends(view: CardPage) -> Screen:
         ]
 
     return _roster(
-        view, "🤝 Amigos", FRIENDS_TEXT, FRIENDS_EMPTY, "friends", "Amigos desde", actions
+        view, "🤝 Amigos", FRIENDS_TEXT, FRIENDS_EMPTY, "friends", "Amigos desde", actions, "f"
     )
 
 
@@ -227,7 +231,7 @@ def render_recents(view: CardPage) -> Screen:
         key = card.character_id.hex
         return [_button(ADD_EMOJI, f"so:sa:{key}"), _button(BLOCK_EMOJI, f"so:blk:{key}")]
 
-    return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions)
+    return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
 
 
 def render_blocked(view: CardPage) -> Screen:
@@ -235,7 +239,7 @@ def render_blocked(view: CardPage) -> Screen:
         return [_button(UNBLOCK_EMOJI, f"so:ub:{card.character_id.hex}")]
 
     return _roster(
-        view, "🚫 Bloqueados", BLOCKED_TEXT, BLOCKED_EMPTY, "blocked", "Bloqueado em", actions
+        view, "🚫 Bloqueados", BLOCKED_TEXT, BLOCKED_EMPTY, "blocked", "Bloqueado em", actions, "b"
     )
 
 
@@ -244,14 +248,6 @@ def render_search_prompt(error: str | None = None) -> Screen:
     body = f"{error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
     text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n<i>{escape(body)}</i>"
     return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
-
-
-def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:
-    text = "🔎 Resultado da busca" if cards else "🔎 Nenhum personagem encontrado."
-    rows = [[_button(_card_label(card), f"so:p:{card.character_id.hex}")] for card in cards]
-    rows.append([_button("Buscar novamente", "so:search")])
-    rows.append(_BACK)
-    return Screen(text, _IMAGE, _keyboard(rows))
 
 
 def render_requests(view: RequestsView) -> Screen:
@@ -272,7 +268,7 @@ def render_requests(view: RequestsView) -> Screen:
         request = item.request_id.hex
         rows.append(
             [
-                _profile_button(number, item.card),
+                _profile_button(number, item.card, "r"),
                 _button(ACCEPT_EMOJI, f"so:acc:{request}"),
                 _button(DECLINE_EMOJI, f"so:dec:{request}"),
             ]
@@ -282,7 +278,7 @@ def render_requests(view: RequestsView) -> Screen:
         entries.append(_entry(number, item.card, "Enviado em"))
         rows.append(
             [
-                _profile_button(number, item.card),
+                _profile_button(number, item.card, "r"),
                 _button(CANCEL_EMOJI, f"so:can:{item.request_id.hex}"),
             ]
         )
@@ -291,53 +287,84 @@ def render_requests(view: RequestsView) -> Screen:
     return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
-def render_public_profile(view: PublicProfile, notice: str | None = None) -> Screen:
-    lines = [f"📇 {view.name}", ""]
+# De onde o jogador abriu o perfil: o Retornar volta para essa lista.
+_ORIGINS = {
+    "r": "so:requests",
+    "f": "so:friends",
+    "c": "so:recents",
+    "b": "so:blocked",
+    "s": "so:search",
+}
+
+
+def _suffix(origin: str | None) -> str:
+    return f":{origin}" if origin in _ORIGINS else ""
+
+
+def render_public_profile(
+    view: PublicProfile, notice: str | None = None, origin: str | None = None
+) -> Screen:
+    emoji = CLASS_EMOJI.get(view.character_class, "👤")
+    tag = f"[{escape(view.guild_tag)}] " if view.guild and view.guild_tag else ""
+    lines = [
+        "<b>👤 Perfil do Jogador</b>",
+        "",
+        f"{emoji} <b>{tag}{escape(view.name)}</b> · <code>Nv. {view.level}</code>",
+    ]
     if notice:
-        lines[:0] = [notice, ""]
-    lines.append(f"Nv.{view.level} · Legado {view.legacy_level}")
-    path = f" · {view.selected_path}" if view.selected_path else ""
-    lines.append(f"{view.race} · {view.character_class}{path}")
-    if view.guild:
-        lines.append(f"🏰 Guilda · {view.guild}")
+        lines[:0] = [f"<i>{escape(notice)}</i>", ""]
+    if view.legacy_level > 0:
+        roman = _ROMAN[min(view.legacy_level, len(_ROMAN) - 1)]
+        lines.append(f"{_LEGACY_EMOJI} <code>Legado {roman}</code>")
     if view.title:
-        lines.append(f"🎖️ {view.title}")
-    if view.elo:
-        lines.append(f"⚔️ Elo · {view.elo}")
-    lines.append(f"🏅 Feitos · {view.feats}")
+        lines.append(f"🎖️ <code>{escape(view.title)}</code>")
+    if view.guild:
+        lines.append(f"🏰 <code>{escape(view.guild)}</code>")
     if view.history:
-        lines.extend(["", "📖 História", "", view.history])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(_profile_rows(view)))
+        heading = view.history_title or "História"
+        lines.extend(["", f"📜 <b>{escape(heading)}</b>", "", f"<i>{escape(view.history)}</i>"])
+    keyboard = _keyboard(_profile_rows(view, origin))
+    # A skin atual do jogador: o retrato da raça, do gênero e da classe dele.
+    image, fallback = "menu.social", None
+    if view.gender:
+        image = character_key(view.race, view.gender, view.character_class)
+        fallback = character_key(view.race, view.gender)
+    return Screen("\n".join(lines), image, keyboard, "HTML", fallback_image_key=fallback)
 
 
-def _profile_rows(view: PublicProfile) -> list[list[InlineKeyboardButton]]:
+def _back_row(origin: str | None) -> list[InlineKeyboardButton]:
+    return [_button("↩️ Retornar", _ORIGINS.get(origin or "", "links:root"))]
+
+
+def _profile_rows(
+    view: PublicProfile, origin: str | None = None
+) -> list[list[InlineKeyboardButton]]:
     key = view.character_id.hex
+    end = _suffix(origin)
     rows: list[list[InlineKeyboardButton]] = []
     if view.is_self:
-        return [_BACK]
+        return [_back_row(origin), home()]
     if view.blocked_by_me:
-        rows.append([_button("Desbloquear", f"so:unb:{key}")])
+        rows.append([_button("🔓 Desbloquear", f"so:unb:{key}{end}")])
     else:
         if view.incoming_request_id is not None:
             request = view.incoming_request_id.hex
-            rows.append(
-                [_button("Aceitar", f"so:acc:{request}"), _button("Recusar", f"so:dec:{request}")]
-            )
+            rows.append([_button("✅ Aceitar", f"so:acc:{request}")])
+            rows.append([_button("❌ Recusar", f"so:dec:{request}")])
         elif view.outgoing_request_id is not None:
-            rows.append([_button("Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
+            rows.append([_button("🗑️ Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
         elif view.is_friend:
-            rows.append([_button("Remover Amigo", f"so:rm:{key}")])
+            rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
         elif not view.blocked_me:
-            rows.append([_button("Adicionar Amigo", f"so:add:{key}")])
-        rows.append([_button("Bloquear", f"so:blk:{key}")])
-    if view.history:
-        rows.append([_button("Denunciar História", f"so:rep:{key}")])
-    rows.append(_BACK)
+            rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
+        rows.append([_button("🚫 Bloquear", f"so:blk:{key}{end}")])
+    rows.extend([_back_row(origin), home()])
     return rows
 
 
-def render_confirm_block(view: PublicProfile) -> Screen:
+def render_confirm_block(view: PublicProfile, origin: str | None = None) -> Screen:
     key = view.character_id.hex
+    end = _suffix(origin)
     return Screen(
         f"🚫 Bloquear {view.name}?\n\n"
         "Vocês deixam de ser Amigos e os pedidos entre vocês são apagados. "
@@ -345,8 +372,8 @@ def render_confirm_block(view: PublicProfile) -> Screen:
         _IMAGE,
         _keyboard(
             [
-                [_button("Confirmar Bloqueio", f"so:bly:{key}")],
-                [_button("← Perfil", f"so:p:{key}")],
+                [_button("Confirmar Bloqueio", f"so:bly:{key}{end}")],
+                [_button("← Perfil", f"so:p:{key}{end}")],
             ]
         ),
     )

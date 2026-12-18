@@ -28,8 +28,9 @@ def test_friends_show_number_class_level_legacy_and_date():
     screen = render_friends(CardPage((ana, bea), 0, 2))
     assert screen.parse_mode == "HTML"
     assert "#1 🛡️ <b>Ana</b> · <code>Nv. 10</code>\n📅 Amigos desde 05/11" in screen.text
-    assert "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ Legado II\n📅 Amigos desde 05/11" in (
-        screen.text
+    assert (
+        "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>\n📅 Amigos desde 05/11"
+        in (screen.text)
     )
     assert _labels(screen)[:2] == [["#1 🛡️", "📣", "💔", "🚫"], ["#2 🏹", "📣", "💔", "🚫"]]
     assert _labels(screen)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
@@ -39,8 +40,9 @@ def test_requests_number_received_then_sent_and_buttons_follow():
     received = RequestView(uuid4(), PlayerCard(uuid4(), "Dasto", 13, "vigia", 1, DAY))
     sent = RequestView(uuid4(), PlayerCard(uuid4(), "Jogador", 4, "errante", 0, DAY))
     screen = render_requests(RequestsView((received,), (sent,)))
-    assert "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ Legado I\n📅 Recebido em 05/11" in (
-        screen.text
+    assert (
+        "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ <code>Legado I</code>\n📅 Recebido em 05/11"
+        in (screen.text)
     )
     assert "#2 🗡️ <b>Jogador</b> · <code>Nv. 4</code>\n📅 Enviado em 05/11" in screen.text
     assert _labels(screen)[:2] == [["#1 🏹", "✅", "❌"], ["#2 🗡️", "🗑️"]]
@@ -67,3 +69,67 @@ def test_recents_and_blocked_buttons():
     assert _labels(blocked)[0] == ["#1 🔮", "🔓"]
     assert "📅 Bloqueado em 05/11" in blocked.text
     assert _data(blocked)[0][1].startswith("so:ub:")
+
+
+def _profile(**changes):
+    from asterion.application.social import PublicProfile
+
+    base = {
+        "character_id": uuid4(),
+        "name": "Dasto",
+        "level": 13,
+        "legacy_level": 1,
+        "race": "humano",
+        "character_class": "vigia",
+        "selected_path": None,
+        "guild": "RosaNegra",
+        "title": "Andarilho das Cinzas",
+        "elo": None,
+        "feats": 3,
+        "history": "Uma <i>vida</i> longa.",
+        "is_self": False,
+        "is_friend": False,
+        "blocked_by_me": False,
+        "blocked_me": False,
+        "outgoing_request_id": None,
+        "incoming_request_id": uuid4(),
+        "gender": "m",
+        "guild_tag": "RSN",
+        "history_title": "Cinzas",
+    }
+    return PublicProfile(**{**base, **changes})
+
+
+def test_profile_follows_the_new_layout_and_returns_to_requests():
+    from asterion.bot.social_ui import render_public_profile
+
+    screen = render_public_profile(_profile(), origin="r")
+    assert screen.parse_mode == "HTML"
+    assert screen.text.startswith(
+        "<b>👤 Perfil do Jogador</b>\n\n"
+        "🏹 <b>[RSN] Dasto</b> · <code>Nv. 13</code>\n"
+        "🏛️ <code>Legado I</code>\n"
+        "🎖️ <code>Andarilho das Cinzas</code>\n"
+        "🏰 <code>RosaNegra</code>\n\n"
+        "📜 <b>Cinzas</b>\n\n<i>Uma &lt;i&gt;vida&lt;/i&gt; longa.</i>"
+    )
+    assert _labels(screen) == [
+        ["✅ Aceitar"],
+        ["❌ Recusar"],
+        ["🚫 Bloquear"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    assert _data(screen)[3] == ["so:requests"]
+    assert screen.image_key == "char.humano.m.vigia"
+
+
+def test_profile_hides_story_and_legacy_when_absent():
+    from asterion.bot.social_ui import render_public_profile
+
+    screen = render_public_profile(
+        _profile(history=None, history_title=None, legacy_level=0, guild=None, title=None)
+    )
+    assert "📜" not in screen.text and "Legado" not in screen.text and "🏰" not in screen.text
+    assert "[RSN]" not in screen.text
+    assert _data(screen)[-2] == ["links:root"]

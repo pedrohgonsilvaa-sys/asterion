@@ -119,7 +119,7 @@ async def test_public_profile_has_no_friend_or_block_actions(database):
     client = _Client(database)
     profile = await client.click(ANA, f"so:p:{ids[BEA].hex}")
     assert "Bea" in profile.text and str(BEA) not in profile.text
-    assert {"Adicionar Amigo", "Bloquear"} <= _labels(profile)
+    assert {"🤝 Adicionar Amigo", "🚫 Bloquear"} <= _labels(profile)
     assert "↩️ Retornar" in _labels(profile)
 
 
@@ -269,3 +269,15 @@ def test_community_shows_only_configured_links():
         "🏠 Menu Principal",
     ]
     assert [row[0].url for row in rows[:3]] == ["https://t.me/+chat", "https://ig", "https://rd"]
+
+
+@pytest.mark.asyncio
+async def test_search_by_exact_name_opens_the_profile_directly(database):
+    await _seed(database)
+    client = _Client(database)
+    await client.click(ANA, "so:search")
+    wrong = await client.say(ANA, "Be")
+    assert "Nome incorreto" in wrong.text
+    screen = await client.say(ANA, "bea")
+    assert "Perfil do Jogador" in screen.text and "Bea" in screen.text
+    assert {"🤝 Adicionar Amigo", "🚫 Bloquear"} <= _labels(screen)

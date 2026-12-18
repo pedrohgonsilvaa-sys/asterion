@@ -16,7 +16,7 @@ reports go to an operator queue. Directed LFG does not exist yet.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -42,7 +42,6 @@ from asterion.domain.social import (
     SEARCH_RESULT_LIMIT,
     SEARCH_WINDOW,
     STORY_SHARE_COOLDOWN,
-    escape_like,
     story_is_allowed,
 )
 from asterion.infrastructure.db.models import (
@@ -83,6 +82,8 @@ class PlayerCard:
     legacy_level: int = 0
     # Quando a amizade, o pedido ou o bloqueio começou (None em Recentes e na busca).
     since: datetime | None = None
+    # Tag da Guilda ativa (3 letras), mostrada junto ao nome.
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +125,9 @@ class PublicProfile:
     blocked_me: bool
     outgoing_request_id: UUID | None
     incoming_request_id: UUID | None
+    gender: str | None = None
+    guild_tag: str | None = None
+    history_title: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,15 +195,13 @@ class SocialService:
                     .where(
                         Character.server_id == self.server_id,
                         Character.id != character.id,
-                        func.lower(Character.name).like(
-                            f"{escape_like(name.casefold())}%", escape="\\"
-                        ),
+                        func.lower(Character.name) == name.casefold(),
                     )
                     .order_by(func.lower(Character.name))
                     .limit(SEARCH_RESULT_LIMIT)
                 )
             ).all()
-            return tuple(_card(row) for row in rows)
+            return await self._tagged(session, tuple(_card(row) for row in rows))
 
     # ---------------------------------------------------------------- friends
 
@@ -417,20 +419,27 @@ class SocialService:
             target = await session.get(Character, target_id)
             if target is None or target.server_id != self.server_id:
                 raise SocialError("not_found")
-            history = await session.scalar(
-                select(CharacterProfile.history).where(CharacterProfile.character_id == target.id)
-            )
+            history, history_title = (
+                await session.execute(
+                    select(CharacterProfile.history, CharacterProfile.history_title).where(
+                        CharacterProfile.character_id == target.id
+                    )
+                )
+            ).first() or (None, None)
             title_id = await session.scalar(
                 select(CharacterCosmeticSelection.cosmetic_id).where(
                     CharacterCosmeticSelection.character_id == target.id,
                     CharacterCosmeticSelection.cosmetic_type == "title",
                 )
             )
-            guild = await session.scalar(
-                select(Guild.name)
-                .join(GuildMember, GuildMember.guild_id == Guild.id)
-                .where(GuildMember.character_id == target.id, Guild.status == "active")
-            )
+            guild_row = (
+                await session.execute(
+                    select(Guild.name, Guild.tag)
+                    .join(GuildMember, GuildMember.guild_id == Guild.id)
+                    .where(GuildMember.character_id == target.id, Guild.status == "active")
+                )
+            ).first()
+            guild, guild_tag = guild_row if guild_row else (None, None)
             arena = await session.get(ArenaProfile, target.id)
             feats = await self._count(
                 session, Achievement.id, Achievement.character_id == target.id
@@ -460,6 +469,9 @@ class SocialService:
                 blocked_me=await session.get(CharacterBlock, (target.id, me.id)) is not None,
                 outgoing_request_id=outgoing.id if outgoing is not None else None,
                 incoming_request_id=incoming.id if incoming is not None else None,
+                gender=target.gender,
+                guild_tag=guild_tag,
+                history_title=history_title or None,
             )
 
     # ---------------------------------------------------------------- Relatos
@@ -672,14 +684,15 @@ class SocialService:
                 .order_by(func.lower(Character.name))
             )
         ).all()
-        return _slice(list(rows), page, since)
+        return await self._tagged_page(session, _slice(list(rows), page, since))
 
     async def _cards_page(self, session, ids: list[UUID], page: int) -> CardPage:
         by_id = {
             row.id: row
             for row in (await session.scalars(select(Character).where(Character.id.in_(ids)))).all()
         }
-        return _slice([by_id[item] for item in ids if item in by_id], page)
+        slice_ = _slice([by_id[item] for item in ids if item in by_id], page)
+        return await self._tagged_page(session, slice_)
 
     async def _request_views(self, session, where, other_column) -> tuple[RequestView, ...]:
         rows = (
@@ -690,9 +703,34 @@ class SocialService:
                 .order_by(FriendRequest.created_at)
             )
         ).all()
-        return tuple(
-            RequestView(request_id, _card(row, created_at)) for request_id, row, created_at in rows
+        cards = await self._tagged(
+            session, tuple(_card(row, created_at) for _, row, created_at in rows)
         )
+        return tuple(
+            RequestView(request_id, card)
+            for (request_id, _, _), card in zip(rows, cards, strict=True)
+        )
+
+    async def _tagged(self, session, cards: tuple[PlayerCard, ...]) -> tuple[PlayerCard, ...]:
+        """Preenche a tag da Guilda ativa de cada jogador, numa única consulta."""
+        if not cards:
+            return cards
+        tags = dict(
+            (
+                await session.execute(
+                    select(GuildMember.character_id, Guild.tag)
+                    .join(Guild, Guild.id == GuildMember.guild_id)
+                    .where(
+                        GuildMember.character_id.in_([card.character_id for card in cards]),
+                        Guild.status == "active",
+                    )
+                )
+            ).all()
+        )
+        return tuple(replace(card, guild_tag=tags.get(card.character_id)) for card in cards)
+
+    async def _tagged_page(self, session, page: CardPage) -> CardPage:
+        return CardPage(await self._tagged(session, page.cards), page.page, page.total)
 
 
 class ContentModerationAdmin:
@@ -786,6 +824,7 @@ def _other_side(character_id: UUID):
         (Friendship.character_a == character_id, Friendship.character_b),
         else_=Friendship.character_a,
     )
+
 
 def _local_day(moment: datetime):
     """Dia do calendário em Brasília (o mesmo fuso dos ciclos do jogo)."""
