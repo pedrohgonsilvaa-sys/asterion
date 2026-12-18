@@ -126,7 +126,7 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     ]  # fmt: skip
     labels = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
     assert labels == DAY_KEYBOARD + [["🏠 Menu Principal"]]
-    wednesday = ui.render_calendar(datetime(2026, 12, 2, 15, 30, tzinfo=UTC))
+    wednesday = ui.render_calendar(datetime(2026, 12, 2, 23, 40, tzinfo=UTC))  # 20:40: Inscrição aberta
     assert "📆 <b>Quarta-feira</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
