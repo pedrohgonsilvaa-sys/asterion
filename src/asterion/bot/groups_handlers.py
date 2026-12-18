@@ -96,36 +96,7 @@ def groups_router(
             await message.answer(_error_text(exc.code))
             return
         await message.answer(f"Convite enviado a {invite.invitee_name}. Ele expira em 10 minutos.")
-        keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(
-                        text="Aceitar",
-                        callback_data=(
-                            f"group:invite:a:{invite.invite_id.hex}:"
-                            f"{revision36(invite.revision)}"
-                        ),
-                    ),
-                    InlineKeyboardButton(
-                        text="Recusar",
-                        callback_data=(
-                            f"group:invite:d:{invite.invite_id.hex}:"
-                            f"{revision36(invite.revision)}"
-                        ),
-                    ),
-                ]
-            ]
-        )
-        try:
-            await message.bot.send_message(
-                invite.invitee_telegram_id,
-                f"{invite.inviter_name} convidou você para um Grupo de Asterion. "
-                "O convite expira em 10 minutos.",
-                reply_markup=keyboard,
-            )
-        except TelegramAPIError:
-            # The invitation remains durable and can be accepted from Grupo → Convites.
-            return
+        await notify_group_invite(message.bot, invite)
 
     @router.callback_query(F.data == "group:root")
     async def group_root(query: CallbackQuery) -> None:
@@ -508,3 +479,35 @@ def _error_text(code: str) -> str:
         "confirmation_expired": "A confirmação da atividade expirou.",
     }
     return messages.get(code, "Não foi possível concluir essa ação.")
+
+
+async def notify_group_invite(bot, invite) -> None:
+    """Avisa o convidado, com Aceitar e Recusar; o convite continua em Grupo → Convites."""
+    revision = revision36(invite.revision)
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Aceitar",
+                    callback_data=f"group:invite:a:{invite.invite_id.hex}:{revision}",
+                ),
+                InlineKeyboardButton(
+                    text="Recusar",
+                    callback_data=f"group:invite:d:{invite.invite_id.hex}:{revision}",
+                ),
+            ]
+        ]
+    )
+    try:
+        await bot.send_message(
+            invite.invitee_telegram_id,
+            f"{invite.inviter_name} convidou você para um Grupo de Asterion. "
+            "O convite expira em 10 minutos.",
+            reply_markup=keyboard,
+        )
+    except TelegramAPIError:
+        return
+
+
+def group_error_text(code: str) -> str:
+    return _error_text(code)

@@ -318,6 +318,7 @@ def get_bot_runtime() -> BotRuntime:
         social_router(
             SocialService(SessionFactory, settings.server_id),
             settings.creation_images,
+            groups=groups,
             community_chat_id=settings.community_chat_id,
             relatos_topic_id=settings.community_relatos_topic_id,
         )

@@ -10,9 +10,11 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.groups import GroupError, GroupService
 from asterion.application.social import SocialError, SocialService
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
+from asterion.bot.groups_handlers import group_error_text, notify_group_invite
 from asterion.bot.social_ui import (
     SEARCH_KIND,
     error_text,
@@ -45,6 +47,7 @@ def social_router(
     social: SocialService,
     images: dict[str, str],
     *,
+    groups: GroupService | None = None,
     community_chat_id: int | None = None,
     relatos_topic_id: int | None = None,
 ) -> Router:
@@ -83,6 +86,22 @@ def social_router(
         await social.attach_relato(relato.relato_id, community_chat_id, sent.message_id)
         await query.answer("📖 Relato publicado.", show_alert=True)
 
+    async def invite_to_group(query: CallbackQuery, actor: int, key: str) -> None:
+        if groups is None:
+            raise SocialError("unavailable")
+        target = await social.public_profile(actor, UUID(hex=key))
+        group = await groups.group(actor)
+        if group is None:
+            await query.answer("Crie um Grupo antes de convidar alguém.", show_alert=True)
+            return
+        try:
+            invite = await groups.invite(actor, target.name, expected_group_revision=group.revision)
+        except GroupError as exc:
+            await query.answer(group_error_text(exc.code), show_alert=True)
+            return
+        await query.answer(f"Convite enviado a {invite.invitee_name}.", show_alert=True)
+        await notify_group_invite(query.bot, invite)
+
     async def dispatch(query: CallbackQuery, actor: int, parts: list[str]) -> bool:
         """Run one action. Returns True when it already answered the callback."""
         action = parts[1]
@@ -106,6 +125,18 @@ def social_router(
         elif action == "add":
             await social.send_request(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "📩 Pedido enviado.")
+        elif action == "grp":
+            await invite_to_group(query, actor, parts[2])
+            return True
+        elif action == "fr":
+            await social.remove_friend(actor, UUID(hex=parts[2]))
+            await show(query, render_friends(await social.friends(actor, 0)))
+        elif action == "sa":
+            await social.send_request(actor, UUID(hex=parts[2]))
+            await show(query, render_recents(await social.recents(actor, 0)))
+        elif action == "ub":
+            await social.unblock(actor, UUID(hex=parts[2]))
+            await show(query, render_blocked(await social.blocked(actor, 0)))
         elif action == "rm":
             await social.remove_friend(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "Amizade removida.")
