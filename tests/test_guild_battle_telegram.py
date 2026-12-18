@@ -46,13 +46,10 @@ from asterion.infrastructure.db.models import (
     GuildMember,
 )
 from tests.test_guild_battle import (
-    CLOSED,
-    CONFIRM,
     PAIR,
     REGISTER,
     START,
     _actor,
-    _confirm,
     _ids,
     _register,
     _seed,
@@ -171,7 +168,7 @@ def test_notices_have_text_and_follow_the_author_categories():
 def test_every_guild_battle_error_code_has_its_own_text():
     source = Path(guild_battle_module.__file__).read_text(encoding="utf-8")
     codes = set(re.findall(r'GuildBattleError\("([a-z_]+)"\)', source))
-    assert len(codes) >= 14
+    assert len(codes) >= 10
     fallback = error_text("__unknown__")
     for code in codes:
         assert error_text(code) != fallback, code
@@ -281,43 +278,23 @@ async def test_stale_draft_restarts_when_the_member_list_changes(database):
 
 
 @pytest.mark.asyncio
-async def test_confirmation_substitution_and_combat_screens(database):
+async def test_pairing_hub_and_combat_screens(database):
     await _seed(database)
     service = GuildBattleService(database[1], "ocaso")
     await _register(database, service, "Aurora", champion=2)
     await _register(database, service, "Brasas")
-    notices = await service.run_maintenance(now=PAIR)
-    assert {notice.view.code for notice in notices} == {"paired"}
+    # Pairing at 21:00 starts the battle at once: no Entry Confirmation, no substitution.
+    started = await service.run_maintenance(now=PAIR)
+    assert {notice.view.code for notice in started if hasattr(notice.view, "code")} == {"paired"}
 
-    client = _Client(database, CONFIRM)
-    leader = _actor("Aurora", 1)
+    client = _Client(database, START)
     member = _actor("Aurora", 3)
     hub = await client.click(member, "gb:hub")
     assert "⚔️ Pareada" in hub.text and "🆚 Brasas" in hub.text
-    assert "⏳ aguardando" in hub.text
-    hub = await client.click(member, _data(hub, "✅ Confirmar Entrada"))
-    assert "Aurc 👑 Campeão · ✅ confirmado" in hub.text
-    assert "✅ Confirmar Entrada" not in _labels(hub)
+    assert "Confirmar Entrada" not in str(_labels(hub))
+    assert "Substituir por reserva" not in str(_labels(hub))
+    assert "aguardando" not in hub.text and "confirmado" not in hub.text
 
-    reserve = await client.click(_actor("Aurora", 6), "gb:hub")
-    assert "✅ Confirmar Entrada" not in _labels(reserve)
-
-    hub = await client.click(leader, "gb:hub")
-    sub = await client.click(leader, _data(hub, "Substituir por reserva"))
-    assert "Aurc" not in str(_labels(sub))
-    sub = await client.click(leader, _data(sub, "Aura"))
-    hub = await client.click(leader, _data(sub, "Aurf"))
-    assert "Aura · substituído" in hub.text
-    assert re.search(r"⚔️ Frente I · 2v2\n· Aurb · ⏳ aguardando\n· Aurf · ⏳ aguardando", hub.text)
-
-    await _confirm(service, "Aurora", (2, 4, 5, 6), now=CONFIRM)
-    await _confirm(service, "Brasas", (1, 2, 3, 4, 5), now=CONFIRM)
-    client.now = CLOSED
-    await client.click(leader, "gb:hub")
-    hub = await client.click(_actor("Aurora", 7), "gb:hub")
-    assert "Substituir por reserva" not in _labels(hub)
-
-    started = await service.run_maintenance(now=START)
     fights = [n for n in started if isinstance(n.view, GuildBattleFightView)]
     assert {n.view.kind for n in fights} == {"front_1", "front_2"}
     client.now = START
@@ -389,10 +366,6 @@ async def test_hub_errors_and_bad_tokens(database):
     await client.click(424242, "gb:hub")
     assert client.alerts[-1] == error_text("no_character")
     leader = _actor("Aurora", 1)
-    await client.click(leader, "gb:sb:notatoken")
-    assert client.alerts[-1] == error_text("not_paired")
-    await client.click(leader, "gb:sbok:x:y")
-    assert client.alerts[-1] == error_text("invalid_substitution")
     hub = await client.click(leader, "gb:hub")
     fp = _data(hub, "📝 Inscrever").split(":")[2]
     await client.click(leader, f"gb:reg:{fp}:AB.CDE..")

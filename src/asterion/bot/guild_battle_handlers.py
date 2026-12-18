@@ -31,9 +31,7 @@ from asterion.bot.guild_battle_ui import (
     render_hub,
     render_ranking,
     render_review,
-    render_substitution,
 )
-from asterion.bot.guilds_ui import unpack
 
 
 async def deliver_guild_battle_notices(
@@ -198,68 +196,6 @@ def guild_battle_router(
     async def cancel(query: CallbackQuery) -> None:
         try:
             await service.cancel_registration(query.from_user.id, now=clock())
-        except GuildBattleError as error:
-            await fail(query, error.code)
-            return
-        await show_hub(query)
-
-    @router.callback_query(F.data == "gb:ok")
-    async def confirm(query: CallbackQuery) -> None:
-        try:
-            await service.confirm(query.from_user.id, now=clock())
-        except GuildBattleError as error:
-            await fail(query, error.code)
-            return
-        await show_hub(query)
-
-    async def leader_registration(query: CallbackQuery):
-        try:
-            hub = await service.hub(query.from_user.id, now=clock())
-        except GuildBattleError as error:
-            await fail(query, error.code)
-            return None
-        if not hub.is_leader:
-            await fail(query, "no_permission")
-            return None
-        if hub.registration is None or hub.registration.status != "paired":
-            await fail(query, "not_paired")
-            return None
-        return hub.registration
-
-    @router.callback_query(F.data == "gb:sub")
-    async def substitution(query: CallbackQuery) -> None:
-        registration = await leader_registration(query)
-        if registration is not None:
-            await show(query, render_substitution(registration, None))
-
-    @router.callback_query(F.data.startswith("gb:sb:"))
-    async def substitution_reserve(query: CallbackQuery) -> None:
-        registration = await leader_registration(query)
-        if registration is None:
-            return
-        try:
-            character_id = unpack((query.data or "").rsplit(":", 1)[1])
-        except (IndexError, ValueError):
-            await fail(query, "invalid_substitution")
-            return
-        replaced = next(
-            (row for row in registration.roster if row.character_id == character_id), None
-        )
-        if replaced is None or replaced.slot == "reserve" or replaced.confirmed:
-            await fail(query, "invalid_substitution")
-            return
-        await show(query, render_substitution(registration, replaced))
-
-    @router.callback_query(F.data.startswith("gb:sbok:"))
-    async def substitute(query: CallbackQuery) -> None:
-        try:
-            _, _, out, reserve = (query.data or "").split(":")
-            replaced_id, reserve_id = unpack(out), unpack(reserve)
-        except ValueError:
-            await fail(query, "invalid_substitution")
-            return
-        try:
-            await service.substitute(query.from_user.id, replaced_id, reserve_id, now=clock())
         except GuildBattleError as error:
             await fail(query, error.code)
             return

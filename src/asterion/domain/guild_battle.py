@@ -3,19 +3,20 @@
 Author decisions for gaps the GDD leaves open (2026-11-09):
 
 - only the Leader registers the Guild (§55.5);
-- pairing runs when registration closes (20:30) and Entry Confirmation runs from
-  then until 20:50, America/Sao_Paulo, the Arena time zone;
+- Inscrição opens 30 minutes before the battle (20:30) and closes at its start
+  (21:00), America/Sao_Paulo, the Arena time zone; pairing runs when it closes and
+  the battle starts right away, with no Entry Confirmation (author, 2026-12-18);
 - registered Guilds are sorted by technical rating and neighbours are paired;
 - an odd count gives the bye to the Guild with fewest byes, then the lowest
   rating, then the lowest id;
 - the technical rating uses the Arena Elo, ``round(K x (S - E))``, with S 1/0.5/0
   and no floor;
 - both Fronts start at 21:00; the Champion fights after both have ended;
-- a side with an unconfirmed combatant loses that Front; both sides absent score
-  0/0 on it;
+- a combatant who is no longer eligible at pairing is replaced by an eligible
+  reserve; a busy combatant still enters; a side with no valid combatant for a Front
+  loses it, and both sides absent score 0/0 on it;
 - an AFK combatant is withdrawn as defeated and the team fights on;
 - there is no surrender;
-- a reserve may replace an unconfirmed combatant until 20:50 and must confirm;
 - final rewards are cosmetic only (§15: no power snowball), delivered when the
   Crônica is finalized; the author delegated the tiers and names on 2026-11-11.
 - standings tie-break by technical rating, then by Guild id.
@@ -37,9 +38,8 @@ GUILD_BATTLE_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 # Wednesday and Sunday, 21:00 (§49.14). Python weekday(): Monday is 0.
 BATTLE_WEEKDAYS = frozenset({2, 6})
 BATTLE_START_TIME = time(21, 0)
-REGISTRATION_OPENS_BEFORE = timedelta(hours=24)
-REGISTRATION_CLOSES_BEFORE = timedelta(minutes=30)  # 20:30
-CONFIRMATION_CLOSES_BEFORE = timedelta(minutes=10)  # 20:50
+REGISTRATION_OPENS_BEFORE = timedelta(minutes=30)  # 20:30
+REGISTRATION_CLOSES_BEFORE = timedelta(0)  # 21:00, the start of the battle
 
 # Decisão do autor 2026-11-26 §34.1: a Batalha de Guildas não exige nível mínimo.
 TURN_TTL = timedelta(seconds=60)
@@ -76,7 +76,6 @@ class BattleSchedule:
     starts_at: datetime
     registration_opens_at: datetime
     registration_closes_at: datetime
-    confirmation_closes_at: datetime
 
 
 def schedule_for(starts_at: datetime) -> BattleSchedule:
@@ -84,7 +83,6 @@ def schedule_for(starts_at: datetime) -> BattleSchedule:
         starts_at,
         starts_at - REGISTRATION_OPENS_BEFORE,
         starts_at - REGISTRATION_CLOSES_BEFORE,
-        starts_at - CONFIRMATION_CLOSES_BEFORE,
     )
 
 

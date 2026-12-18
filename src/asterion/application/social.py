@@ -80,6 +80,9 @@ class PlayerCard:
     name: str
     level: int
     character_class: str
+    legacy_level: int = 0
+    # Quando a amizade, o pedido ou o bloqueio começou (None em Recentes e na busca).
+    since: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -355,7 +358,9 @@ class SocialService:
             other = _other_side(me.id)
             return await self._page(
                 session,
-                select(other).where(or_(Friendship.character_a == me.id, _is_b(me.id))),
+                select(other, Friendship.created_at).where(
+                    or_(Friendship.character_a == me.id, _is_b(me.id))
+                ),
                 page,
             )
 
@@ -364,7 +369,7 @@ class SocialService:
             me = await self._actor(session, actor)
             return await self._page(
                 session,
-                select(CharacterBlock.blocked_character_id).where(
+                select(CharacterBlock.blocked_character_id, CharacterBlock.created_at).where(
                     CharacterBlock.blocker_character_id == me.id
                 ),
                 page,
@@ -657,14 +662,17 @@ class SocialService:
             )
         )
 
-    async def _page(self, session, id_query, page: int) -> CardPage:
-        ids = list((await session.scalars(id_query)).all())
+    async def _page(self, session, dated_query, page: int) -> CardPage:
+        """``dated_query`` devolve (id do outro personagem, data em que o vínculo começou)."""
+        since = {row[0]: row[1] for row in (await session.execute(dated_query)).all()}
         rows = (
             await session.scalars(
-                select(Character).where(Character.id.in_(ids)).order_by(func.lower(Character.name))
+                select(Character)
+                .where(Character.id.in_(list(since)))
+                .order_by(func.lower(Character.name))
             )
         ).all()
-        return _slice([row for row in rows], page)
+        return _slice(list(rows), page, since)
 
     async def _cards_page(self, session, ids: list[UUID], page: int) -> CardPage:
         by_id = {
@@ -676,13 +684,15 @@ class SocialService:
     async def _request_views(self, session, where, other_column) -> tuple[RequestView, ...]:
         rows = (
             await session.execute(
-                select(FriendRequest.id, Character)
+                select(FriendRequest.id, Character, FriendRequest.created_at)
                 .join(Character, Character.id == other_column)
                 .where(where)
                 .order_by(FriendRequest.created_at)
             )
         ).all()
-        return tuple(RequestView(request_id, _card(row)) for request_id, row in rows)
+        return tuple(
+            RequestView(request_id, _card(row, created_at)) for request_id, row, created_at in rows
+        )
 
 
 class ContentModerationAdmin:
@@ -752,16 +762,17 @@ def _utcnow(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
 
 
-def _card(row: Character) -> PlayerCard:
-    return PlayerCard(row.id, row.name, row.level, row.character_class)
+def _card(row: Character, since: datetime | None = None) -> PlayerCard:
+    return PlayerCard(row.id, row.name, row.level, row.character_class, row.legacy_level, since)
 
 
-def _slice(rows: list[Character], page: int) -> CardPage:
+def _slice(rows: list[Character], page: int, since: dict[UUID, datetime] | None = None) -> CardPage:
     total = len(rows)
     last = max(0, (total - 1) // PAGE_SIZE)
     page = min(max(0, page), last)
     chunk = rows[page * PAGE_SIZE : (page + 1) * PAGE_SIZE]
-    return CardPage(tuple(_card(row) for row in chunk), page, total)
+    dates = since or {}
+    return CardPage(tuple(_card(row, dates.get(row.id)) for row in chunk), page, total)
 
 
 def _is_b(character_id: UUID):
