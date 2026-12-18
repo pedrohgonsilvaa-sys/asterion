@@ -29,7 +29,6 @@ from asterion.bot.social_ui import (
     render_relato,
     render_requests,
     render_search_prompt,
-    render_search_results,
 )
 from asterion.bot.text_prompt import (
     PROMPTS,
@@ -212,8 +211,15 @@ def social_router(
             screen = render_search_prompt(error_text(exc.code))
             await show_on_prompt(message, prompt, screen, images)
             return
+        if not cards:
+            # Nomes são únicos: sem correspondência exata, o nome está errado.
+            PROMPTS.follow(actor, prompt)
+            screen = render_search_prompt(error_text("name_not_found"))
+            await show_on_prompt(message, prompt, screen, images)
+            return
         PROMPTS.close(actor)
-        await show_on_prompt(message, prompt, render_search_results(cards), images)
+        view = await social.public_profile(actor, cards[0].character_id)
+        await show_on_prompt(message, prompt, render_public_profile(view, origin="s"), images)
 
     @router.message(CommandStart(deep_link=True, magic=F.args.startswith(PROFILE_LINK_PREFIX)))
     async def open_profile_link(message: Message, command: CommandObject) -> None:

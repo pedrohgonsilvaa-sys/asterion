@@ -34,9 +34,7 @@ SEARCH_PROMPT = (
 SEARCH_TEXT = (
     "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
     "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "
-    "estrada e descubra outros personagens que cruzam o mesmo mundo que você. Talvez seja o "
-    "início de uma amizade, uma rivalidade… ou apenas mais um nome que sua jornada não "
-    "deixará esquecer."
+    "estrada e descubra outros personagens que cruzam o mesmo mundo que você."
 )
 
 _ERRORS = {
@@ -51,7 +49,8 @@ _ERRORS = {
     "sent_full": "Você atingiu o limite de pedidos enviados.",
     "blocked_full": f"Sua lista já tem o máximo de {MAX_BLOCKED} Bloqueados.",
     "request_gone": "Este pedido não existe mais.",
-    "query_invalid": "Envie de 2 a 16 caracteres.",
+    "query_invalid": "Nome inválido. Envie de 2 a 16 caracteres.",
+    "name_not_found": "Nome incorreto: nenhum aventureiro com esse nome.",
     "search_rate_limited": "Muitas buscas em pouco tempo. Tente de novo em um minuto.",
     "no_story": "Escreva uma História antes de compartilhar.",
     "story_too_long": "Encurte a História para compartilhar.",
@@ -101,7 +100,7 @@ def _entry(number: int, card: PlayerCard, date_label: str | None = None) -> str:
     """Bloco de um jogador: #N 🏹 [TAG] Nome (negrito) · Nv. X, Legado (se houver) e data."""
     emoji = CLASS_EMOJI.get(card.character_class, "👤")
     tag = f"[{escape(card.guild_tag)}] " if card.guild_tag else ""
-    lines = [f"#{number} {emoji} {tag}<b>{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
+    lines = [f"#{number} {emoji} <b>{tag}{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
     if card.legacy_level > 0:
         lines.append(
             f"{_LEGACY_EMOJI} <code>Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}</code>"
@@ -251,29 +250,6 @@ def render_search_prompt(error: str | None = None) -> Screen:
     return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
 
 
-def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:
-    """Mesmo título e descrição de Buscar Jogador, com os resultados em blocos numerados."""
-    head = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>"
-    rows: list[list[InlineKeyboardButton]] = []
-    if cards:
-        entries = "\n\n".join(_entry(index, card) for index, card in enumerate(cards, 1))
-        text = f"{head}\n\n{entries}"
-        for index, card in enumerate(cards, 1):
-            key = card.character_id.hex
-            rows.append(
-                [
-                    _profile_button(index, card, "s"),
-                    _button(ADD_EMOJI, f"so:sr:{key}"),
-                    _button(BLOCK_EMOJI, f"so:blk:{key}:s"),
-                ]
-            )
-    else:
-        text = f"{head}\n\n<i>Nenhum personagem encontrado.</i>"
-    rows.append([_button("🔄 Buscar Novamente", "so:search")])
-    rows.extend([_BACK, home()])
-    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
-
-
 def render_requests(view: RequestsView) -> Screen:
     """Pedidos recebidos e enviados, numerados em sequência; sumem ao serem resolvidos."""
     # Telegram rejects a keyboard above 100 buttons; 30 + 20 requests would exceed it.
@@ -333,7 +309,7 @@ def render_public_profile(
     lines = [
         "<b>👤 Perfil do Jogador</b>",
         "",
-        f"{emoji} {tag}<b>{escape(view.name)}</b> · <code>Nv. {view.level}</code>",
+        f"{emoji} <b>{tag}{escape(view.name)}</b> · <code>Nv. {view.level}</code>",
     ]
     if notice:
         lines[:0] = [f"<i>{escape(notice)}</i>", ""]

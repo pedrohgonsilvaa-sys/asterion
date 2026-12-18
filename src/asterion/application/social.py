@@ -42,7 +42,6 @@ from asterion.domain.social import (
     SEARCH_RESULT_LIMIT,
     SEARCH_WINDOW,
     STORY_SHARE_COOLDOWN,
-    escape_like,
     story_is_allowed,
 )
 from asterion.infrastructure.db.models import (
@@ -196,9 +195,7 @@ class SocialService:
                     .where(
                         Character.server_id == self.server_id,
                         Character.id != character.id,
-                        func.lower(Character.name).like(
-                            f"{escape_like(name.casefold())}%", escape="\\"
-                        ),
+                        func.lower(Character.name) == name.casefold(),
                     )
                     .order_by(func.lower(Character.name))
                     .limit(SEARCH_RESULT_LIMIT)

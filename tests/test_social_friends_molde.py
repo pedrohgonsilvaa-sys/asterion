@@ -107,7 +107,7 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
     assert screen.parse_mode == "HTML"
     assert screen.text.startswith(
         "<b>👤 Perfil do Jogador</b>\n\n"
-        "🏹 [RSN] <b>Dasto</b> · <code>Nv. 13</code>\n"
+        "🏹 <b>[RSN] Dasto</b> · <code>Nv. 13</code>\n"
         "🏛️ <code>Legado I</code>\n"
         "🎖️ <code>Andarilho das Cinzas</code>\n"
         "🏰 <code>RosaNegra</code>\n\n"
@@ -133,24 +133,3 @@ def test_profile_hides_story_and_legacy_when_absent():
     assert "📜" not in screen.text and "Legado" not in screen.text and "🏰" not in screen.text
     assert "[RSN]" not in screen.text
     assert _data(screen)[-2] == ["links:root"]
-
-
-def test_search_results_use_the_search_title_and_numbered_blocks():
-    from asterion.bot.social_ui import render_search_results
-
-    cards = (
-        PlayerCard(uuid4(), "Gryomm", 7, "luminar", 0),
-        PlayerCard(uuid4(), "Hela", 9, "tecelao", 2, None, "RSN"),
-    )
-    screen = render_search_results(cards)
-    assert screen.text.startswith("<b>🔎 Buscar Jogador</b>\n\n<i>")
-    assert "#1 ☀️ <b>Gryomm</b> · <code>Nv. 7</code>" in screen.text
-    assert "#2 🪄 [RSN] <b>Hela</b> · <code>Nv. 9</code>\n🏛️ <code>Legado II</code>" in screen.text
-    assert _labels(screen)[:3] == [
-        ["#1 ☀️", "🤝", "🚫"],
-        ["#2 🪄", "🤝", "🚫"],
-        ["🔄 Buscar Novamente"],
-    ]
-    assert _data(screen)[0][0].endswith(":s")
-    empty = render_search_results(())
-    assert "Nenhum personagem encontrado." in empty.text
