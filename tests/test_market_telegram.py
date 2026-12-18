@@ -196,7 +196,10 @@ async def test_sell_search_and_buy_flow(database):
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
-    assert "· <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert (
+        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+    ) in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
     assert await _material_total(database, SELLER) == 6
 
@@ -210,7 +213,10 @@ async def test_sell_search_and_buy_flow(database):
     assert "Envie no chat" not in screen.text
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
-    assert "· <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert (
+        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+    ) in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
 
     # Item à venda e quantidade da compra na mesma tela.
@@ -314,7 +320,10 @@ async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
     post = next(item for item in client.sent if item.chat_id == -1001)
     assert post.message_thread_id == 77 and post.parse_mode == "HTML"
     assert post.text.startswith("🏪 <b>Loja de ")
-    assert "· <code>×2</code>\n🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>" in post.text
+    assert (
+        "· <code>×2</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>"
+    ) in post.text
     assert "Código" not in post.text
     assert post.reply_markup.inline_keyboard[0][0].url.startswith(
         "https://t.me/asterion_bot?start=shop_"

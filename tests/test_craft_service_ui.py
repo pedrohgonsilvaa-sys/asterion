@@ -24,7 +24,7 @@ from asterion.bot.craft_service_ui import (
     service_block,
 )
 from asterion.bot.guilds_ui import pack
-from asterion.domain.professions import RECIPE_DEFINITIONS, canonical_recipe
+from asterion.domain.professions import PROFESSION_BY_ID, RECIPE_DEFINITIONS, canonical_recipe
 
 WEAPON = canonical_recipe("recipe.tdo.blacksmith.walker_weapon.comum")
 WHEN = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
@@ -76,13 +76,14 @@ def test_empty_services_explain_what_to_do():
 
 def test_service_block_formats():
     offer = _offer()
+    ofício = f"📜 <b>Ofício</b> · <code>{PROFESSION_BY_ID[WEAPON.profession_id].name}</code>"
     assert service_block(offer) == (
         "⚪️ <b>Lâmina</b>\n⚔️ <b>Tipo</b> · <code>Espada</code>\n"
-        "🪙 <b>Preço</b> · <code>120 Coroas</code>"
+        f"{ofício}\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
     )
     assert public_service_block(offer) == (
         "🛠️ <b>Lâmina</b>\n⚪️ <b>Raridade</b> · <code>Comum</code>\n"
-        "⚔️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
+        f"⚔️ <b>Tipo</b> · <code>Espada</code>\n{ofício}\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
     )
 
 

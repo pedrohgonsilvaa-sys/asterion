@@ -16,6 +16,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import (
     CallbackQuery,
+    FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -32,6 +33,7 @@ from asterion.bot.guilds_ui import unpack
 from asterion.bot.market_ui import (
     ALL_CODE,
     KIND_BY_CODE,
+    PUBLIC_SHOP_TEXT,
     REMOVED_NOTICES,
     error_text,
     filter_kinds,
@@ -60,6 +62,7 @@ from asterion.bot.market_ui import (
     sale_notice,
     trade_edit_prompt,
 )
+from asterion.bot.media import resolve_asset_file
 from asterion.bot.text_prompt import (
     PROMPTS,
     HasPrompt,
@@ -74,7 +77,16 @@ DEEP_LINK_PREFIX = "shop_"
 # ambiente não configura o Chat da comunidade.
 PROMOTE_CHAT_ID = -1003918371529
 PROMOTE_TOPIC_ID = 223
+# v1.43: o card da Divulgação sai com a arte da Loja Pessoal.
+PROMOTE_IMAGE_KEY = "menu.loja_pessoal"
 TRADE_CHANGED = "🤝 A Negociação mudou. Confira os itens."
+
+
+def _promotion_photo(images: dict[str, str]) -> FSInputFile | None:
+    """Arte da Loja Pessoal para o card no grupo; None quando a imagem não existe."""
+    ref = images.get(PROMOTE_IMAGE_KEY)
+    path = resolve_asset_file(ref) if ref and ref.startswith("file:") else None
+    return FSInputFile(path) if path else None
 
 
 def market_router(
@@ -152,14 +164,32 @@ def market_router(
         bot = query.bot
         builder = await deep_link(bot)
         link = builder(promotion.code) if builder else None
+        text = promotion_text(
+            promotion.owner_name, blocks, shop.description or PUBLIC_SHOP_TEXT
+        )
+        keyboard = promotion_keyboard(link)
+        photo = _promotion_photo(images)
         try:
-            await bot.send_message(
-                chat_id,
-                promotion_text(promotion.owner_name, blocks),
-                message_thread_id=topic_id,
-                parse_mode="HTML",
-                reply_markup=promotion_keyboard(link),
-            )
+            if photo is not None and len(text) <= 1024:
+                # Legenda de foto aceita até 1024 caracteres: card curto sai numa mensagem só.
+                await bot.send_photo(
+                    chat_id,
+                    photo,
+                    caption=text,
+                    message_thread_id=topic_id,
+                    parse_mode="HTML",
+                    reply_markup=keyboard,
+                )
+            else:
+                if photo is not None:
+                    await bot.send_photo(chat_id, photo, message_thread_id=topic_id)
+                await bot.send_message(
+                    chat_id,
+                    text,
+                    message_thread_id=topic_id,
+                    parse_mode="HTML",
+                    reply_markup=keyboard,
+                )
         except TelegramAPIError:
             await market.revert_promotion(actor, promotion.previous_promoted_at)
             raise MarketError("promotion_failed") from None
