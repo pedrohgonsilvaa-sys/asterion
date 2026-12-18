@@ -250,11 +250,32 @@ def listing_description(row: ListingView) -> str | None:
     return None
 
 
+def listing_type(row: ListingView) -> str | None:
+    """Forma da arma anunciada (``Espada``); ``None`` para o que não é arma."""
+    if row.kind != "equipment":
+        return None
+    snapshot = row.item_snapshot or {}
+    slot = assignment_for_item_slot(str(snapshot.get("slot") or ""))
+    if slot is None or slot.slot not in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
+        return None
+    payload = snapshot.get("payload") or {}
+    weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
+        weapon_type_id_for_reward_source(snapshot.get("source_key"))
+    )
+    return weapon.form_label if weapon else None
+
+
+def _type_lines(row: ListingView) -> list[str]:
+    label = listing_type(row)
+    return [field("⚔️", "Tipo", label)] if label else []
+
+
 def listing_block(row: ListingView) -> str:
     """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Preço** · `100 Coroas (un.)` ``."""
     return "\n".join(
         (
             f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+            *_type_lines(row),
             field("🪙", "Preço", _unit(row.unit_price)),
         )
     )
@@ -503,6 +524,7 @@ def render_my_shop(
                 (
                     f"<b>#{number}</b> {_listing_icon(row)} {_b(row.title)} · "
                     f"<code>×{row.remaining}</code>",
+                    *_type_lines(row),
                     field("🪙", "Preço", _unit(row.unit_price)),
                 )
             )

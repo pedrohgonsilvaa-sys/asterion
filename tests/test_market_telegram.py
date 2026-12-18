@@ -263,6 +263,27 @@ async def test_price_change_shows_the_current_offer(database):
 
 
 @pytest.mark.asyncio
+async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
+    await _seed(database)
+    client = _Client(database)
+    item = await _give_equipment(
+        database,
+        SELLER,
+        payload={
+            "item_name": "Arma do Caminhante",
+            "weapon_type_id": "weapon.type.tdo.arma_caminhante",
+        },
+    )
+    await client.click(SELLER, f"mkt:pick:e:{pack(item)}:1")
+    screen = await client.say(SELLER, "100")
+    await client.click(SELLER, _button(screen, "✅ Confirmar"))
+    screen = await client.click(SELLER, _button(await client.click(SELLER, "mkt:mine"), "1️⃣"))
+    assert "⚔️ <b>Tipo</b> · <code>Espada</code>" in screen.text
+    screen = await client.click(SELLER, "mkt:mine")
+    assert "⚔️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+
+
+@pytest.mark.asyncio
 async def test_mythic_purchase_passes_through_the_extra_screen(database):
     await _seed(database)
     client = _Client(database)
