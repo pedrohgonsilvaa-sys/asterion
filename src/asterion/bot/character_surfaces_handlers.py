@@ -84,6 +84,7 @@ def character_surfaces_router(
     social: SocialService | None = None,
     community_chat_id: int | None = None,
     global_topic_id: int | None = None,
+    stories_topic_id: int | None = None,
 ) -> Router:
     router = Router(name="character_surfaces")
     router.message.filter(F.chat.type == "private")
@@ -244,11 +245,13 @@ def character_surfaces_router(
             )
             await present(query.message, render_history(view, notice=notice), images, edit=True)
             return
+        # Histórias é o tópico próprio para as histórias; sem ele, vai para o Chat Global.
+        story_topic = stories_topic_id if stories_topic_id is not None else global_topic_id
         try:
             sent = await query.bot.send_message(
                 community_chat_id,
                 history_post_text(view),
-                message_thread_id=global_topic_id,
+                message_thread_id=story_topic,
                 parse_mode="HTML",
             )
         except TelegramAPIError:

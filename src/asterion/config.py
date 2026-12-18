@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     community_relatos_topic_id: int | None = None
     # Tópico Chat Global do mesmo grupo, para o Divulgar História; vazio = texto para copiar.
     community_global_topic_id: int | None = None
+    # Tópico Histórias do mesmo grupo, para o Divulgar História; vazio = usa o Chat Global.
+    community_stories_topic_id: int | None = None
     # Tópico do mesmo supergrupo para os avisos de O Despertar dos Flagelos (nascimento e
     # morte); sem ele o aviso vai para o chat geral da comunidade.
     community_events_topic_id: int | None = None
@@ -76,6 +78,7 @@ class Settings(BaseSettings):
         "community_market_topic_id",
         "community_relatos_topic_id",
         "community_global_topic_id",
+        "community_stories_topic_id",
         "community_events_topic_id",
         "community_instagram_url",
         "community_twitter_url",
