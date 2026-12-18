@@ -235,10 +235,10 @@ def public_service_block(row: OfferView) -> str:
 
 
 def _profession_lines(recipe: RecipeDefinition | None) -> list[str]:
-    """v1.45: ``🧰 Ofício · Ferreiro``, para o cliente ver que o item é um Serviço."""
+    """v1.46: ``🪛 Ofício · Ferreiro``, para o cliente ver que o item é um Serviço."""
     if recipe is None or recipe.profession_id not in PROFESSION_BY_ID:
         return []
-    return [field("🧰", "Ofício", PROFESSION_BY_ID[recipe.profession_id].name)]
+    return [field("🪛", "Ofício", PROFESSION_BY_ID[recipe.profession_id].name)]
 
 
 def days_left(moment: datetime) -> str:
