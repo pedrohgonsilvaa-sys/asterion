@@ -19,9 +19,10 @@ from asterion.application.social import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
 from asterion.bot.world_ui import CLASS_EMOJI
+from asterion.domain.calendar_cycles import CYCLE_TIMEZONE
 from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
 
-_IMAGE = "links"
+_IMAGE = "menu.social"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
 SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
@@ -87,14 +88,54 @@ def _card_label(card: PlayerCard) -> str:
     return f"{card.name} · Nv.{card.level} · {card.character_class}"
 
 
-def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
+_LEGACY_EMOJI = "🏛️"
+_ROMAN = ("", "I", "II", "III", "IV", "V")
+
+
+def _day(moment: datetime) -> str:
+    return moment.astimezone(CYCLE_TIMEZONE).strftime("%d/%m")
+
+
+def _entry(number: int, card: PlayerCard, date_label: str | None = None) -> str:
+    """Bloco de um jogador: #N 🏹 Nome (negrito) · Nv. X, Legado (se houver) e data."""
+    emoji = CLASS_EMOJI.get(card.character_class, "👤")
+    lines = [f"#{number} {emoji} <b>{escape(card.name)}</b> · <code>Nv. {card.level}</code>"]
+    if card.legacy_level > 0:
+        lines.append(f"{_LEGACY_EMOJI} Legado {_ROMAN[min(card.legacy_level, len(_ROMAN) - 1)]}")
+    if date_label and card.since is not None:
+        lines.append(f"📅 {date_label} {_day(card.since)}")
+    return "\n".join(lines)
+
+
+def _profile_button(number: int, card: PlayerCard) -> InlineKeyboardButton:
+    emoji = CLASS_EMOJI.get(card.character_class, "👤")
+    return _button(f"#{number} {emoji}", f"so:p:{card.character_id.hex}")
+
+
+def _roster(
+    view: CardPage,
+    title: str,
+    description: str,
+    empty: str,
+    section: str,
+    date_label: str | None,
+    actions,
+) -> Screen:
+    """Lista numerada de jogadores; ``actions(card)`` devolve os botões depois do #N."""
+    if not view.cards:
+        # ``empty`` é texto puro, no mesmo itálico das outras descrições.
+        text = f"<b>{escape(title)}</b>\n\n<i>{escape(empty)}</i>"
+        return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
+    first = view.page * PAGE_SIZE + 1
+    entries = "\n\n".join(
+        _entry(first + index, card, date_label) for index, card in enumerate(view.cards)
+    )
+    text = f"<b>{escape(title)}</b>\n\n<i>{escape(description)}</i>\n\n{entries}"
+    rows = [
+        [_profile_button(first + index, card), *actions(card)]
+        for index, card in enumerate(view.cards)
+    ]
     pages = max(1, ceil(view.total / PAGE_SIZE))
-    if view.cards:
-        text, parse_mode = f"{title} · {view.total}", None
-    else:
-        # ``empty`` já vem em HTML (pode ter <b>); quem chama escapa o que for texto puro.
-        text, parse_mode = f"<b>{escape(title)}</b>\n\n<i>{empty}</i>", "HTML"
-    rows = [[_button(_card_label(card), f"so:p:{card.character_id.hex}")] for card in view.cards]
     navigation = []
     if view.page > 0:
         navigation.append(_button("←", f"so:{section}:{view.page - 1}"))
@@ -103,7 +144,7 @@ def _paged(view: CardPage, title: str, empty: str, section: str) -> Screen:
     if navigation:
         rows.append(navigation)
     rows.extend([_BACK, home()])
-    return Screen(text, _IMAGE, _keyboard(rows), parse_mode)
+    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 SOCIAL_TEXT = (
@@ -126,59 +167,75 @@ def render_links_hub() -> Screen:
     )
     return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
 
+
 FRIENDS_TEXT = (
     "Seus Amigos aparecem aqui, reunidos em um só lugar para que você possa acompanhar seus "
     "caminhos, conversar e interagir com eles enquanto percorre Asterion. Afinal, algumas "
     "jornadas são feitas para serem compartilhadas."
 )
+FRIENDS_EMPTY = (
+    "Você ainda não tem Amigos em Asterion. Use Buscar Jogador para encontrar outros "
+    "aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas jornadas "
+    "são melhores quando há alguém para percorrê-las ao seu lado."
+)
+RECENTS_TEXT = (
+    "Aqui ficam os aventureiros com quem seus caminhos se cruzaram recentemente. Quem jogar "
+    "com você em Grupo, Masmorra, Arena, Duelo ou Troca permanecerá nesta lista por 14 dias, "
+    "antes que os rastros dessa jornada desapareçam."
+)
+BLOCKED_TEXT = (
+    "Aqueles que você escolheu manter à distância aparecem aqui, permanecendo na sua lista "
+    "enquanto o bloqueio estiver ativo."
+)
+BLOCKED_EMPTY = (
+    "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
+    "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo."
+)
+REQUESTS_TEXT = (
+    "Aqui ficam os pedidos de amizade que chegaram até você e os que você enviou. Quando outro "
+    "aventureiro decidir cruzar seu caminho, a solicitação aparecerá aqui para que você possa "
+    "aceitá-la — ou recusá-la."
+)
+
+# Emojis dos botões de ação (o primeiro botão de cada linha é sempre #N + emoji da Classe).
+GROUP_EMOJI = "📣"
+UNFRIEND_EMOJI = "💔"
+BLOCK_EMOJI = "🚫"
+UNBLOCK_EMOJI = "🔓"
+ADD_EMOJI = "🤝"
+ACCEPT_EMOJI = "✅"
+DECLINE_EMOJI = "❌"
+CANCEL_EMOJI = "🗑️"
 
 
 def render_friends(view: CardPage) -> Screen:
-    """Molde 17: Amigos como linhas (emoji da Classe e Nv.), sem botão por amigo."""
-    if not view.cards:
-        return _paged(
-            view,
-            "🤝 Amigos",
-            "Você ainda não tem Amigos em Asterion. Use <b>Buscar Jogador</b> para encontrar "
-            "outros aventureiros, cruzar caminhos e começar a construir sua rede — porque algumas "
-            "jornadas são melhores quando há alguém para percorrê-las ao seu lado.",
-            "friends",
-        )
-    pages = max(1, ceil(view.total / PAGE_SIZE))
-    entries = "\n\n".join(
-        f"{CLASS_EMOJI.get(card.character_class, '👤')} <b>{escape(card.name)}</b>\n"
-        f"📈 <code>Nv. {card.level}</code>"
-        for card in view.cards
+    def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
+        key = card.character_id.hex
+        return [
+            _button(GROUP_EMOJI, f"so:grp:{key}"),
+            _button(UNFRIEND_EMOJI, f"so:fr:{key}"),
+            _button(BLOCK_EMOJI, f"so:blk:{key}"),
+        ]
+
+    return _roster(
+        view, "🤝 Amigos", FRIENDS_TEXT, FRIENDS_EMPTY, "friends", "Amigos desde", actions
     )
-    text = f"<b>🤝 Amigos</b>\n\n<i>{escape(FRIENDS_TEXT)}</i>\n\n{entries}"
-    navigation = []
-    if view.page > 0:
-        navigation.append(_button("←", f"so:friends:{view.page - 1}"))
-    if view.page + 1 < pages:
-        navigation.append(_button("→", f"so:friends:{view.page + 1}"))
-    rows = [navigation] if navigation else []
-    rows.extend([_BACK, home()])
-    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 def render_recents(view: CardPage) -> Screen:
-    return _paged(
-        view,
-        "🕯️ Recentes",
-        "Aqui ficam os aventureiros com quem seus caminhos se cruzaram recentemente. Quem jogar "
-        "com você em <b>Grupo, Masmorra, Arena, Duelo ou Troca</b> permanecerá nesta lista por "
-        "<b>14 dias</b>, antes que os rastros dessa jornada desapareçam.",
-        "recents",
-    )
+    def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
+        key = card.character_id.hex
+        return [_button(ADD_EMOJI, f"so:sa:{key}"), _button(BLOCK_EMOJI, f"so:blk:{key}")]
+
+    return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions)
 
 
 def render_blocked(view: CardPage) -> Screen:
-    return _paged(
-        view,
-        "🚫 Bloqueados",
-        "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
-        "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo.",
-        "blocked",
+    def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
+        return [_button(UNBLOCK_EMOJI, f"so:ub:{card.character_id.hex}")]
+
+    return _roster(
+        view, "🚫 Bloqueados", BLOCKED_TEXT, BLOCKED_EMPTY, "blocked", "Bloqueado em", actions
     )
 
 
@@ -198,35 +255,40 @@ def render_search_results(cards: tuple[PlayerCard, ...]) -> Screen:
 
 
 def render_requests(view: RequestsView) -> Screen:
-    lines = [f"📩 Pedidos · {len(view.incoming)} recebidos · {len(view.outgoing)} enviados"]
-    rows: list[list[InlineKeyboardButton]] = []
+    """Pedidos recebidos e enviados, numerados em sequência; sumem ao serem resolvidos."""
     # Telegram rejects a keyboard above 100 buttons; 30 + 20 requests would exceed it.
-    for item in view.incoming[:PAGE_SIZE]:
-        rows.append([_button(_card_label(item.card), f"so:p:{item.card.character_id.hex}")])
+    incoming = view.incoming[:PAGE_SIZE]
+    outgoing = view.outgoing[:PAGE_SIZE]
+    title = "📩 Pedidos"
+    if not incoming and not outgoing:
+        text = f"<b>{title}</b>\n\n<i>{escape(REQUESTS_TEXT)}</i>"
+        return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
+    entries: list[str] = []
+    rows: list[list[InlineKeyboardButton]] = []
+    number = 0
+    for item in incoming:
+        number += 1
+        entries.append(_entry(number, item.card, "Recebido em"))
+        request = item.request_id.hex
         rows.append(
             [
-                _button("Aceitar", f"so:acc:{item.request_id.hex}"),
-                _button("Recusar", f"so:dec:{item.request_id.hex}"),
+                _profile_button(number, item.card),
+                _button(ACCEPT_EMOJI, f"so:acc:{request}"),
+                _button(DECLINE_EMOJI, f"so:dec:{request}"),
             ]
         )
-    for item in view.outgoing[:PAGE_SIZE]:
+    for item in outgoing:
+        number += 1
+        entries.append(_entry(number, item.card, "Enviado em"))
         rows.append(
             [
-                _button(f"Enviado · {item.card.name}", f"so:p:{item.card.character_id.hex}"),
-                _button("Cancelar", f"so:can:{item.request_id.hex}"),
+                _profile_button(number, item.card),
+                _button(CANCEL_EMOJI, f"so:can:{item.request_id.hex}"),
             ]
-        )
-    if not rows:
-        return Screen(
-            "<b>📩 Pedidos</b>\n\n<i>Nenhum pedido aguarda sua resposta. Quando outro aventureiro "
-            "decidir cruzar seu caminho e enviar uma solicitação, ela aparecerá aqui para que você "
-            "possa aceitá-la — ou recusá-la.</i>",
-            _IMAGE,
-            _keyboard([_BACK, home()]),
-            "HTML",
         )
     rows.extend([_BACK, home()])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(rows))
+    text = f"<b>{title}</b>\n\n<i>{escape(REQUESTS_TEXT)}</i>\n\n" + "\n\n".join(entries)
+    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
 
 
 def render_public_profile(view: PublicProfile, notice: str | None = None) -> Screen:

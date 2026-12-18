@@ -81,6 +81,7 @@ _MENU_ART = {
     "menu.chamado": "menu_chamado",
     "menu.codigos": "menu_codigos",
     "menu.comunidade": "menu_comunidade",
+    "menu.social": "menu_social",
     "menu.mercado": "menu_mercado",
     "menu.loja_pessoal": "menu_loja_pessoal",
     "menu.guilda": "menu_guilda",
