@@ -109,7 +109,7 @@ def test_every_class_shows_the_five_fields_with_code_constants(character_class):
         assert "conceder +10% de poder por 2 turnos" in text
     else:
         for description in info.descriptions:
-            assert description in text
+            assert description.replace("**", "") in text
     for label in ("Bônus", "Duração", "Gera", "Consome"):
         assert f"{label} · " not in text
 
@@ -135,14 +135,11 @@ def test_errante_screen_shows_target_and_oportunismo_lines():
     assert f"Oportunismo · {signed_percent(OPORTUNISMO_BONUS)} em alvo com DoT/Debuff" in text
 
 
-def test_oraculo_screen_shows_both_omen_texts_on_separate_lines():
-    info = CLASS_RESOURCES["oraculo"]
-    assert len(info.descriptions) == 3
-    text = plain(render_passives(_view(character_class="oraculo")).text)
-    first, second = info.descriptions[:2]
-    assert first in text and second in text
-    assert text.index(first) < text.index(second)
-    assert "\n" in text[text.index(first) + len(first) : text.index(second)]
+def test_every_class_passive_is_a_single_paragraph():
+    for info in CLASS_RESOURCES.values():
+        assert len(info.descriptions) == 1
+        assert "\n" not in info.descriptions[0]
+        assert "**" in info.descriptions[0]
 
 
 # --- CA15 --------------------------------------------------------------------------

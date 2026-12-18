@@ -141,7 +141,7 @@ def render(state: Creation) -> Screen:
         if not race_page:
             text = _with_class_passive(key, text)
         rows = [
-            [button(f"{data['emoji']} Escolher {data['name']}", "choose")],
+            [button("✅ Confirmar", "choose")],
             [button("↩️ Retornar", "races" if race_page else "classes")],
         ]
     elif step == "confirm":
@@ -152,8 +152,7 @@ def render(state: Creation) -> Screen:
             f"👤 **Nome** · `{state.name or ''}`\n"
             f"🎭 **Gênero** · `{(state.gender or '').capitalize()}`\n"
             f"{race['emoji']} **Raça** · `{race['name']}`\n"
-            f"⚜️ **Classe** · `{klass['name']}`\n\n"
-            f"{SCREENS['confirm_warning']}"
+            f"⚜️ **Classe** · `{klass['name']}`"
         )
         rows = [
             [button("✅ Confirmar", "confirm")],

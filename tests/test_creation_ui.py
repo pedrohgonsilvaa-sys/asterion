@@ -81,14 +81,15 @@ def test_name_errors_and_confirmation_exact_copy():
     assert "👤 <b>Nome</b>" in render(base).text
     format_screen = render(replace(base, error="format"))
     assert "👤 <b>Nome</b>" in format_screen.text
-    assert "⚠️ Nome inválido. Envie outro nome no chat." in format_screen.text
+    assert "_Nome inválido" not in format_screen.text
+    assert "<i>Nome inválido. Envie outro nome no chat." in format_screen.text
     assert (
-        "⚠️ Nome inválido. Envie outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e "
-        "espaços; sem números, símbolos ou nome repetido."
+        "<i>Nome inválido. Envie outro nome no chat. Utilize de 3 a 16 caracteres; apenas letras e "
+        "espaços; sem números, símbolos ou nome repetido.</i>"
     ) in format_screen.text
     unavailable_screen = render(replace(base, error="unavailable", rejected_name="Luiken"))
     assert "👤 <b>Nome</b>" in unavailable_screen.text
-    assert "⚠️ Nome indisponível. Digite outro nome no chat." in unavailable_screen.text
+    assert "<i>Nome indisponível. Digite outro nome no chat." in unavailable_screen.text
     assert "Envie no chat o nome desejado." not in unavailable_screen.text
     assert "Luiken" not in unavailable_screen.text
     assert "· Indisponível" not in unavailable_screen.text
@@ -118,7 +119,7 @@ def test_confirmation_uses_selected_race_passive_and_class(race, cls):
         )
     )
     assert (
-        "⚠️ Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem."
+        "Gênero, Raça e Classe não poderão ser alterados após a confirmação do personagem.</i>"
         in screen.text
     )
     assert CLASS_CONTENT[cls]["name"] in screen.text
@@ -168,7 +169,7 @@ def test_race_detail_shows_title_flavor_and_passive_paragraph(race):
     )
     assert "🧭 Para quem é" not in screen.text
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
-        [f"{data['emoji']} Escolher {data['name']}"],
+        ["✅ Confirmar"],
         ["↩️ Retornar"],
     ]
 
@@ -186,7 +187,7 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
     assert all(path["name"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert all(path["description"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
-        [f"{CLASS_CONTENT[cls]['emoji']} Escolher {CLASS_CONTENT[cls]['name']}"],
+        ["✅ Confirmar"],
         ["↩️ Retornar"],
     ]
 
@@ -389,8 +390,8 @@ async def test_real_dispatcher_uses_sender_and_backend_state(telegram):
 
 
 UNAVAILABLE_INSTRUCTION = (
-    "⚠️ Nome indisponível. Digite outro nome no chat. Utilize de 3 a 16 caracteres; apenas "
-    "letras e espaços; sem números, símbolos ou nome repetido."
+    "<i>Nome indisponível. Digite outro nome no chat. Utilize de 3 a 16 caracteres; apenas "
+    "letras e espaços; sem números, símbolos ou nome repetido.</i>"
 )
 IMAGES = {"name": "official-telegram-file-id"}
 
@@ -465,7 +466,7 @@ async def test_format_error_still_sends_new_screen_unchanged(telegram):
     assert not any(isinstance(m, EditMessageMedia) for m in _methods(telegram))
     assert len(_sends(telegram)) == 1
     assert _sends(telegram)[0].caption == render(state).text
-    assert "⚠️ Nome inválido. Envie outro nome no chat." in _sends(telegram)[0].caption
+    assert "<i>Nome inválido. Envie outro nome no chat." in _sends(telegram)[0].caption
     service.remember_screen.assert_awaited_once_with(10, draft, SENT_MESSAGE_ID)
 
 

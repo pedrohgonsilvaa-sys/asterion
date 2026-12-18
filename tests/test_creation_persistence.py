@@ -299,6 +299,20 @@ async def test_callback_without_draft_cannot_create_state(service, database):
         assert await session.scalar(select(func.count()).select_from(Account)) == 0
 
 
+async def test_name_after_going_back_returns_to_gender_choice(service):
+    state = await service.start(1)
+    state = await service.name(1, "Luiken", 1)
+    state = await click(service, 1, state, "g0")
+    state = await click(service, 1, state, "backgender")
+    state = await click(service, 1, state, "backname")
+    assert state.step == "name"
+    state = await service.name(1, "Luiken", state.version)
+    assert state.step == "gender"
+    state = await click(service, 1, state, "g1")
+    assert state.gender == "feminino"
+    assert state.step == "race"
+
+
 async def test_forged_actions_are_safe_and_do_not_change_version(service):
     await service.start(1)
     state = await service.name(1, "Luiken", 1)

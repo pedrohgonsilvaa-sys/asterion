@@ -14,6 +14,7 @@ from asterion.application.craft_services import (
 )
 from asterion.application.crafting import IngredientPreview
 from asterion.bot.craft_service_ui import (
+    PRICE_PROMPT,
     public_service_block,
     render_my_services,
     render_offerable,
@@ -96,9 +97,10 @@ def test_recipe_opens_the_price_screen_directly_with_the_item_card():
     assert "<b>Grau</b> · <code>I</code>" in screen.text
     assert "📦 <b>Quantidade</b> · <code>×1</code>" in screen.text
     assert "<b>Empunhadura</b>" in screen.text and "<b>Proficiência</b>" in screen.text
-    assert screen.text.endswith("Envie no chat o preço em Coroas.</i>")
+    assert screen.text.endswith(PRICE_PROMPT)
     failed = render_recipe_offer(index, error="O preço precisa ser de pelo menos 1.")
-    assert "⚠️" in failed.text and "Envie no chat o preço" not in failed.text
+    assert "<i>O preço precisa ser de pelo menos 1.</i>" in failed.text
+    assert "Envie no chat" not in failed.text
 
 
 def test_offerable_recipes_list_has_8_per_page_with_previews():

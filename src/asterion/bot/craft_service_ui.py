@@ -110,7 +110,7 @@ def _html(*parts: str | None) -> str:
 
 
 def _warning(text: str | None) -> str | None:
-    return f"⚠️ {escape(text)}" if text else None
+    return f"<i>{escape(text)}</i>" if text else None
 
 
 SERVICE_KINDS = {
@@ -147,8 +147,15 @@ EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a contratar pelo preço antigo precisa abrir "
     "o Serviço de novo."
 )
-PRICE_PROMPT = "Envie no chat o preço em Coroas."
-EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço em Coroas."
+PRICE_PROMPT = (
+    "<i>Todo serviço precisa de um preço justo, que faça valer o trabalho sem afastar quem "
+    "procura o seu ofício. Envie no chat o preço em Coroas que você deseja cobrar por este "
+    "serviço, usando apenas números.</i>"
+)
+EDIT_PRICE_PROMPT = (
+    "<i>O valor do seu trabalho pode mudar com o tempo. Envie no chat o novo preço em "
+    "Coroas, usando apenas números, e ele passará a valer para os próximos clientes.</i>"
+)
 PUBLIC_SERVICES_TEXT = (
     "Você traz os materiais; o artesão executa a Receita para você e cobra pelo trabalho."
 )
@@ -365,9 +372,10 @@ def render_recipe_offer(recipe_index: int, *, error: str | None = None) -> Scree
     """Receita escolhida: abre direto o preço (v1.35), com a ficha do item e as instruções
     em itálico. O erro de preço substitui o pedido."""
     recipe = RECIPE_DEFINITIONS[recipe_index]
-    text = SET_PRICE_TEXT if error else f"{SET_PRICE_TEXT} {PRICE_PROMPT}"
     return Screen(
-        _html(*recipe_card(recipe), narrative(text), _warning(error)),
+        _html(
+            *recipe_card(recipe), narrative(SET_PRICE_TEXT), _warning(error) or PRICE_PROMPT
+        ),
         IMAGE_KEY,
         _keyboard(*back_home(f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}")),
         "HTML",

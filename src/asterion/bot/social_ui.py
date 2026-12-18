@@ -25,7 +25,10 @@ _IMAGE = "links"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
 
 SEARCH_KIND = "so:search"  # tipo do pedido de texto de Buscar Jogador
-SEARCH_PROMPT = "✏️ Envie no chat o nome do jogador."
+SEARCH_PROMPT = (
+    "Cada aventureiro é conhecido pelo nome que carrega. Envie no chat o nome do jogador "
+    "que você procura, escrito como ele aparece em Asterion."
+)
 SEARCH_TEXT = (
     "Os caminhos de Asterion são vastos, e nem todo aventureiro permanece um estranho por "
     "muito tempo. Procure pelo nome de quem deseja encontrar, siga os rastros deixados pela "
@@ -181,8 +184,8 @@ def render_blocked(view: CardPage) -> Screen:
 
 def render_search_prompt(error: str | None = None) -> Screen:
     """Buscar Jogador: a própria tela vira o pedido de texto, como no Mercado."""
-    body = f"⚠️ {escape(error)}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
-    text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n{escape(body)}"
+    body = f"{error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
+    text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n<i>{escape(body)}</i>"
     return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
 
 
