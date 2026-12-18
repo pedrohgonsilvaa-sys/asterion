@@ -28,7 +28,7 @@ from asterion.application.guilds import (
     TreasuryEntryView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import BACK_LABEL, blocks, home, mono, narrative, number
+from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
@@ -143,6 +143,8 @@ ROLE_LABELS = {
     GuildRole.OFFICER: "Oficial",
     GuildRole.MEMBER: "Membro",
 }
+# Emoji do nível atual das Obras (tela da Obra).
+LEVEL_EMOJI = "📶"
 ROLE_EMOJI = {GuildRole.LEADER: "👑", GuildRole.OFFICER: "🎖️", GuildRole.MEMBER: "👤"}
 
 TREASURY_KINDS = {
@@ -618,16 +620,15 @@ def render_application(guild_id: UUID, application: GuildApplicationView) -> Scr
 # ---------------------------------------------------------------------- §9.7
 
 
+HISTORY_PAGE_SIZE = 5
+
+
 def render_treasury(guild: GuildView) -> Screen:
     gid = pack(guild.guild_id)
     return _screen(
-        blocks(
-            "💰 <b>Tesouraria</b>",
-            narrative(TREASURY_TEXT),
-            _field("🪙", "Saldo", coins(guild.treasury_crowns)),
-        ),
+        blocks("💰 <b>Tesouraria</b>", narrative(TREASURY_TEXT)),
         [
-            [_button("🪙 Depositar", f"guild:dep:{gid}"), _button("📜 Histórico", f"guild:hist:{gid}")],  # noqa: E501
+            [_button("🪙 Depositar", f"guild:dep:{gid}"), _button("📜 Histórico", f"guild:hist:{gid}:0")],  # noqa: E501
             _back("guild:root"),
         ],
     )
@@ -661,7 +662,11 @@ TREASURY_KIND_EMOJI = {
 }
 
 
-def render_treasury_history(guild: GuildView, entries: Sequence[TreasuryEntryView]) -> Screen:
+def render_treasury_history(
+    guild: GuildView, entries: Sequence[TreasuryEntryView], *, page: int = 0, total: int = 0
+) -> Screen:
+    gid = pack(guild.guild_id)
+    pages = max(1, -(-total // HISTORY_PAGE_SIZE))
     cards = []
     for entry in entries:
         sign = "+" if entry.amount > 0 else "−"
@@ -677,14 +682,20 @@ def render_treasury_history(guild: GuildView, entries: Sequence[TreasuryEntryVie
             f"{mono(f'{sign}{coins(abs(entry.amount))}')}\n"
             f"📅 {entry.created_at.strftime('%d/%m/%Y, %H:%M')}"
         )
-    return _screen(
-        blocks(
-            "📜 <b>Histórico</b>",
-            narrative(HISTORY_TEXT),
-            "\n\n".join(cards) if cards else mono("❌ Vazio."),
-        ),
-        [_back(f"guild:works:{pack(guild.guild_id)}")],
+    body = [
+        "📜 <b>Histórico</b>",
+        narrative(HISTORY_TEXT),
+        "\n\n".join(cards) if cards else mono("❌ Vazio."),
+    ]
+    if total:
+        body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
+    nav = _nav(
+        f"guild:hist:{gid}:{page - 1}" if page > 0 else None,
+        f"guild:hist:{gid}:{page + 1}" if page + 1 < pages else None,
     )
+    rows = [nav] if nav else []
+    rows.append(_back(f"guild:works:{gid}"))
+    return _screen(blocks(*body), rows)
 
 
 # ---------------------------------------------------------------------- §9.8
@@ -715,7 +726,7 @@ def render_obras(guild: GuildView) -> Screen:
     ]
     return _screen(
         blocks("🏗️ <b>Obras</b>", narrative(OBRAS_TEXT), "\n\n".join(cards)),
-        [*buttons, _back("guild:root")],
+        [*buttons, *back_home("guild:root")],
     )
 
 
@@ -823,7 +834,7 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     description, now_label, next_label, value = OBRA_EFFECTS[kind]
     project = next((p for p in guild.active_projects if p.kind is kind), None)
     parts: list[str | None] = [f"{emoji} <b>{escape(label)}</b>", narrative(description)]
-    current = [_field(emoji, "Nv. Atual", str(level))]
+    current = [_field(LEVEL_EMOJI, "Nv. Atual", str(level))]
     if kind is ProjectKind.LODGING:
         current.append(_field("👥", now_label, str(LODGING_CAPACITY[level])))
     else:
@@ -831,7 +842,7 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     parts.append("\n".join(current))
     if level >= MAX_PROJECT_LEVEL:
         parts.append(narrative("Esta Obra já alcançou o nível máximo."))
-        return _screen(blocks(*parts), [_back(f"guild:obras:{gid}", "↩️ Obras")])
+        return _screen(blocks(*parts), back_home(f"guild:obras:{gid}"))
     upcoming = level + 1
     nxt = [_field("⬆️", "Próximo Nv.", str(upcoming))]
     if kind is ProjectKind.LODGING:
@@ -844,8 +855,8 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     parts.append(
         "\n".join(
             (
-                _field("🪙", "Custo", coins(cost)),
                 _field("⏱️", "Tempo", _hours(upcoming)),
+                _field("🪙", "Custo", coins(cost)),
             )
         )
     )
@@ -869,7 +880,7 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
                     "abrir a arrecadação; depois disso, todos os Membros podem contribuir."
                 )
             )
-    return _screen(blocks(*parts), [_back(f"guild:obras:{gid}", "↩️ Obras")])
+    return _screen(blocks(*parts), back_home(f"guild:obras:{gid}"))
 
 
 def finances_from_treasury(guild: GuildView) -> bool:
@@ -892,7 +903,6 @@ def render_rename_name(guild: GuildView, *, error: str | None = None) -> Screen:
     return _screen(
         blocks(
             "✏️ <b>Renomear Guilda</b>",
-            _field("🏰", "Nome Atual", guild.name),
             narrative(
                 "Escolha um novo nome para sua Guilda. O nome será usado para identificar sua "
                 "Guilda em Asterion: ele aparece na lista de Guildas, nos convites e nas telas "

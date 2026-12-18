@@ -50,7 +50,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     leader = _with(_view(GuildRole.LEADER), treasury_crowns=40_000)
     treasury = render_treasury(leader)
     assert treasury.text.startswith("💰 <b>Tesouraria</b>\n\n<i>")
-    assert treasury.text.endswith("🪙 <b>Saldo</b> · <code>40.000 Coroas</code>")
+    assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
         ["🪙 Depositar", "📜 Histórico"],
         ["↩️ Retornar"],
@@ -71,6 +71,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["🏹 Posto dos Caçadores"],
         ["⚔️ Salão de Guerra"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     lodging = render_obra(leader, ProjectKind.LODGING)
     assert "👥 <b>Vagas</b> · <code>5</code>" in lodging.text
@@ -78,7 +79,10 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     assert "🪙 <b>Custo</b> · <code>200 Coroas</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
     # Sem botão Financiar: a quantia é enviada no chat.
-    assert [[b.text for b in r] for r in lodging.keyboard.inline_keyboard] == [["↩️ Obras"]]
+    assert [[b.text for b in r] for r in lodging.keyboard.inline_keyboard] == [
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     assert "envie no chat a quantia de Coroas" in lodging.text
     # §9.12: com outros membros a dissolução fica bloqueada; sozinho, é imediata.
     blocked = render_dissolve(leader)
@@ -135,15 +139,15 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     gid = pack(guild.guild_id)
 
     screen = await client.click(bravo, f"guild:works:{gid}")
-    assert "🪙 <b>Saldo</b> · <code>0 Coroas</code>" in screen.text
+    assert "Saldo" not in screen.text  # o saldo fica só no menu principal da Guilda
     screen = await client.click(bravo, f"guild:dep:{gid}")
     # Depositar não tem botões de valor: só Retornar, e a quantia vai no chat.
     assert [b.text for row in screen.reply_markup.inline_keyboard for b in row] == ["↩️ Retornar"]
     screen = await client.say(bravo, "1")
-    assert "<code>1 Coroa</code>" in screen.text
+    assert "Saldo" not in screen.text
     await client.click(bravo, f"guild:dep:{gid}")
     screen = await client.say(bravo, "29.999")
-    assert "🪙 <b>Saldo</b> · <code>30.000 Coroas</code>" in screen.text
+    assert "Saldo" not in screen.text
     screen = await client.click(bravo, f"guild:hist:{gid}")
     assert "🪙 <b>Depósito</b> · <code>+29.999 Coroas</code>" in screen.text
     assert "🪙 <b>Depósito</b> · <code>+1 Coroa</code>" in screen.text

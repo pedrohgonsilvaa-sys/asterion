@@ -568,9 +568,12 @@ class GuildService:
     # -------------------------------------------------------------- invites
 
     async def treasury_history(
-        self, actor: int, *, limit: int = 10
-    ) -> tuple[TreasuryEntryView, ...]:
-        """Últimos movimentos da Tesouraria (só membros)."""
+        self, actor: int, *, page: int = 0, page_size: int = 5
+    ) -> tuple[tuple[TreasuryEntryView, ...], int]:
+        """Movimentos da Tesouraria, do mais novo ao mais antigo, uma página por vez.
+
+        Devolve (registros da página, total de registros). Só lê: nada é apagado.
+        """
         async with self.sessions() as session:
             character = await self._character(session, actor)
             if character is None:
@@ -578,19 +581,26 @@ class GuildService:
             membership = await session.get(GuildMember, character.id)
             if membership is None:
                 raise GuildError("not_in_guild")
+            total = await session.scalar(
+                select(func.count())
+                .select_from(GuildTreasuryEntry)
+                .where(GuildTreasuryEntry.guild_id == membership.guild_id)
+            )
             rows = (
                 await session.execute(
                     select(GuildTreasuryEntry, Character.name, Character.character_class)
                     .outerjoin(Character, Character.id == GuildTreasuryEntry.character_id)
                     .where(GuildTreasuryEntry.guild_id == membership.guild_id)
                     .order_by(GuildTreasuryEntry.created_at.desc(), GuildTreasuryEntry.id)
-                    .limit(limit)
+                    .offset(page * page_size)
+                    .limit(page_size)
                 )
             ).all()
-            return tuple(
+            entries = tuple(
                 TreasuryEntryView(entry.kind, entry.amount, entry.created_at, name, klass)
                 for entry, name, klass in rows
             )
+            return entries, int(total or 0)
 
     async def find_characters(self, name: str) -> tuple[CharacterCandidateView, ...]:
         """Personagens deste servidor com esse nome (comparação sem maiúsculas)."""

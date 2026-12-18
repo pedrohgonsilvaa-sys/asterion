@@ -28,6 +28,7 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import (
     DENY_MESSAGES,
+    HISTORY_PAGE_SIZE,
     error_text,
     finances_from_treasury,
     obra_accepts_funding,
@@ -774,17 +775,35 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data.startswith("guild:hist:"))
     async def guild_history(query: CallbackQuery) -> None:
-        guild = await current_guild(query, _parts(query)[-1])
+        # guild:hist:{gid}:{página}
+        parts = _parts(query)
+        try:
+            page = max(0, int(parts[3]))
+        except (IndexError, ValueError):
+            page = 0
+        guild = await current_guild(query, parts[2] if len(parts) > 2 else "")
         if guild is None:
             await stale(query)
             return
         try:
-            entries = await service.treasury_history(query.from_user.id)
+            entries, total = await service.treasury_history(
+                query.from_user.id, page=page, page_size=HISTORY_PAGE_SIZE
+            )
         except GuildError as exc:
             await fail(query, exc)
             return
+        pages = max(1, -(-total // HISTORY_PAGE_SIZE))
+        if page >= pages:
+            # Página sumiu (ex.: registros mudaram): volta para a primeira.
+            page = 0
+            entries, total = await service.treasury_history(
+                query.from_user.id, page=0, page_size=HISTORY_PAGE_SIZE
+            )
         await query.answer()
-        await show(query, render_treasury_history(guild, entries))
+        await show(
+            query,
+            render_treasury_history(guild, entries, page=page, total=total),
+        )
 
     @router.callback_query(F.data.startswith("guild:dep:"))
     async def guild_deposit_prompt(query: CallbackQuery) -> None:

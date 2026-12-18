@@ -370,7 +370,6 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
     rows: list[list[InlineKeyboardButton]] = []
     if hub.in_fight:
         rows.append([_button("⚔️ Combate", "gb:ref")])
-    guild_line = f"{hub.guild_symbol} <b>{escape(f'[{hub.guild_tag}] {hub.guild_name}')}</b>"
     if registration is None:
         # Decisão do autor 2026-11-26 §34.1: só descrição, Guilda, Próxima Batalha e
         # Inscrição; sem blocos de Formato, Pontuação, Desempate ou Requisito.
@@ -379,7 +378,6 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
             (
                 "🛡️ <b>Batalha de Guildas</b>",
                 f"<i>{escape(BATTLE_TEXT)}</i>",
-                guild_line,
                 f"⚔️ <b>Próxima Batalha</b>\n"
                 f"📅 <code>{_short_when(hub.next_starts_at)}</code>\n\n"
                 f"📝 <b>Inscrição</b>\n"
@@ -396,7 +394,7 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
         )
         rows.append(_BACK_TO_GUILD)
         return Screen(text, _IMAGE, _keyboard(*rows), "HTML")
-    lines = ["🛡️ <b>Batalha de Guildas</b>", "", guild_line, ""]
+    lines = ["🛡️ <b>Batalha de Guildas</b>", ""]
     schedule = schedule_for(registration.starts_at)
     lines.append(f"📅 {_when(registration.starts_at)}")
     lines.append(_STATUS.get(registration.status, registration.status))

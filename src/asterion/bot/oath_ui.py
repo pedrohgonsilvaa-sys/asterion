@@ -82,8 +82,6 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
 def _render_hub(view: OathHubView) -> Screen:
     # Decisão do autor 2026-11-26 §9.9 (apresentação): título, Guilda e Próximo Juramento.
     lines = ["⚜️ <b>Juramento</b>", "", f"<i>{escape(OATH_TEXT)}</i>", ""]
-    if view.guild_name:
-        lines.extend([f"🏰 <b>{escape(view.guild_name)}</b>", ""])
     if view.notice:
         lines.extend([escape(view.notice), ""])
     rows: list[list[InlineKeyboardButton]] = []

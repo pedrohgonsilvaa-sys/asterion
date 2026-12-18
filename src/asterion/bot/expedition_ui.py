@@ -13,8 +13,10 @@ from asterion.application.expeditions import (
     ExpeditionStageNotice,
     ExpeditionView,
 )
+from asterion.bot.combat_ui import hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack, tagged
+from asterion.bot.ui_format import back_home
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.expeditions import (
     EXPEDITION_TIMEZONE,
@@ -25,7 +27,6 @@ from asterion.domain.expeditions import (
 
 _IMAGE = "links"
 _WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
-_BACK_TO_GUILD = [InlineKeyboardButton(text="↩️ Retornar", callback_data="guild:root")]
 _BACK_TO_EXPEDITION = [InlineKeyboardButton(text="↩️ Retornar", callback_data="exp:hub")]
 
 EXPEDITION_TEXT = (
@@ -76,9 +77,6 @@ def _screen(lines: list[str], rows: list[list[InlineKeyboardButton]]) -> Screen:
 
 def _render_hub(view: ExpeditionHubView) -> Screen:
     lines = ["🚩 <b>Expedição</b>", "", f"<i>{escape(EXPEDITION_TEXT)}</i>", ""]
-    if view.guild_name:
-        guild_line = tagged(view.guild_tag, view.guild_name)
-        lines.extend([f"{_symbol(view)} <b>{escape(guild_line)}</b>", ""])
     if view.notice:
         lines.extend([escape(view.notice), ""])
     rows: list[list[InlineKeyboardButton]] = []
@@ -90,18 +88,23 @@ def _render_hub(view: ExpeditionHubView) -> Screen:
         _active(view, lines, rows)
     else:
         lines.append("Entre em uma Guilda para participar de Expedições.")
+    if view.hp is not None and view.max_hp:
+        lines.extend(
+            [
+                "",
+                f"❤️ <code>{_crowns(int(view.hp))}/{_crowns(int(view.max_hp))}</code>",
+                hp_bar(view.hp, view.max_hp, color="🟥"),
+            ]
+        )
     if view.has_last_result:
         rows.append([_button("Último Resultado", "exp:last")])
-    rows.append(_BACK_TO_GUILD)
+    rows.extend(back_home("guild:root"))
     return _screen(lines, rows)
-
-
-def _symbol(view) -> str:
-    return getattr(view, "guild_symbol", None) or "🏰"
 
 
 def _forming(view, lines, rows) -> None:
     # Decisão do autor 2026-11-26 §9.10: rota, Partida e Participantes, sem mínimo exibido.
+    # 2026-12-18: cada jogador cuida da própria inscrição (inscrever ou retirar).
     if view.route_name:
         lines.extend([f"🧭 <b>{escape(view.route_name)}</b>", ""])
     lines.extend(
@@ -116,35 +119,14 @@ def _forming(view, lines, rows) -> None:
     selected = [entry for entry in view.roster if entry.selected]
     for rank, entry in enumerate(selected, start=1):
         lines.extend([_roster_line(view, rank, entry), ""])
-    if view.can_manage:
-        lines.append(
-            "<i>Escolha os aventureiros que participarão da Expedição. Toque no nome de um "
-            "Membro para incluí-lo na lista e no ❌ ao lado dele para removê-lo. A lista só "
-            f"aceita até {ROSTER_MAX} aventureiros e pode ser mudada até a hora da Partida.</i>"
-        )
-    else:
-        lines.append(
-            "<i>Os aventureiros da Expedição são escolhidos pelo Líder e pelos Oficiais "
-            "até a hora da Partida. Acompanhe a lista por aqui; quem estiver nela poderá "
-            "fazer suas escolhas a cada estágio.</i>"
-        )
-    if view.can_manage:
-        rank = 0
-        for entry in view.roster:
-            token = pack(entry.character_id)
-            emoji = CLASS_EMOJI.get(entry.character_class, "👤")
-            name = f"{emoji} {tagged(view.guild_tag, entry.name)}"
-            if entry.selected:
-                rank += 1
-                rows.append(
-                    [
-                        _button(f"#{rank} {name}", "exp:n"),
-                        _button("❌", f"exp:t:{token}"),
-                    ]
-                )
-            else:
-                rows.append([_button(f"➕ {name}", f"exp:t:{token}")])
-    rows.append([_button("🔄 Atualizar", "exp:hub")])
+    if view.viewer_id is not None:
+        token = pack(view.viewer_id)
+        if view.in_roster:
+            rows.append([_button("❌ Retirar", f"exp:t:{token}")])
+        elif view.roster_count >= ROSTER_MAX:
+            lines.append(f"<i>A Expedição já tem {ROSTER_MAX} aventureiros.</i>")
+        else:
+            rows.append([_button("📝 Inscrever", f"exp:t:{token}")])
 
 
 def _roster_line(view, rank: int, entry) -> str:
@@ -171,7 +153,6 @@ def _active(view, lines, rows) -> None:
             [_button(option.label, f"exp:c:{token}:{view.stage}:{option.index}")]
             for option in view.options
         )
-    rows.append([_button("🔄 Atualizar", "exp:hub")])
 
 
 def _render_result(view: ExpeditionResultView) -> Screen:
