@@ -382,8 +382,6 @@ def _profile_rows(
         elif not view.blocked_me:
             rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
         rows.append([_button("🚫 Bloquear", f"so:blk:{key}{end}")])
-    if view.history:
-        rows.append([_button("Denunciar História", f"so:rep:{key}")])
     rows.extend([_back_row(origin), home()])
     return rows
 

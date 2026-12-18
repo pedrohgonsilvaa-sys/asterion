@@ -117,11 +117,10 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
         ["✅ Aceitar"],
         ["❌ Recusar"],
         ["🚫 Bloquear"],
-        ["Denunciar História"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _data(screen)[4] == ["so:requests"]
+    assert _data(screen)[3] == ["so:requests"]
     assert screen.image_key == "char.humano.m.vigia"
 
 
