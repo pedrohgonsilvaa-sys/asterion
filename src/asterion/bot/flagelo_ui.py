@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 from html import escape
+from zoneinfo import ZoneInfo
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -27,7 +28,13 @@ IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
 FACE = "Enfrentar"
 ACTION_REGISTERED = "✅ Ação registrada."
-_CATEGORY = {"offensive": "🗡️ Ofensivo", "defensive": "🛡️ Defensivo", "support": "✨ Suporte"}
+_CATEGORY = {
+    "offensive": "🗡️ <b>Ofensivo:</b>",
+    "defensive": "🛡️ <b>Defensivo:</b>",
+    "support": "✨ <b>Suporte:</b>",
+}
+_MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
+_RANKING_ZONE = ZoneInfo("America/Sao_Paulo")
 
 _ERRORS = {
     "no_character": "Crie um personagem antes de participar.",
@@ -73,8 +80,7 @@ def _reward_lines(reward: dict) -> list[str]:
     for item in reward.get("items", ()):
         totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
     lines.extend(
-        f"{material_emoji(name)} {escape(name)} × {quantity}"
-        for name, quantity in totals.items()
+        f"{material_emoji(name)} {escape(name)} × {quantity}" for name, quantity in totals.items()
     )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
@@ -113,6 +119,11 @@ def _bar_lines(bar, label: str, emoji: str) -> list[str]:
 HUB_PER_PAGE = 3
 
 
+def flagelo_image_key(flagelo_id: str) -> str:
+    """Chave da arte do Flagelo (assets/flagelos/<id>.vNN); sem arte, cai na do Despertar."""
+    return f"flagelo.{flagelo_id}"
+
+
 def render_hub(view: HubView, page: int = 0) -> Screen:
     """Despertar dos Flagelos (molde 27): 3 barras por página, com Página antes da lista."""
     bars = [bar for bar in view.bars if fl.REGIONS_BY_ID.get(bar.region_id) is not None]
@@ -140,16 +151,21 @@ def render_hub(view: HubView, page: int = 0) -> Screen:
 def _last_result_lines(view: HubView) -> list[str]:
     lines = []
     if view.last_rankings:
-        lines.append(f"🏆 <b>Último Flagelo · {escape(view.last_name or '')}</b>")
+        lines.append("🏆 <b>Ranking</b>")
+        lines.append(f"<code>{escape(view.last_name or '')}</code>")
+        if view.last_at is not None:
+            moment = view.last_at.astimezone(_RANKING_ZONE)
+            lines.append(f"📅 {moment.strftime('%d/%m/%Y %H:%M')}")
         for category in fl.RANKING_CATEGORIES:
             entries = [line for line in view.last_rankings if line.category == category]
             if not entries:
                 continue
+            lines.append("")
             lines.append(_CATEGORY[category])
+            lines.append("")
             for line in entries:
-                lines.append(
-                    f"{line.position}º {escape(line.name)} · <code>{_fmt(line.value)}</code>"
-                )
+                medal = _MEDALS.get(line.position, f"{line.position}º")
+                lines.append(f"{medal} {escape(line.name)} · {_fmt(line.value)}")
     if view.last_reward:
         reward_lines = _reward_lines(view.last_reward)
         if reward_lines:
@@ -189,9 +205,10 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     rows.extend(back_home("flg:hub"))
     return Screen(
         "\n\n".join(blocks),
-        "menu.despertar",
+        flagelo_image_key(flagelo.flagelo_id),
         InlineKeyboardMarkup(inline_keyboard=rows),
         "HTML",
+        fallback_image_key="menu.despertar",
     )
 
 
