@@ -25,7 +25,15 @@ from asterion.application.craft_services import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, rarity_name
-from asterion.bot.ui_format import back_home, field, narrative, options, roman
+from asterion.bot.ui_format import (
+    back_home,
+    column,
+    field,
+    narrative,
+    page_bounds,
+    page_nav,
+    roman,
+)
 from asterion.domain.craft_services import SERVICE_SLOTS
 from asterion.domain.item_names import consumable_emoji, material_emoji
 from asterion.domain.professions import (
@@ -116,23 +124,30 @@ SERVICES_TEXT = (
     "preço; você executa a Receita sem sair do lugar e recebe as Coroas e a experiência do "
     "trabalho."
 )
+# v1.35: avisos de lista vazia em itálico e sem emoji.
 NO_SERVICES = (
-    "🚫 Você ainda não oferece nenhum Serviço. Escolha uma Receita que conhece e defina o preço "
+    "Você ainda não oferece nenhum Serviço. Escolha uma Receita que conhece e defina o preço "
     "do seu trabalho."
 )
+NO_SHOP_SERVICES = "Nenhum Serviço disponível nesta Loja."
+OFFER_SERVICE_EMOJI = "📝"
 PICK_PROFESSION_TEXT = (
-    "Escolha o Ofício do trabalho que vai oferecer. Só aparecem as Receitas que você já conhece "
-    "e que o seu nível de Ofício permite fazer."
+    "Cada Ofício que você exerce pode render um Serviço. Escolha o Ofício do trabalho que vai "
+    "oferecer: em seguida você verá as Receitas que já conhece e que o seu nível de Ofício "
+    "permite fazer, e então define quanto cobra por elas."
 )
 OFFERABLE_TEXT = (
     "Escolha a Receita que vai oferecer. O cliente vê o mesmo item que você faria para si."
 )
-SET_PRICE_TEXT = "A taxa da Receita não entra neste preço: o cliente paga à parte."
+SET_PRICE_TEXT = (
+    "Defina quanto cobra pelo seu trabalho. A taxa da Receita não entra neste preço: o cliente "
+    "paga à parte."
+)
 EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a contratar pelo preço antigo precisa abrir "
     "o Serviço de novo."
 )
-PRICE_PROMPT = "✏️ Envie no chat o preço em Coroas."
+PRICE_PROMPT = "Envie no chat o preço em Coroas."
 EDIT_PRICE_PROMPT = "✏️ Envie no chat o novo preço em Coroas."
 PUBLIC_SERVICES_TEXT = (
     "Você traz os materiais; o artesão executa a Receita para você e cobra pelo trabalho."
@@ -173,11 +188,15 @@ def _suspended_line(row: OfferView) -> str | None:
     return field("⏸️", "Suspenso", reason)
 
 
-def service_block(row: OfferView) -> str:
-    """Formato do Serviço (Fase C3 §10.4): item, Tipo, Preço e, se houver, Suspenso."""
+def service_block(row: OfferView, position: int | None = None) -> str:
+    """Formato do Serviço (Fase C3 §10.4): item, Tipo, Preço e, se houver, Suspenso.
+
+    ``position`` numera o Serviço na lista (``#1 ⚪️ **Nome**``), como o Inventário (v1.35).
+    """
     type_emoji, type_label = recipe_type(row.recipe)
+    number = f"#{position} " if position else ""
     lines = [
-        f"{service_emoji(row)} <b>{escape(row.title)}</b>",
+        f"{number}{service_emoji(row)} <b>{escape(row.title)}</b>",
         field(type_emoji, "Tipo", type_label),
         field("🪙", "Preço", _crowns(row.price)),
     ]
@@ -211,11 +230,11 @@ def recipe_token(row: OfferableRecipe | OrderPreview) -> int:
 def render_my_services(view: MyServicesView, notice: str | None = None) -> Screen:
     """Serviços (Fase C3 §10): uma linha ``[item] [✏️] [🚫]`` por Serviço."""
     rows = []
-    for row in view.offers:
+    for position, row in enumerate(view.offers, start=1):
         token = pack(row.offer_id)
         rows.append(
             [
-                _button(f"{service_emoji(row)} {row.title}", f"svc:own:{token}"),
+                _button(f"#{position} {service_emoji(row)}", f"svc:own:{token}"),
                 _button("✏️", f"svc:eprice:{token}"),
                 _button("🚫", f"svc:x:{token}"),
             ]
@@ -225,14 +244,16 @@ def render_my_services(view: MyServicesView, notice: str | None = None) -> Scree
         for row in view.expired
     ]
     if len(view.offers) < SERVICE_SLOTS and view.professions:
-        rows.append([_button("➕ Oferecer Serviço", "svc:new")])
-    blocks = "\n\n".join(service_block(row) for row in view.offers)
+        rows.append([_button(f"{OFFER_SERVICE_EMOJI} Oferecer Serviço", "svc:new")])
+    blocks = "\n\n".join(
+        service_block(row, position) for position, row in enumerate(view.offers, start=1)
+    )
     return Screen(
         _html(
             "🛠️ <b>Serviços</b>",
             narrative(SERVICES_TEXT),
             field("🛠️", "Serviços", f"{len(view.offers)}/{SERVICE_SLOTS}"),
-            blocks or NO_SERVICES,
+            blocks or narrative(NO_SERVICES),
             _warning(notice),
         ),
         IMAGE_KEY,
@@ -251,34 +272,65 @@ def render_pick_profession(view: MyServicesView) -> Screen:
         for item in view.professions
     ]
     return Screen(
-        _html("➕ <b>Oferecer Serviço</b>", narrative(PICK_PROFESSION_TEXT)),
+        _html(f"{OFFER_SERVICE_EMOJI} <b>Oferecer Serviço</b>", narrative(PICK_PROFESSION_TEXT)),
         IMAGE_KEY,
-        _keyboard(*options(buttons), *back_home("svc:mine")),
+        _keyboard(*column(*buttons), *back_home("svc:mine")),
         "HTML",
     )
 
 
-def render_offerable(profession_id: str, recipes: Sequence[OfferableRecipe]) -> Screen:
-    """Tela do Ofício (Fase C3 §10.2): Receitas que podem virar Serviço."""
+OFFERABLE_PAGE_SIZE = 8
+
+
+def _recipe_preview(recipe: RecipeDefinition) -> str:
+    """Prévia da Receita na lista: nome, Tipo e Grau, como a lista de Receitas dos Ofícios."""
+    type_emoji, type_label = recipe_type(recipe)
+    return "\n".join(
+        (
+            f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
+            field(type_emoji, "Tipo", type_label),
+            field("✨", "Grau", roman(recipe.grade)),
+        )
+    )
+
+
+def render_offerable(
+    profession_id: str, recipes: Sequence[OfferableRecipe], page: int = 0
+) -> Screen:
+    """Tela do Ofício (Fase C3 §10.2): Receitas que podem virar Serviço, 8 por página (v1.35)."""
     profession = PROFESSION_BY_ID[profession_id]
+    available = [row for row in recipes if row.reason is None]
+    hidden = len(recipes) - len(available)
+    page, pages, start = page_bounds(len(available), page, OFFERABLE_PAGE_SIZE)
+    visible = available[start : start + OFFERABLE_PAGE_SIZE]
+    prof_index = PROFESSION_IDS.index(profession_id)
     rows = [
-        [_button(f"{recipe_emoji(row.recipe)} {row.recipe.name}", f"svc:rec:{recipe_token(row)}")]
-        for row in recipes
-        if row.reason is None
+        [
+            _button(
+                f"{recipe_emoji(row.recipe)} {row.recipe.output_name or row.recipe.name}",
+                f"svc:rec:{recipe_token(row)}",
+            )
+        ]
+        for row in visible
     ]
-    hidden = sum(1 for row in recipes if row.reason is not None)
-    if not rows:
-        warning = "⚠️ Nenhuma Receita disponível no seu nível de Ofício."
-    elif hidden == 1:
-        warning = "⚠️ 1 Receita acima do seu nível de Ofício não aparece."
-    elif hidden:
-        warning = f"⚠️ {hidden} Receitas acima do seu nível de Ofício não aparecem."
-    else:
+    rows.append(page_nav(page, pages, lambda target: f"svc:prof:{prof_index}:{target}"))
+    if not available:
         warning = None
+        listing = narrative("Nenhuma Receita disponível no seu nível de Ofício.")
+    else:
+        listing = "\n\n".join(_recipe_preview(row.recipe) for row in visible)
+        if hidden == 1:
+            warning = "⚠️ 1 Receita acima do seu nível de Ofício não aparece."
+        elif hidden:
+            warning = f"⚠️ {hidden} Receitas acima do seu nível de Ofício não aparecem."
+        else:
+            warning = None
     return Screen(
         _html(
             f"{profession.emoji} <b>{escape(profession.name)}</b>",
             narrative(OFFERABLE_TEXT),
+            field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
+            listing,
             warning,
         ),
         IMAGE_KEY,
@@ -287,42 +339,46 @@ def render_offerable(profession_id: str, recipes: Sequence[OfferableRecipe]) -> 
     )
 
 
-def _recipe_lines(recipe: RecipeDefinition) -> str:
-    type_emoji, type_label = recipe_type(recipe)
-    lines = [field(type_emoji, "Tipo", type_label)]
-    rarity = rarity_name(recipe.rarity)
-    if rarity:
-        lines.append(field(rarity_emoji(rarity), "Raridade", rarity))
-    lines.append(field("⭐", "Grau", roman(recipe.grade)))
-    return "\n".join(lines)
+def recipe_card(recipe: RecipeDefinition) -> list[str | None]:
+    """Ficha do item da Receita no padrão da Mochila (v1.35): título, descrição em itálico e
+    dados. Atributos numéricos não aparecem: nascem só quando o item é criado."""
+    from asterion.bot.professions_ui import _own_description
+    from asterion.bot.recipe_texts import RECIPE_TEXTS
+    from asterion.domain.weapon_proficiency import weapon_proficiency_label
+
+    description, _tipo = RECIPE_TEXTS.get(recipe.name, ("", ""))
+    description = _own_description(recipe) or description
+    facts = [field("✨", "Grau", roman(recipe.grade))]
+    if rarity := rarity_name(recipe.rarity):
+        facts.append(field(rarity_emoji(rarity), "Raridade", rarity))
+    facts.append(field("📦", "Quantidade", "×1"))
+    if recipe.output_kind == "equipment":
+        weapon = weapon_definition(weapon_type_id_for_recipe(recipe.recipe_id))
+        if weapon is not None:
+            hands = {"1 mão": "1 Mão", "2 mãos": "2 Mãos"}.get(
+                weapon.handedness_label, weapon.handedness_label
+            )
+            facts.append(field("✋", "Empunhadura", hands))
+            if proficiency := weapon_proficiency_label(weapon):
+                facts.append(field("🎓", "Proficiência", proficiency.split(" · ")[-1]))
+    else:
+        facts.append(field("🔖", "Tipo", recipe_type(recipe)[1]))
+    return [
+        f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
+        narrative(description) if description else None,
+        "\n".join(facts),
+    ]
 
 
-def render_recipe_offer(
-    recipe_index: int, *, asking: bool = False, error: str | None = None
-) -> Screen:
-    """Detalhe da Receita e preço (Fase C3 §10.3).
-
-    Sem ``asking``, mostra o item e o botão ``🪙 Definir Preço``; com ``asking``, a mesma
-    tela ganha a descrição da taxa e o pedido de preço.
-    """
+def render_recipe_offer(recipe_index: int, *, error: str | None = None) -> Screen:
+    """Receita escolhida: abre direto o preço (v1.35), com a ficha do item e as instruções
+    em itálico. O erro de preço substitui o pedido."""
     recipe = RECIPE_DEFINITIONS[recipe_index]
-    rows = [] if asking else [[_button("🪙 Definir Preço", f"svc:rp:{recipe_index}")]]
+    text = SET_PRICE_TEXT if error else f"{SET_PRICE_TEXT} {PRICE_PROMPT}"
     return Screen(
-        _html(
-            f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
-            _recipe_lines(recipe),
-            narrative(SET_PRICE_TEXT) if asking else None,
-            (_warning(error) or PRICE_PROMPT) if asking else None,
-        ),
+        _html(*recipe_card(recipe), narrative(text), _warning(error)),
         IMAGE_KEY,
-        _keyboard(
-            *rows,
-            *back_home(
-                f"svc:rec:{recipe_index}"
-                if asking
-                else f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}"
-            ),
-        ),
+        _keyboard(*back_home(f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}")),
         "HTML",
     )
 
@@ -335,7 +391,7 @@ def render_price_request(
 ) -> Screen:
     """Pede o preço na própria tela: Editar Preço (com ``row``) ou novo Serviço."""
     if row is None:
-        return render_recipe_offer(recipe_index, asking=True, error=error)
+        return render_recipe_offer(recipe_index, error=error)
     return Screen(
         _html(
             "✏️ <b>Editar Preço</b>",
@@ -393,7 +449,7 @@ def render_shop_services(view: ShopServicesView, notice: str | None = None) -> S
         _html(
             f"🛠️ <b>Serviços · {escape(view.shop_name)}</b>",
             narrative(PUBLIC_SERVICES_TEXT),
-            blocks or "🚫 Nenhum Serviço disponível nesta Loja.",
+            blocks or narrative(NO_SHOP_SERVICES),
             _warning(notice),
         ),
         IMAGE_KEY,

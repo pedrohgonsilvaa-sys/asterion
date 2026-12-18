@@ -1516,7 +1516,7 @@ async def test_telegram_quantity_buttons_move_the_chosen_amount(database):
     choice = await click(button(choice, "+1"))
     assert "Quantidade · 21" in choice.text
     preview = await click(button(choice, "Continuar"))
-    assert "📦 <b>Quantidade</b> · <code>21</code>" in preview.text
+    assert "📦 <b>Quantidade</b> · <code>×21</code>" in preview.text
     await click(button(preview, "✅ Confirmar"))
     assert await _total(sessions, WarehouseMaterialStack, character_id) == [21]
 
@@ -1603,9 +1603,9 @@ async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(databa
     assert "Quantidade · 3" in choice.text
     choice = await click(button(choice, "−1"))
     preview = await click(button(choice, "Continuar"))
-    assert "📦 <b>Quantidade</b> · <code>2</code>" in preview.text
+    assert "📦 <b>Quantidade</b> · <code>×2</code>" in preview.text
     back = await click(button(preview, "❌ Cancelar"))
-    assert "📦 <b>Quantidade</b> · <code>3</code>" in back.text
+    assert "📦 <b>Quantidade</b> · <code>×3</code>" in back.text
     assert await _total(sessions, MaterialStack, character_id) == [3]
 
 
@@ -1683,7 +1683,7 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     await dispatcher.feed_raw_update(bot, callback_update(detail, update_id=4, actor=actor))
     material = bot.session.make_request.call_args.args[1]
     assert "🐗 <b>Couro Escoriado</b>" in material.text
-    assert "📦 <b>Quantidade</b> · <code>5</code>" in material.text
+    assert "📦 <b>Quantidade</b> · <code>×5</code>" in material.text
     assert "🔖 <b>Tipo</b> · <code>Material</code>" in material.text
     labels = [b.text for row in material.reply_markup.inline_keyboard for b in row]
     assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar", "🏠 Menu Principal"]
