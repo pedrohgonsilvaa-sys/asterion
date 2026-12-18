@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from decimal import Decimal
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -19,6 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.engagement import grant_bundle
+from asterion.application.equipment_configuration import (
+    load_equipment_configuration,
+    resolve_character_combat_stats,
+)
 from asterion.application.guild_upkeep import record_treasury
 from asterion.domain.expeditions import (
     DEFAULT_POINTS,
@@ -91,6 +96,9 @@ class ExpeditionHubView:
     roster: tuple[ExpeditionRosterEntry, ...] = ()
     roster_count: int = 0
     in_roster: bool = False
+    viewer_id: UUID | None = None
+    hp: Decimal | None = None
+    max_hp: Decimal | None = None
     stage: int = 0
     stage_ends: datetime | None = None
     stage_flavor: str | None = None
@@ -193,7 +201,10 @@ class ExpeditionService:
     async def toggle_roster(
         self, actor: int, character_id: UUID, *, now: datetime | None = None
     ) -> ExpeditionHubView:
-        """Leader or Officer adds or removes a member until Monday 18:00."""
+        """Each member adds or removes their own name; Leader or Officer may do it for others.
+
+        Vale até a hora da Partida (segunda, 18:00).
+        """
         now = _utcnow(now)
         if not self.catalog:
             raise ExpeditionError("catalog_empty")
@@ -202,7 +213,8 @@ class ExpeditionService:
             membership = await session.get(GuildMember, character.id)
             if membership is None:
                 raise ExpeditionError("no_guild")
-            if membership.role not in (GuildRole.LEADER.value, GuildRole.OFFICER.value):
+            is_manager = membership.role in (GuildRole.LEADER.value, GuildRole.OFFICER.value)
+            if not is_manager and character_id != character.id:
                 raise ExpeditionError("not_manager")
             guild = await self._lock_guild(session, membership.guild_id)
             if guild.status != "active" or guild.dissolution_due_at is not None:
@@ -559,11 +571,12 @@ class ExpeditionService:
         running = await self._active(session, guild.id) or await self._active_as_member(
             session, character.id
         )
+        hud = await self._hud(session, character)
         if running is not None:
             view = await self._active_view(
                 session, running, character, guild.name, can_manage, has_last, notice, now
             )
-            return replace(view, guild_tag=guild.tag)
+            return replace(view, guild_tag=guild.tag, **hud)
         start = next_start(now)
         expedition = await session.scalar(
             select(Expedition).where(
@@ -604,7 +617,18 @@ class ExpeditionService:
             in_roster=character.id in selected,
             has_last_result=has_last,
             notice=notice,
+            **hud,
         )
+
+    async def _hud(self, session, character) -> dict:
+        """Vida atual e máxima de quem abre a tela (barra de HUD, como no Refúgio)."""
+        configuration = await load_equipment_configuration(session, character, lock_rows=False)
+        stats = resolve_character_combat_stats(character, configuration)
+        return {
+            "viewer_id": character.id,
+            "hp": Decimal(character.hp),
+            "max_hp": stats.hp,
+        }
 
     async def _active_view(
         self, session, expedition, character, guild_name, can_manage, has_last, notice, now

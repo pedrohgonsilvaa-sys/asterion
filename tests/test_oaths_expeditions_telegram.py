@@ -41,7 +41,7 @@ from asterion.domain.expeditions import ExpeditionResult
 from asterion.domain.guilds import GuildRole, Recruitment
 from asterion.infrastructure.db.models import Expedition, OathCycle
 from tests.outbox_drain import RecordingOutbox
-from tests.test_expeditions import LEADER, ROUTE
+from tests.test_expeditions import LEADER, MEMBER_A, OFFICER, ROUTE
 from tests.test_expeditions import _seed as seed_expedition
 from tests.test_guilds_telegram import callback_update
 from tests.test_oaths import TRIAL, A, _seed
@@ -281,10 +281,12 @@ async def test_build_roster_and_choose_through_the_buttons(database):
     client = _Client(expedition_router(service, {}))
     hub = await client.click(LEADER, "exp:hub")
     assert "Rota de Teste" in hub.text
-    toggles = [item for item in _buttons(hub) if item.startswith("exp:t:")]
-    assert len(toggles) == 7
-    for toggle in toggles[:3]:
-        last = await client.click(LEADER, toggle)
+    # Cada jogador cuida da própria inscrição: cada um vê só o seu botão.
+    for actor in (LEADER, OFFICER, MEMBER_A):
+        screen = await client.click(actor, "exp:hub")
+        toggles = [item for item in _buttons(screen) if item.startswith("exp:t:")]
+        assert len(toggles) == 1
+        last = await client.click(actor, toggles[0])
     assert "3/6" in last.text
     async with database[1].begin() as session:
         expedition = await session.scalar(select(Expedition))
@@ -319,7 +321,14 @@ async def test_expedition_hub_shows_tag_numeric_date_and_remove_buttons(database
     first = next(item for item in _buttons(hub) if item.startswith("exp:t:"))
     after = await client.click(LEADER, first)
     assert "#1 " in after.text and "<b>[" in after.text  # [TAG] antes do nome
-    rows = [[b.text for b in row] for row in after.reply_markup.inline_keyboard]
-    selected = next(row for row in rows if row[0].startswith("#1 "))
-    assert selected[1] == "❌" and "[" in selected[0]
-    assert sum(1 for row in rows if len(row) == 2 and row[1] == "❌") == 1
+    texts = [b.text for row in after.reply_markup.inline_keyboard for b in row]
+    assert "❌ Retirar" in texts and "📝 Inscrever" not in texts
+    # Sem Atualizar; Retornar e Menu Principal no fim.
+    assert "🔄 Atualizar" not in texts
+    assert texts[-2:] == ["↩️ Retornar", "🏠 Menu Principal"]
+    assert "Guilda" not in after.text.split("Participantes")[0].split("<i>")[0]
+    # Retirar: a própria inscrição sai da lista.
+    out = await client.click(LEADER, first)
+    assert "0/6" in out.text
+    texts = [b.text for row in out.reply_markup.inline_keyboard for b in row]
+    assert "📝 Inscrever" in texts

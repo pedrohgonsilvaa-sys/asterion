@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import and_, case, func, or_, select, update
@@ -97,6 +97,10 @@ from asterion.infrastructure.db.models import (
 )
 
 DEFAULT_PAGE_SIZE = 5
+
+
+# Histórico da Tesouraria mostra só os últimos 7 dias (pedido do Pedro, 2026-12-18).
+TREASURY_HISTORY_DAYS = 7
 
 
 class GuildError(ValueError):
@@ -568,9 +572,12 @@ class GuildService:
     # -------------------------------------------------------------- invites
 
     async def treasury_history(
-        self, actor: int, *, limit: int = 10
-    ) -> tuple[TreasuryEntryView, ...]:
-        """Últimos movimentos da Tesouraria (só membros)."""
+        self, actor: int, *, page: int = 0, page_size: int = 5
+    ) -> tuple[tuple[TreasuryEntryView, ...], int]:
+        """Movimentos dos últimos 7 dias, do mais novo ao mais antigo, uma página por vez.
+
+        Devolve (registros da página, total de registros). Só lê: nada é apagado do banco.
+        """
         async with self.sessions() as session:
             character = await self._character(session, actor)
             if character is None:
@@ -578,19 +585,29 @@ class GuildService:
             membership = await session.get(GuildMember, character.id)
             if membership is None:
                 raise GuildError("not_in_guild")
+            since = datetime.now(UTC) - timedelta(days=TREASURY_HISTORY_DAYS)
+            window = and_(
+                GuildTreasuryEntry.guild_id == membership.guild_id,
+                GuildTreasuryEntry.created_at >= since,
+            )
+            total = await session.scalar(
+                select(func.count()).select_from(GuildTreasuryEntry).where(window)
+            )
             rows = (
                 await session.execute(
                     select(GuildTreasuryEntry, Character.name, Character.character_class)
                     .outerjoin(Character, Character.id == GuildTreasuryEntry.character_id)
-                    .where(GuildTreasuryEntry.guild_id == membership.guild_id)
+                    .where(window)
                     .order_by(GuildTreasuryEntry.created_at.desc(), GuildTreasuryEntry.id)
-                    .limit(limit)
+                    .offset(page * page_size)
+                    .limit(page_size)
                 )
             ).all()
-            return tuple(
+            entries = tuple(
                 TreasuryEntryView(entry.kind, entry.amount, entry.created_at, name, klass)
                 for entry, name, klass in rows
             )
+            return entries, int(total or 0)
 
     async def find_characters(self, name: str) -> tuple[CharacterCandidateView, ...]:
         """Personagens deste servidor com esse nome (comparação sem maiúsculas)."""
