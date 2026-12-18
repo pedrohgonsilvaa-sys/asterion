@@ -88,7 +88,7 @@ def test_guard_auras_appear_in_history_when_they_show_up():
         ],
     )
     assert _aura_turn_lines(state, 3) == [
-        "🧩 Os Fragmentos de Guarda concedem <b>-10%</b> de dano recebido a "
-        "Custódio do Primeiro Selo."
+        "🧩 Custódio do Primeiro Selo recebeu <b>-10%</b> de dano recebido dos "
+        "Fragmentos de Guarda."
     ]
     assert _aura_turn_lines(state, 2) == []

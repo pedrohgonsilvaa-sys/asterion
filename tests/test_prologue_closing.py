@@ -166,8 +166,8 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
     assert screen.text.startswith(f"<i>{narration}</i>\n")
     attack = (
-        rf"(\S+ {NAME} atacou: <b>\d+\.</b>"
-        rf"|💥 {NAME} causou crítico: <b>\d+!</b>)"
+        rf"(\S+ {NAME} atacou <b>\d+\.</b>"
+        rf"|💥 {NAME} causou crítico <b>\d+!</b>)"
     )
     assert re.search(attack, screen.text)
     # Ataque normal usa o emoji do botão "Atacar" (decisão do Pedro), não o da classe.
@@ -183,7 +183,7 @@ def test_art_use_is_reported_with_its_name_and_result():
     assert "Histórico" in screen.text
     # v1.14: o Histórico diz qual Arte foi usada e o resultado.
     history = screen.text.split("Histórico", 1)[1]
-    assert re.search(r"causou <b>\d+ de dano[.!]</b>", history)
+    assert re.search(r"causou <b>\d+[.!]</b>", history)
 
 
 @pytest.mark.parametrize(("enemy_id", "_emoji", "_name"), ENEMIES)

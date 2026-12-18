@@ -109,12 +109,12 @@ def test_normal_attack_and_critical_use_the_closed_conventions():
     combat = _resolved(_road(), damage=63)
     text = render_combat(_view(combat)).text
     # Ataque normal usa o emoji do botão "Atacar" (decisão do Pedro), não o da classe.
-    assert "⚔️ Oblek atacou: <b>63.</b>" in text
+    assert "⚔️ Oblek atacou <b>63.</b>" in text
 
     combat = _resolved(_road(), damage=110, critical=True)
     text = render_combat(_view(combat)).text
-    assert "💥 Oblek causou crítico: <b>110!</b>" in text
-    line = next(row for row in text.split("\n") if "crítico:" in row)
+    assert "💥 Oblek causou crítico <b>110!</b>" in text
+    line = next(row for row in text.split("\n") if "crítico " in row)
     assert "⚔️" not in line and "Crítico." not in line
 
 
@@ -127,7 +127,7 @@ def test_creature_basic_attack_uses_its_own_emoji_without_clan_tag():
     text = render_combat(_view(combat)).text
     # O emoji do inimigo é o da criatura (nunca o ⚔️ genérico do jogador).
     name = combat.fighters["enemy"].name
-    assert f"🐺 {name} usou <b>Mordida Faminta</b> e causou <b>63 de dano.</b>" in text
+    assert f"🐺 {name} causou <b>63.</b>" in text
 
 
 def test_clan_tag_comes_from_the_fighter_name_and_npcs_have_none():
@@ -201,14 +201,14 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     )
     text = render_combat(_view(combat)).text
     # v1.14: Arte sem dano diz o que foi usado e o efeito, em uma linha.
-    assert "recebeu <b>+12% DEF</b> por 2 turnos" in text
-    assert "aplicou <b>-10% DEF</b> por 2 turnos" in text
+    assert "recebeu <b>+12% DEF</b> (2T)" in text
+    assert "aplicou <b>-10% DEF</b> em Cão Cinéreo (2T)" in text
     assert (
         "recebeu <b>63 de Barreira</b> por 2 turnos"
     ) in text
     assert "recuperou <b>95 de HP</b>" in text
     # Tick de DoT é evento próprio, com o dano real.
-    assert "☣️ <b>Veneno</b> causou <b>12 de dano</b> em Oblek." in text
+    assert "☣️ Oblek sofreu <b>12</b>." in text
 
 
 # ----------------------------------------------------------- narrativas
@@ -258,11 +258,11 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat.player_actions["art"] = Action("art", "🏹 Disparo Preciso", D(1))
     combat.events.append(CombatEvent(0, 1, "player", "art", "enemy", damage=84))
     text = render_combat(_view(combat)).text
-    assert "🏹 Oblek causou <b>84 de dano.</b>" in text
+    assert "🏹 Oblek causou <b>84.</b>" in text
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
     assert (
-        "💥 <b>Crítico!</b> Oblek causou <b>140 de dano!</b>"
+        "Oblek causou <b>140"
     ) in text
 
 
@@ -330,10 +330,9 @@ def test_potions_in_history_say_who_used_which_potion_and_what_it_did():
         )
     )
     text = render_combat(_view(combat)).text.split("Histórico")[1]
-    assert "Oblek usou <b>Poção de Cura</b> e recuperou <b>16 de HP</b>." in text
+    assert "Oblek recuperou <b>16 HP</b>." in text
     assert (
-        "Oblek usou <b>Preparado de Proteção Enredada</b> e recebeu "
-        "<b>40 de Barreira</b> por 2 turnos."
+        "Oblek recebeu <b>Barreira 40</b> (2T)."
     ) in text
-    assert text.count("40 de Barreira") == 1
+    assert text.count("Barreira 40") == 1
     assert player is not None

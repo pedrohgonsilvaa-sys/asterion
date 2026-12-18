@@ -568,7 +568,7 @@ def _effect_clauses(
         sign = "+" if event.applied_effect_kind == "buff" else "-"
         label = STAT_LABEL.get(stat, stat.upper())
         amount = f"<b>{sign}{number(abs(event.applied_effect_magnitude) * 100)}% {label}</b>"
-        duration = turns_text(event.applied_effect_duration)
+        duration = f"{event.applied_effect_duration}T"
         clauses.append(
             f"recebeu {amount} ({duration})"
             if on_self
@@ -734,7 +734,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     origin = (
         " com o golpe poderoso preparado"
         if prepared
-        else " através de uma habilidade"
+        else ""
         if is_art
         else ""
     )
@@ -772,10 +772,14 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             body = None
         elif used and clauses:
             # "usou X, causou N de dano e aplicou Veneno por 3 turnos."
-            body = _join([f"causou <b>{number(event.damage)}.</b>{where}", *clauses])
+            body = _join([f"causou <b>{number(event.damage)}</b>{where}", *clauses])
         else:
             tail = (" e " + _join(clauses)) if clauses else ""
-            body = f"causou <b>{number(event.damage)}.</b>{where}{tail}"
+            body = (
+                f"causou <b>{number(event.damage)}.</b>{where}"
+                if bare
+                else f"causou <b>{number(event.damage)}</b>{where}{tail}"
+            )
         tail_end = "" if bare else end
         if body is None:
             pass

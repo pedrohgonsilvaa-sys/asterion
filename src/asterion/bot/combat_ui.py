@@ -970,7 +970,7 @@ def event_line(
     elif action.target_effects and not action.coefficient:
         line = (
             f"✨ {actor_name} aplicou um efeito em {target_name} "
-            "através de uma habilidade."
+            "."
         )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
@@ -1022,7 +1022,7 @@ def event_line(
             line = _one_turn_bold(
                 f"✨ {actor_name} eleva a própria "
                 f"{stat_label} em <code>{magnitude}%</code> por {duration} "
-                "através de uma habilidade.",
+                ".",
                 action.self_effect_duration,
             )
         else:
