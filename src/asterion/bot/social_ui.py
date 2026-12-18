@@ -340,10 +340,10 @@ def render_public_profile(
     if view.legacy_level > 0:
         roman = _ROMAN[min(view.legacy_level, len(_ROMAN) - 1)]
         lines.append(f"{_LEGACY_EMOJI} <code>Legado {roman}</code>")
-    if view.guild:
-        lines.append(f"🏰 <b>Guilda</b> · <code>{escape(view.guild)}</code>")
     if view.title:
-        lines.append(f"🎖️ <b>Título</b> · <code>{escape(view.title)}</code>")
+        lines.append(f"🎖️ <code>{escape(view.title)}</code>")
+    if view.guild:
+        lines.append(f"🏰 <code>{escape(view.guild)}</code>")
     if view.history:
         heading = view.history_title or "História"
         lines.extend(["", f"📜 <b>{escape(heading)}</b>", "", f"<i>{escape(view.history)}</i>"])

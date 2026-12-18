@@ -109,8 +109,8 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
         "<b>👤 Perfil do Jogador</b>\n\n"
         "🏹 [RSN] <b>Dasto</b> · <code>Nv. 13</code>\n"
         "🏛️ <code>Legado I</code>\n"
-        "🏰 <b>Guilda</b> · <code>RosaNegra</code>\n"
-        "🎖️ <b>Título</b> · <code>Andarilho das Cinzas</code>\n\n"
+        "🎖️ <code>Andarilho das Cinzas</code>\n"
+        "🏰 <code>RosaNegra</code>\n\n"
         "📜 <b>Cinzas</b>\n\n<i>Uma &lt;i&gt;vida&lt;/i&gt; longa.</i>"
     )
     assert _labels(screen) == [
