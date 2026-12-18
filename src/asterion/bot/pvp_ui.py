@@ -146,16 +146,18 @@ CREATE_ROOM_TEXT = (
     "passa para quem vai lutar."
 )
 JOIN_ROOM_TEXT = (
-    "Quem cria uma Arena de Duelo recebe um código. Com ele, você entra no time que ainda "
-    "tiver vaga."
+    "Quem cria uma Arena de Duelo recebe um código próprio. Com ele, você entra no time que "
+    "ainda tiver vaga e escolhe o lado em que vai lutar. Peça o código a quem abriu a Arena "
+    "e envie no chat exatamente como o recebeu. Quando os dois times estiverem cheios, o "
+    "líder da Arena inicia o combate."
 )
 ROOM_TEXT = (
     "Passe o código para quem vai lutar. Cada um escolhe o lado; quando os dois times "
     "estiverem cheios, o líder inicia o combate."
 )
 JOIN_ROOM_PROMPT = (
-    "<i>Cada Arena de Duelo tem um código próprio, passado por quem a abriu. Envie no chat "
-    "o código da Arena em que deseja entrar, exatamente como você o recebeu.</i>"
+    "<i>Envie no chat o código da Arena em que deseja entrar, exatamente como você o "
+    "recebeu.</i>"
 )
 DUEL_PROMPT = (
     "<i>Um duelo só começa quando há um rival à altura. Envie no chat o nome do personagem "

@@ -120,7 +120,7 @@ def _labels(screen):
 def _data(screen, label):
     for row in screen.reply_markup.inline_keyboard:
         for button in row:
-            if button.text.startswith(label):
+            if button.text.startswith(label) or button.text.startswith(f"[AUR] {label}"):
                 return button.callback_data
     raise AssertionError(f"{label!r} not in {_labels(screen)}")
 
@@ -230,20 +230,20 @@ async def test_leader_drafts_registers_and_members_see_the_roster(database):
     leader, member = _actor("Aurora", 1), _actor("Aurora", 2)
 
     hub = await client.click(leader, "gb:hub")
-    assert "📅 <b>Próxima Batalha</b>" in hub.text and "Nv." not in hub.text
+    assert "⚔️ <b>Próxima Batalha</b>\n📅 <code>" in hub.text and "Nv." not in hub.text
     screen = await client.click(leader, _data(hub, "📝 Inscrever"))
     for name in ("Aura", "Aurb", "Aurc", "Aurd", "Aure"):
         screen = await client.click(leader, _data(screen, name))
     assert "Escolha o Campeão" in screen.text
     assert all(label.startswith("👑") for label in _labels(screen)[:5])
-    screen = await client.click(leader, _data(screen, "👑 Aurc"))
+    screen = await client.click(leader, _data(screen, "👑 [AUR] Aurc"))
     screen = await client.click(leader, _data(screen, "Aurf"))
     screen = await client.click(leader, _data(screen, "Aurg"))
     assert not any(label.startswith("Aur") for label in _labels(screen))
     review = await client.click(leader, _data(screen, "Revisar Inscrição"))
-    assert "⚔️ Frente I · Aura, Aurb" in review.text
-    assert "⚔️ Frente II · 👑 Aurc, Aurd, Aure" in review.text
-    assert "🪑 Reservas · Aurf, Aurg" in review.text
+    assert "⚔️ Frente I · [AUR] Aura, [AUR] Aurb" in review.text
+    assert "⚔️ Frente II · 👑 [AUR] Aurc, [AUR] Aurd, [AUR] Aure" in review.text
+    assert "🪑 Reservas · [AUR] Aurf, [AUR] Aurg" in review.text
     hub = await client.click(leader, _data(review, "Inscrever Guilda"))
     assert "📝 Inscrita" in hub.text and "👑 Campeão" in hub.text
     assert "Cancelar Inscrição" in _labels(hub)
@@ -307,8 +307,11 @@ async def test_confirmation_substitution_and_combat_screens(database):
     assert "Aurc" not in str(_labels(sub))
     sub = await client.click(leader, _data(sub, "Aura"))
     hub = await client.click(leader, _data(sub, "Aurf"))
-    assert "Aura · substituído" in hub.text
-    assert re.search(r"⚔️ Frente I · 2v2\n· Aurb · ⏳ aguardando\n· Aurf · ⏳ aguardando", hub.text)
+    assert "[AUR] Aura · substituído" in hub.text
+    assert re.search(
+        r"⚔️ Frente I · 2v2\n· \[AUR\] Aurb · ⏳ aguardando\n· \[AUR\] Aurf · ⏳ aguardando",
+        hub.text,
+    )
 
     await _confirm(service, "Aurora", (2, 4, 5, 6), now=CONFIRM)
     await _confirm(service, "Brasas", (1, 2, 3, 4, 5), now=CONFIRM)

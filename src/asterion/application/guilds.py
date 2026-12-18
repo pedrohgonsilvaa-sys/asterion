@@ -115,6 +115,7 @@ class GuildMemberView:
     character_class: str
     role: GuildRole
     joined_at: datetime
+    legacy_level: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,6 +216,7 @@ class TreasuryEntryView:
     amount: int
     created_at: datetime
     character_name: str | None
+    character_class: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -578,7 +580,7 @@ class GuildService:
                 raise GuildError("not_in_guild")
             rows = (
                 await session.execute(
-                    select(GuildTreasuryEntry, Character.name)
+                    select(GuildTreasuryEntry, Character.name, Character.character_class)
                     .outerjoin(Character, Character.id == GuildTreasuryEntry.character_id)
                     .where(GuildTreasuryEntry.guild_id == membership.guild_id)
                     .order_by(GuildTreasuryEntry.created_at.desc(), GuildTreasuryEntry.id)
@@ -586,8 +588,8 @@ class GuildService:
                 )
             ).all()
             return tuple(
-                TreasuryEntryView(entry.kind, entry.amount, entry.created_at, name)
-                for entry, name in rows
+                TreasuryEntryView(entry.kind, entry.amount, entry.created_at, name, klass)
+                for entry, name, klass in rows
             )
 
     async def find_characters(self, name: str) -> tuple[CharacterCandidateView, ...]:
@@ -1552,6 +1554,7 @@ class GuildService:
                 character_class=character.character_class,
                 role=GuildRole(member.role),
                 joined_at=member.joined_at,
+                legacy_level=character.legacy_level,
             )
             for member, character in rows
         )
