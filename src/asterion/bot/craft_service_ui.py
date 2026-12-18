@@ -211,6 +211,7 @@ def service_block(row: OfferView, position: int | None = None) -> str:
     lines = [
         f"{number}{service_emoji(row)} <b>{escape(row.title)}</b>",
         field(type_emoji, "Tipo", type_label),
+        *_profession_lines(row.recipe),
         field("🪙", "Preço", _crowns(row.price)),
     ]
     if suspended := _suspended_line(row):
@@ -225,8 +226,19 @@ def public_service_block(row: OfferView) -> str:
     rarity = rarity_name(row.recipe.rarity) if row.recipe is not None else None
     if rarity:
         lines.append(field(rarity_emoji(rarity), "Raridade", rarity))
-    lines += [field(type_emoji, "Tipo", type_label), field("🪙", "Preço", _crowns(row.price))]
+    lines += [
+        field(type_emoji, "Tipo", type_label),
+        *_profession_lines(row.recipe),
+        field("🪙", "Preço", _crowns(row.price)),
+    ]
     return "\n".join(lines)
+
+
+def _profession_lines(recipe: RecipeDefinition | None) -> list[str]:
+    """v1.43: ``🔨 Ofício · Ferreiro``, para o cliente ver que o item é um Serviço."""
+    if recipe is None or recipe.profession_id not in PROFESSION_BY_ID:
+        return []
+    return [field("🔨", "Ofício", PROFESSION_BY_ID[recipe.profession_id].name)]
 
 
 def days_left(moment: datetime) -> str:

@@ -33,6 +33,7 @@ from asterion.bot.guilds_ui import unpack
 from asterion.bot.market_ui import (
     ALL_CODE,
     KIND_BY_CODE,
+    PUBLIC_SHOP_TEXT,
     REMOVED_NOTICES,
     error_text,
     filter_kinds,
@@ -163,7 +164,9 @@ def market_router(
         bot = query.bot
         builder = await deep_link(bot)
         link = builder(promotion.code) if builder else None
-        text = promotion_text(promotion.owner_name, blocks)
+        text = promotion_text(
+            promotion.owner_name, blocks, shop.description or PUBLIC_SHOP_TEXT
+        )
         keyboard = promotion_keyboard(link)
         photo = _promotion_photo(images)
         try:

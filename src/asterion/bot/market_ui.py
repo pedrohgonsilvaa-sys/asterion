@@ -271,8 +271,12 @@ def listing_type(row: ListingView) -> str | None:
     return ARMOR_CLASS_LABELS.get(armor_class or "")
 
 
+KIND_TYPE_LABELS = {"consumable": "Consumível", "rune": "Runa", "material": "Material"}
+
+
 def _type_lines(row: ListingView) -> list[str]:
-    label = listing_type(row)
+    # v1.43: Consumível, Runa e Material também mostram o Tipo, como o Equipamento.
+    label = listing_type(row) or KIND_TYPE_LABELS.get(row.kind)
     return [field("🏷️", "Tipo", label)] if label else []
 
 
@@ -964,9 +968,12 @@ def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, pri
 # ----------------------------------------------------------------- Divulgar
 
 
-def promotion_text(owner_name: str, blocks: Sequence[str]) -> str:
-    """Card publicado no grupo: ``🏪 Loja de [Jogador]`` e os itens e serviços da Loja."""
-    return "\n\n".join((f"🏪 {_b('Loja de ' + owner_name)}", *blocks))
+def promotion_text(owner_name: str, blocks: Sequence[str], description: str | None = None) -> str:
+    """Card no grupo: ``🏪 Loja de [Jogador]``, a descrição curta e os itens e serviços."""
+    head = [f"🏪 {_b('Loja de ' + owner_name)}"]
+    if description:
+        head.append(narrative(description))
+    return "\n\n".join((*head, *blocks))
 
 
 def promotion_keyboard(link: str | None) -> InlineKeyboardMarkup | None:
