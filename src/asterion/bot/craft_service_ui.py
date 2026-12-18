@@ -285,7 +285,7 @@ def render_pick_profession(view: MyServicesView) -> Screen:
         for item in view.professions
     ]
     return Screen(
-        _html(f"{OFFER_SERVICE_EMOJI} <b>Oferecer Serviço</b>", narrative(PICK_PROFESSION_TEXT)),
+        _html("🛠️ <b>Serviços</b>", narrative(PICK_PROFESSION_TEXT)),
         IMAGE_KEY,
         _keyboard(*column(*buttons), *back_home("svc:mine")),
         "HTML",
