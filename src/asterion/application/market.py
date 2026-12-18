@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account import notification_enabled
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.guild_works import character_work_levels
+from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
 from asterion.application.item_escrow import (
     EscrowError,
     NegotiableEntry,
@@ -44,6 +45,7 @@ from asterion.application.item_escrow import (
     negotiable_entries,
     require_trading_character,
     return_to_owner,
+    stack_id_for_snapshot,
     take_from_inventory,
 )
 from asterion.application.legacy_mark_effects import listing_slots, promotion_cooldown
@@ -488,6 +490,63 @@ class MarketService:
                     changed_at=now,
                 )
             )
+            await session.flush()
+            return _listing_view(listing)
+
+    async def inventory_space(self, actor: int) -> tuple[int, int]:
+        """``(espaços usados, capacidade)`` da bolsa, para a linha Espaço da tela Vender."""
+        async with self.sessions() as session:
+            character = await self._require_character(session, actor)
+            return (
+                await inventory_slots(session, character.id),
+                await inventory_capacity(session, character.id),
+            )
+
+    async def change_quantity(
+        self, actor: int, listing_id: UUID, delta: int, *, now: datetime | None = None
+    ) -> ListingView:
+        """Sobe ou desce 1 unidade de um anúncio de pilha (Material, Consumível ou Runa).
+
+        +1 tira uma unidade da bolsa para a Loja; -1 devolve uma à bolsa. Nunca deixa o anúncio
+        com menos de 1 unidade (para tirar tudo, remova o anúncio). Muda os termos, como o preço.
+        """
+        if delta not in (1, -1):
+            raise MarketError("invalid_quantity")
+        now = _utcnow(now)
+        await self._settle_listing(listing_id, now)
+        async with self.sessions.begin() as session:
+            listing = await self._lock_listing(session, listing_id)
+            character = await self._require_owner(session, actor, listing)
+            if listing.status != "active":
+                raise MarketError("listing_unavailable")
+            if listing.item_kind == "equipment":
+                raise MarketError("invalid_quantity")
+            snapshot = listing.item_snapshot or {}
+            if delta == 1:
+                _check_price(listing.unit_price, listing.remaining_quantity + 1)
+                stack_id = await stack_id_for_snapshot(
+                    session, character.id, listing.item_kind, snapshot
+                )
+                if stack_id is None:
+                    raise MarketError("quantity_unavailable")
+                try:
+                    await take_from_inventory(
+                        session, character.id, listing.item_kind, stack_id, 1
+                    )
+                except EscrowError as exc:
+                    raise MarketError(exc.code) from exc
+            else:
+                if listing.remaining_quantity <= 1:
+                    raise MarketError("quantity_minimum")
+                owner = await self._lock_character_for_actor(session, actor)
+                left = await deliver_to_inventory(
+                    session, owner.id, listing.item_kind, snapshot, 1, new_owner=False
+                )
+                if left:
+                    raise MarketError("inventory_full")
+            listing.remaining_quantity += delta
+            listing.initial_quantity += delta
+            listing.terms_version += 1
             await session.flush()
             return _listing_view(listing)
 

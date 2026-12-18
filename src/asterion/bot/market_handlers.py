@@ -8,6 +8,7 @@ vira popup (``show_alert``); confirmações de botão viram um aviso rápido (to
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 from aiogram import Bot, F, Router
@@ -24,6 +25,7 @@ from asterion.application.account import private_notice_allowed
 from asterion.application.craft_services import CraftServiceService
 from asterion.application.market import MarketError, MarketService, ShopView
 from asterion.application.trades import TradeError, TradeService, TradeView
+from asterion.bot.craft_service_ui import service_block
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import unpack
@@ -33,11 +35,13 @@ from asterion.bot.market_ui import (
     REMOVED_NOTICES,
     error_text,
     filter_kinds,
+    listing_block,
     parse_whole,
+    promotion_keyboard,
+    promotion_text,
     render_buy_quantity,
     render_confirm_listing,
     render_confirm_mythic_purchase,
-    render_confirm_remove,
     render_edit_price,
     render_listing,
     render_my_shop,
@@ -66,6 +70,10 @@ from asterion.bot.text_prompt import (
 
 _Failure = (MarketError, TradeError)
 DEEP_LINK_PREFIX = "shop_"
+# Grupo e tópico do link de Divulgar (https://t.me/c/3918371529/223), usados quando o
+# ambiente não configura o Chat da comunidade.
+PROMOTE_CHAT_ID = -1003918371529
+PROMOTE_TOPIC_ID = 223
 TRADE_CHANGED = "🤝 A Negociação mudou. Confira os itens."
 
 
@@ -123,6 +131,40 @@ def market_router(
             keyboard = _open_trade_keyboard()
         await notify(bot, view.counterpart_telegram_id, text, keyboard)
 
+    async def deep_link(bot: Bot) -> Callable[[str], str] | None:
+        try:
+            me = await bot.me()
+        except TelegramAPIError:
+            return None
+        if not me.username:
+            return None
+        return lambda code: f"https://t.me/{me.username}?start={DEEP_LINK_PREFIX}{code}"
+
+    async def promote(query: CallbackQuery, actor: int) -> str | None:
+        """Divulgar: posta no grupo o card da Loja (itens e serviços) com o link para abri-la."""
+        chat_id = community_chat_id if community_chat_id is not None else PROMOTE_CHAT_ID
+        topic_id = community_topic_id if community_chat_id is not None else PROMOTE_TOPIC_ID
+        promotion = await market.promote(actor)
+        shop = await market.my_shop(actor)
+        offers = (await services.my_services(actor)).offers if services is not None else ()
+        blocks = [listing_block(row) for row in shop.listings]
+        blocks += [service_block(offer) for offer in offers]
+        bot = query.bot
+        builder = await deep_link(bot)
+        link = builder(promotion.code) if builder else None
+        try:
+            await bot.send_message(
+                chat_id,
+                promotion_text(promotion.owner_name, blocks),
+                message_thread_id=topic_id,
+                parse_mode="HTML",
+                reply_markup=promotion_keyboard(link),
+            )
+        except TelegramAPIError:
+            await market.revert_promotion(actor, promotion.previous_promoted_at)
+            raise MarketError("promotion_failed") from None
+        return "📣 Loja divulgada no grupo."
+
     async def open_trade(query: CallbackQuery, actor: int) -> None:
         view = await trades.current(actor)
         if view is not None:
@@ -147,7 +189,13 @@ def market_router(
         shop = await market.my_shop(actor)
         entries = await sell_sources(actor, code)
         listings = (len(shop.listings), shop.listing_slots)
-        await show(query, render_sources("mkt", code, entries, page, "mkt:mine", listings=listings))
+        space = await market.inventory_space(actor)
+        await show(
+            query,
+            render_sources(
+                "mkt", code, entries, page, "mkt:mine", listings=listings, space=space
+            ),
+        )
 
     async def pick_listing(query: CallbackQuery, actor: int, kind: str, source_id: UUID) -> None:
         entries = await market.sources(actor, kind)
@@ -205,9 +253,14 @@ def market_router(
         elif action == "eprice":
             row = await market.listing(actor, unpack(parts[2]))
             await ask(query, render_edit_price(row), "mkt:price", {"listing": row.listing_id})
-        elif action == "rm":
-            await show(query, render_confirm_remove(await market.listing(actor, unpack(parts[2]))))
-        elif action == "rmok":
+        elif action in {"qp", "qm"}:
+            # ➕ e ➖: uma unidade a mais ou a menos; o preço continua sendo pedido no chat.
+            row = await market.change_quantity(
+                actor, unpack(parts[2]), 1 if action == "qp" else -1
+            )
+            await ask(query, render_edit_price(row), "mkt:price", {"listing": row.listing_id})
+        elif action in {"rm", "rmok"}:
+            # Remove direto, sem tela de confirmação.
             destination = await market.remove_listing(actor, unpack(parts[2]))
             await show(query, await my_shop_screen(actor))
             return REMOVED_NOTICES[destination]
@@ -227,7 +280,9 @@ def market_router(
             await show(query, render_confirm_mythic_purchase(purchase_id, listing_id))
         elif action in {"cp", "cp2"}:
             await confirm_purchase(query, actor, unpack(parts[2]), mythic=action == "cp2")
-        elif action in {"ads", "edit", "ename", "edesc", "cname", "cdesc", "promote"}:
+        elif action == "promote":
+            return await promote(query, actor)
+        elif action in {"ads", "edit", "ename", "edesc", "cname", "cdesc"}:
             # Botões de mensagens antigas: a Loja Pessoal não tem mais essas telas.
             await show(query, await my_shop_screen(actor))
         else:

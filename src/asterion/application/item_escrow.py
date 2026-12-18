@@ -330,6 +330,32 @@ async def take_from_inventory(
     return taken
 
 
+async def stack_id_for_snapshot(
+    session: AsyncSession, character_id: UUID, kind: str, snapshot: dict[str, Any]
+) -> UUID | None:
+    """Pilha da bolsa que é do mesmo item de um snapshot em custódia (``None`` se não há)."""
+    model = _STACK_MODELS.get(kind)
+    if model is None:
+        return None
+    conditions = [model.character_id == character_id, model.quantity > 0]
+    if kind == "material":
+        conditions += [
+            model.material_id == snapshot.get("material_id"),
+            model.bound.is_(bool(snapshot.get("bound", False))),
+        ]
+    elif kind == "consumable":
+        conditions.append(model.consumable_id == snapshot.get("consumable_id"))
+    else:
+        conditions += [
+            model.family == snapshot.get("family"),
+            model.rarity == snapshot.get("rarity"),
+            model.grade == snapshot.get("grade"),
+            model.potency == snapshot.get("potency"),
+            model.bound.is_(bool(snapshot.get("bound", False))),
+        ]
+    return await session.scalar(select(model.id).where(*conditions).order_by(model.id).limit(1))
+
+
 async def _free_slots(session: AsyncSession, character_id: UUID) -> int:
     capacity = await inventory_capacity(session, character_id)
     return max(0, capacity - await inventory_slots(session, character_id))

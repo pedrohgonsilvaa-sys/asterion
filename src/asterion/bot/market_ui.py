@@ -15,16 +15,17 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.craft_services import OfferView
+from asterion.application.inventory_capacity import capacity_label
 from asterion.application.item_escrow import NegotiableEntry
+from asterion.application.item_order import name_then_rarity_key
 from asterion.application.market import (
     ListingView,
-    Promotion,
     PurchasePreview,
     PurchaseResult,
     ShopView,
 )
 from asterion.application.trades import TradeItemView, TradeView
-from asterion.bot.craft_service_ui import public_service_block, service_block
+from asterion.bot.craft_service_ui import public_service_block, service_block, service_emoji
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
@@ -112,6 +113,8 @@ ERROR_MESSAGES = {
     "price_out_of_range": "Esse valor não pode ser registrado.",
     "price_unchanged": "O anúncio já tem esse preço.",
     "invalid_quantity": "Quantidade inválida.",
+    "quantity_unavailable": "Você não tem mais unidades deste item na bolsa.",
+    "quantity_minimum": "O anúncio precisa de ao menos 1 unidade. Para tirar tudo, remova o item.",
     "invalid_kind": "Tipo de item inválido.",
     "item_unavailable": "Este item não está mais disponível.",
     "item_equipped": "Desequipe o item antes de negociar.",
@@ -183,11 +186,6 @@ def _html(*parts: str | None) -> str:
 
 def _warning(text: str | None) -> str | None:
     return f"<i>{escape(text)}</i>" if text else None
-
-
-def _page_line(page: int, pages: int) -> str | None:
-    """``📄 Página · 1/N`` só quando há mais de uma página (Fase C3, alterações 2 §5)."""
-    return field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None
 
 
 def item_icon(kind: str, title: str, rarity: str | None) -> str:
@@ -408,7 +406,7 @@ def listing_block(row: ListingView) -> str:
     """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Preço** · `100 Coroas (un.)` ``."""
     return "\n".join(
         (
-            f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+            f"{_listing_icon(row)} {_b(row.title)} · <code>×{row.remaining}</code>",
             *_type_lines(row),
             field("🪙", "Preço", _unit(row.unit_price)),
         )
@@ -506,7 +504,7 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
     # v1.35: mesma ficha do Inventário; Quantidade e Preço fecham a tela.
     card = item_card(
         row.kind, row.title, row.rarity, row.item_snapshot, row.contribution, row.remaining,
-        quantity_in_card=False, icon="🛒",
+        quantity_in_card=False,
     )  # fmt: skip
     return Screen(
         _html(
@@ -631,20 +629,11 @@ SHOP_TEXT = (
 )
 EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a comprar pelo preço antigo precisa abrir "
-    "o item de novo."
+    "o item de novo. Envie no chat o novo preço por unidade, em Coroas, usando apenas números."
 )
-EDIT_PRICE_PROMPT = (
-    "<i>O preço certo ajuda a vender mais rápido sem desperdiçar o valor do item. Envie no "
-    "chat o novo preço por unidade, em Coroas, usando apenas números.</i>"
+EDIT_QUANTITY_HINT = (
+    " Os botões ➕ e ➖ aumentam ou diminuem a quantidade à venda."
 )
-
-
-PROMOTE_URL = "https://t.me/c/3918371529/223"
-KEYCAPS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣")
-
-
-def _keycap(number: int) -> str:
-    return KEYCAPS[number - 1] if 1 <= number <= len(KEYCAPS) else str(number)
 
 
 def render_my_shop(
@@ -670,18 +659,29 @@ def render_my_shop(
         token = pack(row.listing_id)
         item_rows.append(
             [
-                _button(_keycap(number), f"mkt:own:{token}"),
+                _button(f"#{number} {_listing_icon(row)}", f"mkt:own:{token}"),
                 _button("✏️", f"mkt:eprice:{token}"),
                 _button("🚫", f"mkt:rm:{token}"),
             ]
         )
-    blocks += [service_block(offer) for offer in services]
+    # Os Serviços seguem a numeração dos itens (#2, #3…), cada um com editar e remover.
+    for number, offer in enumerate(services, start=len(shop.listings) + 1):
+        blocks.append(service_block(offer, number))
+        token = pack(offer.offer_id)
+        item_rows.append(
+            [
+                _button(f"#{number} {service_emoji(offer)}", f"svc:own:{token}"),
+                _button("✏️", f"svc:eprice:{token}"),
+                _button("🚫", f"svc:x:{token}"),
+            ]
+        )
     return Screen(
         _html(
             "🏪 <b>Loja Pessoal</b>",
             narrative(SHOP_TEXT),
             "\n".join(
                 (
+                    field("🏷️", "Código", shop.code),
                     field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
                     field("🛠️", "Serviços", f"{len(services)}/{SERVICE_SLOTS}"),
                 )
@@ -694,7 +694,7 @@ def render_my_shop(
             *item_rows,
             [_button("📦 Vender", "mkt:add")],
             [_button("🛠️ Serviços", "svc:mine")],
-            [InlineKeyboardButton(text="📣 Divulgar", url=PROMOTE_URL)],
+            [_button("📣 Divulgar", "mkt:promote")],
             *back_home("mkt:root"),
         ),
         "HTML",
@@ -702,43 +702,27 @@ def render_my_shop(
 
 
 def render_edit_price(row: ListingView, error: str | None = None) -> Screen:
-    """Editar Preço (Fase C3 §8.1): pedido na mesma tela."""
+    """Editar Item: preço digitado no chat; ➕ e ➖ mudam a quantidade (só itens em pilha)."""
+    stackable = row.kind != "equipment"
+    token = pack(row.listing_id)
+    text = EDIT_PRICE_TEXT + (EDIT_QUANTITY_HINT if stackable else "")
+    rows = [
+        [_button("➕", f"mkt:qp:{token}"), _button("➖", f"mkt:qm:{token}")]
+    ] if stackable else []
     return Screen(
         _html(
-            "✏️ <b>Editar Preço</b>",
-            narrative(EDIT_PRICE_TEXT),
+            "✏️ <b>Editar Item</b>",
+            _warning(error),
+            narrative(text),
             "\n".join(
                 (
-                    f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
+                    quantity_field(row.remaining),
                     field("🪙", "Preço Atual", _unit(row.unit_price)),
                 )
             ),
-            _warning(error) or EDIT_PRICE_PROMPT,
         ),
         IMAGE_KEY,
-        _keyboard(*back_home("mkt:mine")),
-        "HTML",
-    )
-
-
-def render_confirm_remove(row: ListingView) -> Screen:
-    """Remover Anúncio (Fase C3 §8.2)."""
-    token = pack(row.listing_id)
-    if row.remaining == 1:
-        warning = "⚠️ A unidade volta para a sua bolsa."
-    else:
-        warning = f"⚠️ As {row.remaining} unidades voltam para a sua bolsa."
-    return Screen(
-        _html(
-            "🚫 <b>Remover Anúncio</b>",
-            f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
-            warning,
-        ),
-        IMAGE_KEY,
-        _keyboard(
-            [_button("✅ Remover", f"mkt:rmok:{token}"), _button("❌ Cancelar", "mkt:mine")],
-            *back_home("mkt:mine"),
-        ),
+        _keyboard(*rows, *back_home("mkt:mine")),
         "HTML",
     )
 
@@ -786,11 +770,44 @@ def _source_name(entry: NegotiableEntry) -> str:
     return entry.title
 
 
+def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
+    """Linhas sob o nome, no padrão do Inventário: atributos, Grau, Região, efeito."""
+    if entry.kind == "equipment":
+        return [
+            field(icon, label, value)
+            for icon, label, value in stat_parts(entry.contribution, attack_icon="🗡️")
+        ] if entry.contribution else []
+    from asterion.application.inventory import InventoryEntry
+    from asterion.bot.inventory_ui import item_extra_lines
+
+    snapshot = entry.snapshot or {}
+    grade = entry.grade
+    key = "x"
+    if entry.kind == "consumable":
+        key = str(snapshot.get("consumable_id") or "")
+        definition = consumable_definition(key)
+        grade = int(definition.grade) if definition else None
+    elif entry.kind == "material":
+        key = str(snapshot.get("material_id") or "")
+    try:
+        return item_extra_lines(
+            InventoryEntry(
+                kind=entry.kind,
+                key=key,
+                title=entry.title,
+                quantity=entry.quantity,
+                rarity=entry.rarity,
+                grade=grade,
+            )
+        )
+    except Exception:  # noqa: BLE001 - linha de apresentação nunca derruba a tela
+        return []
+
+
 def _source_line(entry: NegotiableEntry) -> str:
-    line = f"{_entry_icon(entry)} {_b(_source_name(entry))}"
-    if entry.kind != "equipment":
-        line += f" · <code>{entry.quantity}</code>"
-    return line
+    """``⚪ **Adaga da Cinza** · `×1` `` e, abaixo, os atributos (padrão do Inventário)."""
+    head = f"{_entry_icon(entry)} {_b(_source_name(entry))} · <code>×{entry.quantity}</code>"
+    return "\n".join((head, *_source_extra_lines(entry)))
 
 
 def render_sources(
@@ -801,19 +818,24 @@ def render_sources(
     back: str,
     *,
     listings: tuple[int, int] | None = None,
+    space: tuple[int, int] | None = None,
 ) -> Screen:
     """Vender / Adicionar à Troca (Fase C3 §4 e §12): itens da Mochila com filtro.
 
-    ``listings`` é ``(anúncios, vagas)``; só a tela Vender mostra a linha Anúncios.
+    A lista segue o Inventário: ordem alfabética e, em nomes iguais, da raridade menor para a
+    maior; Página sempre visível; linha Espaço; cada item com os seus atributos.
     """
     if code in RUNE_SECTION_CODES:
         entries = [entry for entry in entries if _rune_section(entry.title) == code]
-    eligible = [entry for entry in entries if entry.eligible]
+    eligible = sorted(
+        (entry for entry in entries if entry.eligible),
+        key=lambda entry: name_then_rarity_key(_source_name(entry), entry.rarity),
+    )
     page, pages, start = page_bounds(len(eligible), page, PAGE_SIZE)
     visible = eligible[start : start + PAGE_SIZE]
     fields = [field("🔎", "Filtro", FILTER_LABELS[code])]
-    if page_line := _page_line(page, pages):
-        fields.append(page_line)
+    if space is not None:
+        fields.append(field("🗳️", "Espaço", f"{space[0]}/{capacity_label(space[1])}"))
     rows = [
         [
             _button(
@@ -834,8 +856,9 @@ def render_sources(
         _html(
             title,
             narrative(text),
+            field("📄", "Página", f"{page + 1}/{pages}"),
             "\n".join(fields),
-            "\n".join(_source_line(entry) for entry in visible) or None,
+            "\n\n".join(_source_line(entry) for entry in visible) or None,
             narrative(EMPTY_FILTER) if not visible else None,
         ),
         IMAGE_KEY,
@@ -941,19 +964,9 @@ def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, pri
 # ----------------------------------------------------------------- Divulgar
 
 
-def promotion_text(promotion: Promotion) -> str:
-    """Texto publicado no Chat Global (sem mudança na Fase C3)."""
-    lines = [
-        f"🛒 {promotion.shop_name}",
-        f"De {promotion.owner_name}",
-        f"Código · {promotion.code}",
-        f"Ofertas disponíveis · {promotion.offers}",
-    ]
-    if promotion.items:
-        lines += ["", "À venda:", *(f"• {title}" for title in promotion.items)]
-    if promotion.summary:
-        lines += ["", promotion.summary]
-    return "\n".join(lines)
+def promotion_text(owner_name: str, blocks: Sequence[str]) -> str:
+    """Card publicado no grupo: ``🏪 Loja de [Jogador]`` e os itens e serviços da Loja."""
+    return "\n\n".join((f"🏪 {_b('Loja de ' + owner_name)}", *blocks))
 
 
 def promotion_keyboard(link: str | None) -> InlineKeyboardMarkup | None:

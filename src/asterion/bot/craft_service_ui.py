@@ -152,6 +152,12 @@ PRICE_PROMPT = (
     "procura o seu ofício. Envie no chat o preço em Coroas que você deseja cobrar por este "
     "serviço, usando apenas números.</i>"
 )
+# Um só parágrafo, mais enxuto, no pedido de preço de um novo Serviço.
+OFFER_PRICE_PROMPT = (
+    "Defina quanto cobra pelo seu trabalho. A taxa da Receita não entra neste preço: o cliente "
+    "paga à parte. Envie no chat o preço em Coroas que você deseja cobrar por este serviço, "
+    "usando apenas números."
+)
 EDIT_PRICE_PROMPT = (
     "<i>O valor do seu trabalho pode mudar com o tempo. Envie no chat o novo preço em "
     "Coroas, usando apenas números, e ele passará a valer para os próximos clientes.</i>"
@@ -279,7 +285,7 @@ def render_pick_profession(view: MyServicesView) -> Screen:
         for item in view.professions
     ]
     return Screen(
-        _html(f"{OFFER_SERVICE_EMOJI} <b>Oferecer Serviço</b>", narrative(PICK_PROFESSION_TEXT)),
+        _html("🛠️ <b>Serviços</b>", narrative(PICK_PROFESSION_TEXT)),
         IMAGE_KEY,
         _keyboard(*column(*buttons), *back_home("svc:mine")),
         "HTML",
@@ -372,10 +378,11 @@ def render_recipe_offer(recipe_index: int, *, error: str | None = None) -> Scree
     """Receita escolhida: abre direto o preço (v1.35), com a ficha do item e as instruções
     em itálico. O erro de preço substitui o pedido."""
     recipe = RECIPE_DEFINITIONS[recipe_index]
+    request = (
+        (narrative(SET_PRICE_TEXT), _warning(error)) if error else (narrative(OFFER_PRICE_PROMPT),)
+    )
     return Screen(
-        _html(
-            *recipe_card(recipe), narrative(SET_PRICE_TEXT), _warning(error) or PRICE_PROMPT
-        ),
+        _html(*recipe_card(recipe), *request),
         IMAGE_KEY,
         _keyboard(*back_home(f"svc:prof:{PROFESSION_IDS.index(recipe.profession_id)}")),
         "HTML",
