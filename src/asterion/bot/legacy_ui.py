@@ -54,14 +54,14 @@ LEGACY_DESCRIPTIONS = {
     ),
 }
 CONFIRM_TEXT = (
-    "Você volta ao Nv.1. A campanha, as conquistas e os itens ficam com você; o XP que "
-    f"sobrou no Nv.{LEGACY_ASCENSION_LEVEL} se perde, e equipamentos incompatíveis voltam "
+    "Você volta ao Nv. 1. A campanha, as conquistas e os itens ficam com você; o XP que "
+    f"sobrou no Nv. {LEGACY_ASCENSION_LEVEL} se perde, e equipamentos incompatíveis voltam "
     "para o Inventário. Uma nova vaga de Marca de Legado é liberada. "
     "Essa ação não pode ser desfeita."
 )
 SUCCESS_TEXT = (
     "Ascensão concluída. Sua campanha e conquistas permanecem; sua progressão foi "
-    "reiniciada no Nv.1. Equipamentos incompatíveis continuam no Inventário. "
+    "reiniciada no Nv. 1. Equipamentos incompatíveis continuam no Inventário. "
     "Uma nova vaga de Marca de Legado foi liberada."
 )
 

@@ -1581,16 +1581,34 @@ def world_router(
             await query.answer()
             await restore_context(query)
             return
+        # Diagnóstico (beta): mostra o motivo real da recusa em vez de só piscar a tela.
         try:
             confirmation_key = UUID(hex=query.data.rsplit(":", 1)[1])
             result = await legacy.confirm(query.from_user.id, confirmation_key)
-        except (ValueError, LegacyActionRejected):
-            await query.answer("Confirmação expirada ou já utilizada.", show_alert=True)
+        except (ValueError, LegacyActionRejected) as error:
+            await query.answer(
+                f"Confirmação recusada: {type(error).__name__}: {str(error)[:150]}",
+                show_alert=True,
+            )
             view = await legacy.view(query.from_user.id)
             if view is not None:
                 await present(query.message, render_legacy(view), images, edit=True)
             return
-        await query.answer("Ascensão concluída." if result and result.succeeded else "Ascensão não realizada.")
+        except Exception as error:
+            await query.answer(
+                f"Erro ao ascender: {type(error).__name__}: {str(error)[:150]}",
+                show_alert=True,
+            )
+            view = await legacy.view(query.from_user.id)
+            if view is not None:
+                await present(query.message, render_legacy(view), images, edit=True)
+            return
+        if result is not None and not result.succeeded:
+            await query.answer(
+                f"Ascensão não realizada. Motivo: {result.reason}", show_alert=True
+            )
+        else:
+            await query.answer("Ascensão concluída.")
         view = await legacy.view(query.from_user.id)
         if view is not None:
             await present(
