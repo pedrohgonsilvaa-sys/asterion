@@ -15,7 +15,6 @@ from asterion.application.trades import TradeService
 from asterion.bot.guilds_ui import pack
 from asterion.bot.market_handlers import market_router
 from asterion.bot.market_ui import (
-    DESCRIPTION_PROMPT,
     ERROR_FALLBACK,
     ERROR_MESSAGES,
     LISTING_PRICE_PROMPT,
@@ -153,10 +152,22 @@ async def test_sell_search_and_buy_flow(database):
     assert "🏪 <b>Loja Pessoal</b>" in screen.text
     assert "📦 <b>Itens</b> · <code>0/6</code>" in screen.text
     assert "🛠️ <b>Serviços</b> · <code>0/3</code>" in screen.text
-    assert "✏️ Editar Loja" in str(screen.reply_markup)
+    assert "Código" not in screen.text
+    assert "Editar Loja" not in str(screen.reply_markup)
+    assert "Anúncios" not in str(screen.reply_markup)
     assert _last_two(screen) == ["↩️ Retornar", "🏠 Menu Principal"]
-    screen = await client.click(SELLER, "mkt:ads")
-    assert "📋 <b>Anúncios</b>" in screen.text and "🚫 Nenhum item à venda." in screen.text
+    labels = [b.text for row in screen.reply_markup.inline_keyboard for b in row]
+    assert labels[:5] == [
+        "📦 Vender",
+        "🛠️ Serviços",
+        "📣 Divulgar",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
+    divulgar = next(
+        b for row in screen.reply_markup.inline_keyboard for b in row if "Divulgar" in b.text
+    )
+    assert divulgar.url == "https://t.me/c/3918371529/223" and divulgar.callback_data is None
 
     # Vender: filtro da Mochila, sem a linha de Anúncios (Fase C3).
     screen = await client.click(SELLER, "mkt:add")
@@ -179,11 +190,11 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Anúncio</b>" in screen.text
     assert (
-        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Valor</b> · <code>100 Coroas (un.)</code>"
+        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
-    assert "· <code>4</code>\n🪙 <b>Valor</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert "· <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
     assert await _material_total(database, SELLER) == 6
 
@@ -197,7 +208,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "✏️" not in screen.text
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
-    assert "· <code>4</code>\n🪙 <b>Valor</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert "· <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
 
     # Item à venda e quantidade da compra na mesma tela.
@@ -220,13 +231,14 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(BUYER, _button(screen, "🏪 Voltar à Loja"))
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
 
-    # Editar Preço: pedido na mesma tela; depois volta para Anúncios.
+    # Editar Preço: pedido na mesma tela; depois volta para a Loja Pessoal.
     screen = await client.click(SELLER, f"mkt:eprice:{pack(listing.listing_id)}")
     assert "✏️ <b>Editar Preço</b>" in screen.text
     screen = await client.say(SELLER, "abc")
     assert "<i>O preço precisa ser de pelo menos 1 Coroa.</i>" in screen.text
     screen = await client.say(SELLER, "30")
-    assert "📋 <b>Anúncios</b>" in screen.text
+    assert "🏪 <b>Loja Pessoal</b>" in screen.text and "<b>#1</b>" in screen.text
+    assert "1️⃣" in str(screen.reply_markup)
     assert (await client.market.listing(SELLER, listing.listing_id)).unit_price == 30
 
     # Nenhuma tela do Mercado abre mensagem nova nem mostra "Ref:".
@@ -269,57 +281,6 @@ async def test_mythic_purchase_passes_through_the_extra_screen(database):
     assert "confirmação final" in screen.text
     screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))
     assert "Compra Concluída" in screen.text
-
-
-@pytest.mark.asyncio
-async def test_edit_shop_asks_on_the_same_screen(database):
-    await _seed(database)
-    client = _Client(database)
-    screen = await client.click(SELLER, "mkt:edit")
-    assert "✏️ <b>Editar Loja</b>" in screen.text
-    screen = await client.click(SELLER, "mkt:edesc")
-    assert DESCRIPTION_PROMPT in screen.text
-    screen = await client.say(SELLER, "visite t.me/golpe")
-    assert f"<i>{ERROR_MESSAGES['text_links_forbidden']}</i>" in screen.text
-    assert "Envie no chat" not in screen.text
-    screen = await client.say(SELLER, "Ferro bom, preço justo.")
-    assert "📜 <b>Descrição</b> · <code>Ferro bom, preço justo.</code>" in screen.text
-    screen = await client.click(SELLER, "mkt:ename")
-    assert "com até 36 caracteres." in screen.text
-    screen = await client.say(SELLER, "Forja Velha")
-    assert "🏷️ <b>Nome</b> · <code>Forja Velha</code>" in screen.text
-    assert "🗑️ Remover Nome" not in str(screen.reply_markup)
-    assert not client.new_messages(SELLER)
-
-
-@pytest.mark.asyncio
-async def test_promotion_without_community_does_not_open_copy_screen(database):
-    """Molde 29: sem Chat Global, Divulgar só avisa; não abre tela com texto para copiar."""
-    await _seed(database)
-    client = _Client(database)
-    screen = await client.click(SELLER, "mkt:promote")
-    assert screen is None  # só o aviso (alerta), nenhuma tela nova
-
-
-@pytest.mark.asyncio
-async def test_promotion_posts_to_the_mercado_topic(database):
-    await _seed(database)
-    client = _Client(database, chat_id=-1001, topic_id=77)
-    screen = await client.click(SELLER, "mkt:promote")
-    assert "📋 <b>Anúncios</b>" in screen.text
-    assert "divulgada" in client.toasts()[-1]
-    post = next(item for item in client.sent if item.chat_id == -1001)
-    assert post.message_thread_id == 77
-    assert "Código ·" in post.text
-
-
-@pytest.mark.asyncio
-async def test_refused_post_does_not_spend_the_cooldown(database):
-    await _seed(database)
-    client = _Client(database, chat_id=-1001, topic_id=77, fail_community=True)
-    await client.click(SELLER, "mkt:promote")
-    shop = await client.market.my_shop(SELLER)
-    assert shop.promotion_available_at is None
 
 
 @pytest.mark.asyncio

@@ -251,11 +251,11 @@ def listing_description(row: ListingView) -> str | None:
 
 
 def listing_block(row: ListingView) -> str:
-    """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Valor** · `100 Coroas (un.)` ``."""
+    """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Preço** · `100 Coroas (un.)` ``."""
     return "\n".join(
         (
             f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
-            field("🪙", "Valor", _unit(row.unit_price)),
+            field("🪙", "Preço", _unit(row.unit_price)),
         )
     )
 
@@ -283,8 +283,7 @@ SEARCH_PROMPT = (
     "você o recebeu.</i>"
 )
 PUBLIC_SHOP_TEXT = (
-    "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar "
-    "adiante."
+    "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar adiante."
 )
 EMPTY_SHOWCASE = "🚫 Nenhum item à venda."
 
@@ -356,7 +355,7 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
             listing_block(row),
         ),
         IMAGE_KEY,
-        _keyboard(*rows, *back_home("mkt:ads" if owner else _shop_back(row.shop_id))),
+        _keyboard(*rows, *back_home("mkt:mine" if owner else _shop_back(row.shop_id))),
         "HTML",
     )
 
@@ -398,7 +397,7 @@ def render_purchase_preview(preview: PurchasePreview) -> Screen:
             "\n".join(
                 (
                     f"{icon} {_b(preview.title)} · <code>{preview.quantity}</code>",
-                    field("🪙", "Valor", _unit(preview.unit_price)),
+                    field("🪙", "Preço", _unit(preview.unit_price)),
                     field("💰", "Total", _crowns(preview.total)),
                     field("👛", "Sua Carteira", _crowns(preview.wallet)),
                 )
@@ -471,10 +470,6 @@ SHOP_TEXT = (
     "Esta é a sua loja no Mercado. Tudo o que você pôs à venda e todo ofício que oferece "
     "aparecem aqui, do jeito que os outros aventureiros veem."
 )
-ADS_TEXT = (
-    "Os itens que estão na sua loja agora. Toque no item para vê-lo como o comprador vê, no "
-    "lápis para mudar o preço ou no 🚫 para tirá-lo da Loja."
-)
 EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a comprar pelo preço antigo precisa abrir "
     "o item de novo."
@@ -483,25 +478,43 @@ EDIT_PRICE_PROMPT = (
     "<i>O preço certo ajuda a vender mais rápido sem desperdiçar o valor do item. Envie no "
     "chat o novo preço por unidade, em Coroas, usando apenas números.</i>"
 )
-EDIT_SHOP_TEXT = (
-    "O nome e a descrição aparecem para quem visita a sua loja. O código da Loja nunca muda."
-)
-NAME_PROMPT = (
-    "<i>O nome da Loja é a primeira coisa que os aventureiros leem ao encontrá-la. Envie no "
-    f"chat o nome que você deseja dar a ela, com até {SHOP_NAME_MAX} caracteres.</i>"
-)
-DESCRIPTION_PROMPT = (
-    "<i>A descrição diz aos aventureiros o que esperar da sua Loja, seja o tipo de item, "
-    "seja o estilo de quem a conduz. Envie no chat a descrição da Loja, com até "
-    f"{SHOP_DESCRIPTION_MAX} caracteres e sem links.</i>"
-)
+
+
+PROMOTE_URL = "https://t.me/c/3918371529/223"
+KEYCAPS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣")
+
+
+def _keycap(number: int) -> str:
+    return KEYCAPS[number - 1] if 1 <= number <= len(KEYCAPS) else str(number)
 
 
 def render_my_shop(
     shop: ShopView, services: Sequence[OfferView] = (), notice: str | None = None
 ) -> Screen:
-    """Loja Pessoal (Fase C3 §7). ``notice`` é um aviso ⚠️ (erro vindo do chat)."""
-    blocks = [listing_block(row) for row in shop.listings]
+    """Loja Pessoal: itens numerados com ``[n] [✏️] [🚫]``, depois Vender, Serviços e Divulgar.
+
+    ``notice`` é um aviso ⚠️ (erro vindo do chat).
+    """
+    blocks = []
+    item_rows = []
+    for number, row in enumerate(shop.listings, start=1):
+        blocks.append(
+            "\n".join(
+                (
+                    f"<b>#{number}</b> {_listing_icon(row)} {_b(row.title)} · "
+                    f"<code>×{row.remaining}</code>",
+                    field("🪙", "Preço", _unit(row.unit_price)),
+                )
+            )
+        )
+        token = pack(row.listing_id)
+        item_rows.append(
+            [
+                _button(_keycap(number), f"mkt:own:{token}"),
+                _button("✏️", f"mkt:eprice:{token}"),
+                _button("🚫", f"mkt:rm:{token}"),
+            ]
+        )
     blocks += [service_block(offer) for offer in services]
     return Screen(
         _html(
@@ -509,7 +522,6 @@ def render_my_shop(
             narrative(SHOP_TEXT),
             "\n".join(
                 (
-                    field("🏷️", "Código", shop.code),
                     field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
                     field("🛠️", "Serviços", f"{len(services)}/{SERVICE_SLOTS}"),
                 )
@@ -519,53 +531,12 @@ def render_my_shop(
         ),
         "menu.loja_pessoal",
         _keyboard(
-            [_button("📦 Vender", "mkt:add"), _button("🛠️ Serviços", "svc:mine")],
-            [_button("📋 Anúncios", "mkt:ads"), _button("✏️ Editar Loja", "mkt:edit")],
+            *item_rows,
+            [_button("📦 Vender", "mkt:add")],
+            [_button("🛠️ Serviços", "svc:mine")],
+            [InlineKeyboardButton(text="📣 Divulgar", url=PROMOTE_URL)],
             *back_home("mkt:root"),
         ),
-        "HTML",
-    )
-
-
-ADS_BUTTON_NAME_MAX = 18
-
-
-def _short_name(title: str) -> str:
-    """Nome que cabe no botão; o nome completo aparece no texto da tela."""
-    if len(title) <= ADS_BUTTON_NAME_MAX:
-        return title
-    return title[: ADS_BUTTON_NAME_MAX - 1].rstrip() + "…"
-
-
-def render_my_ads(shop: ShopView, notice: str | None = None) -> Screen:
-    """Anúncios (Fase C3 §8): uma linha ``[item] [✏️] [🚫]`` por anúncio.
-
-    Usa a mesma arte da Loja Pessoal, que é a tela anterior.
-    """
-    rows = []
-    names = []
-    for row in shop.listings:
-        token = pack(row.listing_id)
-        rows.append(
-            [
-                _button(f"{_listing_icon(row)} {_short_name(row.title)}", f"mkt:own:{token}"),
-                _button("✏️", f"mkt:eprice:{token}"),
-                _button("🚫", f"mkt:rm:{token}"),
-            ]
-        )
-        names.append(f"{_listing_icon(row)} {_b(row.title)}")
-    rows.append([_button("📣 Divulgar", "mkt:promote")])
-    return Screen(
-        _html(
-            "📋 <b>Anúncios</b>",
-            narrative(ADS_TEXT),
-            field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
-            "\n".join(names) or None,
-            None if shop.listings else EMPTY_SHOWCASE,
-            _warning(notice),
-        ),
-        "menu.loja_pessoal",
-        _keyboard(*rows, *back_home("mkt:mine")),
         "HTML",
     )
 
@@ -579,13 +550,13 @@ def render_edit_price(row: ListingView, error: str | None = None) -> Screen:
             "\n".join(
                 (
                     f"{_listing_icon(row)} {_b(row.title)} · <code>{row.remaining}</code>",
-                    field("🪙", "Valor Atual", _unit(row.unit_price)),
+                    field("🪙", "Preço Atual", _unit(row.unit_price)),
                 )
             ),
             _warning(error) or EDIT_PRICE_PROMPT,
         ),
         IMAGE_KEY,
-        _keyboard(*back_home("mkt:ads")),
+        _keyboard(*back_home("mkt:mine")),
         "HTML",
     )
 
@@ -605,8 +576,8 @@ def render_confirm_remove(row: ListingView) -> Screen:
         ),
         IMAGE_KEY,
         _keyboard(
-            [_button("✅ Remover", f"mkt:rmok:{token}"), _button("❌ Cancelar", "mkt:ads")],
-            *back_home("mkt:ads"),
+            [_button("✅ Remover", f"mkt:rmok:{token}"), _button("❌ Cancelar", "mkt:mine")],
+            *back_home("mkt:mine"),
         ),
         "HTML",
     )
@@ -617,26 +588,6 @@ REMOVED_NOTICES = {
     "pending": "Anúncio removido. O item foi para Entregas Pendentes.",
     "blocked": "Anúncio removido. Libere espaço para receber o item.",
 }
-
-
-def render_edit_shop(shop: ShopView, prompt: str | None = None, error: str | None = None) -> Screen:
-    """Editar Loja (Fase C3 §9). ``prompt`` é o pedido aberto (nome ou descrição)."""
-    lines = [field("🏷️", "Nome", shop.name)]
-    if shop.description:
-        lines.append(field("📜", "Descrição", shop.description))
-    name_row = [_button("✏️ Editar Nome", "mkt:ename")]
-    description_row = [_button("📜 Editar Descrição", "mkt:edesc")]
-    return Screen(
-        _html(
-            "✏️ <b>Editar Loja</b>",
-            narrative(EDIT_SHOP_TEXT),
-            "\n".join(lines),
-            _warning(error) or prompt,
-        ),
-        IMAGE_KEY,
-        _keyboard(name_row, description_row, *back_home("mkt:mine")),
-        "HTML",
-    )
 
 
 # -------------------------------------------------- Vender e Adicionar à Troca
@@ -799,7 +750,7 @@ def render_confirm_listing(
     lines = [
         *_entry_lines(entry),
         field("📦", "Quantidade", str(quantity)),
-        field("🪙", "Valor", _unit(price)),
+        field("🪙", "Preço", _unit(price)),
     ]
     data = f"mkt:lc:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
     return Screen(
@@ -820,7 +771,7 @@ def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, pri
         _html(
             "⚠️ <b>Item Mítico</b>",
             "\n".join(
-                (field("📦", "Quantidade", str(quantity)), field("🪙", "Valor", _unit(price)))
+                (field("📦", "Quantidade", str(quantity)), field("🪙", "Preço", _unit(price)))
             ),
             "⚠️ Esta é a confirmação final do anúncio de um item Mítico.",
         ),
