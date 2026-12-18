@@ -22,10 +22,21 @@ def _callbacks(screen) -> list[str]:
 
 def _screen(**over) -> NucleusScreen:
     base = dict(
-        key="A", name="O Primeiro Rasgo", state="ATIVA", round_number=12, seconds_left=8,
+        key="A",
+        name="O Primeiro Rasgo",
+        state="ATIVA",
+        round_number=12,
+        seconds_left=8,
         enemies=(EnemyBar("VEU-01", "Mandíbula de Vigília", 6840, 9000, False),),
-        self_name="Ardan", self_hp=842, self_max_hp=1180, art_slots=(1, 2),
-        acted=False, waiting=False, removed=False, telegraphs=(), history=(),
+        self_name="Ardan",
+        self_hp=842,
+        self_max_hp=1180,
+        art_slots=(1, 2),
+        acted=False,
+        waiting=False,
+        removed=False,
+        telegraphs=(),
+        history=(),
     )
     base.update(over)
     return NucleusScreen(**base)
@@ -33,7 +44,13 @@ def _screen(**over) -> NucleusScreen:
 
 def test_panel_lists_active_nuclei_without_recommending_any():
     view = PanelView(
-        "active", datetime(2026, 11, 24, 15, tzinfo=UTC), None, "EM_ANDAMENTO", 2, 1122, True,
+        "active",
+        datetime(2026, 11, 24, 15, tzinfo=UTC),
+        None,
+        "EM_ANDAMENTO",
+        2,
+        1122,
+        True,
         None,
         (
             NucleusLine("D", "A Coluna", "derrubar uma manifestação vertical", 7, "ATIVA"),
@@ -113,7 +130,8 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert "📆 <b>Quarta-feira</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
-        "<code>⚔️ Batalha de Guildas</code>\n📝 Inscrições · <code>🟡 Abertas</code>"
+        "<code>⚔️ Batalha de Guildas</code>\n"
+        "📝 Inscrições · <code>Terça-feira 21:00 até 20:30</code>\n<code>🟡 Abertas</code>"
     )
 
 
@@ -131,7 +149,8 @@ def test_calendar_other_day_lists_its_events_without_state():
     assert "Aberta" not in screen.text and "Fechada" not in screen.text
     sunday = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=6)
     assert sunday.text.endswith(
-        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n📝 Inscrições"
+        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n"
+        "📝 Inscrições · <code>Sábado 21:00 até 20:30</code>"
     )
 
 
@@ -156,20 +175,38 @@ def test_nucleus_screen_follows_the_closed_combat_pattern():
     assert "Sua Ação" not in text and "Alterar" not in text
     assert "🧪 Consumíveis: 0/3" in text
     assert _callbacks(screen) == [
-        "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:art2:A:12",
-        "veu:a:con:A:12", "veu:p:A:0", "veu:r:A", "veu:back",
+        "veu:a:atk:A:12",
+        "veu:a:def:A:12",
+        "veu:a:art1:A:12",
+        "veu:a:art2:A:12",
+        "veu:a:con:A:12",
+        "veu:p:A:0",
+        "veu:r:A",
+        "veu:back",
     ]
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert labels == [
-        "⚔️ Atacar", "🛡️ Defender", "✨ Arte 1", "✨ Arte 2", "🧪 Consumíveis",
-        "👥 Participantes", "🔄 Atualizar", "↩️ Núcleos",
+        "⚔️ Atacar",
+        "🛡️ Defender",
+        "✨ Arte 1",
+        "✨ Arte 2",
+        "🧪 Consumíveis",
+        "👥 Participantes",
+        "🔄 Atualizar",
+        "↩️ Núcleos",
     ]
 
 
 def test_actions_stay_visible_after_acting_and_while_waiting():
     always = [
-        "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:art2:A:12",
-        "veu:a:con:A:12", "veu:p:A:0", "veu:r:A", "veu:back",
+        "veu:a:atk:A:12",
+        "veu:a:def:A:12",
+        "veu:a:art1:A:12",
+        "veu:a:art2:A:12",
+        "veu:a:con:A:12",
+        "veu:p:A:0",
+        "veu:r:A",
+        "veu:back",
     ]
     acted = ui.render_nucleus(_screen(acted=True, consumables_used=2))
     assert ui.ACTION_REGISTERED in acted.text and "🧪 Consumíveis: 2/3" in acted.text
@@ -203,7 +240,9 @@ def test_consumable_screen_lists_items_and_returns_without_reentering():
         12,
     )
     assert _callbacks(screen) == [
-        "veu:c:A:12:consumable.heal", "veu:c:A:12:consumable.warding.iv", "veu:r:A",
+        "veu:c:A:12:consumable.heal",
+        "veu:c:A:12:consumable.warding.iv",
+        "veu:r:A",
     ]
     assert screen.keyboard.inline_keyboard[0][0].text == "❤️‍🩹 Poção de Cura × 2"
     assert all(len(cb.encode()) <= 64 for cb in _callbacks(screen))
@@ -213,8 +252,11 @@ def test_consumable_screen_lists_items_and_returns_without_reentering():
 
 def test_consumable_errors_use_the_flagelo_texts():
     for code in (
-        "consumable_limit", "consumable_cooldown", "consumable_useless",
-        "consumable_no_target", "no_consumable",
+        "consumable_limit",
+        "consumable_cooldown",
+        "consumable_useless",
+        "consumable_no_target",
+        "no_consumable",
     ):
         assert ui.error_text(code) != ui.error_text("unknown_code")
     assert "3" in ui.error_text("consumable_limit")
@@ -257,8 +299,18 @@ def test_pre_event_notices_use_the_closed_texts():
 
 def test_final_screens_use_victory_and_failure_texts():
     won = ui.render_panel(
-        PanelView("final", None, None, "ENCERRADO", 3, 0, True, victory=True,
-                  reward={"crowns": 1200, "xp": 300, "items": []}, eligible=True)
+        PanelView(
+            "final",
+            None,
+            None,
+            "ENCERRADO",
+            3,
+            0,
+            True,
+            victory=True,
+            reward={"crowns": 1200, "xp": 300, "items": []},
+            eligible=True,
+        )
     )
     assert "O Véu permanece. Por enquanto." in won.text and "1.200" in won.text
     lost = ui.render_panel(PanelView("final", None, None, "ENCERRADO", 2, 0, True, victory=False))

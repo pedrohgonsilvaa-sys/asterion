@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from html import escape
 
@@ -24,6 +24,8 @@ from asterion.domain.calendar_cycles import RESET_TIME
 from asterion.domain.guild_battle import (
     BATTLE_START_TIME,
     BATTLE_WEEKDAYS,
+    REGISTRATION_CLOSES_BEFORE,
+    REGISTRATION_OPENS_BEFORE,
     open_registration,
 )
 from asterion.domain.item_names import consumable_emoji, material_emoji
@@ -195,11 +197,13 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
             )
         )
     if day in BATTLE_WEEKDAYS:
+        opens = datetime.combine(date(2000, 1, 3), BATTLE_START_TIME) - REGISTRATION_OPENS_BEFORE
+        closes = datetime.combine(date(2000, 1, 3), BATTLE_START_TIME) - REGISTRATION_CLOSES_BEFORE
+        opens_day = _DAY_NAMES[(day - 1) % 7]
+        inscription = f"📝 Inscrições · {mono(f'{opens_day} {opens:%H:%M} até {closes:%H:%M}')}"
         if is_today:
             registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
-            inscription = f"📝 Inscrições · {mono(registration)}"
-        else:
-            inscription = "📝 Inscrições"
+            inscription += f"\n{mono(registration)}"
         events.append(
             (
                 BATTLE_START_TIME,
@@ -399,9 +403,7 @@ def render_consumables(options, key: str, number: int) -> Screen:
     ]
     rows.append([_button("↩️ Retornar", f"veu:r:{key}")])
     text = (
-        "🧪 <b>Escolha o Consumível</b>"
-        if options
-        else "🧪 Você não tem Consumíveis de combate."
+        "🧪 <b>Escolha o Consumível</b>" if options else "🧪 Você não tem Consumíveis de combate."
     )
     return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
@@ -435,10 +437,7 @@ def _enemy_name(view: NucleusScreen, code: str) -> str:
 
 def _history_line(entry) -> str:
     if entry.kind == "player_action":
-        return (
-            action_line(entry.name, entry.action, entry.label, entry.amount, entry.effects)
-            or ""
-        )
+        return action_line(entry.name, entry.action, entry.label, entry.amount, entry.effects) or ""
     if entry.kind == "barrier_absorbed":
         return f"🛡️ A barreira absorveu <b>{_fmt(entry.amount)} de dano</b>."
     return f"⚔️ {escape(entry.name)} sofreu <b>{_fmt(entry.amount)} de dano</b>."
