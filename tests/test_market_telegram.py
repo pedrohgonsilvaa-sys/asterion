@@ -15,8 +15,12 @@ from asterion.application.trades import TradeService
 from asterion.bot.guilds_ui import pack
 from asterion.bot.market_handlers import market_router
 from asterion.bot.market_ui import (
+    DESCRIPTION_PROMPT,
     ERROR_FALLBACK,
     ERROR_MESSAGES,
+    LISTING_PRICE_PROMPT,
+    SEARCH_PROMPT,
+    TRADE_START_PROMPT,
     error_text,
     parse_whole,
 )
@@ -168,10 +172,10 @@ async def test_sell_search_and_buy_flow(database):
     assert "📦 <b>Disponível</b> · <code>10</code>" in screen.text
     assert "Validade" not in screen.text
     screen = await client.say(SELLER, "11")
-    assert "⚠️ Quantidade inválida." in screen.text and "✏️" not in screen.text
+    assert "<i>Quantidade inválida.</i>" in screen.text and "Envie no chat" not in screen.text
     screen = await client.say(SELLER, "4")
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
-    assert "✏️ Envie no chat o preço por unidade, em Coroas." in screen.text
+    assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Anúncio</b>" in screen.text
     assert (
@@ -187,9 +191,9 @@ async def test_sell_search_and_buy_flow(database):
     code = (await client.market.my_shop(SELLER)).code
     screen = await client.click(BUYER, "mkt:search")
     assert "🔎 <b>Lojas</b>" in screen.text
-    assert screen.text.endswith("✏️ Envie no chat o código da Loja.")
+    assert screen.text.endswith(SEARCH_PROMPT)
     screen = await client.say(BUYER, "ZZZZZZ")
-    assert "⚠️ Loja indisponível ou código inválido." in screen.text
+    assert "<i>Loja indisponível ou código inválido." in screen.text
     assert "✏️" not in screen.text
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
@@ -202,7 +206,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(BUYER, _button(screen, "🛒 Comprar"))
     assert "Há 4 à venda." in screen.text
     screen = await client.say(BUYER, "9")
-    assert "⚠️ Quantidade inválida." in screen.text
+    assert "<i>Quantidade inválida.</i>" in screen.text
     screen = await client.say(BUYER, "2")
     assert "🧾 <b>Confirmar Compra</b>" in screen.text
     assert "💰 <b>Total</b> · <code>200 Coroas</code>" in screen.text
@@ -220,7 +224,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(SELLER, f"mkt:eprice:{pack(listing.listing_id)}")
     assert "✏️ <b>Editar Preço</b>" in screen.text
     screen = await client.say(SELLER, "abc")
-    assert "⚠️ O preço precisa ser de pelo menos 1 Coroa." in screen.text
+    assert "<i>O preço precisa ser de pelo menos 1 Coroa.</i>" in screen.text
     screen = await client.say(SELLER, "30")
     assert "📋 <b>Anúncios</b>" in screen.text
     assert (await client.market.listing(SELLER, listing.listing_id)).unit_price == 30
@@ -252,7 +256,7 @@ async def test_mythic_purchase_passes_through_the_extra_screen(database):
     client = _Client(database)
     item = await _give_equipment(database, SELLER, rarity="Mítico")
     screen = await client.click(SELLER, f"mkt:pick:e:{pack(item)}:1")
-    assert "✏️ Envie no chat o preço por unidade, em Coroas." in screen.text
+    assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "500")
     assert "Confirmar Anúncio" in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
@@ -274,14 +278,14 @@ async def test_edit_shop_asks_on_the_same_screen(database):
     screen = await client.click(SELLER, "mkt:edit")
     assert "✏️ <b>Editar Loja</b>" in screen.text
     screen = await client.click(SELLER, "mkt:edesc")
-    assert "Use até 240 caracteres, sem links." in screen.text
+    assert DESCRIPTION_PROMPT in screen.text
     screen = await client.say(SELLER, "visite t.me/golpe")
-    assert f"⚠️ {ERROR_MESSAGES['text_links_forbidden']}" in screen.text
-    assert "✏️ Envie" not in screen.text
+    assert f"<i>{ERROR_MESSAGES['text_links_forbidden']}</i>" in screen.text
+    assert "Envie no chat" not in screen.text
     screen = await client.say(SELLER, "Ferro bom, preço justo.")
     assert "📜 <b>Descrição</b> · <code>Ferro bom, preço justo.</code>" in screen.text
     screen = await client.click(SELLER, "mkt:ename")
-    assert "Use até 36 caracteres." in screen.text
+    assert "com até 36 caracteres." in screen.text
     screen = await client.say(SELLER, "Forja Velha")
     assert "🏷️ <b>Nome</b> · <code>Forja Velha</code>" in screen.text
     assert "🗑️ Remover Nome" not in str(screen.reply_markup)
@@ -340,9 +344,9 @@ async def test_trade_flow_with_two_confirmations(database):
     screen = await client.click(SELLER, "trd:root")
     assert "🤝 <b>Negociação</b>" in screen.text
     assert "O convite fica aberto por 5 minutos" in screen.text
-    assert screen.text.endswith("✏️ Envie no chat o nome do jogador.")
+    assert screen.text.endswith(TRADE_START_PROMPT)
     screen = await client.say(SELLER, "ninguem-existe")
-    assert "⚠️ Personagem não encontrado" in screen.text and "✏️" not in screen.text
+    assert "<i>Personagem não encontrado" in screen.text and "Envie no chat" not in screen.text
     screen = await client.say(SELLER, "comprador")
     assert "Aguardando <b>Comprador</b>" in screen.text
     assert any(item.chat_id == BUYER and "convite" in item.text for item in client.sent)
@@ -363,7 +367,7 @@ async def test_trade_flow_with_two_confirmations(database):
 
     # ✏️ muda a quantidade na própria mesa.
     screen = await client.click(SELLER, _button(screen, "✏️"))
-    assert "✏️ Envie no chat a nova quantidade. Você tem 3." in screen.text
+    assert "Envie no chat a nova quantidade, usando apenas números. Você tem 3.</i>" in screen.text
     screen = await client.say(SELLER, "3")
     assert "<code>×3</code>" in screen.text
     assert not client.new_messages(SELLER) or all(

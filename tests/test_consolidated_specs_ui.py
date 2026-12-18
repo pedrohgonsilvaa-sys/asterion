@@ -240,31 +240,34 @@ def test_history_screen_and_input_state():
     assert screen.text == (
         "<b>📖 História</b>\n\n<i>Toda estrada tem quem a lembre. Escreva quem você era antes "
         "das cinzas, o que perdeu no caminho e o que ainda procura em Asterion.</i>\n\n"
-        "⚠️ Nenhuma história escrita ainda."
+        "<i>Nenhuma história escrita ainda.</i>"
     )
-    assert _labels(screen) == [["✍️ Escrever História"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(screen) == [["Escrever História"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert screen.image_key == "character"
     writing = render_history(empty, writing=True)
     assert writing.text == (
-        "<b>✍️ Escrever História</b>\n\n<i>Toda história começa por um nome. Escolha o título "
+        "<b>Escrever História</b>\n\n<i>Toda história começa por um nome. Escolha o título "
         "que vai abrir o relato do seu personagem.</i>\n\n"
-        "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
+        "<i>O título é o que aparece primeiro quando alguém abre o seu relato, então escolha "
+        "palavras que resumam quem você foi. Envie no chat o título da sua história, com "
+        "5 a 16 caracteres.</i>"
     )
     assert _labels(writing) == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     story_step = render_history(
         ProfileView("Olev", 1, "sentinela", None, None, 0, history_step="story"), writing=True
     )
     assert story_step.text == (
-        "<b>✍️ Escrever História</b>\n\n<i>Agora conte o resto: de onde você veio, o que as "
+        "<b>Escrever História</b>\n\n<i>Agora conte o resto: de onde você veio, o que as "
         "cinzas levaram e o que ainda mantém você de pé.</i>\n\n"
-        "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
+        "<i>Escreva como se cada linha fosse ser lembrada por quem a ler. Envie no chat a sua "
+        "história, com até 1.200 caracteres e sem links ou menções.</i>"
     )
     saved = render_history(
         ProfileView("Olev", 1, "sentinela", None, "Veio do <sul>.", 1, history_title="Cinzas")
     )
     assert "📜 <b>Cinzas</b>\n\n<blockquote>Veio do &lt;sul&gt;.</blockquote>" in saved.text
     assert _labels(saved) == [
-        ["✍️ Reescrever História"],
+        ["Reescrever História"],
         ["📣 Divulgar História"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],

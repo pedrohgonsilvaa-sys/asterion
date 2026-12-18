@@ -157,23 +157,37 @@ HISTORY_TEXT = (
     "no caminho e o que ainda procura em Asterion."
 )
 HISTORY_EMPTY = "⚠️ Nenhuma história escrita ainda."
-HISTORY_WRITE = "✍️ Escrever História"
-HISTORY_REWRITE = "✍️ Reescrever História"
+HISTORY_WRITE = "Escrever História"
+HISTORY_REWRITE = "Reescrever História"
 HISTORY_SHARE = "📣 Divulgar História"
-HISTORY_WRITE_TITLE = "✍️ Escrever História"
+HISTORY_WRITE_TITLE = "Escrever História"
 HISTORY_TITLE_TEXT = (
     "Toda história começa por um nome. Escolha o título que vai abrir o relato do seu "
     "personagem."
 )
-HISTORY_TITLE_INPUT = "✏️ Envie no chat o título da sua história. Use de 5 a 16 caracteres."
+HISTORY_TITLE_INPUT = (
+    "O título é o que aparece primeiro quando alguém abre o seu relato, então escolha "
+    "palavras que resumam quem você foi. Envie no chat o título da sua história, com "
+    "5 a 16 caracteres."
+)
 HISTORY_STORY_TEXT = (
     "Agora conte o resto: de onde você veio, o que as cinzas levaram e o que ainda mantém "
     "você de pé."
 )
-HISTORY_STORY_INPUT = "✏️ Envie no chat a sua história. Use até 1.200 caracteres."
+HISTORY_STORY_INPUT = (
+    "Escreva como se cada linha fosse ser lembrada por quem a ler. Envie no chat a sua "
+    "história, com até 1.200 caracteres e sem links ou menções."
+)
 HISTORY_SHARED = "📣 História divulgada no Chat Global."
 HISTORY_SHARE_DAILY = "⚠️ Você já divulgou sua história hoje. Tente de novo amanhã."
 HISTORY_COPY_TEXT = "Copie o texto abaixo e publique no Chat Global da Comunidade:"
+
+
+def _italic_notice(notice: str) -> str:
+    """Aviso em parágrafo itálico, sem o emoji ⚠️ (o texto já diz o que houve)."""
+    from html import escape
+
+    return f"<i>{escape(notice.removeprefix('⚠️ '))}</i>"
 
 
 def render_history(
@@ -190,8 +204,8 @@ def render_history(
             f"<i>{escape(HISTORY_TITLE_TEXT if title_step else HISTORY_STORY_TEXT)}</i>",
         ]
         if notice:
-            parts.append(escape(notice))
-        parts.append(escape(HISTORY_TITLE_INPUT if title_step else HISTORY_STORY_INPUT))
+            parts.append(_italic_notice(notice))
+        parts.append(f"<i>{escape(HISTORY_TITLE_INPUT if title_step else HISTORY_STORY_INPUT)}</i>")
         rows = back_home("character:profile")
         return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
     parts = [f"<b>{escape(HISTORY_TITLE)}</b>", f"<i>{escape(HISTORY_TEXT)}</i>"]
@@ -201,9 +215,9 @@ def render_history(
             story = f"📜 <b>{escape(view.history_title)}</b>\n\n{story}"
         parts.append(story)
     else:
-        parts.append(escape(HISTORY_EMPTY))
+        parts.append(_italic_notice(HISTORY_EMPTY))
     if notice:
-        parts.append(escape(notice))
+        parts.append(_italic_notice(notice))
     rows = [
         [
             _button(
@@ -225,7 +239,7 @@ def history_post_text(view: ProfileView) -> str:
     head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
     return (
         f"{head}<blockquote>{escape(view.history or '')}</blockquote>\n\n"
-        f"✍️ <b>{escape(view.name)}</b> · Nv. {view.level}"
+        f"<b>{escape(view.name)}</b> · Nv. {view.level}"
     )
 
 

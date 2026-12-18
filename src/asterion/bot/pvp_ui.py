@@ -153,8 +153,15 @@ ROOM_TEXT = (
     "Passe o código para quem vai lutar. Cada um escolhe o lado; quando os dois times "
     "estiverem cheios, o líder inicia o combate."
 )
-JOIN_ROOM_PROMPT = "✏️ Envie no chat o código da Arena de Duelo."
-DUEL_PROMPT = "✏️ Envie no chat o nome do personagem que deseja desafiar."
+JOIN_ROOM_PROMPT = (
+    "<i>Cada Arena de Duelo tem um código próprio, passado por quem a abriu. Envie no chat "
+    "o código da Arena em que deseja entrar, exatamente como você o recebeu.</i>"
+)
+DUEL_PROMPT = (
+    "<i>Um duelo só começa quando há um rival à altura. Envie no chat o nome do personagem "
+    "que você deseja desafiar, escrito como ele aparece em Asterion, e o convite será "
+    "entregue a ele.</i>"
+)
 VICTORY_TEXT = (
     "Uma vitória que reforça sua posição entre os competidores da Arena da Vigília."
 )
@@ -256,7 +263,7 @@ def _nav(prefix: str, page: int, pages: int) -> list[InlineKeyboardButton]:
 
 def _ask(prompt: str, error: str | None) -> str:
     """Erro de texto digitado (Fase C3 §A): o aviso ⚠️ fica no lugar do pedido ✏️."""
-    return f"⚠️ {escape(error)}" if error else prompt
+    return f"<i>{escape(error)}</i>" if error else prompt
 
 
 def render_arena() -> Screen:
