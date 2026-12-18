@@ -160,15 +160,17 @@ def render_legacy(
                 field("🪙", "Custo", cost_label(view.ascension_cost)),
             )
         )
+    notice_html: str | None = None
     if succeeded:
-        notice = SUCCESS_TEXT
+        # Aviso de sucesso: itálico, com o nome do Legado em negrito.
+        notice_html = f"<i>🏛️ <b>{escape(legacy_label(view.legacy_level))}</b></i>"
     description_level = min(max(view.legacy_level, 0), MAX_LEGACY_LEVEL)
     text = blocks(
         "🏛️ <b>Legado</b>",
         f"<i>{escape(LEGACY_DESCRIPTIONS[description_level])}</i>",
         "\n".join(lines),
         state,
-        escape(notice) if notice else None,
+        notice_html or (escape(notice) if notice else None),
     )
     rows: list[list[InlineKeyboardButton]] = []
     if view.can_ascend and not succeeded:

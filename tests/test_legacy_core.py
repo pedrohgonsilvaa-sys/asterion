@@ -254,7 +254,7 @@ async def test_first_ascension_preserves_campaign_and_items_but_dormants_high_le
     assert blocked_travel is None or blocked_travel.location == REFUGE
     final_view = await service.view(actor)
     assert final_view is not None
-    assert "Ascensão concluída" in render_legacy(final_view, succeeded=True).text
+    assert "<b>Legado I</b>" in render_legacy(final_view, succeeded=True).text
 
 
 @pytest.mark.asyncio
@@ -556,7 +556,7 @@ async def test_public_legacy_callbacks_prepare_confirm_and_reject_replay(databas
         bot,
         callback_update(confirmation_button.callback_data, actor=actor, update_id=33),
     )
-    assert "Ascensão concluída" in bot.session.make_request.call_args.args[1].text
+    assert "<b>Legado I</b>" in bot.session.make_request.call_args.args[1].text
     await dispatcher.feed_raw_update(
         bot,
         callback_update(confirmation_button.callback_data, actor=actor, update_id=34),

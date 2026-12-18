@@ -176,7 +176,7 @@ def test_legacy_screen_uses_domain_numbers_for_costs_and_factors():
 def test_succeeded_screen_keeps_the_ascension_confirmation_text():
     view = _legacy(level=1, legacy=1, reasons=(LegacyReason.LEVEL_REQUIRED,))
     screen = render_legacy(view, succeeded=True)
-    assert "Ascensão concluída" in screen.text
+    assert "<b>Legado I</b>" in screen.text
 
 
 # --- Marcas de Legado (4.6; CA21) ---------------------------------------------------
