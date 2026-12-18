@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from html import escape
 
@@ -24,8 +24,6 @@ from asterion.domain.calendar_cycles import RESET_TIME
 from asterion.domain.guild_battle import (
     BATTLE_START_TIME,
     BATTLE_WEEKDAYS,
-    REGISTRATION_CLOSES_BEFORE,
-    REGISTRATION_OPENS_BEFORE,
     open_registration,
 )
 from asterion.domain.item_names import consumable_emoji, material_emoji
@@ -122,6 +120,8 @@ CALENDAR_TEXT = (
 # Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
 # encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
 BATTLE_DISPLAY_END = time(22, 0)
+# Inscrição: abre 30 min antes do início e fecha às 21:00 (regra v1.40, PR próprio).
+REGISTRATION_OPENS = time(20, 30)
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
 _BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
 
@@ -197,10 +197,7 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
             )
         )
     if day in BATTLE_WEEKDAYS:
-        opens = datetime.combine(date(2000, 1, 3), BATTLE_START_TIME) - REGISTRATION_OPENS_BEFORE
-        closes = datetime.combine(date(2000, 1, 3), BATTLE_START_TIME) - REGISTRATION_CLOSES_BEFORE
-        opens_day = _DAY_NAMES[(day - 1) % 7]
-        inscription = f"📝 Inscrições · {mono(f'{opens_day} {opens:%H:%M} até {closes:%H:%M}')}"
+        inscription = f"📝 Inscrição às {REGISTRATION_OPENS:%H:%M} até {BATTLE_START_TIME:%H:%M}"
         if is_today:
             registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
             inscription += f"\n{mono(registration)}"

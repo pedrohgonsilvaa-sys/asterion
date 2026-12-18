@@ -131,7 +131,7 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
         "<code>⚔️ Batalha de Guildas</code>\n"
-        "📝 Inscrições · <code>Terça-feira 21:00 até 20:30</code>\n<code>🟡 Abertas</code>"
+        "📝 Inscrição às 20:30 até 21:00\n<code>🟡 Abertas</code>"
     )
 
 
@@ -149,8 +149,7 @@ def test_calendar_other_day_lists_its_events_without_state():
     assert "Aberta" not in screen.text and "Fechada" not in screen.text
     sunday = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=6)
     assert sunday.text.endswith(
-        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n"
-        "📝 Inscrições · <code>Sábado 21:00 até 20:30</code>"
+        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n📝 Inscrição às 20:30 até 21:00"
     )
 
 
