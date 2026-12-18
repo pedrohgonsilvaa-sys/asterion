@@ -602,10 +602,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "próprio Serviço."),
             ("🔑 Loja e Código",
              "Toda Loja tem um Código único, que você passa a quem quiser. Quem tem o Código"
-             " encontra a Loja pela busca Lojas. Você pode dar um nome à Loja (até 36 "
-             "caracteres) e uma descrição (até 240, sem links), e divulgá-la em Anúncios. "
-             "Não existe lista geral de Lojas: o Código e a divulgação levam o comprador até"
-             " você."),
+             " encontra a Loja pela busca Lojas. Para divulgá-la, use o botão Divulgar "
+             "da Loja Pessoal. Não existe lista geral de Lojas: o Código e a divulgação levam "
+             "o comprador até você."),
             ("💸 Taxa de Venda",
              "Cada venda cobra 5% do valor, pago pelo vendedor e descontado do que ele "
              "recebe. Numa venda de 200 Coroas, o vendedor recebe 190. O comprador paga só o"

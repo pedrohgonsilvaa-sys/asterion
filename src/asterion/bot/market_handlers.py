@@ -8,7 +8,6 @@ vira popup (``show_alert``); confirmações de botão viram um aviso rápido (to
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from uuid import UUID
 
 from aiogram import Bot, F, Router
@@ -30,23 +29,17 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import unpack
 from asterion.bot.market_ui import (
     ALL_CODE,
-    DESCRIPTION_PROMPT,
     KIND_BY_CODE,
-    NAME_PROMPT,
     REMOVED_NOTICES,
     error_text,
     filter_kinds,
     parse_whole,
-    promotion_keyboard,
-    promotion_text,
     render_buy_quantity,
     render_confirm_listing,
     render_confirm_mythic_purchase,
     render_confirm_remove,
     render_edit_price,
-    render_edit_shop,
     render_listing,
-    render_my_ads,
     render_my_shop,
     render_new_listing,
     render_public_shop,
@@ -130,37 +123,6 @@ def market_router(
             keyboard = _open_trade_keyboard()
         await notify(bot, view.counterpart_telegram_id, text, keyboard)
 
-    async def deep_link(bot: Bot) -> Callable[[str], str] | None:
-        try:
-            me = await bot.me()
-        except TelegramAPIError:
-            return None
-        if not me.username:
-            return None
-        return lambda code: f"https://t.me/{me.username}?start={DEEP_LINK_PREFIX}{code}"
-
-    async def promote(query: CallbackQuery, actor: int) -> str | None:
-        if community_chat_id is None:
-            # Molde 29: sem tela com texto para copiar; só avisa, sem gastar a Recarga.
-            await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
-            return None
-        promotion = await market.promote(actor)
-        bot = query.bot
-        builder = await deep_link(bot)
-        link = builder(promotion.code) if builder else None
-        try:
-            await bot.send_message(
-                community_chat_id,
-                promotion_text(promotion),
-                message_thread_id=community_topic_id,
-                reply_markup=promotion_keyboard(link),
-            )
-        except TelegramAPIError:
-            await market.revert_promotion(actor, promotion.previous_promoted_at)
-            raise MarketError("promotion_failed") from None
-        await show(query, render_my_ads(await market.my_shop(actor)))
-        return "📣 Loja divulgada no Chat Global."
-
     async def open_trade(query: CallbackQuery, actor: int) -> None:
         view = await trades.current(actor)
         if view is not None:
@@ -185,9 +147,7 @@ def market_router(
         shop = await market.my_shop(actor)
         entries = await sell_sources(actor, code)
         listings = (len(shop.listings), shop.listing_slots)
-        await show(
-            query, render_sources("mkt", code, entries, page, "mkt:mine", listings=listings)
-        )
+        await show(query, render_sources("mkt", code, entries, page, "mkt:mine", listings=listings))
 
     async def pick_listing(query: CallbackQuery, actor: int, kind: str, source_id: UUID) -> None:
         entries = await market.sources(actor, kind)
@@ -214,8 +174,6 @@ def market_router(
             await show(query, await shop_screen(shop, actor))
         elif action == "mine":
             await show(query, await my_shop_screen(actor))
-        elif action == "ads":
-            await show(query, render_my_ads(await market.my_shop(actor)))
         elif action == "add":
             await show_sell(query, actor, ALL_CODE, 0)
         elif action == "src":
@@ -251,7 +209,7 @@ def market_router(
             await show(query, render_confirm_remove(await market.listing(actor, unpack(parts[2]))))
         elif action == "rmok":
             destination = await market.remove_listing(actor, unpack(parts[2]))
-            await show(query, render_my_ads(await market.my_shop(actor)))
+            await show(query, await my_shop_screen(actor))
             return REMOVED_NOTICES[destination]
         elif action == "l":
             await show(query, render_listing(await market.listing(actor, unpack(parts[2]))))
@@ -269,21 +227,9 @@ def market_router(
             await show(query, render_confirm_mythic_purchase(purchase_id, listing_id))
         elif action in {"cp", "cp2"}:
             await confirm_purchase(query, actor, unpack(parts[2]), mythic=action == "cp2")
-        elif action == "edit":
-            await show(query, render_edit_shop(await market.my_shop(actor)))
-        elif action == "ename":
-            shop = await market.my_shop(actor)
-            await ask(query, render_edit_shop(shop, NAME_PROMPT), "mkt:name")
-        elif action == "edesc":
-            shop = await market.my_shop(actor)
-            await ask(query, render_edit_shop(shop, DESCRIPTION_PROMPT), "mkt:desc")
-        elif action == "cname":
-            await show(query, render_edit_shop(await market.edit_shop(actor, clear_name=True)))
-        elif action == "cdesc":
-            shop = await market.edit_shop(actor, clear_description=True)
-            await show(query, render_edit_shop(shop))
-        elif action == "promote":
-            return await promote(query, actor)
+        elif action in {"ads", "edit", "ename", "edesc", "cname", "cdesc", "promote"}:
+            # Botões de mensagens antigas: a Loja Pessoal não tem mais essas telas.
+            await show(query, await my_shop_screen(actor))
         else:
             raise ValueError(action)
         return None
@@ -473,9 +419,7 @@ def market_router(
         except _Failure as exc:
             await keep_asking(message, prompt, render_search_prompt(error_text(exc.code)))
             return
-        await show_on_prompt(
-            message, prompt, await shop_screen(shop, message.from_user.id), images
-        )
+        await show_on_prompt(message, prompt, await shop_screen(shop, message.from_user.id), images)
 
     async def listing_entry(actor: int, prompt: PendingPrompt):
         kind, source_id = prompt.data["kind"], prompt.data["source"]
@@ -535,7 +479,7 @@ def market_router(
 
     @router.message(F.text, HasPrompt("mkt:price"))
     async def edit_price_text(message: Message, prompt: PendingPrompt) -> None:
-        """Editar Preço (Fase C3 §8.1): depois do preço válido, volta para Anúncios."""
+        """Editar Preço (Fase C3 §8.1): depois do preço válido, volta para a Loja Pessoal."""
         actor = message.from_user.id
         await consume_reply(message)
         PROMPTS.close(actor)
@@ -543,7 +487,7 @@ def market_router(
         try:
             row = await market.listing(actor, listing_id)
         except _Failure as exc:
-            screen = render_my_ads(await market.my_shop(actor), error_text(exc.code))
+            screen = await my_shop_screen(actor, error_text(exc.code))
             await show_on_prompt(message, prompt, screen, images)
             return
         try:
@@ -554,7 +498,7 @@ def market_router(
         except _Failure as exc:
             await keep_asking(message, prompt, render_edit_price(row, error_text(exc.code)))
             return
-        await show_on_prompt(message, prompt, render_my_ads(await market.my_shop(actor)), images)
+        await show_on_prompt(message, prompt, await my_shop_screen(actor), images)
 
     @router.message(F.text, HasPrompt("mkt:buy"))
     async def buy_quantity_text(message: Message, prompt: PendingPrompt) -> None:
@@ -577,28 +521,6 @@ def market_router(
             await keep_asking(message, prompt, render_buy_quantity(row, error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_purchase_preview(preview), images)
-
-    async def shop_text(message: Message, prompt: PendingPrompt, **change) -> None:
-        actor = message.from_user.id
-        await consume_reply(message)
-        PROMPTS.close(actor)
-        try:
-            shop = await market.edit_shop(actor, **change)
-        except _Failure as exc:
-            current = await market.my_shop(actor)
-            pending = NAME_PROMPT if "name" in change else DESCRIPTION_PROMPT
-            screen = render_edit_shop(current, pending, error_text(exc.code))
-            await keep_asking(message, prompt, screen)
-            return
-        await show_on_prompt(message, prompt, render_edit_shop(shop), images)
-
-    @router.message(F.text, HasPrompt("mkt:name"))
-    async def shop_name_text(message: Message, prompt: PendingPrompt) -> None:
-        await shop_text(message, prompt, name=message.text or "")
-
-    @router.message(F.text, HasPrompt("mkt:desc"))
-    async def shop_description_text(message: Message, prompt: PendingPrompt) -> None:
-        await shop_text(message, prompt, description=message.text or "")
 
     @router.message(F.text, HasPrompt("trd:invite"))
     async def invite_text(message: Message, prompt: PendingPrompt) -> None:
@@ -670,9 +592,7 @@ def market_router(
             entry = await _source_entry(actor, item)
             if entry is None or entry.quantity < quantity:
                 raise TradeError("item_unavailable")
-            updated = await trades.add_item(
-                actor, view.trade_id, item.kind, entry.id, quantity
-            )
+            updated = await trades.add_item(actor, view.trade_id, item.kind, entry.id, quantity)
         except _Failure as exc:
             current = await trades.current(actor)
             screen = (
@@ -694,4 +614,3 @@ def _open_trade_keyboard() -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="🤝 Abrir Negociação", callback_data="trd:root")]
         ]
     )
-
