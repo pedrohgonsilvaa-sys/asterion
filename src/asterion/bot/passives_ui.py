@@ -7,6 +7,7 @@ vêm de ``domain.paths``; a descrição da raça é o texto do ``creation_catalo
 
 from __future__ import annotations
 
+import re
 from html import escape
 
 from asterion.application.character_surfaces import PassivesView
@@ -54,26 +55,26 @@ RACE_PASSIVE_NARRATIVE = {
     ),
     "velado": (
         "O Véu ainda ecoa em quem nasceu do lado de lá. O que te fortalece demora a se "
-        "apagar, e o que tenta te enfraquecer custa a se firmar. Buffs elegíveis com 2 "
-        "turnos ou mais duram mais em você, e Debuffs elegíveis têm mais dificuldade de "
-        "se fixar."
+        "apagar, e o que tenta te enfraquecer custa a se firmar. **Buffs elegíveis com 2 "
+        "turnos ou mais duram mais** em você, e **Debuffs elegíveis têm mais dificuldade de "
+        "se fixar**."
     ),
     # texto provisório do narrative-designer
     "remanescente": (
         "Quem sobreviveu às rupturas aprendeu a ceder sem quebrar. Seu corpo se ajusta ao "
-        "que a estrada pede: +1,5% de HP Máximo, ATQ, DEF e AGI. PER, Crítico, Esquiva e "
+        "que a estrada pede: **+1,5% de HP Máximo, ATQ, DEF e AGI**. PER, Crítico, Esquiva e "
         "Bloqueio ficam como estão."
     ),
     # texto provisório do narrative-designer
     "cinereo": (
         "O vento e a cinza ensinaram o seu povo a esperar o golpe de pé. Ao Defender, você "
-        "absorve mais do impacto: a redução de dano vai de 45% para 52%, e de 30% para 37% "
+        "absorve mais do impacto: a redução de dano vai de **45% para 52%**, e de **30% para 37%** "
         "durante a Ruptura Final."
     ),
     # texto provisório do narrative-designer
     "alvorano": (
         "A luz chega primeiro aos Alvoranos, e eles chegam logo depois. Você se move antes "
-        "do perigo: +5% de AGI, e Debuffs Numéricos removíveis perdem 12% de magnitude. "
+        "do perigo: **+5% de AGI**, e Debuffs Numéricos removíveis perdem **12% de magnitude**. "
         "A duração dos efeitos não muda."
     ),
 }
@@ -120,6 +121,13 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     return blocks(heading, _resource_text(character_class, info), "\n".join(fields))
 
 
+def _path_text(text: str) -> str:
+    """Itálico, com a última frase (o efeito do Caminho) em negrito."""
+    *flavor, effect = re.split(r"(?<=[.!?]) ", text)
+    bold = f"<b>{escape(effect)}</b>"
+    return f"<i>{escape(' '.join(flavor))} {bold}</i>" if flavor else f"<i>{bold}</i>"
+
+
 def _path_section(character_class: str, selected_path: str | None) -> str:
     path = PATH_DEFINITIONS.get(selected_path or "")
     if path is None:
@@ -137,7 +145,7 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
     heading = _titled(path.emoji, path.passive_name, path.name)
     return blocks(
         heading,
-        f"<i>{escape(PATH_PASSIVE_TEXTS[path.path_id])}</i>",
+        _path_text(PATH_PASSIVE_TEXTS[path.path_id]),
         field("⚔️", "Efeito", path.passive_summary),
     )
 
