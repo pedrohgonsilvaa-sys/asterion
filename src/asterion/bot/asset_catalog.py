@@ -71,6 +71,7 @@ _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 _MENU_ART = {
     "menu.despertar": "menu_despertar_dos_flagelos",
     "menu.ruptura": "menu_ruptura_do_veu",
+    "menu.calendario": "menu_calendario",
     "menu.forja": "menu_forja",
     "menu.patrono": "menu_patrono",
     "menu.salao_vigilia": "menu_salao_vigilia",
