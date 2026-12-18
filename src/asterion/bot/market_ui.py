@@ -32,6 +32,7 @@ from asterion.bot.ui_format import back_home, field, narrative, page_bounds, pag
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.craft_services import SERVICE_SLOTS
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
+from asterion.domain.equipment_stats import item_snapshot_from_persisted
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     EQUIPMENT_SLOT_DESCRIPTIONS,
@@ -215,39 +216,162 @@ def _stat_lines(contribution) -> list[str]:
     return [field(icon, label, value.lstrip("+")) for icon, label, value in parts]
 
 
-def listing_description(row: ListingView) -> str | None:
-    """Descrição do item anunciado, a mesma da Mochila (lida do snapshot em custódia)."""
-    snapshot = row.item_snapshot or {}
-    if row.kind == "equipment":
+def item_description(kind: str, title: str, snapshot: dict | None) -> str | None:
+    """Descrição do item, a mesma da Mochila (lida do snapshot, em custódia ou da Mochila)."""
+    snapshot = snapshot or {}
+    if kind == "equipment":
         payload = snapshot.get("payload") or {}
         template_id = payload.get("template_id")
-        if own := equipment_description(
-            row.title, template_id if isinstance(template_id, str) else None
-        ):
+        template = template_id if isinstance(template_id, str) else None
+        if own := equipment_description(title, template):
             return own
         lore = payload.get("lore")
         if isinstance(lore, str) and lore.strip():
             return lore.strip()
+        weapon = _snapshot_weapon(snapshot)
         assignment = assignment_for_item_slot(str(snapshot.get("slot") or ""))
         if assignment is None:
             return None
         if assignment.slot in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
-            weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
-                weapon_type_id_for_reward_source(snapshot.get("source_key"))
-            )
             return WEAPON_FORM_DESCRIPTIONS.get(weapon.form_label) if weapon else None
         return EQUIPMENT_SLOT_DESCRIPTIONS.get(assignment.slot.value)
-    if row.kind == "consumable":
+    if kind == "consumable":
         definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
         return CONSUMABLE_DESCRIPTIONS.get(definition.family.value) if definition else None
-    if row.kind == "material":
+    if kind == "material":
         from asterion.bot.inventory_ui import MATERIAL_DESCRIPTIONS
 
         key = str(snapshot.get("material_id") or "")
         return material_description(key) or MATERIAL_DESCRIPTIONS.get(key)
-    if row.kind == "rune":
-        return rune_description(row.title)
+    if kind == "rune":
+        return rune_description(title)
     return None
+
+
+def listing_description(row: ListingView) -> str | None:
+    """Descrição do item anunciado, a mesma da Mochila (lida do snapshot em custódia)."""
+    return item_description(row.kind, row.title, row.item_snapshot)
+
+
+def _snapshot_weapon(snapshot: dict):
+    payload = snapshot.get("payload") or {}
+    return resolve_weapon_metadata(payload).definition or weapon_definition(
+        weapon_type_id_for_reward_source(snapshot.get("source_key"))
+    )
+
+
+def quantity_field(quantity: int, label: str = "Quantidade") -> str:
+    """``📦 **Quantidade** · `×1` ``: o padrão de todo item (v1.35)."""
+    return field("📦", label, f"×{quantity}")
+
+
+def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | None) -> list[str]:
+    from asterion.bot.equipment_ui import HANDS_LABELS
+    from asterion.bot.item_lines import rarity_name
+    from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
+    from asterion.domain.equipment_modifications import equipment_grade
+    from asterion.domain.weapon_proficiency import weapon_proficiency_label
+
+    label = rarity_name(rarity) or "Comum"
+    facts = []
+    level = snapshot.get("item_level")
+    if isinstance(level, int) and 1 <= level <= 60:
+        facts.append(field("✨", "Grau", roman(equipment_grade(level))))
+    facts.append(field(rarity_emoji(rarity), "Raridade", label))
+    if quantity_line:
+        facts.append(quantity_line)
+    assignment = assignment_for_item_slot(str(snapshot.get("slot") or ""))
+    if assignment and assignment.slot in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
+        weapon = _snapshot_weapon(snapshot)
+        if weapon and weapon.handedness_label:
+            hands = HANDS_LABELS.get(weapon.handedness_label, weapon.handedness_label)
+            facts.append(field("✋", "Empunhadura", hands))
+        if proficiency := weapon_proficiency_label(weapon):
+            facts.append(field("🎓", "Proficiência", proficiency.split(" · ")[-1]))
+    elif assignment:
+        try:
+            armor = item_snapshot_from_persisted(
+                item_instance_id=str(snapshot.get("id") or "0"),
+                equipped_slot=assignment.slot.value,
+                item_slot=str(snapshot.get("slot") or ""),
+                item_level=int(level),
+                rarity=str(rarity),
+                payload=snapshot.get("payload") or {},
+            ).armor_class
+        except Exception:  # noqa: BLE001 - registro ilegível só perde a linha
+            armor = None
+        if armor_label := ARMOR_CLASS_LABELS.get(armor or ""):
+            facts.append(field("🎓", "Proficiência", armor_label))
+    return facts
+
+
+def item_card(
+    kind: str,
+    title: str,
+    rarity: str | None,
+    snapshot: dict | None,
+    contribution,
+    quantity: int,
+    *,
+    quantity_in_card: bool,
+    quantity_label: str = "Quantidade",
+    icon: str | None = None,
+) -> list[str | None]:
+    """Ficha do item no padrão da Mochila (v1.35): título, descrição em itálico, atributos
+    e dados. ``quantity_in_card`` põe a Quantidade entre os dados; senão ela fica de fora, para
+    a tela somá-la ao Valor no fim."""
+    snapshot = snapshot or {}
+    effect = None
+    qty = quantity_field(quantity, quantity_label) if quantity_in_card else None
+    if kind == "equipment":
+        facts = _equipment_facts(snapshot, rarity, qty)
+    elif kind == "consumable":
+        from asterion.bot.inventory_ui import CONSUMABLE_USE_LINES, _consumable_effect_line
+        from asterion.domain.consumables import grade_label
+
+        definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
+        family = definition.family.value if definition else ""
+        facts = [
+            field("✨", "Grau", grade_label(definition.grade) if definition else "?"),
+            *([qty] if qty else []),
+            _consumable_effect_line(CONSUMABLE_USE_LINES.get(family, "⚔️ Uso · Combate PvE")),
+            field("🔖", "Tipo", "Consumível"),
+        ]
+    elif kind == "material":
+        from asterion.bot.inventory_ui import MATERIAL_META
+
+        meta = MATERIAL_META.get(str(snapshot.get("material_id") or ""), ("🧱", "Material"))[1]
+        grade = meta.split("Grau ", 1)[1] if "Grau " in meta else None
+        facts = [
+            *([field("✨", "Grau", grade)] if grade else []),
+            *([qty] if qty else []),
+            field("🔖", "Tipo", "Material"),
+        ]
+    else:
+        from asterion.application.inventory import InventoryEntry
+        from asterion.bot.inventory_ui import _recipe_detail_lines, rune_effect_line
+        from asterion.bot.item_lines import rarity_name
+
+        grade = snapshot.get("grade")
+        rune = InventoryEntry(
+            kind="rune", key="x", title=title, rarity=rarity, grade=int(grade) if grade else None
+        )
+        effect = rune_effect_line(rune)
+        facts = [
+            *([field("✨", "Grau", roman(int(grade)))] if grade else []),
+            field(rarity_emoji(rarity), "Raridade", rarity_name(rarity) or "Comum"),
+            *([qty] if qty else []),
+            *([field("🔖", "Tipo", "Encantamento")] if is_enchantment_name(title) else []),
+            *([field("🔖", "Tipo", "Receita")] if is_recipe_item_title(title) else []),
+            *_recipe_detail_lines(rune),
+        ]
+    description = item_description(kind, title, snapshot)
+    return [
+        f"{icon or item_icon(kind, title, rarity)} {_b(title)}",
+        narrative(description) if description else None,
+        "\n".join(_stat_lines(contribution)) or effect,
+        "\n".join(facts),
+    ]
 
 
 def listing_block(row: ListingView) -> str:
@@ -286,7 +410,7 @@ PUBLIC_SHOP_TEXT = (
     "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar "
     "adiante."
 )
-EMPTY_SHOWCASE = "🚫 Nenhum item à venda."
+EMPTY_SHOWCASE = "Nenhum item à venda."
 
 
 def render_root(trade: TradeView | None = None) -> Screen:
@@ -309,6 +433,7 @@ def render_search_prompt(error: str | None = None) -> Screen:
     return Screen(
         _html(
             "🔎 <b>Lojas</b>",
+            # v1.35: o pedido faz parte da descrição; o erro o substitui.
             narrative(SEARCH_TEXT),
             _warning(error) or SEARCH_PROMPT,
         ),
@@ -327,7 +452,7 @@ def render_public_shop(
         for row in shop.listings
     ]
     rows += [[_button(f"🛠️ {offer.title}", f"svc:o:{pack(offer.offer_id)}")] for offer in services]
-    blocks = [listing_block(row) for row in shop.listings] or [EMPTY_SHOWCASE]
+    blocks = [listing_block(row) for row in shop.listings] or [narrative(EMPTY_SHOWCASE)]
     blocks += [public_service_block(offer) for offer in services]
     return Screen(
         _html(
@@ -347,13 +472,15 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
     rows: list[list[InlineKeyboardButton]] = []
     if not owner:
         rows.append([_button("🛒 Comprar", f"mkt:buy:{pack(row.listing_id)}:{row.remaining}")])
-    description = listing_description(row)
+    # v1.35: mesma ficha do Inventário; Quantidade e Valor fecham a tela.
+    card = item_card(
+        row.kind, row.title, row.rarity, row.item_snapshot, row.contribution, row.remaining,
+        quantity_in_card=False, icon="🛒",
+    )  # fmt: skip
     return Screen(
         _html(
-            f"🛒 {_b(row.title)}",
-            narrative(description) if description else None,
-            "\n".join(_stat_lines(row.contribution)) or None,
-            listing_block(row),
+            *card,
+            "\n".join((quantity_field(row.remaining), field("🪙", "Valor", _unit(row.unit_price)))),
         ),
         IMAGE_KEY,
         _keyboard(*rows, *back_home("mkt:ads" if owner else _shop_back(row.shop_id))),
@@ -561,7 +688,7 @@ def render_my_ads(shop: ShopView, notice: str | None = None) -> Screen:
             narrative(ADS_TEXT),
             field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
             "\n".join(names) or None,
-            None if shop.listings else EMPTY_SHOWCASE,
+            None if shop.listings else narrative(EMPTY_SHOWCASE),
             _warning(notice),
         ),
         "menu.loja_pessoal",
@@ -650,7 +777,7 @@ TRADE_PICK_TEXT = (
     "Escolha o que vai para a mesa. O item fica reservado na Negociação e só muda de dono "
     "quando os dois lados confirmarem a mesma proposta."
 )
-EMPTY_FILTER = "⚠️ Você não tem nenhum item negociável neste filtro."
+EMPTY_FILTER = "Você não tem nenhum item negociável neste filtro."
 
 
 def filter_kinds(code: str) -> tuple[str, ...]:
@@ -673,14 +800,6 @@ def _source_name(entry: NegotiableEntry) -> str:
     if entry.kind == "rune" and entry.grade and is_enchantment_name(entry.title):
         return f"{entry.title} {roman(int(entry.grade))}"
     return entry.title
-
-
-def _hidden_warning(hidden: int) -> str | None:
-    if hidden <= 0:
-        return None
-    if hidden == 1:
-        return "⚠️ 1 item equipado, vinculado ou travado não aparece."
-    return f"⚠️ {hidden} itens equipados, vinculados ou travados não aparecem."
 
 
 def _source_line(entry: NegotiableEntry) -> str:
@@ -706,7 +825,6 @@ def render_sources(
     if code in RUNE_SECTION_CODES:
         entries = [entry for entry in entries if _rune_section(entry.title) == code]
     eligible = [entry for entry in entries if entry.eligible]
-    hidden = len(entries) - len(eligible)
     page, pages, start = page_bounds(len(eligible), page, PAGE_SIZE)
     visible = eligible[start : start + PAGE_SIZE]
     fields = [field("🔎", "Filtro", FILTER_LABELS[code])]
@@ -734,7 +852,7 @@ def render_sources(
             narrative(text),
             "\n".join(fields),
             "\n".join(_source_line(entry) for entry in visible) or None,
-            EMPTY_FILTER if not visible else _hidden_warning(hidden),
+            narrative(EMPTY_FILTER) if not visible else None,
         ),
         IMAGE_KEY,
         _keyboard(*rows, *back_home(back)),
@@ -760,10 +878,6 @@ CONFIRM_LISTING_TEXT = (
 )
 
 
-def _entry_lines(entry: NegotiableEntry) -> list[str]:
-    return [f"{_entry_icon(entry)} {_b(entry.title)}", *_stat_lines(entry.contribution)]
-
-
 def render_new_listing(
     kind: str,
     source_id: UUID,
@@ -771,20 +885,23 @@ def render_new_listing(
     quantity: int | None = None,
     error: str | None = None,
 ) -> Screen:
-    """Novo Anúncio (Fase C3 §5): quantidade e depois preço, digitados na mesma tela."""
-    lines = _entry_lines(entry)
-    if quantity is None:
-        lines.append(field("📦", "Disponível", str(entry.quantity)))
-        prompt = LISTING_QUANTITY_PROMPT
-    else:
-        lines.append(field("📦", "Quantidade", str(quantity)))
-        prompt = LISTING_PRICE_PROMPT
+    """Novo Anúncio (Fase C3 §5): quantidade e depois preço, digitados na mesma tela.
+
+    v1.35: o pedido entra na descrição (o erro o substitui) e o item segue a ficha do Inventário.
+    """
+    prompt = LISTING_QUANTITY_PROMPT if quantity is None else LISTING_PRICE_PROMPT
+    card = item_card(
+        entry.kind, entry.title, entry.rarity, entry.snapshot, entry.contribution,
+        entry.quantity if quantity is None else quantity,
+        quantity_in_card=True,
+        quantity_label="Disponível" if quantity is None else "Quantidade",
+    )  # fmt: skip
     return Screen(
         _html(
             "📋 <b>Novo Anúncio</b>",
             narrative(NEW_LISTING_TEXT),
-            "\n".join(lines),
             _warning(error) or prompt,
+            *card,
         ),
         IMAGE_KEY,
         _keyboard(*back_home("mkt:add")),
@@ -795,38 +912,22 @@ def render_new_listing(
 def render_confirm_listing(
     kind: str, source_id: UUID, entry: NegotiableEntry, quantity: int, price: int
 ) -> Screen:
-    """Confirmar Anúncio (Fase C3 §6)."""
-    lines = [
-        *_entry_lines(entry),
-        field("📦", "Quantidade", str(quantity)),
-        field("🪙", "Valor", _unit(price)),
-    ]
+    """Confirmar Anúncio (Fase C3 §6): ficha do item, depois Quantidade e Valor."""
+    card = item_card(
+        entry.kind, entry.title, entry.rarity, entry.snapshot, entry.contribution, quantity,
+        quantity_in_card=False,
+    )  # fmt: skip
     data = f"mkt:lc:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
     return Screen(
-        _html("📋 <b>Confirmar Anúncio</b>", narrative(CONFIRM_LISTING_TEXT), "\n".join(lines)),
+        _html(
+            "📋 <b>Confirmar Anúncio</b>",
+            narrative(CONFIRM_LISTING_TEXT),
+            *card,
+            "\n".join((quantity_field(quantity), field("🪙", "Valor", _unit(price)))),
+        ),
         IMAGE_KEY,
         _keyboard(
             [_button("✅ Confirmar", data), _button("❌ Cancelar", "mkt:add")],
-            *back_home("mkt:add"),
-        ),
-        "HTML",
-    )
-
-
-def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, price: int) -> Screen:
-    """Confirmação extra para anunciar um item Mítico."""
-    data = f"mkt:lm:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
-    return Screen(
-        _html(
-            "⚠️ <b>Item Mítico</b>",
-            "\n".join(
-                (field("📦", "Quantidade", str(quantity)), field("🪙", "Valor", _unit(price)))
-            ),
-            "⚠️ Esta é a confirmação final do anúncio de um item Mítico.",
-        ),
-        IMAGE_KEY,
-        _keyboard(
-            [_button("✅ Confirmar", data), _button("❌ Cancelar", "mkt:mine")],
             *back_home("mkt:add"),
         ),
         "HTML",
@@ -875,7 +976,7 @@ TRADE_TEXT = (
     "Cada lado põe os seus itens na mesa. A troca só acontece quando os dois confirmarem a "
     "mesma proposta."
 )
-TRADE_EMPTY = "🚫 Vazio"
+TRADE_EMPTY = "Vazio"
 
 
 def _trade_side(character_class: str | None, tag: str | None, name: str) -> str:
@@ -893,7 +994,7 @@ def _trade_icon(item: TradeItemView) -> str:
 
 def _trade_lines(items: Sequence[TradeItemView]) -> str:
     if not items:
-        return TRADE_EMPTY
+        return narrative(TRADE_EMPTY)
     return "\n".join(
         f"{_trade_icon(item)} {_b(item.title)} · <code>×{item.quantity}</code>" for item in items
     )
@@ -986,7 +1087,7 @@ def render_trade_item(item: TradeItemView) -> Screen:
     return Screen(
         _html(
             f"{_trade_icon(item)} {_b(item.title)}",
-            field("📦", "Quantidade", str(item.quantity)),
+            quantity_field(item.quantity),
         ),
         IMAGE_KEY,
         _keyboard(*back_home("trd:root")),
@@ -1000,7 +1101,10 @@ def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> S
         _html(
             "➕ <b>Adicionar à Troca</b>",
             narrative(TRADE_PICK_TEXT),
-            "\n".join(_entry_lines(entry)),
+            *item_card(
+                entry.kind, entry.title, entry.rarity, entry.snapshot, entry.contribution,
+                entry.quantity, quantity_in_card=True, quantity_label="Disponível",
+            ),  # fmt: skip
             _warning(error)
             or f"<i>Diga quanto deste item você deseja oferecer na troca. Envie no chat a "
             f"quantidade desejada, usando apenas números. Você tem {entry.quantity}.</i>",

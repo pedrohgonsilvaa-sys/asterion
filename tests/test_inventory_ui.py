@@ -35,7 +35,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
     assert "<b>cria em você uma Barreira de 12% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
-    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
     assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
@@ -67,7 +67,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert "🔖 <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
-        assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
+        assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
         assert "consumable." not in screen.text
         assert not any(
             button.text == "Usar"

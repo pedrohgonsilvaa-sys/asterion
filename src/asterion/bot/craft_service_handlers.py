@@ -17,7 +17,6 @@ from asterion.bot.craft_service_ui import (
     render_own_offer,
     render_pick_profession,
     render_price_request,
-    render_recipe_offer,
     render_shop_services,
     service_notice,
 )
@@ -66,11 +65,10 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
         elif action == "prof":
             profession_id = PROFESSION_IDS[int(parts[2])]
             recipes = await services.offerable_recipes(actor, profession_id)
-            await show(query, render_offerable(profession_id, recipes))
-        elif action == "rec":
-            # Fase C3 §10.3: a Receita abre o detalhe do item; o preço vem depois.
-            await show(query, render_recipe_offer(_recipe_index(parts[2])))
-        elif action == "rp":
+            page = int(parts[3]) if len(parts) > 3 else 0
+            await show(query, render_offerable(profession_id, recipes, page))
+        elif action in {"rec", "rp"}:
+            # v1.35: a Receita já abre a tela de preço (``rp`` é o botão antigo).
             index = _recipe_index(parts[2])
             await ask(query, render_price_request(index), recipe=index)
         elif action == "own":

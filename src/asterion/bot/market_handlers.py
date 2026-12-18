@@ -41,7 +41,6 @@ from asterion.bot.market_ui import (
     promotion_text,
     render_buy_quantity,
     render_confirm_listing,
-    render_confirm_mythic_listing,
     render_confirm_mythic_purchase,
     render_confirm_remove,
     render_edit_price,
@@ -229,13 +228,10 @@ def market_router(
         elif action == "lc":
             kind = KIND_BY_CODE[parts[2]]
             source_id, quantity, price = unpack(parts[3]), int(parts[4]), int(parts[5])
-            try:
-                await market.create_listing(actor, kind, source_id, quantity, price)
-            except MarketError as exc:
-                if exc.code != "mythic_confirmation_required":
-                    raise
-                await show(query, render_confirm_mythic_listing(kind, source_id, quantity, price))
-                return None
+            # v1.35: o item Mítico anuncia direto, sem tela de confirmação extra.
+            await market.create_listing(
+                actor, kind, source_id, quantity, price, mythic_confirmed=True
+            )
             await show(query, await my_shop_screen(actor))
             return "✅ Anúncio criado."
         elif action == "lm":

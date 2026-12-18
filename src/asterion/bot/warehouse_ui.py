@@ -165,7 +165,7 @@ def _render_store_confirmation(view: WarehouseView, *, from_item: bool) -> Scree
     item = "\n".join(
         (
             _field("🎒", "Item", view.title or view.item_kind or "Item"),
-            _field("📦", "Quantidade", view.quantity),
+            _field("📦", "Quantidade", f"×{view.quantity}"),
         )
     )
     capacity = "\n".join(

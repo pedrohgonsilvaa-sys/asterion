@@ -57,7 +57,7 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
 
 def test_buy_quantity_screen_has_steppers_and_buy_button():
     screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
-    assert "<b>📦 Quantidade</b> · <code>2</code>" in screen.text
+    assert "<b>📦 Quantidade</b> · <code>×2</code>" in screen.text
     assert "shop:bq:consumable.heal:1" in _callbacks(screen)
     assert "shop:bq:consumable.heal:3" in _callbacks(screen)
     assert "shop:bb:consumable.heal:2" in _callbacks(screen)

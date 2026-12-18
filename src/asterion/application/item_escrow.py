@@ -10,7 +10,7 @@ Callers hold the row lock of every character involved before calling these.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
@@ -85,6 +85,8 @@ class NegotiableEntry:
     contribution: EquipmentStatContribution | None = None
     # Runas, Encantamentos e Receitas.
     grade: int | None = None
+    # Mesmo formato do snapshot em custódia: dá à tela de anúncio a descrição e os dados do item.
+    snapshot: dict[str, Any] | None = field(default=None, compare=False, hash=False)
 
 
 def equipment_contribution(
@@ -215,9 +217,20 @@ async def negotiable_entries(
                 item_id=str(item.id), slot=item.slot, item_level=item.item_level,
                 rarity=item.rarity, payload=item.payload,
             )  # fmt: skip
+            snapshot = {
+                "id": str(item.id),
+                "source_key": item.source_key,
+                "item_name": item.item_name,
+                "rarity": item.rarity,
+                "slot": item.slot,
+                "item_level": item.item_level,
+                "bound": False,
+                "payload": dict(item.payload or {}),
+            }
             entries.append(
                 NegotiableEntry(
-                    item.id, kind, item.item_name, 1, item.rarity, not reason, reason, contribution
+                    item.id, kind, item.item_name, 1, item.rarity, not reason, reason, contribution,
+                    snapshot=snapshot,
                 )
             )
         return tuple(entries)
@@ -246,6 +259,7 @@ async def negotiable_entries(
                 not reason,
                 reason,
                 grade=row.grade if kind == "rune" else None,
+                snapshot=_stack_snapshot(kind, row),
             )
         )
     return tuple(entries)
