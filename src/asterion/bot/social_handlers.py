@@ -57,9 +57,15 @@ def social_router(
         if isinstance(query.message, Message):
             await present(query.message, screen, images, edit=True)
 
-    async def profile(query: CallbackQuery, actor: int, key: str, notice: str | None = None):
+    async def profile(
+        query: CallbackQuery,
+        actor: int,
+        key: str,
+        notice: str | None = None,
+        origin: str | None = None,
+    ):
         view = await social.public_profile(actor, UUID(hex=key))
-        await show(query, render_public_profile(view, notice))
+        await show(query, render_public_profile(view, notice, origin))
 
     async def share(query: CallbackQuery, actor: int) -> None:
         if community_chat_id is None or relatos_topic_id is None:
@@ -120,11 +126,15 @@ def social_router(
         elif action == "share":
             await share(query, actor)
             return True
+        elif action == "sr":
+            await social.send_request(actor, UUID(hex=parts[2]))
+            await query.answer("📩 Pedido enviado.", show_alert=True)
+            return True
         elif action == "p":
-            await profile(query, actor, parts[2])
+            await profile(query, actor, parts[2], origin=_origin(parts))
         elif action == "add":
             await social.send_request(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "📩 Pedido enviado.")
+            await profile(query, actor, parts[2], "📩 Pedido enviado.", _origin(parts))
         elif action == "grp":
             await invite_to_group(query, actor, parts[2])
             return True
@@ -139,16 +149,16 @@ def social_router(
             await show(query, render_blocked(await social.blocked(actor, 0)))
         elif action == "rm":
             await social.remove_friend(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "Amizade removida.")
+            await profile(query, actor, parts[2], "Amizade removida.", _origin(parts))
         elif action == "blk":
             view = await social.public_profile(actor, UUID(hex=parts[2]))
-            await show(query, render_confirm_block(view))
+            await show(query, render_confirm_block(view, _origin(parts)))
         elif action == "bly":
             await social.block(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "🚫 Personagem bloqueado.")
+            await profile(query, actor, parts[2], "🚫 Personagem bloqueado.", _origin(parts))
         elif action == "unb":
             await social.unblock(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "Bloqueio removido.")
+            await profile(query, actor, parts[2], "Bloqueio removido.", _origin(parts))
         elif action in {"acc", "dec"}:
             await social.respond_request(actor, UUID(hex=parts[2]), accept=action == "acc")
             await show(query, render_requests(await social.requests(actor)))
@@ -232,6 +242,10 @@ def social_router(
         await present(message, render_relato(view), images)
 
     return router
+
+
+def _origin(parts: list[str]) -> str | None:
+    return parts[3] if len(parts) > 3 else None
 
 
 def _page(parts: list[str]) -> int:

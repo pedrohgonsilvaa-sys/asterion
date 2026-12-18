@@ -124,6 +124,9 @@ class PublicProfile:
     blocked_me: bool
     outgoing_request_id: UUID | None
     incoming_request_id: UUID | None
+    gender: str | None = None
+    guild_tag: str | None = None
+    history_title: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -417,20 +420,27 @@ class SocialService:
             target = await session.get(Character, target_id)
             if target is None or target.server_id != self.server_id:
                 raise SocialError("not_found")
-            history = await session.scalar(
-                select(CharacterProfile.history).where(CharacterProfile.character_id == target.id)
-            )
+            history, history_title = (
+                await session.execute(
+                    select(CharacterProfile.history, CharacterProfile.history_title).where(
+                        CharacterProfile.character_id == target.id
+                    )
+                )
+            ).first() or (None, None)
             title_id = await session.scalar(
                 select(CharacterCosmeticSelection.cosmetic_id).where(
                     CharacterCosmeticSelection.character_id == target.id,
                     CharacterCosmeticSelection.cosmetic_type == "title",
                 )
             )
-            guild = await session.scalar(
-                select(Guild.name)
-                .join(GuildMember, GuildMember.guild_id == Guild.id)
-                .where(GuildMember.character_id == target.id, Guild.status == "active")
-            )
+            guild_row = (
+                await session.execute(
+                    select(Guild.name, Guild.tag)
+                    .join(GuildMember, GuildMember.guild_id == Guild.id)
+                    .where(GuildMember.character_id == target.id, Guild.status == "active")
+                )
+            ).first()
+            guild, guild_tag = guild_row if guild_row else (None, None)
             arena = await session.get(ArenaProfile, target.id)
             feats = await self._count(
                 session, Achievement.id, Achievement.character_id == target.id
@@ -460,6 +470,9 @@ class SocialService:
                 blocked_me=await session.get(CharacterBlock, (target.id, me.id)) is not None,
                 outgoing_request_id=outgoing.id if outgoing is not None else None,
                 incoming_request_id=incoming.id if incoming is not None else None,
+                gender=target.gender,
+                guild_tag=guild_tag,
+                history_title=history_title or None,
             )
 
     # ---------------------------------------------------------------- Relatos
@@ -786,6 +799,7 @@ def _other_side(character_id: UUID):
         (Friendship.character_a == character_id, Friendship.character_b),
         else_=Friendship.character_a,
     )
+
 
 def _local_day(moment: datetime):
     """Dia do calendário em Brasília (o mesmo fuso dos ciclos do jogo)."""

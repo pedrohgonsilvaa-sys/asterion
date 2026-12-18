@@ -67,3 +67,82 @@ def test_recents_and_blocked_buttons():
     assert _labels(blocked)[0] == ["#1 🔮", "🔓"]
     assert "📅 Bloqueado em 05/11" in blocked.text
     assert _data(blocked)[0][1].startswith("so:ub:")
+
+
+def _profile(**changes):
+    from asterion.application.social import PublicProfile
+
+    base = {
+        "character_id": uuid4(),
+        "name": "Dasto",
+        "level": 13,
+        "legacy_level": 1,
+        "race": "humano",
+        "character_class": "vigia",
+        "selected_path": None,
+        "guild": "RosaNegra",
+        "title": "Andarilho das Cinzas",
+        "elo": None,
+        "feats": 3,
+        "history": "Uma <i>vida</i> longa.",
+        "is_self": False,
+        "is_friend": False,
+        "blocked_by_me": False,
+        "blocked_me": False,
+        "outgoing_request_id": None,
+        "incoming_request_id": uuid4(),
+        "gender": "m",
+        "guild_tag": "RSN",
+        "history_title": "Cinzas",
+    }
+    return PublicProfile(**{**base, **changes})
+
+
+def test_profile_follows_the_new_layout_and_returns_to_requests():
+    from asterion.bot.social_ui import render_public_profile
+
+    screen = render_public_profile(_profile(), origin="r")
+    assert screen.parse_mode == "HTML"
+    assert screen.text.startswith("🏹 [RSN] <b>Dasto</b>\n\n📈 <code>Nv. 13</code>\n🏛️ Legado I\n")
+    assert "🏰 Guilda · RosaNegra\n🎖️ Título · Andarilho das Cinzas" in screen.text
+    assert "📜 <b>Cinzas</b>" in screen.text and "Uma &lt;i&gt;vida&lt;/i&gt; longa." in screen.text
+    assert _labels(screen) == [
+        ["Aceitar", "Recusar"],
+        ["Bloquear"],
+        ["Denunciar História"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
+    assert _data(screen)[3] == ["so:requests"]
+    assert screen.image_key == "char.humano.m.vigia"
+
+
+def test_profile_hides_story_and_legacy_when_absent():
+    from asterion.bot.social_ui import render_public_profile
+
+    screen = render_public_profile(
+        _profile(history=None, history_title=None, legacy_level=0, guild=None, title=None)
+    )
+    assert "📜" not in screen.text and "Legado" not in screen.text and "🏰" not in screen.text
+    assert _data(screen)[-2] == ["links:root"]
+
+
+def test_search_results_use_the_search_title_and_numbered_blocks():
+    from asterion.bot.social_ui import render_search_results
+
+    cards = (
+        PlayerCard(uuid4(), "Gryomm", 7, "luminar", 0),
+        PlayerCard(uuid4(), "Hela", 9, "tecelao", 2),
+    )
+    screen = render_search_results(cards)
+    assert screen.text.startswith("<b>🔎 Buscar Jogador</b>\n\n<i>")
+    assert "#1 ☀️ <b>Gryomm</b> · <code>Nv. 7</code>" in screen.text
+    assert "#2 🪄 <b>Hela</b> · <code>Nv. 9</code>\n🏛️ Legado II" in screen.text
+    assert _labels(screen)[:3] == [
+        ["#1 ☀️", "🤝", "🚫"],
+        ["#2 🪄", "🤝", "🚫"],
+        ["🔄 BUSCAR NOVAMENTE"],
+    ]
+    assert _data(screen)[0][0].endswith(":s")
+    empty = render_search_results(())
+    assert "Nenhum personagem encontrado." in empty.text
