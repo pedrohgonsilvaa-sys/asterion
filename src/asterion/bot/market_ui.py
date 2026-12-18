@@ -275,7 +275,7 @@ KIND_TYPE_LABELS = {"consumable": "Consumível", "rune": "Runa", "material": "Ma
 
 
 def _type_lines(row: ListingView) -> list[str]:
-    # v1.43: Consumível, Runa e Material também mostram o Tipo, como o Equipamento.
+    # v1.49: Consumível, Runa e Material também mostram o Tipo, como o Equipamento.
     label = listing_type(row) or KIND_TYPE_LABELS.get(row.kind)
     return [field("🏷️", "Tipo", label)] if label else []
 
