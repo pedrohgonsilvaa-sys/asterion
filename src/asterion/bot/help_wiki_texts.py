@@ -654,7 +654,8 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Acontece às quartas e domingos, às 21:00 de Brasília. Há duas frentes, 2 "
              "contra 2 e 3 contra 3, cada uma vale 1 ponto. Em caso de empate geral, um "
              "Campeão decide em 1 contra 1. A Guilda precisa ter 5 combatentes. Não há "
-             "requisito de nível. A inscrição abre 24 horas antes e fecha às 20:30. Vitória "
+             "requisito de nível. A inscrição abre às 20:30 e fecha às 21:00, quando as "
+             "guildas são pareadas e a batalha começa. Vitória "
              "vale 3 pontos, empate 1. Para a recompensa final, são necessárias 10 batalhas "
              "reais."),
             ("🧭 Juramento e Expedição",

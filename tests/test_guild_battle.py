@@ -41,10 +41,9 @@ from asterion.infrastructure.db.models import (
 D = Decimal
 # Wednesday 2026-11-11, 21:00 in Sao Paulo.
 START = datetime(2026, 11, 12, 0, 0, tzinfo=UTC)
-REGISTER = START - timedelta(hours=2)
-PAIR = START - timedelta(minutes=30)
-CONFIRM = START - timedelta(minutes=20)
-CLOSED = START - timedelta(minutes=10)
+# Inscrição: 20:30 a 21:00. O pareamento e o início acontecem às 21:00, sem confirmação.
+REGISTER = START - timedelta(minutes=20)
+PAIR = START
 
 # Seven members per Guild: actor ids n01..n07, the first one is the Leader.
 GUILDS = {"Aurora": ("AUR", 910000), "Brasas": ("BRA", 920000), "Cinzas": ("CIN", 930000)}
@@ -127,11 +126,6 @@ async def _register(database, service, guild: str, *, champion: int = 0):
     )
 
 
-async def _confirm(service, guild: str, indexes, now=CONFIRM) -> None:
-    for index in indexes:
-        await service.confirm(_actor(guild, index), now=now)
-
-
 async def _fights(database) -> dict[str, GuildBattleFight]:
     async with database[1]() as session:
         return {row.kind: row for row in (await session.scalars(select(GuildBattleFight))).all()}
@@ -210,6 +204,12 @@ async def test_registration_rules(database):
             champion=ids[0], now=PAIR,
         )
     ) == "registration_closed"  # fmt: skip
+    assert await _code(
+        service.register(
+            _actor("Aurora", 1), front_1=tuple(ids[0:2]), front_2=tuple(ids[2:5]),
+            champion=ids[0], now=START - timedelta(minutes=31),
+        )
+    ) == "registration_closed"  # Opens only at 20:30.  # fmt: skip
 
     view = await _register(database, service, "Aurora")
     assert view.status == "registered" and len(view.roster) == 7
@@ -233,23 +233,14 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
     guilds = GuildService(database[1], "ocaso")
     await _register(database, service, "Aurora", champion=2)  # Champion in Front II.
     await _register(database, service, "Brasas", champion=0)  # Champion in Front I.
-    # Before pairing the roster may still change Guild.
-    assert await service.run_maintenance(now=PAIR - timedelta(seconds=1)) == []
-    notices = await service.run_maintenance(now=PAIR)
-    assert len(notices) == 14
-    view = await service.registration(_actor("Aurora", 1))
-    assert view.status == "paired" and view.opponent_name == "Brasas"
-
     aurora = await _ids(database, "Aurora")
-    async with database[1]() as session:
-        assert await character_roster_locked(session, aurora[1])
-        assert await character_roster_locked(session, aurora[5])  # Reserves too.
-    assert await _code(guilds.leave(_actor("Aurora", 2), now=CONFIRM)) == (
-        "guild_battle_roster_locked"
-    )
-    assert await _code(guilds.remove_member(_actor("Aurora", 1), aurora[3], now=CONFIRM)) == (
-        "guild_battle_roster_locked"
-    )
+    # Before pairing the roster may still change Guild. Aurora loses its second Front I
+    # combatant, Brasas its second Front II one, and both lose the reserves: those two
+    # Fronts have nobody to field, so they are 1-1 and the Champions decide.
+    for index in (2, 6, 7):
+        await guilds.leave(_actor("Aurora", index), now=REGISTER)
+    for index in (5, 6, 7):
+        await guilds.leave(_actor("Brasas", index), now=REGISTER)
     async with database[1].begin() as session:
         session.add(
             AccountLink(
@@ -257,17 +248,24 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
                 account_b=max(_actor("Aurora", 3), _actor("Brasas", 1)),
             )
         )
+    assert await service.run_maintenance(now=PAIR - timedelta(seconds=1)) == []
+    notices = await service.run_maintenance(now=PAIR)
+    view = await service.registration(_actor("Aurora", 1))
+    assert view.status == "paired" and view.opponent_name == "Brasas"
 
-    # Aurora misses one Front I combatant, Brasas one Front II combatant: 1-1.
-    await _confirm(service, "Aurora", (1, 3, 4, 5))
-    await _confirm(service, "Brasas", (1, 2, 3, 4))
-    assert await _code(service.confirm(_actor("Aurora", 2), now=CLOSED)) == "confirmation_closed"
-    assert await _code(service.confirm(_actor("Aurora", 6), now=CONFIRM)) == "not_in_roster"
     async with database[1]() as session:
-        blocker = await find_combat_configuration_blocker(session, aurora[0])
+        assert await character_roster_locked(session, aurora[0])
+    assert await _code(guilds.leave(_actor("Aurora", 3), now=PAIR)) == (
+        "guild_battle_roster_locked"
+    )
+    assert await _code(guilds.remove_member(_actor("Aurora", 1), aurora[3], now=PAIR)) == (
+        "guild_battle_roster_locked"
+    )
+
+    async with database[1]() as session:
+        blocker = await find_combat_configuration_blocker(session, aurora[2])
         assert blocker is not None and blocker.content_id == "guild_battle"
 
-    notices = await service.run_maintenance(now=START)
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
         aurora_guild = (await session.get(GuildMember, aurora[0])).guild_id
@@ -322,7 +320,7 @@ async def test_tie_goes_to_champion_and_settles_ratings(database):
     assert [row.guild_name for row in standings] == ["Aurora", "Brasas"]
     assert not standings[0].reward_eligible
     # The roster is free again.
-    await guilds.leave(_actor("Aurora", 2), now=START + timedelta(minutes=6))
+    await guilds.leave(_actor("Aurora", 4), now=START + timedelta(minutes=6))
 
 
 @pytest.mark.asyncio
@@ -332,9 +330,6 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
     await _register(database, service, "Aurora", champion=0)
     await _register(database, service, "Brasas", champion=0)
     await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", range(1, 6))
-    await _confirm(service, "Brasas", range(1, 6))
-    await service.run_maintenance(now=START)
     fights = await _fights(database)
     assert fights["front_1"].status == fights["front_2"].status == "active"
     assert "champion" not in fights
@@ -400,30 +395,21 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
 
 
 @pytest.mark.asyncio
-async def test_reserve_substitution_and_champion_draw(database):
+async def test_reserve_replaces_a_departed_combatant_and_champion_draw(database):
     await _seed(database)
     service = _service(database)
-    await _register(database, service, "Aurora", champion=0)
+    guilds = GuildService(database[1], "ocaso")
+    await _register(database, service, "Aurora", champion=1)
     await _register(database, service, "Brasas", champion=0)
-    await service.run_maintenance(now=PAIR)
     aurora = await _ids(database, "Aurora")
-    await _confirm(service, "Aurora", (2, 3, 4, 5))
-    # The unconfirmed Champion is replaced by a reserve, who takes the Champion role.
-    view = await service.substitute(_actor("Aurora", 1), aurora[0], aurora[5], now=CONFIRM)
-    champion = next(row for row in view.roster if row.is_champion)
-    assert champion.character_id == aurora[5] and champion.slot == "front_1"
-    assert (
-        await _code(service.substitute(_actor("Aurora", 1), aurora[1], aurora[6], now=CONFIRM))
-        == "invalid_substitution"
-    )  # Already confirmed.
-    assert (
-        await _code(service.substitute(_actor("Aurora", 1), aurora[2], aurora[6], now=CLOSED))
-        == "confirmation_closed"
-    )
-    assert await _code(service.confirm(_actor("Aurora", 1), now=CONFIRM)) == "not_in_roster"
-    await _confirm(service, "Aurora", (6,))
-    await _confirm(service, "Brasas", range(1, 6))
-    await service.run_maintenance(now=START)
+    # The Champion of Front I leaves before pairing: a reserve takes the slot
+    # and inherits the Champion role, with no confirmation step.
+    await guilds.leave(_actor("Aurora", 2), now=REGISTER)
+    await service.run_maintenance(now=PAIR)
+    view = await service.registration(_actor("Aurora", 1))
+    champion = next(row for row in view.roster if row.is_champion and not row.replaced)
+    assert champion.character_id in (aurora[5], aurora[6]) and champion.slot == "front_1"
+    reserve_id = champion.character_id
     later = START + timedelta(minutes=2)
     await _finish(database, service, "front_1", "b", later)
     await _finish(database, service, "front_2", "a", later)
@@ -435,7 +421,7 @@ async def test_reserve_substitution_and_champion_draw(database):
         assert battle.status == "finished" and battle.winner_side is None
         profiles = (await session.scalars(select(GuildBattleProfile))).all()
         assert {(p.points, p.draws, p.rating) for p in profiles} == {(1, 1, 1500)}
-        assert await individual_participations(session, aurora[5], "ocaso") == 1
+        assert await individual_participations(session, reserve_id, "ocaso") == 1
 
 
 @pytest.mark.asyncio
@@ -468,15 +454,14 @@ async def test_odd_count_bye_and_dissolution_waits_for_battle(database):
     await GuildService(database[1], "ocaso").run_maintenance(now=PAIR + timedelta(minutes=1))
     async with database[1]() as session:
         assert (await session.get(Guild, guild_id)).status == "active"
-    # Nobody confirms: both Fronts are 0/0, the Champions are absent, the battle is a draw.
-    await service.run_maintenance(now=START)
+    # Pairing already started the battle: both Fronts are being fought for real.
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
-        assert battle.status == "finished" and battle.winner_side is None
+        assert battle.status == "fronts"
         fights = (await session.scalars(select(GuildBattleFight))).all()
-        assert sorted(row.kind for row in fights) == ["champion", "front_1", "front_2"]
-        assert all(row.absent_a and row.absent_b for row in fights)
-        assert not await has_cooperative_commitment(session, guild_id)
+        assert sorted(row.kind for row in fights) == ["front_1", "front_2"]
+        assert not any(row.absent_a or row.absent_b for row in fights)
+        assert await has_cooperative_commitment(session, guild_id)
 
 
 @pytest.mark.asyncio
@@ -488,9 +473,6 @@ async def test_player_actions_follow_turn_and_version(database):
     await _register(database, service, "Aurora")
     await _register(database, service, "Brasas")
     await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", range(1, 6))
-    await _confirm(service, "Brasas", range(1, 6))
-    await service.run_maintenance(now=START)
     front = (await _fights(database))["front_1"]
     async with database[1]() as session:
         members = {
@@ -544,9 +526,6 @@ async def test_war_hall_pays_each_combatant_of_its_guild(database):
     await _register(database, service, "Aurora")
     await _register(database, service, "Brasas")
     await service.run_maintenance(now=PAIR)
-    await _confirm(service, "Aurora", (1, 2, 3, 4, 5))
-    await _confirm(service, "Brasas", (1, 2, 3, 4, 5))
-    await service.run_maintenance(now=START)
     async with database[1]() as session:
         battle = await session.scalar(select(GuildBattle))
     brasas_side = "b" if battle.guild_a_id == aurora_id else "a"

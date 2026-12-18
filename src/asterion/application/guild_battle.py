@@ -1,20 +1,20 @@
 """Batalha de Guildas (GDD v1.6.0 §15, §36, §39, §44, §49.14).
 
-Flow: Inscrição (Leader, 24h before until 20:30) -> pairing at 20:30 -> Entry
-Confirmation until 20:50 (a reserve may replace an unconfirmed combatant) -> both
-Fronts at 21:00 -> on a tie, the Champion 1v1 -> ratings and standings.
+Flow: Inscrição (Leader, 20:30 until 21:00) -> pairing at 21:00, which locks each
+roster in (an ineligible combatant is replaced by an eligible reserve) -> both
+Fronts right away -> on a tie, the Champion 1v1 -> ratings and standings.
 
 Lock order (every write follows it, which rules out deadlocks):
 server advisory lock -> Guilds in ascending id order -> Characters in ascending id
 order -> registrations -> GuildBattleFight -> GuildBattle -> profiles in ascending
 Guild id order. A path may skip a level but never go back up. The Guild service
-locks Guild before Character too, so leaving a Guild serialises with pairing and
-confirmation.
+locks Guild before Character too, so leaving a Guild serialises with pairing.
 
-The Combat Configuration lock is a GameActivity row created by the Entry
-Confirmation. It stays active for the whole valid participation: a combatant keeps
-it until their Front ends, the Champion keeps it until the battle ends, so the
-configuration confirmed for the Front is the one used for the Champion. A fight
+The Combat Configuration lock is a GameActivity row created when the roster is
+locked in at pairing (none for a combatant who is busy with another activity). It
+stays active for the whole valid participation: a combatant keeps it until their
+Front ends, the Champion keeps it until the battle ends, so the configuration locked
+for the Front is the one used for the Champion. A fight
 never writes ``Character.hp``.
 
 Linked accounts in one fight are only flagged (§36); nothing here blocks them.
@@ -458,99 +458,6 @@ class GuildBattleService:
 
     # ------------------------------------------------- confirmation & reserves
 
-    async def confirm(self, actor: int, *, now: datetime | None = None) -> RegistrationView:
-        """Entry Confirmation: records and locks the full Combat Configuration (§39)."""
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            await self._advisory_lock(session)
-            character = await self._character(session, actor)
-            if character is None:
-                raise GuildBattleError("no_character")
-            entry, registration = await self._paired_entry(session, character.id)
-            if entry is None or entry.slot == "reserve" or entry.status == "replaced":
-                raise GuildBattleError("not_in_roster")
-            if entry.status == "confirmed":
-                guild = await session.get(Guild, registration.guild_id)
-                assert guild is not None
-                return await self._registration_view(session, registration, guild)
-            if now >= schedule_for(registration.starts_at).confirmation_closes_at:
-                raise GuildBattleError("confirmation_closed")
-            guild = await self._lock_guild(session, registration.guild_id)
-            locked = await self._lock_character(session, character.id)
-            if not await self._eligible(session, guild.id, locked):
-                raise GuildBattleError("member_ineligible")
-            if await session.scalar(
-                select(GameActivity.id).where(
-                    GameActivity.character_id == locked.id, GameActivity.status == "active"
-                )
-            ):
-                raise GuildBattleError("busy")
-            activity = GameActivity(
-                id=uuid4(),
-                character_id=locked.id,
-                content_id=GUILD_BATTLE_CONTENT,
-                status="active",
-                state_version=0,
-                ruleset_version=RULESET,
-                last_valid_action_at=now,
-            )
-            session.add(activity)
-            await session.flush()
-            entry.status = "confirmed"
-            entry.confirmed_at = now
-            entry.game_activity_id = activity.id
-            await session.flush()
-            return await self._registration_view(session, registration, guild)
-
-    async def substitute(
-        self,
-        actor: int,
-        replaced_character_id: UUID,
-        reserve_character_id: UUID,
-        *,
-        now: datetime | None = None,
-    ) -> RegistrationView:
-        """A reserve takes the place of an unconfirmed combatant until 20:50."""
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            await self._advisory_lock(session)
-            _character, guild = await self._leader_guild(session, actor)
-            registration = await session.scalar(
-                select(GuildBattleRegistration)
-                .where(
-                    GuildBattleRegistration.guild_id == guild.id,
-                    GuildBattleRegistration.status == "paired",
-                )
-                .with_for_update()
-            )
-            if registration is None:
-                raise GuildBattleError("not_paired")
-            if now >= schedule_for(registration.starts_at).confirmation_closes_at:
-                raise GuildBattleError("confirmation_closed")
-            entries = {
-                row.character_id: row for row in await self._roster(session, registration.id)
-            }
-            replaced = entries.get(replaced_character_id)
-            reserve = entries.get(reserve_character_id)
-            if (
-                replaced is None
-                or reserve is None
-                or replaced.slot == "reserve"
-                or replaced.status != "registered"
-                or reserve.slot != "reserve"
-                or reserve.status != "registered"
-            ):
-                raise GuildBattleError("invalid_substitution")
-            if not await self._eligible_members(session, guild.id, (reserve_character_id,)):
-                raise GuildBattleError("member_ineligible")
-            reserve.slot, replaced.slot = replaced.slot, "reserve"
-            reserve.is_champion, replaced.is_champion = replaced.is_champion, False
-            replaced.status = "replaced"
-            registration.revision += 1
-            registration.updated_at = now
-            await session.flush()
-            return await self._registration_view(session, registration, guild)
-
     # --------------------------------------------------------------- combat
 
     async def foreground(
@@ -632,7 +539,7 @@ class GuildBattleService:
     async def run_maintenance(
         self, *, now: datetime | None = None, limit: int = 100
     ) -> list[GuildBattleNotice]:
-        """Pair at 20:30, start at 21:00 and resolve turn timeouts. Idempotent."""
+        """Pair and start at 21:00 and resolve turn timeouts. Idempotent."""
         now = _utcnow(now)
         notices: list[GuildBattleNotice] = []
         notices.extend(await self._pair_due(now))
@@ -751,12 +658,67 @@ class GuildBattleService:
             for registration in (registration_a, registration_b):
                 registration.status = "paired"
                 registration.updated_at = now
+                await self._lock_roster(session, registration, now)
                 for entry in await self._roster(session, registration.id):
                     notices.append(
                         GuildBattleNotice(entry.account_id, GuildBattleMessageView("paired"))
                     )
         await session.flush()
         return notices
+
+    async def _lock_roster(self, session, registration, now: datetime) -> None:
+        """Pairing locks the roster in: no Entry Confirmation (author, 2026-12-18).
+
+        A combatant who left the Guild is replaced by an eligible reserve, who
+        inherits the slot and the Champion role. A busy combatant still enters, just
+        without the configuration lock. A slot with nobody eligible stays unlocked,
+        which makes that side absent for the Front.
+        """
+        entries = await self._roster(session, registration.id)
+        eligible = set(
+            await self._eligible_members(
+                session, registration.guild_id, [row.character_id for row in entries]
+            )
+        )
+        reserves = [
+            row for row in entries if row.slot == "reserve" and row.character_id in eligible
+        ]
+        for entry in entries:
+            if entry.slot == "reserve" or entry.status == "replaced":
+                continue
+            if entry.character_id not in eligible:
+                if not reserves:
+                    continue
+                reserve = reserves.pop(0)
+                reserve.slot, entry.slot = entry.slot, "reserve"
+                reserve.is_champion, entry.is_champion = entry.is_champion, False
+                entry.status = "replaced"
+                entry = reserve
+            await self._lock_in(session, entry, now)
+        registration.revision += 1
+
+    async def _lock_in(self, session, entry: GuildBattleRosterEntry, now: datetime) -> None:
+        locked = await self._lock_character(session, entry.character_id)
+        busy = await session.scalar(
+            select(GameActivity.id).where(
+                GameActivity.character_id == locked.id, GameActivity.status == "active"
+            )
+        )
+        if busy is None:
+            activity = GameActivity(
+                id=uuid4(),
+                character_id=locked.id,
+                content_id=GUILD_BATTLE_CONTENT,
+                status="active",
+                state_version=0,
+                ruleset_version=RULESET,
+                last_valid_action_at=now,
+            )
+            session.add(activity)
+            await session.flush()
+            entry.game_activity_id = activity.id
+        entry.status = "confirmed"
+        entry.confirmed_at = now
 
     async def _start_battle(self, battle_id: UUID, now: datetime) -> list[GuildBattleNotice]:
         async with self.sessions.begin() as session:
@@ -777,7 +739,7 @@ class GuildBattleService:
             return notices
 
     async def _open_fight(self, session, battle, kind, lineup, now):
-        """Create one fight; a side with an unconfirmed combatant is absent."""
+        """Create one fight; a side with no locked-in combatant for it is absent."""
         absent = {
             side: not lineup[side] or any(row.status != "confirmed" for row in lineup[side])
             for side in _SIDES
@@ -1282,23 +1244,6 @@ class GuildBattleService:
 
     async def _eligible(self, session, guild_id, character: Character) -> bool:
         return bool(await self._eligible_members(session, guild_id, (character.id,)))
-
-    async def _paired_entry(self, session, character_id: UUID):
-        row = (
-            await session.execute(
-                select(GuildBattleRosterEntry, GuildBattleRegistration)
-                .join(
-                    GuildBattleRegistration,
-                    GuildBattleRegistration.id == GuildBattleRosterEntry.registration_id,
-                )
-                .where(
-                    GuildBattleRosterEntry.character_id == character_id,
-                    GuildBattleRegistration.status == "paired",
-                )
-                .limit(1)
-            )
-        ).first()
-        return (None, None) if row is None else (row[0], row[1])
 
     @staticmethod
     async def _roster(session, registration_id: UUID) -> list[GuildBattleRosterEntry]:

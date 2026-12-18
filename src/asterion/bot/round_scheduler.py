@@ -130,7 +130,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
             allowed = await guild_battle.deliverable(list(notices))
             await enqueue_notices(outbox, "guild_battle", allowed, render_guild_battle)
 
-    # Pairing at 20:30, both Fronts at 21:00, the Champion and the 60s turn timers.
+    # Pairing and both Fronts at 21:00, the Champion and the 60s turn timers.
     # Each notice follows its notification category (Essenciais or PvP/Batalha).
     scheduler.add_job(
         run_guild_battle_maintenance,
