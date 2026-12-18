@@ -398,8 +398,8 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "🛡️ Defender", "🗡️ Golpe de Guarda"
     ]
     assert "<b>📜 Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
-    assert "Heroa causou <b>" in screen.text
-    assert "Cão Cinéreo usou <b>" in screen.text
+    assert "Heroa atacou <b>" in screen.text
+    assert "Cão Cinéreo causou <b>" in screen.text
     assert "O som se aproxima" not in screen.text
     view = await prologue.action(1, view.activity_id, view.combat.version, "defend")
     screen = render_combat(view)

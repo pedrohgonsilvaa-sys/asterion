@@ -859,16 +859,19 @@ def event_line(
         # (alvo, janela de resposta e resolução posterior). O nome da Arte não é exposto
         # em nenhum Histórico (nem nas telas de missão/chefe).
         target = _fighter_for_event(state, event.target)
-        target_part = f" contra {fighter_label(state, target)}" if target is not None else ""
+        # Só mostra o alvo quando há mais de um lutador possível (1x1 não mostra).
+        target_part = (
+            f" contra {fighter_label(state, target)}"
+            if target is not None and len(state.fighters) > 2
+            else ""
+        )
         from asterion.bot.dungeon_texts import creature_own_emoji
 
         own = creature_own_emoji(actor)
         art = state.enemy_actions.get(event.action.removeprefix("prepare:"))
         if own and art is not None and getattr(art, "name", ""):
             # v1.22: a criatura usa o próprio emoji e o Histórico cita a habilidade.
-            return (
-                f"{own} {actor_name} reúne forças para <b>{escape(art.name)}</b>."
-            )
+            return f"{own} {actor_name} prepara um golpe pesado{target_part}."
         return f"☄️ {actor_name} prepara um golpe pesado{target_part}."
     if event.action == "defend":
         # O inimigo já agiu nesta rodada (era mais rápido): a defesa não pegou esse golpe e
@@ -879,7 +882,7 @@ def event_line(
         if outcome != "waiting":
             # O dano evitado aparece no golpe do inimigo; aqui só diz que defendeu.
             return f"🛡️ {actor_name} se defendeu."
-        return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
+        return f"🛡️ {actor_name} vai se defender até o próximo turno."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":
@@ -967,7 +970,7 @@ def event_line(
     elif action.target_effects and not action.coefficient:
         line = (
             f"✨ {actor_name} aplicou um efeito em {target_name} "
-            "através de uma habilidade."
+            "."
         )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
@@ -1019,7 +1022,7 @@ def event_line(
             line = _one_turn_bold(
                 f"✨ {actor_name} eleva a própria "
                 f"{stat_label} em <code>{magnitude}%</code> por {duration} "
-                "através de uma habilidade.",
+                ".",
                 action.self_effect_duration,
             )
         else:

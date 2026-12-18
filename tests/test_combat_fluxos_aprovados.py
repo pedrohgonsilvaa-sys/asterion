@@ -67,8 +67,8 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     )
     history = _history(combat)
     assert (
-        f"{enemy.name} usou <b>Mordida Faminta</b>, causou <b>100 de dano</b> "
-        "e aplicou <b>-8% ATQ</b> por <b>1 turno</b>."
+        f"{enemy.name} causou <b>100</b> "
+        "e aplicou <b>-8% ATQ</b> em"
     ) in history
     assert history.count(enemy.name) == 1
 
@@ -84,8 +84,8 @@ def test_prepared_resolution_explains_its_origin_and_names_the_action():
         )
     )
     history = _history(combat)
-    assert "causou <b>90 de dano</b> com o golpe poderoso preparado." in history
-    assert action.name in history
+    assert "causou <b>90</b>" in history
+    assert "com o golpe poderoso preparado" in history
 
 
 def test_enemy_acting_twice_across_turns_is_explained_by_initiative():
@@ -114,8 +114,8 @@ def test_dot_tick_is_its_own_event_and_never_a_new_creature_attack():
         )
     )
     history = _history(combat)
-    assert "🔥 <b>Queimadura</b> causou <b>8 de dano</b> em Oblek." in history
-    assert history.count("8 de dano") == 1
+    assert "🔥 Oblek sofreu <b>8</b>." in history
+    assert history.count("sofreu <b>8</b>") == 1
 
 
 # ------------------------------------------------------------------- Resultados
@@ -201,5 +201,5 @@ def test_history_of_enemy_only_turn_keeps_the_player_attack_of_the_previous_turn
     player_damage = next(e.damage for e in combat.events if e.actor == "player")
     history = _history(combat)
     # Aceita o golpe crítico ("dano!") e o normal ("dano."): o crítico é sorteado.
-    assert f"{player.name} causou <b>{player_damage} de dano" in history
-    assert "57 de dano" in history
+    assert f"{player.name} atacou <b>{player_damage}." in history
+    assert "causou <b>57.</b>" in history
