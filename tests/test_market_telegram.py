@@ -10,7 +10,7 @@ from aiogram.methods import AnswerCallbackQuery, EditMessageText, GetMe, SendMes
 from aiogram.types import Chat, User
 from aiogram.types import Message as TelegramMessage
 
-from asterion.application.market import MarketService
+from asterion.application.market import MarketError, MarketService
 from asterion.application.trades import TradeService
 from asterion.bot.guilds_ui import pack
 from asterion.bot.market_handlers import market_router
@@ -152,7 +152,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "🏪 <b>Loja Pessoal</b>" in screen.text
     assert "📦 <b>Itens</b> · <code>0/6</code>" in screen.text
     assert "🛠️ <b>Serviços</b> · <code>0/3</code>" in screen.text
-    assert "Código" not in screen.text
+    assert "🏷️ <b>Código</b> · <code>" in screen.text
     assert "Editar Loja" not in str(screen.reply_markup)
     assert "Anúncios" not in str(screen.reply_markup)
     assert _last_two(screen) == ["↩️ Retornar", "🏠 Menu Principal"]
@@ -167,14 +167,16 @@ async def test_sell_search_and_buy_flow(database):
     divulgar = next(
         b for row in screen.reply_markup.inline_keyboard for b in row if "Divulgar" in b.text
     )
-    assert divulgar.url == "https://t.me/c/3918371529/223" and divulgar.callback_data is None
+    assert divulgar.callback_data == "mkt:promote" and divulgar.url is None
 
     # Vender: filtro da Mochila, sem a linha de Anúncios (Fase C3).
     screen = await client.click(SELLER, "mkt:add")
     assert "📦 <b>Vender</b>" in screen.text
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "📦 <b>Anúncios</b>" not in screen.text
-    assert "Página" not in screen.text  # uma página só: a linha não aparece
+    # A Página aparece sempre, como no Inventário.
+    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "🗳️ <b>Espaço</b> · <code>" in screen.text
     assert "📋 Todos" not in str(screen.reply_markup)
 
     # Novo Anúncio: quantidade e preço digitados no chat editam a mesma tela.
@@ -208,12 +210,12 @@ async def test_sell_search_and_buy_flow(database):
     assert "Envie no chat" not in screen.text
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
-    assert "· <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert "· <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
 
     # Item à venda e quantidade da compra na mesma tela.
     screen = await client.click(BUYER, f"mkt:l:{pack(listing.listing_id)}")
-    assert screen.text.startswith("🛒 <b>")
+    assert screen.text.startswith("🧱 <b>")  # o emoji do próprio item, não o carrinho
     screen = await client.click(BUYER, _button(screen, "🛒 Comprar"))
     assert "Há 4 à venda." in screen.text
     screen = await client.say(BUYER, "9")
@@ -233,12 +235,15 @@ async def test_sell_search_and_buy_flow(database):
 
     # Editar Preço: pedido na mesma tela; depois volta para a Loja Pessoal.
     screen = await client.click(SELLER, f"mkt:eprice:{pack(listing.listing_id)}")
-    assert "✏️ <b>Editar Preço</b>" in screen.text
+    assert "✏️ <b>Editar Item</b>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text  # 4 anunciados, 2 vendidos
+    assert "🪙 <b>Preço Atual</b>" in screen.text
+    assert [b.text for b in screen.reply_markup.inline_keyboard[0]] == ["➕", "➖"]
     screen = await client.say(SELLER, "abc")
     assert "<i>O preço precisa ser de pelo menos 1 Coroa.</i>" in screen.text
     screen = await client.say(SELLER, "30")
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "<b>#1</b>" in screen.text
-    assert "1️⃣" in str(screen.reply_markup)
+    assert "#1 🧱" in str(screen.reply_markup)
     assert (await client.market.listing(SELLER, listing.listing_id)).unit_price == 30
 
     # Nenhuma tela do Mercado abre mensagem nova nem mostra "Ref:".
@@ -260,6 +265,82 @@ async def test_price_change_shows_the_current_offer(database):
     assert "25 Coroas (un.)" in screen.text
     assert client.toasts()[-1] == ERROR_MESSAGES["offer_updated"]
     assert await _material_total(database, BUYER) == 0
+
+
+@pytest.mark.asyncio
+async def test_edit_item_plus_minus_changes_quantity_and_remove_is_direct(database):
+    await _seed(database)
+    client = _Client(database)
+    stack = await _give_material(database, SELLER, 5)
+    listing = await client.market.create_listing(SELLER, "material", stack, 3, 10)
+    token = pack(listing.listing_id)
+    assert await _material_total(database, SELLER) == 2
+    await client.click(SELLER, f"mkt:eprice:{token}")
+    screen = await client.click(SELLER, f"mkt:qp:{token}")
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
+    assert await _material_total(database, SELLER) == 1
+    screen = await client.click(SELLER, f"mkt:qm:{token}")
+    screen = await client.click(SELLER, f"mkt:qm:{token}")
+    assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
+    assert await _material_total(database, SELLER) == 3
+    # Nunca abaixo de 1: para tirar tudo, remove-se o anúncio.
+    await client.click(SELLER, f"mkt:qm:{token}")
+    await client.click(SELLER, f"mkt:qm:{token}")
+    assert (await client.market.listing(SELLER, listing.listing_id)).remaining == 1
+    # Remover: direto, sem tela de confirmação; a unidade volta para a bolsa.
+    screen = await client.click(SELLER, f"mkt:rm:{token}")
+    assert "🏪 <b>Loja Pessoal</b>" in screen.text and "<b>#1</b>" not in screen.text
+    assert await _material_total(database, SELLER) == 5
+
+
+@pytest.mark.asyncio
+async def test_plus_without_units_in_the_bag_is_refused(database):
+    await _seed(database)
+    client = _Client(database)
+    stack = await _give_material(database, SELLER, 2)
+    listing = await client.market.create_listing(SELLER, "material", stack, 2, 10)
+    with pytest.raises(MarketError) as exc:
+        await client.market.change_quantity(SELLER, listing.listing_id, 1)
+    assert exc.value.code == "quantity_unavailable"
+
+
+@pytest.mark.asyncio
+async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
+    await _seed(database)
+    client = _Client(database, chat_id=-1001, topic_id=77)
+    stack = await _give_material(database, SELLER, 5)
+    await client.market.create_listing(SELLER, "material", stack, 2, 10)
+    await client.click(SELLER, "mkt:promote")
+    post = next(item for item in client.sent if item.chat_id == -1001)
+    assert post.message_thread_id == 77 and post.parse_mode == "HTML"
+    assert post.text.startswith("🏪 <b>Loja de ")
+    assert "· <code>×2</code>\n🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>" in post.text
+    assert "Código" not in post.text
+    assert post.reply_markup.inline_keyboard[0][0].url.startswith(
+        "https://t.me/asterion_bot?start=shop_"
+    )
+    assert "divulgada" in client.toasts()[-1]
+
+
+@pytest.mark.asyncio
+async def test_refused_post_does_not_spend_the_cooldown(database):
+    await _seed(database)
+    client = _Client(database, chat_id=-1001, topic_id=77, fail_community=True)
+    await client.click(SELLER, "mkt:promote")
+    assert (await client.market.my_shop(SELLER)).promotion_available_at is None
+
+
+@pytest.mark.asyncio
+async def test_sell_list_is_alphabetical_then_by_rarity_with_stats(database):
+    await _seed(database)
+    client = _Client(database)
+    await _give_equipment(database, SELLER, rarity="Raro", payload={"item_name": "Lâmina"})
+    await _give_equipment(database, SELLER, rarity="Comum", payload={"item_name": "Lâmina"})
+    await _give_material(database, SELLER, 3)
+    screen = await client.click(SELLER, "mkt:add")
+    assert screen.text.index("⚪") < screen.text.index("🔵") or "🔵" not in screen.text
+    assert "· <code>×1</code>" in screen.text  # equipamento também mostra ×1
+    assert "🗳️ <b>Espaço</b>" in screen.text
 
 
 @pytest.mark.asyncio

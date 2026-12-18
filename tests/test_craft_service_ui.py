@@ -14,7 +14,7 @@ from asterion.application.craft_services import (
 )
 from asterion.application.crafting import IngredientPreview
 from asterion.bot.craft_service_ui import (
-    PRICE_PROMPT,
+    OFFER_PRICE_PROMPT,
     public_service_block,
     render_my_services,
     render_offerable,
@@ -97,10 +97,26 @@ def test_recipe_opens_the_price_screen_directly_with_the_item_card():
     assert "<b>Grau</b> · <code>I</code>" in screen.text
     assert "📦 <b>Quantidade</b> · <code>×1</code>" in screen.text
     assert "<b>Empunhadura</b>" in screen.text and "<b>Proficiência</b>" in screen.text
-    assert screen.text.endswith(PRICE_PROMPT)
+    # Um só parágrafo abaixo da ficha (v1.38).
+    assert screen.text.endswith(f"<i>{OFFER_PRICE_PROMPT}</i>")
+    assert screen.text.count("\n\n<i>") == 2  # descrição do item e o pedido de preço
     failed = render_recipe_offer(index, error="O preço precisa ser de pelo menos 1.")
     assert "<i>O preço precisa ser de pelo menos 1.</i>" in failed.text
     assert "Envie no chat" not in failed.text
+
+
+def test_my_shop_numbers_services_after_items_with_edit_and_remove():
+    from asterion.application.market import ShopView
+    from asterion.bot.market_ui import render_my_shop
+
+    shop = ShopView(uuid4(), "CODE1234", "Loja", False, None, True, (), None, 8)
+    screen = render_my_shop(shop, (_offer(),))
+    assert "#1 " in screen.text and "🏷️ <b>Código</b> · <code>CODE1234</code>" in screen.text
+    callbacks = _callbacks(screen)
+    assert callbacks[0].startswith("svc:own:") and callbacks[1].startswith("svc:eprice:")
+    assert callbacks[2].startswith("svc:x:")
+    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
+    assert labels[0].startswith("#1 ")
 
 
 def test_offerable_recipes_list_has_8_per_page_with_previews():
