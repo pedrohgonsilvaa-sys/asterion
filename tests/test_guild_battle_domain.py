@@ -45,14 +45,13 @@ def test_battles_are_wednesday_and_sunday_at_21_sao_paulo():
     assert (following.weekday(), following.hour) == (6, 21)
 
 
-def test_registration_opens_24h_before_and_closes_at_2030():
-    assert open_registration(WEDNESDAY - timedelta(hours=24, seconds=1)) is None
-    opened = open_registration(WEDNESDAY - timedelta(hours=24))
+def test_registration_opens_at_2030_and_closes_at_2100():
+    assert open_registration(WEDNESDAY - timedelta(minutes=30, seconds=1)) is None
+    opened = open_registration(WEDNESDAY - timedelta(minutes=30))
     assert opened is not None and opened.starts_at == WEDNESDAY
-    assert opened.registration_closes_at == WEDNESDAY - timedelta(minutes=30)
-    assert opened.confirmation_closes_at == WEDNESDAY - timedelta(minutes=10)
-    assert open_registration(WEDNESDAY - timedelta(minutes=31)) is not None
-    assert open_registration(WEDNESDAY - timedelta(minutes=30)) is None
+    assert opened.registration_closes_at == WEDNESDAY  # Pairing and start at 21:00.
+    assert open_registration(WEDNESDAY - timedelta(seconds=1)) is not None
+    assert open_registration(WEDNESDAY) is None
 
 
 def test_pairing_sorts_by_rating_and_pairs_neighbours():
