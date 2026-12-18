@@ -399,8 +399,7 @@ def with_creature_art(
     living = [
         (fighter, key)
         for key, fighter in fighters.items()
-        if (getattr(fighter, "side", "") or ("player" if key == "player" else "enemy"))
-        == "enemy"
+        if (getattr(fighter, "side", "") or ("player" if key == "player" else "enemy")) == "enemy"
         and getattr(fighter, "hp", 0) > 0
     ]
     for fighter, key in _enemy_for_turn(combat, living):
@@ -448,9 +447,7 @@ def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
     # A arte gira só entre os oponentes que têm imagem; lacaios sem arte (Lápides,
     # Condutores, Marcos...) nunca derrubam a tela para a imagem da masmorra.
     with_art = _creature_ids_with_art(str(assets_root()))
-    drawable = [
-        pair for pair in living if _creature_id_for_fighter(pair[0], pair[1]) in with_art
-    ]
+    drawable = [pair for pair in living if _creature_id_for_fighter(pair[0], pair[1]) in with_art]
     for fighter, key in _enemy_for_turn(combat, drawable or living):
         creature_id = _creature_id_for_fighter(fighter, key)
         if creature_id:
@@ -460,9 +457,7 @@ def with_dungeon_creature_art(screen: Screen, combat, family_id: str) -> Screen:
                 image_key=creature_image_key(creature_id, stem),
                 fallback_image_key=family_id,
             )
-    return replace(
-        screen, media_seed=_combat_media_seed(screen, combat), image_key=family_id
-    )
+    return replace(screen, media_seed=_combat_media_seed(screen, combat), image_key=family_id)
 
 
 @lru_cache(maxsize=4)
@@ -470,7 +465,7 @@ def _creature_ids_with_art(root: str) -> frozenset[str]:
     """Criaturas que têm imagem própria (lápides, condutores etc. não têm)."""
     prefix = creature_image_key("")
     images = build_asset_images((), Path(root))
-    ids = (key[len(prefix):] for key in images if key.startswith(prefix))
+    ids = (key[len(prefix) :] for key in images if key.startswith(prefix))
     return frozenset(creature for creature in ids if ":" not in creature)
 
 
@@ -522,10 +517,7 @@ def _transformation_groups(root: str) -> dict[str, tuple[str, tuple[str, ...]]]:
             if boss not in groups:
                 groups[boss] = (folder, set())
             groups[boss][1].add(form)
-    return {
-        boss: (folder, tuple(sorted(forms)))
-        for boss, (folder, forms) in groups.items()
-    }
+    return {boss: (folder, tuple(sorted(forms))) for boss, (folder, forms) in groups.items()}
 
 
 def _boss_phase_forms(boss: str, forms: tuple[str, ...]) -> tuple[str, str] | None:
@@ -809,6 +801,10 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
         ref = _pattern(base, "menu", stem)
         if ref:
             images[key] = ref
+    for flagelo_id in ("varkhenn", "nharvek", "azharel", "hemrath", "korvann", "vaelith"):
+        ref = _pattern(base, "flagelos", flagelo_id)
+        if ref:
+            images[f"flagelo.{flagelo_id}"] = ref
     for alias, target in _ALIASES.items():
         if target in images:
             images[alias] = images[target]

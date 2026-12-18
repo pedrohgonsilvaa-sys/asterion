@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -106,10 +107,17 @@ def test_last_rankings_are_listed_on_the_flagelo_screen():
         RankingLine("offensive", 1, "Ana", 9_000),
         RankingLine("support", 1, "Bia", 300),
     )
-    view = HubView(_bars(), None, None, lines, "Varkhenn, o Flagelo das Cinzas")
+    when = datetime(2026, 12, 18, 15, 30, tzinfo=UTC)
+    view = HubView(_bars(), None, None, lines, "Varkhenn, o Flagelo das Cinzas", None, when)
     screen = render_flagelo(view, "tdo")
-    assert "🗡️ Ofensivo\n1º Ana · <code>9.000</code>" in screen.text
-    assert "✨ Suporte\n1º Bia · <code>300</code>" in screen.text
+    assert (
+        "🏆 <b>Ranking</b>\n<code>Varkhenn, o Flagelo das Cinzas</code>\n📅 18/12/2026 12:30"
+        in screen.text
+    )
+    assert "🗡️ <b>Ofensivo:</b>\n\n🥇 Ana · 9.000" in screen.text
+    assert "✨ <b>Suporte:</b>\n\n🥇 Bia · 300" in screen.text
+    assert screen.image_key == "flagelo.varkhenn"
+    assert screen.fallback_image_key == "menu.despertar"
     assert "Ofensivo" not in render_hub(view).text
     assert "Ofensivo" not in render_flagelo(view, "vde").text
 

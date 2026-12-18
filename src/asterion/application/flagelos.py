@@ -298,6 +298,8 @@ class HubView:
     last_name: str | None = None
     # Recompensa do personagem no último Flagelo morto (quando já liquidada).
     last_reward: dict | None = None
+    # Quando o último Flagelo caiu (para mostrar Data e Hora no Ranking).
+    last_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -593,10 +595,10 @@ class FlageloService:
                         fl.is_eligible(_metrics(participant)),
                         _metrics(participant),
                     )
-            last_rankings, last_name, last_reward = await self._last_rankings(
+            last_rankings, last_name, last_reward, last_at = await self._last_rankings(
                 session, character.id
             )
-            return HubView(bars, active, me, last_rankings, last_name, last_reward)
+            return HubView(bars, active, me, last_rankings, last_name, last_reward, last_at)
 
     async def region_status(self, actor: int) -> RegionStatus | None:
         """Barra da Região onde o personagem está (``WorldState.region``). Só leitura."""
@@ -635,7 +637,7 @@ class FlageloService:
             .limit(1)
         )
         if event is None:
-            return (), None, None
+            return (), None, None, None
         reward = None
         if character_id is not None:
             mine = await session.get(FlageloParticipant, (event.id, character_id))
@@ -647,7 +649,7 @@ class FlageloService:
                 lines.append(
                     RankingLine(category, int(entry["position"]), entry["name"], entry["value"])
                 )
-        return tuple(lines), fl.region(event.region_id).flagelo.name, reward
+        return tuple(lines), fl.region(event.region_id).flagelo.name, reward, event.defeated_at
 
     # ------------------------------------------------------------ entrada e saída
 
