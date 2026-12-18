@@ -358,7 +358,7 @@ def test_equipment_detail_follows_approved_layout():
     ) in screen.text
     assert (
         "✨ <b>Grau</b> · <code>I</code>\n"
-        "⚪️ <b>Raridade</b> · <code>Comum</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
+        "⚪️ <b>Raridade</b> · <code>Comum</code>\n📦 <b>Quantidade</b> · <code>×1</code>\n"
         "✋ <b>Empunhadura</b> · <code>1 Mão</code>\n"
         "🎓 <b>Proficiência</b> · <code>Lâminas</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     ) in screen.text

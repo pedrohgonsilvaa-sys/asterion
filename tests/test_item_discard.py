@@ -130,7 +130,7 @@ def test_discard_confirmation_is_standard_and_never_offers_guardar():
     )
     screen = render_discard_confirm(view)
     assert "<b>Item</b> · <code>Couro Escoriado</code>" in screen.text
-    assert "<code>3</code>" in screen.text
+    assert "<code>×3</code>" in screen.text
     assert "<b>Inventário</b> · <code>4/60</code>" in screen.text
     assert "<b>Armazém</b> · <code>0/100</code>" in screen.text
     labels = [button.text for row in screen.keyboard.inline_keyboard for button in row]

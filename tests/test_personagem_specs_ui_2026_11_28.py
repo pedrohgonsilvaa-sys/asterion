@@ -63,7 +63,7 @@ def test_couro_escoriado_detail_follows_the_spec():
         "rondam as Terras do Ocaso. Conserva resistência suficiente para os trabalhos de "
         "couro. Fica áspero ao toque e cheira a poeira e sangue seco. Os curtidores do Refúgio "
         "o reconhecem pelas cicatrizes antes de perguntar de que bicho veio.</i>\n\n"
-        "✨ <b>Grau</b> · <code>I</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
+        "✨ <b>Grau</b> · <code>I</code>\n📦 <b>Quantidade</b> · <code>×1</code>\n"
         "🔖 <b>Tipo</b> · <code>Material</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
     assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
@@ -72,7 +72,7 @@ def test_couro_escoriado_detail_follows_the_spec():
 
 
 def test_material_detail_quantity_follows_the_stack():
-    assert "📦 <b>Quantidade</b> · <code>7</code>" in render_material_detail(_couro(7)).text
+    assert "📦 <b>Quantidade</b> · <code>×7</code>" in render_material_detail(_couro(7)).text
 
 
 def test_pending_empty_state_uses_the_explanatory_text():
@@ -138,7 +138,7 @@ def test_store_confirmation_follows_the_spec():
         "<b>🗄️ Confirmar Armazenamento</b>\n\n"
         "<i>O item será retirado do inventário e transferido para o Armazém, onde permanecerá "
         "guardado separadamente até que você decida retirá-lo novamente.</i>\n\n"
-        "🎒 <b>Item</b> · <code>Couro Escoriado</code>\n📦 <b>Quantidade</b> · <code>1</code>\n\n"
+        "🎒 <b>Item</b> · <code>Couro Escoriado</code>\n📦 <b>Quantidade</b> · <code>×1</code>\n\n"
         "💼 <b>Inventário</b> · <code>4/60</code>\n🗄️ <b>Armazém</b> · <code>0/100</code>"
     )
     assert _labels(screen) == [["✅ Confirmar"], ["❌ Cancelar"], ["↩️ Retornar"]]

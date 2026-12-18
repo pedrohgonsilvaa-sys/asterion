@@ -232,7 +232,7 @@ def render_shop_buy_quantity(
         narrative(flavor) if flavor else None,
         f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
         f"<b>🪙 Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
-        f"<b>📦 Quantidade</b> · {mono(str(quantity))}\n"
+        f"<b>📦 Quantidade</b> · {mono(f'×{quantity}')}\n"
         f"<b>🏷️ Preço</b> · {mono(f'{number(entry.price)} Coroas (un.)')}",
         f"<b>🪙 Total</b> · {mono(f'{number(entry.price * quantity)} Coroas')}",
         _notice(notice),
@@ -365,7 +365,7 @@ def render_shop_sell_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(HEALING_SELL_FLAVOR)}</i>" if healing else None,
         f"— {escape(HEALING_SELL_LINE)}" if healing else None,
-        f"<b>📦 Quantidade</b> · {quantity}",
+        f"<b>📦 Quantidade</b> · {mono(f'×{quantity}')}",
         f"<b>🏷️ Preço</b> · {number(unit)} Coroas (un.)",
         f"<b>🪙 Total</b> · {number(unit * quantity)} Coroas",
         f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",

@@ -450,7 +450,7 @@ def render_material_detail(entry: InventoryEntry, page: int = 0) -> Screen:
     # Grau, Quantidade, Tipo e Vínculo ficam juntos, sem linha em branco entre eles (v1.4).
     details = [
         *([_field("✨", "Grau", grade)] if grade else []),
-        _field("📦", "Quantidade", entry.quantity),
+        _field("📦", "Quantidade", f"×{entry.quantity}"),
         _field(TYPE_EMOJI, "Tipo", "Material"),
         *([_field("🔗", "Vínculo", "Vinculado")] if entry.bound else []),
     ]
@@ -601,7 +601,7 @@ def render_rune_detail(entry: InventoryEntry) -> Screen:
     fields = [
         *([_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []),
         _field(rarity_emoji(entry.rarity), "Raridade", rarity_name(entry.rarity) or "Comum"),
-        _field("📦", "Quantidade", entry.quantity),
+        _field("📦", "Quantidade", f"×{entry.quantity}"),
         *([_field(TYPE_EMOJI, "Tipo", "Encantamento")] if is_enchantment_name(entry.title) else []),
         *([_field(TYPE_EMOJI, "Tipo", "Receita")] if is_recipe_item_title(entry.title) else []),
         *recipe_lines,
@@ -665,7 +665,7 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
             "\n".join(
                 (
                     _field("✨", "Grau", grade),
-                    _field("📦", "Quantidade", entry.quantity),
+                    _field("📦", "Quantidade", f"×{entry.quantity}"),
                     *usage,
                     _field(TYPE_EMOJI, "Tipo", "Consumível"),
                 )
@@ -692,7 +692,7 @@ def render_discard_confirm(view) -> Screen:
     item_hex = view.item_id.hex
     fields = [
         _field("🎒", "Item", view.title),
-        _field("📦", "Quantidade", view.quantity),
+        _field("📦", "Quantidade", f"×{view.quantity}"),
         _field("💼", "Inventário", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
         _field("🗄️", "Armazém", f"{view.warehouse_used}/{view.warehouse_capacity}"),
     ]

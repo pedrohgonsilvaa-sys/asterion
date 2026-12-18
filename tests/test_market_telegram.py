@@ -180,17 +180,17 @@ async def test_sell_search_and_buy_flow(database):
     # Novo Anúncio: quantidade e preço digitados no chat editam a mesma tela.
     screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
     assert "📋 <b>Novo Anúncio</b>" in screen.text
-    assert "📦 <b>Disponível</b> · <code>10</code>" in screen.text
+    assert "📦 <b>Disponível</b> · <code>×10</code>" in screen.text
     assert "Validade" not in screen.text
     screen = await client.say(SELLER, "11")
     assert "<i>Quantidade inválida.</i>" in screen.text and "Envie no chat" not in screen.text
     screen = await client.say(SELLER, "4")
-    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
     assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Anúncio</b>" in screen.text
     assert (
-        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+        "📦 <b>Quantidade</b> · <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
@@ -205,7 +205,7 @@ async def test_sell_search_and_buy_flow(database):
     assert screen.text.endswith(SEARCH_PROMPT)
     screen = await client.say(BUYER, "ZZZZZZ")
     assert "<i>Loja indisponível ou código inválido." in screen.text
-    assert "✏️" not in screen.text
+    assert "Envie no chat" not in screen.text
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
     assert "· <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
@@ -277,8 +277,6 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     await client.click(SELLER, f"mkt:pick:e:{pack(item)}:1")
     screen = await client.say(SELLER, "100")
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
-    screen = await client.click(SELLER, _button(await client.click(SELLER, "mkt:mine"), "1️⃣"))
-    assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in screen.text
     screen = await client.click(SELLER, "mkt:mine")
     assert "🏷️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
 
@@ -314,17 +312,18 @@ def test_armor_listing_type_is_its_class():
 
 
 @pytest.mark.asyncio
-async def test_mythic_purchase_passes_through_the_extra_screen(database):
+async def test_mythic_listing_goes_straight_and_purchase_keeps_the_extra_screen(database):
     await _seed(database)
     client = _Client(database)
     item = await _give_equipment(database, SELLER, rarity="Mítico")
     screen = await client.click(SELLER, f"mkt:pick:e:{pack(item)}:1")
     assert LISTING_PRICE_PROMPT in screen.text
+    assert "🔴 <b>Raridade</b> · <code>Mítico</code>" in screen.text
     screen = await client.say(SELLER, "500")
     assert "Confirmar Anúncio" in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
-    assert "⚠️ <b>Item Mítico</b>" in screen.text
-    screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
+    # v1.35: o anúncio de item Mítico não pede confirmação extra.
+    assert "Item Mítico" not in screen.text
     assert "🏪 <b>Loja Pessoal</b>" in screen.text
     listing = (await client.market.my_shop(SELLER)).listings[0]
     screen = await client.click(BUYER, f"mkt:buy:{pack(listing.listing_id)}:1")
@@ -366,7 +365,7 @@ async def test_trade_flow_with_two_confirmations(database):
     screen = await client.click(BUYER, "trd:root")
     screen = await client.click(BUYER, _button(screen, "✅ Aceitar"))
     assert "🤝 <b>Negociação</b>" in screen.text and "<b>Vendedor</b>" in screen.text
-    assert "🚫 Vazio" in screen.text and "➖" not in screen.text
+    assert "<i>Vazio</i>" in screen.text and "➖" not in screen.text
 
     # Quantidade pedida na mesma tela, sem mensagem nova.
     screen = await client.click(SELLER, "trd:add")
@@ -410,7 +409,7 @@ async def test_trade_item_leaves_the_table_with_the_block_button(database):
     screen = await client.click(SELLER, "trd:root")
     assert "🚫" in [b.text for row in screen.reply_markup.inline_keyboard for b in row]
     screen = await client.click(SELLER, _button(screen, "🚫"))
-    assert "🚫 Vazio" in screen.text
+    assert "<i>Vazio</i>" in screen.text
     assert await _material_total(database, SELLER) == 3
 
 
