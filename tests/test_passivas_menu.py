@@ -21,7 +21,7 @@ from asterion.bot.character_progression_ui import _art_resource_line
 from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.character_ui import CHARACTER_BUTTONS, render_character
 from asterion.bot.creation_ui import RACE_CONTENT
-from asterion.bot.passives_ui import render_passives
+from asterion.bot.passives_ui import PASSIVES_PAGES, render_passives
 from asterion.domain.arts import TECELAO_ART_IDS
 from asterion.domain.class_resources import (
     BRECHA_DURATION,
@@ -61,6 +61,10 @@ def _view(race="remanescente", character_class="tecelao", path=None, level=5):
         race=race, character_class=character_class, selected_path=path, level=level
     )
 
+def _all_pages(view) -> str:
+    """Texto das 3 páginas da Passivas juntas (cada página é uma tela editada na mesma mensagem)."""
+    return "\n".join(render_passives(view, page).text for page in range(PASSIVES_PAGES))
+
 
 # --- CA10 e CA17: textos antigos fora de src/ --------------------------------------
 def test_src_has_no_trama_encadeada_nor_old_window_phrase():
@@ -89,7 +93,7 @@ def test_trial_chain_is_shown_as_urdidura_and_internal_key_is_unchanged():
 def test_race_passive_text_is_narrative_with_the_catalog_numbers(race):
     # Decisão 2026-12-10: texto narrativo; os números continuam os do catálogo.
     content = RACE_CONTENT[race]
-    text = plain(render_passives(_view(race=race)).text)
+    text = plain(_all_pages(_view(race=race)))
     description = html.unescape(content["passive"]["description"].replace("**", ""))
     numbers = re.findall(r"\d+(?:,\d+)?%|\d+ turnos", description)
     assert content["passive"]["name"] in text
@@ -102,7 +106,7 @@ def test_race_passive_text_is_narrative_with_the_catalog_numbers(race):
 @pytest.mark.parametrize("character_class", CLASSES)
 def test_every_class_shows_the_five_fields_with_code_constants(character_class):
     info = CLASS_RESOURCES[character_class]
-    text = plain(render_passives(_view(character_class=character_class)).text)
+    text = plain(_all_pages(_view(character_class=character_class)))
     assert info.name in text
     if character_class == "tecelao":
         # Molde: a Trama usa o texto aprovado, com o bônus e a duração reais da constante.
@@ -130,7 +134,7 @@ def test_resource_numbers_match_the_constants_used_by_combat():
 
 
 def test_errante_screen_shows_target_and_oportunismo_lines():
-    text = plain(render_passives(_view(character_class="errante", path="carrasco")).text)
+    text = plain(_all_pages(_view(character_class="errante", path="carrasco")))
     assert "Alvo · 1 Inimigo" in text
     assert f"Oportunismo · {signed_percent(OPORTUNISMO_BONUS)} em alvo com DoT/Debuff" in text
 
@@ -145,8 +149,7 @@ def test_every_class_passive_is_a_single_paragraph():
 # --- CA15 --------------------------------------------------------------------------
 @pytest.mark.parametrize("character_class", CLASSES)
 def test_character_without_path_sees_the_unlock_notice(character_class):
-    screen = render_passives(_view(character_class=character_class, path=None))
-    text = plain(screen.text)
+    text = plain(_all_pages(_view(character_class=character_class, path=None)))
     assert "🎭 Caminho" in text
     assert f"Nível {TRIAL_LEVEL}" in text
     assert TRIAL_LEVEL == 10
@@ -155,8 +158,7 @@ def test_character_without_path_sees_the_unlock_notice(character_class):
 @pytest.mark.parametrize("path_id", tuple(PATH_DEFINITIONS))
 def test_every_path_shows_its_passive_text_and_summary_from_paths_py(path_id):
     path = PATH_DEFINITIONS[path_id]
-    screen = render_passives(_view(character_class=path.character_class, path=path_id))
-    text = plain(screen.text)
+    text = plain(_all_pages(_view(character_class=path.character_class, path=path_id)))
     assert path.passive_name in text and path.name in text
     assert PATH_PASSIVE_TEXTS[path_id] in text
     assert path.passive_summary in text
@@ -165,7 +167,7 @@ def test_every_path_shows_its_passive_text_and_summary_from_paths_py(path_id):
 def test_screen_is_read_only_navigation_with_back_to_character():
     screen = render_passives(_view())
     callbacks = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
-    assert callbacks == ["character:root", "menu:back"]
+    assert callbacks == ["character:passives:1", "character:root", "menu:back"]
     assert screen.parse_mode == "HTML"
 
 

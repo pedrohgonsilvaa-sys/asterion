@@ -177,16 +177,21 @@ def character_surfaces_router(
             stats = await service.attributes(query.from_user.id)
             await present(query.message, render_character(view, stats), images, edit=True)
 
-    @router.callback_query(F.data == "character:passives")
+    @router.callback_query(F.data.startswith("character:passives"))
     async def open_passives(query: CallbackQuery) -> None:
-        """📜 Passivas: só leitura (nada é gravado ao abrir a tela)."""
+        """📜 Passivas: só leitura. As páginas editam a mesma mensagem."""
+        suffix = (query.data or "")[len("character:passives"):]
+        try:
+            page = int(suffix.lstrip(":") or 0)
+        except ValueError:
+            page = 0
         view = await service.passives(query.from_user.id)
         if view is None:
             await query.answer("Personagem indisponível.", show_alert=True)
             return
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_passives(view), images, edit=True)
+            await present(query.message, render_passives(view, page), images, edit=True)
 
     @router.callback_query(F.data == "character:attributes")
     async def open_attributes(query: CallbackQuery) -> None:
