@@ -351,16 +351,15 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
     item = definition(item_id)
     name = escape(item.name if item is not None else item_id)
     emoji = consumable_emoji(name)
-    head = f"{emoji} {actor_name} usou <b>{name}</b>"
+    head = f"{emoji} {target_name}"
     family = item.family if item is not None else None
     if family == ConsumableFamily.HEALING:
-        who = "" if target_name == actor_name else f" em {target_name}"
-        return f"{head}{who} e recuperou <b>{number(event.healed)} de HP</b>."
+        return f"{head} recuperou <b>{number(event.healed)} HP</b>."
     if family == ConsumableFamily.PROTECTION:
-        turns = turns_text(event.barrier_duration or 2)
-        return f"{head} e recebeu <b>{number(event.barrier_value)} de Barreira</b> por {turns}."
+        turns = event.barrier_duration or 2
+        return f"{head} recebeu <b>Barreira {number(event.barrier_value)}</b> ({turns}T)."
     if family == ConsumableFamily.WARDING:
-        return f"{head} e recebeu <b>Resguardo</b> por {turns_text(2)}."
+        return f"{head} recebeu <b>Resguardo</b> (2T)."
     if family in {
         ConsumableFamily.DISPELLER,
         ConsumableFamily.ANTIDOTE,
@@ -373,26 +372,26 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
                 if event.effect_removal_kind == "stack"
                 else f"<b>{effect}</b>"
             )
-            return f"{head} e removeu {what} de {target_name}."
-        return f"{head} e removeu <b>{effect}</b>."
-    return f"{head}."
+            return f"{head} perdeu {what}."
+        return f"{head} perdeu <b>{effect}</b>."
+    return f"{emoji} {actor_name} usou <b>{name}</b>."
 
 
 def _dot_tick_line(state, tick, number) -> str | None:
     """Tick de DoT: evento próprio, com o dano real, nunca como novo ataque da criatura."""
-    emoji, label = DOT_EMOJI.get(tick.dot_kind), DOT_LABEL.get(tick.dot_kind)
+    emoji = DOT_EMOJI.get(tick.dot_kind)
     victim = _name(state, tick.target)
     if not (emoji and victim and tick.damage > 0):
         return None
     # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
-    return f"{emoji} <b>{label}</b> causou <b>{number(tick.damage)} de dano</b> em {victim}."
+    return f"{emoji} {victim} sofreu <b>{number(tick.damage)}</b>."
 
 
 def _dot_recoil_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not victim or tick.damage <= 0:
         return None
-    return f"🩸 <b>Sangramento</b> causou <b>{number(tick.damage)} de dano</b> em {victim}."
+    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b>."
 
 
 def history_lines(state, viewer_key: str) -> list[str]:
@@ -570,12 +569,10 @@ def _effect_clauses(
         label = STAT_LABEL.get(stat, stat.upper())
         amount = f"<b>{sign}{number(abs(event.applied_effect_magnitude) * 100)}% {label}</b>"
         duration = turns_text(event.applied_effect_duration)
-        origin = " com o ataque" if basic and event.applied_effect_kind == "debuff" else ""
         clauses.append(
-            f"recebeu {amount} por {duration}"
+            f"recebeu {amount} ({duration})"
             if on_self
-            else f"aplicou {amount}{_target_suffix(target_name) if show_target else ''} "
-            f"por {duration}{origin}"
+            else f"aplicou {amount} em {target_name} ({duration})"
         )
     if (
         event.dot_kind
@@ -617,7 +614,7 @@ def _revived_name(state, event, actor) -> str:
 
 _AURA_LOG = {
     "galleries.fragments.boss_damage_reduction": (
-        "🧩 Os Fragmentos de Guarda concedem <b>-{value}%</b> de dano recebido a {target}."
+        "🧩 {target} recebeu <b>-{value}%</b> de dano recebido dos Fragmentos de Guarda."
     ),
     "galleries.conductors.preceptor_defense": (
         "⚙️ {target} recebeu <b>+{value}% DEF</b> dos Condutores de Guarda."
@@ -715,21 +712,14 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         icon = "⚔️"  # ataque normal = emoji do botão "Atacar", não o da classe
     # v1.14: o Histórico diz o que foi usado (emoji + nome da Arte, ou a ação da criatura).
     action_name = getattr(action, "name", "") if action is not None else ""
-    used_enemy = (
-        bool(action_name)
-        and event.action in state.enemy_actions
-        and not event.dodged
-        and not event.action.startswith(("prepare:", "consumable:", "dot:"))
-    )
     used = ""
-    if is_art and action_name:
+    if is_art and action_name and event.actor == "player":
         # Arte: só o emoji dela abre a linha; o nome não aparece no Histórico.
         from asterion.bot.character_progression_ui import _art_emoji
 
         first, _, rest = action_name.partition(" ")
         icon = first if rest and not first[:1].isalnum() else _art_emoji(action)
-    if action_name and used_enemy:
-        used = f"usou <b>{escape(action_name)}</b> e "
+    # Nomes de Arte e de habilidade de criatura saem do Histórico (padrão do Pedro, v1.28).
     # Uma ação = uma linha: dano, efeitos no alvo, DoT aplicado e efeito em si mesmo
     # entram juntos, com a origem (habilidade / ação preparada) quando não há dano.
     clauses = _effect_clauses(
@@ -749,7 +739,8 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         else ""
     )
     if event.dodged and not event.action.startswith(("prepare:", "consumable:", "dot:")):
-        lines.append(f"⚡️ {target_name} esquivou do golpe.")
+        origin_part = f" de {actor_name}" if len(state.fighters) > 2 else ""
+        lines.append(f"⚡️ {target_name} esquivou do golpe{origin_part}.")
     elif (is_art or plain_attack) and event.damage > 0 and not (
         action is not None and action.heal_coefficient
     ):
@@ -770,26 +761,21 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             )
         bare = not clauses and not suffix and not where
         # Só o dano: o ponto/exclamação fica dentro do negrito (convenção do molde).
-        dmg = (
-            f"<b>{number(event.damage)} de dano{end}</b>"
-            if bare
-            else f"<b>{number(event.damage)} de dano</b>"
-        )
-        if plain_attack and event.actor == "player" and not clauses and not where and not suffix:
-            # Ataque normal: linha curta, só com o dano (pedido do Pedro).
+        if plain_attack and not clauses and not where and not suffix:
+            # Ataque comum: linha curta, só com o dano (padrão do Pedro).
             if crit:
-                lines.append(f"💥 {actor_name} causou crítico: <b>{number(event.damage)}!</b>")
+                lines.append(f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>")
+            elif event.actor == "player":
+                lines.append(f"⚔️ {actor_name} atacou <b>{number(event.damage)}.</b>")
             else:
-                lines.append(f"⚔️ {actor_name} atacou: <b>{number(event.damage)}.</b>")
+                lines.append(f"{icon} {actor_name} causou <b>{number(event.damage)}.</b>")
             body = None
         elif used and clauses:
             # "usou X, causou N de dano e aplicou Veneno por 3 turnos."
-            body = f"usou <b>{escape(action_name)}</b>, " + _join(
-                [f"causou {dmg}{where}", *clauses]
-            )
+            body = _join([f"causou <b>{number(event.damage)}.</b>{where}", *clauses])
         else:
             tail = (" e " + _join(clauses)) if clauses else ""
-            body = f"{used}causou {dmg}{where}{tail}"
+            body = f"causou <b>{number(event.damage)}.</b>{where}{tail}"
         tail_end = "" if bare else end
         if body is None:
             pass

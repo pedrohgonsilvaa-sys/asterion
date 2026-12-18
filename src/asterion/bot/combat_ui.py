@@ -882,7 +882,7 @@ def event_line(
         if outcome != "waiting":
             # O dano evitado aparece no golpe do inimigo; aqui só diz que defendeu.
             return f"🛡️ {actor_name} se defendeu."
-        return f"🛡️ {actor_name} se defendeu e recebe menos dano no próximo golpe inimigo."
+        return f"🛡️ {actor_name} vai se defender até o próximo turno."
     if event.action == "hold":
         side = _fighter_side(state, actor_key) if actor_key else event.actor
         if side != "player":
