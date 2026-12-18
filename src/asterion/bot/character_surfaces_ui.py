@@ -158,7 +158,7 @@ HISTORY_TEXT = (
 )
 HISTORY_EMPTY = "⚠️ Nenhuma história escrita ainda."
 HISTORY_WRITE = "Escrever História"
-HISTORY_REWRITE = "Reescrever História"
+HISTORY_REWRITE = "✍️ Reescrever História"
 HISTORY_SHARE = "📣 Divulgar História"
 HISTORY_WRITE_TITLE = "Escrever História"
 HISTORY_TITLE_TEXT = (

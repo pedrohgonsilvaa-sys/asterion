@@ -267,7 +267,7 @@ def test_history_screen_and_input_state():
     )
     assert "📜 <b>Cinzas</b>\n\n<blockquote>Veio do &lt;sul&gt;.</blockquote>" in saved.text
     assert _labels(saved) == [
-        ["Reescrever História"],
+        ["✍️ Reescrever História"],
         ["📣 Divulgar História"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
