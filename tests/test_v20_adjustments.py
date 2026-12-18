@@ -70,18 +70,19 @@ def test_hud_shows_title_appearance_and_frame_together_in_order():
     ]
 
 
-def test_passives_text_is_sent_without_photo_when_caption_is_too_long():
-    longest = max(
-        (
-            render_passives(
-                PassivesView(race=race, character_class=cls, selected_path=None, level=60)
-            )
-            for race in RACE_CONTENT
-            for cls in CLASS_RESOURCES
-        ),
-        key=lambda screen: len(screen.text),
-    )
-    assert _caption_too_long(longest)
+def test_every_passives_page_fits_the_photo_caption_so_the_message_is_edited_in_place():
+    # Pedido do Pedro: Passivas edita a própria mensagem e mantém a imagem. Cada página
+    # precisa caber na legenda da foto (1024 letras), senão o Telegram abre nova mensagem.
+    from asterion.bot.passives_ui import PASSIVES_PAGES
+
+    for race in RACE_CONTENT:
+        for cls in CLASS_RESOURCES:
+            for page in range(PASSIVES_PAGES):
+                screen = render_passives(
+                    PassivesView(race=race, character_class=cls, selected_path=None, level=60),
+                    page,
+                )
+                assert not _caption_too_long(screen), (race, cls, page)
     assert not _caption_too_long(Screen("curto", "character", None))
 
 

@@ -12,7 +12,7 @@ from html import escape
 
 from asterion.application.character_surfaces import PassivesView
 from asterion.bot.creation_ui import RACE_CONTENT, Screen, _format_markup
-from asterion.bot.ui_format import back_home, blocks, field, keyboard
+from asterion.bot.ui_format import back_home, blocks, field, keyboard, page_bounds, page_nav
 from asterion.domain.class_resources import (
     CLASS_RESOURCES,
     PATH_PASSIVE_TEXTS,
@@ -150,12 +150,25 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
     )
 
 
-def render_passives(view: PassivesView) -> Screen:
-    text = blocks(
-        PASSIVES_TITLE,
-        f"<i>{escape(PASSIVES_TEXT)}</i>",
-        _race_section(view.race),
+PASSIVES_PAGES = 3
+PASSIVES_PAGE_CALLBACK = "character:passives:{page}"
+
+
+def render_passives(view: PassivesView, page: int = 0) -> Screen:
+    """Tela Passivas em 3 páginas (Raça, Classe e Caminho).
+
+    Cada página cabe na legenda da imagem do Telegram (até 1024 letras), então a mensagem
+    é editada na própria tela e a imagem continua aparecendo.
+    """
+    page, pages, _ = page_bounds(PASSIVES_PAGES, page, 1)
+    intro = blocks(PASSIVES_TITLE, f"<i>{escape(PASSIVES_TEXT)}</i>")
+    parts = [
+        blocks(intro, _race_section(view.race)),
         _resource_section(view.character_class, view.selected_path),
         _path_section(view.character_class, view.selected_path),
-    )
-    return Screen(text, "character", keyboard(*back_home("character:root")), "HTML")
+    ]
+    body = parts[page]
+    text = blocks(body, f"<i>Página {page + 1} de {pages}</i>")
+    navigation = page_nav(page, pages, lambda target: PASSIVES_PAGE_CALLBACK.format(page=target))
+    rows = [navigation, *back_home("character:root")]
+    return Screen(text, "character", keyboard(*rows), "HTML")
