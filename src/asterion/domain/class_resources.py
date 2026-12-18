@@ -134,7 +134,7 @@ _MIRA = ClassResourceInfo(
     emoji="🎯",
     descriptions=(
         "Quem vigia aprende a presa. Cada **Dano Direto** que acerta deixa uma **Mira** no "
-        "alvo, e cada Mira afina a **percepção (PER)** e o **golpe crítico**. Cada Mira dura "
+        "alvo, e cada Mira aumenta a **Precisão (PER)** e o **Crítico**. Cada Mira dura "
         f"**{MIRA_DURATION} turnos**, e o alvo pode carregar até **{MIRA_MAX_BASE} Miras** ao "
         "mesmo tempo. Se o Vigia desvia o olhar por tempo demais, a Mira se apaga.",
     ),
@@ -187,12 +187,13 @@ _PRESSAGIO = ClassResourceInfo(
     name="Presságio",
     emoji="🔮",
     descriptions=(
-        "O mal anunciado tende a se cumprir. Quando o Oráculo aplica **DoT** (dano ao longo do "
-        "tempo) ou **Debuff** (enfraquecimento), o alvo carrega um **Presságio**, e o **próximo "
-        "dano** que ele sofrer pesa mais. Ao conceder **Barreira** ou **Buff**, o Oráculo deixa "
-        "um sinal de amparo, e a **próxima Cura ou Barreira** sai reforçada. Cada Presságio dura "
-        f"**{PRESSAGIO_DURATION} turnos**; quando é consumido, a Arte seguinte ganha "
-        f"**{signed_percent(PRESSAGIO_BONUS_BASE)} de potência**. Sem uso, ele some.",
+        "O Oráculo marca o destino de quem enfrenta. Quando uma Arte sua aplica **DoT** (dano ao "
+        "longo do tempo) ou **Debuff** (enfraquecimento) num inimigo, ele recebe um **Presságio "
+        "ofensivo**, e o **próximo dano** que sofrer pesa mais. Quando uma Arte sua dá "
+        "**Barreira** ou **Buff** (fortalecimento) a um aliado, nasce um **Presságio "
+        "defensivo**, e a **próxima Cura ou Barreira** sai reforçada. Ao ser consumido, o "
+        f"Presságio dá **{signed_percent(PRESSAGIO_BONUS_BASE)} de potência** à Arte seguinte. "
+        f"Ele dura **{PRESSAGIO_DURATION} turnos** e, se ninguém o usar, desaparece.",
     ),
     generates="Ofensivo: Arte com DoT ou Debuff · Defensivo: Arte com Barreira ou Buff",
     consumes="Ofensivo: próximo dano no alvo · Defensivo: próxima Cura ou Barreira",
@@ -208,14 +209,14 @@ _PRESSAGIO = ClassResourceInfo(
 
 _LUMINAR = ClassResourceInfo(
     character_class="luminar",
-    name="Fulgor / Julgamento",
+    name="Fulgor e Julgamento",
     emoji="☀️",
     descriptions=(
-        "A luz do Luminar não se gasta, circula. **Ferir** acende o **Fulgor**, e a próxima "
-        "**Cura ou Barreira** o consome. **Amparar** acende o **Julgamento**, e o próximo "
-        f"**dano** o consome. Ambos duram **{LUMINAR_DURATION} turnos**; quando são consumidos, "
-        f"a Arte seguinte ganha **{signed_percent(LUMINAR_BONUS_BASE)} de potência**. Quem "
-        "alterna nunca deixa a luz parada.",
+        "A luz do Luminar alterna entre ferir e proteger. Ao **causar dano**, ele acende o "
+        "**Fulgor**, e a próxima **Cura ou Barreira** o consome. Ao **curar ou dar Barreira**, "
+        "acende o **Julgamento**, e o próximo **dano** o consome. Consumir qualquer um dos dois "
+        f"dá **{signed_percent(LUMINAR_BONUS_BASE)} de potência** à Arte seguinte. Cada um dura "
+        f"**{LUMINAR_DURATION} turnos**, então quem alterna sempre mantém a luz acesa.",
     ),
     generates="Dano gera Fulgor · Cura ou Barreira gera Julgamento",
     consumes="Fulgor: próxima Cura ou Barreira · Julgamento: próximo dano",
