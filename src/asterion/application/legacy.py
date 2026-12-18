@@ -248,12 +248,16 @@ class LegacyService:
                     configuration_version_before=previous_version,
                 )
             )
-            session.add(
-                RewardEvent(
-                    character_id=character.id,
-                    source_id=f"legacy.ascension:{character.id}:{next_legacy_level}",
+            # Recompensa de Legado já registrada (ascensão anterior): não tenta gravar de novo.
+            reward_source = f"legacy.ascension:{character.id}:{next_legacy_level}"
+            already_rewarded = await session.scalar(
+                select(RewardEvent.id).where(
+                    RewardEvent.character_id == character.id,
+                    RewardEvent.source_id == reward_source,
                 )
             )
+            if already_rewarded is None:
+                session.add(RewardEvent(character_id=character.id, source_id=reward_source))
             await session.delete(confirmation)
             await session.flush()
 
