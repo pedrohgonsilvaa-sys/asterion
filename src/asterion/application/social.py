@@ -16,7 +16,7 @@ reports go to an operator queue. Directed LFG does not exist yet.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -83,6 +83,8 @@ class PlayerCard:
     legacy_level: int = 0
     # Quando a amizade, o pedido ou o bloqueio começou (None em Recentes e na busca).
     since: datetime | None = None
+    # Tag da Guilda ativa (3 letras), mostrada junto ao nome.
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,7 +204,7 @@ class SocialService:
                     .limit(SEARCH_RESULT_LIMIT)
                 )
             ).all()
-            return tuple(_card(row) for row in rows)
+            return await self._tagged(session, tuple(_card(row) for row in rows))
 
     # ---------------------------------------------------------------- friends
 
@@ -685,14 +687,15 @@ class SocialService:
                 .order_by(func.lower(Character.name))
             )
         ).all()
-        return _slice(list(rows), page, since)
+        return await self._tagged_page(session, _slice(list(rows), page, since))
 
     async def _cards_page(self, session, ids: list[UUID], page: int) -> CardPage:
         by_id = {
             row.id: row
             for row in (await session.scalars(select(Character).where(Character.id.in_(ids)))).all()
         }
-        return _slice([by_id[item] for item in ids if item in by_id], page)
+        slice_ = _slice([by_id[item] for item in ids if item in by_id], page)
+        return await self._tagged_page(session, slice_)
 
     async def _request_views(self, session, where, other_column) -> tuple[RequestView, ...]:
         rows = (
@@ -703,9 +706,34 @@ class SocialService:
                 .order_by(FriendRequest.created_at)
             )
         ).all()
-        return tuple(
-            RequestView(request_id, _card(row, created_at)) for request_id, row, created_at in rows
+        cards = await self._tagged(
+            session, tuple(_card(row, created_at) for _, row, created_at in rows)
         )
+        return tuple(
+            RequestView(request_id, card)
+            for (request_id, _, _), card in zip(rows, cards, strict=True)
+        )
+
+    async def _tagged(self, session, cards: tuple[PlayerCard, ...]) -> tuple[PlayerCard, ...]:
+        """Preenche a tag da Guilda ativa de cada jogador, numa única consulta."""
+        if not cards:
+            return cards
+        tags = dict(
+            (
+                await session.execute(
+                    select(GuildMember.character_id, Guild.tag)
+                    .join(Guild, Guild.id == GuildMember.guild_id)
+                    .where(
+                        GuildMember.character_id.in_([card.character_id for card in cards]),
+                        Guild.status == "active",
+                    )
+                )
+            ).all()
+        )
+        return tuple(replace(card, guild_tag=tags.get(card.character_id)) for card in cards)
+
+    async def _tagged_page(self, session, page: CardPage) -> CardPage:
+        return CardPage(await self._tagged(session, page.cards), page.page, page.total)
 
 
 class ContentModerationAdmin:

@@ -28,8 +28,9 @@ def test_friends_show_number_class_level_legacy_and_date():
     screen = render_friends(CardPage((ana, bea), 0, 2))
     assert screen.parse_mode == "HTML"
     assert "#1 🛡️ <b>Ana</b> · <code>Nv. 10</code>\n📅 Amigos desde 05/11" in screen.text
-    assert "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ Legado II\n📅 Amigos desde 05/11" in (
-        screen.text
+    assert (
+        "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>\n📅 Amigos desde 05/11"
+        in (screen.text)
     )
     assert _labels(screen)[:2] == [["#1 🛡️", "📣", "💔", "🚫"], ["#2 🏹", "📣", "💔", "🚫"]]
     assert _labels(screen)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
@@ -39,8 +40,9 @@ def test_requests_number_received_then_sent_and_buttons_follow():
     received = RequestView(uuid4(), PlayerCard(uuid4(), "Dasto", 13, "vigia", 1, DAY))
     sent = RequestView(uuid4(), PlayerCard(uuid4(), "Jogador", 4, "errante", 0, DAY))
     screen = render_requests(RequestsView((received,), (sent,)))
-    assert "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ Legado I\n📅 Recebido em 05/11" in (
-        screen.text
+    assert (
+        "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ <code>Legado I</code>\n📅 Recebido em 05/11"
+        in (screen.text)
     )
     assert "#2 🗡️ <b>Jogador</b> · <code>Nv. 4</code>\n📅 Enviado em 05/11" in screen.text
     assert _labels(screen)[:2] == [["#1 🏹", "✅", "❌"], ["#2 🗡️", "🗑️"]]
@@ -103,17 +105,23 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
 
     screen = render_public_profile(_profile(), origin="r")
     assert screen.parse_mode == "HTML"
-    assert screen.text.startswith("🏹 [RSN] <b>Dasto</b>\n\n📈 <code>Nv. 13</code>\n🏛️ Legado I\n")
-    assert "🏰 Guilda · RosaNegra\n🎖️ Título · Andarilho das Cinzas" in screen.text
-    assert "📜 <b>Cinzas</b>" in screen.text and "Uma &lt;i&gt;vida&lt;/i&gt; longa." in screen.text
+    assert screen.text.startswith(
+        "<b>👤 Perfil do Jogador</b>\n\n"
+        "🏹 [RSN] <b>Dasto</b> · <code>Nv. 13</code>\n"
+        "🏛️ <code>Legado I</code>\n"
+        "🏰 <b>Guilda</b> · <code>RosaNegra</code>\n"
+        "🎖️ <b>Título</b> · <code>Andarilho das Cinzas</code>\n\n"
+        "📜 <b>Cinzas</b>\n\n<i>Uma &lt;i&gt;vida&lt;/i&gt; longa.</i>"
+    )
     assert _labels(screen) == [
-        ["Aceitar", "Recusar"],
-        ["Bloquear"],
+        ["✅ Aceitar"],
+        ["❌ Recusar"],
+        ["🚫 Bloquear"],
         ["Denunciar História"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _data(screen)[3] == ["so:requests"]
+    assert _data(screen)[4] == ["so:requests"]
     assert screen.image_key == "char.humano.m.vigia"
 
 
@@ -124,6 +132,7 @@ def test_profile_hides_story_and_legacy_when_absent():
         _profile(history=None, history_title=None, legacy_level=0, guild=None, title=None)
     )
     assert "📜" not in screen.text and "Legado" not in screen.text and "🏰" not in screen.text
+    assert "[RSN]" not in screen.text
     assert _data(screen)[-2] == ["links:root"]
 
 
@@ -132,16 +141,16 @@ def test_search_results_use_the_search_title_and_numbered_blocks():
 
     cards = (
         PlayerCard(uuid4(), "Gryomm", 7, "luminar", 0),
-        PlayerCard(uuid4(), "Hela", 9, "tecelao", 2),
+        PlayerCard(uuid4(), "Hela", 9, "tecelao", 2, None, "RSN"),
     )
     screen = render_search_results(cards)
     assert screen.text.startswith("<b>🔎 Buscar Jogador</b>\n\n<i>")
     assert "#1 ☀️ <b>Gryomm</b> · <code>Nv. 7</code>" in screen.text
-    assert "#2 🪄 <b>Hela</b> · <code>Nv. 9</code>\n🏛️ Legado II" in screen.text
+    assert "#2 🪄 [RSN] <b>Hela</b> · <code>Nv. 9</code>\n🏛️ <code>Legado II</code>" in screen.text
     assert _labels(screen)[:3] == [
         ["#1 ☀️", "🤝", "🚫"],
         ["#2 🪄", "🤝", "🚫"],
-        ["🔄 BUSCAR NOVAMENTE"],
+        ["🔄 Buscar Novamente"],
     ]
     assert _data(screen)[0][0].endswith(":s")
     empty = render_search_results(())

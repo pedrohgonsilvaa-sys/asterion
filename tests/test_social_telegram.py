@@ -119,7 +119,7 @@ async def test_public_profile_has_no_friend_or_block_actions(database):
     client = _Client(database)
     profile = await client.click(ANA, f"so:p:{ids[BEA].hex}")
     assert "Bea" in profile.text and str(BEA) not in profile.text
-    assert {"Adicionar Amigo", "Bloquear"} <= _labels(profile)
+    assert {"🤝 Adicionar Amigo", "🚫 Bloquear"} <= _labels(profile)
     assert "↩️ Retornar" in _labels(profile)
 
 
