@@ -167,8 +167,7 @@ def render_passives(view: PassivesView, page: int = 0) -> Screen:
         _resource_section(view.character_class, view.selected_path),
         _path_section(view.character_class, view.selected_path),
     ]
-    body = parts[page]
-    text = blocks(body, f"<i>Página {page + 1} de {pages}</i>")
+    text = parts[page]
     navigation = page_nav(page, pages, lambda target: PASSIVES_PAGE_CALLBACK.format(page=target))
     rows = [navigation, *back_home("character:root")]
     return Screen(text, "character", keyboard(*rows), "HTML")
