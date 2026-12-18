@@ -264,3 +264,11 @@ async def test_outbox_handler_without_community_chat_sends_nothing():
     bot = _Bot()
     await deliver({"kind": "defeat", "event_id": str(uuid4())}, bot=bot)
     assert bot.sent == []
+
+
+def test_each_flagelo_has_its_own_art_in_the_asset_catalog():
+    from asterion.bot.asset_catalog import assets_root, build_asset_images
+
+    images = build_asset_images((), assets_root())
+    for region in fl.REGIONS:
+        assert f"flagelo.{region.flagelo.flagelo_id}" in images
