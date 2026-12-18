@@ -169,7 +169,7 @@ def test_race_detail_shows_title_flavor_and_passive_paragraph(race):
     )
     assert "🧭 Para quem é" not in screen.text
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
-        [f"{data['emoji']} Escolher {data['name']}"],
+        ["✅ Confirmar"],
         ["↩️ Retornar"],
     ]
 
@@ -187,7 +187,7 @@ def test_class_detail_uses_future_paths_without_class_arts(cls):
     assert all(path["name"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert all(path["description"] in screen.text for path in CLASS_CONTENT[cls]["paths"])
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
-        [f"{CLASS_CONTENT[cls]['emoji']} Escolher {CLASS_CONTENT[cls]['name']}"],
+        ["✅ Confirmar"],
         ["↩️ Retornar"],
     ]
 
