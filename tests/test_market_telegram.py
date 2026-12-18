@@ -196,7 +196,10 @@ async def test_sell_search_and_buy_flow(database):
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
-    assert "· <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>" in screen.text
+    assert (
+        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+    ) in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
     assert await _material_total(database, SELLER) == 6
 
