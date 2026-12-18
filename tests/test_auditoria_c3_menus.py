@@ -258,7 +258,7 @@ def test_gift_shows_one_day_per_block_with_region_materials():
 def test_code_prompt_swaps_the_request_for_the_warning():
     assert render_code_prompt().text.endswith("no seu lugar.</i>")
     failed = render_code_prompt("Código inválido.")
-    assert failed.text.endswith("⚠️ Código inválido.")
+    assert failed.text.endswith("<i>Código inválido.</i>")
 
 
 def _shop(price: int | None = 1990) -> ShopView:
@@ -349,7 +349,9 @@ def test_rename_prompt_has_no_reservation_warning():
         "ele que os outros vão ler daqui em diante.</i>\n\n"
         "🏷️ <b>Nome Atual</b> · <code>Cael</code>\n🪙 <b>Custo</b> · <code>250 Coroas</code>\n"
         "⏳ <b>Recarga</b> · <code>30 Dias</code>\n\n"
-        "<i>Envie no chat o novo nome do personagem.</i>"
+        "<i>Escolha com calma o novo nome, pois é ele que os outros aventureiros "
+        "vão passar a ler. Envie no chat o novo nome do personagem, com 3 a 16 letras, "
+        "sem números, símbolos ou nome já usado por outro jogador.</i>"
     )
     assert "reservado" not in screen.text
 

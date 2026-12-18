@@ -179,7 +179,7 @@ def _html(*parts: str | None) -> str:
 
 
 def _warning(text: str | None) -> str | None:
-    return f"⚠️ {escape(text)}" if text else None
+    return f"<i>{escape(text)}</i>" if text else None
 
 
 def _page_line(page: int, pages: int) -> str | None:
@@ -277,7 +277,11 @@ SEARCH_TEXT = (
     "Cada aventureiro que monta uma loja recebe um código próprio, que nunca muda. Com ele "
     "você encontra a Loja de quem quiser, seja divulgada em grupo ou passada de mão em mão."
 )
-SEARCH_PROMPT = "<i>Envie no chat o código da Loja.</i>"
+SEARCH_PROMPT = (
+    "<i>Cada Loja de Asterion tem um código próprio, que o dono pode compartilhar com quem "
+    "quiser visitá-la. Envie no chat o código da Loja que você procura, exatamente como "
+    "você o recebeu.</i>"
+)
 PUBLIC_SHOP_TEXT = (
     "Uma loja organizada reúne o que este aventureiro trouxe da estrada e decidiu passar "
     "adiante."
@@ -357,7 +361,10 @@ def render_listing(row: ListingView, *, owner: bool = False) -> Screen:
     )
 
 
-BUY_QUANTITY_PROMPT = "<i>Envie no chat a quantidade desejada. Há {available} à venda.</i>"
+BUY_QUANTITY_PROMPT = (
+    "<i>Antes de fechar a compra, diga quanto você deseja levar. Envie no chat a quantidade "
+    "desejada, usando apenas números. Há {available} à venda.</i>"
+)
 
 
 def render_buy_quantity(row: ListingView, error: str | None = None) -> Screen:
@@ -472,14 +479,21 @@ EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a comprar pelo preço antigo precisa abrir "
     "o item de novo."
 )
-EDIT_PRICE_PROMPT = "<i>Envie no chat o novo preço por unidade, em Coroas.</i>"
+EDIT_PRICE_PROMPT = (
+    "<i>O preço certo ajuda a vender mais rápido sem desperdiçar o valor do item. Envie no "
+    "chat o novo preço por unidade, em Coroas, usando apenas números.</i>"
+)
 EDIT_SHOP_TEXT = (
     "O nome e a descrição aparecem para quem visita a sua loja. O código da Loja nunca muda."
 )
-NAME_PROMPT = f"<i>Envie no chat o nome da Loja. Use até {SHOP_NAME_MAX} caracteres.</i>"
+NAME_PROMPT = (
+    "<i>O nome da Loja é a primeira coisa que os aventureiros leem ao encontrá-la. Envie no "
+    f"chat o nome que você deseja dar a ela, com até {SHOP_NAME_MAX} caracteres.</i>"
+)
 DESCRIPTION_PROMPT = (
-    f"<i>Envie no chat a descrição da Loja. Use até {SHOP_DESCRIPTION_MAX} caracteres, "
-    "sem links.</i>"
+    "<i>A descrição diz aos aventureiros o que esperar da sua Loja, seja o tipo de item, "
+    "seja o estilo de quem a conduz. Envie no chat a descrição da Loja, com até "
+    f"{SHOP_DESCRIPTION_MAX} caracteres e sem links.</i>"
 )
 
 
@@ -732,8 +746,14 @@ NEW_LISTING_TEXT = (
     "Defina quanto do item vai para a loja e quanto cobra por cada unidade. A quantidade "
     "escolhida fica reservada na Loja quando você confirmar."
 )
-LISTING_QUANTITY_PROMPT = "<i>Envie no chat a quantidade desejada.</i>"
-LISTING_PRICE_PROMPT = "<i>Envie no chat o preço por unidade, em Coroas.</i>"
+LISTING_QUANTITY_PROMPT = (
+    "<i>Defina quantas unidades deste item você deseja colocar à venda. Envie no chat a "
+    "quantidade desejada, usando apenas números.</i>"
+)
+LISTING_PRICE_PROMPT = (
+    "<i>O preço é cobrado por cada unidade vendida, então pense no valor de uma só. Envie no "
+    "chat o preço por unidade, em Coroas, usando apenas números.</i>"
+)
 CONFIRM_LISTING_TEXT = (
     "Confira os termos antes de pôr o item à venda. Ao confirmar, a quantidade fica reservada "
     "na sua Loja até ser vendida ou removida."
@@ -847,7 +867,10 @@ TRADE_START_TEXT = (
     "dono até os dois confirmarem a mesma proposta. Coroas não entram na Negociação, só itens "
     "negociáveis. O convite fica aberto por 5 minutos e depois é encerrado sozinho."
 )
-TRADE_START_PROMPT = "<i>Envie no chat o nome do jogador.</i>"
+TRADE_START_PROMPT = (
+    "<i>Toda troca começa entre duas pessoas. Envie no chat o nome do jogador com quem você "
+    "deseja negociar, escrito como ele aparece em Asterion.</i>"
+)
 TRADE_TEXT = (
     "Cada lado põe os seus itens na mesa. A troca só acontece quando os dois confirmarem a "
     "mesma proposta."
@@ -979,7 +1002,8 @@ def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> S
             narrative(TRADE_PICK_TEXT),
             "\n".join(_entry_lines(entry)),
             _warning(error)
-            or f"<i>Envie no chat a quantidade desejada. Você tem {entry.quantity}.</i>",
+            or f"<i>Diga quanto deste item você deseja oferecer na troca. Envie no chat a "
+            f"quantidade desejada, usando apenas números. Você tem {entry.quantity}.</i>",
         ),
         IMAGE_KEY,
         _keyboard(*back_home("trd:add")),
@@ -988,7 +1012,10 @@ def render_trade_quantity(entry: NegotiableEntry, error: str | None = None) -> S
 
 
 def trade_edit_prompt(total: int) -> str:
-    return f"<i>Envie no chat a nova quantidade. Você tem {total}.</i>"
+    return (
+        "<i>Se mudou de ideia, ajuste a oferta antes de fechar a troca. Envie no chat a nova "
+        f"quantidade, usando apenas números. Você tem {total}.</i>"
+    )
 
 
 def render_trade_closed(text: str) -> Screen:

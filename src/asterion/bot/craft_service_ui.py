@@ -102,7 +102,7 @@ def _html(*parts: str | None) -> str:
 
 
 def _warning(text: str | None) -> str | None:
-    return f"⚠️ {escape(text)}" if text else None
+    return f"<i>{escape(text)}</i>" if text else None
 
 
 SERVICE_KINDS = {
@@ -132,8 +132,15 @@ EDIT_PRICE_TEXT = (
     "O novo preço vale na hora. Quem estava prestes a contratar pelo preço antigo precisa abrir "
     "o Serviço de novo."
 )
-PRICE_PROMPT = "<i>Envie no chat o preço em Coroas.</i>"
-EDIT_PRICE_PROMPT = "<i>Envie no chat o novo preço em Coroas.</i>"
+PRICE_PROMPT = (
+    "<i>Todo serviço precisa de um preço justo, que faça valer o trabalho sem afastar quem "
+    "procura o seu ofício. Envie no chat o preço em Coroas que você deseja cobrar por este "
+    "serviço, usando apenas números.</i>"
+)
+EDIT_PRICE_PROMPT = (
+    "<i>O valor do seu trabalho pode mudar com o tempo. Envie no chat o novo preço em "
+    "Coroas, usando apenas números, e ele passará a valer para os próximos clientes.</i>"
+)
 PUBLIC_SERVICES_TEXT = (
     "Você traz os materiais; o artesão executa a Receita para você e cobra pelo trabalho."
 )

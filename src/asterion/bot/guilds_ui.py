@@ -185,7 +185,7 @@ def _back(data: str, label: str = BACK_LABEL) -> list[InlineKeyboardButton]:
 
 def _ask(prompt: str, error: str | None) -> str:
     """Erro de texto digitado (Fase C3 §A): o aviso ⚠️ fica no lugar do pedido ✏️."""
-    return f"⚠️ {escape(error)}" if error else prompt
+    return f"<i>{escape(error)}</i>" if error else prompt
 
 
 def _screen(text: str, rows: Sequence[Sequence[InlineKeyboardButton]]) -> Screen:
@@ -363,7 +363,12 @@ def render_invite_prompt(guild: GuildView, *, error: str | None = None) -> Scree
     return _screen(
         blocks(
             "📨 <b>Convidar</b>",
-            _ask("<i>Envie no chat o nome do personagem que deseja convidar.</i>", error),
+            _ask(
+                "<i>Uma Guilda cresce com quem escolhe caminhar ao lado dela. Envie no chat o "
+                "nome do personagem que deseja convidar, escrito como ele aparece em "
+                "Asterion, e o convite será entregue a ele.</i>",
+                error,
+            ),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -527,7 +532,12 @@ def render_deposit_prompt(guild: GuildView, *, error: str | None = None) -> Scre
         blocks(
             "🪙 <b>Depositar</b>",
             _field("🪙", "Saldo", f"{_crowns(guild.viewer_crowns)} Coroas"),
-            _ask("<i>Envie no chat a quantia de Coroas.</i>", error),
+            _ask(
+                "<i>Cada Coroa entregue fortalece a Guilda e fica registrada em seu nome. "
+                "Envie no chat a quantia de Coroas que você deseja entregar, usando apenas "
+                "números.</i>",
+                error,
+            ),
         ),
         [_back(f"guild:dep:{pack(guild.guild_id)}")],
     )
@@ -640,7 +650,12 @@ def render_finance_prompt(
         blocks(
             f"{OBRA_EMOJI[kind]} <b>{escape(OBRA_LABELS[kind])}</b>",
             _field("🪙", label, f"{_crowns(balance)} Coroas"),
-            _ask("<i>Envie no chat a quantia de Coroas.</i>", error),
+            _ask(
+                "<i>Cada Coroa entregue fortalece a Guilda e fica registrada em seu nome. "
+                "Envie no chat a quantia de Coroas que você deseja entregar, usando apenas "
+                "números.</i>",
+                error,
+            ),
         ),
         [_back(f"guild:obra:{pack(guild.guild_id)}:{kind.value}", "↩️ Obras")],
     )
@@ -666,7 +681,12 @@ def render_rename_name(guild: GuildView, *, error: str | None = None) -> Screen:
                 "Escolha um novo nome para sua Guilda. O nome será usado para identificar "
                 "sua Guilda em Asterion."
             ),
-            _ask("<i>Envie no chat o novo nome da Guilda.</i>", error),
+            _ask(
+                "<i>O novo nome substituirá o atual para todos os membros. Envie no chat o "
+                "novo nome da Guilda, com 3 a 16 letras, de A a Z, sem espaços, números ou "
+                "acentos.</i>",
+                error,
+            ),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -678,7 +698,12 @@ def render_rename_tag(guild: GuildView, new_name: str, *, error: str | None = No
             "🏷️ <b>Renomear Guilda</b>",
             "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG Atual", guild.tag))),
             narrative("Escolha uma nova TAG para identificar sua Guilda de forma abreviada."),
-            _ask("<i>Envie no chat a nova TAG da Guilda.</i>", error),
+            _ask(
+                "<i>A TAG é a forma curta pela qual a Guilda será reconhecida ao lado dos "
+                "nomes de seus membros. Envie no chat a nova TAG da Guilda, com exatamente "
+                "3 letras, de A a Z.</i>",
+                error,
+            ),
         ),
         [_back(f"guild:mgmt:{pack(guild.guild_id)}")],
     )
@@ -945,8 +970,10 @@ def render_found_name(*, error: str | None = None) -> Screen:
                 "aventureiros e usado para identificar sua Guilda em Asterion."
             ),
             _ask(
-                "<i>Envie no chat o nome da Guilda. Use de 3 a 16 letras, de A a Z, sem "
-                "espaços, números ou acentos.</i>",
+                "<i>O nome será a primeira coisa que os aventureiros vão ler sobre a sua "
+                "Guilda, então escolha algo que represente o grupo. Envie no chat o nome "
+                "da Guilda, com 3 a 16 letras, de A a Z, sem espaços, números ou "
+                "acentos.</i>",
                 error,
             ),
         ),
@@ -964,7 +991,9 @@ def render_found_tag(name: str = "", *, error: str | None = None) -> Screen:
                 "Asterion."
             ),
             _ask(
-                "<i>Envie no chat o acrônimo da Guilda. Use exatamente 3 letras, de A a Z.</i>",
+                "<i>O acrônimo aparece ao lado do nome dos membros e dá identidade rápida à "
+                "Guilda. Envie no chat o acrônimo da Guilda, com exatamente 3 letras, "
+                "de A a Z.</i>",
                 error,
             ),
         ),

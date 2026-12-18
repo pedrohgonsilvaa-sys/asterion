@@ -25,7 +25,13 @@ from asterion.application.pvp import (
 )
 from asterion.bot.guilds_ui import pack
 from asterion.bot.pvp_handlers import deliver_notices, pvp_router
-from asterion.bot.pvp_ui import error_text, render_pvp, render_ranking
+from asterion.bot.pvp_ui import (
+    DUEL_PROMPT,
+    JOIN_ROOM_PROMPT,
+    error_text,
+    render_pvp,
+    render_ranking,
+)
 from tests.test_guilds_telegram import _button, _message_update, callback_update
 from tests.test_pvp import A, B, _seed
 
@@ -316,10 +322,10 @@ def test_room_screens_follow_the_md():
         ["🏠 Menu Principal"],
     ]
     join = render_join_room()
-    assert join.text.endswith("\n\n<i>Envie no chat o código da Arena de Duelo.</i>")
+    assert join.text.endswith(f"\n\n{JOIN_ROOM_PROMPT}")
     wrong = render_join_room("Arena de Duelo não encontrada.")
-    assert wrong.text.endswith("\n\n⚠️ Arena de Duelo não encontrada.")
-    assert "✏️" not in wrong.text
+    assert wrong.text.endswith("\n\n<i>Arena de Duelo não encontrada.</i>")
+    assert "Envie no chat" not in wrong.text
 
     def member(name, cls, side, *, me=False, leader=False, tag=None):
         return RoomMemberView(name, cls, tag, side, leader, leader, me)
@@ -400,9 +406,7 @@ async def test_duel_through_buttons_and_resume_with_menu(database):
     hub = await client.click(A, "pvp:hub")
     assert hub.text.startswith("🏟️ <b>Arena</b>")
     await client.click(A, "pvp:duel")
-    assert client.screen_of(A).text.endswith(
-        "<i>Envie no chat o nome do personagem que deseja desafiar.</i>"
-    )
+    assert client.screen_of(A).text.endswith(DUEL_PROMPT)
     preview = await client.say(A, "Beta")
     assert "Nv. 30 · Sentinela" in preview.text
     sent = await client.click(A, _button(preview, "Enviar Desafio"))
@@ -468,10 +472,10 @@ async def test_room_1x1_through_buttons_edits_the_same_message(database):
     assert f"<code>{code}</code>" in again.text
 
     prompt = await client.click(B, "pvp:rm:join")
-    assert prompt.text.endswith("<i>Envie no chat o código da Arena de Duelo.</i>")
+    assert prompt.text.endswith(JOIN_ROOM_PROMPT)
     wrong = await client.say(B, "ZZZZZZ")
     assert wrong.text.endswith(
-        "⚠️ Arena de Duelo não encontrada. Confira o código e tente de novo."
+        "<i>Arena de Duelo não encontrada. Confira o código e tente de novo.</i>"
     )
     joined = await client.say(B, code.lower())
     assert "🔵 <b>Time B</b> · <code>1/1</code>" in joined.text

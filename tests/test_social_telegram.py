@@ -238,7 +238,7 @@ async def test_code_reply_redeems(database):
     await client.click(ANA, "bn:code")
     again = await client.say(ANA, "teste-1")
     # Fase C3, seção A: o aviso fica na tela, no lugar do pedido.
-    assert "⚠️ Você já resgatou este Código." in again.text
+    assert "<i>Você já resgatou este Código.</i>" in again.text
     assert "<i>Envie no chat o código de quem" not in again.text
 
 

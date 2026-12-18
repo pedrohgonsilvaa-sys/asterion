@@ -140,7 +140,7 @@ COMMUNITY_TEXT = (
 
 
 def _warning(error: str | None) -> str | None:
-    return f"⚠️ {escape(error)}" if error else None
+    return f"<i>{escape(error)}</i>" if error else None
 
 
 def render_benefits(*, shop_open: bool = False) -> Screen:
@@ -302,7 +302,11 @@ def render_recruit_prompt(error: str | None = None) -> Screen:
         _html(
             "🎟️ <b>Código de Convite</b>",
             f"<i>{escape(RECRUIT_TEXT)}</i>",
-            _warning(error) or "<i>Envie no chat o código de quem convidou você.</i>",
+            _warning(error) or (
+                "<i>Se alguém trouxe você a Asterion, o código dessa pessoa vale uma recompensa "
+                "para os dois. Envie no chat o código de quem convidou você, exatamente "
+                "como ele foi recebido.</i>"
+            ),
         ),
         "menu.chamado",
         _keyboard(back_home("bn:call")),
