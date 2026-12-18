@@ -21,6 +21,7 @@ from asterion.application.guilds import (
     CharacterCandidateView,
     GuildApplicationView,
     GuildInviteView,
+    GuildMemberView,
     GuildPage,
     GuildView,
     PublicGuildView,
@@ -29,6 +30,14 @@ from asterion.application.guilds import (
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import BACK_LABEL, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
+from asterion.domain.guild_works import (
+    FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
+    HUNTERS_POST_CROWN_BONUS_PERCENT,
+    TREASURY_MARKET_FEE_BPS,
+    VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT,
+    VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT,
+    WAR_HALL_BATTLE_CROWNS,
+)
 from asterion.domain.guilds import (
     GUILD_FOUNDING_COST,
     GUILD_INITIAL_LEVEL,
@@ -50,46 +59,91 @@ CANCEL_LABEL = "↩️ Cancelar"
 
 GUILD_TEXT = (
     "Uma Guilda reúne aventureiros sob um mesmo nome e cria um espaço para enfrentar "
-    "Asterion em conjunto."
+    "Asterion em conjunto. Daqui você cuida dos Membros, da Tesouraria e das Obras, e "
+    "acompanha o Juramento, a Expedição e a Batalha de Guildas. Quanto mais a Guilda "
+    "cresce, mais ela oferece a quem marcha sob a sua bandeira."
 )
 NO_GUILD_TEXT = (
     "Ninguém atravessa as Terras do Ocaso sozinho por muito tempo. Uma Guilda junta "
     "aventureiros sob um nome e um brasão, divide a Tesouraria, ergue Obras no Refúgio e "
-    "marcha junta para as Expedições e as Batalhas de Guildas."
+    "marcha junta para as Expedições e as Batalhas de Guildas. Funde a sua, procure uma "
+    "Guilda com recrutamento aberto, acompanhe suas inscrições ou leia os convites que "
+    "você recebeu."
 )
 # Fase C3, Alterações 2 §3: descrição base de toda Guilda sem descrição própria.
 PUBLIC_GUILD_TEXT = (
     "Mais uma bandeira erguida contra as cinzas de Asterion. O que ela guarda, só os seus "
-    "Membros sabem. Para descobrir, peça para entrar ou procure o Líder."
+    "Membros sabem. Para descobrir, peça para entrar ou procure o Líder. Se o recrutamento "
+    "estiver aberto, sua solicitação chega ao Líder e aos Vice Líderes, que decidem se você "
+    "será aceito."
 )
 FOUND_TEXT = (
     "Fundar uma Guilda é pôr o seu nome à frente de outros. Você será o Líder: decide quem "
-    "entra, cuida da Tesouraria e escolhe as Obras que a Guilda vai erguer."
+    "entra, cuida da Tesouraria e escolhe as Obras que a Guilda vai erguer. Se mudar de "
+    "ideia no caminho, nada é cobrado: o custo só é descontado na confirmação, depois de "
+    "escolher nome, acrônimo e brasão."
 )
 MY_APPLICATIONS_TEXT = (
-    "As Guildas para as quais você pediu para entrar. Uma resposta chega quando o Líder ou um "
-    "Oficial decidir."
+    "Estas são as Guildas para as quais você pediu para entrar. Enquanto a solicitação "
+    "estiver Aguardando, o Líder ou um Vice Líder ainda vai decidir. Uma resposta chega "
+    "assim que isso acontecer. Solicitações recusadas continuam visíveis por alguns dias, "
+    "e você pode cancelar uma pendente a qualquer momento."
+)
+MEMBERS_TEXT = (
+    "Estes são os aventureiros que marcham sob a bandeira da Guilda, do Líder ao Membro mais "
+    "recente. Cada um mostra Classe, Nível e Legado, se houver. O Líder promove, rebaixa, "
+    "expulsa e transfere a liderança. Os Vice Líderes só podem expulsar Membros comuns."
+)
+TREASURY_TEXT = (
+    "Os recursos da Guilda são compartilhados entre seus membros e ficam guardados na "
+    "Tesouraria. É dela que sai o dinheiro das Obras, e é para ela que vai parte das "
+    "recompensas do Juramento e da Expedição. Qualquer membro pode depositar Coroas. "
+    "Depósitos e contribuições são definitivos: não há devolução."
+)
+DEPOSIT_TEXT = (
+    "Escolha quanto deseja contribuir para a Tesouraria da Guilda. As Coroas depositadas "
+    "passam a pertencer à Guilda, ajudam a pagar as Obras e ficam registradas em seu nome "
+    "no Histórico. O depósito é definitivo e não pode ser desfeito. Envie no chat o valor, "
+    "usando apenas números."
+)
+HISTORY_TEXT = (
+    "Aqui ficam os movimentos mais recentes da Tesouraria, do mais novo ao mais antigo: "
+    "depósitos dos membros, Coroas entregues às Obras e recompensas do Juramento e da "
+    "Expedição. Cada registro mostra quem fez o movimento, de que tipo ele foi, quanto "
+    "valeu e quando aconteceu."
+)
+OBRAS_TEXT = (
+    f"Obras são melhorias que a Guilda ergue com as Coroas de seus membros. Cada Obra tem "
+    f"até {MAX_PROJECT_LEVEL} níveis, e cada nível traz um benefício maior para todos os "
+    f"Membros. Escolha uma Obra para ver o que ela oferece e quanto custa o próximo nível. "
+    f"Quem deixa a Guilda perde os benefícios das Obras."
+)
+OBRA_ARRECADAR = (
+    "Os recursos necessários ainda não foram arrecadados. Para contribuir, envie no chat a "
+    "quantia de Coroas que deseja entregar, usando apenas números. {origem} Quando o custo "
+    "for atingido, a construção começa."
 )
 APPLICATION_STATUS = {"pending": ("⏳", "Aguardando"), "rejected": ("❌", "Recusada")}
 
-# Obras: nome completo (listagem e tela da Obra), emoji e rótulo curto do botão.
+# Obras: emoji e nome completo (listagem, botão e tela da Obra).
 OBRAS = (
-    (ProjectKind.LODGING, "🏠", "Alojamentos", "Alojamentos"),
-    (ProjectKind.FORGE, "⚒️", "Forja", "Forja"),
-    (ProjectKind.VEIL_ALTAR, "🔥", "Altar do Véu", "Altar"),
-    (ProjectKind.TREASURY, "🪙", "Tesouraria", "Tesouraria"),
-    (ProjectKind.VEIL_ARCHIVE, "📚", "Arquivo do Véu", "Arquivo"),
-    (ProjectKind.HUNTERS_POST, "🏹", "Posto dos Caçadores", "Caçadores"),
-    (ProjectKind.WAR_HALL, "⚔️", "Salão de Guerra", "Guerra"),
+    (ProjectKind.LODGING, "🏠", "Alojamentos"),
+    (ProjectKind.FORGE, "⚒️", "Forja"),
+    (ProjectKind.VEIL_ALTAR, "🔥", "Altar do Véu"),
+    (ProjectKind.TREASURY, "🪙", "Tesouraria"),
+    (ProjectKind.VEIL_ARCHIVE, "📚", "Arquivo do Véu"),
+    (ProjectKind.HUNTERS_POST, "🏹", "Posto dos Caçadores"),
+    (ProjectKind.WAR_HALL, "⚔️", "Salão de Guerra"),
 )
-OBRA_LABELS = {kind: label for kind, _emoji, label, _short in OBRAS}
-OBRA_EMOJI = {kind: emoji for kind, emoji, _label, _short in OBRAS}
+OBRA_LABELS = {kind: label for kind, _emoji, label in OBRAS}
+OBRA_EMOJI = {kind: emoji for kind, emoji, _label in OBRAS}
 
 ROLE_LABELS = {
     GuildRole.LEADER: "Líder",
-    GuildRole.OFFICER: "Oficial",
+    GuildRole.OFFICER: "Vice Líder",
     GuildRole.MEMBER: "Membro",
 }
+ROLE_EMOJI = {GuildRole.LEADER: "👑", GuildRole.OFFICER: "🎖️", GuildRole.MEMBER: "👤"}
 
 TREASURY_KINDS = {
     "deposit": "Depósito",
@@ -200,6 +254,16 @@ def _crowns(value: int) -> str:
     return number(value)
 
 
+def coins(value: int) -> str:
+    """``1 Coroa`` no singular, ``2 Coroas`` no plural (com separador de milhar)."""
+    return f"{_crowns(value)} {'Coroa' if value == 1 else 'Coroas'}"
+
+
+def tagged(tag: str | None, name: str) -> str:
+    """``[ROS] Malethra``: a TAG da Guilda sempre antes do nome do jogador."""
+    return f"[{tag}] {name}" if tag else name
+
+
 def _b(text: str) -> str:
     return f"<b>{escape(text)}</b>"
 
@@ -278,7 +342,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             guild_title(guild.symbol, guild.tag, guild.name),
             _members(guild.member_count, guild.capacity),
             _field("🚪", "Recrutamento", _recruitment_label(guild.recruitment)),
-            _field("🪙", "Tesouraria", f"{_crowns(guild.treasury_crowns)} Coroas"),
+            _field("🪙", "Tesouraria", coins(guild.treasury_crowns)),
         )
     )
     return _screen(
@@ -315,41 +379,98 @@ def render_manage(guild: GuildView) -> Screen:
     return _screen(
         blocks(
             "⚙️ <b>Gerenciar</b>",
-            narrative("Administre os membros, o recrutamento e as configurações da Guilda."),
+            narrative(
+                "Aqui ficam as ferramentas de quem cuida da Guilda. Convide aventureiros, abra "
+                "ou feche o recrutamento, analise as inscrições recebidas e acompanhe os "
+                "Membros. O Líder ainda pode renomear a Guilda ou dissolvê-la. Os botões "
+                "mudam conforme o seu cargo."
+            ),
         ),
         [*_pairs(buttons), _back("guild:root")],
     )
 
 
+_ROLE_ORDER = {GuildRole.LEADER: 0, GuildRole.OFFICER: 1, GuildRole.MEMBER: 2}
+_ROMAN_LEGACY = ("", "I", "II", "III", "IV", "V")
+
+
 def render_members(guild: GuildView) -> Screen:
-    """Membros da Guilda e as ações que o cargo do jogador permite."""
+    """Membros da Guilda; Líder e Vice Líder veem os botões de gerência."""
     gid = pack(guild.guild_id)
-    leader = guild.viewer_role is GuildRole.LEADER
-    cards = [
-        f"{character_card(m.name, m.level, m.character_class)} · {mono(ROLE_LABELS[m.role])}"
-        for m in guild.members
-    ]
+    manager = _can_manage(guild)
+    ordered = sorted(guild.members, key=lambda m: _ROLE_ORDER[m.role])
+    cards = []
+    for rank, m in enumerate(ordered, start=1):
+        emoji = CLASS_EMOJI.get(m.character_class, "👤")
+        label = CLASS_LABEL.get(m.character_class, m.character_class.title())
+        lines = [
+            f"#{rank} {ROLE_EMOJI[m.role]} {_b(tagged(guild.tag, m.name))} · "
+            f"{mono(ROLE_LABELS[m.role])}",
+            f"{emoji} {_b(label)} · {mono(f'Nv. {m.level}')}",
+        ]
+        if m.legacy_level:
+            lines.append(f"🏛️ {_b(f'Legado {_ROMAN_LEGACY[min(m.legacy_level, 5)]}')}")
+        cards.append("\n".join(lines))
     rows: list[list[InlineKeyboardButton]] = []
-    for member in guild.members:
-        if member.character_id == guild.viewer_character_id:
-            continue
-        cid = pack(member.character_id)
-        label = member.name[:12]
-        if leader and member.role is GuildRole.MEMBER:
-            rows.append([_button(f"⬆️ {label}", f"guild:pro:{gid}:{cid}")])
-        if leader and member.role is GuildRole.OFFICER:
-            rows.append([_button(f"⬇️ {label}", f"guild:dem:{gid}:{cid}")])
-        if leader:
-            rows.append([_button(f"👑 {label}", f"guild:lead:{gid}:{cid}")])
-        can_kick = leader or (
-            guild.viewer_role is GuildRole.OFFICER and member.role is GuildRole.MEMBER
-        )
-        if can_kick:
-            rows.append([_button(f"🚪 {label}", f"guild:kick:{gid}:{cid}")])
-    if not leader:
+    if manager:
+        for rank, m in enumerate(ordered, start=1):
+            rows.append(_member_row(guild, gid, rank, m))
+    if guild.viewer_role is not GuildRole.LEADER:
         rows.append([_button("🚪 Sair", f"guild:leave:{gid}")])
     rows.append(_back(f"guild:mgmt:{gid}"))
-    return _screen(blocks("👥 <b>Membros</b>", "\n\n".join(cards)), rows)
+    return _screen(blocks("👥 <b>Membros</b>", narrative(MEMBERS_TEXT), "\n\n".join(cards)), rows)
+
+
+def _member_row(
+    guild: GuildView, gid: str, rank: int, member: GuildMemberView
+) -> list[InlineKeyboardButton]:
+    """``[#2 🎖️] [⬇️] [🚪]``: cargo, promover/rebaixar e expulsar.
+
+    O que o cargo de quem olha não permite vira um botão que só abre um aviso
+    (``guild:deny:<motivo>``); o servidor revalida toda ação de verdade.
+    """
+    cid = pack(member.character_id)
+    leader_view = guild.viewer_role is GuildRole.LEADER
+    own = member.character_id == guild.viewer_character_id
+    cargo = f"#{rank} {ROLE_EMOJI[member.role]}"
+    shift = "⬆️" if member.role is GuildRole.MEMBER else "⬇️"
+    shift_action = "pro" if member.role is GuildRole.MEMBER else "dem"
+
+    def denied(text: str, code: str) -> InlineKeyboardButton:
+        return _button(text, f"guild:deny:{code}")
+
+    if member.role is GuildRole.LEADER:
+        code = DENY_LEADER if leader_view else DENY_TARGET_LEADER
+        return [denied(cargo, code), denied(shift, code), denied("🚪", code)]
+    if own:
+        return [denied(cargo, DENY_SELF), denied(shift, DENY_SELF), denied("🚪", DENY_SELF)]
+    if leader_view:
+        return [
+            _button(cargo, f"guild:lead:{gid}:{cid}"),
+            _button(shift, f"guild:{shift_action}:{gid}:{cid}"),
+            _button("🚪", f"guild:kick:{gid}:{cid}"),
+        ]
+    # Vice Líder: só expulsa Membro comum; cargo e promoção são do Líder.
+    kick = (
+        _button("🚪", f"guild:kick:{gid}:{cid}")
+        if member.role is GuildRole.MEMBER
+        else denied("🚪", DENY_KICK_VICE)
+    )
+    return [denied(cargo, DENY_LEADER_ONLY), denied(shift, DENY_LEADER_ONLY), kick]
+
+
+DENY_LEADER = "l"
+DENY_TARGET_LEADER = "t"
+DENY_SELF = "s"
+DENY_LEADER_ONLY = "o"
+DENY_KICK_VICE = "v"
+DENY_MESSAGES = {
+    DENY_LEADER: "Ação proibida: o Líder não pode ser rebaixado nem expulso.",
+    DENY_TARGET_LEADER: "Ação proibida: só o Líder pode alterar o cargo do Líder, e ninguém o expulsa.",  # noqa: E501
+    DENY_SELF: "Ação inválida: você não pode fazer isso com o seu próprio cargo.",
+    DENY_LEADER_ONLY: "Ação proibida: só o Líder pode promover, rebaixar ou transferir a liderança.",  # noqa: E501
+    DENY_KICK_VICE: "Ação proibida: um Vice Líder não pode expulsar outro Vice Líder.",
+}
 
 
 # Compatibilidade com chamadores antigos.
@@ -364,9 +485,10 @@ def render_invite_prompt(guild: GuildView, *, error: str | None = None) -> Scree
         blocks(
             "📨 <b>Convidar</b>",
             _ask(
-                "<i>Uma Guilda cresce com quem escolhe caminhar ao lado dela. Envie no chat o "
-                "nome do personagem que deseja convidar, escrito como ele aparece em "
-                "Asterion, e o convite será entregue a ele.</i>",
+                "<i>Uma Guilda cresce com quem escolhe caminhar ao lado dela. Convide um "
+                "aventureiro que você queira ver sob a bandeira da Guilda: ele receberá o "
+                "convite em Convites e poderá aceitar ou recusar. Envie no chat o nome do "
+                "personagem que deseja convidar, escrito como ele aparece em Asterion.</i>",
                 error,
             ),
         ),
@@ -420,7 +542,10 @@ def render_recruit(guild: GuildView) -> Screen:
         blocks(
             "📢 <b>Recrutar</b>",
             narrative(
-                "Defina se sua Guilda estará disponível para receber solicitações de entrada."
+                "Defina se a sua Guilda estará disponível para receber solicitações de entrada. "
+                "Com o recrutamento aberto, ela aparece na lista de Guildas e qualquer aventureiro "
+                "livre pode pedir para entrar; o Líder e os Vice Líderes decidem quem é aceito. "
+                "Com ele fechado, a Guilda só recebe quem for convidado."
             ),
             _field("🚪", "Recrutamento", _recruitment_label(guild.recruitment)),
         ),
@@ -450,7 +575,12 @@ def render_received_applications(
     return _screen(
         blocks(
             "📝 <b>Inscrições</b>",
-            narrative("Veja os aventureiros que solicitaram entrada na Guilda."),
+            narrative(
+                "Aqui estão os aventureiros que pediram para entrar na Guilda. Escolha um deles "
+                "para ver Classe e Nível e decidir se será aceito ou recusado. Quem for aceito "
+                "entra como Membro na hora; quem for recusado é avisado da decisão. A Guilda só "
+                "aceita novos Membros enquanto houver vagas."
+            ),
             "\n\n".join(cards) if cards else None,
         ),
         [*rows, _back(f"guild:mgmt:{gid}")],
@@ -468,7 +598,12 @@ def render_application(guild_id: UUID, application: GuildApplicationView) -> Scr
                 application.character_level,
                 application.character_class,
             ),
-            narrative("Este aventureiro deseja entrar para a Guilda."),
+            narrative(
+                "Este aventureiro deseja entrar para a Guilda. Confira a Classe e o Nível "
+                "antes de decidir. Se você aceitar, ele entra imediatamente como Membro e passa "
+                "a contar nas vagas da Guilda. Se recusar, ele é avisado da decisão e a "
+                "solicitação é encerrada."
+            ),
         ),
         [
             [
@@ -488,11 +623,8 @@ def render_treasury(guild: GuildView) -> Screen:
     return _screen(
         blocks(
             "💰 <b>Tesouraria</b>",
-            _field("🪙", "Saldo", f"{_crowns(guild.treasury_crowns)} Coroas"),
-            narrative(
-                "Os recursos da Guilda são compartilhados entre seus membros. "
-                "Depósitos e contribuições são definitivos."
-            ),
+            narrative(TREASURY_TEXT),
+            _field("🪙", "Saldo", coins(guild.treasury_crowns)),
         ),
         [
             [_button("🪙 Depositar", f"guild:dep:{gid}"), _button("📜 Histórico", f"guild:hist:{gid}")],  # noqa: E501
@@ -504,59 +636,52 @@ def render_treasury(guild: GuildView) -> Screen:
 # Compatibilidade: a antiga tela "Tesouraria e Obras" virou a Tesouraria.
 render_works = render_treasury
 
-DEPOSIT_PRESETS = (1, 10, 100)
 
-
-def render_deposit(guild: GuildView) -> Screen:
-    gid = pack(guild.guild_id)
-    presets = [
-        _button(f"🪙 {amount} {'Coroa' if amount == 1 else 'Coroas'}", f"guild:depv:{gid}:{amount}")
-        for amount in DEPOSIT_PRESETS
-    ]
+def render_deposit(guild: GuildView, *, error: str | None = None) -> Screen:
+    """Depositar: a quantia é só enviada no chat, sem botões de valor."""
     return _screen(
         blocks(
             "🪙 <b>Depositar</b>",
-            _field("🪙", "Saldo", f"{_crowns(guild.viewer_crowns)} Coroas"),
-            narrative("Escolha quanto deseja contribuir para a Tesouraria."),
+            _ask(narrative(DEPOSIT_TEXT), error),
+            _field("🪙", "Saldo", coins(guild.viewer_crowns)),
         ),
-        [
-            presets[0:2],
-            [presets[2], _button("✏️ Quantia", f"guild:depq:{gid}")],
-            _back(f"guild:works:{gid}"),
-        ],
+        [_back(f"guild:works:{pack(guild.guild_id)}")],
     )
 
 
-def render_deposit_prompt(guild: GuildView, *, error: str | None = None) -> Screen:
-    return _screen(
-        blocks(
-            "🪙 <b>Depositar</b>",
-            _field("🪙", "Saldo", f"{_crowns(guild.viewer_crowns)} Coroas"),
-            _ask(
-                "<i>Cada Coroa entregue fortalece a Guilda e fica registrada em seu nome. "
-                "Envie no chat a quantia de Coroas que você deseja entregar, usando apenas "
-                "números.</i>",
-                error,
-            ),
-        ),
-        [_back(f"guild:dep:{pack(guild.guild_id)}")],
-    )
+render_deposit_prompt = render_deposit
+
+TREASURY_KIND_EMOJI = {
+    "deposit": "🪙",
+    "project_funding": "🏗️",
+    "rename": "✏️",
+    "forfeit": "🗑️",
+    "oath": "⚜️",
+    "expedition": "🚩",
+}
 
 
 def render_treasury_history(guild: GuildView, entries: Sequence[TreasuryEntryView]) -> Screen:
-    lines = []
+    cards = []
     for entry in entries:
         sign = "+" if entry.amount > 0 else "−"
-        who = f" · {escape(entry.character_name)}" if entry.character_name else ""
-        lines.append(
-            f"{_b(entry.created_at.strftime('%d/%m/%Y, %H:%M'))}\n"
-            f"🪙 {escape(TREASURY_KINDS.get(entry.kind, entry.kind))}{who} · "
-            f"{mono(f'{sign}{_crowns(abs(entry.amount))} Coroas')}"
+        if entry.character_name:
+            emoji = CLASS_EMOJI.get(entry.character_class or "", "👤")
+            who = f"{emoji} {_b(tagged(guild.tag, entry.character_name))}\n"
+        else:
+            who = f"🏰 {_b('Guilda')}\n"
+        kind = TREASURY_KINDS.get(entry.kind, entry.kind)
+        cards.append(
+            f"{who}"
+            f"{TREASURY_KIND_EMOJI.get(entry.kind, '🪙')} {_b(kind)} · "
+            f"{mono(f'{sign}{coins(abs(entry.amount))}')}\n"
+            f"📅 {entry.created_at.strftime('%d/%m/%Y, %H:%M')}"
         )
     return _screen(
         blocks(
             "📜 <b>Histórico</b>",
-            "\n\n".join(lines) if lines else mono("❌ Vazio."),
+            narrative(HISTORY_TEXT),
+            "\n\n".join(cards) if cards else mono("❌ Vazio."),
         ),
         [_back(f"guild:works:{pack(guild.guild_id)}")],
     )
@@ -572,21 +697,25 @@ def _levels(guild: GuildView) -> dict[ProjectKind, int]:
 def render_obras(guild: GuildView) -> Screen:
     gid = pack(guild.guild_id)
     levels = _levels(guild)
-    lines = [
-        f"{emoji} {_b(label)} · {mono(f'Nv. {levels.get(kind, 0)}')}"
-        for kind, emoji, label, _short in OBRAS
-    ]
+    projects = {p.kind: p for p in guild.active_projects}
+    cards = []
+    for kind, emoji, label in OBRAS:
+        level = levels.get(kind, 0)
+        lines = [f"{emoji} {_b(label)} · {mono(f'Nv. {level}')}"]
+        if level >= MAX_PROJECT_LEVEL:
+            lines.append(f"⭐ {_b('Nível Máximo')}")
+        else:
+            project = projects.get(kind)
+            cost = project.cost if project is not None else project_cost(level + 1)
+            lines.append(_field("🪙", "Custo", coins(cost)))
+        cards.append("\n".join(lines))
     buttons = [
-        _button(f"{emoji} {short}", f"guild:obra:{gid}:{kind.value}")
-        for kind, emoji, _label, short in OBRAS
+        [_button(f"{emoji} {label}", f"guild:obra:{gid}:{kind.value}")]
+        for kind, emoji, label in OBRAS
     ]
     return _screen(
-        blocks(
-            "🏗️ <b>Obras</b>",
-            narrative("Construa melhorias para ampliar as possibilidades da Guilda."),
-            "\n".join(lines),
-        ),
-        [*_pairs(buttons), _back("guild:root")],
+        blocks("🏗️ <b>Obras</b>", narrative(OBRAS_TEXT), "\n\n".join(cards)),
+        [*buttons, _back("guild:root")],
     )
 
 
@@ -594,71 +723,158 @@ def _hours(level: int) -> str:
     return f"{int(project_build_time(level).total_seconds() // 3600)}h"
 
 
-def render_obra(guild: GuildView, kind: ProjectKind) -> Screen:
+def _percent(value: int) -> str:
+    return f"{value}%"
+
+
+def _fee(bps: int) -> str:
+    return f"{bps / 100:g}%".replace(".", ",")
+
+
+_LOSE_ON_LEAVE = " Os efeitos valem para quem é membro: quem sai da Guilda os perde na hora."
+
+# kind -> (descrição, rótulo atual, rótulo do próximo nível, valor por nível)
+OBRA_EFFECTS = {
+    ProjectKind.LODGING: (
+        "Os Alojamentos abrigam os aventureiros da Guilda. Cada nível construído aumenta o "
+        "número de vagas, e é só com mais vagas que a Guilda pode receber novos Membros. "
+        "Sem eles, ela não passa da capacidade inicial.",
+        "Vagas",
+        "Novas Vagas",
+        None,
+    ),
+    ProjectKind.FORGE: (
+        "A Forja da Guilda barateia o trabalho do ferreiro. Cada nível reduz o custo em Coroas "
+        "do Aprimoramento para todos os Membros: "
+        f"{FORGE_ENHANCEMENT_DISCOUNT_PERCENT[1]}% no Nv. 1, chegando a "
+        f"{FORGE_ENHANCEMENT_DISCOUNT_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}."
+        + _LOSE_ON_LEAVE,
+        "Desconto",
+        "Novo Desconto",
+        lambda n: _percent(FORGE_ENHANCEMENT_DISCOUNT_PERCENT[n]),
+    ),
+    ProjectKind.VEIL_ALTAR: (
+        "O Altar do Véu ajuda quem quer mudar de rumo. Cada nível reduz o custo em Coroas da "
+        "Troca de Caminho e do Respec de Talentos para todos os Membros: "
+        f"{VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT[1]}% no Nv. 1, chegando a "
+        f"{VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}."
+        + _LOSE_ON_LEAVE,
+        "Desconto",
+        "Novo Desconto",
+        lambda n: _percent(VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT[n]),
+    ),
+    ProjectKind.TREASURY: (
+        "A Obra Tesouraria faz o dinheiro dos Membros render mais. Cada nível reduz a taxa que "
+        "o Mercado cobra nos anúncios criados por Membros da Guilda: de "
+        f"{_fee(TREASURY_MARKET_FEE_BPS[0])} sem a Obra a {_fee(TREASURY_MARKET_FEE_BPS[-1])} "
+        f"no Nv. {MAX_PROJECT_LEVEL}." + _LOSE_ON_LEAVE,
+        "Taxa do Mercado",
+        "Nova Taxa",
+        lambda n: _fee(TREASURY_MARKET_FEE_BPS[n]),
+    ),
+    ProjectKind.VEIL_ARCHIVE: (
+        "O Arquivo do Véu guarda o saber dos antigos ofícios. Cada nível reduz o custo em "
+        "Coroas das Receitas de Ofício para todos os Membros: "
+        f"{VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[1]}% no Nv. 1, chegando a "
+        f"{VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}."
+        + _LOSE_ON_LEAVE,
+        "Desconto",
+        "Novo Desconto",
+        lambda n: _percent(VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT[n]),
+    ),
+    ProjectKind.HUNTERS_POST: (
+        "O Posto dos Caçadores recompensa quem vive de caçar. Cada nível aumenta as Coroas "
+        "ganhas em cada encontro de uma Caçada, para todos os Membros: "
+        f"+{HUNTERS_POST_CROWN_BONUS_PERCENT[1]}% no Nv. 1, chegando a "
+        f"+{HUNTERS_POST_CROWN_BONUS_PERCENT[-1]}% no Nv. {MAX_PROJECT_LEVEL}."
+        + _LOSE_ON_LEAVE,
+        "Bônus de Coroas",
+        "Novo Bônus",
+        lambda n: f"+{HUNTERS_POST_CROWN_BONUS_PERCENT[n]}%",
+    ),
+    ProjectKind.WAR_HALL: (
+        "O Salão de Guerra premia quem luta pela Guilda. Cada nível dá Coroas extras a cada "
+        "combatente ao fim de cada Batalha de Guildas real: "
+        f"{WAR_HALL_BATTLE_CROWNS[1]} Coroas no Nv. 1, chegando a "
+        f"{WAR_HALL_BATTLE_CROWNS[-1]} no Nv. {MAX_PROJECT_LEVEL}." + _LOSE_ON_LEAVE,
+        "Coroas por Batalha",
+        "Novas Coroas",
+        lambda n: str(WAR_HALL_BATTLE_CROWNS[n]),
+    ),
+}
+
+
+def obra_accepts_funding(guild: GuildView, kind: ProjectKind) -> bool:
+    """Há como contribuir agora? Só o Líder abre o financiamento; todos contribuem depois."""
+    level = _levels(guild).get(kind, 0)
+    if level >= MAX_PROJECT_LEVEL:
+        return False
+    project = next((p for p in guild.active_projects if p.kind is kind), None)
+    if project is None:
+        return guild.viewer_role is GuildRole.LEADER
+    return project.status == "funding"
+
+
+def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None) -> Screen:
     gid = pack(guild.guild_id)
     level = _levels(guild).get(kind, 0)
     emoji = OBRA_EMOJI[kind]
     label = OBRA_LABELS[kind]
+    description, now_label, next_label, value = OBRA_EFFECTS[kind]
     project = next((p for p in guild.active_projects if p.kind is kind), None)
-    parts: list[str | None] = [f"{emoji} <b>{escape(label)}</b>"]
+    parts: list[str | None] = [f"{emoji} <b>{escape(label)}</b>", narrative(description)]
     current = [_field(emoji, "Nv. Atual", str(level))]
     if kind is ProjectKind.LODGING:
-        current.append(_field("👥", "Vagas", str(LODGING_CAPACITY[level])))
+        current.append(_field("👥", now_label, str(LODGING_CAPACITY[level])))
+    else:
+        current.append(_field(emoji, now_label, value(level)))
     parts.append("\n".join(current))
-    rows: list[list[InlineKeyboardButton]] = []
     if level >= MAX_PROJECT_LEVEL:
         parts.append(narrative("Esta Obra já alcançou o nível máximo."))
+        return _screen(blocks(*parts), [_back(f"guild:obras:{gid}", "↩️ Obras")])
+    upcoming = level + 1
+    nxt = [_field("⬆️", "Próximo Nv.", str(upcoming))]
+    if kind is ProjectKind.LODGING:
+        extra = LODGING_CAPACITY[upcoming] - LODGING_CAPACITY[level]
+        nxt.append(_field("👥", next_label, f"+{extra}"))
     else:
-        upcoming = level + 1
-        nxt = [_field("⬆️", "Próximo Nv.", str(upcoming))]
-        if kind is ProjectKind.LODGING:
-            extra = LODGING_CAPACITY[upcoming] - LODGING_CAPACITY[level]
-            nxt.append(_field("👥", "Novas Vagas", f"+{extra}"))
-        parts.append("\n".join(nxt))
-        cost = project.cost if project is not None else project_cost(upcoming)
-        parts.append(
-            "\n".join(
-                (
-                    _field("🪙", "Custo", f"{_crowns(cost)} Coroas"),
-                    _field("⏱️", "Tempo", _hours(upcoming)),
-                )
+        nxt.append(_field(emoji, next_label, value(upcoming)))
+    parts.append("\n".join(nxt))
+    cost = project.cost if project is not None else project_cost(upcoming)
+    parts.append(
+        "\n".join(
+            (
+                _field("🪙", "Custo", coins(cost)),
+                _field("⏱️", "Tempo", _hours(upcoming)),
             )
         )
-        if project is not None and project.status == "building":
-            done = project.completes_at.strftime("%d/%m às %H:%M") if project.completes_at else ""
-            parts.append(narrative(f"A Obra está em construção até {done}."))
+    )
+    if project is not None and project.status == "building":
+        done = project.completes_at.strftime("%d/%m às %H:%M") if project.completes_at else ""
+        parts.append(narrative(f"A Obra está em construção e fica pronta em {done}."))
+    else:
+        if project is not None:
+            parts.append(_field("🪙", "Arrecadado", coins(project.funded)))
+        if obra_accepts_funding(guild, kind):
+            origem = (
+                "O valor sai da Tesouraria da Guilda."
+                if finances_from_treasury(guild)
+                else "O valor sai das suas Coroas e fica registrado em seu nome."
+            )
+            parts.append(_ask(narrative(OBRA_ARRECADAR.format(origem=origem)), error))
         else:
-            if project is not None:
-                parts.append(_field("🪙", "Arrecadado", f"{_crowns(project.funded)} Coroas"))
-            parts.append(narrative("Os recursos necessários ainda não foram arrecadados."))
-            rows.append([_button("🪙 Financiar", f"guild:fin:{gid}:{kind.value}")])
-    rows.append(_back(f"guild:obras:{gid}", "↩️ Obras"))
-    return _screen(blocks(*parts), rows)
+            parts.append(
+                narrative(
+                    "A Guilda ainda não começou a arrecadar para esta Obra. Só o Líder pode "
+                    "abrir a arrecadação; depois disso, todos os Membros podem contribuir."
+                )
+            )
+    return _screen(blocks(*parts), [_back(f"guild:obras:{gid}", "↩️ Obras")])
 
 
 def finances_from_treasury(guild: GuildView) -> bool:
     """O Líder financia com a Tesouraria; os demais membros, com a própria carteira."""
     return guild.viewer_role is GuildRole.LEADER
-
-
-def render_finance_prompt(
-    guild: GuildView, kind: ProjectKind, *, error: str | None = None
-) -> Screen:
-    balance = guild.treasury_crowns if finances_from_treasury(guild) else guild.viewer_crowns
-    label = "Tesouraria" if finances_from_treasury(guild) else "Saldo"
-    return _screen(
-        blocks(
-            f"{OBRA_EMOJI[kind]} <b>{escape(OBRA_LABELS[kind])}</b>",
-            _field("🪙", label, f"{_crowns(balance)} Coroas"),
-            _ask(
-                "<i>Cada Coroa entregue fortalece a Guilda e fica registrada em seu nome. "
-                "Envie no chat a quantia de Coroas que você deseja entregar, usando apenas "
-                "números.</i>",
-                error,
-            ),
-        ),
-        [_back(f"guild:obra:{pack(guild.guild_id)}:{kind.value}", "↩️ Obras")],
-    )
 
 
 def parse_crowns(text: str) -> int | None:
@@ -678,11 +894,13 @@ def render_rename_name(guild: GuildView, *, error: str | None = None) -> Screen:
             "✏️ <b>Renomear Guilda</b>",
             _field("🏰", "Nome Atual", guild.name),
             narrative(
-                "Escolha um novo nome para sua Guilda. O nome será usado para identificar "
-                "sua Guilda em Asterion."
+                "Escolha um novo nome para sua Guilda. O nome será usado para identificar sua "
+                "Guilda em Asterion: ele aparece na lista de Guildas, nos convites e nas telas "
+                "de todos os Membros. O Renome só pode ser usado uma vez a cada 30 dias, então "
+                "pense bem antes de escolher."
             ),
             _ask(
-                "<i>O novo nome substituirá o atual para todos os membros. Envie no chat o "
+                "<i>O novo nome substituirá o atual para todos os Membros. Envie no chat o "
                 "novo nome da Guilda, com 3 a 16 letras, de A a Z, sem espaços, números ou "
                 "acentos.</i>",
                 error,
@@ -697,7 +915,12 @@ def render_rename_tag(guild: GuildView, new_name: str, *, error: str | None = No
         blocks(
             "🏷️ <b>Renomear Guilda</b>",
             "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG Atual", guild.tag))),
-            narrative("Escolha uma nova TAG para identificar sua Guilda de forma abreviada."),
+            narrative(
+                "Escolha uma nova TAG para identificar sua Guilda de forma abreviada. A TAG "
+                "aparece entre colchetes antes do nome de cada Membro, como [ROS] Malethra, e "
+                "é a primeira coisa que os outros jogadores leem. Troque-a apenas se tiver "
+                "certeza: ela muda para todos os Membros de uma vez."
+            ),
             _ask(
                 "<i>A TAG é a forma curta pela qual a Guilda será reconhecida ao lado dos "
                 "nomes de seus membros. Envie no chat a nova TAG da Guilda, com exatamente "
@@ -715,7 +938,11 @@ def render_rename_confirm(guild: GuildView, new_name: str, new_tag: str) -> Scre
         blocks(
             "✏️ <b>Renomear Guilda</b>",
             "\n".join((_field("🏰", "Nome", new_name), _field("🏷️", "TAG", new_tag))),
-            narrative("Confira os novos dados da Guilda antes de confirmar a alteração."),
+            narrative(
+                "Confira os novos dados da Guilda antes de confirmar a alteração. Depois da "
+                "confirmação, o novo Nome e a nova TAG passam a valer para todos os Membros, "
+                "e o Renome entra em recarga: ele só poderá ser usado de novo daqui a 30 dias."
+            ),
         ),
         [
             [_button("✅ Confirmar", f"guild:renok:{gid}"), _button(CANCEL_LABEL, f"guild:mgmt:{gid}")],  # noqa: E501
@@ -737,8 +964,10 @@ def render_dissolve(guild: GuildView) -> Screen:
                 "🗑️ <b>Dissolver Guilda</b>",
                 header,
                 narrative(
-                    "Uma Guilda só pode ser dissolvida quando o Líder for o único membro. "
-                    "Remova os demais membros antes de continuar."
+                    "Uma Guilda só pode ser dissolvida quando o Líder for o único Membro. "
+                    "Remova os demais Membros antes de continuar. Se preferir manter a Guilda, "
+                    "você também pode transferir a liderança para um Vice Líder e sair. "
+                    "Nada é apagado enquanto a Guilda tiver outros Membros."
                 ),
                 "⚠️ A Guilda não pode ser dissolvida enquanto houver outros membros.",
             ),
@@ -749,8 +978,9 @@ def render_dissolve(guild: GuildView) -> Screen:
             "🗑️ <b>Dissolver Guilda</b>",
             header,
             narrative(
-                "Ao dissolver a Guilda, ela será encerrada imediatamente e seus recursos e "
-                "Obras serão perdidos."
+                "Ao dissolver a Guilda, ela será encerrada imediatamente. A Tesouraria e todas "
+                "as Obras serão perdidas e não será possível desfazer. A Guilda não pode ser "
+                "dissolvida com Batalha de Guildas, Juramento ou Expedição em andamento."
             ),
             "⚠️ Essa ação é definitiva.",
         ),
@@ -786,7 +1016,10 @@ def render_browse(page: GuildPage, *, first: bool = True, page_index: int = 0) -
         blocks(
             "🏰 <b>Guildas</b>",
             narrative(
-                "Encontre Guildas com inscrições abertas e escolha uma para conhecer melhor."
+                "Encontre Guildas com inscrições abertas e escolha uma para conhecer melhor. "
+                "Cada card mostra o brasão, o nome, o Líder e quantos Membros ela já tem. Abra "
+                "a página da Guilda para pedir para entrar. Você pode ter até 3 inscrições "
+                "pendentes ao mesmo tempo."
             ),
             "\n\n".join(blocks_) if blocks_ else None,
         ),
@@ -840,7 +1073,12 @@ def render_inbox(invites: Sequence[GuildInviteView]) -> Screen:
         return _screen(
             blocks(
                 "✉️ <b>Convites</b>",
-                narrative("Você não possui convites de Guilda pendentes no momento."),
+                narrative(
+                    "Você não possui convites de Guilda pendentes no momento. Quando o Líder ou "
+                    "um Vice Líder de uma Guilda convidar o seu personagem, o convite aparece "
+                    "aqui e você pode aceitar ou recusar. Enquanto isso, você também pode "
+                    "procurar uma Guilda aberta e pedir para entrar."
+                ),
             ),
             [_back("guild:root")],
         )
@@ -853,8 +1091,12 @@ def render_inbox(invites: Sequence[GuildInviteView]) -> Screen:
     return _screen(
         blocks(
             "✉️ <b>Convites</b>",
-            narrative("Você recebeu convites de outras Guildas."),
-            narrative("Escolha uma Guilda para visualizar o convite."),
+            narrative(
+                "Você recebeu convites de outras Guildas. Cada convite vem de uma Guilda que "
+                "quer ver o seu personagem entre os seus Membros. Escolha uma Guilda para "
+                "visualizar o convite, conhecer o Líder e a quantidade de Membros e decidir se "
+                "aceita ou recusa."
+            ),
         ),
         [*rows, _back("guild:root")],
     )
@@ -870,10 +1112,18 @@ def render_invite(invite: GuildInviteView, *, back: str = "guild:inbox") -> Scre
     return _screen(
         blocks(
             "✉️ <b>Convite para Guilda</b>",
-            narrative("Você recebeu um convite para se juntar à seguinte Guilda:"),
+            narrative(
+                "Você recebeu um convite para se juntar à seguinte Guilda. Ao aceitar, você "
+                "entra como Membro, passa a usar a TAG dela ao lado do seu nome e pode "
+                "participar da Tesouraria, das Obras, do Juramento, da Expedição e da Batalha "
+                "de Guildas. Ao recusar, o convite é encerrado."
+            ),
             guild_title(invite.guild_symbol, invite.guild_tag, invite.guild_name),
             info,
-            narrative("Faça parte da Guilda e atravesse Asterion ao lado de outros aventureiros."),
+            narrative(
+                "Faça parte da Guilda e atravesse Asterion ao lado de outros aventureiros. "
+                "Depois de entrar, sair e ingressar em outra Guilda exige uma espera de 12 horas."
+            ),
         ),
         [
             [_button("✅ Aceitar", f"guild:inv:a:{token}"), _button("❌ Recusar", f"guild:inv:d:{token}")],  # noqa: E501
@@ -947,7 +1197,6 @@ def render_found_intro() -> Screen:
             "👑 <b>Fundar Guilda</b>",
             narrative(FOUND_TEXT),
             "\n".join(_founding_facts()),
-            "⚠️ O custo é cobrado só na confirmação, depois de escolher nome, acrônimo e brasão.",
         ),
         [[_button("👑 Iniciar Fundação", "guild:foundname")], _back("guild:root"), home()],
     )
@@ -957,7 +1206,7 @@ def _founding_facts() -> tuple[str, ...]:
     return (
         _field("📈", "Nível Inicial", f"Nv. {GUILD_INITIAL_LEVEL}"),
         _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} Membros"),
-        _field("🪙", "Custo", f"{_crowns(GUILD_FOUNDING_COST)} Coroas"),
+        _field("🪙", "Custo", coins(GUILD_FOUNDING_COST)),
     )
 
 
@@ -967,7 +1216,9 @@ def render_found_name(*, error: str | None = None) -> Screen:
             "👑 <b>Definir Nome</b>",
             narrative(
                 "Escolha o nome oficial da sua Guilda. Ele será exibido para outros "
-                "aventureiros e usado para identificar sua Guilda em Asterion."
+                "aventureiros e usado para identificar sua Guilda em Asterion: na lista de "
+                "Guildas, nos convites e nas telas dos Membros. Dois passos ainda virão: "
+                "o acrônimo e o brasão. Nada é cobrado antes da confirmação final."
             ),
             _ask(
                 "<i>O nome será a primeira coisa que os aventureiros vão ler sobre a sua "
@@ -988,7 +1239,8 @@ def render_found_tag(name: str = "", *, error: str | None = None) -> Screen:
             narrative(
                 "Escolha um acrônimo para identificar sua Guilda de forma abreviada. Ele será "
                 "exibido para outros aventureiros e usado para identificar sua Guilda em "
-                "Asterion."
+                "Asterion. Ele aparece entre colchetes antes do nome de cada Membro, como "
+                "[ROS] Malethra, e não pode repetir o de outra Guilda."
             ),
             _ask(
                 "<i>O acrônimo aparece ao lado do nome dos membros e dá identidade rápida à "
@@ -1011,8 +1263,9 @@ def render_symbol_picker() -> Screen:
             "👑 <b>Brasão da Guilda</b>",
             narrative(
                 "Escolha o brasão que representará sua Guilda. Ele será exibido junto ao nome "
-                "da Guilda em seus principais espaços de identificação. O Brasão representa "
-                "a identidade visual da Guilda."
+                "da Guilda em seus principais espaços de identificação. O brasão representa a "
+                "identidade visual da Guilda: é o símbolo que os outros aventureiros veem ao "
+                "lado do nome, nas listas, nos convites e nas telas dos Membros."
             ),
         ),
         [*rows, _back("guild:foundtag")],
@@ -1025,7 +1278,9 @@ def render_found_confirm(name: str, tag: str, symbol: str) -> Screen:
             "👑 <b>Fundar Guilda</b>",
             narrative(
                 "Confira os dados da Guilda antes de confirmar a fundação. Após a confirmação, "
-                "a Guilda será criada e você se tornará seu Líder."
+                "o custo de fundação é cobrado, a Guilda será criada e você se tornará seu "
+                "Líder, com a capacidade inicial de Membros. Para mudar algo, volte e corrija "
+                "antes de confirmar."
             ),
             "\n".join((guild_title(symbol, tag, name), *_founding_facts_confirm())),
         ),
@@ -1037,7 +1292,7 @@ def _founding_facts_confirm() -> tuple[str, ...]:
     return (
         _field("📈", "Nível Inicial", f"Nv. {GUILD_INITIAL_LEVEL}"),
         _field("👥", "Capacidade Inicial", f"{LODGING_CAPACITY[0]} Membros"),
-        _field("🪙", "Custo de Fundação", f"{_crowns(GUILD_FOUNDING_COST)} Coroas"),
+        _field("🪙", "Custo de Fundação", coins(GUILD_FOUNDING_COST)),
     )
 
 

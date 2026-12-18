@@ -32,6 +32,14 @@ _TIERS = ("", "I", "II", "III", "IV")
 _BACK_TO_GUILD = [InlineKeyboardButton(text="↩️ Retornar", callback_data="guild:root")]
 _BACK_TO_OATH = [InlineKeyboardButton(text="↩️ Retornar", callback_data="oath:hub")]
 
+OATH_TEXT = (
+    "O Juramento é o compromisso semanal da Guilda. Toda sexta-feira, às 18:00, abre uma "
+    f"janela de 48 horas em que cada Membro pode enfrentar até {PROVACOES_PER_CYCLE} "
+    "Provações, sozinho ou em grupo. Cada Provação soma pontos para você e para a Guilda. Os "
+    "pontos da Guilda alcançam Faixas que enchem a Tesouraria, e quem contribuiu o bastante "
+    "ganha recompensas individuais."
+)
+
 _ERRORS = {
     "no_character": "Crie um personagem antes de abrir o Juramento.",
     "no_guild": "Você precisa estar em uma Guilda para realizar Provações.",
@@ -60,7 +68,7 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
 
 def _when(moment: datetime) -> str:
     local = moment.astimezone(OATH_TIMEZONE)
-    return f"{_WEEKDAYS[local.weekday()]} às {local:%H:%M}"
+    return f"{local:%d/%m} às {local:%H:%M}"
 
 
 def _crowns(value: int) -> str:
@@ -73,7 +81,7 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
 
 def _render_hub(view: OathHubView) -> Screen:
     # Decisão do autor 2026-11-26 §9.9 (apresentação): título, Guilda e Próximo Juramento.
-    lines = ["⚜️ <b>Juramento</b>", ""]
+    lines = ["⚜️ <b>Juramento</b>", "", f"<i>{escape(OATH_TEXT)}</i>", ""]
     if view.guild_name:
         lines.extend([f"🏰 <b>{escape(view.guild_name)}</b>", ""])
     if view.notice:
@@ -85,7 +93,8 @@ def _render_hub(view: OathHubView) -> Screen:
         if view.guild_name is None:
             lines.append("Entre em uma Guilda para participar do Juramento.")
         if view.next_opening is not None:
-            lines.append(f"⚜️ <b>Próximo Juramento</b> · <code>{_when(view.next_opening)}</code>")
+            lines.append("⚜️ <b>Próximo Juramento</b>")
+            lines.append(f"📅 <code>{_when(view.next_opening)}</code>")
     else:
         _active_lines(view, lines)
         _active_rows(view, rows)

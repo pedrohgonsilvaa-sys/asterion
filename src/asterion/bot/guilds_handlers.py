@@ -27,18 +27,18 @@ from asterion.application.guilds import (
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import (
+    DENY_MESSAGES,
     error_text,
     finances_from_treasury,
+    obra_accepts_funding,
     pack,
     parse_crowns,
     render_application,
     render_browse,
     render_confirm,
     render_deposit,
-    render_deposit_prompt,
     render_dissolve,
     render_expired,
-    render_finance_prompt,
     render_found_confirm,
     render_found_intro,
     render_found_name,
@@ -698,7 +698,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         if parts[1] == "kick":
             text = f"Remover {name} da Guilda? Ele só poderá entrar em outra após 12 horas."
         else:
-            text = f"Transferir a liderança para {name}? Você passará a ser Oficial."
+            text = f"Transferir a liderança para {name}? Você passará a ser Vice Líder."
         await query.answer()
         await show(
             query,
@@ -787,38 +787,13 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         await show(query, render_treasury_history(guild, entries))
 
     @router.callback_query(F.data.startswith("guild:dep:"))
-    async def guild_deposit_screen(query: CallbackQuery) -> None:
-        guild = await current_guild(query, _parts(query)[-1])
-        if guild is None:
-            await stale(query)
-            return
-        await query.answer()
-        await show(query, render_deposit(guild))
-
-    @router.callback_query(F.data.startswith("guild:depv:"))
-    async def guild_deposit_preset(query: CallbackQuery) -> None:
-        parts = _parts(query)
-        if len(parts) != 4 or await current_guild(query, parts[2]) is None:
-            await stale(query)
-            return
-        try:
-            guild = await service.deposit(query.from_user.id, int(parts[3]))
-        except GuildError as exc:
-            await fail(query, exc)
-            return
-        except ValueError:
-            await stale(query)
-            return
-        await query.answer(f"Depósito registrado: {parts[3]} Coroas.")
-        await show(query, render_treasury(guild))
-
-    @router.callback_query(F.data.startswith("guild:depq:"))
     async def guild_deposit_prompt(query: CallbackQuery) -> None:
+        """Depositar: sem botões de valor; a quantia é enviada no chat."""
         guild = await current_guild(query, _parts(query)[-1])
         if guild is None:
             await stale(query)
             return
-        await ask(query, "guild:deposit", render_deposit_prompt(guild))
+        await ask(query, "guild:deposit", render_deposit(guild))
 
     @router.message(F.text, HasPrompt("guild:deposit"))
     async def guild_deposit_text(message: Message, prompt: PendingPrompt) -> None:
@@ -835,7 +810,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
                 raise GuildError("invalid_amount")
             guild = await service.deposit(actor, amount)
         except GuildError as exc:
-            await reopen(message, prompt, render_deposit_prompt(guild, error=error_text(exc.code)))
+            await reopen(message, prompt, render_deposit(guild, error=error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_treasury(guild), images)
 
@@ -856,38 +831,26 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         except ValueError:
             return None
 
-    @router.callback_query(F.data.startswith("guild:obra:"))
+    @router.callback_query(F.data.regexp(r"^guild:(obra|fin):"))
     async def guild_obra(query: CallbackQuery) -> None:
+        """Tela da Obra; quando dá para contribuir, a quantia é enviada no chat."""
         parts = _parts(query)
         guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
         kind = _kind(parts[3]) if guild is not None else None
         if guild is None or kind is None:
             await stale(query)
+            return
+        if obra_accepts_funding(guild, kind):
+            await ask(query, "guild:fin", render_obra(guild, kind), kind=kind.value)
             return
         await query.answer()
         await show(query, render_obra(guild, kind))
 
-    @router.callback_query(F.data.startswith("guild:fin:"))
-    async def guild_finance(query: CallbackQuery) -> None:
-        """Financiar: abre a Obra em Financiamento (Líder) e pede a contribuição."""
-        parts = _parts(query)
-        guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
-        kind = _kind(parts[3]) if guild is not None else None
-        if guild is None or kind is None:
-            await stale(query)
-            return
-        project = next((p for p in guild.active_projects if p.kind is kind), None)
-        if project is None:
-            try:
-                guild = await service.start_project(query.from_user.id, kind)
-            except GuildError as exc:
-                await fail(query, exc)
-                return
-            project = next((p for p in guild.active_projects if p.kind is kind), None)
-        if project is None or project.status != "funding":
-            await query.answer(error_text("project_not_funding"), show_alert=True)
-            return
-        await ask(query, "guild:fin", render_finance_prompt(guild, kind), kind=kind.value)
+    @router.callback_query(F.data.startswith("guild:deny:"))
+    async def guild_denied(query: CallbackQuery) -> None:
+        """Botão de gerência que o cargo de quem clicou não permite: só avisa."""
+        message = DENY_MESSAGES.get(_parts(query)[-1], error_text("no_permission"))
+        await query.answer(message, show_alert=True)
 
     @router.message(F.text, HasPrompt("guild:fin"))
     async def guild_finance_text(message: Message, prompt: PendingPrompt) -> None:
@@ -905,14 +868,16 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             if amount is None:
                 raise GuildError("invalid_amount")
             if project is None:
+                # O Líder abre o financiamento na primeira contribuição.
+                opened = await service.start_project(actor, kind)
+                project = next((p for p in opened.active_projects if p.kind is kind), None)
+            if project is None or project.status != "funding":
                 raise GuildError("project_not_funding")
             result = await service.contribute(
                 actor, project.project_id, amount, from_treasury=finances_from_treasury(guild)
             )
         except GuildError as exc:
-            await reopen(
-                message, prompt, render_finance_prompt(guild, kind, error=error_text(exc.code))
-            )
+            await reopen(message, prompt, render_obra(guild, kind, error=error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_obra(result.guild, kind), images)
 

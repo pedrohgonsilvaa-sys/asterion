@@ -52,6 +52,11 @@ def expedition_router(service: ExpeditionService, images: dict[str, str]) -> Rou
         except ExpeditionError as error:
             await fail(query, error.code)
 
+    @router.callback_query(F.data == "exp:n")
+    async def selected_name(query: CallbackQuery) -> None:
+        """O nome de quem já está na lista não faz nada; o ❌ ao lado o remove."""
+        await query.answer()
+
     @router.callback_query(F.data.startswith("exp:t:"))
     async def toggle(query: CallbackQuery) -> None:
         try:

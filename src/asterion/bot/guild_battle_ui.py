@@ -125,8 +125,9 @@ _BACK_TO_GUILD = [_button("↩️ Retornar", "guild:root")]
 _BACK_TO_HUB = [_button("↩️ Retornar", "gb:hub")]
 BATTLE_TEXT = (
     "Duas Guildas se enfrentam em duas frentes. Cada frente é disputada separadamente, e o "
-    "resultado das batalhas define a vencedora. Em caso de empate geral, um Campeão 1v1 "
-    "decide o confronto."
+    "resultado das batalhas define a vencedora. Em caso de empate geral, um Campeão de cada "
+    "Guilda decide o confronto numa batalha 1v1. O Líder inscreve a Guilda e escolhe os "
+    "combatentes; depois do pareamento, cada combatente confirma a entrada."
 )
 STANDINGS_PAGE = 50
 
@@ -394,9 +395,10 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
                 "🛡️ <b>Batalha de Guildas</b>",
                 f"<i>{escape(BATTLE_TEXT)}</i>",
                 guild_line,
-                f"📅 <b>Próxima Batalha</b> · <code>{_short_when(hub.next_starts_at)}</code>\n"
-                f"📝 <b>Inscrição</b> · "
-                f"<code>{_short_when(schedule.registration_closes_at)}</code>",
+                f"⚔️ <b>Próxima Batalha</b>\n"
+                f"📅 <code>{_short_when(hub.next_starts_at)}</code>\n\n"
+                f"📝 <b>Inscrição</b>\n"
+                f"📅 <code>{_short_when(schedule.registration_closes_at)}</code>",
             )
         )
         inscribe = (

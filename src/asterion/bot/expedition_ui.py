@@ -14,7 +14,8 @@ from asterion.application.expeditions import (
     ExpeditionView,
 )
 from asterion.bot.creation_ui import Screen
-from asterion.bot.guilds_ui import pack
+from asterion.bot.guilds_ui import pack, tagged
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.expeditions import (
     EXPEDITION_TIMEZONE,
     RESULT_LABELS,
@@ -26,6 +27,15 @@ _IMAGE = "links"
 _WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 _BACK_TO_GUILD = [InlineKeyboardButton(text="↩️ Retornar", callback_data="guild:root")]
 _BACK_TO_EXPEDITION = [InlineKeyboardButton(text="↩️ Retornar", callback_data="exp:hub")]
+
+EXPEDITION_TEXT = (
+    "A Expedição é a jornada da Guilda por uma rota perigosa das Terras do Ocaso. Toda "
+    "segunda-feira, às 18:00, a Guilda parte e segue por 3 estágios de 24 horas. O Líder ou um "
+    f"Vice Líder escolhe até {ROSTER_MAX} aventureiros para a viagem. Em cada estágio, os "
+    "participantes escolhem entre três opções; quem não responde segue a opção padrão. A "
+    "pontuação final define o resultado, as recompensas dos participantes e a parte que vai "
+    "para a Tesouraria."
+)
 
 _ERRORS = {
     "no_character": "Crie um personagem antes de abrir a Expedição.",
@@ -53,7 +63,7 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
 
 def _when(moment: datetime) -> str:
     local = moment.astimezone(EXPEDITION_TIMEZONE)
-    return f"{_WEEKDAYS[local.weekday()]} às {local:%H:%M}"
+    return f"{local:%d/%m} às {local:%H:%M}"
 
 
 def _crowns(value: int) -> str:
@@ -65,9 +75,10 @@ def _screen(lines: list[str], rows: list[list[InlineKeyboardButton]]) -> Screen:
 
 
 def _render_hub(view: ExpeditionHubView) -> Screen:
-    lines = ["🚩 <b>Expedição</b>", ""]
+    lines = ["🚩 <b>Expedição</b>", "", f"<i>{escape(EXPEDITION_TEXT)}</i>", ""]
     if view.guild_name:
-        lines.extend([f"{_symbol(view)} <b>{escape(view.guild_name)}</b>", ""])
+        guild_line = tagged(view.guild_tag, view.guild_name)
+        lines.extend([f"{_symbol(view)} <b>{escape(guild_line)}</b>", ""])
     if view.notice:
         lines.extend([escape(view.notice), ""])
     rows: list[list[InlineKeyboardButton]] = []
@@ -91,26 +102,55 @@ def _symbol(view) -> str:
 
 def _forming(view, lines, rows) -> None:
     # Decisão do autor 2026-11-26 §9.10: rota, Partida e Participantes, sem mínimo exibido.
-    from asterion.bot.guilds_ui import character_card
-
     if view.route_name:
         lines.extend([f"🧭 <b>{escape(view.route_name)}</b>", ""])
     lines.extend(
         [
-            f"🕕 <b>Partida</b> · <code>{_when(view.starts_at)}</code>",
+            "🕕 <b>Partida</b>",
+            f"📅 <code>{_when(view.starts_at)}</code>",
+            "",
             f"👥 <b>Participantes</b> · <code>{view.roster_count}/{ROSTER_MAX}</code>",
             "",
         ]
     )
     selected = [entry for entry in view.roster if entry.selected]
-    for entry in selected:
-        lines.extend([character_card(entry.name, entry.level, entry.character_class), ""])
-    lines.append("<i>Escolha os aventureiros que participarão da Expedição.</i>")
+    for rank, entry in enumerate(selected, start=1):
+        lines.extend([_roster_line(view, rank, entry), ""])
     if view.can_manage:
+        lines.append(
+            "<i>Escolha os aventureiros que participarão da Expedição. Toque no nome de um "
+            "Membro para incluí-lo na lista e no ❌ ao lado dele para removê-lo. A lista só "
+            f"aceita até {ROSTER_MAX} aventureiros e pode ser mudada até a hora da Partida.</i>"
+        )
+    else:
+        lines.append(
+            "<i>Os aventureiros da Expedição são escolhidos pelo Líder e pelos Vice Líderes "
+            "até a hora da Partida. Acompanhe a lista por aqui; quem estiver nela poderá "
+            "fazer suas escolhas a cada estágio.</i>"
+        )
+    if view.can_manage:
+        rank = 0
         for entry in view.roster:
-            mark = "✅" if entry.selected else "➕"
-            rows.append([_button(f"{mark} {entry.name}", f"exp:t:{pack(entry.character_id)}")])
+            token = pack(entry.character_id)
+            emoji = CLASS_EMOJI.get(entry.character_class, "👤")
+            name = f"{emoji} {tagged(view.guild_tag, entry.name)}"
+            if entry.selected:
+                rank += 1
+                rows.append(
+                    [
+                        _button(f"#{rank} {name}", "exp:n"),
+                        _button("❌", f"exp:t:{token}"),
+                    ]
+                )
+            else:
+                rows.append([_button(f"➕ {name}", f"exp:t:{token}")])
     rows.append([_button("🔄 Atualizar", "exp:hub")])
+
+
+def _roster_line(view, rank: int, entry) -> str:
+    emoji = CLASS_EMOJI.get(entry.character_class, "👤")
+    name = escape(tagged(view.guild_tag, entry.name))
+    return f"#{rank} {emoji} <b>{name}</b> · <code>Nv. {entry.level}</code>"
 
 
 def _active(view, lines, rows) -> None:

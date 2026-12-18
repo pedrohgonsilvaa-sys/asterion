@@ -230,7 +230,7 @@ async def test_leader_drafts_registers_and_members_see_the_roster(database):
     leader, member = _actor("Aurora", 1), _actor("Aurora", 2)
 
     hub = await client.click(leader, "gb:hub")
-    assert "📅 <b>Próxima Batalha</b>" in hub.text and "Nv." not in hub.text
+    assert "⚔️ <b>Próxima Batalha</b>\n📅 <code>" in hub.text and "Nv." not in hub.text
     screen = await client.click(leader, _data(hub, "📝 Inscrever"))
     for name in ("Aura", "Aurb", "Aurc", "Aurd", "Aure"):
         screen = await client.click(leader, _data(screen, name))

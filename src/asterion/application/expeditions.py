@@ -9,7 +9,7 @@ when paying. A finished Expedição is settled one Character per transaction.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -82,6 +82,7 @@ class ExpeditionOptionView:
 class ExpeditionHubView:
     catalog_empty: bool = False
     guild_name: str | None = None
+    guild_tag: str | None = None
     can_manage: bool = False
     status: str = "none"  # none | forming | active
     expedition_id: UUID | None = None
@@ -559,9 +560,10 @@ class ExpeditionService:
             session, character.id
         )
         if running is not None:
-            return await self._active_view(
+            view = await self._active_view(
                 session, running, character, guild.name, can_manage, has_last, notice, now
             )
+            return replace(view, guild_tag=guild.tag)
         start = next_start(now)
         expedition = await session.scalar(
             select(Expedition).where(
@@ -588,6 +590,7 @@ class ExpeditionService:
         route = route_for_start(self.catalog, start)
         return ExpeditionHubView(
             guild_name=guild.name,
+            guild_tag=guild.tag,
             can_manage=can_manage,
             status="forming",
             expedition_id=expedition.id if expedition is not None else None,
