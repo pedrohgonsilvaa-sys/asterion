@@ -29,6 +29,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import back_home, field, narrative, page_bounds, page_nav, roman
+from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.craft_services import SERVICE_SLOTS
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
@@ -53,6 +54,7 @@ from asterion.domain.market import (
     SHOP_NAME_MAX,
 )
 from asterion.domain.recipe_items import is_recipe_item_title
+from asterion.domain.regional_equipment import armor_class_of
 from asterion.domain.weapon_metadata import (
     resolve_weapon_metadata,
     weapon_definition,
@@ -251,23 +253,31 @@ def listing_description(row: ListingView) -> str | None:
 
 
 def listing_type(row: ListingView) -> str | None:
-    """Forma da arma anunciada (``Espada``); ``None`` para o que não é arma."""
+    """Tipo do equipamento: forma da arma (``Espada``) ou classe da armadura (``Leve``)."""
     if row.kind != "equipment":
         return None
     snapshot = row.item_snapshot or {}
-    slot = assignment_for_item_slot(str(snapshot.get("slot") or ""))
-    if slot is None or slot.slot not in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
+    item_slot = str(snapshot.get("slot") or "")
+    assignment = assignment_for_item_slot(item_slot)
+    if assignment is None:
         return None
     payload = snapshot.get("payload") or {}
-    weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
-        weapon_type_id_for_reward_source(snapshot.get("source_key"))
+    if assignment.slot in {EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA}:
+        weapon = resolve_weapon_metadata(payload).definition or weapon_definition(
+            weapon_type_id_for_reward_source(snapshot.get("source_key"))
+        )
+        return weapon.form_label if weapon else None
+    armor_class = payload.get("armor_class") or armor_class_of(
+        slot=item_slot,
+        template_id=payload.get("template_id"),
+        item_name=payload.get("item_name") or row.title,
     )
-    return weapon.form_label if weapon else None
+    return ARMOR_CLASS_LABELS.get(armor_class or "")
 
 
 def _type_lines(row: ListingView) -> list[str]:
     label = listing_type(row)
-    return [field("⚔️", "Tipo", label)] if label else []
+    return [field("🏷️", "Tipo", label)] if label else []
 
 
 def listing_block(row: ListingView) -> str:

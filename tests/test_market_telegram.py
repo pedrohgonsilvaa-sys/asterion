@@ -278,9 +278,39 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     screen = await client.say(SELLER, "100")
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
     screen = await client.click(SELLER, _button(await client.click(SELLER, "mkt:mine"), "1️⃣"))
-    assert "⚔️ <b>Tipo</b> · <code>Espada</code>" in screen.text
+    assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in screen.text
     screen = await client.click(SELLER, "mkt:mine")
-    assert "⚔️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+    assert "🏷️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+
+
+def test_armor_listing_type_is_its_class():
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from asterion.application.market import ListingView
+    from asterion.bot.market_ui import listing_type
+
+    def row(slot, name, armor_class=None):
+        payload = {"item_name": name}
+        if armor_class:
+            payload["armor_class"] = armor_class
+        return ListingView(
+            uuid4(),
+            "equipment",
+            name,
+            "Raro",
+            1,
+            1,
+            10,
+            1,
+            datetime.now(UTC),
+            item_snapshot={"slot": slot, "payload": payload},
+        )
+
+    assert listing_type(row("Torso", "Veste do Caminhante")) == "Veste"
+    assert listing_type(row("Torso", "Peitoral", "pesada")) == "Pesada"
+    assert listing_type(row("Cabeça", "Elmo", "media")) == "Média"
+    assert listing_type(row("Pés", "Botas", "leve")) == "Leve"
 
 
 @pytest.mark.asyncio
