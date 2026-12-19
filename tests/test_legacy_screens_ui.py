@@ -19,7 +19,7 @@ from asterion.bot.legacy_marks_ui import (
     render_legacy_mark_removal,
     render_legacy_marks,
 )
-from asterion.bot.legacy_ui import LEGACY_DESCRIPTIONS, render_legacy
+from asterion.bot.legacy_ui import LEGACY_DESCRIPTIONS, ascension_block_message, render_legacy
 from asterion.domain.legacy import (
     LEGACY_ASCENSION_COSTS,
     LEGACY_XP_FACTORS,
@@ -63,48 +63,45 @@ def _legacy(level=60, legacy=0, reasons=(), can_ascend=False, crowns=0):
 
 
 # --- CA19: estados A a E -----------------------------------------------------------
-def test_state_a_below_level_60_shows_a_single_level_warning():
-    screen = render_legacy(
-        _legacy(
-            level=30,
-            reasons=(LegacyReason.LEVEL_REQUIRED, LegacyReason.SAFE_LOCATION_REQUIRED),
-        )
-    )
+def test_state_a_below_level_60_shows_no_warning_and_a_locked_prepare_button():
+    screen = render_legacy(_legacy(level=30, reasons=(LegacyReason.LEVEL_REQUIRED,)))
     text = plain(screen.text)
     assert "🔒 Próximo · Legado I" in text
     assert "Requisito · Nv. 60" in text
     assert "Custo · Gratuito" in text
-    assert "⚠️ Alcance o Nv.60 para preparar a sua primeira Ascensão." in text
-    assert text.count("⚠️") == 1
-    assert _labels(screen) == ["🎗️ Marcas de Legado", "↩️ Retornar", "🏠 Menu Principal"]
+    assert "⚠️" not in text
+    assert _labels(screen) == [
+        "🔱 Preparar Ascensão",
+        "🎗️ Marcas de Legado",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
+    ]
     assert screen.text.count("<i>") == 1
 
 
 @pytest.mark.parametrize(
     ("reasons", "expected"),
     (
-        ((LegacyReason.CROWNS_REQUIRED, LegacyReason.SAFE_LOCATION_REQUIRED), "Reúna"),
-        (
-            (LegacyReason.SAFE_LOCATION_REQUIRED, LegacyReason.ACTIVITY_LOCKED),
-            "Descanse num Braseiro permanente para ascender.",
-        ),
+        ((LegacyReason.CROWNS_REQUIRED, LegacyReason.ACTIVITY_LOCKED), "Reúna"),
         (
             (LegacyReason.ACTIVITY_LOCKED,),
             "Encerre atividades e vínculos incompatíveis antes de ascender.",
         ),
     ),
 )
-def test_state_b_level_60_shows_only_the_first_pending_reason(reasons, expected):
-    screen = render_legacy(_legacy(legacy=1, reasons=reasons))
+def test_state_b_level_60_shows_no_warning_and_popup_gives_the_first_reason(reasons, expected):
+    view = _legacy(legacy=1, reasons=reasons)
+    screen = render_legacy(view)
     text = plain(screen.text)
     assert "🔓 Próximo · Legado II" in text
-    assert expected in text
-    assert text.count("⚠️") == 1
-    assert "Preparar Ascensão" not in " ".join(_labels(screen))
+    assert "⚠️" not in text
+    assert "🔱 Preparar Ascensão" in _labels(screen)
     cost = LEGACY_ASCENSION_COSTS[2]
     assert f"Custo · {cost} Coroas" in text  # 125: sem separador de milhar
+    message = ascension_block_message(view)
+    assert message is not None and message.startswith(expected)
     if expected == "Reúna":
-        assert f"Reúna {cost} Coroas para este Legado." in text
+        assert message == f"Reúna {cost} Coroas para este Legado."
 
 
 def test_state_c_eligible_shows_prepare_button_and_no_warning():
@@ -176,7 +173,7 @@ def test_legacy_screen_uses_domain_numbers_for_costs_and_factors():
 def test_succeeded_screen_keeps_the_ascension_confirmation_text():
     view = _legacy(level=1, legacy=1, reasons=(LegacyReason.LEVEL_REQUIRED,))
     screen = render_legacy(view, succeeded=True)
-    assert "Ascensão concluída" in screen.text
+    assert "<b>Legado I</b>" in screen.text
 
 
 # --- Marcas de Legado (4.6; CA21) ---------------------------------------------------

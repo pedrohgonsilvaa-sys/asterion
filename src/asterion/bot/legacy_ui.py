@@ -54,14 +54,14 @@ LEGACY_DESCRIPTIONS = {
     ),
 }
 CONFIRM_TEXT = (
-    "Você volta ao Nv.1. A campanha, as conquistas e os itens ficam com você; o XP que "
-    f"sobrou no Nv.{LEGACY_ASCENSION_LEVEL} se perde, e equipamentos incompatíveis voltam "
+    "Você volta ao Nv. 1. A campanha, as conquistas e os itens ficam com você; o XP que "
+    f"sobrou no Nv. {LEGACY_ASCENSION_LEVEL} se perde, e equipamentos incompatíveis voltam "
     "para o Inventário. Uma nova vaga de Marca de Legado é liberada. "
     "Essa ação não pode ser desfeita."
 )
 SUCCESS_TEXT = (
     "Ascensão concluída. Sua campanha e conquistas permanecem; sua progressão foi "
-    "reiniciada no Nv.1. Equipamentos incompatíveis continuam no Inventário. "
+    "reiniciada no Nv. 1. Equipamentos incompatíveis continuam no Inventário. "
     "Uma nova vaga de Marca de Legado foi liberada."
 )
 
@@ -81,11 +81,21 @@ def cost_label(cost: int) -> str:
 def _reason_warning(reason: LegacyReason, cost: int) -> str | None:
     return {
         LegacyReason.CROWNS_REQUIRED: f"Reúna {number(cost)} Coroas para este Legado.",
-        LegacyReason.SAFE_LOCATION_REQUIRED: "Descanse num Braseiro permanente para ascender.",
         LegacyReason.ACTIVITY_LOCKED: (
             "Encerre atividades e vínculos incompatíveis antes de ascender."
         ),
     }.get(reason)
+
+
+def ascension_block_message(view: LegacyView) -> str | None:
+    """Motivo que aparece em pop-up ao tocar em Preparar Ascensão sem poder ascender."""
+    for reason in view.reasons:
+        if reason is LegacyReason.LEVEL_REQUIRED:
+            return f"Alcance o Nv. {LEGACY_ASCENSION_LEVEL} para preparar a sua próxima Ascensão."
+        warning = _reason_warning(reason, view.ascension_cost)
+        if warning:
+            return warning
+    return None
 
 
 def render_legacy(
@@ -129,30 +139,19 @@ def render_legacy(
         or LegacyReason.LEGACY_MAX_REACHED in view.reasons
     )
     lines = [
-        field("🏛️", "Legado", legacy_label(view.legacy_level)),
+        f"🏛️ <b>{escape(legacy_label(view.legacy_level))}</b>",
         field("✨", "XP", xp_label(view.xp_factor)),
     ]
-    notice: str | None = None
     if maximum:
         state = field("🏆", "Próximo", "Máximo Alcançado")
     else:
         next_label = legacy_label(view.legacy_level + 1)
         if LegacyReason.LEVEL_REQUIRED in view.reasons:
             emoji = "🔒"
-            ordinal = "primeira" if view.legacy_level == 0 else "próxima"
-            notice = (
-                f"⚠️ Alcance o Nv.{LEGACY_ASCENSION_LEVEL} para preparar a sua {ordinal} "
-                "Ascensão."
-            )
         elif view.can_ascend:
             emoji = "✅"
         else:
             emoji = "🔓"
-            for reason in view.reasons:
-                warning = _reason_warning(reason, view.ascension_cost)
-                if warning:
-                    notice = f"⚠️ {warning}"
-                    break
         state = "\n".join(
             (
                 field(emoji, "Próximo", next_label),
@@ -160,18 +159,20 @@ def render_legacy(
                 field("🪙", "Custo", cost_label(view.ascension_cost)),
             )
         )
+    notice_html: str | None = None
     if succeeded:
-        notice = SUCCESS_TEXT
+        # Aviso de sucesso: itálico, com o nome do Legado em negrito.
+        notice_html = f"<i>🏛️ <b>{escape(legacy_label(view.legacy_level))}</b></i>"
     description_level = min(max(view.legacy_level, 0), MAX_LEGACY_LEVEL)
     text = blocks(
         "🏛️ <b>Legado</b>",
         f"<i>{escape(LEGACY_DESCRIPTIONS[description_level])}</i>",
         "\n".join(lines),
         state,
-        escape(notice) if notice else None,
+        notice_html,
     )
     rows: list[list[InlineKeyboardButton]] = []
-    if view.can_ascend and not succeeded:
+    if not maximum and not succeeded:
         rows.append(
             [
                 InlineKeyboardButton(

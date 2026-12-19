@@ -77,7 +77,7 @@ DEEP_LINK_PREFIX = "shop_"
 # ambiente não configura o Chat da comunidade.
 PROMOTE_CHAT_ID = -1003918371529
 PROMOTE_TOPIC_ID = 223
-# v1.43: o card da Divulgação sai com a arte da Loja Pessoal.
+# v1.48: o card da Divulgação sai com a arte da Loja Pessoal.
 PROMOTE_IMAGE_KEY = "menu.loja_pessoal"
 TRADE_CHANGED = "🤝 A Negociação mudou. Confira os itens."
 

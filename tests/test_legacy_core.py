@@ -254,7 +254,7 @@ async def test_first_ascension_preserves_campaign_and_items_but_dormants_high_le
     assert blocked_travel is None or blocked_travel.location == REFUGE
     final_view = await service.view(actor)
     assert final_view is not None
-    assert "Ascensão concluída" in render_legacy(final_view, succeeded=True).text
+    assert "<b>Legado I</b>" in render_legacy(final_view, succeeded=True).text
 
 
 @pytest.mark.asyncio
@@ -349,7 +349,7 @@ async def test_legado_i_is_not_gated_by_campaign_roster_free_of_p36(database):
 
 
 @pytest.mark.asyncio
-async def test_ascension_rejects_unsafe_location_and_foreground_activity(database):
+async def test_ascension_ignores_location_but_rejects_foreground_activity(database):
     actor = 671_207
     character_id, sessions = await _seed_character(database, actor)
     service = LegacyService(sessions, "ocaso")
@@ -359,9 +359,10 @@ async def test_ascension_rejects_unsafe_location_and_foreground_activity(databas
         world.location = "Estrada das Cinzas"
         world.region = REFUGE_REGION
     view = await service.view(actor)
-    assert view is not None and not view.can_ascend
+    assert view is not None and view.can_ascend  # sem exigência de Braseiro
+    # Sem exigência de Braseiro: o local não bloqueia a ascensão.
     unsafe = await _prepare(service, actor)
-    assert unsafe is not None and unsafe.confirmation_key is None
+    assert unsafe is not None and unsafe.confirmation_key is not None
 
     async with sessions.begin() as session:
         world = await session.get(WorldState, character_id)
@@ -556,7 +557,7 @@ async def test_public_legacy_callbacks_prepare_confirm_and_reject_replay(databas
         bot,
         callback_update(confirmation_button.callback_data, actor=actor, update_id=33),
     )
-    assert "Ascensão concluída" in bot.session.make_request.call_args.args[1].text
+    assert "<b>Legado I</b>" in bot.session.make_request.call_args.args[1].text
     await dispatcher.feed_raw_update(
         bot,
         callback_update(confirmation_button.callback_data, actor=actor, update_id=34),
@@ -573,7 +574,7 @@ async def test_public_legacy_callbacks_prepare_confirm_and_reject_replay(databas
 
 
 @pytest.mark.asyncio
-async def test_ascension_is_allowed_at_any_discovered_permanent_brazier(database):
+async def test_ascension_does_not_need_a_brazier(database):
     """P36 ends in the Confins and Braseiro travel stays inside one region."""
     actor = 671_299
     character_id, sessions = await _seed_character(database, actor)
@@ -584,7 +585,7 @@ async def test_ascension_is_allowed_at_any_discovered_permanent_brazier(database
         world.region = "Confins do Véu"
         world.location = "Marcha Nebulosa"
     undiscovered = await service.view(actor)
-    assert undiscovered is not None and not undiscovered.can_ascend
+    assert undiscovered is not None and undiscovered.can_ascend  # Braseiro não é exigido
 
     async with sessions.begin() as session:
         session.add(
