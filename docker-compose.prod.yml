@@ -41,6 +41,8 @@ services:
       ASTERION_DATABASE_URL: postgresql+asyncpg://asterion:${POSTGRES_PASSWORD}@postgres:5432/asterion
       ASTERION_TELEGRAM_BOT_ENABLED: "true"
       ASTERION_TELEGRAM_MODE: polling
+      # Teste do beta: vazio = limite diário vale para todos. Só o beta-deploy define o valor.
+      ASTERION_HISTORY_SHARE_TEST_NAMES: ${ASTERION_HISTORY_SHARE_TEST_NAMES:-}
       # Métricas (/metrics) dentro do bot. Veja docs/OPERACAO.md, seção 6.
       ASTERION_METRICS_PORT: "9000"
     command: asterion-bot

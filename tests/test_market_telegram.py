@@ -150,8 +150,8 @@ async def test_sell_search_and_buy_flow(database):
 
     screen = await client.click(SELLER, "mkt:mine")
     assert "🏪 <b>Loja Pessoal</b>" in screen.text
-    assert "📦 <b>Itens</b> · <code>0/6</code>" in screen.text
-    assert "🛠️ <b>Serviços</b> · <code>0/3</code>" in screen.text
+    assert "🧾 <b>Itens à Venda</b> · <code>0/6</code>" in screen.text
+    assert "🛠️ <b>Serviços Oferecidos</b> · <code>0/3</code>" in screen.text
     assert "🏷️ <b>Código</b> · <code>" in screen.text
     assert "Editar Loja" not in str(screen.reply_markup)
     assert "Anúncios" not in str(screen.reply_markup)
@@ -197,9 +197,11 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
     assert (
-        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "📦 <b>Quantidade</b> · <code>4</code>\n"
         "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
+    assert "×4" not in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
     assert await _material_total(database, SELLER) == 6
 
@@ -322,9 +324,11 @@ async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
     assert post.message_thread_id == 77 and post.parse_mode == "HTML"
     assert post.text.startswith("🏪 <b>Loja de ")
     assert (
-        "· <code>×2</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>2</code>\n"
         "🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>"
     ) in post.text
+    assert "<b>#1</b> " in post.text
+    assert "×2" not in post.text
     assert "Código" not in post.text
     assert post.reply_markup.inline_keyboard[0][0].url.startswith(
         "https://t.me/asterion_bot?start=shop_"
@@ -369,7 +373,11 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     screen = await client.say(SELLER, "100")
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
     screen = await client.click(SELLER, "mkt:mine")
-    assert "🏷️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+    assert (
+        "🏷️ <b>Tipo</b> · <code>Espada</code>\n"
+        "📦 <b>Quantidade</b> · <code>1</code>\n"
+        "🪙 <b>Preço</b>"
+    ) in screen.text
 
 
 def test_armor_listing_type_is_its_class():

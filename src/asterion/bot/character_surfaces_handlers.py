@@ -20,7 +20,6 @@ from asterion.bot.character_surfaces_ui import (
     CODEX_CATEGORY_BY_KEY,
     CODEX_ENTRY_BY_KEY,
     HISTORY_SHARE_DAILY,
-    HISTORY_SHARED,
     history_post_text,
     render_achievement_category,
     render_achievement_detail,
@@ -37,7 +36,8 @@ from asterion.bot.character_surfaces_ui import (
     render_profile,
 )
 from asterion.bot.character_ui import render_character
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import _caption_too_long, _screen_media, present
+from asterion.bot.creation_ui import Screen
 from asterion.bot.passives_ui import render_passives
 from asterion.bot.text_prompt import (
     PROMPTS,
@@ -49,6 +49,24 @@ from asterion.bot.text_prompt import (
 
 # Tópico Histórias do grupo da Comunidade (mesmo padrão do PROMOTE_TOPIC_ID da loja).
 STORIES_TOPIC_ID = 231
+
+
+def _share_error_text(error: SocialError) -> str:
+    """Texto curto e claro para o pop-up, sem código técnico."""
+    if error.code == "share_cooldown" and error.available_at is not None:
+        from datetime import UTC, datetime
+
+        left = error.available_at - datetime.now(UTC)
+        hours = max(1, int(left.total_seconds() // 3600) + 1)
+        return f"Você divulgou há pouco. Tente de novo em cerca de {hours} hora(s)."[:200]
+    if error.code == "no_story":
+        return "Escreva sua História antes de divulgar."
+    if error.code == "story_too_long":
+        return "Sua História está longa demais para divulgar. Encurte e tente de novo."
+    if error.code == "story_forbidden":
+        return "Esta História não pode ser divulgada agora."
+    return "Não foi possível divulgar sua história agora. Tente de novo mais tarde."
+HISTORY_SHARED_POPUP = "História divulgada na Comunidade."
 # Grupo da Comunidade, mesmo padrão do PROMOTE_CHAT_ID da loja.
 COMMUNITY_CHAT_ID = -1003918371529
 HISTORY_PROMPT_KIND = "profile:history"
@@ -89,6 +107,8 @@ def character_surfaces_router(
     community_chat_id: int | None = None,
     global_topic_id: int | None = None,
     stories_topic_id: int | None = None,
+    guild_tag_of=None,
+    history_test_names: str = "",
 ) -> Router:
     router = Router(name="character_surfaces")
     router.message.filter(F.chat.type == "private")
@@ -240,36 +260,52 @@ def character_surfaces_router(
             await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
             return
         try:
-            relato = await social.share_story(actor, daily=True)
+            # Teste (beta): nomes em ASTERION_HISTORY_SHARE_TEST_NAMES ignoram o limite diário.
+            test_names = {
+                n.strip().casefold() for n in history_test_names.split(",") if n.strip()
+            }
+            exempt = view.name.casefold() in test_names
+            relato = await social.share_story(actor, daily=True, exempt=exempt)
         except SocialError as error:
-            await query.answer()
-            notice = (
-                HISTORY_SHARE_DAILY
-                if error.code == "share_daily"
-                else "⚠️ Não foi possível divulgar sua história agora."
-            )
-            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            if error.code == "share_daily":
+                # Aviso do limite diário só no pop-up, sem mexer na tela da História.
+                await query.answer(HISTORY_SHARE_DAILY, show_alert=True)
+                return
+            await query.answer(_share_error_text(error), show_alert=True)
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
+        # Legenda de foto: no máximo 1024 caracteres visíveis, com a aparência atual.
+        post = history_post_text(view, max_visible=1024)
         try:
-            sent = await query.bot.send_message(
-                chat_id,
-                history_post_text(view),
-                message_thread_id=story_topic,
-                parse_mode="HTML",
+            # Arte do personagem (a mesma da tela do personagem) vai como foto com a História
+            # na legenda; se a História for longa demais para legenda, vai só o texto.
+            picture, _, _ = await _screen_media(
+                Screen(post, "character", None, parse_mode="HTML"), images, query.message.chat
             )
-        except TelegramAPIError:
+            if picture is not None and not _caption_too_long(
+                Screen(post, "character", None, parse_mode="HTML")
+            ):
+                sent = await query.bot.send_photo(
+                    chat_id,
+                    picture,
+                    caption=post,
+                    message_thread_id=story_topic,
+                    parse_mode="HTML",
+                )
+            else:
+                sent = await query.bot.send_message(
+                    chat_id, post, message_thread_id=story_topic, parse_mode="HTML"
+                )
+        except TelegramAPIError as error:
             await social.revert_relato(relato.relato_id)
-            await query.answer()
-            notice = "⚠️ Não foi possível divulgar sua história agora."
-            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            # O pop-up aceita no máximo 200 caracteres; o motivo do Telegram vai resumido.
+            reason = str(error).replace("\n", " ")[:150]
+            await query.answer(f"⚠️ Não foi possível divulgar: {reason}"[:200], show_alert=True)
             return
         await social.attach_relato(relato.relato_id, chat_id, sent.message_id)
-        await query.answer()
-        await present(
-            query.message, render_history(view, notice=HISTORY_SHARED), images, edit=True
-        )
+        # Sucesso vai num pop-up, sem mudar a tela da História.
+        await query.answer(HISTORY_SHARED_POPUP, show_alert=True)
 
     @router.callback_query(F.data.startswith("profile:edit:"))
     async def edit_history(query: CallbackQuery) -> None:
