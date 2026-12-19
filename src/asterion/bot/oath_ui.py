@@ -18,6 +18,8 @@ from asterion.application.oaths import (
 from asterion.application.prologue import CombatView
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
+from asterion.bot.guilds_ui import tagged
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.combat import active_player_key
 from asterion.domain.oaths import (
     MAX_INDIVIDUAL_CONTRIBUTION,
@@ -95,9 +97,10 @@ def _render_hub(view: OathHubView) -> Screen:
             lines.append(f"📅 <code>{_when(view.next_opening)}</code>")
     else:
         _active_lines(view, lines)
+        _participant_lines(view, lines)
         _active_rows(view, rows)
     if view.has_last_result:
-        rows.append([_button("Último Resultado", "oath:last")])
+        rows.append([_button("📜 Último Resultado", "oath:last")])
     rows.append(_BACK_TO_GUILD)
     return Screen("\n".join(lines), _IMAGE, _keyboard(rows), "HTML")
 
@@ -134,16 +137,24 @@ def _active_lines(view: OathHubView, lines: list[str]) -> None:
         )
 
 
+def _participant_lines(view: OathHubView, lines: list[str]) -> None:
+    # Mesmo padrão da Expedição: cada linha é Classe, nome com TAG e nível.
+    lines.extend(["", f"👥 <b>Participantes</b> · <code>{len(view.participants)}</code>", ""])
+    for entry in view.participants:
+        emoji = CLASS_EMOJI.get(entry.character_class, "👤")
+        name = escape(tagged(view.guild_tag, entry.name))
+        lines.extend([f"{emoji} <b>{name}</b> · <code>Nv. {entry.level}</code>", ""])
+
+
 def _active_rows(view: OathHubView, rows: list[list[InlineKeyboardButton]]) -> None:
     if view.active_attempt_id is not None:
-        rows.append([_button("Voltar à Provação", "oath:go")])
+        rows.append([_button("▶️ Voltar à Provação", "oath:go")])
         if view.can_abandon:
-            rows.append([_button("Abandonar Provação", "oath:out")])
+            rows.append([_button("🏳️ Abandonar Provação", "oath:out")])
     elif view.can_start:
-        rows.append([_button("Iniciar sozinho", "oath:solo")])
+        rows.append([_button("🗡️ Iniciar sozinho", "oath:solo")])
         if view.has_group:
-            rows.append([_button("Iniciar com o Grupo", "group:oath:p")])
-    rows.append([_button("🔄 Atualizar", "oath:hub")])
+            rows.append([_button("👥 Iniciar com o Grupo", "group:oath:p")])
 
 
 def render_abandon_confirm() -> Screen:
@@ -152,7 +163,7 @@ def render_abandon_confirm() -> Screen:
         "A Provação termina para todo o grupo e continua consumida. "
         "Os objetivos já concluídos permanecem válidos.",
         _IMAGE,
-        _keyboard([[_button("Abandonar", "oath:outy")], [_button("Voltar", "oath:hub")]]),
+        _keyboard([[_button("🏳️ Abandonar", "oath:outy")], [_button("↩️ Voltar", "oath:hub")]]),
         "HTML",
     )
 

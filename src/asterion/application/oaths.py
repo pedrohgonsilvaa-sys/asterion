@@ -113,9 +113,20 @@ class OathError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
+class OathParticipantView:
+    """Membro que fez ao menos uma Provação no ciclo atual (lista da tela do Juramento)."""
+
+    name: str
+    level: int
+    character_class: str
+
+
+@dataclass(frozen=True, slots=True)
 class OathHubView:
     catalog_empty: bool = False
     guild_name: str | None = None
+    guild_tag: str | None = None
+    participants: tuple[OathParticipantView, ...] = ()
     window: str = "closed"  # closed | open | grace
     deadline: datetime | None = None
     next_opening: datetime | None = None
@@ -1150,8 +1161,24 @@ class OathService:
         used = binding.provacoes_used if binding is not None else 0
         left = max(0, PROVACOES_PER_CYCLE - used)
         blocker = await find_combat_configuration_blocker(session, character.id)
+        participant_rows = (
+            await session.execute(
+                select(Character.name, Character.level, Character.character_class)
+                .join(OathMember, OathMember.character_id == Character.id)
+                .where(
+                    OathMember.cycle_id == cycle.id,
+                    OathMember.guild_id == progress_guild,
+                    OathMember.provacoes_used > 0,
+                )
+                .order_by(Character.name)
+            )
+        ).all() if progress_guild is not None else []
         return OathHubView(
             guild_name=guild.name if guild is not None else None,
+            guild_tag=guild.tag if guild is not None else None,
+            participants=tuple(
+                OathParticipantView(row[0], row[1], row[2]) for row in participant_rows
+            ),
             window=window,
             deadline=cycle.deadline_at,
             next_opening=upcoming,
