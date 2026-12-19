@@ -247,7 +247,8 @@ async def test_all_six_classes_can_acquire_all_nv15_talents_and_reload_public_sn
         assert view is not None and view.total_points == 2
         tier15 = TALENTS_BY_CLASS[character_class][3:6]
         locked_detail = render_talent_detail(view, tier15[0])
-        assert "Requer Nv. 15" in locked_detail.text
+        assert "📑 <b>Status</b> · <code>Bloqueada</code>" in locked_detail.text
+        assert "🔓 <b>Desbloqueio</b> · <code>Nv. 15</code>" in locked_detail.text
         assert "✅ Adquirir" not in [
             button.text
             for row in locked_detail.keyboard.inline_keyboard

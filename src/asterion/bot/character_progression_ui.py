@@ -160,6 +160,20 @@ def _talent_state(view: TalentView, talent: TalentDefinition) -> tuple[str, str]
     return "🔒", "Sem Ponto disponível"
 
 
+def _talent_status_text(view: TalentView, talent: TalentDefinition) -> str:
+    """Status do cartão, no mesmo padrão das Artes: Desbloqueada, Bloqueada ou Retorna.
+
+    "Retorna no Nv. X" só aparece para Talento já adquirido (legado) que ainda não
+    chegou ao nível dele; sem o campo Requisito separado.
+    """
+    choice = next((item for item in view.choices if item.talent_id == talent.talent_id), None)
+    if choice is not None and talent.level > view.level:
+        return f"Retorna no Nv. {talent.level}"
+    if choice is not None or view.level >= talent.level:
+        return "Desbloqueada"
+    return "Bloqueada"
+
+
 def talent_page_of(view: TalentView, talent: TalentDefinition) -> int:
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
     return index // TALENTS_PER_PAGE
@@ -252,16 +266,19 @@ def _talent_description_html(effect: str, narrative: str) -> str:
 
 
 def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
-    icon, state = _talent_state(view, talent)
+    _icon, state = _talent_state(view, talent)
     effect, narrative = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
     category = TALENT_CATEGORY_EMOJI
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
     # v2.0: o efeito não tem mais linha própria; fica em negrito na descrição.
     parts.append(_talent_description_html(effect, narrative))
-    detail_lines = []
-    detail_lines.append(f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>")
-    detail_lines.append(f"🔓 <b>Requisito</b> · <code>Nv. {talent.level}</code>")
-    detail_lines.append(f"{icon} <b>Status</b> · <code>{escape(state)}</code>")
+    # Mesmo molde das Artes: Categoria, depois Status e Desbloqueio (sem Requisito duplicado).
+    status = _talent_status_text(view, talent)
+    detail_lines = [
+        f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
+        f"📑 <b>Status</b> · <code>{escape(status)}</code>",
+        f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
+    ]
     parts.append("\n".join(detail_lines))
     rows = []
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
