@@ -243,8 +243,10 @@ def character_surfaces_router(
             await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
             return
         try:
-            # Teste (beta): personagens listados em ASTERION_HISTORY_SHARE_TEST_NAMES ignoram o limite.
-            test_names = {n.strip().casefold() for n in history_test_names.split(",") if n.strip()}
+            # Teste (beta): nomes em ASTERION_HISTORY_SHARE_TEST_NAMES ignoram o limite diário.
+            test_names = {
+                n.strip().casefold() for n in history_test_names.split(",") if n.strip()
+            }
             daily = view.name.casefold() not in test_names
             relato = await social.share_story(actor, daily=daily)
         except SocialError as error:
