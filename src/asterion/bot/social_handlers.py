@@ -21,7 +21,6 @@ from asterion.bot.social_ui import (
     relato_keyboard,
     relato_message,
     render_blocked,
-    render_confirm_block,
     render_friends,
     render_links_hub,
     render_public_profile,
@@ -95,11 +94,9 @@ def social_router(
         if groups is None:
             raise SocialError("unavailable")
         target = await social.public_profile(actor, UUID(hex=key))
-        group = await groups.group(actor)
-        if group is None:
-            await query.answer("Crie um Grupo antes de convidar alguém.", show_alert=True)
-            return
         try:
+            # Quem convida primeiro abre o grupo e vira o líder.
+            group = await groups.open_group(actor)
             invite = await groups.invite(actor, target.name, expected_group_revision=group.revision)
         except GroupError as exc:
             await query.answer(group_error_text(exc.code), show_alert=True)
@@ -150,8 +147,9 @@ def social_router(
             await social.remove_friend(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "Amizade removida.", _origin(parts))
         elif action == "blk":
-            view = await social.public_profile(actor, UUID(hex=parts[2]))
-            await show(query, render_confirm_block(view, _origin(parts)))
+            # Bloqueio foi tirado do jogo: botão antigo não faz mais nada.
+            await query.answer("Bloqueio não existe mais no jogo.", show_alert=True)
+            return True
         elif action == "bly":
             await social.block(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "🚫 Personagem bloqueado.", _origin(parts))

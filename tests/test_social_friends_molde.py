@@ -32,7 +32,7 @@ def test_friends_show_number_class_level_legacy_and_date():
         "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>\n📅 Amigos desde 05/11"
         in (screen.text)
     )
-    assert _labels(screen)[:2] == [["#1 🛡️", "📣", "💔", "🚫"], ["#2 🏹", "📣", "💔", "🚫"]]
+    assert _labels(screen)[:2] == [["#1 🛡️", "👥", "💔"], ["#2 🏹", "👥", "💔"]]
     assert _labels(screen)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
@@ -63,7 +63,7 @@ def test_recents_empty_text_is_plain_italic_without_bold():
 def test_recents_and_blocked_buttons():
     card = PlayerCard(uuid4(), "Cai", 7, "oraculo", 0, DAY)
     recents = render_recents(CardPage((card,), 0, 1))
-    assert _labels(recents)[0] == ["#1 🔮", "🤝", "🚫"]
+    assert _labels(recents)[0] == ["#1 🔮", "👥", "🤝"]
     assert "📅" not in recents.text
     blocked = render_blocked(CardPage((card,), 0, 1))
     assert _labels(blocked)[0] == ["#1 🔮", "🔓"]
@@ -116,11 +116,10 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
     assert _labels(screen) == [
         ["✅ Aceitar"],
         ["❌ Recusar"],
-        ["🚫 Bloquear"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _data(screen)[3] == ["so:requests"]
+    assert _data(screen)[2] == ["so:requests"]
     assert screen.image_key == "char.humano.m.vigia"
 
 

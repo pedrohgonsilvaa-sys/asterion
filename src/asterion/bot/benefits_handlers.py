@@ -70,7 +70,7 @@ def benefits_router(
         view = await recruitment.view(actor)
         return render_call(view, await recruit_link(bot, view.code), notice)
 
-    async def dispatch(query: CallbackQuery, actor: int) -> str | None:
+    async def dispatch(query: CallbackQuery, actor: int) -> None:
         data = query.data or ""
         if data == "bn:root":
             await show(query, render_benefits(shop_open=shop_open))
@@ -83,8 +83,8 @@ def benefits_router(
             await show(query, await call_screen(query.bot, actor))
         elif data == "bn:call:claim":
             payout = await recruitment.claim(actor)
-            await show(query, await call_screen(query.bot, actor))
-            return f"🪙 {payout.crowns} Coroas resgatadas."
+            notice = f"🪙 {payout.crowns} Coroas resgatadas."
+            await show(query, await call_screen(query.bot, actor, notice))
         elif data == "bn:call:enter":
             await prompt_on_screen(query, "bn:recruit", render_recruit_prompt())
         elif data == "bn:code":
@@ -100,11 +100,11 @@ def benefits_router(
     @router.callback_query(F.data.startswith("bn:"))
     async def callback(query: CallbackQuery) -> None:
         try:
-            toast = await dispatch(query, query.from_user.id)
+            await dispatch(query, query.from_user.id)
         except EngagementError as exc:
             await query.answer(error_text(exc.code), show_alert=True)
             return
-        await query.answer(toast)
+        await query.answer()
 
     @router.message(F.text, HasPrompt("bn:"))
     async def prompt_reply(message: Message, prompt: PendingPrompt) -> None:

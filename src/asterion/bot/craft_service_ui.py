@@ -201,14 +201,10 @@ def _suspended_line(row: OfferView) -> str | None:
     return field("⏸️", "Suspenso", reason)
 
 
-def service_block(
-    row: OfferView, position: int | None = None, *, quantity_line: bool = False
-) -> str:
+def service_block(row: OfferView, position: int | None = None) -> str:
     """Formato do Serviço (Fase C3 §10.4): item, Tipo, Preço e, se houver, Suspenso.
 
     ``position`` numera o Serviço na lista (``#1 ⚪️ **Nome**``), como o Inventário (v1.35).
-    ``quantity_line`` põe a Quantidade (sempre 1) antes do Preço: usado na Loja Pessoal e no
-    card do Comércio (v1.50).
     """
     type_emoji, type_label = recipe_type(row.recipe)
     number = f"#{position} " if position else ""
@@ -216,7 +212,6 @@ def service_block(
         f"{number}{service_emoji(row)} <b>{escape(row.title)}</b>",
         field(type_emoji, "Tipo", type_label),
         *_profession_lines(row.recipe),
-        *([field("📦", "Quantidade", "1")] if quantity_line else []),
         field("🪙", "Preço", _crowns(row.price)),
     ]
     if suspended := _suspended_line(row):
@@ -548,9 +543,7 @@ def render_order_done(result: OrderResult) -> Screen:
 
 
 def service_notice(result: OrderResult) -> str:
-    """Aviso ao artesão (itálico, nomes em negrito)."""
     return (
-        f"<i>🛠️ <b>{escape(result.client_name)}</b> contratou o Serviço "
-        f"<b>{escape(result.title)}</b> na sua Loja. "
-        f"Você recebeu <b>{_crowns(result.net)}</b> (taxa {_crowns(result.fee)}).</i>"
+        f"🛠️ Serviço executado na sua Loja: {result.title} para {result.client_name}.\n"
+        f"Recebido · {_crowns(result.net)} (taxa {_crowns(result.fee)})"
     )

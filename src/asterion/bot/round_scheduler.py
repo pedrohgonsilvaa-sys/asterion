@@ -1,7 +1,6 @@
 """Background jobs: timed Ronda de Caça encounters, Guild and Market upkeep, PvP."""
 
 from datetime import UTC, datetime
-from html import escape as html_escape
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -313,9 +312,7 @@ def _alert_sender(chat_id: int):
     async def send(text: str) -> None:
         from asterion.bot.runtime import get_bot_runtime
 
-        await get_bot_runtime().bot.send_message(
-            chat_id, f"<i>{html_escape(text)}</i>", parse_mode="HTML"
-        )
+        await get_bot_runtime().bot.send_message(chat_id, text)
 
     return send
 

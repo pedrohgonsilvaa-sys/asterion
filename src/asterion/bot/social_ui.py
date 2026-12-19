@@ -162,9 +162,9 @@ def render_links_hub() -> Screen:
     keyboard = _keyboard(
         [
             [_button("👥 Amigos", "so:friends")],
+            [_button("🛡️ Grupo", "group:root")],
             [_button("📩 Pedidos", "so:requests")],
             [_button("🕯️ Recentes", "so:recents")],
-            [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
             home(),
         ]
@@ -202,7 +202,7 @@ REQUESTS_TEXT = (
 )
 
 # Emojis dos botões de ação (o primeiro botão de cada linha é sempre #N + emoji da Classe).
-GROUP_EMOJI = "📣"
+GROUP_EMOJI = "👥"
 UNFRIEND_EMOJI = "💔"
 BLOCK_EMOJI = "🚫"
 UNBLOCK_EMOJI = "🔓"
@@ -218,7 +218,6 @@ def render_friends(view: CardPage) -> Screen:
         return [
             _button(GROUP_EMOJI, f"so:grp:{key}"),
             _button(UNFRIEND_EMOJI, f"so:fr:{key}"),
-            _button(BLOCK_EMOJI, f"so:blk:{key}"),
         ]
 
     return _roster(
@@ -229,7 +228,10 @@ def render_friends(view: CardPage) -> Screen:
 def render_recents(view: CardPage) -> Screen:
     def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
         key = card.character_id.hex
-        return [_button(ADD_EMOJI, f"so:sa:{key}"), _button(BLOCK_EMOJI, f"so:blk:{key}")]
+        return [
+            _button(GROUP_EMOJI, f"so:grp:{key}"),
+            _button(ADD_EMOJI, f"so:sa:{key}"),
+        ]
 
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
 
@@ -357,7 +359,6 @@ def _profile_rows(
             rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
         elif not view.blocked_me:
             rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
-        rows.append([_button("🚫 Bloquear", f"so:blk:{key}{end}")])
     rows.extend([_back_row(origin), home()])
     return rows
 

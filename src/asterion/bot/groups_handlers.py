@@ -16,6 +16,7 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.groups_ui import (
     render_expired_group_action,
     render_group,
+    render_group_pick,
     render_hunt_roster,
     render_hunt_unlock_blocked,
     render_invites,
@@ -38,6 +39,7 @@ def groups_router(
     road=None,
     oaths=None,
     chronicle=None,
+    social=None,
 ) -> Router:
     router = Router(name="groups")
     router.message.filter(F.chat.type == "private")
@@ -82,10 +84,7 @@ def groups_router(
         if len(parts) != 3:
             await message.answer("Use /grupo convidar Nome do personagem.")
             return
-        group = await service.group(message.from_user.id)
-        if group is None:
-            await message.answer("Crie um Grupo antes de convidar alguém.")
-            return
+        group = await service.open_group(message.from_user.id)
         try:
             invite = await service.invite(
                 message.from_user.id,
@@ -97,6 +96,15 @@ def groups_router(
             return
         await message.answer(f"Convite enviado a {invite.invitee_name}. Ele expira em 10 minutos.")
         await notify_group_invite(message.bot, invite)
+
+    @router.callback_query(F.data == "group:pick")
+    async def group_pick(query: CallbackQuery) -> None:
+        await query.answer()
+        if social is None or not isinstance(query.message, Message):
+            return
+        friends = await social.friends(query.from_user.id, 0)
+        recents = await social.recents(query.from_user.id, 0)
+        await present(query.message, render_group_pick(friends, recents), images, edit=True)
 
     @router.callback_query(F.data == "group:root")
     async def group_root(query: CallbackQuery) -> None:

@@ -55,6 +55,7 @@ class GroupView:
     leader_character_id: UUID
     is_leader: bool
     members: tuple[GroupMemberView, ...]
+    viewer_character_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +159,19 @@ class GroupService:
                 return None
             return await self._group_view(session, character, group)
 
+    async def open_group(self, actor: int) -> GroupView:
+        """Grupo de quem convida: usa o que já existe (até sozinho) ou cria na hora."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                raise GroupError("character_missing")
+            membership = await session.get(SocialGroupMember, character.id)
+            if membership is not None:
+                group = await session.get(SocialGroup, membership.group_id)
+                if group is not None and group.status == "active":
+                    return await self._group_view(session, character, group)
+        return await self.create_group(actor)
+
     async def create_group(self, actor: int) -> GroupView:
         try:
             async with self.sessions.begin() as session:
@@ -227,8 +241,7 @@ class GroupService:
                 raise GroupError("cannot_invite_self")
             if await blocked_between(session, actor_character.id, target.id):
                 raise GroupError("invite_refused")
-            if await session.get(SocialGroupMember, target.id) is not None:
-                raise GroupError("already_in_group")
+            await self._release_solo_membership(session, target.id)
             count = await self._member_count(session, group.id)
             if count >= MAX_GROUP_SIZE:
                 raise GroupError("group_full")
@@ -369,8 +382,7 @@ class GroupService:
                 return None
             if target.server_id != group.server_id or group.server_id != self.server_id:
                 raise GroupError("wrong_server")
-            if await session.get(SocialGroupMember, target.id) is not None:
-                raise GroupError("already_in_group")
+            await self._release_solo_membership(session, target.id)
             if await self._member_count(session, group.id) >= MAX_GROUP_SIZE:
                 raise GroupError("group_full")
             session.add(SocialGroupMember(group_id=group.id, character_id=target.id))
@@ -461,6 +473,10 @@ class GroupService:
                 ).all()
             )
             group.revision += 1
+            if len(remaining) == 1:
+                # Sozinho não há grupo: quem fica também sai, e o grupo acaba.
+                await session.delete(remaining[0])
+                remaining = []
             if not remaining:
                 group.status = "disbanded"
                 group.leader_character_id = character.id
@@ -487,7 +503,7 @@ class GroupService:
         target_character_id: UUID,
         *,
         expected_group_revision: int,
-    ) -> GroupView:
+    ) -> GroupView | None:
         async with self.sessions.begin() as session:
             actor_character = await self._character(session, actor)
             if actor_character is None:
@@ -524,7 +540,53 @@ class GroupService:
             await session.delete(target_membership)
             group.revision += 1
             await session.flush()
+            remaining = list(
+                (
+                    await session.scalars(
+                        select(SocialGroupMember).where(SocialGroupMember.group_id == group.id)
+                    )
+                ).all()
+            )
+            if len(remaining) <= 1:
+                await self._disband_group(session, group, remaining)
+                return None
             return await self._group_view(session, actor_character, group)
+
+    async def _release_solo_membership(self, session: AsyncSession, character_id: UUID) -> None:
+        """Quem está sozinho num grupo não está em grupo: libera essa vaga.
+        Quem já está num grupo de 2 ou mais pessoas não pode entrar em outro."""
+        membership = await session.get(SocialGroupMember, character_id)
+        if membership is None:
+            return
+        group = await session.get(SocialGroup, membership.group_id)
+        if group is None or group.status != "active":
+            await session.delete(membership)
+            await session.flush()
+            return
+        if await self._member_count(session, group.id) >= 2:
+            raise GroupError("already_in_group")
+        await self._disband_group(session, group, [membership])
+
+    async def _disband_group(
+        self, session: AsyncSession, group: SocialGroup, members: list[SocialGroupMember]
+    ) -> None:
+        for member in members:
+            await session.delete(member)
+        group.status = "disbanded"
+        group.revision += 1
+        await session.execute(
+            update(SocialGroupInvite)
+            .where(
+                SocialGroupInvite.group_id == group.id,
+                SocialGroupInvite.status == "pending",
+            )
+            .values(
+                status="cancelled",
+                responded_at=func.now(),
+                revision=SocialGroupInvite.revision + 1,
+            )
+        )
+        await session.flush()
 
     async def transfer_leadership(
         self,
@@ -979,6 +1041,7 @@ class GroupService:
             revision=group.revision,
             leader_character_id=group.leader_character_id,
             is_leader=group.leader_character_id == character.id,
+            viewer_character_id=character.id,
             members=tuple(
                 GroupMemberView(
                     character_id=member.character_id,

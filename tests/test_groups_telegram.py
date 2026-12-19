@@ -106,7 +106,7 @@ def test_group_screens_have_only_compact_callbacks_and_named_back_paths():
         button.text for row in screens[2].keyboard.inline_keyboard for button in row
     }
     assert "← Vínculos" not in group_buttons
-    assert "← Menu" in group_buttons
+    assert "🏠 Menu Principal" in group_buttons
     assert "← Grupo" in invite_buttons
 
 
@@ -145,24 +145,30 @@ async def test_group_telegram_create_and_stale_leave_refresh(database):
         bot, _message_update("/grupo", actor=actor, update_id=1)
     )
     screen = _last_screen(bot)
-    assert "Crie um Grupo persistente" in screen.text
+    assert "Um grupo reúne até 4 aventureiros" in screen.text
 
+    # Grupo nasce com o convite: o líder abre o grupo, convida e o amigo aceita.
+    group = await service.open_group(actor)
+    invite = await service.invite(actor, "Bravo", expected_group_revision=group.revision)
+    accepted = await service.respond_invite(
+        actors["Bravo"], invite.invite_id, expected_revision=invite.revision, accept=True
+    )
+    assert accepted is not None
     await dispatcher.feed_raw_update(
-        bot, callback_update("group:create", actor=actor, update_id=2)
+        bot, _message_update("/grupo", actor=actor, update_id=2)
     )
     screen = _last_screen(bot)
-    assert "Grupo · 1/4" in screen.text
+    assert "Membros</b> · 2/4" in screen.text
     leave_button = next(
         button
         for row in screen.reply_markup.inline_keyboard
         for button in row
-        if button.text == "Sair do Grupo"
+        if button.text == "🚪 Sair"
     )
-
-    group = await service.group(actor)
-    assert group is not None
-    await service.invite(
-        actor, "Bravo", expected_group_revision=group.revision
+    # Muda a revisão do grupo; o botão de sair antigo fica desatualizado.
+    bravo_id = next(member.character_id for member in accepted.members if member.name == "Bravo")
+    await service.transfer_leadership(
+        actor, bravo_id, expected_group_revision=accepted.revision
     )
     await dispatcher.feed_raw_update(
         bot, callback_update(leave_button.callback_data, actor=actor, update_id=3)

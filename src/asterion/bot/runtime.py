@@ -176,6 +176,7 @@ def get_bot_runtime() -> BotRuntime:
         ChronicleService(SessionFactory, settings.server_id),
         guild_tag=GuildService(SessionFactory, settings.server_id).tag_of,
         flagelos=FlageloService(SessionFactory, settings.server_id),
+        groups=groups,
     )
     inventory = InventoryService(SessionFactory, settings.server_id)
     warehouse = WarehouseService(SessionFactory, settings.server_id)
@@ -359,6 +360,7 @@ def get_bot_runtime() -> BotRuntime:
             road=road,
             oaths=oaths,
             chronicle=chronicle_encounters,
+            social=SocialService(SessionFactory, settings.server_id),
         )
     )
     dispatcher.include_router(path_router(paths, class_trials, settings.creation_images))

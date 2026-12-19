@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from asterion.application.chronicle import ChronicleService
 from asterion.application.engagement import DailyGiftService, EngagementError
 from asterion.application.flagelos import FlageloError, FlageloService, RegionStatus
+from asterion.application.groups import GroupError, GroupService, GroupView
 from asterion.bot.chronicle_ui import chronicle_hud_status
 
 
@@ -19,6 +20,8 @@ class RefugeHud:
     guild_tag: str | None = None
     # O Despertar dos Flagelos (espec. final §17): barra da Região atual e Flagelo desperto.
     flagelo: RegionStatus | None = None
+    # Grupo (party) em que o jogador está: quem está nele e quem é o líder.
+    group: GroupView | None = None
 
 
 class RefugeHudLoader:
@@ -30,9 +33,11 @@ class RefugeHudLoader:
         chronicle: ChronicleService,
         guild_tag: Callable[[int], Awaitable[str | None]] | None = None,
         flagelos: FlageloService | None = None,
+        groups: GroupService | None = None,
     ):
         self.gifts, self.chronicle = gifts, chronicle
         self.guild_tag, self.flagelos = guild_tag, flagelos
+        self.groups = groups
 
     async def __call__(self, actor: int, *, now: datetime | None = None) -> RefugeHud:
         moment = now or datetime.now(UTC)
@@ -51,4 +56,12 @@ class RefugeHudLoader:
                 flagelo = await self.flagelos.region_status(actor)
             except FlageloError:
                 flagelo = None
-        return RefugeHud(gift_available, chronicle, tag, flagelo)
+        group = None
+        if self.groups is not None:
+            try:
+                group = await self.groups.group(actor)
+            except GroupError:
+                group = None
+            if group is not None and len(group.members) < 2:
+                group = None  # sozinho não forma grupo
+        return RefugeHud(gift_available, chronicle, tag, flagelo, group)
