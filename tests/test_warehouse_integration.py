@@ -1067,7 +1067,7 @@ async def test_telegram_buttons_store_and_return_a_rune_from_inventory(database)
     assert "Disponível · 4" in choice.text
     await click(button(choice, "warehouse:go:"))
     root = await click("warehouse:root")
-    assert "<b>Ferrão de Brasa</b>\n" in root.text and "Grau II" in root.text
+    assert "<b>Ferrão de Brasa</b>\n" in root.text and "ATQ" in root.text
     assert "📦 <b>Quantidade</b> · <code>×4</code>" in root.text
 
     choice = await click(button(root, "warehouse:withdraw:rune:"))
