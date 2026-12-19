@@ -30,40 +30,37 @@ GROUP_DESCRIPTION = (
 
 
 def render_group_pick(friends, recents) -> Screen:
-    """Tela Convidar, dentro do Grupo: Amigos e Recentes (quem não é amigo ganha 🤝)."""
+    """Tela Convidar: uma lista numerada só, Amigos primeiro e depois Recentes."""
     from asterion.bot.social_ui import _entry, _profile_button
 
     friend_ids = {card.character_id for card in friends.cards}
-    recent_cards = [card for card in recents.cards if card.character_id not in friend_ids]
+    players = [(card, True) for card in friends.cards] + [
+        (card, False) for card in recents.cards if card.character_id not in friend_ids
+    ]
     lines = [
-        "👥 <b>Convidar ao Grupo</b>",
+        "👥 <b>Convidar</b>",
         "",
-        "<i>Escolha quem convidar. O convite expira em 10 minutos, e o grupo começa "
-        "quando a pessoa aceitar.</i>",
+        "<i>Escolha quem convidar para o grupo. Seus amigos e os jogadores que cruzaram "
+        "seu caminho aparecem aqui. O convite expira em 10 minutos.</i>",
         "",
     ]
     rows: list[list[InlineKeyboardButton]] = []
-
-    def section(title: str, cards, origin: str, friend_row: bool) -> None:
-        lines.append(f"<b>{title}</b>")
-        if not cards:
-            lines.append("<i>Ninguém por aqui ainda.</i>")
-        for number, card in enumerate(cards, start=1):
-            lines.append(_entry(number, card))
-            key = card.character_id.hex
-            row = [
-                _profile_button(number, card, origin),
+    if not players:
+        lines.append("<i>Ainda não há ninguém para convidar.</i>")
+    for number, (card, is_friend) in enumerate(players, start=1):
+        lines.append(_entry(number, card))
+        lines.append("")
+        key = card.character_id.hex
+        rows.append(
+            [
+                _profile_button(number, card, "f" if is_friend else "c"),
                 InlineKeyboardButton(text="👥", callback_data=f"so:grp:{key}"),
+                InlineKeyboardButton(
+                    text="💔" if is_friend else "🤝",
+                    callback_data=f"so:fr:{key}" if is_friend else f"so:sa:{key}",
+                ),
             ]
-            if friend_row:
-                row.append(InlineKeyboardButton(text="💔", callback_data=f"so:fr:{key}"))
-            else:
-                row.append(InlineKeyboardButton(text="🤝", callback_data=f"so:sa:{key}"))
-            rows.append(row)
-            lines.append("")
-
-    section("🤝 Amigos", friends.cards, "f", friend_row=True)
-    section("🕯️ Recentes", recent_cards, "c", friend_row=False)
+        )
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="group:root")])
     rows.append([InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")])
     return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
