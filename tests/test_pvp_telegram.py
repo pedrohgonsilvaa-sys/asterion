@@ -197,7 +197,6 @@ def test_hub_states():
     assert [[b.text for b in r] for r in arena.keyboard.inline_keyboard] == [
         ["🏆 Arena da Vigília"],
         ["⚔️ Arena de Duelo"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
     duel = render_duel_arena()

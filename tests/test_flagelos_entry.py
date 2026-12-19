@@ -148,7 +148,6 @@ async def test_world_events_lists_the_flagelo_and_opens_the_hub_without_one_acti
     assert _labels(events) == [
         "🕳️ Ruptura do Véu",
         "🔥 Despertar dos Flagelos",
-        "↩️ Retornar",
         "🏠 Menu Principal",
     ]
     assert "flg:hub" in _callbacks(events)

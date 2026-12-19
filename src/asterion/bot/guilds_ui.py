@@ -334,7 +334,6 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [
                 [_button("👑 Fundar", "guild:found"), _button("🏰 Guildas", "guild:browse:0")],
                 [_button("📝 Inscrições", "guild:myapps"), _button("✉️ Convites", "guild:inbox")],
-                _back("menu:back"),
                 home(),
             ],
         )
@@ -353,7 +352,6 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
             [_button("⚜️ Juramento", "oath:hub"), _button("🚩 Expedição", "exp:hub")],
-            _back("menu:back"),
             home(),
         ],
     )

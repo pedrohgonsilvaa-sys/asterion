@@ -166,7 +166,7 @@ def render_links_hub() -> Screen:
             [_button("🕯️ Recentes", "so:recents")],
             [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
-            [_button("↩️ Retornar", "menu:back")],
+            home(),
         ]
     )
     return Screen(f"🤝 <b>Social</b>\n\n<i>{SOCIAL_TEXT}</i>", _IMAGE, keyboard, "HTML")
