@@ -196,7 +196,7 @@ def identity(
     # Correções oficiais 2026-11-26 §4.1: nível e Legado em monos separados.
     level_text = mono(f"Nv. {level}")
     # v3.4: o Legado só aparece quando já existe, numa linha própria em texto normal.
-    legacy_lines = [f"⭐ Legado {roman(legacy_level)}"] if legacy_level > 0 else []
+    legacy_lines = [f"🏛️ Legado {roman(legacy_level)}"] if legacy_level > 0 else []
     return "\n".join(
         (
             f"{emoji} <b>{escape(tag + name)}</b> · {level_text}",
