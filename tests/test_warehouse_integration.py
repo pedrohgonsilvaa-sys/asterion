@@ -1510,7 +1510,8 @@ async def test_telegram_quantity_buttons_move_the_chosen_amount(database):
         )
 
     choice = await click(f"warehouse:deposit:material:{stack_id.hex}")
-    assert "Disponível · 120" in choice.text and "<b>Quantidade</b> · <code>×120</code>" in choice.text
+    assert "Disponível · 120" in choice.text
+    assert "<b>Quantidade</b> · <code>×120</code>" in choice.text
     choice = await click(button(choice, "−100"))
     assert "<b>Quantidade</b> · <code>×20</code>" in choice.text
     choice = await click(button(choice, "+1"))
