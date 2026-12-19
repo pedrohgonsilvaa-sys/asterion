@@ -106,7 +106,7 @@ def test_hud_hides_appearance_and_legacy_until_it_exists():
     appearance = next(item for item in COSMETICS if item.cosmetic_type == "appearance")
     text = identity(emoji="🪄", name="Malethra", level=60, appearance_id=appearance.cosmetic_id)
     assert "👘" not in text and "Legado" not in text
-    assert "⭐ Legado I" in identity(emoji="🪄", name="Malethra", level=60, legacy_level=1)
+    assert "🏛️ Legado I" in identity(emoji="🪄", name="Malethra", level=60, legacy_level=1)
 
 
 def test_v30_inventory_list_shows_second_line_per_kind_with_blank_lines_between_items():

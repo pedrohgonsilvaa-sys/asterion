@@ -66,7 +66,7 @@ def test_header_is_the_default_identity_with_tag_legacy_and_title():
     # Decisão fechada do autor: identidade, Título monoespaçado, Patrono e Coroas.
     assert lines[1].split("\n") == [
         "🏹 <b>[CIN] Oppan</b> · <code>Nv. 1</code>",
-        "⭐ Legado I",
+        "🏛️ Legado I",
         "🎖️ <code>Aliado do Refúgio</code>",
     ]
     assert lines[2] == "🪙 <b>Coroas</b> · <code>1.500</code>"
@@ -90,7 +90,7 @@ def test_legacy_absent_shows_only_level():
 )
 def test_legacy_uses_roman_numerals(level, expected):
     assert roman(level) == expected
-    assert f"⭐ Legado {expected}\n" in _screen(legacy_level=level).text
+    assert f"🏛️ Legado {expected}\n" in _screen(legacy_level=level).text
 
 
 def test_equipped_title_appears_and_no_title_shows_the_starting_title():
