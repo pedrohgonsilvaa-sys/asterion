@@ -197,7 +197,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
     assert (
-        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×4</code>\n"
         "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
@@ -214,7 +214,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
     assert (
-        "· <code>×4</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×4</code>\n"
         "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
@@ -321,7 +321,7 @@ async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
     assert post.message_thread_id == 77 and post.parse_mode == "HTML"
     assert post.text.startswith("🏪 <b>Loja de ")
     assert (
-        "· <code>×2</code>\n🏷️ <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×2</code>\n"
         "🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>"
     ) in post.text
     assert "Código" not in post.text
@@ -368,7 +368,10 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     screen = await client.say(SELLER, "100")
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
     screen = await client.click(SELLER, "mkt:mine")
-    assert "🏷️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+    assert (
+        "🏷️ <b>Tipo</b> · <code>Espada</code>\n📦 <b>Quantidade</b> · <code>×1</code>\n"
+        "🪙 <b>Preço</b>"
+    ) in screen.text
 
 
 def test_armor_listing_type_is_its_class():
