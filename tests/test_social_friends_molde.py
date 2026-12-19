@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from asterion.application.social import CardPage, PlayerCard, RequestsView, RequestView
 from asterion.bot.social_ui import (
+    render_blocked,
     render_friends,
     render_recents,
     render_requests,
@@ -59,11 +60,15 @@ def test_recents_empty_text_is_plain_italic_without_bold():
     assert "<i>Aqui ficam os aventureiros" in screen.text
 
 
-def test_recents_buttons_have_no_block_action():
+def test_recents_and_blocked_buttons():
     card = PlayerCard(uuid4(), "Cai", 7, "oraculo", 0, DAY)
     recents = render_recents(CardPage((card,), 0, 1))
-    assert _labels(recents)[0] == ["#1 🔮", "🤝"]
+    assert _labels(recents)[0] == ["#1 🔮", "👥", "🤝"]
     assert "📅" not in recents.text
+    blocked = render_blocked(CardPage((card,), 0, 1))
+    assert _labels(blocked)[0] == ["#1 🔮", "🔓"]
+    assert "📅 Bloqueado em 05/11" in blocked.text
+    assert _data(blocked)[0][1].startswith("so:ub:")
 
 
 def _profile(**changes):

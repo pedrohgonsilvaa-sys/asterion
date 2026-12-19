@@ -113,8 +113,8 @@ def _labels(screen):
 
 
 @pytest.mark.asyncio
-async def test_public_profile_offers_friend_but_no_block_action(database):
-    """O Perfil público oferece Amigo; bloquear não existe mais no jogo."""
+async def test_public_profile_has_no_friend_or_block_actions(database):
+    """Social voltou ao produto: o Perfil público oferece Amigo e Bloqueio."""
     ids = await _seed(database)
     client = _Client(database)
     profile = await client.click(ANA, f"so:p:{ids[BEA].hex}")

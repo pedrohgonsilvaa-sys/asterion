@@ -187,6 +187,14 @@ RECENTS_TEXT = (
     "com você em Grupo, Masmorra, Arena, Duelo ou Troca permanecerá nesta lista por 14 dias, "
     "antes que os rastros dessa jornada desapareçam."
 )
+BLOCKED_TEXT = (
+    "Aqueles que você escolheu manter à distância aparecem aqui, permanecendo na sua lista "
+    "enquanto o bloqueio estiver ativo."
+)
+BLOCKED_EMPTY = (
+    "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
+    "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo."
+)
 REQUESTS_TEXT = (
     "Aqui ficam os pedidos de amizade que chegaram até você e os que você enviou. Quando outro "
     "aventureiro decidir cruzar seu caminho, a solicitação aparecerá aqui para que você possa "
@@ -196,6 +204,8 @@ REQUESTS_TEXT = (
 # Emojis dos botões de ação (o primeiro botão de cada linha é sempre #N + emoji da Classe).
 GROUP_EMOJI = "👥"
 UNFRIEND_EMOJI = "💔"
+BLOCK_EMOJI = "🚫"
+UNBLOCK_EMOJI = "🔓"
 ADD_EMOJI = "🤝"
 ACCEPT_EMOJI = "✅"
 DECLINE_EMOJI = "❌"
@@ -218,46 +228,21 @@ def render_friends(view: CardPage) -> Screen:
 def render_recents(view: CardPage) -> Screen:
     def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
         key = card.character_id.hex
-        return [_button(ADD_EMOJI, f"so:sa:{key}")]
+        return [
+            _button(GROUP_EMOJI, f"so:grp:{key}"),
+            _button(ADD_EMOJI, f"so:sa:{key}"),
+        ]
 
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
 
 
-GROUP_PICKER_TEXT = (
-    "Escolha quem convidar para o seu Grupo. Aqui aparecem seus Amigos e os aventureiros que "
-    "jogaram com você recentemente. Toque no #N para ver o perfil, em 👥 para convidar e em "
-    "🤝 para pedir amizade. O convite expira em 10 minutos."
-)
-GROUP_PICKER_EMPTY = (
-    "Ninguém por aqui ainda. Jogue com outros aventureiros em Masmorra, Arena, Duelo ou "
-    "Troca, ou use Buscar Jogador."
-)
+def render_blocked(view: CardPage) -> Screen:
+    def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
+        return [_button(UNBLOCK_EMOJI, f"so:ub:{card.character_id.hex}")]
 
-
-def render_group_picker(friends: CardPage, recents: CardPage) -> Screen:
-    """Convidar (dentro do Grupo): Amigos primeiro, depois Recentes que não são amigos.
-
-    Cada linha: #N com perfil, 👥 convida, e 💔 (já é amigo) ou 🤝 (pede amizade).
-    """
-    friend_keys = {card.character_id.hex for card in friends.cards}
-    cards = [*friends.cards, *(c for c in recents.cards if c.character_id.hex not in friend_keys)]
-    if not cards:
-        text = f"<b>👥 Convidar</b>\n\n<i>{escape(GROUP_PICKER_EMPTY)}</i>"
-        empty_rows = [[_button("↩️ Retornar", "group:root")], home()]
-        return Screen(text, _IMAGE, _keyboard(empty_rows), "HTML")
-    entries = "\n\n".join(_entry(number, card, None) for number, card in enumerate(cards, start=1))
-    rows: list[list[InlineKeyboardButton]] = []
-    for number, card in enumerate(cards, start=1):
-        key = card.character_id.hex
-        row = [_profile_button(number, card, "g"), _button(GROUP_EMOJI, f"so:gpi:{key}")]
-        if key in friend_keys:
-            row.append(_button(UNFRIEND_EMOJI, f"so:fr:{key}"))
-        else:
-            row.append(_button(ADD_EMOJI, f"so:gpa:{key}"))
-        rows.append(row)
-    rows.extend([[_button("↩️ Retornar", "group:root")], home()])
-    text = f"<b>👥 Convidar</b>\n\n<i>{escape(GROUP_PICKER_TEXT)}</i>\n\n{entries}"
-    return Screen(text, _IMAGE, _keyboard(rows), "HTML")
+    return _roster(
+        view, "🚫 Bloqueados", BLOCKED_TEXT, BLOCKED_EMPTY, "blocked", "Bloqueado em", actions, "b"
+    )
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
@@ -309,7 +294,7 @@ _ORIGINS = {
     "r": "so:requests",
     "f": "so:friends",
     "c": "so:recents",
-    "g": "so:gpk",
+    "b": "so:blocked",
     "s": "so:search",
 }
 
@@ -361,18 +346,38 @@ def _profile_rows(
     rows: list[list[InlineKeyboardButton]] = []
     if view.is_self:
         return [_back_row(origin), home()]
-    if view.incoming_request_id is not None:
-        request = view.incoming_request_id.hex
-        rows.append([_button("✅ Aceitar", f"so:acc:{request}")])
-        rows.append([_button("❌ Recusar", f"so:dec:{request}")])
-    elif view.outgoing_request_id is not None:
-        rows.append([_button("🗑️ Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
-    elif view.is_friend:
-        rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
-    elif not view.blocked_me:
-        rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
+    if view.blocked_by_me:
+        rows.append([_button("🔓 Desbloquear", f"so:unb:{key}{end}")])
+    else:
+        if view.incoming_request_id is not None:
+            request = view.incoming_request_id.hex
+            rows.append([_button("✅ Aceitar", f"so:acc:{request}")])
+            rows.append([_button("❌ Recusar", f"so:dec:{request}")])
+        elif view.outgoing_request_id is not None:
+            rows.append([_button("🗑️ Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
+        elif view.is_friend:
+            rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
+        elif not view.blocked_me:
+            rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
     rows.extend([_back_row(origin), home()])
     return rows
+
+
+def render_confirm_block(view: PublicProfile, origin: str | None = None) -> Screen:
+    key = view.character_id.hex
+    end = _suffix(origin)
+    return Screen(
+        f"🚫 Bloquear {view.name}?\n\n"
+        "Vocês deixam de ser Amigos e os pedidos entre vocês são apagados. "
+        "Depois disso não há convite direto de Grupo, Guilda, Troca ou Duelo entre vocês.",
+        _IMAGE,
+        _keyboard(
+            [
+                [_button("Confirmar Bloqueio", f"so:bly:{key}{end}")],
+                [_button("← Perfil", f"so:p:{key}{end}")],
+            ]
+        ),
+    )
 
 
 def render_relato(view: RelatoView, notice: str | None = None) -> Screen:
