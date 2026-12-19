@@ -547,5 +547,5 @@ def service_notice(result: OrderResult) -> str:
     return (
         f"<i>🛠️ <b>{escape(result.client_name)}</b> contratou o Serviço "
         f"<b>{escape(result.title)}</b> na sua Loja. "
-        f"Você recebeu {_crowns(result.net)} (taxa {_crowns(result.fee)}).</i>"
+        f"Você recebeu <b>{_crowns(result.net)}</b> (taxa {_crowns(result.fee)}).</i>"
     )

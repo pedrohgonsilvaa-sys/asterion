@@ -235,7 +235,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "💰 <b>Total Pago</b> · <code>200 Coroas</code>" in screen.text
     assert await _material_total(database, BUYER) == 2
     sale = [item for item in client.sent if item.chat_id == SELLER]
-    assert sale and "Você recebeu 190 Coroas (taxa de 5%)." in sale[-1].text
+    assert sale and "Você recebeu <b>190 Coroas</b> (taxa 10 Coroas)." in sale[-1].text
     assert sale[-1].text.startswith("<i>") and sale[-1].text.endswith("</i>")
     screen = await client.click(BUYER, _button(screen, "🏪 Voltar à Loja"))
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
