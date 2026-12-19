@@ -244,12 +244,12 @@ def character_surfaces_router(
         try:
             relato = await social.share_story(actor, daily=True)
         except SocialError as error:
+            if error.code == "share_daily":
+                # Aviso do limite diário só no pop-up, sem mexer na tela da História.
+                await query.answer(HISTORY_SHARE_DAILY, show_alert=True)
+                return
             await query.answer()
-            notice = (
-                HISTORY_SHARE_DAILY
-                if error.code == "share_daily"
-                else "⚠️ Não foi possível divulgar sua história agora."
-            )
+            notice = "⚠️ Não foi possível divulgar sua história agora."
             await present(query.message, render_history(view, notice=notice), images, edit=True)
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.

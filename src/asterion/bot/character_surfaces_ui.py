@@ -251,7 +251,7 @@ def history_post_text(
     signature = escape(tagged(guild_tag, view.name))
 
     def build(text: str) -> str:
-        head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
+        head = f"📜 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
         return (
             f"{head}<blockquote>{escape(text)}</blockquote>\n\n"
             f"{emoji} <b>{signature}</b>"
