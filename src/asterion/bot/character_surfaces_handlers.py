@@ -49,6 +49,8 @@ from asterion.bot.text_prompt import (
 
 # Tópico Histórias do grupo da Comunidade (mesmo padrão do PROMOTE_TOPIC_ID da loja).
 STORIES_TOPIC_ID = 231
+# Grupo da Comunidade, mesmo padrão do PROMOTE_CHAT_ID da loja.
+COMMUNITY_CHAT_ID = -1003918371529
 HISTORY_PROMPT_KIND = "profile:history"
 # Um aviso só, quando passa de 1.200 caracteres (a História não tem mínimo: Fase C1).
 HISTORY_TOO_LONG = "⚠️ Sua história passou de 1.200 caracteres. Encurte e envie de novo."
@@ -232,7 +234,8 @@ def character_surfaces_router(
         if view is None or not view.history:
             await query.answer("Personagem indisponível.", show_alert=True)
             return
-        if social is None or community_chat_id is None:
+        chat_id = community_chat_id if community_chat_id is not None else COMMUNITY_CHAT_ID
+        if social is None:
             # Molde 29: sem tela intermediária com texto para copiar; só avisa.
             await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
             return
@@ -251,7 +254,7 @@ def character_surfaces_router(
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
         try:
             sent = await query.bot.send_message(
-                community_chat_id,
+                chat_id,
                 history_post_text(view),
                 message_thread_id=story_topic,
                 parse_mode="HTML",
@@ -262,7 +265,7 @@ def character_surfaces_router(
             notice = "⚠️ Não foi possível divulgar sua história agora."
             await present(query.message, render_history(view, notice=notice), images, edit=True)
             return
-        await social.attach_relato(relato.relato_id, community_chat_id, sent.message_id)
+        await social.attach_relato(relato.relato_id, chat_id, sent.message_id)
         await query.answer()
         await present(
             query.message, render_history(view, notice=HISTORY_SHARED), images, edit=True
