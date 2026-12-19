@@ -646,7 +646,8 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     await dispatcher.feed_raw_update(bot, callback_update("warehouse:page:1", actor=actor))
     root = bot.session.make_request.call_args.args[1]
     assert "📄 <b>Página</b> · <code>2/3</code>" in root.text
-    assert f"<b>{label}</b> · <code>×5</code>" in root.text
+    assert f"<b>{label}</b>\n" in root.text
+    assert "📦 <b>Quantidade</b> · <code>×5</code>" in root.text
     assert material_id not in root.text
 
     await dispatcher.feed_raw_update(
@@ -655,7 +656,8 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     sources = bot.session.make_request.call_args.args[1]
     assert "Materiais disponíveis para guardar" in sources.text
     assert "📄 <b>Página</b> · <code>2/3</code>" in sources.text
-    assert f"<b>{label}</b> · <code>×5</code>" in sources.text
+    assert f"<b>{label}</b>\n" in sources.text
+    assert "📦 <b>Quantidade</b> · <code>×5</code>" in sources.text
 
 
 
@@ -1066,7 +1068,8 @@ async def test_telegram_buttons_store_and_return_a_rune_from_inventory(database)
     preview = await click(button(choice, "warehouse:go:"))
     assert "Ferrão de Brasa" in preview.text
     root = await click(button(preview, "warehouse:confirm:"))
-    assert "<b>Ferrão de Brasa</b> · <code>×4</code>" in root.text and "Grau II" in root.text
+    assert "<b>Ferrão de Brasa</b>\n" in root.text and "Grau II" in root.text
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in root.text
 
     choice = await click(button(root, "warehouse:withdraw:rune:"))
     preview = await click(button(choice, "warehouse:go:"))
@@ -1772,8 +1775,10 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
     assert first.text.startswith("<b>📦 Entregas Pendentes</b>")
     assert "🗳️ <b>Espaço</b> · <code>8/20</code>" in first.text
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
-    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×3</code>\n✨ <code>Grau I</code>" in first.text  # noqa: E501
-    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [3, 3]
+    assert "🧲 <b>Ferro de Fuligem</b>\n" in first.text
+    assert "📦 <b>Quantidade</b> · <code>×3</code>" in first.text
+    assert "#1" not in first.text
+    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [1, 1]
     assert "pending:root:1" in callbacks(first)
 
     second = await click("pending:root:1")
