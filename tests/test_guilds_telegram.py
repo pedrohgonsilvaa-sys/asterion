@@ -239,7 +239,6 @@ def test_menu_buttons_follow_the_closed_layout():
     assert rows(without) == [
         ["👑 Fundar", "🏰 Guildas"],
         ["📝 Inscrições", "✉️ Convites"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
     assert "ainda não faz parte" not in without.text
@@ -255,7 +254,6 @@ def test_menu_buttons_follow_the_closed_layout():
         ["👥 Gerenciar", "💰 Tesouraria"],
         ["🏗️ Obras", "⚔️ Batalha"],
         ["⚜️ Juramento", "🚩 Expedição"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
 
