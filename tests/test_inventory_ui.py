@@ -198,8 +198,8 @@ def test_quantity_screen_clamps_stale_amounts():
     from asterion.bot.warehouse_ui import render_warehouse_quantity
 
     view = _quantity_view(5)
-    assert "Quantidade · 5" in render_warehouse_quantity(view, 99).text
-    assert "Quantidade · 1" in render_warehouse_quantity(view, 0).text
+    assert "<b>Quantidade</b> · <code>×5</code>" in render_warehouse_quantity(view, 99).text
+    assert "<b>Quantidade</b> · <code>×1</code>" in render_warehouse_quantity(view, 0).text
 
 
 def test_quantity_callbacks_fit_telegram_and_round_trip():

@@ -1510,11 +1510,11 @@ async def test_telegram_quantity_buttons_move_the_chosen_amount(database):
         )
 
     choice = await click(f"warehouse:deposit:material:{stack_id.hex}")
-    assert "Disponível · 120" in choice.text and "Quantidade · 120" in choice.text
+    assert "Disponível · 120" in choice.text and "<b>Quantidade</b> · <code>×120</code>" in choice.text
     choice = await click(button(choice, "−100"))
-    assert "Quantidade · 20" in choice.text
+    assert "<b>Quantidade</b> · <code>×20</code>" in choice.text
     choice = await click(button(choice, "+1"))
-    assert "Quantidade · 21" in choice.text
+    assert "<b>Quantidade</b> · <code>×21</code>" in choice.text
     preview = await click(button(choice, "Continuar"))
     assert "📦 <b>Quantidade</b> · <code>×21</code>" in preview.text
     await click(button(preview, "✅ Confirmar"))
@@ -1600,7 +1600,7 @@ async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(databa
     # Pilha: escolher 2 de 3 pelo detalhe mantém a origem até a confirmação.
     detail = await click(f"inventory:material:{stack_id.hex}")
     choice = await click(button(detail, "📥 Guardar"))
-    assert "Quantidade · 3" in choice.text
+    assert "<b>Quantidade</b> · <code>×3</code>" in choice.text
     choice = await click(button(choice, "−1"))
     preview = await click(button(choice, "Continuar"))
     assert "📦 <b>Quantidade</b> · <code>×2</code>" in preview.text
