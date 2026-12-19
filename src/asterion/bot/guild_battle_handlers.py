@@ -150,8 +150,12 @@ def guild_battle_router(
     @router.callback_query(F.data.startswith("gb:d:"))
     async def draft(query: CallbackQuery) -> None:
         state = await draft_of(query)
-        if state is not None:
-            await show(query, render_draft(*state))
+        if state is None:
+            return
+        if not state[0].registration_open:
+            await query.answer("Não está no horário de inscrição.", show_alert=True)
+            return
+        await show(query, render_draft(*state))
 
     @router.callback_query(F.data.startswith("gb:rv:"))
     async def review(query: CallbackQuery) -> None:
@@ -187,6 +191,13 @@ def guild_battle_router(
             await fail(query, error.code)
             return
         await show_hub(query)
+
+    @router.callback_query(F.data == "gb:start")
+    async def start_battle(query: CallbackQuery) -> None:
+        # Não há início manual: a Batalha começa sozinha quando a inscrição fecha (21:00).
+        await query.answer(
+            "A Batalha começa sozinha às 21:00, quando a inscrição fecha.", show_alert=True
+        )
 
     @router.callback_query(F.data == "gb:cx")
     async def cancel_confirm(query: CallbackQuery) -> None:
