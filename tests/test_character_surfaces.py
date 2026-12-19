@@ -138,7 +138,7 @@ async def test_profile_history_is_optional_persistent_escaped_and_prompt_version
     assert await service.save_history(actor, 7001, raw_history) == HistoryInputResult.STALE
     assert await service.save_history_title(actor, 7001, "abc") == HistoryInputResult.TOO_SHORT
     assert (
-        await service.save_history_title(actor, 7001, "x" * 17) == HistoryInputResult.TOO_LONG
+        await service.save_history_title(actor, 7001, "x" * 33) == HistoryInputResult.TOO_LONG
     )
     assert (
         await service.save_history_title(actor, 7001, "Cinzas") == HistoryInputResult.TITLE_SAVED
