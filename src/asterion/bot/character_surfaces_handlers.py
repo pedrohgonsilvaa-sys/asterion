@@ -254,7 +254,7 @@ def character_surfaces_router(
                 # Aviso do limite diário só no pop-up, sem mexer na tela da História.
                 await query.answer(HISTORY_SHARE_DAILY, show_alert=True)
                 return
-            await query.answer("⚠️ Não foi possível divulgar sua história agora.", show_alert=True)
+            await query.answer(f"⚠️ Não foi possível divulgar: {error.code}"[:200], show_alert=True)
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
@@ -280,9 +280,11 @@ def character_surfaces_router(
                 sent = await query.bot.send_message(
                     chat_id, post, message_thread_id=story_topic, parse_mode="HTML"
                 )
-        except TelegramAPIError:
+        except TelegramAPIError as error:
             await social.revert_relato(relato.relato_id)
-            await query.answer("⚠️ Não foi possível divulgar sua história agora.", show_alert=True)
+            # O pop-up aceita no máximo 200 caracteres; o motivo do Telegram vai resumido.
+            reason = str(error).replace("\n", " ")[:150]
+            await query.answer(f"⚠️ Não foi possível divulgar: {reason}"[:200], show_alert=True)
             return
         await social.attach_relato(relato.relato_id, chat_id, sent.message_id)
         # Sucesso vai num pop-up, sem mudar a tela da História.
