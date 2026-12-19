@@ -51,7 +51,7 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
         if telegram_id is None:
             return
         try:
-            await bot.send_message(telegram_id, text)
+            await bot.send_message(telegram_id, text, parse_mode="HTML")
         except TelegramAPIError:
             return  # The state is durable; the artisan sees it on the next screen.
 

@@ -51,7 +51,6 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.market import (
     LISTING_SLOTS,
-    MARKET_FEE_PERCENT,
     SHOP_DESCRIPTION_MAX,
     SHOP_NAME_MAX,
 )
@@ -631,10 +630,11 @@ def render_purchase_done(result: PurchaseResult) -> Screen:
 
 
 def sale_notice(result: PurchaseResult) -> str:
-    """Aviso privado ao vendedor (Fase C3 §3.4)."""
+    """Aviso privado ao vendedor (Fase C3 §3.4): itálico, com nomes em negrito."""
+    buyer = escape(result.buyer_name or "Um jogador")
     return (
-        f"🪙 Venda na sua Loja: {result.title} × {result.quantity}. "
-        f"Recebido {_crowns(result.net)} (taxa de {_crowns(result.fee)}, {MARKET_FEE_PERCENT}%)."
+        f"<i>🪙 <b>{buyer}</b> comprou <b>×{result.quantity}</b> <b>{escape(result.title)}</b> "
+        f"da sua Loja. Você recebeu <b>{_crowns(result.net)}</b> (taxa {_crowns(result.fee)}).</i>"
     )
 
 
