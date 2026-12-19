@@ -136,11 +136,11 @@ def test_hud_has_social_and_social_has_five_tabs():
     assert "links:root" in _callbacks(hud)
     assert "🤝 Social" in _labels(hud)
     hub = render_links_hub()
-    assert _labels(hub)[:6] == [
-        "👥 Amigos", "🛡️ Grupo", "📩 Pedidos", "🕯️ Recentes", "🚫 Bloqueados", "🔎 Buscar Jogador",
+    assert _labels(hub)[:5] == [
+        "👥 Amigos", "🛡️ Grupo", "📩 Pedidos", "🕯️ Recentes", "🔎 Buscar Jogador",
     ]
-    assert _callbacks(hub)[:6] == [
-        "so:friends", "group:root", "so:requests", "so:recents", "so:blocked", "so:search"
+    assert _callbacks(hub)[:5] == [
+        "so:friends", "group:root", "so:requests", "so:recents", "so:search"
     ]
 
 

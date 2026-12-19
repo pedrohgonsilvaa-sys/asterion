@@ -165,7 +165,6 @@ def render_links_hub() -> Screen:
             [_button("🛡️ Grupo", "group:root")],
             [_button("📩 Pedidos", "so:requests")],
             [_button("🕯️ Recentes", "so:recents")],
-            [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
             [_button("↩️ Retornar", "menu:back")],
         ]
@@ -219,7 +218,6 @@ def render_friends(view: CardPage) -> Screen:
         return [
             _button(GROUP_EMOJI, f"so:grp:{key}"),
             _button(UNFRIEND_EMOJI, f"so:fr:{key}"),
-            _button(BLOCK_EMOJI, f"so:blk:{key}"),
         ]
 
     return _roster(
@@ -233,7 +231,6 @@ def render_recents(view: CardPage) -> Screen:
         return [
             _button(GROUP_EMOJI, f"so:grp:{key}"),
             _button(ADD_EMOJI, f"so:sa:{key}"),
-            _button(BLOCK_EMOJI, f"so:blk:{key}"),
         ]
 
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
@@ -362,7 +359,6 @@ def _profile_rows(
             rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
         elif not view.blocked_me:
             rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
-        rows.append([_button("🚫 Bloquear", f"so:blk:{key}{end}")])
     rows.extend([_back_row(origin), home()])
     return rows
 

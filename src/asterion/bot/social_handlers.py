@@ -21,7 +21,6 @@ from asterion.bot.social_ui import (
     relato_keyboard,
     relato_message,
     render_blocked,
-    render_confirm_block,
     render_friends,
     render_links_hub,
     render_public_profile,
@@ -148,8 +147,9 @@ def social_router(
             await social.remove_friend(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "Amizade removida.", _origin(parts))
         elif action == "blk":
-            view = await social.public_profile(actor, UUID(hex=parts[2]))
-            await show(query, render_confirm_block(view, _origin(parts)))
+            # Bloqueio foi tirado do jogo: botão antigo não faz mais nada.
+            await query.answer("Bloqueio não existe mais no jogo.", show_alert=True)
+            return True
         elif action == "bly":
             await social.block(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "🚫 Personagem bloqueado.", _origin(parts))

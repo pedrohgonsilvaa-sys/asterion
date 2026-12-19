@@ -119,7 +119,8 @@ async def test_public_profile_has_no_friend_or_block_actions(database):
     client = _Client(database)
     profile = await client.click(ANA, f"so:p:{ids[BEA].hex}")
     assert "Bea" in profile.text and str(BEA) not in profile.text
-    assert {"🤝 Adicionar Amigo", "🚫 Bloquear"} <= _labels(profile)
+    assert "🤝 Adicionar Amigo" in _labels(profile)
+    assert "🚫 Bloquear" not in _labels(profile)
     assert "↩️ Retornar" in _labels(profile)
 
 
@@ -280,4 +281,5 @@ async def test_search_by_exact_name_opens_the_profile_directly(database):
     assert "Nome incorreto" in wrong.text
     screen = await client.say(ANA, "bea")
     assert "Perfil do Jogador" in screen.text and "Bea" in screen.text
-    assert {"🤝 Adicionar Amigo", "🚫 Bloquear"} <= _labels(screen)
+    assert "🤝 Adicionar Amigo" in _labels(screen)
+    assert "🚫 Bloquear" not in _labels(screen)
