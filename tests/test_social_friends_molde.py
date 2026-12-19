@@ -63,7 +63,7 @@ def test_recents_empty_text_is_plain_italic_without_bold():
 def test_recents_and_blocked_buttons():
     card = PlayerCard(uuid4(), "Cai", 7, "oraculo", 0, DAY)
     recents = render_recents(CardPage((card,), 0, 1))
-    assert _labels(recents)[0] == ["#1 🔮", "🤝", "🚫"]
+    assert _labels(recents)[0] == ["#1 🔮", "👥", "🤝", "🚫"]
     assert "📅" not in recents.text
     blocked = render_blocked(CardPage((card,), 0, 1))
     assert _labels(blocked)[0] == ["#1 🔮", "🔓"]

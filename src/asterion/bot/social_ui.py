@@ -230,7 +230,11 @@ def render_friends(view: CardPage) -> Screen:
 def render_recents(view: CardPage) -> Screen:
     def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
         key = card.character_id.hex
-        return [_button(ADD_EMOJI, f"so:sa:{key}"), _button(BLOCK_EMOJI, f"so:blk:{key}")]
+        return [
+            _button(GROUP_EMOJI, f"so:grp:{key}"),
+            _button(ADD_EMOJI, f"so:sa:{key}"),
+            _button(BLOCK_EMOJI, f"so:blk:{key}"),
+        ]
 
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
 

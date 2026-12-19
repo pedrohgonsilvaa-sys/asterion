@@ -138,7 +138,7 @@ def render_group(
                 if len(group.members) >= 2
                 else []
             ),
-            [InlineKeyboardButton(text="📥 Convites", callback_data="group:inbox")],
+            [InlineKeyboardButton(text="👥 Convidar", callback_data="so:friends")],
             *back_rows,
         ]
     )
