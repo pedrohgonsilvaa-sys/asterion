@@ -89,6 +89,7 @@ def character_surfaces_router(
     community_chat_id: int | None = None,
     global_topic_id: int | None = None,
     stories_topic_id: int | None = None,
+    guild_tag_of=None,
 ) -> Router:
     router = Router(name="character_surfaces")
     router.message.filter(F.chat.type == "private")
@@ -252,10 +253,11 @@ def character_surfaces_router(
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
+        guild_tag = await guild_tag_of(actor) if guild_tag_of is not None else None
         try:
             sent = await query.bot.send_message(
                 chat_id,
-                history_post_text(view),
+                history_post_text(view, guild_tag=guild_tag),
                 message_thread_id=story_topic,
                 parse_mode="HTML",
             )

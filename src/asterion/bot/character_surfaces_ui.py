@@ -232,14 +232,22 @@ def render_history(
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
 
 
-def history_post_text(view: ProfileView) -> str:
-    """Mensagem publicada no Chat Global: título, história e a assinatura no fim."""
+def history_post_text(view: ProfileView, *, guild_tag: str | None = None) -> str:
+    """Mensagem publicada no grupo: título, história e a assinatura no fim.
+
+    A assinatura é ``[EMOJI DA CLASSE] [TAG] Nome``; a TAG só aparece com clã.
+    """
     from html import escape
 
+    from asterion.bot.guilds_ui import tagged
+    from asterion.bot.world_ui import CLASS_EMOJI
+
     head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
+    emoji = CLASS_EMOJI.get(view.character_class, "👤")
+    signature = escape(tagged(guild_tag, view.name))
     return (
         f"{head}<blockquote>{escape(view.history or '')}</blockquote>\n\n"
-        f"<b>{escape(view.name)}</b> · Nv. {view.level}"
+        f"{emoji} <b>{signature}</b>"
     )
 
 

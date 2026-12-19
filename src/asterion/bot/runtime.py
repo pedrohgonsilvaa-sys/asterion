@@ -269,6 +269,7 @@ def get_bot_runtime() -> BotRuntime:
             community_chat_id=settings.community_chat_id,
             global_topic_id=settings.community_global_topic_id,
             stories_topic_id=settings.community_stories_topic_id,
+            guild_tag_of=GuildService(SessionFactory, settings.server_id).tag_of,
         )
     )
     dispatcher.include_router(cosmetics_router(cosmetics, settings.creation_images))
