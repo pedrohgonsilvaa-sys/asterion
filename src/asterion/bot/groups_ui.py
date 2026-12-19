@@ -23,9 +23,9 @@ def revision36(value: int) -> str:
 
 
 GROUP_DESCRIPTION = (
-    "Um grupo reúne até 4 aventureiros. Para formar, convide um amigo pelo 👥 Convidar, "
-    "na tela Social. Quando ele aceitar, o grupo começa. O líder convida, expulsa e passa "
-    "a liderança. Quando sobra só uma pessoa, o grupo acaba."
+    "Um grupo reúne até 4 aventureiros. Para formar, convide alguém pelo botão Convidar, "
+    "aqui no grupo ou na Social. Quando a pessoa aceitar, o grupo começa. O líder convida, "
+    "expulsa e passa a liderança. Quando sobra só uma pessoa, o grupo acaba."
 )
 
 
@@ -86,7 +86,7 @@ def render_group(
             "links",
             InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="📥 Convites", callback_data="group:inbox")],
+                    [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
                     *back_rows,
                 ]
             ),
