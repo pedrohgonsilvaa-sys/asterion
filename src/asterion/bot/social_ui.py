@@ -235,6 +235,47 @@ def render_recents(view: CardPage) -> Screen:
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
 
 
+def render_group_picker(friends: CardPage, recents: CardPage) -> Screen:
+    """Convidar ao Grupo: Amigos e Recentes, com Adicionar para quem ainda não é amigo."""
+    friend_keys = {card.character_id.hex for card in friends.cards}
+    text = [
+        "<b>👥 Convidar ao Grupo</b>",
+        "",
+        "<i>Escolha quem convidar. O convite expira em 10 minutos.</i>",
+    ]
+    rows: list[list[InlineKeyboardButton]] = []
+    if friends.cards:
+        text.extend(["", "<b>🤝 Amigos</b>"])
+        for card in friends.cards:
+            emoji = CLASS_EMOJI.get(card.character_class, "👤")
+            rows.append(
+                [_button(f"{emoji} {card.name[:14]}", f"so:gpi:{card.character_id.hex}")]
+            )
+    recent_only = [card for card in recents.cards if card.character_id.hex not in friend_keys]
+    if recent_only:
+        text.extend(["", "<b>🕯️ Recentes</b>"])
+        for card in recent_only:
+            key = card.character_id.hex
+            emoji = CLASS_EMOJI.get(card.character_class, "👤")
+            rows.append(
+                [
+                    _button(f"{emoji} {card.name[:14]}", f"so:gpi:{key}"),
+                    _button("🤝 Adicionar", f"so:gpa:{key}"),
+                ]
+            )
+    if not rows:
+        text.extend(
+            [
+                "",
+                "<i>Ninguém por aqui ainda. Jogue com outros aventureiros em Masmorra, Arena, "
+                "Duelo ou Troca, ou use Buscar Jogador.</i>",
+            ]
+        )
+    rows.append([_button("📩 Convites", "group:inbox")])
+    rows.extend([[_button("↩️ Retornar", "group:root")], home()])
+    return Screen("\n".join(text), _IMAGE, _keyboard(rows), "HTML")
+
+
 def render_blocked(view: CardPage) -> Screen:
     def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
         return [_button(UNBLOCK_EMOJI, f"so:ub:{card.character_id.hex}")]

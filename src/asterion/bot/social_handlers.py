@@ -23,6 +23,7 @@ from asterion.bot.social_ui import (
     render_blocked,
     render_confirm_block,
     render_friends,
+    render_group_picker,
     render_links_hub,
     render_public_profile,
     render_recents,
@@ -135,6 +136,21 @@ def social_router(
         elif action == "grp":
             await invite_to_group(query, actor, parts[2])
             return True
+        elif action == "gpk":
+            # Convidar (tela do Grupo): amigos e recentes, com Adicionar para quem não é amigo.
+            await show(
+                query,
+                render_group_picker(await social.friends(actor, 0), await social.recents(actor, 0)),
+            )
+        elif action == "gpi":
+            await invite_to_group(query, actor, parts[2])
+            return True
+        elif action == "gpa":
+            await social.send_request(actor, UUID(hex=parts[2]))
+            await show(
+                query,
+                render_group_picker(await social.friends(actor, 0), await social.recents(actor, 0)),
+            )
         elif action == "fr":
             await social.remove_friend(actor, UUID(hex=parts[2]))
             await show(query, render_friends(await social.friends(actor, 0)))
