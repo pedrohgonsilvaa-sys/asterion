@@ -161,11 +161,12 @@ def render_passives(view: PassivesView, page: int = 0) -> Screen:
     é editada na própria tela e a imagem continua aparecendo.
     """
     page, pages, _ = page_bounds(PASSIVES_PAGES, page, 1)
+    # Cada página abre com o título e a descrição geral, como no modelo aprovado pelo Pedro.
     intro = blocks(PASSIVES_TITLE, f"<i>{escape(PASSIVES_TEXT)}</i>")
     parts = [
         blocks(intro, _race_section(view.race)),
-        _resource_section(view.character_class, view.selected_path),
-        _path_section(view.character_class, view.selected_path),
+        blocks(intro, _resource_section(view.character_class, view.selected_path)),
+        blocks(intro, _path_section(view.character_class, view.selected_path)),
     ]
     text = parts[page]
     navigation = page_nav(page, pages, lambda target: PASSIVES_PAGE_CALLBACK.format(page=target))
