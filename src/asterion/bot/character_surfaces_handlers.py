@@ -20,7 +20,6 @@ from asterion.bot.character_surfaces_ui import (
     CODEX_CATEGORY_BY_KEY,
     CODEX_ENTRY_BY_KEY,
     HISTORY_SHARE_DAILY,
-    HISTORY_SHARED,
     history_post_text,
     render_achievement_category,
     render_achievement_detail,
@@ -49,6 +48,7 @@ from asterion.bot.text_prompt import (
 
 # Tópico Histórias do grupo da Comunidade (mesmo padrão do PROMOTE_TOPIC_ID da loja).
 STORIES_TOPIC_ID = 231
+HISTORY_SHARED_POPUP = "História divulgada na Comunidade."
 # Grupo da Comunidade, mesmo padrão do PROMOTE_CHAT_ID da loja.
 COMMUNITY_CHAT_ID = -1003918371529
 HISTORY_PROMPT_KIND = "profile:history"
@@ -266,10 +266,8 @@ def character_surfaces_router(
             await present(query.message, render_history(view, notice=notice), images, edit=True)
             return
         await social.attach_relato(relato.relato_id, chat_id, sent.message_id)
-        await query.answer()
-        await present(
-            query.message, render_history(view, notice=HISTORY_SHARED), images, edit=True
-        )
+        # Sucesso vai num pop-up, sem mudar a tela da História.
+        await query.answer(HISTORY_SHARED_POPUP, show_alert=True)
 
     @router.callback_query(F.data.startswith("profile:edit:"))
     async def edit_history(query: CallbackQuery) -> None:
