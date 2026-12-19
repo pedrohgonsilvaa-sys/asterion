@@ -155,6 +155,7 @@ class PurchaseResult:
     kind: str = ""
     rarity: str | None = None
     shop_id: UUID | None = None
+    buyer_name: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -664,7 +665,14 @@ class MarketService:
                 raise MarketError("purchase_unavailable")
             seller = characters.get(seller_id)
             if purchase.status == "committed":
-                return _purchase_result(purchase, listing, seller, False, already=True)
+                return _purchase_result(
+                    purchase,
+                    listing,
+                    seller,
+                    False,
+                    already=True,
+                    buyer_name=getattr(characters.get(buyer_id), "name", ""),
+                )
             buyer = characters.get(buyer_id)
             if buyer is None or seller is None or listing is None or listing.status != "active":
                 raise MarketError("listing_unavailable")
@@ -721,7 +729,14 @@ class MarketService:
                 now=now,
             )
             notify = await notification_enabled(session, seller.id, "market")
-            return _purchase_result(purchase, listing, seller, notify, already=False)
+            return _purchase_result(
+                purchase,
+                listing,
+                seller,
+                notify,
+                already=False,
+                buyer_name=getattr(characters.get(buyer_id), "name", ""),
+            )
 
     # ---------------------------------------------------------------- helpers
 
@@ -879,7 +894,9 @@ def _listing_view(row: MarketListing) -> ListingView:
     )
 
 
-def _purchase_result(purchase, listing, seller, notify: bool, *, already: bool) -> PurchaseResult:
+def _purchase_result(
+    purchase, listing, seller, notify: bool, *, already: bool, buyer_name: str = ""
+) -> PurchaseResult:
     return PurchaseResult(
         purchase_id=purchase.id,
         listing_id=purchase.listing_id,
@@ -896,6 +913,7 @@ def _purchase_result(purchase, listing, seller, notify: bool, *, already: bool) 
         kind=listing.item_kind if listing else "",
         rarity=listing.rarity if listing else None,
         shop_id=listing.shop_id if listing else None,
+        buyer_name=buyer_name,
     )
 
 
