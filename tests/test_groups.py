@@ -192,15 +192,12 @@ async def test_group_leadership_kick_leave_and_offline_persistence(database):
         )
 
     alpha_id = next(member.character_id for member in transferred.members if member.name == "Alpha")
+    # Sobrando uma pessoa só, o grupo acaba: não existe grupo de 1.
     after_kick = await service.kick(
         actors["Bravo"], alpha_id, expected_group_revision=transferred.revision
     )
-    assert [member.name for member in after_kick.members] == ["Bravo"]
-    # A character that was kicked has no group, while the group survives for its leader.
+    assert after_kick is None
     assert await service.group(actors["Alpha"]) is None
-    assert await service.group(actors["Bravo"]) is not None
-
-    assert await service.leave(actors["Bravo"], expected_group_revision=after_kick.revision) is None
     assert await service.group(actors["Bravo"]) is None
 
 

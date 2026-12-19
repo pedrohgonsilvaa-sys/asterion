@@ -62,4 +62,6 @@ class RefugeHudLoader:
                 group = await self.groups.group(actor)
             except GroupError:
                 group = None
+            if group is not None and len(group.members) < 2:
+                group = None  # sozinho não forma grupo
         return RefugeHud(gift_available, chronicle, tag, flagelo, group)
