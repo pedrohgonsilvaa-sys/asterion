@@ -372,7 +372,10 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     screen = await client.say(SELLER, "100")
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
     screen = await client.click(SELLER, "mkt:mine")
-    assert "🏷️ <b>Tipo</b> · <code>Espada</code>\n🪙 <b>Preço</b>" in screen.text
+    assert (
+        "🏷️ <b>Tipo</b> · <code>Espada</code>\n📦 <b>Quantidade</b> · <code>1</code>\n🪙 <b>Preço</b>"
+        in screen.text
+    )
 
 
 def test_armor_listing_type_is_its_class():
