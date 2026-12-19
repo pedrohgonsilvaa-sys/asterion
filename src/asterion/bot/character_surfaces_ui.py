@@ -232,23 +232,45 @@ def render_history(
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
 
 
-def history_post_text(view: ProfileView, *, guild_tag: str | None = None) -> str:
+def history_post_text(
+    view: ProfileView, *, guild_tag: str | None = None, max_visible: int | None = None
+) -> str:
     """Mensagem publicada no grupo: título, história e a assinatura no fim.
 
     A assinatura é ``[EMOJI DA CLASSE] [TAG] Nome``; a TAG só aparece com clã.
+    Com ``max_visible``, a História é cortada (com "…") até o texto visível caber nesse
+    limite, como a legenda de uma foto.
     """
-    from html import escape
+    import re
+    from html import escape, unescape
 
     from asterion.bot.guilds_ui import tagged
     from asterion.bot.world_ui import CLASS_EMOJI
 
-    head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
     emoji = CLASS_EMOJI.get(view.character_class, "👤")
     signature = escape(tagged(guild_tag, view.name))
-    return (
-        f"{head}<blockquote>{escape(view.history or '')}</blockquote>\n\n"
-        f"{emoji} <b>{signature}</b>"
-    )
+
+    def build(text: str) -> str:
+        head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
+        return (
+            f"{head}<blockquote>{escape(text)}</blockquote>\n\n"
+            f"{emoji} <b>{signature}</b>"
+        )
+
+    def visible(text: str) -> int:
+        return len(unescape(re.sub(r"<[^>]+>", "", text)))
+
+    history = view.history or ""
+    post = build(history)
+    if max_visible is None:
+        return post
+    while visible(post) > max_visible and history:
+        overflow = visible(post) - max_visible
+        history = history[: max(0, len(history) - overflow - 1)].rstrip() + "…"
+        post = build(history)
+        if history == "…":
+            break
+    return post
 
 
 def render_history_copy(view: ProfileView) -> Screen:

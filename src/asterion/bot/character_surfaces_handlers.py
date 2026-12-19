@@ -255,7 +255,8 @@ def character_surfaces_router(
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
         guild_tag = await guild_tag_of(actor) if guild_tag_of is not None else None
-        post = history_post_text(view, guild_tag=guild_tag)
+        # Legenda de foto: no máximo 1024 caracteres visíveis, com a aparência atual.
+        post = history_post_text(view, guild_tag=guild_tag, max_visible=1024)
         try:
             # Arte do personagem (a mesma da tela do personagem) vai como foto com a História
             # na legenda; se a História for longa demais para legenda, vai só o texto.
