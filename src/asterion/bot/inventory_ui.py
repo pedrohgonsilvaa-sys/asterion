@@ -1,6 +1,7 @@
 """Telegram rendering for Inventory and Pending read models."""
 
 import re
+from dataclasses import replace
 from html import escape
 from uuid import UUID
 
@@ -9,13 +10,12 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.inventory import InventoryEntry, InventoryView
 from asterion.application.inventory_capacity import capacity_label
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import equipment_name, item_icon, list_item, rarity_emoji
+from asterion.bot.item_lines import equipment_name, item_icon, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
     keycap,
     mono,
-    numeric_rows,
     page_nav,
     roman,
 )
@@ -249,13 +249,26 @@ def _entry_name(entry: InventoryEntry) -> str:
     return entry.title
 
 
-def inventory_line(entry: InventoryEntry) -> str:
-    """``⚪️ **Adaga** · `×1` `` — uma linha por item (MD 02)."""
+def item_line(entry: InventoryEntry, *, blocked: bool = False) -> str:
+    """Bloco de um item no Inventário, nas Entregas e no Armazém (mesmo formato).
+
+    ``⚪️ **Adaga**``, linhas de detalhe (Grau, Região, atributos) e, por último,
+    ``📦 **Quantidade** · `×1` ``.
+    """
     # Receita: o tipo vai na linha 📖 abaixo, então o nome não leva "(Receita)".
+    if entry.kind == "blocked_delivery":
+        # Entrega bloqueada: a ficha segue o tipo real do item guardado no pedido.
+        entry = replace(entry, kind=(entry.payload or {}).get("delivery_kind", entry.kind))
     is_recipe = entry.kind == "rune" and is_recipe_item_title(entry.title)
     name = escape(entry.title.removeprefix(TITLE_PREFIX) if is_recipe else _entry_name(entry))
-    head = f"{_entry_icon(entry)} <b>{name}</b> · {mono(f'×{entry.quantity}')}"
-    return "\n".join((head, *item_extra_lines(entry)))
+    warning = "⚠️ " if blocked else ""
+    head = f"{warning}{_entry_icon(entry)} <b>{name}</b>"
+    quantity = _field("📦", "Quantidade", f"×{entry.quantity}")
+    return "\n".join((head, *item_extra_lines(entry), quantity))
+
+
+def inventory_line(entry: InventoryEntry) -> str:
+    return item_line(entry)
 
 
 def inventory_item_buttons(
@@ -343,10 +356,10 @@ def _display_potency(potency: str) -> str:
 
 
 def _recipe_name(title: str) -> str:
-    """``Receita: Guarda da Raiz Tensa`` → ``Guarda da Raiz Tensa (Receita)``."""
+    """``Receita: Guarda da Raiz Tensa`` → ``Guarda da Raiz Tensa`` (sem "(Receita)")."""
     from asterion.domain.recipe_items import TITLE_PREFIX
 
-    return f"{title.removeprefix(TITLE_PREFIX)} (Receita)"
+    return title.removeprefix(TITLE_PREFIX)
 
 
 def _recipe_profession(entry: InventoryEntry) -> tuple[str, str] | None:
@@ -378,7 +391,8 @@ def item_extra_lines(entry: InventoryEntry) -> list[str]:
     if entry.kind == "consumable":
         return [_field("✨", "Grau", roman(int(entry.grade)))] if entry.grade else []
     if entry.kind == "material":
-        region = material_region(entry.key)
+        # Pendente e Armazém guardam o id da linha; a Região vem do id do Material.
+        region = material_region((entry.payload or {}).get("material_id") or entry.key)
         # v3.5: só o emoji e o nome da Região, sem a palavra "Região".
         return [f"{region[0]} {mono(region[1])}"] if region else []
     if entry.kind == "rune":
@@ -425,6 +439,13 @@ def select_callback(entry: InventoryEntry, page: int = 0) -> str | None:
     return None
 
 
+def name_button(entry: InventoryEntry, callback: str | None) -> InlineKeyboardButton:
+    """Botão com o nome do item (sem número), como no Inventário."""
+    return InlineKeyboardButton(
+        text=f"{_entry_icon(entry)} {_entry_name(entry)}", callback_data=callback or "noop"
+    )
+
+
 def numbered_buttons(callbacks: list[str | None]) -> list[InlineKeyboardButton]:
     """Um botão ``1️⃣``, ``2️⃣``… por item da página, na mesma ordem da lista."""
     return [
@@ -433,12 +454,10 @@ def numbered_buttons(callbacks: list[str | None]) -> list[InlineKeyboardButton]:
     ]
 
 
-def render_item_list(
-    entries: tuple, *, ids: list[str], blocked: list[bool] | None = None
-) -> str:
-    """Itens numerados ``#1``… da página, separados por uma linha em branco."""
+def render_item_list(entries: tuple, *, blocked: list[bool] | None = None) -> str:
+    """Itens da página sem número, um bloco por item, separados por uma linha em branco."""
     return "\n\n".join(
-        list_item(position, entry, ids[position - 1], blocked=bool(blocked and blocked[position - 1]))  # noqa: E501
+        item_line(entry, blocked=bool(blocked and blocked[position - 1]))
         for position, entry in enumerate(entries, start=1)
     )
 
@@ -525,7 +544,7 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
     page, pages, start, entries = page_slice(view.entries, page)
     blocked = [entry.kind == "blocked_delivery" for entry in entries]
     listing = (
-        render_item_list(entries, ids=[entry.key for entry in entries], blocked=blocked)
+        render_item_list(entries, blocked=blocked)
         if entries
         else f"<i>{escape(PENDING_EMPTY_TEXT)}</i>"
     )
@@ -536,7 +555,7 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
         "pending:retry" if entry.kind == "blocked_delivery" else f"pending:claim:{_hex(entry.key)}"
         for entry in entries
     ]
-    rows = numeric_rows(numbered_buttons(callbacks))
+    rows = [[name_button(entry, cb)] for entry, cb in zip(entries, callbacks, strict=True)]
     rows.append(page_nav(page, pages, lambda target: f"pending:root:{target}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:root")])
     waiting = (

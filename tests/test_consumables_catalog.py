@@ -276,7 +276,8 @@ def test_inventory_resolves_stable_id_and_renders_actual_grade():
             entries=(entry,),
         )
     )
-    assert "❤️‍🩹 <b>Poção de Cura</b> · <code>×4</code>" in screen.text
+    assert "❤️‍🩹 <b>Poção de Cura</b>\n" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
 
     protection = consumable_inventory_entry("consumable.protection.vde.ii", 3)
     assert protection.title == "Preparado de Proteção Enredada"
@@ -290,7 +291,8 @@ def test_inventory_resolves_stable_id_and_renders_actual_grade():
             entries=(protection,),
         )
     )
-    assert "<b>Preparado de Proteção Enredada</b> · <code>×3</code>" in screen.text
+    assert "<b>Preparado de Proteção Enredada</b>\n" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>×3</code>" in screen.text
 
 
 def test_inventory_keeps_unknown_legacy_stock_visible():
