@@ -697,7 +697,8 @@ def render_my_shop(
         _keyboard(
             *item_rows,
             [_button("📦 Vender", "mkt:add")],
-            [_button("🛠️ Serviços", "svc:mine")],
+            # v1.50: o botão abre direto a escolha de Ofício, não a lista de Serviços.
+            [_button("🛠️ Serviços", "svc:new")],
             [_button("📣 Divulgar", "mkt:promote")],
             *back_home("mkt:root"),
         ),
