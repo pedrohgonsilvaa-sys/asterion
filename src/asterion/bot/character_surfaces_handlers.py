@@ -254,15 +254,12 @@ def character_surfaces_router(
                 # Aviso do limite diário só no pop-up, sem mexer na tela da História.
                 await query.answer(HISTORY_SHARE_DAILY, show_alert=True)
                 return
-            await query.answer()
-            notice = "⚠️ Não foi possível divulgar sua história agora."
-            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            await query.answer("⚠️ Não foi possível divulgar sua história agora.", show_alert=True)
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
-        guild_tag = await guild_tag_of(actor) if guild_tag_of is not None else None
         # Legenda de foto: no máximo 1024 caracteres visíveis, com a aparência atual.
-        post = history_post_text(view, guild_tag=guild_tag, max_visible=1024)
+        post = history_post_text(view, max_visible=1024)
         try:
             # Arte do personagem (a mesma da tela do personagem) vai como foto com a História
             # na legenda; se a História for longa demais para legenda, vai só o texto.
@@ -285,9 +282,7 @@ def character_surfaces_router(
                 )
         except TelegramAPIError:
             await social.revert_relato(relato.relato_id)
-            await query.answer()
-            notice = "⚠️ Não foi possível divulgar sua história agora."
-            await present(query.message, render_history(view, notice=notice), images, edit=True)
+            await query.answer("⚠️ Não foi possível divulgar sua história agora.", show_alert=True)
             return
         await social.attach_relato(relato.relato_id, chat_id, sent.message_id)
         # Sucesso vai num pop-up, sem mudar a tela da História.
