@@ -142,6 +142,7 @@ def test_hud_has_social_and_social_has_five_tabs():
     assert _callbacks(hub)[:5] == [
         "so:friends", "group:root", "so:requests", "so:recents", "so:search"
     ]
+    assert "so:blocked" not in _callbacks(hub)
 
 
 # ---- lobby alimentado pela party (banco) ------------------------------------------------
