@@ -9,6 +9,7 @@ vira popup (``show_alert``); confirmações de botão viram um aviso rápido (to
 from __future__ import annotations
 
 from collections.abc import Callable
+from html import escape
 from uuid import UUID
 
 from aiogram import Bot, F, Router
@@ -37,7 +38,6 @@ from asterion.bot.market_ui import (
     REMOVED_NOTICES,
     error_text,
     filter_kinds,
-    listing_block,
     parse_whole,
     promotion_keyboard,
     promotion_text,
@@ -60,6 +60,7 @@ from asterion.bot.market_ui import (
     render_trade_quantity,
     render_trade_start,
     sale_notice,
+    shop_item_block,
     trade_edit_prompt,
 )
 from asterion.bot.media import resolve_asset_file
@@ -133,7 +134,7 @@ def market_router(
         if telegram_id is None:
             return
         try:
-            await bot.send_message(telegram_id, text, reply_markup=markup)
+            await bot.send_message(telegram_id, text, reply_markup=markup, parse_mode="HTML")
         except TelegramAPIError:
             return  # The state is durable; the player sees it on the next screen.
 
@@ -141,7 +142,7 @@ def market_router(
         keyboard = render_trade_closed("").keyboard
         if view.status in {"invited", "open"}:
             keyboard = _open_trade_keyboard()
-        await notify(bot, view.counterpart_telegram_id, text, keyboard)
+        await notify(bot, view.counterpart_telegram_id, f"<i>{text}</i>", keyboard)
 
     async def deep_link(bot: Bot) -> Callable[[str], str] | None:
         try:
@@ -159,8 +160,12 @@ def market_router(
         promotion = await market.promote(actor)
         shop = await market.my_shop(actor)
         offers = (await services.my_services(actor)).offers if services is not None else ()
-        blocks = [listing_block(row) for row in shop.listings]
-        blocks += [service_block(offer) for offer in offers]
+        # v1.50: o card mostra os itens e serviços numerados, como na Loja Pessoal.
+        blocks = [shop_item_block(row, number) for number, row in enumerate(shop.listings, 1)]
+        blocks += [
+            service_block(offer, number, quantity_line=True)
+            for number, offer in enumerate(offers, start=len(shop.listings) + 1)
+        ]
         bot = query.bot
         builder = await deep_link(bot)
         link = builder(promotion.code) if builder else None
@@ -622,7 +627,11 @@ def market_router(
         if await private_notice_allowed(
             market.sessions, market.server_id, view.counterpart_telegram_id, "market"
         ):
-            await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
+            await notify_trade(
+                message.bot,
+                view,
+                f"🤝 Você recebeu um convite de Negociação de <b>{escape(view.my_name)}</b>.",
+            )
 
     @router.message(F.text, HasPrompt("trd:qty"))
     async def trade_quantity_text(message: Message, prompt: PendingPrompt) -> None:

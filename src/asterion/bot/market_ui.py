@@ -51,7 +51,6 @@ from asterion.domain.item_names import (
 )
 from asterion.domain.market import (
     LISTING_SLOTS,
-    MARKET_FEE_PERCENT,
     SHOP_DESCRIPTION_MAX,
     SHOP_NAME_MAX,
 )
@@ -417,6 +416,20 @@ def listing_block(row: ListingView) -> str:
     )
 
 
+def shop_item_block(row: ListingView, number: int | None = None) -> str:
+    """Item da Loja Pessoal e do card do Comércio (v1.50): título, Tipo, Quantidade e Preço,
+    cada um em sua linha. ``number`` põe o ``#n`` na frente, como na Loja."""
+    prefix = f"<b>#{number}</b> " if number is not None else ""
+    return "\n".join(
+        (
+            f"{prefix}{_listing_icon(row)} {_b(row.title)}",
+            *_type_lines(row),
+            field("📦", "Quantidade", str(row.remaining)),
+            field("🪙", "Preço", _unit(row.unit_price)),
+        )
+    )
+
+
 def _shop_back(shop_id: UUID | None) -> str:
     return f"mkt:shop:{pack(shop_id)}" if shop_id else "mkt:root"
 
@@ -617,10 +630,11 @@ def render_purchase_done(result: PurchaseResult) -> Screen:
 
 
 def sale_notice(result: PurchaseResult) -> str:
-    """Aviso privado ao vendedor (Fase C3 §3.4)."""
+    """Aviso privado ao vendedor (Fase C3 §3.4): itálico, com nomes em negrito."""
+    buyer = escape(result.buyer_name or "Um jogador")
     return (
-        f"🪙 Venda na sua Loja: {result.title} × {result.quantity}. "
-        f"Recebido {_crowns(result.net)} (taxa de {_crowns(result.fee)}, {MARKET_FEE_PERCENT}%)."
+        f"<i>🪙 <b>{buyer}</b> comprou <b>×{result.quantity}</b> <b>{escape(result.title)}</b> "
+        f"da sua Loja. Você recebeu <b>{_crowns(result.net)}</b> (taxa {_crowns(result.fee)}).</i>"
     )
 
 
@@ -650,16 +664,7 @@ def render_my_shop(
     blocks = []
     item_rows = []
     for number, row in enumerate(shop.listings, start=1):
-        blocks.append(
-            "\n".join(
-                (
-                    f"<b>#{number}</b> {_listing_icon(row)} {_b(row.title)} · "
-                    f"<code>×{row.remaining}</code>",
-                    *_type_lines(row),
-                    field("🪙", "Preço", _unit(row.unit_price)),
-                )
-            )
-        )
+        blocks.append(shop_item_block(row, number))
         token = pack(row.listing_id)
         item_rows.append(
             [
@@ -670,7 +675,7 @@ def render_my_shop(
         )
     # Os Serviços seguem a numeração dos itens (#2, #3…), cada um com editar e remover.
     for number, offer in enumerate(services, start=len(shop.listings) + 1):
-        blocks.append(service_block(offer, number))
+        blocks.append(service_block(offer, number, quantity_line=True))
         token = pack(offer.offer_id)
         item_rows.append(
             [
@@ -683,11 +688,11 @@ def render_my_shop(
         _html(
             "🏪 <b>Loja Pessoal</b>",
             narrative(SHOP_TEXT),
+            field("🏷️", "Código", shop.code),
             "\n".join(
                 (
-                    field("🏷️", "Código", shop.code),
-                    field("📦", "Itens", f"{len(shop.listings)}/{shop.listing_slots}"),
-                    field("🛠️", "Serviços", f"{len(services)}/{SERVICE_SLOTS}"),
+                    field("🧾", "Itens à Venda", f"{len(shop.listings)}/{shop.listing_slots}"),
+                    field("🛠️", "Serviços Oferecidos", f"{len(services)}/{SERVICE_SLOTS}"),
                 )
             ),
             "\n\n".join(blocks) or None,
