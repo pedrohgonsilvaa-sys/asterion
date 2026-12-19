@@ -48,8 +48,9 @@ def test_inventory_shows_quantity_for_equipment_too():
     )
     screen = render_inventory(view)
     assert (
-        "⚪️ <b>Adaga</b> · <code>×1</code>\n\n🐗 <b>Couro Escoriado</b> · <code>×1</code>\n"
-        "🌘 <code>Terras do Ocaso</code>"
+        "⚪️ <b>Adaga</b>\n📦 <b>Quantidade</b> · <code>×1</code>\n\n"
+        "🐗 <b>Couro Escoriado</b>\n🌘 <code>Terras do Ocaso</code>\n"
+        "📦 <b>Quantidade</b> · <code>×1</code>"
     ) in screen.text
     assert "🗳️ <b>Espaço</b> · <code>4/60</code>" in screen.text
     assert screen.image_key == SKIN
@@ -106,7 +107,7 @@ def test_warehouse_empty_state_uses_the_explanatory_text():
         "<b>🗄️ Armazém</b>\n\n"
         "<i>Itens armazenados permanecem guardados separadamente do inventário e podem ser "
         "retirados quando necessário.</i>\n\n"
-        "🗳️ <b>Espaço</b> · <code>0/100</code>\n📄 <b>Página</b> · <code>1/1</code>\n\n"
+        "📄 <b>Página</b> · <code>1/1</code>\n\n🗳️ <b>Espaço</b> · <code>0/100</code>\n\n"
         "<i>O Armazém ainda não possui itens armazenados. Os itens depositados aqui ficarão "
         "disponíveis para retirada quando necessário.</i>"
     )
