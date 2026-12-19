@@ -23,10 +23,47 @@ def revision36(value: int) -> str:
 
 
 GROUP_DESCRIPTION = (
-    "Um grupo reúne até 4 aventureiros. Para formar, toque em Convidar e escolha um amigo "
-    "ou um jogador recente. Quando ele aceitar, o grupo começa. O líder convida, expulsa e "
-    "passa a liderança. Quando sobra só uma pessoa, o grupo acaba."
+    "Um grupo reúne até 4 aventureiros. Para formar, convide alguém pelo botão Convidar, "
+    "aqui no grupo ou na Social. Quando a pessoa aceitar, o grupo começa. O líder convida, "
+    "expulsa e passa a liderança. Quando sobra só uma pessoa, o grupo acaba."
 )
+
+
+def render_group_pick(friends, recents) -> Screen:
+    """Tela Convidar: uma lista numerada só, Amigos primeiro e depois Recentes."""
+    from asterion.bot.social_ui import _entry, _profile_button
+
+    friend_ids = {card.character_id for card in friends.cards}
+    players = [(card, True) for card in friends.cards] + [
+        (card, False) for card in recents.cards if card.character_id not in friend_ids
+    ]
+    lines = [
+        "👥 <b>Convidar</b>",
+        "",
+        "<i>Escolha quem convidar para o grupo. Seus amigos e os jogadores que cruzaram "
+        "seu caminho aparecem aqui. O convite expira em 10 minutos.</i>",
+        "",
+    ]
+    rows: list[list[InlineKeyboardButton]] = []
+    if not players:
+        lines.append("<i>Ainda não há ninguém para convidar.</i>")
+    for number, (card, is_friend) in enumerate(players, start=1):
+        lines.append(_entry(number, card))
+        lines.append("")
+        key = card.character_id.hex
+        rows.append(
+            [
+                _profile_button(number, card, "f" if is_friend else "c"),
+                InlineKeyboardButton(text="👥", callback_data=f"so:grp:{key}"),
+                InlineKeyboardButton(
+                    text="💔" if is_friend else "🤝",
+                    callback_data=f"so:fr:{key}" if is_friend else f"so:sa:{key}",
+                ),
+            ]
+        )
+    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="group:root")])
+    rows.append([InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")])
+    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 def render_group(
@@ -46,7 +83,7 @@ def render_group(
             "links",
             InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="👥 Convidar", callback_data="so:gpk")],
+                    [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
                     *back_rows,
                 ]
             ),
@@ -138,7 +175,7 @@ def render_group(
                 if len(group.members) >= 2
                 else []
             ),
-            [InlineKeyboardButton(text="👥 Convidar", callback_data="so:gpk")],
+            [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
             *back_rows,
         ]
     )
