@@ -1724,7 +1724,11 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
                 character_id=character_id,
                 source_key=f"reward:mission:ui:{number}",
                 kind="material",
-                payload={"material_id": "material.tdo.ferro_de_fuligem"},
+                payload={
+                    "material_id": "material.tdo.ferro_de_fuligem"
+                    if number == 0
+                    else f"material.test.pilha{number}"
+                },
                 quantity=3,
             )
             for number in range(8)
