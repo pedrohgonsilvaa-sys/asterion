@@ -49,6 +49,23 @@ from asterion.bot.text_prompt import (
 
 # Tópico Histórias do grupo da Comunidade (mesmo padrão do PROMOTE_TOPIC_ID da loja).
 STORIES_TOPIC_ID = 231
+
+
+def _share_error_text(error: SocialError) -> str:
+    """Texto curto e claro para o pop-up, sem código técnico."""
+    if error.code == "share_cooldown" and error.available_at is not None:
+        from datetime import UTC, datetime
+
+        left = error.available_at - datetime.now(UTC)
+        hours = max(1, int(left.total_seconds() // 3600) + 1)
+        return f"Você divulgou há pouco. Tente de novo em cerca de {hours} hora(s)."[:200]
+    if error.code == "no_story":
+        return "Escreva sua História antes de divulgar."
+    if error.code == "story_too_long":
+        return "Sua História está longa demais para divulgar. Encurte e tente de novo."
+    if error.code == "story_forbidden":
+        return "Esta História não pode ser divulgada agora."
+    return "Não foi possível divulgar sua história agora. Tente de novo mais tarde."
 HISTORY_SHARED_POPUP = "História divulgada na Comunidade."
 # Grupo da Comunidade, mesmo padrão do PROMOTE_CHAT_ID da loja.
 COMMUNITY_CHAT_ID = -1003918371529
@@ -247,14 +264,14 @@ def character_surfaces_router(
             test_names = {
                 n.strip().casefold() for n in history_test_names.split(",") if n.strip()
             }
-            daily = view.name.casefold() not in test_names
-            relato = await social.share_story(actor, daily=daily)
+            exempt = view.name.casefold() in test_names
+            relato = await social.share_story(actor, daily=True, exempt=exempt)
         except SocialError as error:
             if error.code == "share_daily":
                 # Aviso do limite diário só no pop-up, sem mexer na tela da História.
                 await query.answer(HISTORY_SHARE_DAILY, show_alert=True)
                 return
-            await query.answer(f"⚠️ Não foi possível divulgar: {error.code}"[:200], show_alert=True)
+            await query.answer(_share_error_text(error), show_alert=True)
             return
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
