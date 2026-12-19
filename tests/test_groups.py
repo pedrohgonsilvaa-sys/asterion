@@ -195,12 +195,30 @@ async def test_group_leadership_kick_leave_and_offline_persistence(database):
     after_kick = await service.kick(
         actors["Bravo"], alpha_id, expected_group_revision=transferred.revision
     )
-    assert [member.name for member in after_kick.members] == ["Bravo"]
-    # A character that was kicked has no group, while the group survives for its leader.
+    # Sobrou só uma pessoa: o Grupo se desfaz e nenhuma das duas fica com Grupo.
+    assert after_kick is None
     assert await service.group(actors["Alpha"]) is None
-    assert await service.group(actors["Bravo"]) is not None
+    assert await service.group(actors["Bravo"]) is None
 
-    assert await service.leave(actors["Bravo"], expected_group_revision=after_kick.revision) is None
+
+@pytest.mark.asyncio
+async def test_solo_group_does_not_block_being_invited_and_pair_dissolves_on_leave(database):
+    actors = await _seed_characters(database)
+    service = GroupService(database[1], "ocaso")
+    # Quem está sozinho num Grupo de um integrante pode ser convidado normalmente.
+    await service.create_group(actors["Bravo"])
+    alpha_group = await service.create_group(actors["Alpha"])
+    invite = await service.invite(
+        actors["Alpha"], "Bravo", expected_group_revision=alpha_group.revision, now=NOW
+    )
+    joined = await service.respond_invite(
+        actors["Bravo"], invite.invite_id, expected_revision=invite.revision, accept=True, now=NOW
+    )
+    assert joined is not None
+    assert {member.name for member in joined.members} == {"Alpha", "Bravo"}
+    # Quando um dos dois sai, sobra só uma pessoa: o Grupo se desfaz para as duas.
+    assert await service.leave(actors["Bravo"], expected_group_revision=joined.revision) is None
+    assert await service.group(actors["Alpha"]) is None
     assert await service.group(actors["Bravo"]) is None
 
 

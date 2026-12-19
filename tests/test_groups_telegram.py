@@ -16,7 +16,7 @@ from asterion.application.groups import (
 )
 from asterion.application.world import WorldView
 from asterion.bot.groups_handlers import groups_router
-from asterion.bot.groups_ui import render_group, render_invites
+from asterion.bot.groups_ui import render_group, render_invites, revision36
 from asterion.bot.world_ui import render_world
 from tests.test_character_surfaces_telegram import _last_screen, _message_update
 from tests.test_creation_ui import callback_update
@@ -106,7 +106,8 @@ def test_group_screens_have_only_compact_callbacks_and_named_back_paths():
         button.text for row in screens[2].keyboard.inline_keyboard for button in row
     }
     assert "← Vínculos" not in group_buttons
-    assert "← Menu" in group_buttons
+    assert "↩️ Retornar" in group_buttons
+    assert "🏠 Menu Principal" in group_buttons
     assert "← Grupo" in invite_buttons
 
 
@@ -145,27 +146,15 @@ async def test_group_telegram_create_and_stale_leave_refresh(database):
         bot, _message_update("/grupo", actor=actor, update_id=1)
     )
     screen = _last_screen(bot)
-    assert "Crie um Grupo persistente" in screen.text
+    # Quem está sozinho ainda não tem Grupo: a tela explica como começar.
+    assert "Você ainda não tem Grupo" in screen.text
 
+    # Um Grupo de um integrante existe só por dentro: o primeiro convite o torna visível.
+    group = await service.create_group(actor)
+    stale_leave = f"group:leave:{revision36(group.revision)}"
+    await service.invite(actor, "Bravo", expected_group_revision=group.revision)
     await dispatcher.feed_raw_update(
-        bot, callback_update("group:create", actor=actor, update_id=2)
-    )
-    screen = _last_screen(bot)
-    assert "Grupo · 1/4" in screen.text
-    leave_button = next(
-        button
-        for row in screen.reply_markup.inline_keyboard
-        for button in row
-        if button.text == "Sair do Grupo"
-    )
-
-    group = await service.group(actor)
-    assert group is not None
-    await service.invite(
-        actor, "Bravo", expected_group_revision=group.revision
-    )
-    await dispatcher.feed_raw_update(
-        bot, callback_update(leave_button.callback_data, actor=actor, update_id=3)
+        bot, callback_update(stale_leave, actor=actor, update_id=3)
     )
     screen = _last_screen(bot)
     assert "Ação Expirada" in screen.text

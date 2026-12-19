@@ -6,6 +6,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.groups import ActivityProposalView, GroupView, IncomingInviteView
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home
+from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 
 
@@ -26,21 +28,30 @@ def render_group(
     group: GroupView | None,
     proposals: tuple[ActivityProposalView, ...] = (),
 ) -> Screen:
-    if group is None:
+    # Quem está sozinho ainda não tem Grupo: o Grupo começa com o primeiro convite aceito.
+    if group is None or len(group.members) < 2:
         return Screen(
-            "👥 Grupo\n\nCrie um Grupo persistente para convidar companheiros e preparar "
-            "atividades em conjunto.",
+            "🛡️ Grupo\n\nVocê ainda não tem Grupo. Um Grupo começa quando você convida outro "
+            "jogador pelo nome: /grupo convidar Nome. Depois de entrar, o Grupo reúne até 4 "
+            "jogadores para caçadas e atividades em conjunto.",
             "links",
             InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [InlineKeyboardButton(text="Criar Grupo", callback_data="group:create")],
-                    [InlineKeyboardButton(text="Convites", callback_data="group:inbox")],
-                    [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
+                    [InlineKeyboardButton(text="📩 Convites", callback_data="group:inbox")],
+                    *back_home("menu:back"),
                 ]
             ),
         )
 
-    lines = [f"👥 Grupo · {len(group.members)}/4", ""]
+    lines = [
+        "🛡️ Grupo",
+        "",
+        "Um Grupo reúne até 4 jogadores para caçadas e atividades em conjunto. "
+        "Para convidar, use /grupo convidar Nome.",
+        "",
+        f"👥 Membros · {len(group.members)}/4",
+        "",
+    ]
     rows: list[list[InlineKeyboardButton]] = []
     for proposal in proposals:
         title = str(proposal.context_payload.get("title") or proposal.activity_type)
@@ -95,29 +106,38 @@ def render_group(
                 ]
             )
         lines.append("")
+    revision = revision36(group.revision)
     for index, member in enumerate(group.members, start=1):
-        leader = " · Líder" if member.is_leader else ""
-        lines.append(
-            f"{index}. {escape(member.name)} · Nv. {member.level} · "
-            f"{escape(member.character_class.title())}{leader}"
-        )
-        if group.is_leader and not member.is_leader:
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        text=f"Liderança · {member.name[:10]}",
-                        callback_data=(
-                            f"group:lead:{member.character_id.hex}:{revision36(group.revision)}"
-                        ),
-                    ),
-                    InlineKeyboardButton(
-                        text=f"Expulsar · {member.name[:10]}",
-                        callback_data=(
-                            f"group:kick:{member.character_id.hex}:{revision36(group.revision)}"
-                        ),
-                    ),
-                ]
+        crown = " 👑" if member.is_leader else ""
+        emoji = CLASS_EMOJI.get(member.character_class, "🧿")
+        lines.append(f"#{index}{crown} {emoji} {escape(member.name)} · Nv. {member.level}")
+        is_me = member.character_id == group.viewer_character_id
+        # Uma linha por integrante: [nome] [promover] [expulsar] ou [sair] no próprio nome.
+        # Se o líder sair, a liderança passa automaticamente para outro integrante.
+        row = [
+            InlineKeyboardButton(
+                text=f"#{index}{crown} {emoji} {member.name[:12]}",
+                callback_data="group:root",
             )
+        ]
+        if group.is_leader and not member.is_leader and not is_me:
+            row.append(
+                InlineKeyboardButton(
+                    text="👑 Promover",
+                    callback_data=f"group:lead:{member.character_id.hex}:{revision}",
+                )
+            )
+            row.append(
+                InlineKeyboardButton(
+                    text="🚫 Expulsar",
+                    callback_data=f"group:kick:{member.character_id.hex}:{revision}",
+                )
+            )
+        elif is_me:
+            row.append(
+                InlineKeyboardButton(text="🚪 Sair", callback_data=f"group:leave:{revision}")
+            )
+        rows.append(row)
     lines.extend(
         [
             "",
@@ -131,14 +151,8 @@ def render_group(
                 if len(group.members) >= 2
                 else []
             ),
-            [InlineKeyboardButton(text="Convites", callback_data="group:inbox")],
-            [
-                InlineKeyboardButton(
-                    text="Sair do Grupo",
-                    callback_data=f"group:leave:{revision36(group.revision)}",
-                )
-            ],
-            [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
+            [InlineKeyboardButton(text="📩 Convites", callback_data="group:inbox")],
+            *back_home("menu:back"),
         ]
     )
     return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows))

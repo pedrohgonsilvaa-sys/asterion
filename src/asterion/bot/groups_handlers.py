@@ -82,11 +82,11 @@ def groups_router(
         if len(parts) != 3:
             await message.answer("Use /grupo convidar Nome do personagem.")
             return
-        group = await service.group(message.from_user.id)
-        if group is None:
-            await message.answer("Crie um Grupo antes de convidar alguém.")
-            return
         try:
+            # Quem convida pela primeira vez passa a ter Grupo aqui, como líder.
+            group = await service.group(message.from_user.id)
+            if group is None:
+                group = await service.create_group(message.from_user.id)
             invite = await service.invite(
                 message.from_user.id,
                 parts[2],
