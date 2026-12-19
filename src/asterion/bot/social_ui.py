@@ -166,6 +166,7 @@ def render_links_hub() -> Screen:
             [_button("🕯️ Recentes", "so:recents")],
             [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
+            [_button("🛡️ Grupo", "group:root")],
             [_button("↩️ Retornar", "menu:back")],
         ]
     )
@@ -202,7 +203,7 @@ REQUESTS_TEXT = (
 )
 
 # Emojis dos botões de ação (o primeiro botão de cada linha é sempre #N + emoji da Classe).
-GROUP_EMOJI = "📣"
+GROUP_EMOJI = "👥"
 UNFRIEND_EMOJI = "💔"
 BLOCK_EMOJI = "🚫"
 UNBLOCK_EMOJI = "🔓"

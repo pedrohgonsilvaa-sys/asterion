@@ -95,11 +95,11 @@ def social_router(
         if groups is None:
             raise SocialError("unavailable")
         target = await social.public_profile(actor, UUID(hex=key))
-        group = await groups.group(actor)
-        if group is None:
-            await query.answer("Crie um Grupo antes de convidar alguém.", show_alert=True)
-            return
         try:
+            group = await groups.group(actor)
+            if group is None:
+                # Sem grupo: quem convida primeiro cria o grupo e vira o líder.
+                group = await groups.create_group(actor)
             invite = await groups.invite(actor, target.name, expected_group_revision=group.revision)
         except GroupError as exc:
             await query.answer(group_error_text(exc.code), show_alert=True)

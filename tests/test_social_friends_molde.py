@@ -32,7 +32,7 @@ def test_friends_show_number_class_level_legacy_and_date():
         "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>\n📅 Amigos desde 05/11"
         in (screen.text)
     )
-    assert _labels(screen)[:2] == [["#1 🛡️", "📣", "💔", "🚫"], ["#2 🏹", "📣", "💔", "🚫"]]
+    assert _labels(screen)[:2] == [["#1 🛡️", "👥", "💔", "🚫"], ["#2 🏹", "👥", "💔", "🚫"]]
     assert _labels(screen)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
