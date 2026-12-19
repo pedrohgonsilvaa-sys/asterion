@@ -9,6 +9,7 @@ vira popup (``show_alert``); confirmações de botão viram um aviso rápido (to
 from __future__ import annotations
 
 from collections.abc import Callable
+from html import escape
 from uuid import UUID
 
 from aiogram import Bot, F, Router
@@ -133,7 +134,7 @@ def market_router(
         if telegram_id is None:
             return
         try:
-            await bot.send_message(telegram_id, text, reply_markup=markup)
+            await bot.send_message(telegram_id, text, reply_markup=markup, parse_mode="HTML")
         except TelegramAPIError:
             return  # The state is durable; the player sees it on the next screen.
 
@@ -141,7 +142,7 @@ def market_router(
         keyboard = render_trade_closed("").keyboard
         if view.status in {"invited", "open"}:
             keyboard = _open_trade_keyboard()
-        await notify(bot, view.counterpart_telegram_id, text, keyboard)
+        await notify(bot, view.counterpart_telegram_id, f"<i>{text}</i>", keyboard)
 
     async def deep_link(bot: Bot) -> Callable[[str], str] | None:
         try:
@@ -622,7 +623,11 @@ def market_router(
         if await private_notice_allowed(
             market.sessions, market.server_id, view.counterpart_telegram_id, "market"
         ):
-            await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
+            await notify_trade(
+                message.bot,
+                view,
+                f"🤝 Você recebeu um convite de Negociação de <b>{escape(view.my_name)}</b>.",
+            )
 
     @router.message(F.text, HasPrompt("trd:qty"))
     async def trade_quantity_text(message: Message, prompt: PendingPrompt) -> None:

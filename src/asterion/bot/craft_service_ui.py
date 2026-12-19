@@ -543,7 +543,9 @@ def render_order_done(result: OrderResult) -> Screen:
 
 
 def service_notice(result: OrderResult) -> str:
+    """Aviso ao artesão (itálico, nomes em negrito)."""
     return (
-        f"🛠️ Serviço executado na sua Loja: {result.title} para {result.client_name}.\n"
-        f"Recebido · {_crowns(result.net)} (taxa {_crowns(result.fee)})"
+        f"<i>🛠️ <b>{escape(result.client_name)}</b> contratou o Serviço "
+        f"<b>{escape(result.title)}</b> na sua Loja. "
+        f"Você recebeu {_crowns(result.net)} (taxa {_crowns(result.fee)}).</i>"
     )
