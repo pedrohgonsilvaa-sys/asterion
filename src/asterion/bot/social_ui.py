@@ -162,11 +162,11 @@ def render_links_hub() -> Screen:
     keyboard = _keyboard(
         [
             [_button("👥 Amigos", "so:friends")],
+            [_button("🛡️ Grupo", "group:root")],
             [_button("📩 Pedidos", "so:requests")],
             [_button("🕯️ Recentes", "so:recents")],
             [_button("🚫 Bloqueados", "so:blocked")],
             [_button("🔎 Buscar Jogador", "so:search")],
-            [_button("🛡️ Grupo", "group:root")],
             [_button("↩️ Retornar", "menu:back")],
         ]
     )
