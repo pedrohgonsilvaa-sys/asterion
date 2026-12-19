@@ -142,7 +142,8 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
             pronoun="ela" if feminine else "ele",
         )
         return blocks("🎭 <b>Caminho</b>", f"<i>{_format_markup(notice)}</i>")
-    heading = _titled(path.emoji, path.passive_name)
+    # Com caminho escolhido, o título é o nome da passiva e a palavra "Caminho" fica ao lado.
+    heading = f"{path.emoji} <b>{escape(path.passive_name)}</b> · <code>Caminho</code>"
     return blocks(
         heading,
         _path_text(PATH_PASSIVE_TEXTS[path.path_id]),
