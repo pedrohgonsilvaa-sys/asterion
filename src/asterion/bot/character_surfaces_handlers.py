@@ -36,7 +36,8 @@ from asterion.bot.character_surfaces_ui import (
     render_profile,
 )
 from asterion.bot.character_ui import render_character
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import _caption_too_long, _screen_media, present
+from asterion.bot.creation_ui import Screen
 from asterion.bot.passives_ui import render_passives
 from asterion.bot.text_prompt import (
     PROMPTS,
@@ -254,13 +255,27 @@ def character_surfaces_router(
         # Histórias é o tópico próprio para as histórias; sem configuração, usa o 231 do grupo.
         story_topic = stories_topic_id if stories_topic_id is not None else STORIES_TOPIC_ID
         guild_tag = await guild_tag_of(actor) if guild_tag_of is not None else None
+        post = history_post_text(view, guild_tag=guild_tag)
         try:
-            sent = await query.bot.send_message(
-                chat_id,
-                history_post_text(view, guild_tag=guild_tag),
-                message_thread_id=story_topic,
-                parse_mode="HTML",
+            # Arte do personagem (a mesma da tela do personagem) vai como foto com a História
+            # na legenda; se a História for longa demais para legenda, vai só o texto.
+            picture, _, _ = await _screen_media(
+                Screen(post, "character", None, parse_mode="HTML"), images, query.message.chat
             )
+            if picture is not None and not _caption_too_long(
+                Screen(post, "character", None, parse_mode="HTML")
+            ):
+                sent = await query.bot.send_photo(
+                    chat_id,
+                    picture,
+                    caption=post,
+                    message_thread_id=story_topic,
+                    parse_mode="HTML",
+                )
+            else:
+                sent = await query.bot.send_message(
+                    chat_id, post, message_thread_id=story_topic, parse_mode="HTML"
+                )
         except TelegramAPIError:
             await social.revert_relato(relato.relato_id)
             await query.answer()
