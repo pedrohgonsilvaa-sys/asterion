@@ -811,8 +811,9 @@ def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
 
 
 def _source_line(entry: NegotiableEntry) -> str:
-    """``⚪ **Adaga da Cinza** · `×1` `` e, abaixo, os atributos (padrão do Inventário)."""
-    head = f"{_entry_icon(entry)} {_b(_source_name(entry))} · <code>×{entry.quantity}</code>"
+    """``⚪ **Adaga da Cinza**`` e, abaixo, os atributos (padrão do Inventário). Só o nome: a
+    quantidade aparece na tela seguinte, como linha própria."""
+    head = f"{_entry_icon(entry)} {_b(_source_name(entry))}"
     return "\n".join((head, *_source_extra_lines(entry)))
 
 
