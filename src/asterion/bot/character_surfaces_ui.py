@@ -232,15 +232,33 @@ def render_history(
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
 
 
-def history_post_text(view: ProfileView) -> str:
-    """Mensagem publicada no Chat Global: título, história e a assinatura no fim."""
-    from html import escape
+def history_post_text(view: ProfileView, *, max_visible: int | None = None) -> str:
+    """Mensagem publicada no grupo: só o título e o corpo da História, sem rodapé.
 
-    head = f"📖 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
-    return (
-        f"{head}<blockquote>{escape(view.history or '')}</blockquote>\n\n"
-        f"<b>{escape(view.name)}</b> · Nv. {view.level}"
-    )
+    Com ``max_visible``, a História é cortada (com "…") até o texto visível caber nesse
+    limite, como a legenda de uma foto.
+    """
+    import re
+    from html import escape, unescape
+
+    def build(text: str) -> str:
+        head = f"📜 <b>{escape(view.history_title)}</b>\n\n" if view.history_title else ""
+        return f"{head}<blockquote>{escape(text)}</blockquote>"
+
+    def visible(text: str) -> int:
+        return len(unescape(re.sub(r"<[^>]+>", "", text)))
+
+    history = view.history or ""
+    post = build(history)
+    if max_visible is None:
+        return post
+    while visible(post) > max_visible and history:
+        overflow = visible(post) - max_visible
+        history = history[: max(0, len(history) - overflow - 1)].rstrip() + "…"
+        post = build(history)
+        if history == "…":
+            break
+    return post
 
 
 def render_history_copy(view: ProfileView) -> Screen:
