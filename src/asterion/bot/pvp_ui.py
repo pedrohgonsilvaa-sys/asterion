@@ -276,7 +276,7 @@ def render_arena() -> Screen:
         _keyboard(
             [_button("🏆 Arena da Vigília", "pvp:vig")],
             [_button("⚔️ Arena de Duelo", "pvp:ad")],
-            *back_home("menu:back"),
+            home(),
         ),
         "HTML",
     )

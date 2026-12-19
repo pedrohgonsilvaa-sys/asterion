@@ -254,7 +254,6 @@ def test_community_shows_only_configured_links():
     """Fase C3 §32 e seção R: botão sem link configurado não aparece."""
     empty = render_community(None)
     assert [row[0].text for row in empty.keyboard.inline_keyboard] == [
-        "↩️ Retornar",
         "🏠 Menu Principal",
     ]
     full = render_community(
@@ -265,7 +264,6 @@ def test_community_shows_only_configured_links():
         "💬 Chat Global",
         "📸 Instagram",
         "👽 Reddit",
-        "↩️ Retornar",
         "🏠 Menu Principal",
     ]
     assert [row[0].url for row in rows[:3]] == ["https://t.me/+chat", "https://ig", "https://rd"]
