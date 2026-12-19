@@ -119,7 +119,6 @@ def test_market_menu_without_forja():
         ["🔎 Lojas"],
         ["🏪 Loja Pessoal"],
         ["🤝 Negociação"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
 

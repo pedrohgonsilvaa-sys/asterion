@@ -49,6 +49,7 @@ def _callbacks(screen) -> list[str]:
 
 
 HOME = ["↩️ Retornar"], ["🏠 Menu Principal"]
+HOME_ONLY = [["🏠 Menu Principal"]]
 
 
 # ---- Códice e Bestiário ----------------------------------------------------------------
@@ -242,7 +243,7 @@ def test_benefits_pairs_and_patron_only_with_the_shop_open():
         ["🎁 Dádiva Diária"],
         ["📣 Chamado de Asterion"],
         ["🎟️ Códigos de Asterion"],
-        *HOME,
+        *HOME_ONLY,
     ]
     opened = render_benefits(shop_open=True)
     assert _labels(opened)[3] == ["🔱 Patrono de Asterion"]
@@ -298,7 +299,7 @@ def test_orders_show_date_with_emoji_and_empty_notice():
 
 def test_settings_and_account_buttons_are_one_per_line():
     assert _labels(render_settings()) == [
-        ["🔔 Notificações"], ["🆘 Ajuda"], ["👤 Conta"], *HOME
+        ["🔔 Notificações"], ["🆘 Ajuda"], ["👤 Conta"], *HOME_ONLY
     ]  # fmt: skip
 
 

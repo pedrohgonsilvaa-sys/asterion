@@ -43,6 +43,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import (
     BACK_LABEL,
     back_home,
+    home,
     number,
     options,
     page_bounds,
@@ -362,7 +363,7 @@ def render_codex_root(view: KnowledgeView) -> Screen:
     ]
     # Bestiário é sistema próprio, não categoria do Códice: fecha o último par.
     buttons.append(_button(CODEX_BESTIARY, "kb:b"))
-    rows = [*options(buttons), *back_home("menu:back")]
+    rows = [*options(buttons), home()]
     return _codex_screen("📖 Códice de Asterion", CODEX_TEXT, rows)
 
 

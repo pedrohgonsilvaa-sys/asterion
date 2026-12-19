@@ -32,7 +32,7 @@ from asterion.application.pvp import (
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.ui_format import back_home, options
+from asterion.bot.ui_format import back_home, home, options
 from asterion.domain.arena import (
     ARENA_TIMEZONE,
     ARENA_WINDOWS,
@@ -276,7 +276,7 @@ def render_arena() -> Screen:
         _keyboard(
             [_button("🏆 Arena da Vigília", "pvp:vig")],
             [_button("⚔️ Arena de Duelo", "pvp:ad")],
-            *back_home("menu:back"),
+            home(),
         ),
         "HTML",
     )
@@ -738,7 +738,7 @@ def render_level_ranking(view) -> Screen:
         nav.append(_button("◀️ Anterior", f"rank:level:{view.page - 1}"))
     if view.has_more:
         nav.append(_button("▶️ Próxima", f"rank:level:{view.page + 1}"))
-    rows = [row for row in (nav, [_button("↩️ Retornar", "menu:back")]) if row]
+    rows = [row for row in (nav, [_button("↩️ Retornar", "menu:back")], home()) if row]
     return Screen(
         "\n\n".join(parts),
         "menu.classificacao",

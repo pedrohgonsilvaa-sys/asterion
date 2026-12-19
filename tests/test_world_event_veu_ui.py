@@ -83,10 +83,9 @@ def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
     assert [[b.text for b in row] for row in screen.keyboard.inline_keyboard] == [
         ["🕳️ Ruptura do Véu"],
         ["🔥 Despertar dos Flagelos"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _callbacks(screen) == ["veu:hub", "flg:hub", "menu:back", "menu:back"]
+    assert _callbacks(screen) == ["veu:hub", "flg:hub", "menu:back"]
 
 
 CALENDAR_INTRO = (

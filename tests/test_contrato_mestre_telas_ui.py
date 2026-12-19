@@ -68,10 +68,9 @@ def test_codex_root_has_seven_categories_and_no_counter():
         ["👥 Povos", "👤 Figuras"],
         ["📜 História", "🌀 Mistérios"],
         ["📖 Crônicas", "🐾 Bestiário"],
-        ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _callbacks(screen)[-3:] == ["kb:b", "menu:back", "menu:back"]
+    assert _callbacks(screen)[-2:] == ["kb:b", "menu:back"]
     for forbidden in ("???", "%", "0/", "Nenhuma"):
         assert forbidden not in screen.text
 

@@ -29,7 +29,7 @@ from asterion.bot.craft_service_ui import public_service_block, service_block, s
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.item_lines import rarity_emoji, stat_parts
-from asterion.bot.ui_format import back_home, field, narrative, page_bounds, page_nav, roman
+from asterion.bot.ui_format import back_home, field, home, narrative, page_bounds, page_nav, roman
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.craft_services import SERVICE_SLOTS
@@ -455,7 +455,7 @@ def render_root(trade: TradeView | None = None) -> Screen:
             [_button("🔎 Lojas", "mkt:search")],
             [_button("🏪 Loja Pessoal", "mkt:mine")],
             [_button("🤝 Negociação", "trd:root")],
-            *back_home("menu:back"),
+            home(),
         ),
         "HTML",
     )

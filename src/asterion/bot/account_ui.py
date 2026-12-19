@@ -16,7 +16,7 @@ from asterion.application.account import (
 )
 from asterion.bot.creation_ui import Screen
 from asterion.bot.help_wiki_texts import HELP_PAGES, HELP_TOPICS, PAGE_INTRO
-from asterion.bot.ui_format import back_home, field, number
+from asterion.bot.ui_format import back_home, field, home, number
 
 
 def _button(text: str, data: str) -> InlineKeyboardButton:
@@ -75,7 +75,7 @@ def render_settings() -> Screen:
                 [_button("🔔 Notificações", "settings:notifications")],
                 [_button("🆘 Ajuda", "help:root")],
                 [_button("👤 Conta", "account:root")],
-                *back_home("menu:back"),
+                home(),
             ]
         ),
         parse_mode="HTML",

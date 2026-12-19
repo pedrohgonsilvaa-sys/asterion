@@ -11,7 +11,7 @@ from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import DailyGiftResult, DailyGiftView, Granted
 from asterion.application.recruitment import RecruitmentView
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, column, rewards
+from asterion.bot.ui_format import back_home, column, home, rewards
 from asterion.domain.engagement import (
     DAILY_GIFT,
     RECRUIT_LINK_WINDOW,
@@ -155,7 +155,7 @@ def render_benefits(*, shop_open: bool = False) -> Screen:
     return Screen(
         _html("🎁 <b>Benefícios</b>", f"<i>{escape(BENEFITS_TEXT)}</i>"),
         "menu.beneficios",
-        _keyboard([*column(*buttons), *back_home("menu:back")]),
+        _keyboard([*column(*buttons), home()]),
         "HTML",
     )
 
@@ -359,7 +359,7 @@ def render_community(
         ("👽 Reddit", reddit),
     )
     rows = [[InlineKeyboardButton(text=label, url=link)] for label, link in links if link]
-    rows.extend(back_home("menu:back"))
+    rows.append(home())
     return Screen(
         _html("🌐 <b>Comunidade</b>", f"<i>{escape(COMMUNITY_TEXT)}</i>"),
         "menu.comunidade",
