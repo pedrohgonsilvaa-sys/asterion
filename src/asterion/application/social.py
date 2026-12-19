@@ -477,7 +477,12 @@ class SocialService:
     # ---------------------------------------------------------------- Relatos
 
     async def share_story(
-        self, actor: int, *, now: datetime | None = None, daily: bool = False
+        self,
+        actor: int,
+        *,
+        now: datetime | None = None,
+        daily: bool = False,
+        exempt: bool = False,
     ) -> RelatoView:
         """Reserve the snapshot; the caller posts it and then attaches or reverts.
 
@@ -501,7 +506,10 @@ class SocialService:
             last = await session.scalar(
                 select(func.max(Relato.created_at)).where(Relato.character_id == character.id)
             )
-            if daily:
+            if exempt:
+                # Teste (beta): sem limite diário nem cooldown para os nomes listados.
+                pass
+            elif daily:
                 if last is not None and _local_day(last) == _local_day(now):
                     raise SocialError("share_daily")
             elif last is not None and now < last + STORY_SHARE_COOLDOWN:
