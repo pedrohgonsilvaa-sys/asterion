@@ -214,6 +214,9 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         "<b>🌳 Talentos</b>",
         f"<i>{escape(TALENTS_TEXT)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+        # Mesmo cabeçalho das Artes: emoji da Classe, título e nome da Classe.
+        f"{CLASS_EMOJI.get(view.character_class, '🌳')} <b>Talentos da Classe</b> · "
+        f"<code>{escape(_class_label(view.character_class))}</code>",
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
         "\n".join(lines),
         "📜 <b>Talentos Adquiridos:</b>\n\n" + "\n".join(acquired),
