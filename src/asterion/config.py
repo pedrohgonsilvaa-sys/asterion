@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     community_global_topic_id: int | None = None
     # Tópico Histórias do mesmo grupo, para o Divulgar História; vazio = usa o Chat Global.
     community_stories_topic_id: int | None = None
+    # Teste (beta): nomes de personagem que mandam História sem o limite diário. Vazio = desligado.
+    history_share_test_names: str = ""
     # Tópico do mesmo supergrupo para os avisos de O Despertar dos Flagelos (nascimento e
     # morte); sem ele o aviso vai para o chat geral da comunidade.
     community_events_topic_id: int | None = None

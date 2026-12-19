@@ -91,6 +91,7 @@ def character_surfaces_router(
     global_topic_id: int | None = None,
     stories_topic_id: int | None = None,
     guild_tag_of=None,
+    history_test_names: str = "",
 ) -> Router:
     router = Router(name="character_surfaces")
     router.message.filter(F.chat.type == "private")
@@ -242,7 +243,10 @@ def character_surfaces_router(
             await query.answer("O Chat Global ainda não está disponível.", show_alert=True)
             return
         try:
-            relato = await social.share_story(actor, daily=True)
+            # Teste (beta): personagens listados em ASTERION_HISTORY_SHARE_TEST_NAMES ignoram o limite.
+            test_names = {n.strip().casefold() for n in history_test_names.split(",") if n.strip()}
+            daily = view.name.casefold() not in test_names
+            relato = await social.share_story(actor, daily=daily)
         except SocialError as error:
             if error.code == "share_daily":
                 # Aviso do limite diário só no pop-up, sem mexer na tela da História.
