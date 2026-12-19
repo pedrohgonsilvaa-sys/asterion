@@ -360,6 +360,7 @@ def get_bot_runtime() -> BotRuntime:
             road=road,
             oaths=oaths,
             chronicle=chronicle_encounters,
+            social=SocialService(SessionFactory, settings.server_id),
         )
     )
     dispatcher.include_router(path_router(paths, class_trials, settings.creation_images))

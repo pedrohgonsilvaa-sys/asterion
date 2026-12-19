@@ -29,6 +29,46 @@ GROUP_DESCRIPTION = (
 )
 
 
+def render_group_pick(friends, recents) -> Screen:
+    """Tela Convidar, dentro do Grupo: amigos e recentes, com 👥 para convidar."""
+    from asterion.bot.world_ui import CLASS_EMOJI
+
+    friend_ids = {card.character_id for card in friends.cards}
+    lines = ["👥 <b>Convidar</b>", "", "<i>Escolha quem convidar para o grupo.</i>", ""]
+    rows: list[list[InlineKeyboardButton]] = []
+
+    def section(title, cards, recent: bool) -> None:
+        lines.append(f"<b>{title}</b>")
+        if not cards:
+            lines.append("<i>Ninguém por aqui ainda.</i>")
+        for index, card in enumerate(cards, start=1):
+            emoji = CLASS_EMOJI.get(card.character_class, "👤")
+            lines.append(
+                f"#{index} {emoji} <b>{escape(card.name)}</b> · <code>Nv. {card.level}</code>"
+            )
+            row = [
+                InlineKeyboardButton(
+                    text=f"👥 Convidar · {card.name[:10]}",
+                    callback_data=f"so:grp:{card.character_id.hex}",
+                )
+            ]
+            if recent and card.character_id not in friend_ids:
+                row.append(
+                    InlineKeyboardButton(
+                        text="🤝 Adicionar",
+                        callback_data=f"so:sa:{card.character_id.hex}",
+                    )
+                )
+            rows.append(row)
+        lines.append("")
+
+    section("👥 Amigos", friends.cards, recent=False)
+    section("🕯️ Recentes", recents.cards, recent=True)
+    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="group:root")])
+    rows.append([InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")])
+    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+
+
 def render_group(
     group: GroupView | None,
     proposals: tuple[ActivityProposalView, ...] = (),
@@ -138,7 +178,7 @@ def render_group(
                 if len(group.members) >= 2
                 else []
             ),
-            [InlineKeyboardButton(text="👥 Convidar", callback_data="so:friends")],
+            [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
             *back_rows,
         ]
     )
