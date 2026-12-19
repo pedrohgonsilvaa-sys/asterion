@@ -80,9 +80,9 @@ RACE_PASSIVE_NARRATIVE = {
 }
 
 
-def _titled(emoji: str, name: str, category: str) -> str:
-    """``🦇 **Fome Hemária** · `Raça```, o título de cada passiva no molde."""
-    return f"{emoji} <b>{escape(name)}</b> · <code>{escape(category)}</code>"
+def _titled(emoji: str, name: str) -> str:
+    """``🦇 **Fome Hemária**``, o título de cada passiva (sem subtipo, pedido do Pedro)."""
+    return f"{emoji} <b>{escape(name)}</b>"
 
 
 def _race_section(race: str | None) -> str | None:
@@ -90,7 +90,7 @@ def _race_section(race: str | None) -> str | None:
     if content is None:
         return None
     passive = content["passive"]
-    heading = _titled(passive["emoji"], passive["name"], "Raça")
+    heading = _titled(passive["emoji"], passive["name"])
     narrative = RACE_PASSIVE_NARRATIVE.get(race or "")
     if narrative is not None:
         return blocks(heading, f"<i>{_format_markup(narrative)}</i>")
@@ -114,7 +114,7 @@ def _resource_section(character_class: str, selected_path: str | None) -> str | 
     info = CLASS_RESOURCES.get(character_class)
     if info is None:
         return None
-    heading = _titled(info.emoji, info.name, "Classe")
+    heading = _titled(info.emoji, info.name)
     # Bônus, Duração, Gera e Consome saíram desta tela (pedido do Pedro): quem precisa deles
     # os lê na criação de personagem. Só os campos extras da classe continuam aqui.
     fields = [field(emoji, label, value) for emoji, label, value in info.extras]
@@ -142,7 +142,7 @@ def _path_section(character_class: str, selected_path: str | None) -> str:
             pronoun="ela" if feminine else "ele",
         )
         return blocks("🎭 <b>Caminho</b>", f"<i>{_format_markup(notice)}</i>")
-    heading = _titled(path.emoji, path.passive_name, path.name)
+    heading = _titled(path.emoji, path.passive_name)
     return blocks(
         heading,
         _path_text(PATH_PASSIVE_TEXTS[path.path_id]),
