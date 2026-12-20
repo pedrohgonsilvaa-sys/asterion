@@ -270,6 +270,8 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     effect, narrative = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
     category = TALENT_CATEGORY_EMOJI
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
+    # Mesmo molde das Artes: Nv. X em linha própria, logo abaixo do nome.
+    parts.append(f"📊 <code>Nv. {talent.level}</code>")
     # v2.0: o efeito não tem mais linha própria; fica em negrito na descrição.
     parts.append(_talent_description_html(effect, narrative))
     # Mesmo molde das Artes: Categoria, depois Status e Desbloqueio (sem Requisito duplicado).
@@ -1110,6 +1112,9 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     version = _base36(view.combat_configuration_version)
     equipped_slot = next((entry.slot for entry in view.slots if entry.art_id == art_id), None)
     parts = [f"{_art_emoji(action)} <b>{escape(action.name)}</b>"]
+    # Mesmo molde dos Talentos: Nv. X em linha própria, logo abaixo do nome.
+    if definition is not None:
+        parts.append(f"📊 <code>Nv. {definition.min_level}</code>")
     mechanics = _art_mechanics_lines(action)
     resource_line = (
         _art_resource_line(action, view.character_class, view.selected_path)

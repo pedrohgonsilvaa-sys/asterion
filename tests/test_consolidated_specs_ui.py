@@ -523,7 +523,7 @@ def test_locked_art_detail_is_read_only_and_returns_to_its_page():
 def test_art_detail_chooses_the_slot_directly():
     screen = render_art_detail(_arts_view(), SENTINEL_ART_IDS["golpe_de_guarda"])
     assert screen.text == (
-        "⚔️ <b>Golpe de Guarda</b>\n\n<i>"
+        "⚔️ <b>Golpe de Guarda</b>\n\n📊 <code>Nv. 1</code>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]].replace(
             "Causa 110% do ATQ.", "<b>Causa 110% do ATQ."
         )
