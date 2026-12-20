@@ -367,7 +367,7 @@ def recipe_card(recipe: RecipeDefinition) -> list[str | None]:
     facts = [field("✨", "Grau", roman(recipe.grade))]
     if rarity := rarity_name(recipe.rarity):
         facts.append(field(rarity_emoji(rarity), "Raridade", rarity))
-    facts.append(field("📦", "Quantidade", "×1"))
+    facts.append(field("📦", "Quantidade", "1"))
     if recipe.output_kind == "equipment":
         weapon = weapon_definition(weapon_type_id_for_recipe(recipe.recipe_id))
         if weapon is not None:
@@ -508,7 +508,7 @@ def render_order_preview(preview: OrderPreview) -> Screen:
     if preview.offer_expires_at is not None:
         offer.append(f"⏳ Duração · {days_left(preview.offer_expires_at)}")
     materials = "\n\n".join(
-        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · <code>×{item.required}</code>"
+        f"{material_emoji(item.name)} <b>{escape(item.name)}</b> · <code>{item.required}</code>"
         for item in preview.ingredients
     )
     back = f"mkt:shop:{pack(preview.shop_id)}" if preview.shop_id else "mkt:root"

@@ -96,7 +96,7 @@ def test_recipe_opens_the_price_screen_directly_with_the_item_card():
         "🏠 Menu Principal",
     ]
     assert "<b>Grau</b> · <code>I</code>" in screen.text
-    assert "📦 <b>Quantidade</b> · <code>×1</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>1</code>" in screen.text
     assert "<b>Empunhadura</b>" in screen.text and "<b>Proficiência</b>" in screen.text
     # Um só parágrafo abaixo da ficha (v1.38).
     assert screen.text.endswith(f"<i>{OFFER_PRICE_PROMPT}</i>")
@@ -177,7 +177,7 @@ def test_hire_screen_follows_the_approved_template():
     assert "<b>[ABC] Oblek</b> · <code>Prestador</code>" in screen.text
     assert "<code>Nv. 10</code>" in screen.text
     assert "🪙 Preço · 120 Coroas\n⏳ Duração · 7 Dias" in screen.text
-    assert "📦 <b>Materiais Necessários</b>\n\n🧱 <b>Ferro</b> · <code>×7</code>" in screen.text
+    assert "📦 <b>Materiais Necessários</b>\n\n🧱 <b>Ferro</b> · <code>7</code>" in screen.text
     assert "Total" not in screen.text and "carteira" not in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
         "✅ Contratar", "↩️ Retornar", "🏠 Menu Principal",
