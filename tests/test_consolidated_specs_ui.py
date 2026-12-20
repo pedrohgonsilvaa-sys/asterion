@@ -465,11 +465,11 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
     )
     assert _labels(screen) == [
         ["⚔️ Golpe de Guarda"],
-        ["🔒 Quebra-Postura"],
-        ["🔒 Muralha Breve"],
-        ["🔒 Impacto Resoluto"],
-        ["🔒 Firmeza"],
-        ["🔒 Golpe de Rechaço"],
+        ["🌀 Quebra-Postura"],
+        ["✨ Muralha Breve"],
+        ["⚔️ Impacto Resoluto"],
+        ["🛡️ Firmeza"],
+        ["⚔️ Golpe de Rechaço"],
         ["▶️ Próxima"],
         *_NAV,
     ]
@@ -493,10 +493,10 @@ def test_arts_pages_two_and_three_list_each_path():
         + _EMPTY_SLOTS
     )
     assert _labels(second) == [
-        ["🔒 Escudo de Cinzas"],
-        ["🔒 Interpor"],
-        ["🔒 Contra-Golpe"],
-        ["🔒 Última Muralha"],
+        ["✨ Escudo de Cinzas"],
+        ["✨ Interpor"],
+        ["🌀 Contra-Golpe"],
+        ["✨ Última Muralha"],
         ["◀️ Anterior", "▶️ Próxima"],
         *_NAV,
     ]
@@ -514,7 +514,7 @@ def test_arts_pages_two_and_three_list_each_path():
         )
     ) in third.text
     assert _labels(third) == [
-        ["🔒 Aríete"], ["🔒 Golpe de Ruptura"], ["🔒 Abalo"], ["🔒 Ruptor"], ["◀️ Anterior"], *_NAV,
+        ["⚔️ Aríete"], ["⚔️ Golpe de Ruptura"], ["🌀 Abalo"], ["⚔️ Ruptor"], ["◀️ Anterior"], *_NAV,
     ]  # fmt: skip
 
 
