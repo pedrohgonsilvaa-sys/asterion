@@ -35,7 +35,7 @@ TYPE_BY_CODE = {value: key for key, value in TYPE_CODES.items()}
 DEFAULT_CODE = "x"
 INITIAL_TITLE_CODE = "t"
 DEFAULT_CODES = {DEFAULT_CODE: "appearance", INITIAL_TITLE_CODE: "title"}
-ITEMS_PER_PAGE = 5
+ITEMS_PER_PAGE = 8
 
 ROOT_TITLE = "🎨 Cosméticos"
 ROOT_INTRO = (
@@ -131,10 +131,6 @@ def _initial_title(view: CosmeticsView) -> str:
     return view.initial_title or INITIAL_TITLE.name
 
 
-def _rarity_prefix(rarity: str | None) -> str:
-    return f"{RARITY_EMOJI[rarity]} " if rarity in RARITY_EMOJI else ""
-
-
 def _entries(view: CosmeticsView, kind: str) -> list[tuple[str, str, str, str | None, bool]]:
     """(emoji, nome, código do detalhe, raridade, equipado) de cada item da categoria."""
     selected = _category(view, kind).selected
@@ -176,11 +172,16 @@ def _entries(view: CosmeticsView, kind: str) -> list[tuple[str, str, str, str | 
 
 
 def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
+    """v1.76: rótulo, linha em branco, emoji + nome em negrito e a raridade logo abaixo."""
     current = next((entry for entry in _entries(view, kind) if entry[4]), None)
-    head = f"{CATEGORY_EMOJI[kind]} <b>{label}:</b>\n"
+    head = f"{CATEGORY_EMOJI[kind]} {label}:"
     if current is None:
-        return f"{head}🚫 <code>Nenhuma</code>"
-    return f"{head}{_rarity_prefix(current[3])}<code>{escape(current[1])}</code>"
+        return f"{head}\n\n🚫 {_bold('Nenhuma')}"
+    emoji, name, _, rarity, _ = current
+    lines = [head, "", f"{emoji} {_bold(name)}"]
+    if rarity in RARITY_EMOJI:
+        lines.append(f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>")
+    return "\n".join(lines)
 
 
 def render_cosmetics_root(view: CosmeticsView) -> Screen:
@@ -214,14 +215,25 @@ def render_cosmetic_category(
     entries = _entries(view, kind)
     page, pages, start = page_bounds(len(entries), page, ITEMS_PER_PAGE)
     shown = entries[start : start + ITEMS_PER_PAGE]
-    # Molde §7/§8: emoji, depois ✅ colado quando equipado; o nome vai em código.
-    # v2.0: ``🎖️ **Nome** (✅)``, nome em monoespaçado, como o Título do HUD.
+    # v1.76: molde da lista. Linha 1: emoji + nome em negrito (✅ colado quando equipado).
+    # Linha 2: emoji da raridade, "Raridade" em negrito e a palavra da raridade em código.
     lines = [
-        f"{emoji} <code>{escape(name)}</code>{' (✅)' if equipped else ''}"
-        for emoji, name, _, _, equipped in shown
+        "\n".join(
+            part
+            for part in (
+                f"{emoji} {_bold(name)}{' (✅)' if equipped else ''}",
+                (
+                    f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>"
+                    if rarity in RARITY_EMOJI
+                    else None
+                ),
+            )
+            if part
+        )
+        for emoji, name, _, rarity, equipped in shown
     ]
     # Sem Moldura conquistada: só o estado vazio, sem botão de seleção.
-    listing = "\n".join(lines) if lines else (escape(FRAMES_EMPTY) if kind == "frame" else None)
+    listing = "\n\n".join(lines) if lines else (escape(FRAMES_EMPTY) if kind == "frame" else None)
     buttons = [[_button(f"{entry[0]} {entry[1]}", f"cos:d:{entry[2]}")] for entry in shown]
     code = TYPE_CODES[kind]
     return _screen(
