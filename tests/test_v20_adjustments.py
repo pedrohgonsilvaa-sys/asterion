@@ -130,7 +130,7 @@ def test_v30_inventory_list_shows_second_line_per_kind_with_blank_lines_between_
     recipe = InventoryEntry(kind="rune", key="x", title=title, quantity=1, rarity="Raro", grade=1)
     lines = inventory_line(recipe).splitlines()
     assert "(Receita)" not in lines[0] and "Receita: " not in lines[0]
-    assert lines[-1] == "📦 <b>Quantidade</b> · <code>×1</code>"
+    assert lines[-1] == "📦 <b>Quantidade</b> · <code>1</code>"
     assert lines[1].startswith("📖 <b>Receita</b> · <code>")
 
 

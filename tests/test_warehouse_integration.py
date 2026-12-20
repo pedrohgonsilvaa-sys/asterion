@@ -647,7 +647,7 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     root = bot.session.make_request.call_args.args[1]
     assert "📄 <b>Página</b> · <code>2/3</code>" in root.text
     assert f"<b>{label}</b>\n" in root.text
-    assert "📦 <b>Quantidade</b> · <code>×5</code>" in root.text
+    assert "📦 <b>Quantidade</b> · <code>5</code>" in root.text
     assert material_id not in root.text
 
     await dispatcher.feed_raw_update(
@@ -657,7 +657,7 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     assert "Materiais disponíveis para guardar" in sources.text
     assert "📄 <b>Página</b> · <code>2/3</code>" in sources.text
     assert f"<b>{label}</b>\n" in sources.text
-    assert "📦 <b>Quantidade</b> · <code>×5</code>" in sources.text
+    assert "📦 <b>Quantidade</b> · <code>5</code>" in sources.text
 
 
 
@@ -1068,7 +1068,7 @@ async def test_telegram_buttons_store_and_return_a_rune_from_inventory(database)
     await click(button(choice, "warehouse:go:"))
     root = await click("warehouse:root")
     assert "<b>Ferrão de Brasa</b>\n" in root.text and "ATQ" in root.text
-    assert "📦 <b>Quantidade</b> · <code>×4</code>" in root.text
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in root.text
 
     choice = await click(button(root, "warehouse:withdraw:rune:"))
     preview = await click(button(choice, "warehouse:go:"))
@@ -1513,11 +1513,11 @@ async def test_telegram_quantity_buttons_move_the_chosen_amount(database):
 
     choice = await click(f"warehouse:deposit:material:{stack_id.hex}")
     assert "Disponível · 120" in choice.text
-    assert "<b>Quantidade</b> · <code>×120</code>" in choice.text
+    assert "<b>Quantidade</b> · <code>120</code>" in choice.text
     choice = await click(button(choice, "−100"))
-    assert "<b>Quantidade</b> · <code>×20</code>" in choice.text
+    assert "<b>Quantidade</b> · <code>20</code>" in choice.text
     choice = await click(button(choice, "+1"))
-    assert "<b>Quantidade</b> · <code>×21</code>" in choice.text
+    assert "<b>Quantidade</b> · <code>21</code>" in choice.text
     await click(button(choice, "Continuar"))
     assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [21]
 
@@ -1589,7 +1589,7 @@ async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(databa
     # Pilha: escolher 2 de 3 pelo detalhe e Continuar grava as 2 unidades direto.
     detail = await click(f"inventory:material:{stack_id.hex}")
     choice = await click(button(detail, "📥 Guardar"))
-    assert "<b>Quantidade</b> · <code>×3</code>" in choice.text
+    assert "<b>Quantidade</b> · <code>3</code>" in choice.text
     choice = await click(button(choice, "−1"))
     await click(button(choice, "Continuar"))
     assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [1, 2]
@@ -1670,7 +1670,7 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     await dispatcher.feed_raw_update(bot, callback_update(detail, update_id=4, actor=actor))
     material = bot.session.make_request.call_args.args[1]
     assert "🐗 <b>Couro Escoriado</b>" in material.text
-    assert "📦 <b>Quantidade</b> · <code>×5</code>" in material.text
+    assert "📦 <b>Quantidade</b> · <code>5</code>" in material.text
     assert "🔖 <b>Tipo</b> · <code>Material</code>" in material.text
     labels = [b.text for row in material.reply_markup.inline_keyboard for b in row]
     assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar", "🏠 Menu Principal"]
@@ -1759,7 +1759,7 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
     assert "🗳️ <b>Espaço</b> · <code>8/20</code>" in first.text
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
     assert "🧲 <b>Ferro de Fuligem</b>\n" in first.text
-    assert "📦 <b>Quantidade</b> · <code>×3</code>" in first.text
+    assert "📦 <b>Quantidade</b> · <code>3</code>" in first.text
     assert "#1" not in first.text
     assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [1, 1]
     assert "pending:root:1" in callbacks(first)

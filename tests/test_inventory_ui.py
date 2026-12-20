@@ -35,7 +35,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
     assert "<b>cria em você uma Barreira de 12% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
-    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text
     assert "floor(" not in screen.text
     assert "Usar" not in [button.text for row in screen.keyboard.inline_keyboard for button in row]
@@ -67,7 +67,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
         assert "🔖 <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
-        assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
+        assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
         assert not any(
             button.text == "Usar"
@@ -198,8 +198,8 @@ def test_quantity_screen_clamps_stale_amounts():
     from asterion.bot.warehouse_ui import render_warehouse_quantity
 
     view = _quantity_view(5)
-    assert "<b>Quantidade</b> · <code>×5</code>" in render_warehouse_quantity(view, 99).text
-    assert "<b>Quantidade</b> · <code>×1</code>" in render_warehouse_quantity(view, 0).text
+    assert "<b>Quantidade</b> · <code>5</code>" in render_warehouse_quantity(view, 99).text
+    assert "<b>Quantidade</b> · <code>1</code>" in render_warehouse_quantity(view, 0).text
 
 
 def test_quantity_callbacks_fit_telegram_and_round_trip():
@@ -374,12 +374,12 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     assert (
         "🧪 <b>Poção de Vida</b>\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
-        "📦 <b>Quantidade</b> · <code>×4</code>\n\n"
+        "📦 <b>Quantidade</b> · <code>4</code>\n\n"
         "🧲 <b>Ferro de Fuligem</b>\n"
         "🌘 <code>Terras do Ocaso</code>\n"
-        "📦 <b>Quantidade</b> · <code>×7</code>\n\n"
+        "📦 <b>Quantidade</b> · <code>7</code>\n\n"
         "⚪️ <b>Runa Cinérea</b>\n"
-        "📦 <b>Quantidade</b> · <code>×2</code>"
+        "📦 <b>Quantidade</b> · <code>2</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
@@ -418,7 +418,7 @@ def test_inventory_consumable_line_shows_catalog_effect_and_stable_ids():
     )
     screen = render_inventory(_category_view("consumables", entries))
     assert "❤️‍🩹 <b>Poção de Cura</b>\n" in screen.text
-    assert "📦 <b>Quantidade</b> · <code>×1</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>1</code>" in screen.text
     callbacks = _callbacks(screen)
     for entry in entries:
         assert f"inventory:consumable:{entry.key}" in callbacks
@@ -432,7 +432,7 @@ def test_unknown_legacy_consumable_does_not_break_inventory_renderer():
             (InventoryEntry(kind="consumable", key="legacy.unknown", title="legacy.unknown", quantity=2),),  # noqa: E501
         )
     )
-    assert "🧪 <b>legacy.unknown</b>\n📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
+    assert "🧪 <b>legacy.unknown</b>\n📦 <b>Quantidade</b> · <code>2</code>" in screen.text
 
 
 def test_inventory_paginates_eight_items_per_page_with_nav_above_return():
@@ -504,7 +504,7 @@ def test_pending_deliveries_use_the_approved_layout_and_claim_buttons():
     assert screen.text.startswith("<b>📦 Entregas Pendentes</b>\n\n<i>Itens recebidos")
     assert "🗳️ <b>Espaço</b> · <code>2/20</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>×7</code>" in screen.text  # noqa: E501
+    assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>7</code>" in screen.text  # noqa: E501
     assert "#1" not in screen.text and "Origem" not in screen.text and "⚠️" not in screen.text
     assert _rows(screen) == [["🧲 Ferro de Fuligem"], ["❤️‍🩹 Poção de Cura"], ["↩️ Retornar"]]
     assert _callbacks(screen) == ["pending:claim:pending1", "pending:claim:pending2", "inventory:root"]  # noqa: E501
@@ -568,8 +568,8 @@ def test_warehouse_uses_the_approved_layout_and_withdraw_buttons():
     assert screen.text.startswith("<b>🗄️ Armazém</b>\n\n<i>Itens armazenados permanecem")
     assert "🗳️ <b>Espaço</b> · <code>2/100</code>" in screen.text
     assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
-    assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>×7</code>" in screen.text  # noqa: E501
-    assert "⚪️ <b>Runa Cinérea</b>\n📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
+    assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>7</code>" in screen.text  # noqa: E501
+    assert "⚪️ <b>Runa Cinérea</b>\n📦 <b>Quantidade</b> · <code>2</code>" in screen.text
     assert "#1" not in screen.text and "#2" not in screen.text
     assert "Braseiro" not in screen.text
     callbacks = _callbacks(screen)
