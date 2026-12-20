@@ -366,7 +366,7 @@ _RARITY_AND_EMOJI = {
     "Arauto de Asterion": ("Lendário", "🪽"),
     "Ouvinte dos Ecos": ("Comum", "👂"),
     "Moldura do Pulso": ("Raro", "🫀"),
-    "Testemunha da Convergência": ("Raro", "👁️‍🗨️"),
+    "Testemunha da Convergência": ("Raro", "🔮"),
     "Moldura das Leituras Cruzadas": ("Épico", "📚"),
     "Manto de Quem Respondeu": ("Épico", "🧥"),
     "Contador de Pulsos": ("Épico", "⏱️"),
@@ -389,7 +389,7 @@ _RARITY_AND_EMOJI = {
     "Aliado do Refúgio": ("Épico", "🤝"),
     "Guardião da Chama": ("Épico", "🔥"),
     "Luz do Refúgio": ("Lendário", "💡"),
-    "Chama Perene": ("Lendário", "🕯️‍🔥"),
+    "Chama Perene": ("Lendário", "🔥"),
     "Manto do Patrono": ("Mítico", "👑"),
 }
 _COSMETIC_DESCRIPTIONS = {

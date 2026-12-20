@@ -832,7 +832,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     )
     screen = _last_screen(bot)
     # Título inicial persistido primeiro; depois os Títulos conquistados.
-    assert "🚶 <b>Caminhante das Cinzas</b> (✅)" in screen.text
+    assert "🚶 <code>Caminhante das Cinzas</code> (✅)" in screen.text
     await dispatcher.feed_raw_update(
         bot,
         callback_update(
