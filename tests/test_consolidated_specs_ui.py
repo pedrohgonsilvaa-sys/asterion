@@ -434,19 +434,34 @@ _EMPTY_SLOTS = "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vaz
 _NAV = [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
+def _art_item(icon: str, name: str, level: int, status: str) -> str:
+    """Cartão da lista de Artes no molde v1.63: nome, Nv., Status e Desbloqueio."""
+    return (
+        f"{icon} <b>{name}</b>\n"
+        f"📊 <code>Nv. {level}</code>\n"
+        f"📑 <b>Status</b> · <code>{status}</code>\n"
+        f"🔓 <b>Desbloqueio</b> · <code>Nv. {level}</code>"
+    )
+
+
 def test_arts_page_one_lists_all_class_arts_with_lock_state():
     """Fase C1: um botão por Arte, com o nome."""
     screen = render_art_root(_arts_view())
+    items = [
+        _art_item("⚔️", "Golpe de Guarda", 1, "Desbloqueada"),
+        _art_item("🔒", "Quebra-Postura", 4, "Bloqueada"),
+        _art_item("🔒", "Muralha Breve", 7, "Bloqueada"),
+        _art_item("🔒", "Impacto Resoluto", 9, "Bloqueada"),
+        _art_item("🔒", "Firmeza", 18, "Bloqueada"),
+        _art_item("🔒", "Golpe de Rechaço", 34, "Bloqueada"),
+    ]
     assert screen.text == (
         _ARTS_HEADER
         + "📄 <b>Página</b> · <code>1/3</code>\n\n"
         + "🛡️ <b>Artes da Classe</b> · <code>Sentinela</code>\n\n"
-        "⚔️ <b>Golpe de Guarda</b> · <code>Nv. 1</code>\n"
-        "🔒 <b>Quebra-Postura</b> · <code>Nv. 4</code>\n"
-        "🔒 <b>Muralha Breve</b> · <code>Nv. 7</code>\n"
-        "🔒 <b>Impacto Resoluto</b> · <code>Nv. 9</code>\n"
-        "🔒 <b>Firmeza</b> · <code>Nv. 18</code>\n"
-        "🔒 <b>Golpe de Rechaço</b> · <code>Nv. 34</code>\n\n" + _EMPTY_SLOTS
+        + "\n\n".join(items)
+        + "\n\n"
+        + _EMPTY_SLOTS
     )
     assert _labels(screen) == [
         ["⚔️ Golpe de Guarda"],
@@ -463,14 +478,19 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
 
 def test_arts_pages_two_and_three_list_each_path():
     second = render_art_root(_arts_view(), 1)
+    second_items = [
+        _art_item("🔒", "Escudo de Cinzas", 12, "Bloqueada"),
+        _art_item("🔒", "Interpor", 22, "Bloqueada"),
+        _art_item("🔒", "Contra-Golpe", 38, "Bloqueada"),
+        _art_item("🔒", "Última Muralha", 52, "Bloqueada"),
+    ]
     assert second.text == (
         _ARTS_HEADER
         + "📄 <b>Página</b> · <code>2/3</code>\n\n"
         + "🏰 <b>Artes do Caminho</b> · <code>Bastião</code>\n\n"
-        "🔒 <b>Escudo de Cinzas</b> · <code>Nv. 12</code>\n"
-        "🔒 <b>Interpor</b> · <code>Nv. 22</code>\n"
-        "🔒 <b>Contra-Golpe</b> · <code>Nv. 38</code>\n"
-        "🔒 <b>Última Muralha</b> · <code>Nv. 52</code>\n\n" + _EMPTY_SLOTS
+        + "\n\n".join(second_items)
+        + "\n\n"
+        + _EMPTY_SLOTS
     )
     assert _labels(second) == [
         ["🔒 Escudo de Cinzas"],
@@ -484,10 +504,14 @@ def test_arts_pages_two_and_three_list_each_path():
     assert "📄 <b>Página</b> · <code>3/3</code>" in third.text
     assert (
         "💥 <b>Artes do Caminho</b> · <code>Devastador</code>\n\n"
-        "🔒 <b>Aríete</b> · <code>Nv. 12</code>\n"
-        "🔒 <b>Golpe de Ruptura</b> · <code>Nv. 22</code>\n"
-        "🔒 <b>Abalo</b> · <code>Nv. 38</code>\n"
-        "🔒 <b>Ruptor</b> · <code>Nv. 52</code>"
+        + "\n\n".join(
+            [
+                _art_item("🔒", "Aríete", 12, "Bloqueada"),
+                _art_item("🔒", "Golpe de Ruptura", 22, "Bloqueada"),
+                _art_item("🔒", "Abalo", 38, "Bloqueada"),
+                _art_item("🔒", "Ruptor", 52, "Bloqueada"),
+            ]
+        )
     ) in third.text
     assert _labels(third) == [
         ["🔒 Aríete"], ["🔒 Golpe de Ruptura"], ["🔒 Abalo"], ["🔒 Ruptor"], ["◀️ Anterior"], *_NAV,
@@ -498,7 +522,7 @@ def test_arts_equipped_state_fills_slot_and_marks_the_list():
     golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
     screen = render_art_root(_arts_view(slots=(ActiveArtSlotSnapshot(2, golpe),)))
     assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n⚔️ Golpe de Guarda\n🚫 Vazio" in screen.text
-    assert "⚔️ <b>Golpe de Guarda</b> · <code>Nv. 1</code>" in screen.text
+    assert _art_item("⚔️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
 
 
 def test_unchosen_path_arts_stay_locked_after_level_12():

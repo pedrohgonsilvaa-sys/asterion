@@ -195,7 +195,18 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         # Mesma lógica das Artes: cadeado se bloqueado, emoji do Talento se liberado.
         locked = icon == "🔒"
         state = "🔒" if locked else talent_emoji(talent)
-        lines.append(f"{state} <b>{escape(talent.name)}</b> · <code>Nv. {talent.level}</code>")
+        # v1.63: cada Talento ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
+        status = _talent_status_text(view, talent)
+        lines.append(
+            "\n".join(
+                [
+                    f"{state} <b>{escape(talent.name)}</b>",
+                    f"📊 <code>Nv. {talent.level}</code>",
+                    f"📑 <b>Status</b> · <code>{escape(status)}</code>",
+                    f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
+                ]
+            )
+        )
         rows.append(
             [_button(f"{state} {talent.name}", f"tal:d:{_base36(start + offset)}:{version}")]
         )
@@ -215,7 +226,7 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         f"<i>{escape(TALENTS_TEXT)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
-        "\n".join(lines),
+        "\n\n".join(lines),
         "📜 <b>Talentos Adquiridos:</b>\n\n" + "\n".join(acquired),
     ]
     if view.foreground:
@@ -1074,8 +1085,17 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         definition = active_art_definition(art_id)
         unlocked = art_id in view.available_art_ids or _equipped_slot(view, art_id) is not None
         state = _art_emoji(action) if unlocked else "🔒"
+        status = "Desbloqueada" if unlocked else "Bloqueada"
+        # v1.63: cada Arte ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
         art_lines.append(
-            f"{state} <b>{escape(action.name)}</b> · <code>Nv. {definition.min_level}</code>"
+            "\n".join(
+                [
+                    f"{state} <b>{escape(action.name)}</b>",
+                    f"📊 <code>Nv. {definition.min_level}</code>",
+                    f"📑 <b>Status</b> · <code>{status}</code>",
+                    f"🔓 <b>Desbloqueio</b> · <code>Nv. {definition.min_level}</code>",
+                ]
+            )
         )
         rows.append(
             [
@@ -1092,7 +1112,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         f"<i>{escape(ARTS_TEXT)}</i>",
         f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>",
         f"{emoji} <b>{escape(title)}</b> · <code>{escape(owner)}</code>\n\n"
-        + "\n".join(art_lines),
+        + "\n\n".join(art_lines),
         "📜 <b>Artes Equipadas:</b>\n\n" + "\n".join(equipped_lines),
     ]
     return Screen(
