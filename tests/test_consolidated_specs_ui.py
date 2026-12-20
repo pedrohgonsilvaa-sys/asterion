@@ -439,7 +439,7 @@ def _art_item(icon: str, name: str, level: int, status: str) -> str:
     card = (
         f"{icon} <b>{name}</b>\n"
         f"📊 <code>Nv. {level}</code>\n"
-        f"📍 <b>Status</b> · <code>{status}</code>"
+        f"🏷️ <b>Status</b> · <code>{status}</code>"
     )
     if status == "Bloqueada":
         card += f"\n🔓 <b>Desbloqueio</b> · <code>Nv. {level}</code>"
@@ -556,7 +556,7 @@ def test_art_detail_chooses_the_slot_directly():
         + " Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
-        "📍 <b>Status</b> · <code>Desbloqueada</code>"
+        "🏷️ <b>Status</b> · <code>Desbloqueada</code>"
     )
     assert _labels(screen) == [
         ["1️⃣ Equipar na Arte I"],

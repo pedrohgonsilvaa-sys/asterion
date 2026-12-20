@@ -280,7 +280,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         listing = render_talent_list(view)
         both = "".join(render_talent_list(view, page).text for page in range(3))
         assert sum(talent.name in both for talent in talents) == 18
-        assert "<code>Nv. 15</code>" in both and "📍 <b>Status</b>" in both
+        assert "<code>Nv. 15</code>" in both and "🏷️ <b>Status</b>" in both
         assert "Talentos Adquiridos:" in both
         assert "<code>1</code>" in listing.text
         assert all(
@@ -316,7 +316,7 @@ def test_talent_and_art_screens_render_every_class_catalog_without_future_execut
         )
         art_detail = render_art_detail(art_view, art_ids[0])
         assert "Arte Ativa" not in art_detail.text
-        assert "📍 <b>Status</b>" in art_detail.text
+        assert "🏷️ <b>Status</b>" in art_detail.text
         if character_class == "vigia":
             assert "Dano · 40% ATQ" in plain(render_art_detail(art_view, art_ids[2]).text)
             assert "Acerta 3 vezes" in plain(render_art_detail(art_view, art_ids[2]).text)

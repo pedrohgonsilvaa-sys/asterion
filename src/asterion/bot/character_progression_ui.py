@@ -199,7 +199,7 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         card = [
             f"{state} <b>{escape(talent.name)}</b>",
             f"📊 <code>Nv. {talent.level}</code>",
-            f"📍 <b>Status</b> · <code>{escape(status)}</code>",
+            f"🏷️ <b>Status</b> · <code>{escape(status)}</code>",
         ]
         if status != "Desbloqueada":
             card.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>")
@@ -285,7 +285,7 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     status = _talent_status_text(view, talent)
     detail_lines = [
         f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
-        f"📍 <b>Status</b> · <code>{escape(status)}</code>",
+        f"🏷️ <b>Status</b> · <code>{escape(status)}</code>",
     ]
     # v1.66: Desbloqueio só aparece enquanto o Talento está bloqueado.
     if status != "Desbloqueada":
@@ -1177,7 +1177,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         card = [
             f"{state} <b>{escape(action.name)}</b>",
             f"📊 <code>Nv. {definition.min_level}</code>",
-            f"📍 <b>Status</b> · <code>{status}</code>",
+            f"🏷️ <b>Status</b> · <code>{status}</code>",
         ]
         if not unlocked:
             card.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {definition.min_level}</code>")
@@ -1255,7 +1255,7 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
         pieces.append(f"<b>{mechanics_text}</b>")
     parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
-    about = [_field_html(f"📍 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
+    about = [_field_html(f"🏷️ Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
     # v1.66: Desbloqueio só aparece enquanto a Arte está bloqueada.
     if definition is not None and not unlocked:
         about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
