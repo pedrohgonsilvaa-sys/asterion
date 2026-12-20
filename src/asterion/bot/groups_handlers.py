@@ -22,6 +22,7 @@ from asterion.bot.groups_ui import (
     render_invites,
     revision36,
 )
+from asterion.bot.invite_notices import send_answer_notice
 from asterion.bot.oath_ui import error_text as oath_error_text
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.road_ui import render_road
@@ -147,8 +148,13 @@ def groups_router(
                 return
             await stale(query)
             return
-        await query.answer("Convite aceito." if parts[2] == "a" else "Convite recusado.")
-        if parts[2] == "a" and group is not None:
+        accepted = parts[2] == "a"
+        parties = await service.invite_parties(invite_id)
+        await query.answer("Convite aceito." if accepted else "Convite recusado.")
+        # Só avisa o convidador quando a resposta valeu (convite expirado não conta).
+        if parties is not None and parties.status == ("accepted" if accepted else "declined"):
+            await notify_group_answer(query.bot, parties, accepted=accepted)
+        if accepted and group is not None:
             await show_group(query)
         else:
             await show_inbox(query)
@@ -515,6 +521,17 @@ async def notify_group_invite(bot, invite) -> None:
         )
     except TelegramAPIError:
         return
+
+
+async def notify_group_answer(bot, parties, *, accepted: bool) -> None:
+    """Aviso rápido ao convidador: quem respondeu; some sozinho depois de alguns segundos."""
+    verb = "aceitou" if accepted else "recusou"
+    icon = "✅" if accepted else "❌"
+    await send_answer_notice(
+        bot,
+        parties.inviter_telegram_id,
+        f"{icon} {parties.invitee_name} {verb} seu convite para o Grupo.",
+    )
 
 
 def group_error_text(code: str) -> str:

@@ -1250,6 +1250,22 @@ def world_router(
             screen = warehouse_screen(query.from_user.id, view, _callback_page(query.data))
             await present(query.message, screen, images, edit=True)
 
+    async def _deposit_now(query: CallbackQuery, view) -> None:
+        """Guardar não tem confirmação: a prévia do depósito já é gravada na hora."""
+        actor = query.from_user.id
+        result = await warehouse.confirm(actor, view.operation_id)
+        warehouse_item_origin.pop(actor, None)
+        if result.status != "COMMITTED":
+            await query.answer("Não foi possível guardar este item.", show_alert=True)
+        else:
+            await query.answer("Guardado no Armazém.")
+        # Volta à mesma lista do Guardar, para guardar o próximo item sem voltar atrás.
+        back = await warehouse.inventory_sources(actor, view.item_kind or "")
+        if back is None:
+            back = await warehouse.root(actor)
+        if back is not None:
+            await present(query.message, warehouse_screen(actor, back), images, edit=True)
+
     @router.callback_query(F.data.startswith("warehouse:deposit:"))
     @router.callback_query(F.data.startswith("warehouse:withdraw:"))
     async def warehouse_prepare_transfer(query: CallbackQuery):
@@ -1290,6 +1306,9 @@ def world_router(
         except (ValueError, WarehouseRejected) as exc:
             message = _warehouse_error(exc.code) if isinstance(exc, WarehouseRejected) else "Item indisponível."
             await query.answer(message, show_alert=True)
+            return
+        if direction == "deposit" and view is not None:
+            await _deposit_now(query, view)
             return
         await query.answer("Revise e confirme a transferência.")
         if view is not None:
@@ -1346,6 +1365,9 @@ def world_router(
             await query.answer(message, show_alert=True)
             return
         track_item_origin(query.from_user.id, query.data or "", item_id.hex)
+        if direction == "deposit" and view is not None:
+            await _deposit_now(query, view)
+            return
         await query.answer("Revise e confirme a transferência.")
         if view is not None:
             await present(query.message, warehouse_screen(query.from_user.id, view), images, edit=True)

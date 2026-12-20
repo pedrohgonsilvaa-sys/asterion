@@ -400,7 +400,8 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
     from asterion.bot.inventory_ui import render_inventory
 
     materials = render_inventory(listing)
-    assert "⚱️ <b>Resíduo do Ocaso</b> · <code>×1</code>" in materials.text
+    assert "⚱️ <b>Resíduo do Ocaso</b>\n" in materials.text
+    assert "📦 <b>Quantidade</b> · <code>×1</code>" in materials.text
     assert _labels(materials)[0] == ["⚱️ Resíduo do Ocaso"]
 
 

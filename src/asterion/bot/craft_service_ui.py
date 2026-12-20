@@ -299,7 +299,7 @@ def render_pick_profession(view: MyServicesView) -> Screen:
     return Screen(
         _html("🛠️ <b>Serviços</b>", narrative(PICK_PROFESSION_TEXT)),
         IMAGE_KEY,
-        _keyboard(*column(*buttons), *back_home("svc:mine")),
+        _keyboard(*column(*buttons), *back_home("mkt:mine")),
         "HTML",
     )
 

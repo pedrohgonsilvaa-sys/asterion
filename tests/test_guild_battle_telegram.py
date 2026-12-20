@@ -377,7 +377,10 @@ async def test_hub_errors_and_bad_tokens(database):
     assert client.bot.session.make_request.await_count == calls
     client.now = PAIR
     hub = await client.click(leader, "gb:hub")
-    assert "📝 Inscrever" not in _labels(hub)
+    # O botão Inscrever aparece para o Líder, mas fora do horário avisa em popup.
+    assert "📝 Inscrever" in _labels(hub)
+    await client.click(leader, _data(hub, "📝 Inscrever"))
+    assert client.alerts[-1] == "Não está no horário de inscrição."
     async with database[1]() as session:
         assert (await session.scalars(select(GuildBattleRegistration))).first() is None
 

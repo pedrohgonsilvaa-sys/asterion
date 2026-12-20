@@ -29,7 +29,8 @@ from asterion.application.trades import TradeError, TradeService, TradeView
 from asterion.bot.craft_service_ui import service_block
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
-from asterion.bot.guilds_ui import unpack
+from asterion.bot.guilds_ui import pack, unpack
+from asterion.bot.invite_notices import send_answer_notice
 from asterion.bot.market_ui import (
     ALL_CODE,
     KIND_BY_CODE,
@@ -357,12 +358,22 @@ def market_router(
                 )
         elif action in {"yes", "no"}:
             view = await trades.respond(actor, unpack(parts[2]), accept=action == "yes")
+            # view é a visão de quem respondeu; o convidador é o outro lado (counterpart).
             if action == "yes":
                 await show(query, render_trade(view))
-                await notify_trade(query.bot, view, "🤝 Convite de Negociação aceito.")
+                await send_answer_notice(
+                    query.bot,
+                    view.counterpart_telegram_id,
+                    f"🤝 {view.my_name} aceitou seu convite de Negociação.",
+                    _open_trade_keyboard(),
+                )
             else:
                 await show(query, render_root(await trades.current(actor)))
-                await notify_trade(query.bot, view, "🤝 Convite de Negociação recusado.")
+                await send_answer_notice(
+                    query.bot,
+                    view.counterpart_telegram_id,
+                    f"🤝 {view.my_name} recusou seu convite de Negociação.",
+                )
                 return "Convite recusado."
         elif action == "add":
             await _require_live(actor)
@@ -622,7 +633,13 @@ def market_router(
         if await private_notice_allowed(
             market.sessions, market.server_id, view.counterpart_telegram_id, "market"
         ):
-            await notify_trade(message.bot, view, "🤝 Você recebeu um convite de Negociação.")
+            await notify(
+                message.bot,
+                view.counterpart_telegram_id,
+                f"🤝 {view.my_name} convidou você para uma Negociação. "
+                "O convite fica aberto por 5 minutos.",
+                _invite_keyboard(view.trade_id),
+            )
 
     @router.message(F.text, HasPrompt("trd:qty"))
     async def trade_quantity_text(message: Message, prompt: PendingPrompt) -> None:
@@ -691,6 +708,19 @@ def market_router(
         await notify_trade(message.bot, updated, TRADE_CHANGED)
 
     return router
+
+
+def _invite_keyboard(trade_id: UUID) -> InlineKeyboardMarkup:
+    """Aceitar ou Recusar direto na mensagem do convite, sem abrir a Negociação."""
+    token = pack(trade_id)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="✅ Aceitar", callback_data=f"trd:yes:{token}"),
+                InlineKeyboardButton(text="❌ Recusar", callback_data=f"trd:no:{token}"),
+            ]
+        ]
+    )
 
 
 def _open_trade_keyboard() -> InlineKeyboardMarkup:

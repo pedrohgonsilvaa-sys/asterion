@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from html import escape
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -144,7 +145,8 @@ ROLE_LABELS = {
     GuildRole.MEMBER: "Membro",
 }
 # Emoji do nível atual das Obras (tela da Obra).
-LEVEL_EMOJI = "📶"
+LEVEL_EMOJI = "📊"
+BRASILIA = ZoneInfo("America/Sao_Paulo")
 ROLE_EMOJI = {GuildRole.LEADER: "👑", GuildRole.OFFICER: "🎖️", GuildRole.MEMBER: "👤"}
 
 TREASURY_KINDS = {
@@ -254,6 +256,13 @@ def _pairs(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboardButto
 
 def _crowns(value: int) -> str:
     return number(value)
+
+
+def _brasilia(moment: datetime) -> datetime:
+    """Horário de Brasília (o servidor guarda em UTC; sem fuso, tratamos como UTC)."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(BRASILIA)
 
 
 def coins(value: int) -> str:
@@ -642,7 +651,6 @@ def render_deposit(guild: GuildView, *, error: str | None = None) -> Screen:
         blocks(
             "🪙 <b>Depositar</b>",
             _ask(narrative(DEPOSIT_TEXT), error),
-            _field("🪙", "Saldo", coins(guild.viewer_crowns)),
         ),
         [_back(f"guild:works:{pack(guild.guild_id)}")],
     )
@@ -676,17 +684,14 @@ def render_treasury_history(
         kind = TREASURY_KINDS.get(entry.kind, entry.kind)
         cards.append(
             f"{who}"
-            f"{TREASURY_KIND_EMOJI.get(entry.kind, '🪙')} {_b(kind)} · "
-            f"{mono(f'{sign}{coins(abs(entry.amount))}')}\n"
-            f"📅 {entry.created_at.strftime('%d/%m/%Y, %H:%M')}"
+            f"{TREASURY_KIND_EMOJI.get(entry.kind, '🪙')} {_b(kind)} "
+            f"({mono(f'{sign}{coins(abs(entry.amount))}')})\n"
+            f"📅 {_brasilia(entry.created_at):%d/%m/%Y, %H:%M}"
         )
-    body = [
-        "📜 <b>Histórico</b>",
-        narrative(HISTORY_TEXT),
-        "\n\n".join(cards) if cards else mono("❌ Vazio."),
-    ]
+    body = ["📜 <b>Histórico</b>", narrative(HISTORY_TEXT)]
     if total:
         body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
+    body.append("\n\n".join(cards) if cards else mono("❌ Vazio."))
     nav = _nav(
         f"guild:hist:{gid}:{page - 1}" if page > 0 else None,
         f"guild:hist:{gid}:{page + 1}" if page + 1 < pages else None,
@@ -710,7 +715,7 @@ def render_obras(guild: GuildView) -> Screen:
     cards = []
     for kind, emoji, label in OBRAS:
         level = levels.get(kind, 0)
-        lines = [f"{emoji} {_b(label)} · {mono(f'Nv. {level}')}"]
+        lines = [f"{emoji} {_b(label)}", f"{LEVEL_EMOJI} {mono(f'Nv. {level}')}"]
         if level >= MAX_PROJECT_LEVEL:
             lines.append(f"⭐ {_b('Nível Máximo')}")
         else:
@@ -859,7 +864,11 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
         )
     )
     if project is not None and project.status == "building":
-        done = project.completes_at.strftime("%d/%m às %H:%M") if project.completes_at else ""
+        done = (
+            _brasilia(project.completes_at).strftime("%d/%m às %H:%M")
+            if project.completes_at
+            else ""
+        )
         parts.append(narrative(f"A Obra está em construção e fica pronta em {done}."))
     else:
         if project is not None:

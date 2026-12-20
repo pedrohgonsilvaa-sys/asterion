@@ -31,8 +31,9 @@ _BACK_TO_EXPEDITION = [InlineKeyboardButton(text="↩️ Retornar", callback_dat
 
 EXPEDITION_TEXT = (
     "A Expedição é a jornada da Guilda por uma rota perigosa das Terras do Ocaso. Toda "
-    "segunda-feira, às 18:00, a Guilda parte e segue por 3 estágios de 24 horas. O Líder ou um "
-    f"Oficial escolhe até {ROSTER_MAX} aventureiros para a viagem. Em cada estágio, os "
+    "segunda-feira, às 18:00, a Guilda parte e segue por 3 estágios de 24 horas. Cada Membro "
+    f"se inscreve para a viagem, e a Expedição aceita até {ROSTER_MAX} aventureiros. Em cada "
+    "estágio, os "
     "participantes escolhem entre três opções; quem não responde segue a opção padrão. A "
     "pontuação final define o resultado, as recompensas dos participantes e a parte que vai "
     "para a Tesouraria."
@@ -88,14 +89,6 @@ def _render_hub(view: ExpeditionHubView) -> Screen:
         _active(view, lines, rows)
     else:
         lines.append("Entre em uma Guilda para participar de Expedições.")
-    if view.hp is not None and view.max_hp:
-        lines.extend(
-            [
-                "",
-                f"❤️ <code>{_crowns(int(view.hp))}/{_crowns(int(view.max_hp))}</code>",
-                hp_bar(view.hp, view.max_hp, color="🟥"),
-            ]
-        )
     if view.has_last_result:
         rows.append([_button("Último Resultado", "exp:last")])
     rows.extend(back_home("guild:root"))
@@ -117,8 +110,16 @@ def _forming(view, lines, rows) -> None:
         ]
     )
     selected = [entry for entry in view.roster if entry.selected]
-    for rank, entry in enumerate(selected, start=1):
-        lines.extend([_roster_line(view, rank, entry), ""])
+    for entry in selected:
+        lines.append(_roster_line(view, entry))
+        if entry.hp is not None and entry.max_hp:
+            lines.extend(
+                [
+                    f"❤️ <code>{_crowns(int(entry.hp))}/{_crowns(int(entry.max_hp))}</code>",
+                    hp_bar(entry.hp, entry.max_hp, color="🟥"),
+                ]
+            )
+        lines.append("")
     if view.viewer_id is not None:
         token = pack(view.viewer_id)
         if view.in_roster:
@@ -129,10 +130,10 @@ def _forming(view, lines, rows) -> None:
             rows.append([_button("📝 Inscrever", f"exp:t:{token}")])
 
 
-def _roster_line(view, rank: int, entry) -> str:
+def _roster_line(view, entry) -> str:
     emoji = CLASS_EMOJI.get(entry.character_class, "👤")
     name = escape(tagged(view.guild_tag, entry.name))
-    return f"#{rank} {emoji} <b>{name}</b> · <code>Nv. {entry.level}</code>"
+    return f"{emoji} <b>{name}</b> · <code>Nv. {entry.level}</code>"
 
 
 def _active(view, lines, rows) -> None:

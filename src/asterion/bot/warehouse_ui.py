@@ -6,19 +6,19 @@ from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.inventory import origin_label
+from asterion.application.inventory import InventoryEntry, origin_label
 from asterion.application.inventory_capacity import capacity_label
 from asterion.application.warehouse import WarehouseView
 from asterion.bot.creation_ui import Screen
 from asterion.bot.inventory_ui import (
     FROM_ITEM_DETAIL,
     _field,
-    numbered_buttons,
+    item_line,
+    name_button,
     page_line,
     page_slice,
 )
-from asterion.bot.item_lines import list_item
-from asterion.bot.ui_format import CHARACTER_SKIN, numeric_rows, page_nav
+from asterion.bot.ui_format import CHARACTER_SKIN, page_nav
 
 QUANTITY_STEPS = (100, 10, 1)
 # Short codes keep quantity callbacks inside Telegram's 64-byte limit.
@@ -50,6 +50,24 @@ SOURCE_TITLE = {
     "rune": "Runas disponíveis para guardar",
 }
 
+
+
+def _as_inventory_entry(entry) -> InventoryEntry:
+    """Mesma ficha do Inventário para um item do Armazém (Região, Grau, Quantidade)."""
+    payload = entry.payload or {}
+    key = str(payload.get("material_id") or entry.id) if entry.kind == "material" else str(entry.id)
+    return InventoryEntry(
+        kind=entry.kind,
+        key=key,
+        title=entry.title,
+        quantity=entry.quantity,
+        rarity=entry.rarity,
+        grade=entry.grade,
+        slot=entry.slot,
+        item_level=entry.item_level,
+        bound=entry.bound,
+        payload=entry.payload,
+    )
 
 def _image(back_to_refuge: bool) -> str:
     return MARKET_IMAGE if back_to_refuge else CHARACTER_SKIN
@@ -120,7 +138,7 @@ def render_warehouse_quantity(
         action,
         f"Item · {escape(view.title or 'Item')}",
         f"Disponível · {available}",
-        f"Quantidade · {selected}",
+        _field("📦", "Quantidade", f"×{selected}"),
         *_capacity_lines(view),
     ]
     return Screen(
@@ -212,7 +230,7 @@ def _render_operation(view: WarehouseView, *, from_item: bool = False) -> Screen
         "",
         escape(direction),
         f"Item · {escape(view.title or view.item_kind or 'Item')}",
-        f"Quantidade · {view.quantity}",
+        _field("📦", "Quantidade", f"×{view.quantity}"),
     ]
     if view.origin:
         lines.append(f"Origem · {origin_label(view.origin)}")
@@ -225,13 +243,29 @@ def _render_operation(view: WarehouseView, *, from_item: bool = False) -> Screen
     )
 
 
+SOURCES_TEXT = (
+    "Escolha um item para guardar. Um toque guarda direto; "
+    "se houver mais de um, você escolhe a quantidade."
+)
+
+# Filtros do Guardar: mesmos tipos do Inventário, na ordem do menu do Armazém.
+STORE_FILTERS = (
+    ("equipment", "🛡️ Equipamentos"),
+    ("consumable", "🧪 Consumíveis"),
+    ("material", "🧱 Materiais"),
+    ("rune", "🔷 Runas"),
+)
+
+
 def _render_sources(view: WarehouseView, page: int) -> Screen:
+    """Guardar: a mesma tela do Inventário (itens, Filtro, Espaço), com um toque por item."""
     title = SOURCE_TITLE.get(view.item_kind or "", "Itens disponíveis para guardar")
     page, pages, start, entries = page_slice(view.entries, page)
+    active = view.item_kind or ""
     listing = []
     callbacks = []
-    for position, entry in enumerate(entries, start=1):
-        block = list_item(position, entry, entry.id)
+    for entry in entries:
+        block = item_line(_as_inventory_entry(entry))
         if not entry.eligible:
             reason = UNAVAILABLE_REASON.get(entry.reason or "", "verificação necessária")
             block += f"\n🚫 <code>{escape(reason)}</code>"
@@ -239,19 +273,36 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
         else:
             callbacks.append(f"warehouse:deposit:{entry.kind}:{entry.id.replace('-', '')}")
         listing.append(block)
-    header = "\n".join(
+    filter_label = dict(STORE_FILTERS).get(active, "Todos")
+    # Mesmo cabeçalho do Inventário: Página, linha em branco, Filtro e Espaço.
+    header = "\n\n".join(
         (
-            _field("🗳️", "Espaço", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
-            *page_line(page, pages),
+            "\n".join(page_line(page, pages)),
+            "\n".join(
+                (
+                    _field("🔎", "Filtro", filter_label),
+                    _field("🗳️", "Espaço", f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"),  # noqa: E501
+                )
+            ),
         )
     )
-    rows = numeric_rows(numbered_buttons(callbacks))
+    rows = [
+        [name_button(_as_inventory_entry(entry), cb)]
+        for entry, cb in zip(entries, callbacks, strict=True)
+    ]
+    others = [
+        InlineKeyboardButton(text=text, callback_data=f"warehouse:inventory:{kind}")
+        for kind, text in STORE_FILTERS
+        if kind != active
+    ]
+    rows.extend(others[start : start + 2] for start in range(0, len(others), 2))
     rows.append(page_nav(page, pages, lambda t: f"warehouse:inventory:{view.item_kind}:{t}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="warehouse:store")])
     return Screen(
         "\n\n".join(
             (
                 f"<b>🗄️ {escape(title)}</b>",
+                f"<i>{escape(SOURCES_TEXT)}</i>",
                 header,
                 "\n\n".join(listing) or "<i>Nenhum item disponível.</i>",
             )
@@ -294,22 +345,24 @@ def _render_root(view: WarehouseView, page: int, back_to_refuge: bool) -> Screen
     # Especificação consolidada 2026-11-26 §4: o Armazém não exige Braseiro permanente.
     page, pages, start, entries = page_slice(view.entries, page)
     listing = (
-        "\n\n".join(
-            list_item(position, entry, entry.id) for position, entry in enumerate(entries, start=1)
-        )
+        "\n\n".join(item_line(_as_inventory_entry(entry)) for entry in entries)
         if entries
         else f"<i>{escape(WAREHOUSE_EMPTY_TEXT)}</i>"
     )
-    header = "\n".join(
+    # Página, uma linha em branco e Espaço (pedido do Pedro, 19/12).
+    header = "\n\n".join(
         (
+            "\n".join(page_line(page, pages)),
             _field("🗳️", "Espaço", f"{view.warehouse_used}/{view.warehouse_capacity}"),
-            *page_line(page, pages),
         )
     )
     callbacks = [
         f"warehouse:withdraw:{entry.kind}:{entry.id.replace('-', '')}" for entry in entries
     ]
-    rows = numeric_rows(numbered_buttons(callbacks))
+    rows = [
+        [name_button(_as_inventory_entry(entry), cb)]
+        for entry, cb in zip(entries, callbacks, strict=True)
+    ]
     rows.append([InlineKeyboardButton(text="📥 Guardar", callback_data="warehouse:store")])
     rows.append(page_nav(page, pages, lambda target: f"warehouse:page:{target}"))
     rows.append(_back_row(back_to_refuge))

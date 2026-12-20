@@ -407,11 +407,12 @@ def item_card(
 
 
 def listing_block(row: ListingView) -> str:
-    """``❤️‍🩹 **Poção de Cura** · `3` `` e ``🪙 **Preço** · `100 Coroas (un.)` ``."""
+    """Item à venda no padrão da Mochila: título, Tipo, ``📦 Quantidade · ×N`` e Preço."""
     return "\n".join(
         (
-            f"{_listing_icon(row)} {_b(row.title)} · <code>×{row.remaining}</code>",
+            f"{_listing_icon(row)} {_b(row.title)}",
             *_type_lines(row),
+            quantity_field(row.remaining),
             field("🪙", "Preço", _unit(row.unit_price)),
         )
     )
@@ -653,9 +654,9 @@ def render_my_shop(
         blocks.append(
             "\n".join(
                 (
-                    f"<b>#{number}</b> {_listing_icon(row)} {_b(row.title)} · "
-                    f"<code>×{row.remaining}</code>",
+                    f"<b>#{number}</b> {_listing_icon(row)} {_b(row.title)}",
                     *_type_lines(row),
+                    quantity_field(row.remaining),
                     field("🪙", "Preço", _unit(row.unit_price)),
                 )
             )
@@ -697,7 +698,8 @@ def render_my_shop(
         _keyboard(
             *item_rows,
             [_button("📦 Vender", "mkt:add")],
-            [_button("🛠️ Serviços", "svc:mine")],
+            # v1.50: o botão abre direto a escolha de Ofício, não a lista de Serviços.
+            [_button("🛠️ Serviços", "svc:new")],
             [_button("📣 Divulgar", "mkt:promote")],
             *back_home("mkt:root"),
         ),
@@ -952,7 +954,7 @@ def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, pri
         _html(
             "⚠️ <b>Item Mítico</b>",
             "\n".join(
-                (field("📦", "Quantidade", str(quantity)), field("🪙", "Preço", _unit(price)))
+                (field("📦", "Quantidade", f"×{quantity}"), field("🪙", "Preço", _unit(price)))
             ),
             "⚠️ Esta é a confirmação final do anúncio de um item Mítico.",
         ),

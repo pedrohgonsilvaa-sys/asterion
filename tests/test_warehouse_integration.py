@@ -646,7 +646,8 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     await dispatcher.feed_raw_update(bot, callback_update("warehouse:page:1", actor=actor))
     root = bot.session.make_request.call_args.args[1]
     assert "📄 <b>Página</b> · <code>2/3</code>" in root.text
-    assert f"<b>{label}</b> · <code>×5</code>" in root.text
+    assert f"<b>{label}</b>\n" in root.text
+    assert "📦 <b>Quantidade</b> · <code>×5</code>" in root.text
     assert material_id not in root.text
 
     await dispatcher.feed_raw_update(
@@ -655,7 +656,8 @@ async def test_page_buttons_open_later_items_with_player_names(database):
     sources = bot.session.make_request.call_args.args[1]
     assert "Materiais disponíveis para guardar" in sources.text
     assert "📄 <b>Página</b> · <code>2/3</code>" in sources.text
-    assert f"<b>{label}</b> · <code>×5</code>" in sources.text
+    assert f"<b>{label}</b>\n" in sources.text
+    assert "📦 <b>Quantidade</b> · <code>×5</code>" in sources.text
 
 
 
@@ -1063,10 +1065,10 @@ async def test_telegram_buttons_store_and_return_a_rune_from_inventory(database)
     assert deposit in [b.callback_data for row in sources.reply_markup.inline_keyboard for b in row]
     choice = await click(deposit)
     assert "Disponível · 4" in choice.text
-    preview = await click(button(choice, "warehouse:go:"))
-    assert "Ferrão de Brasa" in preview.text
-    root = await click(button(preview, "warehouse:confirm:"))
-    assert "<b>Ferrão de Brasa</b> · <code>×4</code>" in root.text and "Grau II" in root.text
+    await click(button(choice, "warehouse:go:"))
+    root = await click("warehouse:root")
+    assert "<b>Ferrão de Brasa</b>\n" in root.text and "ATQ" in root.text
+    assert "📦 <b>Quantidade</b> · <code>×4</code>" in root.text
 
     choice = await click(button(root, "warehouse:withdraw:rune:"))
     preview = await click(button(choice, "warehouse:go:"))
@@ -1510,28 +1512,27 @@ async def test_telegram_quantity_buttons_move_the_chosen_amount(database):
         )
 
     choice = await click(f"warehouse:deposit:material:{stack_id.hex}")
-    assert "Disponível · 120" in choice.text and "Quantidade · 120" in choice.text
+    assert "Disponível · 120" in choice.text
+    assert "<b>Quantidade</b> · <code>×120</code>" in choice.text
     choice = await click(button(choice, "−100"))
-    assert "Quantidade · 20" in choice.text
+    assert "<b>Quantidade</b> · <code>×20</code>" in choice.text
     choice = await click(button(choice, "+1"))
-    assert "Quantidade · 21" in choice.text
-    preview = await click(button(choice, "Continuar"))
-    assert "📦 <b>Quantidade</b> · <code>×21</code>" in preview.text
-    await click(button(preview, "✅ Confirmar"))
-    assert await _total(sessions, WarehouseMaterialStack, character_id) == [21]
+    assert "<b>Quantidade</b> · <code>×21</code>" in choice.text
+    await click(button(choice, "Continuar"))
+    assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [21]
 
     single = await click(f"warehouse:deposit:material:{single_id.hex}")
-    assert "Confirmar Armazenamento" in single.text
     assert "Escolher quantidade" not in single.text
+    assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [1, 21]
 
     rejected = await click("warehouse:go:d:m:nao-e-uuid:1")
     assert rejected is not None
-    assert await _total(sessions, WarehouseMaterialStack, character_id) == [21]
+    assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [1, 21]
 
 
 @pytest.mark.asyncio
 async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(database):
-    """Especificação visual 2026-11-28: 📥 Guardar pelo detalhe do item."""
+    """📥 Guardar pelo detalhe do item grava direto (pedido do Pedro, 19/12)."""
     actor, _ = await _seed_road(database, 781055)
     sessions = database[1]
     character_id = await _character_id(sessions, actor)
@@ -1576,37 +1577,23 @@ async def test_store_from_item_detail_cancels_back_to_detail_and_confirms(databa
             if item.text == text
         )
 
+    # Item único e vinculado: 📥 Guardar grava direto, sem prévia nem confirmação.
     detail = await click(f"inventory:material:{single_id.hex}")
-    preview = await click(button(detail, "📥 Guardar"))
-    assert "Confirmar Armazenamento" in preview.text
-    assert "🎒 <b>Item</b> · <code>Couro Escoriado</code>" in preview.text
-    # Cancelar e Retornar cancelam a prévia e voltam ao detalhe do item.
-    back = await click(button(preview, "❌ Cancelar"))
-    assert "🐗 <b>Couro Escoriado</b>" in back.text and "📥 Guardar" in str(back.reply_markup)
-    preview = await click(button(back, "📥 Guardar"))
-    back = await click(button(preview, "↩️ Retornar"))
-    assert "🐗 <b>Couro Escoriado</b>" in back.text
-    assert await _total(sessions, WarehouseMaterialStack, character_id) == []
-    assert sorted(await _total(sessions, MaterialStack, character_id)) == [1, 3]
-
-    preview = await click(button(back, "📥 Guardar"))
-    await click(button(preview, "✅ Confirmar"))
+    await click(button(detail, "📥 Guardar"))
     assert await _total(sessions, WarehouseMaterialStack, character_id) == [1]
     assert await _total(sessions, MaterialStack, character_id) == [3]
     async with sessions() as session:
         stored = (await session.scalars(select(WarehouseMaterialStack))).all()
     assert [row.bound for row in stored if row.character_id == character_id] == [True]
 
-    # Pilha: escolher 2 de 3 pelo detalhe mantém a origem até a confirmação.
+    # Pilha: escolher 2 de 3 pelo detalhe e Continuar grava as 2 unidades direto.
     detail = await click(f"inventory:material:{stack_id.hex}")
     choice = await click(button(detail, "📥 Guardar"))
-    assert "Quantidade · 3" in choice.text
+    assert "<b>Quantidade</b> · <code>×3</code>" in choice.text
     choice = await click(button(choice, "−1"))
-    preview = await click(button(choice, "Continuar"))
-    assert "📦 <b>Quantidade</b> · <code>×2</code>" in preview.text
-    back = await click(button(preview, "❌ Cancelar"))
-    assert "📦 <b>Quantidade</b> · <code>×3</code>" in back.text
-    assert await _total(sessions, MaterialStack, character_id) == [3]
+    await click(button(choice, "Continuar"))
+    assert sorted(await _total(sessions, WarehouseMaterialStack, character_id)) == [1, 2]
+    assert await _total(sessions, MaterialStack, character_id) == [1]
 
 
 @pytest.mark.asyncio
@@ -1771,13 +1758,15 @@ async def test_pending_deliveries_screen_lists_claims_by_number_and_pages(databa
     assert first.text.startswith("<b>📦 Entregas Pendentes</b>")
     assert "🗳️ <b>Espaço</b> · <code>8/20</code>" in first.text
     assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
-    assert "#1 🧲 <b>Ferro de Fuligem</b> · <code>×3</code>\n✨ <code>Grau I</code>" in first.text  # noqa: E501
-    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [3, 3]
+    assert "🧲 <b>Ferro de Fuligem</b>\n" in first.text
+    assert "📦 <b>Quantidade</b> · <code>×3</code>" in first.text
+    assert "#1" not in first.text
+    assert [len(row) for row in first.reply_markup.inline_keyboard[:2]] == [1, 1]
     assert "pending:root:1" in callbacks(first)
 
     second = await click("pending:root:1")
     assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
-    assert second.text.count("#") == 2 and "pending:root:0" in callbacks(second)
+    assert "#" not in second.text and "pending:root:0" in callbacks(second)
 
     claim = next(data for data in callbacks(first) if data.startswith("pending:claim:"))
     preview = await click(claim)
