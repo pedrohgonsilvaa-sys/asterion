@@ -131,3 +131,20 @@ def effect_text(kind: ProjectKind, level: int) -> str | None:
 def _percent(bps: int) -> str:
     whole, rest = divmod(bps, 100)
     return f"{whole}%" if rest == 0 else f"{whole},{rest // 10}%"
+
+
+# Materiais por Obra (proposta aprovada pelo Pedro em 2026-12-20). Valores inventados pelo
+# Claude e revisados pelo autor: o Nível N pede 5 × N unidades do material, guardadas na
+# Tesouraria. O Salão de Guerra fica sem material até o autor escolher um.
+WORK_MATERIALS: dict[ProjectKind, tuple[str, str]] = {
+    ProjectKind.LODGING: ("material.special.altos.core.pedreira_contrapeso", "Pedra-Lastro"),
+    ProjectKind.FORGE: ("material.tdo.ferro_de_fuligem", "Ferro de Fuligem"),
+    ProjectKind.VEIL_ALTAR: ("material.tdo.erva_cinzenta", "Erva Cinzenta"),
+    ProjectKind.TREASURY: ("material.nareth.bronze_de_marco", "Bronze de Marco"),
+    ProjectKind.VEIL_ARCHIVE: ("material.altos.cinza_basalto", "Cinza de Basalto"),
+    ProjectKind.HUNTERS_POST: ("material.altos.couro_escarpa", "Couro de Escarpa"),
+}
+
+
+def work_material_quantity(level: int) -> int:
+    return 5 * level

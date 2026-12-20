@@ -38,6 +38,8 @@ from asterion.domain.guild_works import (
     VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT,
     VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT,
     WAR_HALL_BATTLE_CROWNS,
+    WORK_MATERIALS,
+    work_material_quantity,
 )
 from asterion.domain.guilds import (
     GUILD_FOUNDING_COST,
@@ -909,14 +911,12 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     )
     cost = project.cost if project is not None else project_cost(upcoming)
     funded = project.funded if project is not None else 0
-    parts.append(
-        "\n".join(
-            (
-                "📜 <b>Recursos Necessários:</b>",
-                _field("🪙", "Coroas", f"{cost}/{funded}"),
-            )
-        )
-    )
+    lines = ["📜 <b>Recursos Necessários:</b>", _field("🪙", "Coroas", f"{cost}/{funded}")]
+    work = WORK_MATERIALS.get(kind)
+    if work is not None:
+        stock = dict(guild.material_stock).get(work[0], 0)
+        lines.append(_field("🧱", work[1], f"{stock}/{work_material_quantity(upcoming)}"))
+    parts.append("\n".join(lines))
     if project is not None and project.status == "building":
         done = (
             _brasilia(project.completes_at).strftime("%d/%m às %H:%M")

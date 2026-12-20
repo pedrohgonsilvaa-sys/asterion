@@ -50,6 +50,7 @@ from asterion.application.guild_upkeep import (
     start_cooldown,
 )
 from asterion.application.social_graph import blocked_between
+from asterion.domain.guild_works import WORK_MATERIALS, work_material_quantity
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
     GUILD_FOUNDING_COST,
@@ -88,6 +89,7 @@ from asterion.infrastructure.db.models import (
     Guild,
     GuildApplication,
     GuildInvite,
+    GuildMaterialStack,
     GuildMember,
     GuildNameHistory,
     GuildProject,
@@ -147,6 +149,7 @@ class GuildView:
     viewer_role: GuildRole
     members: tuple[GuildMemberView, ...]
     treasury_crowns: int = 0
+    material_stock: tuple[tuple[str, int], ...] = ()
     obra_levels: tuple[tuple[ProjectKind, int], ...] = ()
     active_projects: tuple[GuildProjectView, ...] = ()
     rename_available_at: datetime | None = None
@@ -1052,6 +1055,20 @@ class GuildService:
             )
             if project is None or project.funded < project.cost:
                 raise GuildError("insufficient_funds")
+            material = WORK_MATERIALS.get(kind)
+            if material is not None:
+                need = work_material_quantity(project.level)
+                stock = await session.scalar(
+                    select(GuildMaterialStack)
+                    .where(
+                        GuildMaterialStack.guild_id == guild.id,
+                        GuildMaterialStack.material_id == material[0],
+                    )
+                    .with_for_update()
+                )
+                if stock is None or stock.quantity < need:
+                    raise GuildError("insufficient_funds")
+                stock.quantity -= need
             project.status = "building"
             project.funded_at = now
             project.completes_at = now + project_build_time(project.level)
@@ -1631,6 +1648,12 @@ class GuildService:
             (character.name for member, character in rows if member.role == GuildRole.LEADER.value),
             None,
         )
+        stock_rows = (
+            await session.scalars(
+                select(GuildMaterialStack).where(GuildMaterialStack.guild_id == guild.id)
+            )
+        ).all()
+        material_stock = tuple((row.material_id, row.quantity) for row in stock_rows)
         return GuildView(
             guild_id=guild.id,
             name=guild.name,
@@ -1644,6 +1667,7 @@ class GuildService:
             viewer_role=viewer_role,
             members=members,
             treasury_crowns=guild.treasury_crowns,
+            material_stock=material_stock,
             obra_levels=tuple(levels.items()),
             active_projects=tuple(
                 GuildProjectView(
