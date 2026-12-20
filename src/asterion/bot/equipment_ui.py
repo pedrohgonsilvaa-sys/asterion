@@ -116,7 +116,10 @@ EMPTY_CANDIDATES_TEXT = (
     "Nenhuma peça da sua bolsa serve nesta posição. Novas peças surgem pela estrada, nas "
     "masmorras e nas mãos de quem forja."
 )
-CANDIDATES_TEXT = "Escolha a peça que vai ocupar esta posição. Só aparece o que cabe nela."
+CANDIDATES_TEXT = (
+    "Estas são as peças da sua bolsa que cabem nesta posição e que o seu Nível já alcança. "
+    "Toque no nome de uma peça e ela passa a vestir você na hora, no lugar da atual."
+)
 BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
 
 
@@ -352,14 +355,17 @@ def render_equipment_candidates(view: EquipmentCandidatesView, page: int = 0) ->
     code = SLOT_CODES[view.slot]
     rows.append(page_nav(page, pages, lambda target: f"eq:c:{code}:{version}:{target}"))
     rows.extend(back)
+    page_line = f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>" if pages > 1 else ""
     return Screen(
         "\n\n".join(
-            (
+            part
+            for part in (
                 title,
                 f"<i>{escape(CANDIDATES_TEXT)}</i>",
-                f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+                page_line,
                 "\n\n".join(blocks),
             )
+            if part
         ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),

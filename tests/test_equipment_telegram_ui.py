@@ -468,8 +468,9 @@ def test_candidate_selection_equips_directly_with_named_buttons():
     )
     screen = render_equipment_candidates(view)
     assert screen.text == (
-        "<b>🛡️ Equipamentos</b>\n\n<i>Escolha a peça que vai ocupar esta posição. Só aparece "
-        "o que cabe nela.</i>\n\n📄 <b>Página</b> · <code>1/1</code>\n\n"
+        "<b>🛡️ Equipamentos</b>\n\n<i>Estas são as peças da sua bolsa que cabem nesta posição "
+        "e que o seu Nível já alcança. Toque no nome de uma peça e ela passa a vestir você na "
+        "hora, no lugar da atual.</i>\n\n"
         "⚪️ <b>Adaga</b>\n🗡️ <code>+6 ATQ</code>\n\n"
         "🔵 <b>Espada Curta +1</b>\n🗡️ <code>+9 ATQ</code> · 💨 <code>+2 AGI</code>"
     )
