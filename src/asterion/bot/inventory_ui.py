@@ -539,6 +539,15 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     )
 
 
+def _pending_callback(entry: InventoryEntry) -> str:
+    """Linha pendente: um item resgata direto; um grupo empilhado resgata todas as suas linhas."""
+    if entry.kind == "blocked_delivery":
+        return "pending:retry"
+    group = int((entry.payload or {}).get("group_rows", 1))
+    prefix = "pending:claimg" if group > 1 else "pending:claim"
+    return f"{prefix}:{_hex(entry.key)}"
+
+
 def render_pending(view: InventoryView, page: int = 0) -> Screen:
     """Entregas Pendentes: mesma convenção do Inventário, sem filtros."""
     page, pages, start, entries = page_slice(view.entries, page)
@@ -551,10 +560,7 @@ def render_pending(view: InventoryView, page: int = 0) -> Screen:
     header = "\n".join(
         (_field("🗳️", "Espaço", f"{view.pending_count}/{view.pending_capacity}"), *page_line(page, pages))  # noqa: E501
     )
-    callbacks = [
-        "pending:retry" if entry.kind == "blocked_delivery" else f"pending:claim:{_hex(entry.key)}"
-        for entry in entries
-    ]
+    callbacks = [_pending_callback(entry) for entry in entries]
     rows = [[name_button(entry, cb)] for entry, cb in zip(entries, callbacks, strict=True)]
     rows.append(page_nav(page, pages, lambda target: f"pending:root:{target}"))
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="inventory:root")])

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -211,6 +212,38 @@ def _entry_order(entry: InventoryEntry) -> tuple[str, int]:
     return name_then_rarity_key(entry.title, entry.rarity)
 
 
+
+def pending_group_key(row: PendingItem) -> str:
+    """Itens iguais empilham nas Entregas: mesmo tipo e mesma ficha, sem a origem.
+
+    Equipamento tem id próprio no payload, então cada peça fica sozinha.
+    """
+    payload = dict(row.payload or {})
+    payload = {k: v for k, v in payload.items() if k not in {"origin", "source_key"}}
+    return f"{row.kind}|{json.dumps(payload, sort_keys=True, default=str)}"
+
+
+def stack_pending_entries(rows) -> tuple[InventoryEntry, ...]:
+    """Une as linhas pendentes iguais numa só, com a soma das quantidades.
+
+    A chave da linha é o id da primeira linha do grupo; ``payload["group_rows"]`` diz quantas
+    linhas o grupo tem (o resgate usa isso).
+    """
+    groups: dict[str, list[PendingItem]] = {}
+    for row in rows:
+        groups.setdefault(pending_group_key(row), []).append(row)
+    entries: list[InventoryEntry] = []
+    for members in groups.values():
+        first = InventoryService.pending_entry(members[0])
+        entries.append(
+            replace(
+                first,
+                quantity=sum(row.quantity for row in members),
+                payload={**(first.payload or {}), "group_rows": len(members)},
+            )
+        )
+    return tuple(entries)
+
 class InventoryService:
     """Server-authoritative read model for Inventory and Pending navigation.
 
@@ -369,7 +402,7 @@ class InventoryService:
                 )
             ).all()
             blocked = len(blocked_rows)
-            entries = tuple(self.pending_entry(row) for row in rows) + tuple(
+            entries = stack_pending_entries(rows) + tuple(
                 self._blocked_entry(row) for row in blocked_rows
             )
             return InventoryView(

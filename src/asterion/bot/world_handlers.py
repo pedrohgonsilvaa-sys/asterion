@@ -1488,6 +1488,30 @@ def world_router(
         if view is not None:
             await present(query.message, warehouse_screen(query.from_user.id, view), images, edit=True)
 
+    @router.callback_query(F.data.startswith("pending:claimg:"))
+    async def pending_claim_group(query: CallbackQuery):
+        if warehouse is None or inventory is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        try:
+            pending_id = UUID(hex=(query.data or "").rsplit(":", 1)[1])
+            claimed, _rows = await warehouse.claim_pending_group(query.from_user.id, pending_id)
+        except (ValueError, WarehouseRejected) as exc:
+            message = (
+                _warehouse_error(exc.code)
+                if isinstance(exc, WarehouseRejected)
+                else "Entrega indisponível."
+            )
+            await query.answer(message, show_alert=True)
+            return
+        await query.answer(
+            f"Resgatado: {claimed} unidade(s)." if claimed else "Sem espaço para resgatar.",
+            show_alert=not claimed,
+        )
+        view = await inventory.pending(query.from_user.id)
+        if view is not None:
+            await present(query.message, render_inventory(view), images, edit=True)
+
     @router.callback_query(F.data == "pending:retry")
     async def retry_blocked_deliveries(query: CallbackQuery):
         if road is None or inventory is None or not isinstance(query.message, Message):

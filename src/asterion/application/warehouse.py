@@ -20,6 +20,7 @@ from asterion.application.inventory import (
     MATERIAL_LABELS,
     InventoryService,
     consumable_inventory_entry,
+    pending_group_key,
 )
 from asterion.application.inventory_capacity import (
     INVENTORY_CAPACITY,
@@ -366,6 +367,40 @@ class WarehouseService:
                 quantity=amount,
                 status="preview",
             )
+
+    async def claim_pending_group(self, actor: int, pending_id: UUID) -> tuple[int, int]:
+        """Resgata as linhas iguais à escolhida, uma a uma, até acabar o espaço.
+
+        Cada linha passa pelo mesmo resgate único (checagens e operação próprias).
+        Devolve (unidades resgatadas, linhas do grupo).
+        """
+        async with self.sessions() as session:
+            rows = (
+                await session.scalars(
+                    select(PendingItem)
+                    .join(Character, Character.id == PendingItem.character_id)
+                    .where(Character.telegram_id == actor, Character.server_id == self.server_id)
+                    .order_by(PendingItem.source_key, PendingItem.id)
+                )
+            ).all()
+        chosen = next((row for row in rows if row.id == pending_id), None)
+        if chosen is None:
+            raise WarehouseRejected("PENDING_UNAVAILABLE")
+        key = pending_group_key(chosen)
+        members = [row.id for row in rows if pending_group_key(row) == key]
+        claimed = 0
+        for row_id in members:
+            try:
+                view = await self.prepare_pending_claim(actor, row_id)
+            except WarehouseRejected:
+                break
+            if view is None or view.operation_id is None:
+                break
+            result = await self.confirm(actor, view.operation_id)
+            if result.status != "COMMITTED":
+                break
+            claimed += result.quantity
+        return claimed, len(members)
 
     async def prepare_pending_claim(self, actor: int, pending_id: UUID) -> WarehouseView | None:
         async with self.sessions.begin() as session:
