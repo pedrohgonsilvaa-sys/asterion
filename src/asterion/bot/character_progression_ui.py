@@ -1084,7 +1084,8 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         action = actions[art_id]
         definition = active_art_definition(art_id)
         unlocked = art_id in view.available_art_ids or _equipped_slot(view, art_id) is not None
-        state = _art_emoji(action) if unlocked else "🔒"
+        # v1.64: na lista de Artes, o emoji da Arte aparece mesmo bloqueada (sem cadeado).
+        state = _art_emoji(action)
         status = "Desbloqueada" if unlocked else "Bloqueada"
         # v1.63: cada Arte ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
         art_lines.append(

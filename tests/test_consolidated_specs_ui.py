@@ -449,11 +449,11 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
     screen = render_art_root(_arts_view())
     items = [
         _art_item("⚔️", "Golpe de Guarda", 1, "Desbloqueada"),
-        _art_item("🔒", "Quebra-Postura", 4, "Bloqueada"),
-        _art_item("🔒", "Muralha Breve", 7, "Bloqueada"),
-        _art_item("🔒", "Impacto Resoluto", 9, "Bloqueada"),
-        _art_item("🔒", "Firmeza", 18, "Bloqueada"),
-        _art_item("🔒", "Golpe de Rechaço", 34, "Bloqueada"),
+        _art_item("🌀", "Quebra-Postura", 4, "Bloqueada"),
+        _art_item("✨", "Muralha Breve", 7, "Bloqueada"),
+        _art_item("⚔️", "Impacto Resoluto", 9, "Bloqueada"),
+        _art_item("🛡️", "Firmeza", 18, "Bloqueada"),
+        _art_item("⚔️", "Golpe de Rechaço", 34, "Bloqueada"),
     ]
     assert screen.text == (
         _ARTS_HEADER
@@ -479,10 +479,10 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
 def test_arts_pages_two_and_three_list_each_path():
     second = render_art_root(_arts_view(), 1)
     second_items = [
-        _art_item("🔒", "Escudo de Cinzas", 12, "Bloqueada"),
-        _art_item("🔒", "Interpor", 22, "Bloqueada"),
-        _art_item("🔒", "Contra-Golpe", 38, "Bloqueada"),
-        _art_item("🔒", "Última Muralha", 52, "Bloqueada"),
+        _art_item("✨", "Escudo de Cinzas", 12, "Bloqueada"),
+        _art_item("✨", "Interpor", 22, "Bloqueada"),
+        _art_item("🌀", "Contra-Golpe", 38, "Bloqueada"),
+        _art_item("✨", "Última Muralha", 52, "Bloqueada"),
     ]
     assert second.text == (
         _ARTS_HEADER
@@ -506,10 +506,10 @@ def test_arts_pages_two_and_three_list_each_path():
         "💥 <b>Artes do Caminho</b> · <code>Devastador</code>\n\n"
         + "\n\n".join(
             [
-                _art_item("🔒", "Aríete", 12, "Bloqueada"),
-                _art_item("🔒", "Golpe de Ruptura", 22, "Bloqueada"),
-                _art_item("🔒", "Abalo", 38, "Bloqueada"),
-                _art_item("🔒", "Ruptor", 52, "Bloqueada"),
+                _art_item("⚔️", "Aríete", 12, "Bloqueada"),
+                _art_item("⚔️", "Golpe de Ruptura", 22, "Bloqueada"),
+                _art_item("🌀", "Abalo", 38, "Bloqueada"),
+                _art_item("⚔️", "Ruptor", 52, "Bloqueada"),
             ]
         )
     ) in third.text
@@ -534,7 +534,7 @@ def test_unchosen_path_arts_stay_locked_after_level_12():
     )
     chosen = render_art_root(view, 1).text
     assert "<b>Escudo de Cinzas</b>" in chosen and "🔒 <b>Escudo de Cinzas</b>" not in chosen
-    assert "🔒 <b>Aríete</b>" in render_art_root(view, 2).text
+    assert "⚔️ <b>Aríete</b>" in render_art_root(view, 2).text
 
 
 def test_locked_art_detail_is_read_only_and_returns_to_its_page():
