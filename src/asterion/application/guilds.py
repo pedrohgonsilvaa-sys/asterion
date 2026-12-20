@@ -96,6 +96,7 @@ from asterion.infrastructure.db.models import (
     GuildProjectContribution,
     GuildSwitchCooldown,
     GuildTreasuryEntry,
+    MaterialStack,
 )
 
 DEFAULT_PAGE_SIZE = 5
@@ -1077,6 +1078,76 @@ class GuildService:
             audit(
                 session, guild.id, "project_build_started", character.id, None, now,
                 {"kind": kind.value, "level": project.level},
+            )  # fmt: skip
+            await session.flush()
+            return await self._guild_view(session, guild, character.id)
+
+    async def my_unbound_materials(
+        self, actor: int, *, now: datetime | None = None
+    ) -> tuple[tuple[str, int], ...]:
+        """Materiais não vinculados que o personagem pode levar para a Tesouraria."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character, _guild, _membership = await self._actor_guild(session, actor, now)
+            rows = (
+                await session.scalars(
+                    select(MaterialStack).where(
+                        MaterialStack.character_id == character.id,
+                        MaterialStack.bound.is_(False),
+                        MaterialStack.quantity > 0,
+                    )
+                )
+            ).all()
+            totals: dict[str, int] = {}
+            for row in rows:
+                totals[row.material_id] = totals.get(row.material_id, 0) + row.quantity
+            return tuple(sorted(totals.items()))
+
+    async def deposit_material(
+        self, actor: int, material_id: str, *, now: datetime | None = None
+    ) -> GuildView:
+        """Leva todos os materiais não vinculados desse tipo para o estoque da Guilda."""
+        now = _utcnow(now)
+        await self._maintain_actor(actor, now)
+        async with self.sessions.begin() as session:
+            character, guild, _membership = await self._actor_guild(session, actor, now)
+            _ensure_not_dissolving(guild)
+            await self._lock_character_id(session, character.id)
+            stacks = (
+                await session.scalars(
+                    select(MaterialStack)
+                    .where(
+                        MaterialStack.character_id == character.id,
+                        MaterialStack.material_id == material_id,
+                        MaterialStack.bound.is_(False),
+                        MaterialStack.quantity > 0,
+                    )
+                    .with_for_update()
+                )
+            ).all()
+            total = sum(stack.quantity for stack in stacks)
+            if total <= 0:
+                raise GuildError("material_missing")
+            stock = await session.scalar(
+                select(GuildMaterialStack)
+                .where(
+                    GuildMaterialStack.guild_id == guild.id,
+                    GuildMaterialStack.material_id == material_id,
+                )
+                .with_for_update()
+            )
+            if stock is None:
+                stock = GuildMaterialStack(guild_id=guild.id, material_id=material_id, quantity=0)
+                session.add(stock)
+            if stock.quantity + total > 9999:
+                raise GuildError("material_stock_full")
+            for stack in stacks:
+                stack.quantity = 0
+            stock.quantity += total
+            guild.revision += 1
+            audit(
+                session, guild.id, "material_deposited", character.id, None, now,
+                {"material": material_id, "quantity": total},
             )  # fmt: skip
             await session.flush()
             return await self._guild_view(session, guild, character.id)

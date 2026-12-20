@@ -53,6 +53,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
         ["🪙 Depositar", "📜 Histórico"],
+        ["🧱 Depositar Material"],
         ["🏗️ Arrecadar para Obra"],
         ["↩️ Retornar"],
     ]
