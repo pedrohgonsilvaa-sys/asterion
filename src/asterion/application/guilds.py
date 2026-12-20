@@ -1029,6 +1029,41 @@ class GuildService:
         except IntegrityError as exc:
             raise GuildError("project_active") from exc
 
+    async def start_build(
+        self, actor: int, kind: ProjectKind, *, now: datetime | None = None
+    ) -> GuildView:
+        """Líder ou Oficial aprimora a Obra: a construção começa se o Arrecadado chegou ao custo."""
+        now = _utcnow(now)
+        await self._maintain_actor(actor, now)
+        async with self.sessions.begin() as session:
+            character, guild, membership = await self._actor_guild(session, actor, now)
+            if membership.role not in (GuildRole.LEADER.value, GuildRole.OFFICER.value):
+                raise GuildError("no_permission")
+            _ensure_not_dissolving(guild)
+            project = await session.scalar(
+                select(GuildProject)
+                .where(
+                    GuildProject.guild_id == guild.id,
+                    GuildProject.kind == kind.value,
+                    GuildProject.status == "funding",
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if project is None or project.funded < project.cost:
+                raise GuildError("insufficient_funds")
+            project.status = "building"
+            project.funded_at = now
+            project.completes_at = now + project_build_time(project.level)
+            project.revision += 1
+            guild.revision += 1
+            audit(
+                session, guild.id, "project_build_started", character.id, None, now,
+                {"kind": kind.value, "level": project.level},
+            )  # fmt: skip
+            await session.flush()
+            return await self._guild_view(session, guild, character.id)
+
     async def contribute(
         self,
         actor: int,
@@ -1087,9 +1122,7 @@ class GuildService:
             project.funded += applied
             project.revision += 1
             if project.funded == project.cost:
-                project.status = "building"
-                project.funded_at = now
-                project.completes_at = now + project_build_time(project.level)
+                # Arrecadado completo: a construção só começa quando um Líder ou Oficial aprimora.
                 audit(
                     session, guild.id, "project_funded", character.id, None, now,
                     {"kind": project.kind, "level": project.level},

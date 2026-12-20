@@ -33,7 +33,6 @@ from asterion.bot.guilds_ui import (
     coins,
     error_text,
     finances_from_treasury,
-    obra_accepts_funding,
     pack,
     parse_crowns,
     render_application,
@@ -876,18 +875,32 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data.regexp(r"^guild:(obra|fin):"))
     async def guild_obra(query: CallbackQuery) -> None:
-        """Tela da Obra; quando dá para contribuir, a quantia é enviada no chat."""
+        """Tela da Obra. A contribuição não é mais enviada no chat: será feita na Tesouraria."""
         parts = _parts(query)
         guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
         kind = _kind(parts[3]) if guild is not None else None
         if guild is None or kind is None:
             await stale(query)
             return
-        if obra_accepts_funding(guild, kind):
-            await ask(query, "guild:fin", render_obra(guild, kind), kind=kind.value)
-            return
         await query.answer()
         await show(query, render_obra(guild, kind))
+
+    @router.callback_query(F.data.regexp(r"^guild:apr:"))
+    async def guild_obra_build(query: CallbackQuery) -> None:
+        """Aprimorar: Líder ou Oficial começa a construção com o Arrecadado já completo."""
+        parts = _parts(query)
+        guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
+        kind = _kind(parts[3]) if guild is not None else None
+        if guild is None or kind is None:
+            await stale(query)
+            return
+        try:
+            result = await service.start_build(query.from_user.id, kind)
+        except GuildError as exc:
+            await query.answer(error_text(exc.code), show_alert=True)
+            return
+        await query.answer("🔨 Construção iniciada.")
+        await show(query, render_obra(result, kind))
 
     @router.callback_query(F.data.startswith("guild:deny:"))
     async def guild_denied(query: CallbackQuery) -> None:

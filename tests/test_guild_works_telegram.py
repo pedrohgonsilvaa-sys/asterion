@@ -56,9 +56,10 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["↩️ Retornar"],
     ]
     obras = render_obras(leader)
-    assert "🏠 <b>Alojamentos</b>\n📊 <code>Nv. 0</code>" in obras.text
+    assert "🏠 <b>Alojamentos</b>\n📊 <b>Nível</b> · <code>0</code>" in obras.text
     assert (
-        "🏠 <b>Alojamentos</b>\n📊 <code>Nv. 0</code>\n🪙 <b>Custo</b> · <code>200 Coroas</code>"
+        "🏠 <b>Alojamentos</b>\n📊 <b>Nível</b> · <code>0</code>\n"
+        "🪙 <b>Custo</b> · <code>200 Coroas</code>"
         in obras.text
     )
     assert "Vagas" not in obras.text
@@ -74,16 +75,20 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["🏠 Menu Principal"],
     ]
     lodging = render_obra(leader, ProjectKind.LODGING)
-    assert "👥 <b>Vagas</b> · <code>5</code>" in lodging.text
-    assert "👥 <b>Novas Vagas</b> · <code>+2</code>" in lodging.text
-    assert "🪙 <b>Custo</b> · <code>200 Coroas</code>" in lodging.text
+    assert "📊 <b>Nível</b> · <code>0 ➞ 1</code>" in lodging.text
+    assert "👥 <b>Vagas</b> · <code>5 ➞ 7</code>" in lodging.text
+    assert "📜 <b>Recursos Necessários:</b>" in lodging.text
+    # Arrecadado aparece sempre, mesmo sem doações (0).
+    assert "🪙 <b>Coroas</b> · <code>200/0</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
-    # Sem botão Financiar: a quantia é enviada no chat.
+    # Sem instrução de envio de Coroas no chat: a contribuição é feita na Tesouraria.
+    # Líder vê Aprimorar; membro comum não (ver o fluxo abaixo).
     assert [[b.text for b in r] for r in lodging.keyboard.inline_keyboard] == [
+        ["🔨 Aprimorar"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert "envie no chat a quantia de Coroas" in lodging.text
+    assert "envie no chat" not in lodging.text
     # §9.12: com outros membros a dissolução fica bloqueada; sozinho, é imediata.
     blocked = render_dissolve(leader)
     assert "⚠️ A Guilda não pode ser dissolvida enquanto houver outros membros." in blocked.text
@@ -153,14 +158,22 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     assert "🪙 <b>Depósito</b> (<code>+1 Coroa</code>)" in screen.text
     assert "<b>[AUR] Bravo</b>" in screen.text and "📅 " in screen.text
 
-    # The Leader opens the Obra and finances it from the Treasury.
-    screen = await client.click(alpha, f"guild:obra:{gid}:{ProjectKind.LODGING.value}")
-    screen = await client.say(alpha, "99999")
-    assert "construção" in screen.text
+    # The Leader opens the Obra; the Arrecadado comes from the Treasury (200 of 30.000 offered).
+    await client.service.start_project(alpha, ProjectKind.LODGING)
+    lodging_id = next(
+        p.project_id
+        for p in (await client.service.my_guild(alpha)).active_projects
+        if p.kind is ProjectKind.LODGING
+    )
+    await client.service.contribute(alpha, lodging_id, 30_000, from_treasury=True)
     assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
-    # A member finances the next Obra from the wallet.
+    screen = await client.click(alpha, f"guild:obra:{gid}:{ProjectKind.LODGING.value}")
+    assert "🔨 Aprimorar" in str(screen.reply_markup)
+    screen = await client.click(alpha, f"guild:apr:{gid}:{ProjectKind.LODGING.value}")
+    assert "construção" in screen.text
+    # Membro comum não vê Aprimorar.
     screen = await client.click(bravo, f"guild:obra:{gid}:{ProjectKind.FORGE.value}")
-    assert "Só o Líder pode abrir a arrecadação" in screen.text
+    assert "🔨 Aprimorar" not in str(screen.reply_markup)
 
     await client.service.deposit(bravo, 5_000)
     # Rename: Nome, TAG e Confirmação. The TAG is kept.
