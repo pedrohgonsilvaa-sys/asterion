@@ -45,3 +45,16 @@ def test_every_appearance_has_art_for_every_character():
                 for klass in CLASSES:
                     key = visual_art_key(visual.visual_id, race, gender, klass)
                     assert key in images, key
+
+
+def test_ruptura_creatures_have_art_in_the_confins_folder():
+    from asterion.domain.veu_bestiary import VEU_CREATURES
+
+    images = build_asset_images((), ROOT)
+    for creature in VEU_CREATURES:
+        assert f"creature:{creature.creature_id}" in images, creature.creature_id
+
+
+def test_marcos_do_veu_frame_is_a_real_catalog_frame():
+    assert "cosmetic.frame.confins.marcos_do_veu" in FRAME_ART
+    assert (ROOT / FRAME_ART["cosmetic.frame.confins.marcos_do_veu"]).is_file()

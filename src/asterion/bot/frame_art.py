@@ -31,6 +31,11 @@ FRAME_FILES: tuple[tuple[str, str, str], ...] = (
     ),
     ("cosmetic.frame.confins.arquivo_duplo", "molduras regionais/confins do veu", "arquivo_duplo"),
     (
+        "cosmetic.frame.confins.marcos_do_veu",
+        "molduras regionais/confins do veu",
+        "marcos_do_veu",
+    ),
+    (
         "cosmetic.frame.confins.ultima_referencia",
         "molduras regionais/confins do veu",
         "ultima_referencia",

@@ -231,6 +231,14 @@ COSMETICS = (
         "achievement.confins.cadeia_ruptura",
     ),
     CosmeticDefinition(
+        "cosmetic.frame.confins.marcos_do_veu",
+        "frame",
+        "Marcos do Véu",
+        # v1.74: a fonte não diz como se ganha; o autor pediu uma forma simples. Ganha-se
+        # com a mesma conquista da Cadeia da Ruptura (regra inventada, a rever).
+        "achievement.confins.cadeia_ruptura",
+    ),
+    CosmeticDefinition(
         "cosmetic.frame.confins.ultima_referencia",
         "frame",
         "Última Referência",
@@ -344,6 +352,7 @@ _RARITY_AND_EMOJI = {
     "Leitor de Incoerências": ("Épico", "🔍"),
     "Arquivo Duplo": ("Épico", "🗃️"),
     "Última Referência": ("Lendário", "📍"),
+    "Marcos do Véu": ("Épico", "🪨"),
     "Guardião de Testemunhas": ("Épico", "🗝️"),
     "Viajante do Véu": ("Lendário", "🕸️"),
     "Contrapeso Partido": ("Raro", "⛓️"),
@@ -384,6 +393,10 @@ _RARITY_AND_EMOJI = {
     "Manto do Patrono": ("Mítico", "👑"),
 }
 _COSMETIC_DESCRIPTIONS = {
+    "Marcos do Véu": (
+        "Uma moldura de marcos de pedra alinhados ao longo de uma estrada que o Véu "
+        "tentou apagar."
+    ),
     "Sobrevivente de Nareth": (
         "Uma aparência marcada por tudo aquilo que foi deixado para trás e pelo que "
         "precisou ser enfrentado para continuar avançando."

@@ -22,6 +22,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.road import CREATURE_CATALOG
+from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
 
 # Creation step -> file stem in assets/creation.
@@ -70,6 +71,8 @@ _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 
 # Main-menu button art in assets/menu: image key of the screen it opens -> file stem.
 _MENU_ART = {
+    "menu.eventos": "menu_eventos",
+    "menu.masmorras": "menu_masmorras",
     "menu.despertar": "menu_despertar_dos_flagelos",
     "menu.ruptura": "menu_ruptura_do_veu",
     "menu.calendario": "menu_calendario",
@@ -766,6 +769,11 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 key = character_key(race, gender, klass)
                 images[key] = f"file:characters/default classes/{default_class.name}"
     images.update(_visual_images(base))
+    # Evento A Ruptura do Véu: criaturas VEU-01..18 (pasta própria, não é região).
+    for veu in VEU_CREATURES:
+        ref = _pattern(base, "monsters/ruptura do veu", veu.creature_id)
+        if ref:
+            images[f"creature:{veu.creature_id}"] = ref
     monsters = base / "monsters"
     if monsters.is_dir():
         creature_ids = set(_CREATURES_BY_ID) | set(CREATURE_PRESENTATION)
