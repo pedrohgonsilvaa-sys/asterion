@@ -352,7 +352,7 @@ def render_equipment_slots(
         _page_line(page, pages),
         "\n\n".join(_slot_block(doctrine, label, emoji) for _, (label, emoji) in shown),
         rows=[
-            *pairs(buttons),
+            *column(*buttons),
             page_nav(page, pages, lambda target: f"doc:es:{keys}:{b36(target)}"),
             *back_home(f"doc:ed:{keys}"),
         ],

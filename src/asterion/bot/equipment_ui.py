@@ -24,9 +24,9 @@ from asterion.bot.item_lines import (
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
-    column,
     page_bounds,
     page_nav,
+    pairs,
     roman,
 )
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
@@ -165,7 +165,7 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
                 callback_data=f"eq:s:{SLOT_CODES[slot]}:{view.combat_configuration_version}",
             )
         )
-    rows = column(*buttons)  # sempre um botão abaixo do outro
+    rows = pairs(buttons)  # grade 2x2
     rows.append(page_nav(page, pages, lambda target: "eq:r:1" if target else "eq:r"))
     rows.extend(back_home("character:root"))
     return Screen(

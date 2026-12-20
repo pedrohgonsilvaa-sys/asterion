@@ -286,10 +286,8 @@ def test_equipment_root_shows_four_slots_per_page():
     assert "+0" not in screen.text
     assert screen.image_key == "character"
     assert _texts(screen) == [
-        ["✋ Principal"],
-        ["🤚 Secundária"],
-        ["🪖 Cabeça"],
-        ["🥋 Torso"],
+        ["✋ Principal", "🤚 Secundária"],
+        ["🪖 Cabeça", "🥋 Torso"],
         ["▶️ Próxima"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
