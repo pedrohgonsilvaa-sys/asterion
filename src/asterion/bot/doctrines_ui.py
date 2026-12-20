@@ -215,8 +215,11 @@ def art_label(view: DoctrineCollectionView, art_id: str) -> str:
 
 def _art_lines(view: DoctrineCollectionView, doctrine: DoctrineView) -> str:
     arts = doctrine.configuration["arts"]
+    # v1.69: Artes Equipadas em monoespaçado, também na Doutrina.
     return "\n".join(
-        art_label(view, arts[str(slot)]) if str(slot) in arts else f"🚫 {EMPTY}"
+        f"<code>{art_label(view, arts[str(slot)])}</code>"
+        if str(slot) in arts
+        else f"<code>🚫 {EMPTY}</code>"
         for slot in (1, 2, 3)
     )
 
@@ -228,10 +231,13 @@ def _talent_lines(doctrine: DoctrineView) -> str:
     for item in talents:
         definition = TALENT_DEFINITIONS.get(item["talent_id"])
         if definition is None:
-            lines.append("⚠️ Indisponível")
+            lines.append("<code>⚠️ Indisponível</code>")
             continue
-        lines.append(f"{TALENT_EMOJI.get(definition.talent_id, '🌿')} {escape(definition.name)}")
-    lines.extend(f"🚫 {EMPTY}" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
+        # v1.69: Talentos Adquiridos em monoespaçado.
+        lines.append(
+            f"<code>{TALENT_EMOJI.get(definition.talent_id, '🌿')} {escape(definition.name)}</code>"
+        )
+    lines.extend(f"<code>🚫 {EMPTY}</code>" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
     return "\n".join(lines)
 
 

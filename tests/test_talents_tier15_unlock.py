@@ -288,7 +288,7 @@ async def test_all_six_classes_can_acquire_all_nv15_talents_and_reload_public_sn
 
         listing = _full_listing(view)
         for talent in tier15:
-            assert f"{talent_emoji(talent)} {talent.name}\n" in listing  # Talentos Adquiridos
+            assert f"<code>{talent_emoji(talent)} {talent.name}</code>" in listing
         future = next(talent for talent in TALENTS_BY_CLASS[character_class] if talent.level == 35)
         assert f"{talent_emoji(future)} <b>{future.name}</b>\n📊 <code>Nv. 35</code>\n" in listing
         detail = render_talent_detail(view, future)

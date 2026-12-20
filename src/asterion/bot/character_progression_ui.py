@@ -86,13 +86,13 @@ def _class_label(character_class: str) -> str:
 
 TALENTS_PER_PAGE = 6
 # v2.0: um emoji neutro e igual para todas as Categorias de Talento.
-TALENT_CATEGORY_EMOJI = "🏷️"
+TALENT_CATEGORY_EMOJI = "📂"
 TALENTS_TEXT = (
     "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, "
     "um instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas "
     "marcas transformadas em habilidade."
 )
-TALENT_ACQUIRED_MIN_LINES = 5
+TALENT_ACQUIRED_MIN_LINES = 3
 TALENT_TIER_SIZE = 3
 TALENT_RESPEC_TEXT = (
     "Desaprender custa caro. Você esquece o que o corpo aprendeu e recupera os pontos "
@@ -211,9 +211,11 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     for choice in sorted(view.choices, key=lambda item: item.point_slot):
         definition = TALENT_DEFINITIONS.get(choice.talent_id)
         if definition is not None:
-            acquired.append(f"{talent_emoji(definition)} {escape(definition.name)}")
+            acquired.append(f"<code>{talent_emoji(definition)} {escape(definition.name)}</code>")
+    # v1.69: Talentos Adquiridos em monoespaçado; no máximo 3 linhas de Vazio.
     acquired.extend(
-        "🚫 Vazio" for _ in range(max(0, TALENT_ACQUIRED_MIN_LINES - len(acquired)))
+        "<code>🚫 Vazio</code>"
+        for _ in range(max(0, TALENT_ACQUIRED_MIN_LINES - len(acquired)))
     )
     rows.append([_button("🌿 Redistribuição de Talentos", f"tal:respec:{version}")])
     rows.append(page_nav(page, pages, lambda target: f"tal:p:{target}"))
@@ -287,9 +289,8 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
         f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
         f"🏷️ <b>Status</b> · <code>{escape(status)}</code>",
     ]
-    # v1.66: Desbloqueio só aparece enquanto o Talento está bloqueado.
-    if status != "Desbloqueada":
-        detail_lines.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>")
+    # v1.68: o detalhe sempre mostra Desbloqueio; só a lista do menu esconde quando liberado.
+    detail_lines.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>")
     parts.append("\n".join(detail_lines))
     rows = []
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
@@ -1151,9 +1152,12 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
     for slot in (1, 2, 3):
         art_id = next((entry.art_id for entry in view.slots if entry.slot == slot), None)
         if art_id in actions:
-            equipped_lines.append(f"{_art_emoji(actions[art_id])} {escape(actions[art_id].name)}")
+            # v1.69: Artes Equipadas em monoespaçado.
+            equipped_lines.append(
+                f"<code>{_art_emoji(actions[art_id])} {escape(actions[art_id].name)}</code>"
+            )
         else:
-            equipped_lines.append("🚫 Vazio")
+            equipped_lines.append("<code>🚫 Vazio</code>")
     pages = art_pages(view.character_class)
     page = min(max(page, 0), len(pages) - 1)
     title, path_id, arts = pages[page]
@@ -1256,8 +1260,8 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
     about = [_field_html(f"🏷️ Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
-    # v1.66: Desbloqueio só aparece enquanto a Arte está bloqueada.
-    if definition is not None and not unlocked:
+    # v1.68: o detalhe sempre mostra Desbloqueio; só a lista do menu esconde quando liberada.
+    if definition is not None:
         about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
     parts.append("\n".join(about))
     # Arte bloqueada abre só a leitura do detalhe (decisão do autor 2026-11-28).
