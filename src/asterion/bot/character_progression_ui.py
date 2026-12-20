@@ -191,10 +191,8 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     version = _base36(view.combat_configuration_version)
     lines, rows = [], []
     for offset, talent in enumerate(talents[start : start + TALENTS_PER_PAGE]):
-        icon, _state = _talent_state(view, talent)
-        # Mesma lógica das Artes: cadeado se bloqueado, emoji do Talento se liberado.
-        locked = icon == "🔒"
-        state = "🔒" if locked else talent_emoji(talent)
+        # v1.65: o botão e o nome usam sempre o emoji do Talento, sem cadeado.
+        state = talent_emoji(talent)
         # v1.63: cada Talento ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
         status = _talent_status_text(view, talent)
         lines.append(
@@ -202,7 +200,7 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
                 [
                     f"{state} <b>{escape(talent.name)}</b>",
                     f"📊 <code>Nv. {talent.level}</code>",
-                    f"📑 <b>Status</b> · <code>{escape(status)}</code>",
+                    f"📍 <b>Status</b> · <code>{escape(status)}</code>",
                     f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
                 ]
             )
@@ -282,14 +280,13 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     category = TALENT_CATEGORY_EMOJI
     parts = [f"{talent_emoji(talent)} <b>{escape(talent.name)}</b>"]
     # Mesmo molde das Artes: Nv. X em linha própria, logo abaixo do nome.
-    parts.append(f"📊 <code>Nv. {talent.level}</code>")
     # v2.0: o efeito não tem mais linha própria; fica em negrito na descrição.
     parts.append(_talent_description_html(effect, narrative))
     # Mesmo molde das Artes: Categoria, depois Status e Desbloqueio (sem Requisito duplicado).
     status = _talent_status_text(view, talent)
     detail_lines = [
         f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
-        f"📑 <b>Status</b> · <code>{escape(status)}</code>",
+        f"📍 <b>Status</b> · <code>{escape(status)}</code>",
         f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
     ]
     parts.append("\n".join(detail_lines))
@@ -824,6 +821,93 @@ ARTS_TEXT = (
     "Você só consegue manter algumas prontas de cada vez; escolha as que vão com você "
     "para a luta."
 )
+# v1.65: cada Arte tem o próprio emoji (antes era um por Categoria).
+ART_EMOJI = {
+    "class_art.sentinela.golpe_de_guarda": "🛡️",
+    "class_art.sentinela.quebra_postura": "🪨",
+    "class_art.sentinela.muralha_breve": "🧱",
+    "class_art.sentinela.impacto_resoluto": "🔨",
+    "class_art.sentinela.firmeza": "🏔️",
+    "class_art.sentinela.golpe_de_rechaco": "↩️",
+    "path_art.sentinela.bastiao.escudo_de_cinzas": "🔘",
+    "path_art.sentinela.bastiao.interpor": "🤺",
+    "path_art.sentinela.bastiao.contra_golpe": "🥊",
+    "path_art.sentinela.bastiao.ultima_muralha": "🏯",
+    "path_art.sentinela.devastador.ariete": "🐏",
+    "path_art.sentinela.devastador.golpe_de_ruptura": "💣",
+    "path_art.sentinela.devastador.abalo": "🌋",
+    "path_art.sentinela.devastador.ruptor": "🪓",
+    "class_art.errante.corte_veloz": "🗡️",
+    "class_art.errante.ferida_profunda": "🩸",
+    "class_art.errante.passo_velado": "🌑",
+    "class_art.errante.golpe_oportuno": "🪝",
+    "class_art.errante.corte_duplo": "✂️",
+    "class_art.errante.brecha_mortal": "🕷️",
+    "path_art.errante.carrasco.corte_de_execucao": "🪦",
+    "path_art.errante.carrasco.hemorragia": "💉",
+    "path_art.errante.carrasco.marca_da_morte": "🎴",
+    "path_art.errante.carrasco.ceifa": "🗝️",
+    "path_art.errante.sabotador.veneno_velado": "🧪",
+    "path_art.errante.sabotador.fio_cortado": "🪢",
+    "path_art.errante.sabotador.trava_de_passos": "🪤",
+    "path_art.errante.sabotador.colapso_preparado": "🪃",
+    "class_art.vigia.disparo_preciso": "🎯",
+    "class_art.vigia.marca_da_presa": "🐾",
+    "class_art.vigia.saraivada": "🌧️",
+    "class_art.vigia.olho_da_vigilia": "👁️",
+    "class_art.vigia.tiro_calculado": "📐",
+    "class_art.vigia.voleio": "🪶",
+    "path_art.vigia.atirador.tiro_perfurante": "🏹",
+    "path_art.vigia.atirador.fixar_alvo": "📌",
+    "path_art.vigia.atirador.rajada_controlada": "💨",
+    "path_art.vigia.atirador.disparo_terminal": "🎆",
+    "path_art.vigia.rastreador.flecha_serrilhada": "🦷",
+    "path_art.vigia.rastreador.laco_de_caca": "🎣",
+    "path_art.vigia.rastreador.chuva_de_rastros": "🍂",
+    "path_art.vigia.rastreador.predacao_persistente": "🦅",
+    "class_art.tecelao.fio_cortante": "🧵",
+    "class_art.tecelao.chama_tecida": "🔥",
+    "class_art.tecelao.ruptura_da_trama": "🧩",
+    "class_art.tecelao.veu_entrelacado": "🌁",
+    "class_art.tecelao.geada_tecida": "❄️",
+    "class_art.tecelao.surto_do_veu": "🌊",
+    "path_art.tecelao.conjurador.estilhaco_do_veu": "🔮",
+    "path_art.tecelao.conjurador.incendio_trancado": "🧨",
+    "path_art.tecelao.conjurador.convergencia_arcana": "🌠",
+    "path_art.tecelao.conjurador.rasgo_conjurado": "🪄",
+    "path_art.tecelao.runico.runa_de_guarda": "🔷",
+    "path_art.tecelao.runico.runa_de_ruptura": "🔶",
+    "path_art.tecelao.runico.runa_de_retorno": "🔁",
+    "path_art.tecelao.runico.circulo_runico": "⭕",
+    "class_art.oraculo.sinal_funesto": "🔔",
+    "class_art.oraculo.vislumbre": "👀",
+    "class_art.oraculo.ruina_predita": "🏚️",
+    "class_art.oraculo.veu_premonitorio": "🫧",
+    "class_art.oraculo.augurio_favoravel": "🕊️",
+    "class_art.oraculo.selo_da_queda": "🔏",
+    "path_art.oraculo.agoureiro.mau_agouro": "🦇",
+    "path_art.oraculo.agoureiro.destino_lento": "🕰️",
+    "path_art.oraculo.agoureiro.condenacao": "⛓️",
+    "path_art.oraculo.agoureiro.eclipse_previsto": "🌘",
+    "path_art.oraculo.invocador.lobo": "🐺",
+    "path_art.oraculo.invocador.coruja": "🦉",
+    "path_art.oraculo.invocador.urso": "🐻",
+    "path_art.oraculo.invocador.triade_encarnada": "🔱",
+    "class_art.luminar.fulgor": "☀️",
+    "class_art.luminar.renovacao": "🌱",
+    "class_art.luminar.egide_solar": "🔰",
+    "class_art.luminar.julgamento": "⚖️",
+    "class_art.luminar.luz_restauradora": "💫",
+    "class_art.luminar.explosao_solar": "💥",
+    "path_art.luminar.guardiao.cura_solar": "🩹",
+    "path_art.luminar.guardiao.egide_compartilhada": "🤝",
+    "path_art.luminar.guardiao.purgacao_luminosa": "🌤️",
+    "path_art.luminar.guardiao.aurora_guardia": "🌄",
+    "path_art.luminar.inquisidor.lanca_de_luz": "🔦",
+    "path_art.luminar.inquisidor.selo_da_penitencia": "📿",
+    "path_art.luminar.inquisidor.purga_ardente": "🪔",
+    "path_art.luminar.inquisidor.veredito": "🪬",
+}
 ART_SLOT_NAMES = {1: "Arte I", 2: "Arte II", 3: "Arte III"}
 ART_CATEGORY_EMOJI = {
     "Ataque": "⚔️",
@@ -846,7 +930,7 @@ _FIELD_LINE = re.compile(r"^(\S+) ([^·]+?) · (.+)$")
 
 
 def _art_emoji(action) -> str:
-    return ART_CATEGORY_EMOJI.get(_art_category(action), "⚔️")
+    return ART_EMOJI.get(action.id) or ART_CATEGORY_EMOJI.get(_art_category(action), "⚔️")
 
 
 def _art_description(art_id: str) -> str | None:
@@ -1093,7 +1177,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
                 [
                     f"{state} <b>{escape(action.name)}</b>",
                     f"📊 <code>Nv. {definition.min_level}</code>",
-                    f"📑 <b>Status</b> · <code>{status}</code>",
+                    f"📍 <b>Status</b> · <code>{status}</code>",
                     f"🔓 <b>Desbloqueio</b> · <code>Nv. {definition.min_level}</code>",
                 ]
             )
@@ -1134,8 +1218,6 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     equipped_slot = next((entry.slot for entry in view.slots if entry.art_id == art_id), None)
     parts = [f"{_art_emoji(action)} <b>{escape(action.name)}</b>"]
     # Mesmo molde dos Talentos: Nv. X em linha própria, logo abaixo do nome.
-    if definition is not None:
-        parts.append(f"📊 <code>Nv. {definition.min_level}</code>")
     mechanics = _art_mechanics_lines(action)
     resource_line = (
         _art_resource_line(action, view.character_class, view.selected_path)
@@ -1173,7 +1255,7 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
         pieces.append(f"<b>{mechanics_text}</b>")
     parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
-    about = [_field_html(f"📑 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
+    about = [_field_html(f"📍 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
     if definition is not None:
         about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
     parts.append("\n".join(about))

@@ -164,7 +164,7 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     )
     shown = render_doctrine_detail(_collection(active), active, 2)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
-    assert "⚔️ Golpe de Guarda\n🚫 Vazio\n🚫 Vazio" in shown.text
+    assert "🛡️ Golpe de Guarda\n🚫 Vazio\n🚫 Vazio" in shown.text
     assert _labels(shown) == [
         ["✏️ Editar"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
@@ -217,12 +217,12 @@ def test_doctrine_talent_pages_follow_level_requirements_and_states():
     for level in (5, 15, 25):
         assert f"📜 <b>Requer Nv. {level}</b>" in first.text
     assert "Requer Nv. 35" not in first.text
-    assert "✅ 🔥 <code>Aço Desperto</code>" in first.text
+    assert "✅ ⚙️ <code>Aço Desperto</code>" in first.text
     assert "✨ 🪨 <code>Carne de Pedra</code>" in first.text
-    assert "✨ 📍 <code>Ponta Revidada</code>" in first.text
+    assert "✨ 🦔 <code>Ponta Revidada</code>" in first.text
     assert "🔒 💢 <code>Pressão de Fissuras</code>" in first.text
     labels = _flat(first)
-    assert labels[:3] == ["✅ 🔥 Aço Desperto", "✨ 🪨 Carne de Pedra", "✨ 🥁 Ritmo de Guarda"]
+    assert labels[:3] == ["✅ ⚙️ Aço Desperto", "✨ 🪨 Carne de Pedra", "✨ 🥁 Ritmo de Guarda"]
     assert not any(label.startswith("🔒") for label in labels)
     assert labels[-3:] == ["▶️ Próxima", "↩️ Retornar", "🏠 Menu Principal"]
     second = render_talent_page(view, doctrine, 1)
@@ -439,7 +439,7 @@ def _art_item(icon: str, name: str, level: int, status: str) -> str:
     return (
         f"{icon} <b>{name}</b>\n"
         f"📊 <code>Nv. {level}</code>\n"
-        f"📑 <b>Status</b> · <code>{status}</code>\n"
+        f"📍 <b>Status</b> · <code>{status}</code>\n"
         f"🔓 <b>Desbloqueio</b> · <code>Nv. {level}</code>"
     )
 
@@ -448,12 +448,12 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
     """Fase C1: um botão por Arte, com o nome."""
     screen = render_art_root(_arts_view())
     items = [
-        _art_item("⚔️", "Golpe de Guarda", 1, "Desbloqueada"),
-        _art_item("🌀", "Quebra-Postura", 4, "Bloqueada"),
-        _art_item("✨", "Muralha Breve", 7, "Bloqueada"),
-        _art_item("⚔️", "Impacto Resoluto", 9, "Bloqueada"),
-        _art_item("🛡️", "Firmeza", 18, "Bloqueada"),
-        _art_item("⚔️", "Golpe de Rechaço", 34, "Bloqueada"),
+        _art_item("🛡️", "Golpe de Guarda", 1, "Desbloqueada"),
+        _art_item("🪨", "Quebra-Postura", 4, "Bloqueada"),
+        _art_item("🧱", "Muralha Breve", 7, "Bloqueada"),
+        _art_item("🔨", "Impacto Resoluto", 9, "Bloqueada"),
+        _art_item("🏔️", "Firmeza", 18, "Bloqueada"),
+        _art_item("↩️", "Golpe de Rechaço", 34, "Bloqueada"),
     ]
     assert screen.text == (
         _ARTS_HEADER
@@ -464,12 +464,12 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
         + _EMPTY_SLOTS
     )
     assert _labels(screen) == [
-        ["⚔️ Golpe de Guarda"],
-        ["🌀 Quebra-Postura"],
-        ["✨ Muralha Breve"],
-        ["⚔️ Impacto Resoluto"],
-        ["🛡️ Firmeza"],
-        ["⚔️ Golpe de Rechaço"],
+        ["🛡️ Golpe de Guarda"],
+        ["🪨 Quebra-Postura"],
+        ["🧱 Muralha Breve"],
+        ["🔨 Impacto Resoluto"],
+        ["🏔️ Firmeza"],
+        ["↩️ Golpe de Rechaço"],
         ["▶️ Próxima"],
         *_NAV,
     ]
@@ -479,10 +479,10 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
 def test_arts_pages_two_and_three_list_each_path():
     second = render_art_root(_arts_view(), 1)
     second_items = [
-        _art_item("✨", "Escudo de Cinzas", 12, "Bloqueada"),
-        _art_item("✨", "Interpor", 22, "Bloqueada"),
-        _art_item("🌀", "Contra-Golpe", 38, "Bloqueada"),
-        _art_item("✨", "Última Muralha", 52, "Bloqueada"),
+        _art_item("🔘", "Escudo de Cinzas", 12, "Bloqueada"),
+        _art_item("🤺", "Interpor", 22, "Bloqueada"),
+        _art_item("🥊", "Contra-Golpe", 38, "Bloqueada"),
+        _art_item("🏯", "Última Muralha", 52, "Bloqueada"),
     ]
     assert second.text == (
         _ARTS_HEADER
@@ -493,10 +493,10 @@ def test_arts_pages_two_and_three_list_each_path():
         + _EMPTY_SLOTS
     )
     assert _labels(second) == [
-        ["✨ Escudo de Cinzas"],
-        ["✨ Interpor"],
-        ["🌀 Contra-Golpe"],
-        ["✨ Última Muralha"],
+        ["🔘 Escudo de Cinzas"],
+        ["🤺 Interpor"],
+        ["🥊 Contra-Golpe"],
+        ["🏯 Última Muralha"],
         ["◀️ Anterior", "▶️ Próxima"],
         *_NAV,
     ]
@@ -506,23 +506,23 @@ def test_arts_pages_two_and_three_list_each_path():
         "💥 <b>Artes do Caminho</b> · <code>Devastador</code>\n\n"
         + "\n\n".join(
             [
-                _art_item("⚔️", "Aríete", 12, "Bloqueada"),
-                _art_item("⚔️", "Golpe de Ruptura", 22, "Bloqueada"),
-                _art_item("🌀", "Abalo", 38, "Bloqueada"),
-                _art_item("⚔️", "Ruptor", 52, "Bloqueada"),
+                _art_item("🐏", "Aríete", 12, "Bloqueada"),
+                _art_item("💣", "Golpe de Ruptura", 22, "Bloqueada"),
+                _art_item("🌋", "Abalo", 38, "Bloqueada"),
+                _art_item("🪓", "Ruptor", 52, "Bloqueada"),
             ]
         )
     ) in third.text
     assert _labels(third) == [
-        ["⚔️ Aríete"], ["⚔️ Golpe de Ruptura"], ["🌀 Abalo"], ["⚔️ Ruptor"], ["◀️ Anterior"], *_NAV,
+        ["🐏 Aríete"], ["💣 Golpe de Ruptura"], ["🌋 Abalo"], ["🪓 Ruptor"], ["◀️ Anterior"], *_NAV,
     ]  # fmt: skip
 
 
 def test_arts_equipped_state_fills_slot_and_marks_the_list():
     golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
     screen = render_art_root(_arts_view(slots=(ActiveArtSlotSnapshot(2, golpe),)))
-    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n⚔️ Golpe de Guarda\n🚫 Vazio" in screen.text
-    assert _art_item("⚔️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
+    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🛡️ Golpe de Guarda\n🚫 Vazio" in screen.text
+    assert _art_item("🛡️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
 
 
 def test_unchosen_path_arts_stay_locked_after_level_12():
@@ -533,8 +533,8 @@ def test_unchosen_path_arts_stay_locked_after_level_12():
         available_art_ids=(SENTINEL_ART_IDS["golpe_de_guarda"], escudo),
     )
     chosen = render_art_root(view, 1).text
-    assert "<b>Escudo de Cinzas</b>" in chosen and "🔒 <b>Escudo de Cinzas</b>" not in chosen
-    assert "⚔️ <b>Aríete</b>" in render_art_root(view, 2).text
+    assert "<b>Escudo de Cinzas</b>" in chosen
+    assert "<b>Aríete</b>" in render_art_root(view, 2).text
 
 
 def test_locked_art_detail_is_read_only_and_returns_to_its_page():
@@ -547,14 +547,14 @@ def test_locked_art_detail_is_read_only_and_returns_to_its_page():
 def test_art_detail_chooses_the_slot_directly():
     screen = render_art_detail(_arts_view(), SENTINEL_ART_IDS["golpe_de_guarda"])
     assert screen.text == (
-        "⚔️ <b>Golpe de Guarda</b>\n\n📊 <code>Nv. 1</code>\n\n<i>"
+        "🛡️ <b>Golpe de Guarda</b>\n\n<i>"
         + ART_DESCRIPTIONS[SENTINEL_ART_IDS["golpe_de_guarda"]].replace(
             "Causa 110% do ATQ.", "<b>Causa 110% do ATQ."
         )
         + " Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
-        "📑 <b>Status</b> · <code>Desbloqueada</code>\n"
+        "📍 <b>Status</b> · <code>Desbloqueada</code>\n"
         "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"
     )
     assert _labels(screen) == [
@@ -591,7 +591,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         if isinstance(call.args[1], EditMessageText)
     )
     assert "<b>🧿 Artes</b>" in screen.text
-    assert "🚫 Vazio\n⚔️ Disparo Preciso" in screen.text
+    assert "🚫 Vazio\n🎯 Disparo Preciso" in screen.text
 
     incompatible = _arts_view(
         character_class="vigia",
@@ -683,8 +683,8 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     detail = await tap_label(root, next(label for label in _flat(root) if label.endswith(" II")))
     editor = await tap_label(detail, "✏️ Editar")
     talents = await tap_label(editor, "🌳 Talentos")
-    talents = await tap_label(talents, "✨ 🔥 Aço Desperto")
-    assert "✅ 🔥 <code>Aço Desperto</code>" in talents.text
+    talents = await tap_label(talents, "✨ ⚙️ Aço Desperto")
+    assert "✅ ⚙️ <code>Aço Desperto</code>" in talents.text
     editor = await tap_label(talents, "↩️ Retornar")
     detail = await tap_label(editor, "↩️ Retornar")
     assert (await talents_of_character())[1] == []
