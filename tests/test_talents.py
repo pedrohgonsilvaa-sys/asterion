@@ -343,8 +343,8 @@ def test_devastador_ariete_is_visible_with_explicit_melee_requirement():
         foreground=False,
     )
 
-    # Especificação 2026-11-28: Artes do Devastador ficam na página 3 (índice 2).
-    root = render_art_root(view, 2)
+    # Só o Caminho escolhido aparece: Classe (página 1) e Devastador (página 2, índice 1).
+    root = render_art_root(view, 1)
     assert "<b>Aríete</b>" in root.text
     detail = render_art_detail(view, ariete)
     assert "135% ATQ" in detail.text

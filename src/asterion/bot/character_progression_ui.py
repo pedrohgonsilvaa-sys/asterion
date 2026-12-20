@@ -1107,10 +1107,13 @@ def _field_html(line: str) -> str:
     return f"{emoji} <b>{escape(label)}</b> · <code>{escape(value)}</code>"
 
 
-def art_pages(character_class: str) -> tuple[tuple[str, str | None, tuple[str, ...]], ...]:
-    """Páginas da tela de Artes: Classe e, em seguida, cada Caminho da Classe.
+def art_pages(
+    character_class: str, selected_path: str | None = None
+) -> tuple[tuple[str, str | None, tuple[str, ...]], ...]:
+    """Páginas da tela de Artes: Classe e, se o jogador já escolheu um Caminho, a dele.
 
     Cada página é ``(título, path_id ou None, ids das Artes em ordem de desbloqueio)``.
+    Os Caminhos que o jogador não escolheu ficam ocultos: nem a página aparece.
     """
     all_arts = ACTIVE_ART_IDS_BY_CLASS[character_class]
 
@@ -1125,13 +1128,13 @@ def art_pages(character_class: str) -> tuple[tuple[str, str | None, tuple[str, .
 
     pages = [("Artes da Classe", None, page_arts(None))]
     for path_id, path in PATH_DEFINITIONS.items():
-        if path.character_class == character_class:
+        if path.character_class == character_class and path_id == selected_path:
             pages.append(("Artes do Caminho", path_id, page_arts(path_id)))
     return tuple(pages)
 
 
-def art_page_of(character_class: str, art_id: str) -> int:
-    for index, (_, _, arts) in enumerate(art_pages(character_class)):
+def art_page_of(character_class: str, art_id: str, selected_path: str | None = None) -> int:
+    for index, (_, _, arts) in enumerate(art_pages(character_class, selected_path)):
         if art_id in arts:
             return index
     return 0
@@ -1158,7 +1161,7 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
             )
         else:
             equipped_lines.append("<code>🚫 Vazio</code>")
-    pages = art_pages(view.character_class)
+    pages = art_pages(view.character_class, view.selected_path)
     page = min(max(page, 0), len(pages) - 1)
     title, path_id, arts = pages[page]
     if path_id is None:
@@ -1199,38 +1202,38 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
     parts = [
         f"<b>{escape(ARTS_TITLE)}</b>",
         f"<i>{escape(ARTS_TEXT)}</i>",
-        f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>",
+        f"📄 <b>Página</b> · <code>{page + 1}/{len(pages)}</code>" if len(pages) > 1 else None,
         f"{emoji} <b>{escape(title)}</b> · <code>{escape(owner)}</code>\n\n"
         + "\n\n".join(art_lines),
         "📜 <b>Artes Equipadas:</b>\n\n" + "\n".join(equipped_lines),
     ]
+    # Sem Caminho escolhido há só uma página: a linha "Página" some por completo.
     return Screen(
-        "\n\n".join(parts), "character", _keyboard([row for row in rows if row]), parse_mode="HTML"
+        "\n\n".join(part for part in parts if part),
+        "character",
+        _keyboard([row for row in rows if row]),
+        parse_mode="HTML",
     )
 
 
-def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
-    """Detalhe da Arte: a escolha da posição acontece aqui mesmo (§8–§9).
+def art_detail_parts(
+    action, art_id: str, unlocked: bool, character_class: str, selected_path: str | None
+) -> list[str]:
+    """Miolo do detalhe de uma Arte: nome, descrição, cartão e Status.
 
-    Não há campo separado de Requisito de Arma: a compatibilidade continua como regra
-    do sistema e é verificada ao equipar.
+    Usado pela tela de Artes e pela Doutrina, para as duas ficarem iguais.
     """
-    action = _actions_for_view(view)[art_id]
     definition = active_art_definition(art_id)
-    art_index = _art_index(view, art_id)
-    version = _base36(view.combat_configuration_version)
-    equipped_slot = next((entry.slot for entry in view.slots if entry.art_id == art_id), None)
     parts = [f"{_art_emoji(action)} <b>{escape(action.name)}</b>"]
     # Mesmo molde dos Talentos: Nv. X em linha própria, logo abaixo do nome.
     mechanics = _art_mechanics_lines(action)
     resource_line = (
-        _art_resource_line(action, view.character_class, view.selected_path)
+        _art_resource_line(action, character_class, selected_path)
         if art_id not in ART_OMEN_LINES
         else None
     )
     if resource_line:
         mechanics.append(resource_line)
-    unlocked = art_id in view.available_art_ids
     card, extras = _split_art_card(mechanics)
     extras.extend(ART_OMEN_LINES.get(art_id, ()))
     # v1.4: o cartão traz Dano, Alvo e Recarga, mais Status e Desbloqueio; o resto vai
@@ -1264,6 +1267,23 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     if definition is not None:
         about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
     parts.append("\n".join(about))
+    return parts
+
+
+def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
+    """Detalhe da Arte: a escolha da posição acontece aqui mesmo (§8–§9).
+
+    Não há campo separado de Requisito de Arma: a compatibilidade continua como regra
+    do sistema e é verificada ao equipar.
+    """
+    action = _actions_for_view(view)[art_id]
+    art_index = _art_index(view, art_id)
+    version = _base36(view.combat_configuration_version)
+    equipped_slot = next((entry.slot for entry in view.slots if entry.art_id == art_id), None)
+    parts = art_detail_parts(
+        action, art_id, art_id in view.available_art_ids, view.character_class, view.selected_path
+    )
+    unlocked = art_id in view.available_art_ids
     # Arte bloqueada abre só a leitura do detalhe (decisão do autor 2026-11-28).
     rows = []
     if unlocked:
@@ -1286,6 +1306,6 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
                         )
                     ]
                 )
-    page = art_page_of(view.character_class, art_id)
+    page = art_page_of(view.character_class, art_id, view.selected_path)
     rows.extend(back_home(f"art:p:{page}" if page else "art:r"))
     return Screen("\n\n".join(parts), "character", _keyboard(rows), parse_mode="HTML")
