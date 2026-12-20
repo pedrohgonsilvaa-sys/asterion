@@ -398,7 +398,8 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
         "⚔️ Atacar", "🛡️ Defender", "🗡️ Golpe de Guarda"
     ]
     assert "<b>📜 Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
-    assert "Heroa atacou <b>" in screen.text
+    # O golpe pode sair crítico (sorteio): aceita as duas formas da linha.
+    assert "Heroa atacou <b>" in screen.text or "Heroa causou crítico <b>" in screen.text
     assert "Cão Cinéreo causou <b>" in screen.text
     assert "O som se aproxima" not in screen.text
     view = await prologue.action(1, view.activity_id, view.combat.version, "defend")
