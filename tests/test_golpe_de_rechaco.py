@@ -285,7 +285,7 @@ async def test_golpe_de_rechaco_melee_gate_slots_persistence_and_reconnect(datab
     assert RECHACO_ID not in view.weapon_incompatible_art_ids
     assert RECHACO_ID in class_player_actions("sentinela", configuration.art_ids, "bastiao")
     detail = render_art_detail(view, RECHACO_ID)
-    assert "Desbloqueio · Nv. 34" in plain(detail.text)
+    assert "Desbloqueada" in plain(detail.text)  # v1.66: sem linha Desbloqueio quando liberada
     assert "145% ATQ" in plain(detail.text)
     assert "+10% de Precisão" in plain(detail.text)
     assert "Com Retaliação ativa" in plain(detail.text)
