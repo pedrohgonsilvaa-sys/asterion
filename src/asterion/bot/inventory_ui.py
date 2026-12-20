@@ -300,12 +300,12 @@ def _field(emoji: str, label: str, value) -> str:
 
 
 # v3.0: um único emoji de Tipo para todos os itens (o ✨ é do Grau e conflitava).
-TYPE_EMOJI = "🔖"
+TYPE_EMOJI = "🏷️"
 KIND_TYPE_LABELS = {"equipment": "Equipamento", "consumable": "Consumível", "material": "Material"}
 
 
 def entry_type_label(entry) -> str:
-    """Nome do Tipo do item para a linha 🔖 Tipo (Equipamento, Consumível, Runa...)."""
+    """Nome do Tipo do item para a linha 🏷️ Tipo (Equipamento, Consumível, Runa...)."""
     if entry.kind == "rune":
         if is_recipe_item_title(entry.title):
             return "Receita"
@@ -314,7 +314,7 @@ def entry_type_label(entry) -> str:
 
 
 def type_line(entry) -> str:
-    """v1.0: linha 🔖 Tipo · (tipo do item); usada só no filtro Todos."""
+    """v1.0: linha 🏷️ Tipo · (tipo do item); usada só no filtro Todos."""
     return _field(TYPE_EMOJI, "Tipo", entry_type_label(entry))
 
 _ROMAN_REGION_ORDER = ("i", "ii", "iii", "iv", "v", "vi")

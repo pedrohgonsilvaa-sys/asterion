@@ -78,12 +78,12 @@ def test_service_block_formats():
     offer = _offer()
     ofício = f"📜 <b>Ofício</b> · <code>{PROFESSION_BY_ID[WEAPON.profession_id].name}</code>"
     assert service_block(offer) == (
-        "⚪️ <b>Lâmina</b>\n🔖 <b>Tipo</b> · <code>Espada</code>\n"
+        "⚪️ <b>Lâmina</b>\n🏷️ <b>Tipo</b> · <code>Espada</code>\n"
         f"{ofício}\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
     )
     assert public_service_block(offer) == (
         "🛠️ <b>Lâmina</b>\n⚪️ <b>Raridade</b> · <code>Comum</code>\n"
-        f"🔖 <b>Tipo</b> · <code>Espada</code>\n{ofício}\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
+        f"🏷️ <b>Tipo</b> · <code>Espada</code>\n{ofício}\n🪙 <b>Preço</b> · <code>120 Coroas</code>"
     )
 
 

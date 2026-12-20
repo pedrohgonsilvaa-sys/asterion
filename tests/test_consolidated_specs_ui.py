@@ -466,7 +466,7 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
         "acabou de cair.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n"
-        "🔖 <b>Tipo</b> · <code>Material</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n"
         "🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
     assert _labels(screen) == [["📥 Guardar", "🗑️ Descartar"], ["↩️ Retornar"], ["🏠 Menu Principal"]]

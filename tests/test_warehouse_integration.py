@@ -1671,7 +1671,7 @@ async def test_inventory_page_button_opens_the_next_page_in_telegram(database):
     material = bot.session.make_request.call_args.args[1]
     assert "🐗 <b>Couro Escoriado</b>" in material.text
     assert "📦 <b>Quantidade</b> · <code>5</code>" in material.text
-    assert "🔖 <b>Tipo</b> · <code>Material</code>" in material.text
+    assert "🏷️ <b>Tipo</b> · <code>Material</code>" in material.text
     labels = [b.text for row in material.reply_markup.inline_keyboard for b in row]
     assert labels == ["📥 Guardar", "🗑️ Descartar", "↩️ Retornar", "🏠 Menu Principal"]
     assert material.reply_markup.inline_keyboard[-2][0].callback_data == "inventory:back"

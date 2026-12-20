@@ -31,7 +31,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "🕸️ <b>Preparado de Proteção Enredada</b>" in screen.text
     assert "✨ <b>Grau</b> · <code>II</code>" in screen.text
     assert "<i>" in screen.text
-    assert "🔖 <b>Tipo</b> · <code>Consumível</code>" in screen.text
+    assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
     assert "<b>cria em você uma Barreira de 12% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
@@ -65,7 +65,7 @@ def test_all_seven_families_resolve_names_grades_and_context_in_details():
         )
         assert f"{consumable_emoji(item.name)} <b>{item.name}</b>" in screen.text
         assert f"✨ <b>Grau</b> · <code>{grade_label(item.grade)}</code>" in screen.text
-        assert "🔖 <b>Tipo</b> · <code>Consumível</code>" in screen.text
+        assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
         assert "<b>Alvo</b>" not in screen.text and "☣️" not in screen.text
         assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
         assert "consumable." not in screen.text
@@ -375,14 +375,14 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
         "🧪 <b>Poção de Vida</b>\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
         "📦 <b>Quantidade</b> · <code>4</code>\n"
-        "🔖 <b>Tipo</b> · <code>Consumível</code>\n\n"
+        "🏷️ <b>Tipo</b> · <code>Consumível</code>\n\n"
         "🧲 <b>Ferro de Fuligem</b>\n"
         "🌘 <code>Terras do Ocaso</code>\n"
         "📦 <b>Quantidade</b> · <code>7</code>\n"
-        "🔖 <b>Tipo</b> · <code>Material</code>\n\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n\n"
         "⚪️ <b>Runa Cinérea</b>\n"
         "📦 <b>Quantidade</b> · <code>2</code>\n"
-        "🔖 <b>Tipo</b> · <code>Runa</code>"
+        "🏷️ <b>Tipo</b> · <code>Runa</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.
