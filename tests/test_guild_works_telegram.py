@@ -56,9 +56,9 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["↩️ Retornar"],
     ]
     obras = render_obras(leader)
-    assert "🏠 <b>Alojamentos</b> · <code>Nv. 0</code>" in obras.text
+    assert "🏠 <b>Alojamentos</b>\n📊 <code>Nv. 0</code>" in obras.text
     assert (
-        "🏠 <b>Alojamentos</b> · <code>Nv. 0</code>\n🪙 <b>Custo</b> · <code>200 Coroas</code>"
+        "🏠 <b>Alojamentos</b>\n📊 <code>Nv. 0</code>\n🪙 <b>Custo</b> · <code>200 Coroas</code>"
         in obras.text
     )
     assert "Vagas" not in obras.text
@@ -149,8 +149,8 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     screen = await client.say(bravo, "29.999")
     assert "Saldo" not in screen.text
     screen = await client.click(bravo, f"guild:hist:{gid}")
-    assert "🪙 <b>Depósito</b> · <code>+29.999 Coroas</code>" in screen.text
-    assert "🪙 <b>Depósito</b> · <code>+1 Coroa</code>" in screen.text
+    assert "🪙 <b>Depósito</b> (<code>+29.999 Coroas</code>)" in screen.text
+    assert "🪙 <b>Depósito</b> (<code>+1 Coroa</code>)" in screen.text
     assert "<b>[AUR] Bravo</b>" in screen.text and "📅 " in screen.text
 
     # The Leader opens the Obra and finances it from the Treasury.

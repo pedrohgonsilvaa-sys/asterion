@@ -10,6 +10,7 @@ pedido, a resposta do jogador é apagada e a mesma tela mostra o resultado.
 
 from __future__ import annotations
 
+import asyncio
 from uuid import UUID
 
 from aiogram import F, Router
@@ -29,6 +30,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import (
     DENY_MESSAGES,
     HISTORY_PAGE_SIZE,
+    coins,
     error_text,
     finances_from_treasury,
     obra_accepts_funding,
@@ -86,6 +88,27 @@ PAGE_SIZE = 5
 
 # Errors that mean "your screen is out of date" rather than "you did something invalid".
 _STALE_CODES = {"not_in_guild", "guild_missing", "target_not_member"}
+_FLASH_SECONDS = 4
+_flash_tasks: set[asyncio.Task] = set()
+
+
+async def _flash(message: Message, text: str) -> None:
+    """Aviso rápido no chat: some sozinho depois de alguns segundos."""
+    try:
+        note = await message.answer(text)
+    except TelegramAPIError:
+        return
+
+    async def _clear() -> None:
+        await asyncio.sleep(_FLASH_SECONDS)
+        try:
+            await note.delete()
+        except TelegramAPIError:
+            return
+
+    task = asyncio.create_task(_clear())
+    _flash_tasks.add(task)
+    task.add_done_callback(_flash_tasks.discard)
 
 
 async def _guild_aviso(service: GuildService, bot, telegram_id: int, text: str, **kwargs):
@@ -832,6 +855,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             await reopen(message, prompt, render_deposit(guild, error=error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_treasury(guild), images)
+        await _flash(message, f"✅ Depósito efetuado com sucesso · {coins(amount)}")
 
     # ------------------------------------------------------- Obras (§9.8)
 

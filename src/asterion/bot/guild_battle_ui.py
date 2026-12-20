@@ -381,17 +381,21 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
                 f"⚔️ <b>Próxima Batalha</b>\n"
                 f"📅 <code>{_short_when(hub.next_starts_at)}</code>\n\n"
                 f"📝 <b>Inscrição</b>\n"
-                f"📅 <code>{_short_when(schedule.registration_closes_at)}</code>",
+                f"📅 <code>{_short_when(schedule.registration_opens_at)} até "
+                f"{_clock(schedule.registration_closes_at)}</code>",
             )
         )
+        # O botão aparece para o Líder o tempo todo; fora do horário, o aviso aparece ao tocar.
         inscribe = (
             _button("📝 Inscrever", f"gb:d:{fingerprint(hub.candidates)}:{Draft().pack()}")
-            if hub.is_leader and hub.registration_open
+            if hub.is_leader
             else None
         )
         rows.append(
             [b for b in (inscribe, _button("🏆 Ranking", "gb:std")) if b is not None]
         )
+        # Sem início manual no jogo: o botão fica inativo e explica o início automático.
+        rows.append([_button("⚔️ Iniciar Batalha", "gb:start")])
         rows.append(_BACK_TO_GUILD)
         return Screen(text, _IMAGE, _keyboard(*rows), "HTML")
     lines = ["🛡️ <b>Batalha de Guildas</b>", ""]

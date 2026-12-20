@@ -320,7 +320,8 @@ async def test_expedition_hub_shows_tag_numeric_date_and_remove_buttons(database
     assert "Segunda" not in hub.text
     first = next(item for item in _buttons(hub) if item.startswith("exp:t:"))
     after = await client.click(LEADER, first)
-    assert "#1 " in after.text and "<b>[" in after.text  # [TAG] antes do nome
+    assert "#1 " not in after.text and "<b>[" in after.text  # [TAG] antes do nome
+    assert "❤️ <code>" in after.text  # HP de cada participante
     texts = [b.text for row in after.reply_markup.inline_keyboard for b in row]
     assert "❌ Retirar" in texts and "📝 Inscrever" not in texts
     # Sem Atualizar; Retornar e Menu Principal no fim.

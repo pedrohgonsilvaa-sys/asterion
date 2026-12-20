@@ -70,6 +70,14 @@ class GroupInviteView:
 
 
 @dataclass(frozen=True, slots=True)
+class InviteParties:
+    status: str
+    inviter_telegram_id: int | None
+    inviter_name: str
+    invitee_name: str
+
+
+@dataclass(frozen=True, slots=True)
 class IncomingInviteView:
     invite_id: UUID
     revision: int
@@ -284,6 +292,23 @@ class GroupService:
                 invitee_name=target.name,
                 invitee_telegram_id=target.telegram_id,
                 expires_at=invite.expires_at,
+            )
+
+    async def invite_parties(self, invite_id: UUID) -> InviteParties | None:
+        """Quem convidou, quem foi convidado e o estado do convite (para o aviso de resposta)."""
+        async with self.sessions.begin() as session:
+            invite = await session.get(SocialGroupInvite, invite_id)
+            if invite is None:
+                return None
+            inviter = await session.get(Character, invite.inviter_character_id)
+            invitee = await session.get(Character, invite.invitee_character_id)
+            if inviter is None or invitee is None:
+                return None
+            return InviteParties(
+                status=invite.status,
+                inviter_telegram_id=inviter.telegram_id,
+                inviter_name=inviter.name,
+                invitee_name=invitee.name,
             )
 
     async def incoming_invites(

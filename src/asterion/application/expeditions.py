@@ -74,6 +74,8 @@ class ExpeditionRosterEntry:
     level: int
     selected: bool
     character_class: str = ""
+    hp: Decimal | None = None
+    max_hp: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -587,6 +589,7 @@ class ExpeditionService:
         )
         rows = await self._roster(session, expedition.id) if expedition is not None else []
         selected = {row.character_id for row in rows}
+        vitals = await self._roster_vitals(session, selected)
         members = (
             await session.execute(
                 select(
@@ -610,7 +613,15 @@ class ExpeditionService:
             route_name=route.name if route is not None else None,
             starts_at=start.astimezone(UTC),
             roster=tuple(
-                ExpeditionRosterEntry(row[0], row[1], row[2], row[0] in selected, row[3])
+                ExpeditionRosterEntry(
+                    row[0],
+                    row[1],
+                    row[2],
+                    row[0] in selected,
+                    row[3],
+                    vitals[row[0]]["hp"] if row[0] in vitals else None,
+                    vitals[row[0]]["max_hp"] if row[0] in vitals else None,
+                )
                 for row in members
             ),
             roster_count=len(selected),
@@ -619,6 +630,15 @@ class ExpeditionService:
             notice=notice,
             **hud,
         )
+
+    async def _roster_vitals(self, session, character_ids) -> dict:
+        """Vida atual e máxima de cada participante, para a lista da Expedição."""
+        if not character_ids:
+            return {}
+        characters = (
+            await session.scalars(select(Character).where(Character.id.in_(character_ids)))
+        ).all()
+        return {character.id: await self._hud(session, character) for character in characters}
 
     async def _hud(self, session, character) -> dict:
         """Vida atual e máxima de quem abre a tela (barra de HUD, como no Refúgio)."""
