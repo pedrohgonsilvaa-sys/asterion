@@ -5350,3 +5350,17 @@ class CombatTtkRecord(Base):
     duration_seconds: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     ruleset_version: Mapped[str] = mapped_column(String(48), nullable=False)
     build_version: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class GuildMaterialStack(Base):
+    """Estoque de materiais da Guilda (guardados na Tesouraria; usados pelo Aprimorar)."""
+
+    __tablename__ = "guild_material_stacks"
+    __table_args__ = (
+        CheckConstraint("quantity BETWEEN 0 AND 9999", name="ck_guild_material_quantity"),
+        UniqueConstraint("guild_id", "material_id", name="uq_guild_material_stack"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    guild_id: Mapped[UUID] = mapped_column(ForeignKey("guilds.id"), nullable=False)
+    material_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

@@ -33,9 +33,12 @@ from asterion.bot.guilds_ui import (
     coins,
     error_text,
     finances_from_treasury,
+    material_key,
     pack,
     parse_crowns,
     render_application,
+    render_arrecadar_confirm,
+    render_arrecadar_list,
     render_browse,
     render_confirm,
     render_deposit,
@@ -51,6 +54,7 @@ from asterion.bot.guilds_ui import (
     render_invite_candidates,
     render_invite_prompt,
     render_manage,
+    render_material_deposit,
     render_members,
     render_my_applications,
     render_obra,
@@ -884,6 +888,74 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             return
         await query.answer()
         await show(query, render_obra(guild, kind))
+
+    @router.callback_query(F.data.regexp(r"^guild:mat(k)?:"))
+    async def guild_material_deposit(query: CallbackQuery) -> None:
+        """Tesouraria → Depositar Material: leva o estoque não vinculado do material escolhido."""
+        parts = _parts(query)
+        guild = await current_guild(query, parts[2]) if len(parts) >= 3 else None
+        if guild is None:
+            await stale(query)
+            return
+        actor = query.from_user.id
+        if parts[1] == "mat":
+            items = await service.my_unbound_materials(actor)
+            await query.answer()
+            await show(query, render_material_deposit(guild, items))
+            return
+        items = await service.my_unbound_materials(actor)
+        chosen = next((mid for mid, _qty in items if material_key(mid) == parts[3]), None)
+        if chosen is None:
+            await query.answer(error_text("material_missing"), show_alert=True)
+            return
+        try:
+            result = await service.deposit_material(actor, chosen)
+        except GuildError as exc:
+            await query.answer(error_text(exc.code), show_alert=True)
+            return
+        await query.answer("✅ Material levado para a Tesouraria.")
+        await show(query, render_treasury(result))
+
+    @router.callback_query(F.data.regexp(r"^guild:arr(k|ok)?:"))
+    async def guild_arrecadar(query: CallbackQuery) -> None:
+        """Tesouraria → Arrecadar para Obra (só Líder). Puxa o que falta, depois de confirmar."""
+        parts = _parts(query)
+        guild = await current_guild(query, parts[2]) if len(parts) >= 3 else None
+        if guild is None:
+            await stale(query)
+            return
+        if guild.viewer_role is not GuildRole.LEADER:
+            await query.answer(error_text("no_permission"), show_alert=True)
+            return
+        action = parts[1]
+        if action == "arr":
+            await query.answer()
+            await show(query, render_arrecadar_list(guild))
+            return
+        kind = _kind(parts[3]) if len(parts) == 4 else None
+        if kind is None:
+            await stale(query)
+            return
+        if action == "arrk":
+            await query.answer()
+            await show(query, render_arrecadar_confirm(guild, kind))
+            return
+        try:
+            opened = guild
+            if not any(p.kind is kind for p in guild.active_projects):
+                opened = await service.start_project(query.from_user.id, kind)
+            project = next(p for p in opened.active_projects if p.kind is kind)
+            result = await service.contribute(
+                query.from_user.id,
+                project.project_id,
+                project.cost - project.funded,
+                from_treasury=True,
+            )
+        except GuildError as exc:
+            await query.answer(error_text(exc.code), show_alert=True)
+            return
+        await query.answer("✅ Coroas puxadas da Tesouraria.")
+        await show(query, render_obra(result.guild, kind))
 
     @router.callback_query(F.data.regexp(r"^guild:apr:"))
     async def guild_obra_build(query: CallbackQuery) -> None:
