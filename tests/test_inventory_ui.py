@@ -374,12 +374,15 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     assert (
         "🧪 <b>Poção de Vida</b>\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
-        "📦 <b>Quantidade</b> · <code>4</code>\n\n"
+        "📦 <b>Quantidade</b> · <code>4</code>\n"
+        "🔖 <b>Tipo</b> · <code>Consumível</code>\n\n"
         "🧲 <b>Ferro de Fuligem</b>\n"
         "🌘 <code>Terras do Ocaso</code>\n"
-        "📦 <b>Quantidade</b> · <code>7</code>\n\n"
+        "📦 <b>Quantidade</b> · <code>7</code>\n"
+        "🔖 <b>Tipo</b> · <code>Material</code>\n\n"
         "⚪️ <b>Runa Cinérea</b>\n"
-        "📦 <b>Quantidade</b> · <code>2</code>"
+        "📦 <b>Quantidade</b> · <code>2</code>\n"
+        "🔖 <b>Tipo</b> · <code>Runa</code>"
     ) in screen.text
     assert "4 un." not in screen.text and "[×" not in screen.text
     # Itens um por linha; o filtro ativo (Todos) não tem botão; demais em duas colunas.

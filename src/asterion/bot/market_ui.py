@@ -810,10 +810,16 @@ def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
         return []
 
 
-def _source_line(entry: NegotiableEntry) -> str:
-    """``⚪ **Adaga da Cinza** · `5` `` e, abaixo, os atributos (padrão do Inventário)."""
+def _source_line(entry: NegotiableEntry, *, with_type: bool = False) -> str:
+    """``⚪ **Adaga da Cinza** · `5` `` e, abaixo, os atributos (padrão do Inventário).
+
+    v1.0: com ``with_type`` (filtro Todos) entra a linha 🔖 Tipo, no fim do bloco.
+    """
+    from asterion.bot.inventory_ui import type_line
+
     head = f"{_entry_icon(entry)} {_b(_source_name(entry))} · <code>{entry.quantity}</code>"
-    return "\n".join((head, *_source_extra_lines(entry)))
+    type_part = [type_line(entry)] if with_type else []
+    return "\n".join((head, *_source_extra_lines(entry), *type_part))
 
 
 def render_sources(
@@ -864,7 +870,8 @@ def render_sources(
             narrative(text),
             field("📄", "Página", f"{page + 1}/{pages}"),
             "\n".join(fields),
-            "\n\n".join(_source_line(entry) for entry in visible) or None,
+            "\n\n".join(_source_line(entry, with_type=code == ALL_CODE) for entry in visible)
+            or None,
             narrative(EMPTY_FILTER) if not visible else None,
         ),
         IMAGE_KEY,

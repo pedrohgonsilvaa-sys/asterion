@@ -48,9 +48,11 @@ def test_inventory_shows_quantity_for_equipment_too():
     )
     screen = render_inventory(view)
     assert (
-        "⚪️ <b>Adaga</b>\n📦 <b>Quantidade</b> · <code>1</code>\n\n"
+        "⚪️ <b>Adaga</b>\n📦 <b>Quantidade</b> · <code>1</code>\n"
+        "🔖 <b>Tipo</b> · <code>Equipamento</code>\n\n"
         "🐗 <b>Couro Escoriado</b>\n🌘 <code>Terras do Ocaso</code>\n"
-        "📦 <b>Quantidade</b> · <code>1</code>"
+        "📦 <b>Quantidade</b> · <code>1</code>\n"
+        "🔖 <b>Tipo</b> · <code>Material</code>"
     ) in screen.text
     assert "🗳️ <b>Espaço</b> · <code>4/60</code>" in screen.text
     assert screen.image_key == SKIN

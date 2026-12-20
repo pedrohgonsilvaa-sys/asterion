@@ -179,15 +179,18 @@ def recipe_emoji(recipe: RecipeDefinition | None, title: str = "") -> str:
 
 
 def recipe_type(recipe: RecipeDefinition | None) -> tuple[str, str]:
-    """``(emoji, Tipo)``: forma da arma, parte do corpo da armadura ou tipo do item."""
+    """``(emoji, Tipo)``: forma da arma, parte do corpo da armadura ou tipo do item.
+
+    v1.0 (pedido do Pedro): o emoji de Tipo é sempre 🔖, em Serviços e em todos os ofícios.
+    """
     if recipe is None:
-        return "🛠️", "Serviço"
+        return "🔖", "Serviço"
     if recipe.output_kind == "equipment":
         weapon = weapon_definition(weapon_type_id_for_recipe(recipe.recipe_id))
         if weapon is not None:
-            return "⚔️", weapon.form_label
-        return "🛡️", recipe.output_slot or "Equipamento"
-    return SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))
+            return "🔖", weapon.form_label
+        return "🔖", recipe.output_slot or "Equipamento"
+    return "🔖", SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))[1]
 
 
 def service_emoji(row: OfferView) -> str:
