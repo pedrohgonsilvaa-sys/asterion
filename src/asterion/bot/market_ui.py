@@ -294,7 +294,7 @@ def _snapshot_weapon(snapshot: dict):
 
 def quantity_field(quantity: int, label: str = "Quantidade") -> str:
     """``📦 **Quantidade** · `×1` ``: o padrão de todo item (v1.35)."""
-    return field("📦", label, f"×{quantity}")
+    return field("📦", label, f"{quantity}")
 
 
 def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | None) -> list[str]:
@@ -954,7 +954,7 @@ def render_confirm_mythic_listing(kind: str, source_id: UUID, quantity: int, pri
         _html(
             "⚠️ <b>Item Mítico</b>",
             "\n".join(
-                (field("📦", "Quantidade", f"×{quantity}"), field("🪙", "Preço", _unit(price)))
+                (field("📦", "Quantidade", f"{quantity}"), field("🪙", "Preço", _unit(price)))
             ),
             "⚠️ Esta é a confirmação final do anúncio de um item Mítico.",
         ),

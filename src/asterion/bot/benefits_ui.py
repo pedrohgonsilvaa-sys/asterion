@@ -176,7 +176,7 @@ def granted_lines(granted: Granted) -> list[str]:
     lines = []
     if granted.crowns:
         lines.append(f"🪙 {granted.crowns} Coroas")
-    lines.extend(f"📦 {item.quantity}× {item.name} · vinculado" for item in granted.items)
+    lines.extend(f"📦 {item.quantity} {item.name} · vinculado" for item in granted.items)
     return lines
 
 

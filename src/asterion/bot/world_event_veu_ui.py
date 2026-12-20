@@ -312,7 +312,7 @@ def _render_final(view: PanelView) -> Screen:
         lines.append(f"✨ XP · <code>{_fmt(int(reward.get('xp', 0)))}</code>")
         for item in reward.get("items", ()):
             name = str(item["name"])
-            lines.append(f"{material_emoji(name, '📦')} {escape(name)} × {item['quantity']}")
+            lines.append(f"{material_emoji(name, '📦')} {escape(name)} {item['quantity']}")
     rows = [_BACK_EVENTS]
     return Screen(
         "\n".join(lines),
@@ -392,7 +392,7 @@ def render_consumables(options, key: str, number: int) -> Screen:
     rows = [
         [
             _button(
-                f"{consumable_emoji(name)} {name} × {quantity}",
+                f"{consumable_emoji(name)} {name} {quantity}",
                 f"veu:c:{key}:{number}:{item_id}",
             )
         ]

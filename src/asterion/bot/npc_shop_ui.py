@@ -200,7 +200,7 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
         in_stock = view.stock.get(entry.consumable_id, 0)
         # Molde 14: nome e Valor sem negrito, cada item em seu bloco.
         items.append(
-            f"{emoji} {escape(entry.name)} · ×{in_stock}\n"
+            f"{emoji} {escape(entry.name)} · {in_stock}\n"
             f"🪙 Valor · {mono(f'{number(entry.price)} Coroas (un.)')}"
         )
         buttons.append(button(f"{emoji} {entry.name}", f"shop:bc:{entry.consumable_id}"))
@@ -232,7 +232,7 @@ def render_shop_buy_quantity(
         narrative(flavor) if flavor else None,
         f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
         f"<b>🪙 Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
-        f"<b>📦 Quantidade</b> · {mono(f'×{quantity}')}\n"
+        f"<b>📦 Quantidade</b> · {mono(f'{quantity}')}\n"
         f"<b>🏷️ Preço</b> · {mono(f'{number(entry.price)} Coroas (un.)')}",
         f"<b>🪙 Total</b> · {mono(f'{number(entry.price * quantity)} Coroas')}",
         _notice(notice),
@@ -321,7 +321,7 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
         if owned <= 0 or unit is None:
             continue
         emoji = _emoji(entry.family)
-        consumable_lines.append(f"<b>{emoji} {escape(entry.name)} · ×{owned}</b>")
+        consumable_lines.append(f"<b>{emoji} {escape(entry.name)} · {owned}</b>")
         consumable_lines.append(f"🪙 Valor · {number(unit)} Coroas (un.)")
         consumable_buttons.append(button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}"))
     items = view.sellable_equipment
@@ -365,7 +365,7 @@ def render_shop_sell_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(HEALING_SELL_FLAVOR)}</i>" if healing else None,
         f"— {escape(HEALING_SELL_LINE)}" if healing else None,
-        f"<b>📦 Quantidade</b> · {mono(f'×{quantity}')}",
+        f"<b>📦 Quantidade</b> · {mono(f'{quantity}')}",
         f"<b>🏷️ Preço</b> · {number(unit)} Coroas (un.)",
         f"<b>🪙 Total</b> · {number(unit * quantity)} Coroas",
         f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",

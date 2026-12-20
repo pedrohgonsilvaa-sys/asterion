@@ -503,7 +503,7 @@ def render_dismantle_preview(preview: Any, *, reinforced: bool = False) -> Scree
     item_id = preview.item.item_instance_id.hex
     materials = "\n".join(
         f"{material_emoji(_label(material))} "
-        f"<code>{_label(material)} ×{_amount(_value(material, 'quantity', 0))}</code>"
+        f"<code>{_label(material)} {_amount(_value(material, 'quantity', 0))}</code>"
         + (" · Vinculado" if _value(material, "bound", False) else "")
         for material in _value(preview.details, "materials", ())
     )

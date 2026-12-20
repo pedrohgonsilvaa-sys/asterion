@@ -386,7 +386,7 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
         "apagar. Ninguém sabe dizer de onde a região o tira, só que ele reaparece onde algo "
         "acabou de cair.</i>\n\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
-        "📦 <b>Quantidade</b> · <code>×1</code>\n"
+        "📦 <b>Quantidade</b> · <code>1</code>\n"
         "🔖 <b>Tipo</b> · <code>Material</code>\n"
         "🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     )
@@ -401,7 +401,7 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
 
     materials = render_inventory(listing)
     assert "⚱️ <b>Resíduo do Ocaso</b>\n" in materials.text
-    assert "📦 <b>Quantidade</b> · <code>×1</code>" in materials.text
+    assert "📦 <b>Quantidade</b> · <code>1</code>" in materials.text
     assert _labels(materials)[0] == ["⚱️ Resíduo do Ocaso"]
 
 

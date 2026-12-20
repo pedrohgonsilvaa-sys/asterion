@@ -182,22 +182,22 @@ async def test_sell_search_and_buy_flow(database):
     # Novo Anúncio: quantidade e preço digitados no chat editam a mesma tela.
     screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
     assert "📋 <b>Novo Anúncio</b>" in screen.text
-    assert "📦 <b>Disponível</b> · <code>×10</code>" in screen.text
+    assert "📦 <b>Disponível</b> · <code>10</code>" in screen.text
     assert "Validade" not in screen.text
     screen = await client.say(SELLER, "11")
     assert "<i>Quantidade inválida.</i>" in screen.text and "Envie no chat" not in screen.text
     screen = await client.say(SELLER, "4")
-    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Anúncio</b>" in screen.text
     assert (
-        "📦 <b>Quantidade</b> · <code>×4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
     assert (
-        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×4</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>4</code>\n"
         "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
@@ -214,7 +214,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.say(BUYER, code)
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
     assert (
-        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×4</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>4</code>\n"
         "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
@@ -242,7 +242,7 @@ async def test_sell_search_and_buy_flow(database):
     # Editar Preço: pedido na mesma tela; depois volta para a Loja Pessoal.
     screen = await client.click(SELLER, f"mkt:eprice:{pack(listing.listing_id)}")
     assert "✏️ <b>Editar Item</b>" in screen.text
-    assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text  # 4 anunciados, 2 vendidos
+    assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text  # 4 anunciados, 2 vendidos
     assert "🪙 <b>Preço Atual</b>" in screen.text
     assert [b.text for b in screen.reply_markup.inline_keyboard[0]] == ["➕", "➖"]
     screen = await client.say(SELLER, "abc")
@@ -283,11 +283,11 @@ async def test_edit_item_plus_minus_changes_quantity_and_remove_is_direct(databa
     assert await _material_total(database, SELLER) == 2
     await client.click(SELLER, f"mkt:eprice:{token}")
     screen = await client.click(SELLER, f"mkt:qp:{token}")
-    assert "📦 <b>Quantidade</b> · <code>×4</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert await _material_total(database, SELLER) == 1
     screen = await client.click(SELLER, f"mkt:qm:{token}")
     screen = await client.click(SELLER, f"mkt:qm:{token}")
-    assert "📦 <b>Quantidade</b> · <code>×2</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
     assert await _material_total(database, SELLER) == 3
     # Nunca abaixo de 1: para tirar tudo, remove-se o anúncio.
     await client.click(SELLER, f"mkt:qm:{token}")
@@ -321,7 +321,7 @@ async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
     assert post.message_thread_id == 77 and post.parse_mode == "HTML"
     assert post.text.startswith("🏪 <b>Loja de ")
     assert (
-        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>×2</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>2</code>\n"
         "🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>"
     ) in post.text
     assert "Código" not in post.text
@@ -369,7 +369,7 @@ async def test_weapon_listing_shows_its_type_in_the_personal_shop(database):
     await client.click(SELLER, _button(screen, "✅ Confirmar"))
     screen = await client.click(SELLER, "mkt:mine")
     assert (
-        "🏷️ <b>Tipo</b> · <code>Espada</code>\n📦 <b>Quantidade</b> · <code>×1</code>\n"
+        "🏷️ <b>Tipo</b> · <code>Espada</code>\n📦 <b>Quantidade</b> · <code>1</code>\n"
         "🪙 <b>Preço</b>"
     ) in screen.text
 

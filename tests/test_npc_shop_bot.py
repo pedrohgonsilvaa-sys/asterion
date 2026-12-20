@@ -46,9 +46,9 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
     )
     assert "7 Coroas" in screen.text
-    # "×N" na lista é o estoque da loja, não a quantidade possuída.
-    assert "Poção de Cura · ×4" in screen.text
-    assert "×3" not in screen.text
+    # "N" na lista é o estoque da loja, não a quantidade possuída.
+    assert "Poção de Cura · 4" in screen.text
+    assert "×" not in screen.text
     assert "restantes" not in screen.text
     assert "Hoje" not in screen.text
     assert "shop:bc:consumable.heal" in _callbacks(screen)
@@ -57,7 +57,7 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
 
 def test_buy_quantity_screen_has_steppers_and_buy_button():
     screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
-    assert "<b>📦 Quantidade</b> · <code>×2</code>" in screen.text
+    assert "<b>📦 Quantidade</b> · <code>2</code>" in screen.text
     assert "shop:bq:consumable.heal:1" in _callbacks(screen)
     assert "shop:bq:consumable.heal:3" in _callbacks(screen)
     assert "shop:bb:consumable.heal:2" in _callbacks(screen)

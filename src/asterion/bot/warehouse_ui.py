@@ -138,7 +138,7 @@ def render_warehouse_quantity(
         action,
         f"Item · {escape(view.title or 'Item')}",
         f"Disponível · {available}",
-        _field("📦", "Quantidade", f"×{selected}"),
+        _field("📦", "Quantidade", f"{selected}"),
         *_capacity_lines(view),
     ]
     return Screen(
@@ -183,7 +183,7 @@ def _render_store_confirmation(view: WarehouseView, *, from_item: bool) -> Scree
     item = "\n".join(
         (
             _field("🎒", "Item", view.title or view.item_kind or "Item"),
-            _field("📦", "Quantidade", f"×{view.quantity}"),
+            _field("📦", "Quantidade", f"{view.quantity}"),
         )
     )
     capacity = "\n".join(
@@ -230,7 +230,7 @@ def _render_operation(view: WarehouseView, *, from_item: bool = False) -> Screen
         "",
         escape(direction),
         f"Item · {escape(view.title or view.item_kind or 'Item')}",
-        _field("📦", "Quantidade", f"×{view.quantity}"),
+        _field("📦", "Quantidade", f"{view.quantity}"),
     ]
     if view.origin:
         lines.append(f"Origem · {origin_label(view.origin)}")

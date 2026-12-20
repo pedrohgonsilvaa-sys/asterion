@@ -257,7 +257,7 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         _field("✨", "Grau", roman(equipment_grade(item.item_level))),
         _field(RARITY_ICON.get(rarity, "⚪️"), "Raridade", rarity),
         # Cada equipamento é uma instância única: a quantidade é sempre 1.
-        _field("📦", "Quantidade", "×1"),
+        _field("📦", "Quantidade", "1"),
     ]
     if item.weapon_handedness_label:
         hands = HANDS_LABELS.get(item.weapon_handedness_label, item.weapon_handedness_label)

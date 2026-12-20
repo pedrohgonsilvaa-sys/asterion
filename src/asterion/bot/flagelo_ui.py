@@ -80,7 +80,7 @@ def _reward_lines(reward: dict) -> list[str]:
     for item in reward.get("items", ()):
         totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
     lines.extend(
-        f"{material_emoji(name)} {escape(name)} × {quantity}" for name, quantity in totals.items()
+        f"{material_emoji(name)} {escape(name)} {quantity}" for name, quantity in totals.items()
     )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
