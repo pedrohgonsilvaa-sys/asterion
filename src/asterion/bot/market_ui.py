@@ -63,7 +63,7 @@ from asterion.domain.weapon_metadata import (
     weapon_type_id_for_reward_source,
 )
 
-IMAGE_KEY = "market"
+IMAGE_KEY = "menu.loja_pessoal"
 PAGE_SIZE = 8
 KIND_CODES = {"equipment": "e", "material": "m", "consumable": "c", "rune": "r"}
 KIND_BY_CODE = {code: kind for kind, code in KIND_CODES.items()}
@@ -367,7 +367,7 @@ def item_card(
             field("✨", "Grau", grade_label(definition.grade) if definition else "?"),
             *([qty] if qty else []),
             _consumable_effect_line(CONSUMABLE_USE_LINES.get(family, "⚔️ Uso · Combate PvE")),
-            field("🔖", "Tipo", "Consumível"),
+            field("🏷️", "Tipo", "Consumível"),
         ]
     elif kind == "material":
         from asterion.bot.inventory_ui import MATERIAL_META
@@ -377,7 +377,7 @@ def item_card(
         facts = [
             *([field("✨", "Grau", grade)] if grade else []),
             *([qty] if qty else []),
-            field("🔖", "Tipo", "Material"),
+            field("🏷️", "Tipo", "Material"),
         ]
     else:
         from asterion.application.inventory import InventoryEntry
@@ -393,8 +393,8 @@ def item_card(
             *([field("✨", "Grau", roman(int(grade)))] if grade else []),
             field(rarity_emoji(rarity), "Raridade", rarity_name(rarity) or "Comum"),
             *([qty] if qty else []),
-            *([field("🔖", "Tipo", "Encantamento")] if is_enchantment_name(title) else []),
-            *([field("🔖", "Tipo", "Receita")] if is_recipe_item_title(title) else []),
+            *([field("🏷️", "Tipo", "Encantamento")] if is_enchantment_name(title) else []),
+            *([field("🏷️", "Tipo", "Receita")] if is_recipe_item_title(title) else []),
             *_recipe_detail_lines(rune),
         ]
     description = item_description(kind, title, snapshot)
@@ -810,10 +810,16 @@ def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
         return []
 
 
-def _source_line(entry: NegotiableEntry) -> str:
-    """``⚪ **Adaga da Cinza** · `5` `` e, abaixo, os atributos (padrão do Inventário)."""
+def _source_line(entry: NegotiableEntry, *, with_type: bool = False) -> str:
+    """``⚪ **Adaga da Cinza** · `5` `` e, abaixo, os atributos (padrão do Inventário).
+
+    v1.0: com ``with_type`` (filtro Todos) entra a linha 🏷️ Tipo, no fim do bloco.
+    """
+    from asterion.bot.inventory_ui import type_line
+
     head = f"{_entry_icon(entry)} {_b(_source_name(entry))} · <code>{entry.quantity}</code>"
-    return "\n".join((head, *_source_extra_lines(entry)))
+    type_part = [type_line(entry)] if with_type else []
+    return "\n".join((head, *_source_extra_lines(entry), *type_part))
 
 
 def render_sources(
@@ -864,7 +870,8 @@ def render_sources(
             narrative(text),
             field("📄", "Página", f"{page + 1}/{pages}"),
             "\n".join(fields),
-            "\n\n".join(_source_line(entry) for entry in visible) or None,
+            "\n\n".join(_source_line(entry, with_type=code == ALL_CODE) for entry in visible)
+            or None,
             narrative(EMPTY_FILTER) if not visible else None,
         ),
         IMAGE_KEY,
