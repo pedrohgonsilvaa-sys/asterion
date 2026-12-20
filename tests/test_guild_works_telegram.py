@@ -58,12 +58,9 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["↩️ Retornar"],
     ]
     obras = render_obras(leader)
-    assert "🏠 <b>Alojamentos</b>\n📊 <b>Nível</b> · <code>0</code>" in obras.text
-    assert (
-        "🏠 <b>Alojamentos</b>\n📊 <b>Nível</b> · <code>0</code>\n"
-        "🪙 <b>Custo</b> · <code>200 Coroas</code>"
-        in obras.text
-    )
+    # v1.71: a lista de Obras mostra só o nome e o nível (em monoespaçado), sem Custo.
+    assert "🏠 <b>Alojamentos</b>\n📊 <code>Nível 0</code>" in obras.text
+    assert "Custo" not in obras.text
     assert "Vagas" not in obras.text
     assert [[b.text for b in r] for r in obras.keyboard.inline_keyboard] == [
         ["🏠 Alojamentos"],
@@ -79,9 +76,9 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     lodging = render_obra(leader, ProjectKind.LODGING)
     assert "📊 <b>Nível</b> · <code>0 ➞ 1</code>" in lodging.text
     assert "👥 <b>Vagas</b> · <code>5 ➞ 7</code>" in lodging.text
-    assert "📜 <b>Recursos Necessários:</b>" in lodging.text
+    assert "📜 <b>Recursos Necessários:</b>\n\n🪙 <b>Coroas</b>" in lodging.text
     # Arrecadado aparece sempre, mesmo sem doações (0).
-    assert "🪙 <b>Coroas</b> · <code>200/0</code>" in lodging.text
+    assert "🪙 <b>Coroas</b> · <code>0/200</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
     # Sem instrução de envio de Coroas no chat: a contribuição é feita na Tesouraria.
     # Líder vê Aprimorar; membro comum não (ver o fluxo abaixo).

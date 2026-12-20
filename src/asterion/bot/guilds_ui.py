@@ -791,17 +791,12 @@ def _levels(guild: GuildView) -> dict[ProjectKind, int]:
 def render_obras(guild: GuildView) -> Screen:
     gid = pack(guild.guild_id)
     levels = _levels(guild)
-    projects = {p.kind: p for p in guild.active_projects}
     cards = []
     for kind, emoji, label in OBRAS:
         level = levels.get(kind, 0)
-        lines = [f"{emoji} {_b(label)}", f"{LEVEL_EMOJI} {_b('Nível')} · {mono(str(level))}"]
+        lines = [f"{emoji} {_b(label)}", f"{LEVEL_EMOJI} {mono(f'Nível {level}')}"]
         if level >= MAX_PROJECT_LEVEL:
             lines.append(f"⭐ {_b('Nível Máximo')}")
-        else:
-            project = projects.get(kind)
-            cost = project.cost if project is not None else project_cost(level + 1)
-            lines.append(_field("🪙", "Custo", coins(cost)))
         cards.append("\n".join(lines))
     buttons = [
         [_button(f"{emoji} {label}", f"guild:obra:{gid}:{kind.value}")]
@@ -940,7 +935,7 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     )
     cost = project.cost if project is not None else project_cost(upcoming)
     funded = project.funded if project is not None else 0
-    lines = ["📜 <b>Recursos Necessários:</b>", _field("🪙", "Coroas", f"{cost}/{funded}")]
+    lines = ["📜 <b>Recursos Necessários:</b>", "", _field("🪙", "Coroas", f"{funded}/{cost}")]
     work = WORK_MATERIALS.get(kind)
     if work is not None:
         stock = dict(guild.material_stock).get(work[0], 0)

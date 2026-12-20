@@ -227,7 +227,15 @@ async def test_leader_drafts_registers_and_members_see_the_roster(database):
     leader, member = _actor("Aurora", 1), _actor("Aurora", 2)
 
     hub = await client.click(leader, "gb:hub")
-    assert "⚔️ <b>Próxima Batalha</b>\n📅 <code>" in hub.text and "Nv." not in hub.text
+    # v1.71: a tela não mostra mais Próxima Batalha nem Inscrição, só a descrição.
+    assert "Próxima Batalha" not in hub.text and "Inscrição" not in hub.text
+    assert [[b.text for b in r] for r in hub.reply_markup.inline_keyboard][:5] == [
+        ["⚔️ Iniciar Batalha"],
+        ["📝 Inscrever"],
+        ["🏆 Ranking"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
+    ]
     screen = await client.click(leader, _data(hub, "📝 Inscrever"))
     for name in ("Aura", "Aurb", "Aurc", "Aurd", "Aure"):
         screen = await client.click(leader, _data(screen, name))

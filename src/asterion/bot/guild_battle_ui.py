@@ -29,6 +29,7 @@ from asterion.application.guild_battle import (
 )
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
+from asterion.bot.ui_format import back_home
 from asterion.domain.guild_battle import (
     COMBATANTS,
     FRONT_SIZES,
@@ -371,32 +372,24 @@ def render_hub(hub: GuildBattleHubView, *, now: datetime) -> Screen:
     if hub.in_fight:
         rows.append([_button("⚔️ Combate", "gb:ref")])
     if registration is None:
-        # Decisão do autor 2026-11-26 §34.1: só descrição, Guilda, Próxima Batalha e
-        # Inscrição; sem blocos de Formato, Pontuação, Desempate ou Requisito.
-        schedule = schedule_for(hub.next_starts_at)
+        # Pedido do Pedro (v1.71): sem Próxima Batalha e sem Inscrição na tela; só a
+        # descrição. Botões um abaixo do outro: Iniciar Batalha, Inscrever, Ranking,
+        # Retornar e Menu Principal.
         text = "\n\n".join(
             (
                 "🛡️ <b>Batalha de Guildas</b>",
                 f"<i>{escape(BATTLE_TEXT)}</i>",
-                f"⚔️ <b>Próxima Batalha</b>\n"
-                f"📅 <code>{_short_when(hub.next_starts_at)}</code>\n\n"
-                f"📝 <b>Inscrição</b>\n"
-                f"📅 <code>{_short_when(schedule.registration_opens_at)} até "
-                f"{_clock(schedule.registration_closes_at)}</code>",
             )
-        )
-        # O botão aparece para o Líder o tempo todo; fora do horário, o aviso aparece ao tocar.
-        inscribe = (
-            _button("📝 Inscrever", f"gb:d:{fingerprint(hub.candidates)}:{Draft().pack()}")
-            if hub.is_leader
-            else None
-        )
-        rows.append(
-            [b for b in (inscribe, _button("🏆 Ranking", "gb:std")) if b is not None]
         )
         # Sem início manual no jogo: o botão fica inativo e explica o início automático.
         rows.append([_button("⚔️ Iniciar Batalha", "gb:start")])
-        rows.append(_BACK_TO_GUILD)
+        # O botão aparece para o Líder o tempo todo; fora do horário, o aviso aparece ao tocar.
+        if hub.is_leader:
+            rows.append(
+                [_button("📝 Inscrever", f"gb:d:{fingerprint(hub.candidates)}:{Draft().pack()}")]
+            )
+        rows.append([_button("🏆 Ranking", "gb:std")])
+        rows.extend(back_home("guild:root"))
         return Screen(text, _IMAGE, _keyboard(*rows), "HTML")
     lines = ["🛡️ <b>Batalha de Guildas</b>", ""]
     schedule = schedule_for(registration.starts_at)

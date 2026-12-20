@@ -152,9 +152,9 @@ def _active_rows(view: OathHubView, rows: list[list[InlineKeyboardButton]]) -> N
         if view.can_abandon:
             rows.append([_button("🏳️ Abandonar Provação", "oath:out")])
     elif view.can_start:
-        rows.append([_button("🗡️ Iniciar sozinho", "oath:solo")])
+        rows.append([_button("👤 Iniciar Solo", "oath:solo")])
         if view.has_group:
-            rows.append([_button("👥 Iniciar com o Grupo", "group:oath:p")])
+            rows.append([_button("👥 Iniciar com Grupo", "group:oath:p")])
 
 
 def render_abandon_confirm() -> Screen:
