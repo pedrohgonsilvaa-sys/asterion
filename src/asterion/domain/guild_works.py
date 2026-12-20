@@ -135,7 +135,7 @@ def _percent(bps: int) -> str:
 
 # Materiais por Obra (proposta aprovada pelo Pedro em 2026-12-20). Valores inventados pelo
 # Claude e revisados pelo autor: o Nível N pede 5 × N unidades do material, guardadas na
-# Tesouraria. O Salão de Guerra fica sem material até o autor escolher um.
+# Tesouraria. O Salão de Guerra usa Ferro de Contrapeso (material já existente no jogo).
 WORK_MATERIALS: dict[ProjectKind, tuple[str, str]] = {
     ProjectKind.LODGING: ("material.special.altos.core.pedreira_contrapeso", "Pedra-Lastro"),
     ProjectKind.FORGE: ("material.tdo.ferro_de_fuligem", "Ferro de Fuligem"),
@@ -143,6 +143,7 @@ WORK_MATERIALS: dict[ProjectKind, tuple[str, str]] = {
     ProjectKind.TREASURY: ("material.nareth.bronze_de_marco", "Bronze de Marco"),
     ProjectKind.VEIL_ARCHIVE: ("material.altos.cinza_basalto", "Cinza de Basalto"),
     ProjectKind.HUNTERS_POST: ("material.altos.couro_escarpa", "Couro de Escarpa"),
+    ProjectKind.WAR_HALL: ("material.altos.ferro_contrapeso", "Ferro de Contrapeso"),
 }
 
 
