@@ -348,8 +348,7 @@ async def test_sell_list_is_alphabetical_then_by_rarity_with_stats(database):
     await _give_material(database, SELLER, 3)
     screen = await client.click(SELLER, "mkt:add")
     assert screen.text.index("⚪") < screen.text.index("🔵") or "🔵" not in screen.text
-    assert "⚪️ <b>Lâmina</b>\n" in screen.text
-    assert "· <code>×1</code>" not in screen.text  # seletor mostra só o nome
+    assert "⚪️ <b>Lâmina</b> · <code>1</code>" in screen.text  # seletor: nome · quantidade, sem ×
     assert "🗳️ <b>Espaço</b>" in screen.text
 
 
