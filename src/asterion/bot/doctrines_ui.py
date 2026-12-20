@@ -13,11 +13,13 @@ from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
 from asterion.bot.character_progression_ui import (
     ART_SLOT_NAMES,
     _art_emoji,
+    _talent_description_html,
     art_detail_parts,
+    talent_emoji,
 )
 from asterion.bot.character_surfaces_ui import CLASS_NAMES, PATH_LABELS
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.item_lines import rarity_emoji, stat_lines, stat_parts
 from asterion.bot.ui_format import (
     KEYCAPS,
     back_home,
@@ -324,15 +326,8 @@ def _page_line(page: int, pages: int) -> str | None:
 def _item_block(rarity, name: str, contribution) -> str:
     """Mesmo molde do menu Equipamentos: raridade e nome, depois os atributos em pares."""
     text = [f"{rarity_emoji(rarity)} {bold(name)}"]
-    parts = (
-        [
-            f"{icon} {mono(f'{value} {label}')}"
-            for icon, label, value in stat_parts(contribution, attack_icon="🗡️")
-        ]
-        if contribution is not None
-        else []
-    )
-    text.extend(" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2))
+    # Mesmo molde único do menu Equipamentos: primários lado a lado, subatributos sozinhos.
+    text.extend(stat_lines(contribution, attack_icon="🗡️"))
     return "\n".join(text)
 
 
@@ -672,6 +667,7 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
 def render_talent_detail(
     view: DoctrineCollectionView, doctrine: DoctrineView, index: int
 ) -> Screen:
+    """Detalhe do Talento igual ao da tela de Talentos; só os botões são da Doutrina."""
     keys = _keys(view, doctrine)
     options = TALENTS_BY_CLASS[view.character_class]
     if index >= len(options):
@@ -683,15 +679,13 @@ def render_talent_detail(
     acquired = state == TALENT_ACQUIRED
     eligible = eligible_talents(view, doctrine)
     position = next((number for number, (item, _, _) in enumerate(eligible) if item == index), 0)
-    effect, description = TALENT_TEXTS.get(talent.talent_id, ("", ""))
-    emoji = TALENT_EMOJI.get(talent.talent_id, "🌿")
+    effect, description = TALENT_TEXTS.get(talent.talent_id, (talent.description, ""))
     return _screen(
-        f"{emoji} {bold(talent.name)}",
-        f"📊 {mono(f'Nv. {talent.level}')}",
-        f"{state} {bold('Status')} · {mono('Adquirido' if acquired else 'Desbloqueado')}",
-        narrative(description) if description else None,
-        f"✨ {mono(effect)}" if effect else None,
-        f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
+        f"{talent_emoji(talent)} {bold(talent.name)}",
+        _talent_description_html(effect, description),
+        f"📂 {bold('Categoria')} · {mono(talent.category)}",
+        f"🏷️ {bold('Status')} · {mono('Desbloqueada')}",
+        f"🔓 {bold('Desbloqueio')} · {mono(f'Nv. {talent.level}')}",
         rows=[
             [
                 _btn(
