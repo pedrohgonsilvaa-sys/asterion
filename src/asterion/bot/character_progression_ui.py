@@ -195,16 +195,15 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
         state = talent_emoji(talent)
         # v1.63: cada Talento ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
         status = _talent_status_text(view, talent)
-        lines.append(
-            "\n".join(
-                [
-                    f"{state} <b>{escape(talent.name)}</b>",
-                    f"📊 <code>Nv. {talent.level}</code>",
-                    f"📍 <b>Status</b> · <code>{escape(status)}</code>",
-                    f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
-                ]
-            )
-        )
+        # v1.66: a linha Desbloqueio some quando o Talento já está desbloqueado.
+        card = [
+            f"{state} <b>{escape(talent.name)}</b>",
+            f"📊 <code>Nv. {talent.level}</code>",
+            f"📍 <b>Status</b> · <code>{escape(status)}</code>",
+        ]
+        if status != "Desbloqueada":
+            card.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>")
+        lines.append("\n".join(card))
         rows.append(
             [_button(f"{state} {talent.name}", f"tal:d:{_base36(start + offset)}:{version}")]
         )
@@ -287,8 +286,10 @@ def render_talent_detail(view: TalentView, talent: TalentDefinition) -> Screen:
     detail_lines = [
         f"{category} <b>Categoria</b> · <code>{escape(talent.category)}</code>",
         f"📍 <b>Status</b> · <code>{escape(status)}</code>",
-        f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>",
     ]
+    # v1.66: Desbloqueio só aparece enquanto o Talento está bloqueado.
+    if status != "Desbloqueada":
+        detail_lines.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {talent.level}</code>")
     parts.append("\n".join(detail_lines))
     rows = []
     index = next(i for i, item in enumerate(view.talents) if item.talent_id == talent.talent_id)
@@ -1172,16 +1173,15 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         state = _art_emoji(action)
         status = "Desbloqueada" if unlocked else "Bloqueada"
         # v1.63: cada Arte ocupa 4 linhas, no molde: nome, Nv. X, Status e Desbloqueio.
-        art_lines.append(
-            "\n".join(
-                [
-                    f"{state} <b>{escape(action.name)}</b>",
-                    f"📊 <code>Nv. {definition.min_level}</code>",
-                    f"📍 <b>Status</b> · <code>{status}</code>",
-                    f"🔓 <b>Desbloqueio</b> · <code>Nv. {definition.min_level}</code>",
-                ]
-            )
-        )
+        # v1.66: a linha Desbloqueio some quando a Arte já está desbloqueada.
+        card = [
+            f"{state} <b>{escape(action.name)}</b>",
+            f"📊 <code>Nv. {definition.min_level}</code>",
+            f"📍 <b>Status</b> · <code>{status}</code>",
+        ]
+        if not unlocked:
+            card.append(f"🔓 <b>Desbloqueio</b> · <code>Nv. {definition.min_level}</code>")
+        art_lines.append("\n".join(card))
         rows.append(
             [
                 _button(
@@ -1256,7 +1256,8 @@ def render_art_detail(view: ActiveArtCharacterView, art_id: str) -> Screen:
     parts.append(f"<i>{' '.join(pieces)}</i>")
     parts.append("\n".join(_field_html(line) for line in card))
     about = [_field_html(f"📍 Status · {'Desbloqueada' if unlocked else 'Bloqueada'}")]
-    if definition is not None:
+    # v1.66: Desbloqueio só aparece enquanto a Arte está bloqueada.
+    if definition is not None and not unlocked:
         about.append(_field_html(f"🔓 Desbloqueio · Nv. {definition.min_level}"))
     parts.append("\n".join(about))
     # Arte bloqueada abre só a leitura do detalhe (decisão do autor 2026-11-28).

@@ -435,13 +435,15 @@ _NAV = [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 def _art_item(icon: str, name: str, level: int, status: str) -> str:
-    """Cartão da lista de Artes no molde v1.63: nome, Nv., Status e Desbloqueio."""
-    return (
+    """Cartão da lista de Artes: Desbloqueio só aparece enquanto a Arte está bloqueada (v1.66)."""
+    card = (
         f"{icon} <b>{name}</b>\n"
         f"📊 <code>Nv. {level}</code>\n"
-        f"📍 <b>Status</b> · <code>{status}</code>\n"
-        f"🔓 <b>Desbloqueio</b> · <code>Nv. {level}</code>"
+        f"📍 <b>Status</b> · <code>{status}</code>"
     )
+    if status == "Bloqueada":
+        card += f"\n🔓 <b>Desbloqueio</b> · <code>Nv. {level}</code>"
+    return card
 
 
 def test_arts_page_one_lists_all_class_arts_with_lock_state():
@@ -554,8 +556,7 @@ def test_art_detail_chooses_the_slot_directly():
         + " Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
-        "📍 <b>Status</b> · <code>Desbloqueada</code>\n"
-        "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"
+        "📍 <b>Status</b> · <code>Desbloqueada</code>"
     )
     assert _labels(screen) == [
         ["1️⃣ Equipar na Arte I"],
