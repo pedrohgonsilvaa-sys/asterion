@@ -6,7 +6,7 @@ import os
 import random
 from pathlib import Path
 
-from asterion.domain.visuals import VISUAL_BY_COSMETIC, image_key
+from asterion.domain.visuals import VISUAL_BY_COSMETIC, image_key, visual_art_key
 
 
 def assets_root() -> Path:
@@ -67,10 +67,21 @@ def _inside(folder: Path, base: Path, pattern: str) -> list[Path]:
     return found
 
 
-def visual_image_key(images: dict[str, str], *, cosmetic_id: str) -> str | None:
-    """Image key of the visual bound to a cosmetic, only if art is configured."""
+def visual_image_key(
+    images: dict[str, str],
+    *,
+    cosmetic_id: str,
+    character: tuple[str, str, str] | None = None,
+) -> str | None:
+    """Image key of the visual bound to a cosmetic, only if art is configured.
+
+    With ``character`` (race, gender, class) the art is the one drawn for that character.
+    """
     visual = VISUAL_BY_COSMETIC.get(cosmetic_id)
     if visual is None:
         return None
-    key = image_key(visual.visual_id)
+    if character is None:
+        key = image_key(visual.visual_id)
+    else:
+        key = visual_art_key(visual.visual_id, *character)
     return key if images.get(key) else None
