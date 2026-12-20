@@ -684,7 +684,8 @@ def render_talent_detail(
         f"{talent_emoji(talent)} {bold(talent.name)}",
         _talent_description_html(effect, description),
         f"📂 {bold('Categoria')} · {mono(talent.category)}",
-        f"🏷️ {bold('Status')} · {mono('Desbloqueada')}",
+        # Dentro da Doutrina, o Status mostra se o Talento já está escolhido nela.
+        f"🏷️ {bold('Status')} · {mono('Adquirido' if acquired else 'Desbloqueada')}",
         f"🔓 {bold('Desbloqueio')} · {mono(f'Nv. {talent.level}')}",
         rows=[
             [
