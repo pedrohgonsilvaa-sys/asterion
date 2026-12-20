@@ -20,3 +20,6 @@ backups/
 
 # Produção
 .env.prod
+
+# Molduras desenhadas em tempo de execucao (cache, nao versionar)
+assets/.framed/

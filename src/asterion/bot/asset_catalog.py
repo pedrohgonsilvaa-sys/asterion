@@ -22,6 +22,8 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.road import CREATURE_CATALOG
+from asterion.domain.veu_bestiary import VEU_CREATURES
+from asterion.domain.visuals import VISUALS, visual_art_key
 
 # Creation step -> file stem in assets/creation.
 _CREATION = {
@@ -69,6 +71,8 @@ _ALIASES = {"brazier_estrada": "tdo.brazier.estrada"}
 
 # Main-menu button art in assets/menu: image key of the screen it opens -> file stem.
 _MENU_ART = {
+    "menu.eventos": "menu_eventos",
+    "menu.masmorras": "menu_masmorras",
     "menu.despertar": "menu_despertar_dos_flagelos",
     "menu.ruptura": "menu_ruptura_do_veu",
     "menu.calendario": "menu_calendario",
@@ -656,6 +660,53 @@ def _creature_region_folders(creature_id: str) -> tuple[str, ...]:
     return _MONSTER_FOLDERS
 
 
+# Pasta de arte de cada aparência (relativa a ``assets/``). Cada arquivo tem o nome
+# ``<prefixo>-<raça>-<g>-<classe>`` ou ``<nome>_<raça>_<g>_<classe>``: o final diz o personagem.
+_PASSE = "characters/passe da cronica/cronica 1"
+_VISUAL_FOLDERS = {
+    "visual.altos.sobrevivente_dos_altos": "characters/regional skins/altos cinereos",
+    "visual.confins.viajante_veu": "characters/regional skins/confins do veu",
+    "visual.nareth.sobrevivente_de_nareth": "characters/regional skins/planicies de nareth",
+    "visual.tdo.errante_das_cinzas": "characters/regional skins/terras do ocaso",
+    "visual.vde.sobrevivente_dos_vales": "characters/regional skins/vales dos enforcados",
+    "visual.varzeas.sobrevivente": "characters/regional skins/varzeas carmesins",
+    "visual.chamado.arauto_de_asterion": "characters/special skins/arauto de asterion",
+    "visual.patrono.manto_do_patrono": "characters/special skins/manto do patrono",
+    "visual.cronica.itinerante_ecos": f"{_PASSE}/itinerante dos ecos",
+    "visual.cronica.quem_respondeu": f"{_PASSE}/manto de quem respondeu",
+    "visual.cronica.registrador_campo": f"{_PASSE}/registrador de campo",
+    "visual.cronica.ultima_leitura": f"{_PASSE}/manto da ultima leitura",
+}
+_GENDER_BY_LETTER = {gender[0]: gender for gender in GENDERS}
+_RACE_BY_CODE = {code: race for race, code in _RACE_CODE.items()}
+
+
+def _visual_images(base: Path) -> dict[str, str]:
+    """Imagens de aparência por personagem: ``visual.x:char.raça.gênero.classe``."""
+    found: dict[str, str] = {}
+    for visual in VISUALS:
+        folder_rel = _VISUAL_FOLDERS.get(visual.visual_id)
+        folder = base / folder_rel if folder_rel else None
+        if folder is None or not folder.is_dir():
+            continue
+        for file in sorted(folder.iterdir()):
+            if not file.is_file() or file.suffix.lower().removeprefix(".") not in _IMAGE_EXTENSIONS:
+                continue
+            parts = re.split(r"[-_]", file.stem)
+            if len(parts) < 3:
+                continue
+            race_code, gender_letter, klass = parts[-3], parts[-2], parts[-1]
+            race = _RACE_BY_CODE.get(race_code)
+            gender = _GENDER_BY_LETTER.get(gender_letter)
+            if race is None or gender is None or klass not in CLASSES:
+                continue
+            key = visual_art_key(visual.visual_id, race, gender, klass)
+            # Mesmo personagem em dois formatos: vale o primeiro da ordem de extensões.
+            if key not in found:
+                found[key] = f"file:{folder_rel}/{file.name}"
+    return found
+
+
 def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -> dict[str, str]:
     base = (root or assets_root()).resolve()
     images: dict[str, str] = {}
@@ -717,6 +768,12 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 seen_class_art[digest] = default_class.name
                 key = character_key(race, gender, klass)
                 images[key] = f"file:characters/default classes/{default_class.name}"
+    images.update(_visual_images(base))
+    # Evento A Ruptura do Véu: criaturas VEU-01..18 (pasta própria, não é região).
+    for veu in VEU_CREATURES:
+        ref = _pattern(base, "monsters/ruptura do veu", veu.creature_id)
+        if ref:
+            images[f"creature:{veu.creature_id}"] = ref
     monsters = base / "monsters"
     if monsters.is_dir():
         creature_ids = set(_CREATURES_BY_ID) | set(CREATURE_PRESENTATION)

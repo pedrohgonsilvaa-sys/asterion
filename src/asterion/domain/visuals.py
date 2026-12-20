@@ -52,7 +52,86 @@ def validate_visuals(visuals: tuple[VisualDefinition, ...], cosmetic_types: dict
         bound.add(binding)
 
 
-# No artwork or skin is defined by the Source yet: the catalog starts empty.
-VISUALS: tuple[VisualDefinition, ...] = ()
+# Aparências com arte (v1.72): uma por cosmético de aparência. Cada uma tem uma imagem
+# por personagem (raça + gênero + classe); ver ``visual_art_key``.
+VISUALS: tuple[VisualDefinition, ...] = (
+    VisualDefinition(
+        "visual.altos.sobrevivente_dos_altos",
+        "appearance",
+        "Sobrevivente dos Altos",
+        cosmetic_id="cosmetic.appearance.altos.sobrevivente_dos_altos",
+    ),
+    VisualDefinition(
+        "visual.confins.viajante_veu",
+        "appearance",
+        "Viajante do Véu",
+        cosmetic_id="cosmetic.appearance.confins.viajante_veu",
+    ),
+    VisualDefinition(
+        "visual.nareth.sobrevivente_de_nareth",
+        "appearance",
+        "Sobrevivente de Nareth",
+        cosmetic_id="cosmetic.appearance.nareth.sobrevivente_de_nareth",
+    ),
+    VisualDefinition(
+        "visual.tdo.errante_das_cinzas",
+        "appearance",
+        "Errante das Cinzas",
+        cosmetic_id="cosmetic.appearance.tdo.errante_das_cinzas",
+    ),
+    VisualDefinition(
+        "visual.vde.sobrevivente_dos_vales",
+        "appearance",
+        "Sobrevivente dos Vales",
+        cosmetic_id="cosmetic.appearance.vde.sobrevivente_dos_vales",
+    ),
+    VisualDefinition(
+        "visual.varzeas.sobrevivente",
+        "appearance",
+        "Sobrevivente das Várzeas",
+        cosmetic_id="cosmetic.appearance.varzeas.sobrevivente",
+    ),
+    VisualDefinition(
+        "visual.chamado.arauto_de_asterion",
+        "appearance",
+        "Arauto de Asterion",
+        cosmetic_id="cosmetic.appearance.chamado.arauto_de_asterion",
+    ),
+    VisualDefinition(
+        "visual.patrono.manto_do_patrono",
+        "appearance",
+        "Manto do Patrono",
+        cosmetic_id="cosmetic.appearance.patrono.manto_do_patrono",
+    ),
+    VisualDefinition(
+        "visual.cronica.itinerante_ecos",
+        "appearance",
+        "Itinerante dos Ecos",
+        cosmetic_id="cos_cr01_aparencia_itinerante_ecos",
+    ),
+    VisualDefinition(
+        "visual.cronica.quem_respondeu",
+        "appearance",
+        "Manto de Quem Respondeu",
+        cosmetic_id="cos_cr01_aparencia_quem_respondeu",
+    ),
+    VisualDefinition(
+        "visual.cronica.registrador_campo",
+        "appearance",
+        "Registrador de Campo",
+        cosmetic_id="cos_cr01_aparencia_registrador_campo",
+    ),
+    VisualDefinition(
+        "visual.cronica.ultima_leitura",
+        "appearance",
+        "Manto da Última Leitura",
+        cosmetic_id="cos_cr01_aparencia_ultima_leitura",
+    ),
+)
 VISUALS_BY_ID = {visual.visual_id: visual for visual in VISUALS}
+
+
+def visual_art_key(visual_id: str, race: str, gender: str, character_class: str) -> str:
+    """Key of the art of one appearance for one character (race + gender + class)."""
+    return f"{visual_id}:char.{race}.{gender}.{character_class}"
 VISUAL_BY_COSMETIC = {v.cosmetic_id: v for v in VISUALS if v.cosmetic_id is not None}
