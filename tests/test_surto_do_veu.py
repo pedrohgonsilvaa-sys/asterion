@@ -429,7 +429,7 @@ async def test_surto_level_gate_three_slots_persistence_and_ui(database):
     assert view is not None and SURTO in view.available_art_ids
     detail = render_art_detail(view, SURTO)
     assert "Surto do Véu" in plain(detail.text)
-    assert "Nv. 34" in plain(detail.text)
+    assert "Desbloqueada" in plain(detail.text)  # v1.66: sem linha Desbloqueio quando liberada
     assert "145% ATQ" in plain(detail.text)
     assert "1 Inimigo" in plain(detail.text)
     assert "3 Rodadas" in plain(detail.text)
