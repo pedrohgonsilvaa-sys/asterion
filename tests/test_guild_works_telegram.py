@@ -53,6 +53,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
         ["🪙 Depositar", "📜 Histórico"],
+        ["🧱 Depositar Material"],
         ["🏗️ Arrecadar para Obra"],
         ["↩️ Retornar"],
     ]
@@ -167,6 +168,17 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
         if p.kind is ProjectKind.LODGING
     )
     await client.service.contribute(alpha, lodging_id, 30_000, from_treasury=True)
+    guild_id = (await client.service.my_guild(alpha)).guild_id
+    async with client.service.sessions() as session, session.begin():
+        from asterion.infrastructure.db.models import GuildMaterialStack
+
+        session.add(
+            GuildMaterialStack(
+                guild_id=guild_id,
+                material_id="material.special.altos.core.pedreira_contrapeso",
+                quantity=5,
+            )
+        )
     assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     screen = await client.click(alpha, f"guild:obra:{gid}:{ProjectKind.LODGING.value}")
     assert "🔨 Aprimorar" in str(screen.reply_markup)

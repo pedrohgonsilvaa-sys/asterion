@@ -9,6 +9,7 @@ negrito, explicações em itálico, valores em monoespaçado e ``↩️ Retornar
 from __future__ import annotations
 
 import base64
+import hashlib
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -28,6 +29,7 @@ from asterion.application.guilds import (
     PublicGuildView,
     TreasuryEntryView,
 )
+from asterion.application.knowledge_catalog import MATERIAL_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
@@ -38,6 +40,8 @@ from asterion.domain.guild_works import (
     VEIL_ALTAR_RESPEC_DISCOUNT_PERCENT,
     VEIL_ARCHIVE_RECIPE_DISCOUNT_PERCENT,
     WAR_HALL_BATTLE_CROWNS,
+    WORK_MATERIALS,
+    work_material_quantity,
 )
 from asterion.domain.guilds import (
     GUILD_FOUNDING_COST,
@@ -192,6 +196,8 @@ GUILD_ERROR_MESSAGES = {
     "not_enough_crowns": "Você não tem Coroas suficientes.",
     "treasury_insufficient": "A Tesouraria não tem Coroas suficientes.",
     "insufficient_funds": "Recursos insuficientes.",
+    "material_missing": "Você não tem esse material não vinculado.",
+    "material_stock_full": "O estoque da Guilda para este material está cheio.",
     "guild_dissolving": "A Guilda está em dissolução. Tesouraria e Obras estão congeladas.",
     "project_active": "Essa Obra já está em Financiamento ou Construção.",
     "too_many_projects": "A Guilda já tem 2 Obras em andamento.",
@@ -630,11 +636,36 @@ def render_treasury(guild: GuildView) -> Screen:
     gid = pack(guild.guild_id)
     rows: list[list[InlineKeyboardButton]] = [
         [_button("🪙 Depositar", f"guild:dep:{gid}"), _button("📜 Histórico", f"guild:hist:{gid}:0")],  # noqa: E501
+        [_button("🧱 Depositar Material", f"guild:mat:{gid}")],
     ]
     if guild.viewer_role is GuildRole.LEADER:
         rows.append([_button("🏗️ Arrecadar para Obra", f"guild:arr:{gid}")])
     rows.append(_back("guild:root"))
     return _screen(blocks("💰 <b>Tesouraria</b>", narrative(TREASURY_TEXT)), rows)
+
+
+def material_key(material_id: str) -> str:
+    """Chave curta do material no botão (cabe no limite de 64 bytes do Telegram)."""
+    return hashlib.sha1(material_id.encode("utf-8")).hexdigest()[:10]
+
+
+def render_material_deposit(guild: GuildView, items: Sequence[tuple[str, int]]) -> Screen:
+    gid = pack(guild.guild_id)
+    rows = [
+        [_button(f"🧱 {MATERIAL_LABELS.get(mid, mid)} · {qty}", f"guild:matk:{gid}:{material_key(mid)}")]  # noqa: E501
+        for mid, qty in items
+    ]
+    if items:
+        text = narrative(
+            "Escolha o material para levar para a Tesouraria. Só entram materiais não vinculados, "
+            "e todo o seu estoque desse material vai junto."
+        )
+    else:
+        text = narrative("Você não tem materiais não vinculados para levar para a Tesouraria.")
+    return _screen(
+        blocks("🧱 <b>Depositar Material</b>", text),
+        [*rows, _back(f"guild:works:{gid}")],
+    )
 
 
 def _missing_crowns(guild: GuildView, kind: ProjectKind) -> int:
@@ -909,14 +940,12 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     )
     cost = project.cost if project is not None else project_cost(upcoming)
     funded = project.funded if project is not None else 0
-    parts.append(
-        "\n".join(
-            (
-                "📜 <b>Recursos Necessários:</b>",
-                _field("🪙", "Coroas", f"{cost}/{funded}"),
-            )
-        )
-    )
+    lines = ["📜 <b>Recursos Necessários:</b>", _field("🪙", "Coroas", f"{cost}/{funded}")]
+    work = WORK_MATERIALS.get(kind)
+    if work is not None:
+        stock = dict(guild.material_stock).get(work[0], 0)
+        lines.append(_field("🧱", work[1], f"{stock}/{work_material_quantity(upcoming)}"))
+    parts.append("\n".join(lines))
     if project is not None and project.status == "building":
         done = (
             _brasilia(project.completes_at).strftime("%d/%m às %H:%M")

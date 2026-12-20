@@ -26,6 +26,16 @@ from asterion.infrastructure.db.models import (
     GuildTreasuryEntry,
 )
 
+
+async def _stock_materials(database, guild_id, material_id: str, quantity: int) -> None:
+    """Teste: põe material no estoque da Guilda (o depósito ainda não existe)."""
+    from asterion.infrastructure.db.models import GuildMaterialStack
+
+    async with database[1]() as session, session.begin():
+        session.add(
+            GuildMaterialStack(guild_id=guild_id, material_id=material_id, quantity=quantity)
+        )
+
 NOW = datetime(2026, 11, 8, 12, 0, tzinfo=UTC)
 NAMES = ("Alpha", "Bravo", "Cedar", "Doran", "Elian", "Faris")
 ACTORS = {name: 840001 + index for index, name in enumerate(NAMES)}
@@ -126,6 +136,8 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
     assert await _code(service.start_build(a["Cedar"], ProjectKind.LODGING, now=NOW)) == (
         "no_permission"
     )
+    guild_id = (await service.my_guild(a["Alpha"], now=NOW)).guild_id
+    await _stock_materials(database, guild_id, "material.special.altos.core.pedreira_contrapeso", 5)
     started = await service.start_build(a["Alpha"], ProjectKind.LODGING, now=NOW)
     building = next(p for p in started.active_projects if p.kind is ProjectKind.LODGING)
     assert building.status == "building"
@@ -241,6 +253,8 @@ async def test_obra_in_construction_is_lost_with_the_immediate_dissolution(datab
     await service.start_project(a["Alpha"], ProjectKind.LODGING, now=NOW)
     lodging = (await service.my_guild(a["Alpha"], now=NOW)).active_projects[0]
     await service.contribute(a["Alpha"], lodging.project_id, 200, now=NOW)  # builds to +6h
+    guild_id = (await service.my_guild(a["Alpha"], now=NOW)).guild_id
+    await _stock_materials(database, guild_id, "material.special.altos.core.pedreira_contrapeso", 5)
     await service.start_build(a["Alpha"], ProjectKind.LODGING, now=NOW)  # builds to +6h
     await service.dissolve(a["Alpha"], now=NOW + timedelta(hours=1))
     assert await service.my_guild(a["Alpha"], now=NOW + timedelta(hours=2)) is None
