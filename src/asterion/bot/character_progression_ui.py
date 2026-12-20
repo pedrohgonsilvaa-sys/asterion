@@ -86,7 +86,7 @@ def _class_label(character_class: str) -> str:
 
 TALENTS_PER_PAGE = 6
 # v2.0: um emoji neutro e igual para todas as Categorias de Talento.
-TALENT_CATEGORY_EMOJI = "🏷️"
+TALENT_CATEGORY_EMOJI = "📂"
 TALENTS_TEXT = (
     "Cada luta deixa uma marca no corpo: um reflexo mais rápido, uma pele mais resistente, "
     "um instinto que aprende a reconhecer o perigo antes que ele chegue. Talentos são essas "
