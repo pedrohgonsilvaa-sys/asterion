@@ -15,7 +15,6 @@ from asterion.application.combat_configuration_guard import (
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.pvp import (
-    ConfirmationView,
     DuelInviteView,
     HallView,
     PvpCombatView,
@@ -93,15 +92,15 @@ async def _char(session, actor: int) -> Character:
     return await session.scalar(select(Character).where(Character.telegram_id == actor))
 
 
-async def _paired(service, first=A, second=B, now=NOW) -> ConfirmationView:
+async def _paired(service, first=A, second=B, now=NOW) -> PvpCombatView:
+    """Par achado: sem Confirmação de Entrada, a luta começa na hora (v1.78)."""
     await service.enter_queue(first, now=now)
     return (await service.enter_queue(second, now=now)).view
 
 
 async def _started(service, first=A, second=B, now=NOW):
-    confirmation = await _paired(service, first, second, now)
-    await service.accept(first, confirmation.match_id, now=now)
-    return confirmation.match_id, await service.accept(second, confirmation.match_id, now=now)
+    view = await _paired(service, first, second, now)
+    return view.match_id, view
 
 
 async def _duel(service, first=A, second=B, now=NOW):
@@ -179,19 +178,12 @@ async def test_queue_locks_configuration_until_it_is_left(database):
 
 
 @pytest.mark.asyncio
-async def test_confirmation_hides_the_opponent_and_match_starts_clean(database):
+async def test_pairing_starts_the_fight_at_once_without_confirmation(database):
     await _seed(database)
     service = _service(database)
-    confirmation = await _paired(service)
-    assert isinstance(confirmation, ConfirmationView)
-    assert not hasattr(confirmation, "opponent_name")
-    first = await service.accept(A, confirmation.match_id, now=NOW)
-    assert first.view.accepted is True
-    assert first.notices == ()
-    started = await service.accept(B, confirmation.match_id, now=NOW)
-    assert isinstance(started.view, PvpCombatView)
-    assert [notice.telegram_id for notice in started.notices] == [A]
-    combat = started.view.battle.combat
+    view = await _paired(service)
+    assert isinstance(view, PvpCombatView)
+    combat = view.battle.combat
     assert all(fighter.hp == fighter.stats.hp for fighter in combat.fighters.values())
     assert combat.pvp_mode is True and combat.external_consumables_allowed is False
     async with database[1]() as session:
@@ -201,40 +193,6 @@ async def test_confirmation_hides_the_opponent_and_match_starts_clean(database):
         assert (await _char(session, B)).vigor == 99
     assert isinstance(await service.foreground(A, now=NOW), PvpCombatView)
     assert isinstance(await service.foreground(B, now=NOW), PvpCombatView)
-
-
-@pytest.mark.asyncio
-async def test_refusal_is_a_dodge_and_the_other_player_returns_to_the_queue(database):
-    await _seed(database)
-    service = _service(database)
-    confirmation = await _paired(service)
-    outcome = await service.decline(A, confirmation.match_id, now=NOW)
-    assert isinstance(outcome.view, PvpMessageView)
-    assert outcome.view.until is None
-    assert await service.foreground(A, now=NOW) is None
-    assert isinstance(await service.foreground(B, now=NOW), QueueView)
-    assert [notice.view.code for notice in outcome.notices] == ["requeued"]
-
-    await service.enter_queue(A, now=NOW)
-    second = await service.foreground(A, now=NOW)
-    assert isinstance(second, ConfirmationView)
-    blocked = await service.decline(A, second.match_id, now=NOW)
-    assert blocked.view.until == NOW + timedelta(minutes=5)
-    assert await _code(service.enter_queue(A, now=NOW)) == "queue_blocked"
-    await service.enter_queue(A, now=NOW + timedelta(minutes=5))
-
-
-@pytest.mark.asyncio
-async def test_no_show_is_charged_only_to_who_did_not_accept(database):
-    await _seed(database)
-    service = _service(database)
-    confirmation = await _paired(service)
-    await service.accept(A, confirmation.match_id, now=NOW)
-    notices = await service.run_maintenance(now=NOW + timedelta(seconds=45))
-    codes = {notice.telegram_id: notice.view.code for notice in notices}
-    assert codes == {A: "requeued", B: "dodged"}
-    assert isinstance(await service.foreground(A, now=NOW), QueueView)
-    assert await service.foreground(B, now=NOW) is None
 
 
 @pytest.mark.asyncio
@@ -397,10 +355,9 @@ async def test_recent_rematch_only_repeats_without_another_option(database):
     later = NOW + timedelta(minutes=1)
     await service.enter_queue(A, now=later)
     await service.enter_queue(C, now=later)
-    assert isinstance(await service.foreground(A, now=later), ConfirmationView)
-    await service.decline(C, (await service.foreground(C, now=later)).match_id, now=later)
-    view = (await service.enter_queue(B, now=later)).view
-    assert isinstance(view, ConfirmationView)
+    await service.enter_queue(B, now=later)
+    assert isinstance(await service.foreground(A, now=later), PvpCombatView)
+    assert isinstance(await service.foreground(B, now=later), QueueView)
 
 
 @pytest.mark.asyncio
@@ -561,7 +518,8 @@ async def test_linked_accounts_are_flagged_and_never_blocked(database, mode):
     async with database[1].begin() as session:
         session.add(AccountLink(account_a=A, account_b=B))
     match_id, started = await (_started(service) if mode == "arena" else _duel(service))
-    assert isinstance(started.view, PvpCombatView)
+    started_view = started if mode == "arena" else started.view
+    assert isinstance(started_view, PvpCombatView)
     async with database[1]() as session:
         flags = (await session.scalars(select(AccountRiskFlag))).all()
     assert [flag.activity_kind for flag in flags] == ["arena_match" if mode == "arena" else "duel"]
@@ -637,14 +595,10 @@ async def test_simultaneous_entries_form_a_single_match(database):
 
 
 @pytest.mark.asyncio
-async def test_double_accept_and_finished_match_release_locks(database):
+async def test_finished_match_releases_locks(database):
     await _seed(database)
     service = _service(database)
     confirmation = await _paired(service)
-    await asyncio.gather(
-        service.accept(A, confirmation.match_id, now=NOW),
-        service.accept(B, confirmation.match_id, now=NOW),
-    )
     await _set_round(database, confirmation.match_id, 5)
     await service.surrender(A, confirmation.match_id, now=NOW)
     async with database[1]() as session:
