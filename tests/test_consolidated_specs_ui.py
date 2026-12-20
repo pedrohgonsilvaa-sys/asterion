@@ -302,7 +302,7 @@ def test_doctrine_art_pages_split_class_and_path_only_when_path_exists():
     plain = _collection(base, level=38)
     solo = render_art_slots(plain, base, 0)
     assert "Página" not in solo.text
-    assert "Artes da Classe · Sentinela" in solo.text
+    assert "<b>Artes da Classe</b> · <code>Sentinela</code>" in solo.text
 
 
 # --- História (Parte IV §1) --------------------------------------------------------
@@ -542,7 +542,6 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
     ]
     assert screen.text == (
         _ARTS_HEADER
-        + "📄 <b>Página</b> · <code>1/3</code>\n\n"
         + "🛡️ <b>Artes da Classe</b> · <code>Sentinela</code>\n\n"
         + "\n\n".join(items)
         + "\n\n"
@@ -555,52 +554,30 @@ def test_arts_page_one_lists_all_class_arts_with_lock_state():
         ["🔨 Impacto Resoluto"],
         ["🏔️ Firmeza"],
         ["↩️ Golpe de Rechaço"],
-        ["▶️ Próxima"],
         *_NAV,
     ]
     assert screen.image_key == "character"
 
 
-def test_arts_pages_two_and_three_list_each_path():
-    second = render_art_root(_arts_view(), 1)
-    second_items = [
-        _art_item("🔘", "Escudo de Cinzas", 12, "Bloqueada"),
-        _art_item("🤺", "Interpor", 22, "Bloqueada"),
-        _art_item("🥊", "Contra-Golpe", 38, "Bloqueada"),
-        _art_item("🏯", "Última Muralha", 52, "Bloqueada"),
-    ]
-    assert second.text == (
-        _ARTS_HEADER
-        + "📄 <b>Página</b> · <code>2/3</code>\n\n"
-        + "🏰 <b>Artes do Caminho</b> · <code>Bastião</code>\n\n"
-        + "\n\n".join(second_items)
-        + "\n\n"
-        + _EMPTY_SLOTS
-    )
-    assert _labels(second) == [
+def test_arts_path_page_is_hidden_until_path_is_chosen():
+    plain = render_art_root(_arts_view(level=52))
+    assert "Página" not in plain.text
+    assert "Artes do Caminho" not in plain.text
+    assert not any("Próxima" in label for row in _labels(plain) for label in row)
+
+
+def test_arts_path_page_lists_only_the_chosen_path():
+    view = _arts_view(level=52, selected_path="bastiao")
+    second = render_art_root(view, 1)
+    assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
+    assert "🏰 <b>Artes do Caminho</b> · <code>Bastião</code>" in second.text
+    assert "Aríete" not in second.text
+    assert [row for row in _labels(second)[:4]] == [
         ["🔘 Escudo de Cinzas"],
         ["🤺 Interpor"],
         ["🥊 Contra-Golpe"],
         ["🏯 Última Muralha"],
-        ["◀️ Anterior", "▶️ Próxima"],
-        *_NAV,
     ]
-    third = render_art_root(_arts_view(), 2)
-    assert "📄 <b>Página</b> · <code>3/3</code>" in third.text
-    assert (
-        "💥 <b>Artes do Caminho</b> · <code>Devastador</code>\n\n"
-        + "\n\n".join(
-            [
-                _art_item("🐏", "Aríete", 12, "Bloqueada"),
-                _art_item("💣", "Golpe de Ruptura", 22, "Bloqueada"),
-                _art_item("🌋", "Abalo", 38, "Bloqueada"),
-                _art_item("🪓", "Ruptor", 52, "Bloqueada"),
-            ]
-        )
-    ) in third.text
-    assert _labels(third) == [
-        ["🐏 Aríete"], ["💣 Golpe de Ruptura"], ["🌋 Abalo"], ["🪓 Ruptor"], ["◀️ Anterior"], *_NAV,
-    ]  # fmt: skip
 
 
 def test_arts_equipped_state_fills_slot_and_marks_the_list():
@@ -616,22 +593,26 @@ def test_arts_equipped_state_fills_slot_and_marks_the_list():
     assert _art_item("🛡️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
 
 
-def test_unchosen_path_arts_stay_locked_after_level_12():
+def test_unchosen_path_arts_stay_hidden_after_level_12():
     escudo = "path_art.sentinela.bastiao.escudo_de_cinzas"
-    view = _arts_view(
-        level=20,
-        selected_path="bastiao",
-        available_art_ids=(SENTINEL_ART_IDS["golpe_de_guarda"], escudo),
-    )
-    chosen = render_art_root(view, 1).text
+    golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
+    unchosen = render_art_root(_arts_view(level=20, available_art_ids=(golpe, escudo)))
+    assert "Escudo de Cinzas" not in unchosen.text
+    assert "Aríete" not in unchosen.text
+    chosen = render_art_root(
+        _arts_view(level=20, selected_path="bastiao", available_art_ids=(golpe, escudo)), 1
+    ).text
     assert "<b>Escudo de Cinzas</b>" in chosen
-    assert "<b>Aríete</b>" in render_art_root(view, 2).text
+    assert "Aríete" not in chosen
 
 
 def test_locked_art_detail_is_read_only_and_returns_to_its_page():
-    screen = render_art_detail(_arts_view(), "path_art.sentinela.devastador.ariete")
+    # Com o Caminho Devastador escolhido, a página dele é a 2 (índice 1).
+    screen = render_art_detail(
+        _arts_view(selected_path="devastador"), "path_art.sentinela.devastador.ariete"
+    )
     assert _labels(screen) == _NAV
-    assert screen.keyboard.inline_keyboard[0][0].callback_data == "art:p:2"
+    assert screen.keyboard.inline_keyboard[0][0].callback_data == "art:p:1"
     assert "🔓 <b>Desbloqueio</b> · <code>Nv. 12</code>" in screen.text
 
 

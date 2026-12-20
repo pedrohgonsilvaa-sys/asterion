@@ -10,11 +10,16 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
-from asterion.bot.character_progression_ui import _art_emoji
+from asterion.bot.character_progression_ui import (
+    ART_SLOT_NAMES,
+    _art_emoji,
+    art_detail_parts,
+)
 from asterion.bot.character_surfaces_ui import CLASS_NAMES, PATH_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
+    KEYCAPS,
     back_home,
     blocks,
     column,
@@ -28,7 +33,6 @@ from asterion.bot.ui_format import (
 from asterion.bot.ui_format import (
     title as bold,
 )
-from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import ACTIVE_ART_IDS_BY_CLASS, active_art_definition
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.equipment import assignment_for_item_slot
@@ -512,7 +516,8 @@ def render_art_slots(view: DoctrineCollectionView, doctrine: DoctrineView, page:
         for art_id in art_ids
     ]
     cards = "\n\n".join(_art_card(view, art_id) for art_id in art_ids)
-    section = f"🪄 {bold(f'{heading} · {name}')}\n\n" + (cards if cards else f"🚫 {EMPTY}")
+    # O nome da Classe ou do Caminho (ex.: Tecelão) fica em monoespaçado, sem negrito.
+    section = f"🪄 {bold(heading)} · {mono(name)}\n\n" + (cards if cards else f"🚫 {EMPTY}")
     return _screen(
         bold(ARTS_TITLE),
         narrative(ARTS_TEXT),
@@ -528,23 +533,41 @@ def render_art_slots(view: DoctrineCollectionView, doctrine: DoctrineView, page:
 
 
 def render_art_detail(view: DoctrineCollectionView, doctrine: DoctrineView, index: int) -> Screen:
+    """Detalhe da Arte igual ao da tela de Artes; só os botões de Doutrina mudam."""
     keys = _keys(view, doctrine)
     ordered = doctrine_art_ids(view, doctrine)
     if index >= len(ordered):
         raise ValueError
     art_id = ordered[index]
     definition = active_art_definition(art_id)
-    level = definition.min_level if definition is not None else 1
-    equipped = [
-        str(slot) for slot, value in doctrine.configuration["arts"].items() if value == art_id
-    ]
-    if equipped:
-        actions = [[_btn(f"❌ Remover da Arte {equipped[0]}", f"doc:ai:{keys}:{equipped[0]}:x")]]
+    selected_path = definition.path_id if definition is not None else None
+    try:
+        action = class_player_actions(view.character_class, (art_id,), selected_path).get(art_id)
+    except ValueError:
+        action = None
+    if action is not None:
+        parts = art_detail_parts(action, art_id, True, view.character_class, selected_path)
     else:
-        actions = [
-            [_btn(f"🧿 Colocar na Arte {slot}", f"doc:ai:{keys}:{slot}:{b36(index)}")]
-            for slot in (1, 2, 3)
-        ]
+        parts = [bold(art_name(view, art_id))]
+    equipped = next(
+        (int(slot) for slot, value in doctrine.configuration["arts"].items() if value == art_id),
+        None,
+    )
+    rows = []
+    for slot in (1, 2, 3):
+        if slot == equipped:
+            rows.append(
+                [_btn(f"❌ Desequipar da {ART_SLOT_NAMES[slot]}", f"doc:ai:{keys}:{slot}:x")]
+            )
+        else:
+            rows.append(
+                [
+                    _btn(
+                        f"{KEYCAPS[slot - 1]} Equipar na {ART_SLOT_NAMES[slot]}",
+                        f"doc:ai:{keys}:{slot}:{b36(index)}",
+                    )
+                ]
+            )
     page = next(
         (
             number
@@ -553,15 +576,7 @@ def render_art_detail(view: DoctrineCollectionView, doctrine: DoctrineView, inde
         ),
         0,
     )
-    description = ART_DESCRIPTIONS.get(art_id)
-    return _screen(
-        f"{_art_icon(view, art_id)} {bold(art_name(view, art_id))}",
-        f"📊 {mono(f'Nv. {level}')}",
-        narrative(description) if description else None,
-        f"{ACTIVE_MARK if equipped else INACTIVE_MARK} {bold('Status')} · "
-        f"{mono('Equipada' if equipped else 'Não equipada')}",
-        rows=[*actions, *back_home(f"doc:as:{keys}:{b36(page)}")],
-    )
+    return _screen(*parts, rows=[*rows, *back_home(f"doc:as:{keys}:{b36(page)}")])
 
 
 def render_art_choices(view, doctrine, slot: int, page: int = 0) -> Screen:
