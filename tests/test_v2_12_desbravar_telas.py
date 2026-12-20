@@ -14,8 +14,8 @@ def test_art_button_uses_art_type_emoji_not_generic_sparkle():
     actions = class_player_actions("tecelao", arts)
     chama = actions[arts[0]]
     veu = actions[arts[1]]
-    assert art_label(chama.name, arts[0], chama).startswith("🌀 ")  # Efeito (queimadura)
-    assert art_label(veu.name, arts[1], veu).startswith("✨ ")  # Suporte (Barreira)
+    assert art_label(chama.name, arts[0], chama).startswith("🔥 ")  # Chama Tecida (v1.65: emoji próprio)
+    assert art_label(veu.name, arts[1], veu).startswith("🌁 ")  # Véu Entrelaçado (v1.65: emoji próprio)
 
 
 def test_every_dungeon_has_its_own_discovery_text():
