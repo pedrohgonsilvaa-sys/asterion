@@ -40,13 +40,18 @@ from asterion.bot.character_surfaces_ui import (
 )
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.doctrines_ui import (
+    doctrine_equipment_choices,
+    eligible_talents,
     render_art_slots,
     render_doctrine_detail,
     render_doctrine_root,
     render_editor,
+    render_equipment_choices,
     render_talent_page,
+    unlocked_art_pages,
 )
 from asterion.bot.inventory_ui import render_material_detail
+from asterion.bot.item_lines import rarity_emoji
 from asterion.domain.achievement_texts import ACHIEVEMENT_DESCRIPTIONS
 from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import SENTINEL_ART_IDS, VIGIA_ART_IDS
@@ -79,8 +84,7 @@ def _collection(*doctrines: DoctrineView, level: int = 1, current=None) -> Doctr
         selected_path=None,
         configuration_version=3,
         foreground=False,
-        current_configuration=current
-        or {"path": None, "equipment": {}, "arts": {}, "talents": []},
+        current_configuration=current or {"path": None, "equipment": {}, "arts": {}, "talents": []},
         doctrines=doctrines,
         crowns=0,
         level=level,
@@ -159,9 +163,7 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
         ["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
 
-    active = _doctrine(
-        "Doutrina II", active=True, arts={"1": SENTINEL_ART_IDS["golpe_de_guarda"]}
-    )
+    active = _doctrine("Doutrina II", active=True, arts={"1": SENTINEL_ART_IDS["golpe_de_guarda"]})
     shown = render_doctrine_detail(_collection(active), active, 2)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
     assert "⚔️ Golpe de Guarda\n🚫 Vazio\n🚫 Vazio" in shown.text
@@ -202,33 +204,89 @@ def test_doctrine_editor_pages_and_closed_terms():
     ]
     assert _labels(render_editor(view, doctrine, 3))[3] == ["◀️ Anterior"]
     arts = render_art_slots(view, doctrine)
-    assert _labels(arts) == [
-        ["⚔️ Arte 1"], ["⚔️ Arte 2"], ["⚔️ Arte 3"], ["↩️ Retornar"], ["🏠 Menu Principal"],
-    ]  # fmt: skip
+    assert _labels(arts)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert "Arte 1" not in "".join(_flat(arts))  # sem botões de equipar Arte 1, 2, 3
     assert "Slot" not in arts.text and "Slot" not in "".join(_flat(arts))
 
 
-def test_doctrine_talent_pages_follow_level_requirements_and_states():
+def test_doctrine_talent_pages_show_only_acquired_or_eligible_talents():
     doctrine = _doctrine("PvE", talents=[_talent("Aço Desperto")])
     view = _collection(doctrine, level=15)
     first = render_talent_page(view, doctrine, 0)
     available = talent_points_at_level(15) - 1
     assert f"🌿 <b>Pontos de Talento</b> · <code>{available}</code>" in first.text
-    for level in (5, 15, 25):
-        assert f"📜 <b>Requer Nv. {level}</b>" in first.text
-    assert "Requer Nv. 35" not in first.text
-    assert "✅ 🔥 <code>Aço Desperto</code>" in first.text
-    assert "✨ 🪨 <code>Carne de Pedra</code>" in first.text
-    assert "✨ 📍 <code>Ponta Revidada</code>" in first.text
-    assert "🔒 💢 <code>Pressão de Fissuras</code>" in first.text
-    labels = _flat(first)
-    assert labels[:3] == ["✅ 🔥 Aço Desperto", "✨ 🪨 Carne de Pedra", "✨ 🥁 Ritmo de Guarda"]
-    assert not any(label.startswith("🔒") for label in labels)
-    assert labels[-3:] == ["▶️ Próxima", "↩️ Retornar", "🏠 Menu Principal"]
-    second = render_talent_page(view, doctrine, 1)
-    for level in (35, 45, 55):
-        assert f"📜 <b>Requer Nv. {level}</b>" in second.text
-    assert _flat(second) == ["◀️ Anterior", "↩️ Retornar", "🏠 Menu Principal"]
+    assert first.text.split("\n\n")[1].startswith("<i>")  # narração em itálico no topo
+    assert "🔒" not in first.text and "Requer Nv." not in first.text
+    assert "Pressão de Fissuras" not in first.text  # Nv. 25 ainda bloqueado
+    assert "✅ 🔥 Aço Desperto" in _flat(first)
+    assert "✨ 🪨 Carne de Pedra" in _flat(first)
+    assert "<b>Status</b> · <code>Adquirido</code>" in first.text
+    assert "<b>Status</b> · <code>Desbloqueado</code>" in first.text
+    assert "Página" not in first.text or len(eligible_talents(view, doctrine)) > 6
+
+
+def test_doctrine_talent_pages_split_after_six_and_show_page_line():
+    doctrine = _doctrine("PvE", talents=[_talent("Aço Desperto")])
+    view = _collection(doctrine, level=55)
+    eligible = eligible_talents(view, doctrine)
+    pages = -(-len(eligible) // 6)
+    assert pages > 1
+    first = render_talent_page(view, doctrine, 0)
+    assert f"📄 <b>Página</b> · <code>1/{pages}</code>" in first.text
+    talent_buttons = [
+        b
+        for row in first.keyboard.inline_keyboard
+        for b in row
+        if b.callback_data.startswith("doc:td:")
+    ]
+    assert len(talent_buttons) == 6
+    assert "▶️ Próxima" in _flat(first)
+    last = render_talent_page(view, doctrine, pages - 1)
+    assert f"<code>{pages}/{pages}</code>" in last.text
+    assert "◀️ Anterior" in _flat(last) and "▶️ Próxima" not in _flat(last)
+
+
+def test_doctrine_equipment_choices_follow_equipment_menu_rules():
+    two_handed_id, shield_id, late_id = uuid4(), uuid4(), uuid4()
+    owned = (
+        (two_handed_id, "Machado Duplo", "2H", 3, "Comum", None),
+        (shield_id, "Escudo", "Secundária", 3, "Comum", None),
+        (late_id, "Espada Lendária", "Principal", 40, "Comum", None),
+    )
+    armed = _doctrine("PvE", equipment={"Principal": str(two_handed_id)})
+    view = _collection(armed, level=5)
+    assert [item[1] for item in doctrine_equipment_choices(view, armed, owned, 0)] == [
+        "Machado Duplo"
+    ]  # item de Nv. 40 não cabe no Nv. 5
+    assert doctrine_equipment_choices(view, armed, owned, 1) == []  # 2H bloqueia a Secundária
+    assert "bloqueada" in render_equipment_choices(view, armed, 1, owned).text.lower()
+    principal = render_equipment_choices(view, armed, 0, owned)
+    assert "<b>Machado Duplo</b>" in principal.text and "Espada Lendária" not in principal.text
+    labels = [b.text for r in principal.keyboard.inline_keyboard for b in r]
+    assert labels[0].endswith(" Machado Duplo") and labels[0].startswith(rarity_emoji("Comum"))
+    unarmed = _doctrine("PvE")
+    free = _collection(unarmed, level=5)
+    assert [item[1] for item in doctrine_equipment_choices(free, unarmed, owned, 1)] == ["Escudo"]
+
+
+def test_doctrine_art_pages_split_class_and_path_only_when_path_exists():
+    from dataclasses import replace
+
+    base = _doctrine("PvE")
+    with_path = replace(base, configuration={**base.configuration, "path": "devastador"})
+    view = _collection(with_path, level=38)
+    pages = unlocked_art_pages(view, with_path)
+    assert len(pages) == 2 and pages[0][:2] == ("Classe", "Sentinela")
+    assert pages[1][0] == "Caminho"
+    assert all(art_id not in pages[0][2] for art_id in pages[1][2])
+    screen = render_art_slots(view, with_path, 1)
+    assert "<b>Página</b> · <code>2/2</code>" in screen.text
+    assert "Artes do Caminho" in screen.text
+    assert "◀️ Anterior" in _flat(screen)
+    plain = _collection(base, level=38)
+    solo = render_art_slots(plain, base, 0)
+    assert "Página" not in solo.text
+    assert "Artes da Classe · Sentinela" in solo.text
 
 
 # --- História (Parte IV §1) --------------------------------------------------------
@@ -338,8 +396,13 @@ def test_feat_category_and_detail_follow_the_feats_md():
 
 def test_feat_detail_shows_reward_with_type_emoji_and_pending_state():
     pending = AchievementView(
-        "feat.tdo.andarilho_das_cinzas", "Andarilho das Cinzas", "exploration", "Narrativa.",
-        "Título · Andarilho das Cinzas", "Prólogo", False,
+        "feat.tdo.andarilho_das_cinzas",
+        "Andarilho das Cinzas",
+        "exploration",
+        "Narrativa.",
+        "Título · Andarilho das Cinzas",
+        "Prólogo",
+        False,
     )
     category = render_achievement_category(_knowledge(pending), "exploration")
     assert "🧭 <b>Andarilho das Cinzas</b>\n⏳ <code>Pendente</code>" in category.text
@@ -395,8 +458,9 @@ def test_material_detail_shows_grade_quantity_type_and_bind():
         "warehouse:deposit:material:0f0f0f0f000000000000000000000001:i"
     )
     assert screen.image_key == "character"
-    listing = InventoryView("inventory_category", uuid4(), 2, category="materials",
-                            entries=(entry,))
+    listing = InventoryView(
+        "inventory_category", uuid4(), 2, category="materials", entries=(entry,)
+    )
     from asterion.bot.inventory_ui import render_inventory
 
     materials = render_inventory(listing)
@@ -660,7 +724,9 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     editor = await tap_label(detail, "✏️ Editar")
     talents = await tap_label(editor, "🌳 Talentos")
     talents = await tap_label(talents, "✨ 🔥 Aço Desperto")
-    assert "✅ 🔥 <code>Aço Desperto</code>" in talents.text
+    talents = await tap_label(talents, "✅ Ativar talento")
+    assert "<b>Status</b> · <code>Adquirido</code>" in talents.text
+    talents = await tap_label(talents, "↩️ Retornar")
     editor = await tap_label(talents, "↩️ Retornar")
     detail = await tap_label(editor, "↩️ Retornar")
     assert (await talents_of_character())[1] == []
@@ -674,7 +740,8 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     # Editar a Doutrina ativa vale já para o personagem e ela continua ativada.
     editor = await tap_label(activated, "✏️ Editar")
     talents = await tap_label(editor, "🌳 Talentos")
-    await tap_label(talents, "✨ 🪨 Carne de Pedra")
+    talents = await tap_label(talents, "✨ 🪨 Carne de Pedra")
+    await tap_label(talents, "✅ Ativar talento")
     assert sorted((await talents_of_character())[1]) == sorted(
         [_talent("Aço Desperto"), _talent("Carne de Pedra")]
     )
@@ -726,23 +793,26 @@ async def test_feats_and_titles_reach_details_through_real_callbacks(database):
 
     async with sessions.begin() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
-        session.add(Achievement(character_id=character.id,
-                                achievement_id="feat.tdo.cinzas_na_estrada"))
+        session.add(
+            Achievement(character_id=character.id, achievement_id="feat.tdo.cinzas_na_estrada")
+        )
     dispatcher = Dispatcher(disable_fsm=True)
-    dispatcher.include_router(character_surfaces_router(CharacterSurfacesService(sessions,
-                                                                                 "ocaso"), {}))
+    dispatcher.include_router(
+        character_surfaces_router(CharacterSurfacesService(sessions, "ocaso"), {})
+    )
     bot = _bot(actor)
     await dispatcher.feed_raw_update(bot, callback_update("kb:a", actor=actor, update_id=1))
     root = _last_screen(bot)
     await dispatcher.feed_raw_update(
-        bot, callback_update(_button(root, "🧭 Exploração").callback_data, actor=actor,
-                             update_id=2)
+        bot, callback_update(_button(root, "🧭 Exploração").callback_data, actor=actor, update_id=2)
     )
     category = _last_screen(bot)
     assert "🧭 <b>Cinzas na Estrada</b>\n✅ <code>Concluído</code>" in category.text
     await dispatcher.feed_raw_update(
-        bot, callback_update(_button(category, "🧭 Cinzas na Estrada").callback_data,
-                             actor=actor, update_id=3)
+        bot,
+        callback_update(
+            _button(category, "🧭 Cinzas na Estrada").callback_data, actor=actor, update_id=3
+        ),
     )
     detail = _last_screen(bot)
     assert "Raridade" not in detail.text

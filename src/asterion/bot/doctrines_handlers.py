@@ -16,18 +16,18 @@ from asterion.bot.doctrines_ui import (
     EDITOR_PAGES,
     EQUIPMENT_SLOT_LABELS,
     REASON_LABELS,
-    TALENT_LEVELS,
-    TALENT_LEVELS_PER_PAGE,
     available_talent_points,
     doctrine_art_ids,
-    equipment_candidates,
+    doctrine_equipment_choices,
     render_art_choices,
+    render_art_detail,
     render_art_slots,
     render_doctrine_detail,
     render_doctrine_root,
     render_editor,
     render_equipment_choices,
     render_equipment_slots,
+    render_talent_detail,
     render_talent_page,
 )
 from asterion.domain.talents import TALENTS_BY_CLASS, talent_points_at_level
@@ -116,11 +116,10 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
         await service.update_component(
             query.from_user.id, doctrine_id, revision, config_version, "talents", values
         )
-        page = TALENT_LEVELS.index(talent.level) // TALENT_LEVELS_PER_PAGE
         result = await reload(query, doctrine_id)
         if result:
             await query.answer()
-            await show(query, render_talent_page(*result, page))
+            await show(query, render_talent_detail(*result, index))
 
     async def use(query, doctrine_id, revision, config_version) -> None:
         result = await load(query, doctrine_id, revision)
@@ -172,16 +171,25 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
             if action == "tt" and len(parts) == 6:
                 await toggle_talent(query, doctrine_id, revision, config_version, _from36(parts[5]))
                 return
+            if action == "td" and len(parts) == 6:
+                # Detalhe do Talento: descrição e botão de ativar ou remover.
+                result = await load(query, doctrine_id, revision)
+                if result:
+                    await query.answer()
+                    await show(query, render_talent_detail(*result, _from36(parts[5])))
+                return
             result = await load(query, doctrine_id, revision)
             if result is None:
                 return
             view, doctrine = result
             if action in EDITOR_PAGES and len(parts) == 5:
                 screen = render_editor(view, doctrine, EDITOR_PAGES[action])
-            elif action == "es" and len(parts) == 5:
-                screen = render_equipment_slots(view, doctrine)
-            elif action == "as" and len(parts) == 5:
-                screen = render_art_slots(view, doctrine)
+            elif action == "es" and len(parts) in {5, 6}:
+                page = _from36(parts[5]) if len(parts) == 6 else 0
+                screen = render_equipment_slots(view, doctrine, page)
+            elif action == "as" and len(parts) in {5, 6}:
+                page = _from36(parts[5]) if len(parts) == 6 else 0
+                screen = render_art_slots(view, doctrine, page)
             elif action == "ts" and len(parts) == 6:
                 screen = render_talent_page(view, doctrine, _from36(parts[5]))
             elif action == "eq" and len(parts) == 6:
@@ -190,6 +198,16 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
                     raise ValueError
                 owned = await service.owned_equipment(query.from_user.id) or ()
                 screen = render_equipment_choices(view, doctrine, slot_index, owned)
+            elif action == "ep" and len(parts) == 7:
+                slot_index = _from36(parts[5])
+                if slot_index >= len(EQUIPMENT_SLOT_LABELS):
+                    raise ValueError
+                owned = await service.owned_equipment(query.from_user.id) or ()
+                screen = render_equipment_choices(
+                    view, doctrine, slot_index, owned, _from36(parts[6])
+                )
+            elif action == "ad" and len(parts) == 6:
+                screen = render_art_detail(view, doctrine, _from36(parts[5]))
             elif action == "ei" and len(parts) == 7:
                 slot_index = _from36(parts[5])
                 if slot_index >= len(EQUIPMENT_SLOT_LABELS):
@@ -197,7 +215,7 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
                 selected = None
                 if parts[6] != "x":
                     owned = await service.owned_equipment(query.from_user.id) or ()
-                    candidates = equipment_candidates(owned, slot_index)
+                    candidates = doctrine_equipment_choices(view, doctrine, owned, slot_index)
                     index = _from36(parts[6])
                     if index >= len(candidates):
                         raise ValueError
