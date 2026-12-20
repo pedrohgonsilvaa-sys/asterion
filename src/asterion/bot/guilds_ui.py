@@ -119,11 +119,6 @@ OBRAS_TEXT = (
     f"Membros. Escolha uma Obra para ver o que ela oferece e quanto custa o próximo nível. "
     f"Quem deixa a Guilda perde os benefícios das Obras."
 )
-OBRA_ARRECADAR = (
-    "Os recursos necessários ainda não foram arrecadados. Para contribuir, envie no chat a "
-    "quantia de Coroas que deseja entregar, usando apenas números. {origem} Quando o custo "
-    "for atingido, a construção começa."
-)
 APPLICATION_STATUS = {"pending": ("⏳", "Aguardando"), "rejected": ("❌", "Recusada")}
 
 # Obras: emoji e nome completo (listagem, botão e tela da Obra).
@@ -196,6 +191,7 @@ GUILD_ERROR_MESSAGES = {
     "invalid_amount": "A quantia precisa ser um número inteiro de Coroas maior que zero.",
     "not_enough_crowns": "Você não tem Coroas suficientes.",
     "treasury_insufficient": "A Tesouraria não tem Coroas suficientes.",
+    "insufficient_funds": "Recursos insuficientes.",
     "guild_dissolving": "A Guilda está em dissolução. Tesouraria e Obras estão congeladas.",
     "project_active": "Essa Obra já está em Financiamento ou Construção.",
     "too_many_projects": "A Guilda já tem 2 Obras em andamento.",
@@ -715,7 +711,7 @@ def render_obras(guild: GuildView) -> Screen:
     cards = []
     for kind, emoji, label in OBRAS:
         level = levels.get(kind, 0)
-        lines = [f"{emoji} {_b(label)}", f"{LEVEL_EMOJI} {mono(f'Nv. {level}')}"]
+        lines = [f"{emoji} {_b(label)}", f"{LEVEL_EMOJI} {_b('Nível')} · {mono(str(level))}"]
         if level >= MAX_PROJECT_LEVEL:
             lines.append(f"⭐ {_b('Nível Máximo')}")
         else:
@@ -834,32 +830,37 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
     level = _levels(guild).get(kind, 0)
     emoji = OBRA_EMOJI[kind]
     label = OBRA_LABELS[kind]
-    description, now_label, next_label, value = OBRA_EFFECTS[kind]
+    description, now_label, _next_label, value = OBRA_EFFECTS[kind]
     project = next((p for p in guild.active_projects if p.kind is kind), None)
     parts: list[str | None] = [f"{emoji} <b>{escape(label)}</b>", narrative(description)]
-    current = [_field(LEVEL_EMOJI, "Nv. Atual", str(level))]
-    if kind is ProjectKind.LODGING:
-        current.append(_field("👥", now_label, str(LODGING_CAPACITY[level])))
-    else:
-        current.append(_field(emoji, now_label, value(level)))
-    parts.append("\n".join(current))
     if level >= MAX_PROJECT_LEVEL:
         parts.append(narrative("Esta Obra já alcançou o nível máximo."))
         return _screen(blocks(*parts), back_home(f"guild:obras:{gid}"))
     upcoming = level + 1
-    nxt = [_field("⬆️", "Próximo Nv.", str(upcoming))]
     if kind is ProjectKind.LODGING:
-        extra = LODGING_CAPACITY[upcoming] - LODGING_CAPACITY[level]
-        nxt.append(_field("👥", next_label, f"+{extra}"))
+        now_value = str(LODGING_CAPACITY[level])
+        next_value = str(LODGING_CAPACITY[upcoming])
+        stat_emoji, stat_label = "👥", "Vagas"
     else:
-        nxt.append(_field(emoji, next_label, value(upcoming)))
-    parts.append("\n".join(nxt))
-    cost = project.cost if project is not None else project_cost(upcoming)
+        now_value = value(level)
+        next_value = value(upcoming)
+        stat_emoji, stat_label = emoji, now_label
     parts.append(
         "\n".join(
             (
+                _field(LEVEL_EMOJI, "Nível", f"{level} ➞ {upcoming}"),
+                _field(stat_emoji, stat_label, f"{now_value} ➞ {next_value}"),
                 _field("⏱️", "Tempo", _hours(upcoming)),
-                _field("🪙", "Custo", coins(cost)),
+            )
+        )
+    )
+    cost = project.cost if project is not None else project_cost(upcoming)
+    funded = project.funded if project is not None else 0
+    parts.append(
+        "\n".join(
+            (
+                "📜 <b>Recursos Necessários:</b>",
+                _field("🪙", "Coroas", f"{cost}/{funded}"),
             )
         )
     )
@@ -870,24 +871,12 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
             else ""
         )
         parts.append(narrative(f"A Obra está em construção e fica pronta em {done}."))
-    else:
-        if project is not None:
-            parts.append(_field("🪙", "Arrecadado", coins(project.funded)))
-        if obra_accepts_funding(guild, kind):
-            origem = (
-                "O valor sai da Tesouraria da Guilda."
-                if finances_from_treasury(guild)
-                else "O valor sai das suas Coroas e fica registrado em seu nome."
-            )
-            parts.append(_ask(narrative(OBRA_ARRECADAR.format(origem=origem)), error))
-        else:
-            parts.append(
-                narrative(
-                    "A Guilda ainda não começou a arrecadar para esta Obra. Só o Líder pode "
-                    "abrir a arrecadação; depois disso, todos os Membros podem contribuir."
-                )
-            )
-    return _screen(blocks(*parts), back_home(f"guild:obras:{gid}"))
+    rows = back_home(f"guild:obras:{gid}")
+    if guild.viewer_role in (GuildRole.LEADER, GuildRole.OFFICER) and (
+        project is None or project.status == "funding"
+    ):
+        rows = [[_button("🔨 Aprimorar", f"guild:apr:{gid}:{kind.value}")], *rows]
+    return _screen(blocks(*parts), rows)
 
 
 def finances_from_treasury(guild: GuildView) -> bool:
