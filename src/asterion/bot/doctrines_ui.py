@@ -77,8 +77,9 @@ MIN_TALENT_LINES = 3
 EDIT_TITLE = "✏️ Editar Doutrina"
 EDIT_TEXT = "Mude o que precisar. O que você escolher aqui fica guardado nesta Doutrina."
 EQUIPMENT_TEXT = (
-    "Escolha, peça por peça, o que vestir nesta Doutrina. Aparecem só os Equipamentos que você "
-    "já tem e que cabem na posição, com as mesmas regras do menu Equipamentos."
+    "Monte aqui a armadura e as armas desta Doutrina, peça por peça. Toque numa posição para "
+    "ver as peças da sua bolsa que cabem nela e que o seu Nível já alcança. Ao escolher, a peça "
+    "fica guardada nesta Doutrina."
 )
 ARTS_TITLE = "🧿 Artes da Doutrina"
 ARTS_TEXT = (
@@ -353,7 +354,7 @@ def render_equipment_slots(
         _btn(f"{emoji} {label}", f"doc:eq:{keys}:{index}") for index, (label, emoji) in shown
     ]
     return _screen(
-        bold("🛡️ Equipamentos da Doutrina"),
+        bold("🛡️ Equipamentos"),
         narrative(EQUIPMENT_TEXT),
         _page_line(page, pages),
         "\n\n".join(_slot_block(doctrine, label, emoji) for _, (label, emoji) in shown),

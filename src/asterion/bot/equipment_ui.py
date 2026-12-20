@@ -24,9 +24,9 @@ from asterion.bot.item_lines import (
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
-    column,
     page_bounds,
     page_nav,
+    pairs,
     roman,
 )
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
@@ -116,7 +116,10 @@ EMPTY_CANDIDATES_TEXT = (
     "Nenhuma peça da sua bolsa serve nesta posição. Novas peças surgem pela estrada, nas "
     "masmorras e nas mãos de quem forja."
 )
-CANDIDATES_TEXT = "Escolha a peça que vai ocupar esta posição. Só aparece o que cabe nela."
+CANDIDATES_TEXT = (
+    "Estas são as peças da sua bolsa que cabem nesta posição e que o seu Nível já alcança. "
+    "Toque no nome de uma peça e ela passa a vestir você na hora, no lugar da atual."
+)
 BLOCKED_SLOT_TEXT = "🔒 Bloqueada pela Principal (2H)"
 
 
@@ -165,7 +168,7 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
                 callback_data=f"eq:s:{SLOT_CODES[slot]}:{view.combat_configuration_version}",
             )
         )
-    rows = column(*buttons)  # sempre um botão abaixo do outro
+    rows = pairs(buttons)  # grade 2x2
     rows.append(page_nav(page, pages, lambda target: "eq:r:1" if target else "eq:r"))
     rows.extend(back_home("character:root"))
     return Screen(
@@ -352,14 +355,17 @@ def render_equipment_candidates(view: EquipmentCandidatesView, page: int = 0) ->
     code = SLOT_CODES[view.slot]
     rows.append(page_nav(page, pages, lambda target: f"eq:c:{code}:{version}:{target}"))
     rows.extend(back)
+    page_line = f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>" if pages > 1 else ""
     return Screen(
         "\n\n".join(
-            (
+            part
+            for part in (
                 title,
                 f"<i>{escape(CANDIDATES_TEXT)}</i>",
-                f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+                page_line,
                 "\n\n".join(blocks),
             )
+            if part
         ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),
