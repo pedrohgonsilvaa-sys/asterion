@@ -121,7 +121,13 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
     )
     assert result.applied == 150
     assert result.guild.treasury_crowns == 29_850
-    building = next(p for p in result.guild.active_projects if p.kind is ProjectKind.LODGING)
+    ready = next(p for p in result.guild.active_projects if p.kind is ProjectKind.LODGING)
+    assert ready.status == "funding" and ready.funded == ready.cost  # só o Aprimorar começa
+    assert await _code(service.start_build(a["Cedar"], ProjectKind.LODGING, now=NOW)) == (
+        "no_permission"
+    )
+    started = await service.start_build(a["Alpha"], ProjectKind.LODGING, now=NOW)
+    building = next(p for p in started.active_projects if p.kind is ProjectKind.LODGING)
     assert building.status == "building"
     assert building.completes_at == NOW + timedelta(hours=6)
     assert await _code(service.contribute(a["Cedar"], project.project_id, 1, now=NOW)) == (
@@ -235,6 +241,7 @@ async def test_obra_in_construction_is_lost_with_the_immediate_dissolution(datab
     await service.start_project(a["Alpha"], ProjectKind.LODGING, now=NOW)
     lodging = (await service.my_guild(a["Alpha"], now=NOW)).active_projects[0]
     await service.contribute(a["Alpha"], lodging.project_id, 200, now=NOW)  # builds to +6h
+    await service.start_build(a["Alpha"], ProjectKind.LODGING, now=NOW)  # builds to +6h
     await service.dissolve(a["Alpha"], now=NOW + timedelta(hours=1))
     assert await service.my_guild(a["Alpha"], now=NOW + timedelta(hours=2)) is None
 
