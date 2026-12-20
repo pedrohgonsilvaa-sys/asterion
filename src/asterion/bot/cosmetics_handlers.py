@@ -16,7 +16,7 @@ from asterion.bot.cosmetics_ui import (
     render_cosmetic_initial,
     render_cosmetics_root,
 )
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import player_art_identity, present
 from asterion.bot.media import visual_image_key
 
 
@@ -57,7 +57,12 @@ def cosmetics_router(service: CosmeticService, images: dict[str, str]) -> Router
                     for category in view.categories
                     for item in (*category.items, *(filter(None, [category.selected])))
                 )
-                image = visual_image_key(images, cosmetic_id=cosmetic_id) if owned else None
+                identity = await player_art_identity(query.from_user.id) if owned else None
+                image = (
+                    visual_image_key(images, cosmetic_id=cosmetic_id, character=identity)
+                    if identity
+                    else None
+                )
                 if image:
                     rendered = replace(rendered, image_key=image)
         else:

@@ -24,10 +24,12 @@ from asterion.bot.class_trial_ui import render_class_trial_view
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import CreationCallback, Screen, render
 from asterion.bot.dungeon_ui import render_dungeons
-from asterion.bot.media import assets_root, resolve_asset_file
+from asterion.bot.frame_art import framed_portrait
+from asterion.bot.media import VISUAL_BY_COSMETIC, assets_root, resolve_asset_file
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.world_ui import render_adventure, render_refuge_dashboard, render_world
 from asterion.domain.creation import PROLOGUE
+from asterion.domain.visuals import visual_art_key
 from asterion.infrastructure.db.models import TelegramMediaCache
 from asterion.infrastructure.db.session import SessionFactory
 
@@ -67,6 +69,9 @@ def _shows_same_photo(message: Message, media, cache_key: str | None) -> bool:
 # Looks up (race, gender, class) of the player's character; set once at startup.
 CharacterArtLookup = Callable[[int], Awaitable[tuple[str, str | None, str] | None]]
 _character_art_lookup: CharacterArtLookup | None = None
+# Cosméticos escolhidos pelo jogador (tipo -> id), para aparência e moldura; set at startup.
+CosmeticChoiceLookup = Callable[[int], Awaitable[dict[str, str]]]
+_cosmetic_choice_lookup: CosmeticChoiceLookup | None = None
 
 
 def set_character_art_lookup(lookup: CharacterArtLookup | None) -> None:
@@ -74,30 +79,67 @@ def set_character_art_lookup(lookup: CharacterArtLookup | None) -> None:
     _character_art_lookup = lookup
 
 
-async def _player_character_image(images: dict[str, str], telegram_id: int) -> str | None:
+def set_cosmetic_choice_lookup(lookup: CosmeticChoiceLookup | None) -> None:
+    global _cosmetic_choice_lookup
+    _cosmetic_choice_lookup = lookup
+
+
+async def player_art_identity(telegram_id: int) -> tuple[str, str, str] | None:
+    """(race, gender, class) of the player's character, when it has a gender."""
     if _character_art_lookup is None:
         return None
     try:
         found = await _character_art_lookup(telegram_id)
     except Exception:
         return None
-    if found is None:
+    if found is None or found[1] is None:
         return None
-    race, gender, character_class = found
-    if gender is None:
+    return found[0], found[1], found[2]
+
+
+async def _player_cosmetic_choices(telegram_id: int) -> dict[str, str]:
+    if _cosmetic_choice_lookup is None:
+        return {}
+    try:
+        return await _cosmetic_choice_lookup(telegram_id)
+    except Exception:
+        logger.warning("cosmetic choices unavailable for portrait", exc_info=True)
+        return {}
+
+
+async def _player_character_image(images: dict[str, str], telegram_id: int) -> str | None:
+    identity = await player_art_identity(telegram_id)
+    if identity is None:
         return None
-    exact = images.get(character_key(race, gender, character_class))
-    if exact:
-        return exact
-    # Audited fallback: only the class-neutral race+gender portrait. Never another
-    # class's art; with no portrait at all the screen goes out without a picture.
-    logger.warning(
-        "no exact art for %s/%s/%s; using the class-neutral race portrait",
-        race,
-        gender,
-        character_class,
+    race, gender, character_class = identity
+    chosen = await _player_cosmetic_choices(telegram_id)
+    # Aparência escolhida: a arte desse personagem. Sem arte, cai no retrato da raça/classe.
+    visual = VISUAL_BY_COSMETIC.get(chosen.get("appearance", ""))
+    skin = (
+        images.get(visual_art_key(visual.visual_id, race, gender, character_class))
+        if visual
+        else None
     )
-    return images.get(character_key(race, gender))
+    exact = images.get(character_key(race, gender, character_class))
+    if skin or exact:
+        base = skin or exact
+    else:
+        # Audited fallback: only the class-neutral race+gender portrait. Never another
+        # class's art; with no portrait at all the screen goes out without a picture.
+        logger.warning(
+            "no exact art for %s/%s/%s; using the class-neutral race portrait",
+            race,
+            gender,
+            character_class,
+        )
+        base = images.get(character_key(race, gender))
+    frame = chosen.get("frame")
+    if frame and base and base.startswith("file:"):
+        source = resolve_asset_file(base)
+        drawn = framed_portrait(source, frame, assets_root()) if source else None
+        if drawn is not None:
+            return "file:" + drawn.relative_to(assets_root()).as_posix()
+    return base
 
 
 def _asset_cache_key(path) -> str:
@@ -220,8 +262,9 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
         or images.get(screen.image_key)
         or (screen.fallback_image_key and images.get(screen.fallback_image_key))
     )
-    if not image and screen.image_key == "character" and chat.type == "private":
-        image = await _player_character_image(images, chat.id)
+    if screen.image_key == "character" and chat.type == "private":
+        # Retrato do próprio jogador: a aparência escolhida e a moldura por cima.
+        image = await _player_character_image(images, chat.id) or image
     cache_key: str | None = None
     path = None
     if image and image.startswith("file:"):

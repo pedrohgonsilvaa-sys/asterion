@@ -70,7 +70,11 @@ from asterion.bot.combat_handlers import combat_router
 from asterion.bot.contracts_handlers import contracts_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.craft_service_handlers import craft_service_router
-from asterion.bot.creation_handlers import creation_router, set_character_art_lookup
+from asterion.bot.creation_handlers import (
+    creation_router,
+    set_character_art_lookup,
+    set_cosmetic_choice_lookup,
+)
 from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.equipment_handlers import equipment_router
@@ -104,7 +108,7 @@ from asterion.bot.world_handlers import world_router
 from asterion.config import get_settings
 from asterion.domain.creation import NamePolicy
 from asterion.domain.prologue import PROFILE
-from asterion.infrastructure.db.models import Character, WorldState
+from asterion.infrastructure.db.models import Character, CharacterCosmeticSelection, WorldState
 from asterion.infrastructure.db.session import SessionFactory
 
 
@@ -138,6 +142,25 @@ def get_bot_runtime() -> BotRuntime:
         return (row[0], row[1], row[2]) if row else None
 
     set_character_art_lookup(_character_art)
+
+    async def _cosmetic_choices(telegram_id: int) -> dict[str, str]:
+        async with SessionFactory() as session:
+            rows = (
+                await session.execute(
+                    select(
+                        CharacterCosmeticSelection.cosmetic_type,
+                        CharacterCosmeticSelection.cosmetic_id,
+                    )
+                    .join(Character, Character.id == CharacterCosmeticSelection.character_id)
+                    .where(
+                        Character.telegram_id == telegram_id,
+                        Character.server_id == settings.server_id,
+                    )
+                )
+            ).all()
+        return {cosmetic_type: cosmetic_id for cosmetic_type, cosmetic_id in rows}
+
+    set_cosmetic_choice_lookup(_cosmetic_choices)
 
     async def _character_region(telegram_id: int) -> str | None:
         async with SessionFactory() as session:
