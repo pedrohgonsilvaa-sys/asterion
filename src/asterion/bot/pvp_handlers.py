@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterable
 
 from aiogram import Bot, F, Router
@@ -18,6 +19,7 @@ from asterion.application.pvp import (
     PvpNotice,
     PvpOutcome,
     PvpService,
+    QueueView,
 )
 from asterion.bot.combat_ui import PvpCombatCallback
 from asterion.bot.creation_handlers import present
@@ -62,8 +64,38 @@ async def deliver_notices(bot: Bot, notices: Iterable[PvpNotice]) -> None:
             continue
 
 
+# Barra da fila (v1.78): a tela da fila é redesenhada a cada 15s, por até 10 minutos.
+QUEUE_TICK_SECONDS = 15
+QUEUE_MAX_TICKS = 40
+
+
 def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
     router = Router(name="pvp")
+    queue_watchers: dict[int, asyncio.Task] = {}
+
+    async def watch_queue(actor: int, message: Message) -> None:
+        """Enche a barra com o tempo; para quando a fila acaba ou a tela não é mais editável."""
+        try:
+            for _ in range(QUEUE_MAX_TICKS):
+                await asyncio.sleep(QUEUE_TICK_SECONDS)
+                try:
+                    view = await service.foreground(actor)
+                except PvpError:
+                    return
+                if not isinstance(view, QueueView):
+                    return
+                try:
+                    await present(message, render_pvp(view), images, edit=True)
+                except TelegramAPIError:
+                    return
+        finally:
+            queue_watchers.pop(actor, None)
+
+    def start_queue_watch(actor: int, message: Message) -> None:
+        previous = queue_watchers.pop(actor, None)
+        if previous is not None:
+            previous.cancel()
+        queue_watchers[actor] = asyncio.create_task(watch_queue(actor, message))
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
 
@@ -246,6 +278,8 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             await fail(query, error)
             return
         await finish(query, outcome)
+        if isinstance(outcome.view, QueueView) and isinstance(query.message, Message):
+            start_queue_watch(query.from_user.id, query.message)
 
     @router.callback_query(F.data == "pvp:leave")
     async def leave_queue(query: CallbackQuery) -> None:
