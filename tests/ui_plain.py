@@ -21,12 +21,9 @@ def art_choices_text(view, doctrine, slot: int) -> str:
 
 
 def doctrine_talent_choices(view, doctrine) -> str:
-    """Talentos que a Doutrina pode escolher (✨) ou já escolheu (✅), nas duas páginas."""
-    from asterion.bot.doctrines_ui import TALENT_LOCKED, render_talent_page
+    """Talentos que a Doutrina pode escolher (✨) ou já escolheu (✅), sem os bloqueados."""
+    from asterion.bot.doctrines_ui import eligible_talents
 
-    lines = []
-    for page in (0, 1):
-        for line in plain(render_talent_page(view, doctrine, page).text).splitlines():
-            if line[:1] in {"✨", "✅"} and not line.startswith(TALENT_LOCKED):
-                lines.append(line)
-    return "\n".join(lines)
+    return "\n".join(
+        f"{state} {talent.name}" for _, talent, state in eligible_talents(view, doctrine)
+    )

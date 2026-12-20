@@ -16,11 +16,11 @@ from asterion.bot.doctrines_ui import (
     EDITOR_PAGES,
     EQUIPMENT_SLOT_LABELS,
     REASON_LABELS,
-    TALENT_LEVELS,
-    TALENT_LEVELS_PER_PAGE,
+    TALENTS_PER_PAGE,
     available_talent_points,
     doctrine_art_ids,
-    equipment_candidates,
+    doctrine_equipment_choices,
+    eligible_talents,
     render_art_choices,
     render_art_slots,
     render_doctrine_detail,
@@ -116,11 +116,19 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
         await service.update_component(
             query.from_user.id, doctrine_id, revision, config_version, "talents", values
         )
-        page = TALENT_LEVELS.index(talent.level) // TALENT_LEVELS_PER_PAGE
         result = await reload(query, doctrine_id)
         if result:
+            # Vai para a página onde o talento tocado está na lista de elegíveis.
+            position = next(
+                (
+                    number
+                    for number, (item_index, _, _) in enumerate(eligible_talents(*result))
+                    if item_index == index
+                ),
+                0,
+            )
             await query.answer()
-            await show(query, render_talent_page(*result, page))
+            await show(query, render_talent_page(*result, position // TALENTS_PER_PAGE))
 
     async def use(query, doctrine_id, revision, config_version) -> None:
         result = await load(query, doctrine_id, revision)
@@ -180,8 +188,9 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
                 screen = render_editor(view, doctrine, EDITOR_PAGES[action])
             elif action == "es" and len(parts) == 5:
                 screen = render_equipment_slots(view, doctrine)
-            elif action == "as" and len(parts) == 5:
-                screen = render_art_slots(view, doctrine)
+            elif action == "as" and len(parts) in {5, 6}:
+                page = _from36(parts[5]) if len(parts) == 6 else 0
+                screen = render_art_slots(view, doctrine, page)
             elif action == "ts" and len(parts) == 6:
                 screen = render_talent_page(view, doctrine, _from36(parts[5]))
             elif action == "eq" and len(parts) == 6:
@@ -197,7 +206,7 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
                 selected = None
                 if parts[6] != "x":
                     owned = await service.owned_equipment(query.from_user.id) or ()
-                    candidates = equipment_candidates(owned, slot_index)
+                    candidates = doctrine_equipment_choices(view, doctrine, owned, slot_index)
                     index = _from36(parts[6])
                     if index >= len(candidates):
                         raise ValueError
