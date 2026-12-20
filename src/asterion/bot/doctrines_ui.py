@@ -17,6 +17,7 @@ from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
     back_home,
     blocks,
+    column,
     first_word,
     mono,
     narrative,
@@ -27,10 +28,11 @@ from asterion.bot.ui_format import (
 from asterion.bot.ui_format import (
     title as bold,
 )
+from asterion.domain.art_texts import ART_DESCRIPTIONS
 from asterion.domain.arts import ACTIVE_ART_IDS_BY_CLASS, active_art_definition
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.equipment import assignment_for_item_slot
-from asterion.domain.talent_texts import TALENT_EMOJI
+from asterion.domain.talent_texts import TALENT_EMOJI, TALENT_TEXTS
 from asterion.domain.talents import (
     IMPLEMENTED_TALENT_LEVELS,
     TALENT_DEFINITIONS,
@@ -299,17 +301,61 @@ def render_editor(view: DoctrineCollectionView, doctrine: DoctrineView, page: in
     )
 
 
-def render_equipment_slots(view: DoctrineCollectionView, doctrine: DoctrineView) -> Screen:
+EQUIPMENT_SLOTS_PER_PAGE = 4
+CHOICES_PER_PAGE = 6
+ART_PAGE_SIZE = 6
+
+
+def _page_line(page: int, pages: int) -> str | None:
+    return f"📄 {bold('Página')} · {mono(f'{page + 1}/{pages}')}" if pages > 1 else None
+
+
+def _item_block(rarity, name: str, contribution) -> str:
+    """Mesmo molde do menu Equipamentos: raridade e nome, depois os atributos em pares."""
+    text = [f"{rarity_emoji(rarity)} {bold(name)}"]
+    parts = (
+        [
+            f"{icon} {mono(f'{value} {label}')}"
+            for icon, label, value in stat_parts(contribution, attack_icon="🗡️")
+        ]
+        if contribution is not None
+        else []
+    )
+    text.extend(" · ".join(parts[index : index + 2]) for index in range(0, len(parts), 2))
+    return "\n".join(text)
+
+
+def _slot_block(doctrine: DoctrineView, label: str, emoji: str) -> str:
+    head = f"{emoji} {bold(label + ':')}"
+    if label not in doctrine.configuration["equipment"]:
+        return f"{head}\n🚫 {EMPTY}"
+    line = next((item for item in doctrine.equipment_lines if item.slot == label), None)
+    if line is None or not line.name:
+        return f"{head}\n⚠️ Indisponível"
+    return f"{head}\n{_item_block(line.rarity, line.name, line.contribution)}"
+
+
+def render_equipment_slots(
+    view: DoctrineCollectionView, doctrine: DoctrineView, page: int = 0
+) -> Screen:
     keys = _keys(view, doctrine)
+    pages = -(-len(EQUIPMENT_SLOTS) // EQUIPMENT_SLOTS_PER_PAGE)
+    page = min(max(page, 0), pages - 1)
+    start = page * EQUIPMENT_SLOTS_PER_PAGE
+    shown = list(enumerate(EQUIPMENT_SLOTS))[start : start + EQUIPMENT_SLOTS_PER_PAGE]
     buttons = [
-        _btn(f"{emoji} {label}", f"doc:eq:{keys}:{index}")
-        for index, (label, emoji) in enumerate(EQUIPMENT_SLOTS)
+        _btn(f"{emoji} {label}", f"doc:eq:{keys}:{index}") for index, (label, emoji) in shown
     ]
     return _screen(
         bold("🛡️ Equipamentos da Doutrina"),
         narrative(EQUIPMENT_TEXT),
-        _equipment_lines(doctrine),
-        rows=[*pairs(buttons), *back_home(f"doc:ed:{keys}")],
+        _page_line(page, pages),
+        "\n\n".join(_slot_block(doctrine, label, emoji) for _, (label, emoji) in shown),
+        rows=[
+            *column(*buttons),
+            page_nav(page, pages, lambda target: f"doc:es:{keys}:{b36(target)}"),
+            *back_home(f"doc:ed:{keys}"),
+        ],
     )
 
 
@@ -330,8 +376,8 @@ def equipment_candidates(
 ) -> list[tuple]:
     """Equipamentos que cabem na posição, com as regras do menu Equipamentos.
 
-    ``candidates`` são tuplas ``(id, nome, slot, nível do item)``. O item não pode passar do
-    Nv. do personagem, e a Secundária fica vazia com Arma Principal de duas mãos.
+    ``candidates`` são tuplas ``(id, nome, slot, nível, raridade, contribuição)``. O item não
+    pode passar do Nv. do personagem, e a Secundária fica vazia com Arma de duas mãos.
     """
     slot = EQUIPMENT_SLOT_LABELS[slot_index]
     if blocked and slot == "Secundária":
@@ -350,32 +396,37 @@ def equipment_candidates(
 def doctrine_equipment_choices(view, doctrine, owned, slot_index: int) -> list[tuple]:
     """A lista que a tela de escolha mostra; a rota ``ei`` usa a mesma lista para o índice."""
     return equipment_candidates(
-        owned,
-        slot_index,
-        view.level,
-        principal_is_two_handed(doctrine, owned),
+        owned, slot_index, view.level, principal_is_two_handed(doctrine, owned)
     )
 
 
-def render_equipment_choices(view, doctrine, slot_index: int, candidates) -> Screen:
+def render_equipment_choices(view, doctrine, slot_index: int, candidates, page: int = 0) -> Screen:
     keys = _keys(view, doctrine)
     label, emoji = EQUIPMENT_SLOTS[slot_index]
     compatible = doctrine_equipment_choices(view, doctrine, candidates, slot_index)
-    lines = [f"{emoji} {mono(name)}" for _, name, _, _ in compatible]
-    if not lines and label == "Secundária" and principal_is_two_handed(doctrine, candidates):
-        lines = ["🚫 Bloqueada: a Principal desta Doutrina é de duas mãos."]
-    elif not lines:
-        lines = ["🚫 Nenhum Equipamento disponível para esta posição."]
+    pages = max(1, -(-len(compatible) // CHOICES_PER_PAGE))
+    page = min(max(page, 0), pages - 1)
+    start = page * CHOICES_PER_PAGE
+    shown = list(enumerate(compatible))[start : start + CHOICES_PER_PAGE]
+    if not compatible and label == "Secundária" and principal_is_two_handed(doctrine, candidates):
+        empty = "🚫 Bloqueada: a Principal desta Doutrina é de duas mãos."
+    else:
+        empty = "🚫 Nenhum Equipamento disponível para esta posição."
     buttons = [
-        _btn(f"{emoji} {first_word(name)}", f"doc:ei:{keys}:{slot_index}:{b36(index)}")
-        for index, (_, name, _, _) in enumerate(compatible)
+        _btn(
+            f"{rarity_emoji(item[4])} {item[1]}",
+            f"doc:ei:{keys}:{slot_index}:{b36(index)}",
+        )
+        for index, item in shown
     ]
     current = label in doctrine.configuration["equipment"]
     return _screen(
         f"{emoji} {bold(label)}",
-        "\n".join(lines),
+        _page_line(page, pages),
+        "\n\n".join(_item_block(item[4], item[1], item[5]) for _, item in shown) or empty,
         rows=[
-            *pairs(buttons),
+            *column(*buttons),
+            page_nav(page, pages, lambda target: f"doc:ep:{keys}:{slot_index}:{b36(target)}"),
             [_btn("❌ Desequipar", f"doc:ei:{keys}:{slot_index}:x")] if current else [],
             *back_home(f"doc:es:{keys}"),
         ],
@@ -394,10 +445,20 @@ def doctrine_art_ids(view, doctrine) -> tuple[str, ...]:
     )
 
 
-def unlocked_art_pages(view, doctrine) -> list[tuple[str, tuple[str, ...]]]:
-    """Páginas da lista de Artes: 1 = Artes da Classe; 2 = Artes do Caminho (se houver).
+def _art_icon(view, art_id: str) -> str:
+    definition = active_art_definition(art_id)
+    selected_path = definition.path_id if definition is not None else view.selected_path
+    try:
+        action = class_player_actions(view.character_class, (art_id,), selected_path).get(art_id)
+    except ValueError:
+        action = None
+    return _art_emoji(action) if action is not None else "⚔️"
 
-    Só entram Artes já liberadas pelo Nv. do personagem (``doctrine_art_ids``).
+
+def unlocked_art_pages(view, doctrine) -> list[tuple[str, str, tuple[str, ...]]]:
+    """Páginas das Artes liberadas: (tipo, nome, ids). Classe primeiro, depois Caminho.
+
+    Cada seção vira páginas de 6. Caminho só aparece se a Doutrina tiver um.
     """
     unlocked = doctrine_art_ids(view, doctrine)
     class_ids = tuple(
@@ -405,31 +466,26 @@ def unlocked_art_pages(view, doctrine) -> list[tuple[str, tuple[str, ...]]]:
         for art_id in unlocked
         if (definition := active_art_definition(art_id)) is not None and definition.path_id is None
     )
-    pages = [(CLASS_NAMES.get(view.character_class, view.character_class), class_ids)]
+    sections = [("Classe", CLASS_NAMES.get(view.character_class, view.character_class), class_ids)]
     path = doctrine.configuration.get("path")
     if path:
         path_ids = tuple(art_id for art_id in unlocked if art_id not in class_ids)
-        pages.append((PATH_LABELS.get(path, "Caminho"), path_ids))
+        sections.append(("Caminho", PATH_LABELS.get(path, "Caminho"), path_ids))
+    pages = []
+    for kind, name, ids in sections:
+        chunks = [ids[i : i + ART_PAGE_SIZE] for i in range(0, len(ids), ART_PAGE_SIZE)] or [()]
+        pages.extend((kind, name, chunk) for chunk in chunks)
     return pages
 
 
 def _art_card(view, art_id: str) -> str:
     definition = active_art_definition(art_id)
     level = definition.min_level if definition is not None else 1
-    action = None
-    try:
-        action = class_player_actions(
-            view.character_class, (art_id,), definition.path_id if definition else None
-        ).get(art_id)
-    except ValueError:
-        action = None
-    emoji = _art_emoji(action) if action is not None else "⚔️"
     return "\n".join(
         [
-            f"{emoji} {bold(art_name(view, art_id))}",
+            f"{_art_icon(view, art_id)} {bold(art_name(view, art_id))}",
             f"📊 {mono(f'Nv. {level}')}",
             f"{ACTIVE_MARK} {bold('Status')} · {mono('Desbloqueada')}",
-            f"🔓 {bold('Desbloqueio')} · {mono(f'Nv. {level}')}",
         ]
     )
 
@@ -438,22 +494,66 @@ def render_art_slots(view: DoctrineCollectionView, doctrine: DoctrineView, page:
     keys = _keys(view, doctrine)
     pages = unlocked_art_pages(view, doctrine)
     page, total, _ = page_bounds(len(pages), page, 1)
-    section_name, art_ids = pages[page]
-    heading = "Artes da Classe" if page == 0 else "Artes do Caminho"
+    kind, name, art_ids = pages[page]
+    ordered = doctrine_art_ids(view, doctrine)
+    heading = "Artes da Classe" if kind == "Classe" else "Artes do Caminho"
+    buttons = [
+        _btn(
+            f"{_art_icon(view, art_id)} {art_name(view, art_id)}",
+            f"doc:ad:{keys}:{b36(ordered.index(art_id))}",
+        )
+        for art_id in art_ids
+    ]
     cards = "\n\n".join(_art_card(view, art_id) for art_id in art_ids)
-    section = f"🪄 {bold(f'{heading} · {section_name}')}\n\n" + (cards if cards else f"🚫 {EMPTY}")
-    rows_nav = page_nav(page, total, lambda target: f"doc:as:{keys}:{b36(target)}")
+    section = f"🪄 {bold(f'{heading} · {name}')}\n\n" + (cards if cards else f"🚫 {EMPTY}")
     return _screen(
         bold(ARTS_TITLE),
         narrative(ARTS_TEXT),
-        f"📄 {bold('Página')} · {mono(f'{page + 1}/{total}')}" if total > 1 else None,
+        _page_line(page, total),
         section,
         f"📜 {bold('Artes Equipadas')}\n\n{_art_lines(view, doctrine)}",
         rows=[
-            *([_btn(f"⚔️ Arte {slot}", f"doc:al:{keys}:{slot}:0")] for slot in (1, 2, 3)),
-            rows_nav,
+            *column(*buttons),
+            page_nav(page, total, lambda target: f"doc:as:{keys}:{b36(target)}"),
             *back_home(f"doc:ed:{keys}"),
         ],
+    )
+
+
+def render_art_detail(view: DoctrineCollectionView, doctrine: DoctrineView, index: int) -> Screen:
+    keys = _keys(view, doctrine)
+    ordered = doctrine_art_ids(view, doctrine)
+    if index >= len(ordered):
+        raise ValueError
+    art_id = ordered[index]
+    definition = active_art_definition(art_id)
+    level = definition.min_level if definition is not None else 1
+    equipped = [
+        str(slot) for slot, value in doctrine.configuration["arts"].items() if value == art_id
+    ]
+    if equipped:
+        actions = [[_btn(f"❌ Remover da Arte {equipped[0]}", f"doc:ai:{keys}:{equipped[0]}:x")]]
+    else:
+        actions = [
+            [_btn(f"🧿 Colocar na Arte {slot}", f"doc:ai:{keys}:{slot}:{b36(index)}")]
+            for slot in (1, 2, 3)
+        ]
+    page = next(
+        (
+            number
+            for number, (_, _, ids) in enumerate(unlocked_art_pages(view, doctrine))
+            if art_id in ids
+        ),
+        0,
+    )
+    description = ART_DESCRIPTIONS.get(art_id)
+    return _screen(
+        f"{_art_icon(view, art_id)} {bold(art_name(view, art_id))}",
+        f"📊 {mono(f'Nv. {level}')}",
+        narrative(description) if description else None,
+        f"{ACTIVE_MARK if equipped else INACTIVE_MARK} {bold('Status')} · "
+        f"{mono('Equipada' if equipped else 'Não equipada')}",
+        rows=[*actions, *back_home(f"doc:as:{keys}:{b36(page)}")],
     )
 
 
@@ -515,7 +615,6 @@ def _talent_card(talent, state: str) -> str:
             f"{emoji} {bold(talent.name)}",
             f"📊 {mono(f'Nv. {talent.level}')}",
             f"{state} {bold('Status')} · {mono(status)}",
-            f"🔓 {bold('Desbloqueio')} · {mono(f'Nv. {talent.level}')}",
         ]
     )
 
@@ -530,16 +629,54 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
     buttons = [
         _btn(
             f"{state} {TALENT_EMOJI.get(talent.talent_id, '🌿')} {talent.name}",
-            f"doc:tt:{keys}:{b36(index)}",
+            f"doc:td:{keys}:{b36(index)}",
         )
         for index, talent, state in shown
     ]
-    navigation = page_nav(page, pages, lambda target: f"doc:ts:{keys}:{b36(target)}")
     return _screen(
         bold(TALENTS_TITLE),
         narrative(TALENTS_TEXT),
-        f"📄 {bold('Página')} · {mono(f'{page + 1}/{pages}')}" if pages > 1 else None,
+        _page_line(page, pages),
         f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
         cards if cards else f"🚫 {EMPTY}",
-        rows=[*pairs(buttons), navigation, *back_home(f"doc:ed:{keys}")],
+        rows=[
+            *column(*buttons),
+            page_nav(page, pages, lambda target: f"doc:ts:{keys}:{b36(target)}"),
+            *back_home(f"doc:ed:{keys}"),
+        ],
+    )
+
+
+def render_talent_detail(
+    view: DoctrineCollectionView, doctrine: DoctrineView, index: int
+) -> Screen:
+    keys = _keys(view, doctrine)
+    options = TALENTS_BY_CLASS[view.character_class]
+    if index >= len(options):
+        raise ValueError
+    talent = options[index]
+    state = talent_state(view, doctrine, talent)
+    if state == TALENT_LOCKED:
+        raise ValueError
+    acquired = state == TALENT_ACQUIRED
+    eligible = eligible_talents(view, doctrine)
+    position = next((number for number, (item, _, _) in enumerate(eligible) if item == index), 0)
+    effect, description = TALENT_TEXTS.get(talent.talent_id, ("", ""))
+    emoji = TALENT_EMOJI.get(talent.talent_id, "🌿")
+    return _screen(
+        f"{emoji} {bold(talent.name)}",
+        f"📊 {mono(f'Nv. {talent.level}')}",
+        f"{state} {bold('Status')} · {mono('Adquirido' if acquired else 'Desbloqueado')}",
+        narrative(description) if description else None,
+        f"✨ {mono(effect)}" if effect else None,
+        f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
+        rows=[
+            [
+                _btn(
+                    "❌ Remover talento" if acquired else "✅ Ativar talento",
+                    f"doc:tt:{keys}:{b36(index)}",
+                )
+            ],
+            *back_home(f"doc:ts:{keys}:{b36(position // TALENTS_PER_PAGE)}"),
+        ],
     )

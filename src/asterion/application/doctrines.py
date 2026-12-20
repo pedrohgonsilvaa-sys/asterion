@@ -959,7 +959,11 @@ class DoctrineService:
                     )
                 ).all()
             )
-            return tuple((item.id, item.item_name, item.slot, item.item_level) for item in rows)
+            # Raridade e atributos vêm do mesmo cálculo da tela de Equipamentos.
+            return tuple(
+                (item.id, item.item_name, item.slot, item.item_level, *_equipment_details(item))
+                for item in rows
+            )
 
     async def _incomplete_reason(self, session, character, config: dict) -> str | None:
         config = _canonical(config)
