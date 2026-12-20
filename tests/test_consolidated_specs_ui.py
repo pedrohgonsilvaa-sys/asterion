@@ -155,10 +155,22 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     ]  # fmt: skip
     second = render_doctrine_detail(_collection(inactive), inactive, 2)
     assert "<code>2/3</code>" in second.text
-    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in second.text
+    assert (
+        "📜 <b>Artes Equipadas:</b>\n"
+        "\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🚫 Vazio</code>"
+    ) in second.text
     assert _labels(second)[1] == ["◀️ Anterior", "▶️ Próxima"]
     third = render_doctrine_detail(_collection(inactive), inactive, 3)
-    assert "🌳 <b>Talentos Adquiridos:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio" in third.text
+    assert (
+        "🌳 <b>Talentos Adquiridos:</b>\n"
+        "\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🚫 Vazio</code>"
+    ) in third.text
     assert _labels(third) == [
         ["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
@@ -166,7 +178,11 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     active = _doctrine("Doutrina II", active=True, arts={"1": SENTINEL_ART_IDS["golpe_de_guarda"]})
     shown = render_doctrine_detail(_collection(active), active, 2)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
-    assert "🛡️ Golpe de Guarda\n🚫 Vazio\n🚫 Vazio" in shown.text
+    assert (
+        "<code>🛡️ Golpe de Guarda</code>\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🚫 Vazio</code>"
+    ) in shown.text
     assert _labels(shown) == [
         ["✏️ Editar"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
     ]  # fmt: skip
@@ -494,7 +510,10 @@ _ARTS_HEADER = (
     "antes da cabeça. Você só consegue manter algumas prontas de cada vez; escolha as que vão "
     "com você para a luta.</i>\n\n"
 )
-_EMPTY_SLOTS = "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🚫 Vazio\n🚫 Vazio"
+_EMPTY_SLOTS = (
+    "📜 <b>Artes Equipadas:</b>\n\n"
+    "<code>🚫 Vazio</code>\n<code>🚫 Vazio</code>\n<code>🚫 Vazio</code>"
+)
 _NAV = [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
@@ -587,7 +606,13 @@ def test_arts_pages_two_and_three_list_each_path():
 def test_arts_equipped_state_fills_slot_and_marks_the_list():
     golpe = SENTINEL_ART_IDS["golpe_de_guarda"]
     screen = render_art_root(_arts_view(slots=(ActiveArtSlotSnapshot(2, golpe),)))
-    assert "📜 <b>Artes Equipadas:</b>\n\n🚫 Vazio\n🛡️ Golpe de Guarda\n🚫 Vazio" in screen.text
+    assert (
+        "📜 <b>Artes Equipadas:</b>\n"
+        "\n"
+        "<code>🚫 Vazio</code>\n"
+        "<code>🛡️ Golpe de Guarda</code>\n"
+        "<code>🚫 Vazio</code>"
+    ) in screen.text
     assert _art_item("🛡️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
 
 
@@ -620,7 +645,8 @@ def test_art_detail_chooses_the_slot_directly():
         + " Se houver Retaliação ativa, a Arte a consome.</b></i>\n\n"
         "⚔️ <b>Dano</b> · <code>110% ATQ</code>\n🎯 <b>Alvo</b> · <code>1 Inimigo</code>\n"
         "⏳ <b>Recarga</b> · <code>2 Rodadas</code>\n\n"
-        "🏷️ <b>Status</b> · <code>Desbloqueada</code>"
+        "🏷️ <b>Status</b> · <code>Desbloqueada</code>\n"
+        "🔓 <b>Desbloqueio</b> · <code>Nv. 1</code>"
     )
     assert _labels(screen) == [
         ["1️⃣ Equipar na Arte I"],
@@ -656,7 +682,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         if isinstance(call.args[1], EditMessageText)
     )
     assert "<b>🧿 Artes</b>" in screen.text
-    assert "🚫 Vazio\n🎯 Disparo Preciso" in screen.text
+    assert "<code>🚫 Vazio</code>\n<code>🎯 Disparo Preciso</code>" in screen.text
 
     incompatible = _arts_view(
         character_class="vigia",
