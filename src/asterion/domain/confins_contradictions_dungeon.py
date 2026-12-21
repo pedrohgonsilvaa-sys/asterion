@@ -303,4 +303,5 @@ def create_confins_contradicoes_combat(
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
         configure_combat=configure,
+    player_first=True,
     )
