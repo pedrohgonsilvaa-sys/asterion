@@ -240,4 +240,5 @@ def create_altos_bastilha_combat(
         opening_log=f"⛓️ {ALTOS_BASTILHA_ENVIRONMENTS[ordinal]}",
         party=party,
         configure_combat=configure,
+    player_first=True,
     )

@@ -129,6 +129,7 @@ def create_crypt_combat(
         ),
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
+    player_first=True,
     )
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "active_arts": [

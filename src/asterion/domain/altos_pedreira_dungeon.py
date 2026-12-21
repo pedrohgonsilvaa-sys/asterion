@@ -278,4 +278,5 @@ def create_altos_pedreira_combat(
         opening_log=f"⛏️ {ALTOS_PEDREIRA_ENVIRONMENTS[ordinal]}",
         party=party,
         configure_combat=configure,
+    player_first=True,
     )

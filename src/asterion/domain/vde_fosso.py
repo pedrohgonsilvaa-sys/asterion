@@ -166,6 +166,7 @@ def create_fosso_combat(
         ),
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
+    player_first=True,
     )
     combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
         "active_arts": [
