@@ -1045,6 +1045,10 @@ class RoadService:
             hub_location = MAP_REGION_HUBS[self._travel_region(world.location)]
             if world.location != hub_location:
                 world.location = hub_location
+            if world.location == REFUGE:
+                # Quem está no Refúgio já descobriu o seu Braseiro. O prólogo só grava o da
+                # Estrada, então sem isto o Descansar do Refúgio era recusado.
+                await self._ensure_refuge_brazier(s, c)
             if world.location in {CHARNECA, BOSQUE, RUINS}:
                 if not await self._tdo_local_open(s, c, world.location):
                     return None
