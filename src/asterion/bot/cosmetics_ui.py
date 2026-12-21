@@ -180,7 +180,7 @@ def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
     emoji, name, _, rarity, _ = current
     lines = [head, "", f"{emoji} <code>{escape(name)}</code>"]
     if rarity in RARITY_EMOJI:
-        lines.append(f"{RARITY_EMOJI[rarity]} Raridade · <code>{escape(rarity)}</code>")
+        lines.append(f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>")
     return "\n".join(lines)
 
 
@@ -223,7 +223,7 @@ def render_cosmetic_category(
             for part in (
                 f"{emoji} <code>{escape(name)}</code>{' (✅)' if equipped else ''}",
                 (
-                    f"{RARITY_EMOJI[rarity]} Raridade · <code>{escape(rarity)}</code>"
+                    f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>"
                     if rarity in RARITY_EMOJI
                     else None
                 ),
@@ -271,7 +271,7 @@ def _detail(
     fields = []
     if rarity in RARITY_EMOJI:
         fields.append(
-            f"{RARITY_EMOJI[rarity]} Raridade · <code>{escape(rarity)}</code>"
+            f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>"
         )
     if origin:
         fields.append(f"🌐 <b>Origem</b> · <code>{escape(origin)}</code>")

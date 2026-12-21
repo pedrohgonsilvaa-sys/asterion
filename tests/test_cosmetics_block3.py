@@ -92,7 +92,7 @@ def test_hub_shows_exactly_three_categories_with_opening_phrase():
     assert "<i>Antes que alguém conheça seu nome, verá suas vestes." in screen.text
     assert (
         "👘 <b>Aparência:</b>\n\n🌒 <code>Viajante de Asterion</code>\n"
-        "⚪️ Raridade · <code>Comum</code>"
+        "⚪️ <b>Raridade</b> · <code>Comum</code>"
         in screen.text
     )
     assert "🖼️ <b>Moldura:</b>\n\n🚫 <b>Nenhuma</b>" in screen.text
@@ -128,8 +128,8 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
         "🧂 Andarilho da Salmoura",
     ]
     assert (
-        "🚶 <code>Caminhante das Cinzas</code>\n⚪️ Raridade · <code>Comum</code>"
-        "\n\n🔥 <code>Vigia das Cinzas</code> (✅)\n🔵 Raridade · <code>Raro</code>"
+        "🚶 <code>Caminhante das Cinzas</code>\n⚪️ <b>Raridade</b> · <code>Comum</code>"
+        "\n\n🔥 <code>Vigia das Cinzas</code> (✅)\n🔵 <b>Raridade</b> · <code>Raro</code>"
     ) in title.text
     assert "Página</b> · <code>1/1</code>" in title.text
     assert ITEMS_PER_PAGE == 8
@@ -162,7 +162,7 @@ def test_default_appearance_is_the_absence_of_a_selection_not_a_catalog_entry():
     detail = render_cosmetic_default_appearance(_view_stub())
     assert "🌒 <code>Viajante de Asterion</code>" in detail.text
     assert "<i>Ninguém sabe quem costurou a primeira destas capas." in detail.text
-    assert "⚪️ Raridade · <code>Comum</code>" in detail.text
+    assert "⚪️ <b>Raridade</b> · <code>Comum</code>" in detail.text
     assert "🌐 <b>Origem</b> · <code>Aparência Inicial</code>" in detail.text
     assert "✅ <b>Status</b> · <code>Equipada</code>" in detail.text
     assert "✅ Equipar" not in _texts(detail)
