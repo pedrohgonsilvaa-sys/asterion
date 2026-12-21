@@ -277,7 +277,7 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
     # Mesmo cabeçalho do Inventário: Página, linha em branco, Filtro e Espaço.
     header = "\n\n".join(
         (
-            "\n".join(page_line(page, pages)),
+            *page_line(page, pages),
             "\n".join(
                 (
                     _field("🔎", "Filtro", filter_label),
@@ -352,7 +352,7 @@ def _render_root(view: WarehouseView, page: int, back_to_refuge: bool) -> Screen
     # Página, uma linha em branco e Espaço (pedido do Pedro, 19/12).
     header = "\n\n".join(
         (
-            "\n".join(page_line(page, pages)),
+            *page_line(page, pages),
             _field("🗳️", "Espaço", f"{view.warehouse_used}/{view.warehouse_capacity}"),
         )
     )

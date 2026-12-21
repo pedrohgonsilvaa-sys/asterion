@@ -131,7 +131,7 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
         "🚶 <code>Caminhante das Cinzas</code>\n⚪️ <b>Raridade</b> · <code>Comum</code>"
         "\n\n🔥 <code>Vigia das Cinzas</code> (✅)\n🔵 <b>Raridade</b> · <code>Raro</code>"
     ) in title.text
-    assert "Página</b> · <code>1/1</code>" in title.text
+    assert "Página" not in title.text
     assert ITEMS_PER_PAGE == 8
     assert "Desbloquead" not in title.text
     for category in view.categories:

@@ -210,7 +210,7 @@ def render_legacy_marks(
         _notice_line(notice) if notice else None,
         MARKS_TITLE,
         f"<i>{escape(MARKS_TEXT)}{' ' + escape(NO_SLOT_TEXT) if view.slots == 0 else ''}</i>",
-        field("📄", "Página", f"{page + 1}/{pages}"),
+        field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
         field("🎗️", "Vagas", f"{view.active_count}/{view.slots}"),
         "📜 <b>Marcas Ativas:</b>\n\n" + "\n".join(active_lines),
     )
