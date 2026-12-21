@@ -57,8 +57,9 @@ def test_heal_consumable_is_22_percent_floor_and_shares_cd2():
     before_version = state.version
     healed = use_heal_consumable(state)
     assert healed.version == before_version + 1
-    assert healed.fighters["player"].hp == D("620")
-    assert healed.events[-1].action == "consumable:heal"
+    # Regra v1.92: o inimigo age logo depois da cura (um ataque por rodada): 400 + 220 - 100.
+    assert healed.fighters["player"].hp == D("520")
+    assert healed.events[-2].action == "consumable:heal"
     assert consumable_available(healed) is False
 
     advanced = use_heal_consumable(healed)
@@ -96,7 +97,7 @@ def test_round_heal_estimate_and_manual_heal_share_burn_modifier():
     assert selected == ("heal", None)
 
     healed = use_heal_consumable(state)
-    assert healed.events[-1].healed == D("198")
+    assert healed.events[-2].healed == D("198")
 
 
 def test_purification_removes_only_oldest_dot_stack():

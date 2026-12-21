@@ -74,7 +74,8 @@ def test_protection_floor_absorbs_direct_damage_and_roundtrips_decimal():
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
     assert use_event.barrier_value == D("121")
-    result = act(result, "attack")
+    # Regra v1.92: o contra-ataque do inimigo vem logo depois do consumível, antes do
+    # próximo golpe do jogador. A Barreira absorve parte dele.
     incoming = next(event for event in result.events if event.barrier_absorbed > 0)
     assert incoming.barrier_absorbed > 0
     assert result.fighters["player"].hp == max(
@@ -101,9 +102,9 @@ def test_protection_reapplication_replaces_value_and_duration():
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
     assert use_event.barrier_value == D("120")
-    assert result.fighters["player"].barrier_source == "player:consumable.protecao"
-    assert result.fighters["player"].barrier == D("120")
-    assert result.fighters["player"].barrier_remaining == 2
+    # O inimigo ainda bate logo depois (regra v1.92), então conferimos o próprio evento.
+    assert use_event.barrier_applied_source == "player:consumable.protecao"
+    assert use_event.barrier_duration == 2
 
 
 def test_dispeller_removes_nonstacking_effect_and_oldest_stack_without_rng():
@@ -149,8 +150,9 @@ def test_dispeller_removes_nonstacking_effect_and_oldest_stack_without_rng():
     assert stack.stack_orders == [5, 8]
     use_event = next(event for event in removed.events if event.action.startswith("consumable:"))
     assert use_event.effect_id == "guard_up"
-    # Only the enemy's ordinary response draws critical RNG; Dispel adds none.
-    assert removed.rng_cursor == rng_before
+    # Só a resposta comum do inimigo, que vem logo depois (regra v1.92), gasta RNG; o
+    # Dissipador não gasta nenhum.
+    assert removed.rng_cursor == rng_before + 1
 
     single = _combat()
     single.fighters["enemy"].effects.append(
