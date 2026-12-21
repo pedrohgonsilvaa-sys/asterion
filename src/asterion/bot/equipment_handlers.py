@@ -24,6 +24,7 @@ from asterion.bot.equipment_ui import (
     render_equipment_candidates,
     render_equipment_detail,
     render_equipment_root,
+    root_page_for_slot,
 )
 from asterion.bot.road_ui import render_road
 
@@ -89,8 +90,18 @@ def equipment_router(
         if view is not None:
             await present(query.message, render_equipment_root(view, page), images, edit=True)
 
+    async def _page_for_item(query: CallbackQuery, item_id: UUID | None) -> int:
+        # Página da lista de Equipamentos onde fica a posição do item.
+        if item_id is None:
+            return 0
+        try:
+            detail = await read_service.detail(query.from_user.id, item_id)
+        except EquipmentViewUnavailable:
+            return 0
+        return root_page_for_slot(detail.item.slot) if detail is not None else 0
+
     async def _refresh_after_mutation(
-        query: CallbackQuery, context: str, item_id: UUID | None
+        query: CallbackQuery, context: str, item_id: UUID | None, page: int | None = None
     ) -> None:
         if not isinstance(query.message, Message):
             return
@@ -113,19 +124,22 @@ def equipment_router(
 
                 await present(query.message, render_inventory(category), images, edit=True)
                 return
-        await _root(query)
+        if page is None:
+            page = await _page_for_item(query, item_id)
+        await _root(query, page)
 
     async def _handle_rejection(
         query: CallbackQuery,
         code: EquipmentMutationCode,
         context: str,
         item_id: UUID | None,
+        page: int | None = None,
     ) -> None:
         text = ERROR_COPY[code]
         await query.answer(text, show_alert=True)
         if code == EquipmentMutationCode.STALE_CONFIGURATION and await _foreground(query):
             return
-        await _refresh_after_mutation(query, context, item_id)
+        await _refresh_after_mutation(query, context, item_id, page)
 
     @router.callback_query(F.data == "character:root")
     async def character_root(query: CallbackQuery):
@@ -305,7 +319,8 @@ def equipment_router(
         if context == "i":
             await _refresh_after_mutation(query, "i", item_id)
         else:
-            await _root(query)
+            # Continua na mesma página da lista, para equipar outra peça em seguida.
+            await _root(query, await _page_for_item(query, item_id))
 
     @router.callback_query(F.data.startswith("eq:u:"))
     async def unequip_item(query: CallbackQuery):
@@ -343,11 +358,11 @@ def equipment_router(
                 await _root(query)
             return
         except EquipmentMutationRejected as exc:
-            await _handle_rejection(query, exc.code, context, None)
+            await _handle_rejection(query, exc.code, context, None, root_page_for_slot(slot))
             return
         if result is None:
             await query.answer("Personagem indisponível.", show_alert=True)
-            await _root(query)
+            await _root(query, root_page_for_slot(slot))
             return
         await query.answer()
         if context == "i" and previous_item_id is not None:
@@ -362,6 +377,6 @@ def equipment_router(
             else:
                 await _refresh_after_mutation(query, "i", previous_item_id)
         else:
-            await _root(query)
+            await _root(query, root_page_for_slot(slot))
 
     return router
