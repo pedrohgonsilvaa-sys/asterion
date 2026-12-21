@@ -131,7 +131,7 @@ OBRAS = (
     (ProjectKind.LODGING, "🏠", "Alojamentos"),
     (ProjectKind.FORGE, "⚒️", "Forja"),
     (ProjectKind.VEIL_ALTAR, "🔥", "Altar do Véu"),
-    (ProjectKind.TREASURY, "🪙", "Tesouraria"),
+    (ProjectKind.TREASURY, "💰", "Tesouraria"),
     (ProjectKind.VEIL_ARCHIVE, "📚", "Arquivo do Véu"),
     (ProjectKind.HUNTERS_POST, "🏹", "Posto dos Caçadores"),
     (ProjectKind.WAR_HALL, "⚔️", "Salão de Guerra"),
@@ -736,59 +736,6 @@ def render_material_quantity(
             ),
         ),
         back_home(f"guild:mat:{gid}:0"),
-    )
-
-
-def _missing_crowns(guild: GuildView, kind: ProjectKind) -> int:
-    """Quanto falta para o Arrecadado da Obra chegar ao custo do próximo nível."""
-    project = next((p for p in guild.active_projects if p.kind is kind), None)
-    if project is None:
-        return project_cost(_levels(guild).get(kind, 0) + 1)
-    return project.cost - project.funded
-
-
-def render_arrecadar_list(guild: GuildView) -> Screen:
-    """Líder escolhe a Obra que vai receber o que falta, puxado da Tesouraria."""
-    gid = pack(guild.guild_id)
-    levels = _levels(guild)
-    projects = {p.kind: p for p in guild.active_projects}
-    buttons = []
-    for kind, emoji, label in OBRAS:
-        if levels.get(kind, 0) >= MAX_PROJECT_LEVEL:
-            continue
-        project = projects.get(kind)
-        if project is not None and project.status != "funding":
-            continue
-        missing = _missing_crowns(guild, kind)
-        buttons.append([_button(f"{emoji} {label} · faltam {missing}", f"guild:arrk:{gid}:{kind.value}")])  # noqa: E501
-    body = [_field("🪙", "Tesouraria", coins(guild.treasury_crowns))]
-    if not buttons:
-        body.append(narrative("Não há Obra aberta para arrecadar agora."))
-    return _screen(
-        blocks("🏗️ <b>Arrecadar para Obra</b>", "\n".join(body)),
-        [*buttons, _back(f"guild:works:{gid}")],
-    )
-
-
-def render_arrecadar_confirm(guild: GuildView, kind: ProjectKind) -> Screen:
-    gid = pack(guild.guild_id)
-    missing = _missing_crowns(guild, kind)
-    return _screen(
-        blocks(
-            f"{OBRA_EMOJI[kind]} <b>{escape(OBRA_LABELS[kind])}</b>",
-            narrative(
-                "Vou puxar da Tesouraria o que falta para o custo deste nível. "
-                "Essas Coroas não voltam depois de confirmadas. Quando o Arrecadado chegar ao "
-                "custo, use Aprimorar na tela da Obra para começar a construção."
-            ),
-            _field("🪙", "Puxar da Tesouraria", str(missing)),
-        ),
-        [
-            [
-                _button("✅ Confirmar", f"guild:arrok:{gid}:{kind.value}"),
-                _button(CANCEL_LABEL, f"guild:arr:{gid}"),
-            ]
-        ],
     )
 
 
