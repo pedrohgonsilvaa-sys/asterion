@@ -633,7 +633,7 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
         )
     )
     assert "🧪 <b>Consumíveis</b>" in menu.text
-    assert "📄 <b>Página</b> · <code>1/1</code>" in menu.text
+    assert "Página" not in menu.text
     assert "<b>Poção de Cura</b>\n❤️ Recupera 22% do HP Máximo\n📦 <code>2 unidades</code>" in (
         menu.text
     )

@@ -175,7 +175,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "📦 <b>Anúncios</b>" not in screen.text
     # A Página aparece sempre, como no Inventário.
-    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "Página" not in screen.text
     assert "🗳️ <b>Espaço</b> · <code>" in screen.text
     assert "📋 Todos" not in str(screen.reply_markup)
 

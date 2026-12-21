@@ -180,37 +180,49 @@ COSMETICS = (
         "title",
         "Andarilho da Salmoura",
         None,
+        "Várzeas Carmesins",
     ),
     CosmeticDefinition(
         "cosmetic.title.varzeas.guardiao_dos_diques",
         "title",
         "Guardião dos Diques",
         None,
+        "Várzeas Carmesins",
     ),
     CosmeticDefinition(
         "cosmetic.title.varzeas.testemunha_de_hemaris",
         "title",
         "Testemunha de Hemaris",
         None,
+        "Várzeas Carmesins",
     ),
     CosmeticDefinition(
         "cosmetic.title.varzeas.persistente_sem_protocolo",
         "title",
         "Persistente sem Protocolo",
         None,
+        "Várzeas Carmesins",
     ),
-    CosmeticDefinition("cosmetic.frame.varzeas.ferruginosa", "frame", "Moldura Ferruginosa", None),
+    CosmeticDefinition(
+        "cosmetic.frame.varzeas.ferruginosa",
+        "frame",
+        "Moldura Ferruginosa",
+        None,
+        "Várzeas Carmesins",
+    ),
     CosmeticDefinition(
         "cosmetic.frame.varzeas.vidro_escurecido",
         "frame",
         "Moldura de Vidro Escurecido",
         None,
+        "Várzeas Carmesins",
     ),
     CosmeticDefinition(
         "cosmetic.appearance.varzeas.sobrevivente",
         "appearance",
         "Sobrevivente das Várzeas",
         None,
+        "Várzeas Carmesins",
     ),
     CosmeticDefinition(
         "cosmetic.title.confins.testemunha_rota",
@@ -723,6 +735,323 @@ _APPEARANCE_LORE = {
         "o nome de quem ajudou a abrir o caminho."
     ),
 }
+# v1.85: lore de Títulos e Molduras no mesmo estilo das Aparências (história curta, sem
+# números, bônus ou regras). Nomes, emojis, raridades e preços continuam nos blocos acima.
+_TITLE_AND_FRAME_LORE = {
+    # Títulos
+    "Andarilho de Nareth": (
+        "Nas planícies de Nareth, os marcos caíram um a um, e quem seguiu sem eles ganhou o "
+        "nome de Andarilho. Não havia estrada a seguir, então cada passo virou a própria "
+        "direção. Quem carrega o título sabe que o caminho se faz andando."
+    ),
+    "Sobrevivente do Eixo": (
+        "O Eixo foi o primeiro caminho a se partir em Nareth. Os que o atravessaram quando a "
+        "terra se abriu raramente falam do que viram. O título fica para quem saiu do outro "
+        "lado e ainda ouve o silêncio daquela travessia."
+    ),
+    "Caçador de Nareth": (
+        "Ninguém caça nas planícies sem aprender a ler o chão. Os caçadores de Nareth "
+        "reconhecem o rastro antes do animal e o perigo antes do rastro. Este título é para "
+        "quem aprendeu a enfrentar o que se move sob o horizonte."
+    ),
+    "Sem Norte": (
+        "Quando as bússolas de Nareth começaram a girar sem parar, alguns seguiram mesmo "
+        "assim. Não sabiam para onde iam, só que não podiam ficar parados. O título é dado a "
+        "quem entendeu que a direção nem sempre é certeza, e que andar também é uma escolha."
+    ),
+    "Andarilho das Cinzas": (
+        "As primeiras cinzas do Ocaso caíram sobre estradas que ainda eram novas. Os que as "
+        "atravessaram voltaram com as botas marcadas e a voz rouca. O título guarda a memória "
+        "da primeira travessia, quando ainda não se sabia o que viria depois."
+    ),
+    "Vigia das Cinzas": (
+        "Em algumas ruínas do Ocaso, uma guarda ficou de pé depois que ninguém mais voltou "
+        "para render os postos. Quem se manteve no lugar, entre o fogo e a poeira, recebeu o "
+        "título de Vigia. Vigiar aqui é impedir que a escuridão ocupe o que restou."
+    ),
+    "Caçador do Ocaso": (
+        "As criaturas das Terras do Ocaso não se deixam encontrar com facilidade, e quem as "
+        "enfrenta aprende seus hábitos à força. Os caçadores mais antigos eram reconhecidos "
+        "pelas marcas de patas que deixavam nas pedras. O título é sinal de quem conhece a "
+        "presa e a própria sombra."
+    ),
+    "Nome Apagado": (
+        "Muitos nomes foram arrancados dos registros do Ocaso quando as torres caíram. Alguém "
+        "decidiu guardar os que restaram e escrevê-los de novo, à mão, um por um. O título é "
+        "para quem se recusa a deixar um nome desaparecer sem deixar rastro."
+    ),
+    "Andarilho dos Vales": (
+        "Os caminhos dos Vales dos Enforcados são estreitos, e cada curva parece levar a outra "
+        "árvore. Quem os percorreu sem se perder recebeu o título de Andarilho, dito com "
+        "respeito por quem ficou para trás. Atravessar a mata é uma coisa; sair dela, outra."
+    ),
+    "Sobrevivente do Berço": (
+        "O Berço foi onde a vida dos Vales começou a se organizar, e também onde muita gente "
+        "foi levada pela primeira vez. Quem saiu de lá com vida recebeu este título. Ele não "
+        "celebra uma vitória, só lembra que alguém voltou para contar."
+    ),
+    "Caçador dos Vales": (
+        "Entre os galhos dos Vales dos Enforcados, a caça se faz com paciência e silêncio. Os "
+        "caçadores locais dizem que, às vezes, a presa é a própria floresta. O título é para "
+        "quem distingue o que se move entre as árvores do que apenas as balança."
+    ),
+    "Nome Entalhado": (
+        "Nos troncos dos Vales, cada nome entalhado é um aviso ou uma promessa. Quem começou a "
+        "gravar os nomes dos que se perderam ali fez do tronco um registro. O título pertence "
+        "a quem decidiu que ninguém seria esquecido pela floresta."
+    ),
+    "Andarilho da Salmoura": (
+        "As terras da Várzea são banhadas por uma água salgada que corrói o ferro e tinge as "
+        "roupas. Quem caminha ali por tempo suficiente aprende cada poça e cada margem "
+        "traiçoeira. O título é de quem seguiu adiante sobre o sal."
+    ),
+    "Guardião dos Diques": (
+        "Os diques das Várzeas Carmesins seguram uma maré que nunca descansa. Por muito tempo, "
+        "poucos aceitaram cuidar deles, e quase nenhum recebeu glória por isso. O título vai "
+        "para quem ajudou a manter de pé o que separa a vila da água."
+    ),
+    "Testemunha de Hemaris": (
+        "Hemaris guardou seus acontecimentos com cuidado, e poucos estiveram lá para vê-los. "
+        "Quem presenciou a cidade num de seus momentos mais difíceis passou a ser chamado de "
+        "Testemunha. É um título pesado, porque quem o recebe precisa contar a verdade."
+    ),
+    "Persistente sem Protocolo": (
+        "Quando as regras das antigas guildas deixaram de servir, alguns continuaram por conta "
+        "própria, sem ordem nem ajuda. O título reconhece quem insistiu quando ninguém mais "
+        "dizia o que fazer. Não há regra para isso, só a teimosia de seguir."
+    ),
+    "Testemunha de Rota": (
+        "Algumas rotas do Véu parecem não levar a lugar nenhum, até que alguém chega ao fim e "
+        "percebe o que estavam escondendo. Quem acompanhou um caminho inteiro até o último "
+        "marco pode contar o que encontrou. O título prova que a rota valeu a pena."
+    ),
+    "Leitor de Incoerências": (
+        "Nos Confins do Véu, os registros se contradizem com frequência, e a contradição costuma "
+        "ser a primeira pista. Quem aprendeu a notar o que não se encaixa recebeu o título de "
+        "Leitor. Ler, aqui, é perceber onde o texto mente."
+    ),
+    "Guardião de Testemunhas": (
+        "Quem viu demais no Véu raramente volta a dormir em paz. Alguns se dispõem a proteger "
+        "essas pessoas, guardando seus relatos e seus nomes. O título é para quem garante que "
+        "o que foi visto não se perca e que quem viu não seja calado."
+    ),
+    "Guia da Estrada": (
+        "Antes que as estradas tivessem nome, alguém precisava mostrar o caminho a quem chegava "
+        "perdido. Os guias dessa época eram os primeiros a voltar para buscar quem ficou para "
+        "trás. O título é dado a quem faz o mesmo pelos outros aventureiros."
+    ),
+    "Voz que Reúne": (
+        "Entre viajantes dispersos, sempre há alguém que começa a chamar os outros pelo nome. "
+        "Essa voz junta caminhantes que nunca tinham se visto e faz deles uma companhia. O "
+        "título é para quem torna a estrada menos solitária."
+    ),
+    "Campeão da Vigília": (
+        "Na Batalha da Vigília, as guildas se enfrentaram de um lado a outro da muralha. O "
+        "campeão foi o nome que ficou gravado nos registros, lembrado por quem estava na linha "
+        "de frente. O título reconhece quem se destacou entre todos."
+    ),
+    "Linha que Não Cedeu": (
+        "Quando a frente começou a recuar, alguns guerreiros ficaram onde estavam. Não por "
+        "ordem, mas por recusa. O título é dado a quem sustentou a linha enquanto tudo à volta "
+        "indicava que era hora de recuar."
+    ),
+    "Veterano das Frentes": (
+        "Cada frente de batalha deixa uma marca em quem a atravessa, e quem sobrevive a muitas "
+        "acumula essas marcas. Os veteranos se reconhecem pela calma diante do combate e pela "
+        "memória de cada campo. O título é para quem sabe o que cada frente custou."
+    ),
+    "Patrono das Cinzas": (
+        "Entre as cinzas do Ocaso, nem tudo se perdeu. Alguns mantiveram vivas as obras de "
+        "Asterion com recursos e apoio, mesmo quando ninguém mais se arriscava. O título é para "
+        "quem sustenta a chama com o que tem."
+    ),
+    "Aliado do Refúgio": (
+        "O Refúgio sobrevive porque muita gente decidiu ficar do lado dele. Esses aliados nem "
+        "sempre aparecem nos registros, mas suas mãos estão em cada parede erguida. O título "
+        "lembra quem escolheu proteger o abrigo quando era mais fácil partir."
+    ),
+    "Guardião da Chama": (
+        "No centro do Refúgio, uma chama precisa ser alimentada todas as noites, ou ninguém "
+        "enxerga o caminho de volta. Quem cuida dela recebe o título de Guardião. É um trabalho "
+        "silencioso, feito longe dos olhares, mas sem ele o abrigo se apaga."
+    ),
+    "Ouvinte dos Ecos": (
+        "Os ecos de Asterion não são fáceis de escutar. Quem parou para ouvi-los com atenção, "
+        "sem pressa, aprendeu a reconhecer o que eles repetiam. O título é para quem guardou "
+        "aquilo que o silêncio devolveu."
+    ),
+    "Testemunha da Convergência": (
+        "A Convergência aconteceu diante de poucos olhos, e nem todos acreditaram que tivesse "
+        "de fato acontecido. Quem esteve presente pode afirmar o que viu, sem medo de "
+        "contradição. O título é a prova de uma presença."
+    ),
+    "Contador de Pulsos": (
+        "Os pulsos da cidade marcam o tempo de um jeito que poucos percebem. Quem começou a "
+        "anotar cada batida descobriu padrões que ninguém tinha visto. O título é para quem "
+        "sabe contar o tempo que os outros deixam passar."
+    ),
+    "Que Seguiu o Eco": (
+        "Um eco chegou até um caminhante, distante e sem explicação, e ele decidiu segui-lo. A "
+        "estrada o levou por lugares sem nome, até que o som se calou. O título lembra que "
+        "alguns caminhos começam com um simples som."
+    ),
+    "Leitor de Inscrições Mudas": (
+        "Há inscrições nas ruínas que já não dizem nada a ninguém. Ainda assim, alguns "
+        "aprenderam a lê-las e descobriram o que a pedra guardava antes de silenciar. O título "
+        "é para quem ouve o que ninguém mais escuta."
+    ),
+    "Voz entre os Ecos": (
+        "Num lugar onde todos só escutavam, alguém decidiu falar. O eco respondeu, e a fala "
+        "voltou transformada, mas ainda reconhecível. O título é dado a quem se fez ouvir "
+        "quando o silêncio parecia mais seguro."
+    ),
+    # Molduras
+    "Eixo Fraturado": (
+        "Esta moldura nasceu de um caminho que se partiu no meio de Nareth. Suas bordas parecem "
+        "ter sido cortadas por algo que não queria ser seguido. Quem a usa lembra que nem toda "
+        "estrada continua inteira depois da travessia."
+    ),
+    "Meridiano Antigo": (
+        "Antes que as planícies tivessem nome, uma rede de linhas foi traçada para medir o "
+        "mundo. Com o tempo, as linhas se apagaram, mas a moldura guarda o desenho delas. É "
+        "para quem ainda sabe medir distâncias sem precisar de marcos."
+    ),
+    "Planícies de Nareth": (
+        "Esta moldura foi inspirada na vastidão de Nareth, onde o horizonte parece nunca chegar. "
+        "Quem percorreu a região de ponta a ponta leva consigo esse espaço aberto. É a lembrança "
+        "de uma terra que não tem muros para esconder o caminho."
+    ),
+    "Pedra Fraturada": (
+        "Os lugares partidos de Asterion deixaram pedras rachadas por toda parte, e muitas ainda "
+        "estão de pé. Esta moldura é feita dessas pedras e de suas fissuras. Ela lembra que "
+        "quebrar não é o mesmo que cair."
+    ),
+    "Vigília Antiga": (
+        "Antes que as torres caíssem, uma guarda antiga cuidava dos portões do Ocaso. Esta "
+        "moldura reproduz o desenho das antigas sentinelas, em metal escuro e bordas gastas. "
+        "Quem a usa mantém a vigília de quem já não está mais lá."
+    ),
+    "Ocaso": (
+        "As Terras do Ocaso ficaram para trás, mas a luz que se despediu delas ainda pinta as "
+        "bordas desta moldura. Ela é reservada a quem concluiu a travessia e viu o último brilho "
+        "do dia. É o sinal de que a estrada do Ocaso foi vencida."
+    ),
+    "Vales dos Enforcados": (
+        "Galhos retorcidos formam esta moldura, como os que cercam os Vales dos Enforcados desde "
+        "o início. Quem atravessou a mata sabe que cada galho guarda uma história. Ela é "
+        "lembrança de um lugar que não se esquece depois de atravessado."
+    ),
+    "Pedra Enlaçada": (
+        "Esta moldura é de pedra presa em fios e raízes, que parecem tê-la segurado por muito "
+        "tempo. Ninguém sabe se a pedra protege as raízes ou o contrário. Ela lembra uma rede "
+        "que nunca descansa, mesmo quando tudo à volta parece parado."
+    ),
+    "Raiz Fraturada": (
+        "As raízes dos Vales se partiram sob a terra quando algo pesado passou por cima delas. "
+        "Mesmo assim, continuaram crescendo, cada uma por um caminho diferente. Esta moldura é "
+        "feita dessas raízes e lembra tudo o que se rompeu e seguiu vivo."
+    ),
+    "Moldura Ferruginosa": (
+        "As Várzeas Carmesins corroeram o metal de tudo o que tocaram, e esta moldura é um dos "
+        "restos mais antigos desse processo. A ferrugem conta quanto tempo ela passou submersa "
+        "na água vermelha. Quem a usa carrega a marca de um lugar que não perdoa descuidos."
+    ),
+    "Moldura de Vidro Escurecido": (
+        "Nas Várzeas, o vidro das casas afundadas ficou turvo pelo sal e pela lama. Esta "
+        "moldura foi feita com um desses vidros, recolhido da margem. Ela não mostra o mundo com "
+        "clareza, apenas devolve o reflexo escuro de quem a observa."
+    ),
+    "Arquivo Duplo": (
+        "Os registros de Asterion foram copiados mais de uma vez, e cada cópia guardou um "
+        "detalhe diferente. Esta moldura reúne páginas sobrepostas, cada uma contando uma versão "
+        "da mesma história. Quem a usa sabe que a verdade costuma estar entre as versões."
+    ),
+    "Marcos do Véu": (
+        "Ao longo de uma estrada que o Véu tentou apagar, marcos de pedra foram alinhados um a "
+        "um. Mesmo sem o caminho, continuam de pé, apontando para onde alguém passou. Esta "
+        "moldura lembra quem seguiu os marcos quando o Véu pediu que parassem."
+    ),
+    "Última Referência": (
+        "Há um ponto em toda rota a partir do qual nenhum mapa serve. Quem chegou até ali e "
+        "continuou não tem mais referências, só a própria decisão. Esta moldura é reservada a "
+        "quem ultrapassou o último marco conhecido."
+    ),
+    "Contrapeso Partido": (
+        "Os antigos contrapesos das pontes de Nareth carregavam cargas que hoje já não sustentam "
+        "peso algum. Esta moldura é de basalto e correntes partidas, tiradas de uma dessas "
+        "estruturas. Ela lembra o que foi feito para equilibrar e agora apenas pende no vazio."
+    ),
+    "Ponte de Fuligem": (
+        "Sobre os abismos dos Altos Cinéreos, há pontes de cabos e vigas escurecidas pela "
+        "fuligem. Elas ainda rangem quando o vento sopra, como se avisassem que continuam "
+        "lá. Esta moldura lembra a travessia de quem cruzou uma delas com medo e com fé."
+    ),
+    "Altos Cinéreos": (
+        "Esta moldura é feita de basalto e vento, como os picos dos Altos Cinéreos, onde a "
+        "fuligem não assenta. Quem chega ao Coração do Colosso atravessa o vazio e volta com "
+        "essa marca. É reservada a quem enfrentou a altura e não recuou."
+    ),
+    "Laço das Cinzas": (
+        "Entre as cinzas, fios se entrelaçam como cordas de quem prometeu não se soltar. Esta "
+        "moldura reúne esses fios e lembra os vínculos que se formam ao longo da estrada. É para "
+        "quem não atravessa o Ocaso sozinho."
+    ),
+    "Círculo dos Caminhantes": (
+        "Os caminhantes costumavam se sentar em roda antes de seguir cada um para o seu lado. "
+        "Esta moldura é um círculo fechado, como essa roda ao redor da fogueira. É para quem "
+        "caminha ao lado de outros e divide a jornada."
+    ),
+    "Estandarte Invicto": (
+        "Um estandarte que nunca foi abaixado, nem quando a batalha parecia perdida. Esta "
+        "moldura reproduz a forma de uma bandeira erguida até o fim. É para a guilda que manteve "
+        "o estandarte de pé até o último golpe."
+    ),
+    "Frente Firme": (
+        "Esta moldura lembra uma frente de batalha que não se deixou dobrar. Suas bordas são "
+        "reforçadas como uma linha de escudos encostados. Ela é dada a quem manteve o lugar "
+        "quando o inimigo empurrava com força."
+    ),
+    "Vigília do Patrono": (
+        "Uma vela acesa numa janela, para que o patrono não se perca na noite. Esta moldura "
+        "reproduz essa luz pequena e constante. Ela reconhece quem ajuda a manter a vigília, "
+        "mesmo quando ninguém está olhando."
+    ),
+    "Luz do Refúgio": (
+        "Esta moldura tem a luz suave de uma lamparina que ficou acesa no Refúgio por muitas "
+        "noites. Ela lembra o calor de um abrigo no meio da escuridão. Quem a usa é um lembrete "
+        "de que sempre há um lugar para voltar."
+    ),
+    "Chama Perene": (
+        "A chama do Refúgio nunca foi apagada, e esta moldura reproduz essa persistência. Suas "
+        "bordas parecem se mover como fogo que não cansa. Ela é reservada a quem sustentou o "
+        "Refúgio por muito tempo, noite após noite."
+    ),
+    "Moldura do Pulso": (
+        "Couro escuro e ferro fosco nas laterais, com marcas de entalhe em intervalos regulares, "
+        "como horários anotados à faca. Esta moldura lembra um pulso constante, que marca o "
+        "ritmo de algo que ainda não terminou."
+    ),
+    "Moldura das Leituras Cruzadas": (
+        "Esta moldura é feita de páginas sobrepostas e cordões de registro, como uma estante "
+        "inteira de leituras comparadas. Quem a usa passou horas juntando relatos até que eles "
+        "finalmente se encontrassem. Ela lembra que cada leitura conta só parte da história."
+    ),
+    "Moldura do Marco Gasto": (
+        "Pedra e ferro com riscos de medição quase apagados, como um marco que já guiou muitos "
+        "antes de ser esquecido. Esta moldura lembra o caminho percorrido por quem veio antes. "
+        "É para quem sabe que um marco serve aos outros mesmo depois de apagado."
+    ),
+    "Moldura das Seis Estradas": (
+        "Esta moldura reúne seis faixas de material, uma para cada região percorrida em Asterion, "
+        "como se cada estrada tivesse deixado um pedaço de si. Quem a usa passou por todas elas. "
+        "É a prova de que o caminho foi percorrido inteiro."
+    ),
+    "Moldura da Sequência Interrompida": (
+        "Ferro gasto com uma fileira de entalhes regulares que para no meio, sem terminar. Esta "
+        "moldura é marca de uma sequência cortada antes do fim. Ela lembra que algumas histórias "
+        "ficam pela metade, e que isso também faz parte do caminho."
+    ),
+}
 COSMETICS = tuple(
     replace(
         item,
@@ -730,8 +1059,11 @@ COSMETICS = tuple(
         emoji=_RARITY_AND_EMOJI[item.name][1],
         description=_APPEARANCE_LORE.get(
             item.name,
-            _COSMETIC_DESCRIPTIONS.get(
-                item.name, _APPROVED_DESCRIPTIONS.get(item.name, item.description)
+            _TITLE_AND_FRAME_LORE.get(
+                item.name,
+                _COSMETIC_DESCRIPTIONS.get(
+                    item.name, _APPROVED_DESCRIPTIONS.get(item.name, item.description)
+                ),
             ),
         ),
     )

@@ -292,7 +292,7 @@ def render_runes(preview: Any, *, affinity: str, page: int = 0) -> Screen:
     parts = [
         f"<b>{escape(RUNES_TITLE)}</b>",
         f"<i>{escape(RUNES_TEXT)}</i>",
-        _field("📄", "Página", f"{page + 1}/{pages}"),
+        _field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
         head,
     ]
     if not candidates:
@@ -384,7 +384,7 @@ def render_enchantments(preview: Any, *, page: int = 0) -> Screen:
     parts = [
         f"<b>{escape(ENCHANTMENTS_TITLE)}</b>",
         f"<i>{escape(ENCHANTMENTS_TEXT)}</i>",
-        _field("📄", "Página", f"{page + 1}/{pages}"),
+        _field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
         "\n".join(
             (_forge_item_block(preview.item), _field("✨", "Encantamento Atual", current_name))
         ),

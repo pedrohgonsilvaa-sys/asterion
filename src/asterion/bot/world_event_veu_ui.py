@@ -130,7 +130,7 @@ def render_events_menu() -> Screen:
     """Menu de Eventos (Fase C3 §20 e Alterações §H): um botão por linha."""
     return Screen(
         f"🌌 <b>Eventos</b>\n\n<i>{escape(EVENTS_TEXT)}</i>",
-        IMAGE,
+        "menu.eventos",
         InlineKeyboardMarkup(
             inline_keyboard=[
                 [_button("🕳️ Ruptura do Véu", "veu:hub")],

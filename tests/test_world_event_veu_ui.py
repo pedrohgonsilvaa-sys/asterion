@@ -86,6 +86,8 @@ def test_events_menu_lists_calendar_rupture_and_awakening_one_per_line():
         ["🏠 Menu Principal"],
     ]
     assert _callbacks(screen) == ["veu:hub", "flg:hub", "menu:back"]
+    # Arte própria do menu Eventos (assets/menu/menu_eventos), não a arte genérica.
+    assert screen.image_key == "menu.eventos"
 
 
 CALENDAR_INTRO = (

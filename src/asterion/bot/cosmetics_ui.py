@@ -240,7 +240,7 @@ def render_cosmetic_category(
     return _screen(
         _bold(title),
         _italic(intro),
-        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>" if pages > 1 else None,
         listing,
         rows=[
             *buttons,

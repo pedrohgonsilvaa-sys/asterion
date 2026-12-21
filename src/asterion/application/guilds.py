@@ -1105,9 +1105,18 @@ class GuildService:
             return tuple(sorted(totals.items()))
 
     async def deposit_material(
-        self, actor: int, material_id: str, *, now: datetime | None = None
+        self,
+        actor: int,
+        material_id: str,
+        *,
+        quantity: int | None = None,
+        now: datetime | None = None,
     ) -> GuildView:
-        """Leva todos os materiais não vinculados desse tipo para o estoque da Guilda."""
+        """Leva materiais não vinculados desse tipo para o estoque da Guilda.
+
+        ``quantity=None`` leva todo o estoque não vinculado desse material; com um número,
+        leva só essa quantidade.
+        """
         now = _utcnow(now)
         await self._maintain_actor(actor, now)
         async with self.sessions.begin() as session:
@@ -1129,6 +1138,12 @@ class GuildService:
             total = sum(stack.quantity for stack in stacks)
             if total <= 0:
                 raise GuildError("material_missing")
+            take = total if quantity is None else quantity
+            if take <= 0:
+                raise GuildError("invalid_amount")
+            if take > total:
+                raise GuildError("material_insufficient")
+            total = take
             stock = await session.scalar(
                 select(GuildMaterialStack)
                 .where(
@@ -1142,8 +1157,13 @@ class GuildService:
                 session.add(stock)
             if stock.quantity + total > 9999:
                 raise GuildError("material_stock_full")
+            remaining = total
             for stack in stacks:
-                stack.quantity = 0
+                used = min(stack.quantity, remaining)
+                stack.quantity -= used
+                remaining -= used
+                if remaining == 0:
+                    break
             stock.quantity += total
             guild.revision += 1
             audit(

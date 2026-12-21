@@ -868,7 +868,7 @@ def render_sources(
         _html(
             title,
             narrative(text),
-            field("📄", "Página", f"{page + 1}/{pages}"),
+            field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             "\n".join(fields),
             "\n\n".join(_source_line(entry, with_type=code == ALL_CODE) for entry in visible)
             or None,

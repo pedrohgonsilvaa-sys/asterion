@@ -116,19 +116,6 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             return
         await show(query, render_hub(view))
 
-    @router.callback_query(F.data.startswith("flg:hub:"))
-    async def hub_page(query: CallbackQuery) -> None:
-        try:
-            page = int((query.data or "").removeprefix("flg:hub:"))
-            view = await service.hub(query.from_user.id)
-        except (FlageloError, ValueError) as error:
-            if isinstance(error, FlageloError):
-                await fail(query, error)
-            else:
-                await query.answer()
-            return
-        await show(query, render_hub(view, page))
-
     @router.callback_query(F.data.startswith("flg:f:"))
     async def flagelo(query: CallbackQuery) -> None:
         """Tela do Flagelo (Fase C3 §21.1): Bestiário, Região, Despertar e Enfrentar."""
