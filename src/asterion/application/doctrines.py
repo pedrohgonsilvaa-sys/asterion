@@ -320,7 +320,7 @@ class DoctrineService:
                 session.add(row)
                 rows.append(row)
             await session.flush()
-            if not any(row.is_active for row in rows):
+            if not any(row.is_active for row in rows) and not character.doctrine_deactivated:
                 current = await self._current_configuration(session, character)
                 match = next(
                     (row for row in rows if _canonical(row.configuration or {}) == current), None
@@ -353,7 +353,28 @@ class DoctrineService:
             )
             await session.flush()
             row.is_active = True
+            character.doctrine_deactivated = False
             return DoctrineMutation(changed, character.combat_configuration_version, row.id)
+
+    async def deactivate(
+        self,
+        actor: int,
+        doctrine_id: UUID,
+        expected_revision: int,
+        expected_configuration_version: int,
+    ) -> None:
+        """Desativa a Doutrina: só desmarca a ativa; equipamentos e Artes ficam no personagem."""
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            if character is None:
+                return None
+            self._check_version(character, expected_configuration_version)
+            row = await self._doctrine(session, character.id, doctrine_id, lock=True)
+            if row is None or row.revision != expected_revision:
+                raise DoctrineRejected("stale_doctrine")
+            row.is_active = False
+            character.doctrine_deactivated = True
+            await session.flush()
 
     async def _install_row(self, session, character, row: CharacterDoctrine) -> bool:
         """Aplica a build salva ao personagem mantendo o Caminho atual; ``False`` se igual."""
