@@ -51,11 +51,14 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     treasury = render_treasury(leader)
     assert treasury.text.startswith("💰 <b>Tesouraria</b>\n\n<i>")
     assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
+    assert treasury.text.startswith("💰 <b>Tesouraria</b>")
+    assert "<b>Recursos Depositados:</b>\n🪙 <code>40.000 Coroas</code>" in treasury.text
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
-        ["🪙 Depositar", "📜 Histórico"],
+        ["🪙 Depositar Coroas"],
         ["🧱 Depositar Material"],
-        ["🏗️ Arrecadar para Obra"],
+        ["📜 Histórico"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     obras = render_obras(leader)
     # v1.71: a lista de Obras mostra só o nome e o nível (em monoespaçado), sem Custo.
@@ -66,7 +69,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
         ["🏠 Alojamentos"],
         ["⚒️ Forja"],
         ["🔥 Altar do Véu"],
-        ["🪙 Tesouraria"],
+        ["💰 Tesouraria"],
         ["📚 Arquivo do Véu"],
         ["🏹 Posto dos Caçadores"],
         ["⚔️ Salão de Guerra"],
@@ -184,15 +187,9 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     # Membro comum não vê Aprimorar.
     screen = await client.click(bravo, f"guild:obra:{gid}:{ProjectKind.FORGE.value}")
     assert "🔨 Aprimorar" not in str(screen.reply_markup)
-    # Tesouraria: o Líder puxa o que falta da Forja, depois de confirmar.
-    screen = await client.click(alpha, f"guild:arrk:{gid}:{ProjectKind.FORGE.value}")
-    assert "Puxar da Tesouraria" in screen.text
-    screen = await client.click(alpha, f"guild:arrok:{gid}:{ProjectKind.FORGE.value}")
-    assert "🔨 Aprimorar" in str(screen.reply_markup)
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_600
-    # Membro comum não vê o botão da Tesouraria.
+    # Membro comum não vê o botão de arrecadar (ele saiu da Tesouraria).
     screen = await client.click(bravo, f"guild:works:{gid}")
-    assert "🏗️ Arrecadar para Obra" not in str(screen.reply_markup)
+    assert "Arrecadar" not in str(screen.reply_markup)
 
     await client.service.deposit(bravo, 5_000)
     # Rename: Nome, TAG e Confirmação. The TAG is kept.
@@ -202,7 +199,7 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     screen = await client.say(alpha, "AUR")
     screen = await client.click(alpha, _button(screen, "✅ Confirmar"))
     assert "🌌 <b>[AUR] Brasa</b>" in screen.text
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 33_600  # -200 da Forja
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 33_800  # sem puxada para Obra
 
     # Dissolution is blocked while another member stays.
     screen = await client.click(alpha, f"guild:diss:{gid}")

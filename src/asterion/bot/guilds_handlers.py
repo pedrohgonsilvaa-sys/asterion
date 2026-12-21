@@ -37,8 +37,6 @@ from asterion.bot.guilds_ui import (
     pack,
     parse_crowns,
     render_application,
-    render_arrecadar_confirm,
-    render_arrecadar_list,
     render_browse,
     render_confirm,
     render_deposit,
@@ -55,6 +53,7 @@ from asterion.bot.guilds_ui import (
     render_invite_prompt,
     render_manage,
     render_material_deposit,
+    render_material_quantity,
     render_members,
     render_my_applications,
     render_obra,
@@ -799,6 +798,21 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         await query.answer()
         await show(query, render_treasury(guild))
 
+    @router.callback_query(F.data.startswith("guild:tre:"))
+    async def guild_treasury_page(query: CallbackQuery) -> None:
+        # guild:tre:{gid}:{página}
+        parts = _parts(query)
+        try:
+            page = max(0, int(parts[3]))
+        except (IndexError, ValueError):
+            page = 0
+        guild = await current_guild(query, parts[2] if len(parts) > 2 else "")
+        if guild is None:
+            await stale(query)
+            return
+        await query.answer()
+        await show(query, render_treasury(guild, page=page))
+
     @router.callback_query(F.data.startswith("guild:hist:"))
     async def guild_history(query: CallbackQuery) -> None:
         # guild:hist:{gid}:{página}
@@ -891,7 +905,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data.regexp(r"^guild:mat(k)?:"))
     async def guild_material_deposit(query: CallbackQuery) -> None:
-        """Tesouraria → Depositar Material: leva o estoque não vinculado do material escolhido."""
+        """Tesouraria → Depositar Material: lista os materiais e pede a quantidade no chat."""
         parts = _parts(query)
         guild = await current_guild(query, parts[2]) if len(parts) >= 3 else None
         if guild is None:
@@ -899,63 +913,54 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
             return
         actor = query.from_user.id
         if parts[1] == "mat":
+            try:
+                page = max(0, int(parts[3])) if len(parts) > 3 else 0
+            except ValueError:
+                page = 0
             items = await service.my_unbound_materials(actor)
             await query.answer()
-            await show(query, render_material_deposit(guild, items))
+            await show(query, render_material_deposit(guild, items, page=page))
             return
         items = await service.my_unbound_materials(actor)
         chosen = next((mid for mid, _qty in items if material_key(mid) == parts[3]), None)
         if chosen is None:
             await query.answer(error_text("material_missing"), show_alert=True)
             return
-        try:
-            result = await service.deposit_material(actor, chosen)
-        except GuildError as exc:
-            await query.answer(error_text(exc.code), show_alert=True)
-            return
-        await query.answer("✅ Material levado para a Tesouraria.")
-        await show(query, render_treasury(result))
+        available = dict(items)[chosen]
+        await ask(
+            query,
+            "guild:material_qty",
+            render_material_quantity(guild, chosen, available),
+            material=chosen,
+        )
 
-    @router.callback_query(F.data.regexp(r"^guild:arr(k|ok)?:"))
-    async def guild_arrecadar(query: CallbackQuery) -> None:
-        """Tesouraria → Arrecadar para Obra (só Líder). Puxa o que falta, depois de confirmar."""
-        parts = _parts(query)
-        guild = await current_guild(query, parts[2]) if len(parts) >= 3 else None
+    @router.message(F.text, HasPrompt("guild:material_qty"))
+    async def guild_material_qty_text(message: Message, prompt: PendingPrompt) -> None:
+        """Quantidade digitada: leva só essa quantidade e volta para a lista de materiais."""
+        actor = message.from_user.id
+        material_id = str(prompt.data.get("material", ""))
+        amount = parse_crowns(message.text or "")
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        guild = await service.my_guild(actor)
         if guild is None:
-            await stale(query)
+            await show_on_prompt(message, prompt, render_guild_menu(None), images)
             return
-        if guild.viewer_role is not GuildRole.LEADER:
-            await query.answer(error_text("no_permission"), show_alert=True)
-            return
-        action = parts[1]
-        if action == "arr":
-            await query.answer()
-            await show(query, render_arrecadar_list(guild))
-            return
-        kind = _kind(parts[3]) if len(parts) == 4 else None
-        if kind is None:
-            await stale(query)
-            return
-        if action == "arrk":
-            await query.answer()
-            await show(query, render_arrecadar_confirm(guild, kind))
-            return
+        available = dict(await service.my_unbound_materials(actor)).get(material_id, 0)
         try:
-            opened = guild
-            if not any(p.kind is kind for p in guild.active_projects):
-                opened = await service.start_project(query.from_user.id, kind)
-            project = next(p for p in opened.active_projects if p.kind is kind)
-            result = await service.contribute(
-                query.from_user.id,
-                project.project_id,
-                project.cost - project.funded,
-                from_treasury=True,
-            )
+            if amount is None:
+                raise GuildError("invalid_amount")
+            guild = await service.deposit_material(actor, material_id, quantity=amount)
         except GuildError as exc:
-            await query.answer(error_text(exc.code), show_alert=True)
+            await reopen(
+                message,
+                prompt,
+                render_material_quantity(guild, material_id, available, error=error_text(exc.code)),
+            )
             return
-        await query.answer("✅ Coroas puxadas da Tesouraria.")
-        await show(query, render_obra(result.guild, kind))
+        items = await service.my_unbound_materials(actor)
+        await show_on_prompt(message, prompt, render_material_deposit(guild, items), images)
+        await _flash(message, f"✅ Material levado para a Tesouraria · {amount}")
 
     @router.callback_query(F.data.regexp(r"^guild:apr:"))
     async def guild_obra_build(query: CallbackQuery) -> None:
