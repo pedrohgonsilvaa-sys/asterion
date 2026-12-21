@@ -697,7 +697,7 @@ def render_my_shop(
         "menu.loja_pessoal",
         _keyboard(
             *item_rows,
-            [_button("📦 Vender", "mkt:add")],
+            [_button("📋 Vender", "mkt:add")],
             # v1.50: o botão abre direto a escolha de Ofício, não a lista de Serviços.
             [_button("🛠️ Serviços", "svc:new")],
             [_button("📣 Divulgar", "mkt:promote")],
@@ -920,8 +920,8 @@ def render_new_listing(
         _html(
             "📋 <b>Novo Anúncio</b>",
             narrative(NEW_LISTING_TEXT),
-            _warning(error) or prompt,
             *card,
+            _warning(error) or prompt,
         ),
         IMAGE_KEY,
         _keyboard(*back_home("mkt:add")),
@@ -940,7 +940,7 @@ def render_confirm_listing(
     data = f"mkt:lc:{KIND_CODES[kind]}:{pack(source_id)}:{quantity}:{price}"
     return Screen(
         _html(
-            "📋 <b>Confirmar Anúncio</b>",
+            "📋 <b>Confirmar Venda</b>",
             narrative(CONFIRM_LISTING_TEXT),
             *card,
             "\n".join((quantity_field(quantity), field("🪙", "Preço", _unit(price)))),

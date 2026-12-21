@@ -158,7 +158,7 @@ async def test_sell_search_and_buy_flow(database):
     assert _last_two(screen) == ["↩️ Retornar", "🏠 Menu Principal"]
     labels = [b.text for row in screen.reply_markup.inline_keyboard for b in row]
     assert labels[:5] == [
-        "📦 Vender",
+        "📋 Vender",
         "🛠️ Serviços",
         "📣 Divulgar",
         "↩️ Retornar",
@@ -190,7 +190,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "100")
-    assert "📋 <b>Confirmar Anúncio</b>" in screen.text
+    assert "📋 <b>Confirmar Venda</b>" in screen.text
     assert (
         "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
@@ -413,7 +413,7 @@ async def test_mythic_listing_goes_straight_and_purchase_keeps_the_extra_screen(
     assert LISTING_PRICE_PROMPT in screen.text
     assert "🔴 <b>Raridade</b> · <code>Mítico</code>" in screen.text
     screen = await client.say(SELLER, "500")
-    assert "Confirmar Anúncio" in screen.text
+    assert "Confirmar Venda" in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     # v1.35: o anúncio de item Mítico não pede confirmação extra.
     assert "Item Mítico" not in screen.text
