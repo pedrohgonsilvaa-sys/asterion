@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
+from asterion.application.combat_names import combat_display_name, guild_tags_of
 from asterion.application.social_graph import blocked_between, record_recent_contacts
 from asterion.domain.mission_coop import mission_coop_allowed
 from asterion.infrastructure.db.models import (
@@ -46,6 +47,7 @@ class GroupMemberView:
     character_class: str
     joined_at: datetime
     is_leader: bool
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +104,7 @@ class ActivityParticipantView:
     response: str
     ordinal: int
     reward_eligible: bool | None = None
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,8 +291,8 @@ class GroupService:
                 invite_id=invite.id,
                 revision=invite.revision,
                 group_id=group.id,
-                inviter_name=actor_character.name,
-                invitee_name=target.name,
+                inviter_name=await combat_display_name(session, actor_character),
+                invitee_name=await combat_display_name(session, target),
                 invitee_telegram_id=target.telegram_id,
                 expires_at=invite.expires_at,
             )
@@ -307,8 +310,8 @@ class GroupService:
             return InviteParties(
                 status=invite.status,
                 inviter_telegram_id=inviter.telegram_id,
-                inviter_name=inviter.name,
-                invitee_name=invitee.name,
+                inviter_name=await combat_display_name(session, inviter),
+                invitee_name=await combat_display_name(session, invitee),
             )
 
     async def incoming_invites(
@@ -350,7 +353,7 @@ class GroupService:
                         revision=invite.revision,
                         group_id=group.id,
                         group_leader_name=await self._leader_name(session, group),
-                        inviter_name=inviter.name,
+                        inviter_name=await combat_display_name(session, inviter),
                         expires_at=invite.expires_at,
                     )
                 )
@@ -1061,6 +1064,7 @@ class GroupService:
                 .order_by(SocialGroupMember.joined_at, Character.id)
             )
         ).all()
+        tags = await guild_tags_of(session, [member_character.id for _, member_character in rows])
         return GroupView(
             group_id=group.id,
             revision=group.revision,
@@ -1075,6 +1079,7 @@ class GroupService:
                     character_class=member_character.character_class,
                     joined_at=member.joined_at,
                     is_leader=member.character_id == group.leader_character_id,
+                    guild_tag=tags.get(member_character.id),
                 )
                 for member, member_character in rows
             ),
@@ -1100,12 +1105,8 @@ class GroupService:
         )
 
     async def _leader_name(self, session: AsyncSession, group: SocialGroup) -> str:
-        return str(
-            await session.scalar(
-                select(Character.name).where(Character.id == group.leader_character_id)
-            )
-            or "Grupo"
-        )
+        leader = await session.get(Character, group.leader_character_id)
+        return "Grupo" if leader is None else await combat_display_name(session, leader)
 
     async def _lock_characters(
         self, session: AsyncSession, character_ids: Sequence[UUID]
@@ -1173,6 +1174,7 @@ class GroupService:
                 .order_by(GroupActivityParticipant.ordinal)
             )
         ).all()
+        tags = await guild_tags_of(session, [character.id for _, character in rows])
         viewer = next(
             (
                 participant
@@ -1198,6 +1200,7 @@ class GroupService:
                 ActivityParticipantView(
                     character_id=participant.character_id,
                     name=character.name,
+                    guild_tag=tags.get(character.id),
                     eligibility=participant.eligibility,
                     response=participant.response,
                     ordinal=participant.ordinal,

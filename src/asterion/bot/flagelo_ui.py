@@ -165,7 +165,8 @@ def _last_result_lines(view: HubView) -> list[str]:
             lines.append("")
             for line in entries:
                 medal = _MEDALS.get(line.position, f"{line.position}º")
-                lines.append(f"{medal} {escape(line.name)} · {_fmt(line.value)}")
+                shown = f"[{line.guild_tag}] {line.name}" if line.guild_tag else line.name
+                lines.append(f"{medal} {escape(shown)} · {_fmt(line.value)}")
     if view.last_reward:
         reward_lines = _reward_lines(view.last_reward)
         if reward_lines:

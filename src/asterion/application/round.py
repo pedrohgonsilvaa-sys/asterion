@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -717,7 +718,7 @@ class RoundService(RoadService):
                     familiar=local.familiar,
                     vigor=c.vigor,
                     max_vigor=c.max_vigor,
-                    name=c.name,
+                    name=await combat_display_name(s, c),
                     hp=c.hp,
                     max_hp=c.max_hp,
                 )
@@ -730,7 +731,7 @@ class RoundService(RoadService):
                 location,
                 vigor=c.vigor,
                 max_vigor=c.max_vigor,
-                name=c.name,
+                name=await combat_display_name(s, c),
                 hp=c.hp,
                 max_hp=c.max_hp,
             )
@@ -1822,7 +1823,7 @@ class RoundService(RoadService):
             completed_encounters=state.completed_encounters,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
-            name=c.name,
+            name=await combat_display_name(s, c),
             hp=c.hp,
             max_hp=c.max_hp,
             reward_lines=reward_lines,

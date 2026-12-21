@@ -2110,7 +2110,7 @@ class RoadService:
                 profile.label,
                 vigor=c.vigor,
                 max_vigor=c.max_vigor,
-                name=c.name,
+                name=await combat_display_name(s, c),
                 hp=c.hp,
                 max_hp=c.max_hp,
             )

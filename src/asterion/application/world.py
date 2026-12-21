@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.combat_names import guild_tag_of
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.cosmetic_selection import selected_cosmetic_ids
 from asterion.application.narrative_choices import (
@@ -58,6 +59,7 @@ class WorldView:
     # Patrono de Asterion ativo na conta (GDD §49.19), lido só para o HUD do Refúgio.
     patron_active: bool = False
     patron_until: datetime | None = None
+    guild_tag: str | None = None
 
 
 class WorldService:
@@ -127,6 +129,7 @@ class WorldService:
                 patron_active=patron is not None
                 and patron_active(datetime.now(UTC), patron.active_until),
                 patron_until=patron.active_until if patron is not None else None,
+                guild_tag=await guild_tag_of(session, c.id),
             )
 
     async def rest(self, actor: int) -> WorldView | None:

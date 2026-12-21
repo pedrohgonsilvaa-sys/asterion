@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -68,7 +69,7 @@ async def create_campaign_boss_profile(
             PlayerCombatantSpec(
                 fighter_key=campaign_actor_key(index, len(characters)),
                 character_id=str(character.id),
-                name=character.name,
+                name=await combat_display_name(session, character),
                 character_class=character.character_class,
                 race=character.race,
                 level=character.level,

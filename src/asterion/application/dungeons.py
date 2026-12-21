@@ -17,6 +17,7 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -1110,7 +1111,12 @@ class DungeonService:
         for member in members:
             blocker = await self._eligibility_reason(session, member, family)
             roster.append(
-                (member.name, member.level, blocker, member.id == group.leader_character_id)
+                (
+                    await combat_display_name(session, member),
+                    member.level,
+                    blocker,
+                    member.id == group.leader_character_id,
+                )
             )
         view = self._view(
             character, kind="party_roster", family_id=family.family_id, reason=reason
@@ -1118,6 +1124,8 @@ class DungeonService:
         return replace(
             view,
             roster=tuple(roster),
+            # O convite enviado aos outros integrantes mostra o líder com o clã dele.
+            character_name=await combat_display_name(session, character),
             roster_mask=mask,
             roster_revision=group.revision,
             lobby_leader=group.leader_character_id == character.id,

@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account import notification_enabled
 from asterion.application.account_risk import record_linked_cooccurrence
+from asterion.application.combat_names import combat_display_name
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
 from asterion.application.item_escrow import (
@@ -296,9 +297,8 @@ class MarketService:
             shop = await session.get(PlayerShop, shop_id)
             if shop is None or shop.server_id != self.server_id or shop.owner_character_id is None:
                 raise MarketError("shop_unavailable")
-            owner_name = await session.scalar(
-                select(Character.name).where(Character.id == shop.owner_character_id)
-            )
+            owner = await session.get(Character, shop.owner_character_id)
+            owner_name = None if owner is None else await combat_display_name(session, owner)
             rows = (
                 await session.scalars(
                     select(MarketListing)
@@ -373,10 +373,11 @@ class MarketService:
             if previous is not None and previous + cooldown > now:
                 raise MarketError("promotion_cooldown")
             shop.last_promoted_at = now
+            owner_label = await combat_display_name(session, character)
             titles = await self._active_listing_titles(session, shop.id, now)
             return Promotion(
-                shop_name=shop.public_name or fallback_shop_name(character.name),
-                owner_name=character.name,
+                shop_name=shop.public_name or fallback_shop_name(owner_label),
+                owner_name=owner_label,
                 code=shop.code,
                 offers=len(titles),
                 summary=promotion_summary(shop.description),

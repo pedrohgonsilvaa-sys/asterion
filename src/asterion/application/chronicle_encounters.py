@@ -49,6 +49,7 @@ from asterion.application.chronicle import (
     repeatable_available,
 )
 from asterion.application.chronicle_activities import LatestLocal, Route, _flags, _Resolver
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -449,7 +450,7 @@ class ChronicleEncounterService:
                 PlayerCombatantSpec(
                     fighter_key=member.actor_key,
                     character_id=str(character.id),
-                    name=character.name,
+                    name=await combat_display_name(session, character),
                     character_class=character.character_class,
                     race=character.race,
                     level=character.level,

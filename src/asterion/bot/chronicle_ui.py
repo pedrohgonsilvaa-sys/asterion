@@ -491,7 +491,8 @@ def render_trail(view: TrackView, result: ClaimResult | None = None) -> Screen:
 def _hall_line(row: HallRow, *, arena: bool) -> str:
     if arena:
         reward = f" · 🎁 {row.reward_tier}" if row.reward_tier else ""
-        return f"{row.position}. {row.name} · {row.elo} · {row.rating} Renome{reward}"
+        name = f"[{row.guild_tag}] {row.name}" if row.guild_tag else row.name
+        return f"{row.position}. {name} · {row.elo} · {row.rating} Renome{reward}"
     tier = _GUILD_REWARD_LABELS.get(row.reward_tier or "")
     reward = f" · 🎁 {tier}" if tier else " · 🎁 Elegível" if row.reward_eligible else ""
     return f"{row.position}. {row.name} · {row.points} pts · {row.matches} batalhas{reward}"

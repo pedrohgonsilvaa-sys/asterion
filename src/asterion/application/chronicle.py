@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.achievement_rewards import grant_achievement_rewards
+from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import EngagementError, Granted, GrantedItem, grant_bundle
@@ -513,6 +514,7 @@ class HallRow:
     points: int
     reward_eligible: bool
     reward_tier: str | None
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -709,6 +711,13 @@ class ChronicleService:
                 )
             )
 
+            # Clã atual de cada personagem do Salão da Arena (só a Arena leva o nome do jogador).
+            tags = await guild_tags_of(
+                session,
+                [row.subject_id for row in rows if row.kind == "arena"]
+                + ([own.subject_id] if own is not None else []),
+            )
+
             def view(row: VigilHallEntry) -> HallRow:
                 return HallRow(
                     row.position,
@@ -719,6 +728,7 @@ class ChronicleService:
                     row.points,
                     row.reward_eligible,
                     row.reward_tier,
+                    tags.get(row.subject_id) if row.kind == "arena" else None,
                 )
 
             return HallView(

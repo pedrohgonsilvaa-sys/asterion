@@ -241,7 +241,8 @@ def _own_rank_lines(
 def _competitor(row: RankingRow) -> str:
     """Nome → Elo → Renome em três linhas seguidas (regra crítica do MD §5 e §15)."""
     return (
-        f"<b>#{row.position}</b> · {class_emoji(row.character_class)} <b>{escape(row.name)}</b>\n"
+        f"<b>#{row.position}</b> · {class_emoji(row.character_class)} "
+        f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
         f"{elo_emoji(row.elo)} <code>{escape(row.elo)}</code>\n"
         f"⭐ <code>{_number(row.renome)} Renome</code>"
     )
@@ -424,8 +425,10 @@ def render_history(view: HistoryView) -> Screen:
         else:
             detail = ""
         lines = [
-            f"{class_emoji(row.character_class)} <b>{escape(row.name)}</b> <b>vs.</b> "
-            f"<code>{class_emoji(row.opponent_class)} {escape(row.opponent)}</code>",
+            f"{class_emoji(row.character_class)} "
+            f"<b>{escape(_tag_name(row.guild_tag, row.name))}</b> <b>vs.</b> "
+            f"<code>{class_emoji(row.opponent_class)} "
+            f"{escape(_tag_name(row.opponent_guild_tag, row.opponent))}</code>",
             f"{icon} <b>{label}</b>{detail}",
         ]
         if row.elo is not None:
@@ -458,6 +461,11 @@ def render_join_room(error: str | None = None) -> Screen:
     """Entrar em Duelo: o código é enviado no chat; o erro fica no lugar do pedido."""
     parts = ["🔑 <b>Entrar em Duelo</b>", _italic(JOIN_ROOM_TEXT), _ask(JOIN_ROOM_PROMPT, error)]
     return Screen("\n\n".join(parts), ARENA_IMAGE, _keyboard(*back_home("pvp:ad")), "HTML")
+
+
+def _tag_name(tag: str | None, name: str) -> str:
+    """``[TAG] Nome`` quando o jogador tem clã; ``Nome`` quando não tem."""
+    return f"[{tag}] {name}" if tag else name
 
 
 def _room_name(member: RoomMemberView, *, tag: bool) -> str:
@@ -506,7 +514,8 @@ def _render_room(view: RoomView) -> Screen:
 
 def _invite_line(view: DuelInviteView) -> str:
     who = (
-        f"<b>{escape(view.opponent_name)}</b> · Nv. {view.opponent_level} · "
+        f"<b>{escape(_tag_name(view.opponent_guild_tag, view.opponent_name))}</b> · "
+        f"Nv. {view.opponent_level} · "
         f"{_class_name(view.opponent_class)}"
     )
     if view.incoming:
@@ -528,7 +537,8 @@ def _render_invite(view: DuelInviteView) -> Screen:
 def _render_preview(view: DuelPreviewView) -> Screen:
     text = (
         "⚔️ Duelo\n\n"
-        f"<b>{escape(view.name)}</b> · Nv. {view.level} · {_class_name(view.character_class)}\n\n"
+        f"<b>{escape(_tag_name(view.guild_tag, view.name))}</b> · Nv. {view.level} · "
+        f"{_class_name(view.character_class)}\n\n"
         "O Duelo não usa normalização e não dá recompensa econômica. "
         "Quando os dois aceitarem, as Configurações de Combate ficam travadas até o fim."
     )
@@ -634,7 +644,11 @@ def _render_result(view: PvpResultView) -> Screen:
         return _render_vigil_result(view)
     icon, label = _OUTCOME[view.outcome]
     title = "Arena de Duelo" if view.room else "Duelo"
-    lines = [f"{icon} {title} · {label}", f"{escape(view.name)} vs {escape(view.opponent)}"]
+    lines = [
+        f"{icon} {title} · {label}",
+        f"{escape(_tag_name(view.guild_tag, view.name))} vs "
+        f"{escape(_tag_name(view.opponent_guild_tag, view.opponent))}",
+    ]
     reason = _REASONS.get(view.reason)
     if reason is not None:
         lines.extend(["", reason])
@@ -652,8 +666,10 @@ def _render_vigil_result(view: PvpResultView) -> Screen:
     }
     title, text = titles[view.outcome]
     block = [
-        f"{class_emoji(view.character_class)} <b>{escape(view.name)}</b> <b>vs.</b> "
-        f"<code>{class_emoji(view.opponent_class)} {escape(view.opponent)}</code>",
+        f"{class_emoji(view.character_class)} "
+        f"<b>{escape(_tag_name(view.guild_tag, view.name))}</b> <b>vs.</b> "
+        f"<code>{class_emoji(view.opponent_class)} "
+        f"{escape(_tag_name(view.opponent_guild_tag, view.opponent))}</code>",
         *_arena_lines(view),
     ]
     parts = [title, *([_italic(text)] if text else []), "\n".join(block)]
@@ -744,7 +760,8 @@ def render_level_ranking(view) -> Screen:
         emoji = elo_emoji(row.elo)
         lines.append(
             f"<b>#{row.position} {CLASS_EMOJI.get(row.character_class, '👤')} "
-            f"{escape(row.name)}</b>\n{f'{emoji} ' if emoji else ''}{detail}"
+            f"{escape(_tag_name(row.guild_tag, row.name))}</b>\n"
+            f"{f'{emoji} ' if emoji else ''}{detail}"
         )
     if lines:
         parts.append("\n\n".join(lines))
