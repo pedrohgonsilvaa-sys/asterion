@@ -40,19 +40,16 @@ def _bars(points=(420, 310, 271, 412, 198, 337), active=None):
     )
 
 
-def test_hub_shows_the_six_bars_absolute_and_percent():
-    """Molde 27: 3 barras por página (2 páginas), com Página antes da lista."""
-    first = render_hub(HubView(_bars(), None, None), 0)
-    second = render_hub(HubView(_bars(), None, None), 1)
-    assert "📄 <b>Página</b> · <code>1/2</code>" in first.text
-    assert "📄 <b>Página</b> · <code>2/2</code>" in second.text
+def test_hub_shows_the_six_bars_on_one_page_without_pagination():
+    """Despertar: os 6 Flagelos numa só página, sem 📄 Página e sem páginas extras."""
+    screen = render_hub(HubView(_bars(), None, None))
+    assert "📄 <b>Página</b>" not in screen.text
     for line in (
         "🔥 <b>Varkhenn</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>",
         "🕸️ <b>Nharvek</b> · <code>310/500</code>",
+        "🪞 <b>Vaelith</b> · <code>337/500</code>",
     ):
-        assert line in first.text
-    assert "🪞 <b>Vaelith</b> · <code>337/500</code>" in second.text
-    screen = first
+        assert line in screen.text
     assert screen.text.startswith(
         "🔥 <b>Despertar dos Flagelos</b>\n\n<i>Os Flagelos dormem sob as Regiões"
     )
@@ -60,9 +57,10 @@ def test_hub_shows_the_six_bars_absolute_and_percent():
     labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert labels[0] == "🔥 Varkhenn, o Flagelo das Cinzas"
     assert labels[-2:] == ["↩️ Retornar", "🏠 Menu Principal"]
-    assert _callbacks(screen)[:3] == [f"flg:f:{region.region_id}" for region in fl.REGIONS[:3]]
-    assert _callbacks(second)[:3] == [f"flg:f:{region.region_id}" for region in fl.REGIONS[3:6]]
-    assert _callbacks(screen)[3:] == ["flg:hub:1", "wev:hub", "menu:back"]
+    assert _callbacks(screen) == [f"flg:f:{region.region_id}" for region in fl.REGIONS] + [
+        "wev:hub",
+        "menu:back",
+    ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
 
 
@@ -72,7 +70,8 @@ def test_flagelo_screen_shows_bestiary_region_awakening_and_face_button():
     assert asleep.text.startswith(
         "🔥 <b>Varkhenn, o Flagelo das Cinzas</b>\n\n<i>Varkhenn não parece carregar cinzas."
     )
-    assert "🗺️ <b>Região</b> · <code>Terras do Ocaso</code>\n\n" in asleep.text
+    assert "🗺️ <b>Região</b>" not in asleep.text
+    assert "Ele dorme nas Terras do Ocaso." in asleep.text
     assert asleep.text.endswith(
         "👁️ <b>Despertar</b> · <code>420/500</code>\n🟪🟪🟪🟪🟪🟪🟪🟪⬜⬜ <code>84%</code>"
     )
@@ -102,7 +101,8 @@ def test_flagelo_screen_shows_bestiary_region_awakening_and_face_button():
     assert "flg:enter" not in _callbacks(other)
 
 
-def test_last_rankings_are_listed_on_the_flagelo_screen():
+def test_last_rankings_are_not_shown_on_the_flagelo_screen():
+    """O bloco Último Ranking saiu da tela (os dados continuam no jogo)."""
     lines = (
         RankingLine("offensive", 1, "Ana", 9_000),
         RankingLine("support", 1, "Bia", 300),
@@ -110,12 +110,8 @@ def test_last_rankings_are_listed_on_the_flagelo_screen():
     when = datetime(2026, 12, 18, 15, 30, tzinfo=UTC)
     view = HubView(_bars(), None, None, lines, "Varkhenn, o Flagelo das Cinzas", None, when)
     screen = render_flagelo(view, "tdo")
-    assert (
-        "🏆 <b>Ranking</b>\n<code>Varkhenn, o Flagelo das Cinzas</code>\n📅 18/12/2026 12:30"
-        in screen.text
-    )
-    assert "🗡️ <b>Ofensivo:</b>\n\n🥇 Ana · 9.000" in screen.text
-    assert "✨ <b>Suporte:</b>\n\n🥇 Bia · 300" in screen.text
+    assert "Ranking" not in screen.text and "Ofensivo" not in screen.text
+    assert "Ana" not in screen.text and "Bia" not in screen.text
     assert screen.image_key == "flagelo.varkhenn"
     assert screen.fallback_image_key == "menu.despertar"
     assert "Ofensivo" not in render_hub(view).text
@@ -134,9 +130,9 @@ def test_each_flagelo_has_its_own_emoji_and_opening_narration():
         "korvann": "🗿",
         "vaelith": "🪞",
     }
-    pages = [render_hub(HubView(_bars(), None, None), page) for page in (0, 1)]
-    labels = [b.text for hub in pages for row in hub.keyboard.inline_keyboard for b in row]
-    text = "\n".join(hub.text for hub in pages)
+    hub = render_hub(HubView(_bars(), None, None))
+    labels = [b.text for row in hub.keyboard.inline_keyboard for b in row]
+    text = hub.text
     for region in fl.REGIONS:
         flagelo = region.flagelo
         emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
