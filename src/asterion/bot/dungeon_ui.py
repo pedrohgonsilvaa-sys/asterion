@@ -300,7 +300,7 @@ def _list(view: DungeonView) -> Screen:
     text = DUNGEONS_ONE_TEXT if len(buttons) == 1 else DUNGEONS_TEXT
     return Screen(
         blocks(DUNGEONS_TITLE, narrative(text)),
-        "dungeon_crypt",
+        "menu.masmorras",
         _kb(*column(*buttons), back("adv:hub"), _main_menu()),
         "HTML",
     )
