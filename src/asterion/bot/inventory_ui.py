@@ -249,7 +249,7 @@ def _entry_name(entry: InventoryEntry) -> str:
     return entry.title
 
 
-def item_line(entry: InventoryEntry, *, blocked: bool = False) -> str:
+def item_line(entry: InventoryEntry, *, blocked: bool = False, with_type: bool = False) -> str:
     """Bloco de um item no Inventário, nas Entregas e no Armazém (mesmo formato).
 
     ``⚪️ **Adaga**``, linhas de detalhe (Grau, Região, atributos) e, por último,
@@ -264,11 +264,12 @@ def item_line(entry: InventoryEntry, *, blocked: bool = False) -> str:
     warning = "⚠️ " if blocked else ""
     head = f"{warning}{_entry_icon(entry)} <b>{name}</b>"
     quantity = _field("📦", "Quantidade", f"{entry.quantity}")
-    return "\n".join((head, *item_extra_lines(entry), quantity))
+    type_part = (type_line(entry),) if with_type else ()
+    return "\n".join((head, *item_extra_lines(entry), quantity, *type_part))
 
 
-def inventory_line(entry: InventoryEntry) -> str:
-    return item_line(entry)
+def inventory_line(entry: InventoryEntry, *, with_type: bool = False) -> str:
+    return item_line(entry, with_type=with_type)
 
 
 def inventory_item_buttons(
@@ -299,7 +300,22 @@ def _field(emoji: str, label: str, value) -> str:
 
 
 # v3.0: um único emoji de Tipo para todos os itens (o ✨ é do Grau e conflitava).
-TYPE_EMOJI = "🔖"
+TYPE_EMOJI = "🏷️"
+KIND_TYPE_LABELS = {"equipment": "Equipamento", "consumable": "Consumível", "material": "Material"}
+
+
+def entry_type_label(entry) -> str:
+    """Nome do Tipo do item para a linha 🏷️ Tipo (Equipamento, Consumível, Runa...)."""
+    if entry.kind == "rune":
+        if is_recipe_item_title(entry.title):
+            return "Receita"
+        return "Encantamento" if is_enchantment_name(entry.title) else "Runa"
+    return KIND_TYPE_LABELS.get(entry.kind, "Item")
+
+
+def type_line(entry) -> str:
+    """v1.0: linha 🏷️ Tipo · (tipo do item); usada só no filtro Todos."""
+    return _field(TYPE_EMOJI, "Tipo", entry_type_label(entry))
 
 _ROMAN_REGION_ORDER = ("i", "ii", "iii", "iv", "v", "vi")
 
@@ -509,7 +525,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
     page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
-        "\n\n".join(inventory_line(entry) for entry in entries)
+        "\n\n".join(inventory_line(entry, with_type=category == "all") for entry in entries)
         if entries
         else EMPTY_FILTER_WARNINGS[category]
     )

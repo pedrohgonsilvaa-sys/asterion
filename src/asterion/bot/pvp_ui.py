@@ -540,11 +540,26 @@ def _render_preview(view: DuelPreviewView) -> Screen:
     )
 
 
+QUEUE_BAR_SEGMENTS = 10
+QUEUE_SECONDS_PER_SEGMENT = 15
+
+
+def _queue_bar(waited_seconds: int) -> str:
+    """Barra de 10 blocos que enche com o tempo de espera (1 bloco a cada 15s)."""
+    filled = min(QUEUE_BAR_SEGMENTS, max(0, waited_seconds) // QUEUE_SECONDS_PER_SEGMENT)
+    return "🟦" * filled + "⬜️" * (QUEUE_BAR_SEGMENTS - filled)
+
+
 def _render_queue(view: QueueView) -> Screen:
     text = (
-        "🏟️ Arena da Vigília · Fila\n\n"
-        f"⏳ Procurando oponente há {view.waited_seconds}s.\n\n"
-        "Sua Configuração de Combate fica travada enquanto você estiver na fila."
+        "🏆 <b>Arena da Vigília</b>\n\n"
+        "<i>Os sinos da Vigília calam por um instante. Lá fora, a multidão aperta-se "
+        "contra as grades e espera o próximo nome ser chamado. Entre os combatentes, "
+        "alguém ainda não chegou.</i>\n\n"
+        "<i>Sua Configuração de Combate fica travada enquanto você aguarda na fila. "
+        "Nada de trocar equipamento, Runas ou talentos até o sorteio.</i>\n\n"
+        f"⏳ Procurando Oponente... ({view.waited_seconds}s)\n"
+        f"{_queue_bar(view.waited_seconds)}"
     )
     return Screen(
         text,

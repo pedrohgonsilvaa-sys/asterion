@@ -503,3 +503,19 @@ async def test_bad_tokens_do_not_crash(database):
         if type(call.args[1]).__name__ == "AnswerCallbackQuery"
     ]
     assert len(answers) == 2 and all(item.show_alert for item in answers)
+
+
+def test_queue_screen_shows_arena_title_bar_and_waiting_text() -> None:
+    from asterion.application.pvp import QueueView
+
+    start = render_pvp(QueueView(waited_seconds=0))
+    assert start.text.startswith("🏆 <b>Arena da Vigília</b>")
+    assert "<i>Sua Configuração de Combate fica travada" in start.text
+    assert "Procurando Oponente..." in start.text
+    assert start.text.endswith("⬜️" * 10)
+
+    middle = render_pvp(QueueView(waited_seconds=45))
+    assert middle.text.endswith("🟦🟦🟦⬜️⬜️⬜️⬜️⬜️⬜️⬜️")
+
+    full = render_pvp(QueueView(waited_seconds=999))
+    assert full.text.endswith("🟦" * 10)

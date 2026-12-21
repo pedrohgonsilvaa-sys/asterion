@@ -39,7 +39,6 @@ from asterion.application.vigor import reconcile_character_vigor, spend_action_v
 from asterion.domain.arena import (
     AFK_CONSECUTIVE_TIMEOUTS,
     AFK_TOTAL_TIMEOUTS,
-    CONFIRMATION_TTL,
     DECAY_INACTIVITY,
     DECAY_MIN_RENOME,
     DODGE_WINDOW,
@@ -886,7 +885,7 @@ class PvpService:
                 ),
             )
             used.update((first.id, best.id))
-            notices.extend(await self._open_confirmation(session, first, best, now))
+            notices.extend(await self._start_pairing(session, first, best, now))
         return notices
 
     async def _recent_pairs(self, session, now: datetime) -> set[frozenset[int]]:
@@ -907,21 +906,21 @@ class PvpService:
             by_match.setdefault(match_id, []).append(account_id)
         return {frozenset(accounts) for accounts in by_match.values()}
 
-    async def _open_confirmation(
+    async def _start_pairing(
         self, session, first: ArenaQueueEntry, second: ArenaQueueEntry, now: datetime
     ) -> list[PvpNotice]:
+        """Par achado: a luta começa na hora, sem Confirmação de Entrada (v1.78)."""
         match = PvpMatch(
             id=uuid4(),
             server_id=self.server_id,
             kind="arena",
             status="confirming",
-            deadline_at=now + CONFIRMATION_TTL,
+            deadline_at=None,
             created_at=now,
             state_version=0,
         )
         session.add(match)
         await session.flush()
-        notices = []
         for side, entry in (("a", first), ("b", second)):
             entry.status = "matched"
             session.add(
@@ -936,15 +935,17 @@ class PvpService:
                     queue_entry_id=entry.id,
                     consecutive_timeouts=0,
                     total_timeouts=0,
-                )
-            )
-            notices.append(
-                PvpNotice(
-                    entry.account_id,
-                    ConfirmationView(match.id, False, int(CONFIRMATION_TTL.total_seconds())),
+                    accepted_at=now,
                 )
             )
         await session.flush()
+        characters = await self._lock_characters(session, [first.character_id, second.character_id])
+        members = await self._members(session, match.id)
+        await self._start_match(session, match, members, characters, now, None)
+        notices = []
+        for character in characters:
+            view = await self._foreground_view(session, character, now)
+            notices.append(PvpNotice(character.telegram_id, view))
         return notices
 
     async def _cancel_confirmation(

@@ -44,7 +44,7 @@ from asterion.domain.professions import (
 )
 from asterion.domain.weapon_metadata import weapon_definition, weapon_type_id_for_recipe
 
-IMAGE_KEY = "market"
+IMAGE_KEY = "menu.loja_pessoal"
 
 ERROR_MESSAGES = {
     "character_missing": "Crie um personagem antes de abrir o Mercado.",
@@ -179,15 +179,18 @@ def recipe_emoji(recipe: RecipeDefinition | None, title: str = "") -> str:
 
 
 def recipe_type(recipe: RecipeDefinition | None) -> tuple[str, str]:
-    """``(emoji, Tipo)``: forma da arma, parte do corpo da armadura ou tipo do item."""
+    """``(emoji, Tipo)``: forma da arma, parte do corpo da armadura ou tipo do item.
+
+    v1.78: o emoji de Tipo é 🏷️, como na Loja, em Serviços e em todos os ofícios.
+    """
     if recipe is None:
-        return "🛠️", "Serviço"
+        return "🏷️", "Serviço"
     if recipe.output_kind == "equipment":
         weapon = weapon_definition(weapon_type_id_for_recipe(recipe.recipe_id))
         if weapon is not None:
-            return "⚔️", weapon.form_label
-        return "🛡️", recipe.output_slot or "Equipamento"
-    return SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))
+            return "🏷️", weapon.form_label
+        return "🏷️", recipe.output_slot or "Equipamento"
+    return "🏷️", SERVICE_KINDS.get(recipe.output_kind, ("🛠️", "Serviço"))[1]
 
 
 def service_emoji(row: OfferView) -> str:
@@ -378,7 +381,7 @@ def recipe_card(recipe: RecipeDefinition) -> list[str | None]:
             if proficiency := weapon_proficiency_label(weapon):
                 facts.append(field("🎓", "Proficiência", proficiency.split(" · ")[-1]))
     else:
-        facts.append(field("🔖", "Tipo", recipe_type(recipe)[1]))
+        facts.append(field("🏷️", "Tipo", recipe_type(recipe)[1]))
     return [
         f"{recipe_emoji(recipe)} <b>{escape(recipe.output_name or recipe.name)}</b>",
         narrative(description) if description else None,
