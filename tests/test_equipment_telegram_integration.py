@@ -375,3 +375,34 @@ async def test_telegram_equipment_callback_rejects_foreign_item_and_locked_mutat
     character, equipped = await _equipped_state(database, actor)
     assert equipped == {}
     assert character.combat_configuration_version == 0
+
+
+@pytest.mark.asyncio
+async def test_telegram_equip_from_second_page_returns_to_second_page(database):
+    actor, _ = await _seed_road(database, actor=783140)
+    boots = await _add_item(
+        database,
+        actor,
+        name="Botas de Cinza",
+        slot="Pés",
+        core={"HP": 2},
+    )
+    dispatcher, telegram = _dispatcher(database), _telegram()
+
+    screen = await _click(dispatcher, telegram, "eq:r:1", actor=actor, update_id=9401)
+    assert "2/2" in screen.text
+    pes = next(button for button in _buttons(screen) if "Pés" in button.text)
+    screen = await _click(dispatcher, telegram, pes.callback_data, actor=actor, update_id=9402)
+    assert _buttons(screen)[0].callback_data == f"eq:e:{boots.hex}:0:s"
+    screen = await _click(
+        dispatcher,
+        telegram,
+        _buttons(screen)[0].callback_data,
+        actor=actor,
+        update_id=9403,
+    )
+    # Depois de equipar, a lista continua na página 2, onde está a posição.
+    assert "2/2" in screen.text
+    assert "Botas de Cinza" in screen.text
+    _, equipped = await _equipped_state(database, actor)
+    assert equipped[EquipmentSlot.PES.value] == boots
