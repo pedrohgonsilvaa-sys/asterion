@@ -161,7 +161,13 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             screen = render_my_services(await services.my_services(actor), error_text("unknown"))
             await show_on_prompt(message, prompt, screen, images)
             return
-        screen = render_my_services(await services.my_services(actor))
+        if row is None:
+            # v1.95: anúncio novo volta para as receitas do mesmo ofício, não para Serviços.
+            recipe = RECIPE_DEFINITIONS[int(recipe_index)]
+            recipes = await services.offerable_recipes(actor, recipe.profession_id)
+            screen = render_offerable(recipe.profession_id, recipes, 0)
+        else:
+            screen = render_my_services(await services.my_services(actor))
         await show_on_prompt(message, prompt, screen, images)
 
     return router

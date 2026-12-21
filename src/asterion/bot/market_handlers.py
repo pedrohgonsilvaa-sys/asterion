@@ -269,14 +269,16 @@ def market_router(
             await market.create_listing(
                 actor, kind, source_id, quantity, price, mythic_confirmed=True
             )
-            await show(query, await my_shop_screen(actor))
+            # v1.95: depois de vender, volta para a lista Vender para vender outro item.
+            await show_sell(query, actor, ALL_CODE, 0)
             return "✅ Anúncio criado."
         elif action == "lm":
             kind = KIND_BY_CODE[parts[2]]
             await market.create_listing(
                 actor, kind, unpack(parts[3]), int(parts[4]), int(parts[5]), mythic_confirmed=True
             )
-            await show(query, await my_shop_screen(actor))
+            # v1.95: depois de vender, volta para a lista Vender para vender outro item.
+            await show_sell(query, actor, ALL_CODE, 0)
             return "✅ Anúncio criado."
         elif action == "own":
             row = await market.listing(actor, unpack(parts[2]))
