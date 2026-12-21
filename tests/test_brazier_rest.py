@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot, Dispatcher
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from asterion.application import road as road_module
 from asterion.application.road import (
@@ -476,3 +476,19 @@ async def test_rest_with_full_hp_warns_that_there_is_nothing_to_rest(database):
         bot, callback_update(f"world:rest:{brazier_id}", actor=1)
     )
     assert _alerts(bot) == ["Você já está com a vida cheia. Não há o que descansar agora."]
+
+
+async def test_refuge_hub_registers_its_brazier_so_rest_works_after_prologue(database):
+    # O prólogo grava só o Braseiro da Estrada. Quem está no Refúgio descansa nele.
+    location = REFUGE
+    brazier_id = BRAZIER_FOR_LOCATION[location]
+    character_id = await _seed_brazier_character(database, 1, location, brazier_id)
+    async with database[1].begin() as session:
+        await session.execute(delete(Brazier).where(Brazier.character_id == character_id))
+        c = await session.get(Character, character_id)
+        c.hp = Decimal("4")
+    service = RoadService(database[1], "ocaso")
+    assert await service.resume(1) is not None
+    rested = await service.rest(1, expected_brazier_id=brazier_id)
+    assert rested is not None
+    assert rested.hp == rested.max_hp

@@ -665,6 +665,7 @@ def world_router(
         current = await road.resume(query.from_user.id) if road is not None else None
         if current is not None and current.max_hp and current.hp >= current.max_hp:
             await query.answer(REST_FULL_HP_NOTICE, show_alert=True)
+            await refresh_refuge_brazier(query)
             return
         rested = (
             await road.rest(query.from_user.id, expected_brazier_id=REFUGE_BRAZIER_ID)
@@ -676,11 +677,16 @@ def world_router(
                 "O descanso não está disponível neste Braseiro neste momento.",
                 show_alert=True,
             )
+            await refresh_refuge_brazier(query)
             return
         await query.answer()
+        await refresh_refuge_brazier(query, recovered=True)
+
+    async def refresh_refuge_brazier(query: CallbackQuery, *, recovered: bool = False):
+        """Redesenha o Braseiro do Refúgio com o HP atual, mesmo depois de um alerta."""
         view = await refuge_world_view(query)
         if view is not None:
-            screen = await refuge_brazier_screen(query.from_user.id, view, recovered=True)
+            screen = await refuge_brazier_screen(query.from_user.id, view, recovered=recovered)
             await present(query.message, screen, images, edit=True)
 
     @router.callback_query(F.data == "tdo:explore")
