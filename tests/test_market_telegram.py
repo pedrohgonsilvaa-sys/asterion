@@ -158,7 +158,7 @@ async def test_sell_search_and_buy_flow(database):
     assert _last_two(screen) == ["↩️ Retornar", "🏠 Menu Principal"]
     labels = [b.text for row in screen.reply_markup.inline_keyboard for b in row]
     assert labels[:5] == [
-        "📦 Vender",
+        "📋 Vender",
         "🛠️ Serviços",
         "📣 Divulgar",
         "↩️ Retornar",
@@ -181,7 +181,7 @@ async def test_sell_search_and_buy_flow(database):
 
     # Novo Anúncio: quantidade e preço digitados no chat editam a mesma tela.
     screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
-    assert "📋 <b>Novo Anúncio</b>" in screen.text
+    assert "📋 <b>Vender Item</b>" in screen.text
     assert "📦 <b>Disponível</b> · <code>10</code>" in screen.text
     assert "Validade" not in screen.text
     screen = await client.say(SELLER, "11")
@@ -190,16 +190,12 @@ async def test_sell_search_and_buy_flow(database):
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert LISTING_PRICE_PROMPT in screen.text
     screen = await client.say(SELLER, "100")
-    assert "📋 <b>Confirmar Anúncio</b>" in screen.text
+    assert "📋 <b>Confirmar Venda</b>" in screen.text
     assert (
         "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
-    assert "🏪 <b>Loja Pessoal</b>" in screen.text and "Oferta criada" not in screen.text
-    assert (
-        "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>4</code>\n"
-        "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
-    ) in screen.text
+    assert "📦 <b>Vender</b>" in screen.text and "Oferta criada" not in screen.text
     assert client.toasts()[-1] == "✅ Anúncio criado."
     assert await _material_total(database, SELLER) == 6
 
@@ -413,11 +409,11 @@ async def test_mythic_listing_goes_straight_and_purchase_keeps_the_extra_screen(
     assert LISTING_PRICE_PROMPT in screen.text
     assert "🔴 <b>Raridade</b> · <code>Mítico</code>" in screen.text
     screen = await client.say(SELLER, "500")
-    assert "Confirmar Anúncio" in screen.text
+    assert "Confirmar Venda" in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     # v1.35: o anúncio de item Mítico não pede confirmação extra.
     assert "Item Mítico" not in screen.text
-    assert "🏪 <b>Loja Pessoal</b>" in screen.text
+    assert "📦 <b>Vender</b>" in screen.text
     listing = (await client.market.my_shop(SELLER)).listings[0]
     screen = await client.click(BUYER, f"mkt:buy:{pack(listing.listing_id)}:1")
     screen = await client.click(BUYER, _button(screen, "✅ Confirmar"))

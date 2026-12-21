@@ -542,7 +542,7 @@ def render_order_done(result: OrderResult) -> Screen:
         f"Total pago · {_crowns(result.price + result.recipe_cost)}",
         f"🎒 Destino · {result.delivery}",
     ]
-    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*back_home("mkt:root")))
+    return Screen("\n".join(lines), IMAGE_KEY, _keyboard(*back_home("mkt:mine")))
 
 
 def service_notice(result: OrderResult) -> str:
