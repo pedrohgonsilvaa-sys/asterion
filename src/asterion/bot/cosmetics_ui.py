@@ -172,13 +172,13 @@ def _entries(view: CosmeticsView, kind: str) -> list[tuple[str, str, str, str | 
 
 
 def _current_line(view: CosmeticsView, kind: str, label: str) -> str:
-    """v1.76: rótulo, linha em branco, emoji + nome em negrito e a raridade logo abaixo."""
+    """v1.76: rótulo em negrito, linha em branco, emoji + nome em monoespaçado e a raridade."""
     current = next((entry for entry in _entries(view, kind) if entry[4]), None)
-    head = f"{CATEGORY_EMOJI[kind]} {label}:"
+    head = f"{CATEGORY_EMOJI[kind]} {_bold(label + ':')}"
     if current is None:
         return f"{head}\n\n🚫 {_bold('Nenhuma')}"
     emoji, name, _, rarity, _ = current
-    lines = [head, "", f"{emoji} {_bold(name)}"]
+    lines = [head, "", f"{emoji} <code>{escape(name)}</code>"]
     if rarity in RARITY_EMOJI:
         lines.append(f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>")
     return "\n".join(lines)
@@ -221,7 +221,7 @@ def render_cosmetic_category(
         "\n".join(
             part
             for part in (
-                f"{emoji} {_bold(name)}{' (✅)' if equipped else ''}",
+                f"{emoji} <code>{escape(name)}</code>{' (✅)' if equipped else ''}",
                 (
                     f"{RARITY_EMOJI[rarity]} <b>Raridade</b> · <code>{escape(rarity)}</code>"
                     if rarity in RARITY_EMOJI
@@ -286,7 +286,7 @@ def _detail(
     rows = [] if equipped else [[_button(COSMETIC_USE_BUTTONS[kind], use_callback)]]
     rows.extend(back_home(back))
     return _screen(
-        f"{emoji} {_bold(name)}",
+        f"{emoji} <code>{escape(name)}</code>",
         _italic(description) if description else None,
         "\n".join(fields),
         rows=rows,

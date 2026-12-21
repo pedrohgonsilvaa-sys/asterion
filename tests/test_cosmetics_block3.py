@@ -91,10 +91,11 @@ def test_hub_shows_exactly_three_categories_with_opening_phrase():
     assert "<b>🎨 Cosméticos</b>" in screen.text
     assert "<i>Antes que alguém conheça seu nome, verá suas vestes." in screen.text
     assert (
-        "👘 Aparência:\n\n🌒 <b>Viajante de Asterion</b>\n⚪️ <b>Raridade</b> · <code>Comum</code>"
+        "👘 <b>Aparência:</b>\n\n🌒 <code>Viajante de Asterion</code>\n"
+        "⚪️ <b>Raridade</b> · <code>Comum</code>"
         in screen.text
     )
-    assert "🖼️ Moldura:\n\n🚫 <b>Nenhuma</b>" in screen.text
+    assert "🖼️ <b>Moldura:</b>\n\n🚫 <b>Nenhuma</b>" in screen.text
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
         "👘 Aparências",
         "🎖️ Títulos",
@@ -127,8 +128,8 @@ def test_category_screens_have_no_selected_label_nor_unsourced_origin():
         "🧂 Andarilho da Salmoura",
     ]
     assert (
-        "🚶 <b>Caminhante das Cinzas</b>\n⚪️ <b>Raridade</b> · <code>Comum</code>"
-        "\n\n🔥 <b>Vigia das Cinzas</b> (✅)\n🔵 <b>Raridade</b> · <code>Raro</code>"
+        "🚶 <code>Caminhante das Cinzas</code>\n⚪️ <b>Raridade</b> · <code>Comum</code>"
+        "\n\n🔥 <code>Vigia das Cinzas</code> (✅)\n🔵 <b>Raridade</b> · <code>Raro</code>"
     ) in title.text
     assert "Página</b> · <code>1/1</code>" in title.text
     assert ITEMS_PER_PAGE == 8
@@ -157,9 +158,9 @@ def test_default_appearance_is_the_absence_of_a_selection_not_a_catalog_entry():
     assert all(DEFAULT_APPEARANCE_NAME != d.name for d in COSMETICS)
     nothing = render_cosmetic_category(_view_stub().categories[0], _view_stub())
     assert nothing.text.count(DEFAULT_APPEARANCE_NAME) == 1
-    assert "🌒 <b>Viajante de Asterion</b> (✅)" in nothing.text
+    assert "🌒 <code>Viajante de Asterion</code> (✅)" in nothing.text
     detail = render_cosmetic_default_appearance(_view_stub())
-    assert "🌒 <b>Viajante de Asterion</b>" in detail.text
+    assert "🌒 <code>Viajante de Asterion</code>" in detail.text
     assert "<i>Ninguém sabe quem costurou a primeira destas capas." in detail.text
     assert "⚪️ <b>Raridade</b> · <code>Comum</code>" in detail.text
     assert "🌐 <b>Origem</b> · <code>Aparência Inicial</code>" in detail.text
