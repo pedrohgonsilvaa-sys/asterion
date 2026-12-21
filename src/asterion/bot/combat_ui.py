@@ -497,13 +497,12 @@ def _consumable_summary(item_id: str) -> str:
 def consumable_block(item_id: str, name: str, quantity: int) -> str:
     """Item da lista: emoji + nome curto, efeito e quantidade (como o Pedro definiu)."""
     emoji = consumable_emoji(name)
-    unit = "unidade" if quantity == 1 else "unidades"
     return "\n".join(
         part
         for part in (
             f"{emoji} <b>{escape(consumable_short_name(name))}</b>",
             _consumable_summary(item_id),
-            f"📦 <code>{quantity} {unit}</code>",
+            f"📦 <b>Quantidade</b> · <code>{quantity}</code>",
         )
         if part
     )
@@ -930,13 +929,13 @@ def event_line(
             line = (
                 f"✨ {actor_name} cura {target_name}. Cura efetiva · "
                 f"<code>{number(event.effective_healing)}</code> HP. Barreira · "
-                f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
+                f"<code>{number(event.barrier_value)}</code> · ({duration})."
             )
         else:
             line = (
                 f"🛡️ {actor_name} ergue uma Barreira "
                 f"em {target_name}. Barreira · "
-                f"<code>{number(event.barrier_value)}</code> · <code>{duration}T</code>."
+                f"<code>{number(event.barrier_value)}</code> · ({duration})."
             )
         update = _class_resource_update_line(state, event, viewer_key)
         return f"{line}{' ' + update if update else ''}"
@@ -993,7 +992,7 @@ def event_line(
             sign = "+" if event.applied_effect_kind == "buff" else "−"
             line += " " + _one_turn_bold(
                 f"{target_name} recebe {sign}<code>{number(magnitude * 100)}% "
-                f"{stat_label}</code> por <code>{duration}T</code>.",
+                f"{stat_label}</code> ({duration}).",
                 duration,
             )
         elif action.attack_debuff:
@@ -1002,7 +1001,7 @@ def event_line(
             )
             line += " " + _one_turn_bold(
                 f"{target_name} recebe −<code>{number(action.attack_debuff * 100)}% "
-                f"{stat_label}</code> por <code>{action.duration}T</code>.",
+                f"{stat_label}</code> ({action.duration}).",
                 action.duration,
             )
         else:
@@ -1016,18 +1015,17 @@ def event_line(
             action.self_effect_stat or "ATQ",
         )
         magnitude = number(action.self_effect_magnitude * 100)
-        duration = f"<code>{action.self_effect_duration}T</code>"
+        duration = f"({action.self_effect_duration})"
         if action.self_effect_kind == "buff":
             line = _one_turn_bold(
                 f"✨ {actor_name} eleva a própria "
-                f"{stat_label} em <code>{magnitude}%</code> por {duration} "
-                ".",
+                f"{stat_label} em <code>{magnitude}%</code> {duration}.",
                 action.self_effect_duration,
             )
         else:
             line += (
                 f" {actor_name} reduz a própria {stat_label} em "
-                f"<code>{magnitude}%</code> por {duration}."
+                f"<code>{magnitude}%</code> {duration}."
             )
     if event.path_per_bonus > 0 and not compact:
         owner_key = next(
@@ -1067,7 +1065,7 @@ def event_line(
         ):
             line += (
                 " ☀️ Fulgor gerado/renovado · "
-                f"<code>{int(luminar['remaining'])}T</code>."
+                f"({int(luminar['remaining'])})."
             )
     if (
         not compact
@@ -1110,7 +1108,7 @@ def event_line(
             if isinstance(brecha, dict) and int(brecha.get("remaining", 0)) > 0:
                 line += (
                     f" 🔪 Brecha aberta em {escape(target.name)} "
-                    f"· <code>{int(brecha['remaining'])}T</code>."
+                    f"· ({int(brecha['remaining'])})."
                 )
     if (
         not compact
@@ -1136,7 +1134,7 @@ def event_line(
             if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
                 line += (
                     f" 🔮 Presságio Ofensivo gerado em {escape(target.name)} "
-                    f"· <code>{int(mark['remaining'])}T</code>."
+                    f"· ({int(mark['remaining'])})."
                 )
     if (
         not compact
@@ -1162,7 +1160,7 @@ def event_line(
             if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
                 line += (
                     f" 🔮 Presságio Defensivo gerado em {escape(target.name)} "
-                    f"· <code>{int(mark['remaining'])}T</code>."
+                    f"· ({int(mark['remaining'])})."
                 )
     return line
 
@@ -1240,9 +1238,9 @@ def _consumable_event_line(
         return f"{used} curou {target_name} em {heal}."
     if family == ConsumableFamily.PROTECTION:
         barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
-        return f"{used} recebeu {barrier} por 2 turnos."
+        return f"{used} recebeu {barrier} (2)."
     if family == ConsumableFamily.WARDING:
-        return f"{used} recebeu <b>Resguardo</b> por 2 turnos."
+        return f"{used} recebeu <b>Resguardo</b> (2)."
     if family in {
         ConsumableFamily.DISPELLER,
         ConsumableFamily.ANTIDOTE,

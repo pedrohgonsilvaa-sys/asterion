@@ -201,10 +201,10 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     )
     text = render_combat(_view(combat)).text
     # v1.14: Arte sem dano diz o que foi usado e o efeito, em uma linha.
-    assert "recebeu <b>+12% DEF</b> (2T)" in text
-    assert "aplicou <b>-10% DEF</b> em Cão Cinéreo (2T)" in text
+    assert "recebeu <b>+12% DEF</b> (2)" in text
+    assert "aplicou <b>-10% DEF</b> em Cão Cinéreo (2)" in text
     assert (
-        "recebeu <b>63 de Barreira</b> por 2 turnos"
+        "recebeu <b>63 de Barreira</b> (2)"
     ) in text
     assert "recuperou <b>95 de HP</b>" in text
     # Tick de DoT é evento próprio, com o dano real.
@@ -332,7 +332,7 @@ def test_potions_in_history_say_who_used_which_potion_and_what_it_did():
     text = render_combat(_view(combat)).text.split("Histórico")[1]
     assert "Oblek recuperou <b>16 HP</b>." in text
     assert (
-        "Oblek recebeu <b>Barreira 40</b> (2T)."
+        "Oblek recebeu <b>Barreira 40</b> (2)."
     ) in text
     assert text.count("Barreira 40") == 1
     assert player is not None

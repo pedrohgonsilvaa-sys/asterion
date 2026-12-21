@@ -189,7 +189,7 @@ def test_consumable_screen_paginates_five_per_page_one_button_per_row():
     rows = first.keyboard.inline_keyboard
     assert all(len(row) == 1 for row in rows[:5])  # um botão por linha
     assert rows[-1][0].text == "↩️ Retornar"
-    assert "📦 <code>5 unidades</code>" in first.text
+    assert "📦 <b>Quantidade</b> · <code>5</code>" in first.text
     assert "⚕" not in first.text and "Proteção Enredada" not in first.text
 
 
