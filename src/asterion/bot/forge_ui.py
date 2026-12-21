@@ -130,7 +130,7 @@ def render_forge_list(
     rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="forge:root")])
     parts = [f"<b>{escape(title)}</b>", f"<i>{escape(text)}</i>"]
     if blocks:
-        parts.append("\n".join(page_line(page, pages)))
+        parts.extend(page_line(page, pages))
         parts.append("\n\n".join(blocks))
     else:
         parts.append(EMPTY_TEXT)

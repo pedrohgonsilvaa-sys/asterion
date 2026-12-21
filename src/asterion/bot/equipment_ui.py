@@ -173,12 +173,14 @@ def render_equipment_root(view: EquipmentRootView, page: int = 0) -> Screen:
     rows.extend(back_home("character:root"))
     return Screen(
         "\n\n".join(
-            (
+            part
+            for part in (
                 f"<b>{escape(ROOT_TITLE)}</b>",
                 f"<i>{escape(ROOT_TEXT)}</i>",
-                f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+                f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>" if pages > 1 else "",
                 "\n\n".join(blocks),
             )
+            if part
         ),
         CHARACTER_SKIN,
         InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),

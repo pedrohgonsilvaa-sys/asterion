@@ -157,7 +157,7 @@ def page_slice(
 
 
 def page_line(page: int, pages: int) -> list[str]:
-    return [_field("📄", "Página", f"{page + 1}/{pages}")]
+    return [_field("📄", "Página", f"{page + 1}/{pages}")] if pages > 1 else []
 
 
 def page_buttons(page: int, pages: int, prefix: str) -> list[list[InlineKeyboardButton]]:
@@ -532,7 +532,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     # v2.12: linha em branco entre a Página e o Filtro/Espaço.
     header = "\n\n".join(
         (
-            "\n".join(page_line(page, pages)),
+            *page_line(page, pages),
             "\n".join(
                 (
                     _field("🔎", "Filtro", FILTER_LABELS[category]),

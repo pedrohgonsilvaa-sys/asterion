@@ -769,7 +769,7 @@ def render_treasury_history(
             f"📅 {_brasilia(entry.created_at):%d/%m/%Y, %H:%M}"
         )
     body = ["📜 <b>Histórico</b>", narrative(HISTORY_TEXT)]
-    if total:
+    if pages > 1:
         body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
     body.append("\n\n".join(cards) if cards else mono("❌ Vazio."))
     nav = _nav(

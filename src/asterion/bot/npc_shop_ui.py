@@ -144,8 +144,8 @@ def _notice(notice: str | None) -> str | None:
     return f"⚠️ {escape(notice)}" if notice else None
 
 
-def _page_line(page: int, pages: int) -> str:
-    return field("📄", "Página", f"{page + 1}/{pages}")
+def _page_line(page: int, pages: int) -> str | None:
+    return field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None
 
 
 def _shop_screen(text: str, *rows, back_to: str = CB_SHOP) -> Screen:

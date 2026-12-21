@@ -370,7 +370,7 @@ def test_inventory_opens_on_the_listing_with_filters_and_approved_layout():
     )
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🗳️ <b>Espaço</b> · <code>8/60</code>" in screen.text
-    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "Página" not in screen.text
     assert (
         "🧪 <b>Poção de Vida</b>\n"
         "✨ <b>Grau</b> · <code>I</code>\n"
@@ -506,7 +506,7 @@ def test_pending_deliveries_use_the_approved_layout_and_claim_buttons():
     screen = render_inventory(_pending_view(entries))
     assert screen.text.startswith("<b>📦 Entregas Pendentes</b>\n\n<i>Itens recebidos")
     assert "🗳️ <b>Espaço</b> · <code>2/20</code>" in screen.text
-    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "Página" not in screen.text
     assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>7</code>" in screen.text  # noqa: E501
     assert "#1" not in screen.text and "Origem" not in screen.text and "⚠️" not in screen.text
     assert _rows(screen) == [["🧲 Ferro de Fuligem"], ["❤️‍🩹 Poção de Cura"], ["↩️ Retornar"]]
@@ -570,7 +570,7 @@ def test_warehouse_uses_the_approved_layout_and_withdraw_buttons():
     screen = render_warehouse(_warehouse_view(entries))
     assert screen.text.startswith("<b>🗄️ Armazém</b>\n\n<i>Itens armazenados permanecem")
     assert "🗳️ <b>Espaço</b> · <code>2/100</code>" in screen.text
-    assert "📄 <b>Página</b> · <code>1/1</code>" in screen.text
+    assert "Página" not in screen.text
     assert "🧲 <b>Ferro de Fuligem</b>\n🌘 <code>Terras do Ocaso</code>\n📦 <b>Quantidade</b> · <code>7</code>" in screen.text  # noqa: E501
     assert "⚪️ <b>Runa Cinérea</b>\n📦 <b>Quantidade</b> · <code>2</code>" in screen.text
     assert "#1" not in screen.text and "#2" not in screen.text

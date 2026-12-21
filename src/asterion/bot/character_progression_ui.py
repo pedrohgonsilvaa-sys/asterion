@@ -223,7 +223,7 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     parts = [
         "<b>🌳 Talentos</b>",
         f"<i>{escape(TALENTS_TEXT)}</i>",
-        f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>",
+        *([f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>"] if pages > 1 else []),
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
         "\n\n".join(lines),
         "📜 <b>Talentos Adquiridos:</b>\n\n" + "\n".join(acquired),

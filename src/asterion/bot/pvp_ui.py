@@ -247,8 +247,8 @@ def _competitor(row: RankingRow) -> str:
     )
 
 
-def _page_line(page: int, pages: int) -> str:
-    return f"📄 <b>Página</b> · <code>{page}/{pages}</code>"
+def _page_line(page: int, pages: int) -> str | None:
+    return f"📄 <b>Página</b> · <code>{page}/{pages}</code>" if pages > 1 else None
 
 
 def _nav(prefix: str, page: int, pages: int) -> list[InlineKeyboardButton]:
@@ -372,7 +372,7 @@ def render_ranking(view: RankingView) -> Screen:
     else:
         parts.append("<i>Nenhum nome registrado ainda.</i>")
     return Screen(
-        "\n\n".join(parts),
+        "\n\n".join(part for part in parts if part),
         "menu.classificacao_vigilia",
         _keyboard(
             _nav("pvp:rank", view.page, view.pages),
@@ -402,7 +402,7 @@ def render_hall(view: HallView) -> Screen:
     else:
         parts.append("<i>Nenhuma Crônica encerrada ainda.</i>")
     rows.append([_button("↩️ Retornar", "pvp:rank")])
-    return Screen("\n\n".join(parts), _IMAGE, _keyboard(*rows), "HTML")
+    return Screen("\n\n".join(part for part in parts if part), _IMAGE, _keyboard(*rows), "HTML")
 
 
 def render_history(view: HistoryView) -> Screen:
@@ -433,7 +433,7 @@ def render_history(view: HistoryView) -> Screen:
         entries.append("\n".join(lines))
     parts.append("\n\n".join(entries) if entries else "<i>Nenhuma partida registrada ainda.</i>")
     return Screen(
-        "\n\n".join(parts),
+        "\n\n".join(part for part in parts if part),
         _IMAGE,
         _keyboard(_nav("pvp:hist", view.page, view.pages), _BACK_VIGIL),
         "HTML",
