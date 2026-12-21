@@ -4,6 +4,7 @@ import html
 import logging
 import re
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -107,7 +108,13 @@ async def _player_cosmetic_choices(telegram_id: int) -> dict[str, str]:
         return {}
 
 
-async def _player_character_image(images: dict[str, str], telegram_id: int) -> str | None:
+async def _player_character_image(
+    images: dict[str, str], telegram_id: int, frame_preview: str | None = None
+) -> str | Path | None:
+    """Arte do próprio personagem; com moldura, devolve o caminho da imagem já desenhada.
+
+    ``frame_preview`` (tela de seleção de molduras) mostra essa moldura no lugar da equipada.
+    """
     identity = await player_art_identity(telegram_id)
     if identity is None:
         return None
@@ -133,12 +140,12 @@ async def _player_character_image(images: dict[str, str], telegram_id: int) -> s
             character_class,
         )
         base = images.get(character_key(race, gender))
-    frame = chosen.get("frame")
+    frame = frame_preview or chosen.get("frame")
     if frame and base and base.startswith("file:"):
         source = resolve_asset_file(base)
         drawn = framed_portrait(source, frame, assets_root()) if source else None
         if drawn is not None:
-            return "file:" + drawn.relative_to(assets_root()).as_posix()
+            return drawn
     return base
 
 
@@ -262,9 +269,26 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
         or images.get(screen.image_key)
         or (screen.fallback_image_key and images.get(screen.fallback_image_key))
     )
-    if screen.image_key == "character" and chat.type == "private":
+    framed: Path | None = None
+    owner = screen.portrait_owner
+    if owner is None and chat.type == "private":
+        owner = chat.id
+    if screen.image_key == "character" and owner is not None:
         # Retrato do próprio jogador: a aparência escolhida e a moldura por cima.
-        image = await _player_character_image(images, chat.id) or image
+        picked = await _player_character_image(images, owner, screen.frame_preview)
+        if isinstance(picked, Path):
+            framed = picked
+        else:
+            image = picked or image
+    elif screen.frame_preview and image and image.startswith("file:"):
+        # Outra arte de personagem (perfil, aparência): a moldura pedida pela tela por cima.
+        source = resolve_asset_file(image)
+        framed = (
+            framed_portrait(source, screen.frame_preview, assets_root()) if source else None
+        )
+    if framed is not None:
+        media, cache_key = await _local_file_media(framed)
+        return media, cache_key, framed
     cache_key: str | None = None
     path = None
     if image and image.startswith("file:"):
@@ -276,17 +300,23 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
             image,
             selection_key=f"{seed}:{screen.image_key}" if seed else None,
         )
-        cache_key = str(path) if path else None
-        media = _PHOTO_FILE_IDS.get(cache_key) if cache_key else None
-        if media is None and path:
-            media = await _load_persisted_file_id(path)
-            if media:
-                _PHOTO_FILE_IDS[cache_key] = media
-        if media is None and path:
-            media = FSInputFile(path)
+        media, cache_key = await _local_file_media(path) if path else (None, None)
     else:
         media = image
     return media, cache_key, path
+
+
+async def _local_file_media(path: Path):
+    """Telegram file id (memória, banco) ou o arquivo local, para enviar ``path``."""
+    cache_key = str(path)
+    media = _PHOTO_FILE_IDS.get(cache_key)
+    if media is None:
+        media = await _load_persisted_file_id(path)
+        if media:
+            _PHOTO_FILE_IDS[cache_key] = media
+    if media is None:
+        media = FSInputFile(path)
+    return media, cache_key
 
 
 def _caption_too_long(screen: Screen) -> bool:

@@ -64,7 +64,16 @@ def cosmetics_router(service: CosmeticService, images: dict[str, str]) -> Router
                     else None
                 )
                 if image:
-                    rendered = replace(rendered, image_key=image)
+                    # A moldura equipada fica por cima da aparência escolhida.
+                    equipped_frame = next(
+                        (
+                            category.selected.cosmetic_id
+                            for category in view.categories
+                            if category.cosmetic_type == "frame" and category.selected
+                        ),
+                        None,
+                    )
+                    rendered = replace(rendered, image_key=image, frame_preview=equipped_frame)
         else:
             rendered = render_cosmetics_root(view)
         await present(query.message, rendered, images, edit=True)

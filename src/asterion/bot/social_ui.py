@@ -331,7 +331,16 @@ def render_public_profile(
     if view.gender:
         image = character_key(view.race, view.gender, view.character_class)
         fallback = character_key(view.race, view.gender)
-    return Screen("\n".join(lines), image, keyboard, "HTML", fallback_image_key=fallback)
+    # A moldura do jogador aparece por cima do retrato (só quando há retrato de personagem).
+    frame = view.frame_id if view.gender else None
+    return Screen(
+        "\n".join(lines),
+        image,
+        keyboard,
+        "HTML",
+        fallback_image_key=fallback,
+        frame_preview=frame,
+    )
 
 
 def _back_row(origin: str | None) -> list[InlineKeyboardButton]:

@@ -91,12 +91,13 @@ def _button(label: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=label, callback_data=callback)
 
 
-def _screen(*parts: str | None, rows) -> Screen:
+def _screen(*parts: str | None, rows, frame_preview: str | None = None) -> Screen:
     return Screen(
         "\n\n".join(part for part in parts if part),
         "character",
         InlineKeyboardMarkup(inline_keyboard=[row for row in rows if row]),
         parse_mode="HTML",
+        frame_preview=frame_preview,
     )
 
 
@@ -265,6 +266,7 @@ def _detail(
     rarity: str | None,
     origin: str | None,
     use_callback: str,
+    frame_preview: str | None = None,
 ) -> Screen:
     equipped = next((entry[4] for entry in _entries(view, kind) if entry[2] == code), False)
     equipped_label, owned_label = STATUS_LABELS[kind]
@@ -290,6 +292,7 @@ def _detail(
         _italic(description) if description else None,
         "\n".join(fields),
         rows=rows,
+        frame_preview=frame_preview,
     )
 
 
@@ -355,6 +358,8 @@ def render_cosmetic_detail(view: CosmeticsView, item_index: int) -> Screen:
         rarity=definition.rarity,
         origin=_origin(definition.cosmetic_id),
         use_callback=f"cos:u:{item_index}:{_selected_token(selected_id)}",
+        # Molduras: o retrato do jogador aparece com a moldura desta tela, para ver antes de usar.
+        frame_preview=definition.cosmetic_id if kind == "frame" else None,
     )
 
 
