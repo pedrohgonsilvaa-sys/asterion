@@ -558,7 +558,7 @@ def _render_queue(view: QueueView) -> Screen:
         "alguém ainda não chegou.</i>\n\n"
         "<i>Sua Configuração de Combate fica travada enquanto você aguarda na fila. "
         "Nada de trocar equipamento, Runas ou talentos até o sorteio.</i>\n\n"
-        f"⏳ <b>Procurando Oponente...</b> ({view.waited_seconds}s)\n"
+        f"⏳ Procurando Oponente... ({view.waited_seconds}s)\n"
         f"{_queue_bar(view.waited_seconds)}"
     )
     return Screen(
