@@ -518,7 +518,7 @@ def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     ]
     # Título, quantidade e a descrição de uma linha (como no Desbravar).
     assert "Escolha o Consumível" in picker.text
-    assert "📦 <code>3 unidades</code>" in picker.text
+    assert "📦 <b>Quantidade</b> · <code>3</code>" in picker.text
     assert "❤️ Recupera 22% do HP Máximo" in picker.text
     assert "Nenhum" not in picker.text
     assert "não tem" in render_consumables([], 7).text

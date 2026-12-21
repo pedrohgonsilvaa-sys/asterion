@@ -166,7 +166,7 @@ def test_luz_heals_and_barriers_in_one_action_and_reconnect_preserves_result():
 
     line = event_line(result, event, viewer_key="player")
     assert "Cura efetiva" in line and "70" in line
-    assert "Barreira" in line and "35" in line and "2T" in line
+    assert "Barreira" in line and "35" in line and "(2)" in line
 
     restored = decode(encode(result), result.id, result.ruleset, result.version)
     restored_actor = restored.fighters["player"]
