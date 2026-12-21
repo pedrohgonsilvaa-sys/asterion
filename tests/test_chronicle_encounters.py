@@ -401,12 +401,15 @@ async def test_defeat_costs_nothing_and_the_retry_keeps_the_frozen_level(databas
     assert isinstance(result, EncounterResultView) and not result.victory
     after = await _character(database)
     assert (after.xp, after.crowns, after.level) == (before.xp, before.crowns, before.level)
-    assert after.hp == 1
+    assert after.hp == 0  # derrota: tomba com 0 (v1.93)
     assert await _trail(database) == 0
     assert await service.foreground(ANA) is None
     assert "não perdeu nada" in render_encounter(result).text
     async with database[1].begin() as session:
-        (await session.get(Character, character_id)).level = 9
+        character = await session.get(Character, character_id)
+        character.level = 9
+        # Tombou com 0 HP (v1.93): precisa recuperar antes de tentar de novo.
+        character.hp = character.max_hp
     retry = await service.start(ANA, 1, 4, now=WEEK1)
     assert retry.combat.fighters["enemy"].level == 5
     assert retry.combat.flavor == view.combat.flavor
