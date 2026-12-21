@@ -315,10 +315,15 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
     )
 
 
+def root_page_for_slot(slot: EquipmentSlot) -> int:
+    """Página (0 ou 1) da lista de Equipamentos onde fica a posição."""
+    index = next(i for i, (item_slot, _, _) in enumerate(ROOT_SLOTS) if item_slot == slot)
+    return 1 if index >= ROOT_SLOTS_PER_PAGE else 0
+
+
 def _root_callback(slot: EquipmentSlot) -> str:
     """Volta para a página de Equipamentos onde fica a posição."""
-    index = next(i for i, (item_slot, _, _) in enumerate(ROOT_SLOTS) if item_slot == slot)
-    return "eq:r:1" if index >= ROOT_SLOTS_PER_PAGE else "eq:r"
+    return "eq:r:1" if root_page_for_slot(slot) else "eq:r"
 
 
 def render_equipment_candidates(view: EquipmentCandidatesView, page: int = 0) -> Screen:
