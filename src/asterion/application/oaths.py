@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
+from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.groups import ActivityEligibility
@@ -446,7 +447,14 @@ class OathService:
                 )
             )
         reference_level = enemy_level(tuple(row.level for row in roster))
-        combat = self._build_combat(definition, 1, reference_level, rows, first=True)
+        combat = self._build_combat(
+            definition,
+            1,
+            reference_level,
+            rows,
+            first=True,
+            tags=await guild_tags_of(session, [character.id for character, _ in rows]),
+        )
         attempt = OathAttempt(
             id=attempt_id,
             cycle_id=cycle.id,
@@ -493,6 +501,7 @@ class OathService:
         rows: Sequence[tuple[Character, OathAttemptMember]],
         *,
         first: bool = False,
+        tags: dict[UUID, str] | None = None,
     ) -> Combat:
         """§22.1: the first combat is clean; later ones carry the HP of the last."""
         encounter = definition.encounter(stage)
@@ -510,7 +519,7 @@ class OathService:
                 PlayerCombatantSpec(
                     fighter_key=member.actor_key,
                     character_id=str(character.id),
-                    name=character.name,
+                    name=tagged_label((tags or {}).get(character.id), character.name),
                     character_class=character.character_class,
                     race=character.race,
                     level=member.level,
@@ -526,7 +535,7 @@ class OathService:
             )
         combat = create_creature_party_combat(
             uuid4(),
-            lead_character.name,
+            tagged_label((tags or {}).get(lead_character.id), lead_character.name),
             lead_character.character_class,
             lead_character.race,
             Decimal(lead_character.max_hp) if first else Decimal(lead_member.hp),
@@ -813,7 +822,13 @@ class OathService:
             return view, await self._ending_notices(session, attempt, character.telegram_id)
         rows = await self._member_rows(session, members)
         attempt.stage = stage + 1
-        following = self._build_combat(definition, attempt.stage, attempt.reference_level, rows)
+        following = self._build_combat(
+            definition,
+            attempt.stage,
+            attempt.reference_level,
+            rows,
+            tags=await guild_tags_of(session, [character.id for character, _ in rows]),
+        )
         # Keeps growing across combats, so an old button can never match a new turn.
         following.version = combat.version + 1
         attempt.combat_id = following.id

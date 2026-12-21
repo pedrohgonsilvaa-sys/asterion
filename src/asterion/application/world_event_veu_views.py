@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.world_event_veu import (
     CONSUMABLE_FAMILIES,
@@ -392,7 +393,7 @@ class VeuEventViews:
                 number,
                 _seconds(open_round.decision_deadline, now) if open_round else 0,
                 enemies,
-                character.name,
+                await combat_display_name(session, character),
                 hp,
                 max_hp,
                 slots,
@@ -453,7 +454,11 @@ class VeuEventViews:
                 item = cons.definition(action.target_ref or "")
                 detail = item.name if action.action_type == "consumable" and item else ""
                 if action.action_type in {"attack", "defend", "consumable"}:
-                    lines.append(SupportLine(source.name, action.action_type, detail))
+                    lines.append(
+                        SupportLine(
+                            await combat_display_name(session, source), action.action_type, detail
+                        )
+                    )
                 continue
             info = await self._art_info(session, source, action.art_slot or 0)
             if info is None or info[0] not in {"ally", "all_allies"}:
@@ -464,9 +469,10 @@ class VeuEventViews:
                 target = await self._character_by_hex(session, ref)
                 if target is None or target.id == source.id:
                     continue
-                target_name = target.name
+                target_name = await combat_display_name(session, target)
+            source_name = await combat_display_name(session, source)
             for kind in info[1]:
-                lines.append(SupportLine(source.name, kind, target_name))
+                lines.append(SupportLine(source_name, kind, target_name))
         return tuple(lines)
 
     async def _character_by_hex(self, session, ref: str):
@@ -510,7 +516,7 @@ class VeuEventViews:
         if last is None:
             return ()
         names = {
-            str(row.id): row.name
+            str(row.id): await combat_display_name(session, row)
             for row in (
                 await session.scalars(
                     select(Character).where(
@@ -586,6 +592,10 @@ class VeuEventViews:
             ).all()
             if exclude_self:
                 rows = [row for row in rows if row[0].id != me.id]
+            labels = {
+                character.id: await combat_display_name(session, character)
+                for character, _ in rows
+            }
             pages = max(1, -(-len(rows) // PAGE_SIZE))
             page = min(max(page, 0), pages - 1)
             chunk = rows[page * PAGE_SIZE : (page + 1) * PAGE_SIZE]
@@ -595,7 +605,7 @@ class VeuEventViews:
                 pages,
                 tuple(
                     ParticipantRow(
-                        character.name,
+                        labels[character.id],
                         character.character_class,
                         int(participant.hp if participant.hp is not None else character.max_hp),
                         int(character.max_hp),

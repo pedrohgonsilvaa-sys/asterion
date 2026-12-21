@@ -404,7 +404,7 @@ async def test_found_search_apply_approve_and_manage_flow(database):
     # a Guilda aberta aparece em Guildas; abre a página pública e solicita entrada
     screen = await client.click(bravo, "guild:browse:0")
     screen = await client.click(bravo, _button(screen, "🌌 Aurora"))
-    assert "👑 <b>Líder</b> · <code>Alpha</code>" in screen.text
+    assert "👑 <b>Líder</b> · <code>[AUR] Alpha</code>" in screen.text
     screen = await client.click(bravo, _button(screen, "📨 Solicitar Entrada"))
     assert "🌌 <b>[AUR] Aurora</b>" in screen.text
 

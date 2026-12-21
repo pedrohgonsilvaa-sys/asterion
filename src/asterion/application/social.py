@@ -24,6 +24,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.combat_names import combat_display_name
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.social_graph import blocked_between
 from asterion.domain.arena import PLACEMENT_MATCHES, elo_for
@@ -532,7 +533,12 @@ class SocialService:
                 created_at=now,
             )
             session.add(relato)
-            return RelatoView(relato.id, character.id, character.name, history)
+            return RelatoView(
+                relato.id,
+                character.id,
+                await combat_display_name(session, character),
+                history,
+            )
 
     async def attach_relato(self, relato_id: UUID, chat_id: int, message_id: int) -> None:
         async with self.sessions.begin() as session:
@@ -552,7 +558,14 @@ class SocialService:
             row = await session.get(Relato, relato_id)
             if row is None or row.server_id != self.server_id or row.status != "published":
                 raise SocialError("not_found")
-            return RelatoView(row.id, row.character_id, row.author_name, row.body)
+            # O nome do autor é o do momento do Relato; o clã é o atual dele.
+            author = await session.get(Character, row.character_id)
+            author_name = (
+                row.author_name
+                if author is None
+                else await combat_display_name(session, author)
+            )
+            return RelatoView(row.id, row.character_id, author_name, row.body)
 
     # ---------------------------------------------------------------- reports
 

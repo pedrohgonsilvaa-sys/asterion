@@ -132,7 +132,8 @@ def render_world(view: WorldView) -> Screen:
     legacy_label = LEGACY_LABELS.get(view.legacy_level, "Legado")
     title_label = view.selected_title or "Título"
     identity = (
-        f"👤 {escape(view.name)} · {class_label} · {path_label}\n"
+        f"👤 {escape(f'[{view.guild_tag}] {view.name}' if view.guild_tag else view.name)} · "
+        f"{class_label} · {path_label}\n"
         f"🏛️ Nv. {view.level} · {legacy_label}\n"
         f"🔰 {title_label}"
     )
@@ -366,7 +367,8 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     if hud.group is not None:
         # Grupo (party): mostra em qual grupo o jogador está, quem está nele e quem lidera.
         members = [
-            f"{'👑 ' if member.is_leader else '· '}{escape(member.name)}"
+            f"{'👑 ' if member.is_leader else '· '}"
+            f"{escape(f'[{member.guild_tag}] {member.name}' if member.guild_tag else member.name)}"
             for member in hud.group.members
         ]
         parts.append(

@@ -9,6 +9,10 @@ from asterion.bot.creation_ui import Screen
 from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 
 
+def _tagged(tag: str | None, name: str) -> str:
+    """``[TAG] Nome`` quando o jogador tem clã; ``Nome`` quando não tem."""
+    return f"[{tag}] {name}" if tag else name
+
 def revision36(value: int) -> str:
     if value < 0:
         raise ValueError("revision must be nonnegative")
@@ -110,7 +114,10 @@ def render_group(
                 "pending": "Aguardando",
                 "not_required": "",
             }.get(participant.response, "")
-            lines.append(f"· {escape(participant.name)} · {status} · {response}")
+            lines.append(
+                f"· {escape(_tagged(participant.guild_tag, participant.name))} · "
+                f"{status} · {response}"
+            )
         token = proposal.proposal_id.hex
         revision = revision36(proposal.revision)
         if proposal.viewer_response == "pending":
@@ -141,7 +148,7 @@ def render_group(
         crown = "👑 " if member.is_leader else ""
         emoji = CLASS_EMOJI.get(member.character_class, "👤")
         lines.append(
-            f"#{index} {crown}{emoji} <b>{escape(member.name)}</b> · "
+            f"#{index} {crown}{emoji} <b>{escape(_tagged(member.guild_tag, member.name))}</b> · "
             f"<code>Nv. {member.level}</code>"
         )
         member_row = [
@@ -205,12 +212,14 @@ def render_hunt_roster(
     for index, member in enumerate(group.members):
         selected = bool(selected_mask & (1 << index))
         lines.append(
-            f"{'✅' if selected else '▫️'} {escape(member.name)} · Nv. {member.level}"
+            f"{'✅' if selected else '▫️'} {escape(_tagged(member.guild_tag, member.name))} · "
+            f"Nv. {member.level}"
         )
         rows.append(
             [
                 InlineKeyboardButton(
-                    text=("Remover · " if selected else "Incluir · ") + member.name[:18],
+                    text=("Remover · " if selected else "Incluir · ")
+                    + _tagged(member.guild_tag, member.name)[:18],
                     callback_data=(
                         f"group:hunt:t:{index}:{selected_mask}:"
                         f"{revision36(group.revision)}"

@@ -36,6 +36,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
+from asterion.application.combat_names import combat_display_name
 from asterion.application.guild_battle_locks import character_roster_locked
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
@@ -1785,12 +1786,13 @@ class GuildService:
         )
 
     async def _leader_name(self, session: AsyncSession, guild_id: UUID) -> str | None:
-        return await session.scalar(
-            select(Character.name)
+        leader = await session.scalar(
+            select(Character)
             .join(GuildMember, GuildMember.character_id == Character.id)
             .where(GuildMember.guild_id == guild_id, GuildMember.role == GuildRole.LEADER.value)
             .limit(1)
         )
+        return None if leader is None else await combat_display_name(session, leader)
 
     async def _public_view_with_leader(
         self, session: AsyncSession, guild: Guild, member_count: int
@@ -1829,9 +1831,11 @@ class GuildService:
             guild_name=guild.name,
             guild_tag=guild.tag,
             invitee_character_id=invitee.id,
-            invitee_name=invitee.name,
+            invitee_name=await combat_display_name(session, invitee),
             invitee_telegram_id=invitee.telegram_id,
-            inviter_name=inviter.name if inviter is not None else None,
+            inviter_name=(
+                await combat_display_name(session, inviter) if inviter is not None else None
+            ),
             status=invite.status,
             guild_symbol=guild.symbol or DEFAULT_GUILD_SYMBOL,
             leader_name=await self._leader_name(session, guild.id),
@@ -1851,7 +1855,7 @@ class GuildService:
             guild_name=guild.name,
             guild_tag=guild.tag,
             character_id=character.id,
-            character_name=character.name,
+            character_name=await combat_display_name(session, character),
             character_level=character.level,
             status=application.status,
             closed_by=application.closed_by,

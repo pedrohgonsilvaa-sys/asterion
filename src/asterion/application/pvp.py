@@ -30,7 +30,11 @@ from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
-from asterion.application.combat_names import combat_display_name
+from asterion.application.combat_names import (
+    combat_display_name,
+    guild_tag_of,
+    guild_tags_of,
+)
 from asterion.application.competitive_cycle import entry_closed
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.prologue import CombatView
@@ -110,6 +114,7 @@ class DuelInviteView:
     opponent_level: int
     opponent_class: str
     seconds_left: int
+    opponent_guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +130,7 @@ class PvpHubView:
     window_open: bool
     blocked_until: datetime | None
     invite: DuelInviteView | None
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +139,7 @@ class DuelPreviewView:
     name: str
     level: int
     character_class: str
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +179,8 @@ class PvpResultView:
     character_class: str = ""
     opponent_class: str = ""
     room: bool = False
+    guild_tag: str | None = None
+    opponent_guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,6 +264,7 @@ class RankingRow:
     elo: str
     renome: int
     character_class: str = ""
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,6 +287,8 @@ class HistoryRow:
     renome_delta: int | None  # None enquanto a partida é de Colocação
     elo: str | None
     placement_played: int | None
+    guild_tag: str | None = None
+    opponent_guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,6 +317,7 @@ class LevelRankingRow:
     level: int
     legacy_level: int
     elo: str | None  # Elo real da Arena; None quando o personagem ainda não tem Elo.
+    guild_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -378,6 +391,7 @@ class PvpService:
                     .limit(RANKING_PAGE_SIZE + 1)
                 )
             ).all()
+        tags = await guild_tags_of(session, [character.id for character, _ in rows])
         items = tuple(
             LevelRankingRow(
                 page * RANKING_PAGE_SIZE + index,
@@ -386,6 +400,7 @@ class PvpService:
                 character.level,
                 character.legacy_level,
                 elo_for(profile.renome) if profile is not None and _is_placed(profile) else None,
+                tags.get(character.id),
             )
             for index, (character, profile) in enumerate(rows[:RANKING_PAGE_SIZE], start=1)
         )
@@ -420,6 +435,7 @@ class PvpService:
                     .limit(min(VIGIL_PAGE_SIZE, max(0, total - page * VIGIL_PAGE_SIZE)))
                 )
             ).all()
+            tags = await guild_tags_of(session, [profile.character_id for profile, _, _ in rows])
             highlights = tuple(
                 RankingRow(
                     page * VIGIL_PAGE_SIZE + index,
@@ -427,6 +443,7 @@ class PvpService:
                     elo_for(profile.renome),
                     profile.renome,
                     character_class,
+                    tags.get(profile.character_id),
                 )
                 for index, (profile, name, character_class) in enumerate(rows, start=1)
             )
@@ -448,6 +465,7 @@ class PvpService:
                     elo_for(mine.renome),
                     mine.renome,
                     character.character_class,
+                    await guild_tag_of(session, character.id),
                 ),
                 mine.placement_played,
                 page,
@@ -517,6 +535,8 @@ class PvpService:
                         delta,
                         elo_for(member.renome_after or 0) if member.placed_after else None,
                         member.placement_played_after,
+                        await guild_tag_of(session, character.id),
+                        await guild_tag_of(session, opponent.id) if opponent is not None else None,
                     )
                 )
             return HistoryView(tuple(rows), page, pages)
@@ -552,6 +572,9 @@ class PvpService:
                     .order_by(VigilHallEntry.position)
                 )
             ).all()
+            tags = await guild_tags_of(
+                session, [entry.subject_id for entry, _ in entries if entry.subject_id]
+            )
             rows = tuple(
                 RankingRow(
                     entry.position,
@@ -559,6 +582,7 @@ class PvpService:
                     entry.elo or elo_for(entry.rating),
                     entry.rating,
                     character_class or "",
+                    tags.get(entry.subject_id) if entry.subject_id else None,
                 )
                 for entry, character_class in entries
             )
@@ -580,6 +604,7 @@ class PvpService:
             window_open=is_arena_window_open(now),
             blocked_until=blocked if blocked is not None and blocked > now else None,
             invite=await self._open_invite(session, character, now),
+            guild_tag=await guild_tag_of(session, character.id),
         )
 
     async def _open_invite(
@@ -608,11 +633,21 @@ class PvpService:
         )
         if opponent is None:
             return None
-        return self._invite_view(match, not member.is_challenger, opponent, now)
+        return self._invite_view(
+            match,
+            not member.is_challenger,
+            opponent,
+            now,
+            await guild_tag_of(session, opponent.id),
+        )
 
     @staticmethod
     def _invite_view(
-        match: PvpMatch, incoming: bool, opponent: Character, now: datetime
+        match: PvpMatch,
+        incoming: bool,
+        opponent: Character,
+        now: datetime,
+        opponent_tag: str | None = None,
     ) -> DuelInviteView:
         return DuelInviteView(
             match.id,
@@ -621,6 +656,7 @@ class PvpService:
             opponent.level,
             opponent.character_class,
             _seconds_left(match.deadline_at, now),
+            opponent_tag,
         )
 
     async def _foreground_view(self, session, character: Character, now: datetime):
@@ -823,7 +859,9 @@ class PvpService:
                     await self._hub(session, character, now),
                     (
                         PvpNotice(
-                            other.account_id, PvpMessageView("duel_declined", name=character.name)
+                            other.account_id, PvpMessageView(
+                                "duel_declined", name=await combat_display_name(session, character)
+                            )
                         ),
                     ),
                 )
@@ -1016,7 +1054,13 @@ class PvpService:
             if target is None:
                 raise PvpError("target_not_found")
             self._check_duel_pair(character, target)
-            return DuelPreviewView(target.id, target.name, target.level, target.character_class)
+            return DuelPreviewView(
+                target.id,
+                target.name,
+                target.level,
+                target.character_class,
+                await guild_tag_of(session, target.id),
+            )
 
     async def challenge(
         self, actor: int, target_id: UUID, *, now: datetime | None = None
@@ -1071,9 +1115,15 @@ class PvpService:
                     )
                 )
             await session.flush()
+            tags = await guild_tags_of(session, [character.id, target.id])
             return PvpOutcome(
-                self._invite_view(match, False, target, now),
-                (PvpNotice(target.telegram_id, self._invite_view(match, True, character, now)),),
+                self._invite_view(match, False, target, now, tags.get(target.id)),
+                (
+                    PvpNotice(
+                        target.telegram_id,
+                        self._invite_view(match, True, character, now, tags.get(character.id)),
+                    ),
+                ),
             )
 
     @staticmethod
@@ -1301,8 +1351,9 @@ class PvpService:
         if match.kind == "arena":
             await self._apply_ratings(session, members, winner, now)
         await session.flush()
+        tags = await guild_tags_of(session, [member.character_id for member in members])
         results = {
-            member.account_id: self._result_view(match, member, members, by_id, reason)
+            member.account_id: self._result_view(match, member, members, by_id, reason, tags)
             for member in members
         }
         own = results.get(actor) if actor is not None else None
@@ -1372,7 +1423,8 @@ class PvpService:
             member.placement_played_after = profile.placement_played
 
     @staticmethod
-    def _result_view(match, member, members, by_id, reason) -> PvpResultView:
+    def _result_view(match, member, members, by_id, reason, tags=None) -> PvpResultView:
+        tags = tags or {}
         # Em times (Salas 2x2 a 4x4), o adversário exibido é o primeiro do outro time.
         other = min(
             (row for row in members if row.side != member.side),
@@ -1399,6 +1451,8 @@ class PvpService:
             character_class=by_id[member.character_id].character_class,
             opponent_class=by_id[other.character_id].character_class,
             room=match.room_code is not None,
+            guild_tag=tags.get(member.character_id),
+            opponent_guild_tag=tags.get(other.character_id),
         )
 
     # ----------------------------------------------------------------- salas

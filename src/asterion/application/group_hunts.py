@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -323,7 +324,7 @@ class GroupHuntService:
                 PlayerCombatantSpec(
                     fighter_key=f"p{index}",
                     character_id=str(character.id),
-                    name=character.name,
+                    name=await combat_display_name(session, character),
                     character_class=character.character_class,
                     race=character.race,
                     level=character.level,
@@ -962,7 +963,7 @@ class GroupHuntService:
             state_version=encounter.state_version,
             vigor=character.vigor,
             max_vigor=character.max_vigor,
-            name=character.name,
+            name=await combat_display_name(session, character),
             hp=character.hp,
             max_hp=character.max_hp,
             consumable_options=consumables,

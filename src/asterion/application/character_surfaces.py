@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.bestiary import BESTIARY_STAGE_LABELS
 from asterion.application.chronicle_codex import sync_chronicle_codex
+from asterion.application.combat_names import combat_display_name
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.cosmetic_selection import selected_cosmetic_ids
 from asterion.application.equipment_configuration import (
@@ -242,7 +243,7 @@ class CharacterSurfacesService:
             configuration = await load_equipment_configuration(session, character, lock_rows=False)
             stats = resolve_character_combat_stats(character, configuration)
             return AttributesView(
-                name=character.name,
+                name=await combat_display_name(session, character),
                 level=character.level,
                 character_class=character.character_class,
                 selected_path=character.selected_path,

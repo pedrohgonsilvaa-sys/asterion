@@ -249,7 +249,10 @@ def render_elo_board(view: RankingView) -> Screen:
         "\n".join(
             (
                 _name_line(
-                    row.position, CLASS_EMOJI.get(row.character_class, "👤"), row.name, None
+                    row.position,
+                    CLASS_EMOJI.get(row.character_class, "👤"),
+                    row.name,
+                    row.guild_tag,
                 ),
                 f"{elo_emoji(row.elo) or '🔥'} {mono(row.elo)}",
                 f"⭐ {mono(f'{number(row.renome)} Renome')}",

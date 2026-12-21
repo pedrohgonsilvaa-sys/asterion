@@ -84,8 +84,13 @@ def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
 _BACK = [_button("↩️ Retornar", "links:root")]
 
 
+def _tagged_name(tag: str | None, name: str) -> str:
+    """``[TAG] Nome`` quando o jogador tem clã; ``Nome`` quando não tem."""
+    return f"[{tag}] {name}" if tag else name
+
+
 def _card_label(card: PlayerCard) -> str:
-    return f"{card.name} · Nv.{card.level} · {card.character_class}"
+    return f"{_tagged_name(card.guild_tag, card.name)} · Nv.{card.level} · {card.character_class}"
 
 
 _LEGACY_EMOJI = "🏛️"
@@ -376,7 +381,7 @@ def render_confirm_block(view: PublicProfile, origin: str | None = None) -> Scre
     key = view.character_id.hex
     end = _suffix(origin)
     return Screen(
-        f"🚫 Bloquear {view.name}?\n\n"
+        f"🚫 Bloquear {_tagged_name(view.guild_tag, view.name)}?\n\n"
         "Vocês deixam de ser Amigos e os pedidos entre vocês são apagados. "
         "Depois disso não há convite direto de Grupo, Guilda, Troca ou Duelo entre vocês.",
         _IMAGE,
