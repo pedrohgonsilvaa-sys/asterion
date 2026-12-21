@@ -1,14 +1,17 @@
 """Molduras (v1.72): a arte da moldura é desenhada por cima da imagem do personagem.
 
 A moldura é só apresentação: não mexe em regra de jogo. O resultado vai para uma pasta
-de cache dentro de ``assets/.framed`` (ignorada pelo Git) e é reaproveitado depois.
+de cache fora de ``assets/``, porque em produção ``assets/`` é montada somente leitura.
+A pasta vem de ``ASTERION_FRAMED_DIR`` ou, por padrão, da pasta temporária do sistema.
 Se a pasta não puder ser escrita, a imagem sai sem moldura, sem derrubar a tela.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -100,7 +103,17 @@ FRAME_ART: dict[str, str] = {
 }
 
 
-def framed_portrait(base: Path, frame_id: str, root: Path) -> Path | None:
+def framed_cache_dir() -> Path:
+    """Pasta gravável onde ficam as imagens já com moldura."""
+    configured = os.environ.get("ASTERION_FRAMED_DIR")
+    if configured:
+        return Path(configured).resolve()
+    return Path(tempfile.gettempdir()) / "asterion-framed"
+
+
+def framed_portrait(
+    base: Path, frame_id: str, root: Path, cache_dir: Path | None = None
+) -> Path | None:
     """Return ``base`` with the frame ``frame_id`` drawn over it (cached), or None."""
     frame_rel = FRAME_ART.get(frame_id)
     if frame_rel is None:
@@ -112,8 +125,10 @@ def framed_portrait(base: Path, frame_id: str, root: Path) -> Path | None:
         return None
     if not frame.is_file() or not base.is_file():
         return None
-    folder = root / ".framed" / frame_id.replace(".", "_")
-    out = folder / f"{base.stem}.jpg"
+    folder = (cache_dir or framed_cache_dir()) / frame_id.replace(".", "_")
+    # O hash do caminho evita que duas artes com o mesmo nome de arquivo se misturem.
+    origin = hashlib.sha1(str(base).encode("utf-8")).hexdigest()[:12]
+    out = folder / f"{base.stem}_{origin}.jpg"
     try:
         newest_input = max(base.stat().st_mtime, frame.stat().st_mtime)
         if out.is_file() and out.stat().st_mtime >= newest_input:
