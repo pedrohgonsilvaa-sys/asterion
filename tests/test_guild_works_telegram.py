@@ -51,11 +51,14 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     treasury = render_treasury(leader)
     assert treasury.text.startswith("💰 <b>Tesouraria</b>\n\n<i>")
     assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
+    assert treasury.text.startswith("💰 <b>Tesouraria</b>")
+    assert "<b>Recursos Depositados:</b>\n🪙 <code>40.000 Coroas</code>" in treasury.text
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
-        ["🪙 Depositar", "📜 Histórico"],
+        ["🪙 Depositar Coroas"],
         ["🧱 Depositar Material"],
-        ["🏗️ Arrecadar para Obra"],
+        ["📜 Histórico"],
         ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]
     obras = render_obras(leader)
     # v1.71: a lista de Obras mostra só o nome e o nível (em monoespaçado), sem Custo.

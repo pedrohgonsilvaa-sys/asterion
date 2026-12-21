@@ -33,6 +33,7 @@ from asterion.application.knowledge_catalog import MATERIAL_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
+from asterion.domain.approved_texts import MATERIAL_TEXTS
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
     HUNTERS_POST_CROWN_BONUS_PERCENT,
@@ -198,6 +199,7 @@ GUILD_ERROR_MESSAGES = {
     "insufficient_funds": "Recursos insuficientes.",
     "material_missing": "Você não tem esse material não vinculado.",
     "material_stock_full": "O estoque da Guilda para este material está cheio.",
+    "material_insufficient": "Você não tem essa quantidade de material não vinculado.",
     "guild_dissolving": "A Guilda está em dissolução. Tesouraria e Obras estão congeladas.",
     "project_active": "Essa Obra já está em Financiamento ou Construção.",
     "too_many_projects": "A Guilda já tem 2 Obras em andamento.",
@@ -632,16 +634,51 @@ def render_application(guild_id: UUID, application: GuildApplicationView) -> Scr
 HISTORY_PAGE_SIZE = 5
 
 
-def render_treasury(guild: GuildView) -> Screen:
+TREASURY_RESOURCES_PAGE_SIZE = 6
+MATERIALS_PAGE_SIZE = 8
+
+
+def _page_count(total: int, size: int) -> int:
+    return max(1, -(-total // size))
+
+
+def _material_text(material_id: str) -> tuple[str, str, str]:
+    """(emoji, nome, descrição) do material, com o rótulo de reserva se faltar texto."""
+    name, emoji, description = MATERIAL_TEXTS.get(
+        material_id, (MATERIAL_LABELS.get(material_id, material_id), "🧱", "")
+    )
+    return emoji, name, description
+
+
+def render_treasury(guild: GuildView, *, page: int = 0) -> Screen:
     gid = pack(guild.guild_id)
+    stock = [(mid, qty) for mid, qty in guild.material_stock if qty > 0]
+    pages = _page_count(len(stock), TREASURY_RESOURCES_PAGE_SIZE)
+    page = min(max(0, page), pages - 1)
+    chunk = stock[page * TREASURY_RESOURCES_PAGE_SIZE : (page + 1) * TREASURY_RESOURCES_PAGE_SIZE]
+    resources = []
+    if page == 0:
+        resources.append(f"🪙 {mono(coins(guild.treasury_crowns))}")
+    for mid, qty in chunk:
+        emoji, name, _ = _material_text(mid)
+        resources.append(f"{emoji} {number(qty)} {escape(name)}")
+    body = [narrative(TREASURY_TEXT)]
+    if pages > 1:
+        body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
+    body.append(f"{_b('Recursos Depositados:')}\n" + "\n".join(resources))
     rows: list[list[InlineKeyboardButton]] = [
-        [_button("🪙 Depositar", f"guild:dep:{gid}"), _button("📜 Histórico", f"guild:hist:{gid}:0")],  # noqa: E501
-        [_button("🧱 Depositar Material", f"guild:mat:{gid}")],
+        [_button("🪙 Depositar Coroas", f"guild:dep:{gid}")],
+        [_button("🧱 Depositar Material", f"guild:mat:{gid}:0")],
+        [_button("📜 Histórico", f"guild:hist:{gid}:0")],
     ]
-    if guild.viewer_role is GuildRole.LEADER:
-        rows.append([_button("🏗️ Arrecadar para Obra", f"guild:arr:{gid}")])
-    rows.append(_back("guild:root"))
-    return _screen(blocks("💰 <b>Tesouraria</b>", narrative(TREASURY_TEXT)), rows)
+    nav = _nav(
+        f"guild:tre:{gid}:{page - 1}" if page > 0 else None,
+        f"guild:tre:{gid}:{page + 1}" if page + 1 < pages else None,
+    )
+    if nav:
+        rows.append(nav)
+    rows.extend(back_home("guild:root"))
+    return _screen(blocks("💰 <b>Tesouraria</b>", *body), rows)
 
 
 def material_key(material_id: str) -> str:
@@ -649,22 +686,56 @@ def material_key(material_id: str) -> str:
     return hashlib.sha1(material_id.encode("utf-8")).hexdigest()[:10]
 
 
-def render_material_deposit(guild: GuildView, items: Sequence[tuple[str, int]]) -> Screen:
+def render_material_deposit(
+    guild: GuildView, items: Sequence[tuple[str, int]], *, page: int = 0
+) -> Screen:
     gid = pack(guild.guild_id)
-    rows = [
-        [_button(f"🧱 {MATERIAL_LABELS.get(mid, mid)} · {qty}", f"guild:matk:{gid}:{material_key(mid)}")]  # noqa: E501
-        for mid, qty in items
-    ]
+    pages = _page_count(len(items), MATERIALS_PAGE_SIZE)
+    page = min(max(0, page), pages - 1)
+    chunk = items[page * MATERIALS_PAGE_SIZE : (page + 1) * MATERIALS_PAGE_SIZE]
+    rows: list[list[InlineKeyboardButton]] = []
+    for mid, _qty in chunk:
+        emoji, name, _ = _material_text(mid)
+        rows.append([_button(f"{emoji} {name}", f"guild:matk:{gid}:{material_key(mid)}")])
     if items:
-        text = narrative(
-            "Escolha o material para levar para a Tesouraria. Só entram materiais não vinculados, "
-            "e todo o seu estoque desse material vai junto."
-        )
+        body = [
+            narrative(
+                "Leve parte do que a sua mochila guarda para a Tesouraria. Só entram "
+                "materiais não vinculados. Escolha um material e diga quanto deseja doar."
+            )
+        ]
+        if pages > 1:
+            body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
+        rows.append(_nav(
+            f"guild:mat:{gid}:{page - 1}" if page > 0 else None,
+            f"guild:mat:{gid}:{page + 1}" if page + 1 < pages else None,
+        ))
     else:
-        text = narrative("Você não tem materiais não vinculados para levar para a Tesouraria.")
+        body = [narrative("Você não tem materiais não vinculados para levar para a Tesouraria.")]
+    rows.append(_back(f"guild:works:{gid}"))
+    return _screen(blocks("🧱 <b>Depositar Material</b>", *body), rows)
+
+
+def render_material_quantity(
+    guild: GuildView, material_id: str, available: int, *, error: str | None = None
+) -> Screen:
+    gid = pack(guild.guild_id)
+    emoji, name, description = _material_text(material_id)
     return _screen(
-        blocks("🧱 <b>Depositar Material</b>", text),
-        [*rows, _back(f"guild:works:{gid}")],
+        blocks(
+            f"{emoji} <b>{escape(name)}</b>",
+            narrative(description),
+            f"📦 {_b('Quantidade')} · {mono(number(available))}",
+            f"🏷️ {_b('Tipo')} · {mono('Material')}",
+            _ask(
+                narrative(
+                    "Quanto você quer doar deste material? Envie no chat a quantidade "
+                    "desejada, usando apenas números."
+                ),
+                error,
+            ),
+        ),
+        back_home(f"guild:mat:{gid}:0"),
     )
 
 
