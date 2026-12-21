@@ -22,7 +22,7 @@ from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import back_home, page_bounds, page_nav
 from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
-from asterion.domain.item_names import consumable_emoji, consumable_short_name, material_emoji
+from asterion.domain.item_names import consumable_emoji, consumable_short_name
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
@@ -70,26 +70,6 @@ def _button(text: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=callback)
 
 
-def _reward_lines(reward: dict) -> list[str]:
-    lines = []
-    if reward.get("xp"):
-        lines.append(f"✨ <code>{_fmt(int(reward['xp']))}</code> XP")
-    if reward.get("crowns"):
-        lines.append(f"💰 <code>{_fmt(int(reward['crowns']))}</code> Coroas")
-    totals: dict[str, int] = {}
-    for item in reward.get("items", ()):
-        totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
-    lines.extend(
-        f"{material_emoji(name)} {escape(name)} {quantity}" for name, quantity in totals.items()
-    )
-    equipment = reward.get("equipment")
-    if isinstance(equipment, dict):
-        lines.append(f"🎁 {escape(equipment['name'])} · {escape(equipment['rarity'])}")
-    if reward.get("recipe_name"):
-        lines.append(f"📜 Receita descoberta · {escape(reward['recipe_name'])}")
-    return lines
-
-
 # Fase C3 §21 e Alterações §I/§J: textos do Despertar, da Tela do Flagelo e do combate.
 HUB_TEXT = (
     "Os Flagelos dormem sob as Regiões e acordam com o peso de quem passa por elas. Cada "
@@ -116,7 +96,6 @@ def _bar_lines(bar, label: str, emoji: str) -> list[str]:
     ]
 
 
-HUB_PER_PAGE = 3
 
 
 def flagelo_image_key(flagelo_id: str) -> str:
@@ -124,21 +103,16 @@ def flagelo_image_key(flagelo_id: str) -> str:
     return f"flagelo.{flagelo_id}"
 
 
-def render_hub(view: HubView, page: int = 0) -> Screen:
-    """Despertar dos Flagelos (molde 27): 3 barras por página, com Página antes da lista."""
+def render_hub(view: HubView) -> Screen:
+    """Despertar dos Flagelos: todos os Flagelos numa só página, uma barra e um botão cada."""
     bars = [bar for bar in view.bars if fl.REGIONS_BY_ID.get(bar.region_id) is not None]
-    page, pages, start = page_bounds(len(bars), page, HUB_PER_PAGE)
     blocks = ["🔥 <b>Despertar dos Flagelos</b>", f"<i>{escape(HUB_TEXT)}</i>"]
-    if pages > 1:
-        blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
     rows: list[list[InlineKeyboardButton]] = []
-    for bar in bars[start : start + HUB_PER_PAGE]:
+    for bar in bars:
         region = fl.REGIONS_BY_ID[bar.region_id]
         emoji = FLAGELO_EMOJI[region.flagelo.flagelo_id]
         blocks.append("\n".join(_bar_lines(bar, region.flagelo.short_name, emoji)))
         rows.append([_button(f"{emoji} {region.flagelo.name}", f"flg:f:{bar.region_id}")])
-    if pages > 1:
-        rows.append(page_nav(page, pages, lambda target: f"flg:hub:{target}"))
     rows.extend(back_home("wev:hub"))
     return Screen(
         "\n\n".join(blocks),
@@ -148,31 +122,11 @@ def render_hub(view: HubView, page: int = 0) -> Screen:
     )
 
 
-def _last_result_lines(view: HubView) -> list[str]:
-    lines = []
-    if view.last_rankings:
-        lines.append("🏆 <b>Ranking</b>")
-        lines.append(f"<code>{escape(view.last_name or '')}</code>")
-        if view.last_at is not None:
-            moment = view.last_at.astimezone(_RANKING_ZONE)
-            lines.append(f"📅 {moment.strftime('%d/%m/%Y %H:%M')}")
-        for category in fl.RANKING_CATEGORIES:
-            entries = [line for line in view.last_rankings if line.category == category]
-            if not entries:
-                continue
-            lines.append("")
-            lines.append(_CATEGORY[category])
-            lines.append("")
-            for line in entries:
-                medal = _MEDALS.get(line.position, f"{line.position}º")
-                lines.append(f"{medal} {escape(line.name)} · {_fmt(line.value)}")
-    if view.last_reward:
-        reward_lines = _reward_lines(view.last_reward)
-        if reward_lines:
-            if lines:
-                lines.append("")
-            lines.extend(["🎁 <b>Sua recompensa</b>", *reward_lines])
-    return lines
+def _narrative_in_region(flagelo_id: str, region) -> str:
+    """Descrição do Flagelo com a Região no meio do texto, sem linha própria."""
+    first, _, rest = BESTIARY_TEXTS[flagelo_id][0].partition(". ")
+    place = f"Ele dorme {_IN_REGION.get(region.region, 'em')} {region.region}."
+    return f"{first}. {place} {rest}"
 
 
 def render_flagelo(view: HubView, region_id: str) -> Screen:
@@ -183,8 +137,7 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
     blocks = [
         f"{emoji} <b>{escape(flagelo.name)}</b>",
-        f"<i>{escape(BESTIARY_TEXTS[flagelo.flagelo_id][0])}</i>",
-        f"🗺️ <b>Região</b> · <code>{escape(region.region)}</code>",
+        f"<i>{escape(_narrative_in_region(flagelo.flagelo_id, region))}</i>",
     ]
     if bar is not None:
         points = f"{_fmt(bar.points)}/{_fmt(bar.threshold)}"
@@ -192,10 +145,6 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
             f"👁️ <b>Despertar</b> · <code>{points}</code>\n"
             f"{awakening_bar(bar.points, bar.threshold)} <code>{bar.percent}%</code>"
         )
-    if view.last_name == flagelo.name:
-        last = _last_result_lines(view)
-        if last:
-            blocks.append("\n".join(last))
     rows: list[list[InlineKeyboardButton]] = []
     active = view.active
     if active is not None and active.region_id == region_id:
