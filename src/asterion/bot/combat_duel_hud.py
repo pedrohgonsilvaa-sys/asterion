@@ -122,6 +122,11 @@ def turns_text(count: int) -> str:
     return "<b>1 turno</b>" if count == 1 else f"{count} turnos"  # Bloco 4: 1 turno em negrito
 
 
+def turns_paren(count: int) -> str:
+    """Duração no Histórico: só o número entre parênteses, ex.: ``(3)``. 1 turno em negrito."""
+    return "<b>(1)</b>" if count == 1 else f"({count})"
+
+
 def percent(value) -> str:
     """Número compacto, sem casas inúteis (``12``, ``7.5``); o ``%`` é posto por quem chama."""
     from asterion.bot.combat_ui import number
@@ -357,7 +362,7 @@ def _consumable_duel_line(state, event, actor_name: str, target_name: str, numbe
         return f"{head} recuperou <b>{number(event.healed)} HP</b>."
     if family == ConsumableFamily.PROTECTION:
         turns = event.barrier_duration or 2
-        return f"{head} recebeu <b>Barreira {number(event.barrier_value)}</b> ({turns}T)."
+        return f"{head} recebeu <b>Barreira {number(event.barrier_value)}</b> ({turns})."
     if family == ConsumableFamily.WARDING:
         return f"{head} recebeu <b>Resguardo</b> (2T)."
     if family in {
@@ -543,7 +548,7 @@ def _join(clauses: list[str]) -> str:
 
 def _dot_turns(count: int | None) -> str:
     """' por N turnos' do DoT aplicado ('' se a duração não for conhecida)."""
-    return f" por {turns_text(count)}" if count else ""
+    return f" {turns_paren(count)}" if count else ""
 
 
 def _target_suffix(target_name: str) -> str:
@@ -571,11 +576,11 @@ def _effect_clauses(
         sign = "+" if event.applied_effect_kind == "buff" else "-"
         label = STAT_LABEL.get(stat, stat.upper())
         amount = f"<b>{sign}{number(abs(event.applied_effect_magnitude) * 100)}% {label}</b>"
-        duration = f"{event.applied_effect_duration}T"
+        duration = turns_paren(event.applied_effect_duration)
         clauses.append(
-            f"recebeu {amount} ({duration})"
+            f"recebeu {amount} {duration}"
             if on_self
-            else f"aplicou {amount} em {target_name} ({duration})"
+            else f"aplicou {amount} em {target_name} {duration}"
         )
     if (
         event.dot_kind
@@ -587,18 +592,15 @@ def _effect_clauses(
         applied = f"aplicou <b>{DOT_LABEL[event.dot_kind]}</b>"
         # No 1v1 o alvo é óbvio e não é citado; em batalha em grupo o alvo aparece.
         suffix = _target_suffix(target_name) if show_target and target_name else ""
-        if basic:
-            # Golpe comum: diz de onde veio o efeito ("com o ataque").
-            clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)} com o ataque")
-        else:
-            clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)}")
+        # Pedido do Pedro: sem "com o ataque" no golpe comum; só a duração entre parênteses.
+        clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
         label = STAT_LABEL.get(stat, stat.upper())
         clauses.append(
             f"recebeu <b>{sign}{number(abs(event.actor_applied_effect_magnitude) * 100)}% "
-            f"{label}</b> por {turns_text(event.actor_applied_effect_duration)}"
+            f"{label}</b> {turns_paren(event.actor_applied_effect_duration)}"
         )
     return clauses
 
@@ -799,11 +801,11 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         extra = list(clauses)
         if is_art and event.barrier_value and event.barrier_duration:
             barrier = f"<b>{number(event.barrier_value)} de Barreira</b>"
-            when = turns_text(event.barrier_duration)
+            when = turns_paren(event.barrier_duration)
             extra.append(
-                f"recebeu {barrier} por {when}"
+                f"recebeu {barrier} {when}"
                 if target is actor
-                else f"concedeu {barrier} a {target_name} por {when}"
+                else f"concedeu {barrier} a {target_name} {when}"
             )
             barrier_done = True
         if is_art and event.effective_healing and action.heal_coefficient:
@@ -845,7 +847,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     ):
         lines.append(
             f"🔰 {target_name} recebeu <b>{number(event.barrier_value)} de Barreira</b> "
-            f"por {turns_text(event.barrier_duration)}."
+            f"{turns_paren(event.barrier_duration)}."
         )
     if (
         event.effective_healing
@@ -866,20 +868,20 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         trama = actor.path_state.get("trama_state")
         if isinstance(trama, dict) and int(trama.get("remaining", 0)) > 0:
             lines.append(
-                f"🪄 {actor_name} recebeu <b>Trama</b> por {turns_text(int(trama['remaining']))}."
+                f"🪄 {actor_name} recebeu <b>Trama</b> {turns_paren(int(trama['remaining']))}."
             )
     if "errante.brecha_gerada" in event.path_triggers:
         brecha = actor.path_state.get("errante_brecha")
         if isinstance(brecha, dict) and int(brecha.get("remaining", 0)) > 0:
             lines.append(
                 f"🔪 {actor_name} abriu uma <b>Brecha</b> em {target_name} "
-                f"por {turns_text(int(brecha['remaining']))}."
+                f"{turns_paren(int(brecha['remaining']))}."
             )
     if "luminar.fulgor_gerado" in event.path_triggers:
         luminar = actor.path_state.get("luminar_state")
         if isinstance(luminar, dict) and int(luminar.get("remaining", 0)) > 0:
             lines.append(
-                f"☀️ {actor_name} recebeu <b>Fulgor</b> por {turns_text(int(luminar['remaining']))}."
+                f"☀️ {actor_name} recebeu <b>Fulgor</b> {turns_paren(int(luminar['remaining']))}."
             )
     for trigger, key, label in (
         ("oraculo.pressagio_offensive_criado", "omen_offensive", "Presságio Ofensivo"),
@@ -890,8 +892,8 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             mark = marks.get(target.id) if isinstance(marks, dict) else None
             if isinstance(mark, dict) and int(mark.get("remaining", 0)) > 0:
                 lines.append(
-                    f"🔮 {actor_name} recebeu <b>{label}</b> por "
-                    f"{turns_text(int(mark['remaining']))}."
+                    f"🔮 {actor_name} recebeu <b>{label}</b> "
+                    f"{turns_paren(int(mark['remaining']))}."
                 )
     if (
         event.action == "defend"
@@ -900,7 +902,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and actor.retaliation_remaining > 0
     ):
         lines.append(
-            f"🗡️ {actor_name} recebeu <b>Retaliação</b> por "
-            f"{turns_text(actor.retaliation_remaining)}."
+            f"🗡️ {actor_name} recebeu <b>Retaliação</b> "
+            f"{turns_paren(actor.retaliation_remaining)}."
         )
     return lines

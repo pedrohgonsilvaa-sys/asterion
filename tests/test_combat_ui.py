@@ -634,9 +634,10 @@ def test_consumable_button_opens_numbered_list_even_for_one_option():
     )
     assert "🧪 <b>Consumíveis</b>" in menu.text
     assert "Página" not in menu.text
-    assert "<b>Poção de Cura</b>\n❤️ Recupera 22% do HP Máximo\n📦 <code>2 unidades</code>" in (
-        menu.text
-    )
+    assert (
+        "<b>Poção de Cura</b>\n❤️ Recupera 22% do HP Máximo\n"
+        "📦 <b>Quantidade</b> · <code>2</code>"
+    ) in menu.text
     assert "❤️ Recupera 22% do HP Máximo" in menu.text
     assert [button.text for row in menu.keyboard.inline_keyboard for button in row] == [
         "❤️‍🩹 Poção de Cura",
@@ -838,7 +839,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
     )
     assert consumable("consumable.protection.vde.ii", barrier=Decimal(120)) == (
         "🕸️ Luiken usou <b>Preparado de Proteção Enredada</b> e recebeu "
-        "<b>120 de Barreira</b> por 2 turnos."
+        "<b>120 de Barreira</b> (2)."
     )
     assert consumable(
         "consumable.dispeller.iii", target="enemy", effect="rally"
@@ -846,7 +847,7 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         "🫗 Luiken usou <b>Dissipador</b> e removeu <b>Brado de Guerra</b> de Cão Cinéreo."
     )
     assert consumable("consumable.warding.iv") == (
-        "🪻 Luiken usou <b>Preparado de Resguardo</b> e recebeu <b>Resguardo</b> por 2 turnos."
+        "🪻 Luiken usou <b>Preparado de Resguardo</b> e recebeu <b>Resguardo</b> (2)."
     )
 
     damage = event_line(
