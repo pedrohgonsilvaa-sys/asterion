@@ -353,14 +353,18 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
     gid = pack(guild.guild_id)
     info = "\n".join(
         (
-            guild_title(guild.symbol, guild.tag, guild.name),
             _members(guild.member_count, guild.capacity),
             _field("🚪", "Recrutamento", _recruitment_label(guild.recruitment)),
             _field("🪙", "Tesouraria", coins(guild.treasury_crowns)),
         )
     )
     return _screen(
-        blocks("🏰 <b>Guilda</b>", info, narrative(GUILD_TEXT)),
+        blocks(
+            guild_title(guild.symbol, guild.tag, guild.name),
+            "🏰 <b>Guilda</b>",
+            narrative(GUILD_TEXT),
+            info,
+        ),
         [
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
@@ -650,6 +654,25 @@ def _material_text(material_id: str) -> tuple[str, str, str]:
     return emoji, name, description
 
 
+# Região de cada material, pelo prefixo do identificador (ex.: material.altos.*).
+# Sem emoji próprio na fonte: as regiões sem ícone usam 📍.
+MATERIAL_REGIONS = {
+    "tdo": ("Terras do Ocaso", "🌘"),
+    "vde": ("Vales dos Enforcados", "🪢"),
+    "nareth": ("Planícies de Nareth", "🌾"),
+    "altos": ("Altos Cinéreos", "📍"),
+    "varzeas": ("Várzeas Carmesins", "📍"),
+    "confins": ("Confins do Véu", "📍"),
+}
+
+
+def _material_region(material_id: str) -> tuple[str, str] | None:
+    parts = material_id.split(".")
+    if len(parts) < 2 or parts[0] != "material":
+        return None
+    return MATERIAL_REGIONS.get(parts[1])
+
+
 def render_treasury(guild: GuildView, *, page: int = 0) -> Screen:
     gid = pack(guild.guild_id)
     stock = [(mid, qty) for mid, qty in guild.material_stock if qty > 0]
@@ -665,7 +688,7 @@ def render_treasury(guild: GuildView, *, page: int = 0) -> Screen:
     body = [narrative(TREASURY_TEXT)]
     if pages > 1:
         body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
-    body.append(f"{_b('Recursos Depositados:')}\n" + "\n".join(resources))
+    body.append(f"🪎 {_b('Recursos Depositados:')}\n\n" + "\n".join(resources))
     rows: list[list[InlineKeyboardButton]] = [
         [_button("🪙 Depositar Coroas", f"guild:dep:{gid}")],
         [_button("🧱 Depositar Material", f"guild:mat:{gid}:0")],
@@ -694,15 +717,23 @@ def render_material_deposit(
     page = min(max(0, page), pages - 1)
     chunk = items[page * MATERIALS_PAGE_SIZE : (page + 1) * MATERIALS_PAGE_SIZE]
     rows: list[list[InlineKeyboardButton]] = []
-    for mid, _qty in chunk:
+    entries: list[str] = []
+    for mid, qty in chunk:
         emoji, name, _ = _material_text(mid)
         rows.append([_button(f"{emoji} {name}", f"guild:matk:{gid}:{material_key(mid)}")])
+        lines = [f"{emoji} {_b(name)}"]
+        region = _material_region(mid)
+        if region:
+            lines.append(f"{region[1]} {escape(region[0])}")
+        lines.append(f"📦 {_b('Quantidade')} · {mono(number(qty))}")
+        entries.append("\n".join(lines))
     if items:
         body = [
             narrative(
                 "Leve parte do que a sua mochila guarda para a Tesouraria. Só entram "
                 "materiais não vinculados. Escolha um material e diga quanto deseja doar."
-            )
+            ),
+            "\n\n".join(entries),
         ]
         if pages > 1:
             body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
@@ -725,7 +756,7 @@ def render_material_quantity(
         blocks(
             f"{emoji} <b>{escape(name)}</b>",
             narrative(description),
-            f"📦 {_b('Quantidade')} · {mono(number(available))}",
+            f"📦 {_b('Quantidade')} · {mono(number(available))}\n"
             f"🏷️ {_b('Tipo')} · {mono('Material')}",
             _ask(
                 narrative(
@@ -952,8 +983,11 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
         )
     )
     cost = project.cost if project is not None else project_cost(upcoming)
-    funded = project.funded if project is not None else 0
-    lines = ["📜 <b>Recursos Necessários:</b>", "", _field("🪙", "Coroas", f"{funded}/{cost}")]
+    lines = [
+        "📜 <b>Recursos Necessários:</b>",
+        "",
+        _field("🪙", "Coroas", f"{number(guild.treasury_crowns)}/{number(cost)}"),
+    ]
     work = WORK_MATERIALS.get(kind)
     if work is not None:
         stock = dict(guild.material_stock).get(work[0], 0)
