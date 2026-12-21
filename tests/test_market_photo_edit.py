@@ -34,9 +34,9 @@ def _message(bot: _PhotoBot):
 
 def test_screen_without_art_over_photo_changes_caption_and_keeps_photo():
     bot = _PhotoBot()
-    screen = Screen("📋 <b>Novo Anúncio</b>", "market", None, "HTML")
+    screen = Screen("📋 <b>Vender Item</b>", "market", None, "HTML")
     assert asyncio.run(edit_screen(_message(bot), 7, screen, {})) is True
-    assert bot.caption == "📋 <b>Novo Anúncio</b>"
+    assert bot.caption == "📋 <b>Vender Item</b>"
 
 
 def test_long_text_over_photo_falls_back_to_new_message():

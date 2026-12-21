@@ -918,7 +918,7 @@ def render_new_listing(
     )  # fmt: skip
     return Screen(
         _html(
-            "📋 <b>Novo Anúncio</b>",
+            "📋 <b>Vender Item</b>",
             narrative(NEW_LISTING_TEXT),
             *card,
             _warning(error) or prompt,

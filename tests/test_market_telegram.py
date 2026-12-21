@@ -181,7 +181,7 @@ async def test_sell_search_and_buy_flow(database):
 
     # Novo Anúncio: quantidade e preço digitados no chat editam a mesma tela.
     screen = await client.click(SELLER, f"mkt:pick:m:{pack(stack)}:10")
-    assert "📋 <b>Novo Anúncio</b>" in screen.text
+    assert "📋 <b>Vender Item</b>" in screen.text
     assert "📦 <b>Disponível</b> · <code>10</code>" in screen.text
     assert "Validade" not in screen.text
     screen = await client.say(SELLER, "11")
