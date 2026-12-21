@@ -518,7 +518,7 @@ def render_order_preview(preview: OrderPreview) -> Screen:
     return Screen(
         "\n\n".join(
             (
-                "<b>✨ Contratar Serviço</b>",
+                "✨ <b>Contratar Serviço</b>",
                 f"<i>{escape(HIRE_TEXT)}</i>",
                 f"{provider}\n{craft}",
                 "\n".join(offer),

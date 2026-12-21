@@ -771,7 +771,7 @@ def render_treasury_history(
     body = ["📜 <b>Histórico</b>", narrative(HISTORY_TEXT)]
     if total:
         body.append(f"📄 {_b('Página')} · {mono(f'{page + 1}/{pages}')}")
-    body.append("\n\n".join(cards) if cards else mono("❌ Vazio."))
+    body.append("\n\n".join(cards) if cards else "❌ " + mono("Vazio."))
     nav = _nav(
         f"guild:hist:{gid}:{page - 1}" if page > 0 else None,
         f"guild:hist:{gid}:{page + 1}" if page + 1 < pages else None,

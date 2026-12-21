@@ -106,7 +106,7 @@ def test_profile_follows_the_new_layout_and_returns_to_requests():
     screen = render_public_profile(_profile(), origin="r")
     assert screen.parse_mode == "HTML"
     assert screen.text.startswith(
-        "<b>👤 Perfil do Jogador</b>\n\n"
+        "👤 <b>Perfil do Jogador</b>\n\n"
         "🏹 <b>[RSN] Dasto</b> · <code>Nv. 13</code>\n"
         "🏛️ <code>Legado I</code>\n"
         "🎖️ <code>Andarilho das Cinzas</code>\n"

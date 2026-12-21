@@ -88,6 +88,10 @@ EQUIPMENT_TEXT = (
     "fica guardada nesta Doutrina."
 )
 ARTS_TITLE = "🧿 Artes da Doutrina"
+TALENTS_EMPTY_TEXT = (
+    "Nenhum talento foi adquirido nesta Doutrina ainda. Conforme você avança pela estrada, "
+    "poderá adquirir talentos para ela."
+)
 ARTS_TEXT = (
     "Só aparecem as Artes que você já desbloqueou. Escolha quais vão compor esta build: "
     "primeiro as da sua Classe, depois as do Caminho, se a Doutrina tiver um."
@@ -168,7 +172,7 @@ def render_doctrine_root(view: DoctrineCollectionView) -> Screen:
     rows = []
     for item in view.doctrines:
         mark = ACTIVE_MARK if item.is_active else INACTIVE_MARK
-        lines.append(f"{mark} {bold(item.name)}")
+        lines.append(f"{mark} {mono(item.name)}")
         rows.append(
             [_btn(f"{mark} {item.name}", f"doc:d:{item.doctrine_id.hex}:{b36(item.revision)}")]
         )
@@ -220,13 +224,19 @@ def art_label(view: DoctrineCollectionView, art_id: str) -> str:
     return f"{emoji} {escape(art_name(view, art_id))}"
 
 
+def _art_slot_line(label: str) -> str:
+    """``🗡️ Golpe``: o emoji fica fora do monoespaçado, só o nome fica nele."""
+    emoji, _, name = label.partition(" ")
+    return f"{emoji} <code>{name}</code>"
+
+
 def _art_lines(view: DoctrineCollectionView, doctrine: DoctrineView) -> str:
     arts = doctrine.configuration["arts"]
     # v1.69: Artes Equipadas em monoespaçado, também na Doutrina.
     return "\n".join(
-        f"<code>{art_label(view, arts[str(slot)])}</code>"
+        _art_slot_line(art_label(view, arts[str(slot)]))
         if str(slot) in arts
-        else f"<code>🚫 {EMPTY}</code>"
+        else f"🚫 <code>{EMPTY}</code>"
         for slot in (1, 2, 3)
     )
 
@@ -238,13 +248,13 @@ def _talent_lines(doctrine: DoctrineView) -> str:
     for item in talents:
         definition = TALENT_DEFINITIONS.get(item["talent_id"])
         if definition is None:
-            lines.append("<code>⚠️ Indisponível</code>")
+            lines.append("⚠️ <code>Indisponível</code>")
             continue
         # v1.69: Talentos Adquiridos em monoespaçado.
         lines.append(
-            f"<code>{TALENT_EMOJI.get(definition.talent_id, '🌿')} {escape(definition.name)}</code>"
+            f"{TALENT_EMOJI.get(definition.talent_id, '🌿')} <code>{escape(definition.name)}</code>"
         )
-    lines.extend(f"<code>🚫 {EMPTY}</code>" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
+    lines.extend(f"🚫 <code>{EMPTY}</code>" for _ in range(max(0, MIN_TALENT_LINES - len(lines))))
     return "\n".join(lines)
 
 
@@ -265,7 +275,7 @@ def _doctrine_page(
     elif page == 2:
         body = [f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}"]
     else:
-        body = [f"🌳 {bold('Talentos Adquiridos:')}\n\n{_talent_lines(doctrine)}"]
+        body = [f"📜 {bold('Talentos Adquiridos:')}\n\n{_talent_lines(doctrine)}"]
     return ["\n\n".join(header), *body]
 
 
@@ -290,7 +300,7 @@ def render_doctrine_detail(
     edit = _btn("✏️ Editar", f"doc:ed:{keys}")
     activate = [] if doctrine.is_active else [_btn("✅ Ativar", f"doc:u:{keys}")]
     return _screen(
-        bold(f"🗂️ {doctrine.name}"),
+        f"🗂️ {bold(doctrine.name)}",
         narrative(DETAIL_TEXT),
         *_doctrine_page(view, doctrine, page, editing=False),
         rows=[[*activate, edit], _page_nav(page, DETAIL_PAGES, identity), *back_home("doc:r")],
@@ -301,7 +311,7 @@ def render_editor(view: DoctrineCollectionView, doctrine: DoctrineView, page: in
     keys = _keys(view, doctrine)
     page = min(max(page, 1), DOCTRINE_PAGES)
     return _screen(
-        bold(f"✏️ Editar {doctrine.name}"),
+        f"✏️ {bold(f'Editar {doctrine.name}')}",
         narrative(EDIT_TEXT),
         *_doctrine_page(view, doctrine, page, editing=True),
         rows=[
@@ -353,7 +363,7 @@ def render_equipment_slots(
         _btn(f"{emoji} {label}", f"doc:eq:{keys}:{index}") for index, (label, emoji) in shown
     ]
     return _screen(
-        bold("🛡️ Equipamentos"),
+        "🛡️ " + bold("Equipamentos"),
         narrative(EQUIPMENT_TEXT),
         _page_line(page, pages),
         "\n\n".join(_slot_block(doctrine, label, emoji) for _, (label, emoji) in shown),
@@ -518,7 +528,7 @@ def render_art_slots(view: DoctrineCollectionView, doctrine: DoctrineView, page:
         narrative(ARTS_TEXT),
         _page_line(page, total),
         section,
-        f"📜 {bold('Artes Equipadas')}\n\n{_art_lines(view, doctrine)}",
+        f"📜 {bold('Artes Equipadas:')}\n\n{_art_lines(view, doctrine)}",
         rows=[
             *column(*buttons),
             page_nav(page, total, lambda target: f"doc:as:{keys}:{b36(target)}"),
@@ -586,7 +596,7 @@ def render_art_choices(view, doctrine, slot: int, page: int = 0) -> Screen:
     ]
     current = str(slot) in doctrine.configuration["arts"]
     return _screen(
-        bold(f"🧿 Arte {slot}"),
+        f"🧿 {bold(f'Arte {slot}')}",
         "\n".join(lines) if lines else None,
         rows=[
             *pairs(buttons),
@@ -650,11 +660,15 @@ def render_talent_page(view: DoctrineCollectionView, doctrine: DoctrineView, pag
         )
         for index, talent, state in shown
     ]
+    # Sem nenhum Talento adquirido, um texto narrativo explica o que acontece a seguir.
+    no_talent_yet = narrative(TALENTS_EMPTY_TEXT) if not doctrine.configuration["talents"] else None
     return _screen(
         bold(TALENTS_TITLE),
         narrative(TALENTS_TEXT),
         _page_line(page, pages),
         f"🌿 {bold('Pontos de Talento')} · {mono(str(available_talent_points(view, doctrine)))}",
+        no_talent_yet,
+        f"📜 {bold('Talentos Adquiridos:')}\n\n{_talent_lines(doctrine)}",
         cards if cards else f"🚫 {EMPTY}",
         rows=[
             *column(*buttons),

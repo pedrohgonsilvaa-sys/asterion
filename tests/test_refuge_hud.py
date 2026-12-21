@@ -252,7 +252,7 @@ def test_refuge_image_key_resolves_from_synthetic_assets(tmp_path):
 
 def test_brazier_screen_is_preserved():
     screen = render_refuge_dashboard(_view(kind="brazier"))
-    assert "🔥 Braseiro da Estrada" in screen.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in screen.text
 
 
 @pytest.mark.asyncio

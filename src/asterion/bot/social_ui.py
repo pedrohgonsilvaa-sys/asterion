@@ -248,7 +248,7 @@ def render_blocked(view: CardPage) -> Screen:
 def render_search_prompt(error: str | None = None) -> Screen:
     """Buscar Jogador: a própria tela vira o pedido de texto, como no Mercado."""
     body = f"{error}\n\n{SEARCH_PROMPT}" if error else SEARCH_PROMPT
-    text = f"<b>🔎 Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n<i>{escape(body)}</i>"
+    text = f"🔎 <b>Buscar Jogador</b>\n\n<i>{escape(SEARCH_TEXT)}</i>\n\n<i>{escape(body)}</i>"
     return Screen(text, _IMAGE, _keyboard([_BACK, home()]), "HTML")
 
 
@@ -309,7 +309,7 @@ def render_public_profile(
     emoji = CLASS_EMOJI.get(view.character_class, "👤")
     tag = f"[{escape(view.guild_tag)}] " if view.guild and view.guild_tag else ""
     lines = [
-        "<b>👤 Perfil do Jogador</b>",
+        "👤 <b>Perfil do Jogador</b>",
         "",
         f"{emoji} <b>{tag}{escape(view.name)}</b> · <code>Nv. {view.level}</code>",
     ]

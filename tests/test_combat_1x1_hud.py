@@ -99,8 +99,8 @@ def test_player_action_is_the_first_resolved_event_in_desbravar():
 def test_state_b_shows_unified_history_header_after_first_action():
     combat = act(_road(), "attack")
     text = render_combat(_view(combat)).text
-    assert "📜 <b>Histórico</b>" not in text
-    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in text
+    assert text.count("📜 <b>Histórico</b>") == 1
+    assert "📜 <b>Histórico</b> · 🌐 <code>Turno " in text
     assert "Histórico de Combate" not in text
     assert text.count("🌐") == 1
 
@@ -247,7 +247,7 @@ def test_pvp_state_b_shows_history_with_turn():
     key = active_player_key(combat)
     combat = act(combat, "attack", actor_key=key)
     text = render_combat(_pvp_view(combat, "pvp_arena")).text
-    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in text
+    assert "📜 <b>Histórico</b> · 🌐 <code>Turno " in text
 
 
 # ------------------------------------------------- decisões do autor (v1.0+)

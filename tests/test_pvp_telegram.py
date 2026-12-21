@@ -123,7 +123,7 @@ def test_vigil_victory_follows_the_md_and_hides_mmr():
         )
     )
     assert screen.text == (
-        "<b>🏆 Vitória na Vigília</b>\n\n"
+        "🏆 <b>Vitória na Vigília</b>\n\n"
         "<i>Uma vitória que reforça sua posição entre os competidores da Arena da "
         "Vigília.</i>\n\n"
         "🗡️ <b>Alfa</b> <b>vs.</b> <code>🛡️ Beta</code>\n"
@@ -138,7 +138,7 @@ def test_vigil_victory_follows_the_md_and_hides_mmr():
 
 def test_vigil_defeat_and_real_elo_transition():
     loss = render_pvp(_result(outcome="loss", renome_before=1444, renome_after=1426))
-    assert loss.text.startswith("<b>💀 Derrota na Vigília</b>\n\n<i>Uma derrota que")
+    assert loss.text.startswith("💀 <b>Derrota na Vigília</b>\n\n<i>Uma derrota que")
     assert "<code>1.444 → 1.426 (-18)</code>" in loss.text
     changed = render_pvp(_result())
     assert "⚒️ <b>Elo</b> · <code>Chama I → Forjado III</code>" in changed.text

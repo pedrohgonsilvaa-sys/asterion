@@ -249,9 +249,9 @@ def test_target_markers_appear_on_the_relevant_target_card():
     screen = render_combat(view)
     aim = "🎯 2/4 (2)"
     assert aim in screen.text
-    assert screen.text.index("<b>Cão Cinéreo</b>") < screen.text.index(aim)
+    assert screen.text.index("🐺 <b>Cão Cinéreo</b>") < screen.text.index(aim)
     # No Desbravar a cena antiga (flavor) saiu; o marcador fica antes do Histórico.
-    assert screen.text.index(aim) < screen.text.index("📜 Histórico")
+    assert screen.text.index(aim) < screen.text.index("📜 <b>Histórico</b>")
 
     view = _resolve_first_action(_class_mechanic_combat_view("oraculo", "agoureiro"))
     view.combat.fighters["player"].path_state["omen_offensive"] = {
@@ -260,8 +260,8 @@ def test_target_markers_appear_on_the_relevant_target_card():
     screen = render_combat(view)
     omen = "🔮 OF (2)"
     assert omen in screen.text
-    assert screen.text.index("<b>Cão Cinéreo</b>") < screen.text.index(omen)
-    assert screen.text.index(omen) < screen.text.index("📜 Histórico")
+    assert screen.text.index("🐺 <b>Cão Cinéreo</b>") < screen.text.index(omen)
+    assert screen.text.index(omen) < screen.text.index("📜 <b>Histórico</b>")
 
     view = _resolve_first_action(_class_mechanic_combat_view("oraculo", "agoureiro"))
     view.combat.fighters["player"].path_state["omen_defensive"] = {
@@ -272,7 +272,7 @@ def test_target_markers_appear_on_the_relevant_target_card():
     assert defensive_omen in screen.text
     # Molde do Prólogo: o cartão do personagem vem antes do marcador, que fica antes do Histórico.
     assert screen.text.index("<b>Luiken</b>") < screen.text.index(defensive_omen)
-    assert screen.text.index(defensive_omen) < screen.text.index("📜 Histórico")
+    assert screen.text.index(defensive_omen) < screen.text.index("📜 <b>Histórico</b>")
 
     # Oportunismo não tem ícone no molde 1x1; segue valendo nos demais contextos.
     view = _class_mechanic_combat_view("errante", context="p1")
@@ -289,8 +289,8 @@ def test_target_markers_appear_on_the_relevant_target_card():
     screen = render_combat(view)
     opportunity = "🗡️ Oportunismo · elegível"
     assert opportunity in screen.text
-    assert screen.text.index("<b>🐺 Cão Cinéreo</b>") < screen.text.index(opportunity)
-    assert screen.text.index(opportunity) < screen.text.index("📜 Histórico")
+    assert screen.text.index("🐺 <b>Cão Cinéreo</b>") < screen.text.index(opportunity)
+    assert screen.text.index(opportunity) < screen.text.index("📜 <b>Histórico</b>")
 
     view.combat.fighters["enemy"].effects[0] = Effect(
         "fixed.slow",
@@ -489,7 +489,7 @@ async def test_terminal_prologue_defeat_dispatches_to_existing_brazier(
     await dispatcher.feed_raw_update(telegram, callback_update("pl:chama", actor=1))
     sent = telegram.session.make_request.call_args.args[1]
     assert "Depois da Cinza" not in sent.text
-    assert "<b>🔥 Braseiro da Estrada</b>" in sent.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in sent.text
     rows = sent.reply_markup.inline_keyboard
     assert [button.callback_data for row in rows for button in row] == ["world:rest"]
     world = WorldService(database[1], "ocaso")

@@ -354,7 +354,7 @@ def render_ranking(view: RankingView) -> Screen:
     """Classificação da Vigília (MD §5): Top 50 da Crônica atual, cinco por página."""
     own = view.own
     parts = [
-        "<b>🏆 Classificação da Vigília</b>",
+        "🏆 <b>Classificação da Vigília</b>",
         _italic(RANKING_TEXT),
         _page_line(view.page + 1, view.pages),
         "\n".join(
@@ -387,7 +387,7 @@ def render_hall(view: HallView) -> Screen:
     """Salão da Vigília (MD §15): cada página é uma Crônica encerrada, com o Top 10."""
     from asterion.bot.ui_format import roman
 
-    parts = ["<b>🏛️ Salão da Vigília</b>", _italic(HALL_TEXT)]
+    parts = ["🏛️ <b>Salão da Vigília</b>", _italic(HALL_TEXT)]
     rows: list[list[InlineKeyboardButton]] = []
     if view.number:
         parts.extend(
@@ -408,7 +408,7 @@ def render_hall(view: HallView) -> Screen:
 def render_history(view: HistoryView) -> Screen:
     """Histórico da Arena (MD §12): Nome vs. oponente, resultado e Elo, sem linha vazia."""
     parts = [
-        "<b>📜 Histórico da Arena</b>",
+        "📜 <b>Histórico da Arena</b>",
         _italic(HISTORY_TEXT),
         _page_line(view.page + 1, view.pages),
     ]
@@ -646,9 +646,9 @@ def _render_result(view: PvpResultView) -> Screen:
 def _render_vigil_result(view: PvpResultView) -> Screen:
     """Vitória e Derrota na Vigília (MD §13 e §14): Nome → Renome → Elo, sem linha vazia."""
     titles = {
-        "win": ("<b>🏆 Vitória na Vigília</b>", VICTORY_TEXT),
-        "loss": ("<b>💀 Derrota na Vigília</b>", DEFEAT_TEXT),
-        "draw": ("<b>⚖️ Empate na Vigília</b>", None),
+        "win": ("🏆 <b>Vitória na Vigília</b>", VICTORY_TEXT),
+        "loss": ("💀 <b>Derrota na Vigília</b>", DEFEAT_TEXT),
+        "draw": ("⚖️ <b>Empate na Vigília</b>", None),
     }
     title, text = titles[view.outcome]
     block = [
