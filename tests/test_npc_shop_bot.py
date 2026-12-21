@@ -6,12 +6,13 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from aiogram.types import Message
+from aiogram.types import Chat, Message
 from sqlalchemy import select
 
 from asterion.application.npc_shop import NpcShopService, SellableEquipment, ShopView
 from asterion.bot import npc_shop_handlers, npc_shop_ui, refuge_ui
 from asterion.bot.npc_shop_handlers import npc_shop_router
+from asterion.bot.text_prompt import PROMPTS
 from asterion.domain.npc_shop import shop_equipment
 from asterion.infrastructure.db.models import ConsumableStack, EquipmentItem
 from tests.test_npc_shop_integration import REFUGE, _seed
@@ -40,14 +41,15 @@ def test_sila_screen_links_to_shop():
 
 def test_shop_root_and_consumables_show_prices_without_daily_limit():
     root = npc_shop_ui.render_shop_root(_view())
-    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0", "shop:s:0"]
-    assert "🪙 <b>Coroas</b> · <code>100</code>" in root.text
+    assert _callbacks(root)[:3] == ["shop:c", "shop:e:0:0", "shop:s:0"]
+    assert "Coroas" not in root.text  # as Coroas do jogador não aparecem no balcão
     screen = npc_shop_ui.render_shop_consumables(
         _view(owned_consumables={"consumable.heal": 3}, stock={"consumable.heal": 4})
     )
     assert "7 Coroas" in screen.text
     # "N" na lista é o estoque da loja, não a quantidade possuída.
-    assert "Poção de Cura · 4" in screen.text
+    assert "<b>Poção de Cura</b>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert "×" not in screen.text
     assert "restantes" not in screen.text
     assert "Hoje" not in screen.text
@@ -55,19 +57,20 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
     assert all(len(c.encode()) <= 64 for c in _callbacks(screen))
 
 
-def test_buy_quantity_screen_has_steppers_and_buy_button():
+def test_buy_quantity_screen_has_no_steppers_and_buy_button():
     screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
     assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
-    assert "shop:bq:consumable.heal:1" in _callbacks(screen)
-    assert "shop:bq:consumable.heal:3" in _callbacks(screen)
+    assert not any(c.startswith("shop:bq:") for c in _callbacks(screen))
+    assert "➖" not in str(screen.keyboard) and "➕" not in str(screen.keyboard)
+    assert "digite" not in screen.text.lower() and "Envie no chat" in screen.text
     assert "shop:bb:consumable.heal:2" in _callbacks(screen)
 
 
 def test_equipment_screen_is_paginated_with_short_callbacks():
     first = npc_shop_ui.render_shop_equipment(_view(), 0)
     assert "Página</b> · <code>1/" in first.text
-    assert "shop:be:0" in _callbacks(first)
-    assert "shop:e:1" in _callbacks(first)
+    assert "shop:be:0:0" in _callbacks(first)
+    assert "shop:e:1:0" in _callbacks(first)
     last = npc_shop_ui.render_shop_equipment(_view(), 99)
     assert "shop:e:" in "".join(_callbacks(last))
     assert all(len(c.encode()) <= 64 for c in _callbacks(last))
@@ -97,21 +100,22 @@ def test_equipment_detail_matches_molde_lines():
         _view(equipment_day=date(2026, 12, 12)), index
     )
     text = screen.text
-    assert text.splitlines()[0] == "<b>⚪️ Espada da Fuligem</b>"
-    assert "⚔️ ATQ · +" in text
+    assert text.splitlines()[0] == "⚪️ <b>Espada da Fuligem</b>"
+    assert "<b>ATQ</b> · <code>+" in text
     assert "ATK" not in text
-    assert "🧩 <b>Tipo</b> · Espada" in text
-    assert "✨ <b>Grau</b> · I" in text
-    assert "<b>⚪️ Raridade</b> · Comum" in text
-    assert "🪙 <b>Preço</b> · 50 Coroas" in text
-    assert "💼 <b>Possui</b> · 100 Coroas" in text
-    assert "<i>A lâmina escureceu no Braseiro e nunca mais voltou a brilhar.</i>" in text
-    assert f"shop:bx:{index}" in _callbacks(screen)
+    assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in text
+    assert "✨ <b>Grau</b> · <code>I</code>" in text
+    assert "⚪️ <b>Raridade</b> · Comum" in text
+    assert "🪙 <b>Preço</b> · <code>50 Coroas (un.)</code>" in text
+    assert "Possui" not in text
+    assert "<i>Aço escurecido pela fuligem do Braseiro. O fio segue afiado.</i>" in text
+    assert f"shop:bx:{index}:0" in _callbacks(screen)
 
 
 def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 1)
-    assert "<i>— Uma fecha um corte." in buy.text
+    assert "— Uma fecha um corte." in buy.text
+    assert "<i>— Uma" not in buy.text
     sell = npc_shop_ui.render_shop_sell_quantity(
         _view(owned_consumables={"consumable.heal": 2}), "consumable.heal", 1
     )
@@ -121,9 +125,7 @@ def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
 def test_equipment_detail_uses_flavor_on_antidote_and_purification_quantity():
     antidote = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.antidote.tdo.i", 1)
     assert "<i>Amargo como erva colhida à sombra" in antidote.text
-    purification = npc_shop_ui.render_shop_buy_quantity(
-        _view(), "consumable.purification", 1
-    )
+    purification = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.purification", 1)
     assert "<i>Sila o coa duas vezes" in purification.text
 
 
@@ -149,7 +151,9 @@ def _query(data: str, actor: int):
     return SimpleNamespace(
         data=data,
         from_user=SimpleNamespace(id=actor),
-        message=Message.model_construct(message_id=1),
+        message=Message.model_construct(
+            message_id=1, chat=Chat.model_construct(id=actor, type="private")
+        ),
         answer=AsyncMock(),
     )
 
@@ -245,3 +249,32 @@ async def test_handler_refuses_outside_refuge(database, presented):
                 select(ConsumableStack).where(ConsumableStack.character_id == character_id)
             )
         ) is None
+
+
+@pytest.mark.asyncio
+async def test_chat_quantity_buys_at_once_and_shows_notice_on_top(database, monkeypatch):
+    """Quantidade digitada no chat compra na hora e mostra "Compra realizada" no topo."""
+    sessions = database[1]
+    await _seed(database, 920002, crowns=5000)
+    service = NpcShopService(sessions, "ocaso")
+    shown = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "show_on_prompt", shown)
+    monkeypatch.setattr(npc_shop_handlers, "present", AsyncMock())
+    await _handler(service)(_query("shop:bc:consumable.heal", 920002))
+    prompt = PROMPTS.get(920002, "shop:bqty")
+    assert prompt is not None
+
+    chat_message = SimpleNamespace(
+        text="2", from_user=SimpleNamespace(id=920002), delete=AsyncMock()
+    )
+    text_handler = npc_shop_router(service, {}).message.handlers[0].callback
+    await text_handler(chat_message, prompt)
+
+    screen = shown.await_args.args[2]
+    assert screen.text.startswith("✅ Compra realizada.")
+    async with sessions() as session:
+        stack = await session.scalar(
+            select(ConsumableStack).where(ConsumableStack.consumable_id == "consumable.heal")
+        )
+        assert stack.quantity == 2
+    assert PROMPTS.get(920002, "shop:bqty") is None

@@ -7,12 +7,21 @@ from uuid import UUID
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
-from asterion.application.npc_shop import NpcShopService, ShopOutcome, ShopRejected, ShopView
+from asterion.application.npc_shop import (
+    STACK_LIMIT,
+    NpcShopService,
+    ShopOutcome,
+    ShopRejected,
+    ShopView,
+)
 from asterion.bot.creation_handlers import present
 from asterion.bot.npc_shop_ui import (
+    BUY_DONE,
+    EQUIPMENT_FILTERS,
     REJECTION_TEXT,
-    SHOP_PAGE_SIZE,
+    SELL_DONE,
     SHOP_REGION,
+    equipment_page_of,
     render_shop_buy_quantity,
     render_shop_consumables,
     render_shop_equipment,
@@ -21,10 +30,20 @@ from asterion.bot.npc_shop_ui import (
     render_shop_sell,
     render_shop_sell_quantity,
 )
+from asterion.bot.text_prompt import (
+    PROMPTS,
+    HasPrompt,
+    PendingPrompt,
+    consume_reply,
+    show_on_prompt,
+)
 from asterion.domain.npc_shop import shop_consumables, shop_equipment
 
 # Ações que mudam Coroas ou itens: fora do Refúgio mostram popup.
-MUTATING = {"bb", "bx", "sv", "sc", "se"}
+MUTATING = {"bb", "bx", "sv", "se"}
+# Pedidos de quantidade digitada no chat (o botão de compra/venda continua valendo).
+PROMPT_BUY = "shop:bqty"
+PROMPT_SELL = "shop:sqty"
 
 
 def _page(token: str) -> int:
@@ -35,16 +54,35 @@ def _quantity(token: str) -> int:
     return int(token) if token.isdecimal() else 1
 
 
+def _filter(token: str) -> int:
+    """Filtro de tipo do equipamento (ver EQUIPMENT_FILTERS); 0 = Todos."""
+    value = int(token) if token.isdecimal() else 0
+    return value if value < len(EQUIPMENT_FILTERS) else 0
+
+
+def _known_consumable(consumable_id: str):
+    return next(
+        (entry for entry in shop_consumables(SHOP_REGION) if entry.consumable_id == consumable_id),
+        None,
+    )
+
+
 def _consumable_name(consumable_id: str) -> str:
-    for entry in shop_consumables(SHOP_REGION):
-        if entry.consumable_id == consumable_id:
-            return entry.name
-    return "este item"
+    entry = _known_consumable(consumable_id)
+    return entry.name if entry is not None else "este item"
 
 
 def _equipment_index(token: str) -> int | None:
     entries = shop_equipment(SHOP_REGION)
     return int(token) if token.isdecimal() and int(token) < len(entries) else None
+
+
+def _typed_quantity(raw: str | None) -> int | None:
+    """Número digitado no chat, aceitando separador de milhar (ex.: ``1.000``)."""
+    cleaned = (raw or "").strip().replace(".", "")
+    if not cleaned.isascii() or not cleaned.isdecimal():
+        return None
+    return int(cleaned)
 
 
 def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
@@ -60,7 +98,8 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         parts = query.data.split(":")
         action = parts[1] if len(parts) > 1 else "root"
         arg = parts[2] if len(parts) > 2 else ""
-        qty = _quantity(parts[3]) if len(parts) > 3 else 1
+        token = parts[3] if len(parts) > 3 else ""
+        qty = _quantity(token)
 
         view = await service.view(actor)
         if view is None:
@@ -77,16 +116,20 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             await present(query.message, render_shop_root(view, notice), images, edit=True)
             return
 
-        # Telas só de consulta: quantidade, detalhe e venda de mais de 1 unidade.
-        if action in {"bc", "bq", "be", "sq"} or (
-            action == "sc" and view.owned_consumables.get(arg, 0) > 1
-        ):
+        # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
+        if action in {"bc", "bq", "be", "sq", "sc"}:
             await query.answer()
-            screen = _browse_screen(view, action, arg, qty)
+            if action == "bc" and _known_consumable(arg) is not None:
+                PROMPTS.open(actor, PROMPT_BUY, query.message, {"cid": arg})
+            elif action in {"sc", "sq"} and view.owned_consumables.get(arg, 0) > 0:
+                PROMPTS.open(actor, PROMPT_SELL, query.message, {"cid": arg})
+            screen = _browse_screen(view, action, arg, qty, token)
             await present(query.message, screen, images, edit=True)
             return
 
-        target, page, notice = await _act(service, query, view, action, arg, qty)
+        target, page, notice, filter_index = await _act(
+            service, query, view, action, arg, qty, token
+        )
         if target is None:
             # Coroas insuficientes: só o popup, sem mensagem editada embaixo.
             return
@@ -94,17 +137,84 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         if target == "consumables":
             screen = render_shop_consumables(view, notice)
         elif target == "equipment":
-            screen = render_shop_equipment(view, page, notice)
+            screen = render_shop_equipment(view, page, notice, filter_index)
         elif target == "sell":
             screen = render_shop_sell(view, page, notice)
         else:
             screen = render_shop_root(view, notice)
         await present(query.message, screen, images, edit=True)
 
+    @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_BUY))
+    async def buy_quantity_text(message: Message, prompt: PendingPrompt) -> None:
+        """Quantidade digitada no chat: compra na hora e avisa no topo."""
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        cid = str(prompt.data.get("cid", ""))
+        view = await service.view(actor)
+        if view is None:
+            return
+        if not view.at_shop:
+            screen = render_shop_root(view, REJECTION_TEXT[ShopRejected.LOCATION_REQUIRED])
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        if _known_consumable(cid) is None:
+            screen = render_shop_consumables(view, REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM])
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        quantity = _typed_quantity(message.text)
+        if quantity is None or not 1 <= quantity <= STACK_LIMIT:
+            screen = render_shop_buy_quantity(
+                view, cid, notice=REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
+            )
+            await show_on_prompt(message, prompt, screen, images)
+            PROMPTS.follow(actor, prompt)
+            return
+        outcome = await service.buy_consumable(actor, cid, quantity)
+        if outcome.ok:
+            view = await service.view(actor) or view
+            screen = render_shop_consumables(view, BUY_DONE)
+        else:
+            notice = REJECTION_TEXT.get(outcome.reason, "Compra não realizada.")
+            screen = render_shop_buy_quantity(view, cid, quantity, notice)
+            PROMPTS.follow(actor, prompt)
+        await show_on_prompt(message, prompt, screen, images)
+
+    @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_SELL))
+    async def sell_quantity_text(message: Message, prompt: PendingPrompt) -> None:
+        """Quantidade de venda digitada no chat: atualiza a tela; a venda é o botão Vender."""
+        actor = message.from_user.id
+        await consume_reply(message)
+        PROMPTS.close(actor)
+        cid = str(prompt.data.get("cid", ""))
+        view = await service.view(actor)
+        if view is None:
+            return
+        if not view.at_shop:
+            screen = render_shop_root(view, REJECTION_TEXT[ShopRejected.LOCATION_REQUIRED])
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        owned = view.owned_consumables.get(cid, 0)
+        if owned <= 0:
+            screen = render_shop_sell(view, 0, REJECTION_TEXT[ShopRejected.NOT_OWNED])
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        quantity = _typed_quantity(message.text)
+        if quantity is None or not 1 <= quantity <= owned:
+            screen = render_shop_sell_quantity(
+                view, cid, notice=REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
+            )
+            await show_on_prompt(message, prompt, screen, images)
+            PROMPTS.follow(actor, prompt)
+            return
+        screen = render_shop_sell_quantity(view, cid, quantity)
+        await show_on_prompt(message, prompt, screen, images)
+        PROMPTS.follow(actor, prompt)
+
     return router
 
 
-def _browse_screen(view: ShopView, action: str, arg: str, qty: int):
+def _browse_screen(view: ShopView, action: str, arg: str, qty: int, token: str = ""):
     if action == "bc":
         return render_shop_buy_quantity(view, arg, 1)
     if action == "bq":
@@ -113,10 +223,10 @@ def _browse_screen(view: ShopView, action: str, arg: str, qty: int):
         index = _equipment_index(arg)
         if index is None:
             return render_shop_equipment(view, 0)
-        return render_shop_equipment_detail(view, index)
+        return render_shop_equipment_detail(view, index, filter_index=_filter(token))
     if action == "sq":
         return render_shop_sell_quantity(view, arg, qty)
-    # "sc" com mais de 1 unidade abre a quantidade de venda (molde §8).
+    # "sc" abre a quantidade de venda mesmo com 1 unidade (a venda é o botão Vender).
     return render_shop_sell_quantity(view, arg, 1)
 
 
@@ -127,13 +237,18 @@ async def _act(
     action: str,
     arg: str,
     qty: int,
+    token: str = "",
 ):
-    """Executa compra ou venda. Devolve (destino, página, aviso); destino None = só popup."""
+    """Executa compra ou venda.
+
+    Devolve (destino, página, aviso, filtro); destino None = só popup.
+    """
     actor = query.from_user.id
     outcome: ShopOutcome | None = None
     name = ""
     target = "root"
     page = _page(arg) if action in {"e", "s"} else 0
+    filter_index = _filter(token) if action in {"e", "bx"} else 0
 
     if action == "bb":
         name = _consumable_name(arg)
@@ -146,12 +261,9 @@ async def _act(
             entry = shop_equipment(SHOP_REGION)[index]
             name = entry.display_name
             outcome = await service.buy_equipment(actor, entry.template_id)
-            page = index // SHOP_PAGE_SIZE
+            page = equipment_page_of(index, filter_index)
     elif action == "sv":
         outcome = await service.sell_consumable(actor, arg, qty)
-        target = "sell"
-    elif action == "sc":
-        outcome = await service.sell_consumable(actor, arg, 1)
         target = "sell"
     elif action == "se":
         try:
@@ -178,17 +290,20 @@ async def _act(
             else f"Estoque insuficiente de {name} para essa quantidade."
         )
         await query.answer(popup, show_alert=True)
-        return None, 0, None
+        return None, 0, None, 0
 
-    notice = None
     if outcome is not None and not outcome.ok and outcome.reason is not None:
         if outcome.reason is ShopRejected.NOT_ENOUGH_CROWNS and action in {"bb", "bx"}:
             await query.answer(
                 f"Você não tem Coroas suficientes para comprar {name}.", show_alert=True
             )
-            return None, 0, None
+            return None, 0, None, 0
         notice = REJECTION_TEXT[outcome.reason]
         await query.answer(notice, show_alert=True)
+        return target, page, notice, filter_index
+    if outcome is not None and outcome.ok:
+        # Aviso no topo da mensagem de Telegram (toast), como pede o autor.
+        await query.answer(BUY_DONE if action in {"bb", "bx"} else SELL_DONE)
     else:
         await query.answer()
-    return target, page, notice
+    return target, page, None, filter_index
