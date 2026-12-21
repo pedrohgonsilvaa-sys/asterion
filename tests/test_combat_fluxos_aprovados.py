@@ -114,7 +114,7 @@ def test_dot_tick_is_its_own_event_and_never_a_new_creature_attack():
         )
     )
     history = _history(combat)
-    assert "🔥 Oblek sofreu <b>8</b>." in history
+    assert "🔥 Oblek sofreu <b>8</b> por Queimadura." in history
     assert history.count("sofreu <b>8</b>") == 1
 
 

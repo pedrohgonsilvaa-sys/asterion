@@ -384,14 +384,17 @@ def _dot_tick_line(state, tick, number) -> str | None:
     if not (emoji and victim and tick.damage > 0):
         return None
     # DoT sempre mostra o alvo, também no 1v1 (sem ele "Veneno causou 30 de dano" fica vago).
-    return f"{emoji} {victim} sofreu <b>{number(tick.damage)}</b>."
+    # v1.85: a origem do dano aparece ("por Veneno"), como pedido pelo Pedro.
+    label = DOT_LABEL.get(tick.dot_kind, "dano contínuo")
+    return f"{emoji} {victim} sofreu <b>{number(tick.damage)}</b> por {label}."
 
 
 def _dot_recoil_line(state, tick, number) -> str | None:
     victim = _name(state, tick.target)
     if not victim or tick.damage <= 0:
         return None
-    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b>."
+    # v1.85: o recuo do Sangramento também diz a origem.
+    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento."
 
 
 def history_lines(state, viewer_key: str) -> list[str]:

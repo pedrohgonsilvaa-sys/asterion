@@ -199,7 +199,7 @@ def test_dot_tick_appears_once_after_the_affected_actors_turn():
     lines = duel.history_lines(combat, "player")
     ticks = [line for line in lines if line.startswith("☣️ ")]
     assert len(ticks) == len(set(ticks))
-    assert "☣️ Oblek sofreu <b>12</b>." in lines
+    assert "☣️ Oblek sofreu <b>12</b> por Veneno." in lines
 
 
 def test_bleed_recoil_is_a_separate_mechanic_event():
