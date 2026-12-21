@@ -62,7 +62,7 @@ def test_vigor_bar_is_derived_not_hardcoded():
 
 def test_brazier_screen_has_discovered_state_and_rest_only():
     screen = render_world(world_view(kind="brazier"))
-    assert "🔥 Braseiro da Estrada" in screen.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in screen.text
     assert "Ativar Braseiro" not in screen.text
     assert [button.text for button in screen.keyboard.inline_keyboard[0]] == ["🔥 Descansar"]
 
@@ -194,11 +194,11 @@ async def test_dispatcher_start_and_menu_recover_brazier_then_menu(database):
     )
     await dispatcher.feed_raw_update(bot, message_update("/start", actor=1))
     sent = bot.session.make_request.call_args.args[1]
-    assert "🔥 Braseiro da Estrada" in sent.text and "Descansar" in str(sent.reply_markup)
+    assert "🔥 <b>Braseiro da Estrada</b>" in sent.text and "Descansar" in str(sent.reply_markup)
     assert "Depois da Cinza" not in sent.text and "pro:" not in str(sent.reply_markup)
     await dispatcher.feed_raw_update(bot, message_update("/menu", actor=1, update_id=2))
     sent = bot.session.make_request.call_args.args[1]
-    assert "🔥 Braseiro da Estrada" in sent.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in sent.text
     await world.rest(1)
     await dispatcher.feed_raw_update(bot, message_update("/start", actor=1, update_id=3))
     sent = bot.session.make_request.call_args.args[1]
@@ -228,7 +228,7 @@ async def test_start_and_menu_reconcile_legacy_prologue_defeat(database):
     assert "320 XP" not in sent.text
     await dispatcher.feed_raw_update(bot, message_update("/menu", actor=1, update_id=2))
     sent = bot.session.make_request.call_args.args[1]
-    assert "🔥 Braseiro da Estrada" in sent.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in sent.text
 
     async with database[1]() as session:
         assert (await session.scalar(select(GameActivity))).status == "completed"

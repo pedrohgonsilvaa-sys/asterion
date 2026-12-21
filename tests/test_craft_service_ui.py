@@ -173,7 +173,7 @@ def test_hire_screen_follows_the_approved_template():
         offer_expires_at=datetime.now(UTC) + timedelta(days=7),
     )
     screen = render_order_preview(preview)
-    assert screen.text.startswith("<b>✨ Contratar Serviço</b>\n\n<i>Você está contratando")
+    assert screen.text.startswith("✨ <b>Contratar Serviço</b>\n\n<i>Você está contratando")
     assert "<b>[ABC] Oblek</b> · <code>Prestador</code>" in screen.text
     assert "<code>Nv. 10</code>" in screen.text
     assert "🪙 Preço · 120 Coroas\n⏳ Duração · 7 Dias" in screen.text

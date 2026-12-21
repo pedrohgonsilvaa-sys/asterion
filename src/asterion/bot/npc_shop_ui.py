@@ -231,10 +231,10 @@ def render_shop_buy_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         narrative(flavor) if flavor else None,
         f"<i>— {escape(HEALING_BUY_LINE)}</i>" if healing else None,
-        f"<b>🪙 Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
-        f"<b>📦 Quantidade</b> · {mono(f'{quantity}')}\n"
-        f"<b>🏷️ Preço</b> · {mono(f'{number(entry.price)} Coroas (un.)')}",
-        f"<b>🪙 Total</b> · {mono(f'{number(entry.price * quantity)} Coroas')}",
+        f"🪙 <b>Possui</b> · {mono(f'{number(view.crowns)} Coroas')}",
+        f"📦 <b>Quantidade</b> · {mono(f'{quantity}')}\n"
+        f"🏷️ <b>Preço</b> · {mono(f'{number(entry.price)} Coroas (un.)')}",
+        f"🪙 <b>Total</b> · {mono(f'{number(entry.price * quantity)} Coroas')}",
         _notice(notice),
     )
     cid = consumable_id
@@ -255,7 +255,7 @@ def render_shop_equipment(view: ShopView, page: int = 0, notice: str | None = No
         # Molde 10: nome em negrito e Valor em linha própria, um bloco por item.
         lines.append(
             f"<b>{rarity} {escape(entry.display_name)}</b>\n"
-            f"<b>🪙 Valor</b> · {mono(f'{number(entry.price)} Coroas')}"
+            f"🪙 <b>Valor</b> · {mono(f'{number(entry.price)} Coroas')}"
         )
         buttons.append(
             button(f"{rarity} {entry.display_name}", f"shop:be:{start + offset}")
@@ -300,11 +300,11 @@ def render_shop_equipment_detail(
         f"<b>{rarity} {escape(entry.display_name)}</b>",
         f"<i>{escape(flavor)}</i>" if flavor else None,
         *stats,
-        f"<b>🧩 Tipo</b> · {escape(kind)}",
-        f"<b>✨ Grau</b> · {roman(equipment_grade(payload['item_level']))}",
+        f"🧩 <b>Tipo</b> · {escape(kind)}",
+        f"✨ <b>Grau</b> · {roman(equipment_grade(payload['item_level']))}",
         f"<b>{rarity} Raridade</b> · Comum",
-        f"<b>🪙 Preço</b> · {number(entry.price)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        f"🪙 <b>Preço</b> · {number(entry.price)} Coroas",
+        f"💼 <b>Possui</b> · {number(view.crowns)} Coroas",
         _notice(notice),
     )
     buy = button("✅ Comprar", f"shop:bx:{index}")
@@ -365,10 +365,10 @@ def render_shop_sell_quantity(
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         f"<i>{escape(HEALING_SELL_FLAVOR)}</i>" if healing else None,
         f"— {escape(HEALING_SELL_LINE)}" if healing else None,
-        f"<b>📦 Quantidade</b> · {mono(f'{quantity}')}",
-        f"<b>🏷️ Preço</b> · {number(unit)} Coroas (un.)",
-        f"<b>🪙 Total</b> · {number(unit * quantity)} Coroas",
-        f"<b>💼 Possui</b> · {number(view.crowns)} Coroas",
+        f"📦 <b>Quantidade</b> · {mono(f'{quantity}')}",
+        f"🏷️ <b>Preço</b> · {number(unit)} Coroas (un.)",
+        f"🪙 <b>Total</b> · {number(unit * quantity)} Coroas",
+        f"💼 <b>Possui</b> · {number(view.crowns)} Coroas",
         _notice(notice),
     )
     cid = consumable_id

@@ -50,7 +50,7 @@ DEFEAT_BUTTONS = [("🏠 Menu Principal", "menu:back")]
 def test_history_has_a_blank_line_after_the_heading():
     combat = act(_road(), "attack")
     text = render_combat(_view(combat)).text
-    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n\n\S", text)
+    assert re.search(r"📜 <b>Histórico</b> · 🌐 <code>Turno \d+</code>\n\n\S", text)
 
 
 def test_damage_and_debuff_of_one_action_are_a_single_line():

@@ -864,7 +864,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
     screen = _last_screen(bot)
     assert "🗂️ Doutrinas" in screen.text
     # Nomes do sistema: não há criar, renomear nem excluir.
-    assert "<b>Doutrina I</b>" in screen.text and "➕ Criar" not in "".join(
+    assert "<code>Doutrina I</code>" in screen.text and "➕ Criar" not in "".join(
         button.text for row in screen.reply_markup.inline_keyboard for button in row
     )
     assert not sent_prompt_ids
@@ -903,7 +903,7 @@ async def test_cosmetic_and_doctrine_telegram_flows_use_real_callbacks(database)
         bot, callback_update(open_callback, actor=actor, update_id=12)
     )
     configuration = _last_screen(bot)
-    assert "🗂️ Doutrina I" in configuration.text
+    assert "🗂️ <b>Doutrina I</b>" in configuration.text
     assert "Golpe de Guarda" in configuration.text
     assert "Caminho" not in configuration.text and "Slot" not in configuration.text
     await dispatcher.feed_raw_update(

@@ -128,7 +128,7 @@ def test_doctrine_root_lists_system_names_and_the_registered_active_one():
     assert screen.text.startswith("<b>🗂️ Doutrinas</b>\n\n<i>Ninguém enfrenta uma cripta")
     assert screen.text.endswith(
         "📜 <b>Lista de Doutrinas:</b>\n\n"
-        "🚫 <b>Doutrina I</b>\n✅ <b>Doutrina II</b>\n🚫 <b>Doutrina III</b>"
+        "🚫 <code>Doutrina I</code>\n✅ <code>Doutrina II</code>\n🚫 <code>Doutrina III</code>"
     )
     assert _labels(screen) == [
         ["🚫 Doutrina I"],
@@ -145,7 +145,7 @@ def test_doctrine_root_lists_system_names_and_the_registered_active_one():
 def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     inactive = _doctrine("Doutrina I")
     first = render_doctrine_detail(_collection(inactive), inactive)
-    assert first.text.startswith("<b>🗂️ Doutrina I</b>\n\n<i>Uma forma de lutar moldada")
+    assert first.text.startswith("🗂️ <b>Doutrina I</b>\n\n<i>Uma forma de lutar moldada")
     assert "📄 <b>Página</b> · <code>1/3</code>\n\n🚫 <b>Status</b> · <code>Inativa</code>" in (
         first.text
     )
@@ -158,18 +158,18 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     assert (
         "📜 <b>Artes Equipadas:</b>\n"
         "\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🚫 Vazio</code>"
+        "🚫 <code>Vazio</code>\n"
+        "🚫 <code>Vazio</code>\n"
+        "🚫 <code>Vazio</code>"
     ) in second.text
     assert _labels(second)[1] == ["◀️ Anterior", "▶️ Próxima"]
     third = render_doctrine_detail(_collection(inactive), inactive, 3)
     assert (
-        "🌳 <b>Talentos Adquiridos:</b>\n"
+        "📜 <b>Talentos Adquiridos:</b>\n"
         "\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🚫 Vazio</code>"
+        "🚫 <code>Vazio</code>\n"
+        "🚫 <code>Vazio</code>\n"
+        "🚫 <code>Vazio</code>"
     ) in third.text
     assert _labels(third) == [
         ["✅ Ativar", "✏️ Editar"], ["◀️ Anterior"], ["↩️ Retornar"], ["🏠 Menu Principal"],
@@ -179,9 +179,9 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
     shown = render_doctrine_detail(_collection(active), active, 2)
     assert "✅ <b>Status</b> · <code>Ativada</code>" in shown.text
     assert (
-        "<code>🛡️ Golpe de Guarda</code>\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🚫 Vazio</code>"
+        "🛡️ <code>Golpe de Guarda</code>\n"
+        "🚫 <code>Vazio</code>\n"
+        "🚫 <code>Vazio</code>"
     ) in shown.text
     assert _labels(shown) == [
         ["✏️ Editar"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
@@ -200,15 +200,15 @@ def test_doctrine_detail_shows_the_complete_talent_distribution_beyond_three():
     doctrine = _doctrine("Doutrina I", talents=[_talent(name) for name in names])
     screen = render_doctrine_detail(_collection(doctrine, level=60), doctrine, 3)
     for name in names:
-        assert f"{TALENT_EMOJI[_talent(name)]} {name}" in screen.text
-    assert "🚫 Vazio" not in screen.text and "Carne de Pedra" not in screen.text
+        assert f"{TALENT_EMOJI[_talent(name)]} <code>{name}</code>" in screen.text
+    assert "<code>Vazio</code>" not in screen.text and "Carne de Pedra" not in screen.text
 
 
 def test_doctrine_editor_pages_and_closed_terms():
     doctrine = _doctrine("Doutrina I")
     view = _collection(doctrine)
     editor = render_editor(view, doctrine)
-    assert editor.text.startswith("<b>✏️ Editar Doutrina I</b>\n\n<i>Mude o que precisar.")
+    assert editor.text.startswith("✏️ <b>Editar Doutrina I</b>\n\n<i>Mude o que precisar.")
     assert "<code>1/3</code>" in editor.text and "Status" not in editor.text
     assert _labels(editor) == [
         ["🛡️ Equipamentos"],
@@ -512,7 +512,7 @@ _ARTS_HEADER = (
 )
 _EMPTY_SLOTS = (
     "📜 <b>Artes Equipadas:</b>\n\n"
-    "<code>🚫 Vazio</code>\n<code>🚫 Vazio</code>\n<code>🚫 Vazio</code>"
+    "🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>"
 )
 _NAV = [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
@@ -586,9 +586,9 @@ def test_arts_equipped_state_fills_slot_and_marks_the_list():
     assert (
         "📜 <b>Artes Equipadas:</b>\n"
         "\n"
-        "<code>🚫 Vazio</code>\n"
-        "<code>🛡️ Golpe de Guarda</code>\n"
-        "<code>🚫 Vazio</code>"
+        "🚫 <code>Vazio</code>\n"
+        "🛡️ <code>Golpe de Guarda</code>\n"
+        "🚫 <code>Vazio</code>"
     ) in screen.text
     assert _art_item("🛡️", "Golpe de Guarda", 1, "Desbloqueada") in screen.text
 
@@ -663,7 +663,7 @@ async def test_equipping_an_art_returns_to_arts_and_incompatible_weapon_alerts()
         if isinstance(call.args[1], EditMessageText)
     )
     assert "<b>🧿 Artes</b>" in screen.text
-    assert "<code>🚫 Vazio</code>\n<code>🎯 Disparo Preciso</code>" in screen.text
+    assert "🚫 <code>Vazio</code>\n🎯 <code>Disparo Preciso</code>" in screen.text
 
     incompatible = _arts_view(
         character_class="vigia",
@@ -861,3 +861,14 @@ def test_v15_resource_is_merged_into_description_and_stats_have_full_names():
     )
     assert ":" not in merged
     assert stat_names("+2% CRIT e +3% PER") == "+2% Crítico e +3% Precisão"
+
+
+def test_doctrine_talent_page_explains_empty_state_and_lists_acquired_heading():
+    doctrine = _doctrine("Doutrina I")
+    screen = render_talent_page(_collection(doctrine), doctrine, 0)
+    assert "<i>Nenhum talento foi adquirido nesta Doutrina ainda." in screen.text
+    assert "🌿 <b>Pontos de Talento</b> · <code>" in screen.text
+    assert (
+        "📜 <b>Talentos Adquiridos:</b>\n\n"
+        "🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>"
+    ) in screen.text

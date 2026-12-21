@@ -410,7 +410,7 @@ OPENING_HISTORY: dict[str, tuple[str, ...]] = {
         "o primeiro golpe.</i>",
     ),
 }
-HISTORY_HEADING = "<b>📜 Histórico</b>"
+HISTORY_HEADING = "📜 <b>Histórico</b>"
 
 
 def _prologue_card(
@@ -427,7 +427,7 @@ def _prologue_card(
 
 def prologue_turn_text(turn: int, seconds_left: float | None = None) -> str:
     """``🌐 Turno 1`` numa única linha monoespaçada (sem contador visível)."""
-    return f"<code>🌐 Turno {turn}</code>"
+    return f"🌐 <code>Turno {turn}</code>"
 
 
 def render_prologue_combat(view, keyboard: InlineKeyboardMarkup | None) -> Screen:
@@ -486,7 +486,7 @@ def render_standard_hud(
     lines = [f"<b>{title}</b>", ""]
     lines += _hud(enemy_emoji, enemy.name, enemy.hp, enemy.stats.hp)
     lines += _hud(class_emoji(player.character_class), player.name, player.hp, player.stats.hp)
-    lines.extend([f"<b>📜 Histórico</b> · 🌐 <code>Turno {turn}</code>", ""])
+    lines.extend([f"📜 <b>Histórico</b> · 🌐 <code>Turno {turn}</code>", ""])
     lines.extend(history or [opening_line])
     return Screen(chr(10).join(lines), image_key, keyboard, "HTML")
 
@@ -528,7 +528,7 @@ def render_prologue_outcome(view) -> Screen:
     if view.combat.result == "victory":
         narration = pick_variant(VICTORY_NARRATIONS, "victory", view.activity_id)
         text = (
-            "<b>🏆 Caminho Aberto</b>\n\n"
+            "🏆 <b>Caminho Aberto</b>\n\n"
             + italic_narration(narration)
             + "\n\n"
             + "\n".join(("🎁 <b>Recompensas:</b>", "", *VICTORY_REWARD_LINES))
@@ -537,7 +537,7 @@ def render_prologue_outcome(view) -> Screen:
             text, OUTCOME_VICTORY_IMAGE, _column([("🔥 Continuar", FLAME_CALLBACK)]), "HTML"
         )
     narration = pick_variant(DEFEAT_NARRATIONS, "defeat", view.activity_id)
-    text = "<b>🩸 Caminho Interrompido</b>\n\n" + italic_narration(narration)
+    text = "🩸 <b>Caminho Interrompido</b>\n\n" + italic_narration(narration)
     return Screen(text, OUTCOME_DEFEAT_IMAGE, _column([("🔥 Seguir", FLAME_CALLBACK)]), "HTML")
 
 
@@ -557,7 +557,7 @@ def render_brazier(name: str, hp: Decimal, max_hp: Decimal) -> Screen:
 
     narration = pick_variant(BRAZIER_NARRATIONS, "brazier", name)
     lines = [
-        "<b>🔥 Braseiro da Estrada</b>",
+        "🔥 <b>Braseiro da Estrada</b>",
         "",
         f"<i>{narration}</i>",
         "",
@@ -596,5 +596,5 @@ def render_prologue_ending(seed: object = None) -> Screen:
     ``seed`` (por exemplo, o ID de quem joga) escolhe uma das variantes de narração.
     """
     narration = pick_variant(ENDING_NARRATIONS, "ending", seed)
-    text = "<b>🌘 Terras do Ocaso</b>\n\n" + italic_narration(narration)
+    text = "🌘 <b>Terras do Ocaso</b>\n\n" + italic_narration(narration)
     return Screen(text, ENDING_IMAGE, _column([("🛤️ Continuar", ENDING_CALLBACK)]), "HTML")

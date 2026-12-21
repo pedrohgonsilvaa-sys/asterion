@@ -211,17 +211,17 @@ def render_talent_list(view: TalentView, page: int = 0) -> Screen:
     for choice in sorted(view.choices, key=lambda item: item.point_slot):
         definition = TALENT_DEFINITIONS.get(choice.talent_id)
         if definition is not None:
-            acquired.append(f"<code>{talent_emoji(definition)} {escape(definition.name)}</code>")
+            acquired.append(f"{talent_emoji(definition)} <code>{escape(definition.name)}</code>")
     # v1.69: Talentos Adquiridos em monoespaçado; no máximo 3 linhas de Vazio.
     acquired.extend(
-        "<code>🚫 Vazio</code>"
+        "🚫 <code>Vazio</code>"
         for _ in range(max(0, TALENT_ACQUIRED_MIN_LINES - len(acquired)))
     )
     rows.append([_button("🌿 Redistribuição de Talentos", f"tal:respec:{version}")])
     rows.append(page_nav(page, pages, lambda target: f"tal:p:{target}"))
     rows.extend(back_home("character:root"))
     parts = [
-        "<b>🌳 Talentos</b>",
+        "🌳 <b>Talentos</b>",
         f"<i>{escape(TALENTS_TEXT)}</i>",
         *([f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>"] if pages > 1 else []),
         f"🌿 <b>Pontos de Talento</b> · <code>{view.available_points}</code>",
@@ -312,7 +312,7 @@ def render_talent_respec(view: TalentView) -> Screen:
     can_confirm = bool(view.choices) and not view.foreground and view.crowns >= cost
     cost_text = f"{cost:,} Coroas".replace(",", ".")
     parts = [
-        "<b>🌿 Redistribuição de Talentos</b>",
+        "🌿 <b>Redistribuição de Talentos</b>",
         f"<i>{escape(TALENT_RESPEC_TEXT)}</i>",
         f"🌿 <b>Pontos Recuperados</b> · <code>{len(view.choices)}</code>\n"
         f"🪙 <b>Custo</b> · <code>{escape(cost_text)}</code>",
@@ -1157,10 +1157,10 @@ def render_art_root(view: ActiveArtCharacterView, page: int = 0) -> Screen:
         if art_id in actions:
             # v1.69: Artes Equipadas em monoespaçado.
             equipped_lines.append(
-                f"<code>{_art_emoji(actions[art_id])} {escape(actions[art_id].name)}</code>"
+                f"{_art_emoji(actions[art_id])} <code>{escape(actions[art_id].name)}</code>"
             )
         else:
-            equipped_lines.append("<code>🚫 Vazio</code>")
+            equipped_lines.append("🚫 <code>Vazio</code>")
     pages = art_pages(view.character_class, view.selected_path)
     page = min(max(page, 0), len(pages) - 1)
     title, path_id, arts = pages[page]

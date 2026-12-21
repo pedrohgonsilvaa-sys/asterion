@@ -301,7 +301,7 @@ def _render_sources(view: WarehouseView, page: int) -> Screen:
     return Screen(
         "\n\n".join(
             (
-                f"<b>🗄️ {escape(title)}</b>",
+                f"🗄️ <b>{escape(title)}</b>",
                 f"<i>{escape(SOURCES_TEXT)}</i>",
                 header,
                 "\n\n".join(listing) or "<i>Nenhum item disponível.</i>",
@@ -327,7 +327,7 @@ def render_warehouse_store_menu(*, back_to_refuge: bool = False) -> Screen:
         [InlineKeyboardButton(text="↩️ Retornar", callback_data="warehouse:root")],
     ]
     return Screen(
-        "<b>🗄️ Armazém</b>\n\n<i>Escolha o que guardar a partir do inventário.</i>",
+        "🗄️ <b>Armazém</b>\n\n<i>Escolha o que guardar a partir do inventário.</i>",
         _image(back_to_refuge),
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",

@@ -457,7 +457,7 @@ class CombatConsumableFlowCallback(CallbackData, prefix="cf"):
 
 
 CONSUMABLES_PER_PAGE = 5
-HISTORY_HEADING = "<b>📜 Histórico</b>"
+HISTORY_HEADING = "📜 <b>Histórico</b>"
 
 
 def number(value: Decimal | int) -> str:
@@ -2161,14 +2161,14 @@ def _render_combat(view: CombatView) -> Screen:
             # Decisão do autor: sem Histórico até a primeira ação; depois mostra o último turno.
             if duel.has_resolved_action(state):
                 history_heading = (
-                    f"<b>📜 Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
+                    f"📜 <b>Histórico</b> · 🌐 <code>Turno {max(1, state.round)}</code>"
                 )
                 lines.extend([history_heading, "", "\n".join(recent[-4:]), ""])
             else:
                 history_heading = None
         else:
             lines = [
-                f"<b>🐺 {escape(enemy.name)}</b>",
+                f"🐺 <b>{escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
                 hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
             ]

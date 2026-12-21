@@ -338,7 +338,7 @@ def render_rune_preview(preview: Any, *, affinity: str) -> Screen:
     candidate = _value(details, "candidate")
     family = str(_value(candidate, "family", ""))
     parts = [
-        "<b>🔮 Instalar Runa</b>",
+        "🔮 <b>Instalar Runa</b>",
         f"<i>{escape(RUNE_INSTALL_TEXT)}</i>",
         "\n".join(
             (
@@ -417,7 +417,7 @@ def render_enchantment_preview(preview: Any, *, candidate_index: int) -> Screen:
     details = preview.details
     candidate = _value(details, "candidate")
     parts = [
-        "<b>✨ Aplicar Encantamento</b>",
+        "✨ <b>Aplicar Encantamento</b>",
         f"<i>{escape(ENCHANTMENT_APPLY_TEXT)}</i>",
         "\n".join(
             (

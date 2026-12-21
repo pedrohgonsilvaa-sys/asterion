@@ -57,7 +57,7 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
 
 def test_buy_quantity_screen_has_steppers_and_buy_button():
     screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
-    assert "<b>📦 Quantidade</b> · <code>2</code>" in screen.text
+    assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
     assert "shop:bq:consumable.heal:1" in _callbacks(screen)
     assert "shop:bq:consumable.heal:3" in _callbacks(screen)
     assert "shop:bb:consumable.heal:2" in _callbacks(screen)
@@ -100,11 +100,11 @@ def test_equipment_detail_matches_molde_lines():
     assert text.splitlines()[0] == "<b>⚪️ Espada da Fuligem</b>"
     assert "⚔️ ATQ · +" in text
     assert "ATK" not in text
-    assert "<b>🧩 Tipo</b> · Espada" in text
-    assert "<b>✨ Grau</b> · I" in text
+    assert "🧩 <b>Tipo</b> · Espada" in text
+    assert "✨ <b>Grau</b> · I" in text
     assert "<b>⚪️ Raridade</b> · Comum" in text
-    assert "<b>🪙 Preço</b> · 50 Coroas" in text
-    assert "<b>💼 Possui</b> · 100 Coroas" in text
+    assert "🪙 <b>Preço</b> · 50 Coroas" in text
+    assert "💼 <b>Possui</b> · 100 Coroas" in text
     assert "<i>A lâmina escureceu no Braseiro e nunca mais voltou a brilhar.</i>" in text
     assert f"shop:bx:{index}" in _callbacks(screen)
 

@@ -157,7 +157,7 @@ def render_class_picker() -> Screen:
         button(f"{CLASS_EMOJI[key]} {CLASS_LABEL[key]}", f"rk:c:{key}") for key in CLASSES
     ]
     return _screen(
-        blocks("<b>🛡️ Classificação por Classe</b>", narrative(ROOT_TEXT)),
+        blocks("🛡️ <b>Classificação por Classe</b>", narrative(ROOT_TEXT)),
         [*pairs(buttons), *back_home("rk:root")],
     )
 

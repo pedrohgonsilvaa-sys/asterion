@@ -273,7 +273,7 @@ def test_victory_screen_matches_the_approved_copy():
 
     narration = italic_narration(pick_variant(VICTORY_NARRATIONS, "victory", view.activity_id))
     assert screen.text == (
-        "<b>🏆 Caminho Aberto</b>\n\n"
+        "🏆 <b>Caminho Aberto</b>\n\n"
         + narration
         + "\n\n"
         "🎁 <b>Recompensas:</b>\n\n✨ <code>8 XP</code>\n🪙 <code>1 Coroa</code>"

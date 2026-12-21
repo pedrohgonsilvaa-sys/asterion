@@ -23,14 +23,14 @@ from asterion.domain.professions import (
     slot_cap,
 )
 
-THORIN_TITLE = "<b>⚒️ Thorin, o Mestre dos Ofícios</b>"
+THORIN_TITLE = "⚒️ <b>Thorin, o Mestre dos Ofícios</b>"
 THORIN_IMAGE = npc_key("torren vhal")
 RETURN = "↩️ Retornar"
 MENU = "🏠 Menu Principal"
 MENU_CALLBACK = "menu:back"
 # Retornar da entrada de Ofícios volta para o Refúgio.
 EXIT_CALLBACK = "refuge:local"
-OFICIOS_TITLE = "<b>🔨 Ofícios</b>"
+OFICIOS_TITLE = "🔨 <b>Ofícios</b>"
 
 
 # --- Helpers ---------------------------------------------------------------------------------

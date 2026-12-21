@@ -994,7 +994,7 @@ def render_passage_discovery(view: RoadView) -> Screen:
     )
     emoji = REGION_EMOJI.get(region_key, "🗺️")
     text = blocks(
-        "<b>🗺️ Passagem</b>",
+        "🗺️ <b>Passagem</b>",
         f"<i>{body}</i>",
         "\n".join(
             [
@@ -1155,7 +1155,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
         )
     brazier_id = view.result_id.removeprefix("explore.hub.brazier.")
     brazier_name = BRAZIER_DETAILS[brazier_id][1] if brazier_id in BRAZIER_DETAILS else "Braseiro"
-    title = f"<b>🔥 {escape(brazier_name)}</b>"
+    title = f"🔥 <b>{escape(brazier_name)}</b>"
     parts = [
         title,
         f"<i>{_hub_brazier_text(found, brazier_id)}</i>",
@@ -1217,7 +1217,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
         body = BRAZIER_REVISIT_TEXT.get(brazier_id, body)
         reward_block = None
     text = blocks(
-        f"<b>🔥 {name}</b>",
+        f"🔥 <b>{name}</b>",
         f"<i>{body}</i>",
         f"❤️ <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
         reward_block,
@@ -1242,7 +1242,7 @@ def render_brazier_rested(brazier_id: str, view) -> Screen:
 
     name = BRAZIER_DETAILS[brazier_id][1] if brazier_id in BRAZIER_DETAILS else "Braseiro"
     text = blocks(
-        f"<b>🔥 {escape(name)}</b>",
+        f"🔥 <b>{escape(name)}</b>",
         f"<i>{escape(BRAZIER_RECOVERED_TEXT)}</i>",
         _hp_line(view, label=False),
     )

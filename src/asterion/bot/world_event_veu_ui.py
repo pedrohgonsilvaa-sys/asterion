@@ -175,7 +175,7 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
     events: list[tuple[time, str]] = [
         (
             RESET_TIME,
-            f"<b>{_clock_emoji(RESET_TIME)} {RESET_TIME:%H:%M}</b>\n{mono('🌅 Novo Dia')}",
+            f"<b>{_clock_emoji(RESET_TIME)} {RESET_TIME:%H:%M}</b>\n🌅 {mono('Novo Dia')}",
         )
     ]
     if day in ev.SCHEDULE_WEEKDAYS:
@@ -185,7 +185,7 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
                 (
                     start,
                     f"<b>{_clock_emoji(start)} {_window(start, end)}</b>\n"
-                    f"{mono('🕳️ Ruptura do Véu')}",
+                    f"🕳️ {mono('Ruptura do Véu')}",
                 )
             )
     for start, end in ARENA_WINDOWS:
@@ -193,20 +193,21 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
             (
                 start,
                 f"<b>{_clock_emoji(start)} {_window(start, end)}</b>\n"
-                f"{mono('🏆 Arena da Vigília')}",
+                f"🏆 {mono('Arena da Vigília')}",
             )
         )
     if day in BATTLE_WEEKDAYS:
         inscription = f"📝 Inscrição às {REGISTRATION_OPENS:%H:%M} até {BATTLE_START_TIME:%H:%M}"
         if is_today:
-            registration = "🟡 Abertas" if open_registration(now) is not None else "🔴 Fechadas"
-            inscription += f"\n{mono(registration)}"
+            is_open = open_registration(now) is not None
+            dot, status = ("🟡", "Abertas") if is_open else ("🔴", "Fechadas")
+            inscription += f"\n{dot} {mono(status)}"
         events.append(
             (
                 BATTLE_START_TIME,
                 f"<b>{_clock_emoji(BATTLE_START_TIME)} "
                 f"{_window(BATTLE_START_TIME, BATTLE_DISPLAY_END)}</b>\n"
-                f"{mono('⚔️ Batalha de Guildas')}\n{inscription}",
+                f"⚔️ {mono('Batalha de Guildas')}\n{inscription}",
             )
         )
     return events

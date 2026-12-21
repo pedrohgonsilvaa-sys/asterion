@@ -114,11 +114,11 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
         "📆 <b>Terça-feira</b>\n\n"
-        "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
-        "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
-        "<b>🕛 12:00 às 13:00</b>\n<code>🕳️ Ruptura do Véu</code>\n\n"
-        "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
-        "<b>🕗 20:00 às 21:00</b>\n<code>🕳️ Ruptura do Véu</code>"
+        "<b>🕕 06:00</b>\n🌅 <code>Novo Dia</code>\n\n"
+        "<b>🕚 11:00 às 12:00</b>\n🏆 <code>Arena da Vigília</code>\n\n"
+        "<b>🕛 12:00 às 13:00</b>\n🕳️ <code>Ruptura do Véu</code>\n\n"
+        "<b>🕖 19:00 às 20:00</b>\n🏆 <code>Arena da Vigília</code>\n\n"
+        "<b>🕗 20:00 às 21:00</b>\n🕳️ <code>Ruptura do Véu</code>"
     )
     assert screen.image_key == "menu.calendario"
     assert _callbacks(screen) == [
@@ -131,8 +131,8 @@ def test_calendar_shows_today_in_time_order_with_the_current_state():
     assert "📆 <b>Quarta-feira</b>" in wednesday.text
     assert "🕳️ <b>Ruptura" not in wednesday.text  # Ruptura só terça, quinta e sábado
     assert wednesday.text.endswith(
-        "<code>⚔️ Batalha de Guildas</code>\n"
-        "📝 Inscrição às 20:30 até 21:00\n<code>🟡 Abertas</code>"
+        "⚔️ <code>Batalha de Guildas</code>\n"
+        "📝 Inscrição às 20:30 até 21:00\n🟡 <code>Abertas</code>"
     )
 
 
@@ -143,14 +143,14 @@ def test_calendar_other_day_lists_its_events_without_state():
         "📅 <b>Calendário</b>\n\n"
         f"{CALENDAR_INTRO}\n\n"
         "📆 <b>Segunda-feira</b>\n\n"
-        "<b>🕕 06:00</b>\n<code>🌅 Novo Dia</code>\n\n"
-        "<b>🕚 11:00 às 12:00</b>\n<code>🏆 Arena da Vigília</code>\n\n"
-        "<b>🕖 19:00 às 20:00</b>\n<code>🏆 Arena da Vigília</code>"
+        "<b>🕕 06:00</b>\n🌅 <code>Novo Dia</code>\n\n"
+        "<b>🕚 11:00 às 12:00</b>\n🏆 <code>Arena da Vigília</code>\n\n"
+        "<b>🕖 19:00 às 20:00</b>\n🏆 <code>Arena da Vigília</code>"
     )
     assert "Aberta" not in screen.text and "Fechada" not in screen.text
     sunday = ui.render_calendar(datetime(2026, 12, 1, 15, 30, tzinfo=UTC), weekday=6)
     assert sunday.text.endswith(
-        "21:00 às 22:00</b>\n<code>⚔️ Batalha de Guildas</code>\n📝 Inscrição às 20:30 até 21:00"
+        "21:00 às 22:00</b>\n⚔️ <code>Batalha de Guildas</code>\n📝 Inscrição às 20:30 até 21:00"
     )
 
 

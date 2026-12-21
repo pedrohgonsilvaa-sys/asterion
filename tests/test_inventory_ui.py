@@ -153,7 +153,7 @@ def test_empty_warehouse_source_list_keeps_the_requested_title():
                 item_kind=kind,
             )
         )
-        assert f"🗄️ {title} disponíveis para guardar" in screen.text
+        assert f"🗄️ <b>{title} disponíveis para guardar</b>" in screen.text
 
 
 def _quantity_view(quantity, kind="consumable", direction="withdraw"):

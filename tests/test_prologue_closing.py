@@ -161,7 +161,7 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
     from asterion.bot.prologue_ui import PERSISTENT_NARRATION, pick_variant
 
     # Estado B: cabeçalho único "Histórico · Turno N" e linhas no formato do MD.
-    assert re.search(r"<b>📜 Histórico</b> · 🌐 <code>Turno \d+</code>\n\n", screen.text)
+    assert re.search(r"📜 <b>Histórico</b> · 🌐 <code>Turno \d+</code>\n\n", screen.text)
     assert "Histórico de Combate" not in screen.text
     narration = pick_variant(PERSISTENT_NARRATION[enemy_id], "combat", view.activity_id)
     assert screen.text.startswith(f"<i>{narration}</i>\n")
@@ -219,16 +219,16 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
                           replace(view.combat, result=result), view.stage, 0)
         screen = render_combat(done)
         # Bloco UI 1 §8 item 2: the outcome narrative does not name the character.
-        assert f"<b>{title}</b>" in screen.text and name not in screen.text
+        assert f"<b>{title.split(' ', 1)[1]}</b>" in screen.text and name not in screen.text
         assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [flame]
         assert "Eltharin" not in screen.text
     brazier = render_brazier(name, hp, hp)
     # Prólogo §10: o Braseiro não exibe o nome do personagem.
-    assert "<b>🔥 Braseiro da Estrada</b>" in brazier.text and name not in brazier.text
+    assert "🔥 <b>Braseiro da Estrada</b>" in brazier.text and name not in brazier.text
     assert brazier.text.endswith("❤️ <code>100/100</code>\n" + "🟩" * 10)
     assert [b.text for row in brazier.keyboard.inline_keyboard for b in row] == ["🔥 Descansar"]
     ending = render_prologue_ending()
-    assert "<b>🌘 Terras do Ocaso</b>" in ending.text and name not in ending.text
+    assert "🌘 <b>Terras do Ocaso</b>" in ending.text and name not in ending.text
     from asterion.bot.prologue_ui import ENDING_NARRATIONS, italic_narration, pick_variant
 
     assert italic_narration(pick_variant(ENDING_NARRATIONS, "ending", None)) in ending.text
@@ -370,7 +370,7 @@ def test_history_header_is_unified_and_only_appears_after_the_first_action():
     text = render_combat(
         CombatView(view.activity_id, view.encounter_id, view.character_id, combat, view.stage, 0)
     ).text
-    assert "<b>📜 Histórico</b> · 🌐 <code>Turno " in text
+    assert "📜 <b>Histórico</b> · 🌐 <code>Turno " in text
     assert "<b>📜 Histórico de Combate:</b>" not in text
     assert "❤️ <code>" in text and "🐦 <b>Corvo de Fuligem</b>" in text
     assert f"🏹 <b>{NAME}</b>" in text
