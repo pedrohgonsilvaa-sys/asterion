@@ -2389,6 +2389,12 @@ def _deal_combat_damage(
     absorbed_sources: list[str] | None = None,
 ) -> tuple[Decimal, Decimal]:
     target = state.fighters[target_key]
+    if (
+        target.path_state.get(FLEE_MITIGATION_KEY)
+        and source_key is not None
+        and _fighter_side(state, source_key) == "enemy"
+    ):
+        amount = game_ceil(D(amount) * D("0.50"))
     if state.pvp_mode and state.round >= 26:
         # §13: Final Damage from Round 26 on, with no artificial cap.
         amount = game_ceil(
@@ -2926,10 +2932,15 @@ def _advance_turn_cursor(state: Combat) -> None:
     if state.result:
         return
     while True:
+        ended_key = state.order[state.turn_index]
         state.turn_index += 1
         if state.turn_index >= len(state.order):
             state.round += 1
             state.order = initiative(state)
+            # Regra do autor (v1.92): cada um tem um ataque por rodada. Quem acabou de
+            # agir não age de novo logo na virada da rodada.
+            if len(state.order) > 1 and state.order[0] == ended_key:
+                state.order = (*state.order[1:], state.order[0])
             state.turn_index = 0
             if not state.order:
                 return
@@ -7656,6 +7667,7 @@ def pass_turn(state: Combat, actor_key: str) -> Combat:
 
 
 FLEE_ACTION = "flee"
+FLEE_MITIGATION_KEY = "flee_enemy_hit_mitigation"
 
 
 def flee(state: Combat, actor_key: str | None = None) -> Combat:
@@ -7675,14 +7687,36 @@ def flee(state: Combat, actor_key: str | None = None) -> Combat:
     with localcontext() as ctx:
         ctx.prec = PRECISION
         updated = deepcopy(state)
+        if _player_outpaces_enemies(updated, actor_key):
+            # Mais ágil que todos os inimigos vivos: foge sem levar golpe.
+            _finish_combat(updated, "fled")
+            updated.version += 1
+            return updated
         _perform(updated, actor_key, "hold")
         if not updated.result:
             _end_turn(updated)
-            _advance_to_player(updated)
+        if not updated.result:
+            # Inimigo mais ágil: o golpe dele ainda acerta, mas reduzido em 50%.
+            fleer = updated.fighters[actor_key]
+            fleer.path_state[FLEE_MITIGATION_KEY] = str(updated.id)
+            try:
+                _advance_to_player(updated)
+            finally:
+                fleer.path_state.pop(FLEE_MITIGATION_KEY, None)
         if not updated.result:
             _finish_combat(updated, "fled")
         updated.version += 1
         return updated
+
+
+def _player_outpaces_enemies(state: Combat, actor_key: str) -> bool:
+    """Empate de Agilidade conta como não ser superado: o jogador foge sem golpe."""
+    fleer_agility = state.fighters[actor_key].stat("agility")
+    return all(
+        fleer_agility >= fighter.stat("agility")
+        for key, fighter in state.fighters.items()
+        if _fighter_side(state, key) == "enemy" and fighter.hp > ZERO and fighter.takes_turn
+    )
 
 
 def withdraw_fighter(state: Combat, fighter_key: str) -> Combat:

@@ -88,16 +88,14 @@ def test_prepared_resolution_explains_its_origin_and_names_the_action():
     assert "com o golpe poderoso preparado" in history
 
 
-def test_enemy_acting_twice_across_turns_is_explained_by_initiative():
-    # Mariposa de Brasa (variante ágil): na rodada 1 o jogador abre; da rodada 2 em
-    # diante a iniciativa é recalculada pela Agilidade e ela age primeiro. São duas
-    # oportunidades legítimas, não o mesmo golpe resolvido duas vezes.
-    # Baseline v2.0: no Nv.7 a AGI empata (7 × 7); no Nv.5 a Mariposa é mais ágil.
+def test_enemy_never_acts_twice_in_a_row_across_rounds():
+    # Regra do autor (v1.92): cada um tem um ataque por rodada. A Mariposa de Brasa
+    # (variante ágil) é mais rápida, mas não age duas vezes seguidas na virada da rodada.
     combat = _road(creature_for("mariposa_brasa"), level=5)
     combat = act(combat, "defend")
     enemy_events = [e for e in combat.events if e.actor == "enemy" and not e.internal]
     assert len({e.action_instance_id or e.sequence for e in enemy_events}) == len(enemy_events)
-    assert [(e.actor, e.round) for e in combat.events[-2:]] == [("enemy", 1), ("enemy", 2)]
+    assert [(e.actor, e.round) for e in combat.events[-2:]] == [("player", 1), ("enemy", 1)]
     # Histórico mostra só o último turno: o Turno 1 não aparece mais.
     history = _history(combat)
     assert "<code>Turno 2</code>" in history

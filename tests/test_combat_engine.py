@@ -141,13 +141,13 @@ def test_initiative_uses_agility_and_freezes_within_round():
     assert initiative(state) == ("enemy", "player")
     assert state.order == ("player", "enemy")
     result = act(state, "attack")
-    # Enemy finishes round 1, then acts first in round 2 after AGI recomputation.
+    # Regra v1.92: cada um age uma vez por rodada. O inimigo termina a rodada 1 e, mesmo
+    # sendo mais rápido, não age de novo logo na rodada 2: o jogador abre a rodada.
     assert [(e.round, e.actor) for e in result.events] == [
         (1, "player"),
         (1, "enemy"),
-        (2, "enemy"),
     ]
-    assert result.order == ("enemy", "player")
+    assert result.order == ("player", "enemy")
 
 
 def test_equal_agility_priority_stable_for_entire_combat():
