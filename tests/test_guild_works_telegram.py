@@ -52,7 +52,7 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     assert treasury.text.startswith("💰 <b>Tesouraria</b>\n\n<i>")
     assert "Saldo" not in treasury.text  # o saldo fica só no menu principal da Guilda
     assert treasury.text.startswith("💰 <b>Tesouraria</b>")
-    assert "<b>Recursos Depositados:</b>\n🪙 <code>40.000 Coroas</code>" in treasury.text
+    assert "🪎 <b>Recursos Depositados:</b>\n\n🪙 <code>40.000 Coroas</code>" in treasury.text
     assert [[b.text for b in r] for r in treasury.keyboard.inline_keyboard] == [
         ["🪙 Depositar Coroas"],
         ["🧱 Depositar Material"],
@@ -80,8 +80,8 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     assert "📊 <b>Nível</b> · <code>0 ➞ 1</code>" in lodging.text
     assert "👥 <b>Vagas</b> · <code>5 ➞ 7</code>" in lodging.text
     assert "📜 <b>Recursos Necessários:</b>\n\n🪙 <b>Coroas</b>" in lodging.text
-    # Arrecadado aparece sempre, mesmo sem doações (0).
-    assert "🪙 <b>Coroas</b> · <code>0/200</code>" in lodging.text
+    # O saldo da Tesouraria aparece sempre, contra o custo da Obra.
+    assert "🪙 <b>Coroas</b> · <code>40.000/200</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
     # Sem instrução de envio de Coroas no chat: a contribuição é feita na Tesouraria.
     # Líder vê Aprimorar; membro comum não (ver o fluxo abaixo).
