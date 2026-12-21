@@ -575,7 +575,8 @@ def test_varzeas_closure_catalog_has_all_feats_codex_and_unassigned_cosmetics():
     assert len(cosmetics) == 7
     assert {item.name: item.cosmetic_type for item in cosmetics} == expected_cosmetics
     assert all(item.achievement_id is None for item in cosmetics)
-    assert all(item.origin == "Concessão não definida pela Fonte" for item in cosmetics)
+    # v1.85: Pedro pediu Origem nestes sete; a região aparece como Origem em vez do texto padrão.
+    assert all(item.origin == "Várzeas Carmesins" for item in cosmetics)
 
     for entry_id, category in (
         ("codex.history.queda_operacional_matriz_rubra", "history"),
