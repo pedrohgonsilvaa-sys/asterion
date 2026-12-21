@@ -184,7 +184,10 @@ def test_doctrine_detail_pages_and_buttons_for_inactive_and_active():
         "🚫 <code>Vazio</code>"
     ) in shown.text
     assert _labels(shown) == [
-        ["✏️ Editar"], ["◀️ Anterior", "▶️ Próxima"], ["↩️ Retornar"], ["🏠 Menu Principal"],
+        ["🚫 Desativar", "✏️ Editar"],
+        ["◀️ Anterior", "▶️ Próxima"],
+        ["↩️ Retornar"],
+        ["🏠 Menu Principal"],
     ]  # fmt: skip
 
 
@@ -212,13 +215,20 @@ def test_doctrine_editor_pages_and_closed_terms():
     assert "<code>1/3</code>" in editor.text and "Status" not in editor.text
     assert _labels(editor) == [
         ["🛡️ Equipamentos"],
-        ["🧿 Artes"],
-        ["🌳 Talentos"],
         ["▶️ Próxima"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
     ]
-    assert _labels(render_editor(view, doctrine, 3))[3] == ["◀️ Anterior"]
+    assert _labels(render_editor(view, doctrine, 2))[:3] == [
+        ["🧿 Artes"],
+        ["◀️ Anterior", "▶️ Próxima"],
+        ["↩️ Retornar"],
+    ]
+    assert _labels(render_editor(view, doctrine, 3))[:3] == [
+        ["🌳 Talentos"],
+        ["◀️ Anterior"],
+        ["↩️ Retornar"],
+    ]
     arts = render_art_slots(view, doctrine)
     assert _labels(arts)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert "Arte 1" not in "".join(_flat(arts))  # sem botões de equipar Arte 1, 2, 3
@@ -754,7 +764,9 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
     # Doutrina II: edita os Talentos (inativa) e só então ativa — grátis, sem local.
     detail = await tap_label(root, next(label for label in _flat(root) if label.endswith(" II")))
     editor = await tap_label(detail, "✏️ Editar")
-    talents = await tap_label(editor, "🌳 Talentos")
+    # v1.92: o botão Talentos só aparece na página 3 do editor.
+    page_three = await tap_label(await tap_label(editor, "▶️ Próxima"), "▶️ Próxima")
+    talents = await tap_label(page_three, "🌳 Talentos")
     talents = await tap_label(talents, "✨ ⚙️ Aço Desperto")
     talents = await tap_label(talents, "✅ Ativar talento")
     assert "<b>Status</b> · <code>Adquirido</code>" in talents.text
@@ -771,7 +783,9 @@ async def test_doctrines_seed_activate_for_free_and_apply_edits_of_the_active_on
 
     # Editar a Doutrina ativa vale já para o personagem e ela continua ativada.
     editor = await tap_label(activated, "✏️ Editar")
-    talents = await tap_label(editor, "🌳 Talentos")
+    # v1.92: o botão Talentos só aparece na página 3 do editor.
+    page_three = await tap_label(await tap_label(editor, "▶️ Próxima"), "▶️ Próxima")
+    talents = await tap_label(page_three, "🌳 Talentos")
     talents = await tap_label(talents, "✨ 🪨 Carne de Pedra")
     await tap_label(talents, "✅ Ativar talento")
     assert sorted((await talents_of_character())[1]) == sorted(
@@ -872,3 +886,16 @@ def test_doctrine_talent_page_explains_empty_state_and_lists_acquired_heading():
         "📜 <b>Talentos Adquiridos:</b>\n\n"
         "🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>\n🚫 <code>Vazio</code>"
     ) in screen.text
+
+
+async def test_deactivated_doctrine_stays_deactivated(database):
+    # v1.92: desativar desmarca a Doutrina e o jogo não a marca de volta sozinho.
+    actor, _ = await _seed_road(database, actor=893402)
+    service = DoctrineService(database[1], "ocaso")
+    await service.ensure_doctrines(actor)
+    view = await service.view(actor)
+    active = next(item for item in view.doctrines if item.is_active)
+    await service.deactivate(actor, active.doctrine_id, active.revision, view.configuration_version)
+    await service.ensure_doctrines(actor)
+    view = await service.view(actor)
+    assert not any(item.is_active for item in view.doctrines)
