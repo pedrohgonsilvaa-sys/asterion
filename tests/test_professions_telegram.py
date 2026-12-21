@@ -154,7 +154,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     driver = await _setup(database, 841101)
 
     screen = await driver.click("character:professions")
-    assert screen.text.startswith("<b>⚒️ Thorin, o Mestre dos Ofícios</b>")
+    assert screen.text.startswith("⚒️ <b>Thorin, o Mestre dos Ofícios</b>")
     assert "<i>Thorin interrompe o trabalho" in screen.text
     assert "— Suas mãos também podem aprender" in screen.text
     assert "<i>— Suas" not in screen.text
@@ -205,7 +205,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     assert await driver.slots() == ({}, 5000)
 
     screen = await driver.press(screen, "✅ Confirmar Escolha")
-    assert screen.text.startswith("<b>⚒️ Thorin, o Mestre dos Ofícios</b>")
+    assert screen.text.startswith("⚒️ <b>Thorin, o Mestre dos Ofícios</b>")
     assert "— Mãos que já aprenderam um ofício" in screen.text
     assert _rows(screen) == [
         ["⚒️ Ferreiro"],

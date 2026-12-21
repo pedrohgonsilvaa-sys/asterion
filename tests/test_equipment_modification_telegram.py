@@ -219,7 +219,7 @@ async def test_telegram_equipment_modification_rejects_stale_and_preserves_item(
         actor=actor, update_id=index,
     )
     index += 1
-    assert screen.text.startswith("<b>✨ Aplicar Encantamento</b>")
+    assert screen.text.startswith("✨ <b>Aplicar Encantamento</b>")
     screen = await _click(
         dispatcher, bot, _button(screen, "✅ Aplicar Encantamento").callback_data,
         actor=actor, update_id=index,

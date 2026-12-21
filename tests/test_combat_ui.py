@@ -397,7 +397,7 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
     assert [row[0].text for row in screen.keyboard.inline_keyboard] == [
         "⚔️ Atacar", "🛡️ Defender", "🗡️ Golpe de Guarda"
     ]
-    assert "<b>📜 Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
+    assert "📜 <b>Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
     # O golpe pode sair crítico (sorteio): aceita as duas formas da linha.
     assert "Heroa atacou <b>" in screen.text or "Heroa causou crítico <b>" in screen.text
     assert "Cão Cinéreo causou <b>" in screen.text
@@ -460,7 +460,7 @@ async def test_prologue_defeat_render_has_no_xp_receipt_or_retry(prologue, datab
     screen = render_combat(defeated)
     assert defeated.combat.result == "defeat"
     assert "320 XP" not in screen.text
-    assert "<b>🩸 Caminho Interrompido</b>" in screen.text and "Heroa" not in screen.text
+    assert "🩸 <b>Caminho Interrompido</b>" in screen.text and "Heroa" not in screen.text
     assert [b.callback_data for row in screen.keyboard.inline_keyboard for b in row] == [
         "pl:chama"
     ]
