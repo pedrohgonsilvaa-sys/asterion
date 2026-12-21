@@ -270,13 +270,22 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
         or (screen.fallback_image_key and images.get(screen.fallback_image_key))
     )
     framed: Path | None = None
-    if screen.image_key == "character" and chat.type == "private":
+    owner = screen.portrait_owner
+    if owner is None and chat.type == "private":
+        owner = chat.id
+    if screen.image_key == "character" and owner is not None:
         # Retrato do próprio jogador: a aparência escolhida e a moldura por cima.
-        picked = await _player_character_image(images, chat.id, screen.frame_preview)
+        picked = await _player_character_image(images, owner, screen.frame_preview)
         if isinstance(picked, Path):
             framed = picked
         else:
             image = picked or image
+    elif screen.frame_preview and image and image.startswith("file:"):
+        # Outra arte de personagem (perfil, aparência): a moldura pedida pela tela por cima.
+        source = resolve_asset_file(image)
+        framed = (
+            framed_portrait(source, screen.frame_preview, assets_root()) if source else None
+        )
     if framed is not None:
         media, cache_key = await _local_file_media(framed)
         return media, cache_key, framed

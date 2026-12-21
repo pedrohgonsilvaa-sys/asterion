@@ -92,6 +92,8 @@ class Screen:
     # Moldura mostrada por cima do retrato do jogador nesta tela (pré-visualização de
     # molduras), no lugar da moldura equipada. None nas demais telas.
     frame_preview: str | None = None
+    # Dono do retrato (telegram id) quando a tela vai a outro chat, como a História no grupo.
+    portrait_owner: int | None = None
 
 
 def render(state: Creation) -> Screen:

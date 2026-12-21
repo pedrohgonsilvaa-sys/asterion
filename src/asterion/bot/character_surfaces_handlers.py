@@ -281,7 +281,11 @@ def character_surfaces_router(
             # Arte do personagem (a mesma da tela do personagem) vai como foto com a História
             # na legenda; se a História for longa demais para legenda, vai só o texto.
             picture, _, _ = await _screen_media(
-                Screen(post, "character", None, parse_mode="HTML"), images, query.message.chat
+                Screen(
+                    post, "character", None, parse_mode="HTML", portrait_owner=query.from_user.id
+                ),
+                images,
+                query.message.chat,
             )
             if picture is not None and not _caption_too_long(
                 Screen(post, "character", None, parse_mode="HTML")

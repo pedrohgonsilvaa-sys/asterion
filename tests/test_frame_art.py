@@ -102,3 +102,33 @@ async def test_frame_preview_draws_the_chosen_frame_not_the_equipped_one(tmp_pat
     finally:
         creation_handlers.set_character_art_lookup(None)
         creation_handlers.set_cosmetic_choice_lookup(None)
+
+
+async def test_group_history_photo_carries_the_owners_frame(tmp_path, monkeypatch):
+    """História enviada ao grupo: o retrato do dono sai com a moldura equipada."""
+    from aiogram.types import Chat
+
+    from asterion.bot import creation_handlers
+    from asterion.bot.creation_ui import Screen
+
+    monkeypatch.setenv("ASTERION_FRAMED_DIR", str(tmp_path / "framed"))
+    monkeypatch.setenv("ASTERION_ASSETS_DIR", str(ROOT))
+    key = "char.remanescente.masculino.errante"
+    images = {key: "file:characters/default classes/rem-m-errante.jpg"}
+
+    async def identity(telegram_id):
+        return ("remanescente", "masculino", "errante")
+
+    async def choices(telegram_id):
+        return {"frame": "cosmetic.frame.patrono.luz_do_refugio"}
+
+    creation_handlers.set_character_art_lookup(identity)
+    creation_handlers.set_cosmetic_choice_lookup(choices)
+    try:
+        group = Chat(id=-100123, type="supergroup")
+        screen = Screen("História", "character", None, portrait_owner=7)
+        media, _, path = await creation_handlers._screen_media(screen, images, group)
+        assert path is not None and (tmp_path / "framed").resolve() in path.parents
+    finally:
+        creation_handlers.set_character_art_lookup(None)
+        creation_handlers.set_cosmetic_choice_lookup(None)

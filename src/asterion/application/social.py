@@ -128,6 +128,7 @@ class PublicProfile:
     gender: str | None = None
     guild_tag: str | None = None
     history_title: str | None = None
+    frame_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -432,6 +433,12 @@ class SocialService:
                     CharacterCosmeticSelection.cosmetic_type == "title",
                 )
             )
+            frame_id = await session.scalar(
+                select(CharacterCosmeticSelection.cosmetic_id).where(
+                    CharacterCosmeticSelection.character_id == target.id,
+                    CharacterCosmeticSelection.cosmetic_type == "frame",
+                )
+            )
             guild_row = (
                 await session.execute(
                     select(Guild.name, Guild.tag)
@@ -472,6 +479,7 @@ class SocialService:
                 gender=target.gender,
                 guild_tag=guild_tag,
                 history_title=history_title or None,
+                frame_id=frame_id,
             )
 
     # ---------------------------------------------------------------- Relatos
