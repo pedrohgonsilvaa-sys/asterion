@@ -141,6 +141,23 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
             await query.answer("Doutrina ativada.")
             await show(query, render_doctrine_detail(*result))
 
+    async def deactivate(query, doctrine_id, revision, config_version) -> None:
+        result = await load(query, doctrine_id, revision)
+        if result is None:
+            return
+        view, doctrine = result
+        if view.configuration_version != config_version:
+            await show_root(query, alert="A configuração mudou. Revise a Doutrina.")
+            return
+        if not doctrine.is_active:
+            await query.answer("Esta Doutrina já está desativada.")
+            return
+        await service.deactivate(query.from_user.id, doctrine_id, revision, config_version)
+        result = await reload(query, doctrine_id)
+        if result:
+            await query.answer("Doutrina desativada.")
+            await show(query, render_doctrine_detail(*result))
+
     @router.callback_query(F.data == "character:doctrines")
     async def open_root(query: CallbackQuery):
         await show_root(query)
@@ -167,6 +184,9 @@ def doctrines_router(service: DoctrineService, images: dict[str, str]) -> Router
             config_version = _from36(parts[4])
             if action == "u" and len(parts) == 5:
                 await use(query, doctrine_id, revision, config_version)
+                return
+            if action == "ud" and len(parts) == 5:
+                await deactivate(query, doctrine_id, revision, config_version)
                 return
             if action == "tt" and len(parts) == 6:
                 await toggle_talent(query, doctrine_id, revision, config_version, _from36(parts[5]))

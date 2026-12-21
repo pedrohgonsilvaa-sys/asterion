@@ -298,13 +298,26 @@ def render_doctrine_detail(
     identity = f"{doctrine.doctrine_id.hex}:{b36(doctrine.revision)}"
     page = min(max(page, 1), DOCTRINE_PAGES)
     edit = _btn("✏️ Editar", f"doc:ed:{keys}")
-    activate = [] if doctrine.is_active else [_btn("✅ Ativar", f"doc:u:{keys}")]
+    if doctrine.is_active:
+        activate = [_btn("🚫 Desativar", f"doc:ud:{keys}")]
+    else:
+        activate = [_btn("✅ Ativar", f"doc:u:{keys}")]
     return _screen(
         f"🗂️ {bold(doctrine.name)}",
         narrative(DETAIL_TEXT),
         *_doctrine_page(view, doctrine, page, editing=False),
         rows=[[*activate, edit], _page_nav(page, DETAIL_PAGES, identity), *back_home("doc:r")],
     )
+
+
+def _editor_section_rows(page: int, keys: str) -> list[list[InlineKeyboardButton]]:
+    """Só o botão da página atual: 1 Equipamentos, 2 Artes, 3 Talentos."""
+    sections = {
+        1: _btn("🛡️ Equipamentos", f"doc:es:{keys}"),
+        2: _btn("🧿 Artes", f"doc:as:{keys}"),
+        3: _btn("🌳 Talentos", f"doc:ts:{keys}:0"),
+    }
+    return [[sections[page]]]
 
 
 def render_editor(view: DoctrineCollectionView, doctrine: DoctrineView, page: int = 1) -> Screen:
@@ -315,9 +328,7 @@ def render_editor(view: DoctrineCollectionView, doctrine: DoctrineView, page: in
         narrative(EDIT_TEXT),
         *_doctrine_page(view, doctrine, page, editing=True),
         rows=[
-            [_btn("🛡️ Equipamentos", f"doc:es:{keys}")],
-            [_btn("🧿 Artes", f"doc:as:{keys}")],
-            [_btn("🌳 Talentos", f"doc:ts:{keys}:0")],
+            *_editor_section_rows(page, keys),
             _page_nav(page, EDITOR_PAGES, keys),
             *back_home(f"doc:d:{doctrine.doctrine_id.hex}:{b36(doctrine.revision)}"),
         ],

@@ -133,6 +133,10 @@ class Character(Base):
     ruleset_version: Mapped[str] = mapped_column(String(48), nullable=False)
     level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     xp: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    # v1.92: o jogador desativou a Doutrina; o jogo não a marca de volta sozinho.
+    doctrine_deactivated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     fallen_xp: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default="0"
     )
