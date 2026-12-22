@@ -10,7 +10,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from asterion.application.inventory import InventoryEntry, InventoryView
 from asterion.application.inventory_capacity import capacity_label
 from asterion.bot.creation_ui import Screen
-from asterion.bot.item_lines import equipment_name, item_icon, rarity_emoji
+from asterion.bot.item_lines import equipment_name, equipment_type_label, item_icon, rarity_emoji
 from asterion.bot.ui_format import (
     CHARACTER_SKIN,
     back_home,
@@ -301,7 +301,7 @@ def _field(emoji: str, label: str, value) -> str:
 
 # v3.0: um único emoji de Tipo para todos os itens (o ✨ é do Grau e conflitava).
 TYPE_EMOJI = "🏷️"
-KIND_TYPE_LABELS = {"equipment": "Equipamento", "consumable": "Consumível", "material": "Material"}
+KIND_TYPE_LABELS = {"consumable": "Consumível", "material": "Material"}
 
 
 def entry_type_label(entry) -> str:
@@ -310,11 +310,26 @@ def entry_type_label(entry) -> str:
         if is_recipe_item_title(entry.title):
             return "Receita"
         return "Encantamento" if is_enchantment_name(entry.title) else "Runa"
+    if entry.kind == "equipment":
+        return _equipment_type(entry)
     return KIND_TYPE_LABELS.get(entry.kind, "Item")
 
 
+def _equipment_type(entry) -> str:
+    """Inventário entrega ``slot``/``payload``; o Mercado entrega o ``snapshot``."""
+    snapshot = getattr(entry, "snapshot", None) or {}
+    slot = getattr(entry, "slot", None) or snapshot.get("slot")
+    payload = getattr(entry, "payload", None) or snapshot.get("payload") or {}
+    return equipment_type_label(
+        slot=slot,
+        template_id=payload.get("template_id"),
+        name=payload.get("item_name") or entry.title,
+        payload=payload,
+    )
+
+
 def type_line(entry) -> str:
-    """v1.0: linha 🏷️ Tipo · (tipo do item); usada só no filtro Todos."""
+    """v1.0: linha 🏷️ Tipo · (tipo do item), em todos os filtros."""
     return _field(TYPE_EMOJI, "Tipo", entry_type_label(entry))
 
 _ROMAN_REGION_ORDER = ("i", "ii", "iii", "iv", "v", "vi")
@@ -525,7 +540,7 @@ def _render_listing(view: InventoryView, page: int) -> Screen:
     category = view.category if view.category in FILTER_LABELS else "all"
     page, pages, start, entries = page_slice(view.entries, page, INVENTORY_PAGE_SIZE)
     listing = (
-        "\n\n".join(inventory_line(entry, with_type=category == "all") for entry in entries)
+        "\n\n".join(inventory_line(entry, with_type=True) for entry in entries)
         if entries
         else EMPTY_FILTER_WARNINGS[category]
     )
