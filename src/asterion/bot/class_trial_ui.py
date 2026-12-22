@@ -339,12 +339,6 @@ def arts_to_equip(character_class: str, equipped: tuple[str, ...]) -> tuple[str,
     return tuple(chosen)
 
 
-def _art_names(character_class: str, art_ids: tuple[str, ...]) -> str:
-    actions = class_player_actions(character_class, art_ids)
-    names = [art_label(actions[art].name, art, actions[art]) for art in art_ids]
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " e " + names[-1]
-
-
 def render_missing_arts(version: int) -> Screen:
     return _trial_screen(
         "🧿 <b>Prepare suas Artes</b>",
@@ -355,11 +349,10 @@ def render_missing_arts(version: int) -> Screen:
 
 
 def render_arts_ready(view: ClassTrialView) -> Screen:
-    arts = _art_names(view.character_class, arts_to_equip(view.character_class, ()))
     return _trial_screen(
         "🧿 <b>Artes Preparadas</b>",
         texts.ARTS_READY_NARRATION,
-        texts.ARTS_READY_SPEECH.format(arts=arts),
+        texts.ARTS_READY_SPEECH,
         _trial_button("⚔️ Lutar", "start", view.state_version),
     )
 

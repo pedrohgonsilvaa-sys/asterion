@@ -25,8 +25,8 @@ ARTS_READY_NARRATION = (
     "sem pressa, até o corpo parar de estranhar."
 )
 ARTS_READY_SPEECH = (
-    "— Pronto. {arts}: agora estão com você. Não esqueça para que serve cada uma. O círculo "
-    "espera."
+    "— Pronto, está tudo no lugar. As suas mãos já sabem o que precisam saber. O resto você "
+    "descobre lá dentro. O círculo espera."
 )
 STAGE_ORDINALS = {1: "primeira", 2: "segunda", 3: "terceira"}
 TARGET_NARRATION = (
