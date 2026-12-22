@@ -663,7 +663,7 @@ def _render_consumable_selection(view: CombatView) -> Screen:
                 continue
             lines.extend(
                 [
-                    f"👤 {escape(target.name)}",
+                    f"🐺 {escape(target.name)}",
                     f"Efeitos Removíveis · {count}",
                     "",
                 ]
@@ -710,7 +710,7 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         lines = [title, ""]
         target = state.fighters.get(target_id)
         if family == ConsumableFamily.DISPELLER and target is not None:
-            lines.extend([f"👤 {escape(target.name)}", ""])
+            lines.extend([f"🐺 {escape(target.name)}", ""])
         choices = []
         for option in view.consumable_options:
             if (
@@ -944,7 +944,7 @@ def event_line(
         if event.actor == "player" and event.action == "attack"
         else "🎴"
         if event.actor == "player"
-        else "👤"
+        else "🐺"
     )
     if event.actor == "player" and event.action == "attack":
         if event.critical:
@@ -2001,7 +2001,11 @@ def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[s
             _dungeon_card(state, key, player_key, icon=icon, color="🟩", with_effects=True)
         )
         lines.append("")
-    recent = duel.history_lines(state, player_key)
+    # No Histórico da Provação o Eco usa o mesmo emoji do cartão, não o de criatura.
+    recent = [
+        f"👤 {line.removeprefix('🐺 ')}" if line.startswith("🐺 ") else line
+        for line in duel.history_lines(state, player_key)
+    ]
     if not recent:
         # Antes da primeira ação, o Histórico conta que o Eco entrou protegido; depois, a
         # contagem fica só na marcação do cartão (🔷 3/3, 2/3...).
@@ -2172,7 +2176,7 @@ def _render_combat(view: CombatView) -> Screen:
                 if is_pvpve
                 else "☄️"
                 if prepared_source is state.fighters[key]
-                else ("👤" if state.fighters[key].takes_turn else "✦")
+                else ("🐺" if state.fighters[key].takes_turn else "✦")
             )
             lines.extend(
                 _trial_fighter_card(state, key, icon=marker, viewer_key=player_key)
@@ -2248,7 +2252,7 @@ def _render_combat(view: CombatView) -> Screen:
                 history_heading = None
         else:
             lines = [
-                f"👤 <b>{escape(enemy.name)}</b>",
+                f"🐺 <b>{escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
                 hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
             ]

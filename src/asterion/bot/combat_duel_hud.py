@@ -553,9 +553,6 @@ def _boss_icon(state) -> str:
 def actor_icon(state, actor, actor_key: str) -> str:
     """Emoji oficial do ator no Histórico: criatura usa o próprio emoji; personagem
     (jogador ou rival), o emoji da classe. Nunca a espada genérica."""
-    # Ecos hostis das Provações: o mesmo emoji do cartão do HUD.
-    if str(getattr(actor, "id", "")).startswith("trial_entity.") and actor.side != "player":
-        return "👤"
     from asterion.bot.combat_ui import class_emoji
     from asterion.bot.road_combat_text import creature_emoji_for_name
 
