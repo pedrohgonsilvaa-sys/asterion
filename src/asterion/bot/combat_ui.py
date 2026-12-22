@@ -948,10 +948,7 @@ def event_line(
     )
     if event.actor == "player" and event.action == "attack":
         if event.critical:
-            line = (
-                f"💥 <b>Crítico!</b> {actor_name} causou "
-                f"<b>{number(event.damage)} de dano!</b>"
-            )
+            line = f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>"
         else:
             line = (
                 f"⚔️ {actor_name} causou "
@@ -970,6 +967,13 @@ def event_line(
             f"✨ {actor_name} aplicou um efeito em {target_name} "
             "."
         )
+    elif event.critical and compact:
+        line = f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>"
+    elif event.critical:
+        line = (
+            f"💥 {actor_name} causou crítico <b>{number(event.damage)}</b> "
+            f"em {target_name}!"
+        )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
@@ -977,8 +981,9 @@ def event_line(
             f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano</b> "
             f"em {target_name}."
         )
-    if event.critical and not (event.actor == "player" and event.action == "attack"):
-        line = "💥 <b>Crítico!</b> " + line
+    # Golpes com dano já saíram como "causou crítico"; aqui sobra o que não tem dano.
+    if event.critical and line and "causou crítico" not in line:
+        line = "💥 " + line.split(" ", 1)[1]  # só o emoji marca o crítico
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
     if event.effect_id and not compact:
