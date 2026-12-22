@@ -21,6 +21,7 @@ from asterion.bot.class_trial_ui import (
     render_trial_targets,
     trial_consumable_fields,
 )
+from asterion.bot.combat_duel_hud import history_lines
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
     CombatConsumableFlowCallback,
@@ -631,3 +632,22 @@ def test_tecelao_first_stage_ends_when_the_principal_falls():
     next(f for f in combat.fighters.values() if f.id == principal).hp = Decimal(1)
     after = act(combat, TECELAO_ART_IDS["chama_tecida"], target_id=principal)
     assert after.result == "victory"
+
+
+def _level_ten_weaver() -> Fighter:
+    stats = resolve_combat_stats("tecelao", 10, "remanescente")
+    return Fighter(
+        "player", "Aster", 10, stats, D(stats.hp), race="remanescente", character_class="tecelao"
+    )
+
+
+def test_trial_history_shows_trama_like_desbravar():
+    arts = (TECELAO_ART_IDS["chama_tecida"], TECELAO_ART_IDS["fio_cortante"])
+    definition = tecelao_stage_definition(1, allowed_art_ids=arts)
+    combat = start_combat(create_tecelao_trial_combat(_level_ten_weaver(), definition))
+    target = definition.entities[0].entity_id
+    first = act(combat, arts[0], target_id=target)
+    lines = history_lines(first, "player")
+    assert any("recebeu <b>Trama</b> (2)." in line for line in lines), lines
+    second = act(first, arts[1], target_id=target)
+    assert not any("Trama" in line for line in history_lines(second, "player"))

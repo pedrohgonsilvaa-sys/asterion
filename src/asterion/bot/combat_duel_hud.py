@@ -422,11 +422,12 @@ def _trial_state_lines(state, event) -> list[str]:
         str(fighter.id).startswith("trial_entity.") for fighter in state.fighters.values()
     )
     if in_trial and getattr(actor_fighter, "character_class", "") == "tecelao":
-        name = fighter_label(state, actor_fighter)
-        if getattr(event, "chain_empowered", False):
-            lines.append(f"🪄 {name} usou a <b>Trama</b>: golpe fortalecido.")
-        elif getattr(event, "chain_state_after", "") == "ready":
-            lines.append(f"🪄 {name} ganhou <b>Trama</b>.")
+        # Mesmo formato do Desbravar: só o ganho, com os turnos; o gasto não é repetido.
+        if getattr(event, "chain_state_after", "") == "ready":
+            chain = actor_fighter.action_chains.get("trama_encadeada") or {}
+            name = fighter_label(state, actor_fighter)
+            turns = turns_paren(int(chain.get("remaining", 2)))
+            lines.append(f"🪄 {name} recebeu <b>Trama</b> {turns}.")
     action = getattr(state, "enemy_actions", {}).get(event.action)
     tags = getattr(action, "self_state_tags_after", None) or ()
     if event.action == _TRIAL_EXPOSE_ACTION or TRIAL_VULNERABLE_TAGS.intersection(tags):

@@ -25,6 +25,7 @@ RPG dark fantasy para Telegram. Python 3.12, aiogram 3, FastAPI, PostgreSQL 16, 
 
 ## Padrões de tela
 
+- Histórico de luta: o do Desbravar é o padrão de todo o jogo (ganho de recurso em uma linha, com os turnos entre parênteses).
 - Só emojis coloridos (os de celular). Nunca símbolos de texto como ✦ ◆ ★ ✓.
 - Vários inimigos: sempre na mesma ordem em todas as telas, o chefe ou o mais forte primeiro, depois os mais fracos.
 - Provações de Classe permitem Consumíveis (decisão do Pedro em 22/12/2026), com o limite de 3 por luta.
