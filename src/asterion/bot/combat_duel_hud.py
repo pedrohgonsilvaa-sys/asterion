@@ -399,7 +399,7 @@ def _dot_recoil_line(state, tick, number) -> str | None:
     if not victim or tick.damage <= 0:
         return None
     # v1.85: o recuo do Sangramento também diz a origem.
-    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento."
+    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento ao agir."
 
 
 def history_lines(state, viewer_key: str) -> list[str]:
