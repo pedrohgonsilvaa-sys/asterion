@@ -7,7 +7,7 @@ from uuid import UUID
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.class_trials import ClassTrialView
+from asterion.application.class_trials import TRIAL_CONSUMABLE_LIMIT, ClassTrialView
 from asterion.application.prologue import CombatView
 from asterion.bot import class_trial_scene_texts as scenes
 from asterion.bot import class_trial_texts as texts
@@ -250,10 +250,13 @@ def render_trial_completed(character_class: str, choose_path: bool = True) -> Sc
     )
 
 
+_STAGE_TITLES = {1: "Primeira", 2: "Segunda", 3: "Terceira"}
+
+
 def render_stage_won(view: ClassTrialView) -> Screen:
     previous = max(view.completed_stages)
     return _trial_screen(
-        f"🏆 <b>Etapa {_ROMAN.get(previous, previous)} Concluída</b>",
+        f"🏆 <b>{_STAGE_TITLES[previous]} Etapa Concluída</b>",
         *scenes.WON[view.character_class][previous],
         _trial_button("⚔️ Próxima Etapa", "stage", view.state_version),
     )
@@ -262,7 +265,7 @@ def render_stage_won(view: ClassTrialView) -> Screen:
 def _stage_screen(view: ClassTrialView) -> Screen:
     stage = view.current_stage or 1
     if view.retry_available:
-        rows = _trial_button("⚔️ Tentar Novamente", "retry", view.state_version)
+        rows = _trial_button("⚔️ Lutar Novamente", "retry", view.state_version)
         if view.stalled:
             return _trial_screen(
                 "🌀 <b>Círculo Estagnado</b>",
@@ -373,7 +376,9 @@ def render_class_path(view: ClassTrialView) -> Screen:
     return _class_path_screen(view)
 
 
-def render_trial_combat(view: ClassTrialView, combat: Combat) -> Screen:
+def render_trial_combat(
+    view: ClassTrialView, combat: Combat, consumables: dict | None = None
+) -> Screen:
     stage = view.current_stage or 1
     # Na luta, a cena da etapa substitui o título e dá a pista do que fazer.
     caption = texts.COMBAT_NARRATION[view.character_class][stage]
@@ -386,6 +391,7 @@ def render_trial_combat(view: ClassTrialView, combat: Combat) -> Screen:
         xp=0,
         context="class_trial",
         trial_stage_caption=caption,
+        **(consumables or {}),
     )
     return _with_echo_art(view, render_combat(combat_view))
 
@@ -400,11 +406,21 @@ def _with_echo_art(view: ClassTrialView, screen: Screen) -> Screen:
     )
 
 
+async def trial_consumable_fields(service, actor: int, combat: Combat) -> dict:
+    options, quantities = await service.consumables(actor, combat)
+    return {
+        "consumable_options": options,
+        "consumable_quantities": quantities,
+        "consumable_budget_limit": max(0, TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses),
+    }
+
+
 async def render_class_trial_view(service, actor: int, view: ClassTrialView) -> Screen:
     if view.kind == "active" and view.attempt_id is not None:
         combat = await service.combat(actor, view.attempt_id)
         if combat is not None:
-            return render_trial_combat(view, combat)
+            fields = await trial_consumable_fields(service, actor, combat)
+            return render_trial_combat(view, combat, fields)
     return render_class_trial(view)
 
 
@@ -419,7 +435,13 @@ def render_trial_targets(
     names = dungeon_enemy_names(combat)
     buttons: list[InlineKeyboardButton] = []
     keys: list[str] = []
-    for index, target_id in enumerate(targets):
+    by_id = {item.id: item for item in combat.fighters.values()}
+    # Mesma ordem do painel (o mais forte primeiro); o índice do botão segue o do alvo.
+    ordered = sorted(
+        enumerate(targets),
+        key=lambda pair: (-by_id[pair[1]].stats.hp, pair[1]) if pair[1] in by_id else (0, pair[1]),
+    )
+    for index, target_id in ordered:
         key = next(
             (key for key, item in combat.fighters.items() if item.id == target_id), None
         )
@@ -430,7 +452,7 @@ def render_trial_targets(
         keys.append(key)
         buttons.append(
             _button(
-                f"✨ {fighter.name}" if ally else f"👤 {names.get(key, fighter.name)}",
+                f"✨ {fighter.name}" if ally else f"👻 {names.get(key, fighter.name)}",
                 ClassTrialActionCallback.for_intent(
                     view.attempt_id,
                     combat.version,
@@ -456,7 +478,7 @@ def render_trial_targets(
         ]
     )
     narration = scenes.TARGET_NARRATION[view.character_class][view.current_stage or 1]
-    lines = [f"👤 <i>{escape(narration)}</i>", ""]
+    lines = [f"👻 <i>{escape(narration)}</i>", ""]
     lines.extend(trial_target_cards(combat, keys, "player"))
     screen = Screen("\n".join(lines).rstrip(), "class_trial", _keyboard(rows), "HTML")
     return _with_echo_art(view, screen)

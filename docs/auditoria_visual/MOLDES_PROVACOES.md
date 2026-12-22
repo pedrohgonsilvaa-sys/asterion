@@ -528,7 +528,7 @@ III
 
 — Levante. Cair aqui sai barato; na estrada, não. O que você já venceu continua vencido, e só esta etapa recomeça. Antes de entrar de novo, pense no momento em que perdeu o passo.
 
-[🔁 Tentar Novamente]
+[🔁 Lutar Novamente]
 [↩️ Retornar]
 [🏠 Menu Principal]
 ```
@@ -546,7 +546,7 @@ A narração é a mesma nas 18. A fala muda conforme a etapa.
 
 {fala da etapa}
 
-[🔁 Tentar Novamente]
+[🔁 Lutar Novamente]
 [↩️ Retornar]
 [🏠 Menu Principal]
 ```

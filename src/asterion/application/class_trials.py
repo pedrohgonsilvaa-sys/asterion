@@ -29,6 +29,7 @@ from asterion.domain.class_trials import (
     TRIAL_COMPLETED_UNLOCK,
     TRIAL_CONTENT_PREFIX,
     TRIAL_IDS_BY_CLASS,
+    TRIAL_OPTIONAL_ENTITY_IDS,
     VIGIA_TRIAL_ID,
     TrialCombatEvent,
     TrialStageDefinition,
@@ -59,14 +60,18 @@ from asterion.domain.combat import (
     Fighter,
     act,
     allowed_actions,
+    combat_consumable_options,
     start_combat,
+    use_combat_consumable,
 )
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET
+from asterion.domain.consumables import consumable_limit
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
     ClassTrialState,
     CombatRecord,
+    ConsumableStack,
     Encounter,
     GameActivity,
     Unlock,
@@ -76,6 +81,9 @@ from asterion.infrastructure.db.models import (
 REGION = "Terras do Ocaso"
 REFUGE = "Refúgio do Ocaso"
 CLASS_TRIAL_ART_LEVEL = 12
+
+# Mesmo limite de Consumíveis por luta das demais lutas do jogo.
+TRIAL_CONSUMABLE_LIMIT = consumable_limit("encounter", "common")
 
 
 @dataclass(frozen=True, slots=True)
@@ -535,6 +543,7 @@ class ClassTrialService:
         action_id: str,
         *,
         target_id: str | None = None,
+        consumable: tuple[str, str, str | None] | None = None,
     ) -> ClassTrialView | None:
         """Apply one player action to an active Sentinel trial combat snapshot."""
         async with self.sessions.begin() as session:
@@ -559,7 +568,6 @@ class ClassTrialService:
                 }
                 or not self._owns_attempt(state, activity, foreground, attempt_id)
                 or activity.state_version != combat_version
-                or action_id.startswith("consumable:")
             ):
                 return await self._view(session, character, state, world, foreground)
             row = await session.execute(
@@ -580,14 +588,38 @@ class ClassTrialService:
             )
             if (
                 combat.version != combat_version
-                or combat.external_consumables_allowed
-                or combat.consumable_uses != 0
-                or action_id not in allowed_actions(combat)
+                or (consumable is None and action_id not in allowed_actions(combat))
             ):
                 return await self._view(session, character, state, world, activity)
-            updated = act(combat, action_id, target_id=target_id)
-            if updated.version == combat.version or updated.consumable_uses != 0:
+            stack = None
+            if consumable is None:
+                updated = act(combat, action_id, target_id=target_id)
+            else:
+                item_id, item_target, effect_id = consumable
+                remaining = TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses
+                stack = await session.scalar(
+                    select(ConsumableStack)
+                    .where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.consumable_id == item_id,
+                        ConsumableStack.quantity > 0,
+                    )
+                    .with_for_update()
+                )
+                if stack is None or remaining <= 0:
+                    return await self._view(session, character, state, world, activity)
+                updated = use_combat_consumable(
+                    combat,
+                    item_id,
+                    target_id=item_target,
+                    effect_id=effect_id,
+                    budget_limit=remaining,
+                    actor_key="player",
+                )
+            if updated.version == combat.version:
                 return await self._view(session, character, state, world, activity)
+            if stack is not None:
+                stack.quantity -= 1
 
             definition = TrialStageDefinition.from_data(state.stage_definition or {})
             attempt = dict(state.attempt_state or {})
@@ -1082,6 +1114,31 @@ class ClassTrialService:
                 activity.state_version,
             )
 
+    async def consumables(
+        self, actor: int, combat: Combat
+    ) -> tuple[tuple, tuple[tuple[str, int], ...]]:
+        """Opções de Consumível desta luta e o estoque do personagem."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return (), ()
+            stock = (
+                await session.scalars(
+                    select(ConsumableStack)
+                    .where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.quantity > 0,
+                    )
+                    .order_by(ConsumableStack.consumable_id)
+                )
+            ).all()
+        options = combat_consumable_options(
+            combat,
+            tuple(row.consumable_id for row in stock),
+            budget_limit=max(0, TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses),
+        )
+        return options, tuple((row.consumable_id, row.quantity) for row in stock)
+
     async def fail_attempt(
         self, actor: int, attempt_id: UUID, version: int
     ) -> ClassTrialView | None:
@@ -1164,7 +1221,7 @@ class ClassTrialService:
         hostiles_defeated = all(
             Decimal(hp.get(entity.entity_id, {}).get("hp", str(entity.max_hp))) <= 0
             for entity in definition.entities
-            if entity.team == "hostile"
+            if entity.team == "hostile" and entity.entity_id not in TRIAL_OPTIONAL_ENTITY_IDS
         )
         required_allies_alive = all(
             Decimal(hp.get(entity.entity_id, {}).get("hp", str(entity.max_hp))) > 0

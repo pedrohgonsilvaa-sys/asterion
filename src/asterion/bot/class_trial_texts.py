@@ -8,7 +8,7 @@ INTRO_NARRATION = (
 INTRO_SPEECH = (
     "— São três ecos, um de cada vez. Bater até ele cair não basta: cada um testa uma coisa que "
     "a sua classe precisa saber fazer. Observe o que ele faz antes de responder. Você entra em "
-    "cada tentativa com a vida cheia e de bolsa fechada: nenhum consumível passa dessa linha. Se "
+    "cada tentativa com a vida cheia, e a bolsa vai junto: até três consumíveis por luta. Se "
     "cair, repete só aquela etapa. Vença as três, e eu lhe mostro os dois caminhos da sua classe."
 )
 MISSING_ARTS_SPEECH = (

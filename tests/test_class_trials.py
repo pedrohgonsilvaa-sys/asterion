@@ -635,7 +635,7 @@ async def test_defeat_clears_attempt_conditions_and_retry_reuses_stage_plan(data
 
 
 @pytest.mark.asyncio
-async def test_attempt_resets_trial_state_and_locks_configuration_without_vigor_or_items(database):
+async def test_attempt_resets_trial_state_and_locks_configuration_without_vigor(database):
     actor = 997306
     character_id, sessions, service = await _seed_trial(database, actor)
     active = await _start_stage(service, actor, 1)
@@ -648,7 +648,7 @@ async def test_attempt_resets_trial_state_and_locks_configuration_without_vigor_
     assert persisted_combat.fighters["player"].cooldowns == {}
     assert set(persisted_combat.player_actions) == {"attack"}
     assert persisted_combat.consumable_uses == 0
-    assert not persisted_combat.external_consumables_allowed
+    assert persisted_combat.external_consumables_allowed
     assert persisted_combat.variant is None
     assert active.consumable_options == ()
     assert active.attempt_state["player"]["effects"] == []
@@ -981,7 +981,7 @@ async def test_oraculo_and_luminar_attempts_use_equipped_arts_and_preserve_costs
 
     combat = await service.combat(actor, active.attempt_id)
     assert combat is not None
-    assert combat.external_consumables_allowed is False
+    assert combat.external_consumables_allowed is True
     assert combat.variant is None
     assert combat.consumable_uses == 0
     assert set(combat.player_actions) == {"attack", *art_ids}
@@ -1060,7 +1060,7 @@ async def test_vigia_and_tecelao_attempts_use_persisted_arts_and_reconnect(
 
     combat = await service.combat(actor, active.attempt_id)
     assert combat is not None
-    assert combat.external_consumables_allowed is False
+    assert combat.external_consumables_allowed is True
     assert combat.consumable_uses == 0
     assert combat.variant is None
     assert set(combat.player_actions) == {"attack", *art_ids}

@@ -253,6 +253,10 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
             and int(trama.get("remaining", 0)) > 0
         ):
             tokens.append(f"🪄 1 ({int(trama['remaining'])})")
+        chain = getattr(fighter, "action_chains", {}).get("trama_encadeada")
+        if fighter.character_class == "tecelao" and chain:
+            # Provação do Tecelão: a Trama preparada fica na corrente de ações do lutador.
+            tokens.append(f"🪄 1 ({int(chain.get('remaining', 1))})")
         luminar = fighter.path_state.get("luminar_state")
         if (
             fighter.character_class == "luminar"
@@ -413,6 +417,16 @@ def _trial_state_lines(state, event) -> list[str]:
     from asterion.bot.combat_ui import _fighter_for_event, fighter_label
 
     lines: list[str] = []
+    actor_fighter = _fighter_for_event(state, event.actor_entity_id or event.actor)
+    in_trial = any(
+        str(fighter.id).startswith("trial_entity.") for fighter in state.fighters.values()
+    )
+    if in_trial and getattr(actor_fighter, "character_class", "") == "tecelao":
+        name = fighter_label(state, actor_fighter)
+        if getattr(event, "chain_empowered", False):
+            lines.append(f"🪄 {name} usou a <b>Trama</b>: golpe fortalecido.")
+        elif getattr(event, "chain_state_after", "") == "ready":
+            lines.append(f"🪄 {name} ganhou <b>Trama</b>.")
     action = getattr(state, "enemy_actions", {}).get(event.action)
     tags = getattr(action, "self_state_tags_after", None) or ()
     if event.action == _TRIAL_EXPOSE_ACTION or TRIAL_VULNERABLE_TAGS.intersection(tags):
@@ -421,6 +435,26 @@ def _trial_state_lines(state, event) -> list[str]:
         )
         lines.append(f"💢 {actor} ficou <b>Vulnerável</b> (1).")
     return lines
+
+
+def _area_in_screen_order(state, events: list) -> list:
+    """Golpe em área lista os alvos na mesma ordem dos cartões (o mais forte primeiro)."""
+    by_id = {fighter.id: fighter for fighter in state.fighters.values()}
+
+    def rank(event):
+        fighter = state.fighters.get(event.target) or by_id.get(event.target)
+        return (-fighter.stats.hp, fighter.id) if fighter is not None else (0, "")
+
+    ordered: list = []
+    block: list = []
+    for event in events:
+        key = getattr(event, "action_instance_id", None)
+        if block and (not key or key != getattr(block[0], "action_instance_id", None)):
+            ordered.extend(sorted(block, key=rank))
+            block = []
+        block.append(event)
+    ordered.extend(sorted(block, key=rank))
+    return ordered
 
 
 def history_lines(state, viewer_key: str) -> list[str]:
@@ -462,6 +496,7 @@ def history_lines(state, viewer_key: str) -> list[str]:
         for index, event in enumerate(shown)
         if index >= start or getattr(event, "action_instance_id", None) in own
     ]
+    shown = _area_in_screen_order(state, shown)
     first_round = shown[0].round
     ticks = [
         tick
@@ -519,7 +554,9 @@ def history_lines(state, viewer_key: str) -> list[str]:
                     lines.append(line)
         if event.action != _TRIAL_EXPOSE_ACTION:
             lines.extend(_event_lines(state, event, viewer_key, event_line, number))
-        lines.extend(_trial_state_lines(state, event))
+        lines.extend(
+            line for line in _trial_state_lines(state, event) if line not in lines[-6:]
+        )
         flush_ticks(event, last=event is shown[-1])
         last_of_round = not any(
             later.round == event.round for later in shown[shown.index(event) + 1 :]

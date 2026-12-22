@@ -595,7 +595,7 @@ def create_sentinel_trial_combat(
         enemy_actions=sentinel_enemy_actions(definition.stage),
         ai_cycle=entity.action_ids,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -789,7 +789,7 @@ def create_errante_trial_combat(
         enemy_actions=errante_enemy_actions(definition.stage),
         ai_cycle=entity.action_ids,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -967,7 +967,7 @@ def create_vigia_trial_combat(
         enemy_actions=vigia_enemy_actions(definition.stage),
         ai_cycle=entity.action_cycle or entity.action_ids,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -1118,6 +1118,10 @@ def tecelao_enemy_actions() -> dict[str, Action]:
     }
 
 
+# Alvos que não precisam cair para vencer: as manifestações só testam a escolha do alvo.
+TRIAL_OPTIONAL_ENTITY_IDS = frozenset(TECELAO_ENTITY_IDS[1][1:])
+
+
 def create_tecelao_trial_combat(
     player: Fighter, definition: TrialStageDefinition
 ) -> Combat:
@@ -1146,7 +1150,7 @@ def create_tecelao_trial_combat(
             hp=entity.max_hp,
             side="enemy",
             takes_turn=entity.turn_policy == "active",
-            required_for_victory=True,
+            required_for_victory=entity.entity_id not in TRIAL_OPTIONAL_ENTITY_IDS,
         )
     cycle = tuple(
         action_id
@@ -1162,7 +1166,7 @@ def create_tecelao_trial_combat(
         enemy_actions=tecelao_enemy_actions(),
         ai_cycle=cycle,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -1320,7 +1324,7 @@ def create_oraculo_trial_combat(
         enemy_actions=oraculo_enemy_actions(),
         ai_cycle=entity.action_cycle or entity.action_ids,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -1575,7 +1579,7 @@ def create_luminar_trial_combat(
         ai_cycle=ai_cycle,
         ai_target_cycle=definition.ai_target_cycle,
         variant=None,
-        external_consumables_allowed=False,
+        external_consumables_allowed=True,
     )
 
 
@@ -2432,7 +2436,7 @@ def reset_trial_combat(
     result.application_sequence = 0
     result.blocked_application_events = []
     result.consumable_uses = 0
-    result.external_consumables_allowed = False
+    result.external_consumables_allowed = True
     result.evasion_streaks = {}
     result.tutorial = None
     result.player_actions = {

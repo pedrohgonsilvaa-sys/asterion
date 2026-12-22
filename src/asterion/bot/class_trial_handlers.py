@@ -9,15 +9,20 @@ from asterion.bot.class_trial_ui import (
     render_class_trial_view,
     render_missing_arts,
     render_stage_won,
+    render_trial_combat,
     render_trial_targets,
     required_art_status,
+    trial_consumable_fields,
 )
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
+    CombatConsumableFlowCallback,
     class_trial_action_ids,
     class_trial_target_ids,
 )
 from asterion.bot.creation_handlers import present
+from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.consumables import definition as consumable_definition
 
 
 def class_trial_router(
@@ -244,5 +249,94 @@ def class_trial_router(
             else:
                 screen = await render_class_trial_view(service, query.from_user.id, updated)
             await present(query.message, screen, images, edit=True)
+
+    async def trial_consumable(query: CallbackQuery):
+        """Só os botões de Consumível da luta de Provação em andamento."""
+        try:
+            data = CombatConsumableFlowCallback.unpack(query.data or "")
+            activity_id = data.activity_id
+        except (KeyError, TypeError, ValueError):
+            return False
+        view = await service.resume(query.from_user.id)
+        if view is None or view.kind != "active" or view.attempt_id != activity_id:
+            return False
+        return {"trial_view": view, "data": data}
+
+    @router.callback_query(F.data.startswith("cf:"), trial_consumable)
+    async def consumable(query: CallbackQuery, trial_view, data):
+        actor = query.from_user.id
+        view = trial_view
+        combat = await service.combat(actor, view.attempt_id)
+        if combat is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        fields = await trial_consumable_fields(service, actor, combat)
+        choice = None
+        if data.state_version != combat.version:
+            await query.answer("A Provação foi atualizada.")
+        else:
+            options = tuple(
+                option
+                for option in fields["consumable_options"]
+                if option.item_id == data.item_id
+            )
+            item = consumable_definition(data.item_id or "")
+            targets = tuple(dict.fromkeys(option.target_id for option in options))
+            step = data.step
+            if step == "o":
+                page = data.effect_id
+                fields["consumable_screen"] = "items"
+                fields["consumable_page"] = int(page) if page and page.isdecimal() else 0
+            elif step in {"i", "t"} and item is not None and options:
+                if (
+                    step == "i"
+                    and item.family == ConsumableFamily.DISPELLER
+                    and len(targets) > 1
+                ):
+                    fields["consumable_screen"] = "targets"
+                    fields["selected_consumable_id"] = item.id
+                else:
+                    target = data.target_id if step == "t" else targets[0]
+                    selected = tuple(option for option in options if option.target_id == target)
+                    if len(selected) == 1:
+                        choice = selected[0]
+                    elif selected:
+                        fields["consumable_screen"] = "effects"
+                        fields["selected_consumable_id"] = item.id
+                        fields["selected_target_id"] = target
+                        fields["selection_parent"] = "targets" if step == "t" else "items"
+            elif step == "e":
+                choice = next(
+                    (
+                        option
+                        for option in options
+                        if option.target_id == data.target_id
+                        and option.effect_id == data.effect_id
+                    ),
+                    None,
+                )
+            elif step == "b" and data.parent_screen in {"items", "targets"}:
+                fields["consumable_screen"] = data.parent_screen
+                fields["selected_consumable_id"] = data.item_id
+            await query.answer()
+        if choice is None:
+            screen = render_trial_combat(view, combat, fields)
+        else:
+            updated = await service.action(
+                actor,
+                view.attempt_id,
+                combat.version,
+                "consumable",
+                consumable=(choice.item_id, choice.target_id, choice.effect_id),
+            )
+            if updated is None:
+                return
+            if updated.kind == "ready" and len(updated.completed_stages) > len(
+                view.completed_stages
+            ):
+                screen = render_stage_won(updated)
+            else:
+                screen = await render_class_trial_view(service, actor, updated)
+        await present(query.message, screen, images, edit=True)
 
     return router

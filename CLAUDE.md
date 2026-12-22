@@ -25,6 +25,9 @@ RPG dark fantasy para Telegram. Python 3.12, aiogram 3, FastAPI, PostgreSQL 16, 
 
 ## Padrões de tela
 
+- Só emojis coloridos (os de celular). Nunca símbolos de texto como ✦ ◆ ★ ✓.
+- Vários inimigos: sempre na mesma ordem em todas as telas, o chefe ou o mais forte primeiro, depois os mais fracos.
+- Provações de Classe permitem Consumíveis (decisão do Pedro em 22/12/2026), com o limite de 3 por luta.
 - Tela de escolher alvo: narração em itálico (até 3 linhas), depois só os alvos com status, um botão por alvo. Vale para todo o jogo; ver `docs/auditoria_visual/PADRAO_TELA_ALVO.md`.
 
 ## Testes

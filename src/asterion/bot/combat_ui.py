@@ -1979,7 +1979,7 @@ def trial_target_cards(state: Combat, keys: list[str], viewer_key: str) -> list[
                 state,
                 key,
                 viewer_key,
-                icon="✨" if ally else "👤",
+                icon="✨" if ally else "👻",
                 color="🟩" if ally else "🟥",
                 with_effects=ally,
                 name=None if ally else names.get(key),
@@ -1997,13 +1997,13 @@ def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[s
 
     lines: list[str] = []
     if view.trial_stage_caption:
-        lines.extend([f"👤 <i>{escape(view.trial_stage_caption)}</i>", ""])
+        lines.extend([f"👻 <i>{escape(view.trial_stage_caption)}</i>", ""])
     enemies = _dungeon_living_enemy_keys(state)
     names = dungeon_enemy_names(state)
     prepared_source = _fighter_for_event(state, state.prepared_source)
     for key in enemies:
         fighter = state.fighters[key]
-        icon = "☄️" if prepared_source is fighter else "👤" if fighter.takes_turn else "✦"
+        icon = "☄️" if prepared_source is fighter else "👻"
         lines.extend(
             _dungeon_card(
                 state,
@@ -2032,7 +2032,7 @@ def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[s
         lines.append("")
     # No Histórico da Provação o Eco usa o mesmo emoji do cartão, não o de criatura.
     recent = [
-        f"👤 {line.removeprefix('🐺 ')}" if line.startswith("🐺 ") else line
+        f"👻 {line.removeprefix('🐺 ')}" if line.startswith("🐺 ") else line
         for line in duel.history_lines(state, player_key)
     ]
     if not recent:
@@ -2117,7 +2117,7 @@ def _render_combat(view: CombatView) -> Screen:
     actor_bound_party = (
         is_campaign_party or view.context == "group_hunt" or is_oath or is_guild_battle
     )
-    if not is_trial and view.consumable_screen is not None:
+    if view.consumable_screen is not None:
         return _render_consumable_selection(view)
     active_key = active_player_key(state)
     requested_actor_key = getattr(view, "combat_actor_key", None)
@@ -2205,7 +2205,7 @@ def _render_combat(view: CombatView) -> Screen:
                 if is_pvpve
                 else "☄️"
                 if prepared_source is state.fighters[key]
-                else ("🐺" if state.fighters[key].takes_turn else "✦")
+                else ("🐺" if state.fighters[key].takes_turn else "🐾")
             )
             lines.extend(
                 _trial_fighter_card(state, key, icon=marker, viewer_key=player_key)
@@ -2582,8 +2582,7 @@ def _render_combat(view: CombatView) -> Screen:
     keyboard_rows = [[button] for button in buttons]
     keyboard_rows.extend(target_button_rows)
     consumable_on_cooldown = (
-        not is_trial
-        and not view.consumable_options
+        not view.consumable_options
         and bool(view.consumable_quantities)
         and not state.result
         and state.tutorial_stage == "normal"
@@ -2602,7 +2601,7 @@ def _render_combat(view: CombatView) -> Screen:
                 )
             ]
         )
-    elif not is_trial and view.consumable_options:
+    elif view.consumable_options:
         keyboard_rows.append(
             [
                 InlineKeyboardButton(

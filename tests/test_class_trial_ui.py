@@ -19,9 +19,11 @@ from asterion.bot.class_trial_ui import (
     render_class_trial,
     render_trial_combat,
     render_trial_targets,
+    trial_consumable_fields,
 )
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
+    CombatConsumableFlowCallback,
     class_trial_action_ids,
     class_trial_target_ids,
 )
@@ -44,6 +46,7 @@ from asterion.infrastructure.db.models import (
     Account,
     Character,
     ClassTrialState,
+    ConsumableStack,
     GameActivity,
     WorldState,
 )
@@ -191,7 +194,7 @@ def test_stage_transition_retry_and_path_return_have_contextual_actions():
     )
     assert "Caiu no Círculo" in failed.text
     assert [button.text for button in _buttons(failed)] == [
-        "⚔️ Tentar Novamente",
+        "⚔️ Lutar Novamente",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
@@ -240,7 +243,7 @@ def test_tecelao_hud_supports_three_targets_passives_and_single_commit_aoe():
     attack_index = action_ids.index("attack")
     targets = render_trial_targets(view, combat, attack_index)
     target_buttons = _buttons(targets)[:-1]
-    assert [button.text for button in target_buttons] == [f"👤 Eco Menor ({n})" for n in (1, 2, 3)]
+    assert [button.text for button in target_buttons] == [f"👻 Eco Menor ({n})" for n in (1, 2, 3)]
     target_names = ("Eco Menor",)
     assert all(name in targets.text for name in target_names)
     for index, button in enumerate(target_buttons):
@@ -395,7 +398,7 @@ async def test_dispatch_start_menu_stale_callback_and_reconnect_keep_same_attemp
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1].text
-    assert "Provações de Classe" in shown and "nenhum consumível" in shown
+    assert "Provações de Classe" in shown and "três consumíveis" in shown
 
     begin = ClassTrialPageCallback.for_action("begin", available.state_version).pack()
     await dispatcher.feed_raw_update(
@@ -483,7 +486,7 @@ async def test_failed_attempt_is_rebuilt_as_retry_and_reuses_same_stage(database
     retry_screen = render_class_trial(failed)
     assert "Caiu no Círculo" in retry_screen.text
     assert [button.text for button in _buttons(retry_screen)] == [
-        "⚔️ Tentar Novamente",
+        "⚔️ Lutar Novamente",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
@@ -583,3 +586,48 @@ def test_echo_art_is_fixed_for_the_whole_fight():
     later = render_trial_combat(replace(view, combat_version=9), combat)
     assert first.image_key == "class_trial_echo.tecelao.1"
     assert first.media_seed == later.media_seed == f"encounter:{view.encounter_id}"
+
+
+async def test_consumable_can_be_used_during_a_trial(database, telegram):
+    actor = 982735
+    character_id, service = await _seed_trial(database, actor)
+    begun = await service.begin(actor, 0)
+    async with service.sessions.begin() as session:
+        session.add(
+            ConsumableStack(
+                character_id=character_id, consumable_id="consumable.heal", quantity=5
+            )
+        )
+    started = await service.start_attempt(actor, begun.state_version)
+    combat = await service.combat(actor, started.attempt_id)
+    await service.action(actor, started.attempt_id, combat.version, "attack")
+    combat = await service.combat(actor, started.attempt_id)
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(class_trial_router(service, {}))
+    assert "🧪 Consumível" in [
+        button.text
+        for row in render_trial_combat(
+            await service.resume(actor),
+            combat,
+            await trial_consumable_fields(service, actor, combat),
+        ).keyboard.inline_keyboard
+        for button in row
+    ]
+    use = CombatConsumableFlowCallback.for_step(
+        started.attempt_id, combat.version, "i", item_id="consumable.heal"
+    ).pack()
+    await dispatcher.feed_raw_update(telegram, callback_update(use, update_id=30, actor=actor))
+    after = await service.combat(actor, started.attempt_id)
+    assert after.consumable_uses == 1
+    _, stock = await service.consumables(actor, after)
+    assert dict(stock)["consumable.heal"] == 4
+
+
+def test_tecelao_first_stage_ends_when_the_principal_falls():
+    arts = (TECELAO_ART_IDS["chama_tecida"],)
+    definition = tecelao_stage_definition(1, allowed_art_ids=arts)
+    combat = start_combat(create_tecelao_trial_combat(_player("tecelao"), definition))
+    principal = definition.entities[0].entity_id
+    next(f for f in combat.fighters.values() if f.id == principal).hp = Decimal(1)
+    after = act(combat, TECELAO_ART_IDS["chama_tecida"], target_id=principal)
+    assert after.result == "victory"
