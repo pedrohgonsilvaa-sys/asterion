@@ -200,9 +200,10 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             selections.pop(actor, None)
             outcome, sold = await service.sell_many(actor, chosen)
             if outcome.ok:
-                items = "item" if sold == 1 else "itens"
+                items = "item vendido" if sold == 1 else "itens vendidos"
                 notice = (
-                    f"Venda concluída: {sold} {items} por {number(outcome.crowns_delta)} Coroas."
+                    f"Venda Concluída. {number(sold)} {items} por "
+                    f"{number(outcome.crowns_delta)} Coroas."
                 )
             else:
                 notice = REJECTION_TEXT[outcome.reason]

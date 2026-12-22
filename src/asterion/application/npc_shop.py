@@ -582,7 +582,7 @@ class NpcShopService:
         """Venda em lote, numa transação só: todas as unidades de cada item marcado.
 
         ``selection`` traz ``("c", consumable_id)``, ``("e", hex)`` ou ``("s", hex)``. O que
-        deixou de ser vendável é pulado. Devolve o resultado e quantos itens saíram.
+        deixou de ser vendável é pulado. Devolve o resultado e quantas unidades saíram.
         """
         async with self.sessions.begin() as session:
             character, rejected = await self._gate(session, actor)
@@ -598,15 +598,18 @@ class NpcShopService:
                 else:
                     value = await self._sell_all_stack(session, character, UUID(hex=key))
                 if value is not None:
-                    total += value
-                    sold += 1
+                    total += value[0]
+                    sold += value[1]
             if not sold:
                 return self._reject(character, ShopRejected.NOT_OWNED), 0
             character.crowns += total
             return ShopOutcome(True, None, character.crowns, total), sold
 
     @staticmethod
-    async def _sell_all_consumable(session, character, consumable_id: str) -> int | None:
+    async def _sell_all_consumable(
+        session, character, consumable_id: str
+    ) -> tuple[int, int] | None:
+        """Devolve (Coroas, unidades)."""
         unit = consumable_buyback_price(consumable_id)
         stack = await session.scalar(
             select(ConsumableStack)
@@ -618,11 +621,13 @@ class NpcShopService:
         )
         if unit is None or stack is None or stack.quantity <= 0:
             return None
-        value, stack.quantity = unit * stack.quantity, 0
-        return value
+        units, stack.quantity = stack.quantity, 0
+        return unit * units, units
 
     @staticmethod
-    async def _sell_one_equipment(session, character, item_id: UUID) -> int | None:
+    async def _sell_one_equipment(
+        session, character, item_id: UUID
+    ) -> tuple[int, int] | None:
         item = await session.get(EquipmentItem, item_id, with_for_update=True)
         if item is None or item.character_id != character.id:
             return None
@@ -635,10 +640,12 @@ class NpcShopService:
         if reference is None or protected_from_sale(item, equipped=equipped is not None):
             return None
         await session.delete(item)
-        return buyback_price(reference)
+        return buyback_price(reference), 1
 
     @staticmethod
-    async def _sell_all_stack(session, character, stack_id: UUID) -> int | None:
+    async def _sell_all_stack(
+        session, character, stack_id: UUID
+    ) -> tuple[int, int] | None:
         for kind, model in STACK_MODELS.items():
             row = await session.get(model, stack_id, with_for_update=True)
             if row is None or row.character_id != character.id:
@@ -655,5 +662,5 @@ class NpcShopService:
                 return None
             quantity = row.quantity
             await take_from_inventory(session, character.id, kind, stack_id, quantity)
-            return unit * quantity
+            return unit * quantity, quantity
         return None

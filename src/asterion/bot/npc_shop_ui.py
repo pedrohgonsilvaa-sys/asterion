@@ -167,7 +167,7 @@ def crowns_line(view: ShopView) -> str:
 def _notice(notice: str | None) -> str | None:
     if not notice:
         return None
-    if notice in SUCCESS_NOTICES or notice.startswith("Venda concluída"):
+    if notice in SUCCESS_NOTICES or notice.startswith("Venda Concluída"):
         return f"✅ {escape(notice)}"
     return f"⚠️ {escape(notice)}"
 

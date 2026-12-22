@@ -548,7 +548,8 @@ async def test_batch_sale_sells_every_unit_and_skips_protected_items(database, p
     await handler(_query(f"shop:t:e:{items[0].id.hex}:0:0", 920007))
     confirm = _query("shop:sx:0:0", 920007)
     await handler(confirm)
-    assert "Venda concluída: 2 itens" in confirm.answer.await_args.args[0]
+    # 1 equipamento + 40 unidades de Material: o aviso conta unidades, não cliques.
+    assert confirm.answer.await_args.args[0].startswith("Venda Concluída. 41 itens vendidos por ")
     view = await service.view(920007)
     assert view.crowns == before + plain.price + 40
     assert view.sellable_stacks == () and view.sellable_equipment == ()
