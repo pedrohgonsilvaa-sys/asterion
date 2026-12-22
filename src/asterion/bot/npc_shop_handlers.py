@@ -20,6 +20,7 @@ from asterion.bot.npc_shop_ui import (
     EQUIPMENT_FILTERS,
     REJECTION_TEXT,
     SELL_DONE,
+    SELL_FILTERS,
     SHOP_REGION,
     equipment_page_of,
     render_shop_buy_quantity,
@@ -28,6 +29,7 @@ from asterion.bot.npc_shop_ui import (
     render_shop_equipment_detail,
     render_shop_root,
     render_shop_sell,
+    render_shop_sell_equipment,
     render_shop_sell_quantity,
 )
 from asterion.bot.text_prompt import (
@@ -58,6 +60,12 @@ def _filter(token: str) -> int:
     """Filtro de tipo do equipamento (ver EQUIPMENT_FILTERS); 0 = Todos."""
     value = int(token) if token.isdecimal() else 0
     return value if value < len(EQUIPMENT_FILTERS) else 0
+
+
+def _sell_filter(token: str) -> int:
+    """Filtro da venda (ver SELL_FILTERS); 0 = Todos."""
+    value = int(token) if token.isdecimal() else 0
+    return value if value < len(SELL_FILTERS) else 0
 
 
 def _known_consumable(consumable_id: str):
@@ -117,7 +125,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
 
         # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
-        if action in {"bc", "bq", "be", "sq", "sc"}:
+        if action in {"bc", "bq", "be", "sq", "sc", "si"}:
             await query.answer()
             if action == "bc" and _known_consumable(arg) is not None:
                 PROMPTS.open(actor, PROMPT_BUY, query.message, {"cid": arg})
@@ -139,7 +147,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         elif target == "equipment":
             screen = render_shop_equipment(view, page, notice, filter_index)
         elif target == "sell":
-            screen = render_shop_sell(view, page, notice)
+            screen = render_shop_sell(view, page, notice, filter_index)
         else:
             screen = render_shop_root(view, notice)
         await present(query.message, screen, images, edit=True)
@@ -224,6 +232,8 @@ def _browse_screen(view: ShopView, action: str, arg: str, qty: int, token: str =
         if index is None:
             return render_shop_equipment(view, 0)
         return render_shop_equipment_detail(view, index, filter_index=_filter(token))
+    if action == "si":
+        return render_shop_sell_equipment(view, arg, _sell_filter(token))
     if action == "sq":
         return render_shop_sell_quantity(view, arg, qty)
     # "sc" abre a quantidade de venda mesmo com 1 unidade (a venda é o botão Vender).
@@ -249,6 +259,8 @@ async def _act(
     target = "root"
     page = _page(arg) if action in {"e", "s"} else 0
     filter_index = _filter(token) if action in {"e", "bx"} else 0
+    if action in {"s", "se"}:
+        filter_index = _sell_filter(token)
 
     if action == "bb":
         name = _consumable_name(arg)
