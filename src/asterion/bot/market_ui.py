@@ -28,7 +28,7 @@ from asterion.application.trades import TradeItemView, TradeView
 from asterion.bot.craft_service_ui import public_service_block, service_block, service_emoji
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.item_lines import rarity_emoji, stat_parts
+from asterion.bot.item_lines import ARMOR_TYPE_LABELS, rarity_emoji, stat_parts
 from asterion.bot.ui_format import back_home, field, home, narrative, page_bounds, page_nav, roman
 from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
 from asterion.domain.consumables import definition as consumable_definition
@@ -173,7 +173,7 @@ def _crowns(value: int) -> str:
 
 
 def _unit(value: int) -> str:
-    return f"{_crowns(value)} (un.)"
+    return _crowns(value)
 
 
 def _b(text: str) -> str:
@@ -268,7 +268,7 @@ def listing_type(row: ListingView) -> str | None:
         template_id=payload.get("template_id"),
         item_name=payload.get("item_name") or row.title,
     )
-    return ARMOR_CLASS_LABELS.get(armor_class or "")
+    return ARMOR_TYPE_LABELS.get(armor_class or "")
 
 
 KIND_TYPE_LABELS = {"consumable": "Consumível", "rune": "Runa", "material": "Material"}
@@ -300,7 +300,6 @@ def quantity_field(quantity: int, label: str = "Quantidade") -> str:
 def _equipment_facts(snapshot: dict, rarity: str | None, quantity_line: str | None) -> list[str]:
     from asterion.bot.equipment_ui import HANDS_LABELS
     from asterion.bot.item_lines import rarity_name
-    from asterion.domain.armor_proficiency import ARMOR_CLASS_LABELS
     from asterion.domain.equipment_modifications import equipment_grade
     from asterion.domain.weapon_proficiency import weapon_proficiency_label
 
@@ -813,7 +812,7 @@ def _source_extra_lines(entry: NegotiableEntry) -> list[str]:
 def _source_line(entry: NegotiableEntry, *, with_type: bool = False) -> str:
     """``⚪ **Adaga da Cinza** · `5` `` e, abaixo, os atributos (padrão do Inventário).
 
-    v1.0: com ``with_type`` (filtro Todos) entra a linha 🏷️ Tipo, no fim do bloco.
+    v1.0: com ``with_type`` (todos os filtros) entra a linha 🏷️ Tipo, no fim do bloco.
     """
     from asterion.bot.inventory_ui import type_line
 
@@ -870,7 +869,7 @@ def render_sources(
             narrative(text),
             field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None,
             "\n".join(fields),
-            "\n\n".join(_source_line(entry, with_type=code == ALL_CODE) for entry in visible)
+            "\n\n".join(_source_line(entry, with_type=True) for entry in visible)
             or None,
             narrative(EMPTY_FILTER) if not visible else None,
         ),

@@ -49,7 +49,7 @@ def test_inventory_shows_quantity_for_equipment_too():
     screen = render_inventory(view)
     assert (
         "⚪️ <b>Adaga</b>\n📦 <b>Quantidade</b> · <code>1</code>\n"
-        "🏷️ <b>Tipo</b> · <code>Equipamento</code>\n\n"
+        "🏷️ <b>Tipo</b> · <code>Arma Principal</code>\n\n"
         "🐗 <b>Couro Escoriado</b>\n🌘 <code>Terras do Ocaso</code>\n"
         "📦 <b>Quantidade</b> · <code>1</code>\n"
         "🏷️ <b>Tipo</b> · <code>Material</code>"
