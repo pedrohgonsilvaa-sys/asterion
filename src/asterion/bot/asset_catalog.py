@@ -769,6 +769,12 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                 key = character_key(race, gender, klass)
                 images[key] = f"file:characters/default classes/{default_class.name}"
     images.update(_visual_images(base))
+    # Provações de Classe: o Eco de cada Classe e etapa; a variante é sorteada por combate.
+    for klass in ("sentinela", "errante", "vigia", "tecelao", "oraculo", "luminar"):
+        for stage in (1, 2, 3):
+            ref = _pattern(base, "events/provacao de classe", f"eco_{klass}_{stage}")
+            if ref:
+                images[f"class_trial_echo.{klass}.{stage}"] = ref
     # Evento A Ruptura do Véu: criaturas VEU-01..18 (pasta própria, não é região).
     for veu in VEU_CREATURES:
         ref = _pattern(base, "monsters/ruptura do veu", veu.creature_id)

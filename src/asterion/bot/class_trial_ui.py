@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from html import escape
 from uuid import UUID
 
@@ -361,7 +362,17 @@ def render_trial_combat(view: ClassTrialView, combat: Combat) -> Screen:
         context="class_trial",
         trial_stage_caption=caption,
     )
-    return render_combat(combat_view)
+    return _with_echo_art(view, render_combat(combat_view))
+
+
+def _with_echo_art(view: ClassTrialView, screen: Screen) -> Screen:
+    """Imagem do Eco da etapa. A semente é o encontro: a variante é escolhida ao entrar
+    na luta e não muda a cada turno (trocar a foto pesaria o combate)."""
+    return replace(
+        screen,
+        image_key=f"class_trial_echo.{view.character_class}.{view.current_stage or 1}",
+        media_seed=f"encounter:{view.encounter_id or view.attempt_id}",
+    )
 
 
 async def render_class_trial_view(service, actor: int, view: ClassTrialView) -> Screen:
@@ -421,4 +432,4 @@ def render_trial_targets(
             )
         ]
     )
-    return Screen("\n".join(lines), "class_trial", _keyboard(rows))
+    return _with_echo_art(view, Screen("\n".join(lines), "class_trial", _keyboard(rows)))

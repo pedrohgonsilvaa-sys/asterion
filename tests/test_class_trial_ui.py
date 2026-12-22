@@ -519,3 +519,20 @@ async def test_start_without_required_art_shows_missing_arts(database, telegram)
     shown = telegram.session.make_request.call_args.args[1]
     assert "Prepare suas Artes" in shown.text and "❌" in shown.text
     assert (await service.resume(actor)).attempt_id is None
+
+
+def test_echo_art_is_fixed_for_the_whole_fight():
+    from asterion.bot.asset_catalog import build_asset_images
+
+    images = build_asset_images(())
+    for character_class in CLASS_STAGES:
+        for stage in (1, 2, 3):
+            assert f"class_trial_echo.{character_class}.{stage}" in images
+
+    definition = tecelao_stage_definition(1)
+    combat = start_combat(create_tecelao_trial_combat(_player("tecelao"), definition))
+    view = _view(character_class="tecelao", kind="active", status="active", active=True)
+    first = render_trial_combat(view, combat)
+    later = render_trial_combat(replace(view, combat_version=9), combat)
+    assert first.image_key == "class_trial_echo.tecelao.1"
+    assert first.media_seed == later.media_seed == f"encounter:{view.encounter_id}"
