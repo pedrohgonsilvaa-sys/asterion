@@ -549,7 +549,7 @@ async def test_update_arts_button_equips_the_trial_arts(database, telegram):
         telegram, callback_update(equip, update_id=22, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1]
-    assert "está tudo no lugar" in shown.text
+    assert "Atualizar Artes" not in shown.text and "<i>" in shown.text
     equipped = await service.equipped_arts(actor)
     assert set(arts_to_equip("tecelao", ())) <= set(equipped)
 

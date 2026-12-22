@@ -9,6 +9,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.class_trials import ClassTrialView
 from asterion.application.prologue import CombatView
+from asterion.bot import class_trial_scene_texts as scenes
 from asterion.bot import class_trial_texts as texts
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.combat_ui import (
@@ -227,21 +228,23 @@ def render_trial_intro(rows, status: str = "") -> Screen:
 
 def render_trial_resume(view: ClassTrialView) -> Screen:
     stage = view.current_stage or 1
+    narration, speech = scenes.RESUME[view.character_class][stage]
     return _trial_screen(
         "🎖️ <b>Provação de Classe</b>",
-        texts.RESUME_NARRATION,
-        texts.RESUME_SPEECH.format(stage=texts.STAGE_ORDINALS.get(stage, "próxima")),
+        narration,
+        speech,
         _trial_button("⚔️ Retomar Provação", "resume", view.state_version),
         back="refuge:vael",
     )
 
 
-def render_trial_completed(choose_path: bool = True) -> Screen:
+def render_trial_completed(character_class: str, choose_path: bool = True) -> Screen:
     rows = [[_button("🎭 Escolher Caminho", "path:choose")]] if choose_path else []
+    narration, speech = scenes.COMPLETED[character_class]
     return _trial_screen(
         "🎖️ <b>Provação Concluída</b>",
-        texts.COMPLETED_NARRATION,
-        texts.COMPLETED_SPEECH,
+        narration,
+        speech,
         rows,
         back="refuge:vael",
     )
@@ -251,8 +254,7 @@ def render_stage_won(view: ClassTrialView) -> Screen:
     previous = max(view.completed_stages)
     return _trial_screen(
         f"🏆 <b>Etapa {_ROMAN.get(previous, previous)} Concluída</b>",
-        texts.STAGE_WON_NARRATION,
-        texts.STAGE_WON_SPEECH,
+        *scenes.WON[view.character_class][previous],
         _trial_button("⚔️ Próxima Etapa", "stage", view.state_version),
     )
 
@@ -264,12 +266,12 @@ def _stage_screen(view: ClassTrialView) -> Screen:
         if view.stalled:
             return _trial_screen(
                 "🌀 <b>Círculo Estagnado</b>",
-                texts.STALLED_NARRATION,
+                scenes.STALLED_NARRATION[view.character_class][stage],
                 texts.STALLED_SPEECH[view.character_class][stage],
                 rows,
             )
         return _trial_screen(
-            "💀 <b>Caiu no Círculo</b>", texts.DEFEAT_NARRATION, texts.DEFEAT_SPEECH, rows
+            "💀 <b>Caiu no Círculo</b>", *scenes.DEFEAT[view.character_class][stage], rows
         )
     narration, speech = texts.BEFORE_STAGE[view.character_class][stage]
     return _trial_screen(
@@ -339,20 +341,22 @@ def arts_to_equip(character_class: str, equipped: tuple[str, ...]) -> tuple[str,
     return tuple(chosen)
 
 
-def render_missing_arts(version: int) -> Screen:
+def render_missing_arts(view: ClassTrialView) -> Screen:
+    stage = view.current_stage or 1
     return _trial_screen(
         "🎖️ <b>Provação de Classe</b>",
-        texts.MISSING_ARTS_NARRATION,
+        scenes.MISSING_ARTS_NARRATION[view.character_class][stage],
         texts.MISSING_ARTS_SPEECH,
-        _trial_button("🧿 Atualizar Artes", "equip", version),
+        _trial_button("🧿 Atualizar Artes", "equip", view.state_version),
     )
 
 
 def render_arts_ready(view: ClassTrialView) -> Screen:
+    narration, speech = scenes.ARTS_READY[view.character_class][view.current_stage or 1]
     return _trial_screen(
         "🎖️ <b>Provação de Classe</b>",
-        texts.ARTS_READY_NARRATION,
-        texts.ARTS_READY_SPEECH,
+        narration,
+        speech,
         _trial_button("⚔️ Lutar", "start", view.state_version),
     )
 
@@ -361,7 +365,7 @@ def render_class_trial(view: ClassTrialView) -> Screen:
     if view.kind in {"ready", "between_attempts"}:
         return _stage_screen(view)
     if view.kind == "completed":
-        return render_trial_completed()
+        return render_trial_completed(view.character_class)
     return _class_path_screen(view)
 
 def render_class_path(view: ClassTrialView) -> Screen:
@@ -451,7 +455,8 @@ def render_trial_targets(
             )
         ]
     )
-    lines = [f"👤 <i>{escape(texts.TARGET_NARRATION)}</i>", ""]
+    narration = scenes.TARGET_NARRATION[view.character_class][view.current_stage or 1]
+    lines = [f"👤 <i>{escape(narration)}</i>", ""]
     lines.extend(trial_target_cards(combat, keys, "player"))
     screen = Screen("\n".join(lines).rstrip(), "class_trial", _keyboard(rows), "HTML")
     return _with_echo_art(view, screen)

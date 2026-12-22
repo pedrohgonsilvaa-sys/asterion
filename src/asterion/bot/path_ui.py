@@ -92,7 +92,7 @@ def render_path_root(view: PathView, trial: ClassTrialView | None) -> Screen:
         return render_trial_intro(rows, status)
 
     if view.selected_path is None:
-        return render_trial_completed()
+        return render_trial_completed(trial.character_class)
     lines = ["🎭 Caminho", ""]
     selected = PATH_DEFINITIONS[view.selected_path]
     class_copy = COPY.get(f"class:{view.character_class}", view.character_class)

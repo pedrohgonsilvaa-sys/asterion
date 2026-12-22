@@ -11,68 +11,10 @@ INTRO_SPEECH = (
     "cada tentativa com a vida cheia e de bolsa fechada: nenhum consumível passa dessa linha. Se "
     "cair, repete só aquela etapa. Vença as três, e eu lhe mostro os dois caminhos da sua classe."
 )
-MISSING_ARTS_NARRATION = (
-    "Antes que o seu pé cruze o sulco, o bastão de Vael desce atravessado diante do seu "
-    "peito. Ele nem olha para a sua arma. Olha para as suas mãos, paradas no gesto errado."
-)
 MISSING_ARTS_SPEECH = (
     "— Espere. A lição que vai lá dentro não está nas suas mãos. Para os três ecos você vai "
     "precisar de algumas habilidades específicas. Diga que sim, e eu mesmo ajeito os seus gestos "
     "antes de você entrar."
-)
-ARTS_READY_NARRATION = (
-    "Vael larga o bastão no chão, segura os seus pulsos e corrige um movimento de cada vez, "
-    "sem pressa, até o corpo parar de estranhar."
-)
-ARTS_READY_SPEECH = (
-    "— Pronto, está tudo no lugar. As suas mãos já sabem o que precisam saber. O resto você "
-    "descobre lá dentro. O círculo espera."
-)
-STAGE_ORDINALS = {1: "primeira", 2: "segunda", 3: "terceira"}
-TARGET_NARRATION = (
-    "Os ecos se movem em volta de você, e a cinza acompanha cada passo. Fixe os olhos em um "
-    "deles antes de soltar o golpe."
-)
-STAGE_WON_NARRATION = (
-    "O eco perde a forma de baixo para cima e desaba em cinza fina. O sulco engole o pó sem um "
-    "som. Vael desencosta o bastão do ombro e, por um momento, quase parece satisfeito."
-)
-STAGE_WON_SPEECH = (
-    "— Essa você entendeu. Não foi força: foi fazer a coisa certa na hora certa. Respire e "
-    "sacuda as mãos. O próximo eco cobra outra lição e não aceita a mesma resposta."
-)
-DEFEAT_NARRATION = (
-    "A terra batida está fria contra o seu rosto, e o gosto de cinza demora a sair da boca. O "
-    "eco já se desfez. Vael para na beira do sulco e estende a ponta do bastão para você se "
-    "apoiar."
-)
-DEFEAT_SPEECH = (
-    "— Levante. Cair aqui sai barato; na estrada, não. O que você já venceu continua vencido, e "
-    "só esta etapa recomeça. Antes de entrar de novo, pense no momento em que perdeu o passo."
-)
-STALLED_NARRATION = (
-    "O eco tomba e se desmancha, mas o sulco não se apaga. A cinza gira devagar rente à terra, "
-    "volta a se juntar no centro e fica ali, esperando. Vael nem se move."
-)
-COMPLETED_NARRATION = (
-    "Vael cruza a linha pela primeira vez. Passa a sola da bota sobre o sulco, de um lado a "
-    "outro, até a terra ficar lisa. O ar volta a se mover, e os ruídos do Refúgio chegam outra "
-    "vez."
-)
-COMPLETED_SPEECH = (
-    "— Três ecos, três respostas. Já vi gente forte parar na primeira por não saber olhar. Você "
-    "soube. Daqui em diante a sua classe se parte em dois caminhos. Ouça os dois antes de "
-    "escolher."
-)
-RESUME_NARRATION = (
-    "O círculo continua riscado na terra, com o sulco meio coberto de cinza trazida pelo vento. "
-    "Sentado num cepo, Vael esfrega o bastão com um pano velho e só levanta os olhos quando a "
-    "sua sombra o alcança."
-)
-RESUME_SPEECH = (
-    "— Voltou. O círculo guardou o seu lugar, e o que você venceu não se perdeu. O eco da "
-    "{stage} etapa ainda está aí dentro, esperando. Entre quando a cabeça estiver no lugar, "
-    "não só os pés."
 )
 
 BEFORE_STAGE = {
