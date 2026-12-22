@@ -171,11 +171,11 @@ def test_stage_transition_retry_and_path_return_have_contextual_actions():
             context="circle",
         )
     )
-    assert "Etapa II/III · Abrir a Guarda · Concluída" in transition.text
-    assert "Próxima Etapa · III" in transition.text
+    assert "Guardar e Revidar" in transition.text
     assert [button.text for button in _buttons(transition)] == [
-        "Iniciar Próxima Etapa",
-        "← Caminho",
+        "⚔️ Lutar",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
 
     failed = render_class_trial(
@@ -188,11 +188,19 @@ def test_stage_transition_retry_and_path_return_have_contextual_actions():
             retry=True,
         )
     )
-    assert "Tentativa Encerrada" in failed.text
+    assert "Caiu no Círculo" in failed.text
     assert [button.text for button in _buttons(failed)] == [
-        "Tentar Novamente",
-        "← Caminho",
+        "🔁 Tentar Novamente",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
+    stalled = render_class_trial(
+        replace(
+            _view(kind="ready", status="ready", stage=2, context="circle", retry=True),
+            stalled=True,
+        )
+    )
+    assert "Círculo Estagnado" in stalled.text and "Quebra-Postura" in stalled.text
     assert not any(word in failed.text for word in ("XP", "Coroas", "Vigor", "Saque"))
 
     refuge = render_class_trial(
@@ -205,8 +213,9 @@ def test_stage_transition_retry_and_path_return_have_contextual_actions():
         )
     )
     assert [button.text for button in _buttons(refuge)] == [
-        "Retornar ao Círculo",
-        "← Caminho",
+        "⚔️ Lutar",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
 
 
@@ -222,7 +231,7 @@ def test_tecelao_hud_supports_three_targets_passives_and_single_commit_aoe():
         active=True,
     )
     screen = render_trial_combat(view, combat)
-    assert "⚔️ Provação · Etapa II/III" in screen.text
+    assert "Ruptura da Trama" in screen.text
     assert len(class_trial_target_ids(combat, "attack")) == 3
     assert "Consumível" not in screen.text
 
@@ -273,7 +282,7 @@ def test_luminar_hud_and_target_selection_include_only_live_friendly_targets():
     screen = render_trial_combat(view, combat)
     assert "✨ <b>Eco Aliado</b>" in screen.text
     assert "20/74" in screen.text
-    assert "Barreira de Eco Aliado" in screen.text
+    assert "🔰 45 (2)" in screen.text  # barreira no formato curto do Desbravar
     assert "Atq" not in screen.text and "Consumível" not in screen.text
 
     assert set(class_trial_target_ids(combat, LUMINAR_ART_IDS["renovacao"])) == {
@@ -385,7 +394,7 @@ async def test_dispatch_start_menu_stale_callback_and_reconnect_keep_same_attemp
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1].text
-    assert "✨ <b>Provação</b> · <code>Disponível</code>" in shown
+    assert "Provações de Classe" in shown and "nenhum consumível" in shown
 
     begin = ClassTrialPageCallback.for_action("begin", available.state_version).pack()
     await dispatcher.feed_raw_update(
@@ -397,7 +406,7 @@ async def test_dispatch_start_menu_stale_callback_and_reconnect_keep_same_attemp
         button.text
         for row in begin_screen.reply_markup.inline_keyboard
         for button in row
-    ] == ["Iniciar Etapa", "← Caminho"]
+    ] == ["⚔️ Lutar", "↩️ Retornar", "🏠 Menu Principal"]
 
     start = ClassTrialPageCallback.for_action("start", ready.state_version).pack()
     await dispatcher.feed_raw_update(
@@ -471,10 +480,11 @@ async def test_failed_attempt_is_rebuilt_as_retry_and_reuses_same_stage(database
     assert failed.completed_stages == ()
     assert failed.retry_available
     retry_screen = render_class_trial(failed)
-    assert "Tentativa Encerrada" in retry_screen.text
+    assert "Caiu no Círculo" in retry_screen.text
     assert [button.text for button in _buttons(retry_screen)] == [
-        "Tentar Novamente",
-        "← Caminho",
+        "🔁 Tentar Novamente",
+        "↩️ Retornar",
+        "🏠 Menu Principal",
     ]
 
     dispatcher = Dispatcher(disable_fsm=True)
@@ -489,3 +499,23 @@ async def test_failed_attempt_is_rebuilt_as_retry_and_reuses_same_stage(database
     assert retried.kind == "active"
     assert retried.current_stage == 1
     assert retried.attempt_id != attempt_id
+
+
+async def test_start_without_required_art_shows_missing_arts(database, telegram):
+    actor = 982733
+    character_id, service = await _seed_trial(database, actor)
+    begun = await service.begin(actor, 0)
+    # A Etapa II da Sentinela exige Quebra-Postura, que este personagem não equipou.
+    async with service.sessions.begin() as session:
+        state = await session.get(ClassTrialState, character_id)
+        state.current_stage = 2
+        state.completed_stages = [1]
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(class_trial_router(service, {}))
+    start = ClassTrialPageCallback.for_action("start", begun.state_version).pack()
+    await dispatcher.feed_raw_update(
+        telegram, callback_update(start, update_id=20, actor=actor)
+    )
+    shown = telegram.session.make_request.call_args.args[1]
+    assert "Prepare suas Artes" in shown.text and "❌" in shown.text
+    assert (await service.resume(actor)).attempt_id is None

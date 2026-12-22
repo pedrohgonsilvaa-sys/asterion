@@ -97,6 +97,8 @@ class ClassTrialView:
     blocker: str | None = None
     combat_version: int | None = None
     retry_available: bool = False
+    # A tentativa encerrada teve o Eco derrotado, mas sem o objetivo da etapa.
+    stalled: bool = False
 
 
 class ClassTrialService:
@@ -119,6 +121,15 @@ class ClassTrialService:
             )
             foreground = await self._foreground(session, character.id)
             return await self._view(session, character, state, world, foreground)
+
+    async def equipped_arts(self, actor: int) -> tuple[str, ...]:
+        """Artes de classe equipadas agora (as que entrariam na próxima tentativa)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return ()
+            configuration = await load_active_art_configuration(session, character)
+            return tuple(configuration.art_ids)
 
     async def begin(self, actor: int, version: int = 0) -> ClassTrialView | None:
         """Enter the Circle context without creating a Quest or economic reward."""
@@ -1228,6 +1239,7 @@ class ClassTrialService:
                 )
 
         retry_available = False
+        stalled = False
         if state is not None and state.status == "ready":
             content_id = (
                 f"{TRIAL_CONTENT_PREFIX}{state.trial_id.removeprefix('trial.')}"
@@ -1244,6 +1256,21 @@ class ClassTrialService:
             retry_available = (
                 latest_attempt is not None and latest_attempt.status == "failed"
             )
+            if retry_available:
+                record = await session.scalar(
+                    select(CombatRecord)
+                    .join(Encounter, Encounter.id == CombatRecord.encounter_id)
+                    .where(Encounter.game_activity_id == latest_attempt.id)
+                )
+                stalled = record is not None and (
+                    decode(
+                        record.snapshot,
+                        record.id,
+                        latest_attempt.ruleset_version,
+                        latest_attempt.state_version,
+                    ).result
+                    == "victory"
+                )
 
         if state is None:
             eligible = self._eligible(character, world)
@@ -1317,6 +1344,7 @@ class ClassTrialService:
             ),
             combat_version=(activity.state_version if active_is_valid and combat_id else None),
             retry_available=retry_available,
+            stalled=stalled,
         )
 
     async def _grant_completed_unlock(self, session, character_id: UUID) -> None:

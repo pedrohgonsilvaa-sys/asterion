@@ -8,6 +8,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.class_trials import ClassTrialView
 from asterion.application.prologue import CombatView
+from asterion.bot import class_trial_texts as texts
+from asterion.bot.asset_catalog import npc_key
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
     class_trial_action_ids,
@@ -15,8 +17,20 @@ from asterion.bot.combat_ui import (
     render_combat,
 )
 from asterion.bot.creation_ui import COPY, Screen
+from asterion.bot.prologue_ui import art_label
+from asterion.bot.ui_format import back_home, blocks, field
+from asterion.domain.arts import (
+    ERRANTE_ART_IDS,
+    LUMINAR_ART_IDS,
+    ORACULO_ART_IDS,
+    SENTINEL_ART_IDS,
+    TECELAO_ART_IDS,
+    VIGIA_ART_IDS,
+)
+from asterion.domain.class_trials import class_player_actions
 from asterion.domain.combat import Combat
 
+VAEL_IMAGE = npc_key("vael orin")
 CLASS_LABELS = {
     "sentinela": "SENTINELA",
     "errante": "ERRANTE",
@@ -180,92 +194,153 @@ def _class_path_screen(view: ClassTrialView) -> Screen:
     return Screen("\n".join(lines), "class_trial", _keyboard(rows))
 
 
-def _stage_screen(view: ClassTrialView) -> Screen:
-    character_class = view.character_class
-    stage = view.current_stage or 1
-    roman = _ROMAN.get(stage, str(stage))
-    name, objective = _stage(character_class, stage)
-    icon = _class_icon(character_class)
-    title = _class_title(character_class)
-    rows: list[list[InlineKeyboardButton]] = []
-    lines = ["⚔️ Provação de Classe", "", f"{icon} {title}"]
+def _trial_screen(
+    title: str,
+    narration: str,
+    speech: str,
+    rows: list[list[InlineKeyboardButton]],
+    *extra: str,
+    back: str = "character:path",
+) -> Screen:
+    """Molde das Provações: título, narração em itálico, fala de Vael e botões."""
+    text = blocks(title, f"<i>{escape(narration)}</i>", escape(speech), *extra)
+    return Screen(text, VAEL_IMAGE, _keyboard([*rows, *back_home(back)]), "HTML")
 
+
+def _trial_button(label: str, action: str, version: int) -> list[list[InlineKeyboardButton]]:
+    return [[_button(label, ClassTrialPageCallback.for_action(action, version).pack())]]
+
+
+def render_trial_intro(rows, status: str = "") -> Screen:
+    return _trial_screen(
+        "🎖️ <b>Provações de Classe</b>",
+        texts.INTRO_NARRATION,
+        texts.INTRO_SPEECH,
+        rows,
+        status,
+        back="refuge:vael",
+    )
+
+
+def render_trial_resume(view: ClassTrialView) -> Screen:
+    stage = view.current_stage or 1
+    return _trial_screen(
+        "⚔️ <b>Provação de Classe</b>",
+        texts.RESUME_NARRATION,
+        texts.RESUME_SPEECH,
+        _trial_button("⚔️ Retomar Provação", "resume", view.state_version),
+        field("🔄", "Provação", f"Etapa {_ROMAN.get(stage, stage)}/III"),
+        back="refuge:vael",
+    )
+
+
+def render_trial_completed(choose_path: bool = True) -> Screen:
+    rows = [[_button("🎭 Escolher Caminho", "path:choose")]] if choose_path else []
+    return _trial_screen(
+        "🎖️ <b>Provação Concluída</b>",
+        texts.COMPLETED_NARRATION,
+        texts.COMPLETED_SPEECH,
+        rows,
+        back="refuge:vael",
+    )
+
+
+def render_stage_won(view: ClassTrialView) -> Screen:
+    previous = max(view.completed_stages)
+    return _trial_screen(
+        f"🏆 <b>Etapa {_ROMAN.get(previous, previous)} Concluída</b>",
+        texts.STAGE_WON_NARRATION,
+        texts.STAGE_WON_SPEECH,
+        _trial_button("⚔️ Próxima Etapa", "stage", view.state_version),
+    )
+
+
+def _stage_screen(view: ClassTrialView) -> Screen:
+    stage = view.current_stage or 1
     if view.retry_available:
-        lines.extend(
-            [
-                f"Etapa {roman}/III · {name}",
-                "",
-                "❌ Tentativa Encerrada",
-                "✅ Etapas Anteriores · Preservadas",
-                "✨ Nova Tentativa · Disponível",
-            ]
+        rows = _trial_button("🔁 Tentar Novamente", "retry", view.state_version)
+        if view.stalled:
+            return _trial_screen(
+                "🌀 <b>Círculo Estagnado</b>",
+                texts.STALLED_NARRATION,
+                texts.STALLED_SPEECH[view.character_class][stage],
+                rows,
+            )
+        return _trial_screen(
+            "💀 <b>Caiu no Círculo</b>", texts.DEFEAT_NARRATION, texts.DEFEAT_SPEECH, rows
         )
-        rows.append(
-            [
-                _button(
-                    "Tentar Novamente",
-                    ClassTrialPageCallback.for_action("retry", view.state_version).pack(),
-                )
-            ]
-        )
-    elif view.completed_stages:
-        previous = max(view.completed_stages)
-        previous_name, _ = _stage(character_class, previous)
-        lines.extend(
-            [
-                f"✅ Etapa {_ROMAN.get(previous, previous)}/III · {previous_name} · Concluída",
-                f"✨ Próxima Etapa · {roman} · {name}",
-                "",
-                objective,
-            ]
-        )
-        if view.context == "refuge":
-            rows.append(
-                [
-                    _button(
-                        "Retornar ao Círculo",
-                        ClassTrialPageCallback.for_action("circle", view.state_version).pack(),
-                    )
-                ]
-            )
-        else:
-            rows.append(
-                [
-                    _button(
-                        "Iniciar Próxima Etapa",
-                        ClassTrialPageCallback.for_action("start", view.state_version).pack(),
-                    )
-                ]
-            )
-    else:
-        lines.extend([f"Etapa {roman}/III · {name}", "", objective])
-        if view.context == "refuge":
-            rows.append(
-                [
-                    _button(
-                        "Retornar ao Círculo",
-                        ClassTrialPageCallback.for_action("circle", view.state_version).pack(),
-                    )
-                ]
-            )
-        else:
-            rows.append(
-                [
-                    _button(
-                        "Iniciar Etapa",
-                        ClassTrialPageCallback.for_action("start", view.state_version).pack(),
-                    )
-                ]
-            )
-    rows.append([_button("← Caminho", "character:path")])
-    return Screen("\n".join(lines), "class_trial", _keyboard(rows))
+    narration, speech = texts.BEFORE_STAGE[view.character_class][stage]
+    return _trial_screen(
+        "⚔️ <b>Provação de Classe</b>",
+        narration,
+        speech,
+        _trial_button("⚔️ Lutar", "start", view.state_version),
+    )
+
+
+# Artes que a etapa exige: cada grupo pede pelo menos uma das Artes listadas.
+_S, _E, _V = SENTINEL_ART_IDS, ERRANTE_ART_IDS, VIGIA_ART_IDS
+_T, _O, _L = TECELAO_ART_IDS, ORACULO_ART_IDS, LUMINAR_ART_IDS
+REQUIRED_ARTS: dict[str, dict[int, tuple[tuple[str, ...], ...]]] = {
+    "sentinela": {2: ((_S["quebra_postura"],),), 3: ((_S["impacto_resoluto"],),)},
+    "errante": {
+        1: ((_E["ferida_profunda"],),),
+        2: ((_E["passo_velado"],),),
+        3: ((_E["golpe_oportuno"],),),
+    },
+    "vigia": {
+        1: ((_V["marca_da_presa"],),),
+        3: (
+            (_V["olho_da_vigilia"],),
+            (_V["disparo_preciso"], _V["marca_da_presa"], _V["saraivada"]),
+        ),
+    },
+    "tecelao": {
+        1: ((_T["chama_tecida"],),),
+        2: ((_T["ruptura_da_trama"],),),
+        3: (
+            (_T["veu_entrelacado"],),
+            (_T["fio_cortante"], _T["chama_tecida"], _T["ruptura_da_trama"]),
+        ),
+    },
+    "oraculo": {1: ((_O["sinal_funesto"],),), 3: ((_O["ruina_predita"],),)},
+    "luminar": {
+        1: ((_L["renovacao"], _L["egide_solar"]),),
+        2: ((_L["julgamento"],),),
+        3: ((_L["renovacao"], _L["egide_solar"], _L["julgamento"], _L["fulgor"]),),
+    },
+}
+
+
+def required_art_status(
+    character_class: str, stage: int, equipped: tuple[str, ...]
+) -> list[tuple[bool, str]]:
+    """(tem, nome) para cada exigência da etapa; alternativas aparecem com "ou"."""
+    rows = []
+    for group in REQUIRED_ARTS.get(character_class, {}).get(stage, ()):
+        actions = class_player_actions(character_class, group)
+        names = [art_label(actions[art].name, art, actions[art]) for art in group]
+        owned = [name for art, name in zip(group, names, strict=True) if art in equipped]
+        rows.append((bool(owned), owned[0] if owned else " ou ".join(names)))
+    return rows
+
+
+def render_missing_arts(status: list[tuple[bool, str]]) -> Screen:
+    return _trial_screen(
+        "🧿 <b>Prepare suas Artes</b>",
+        texts.MISSING_ARTS_NARRATION,
+        texts.MISSING_ARTS_SPEECH,
+        [[_button("🧿 Equipar Artes", "character:arts")]],
+        "\n".join(f"{'✅' if owned else '❌'} {escape(name)}" for owned, name in status),
+    )
 
 
 def render_class_trial(view: ClassTrialView) -> Screen:
     if view.kind in {"ready", "between_attempts"}:
         return _stage_screen(view)
+    if view.kind == "completed":
+        return render_trial_completed()
     return _class_path_screen(view)
-
 
 def render_class_path(view: ClassTrialView) -> Screen:
     """Render the Character → Path overview, independently of the stage view."""
@@ -274,7 +349,8 @@ def render_class_path(view: ClassTrialView) -> Screen:
 
 def render_trial_combat(view: ClassTrialView, combat: Combat) -> Screen:
     stage = view.current_stage or 1
-    caption = f"Etapa {_ROMAN.get(stage, stage)}/III"
+    # Na luta, a cena da etapa substitui o título e dá a pista do que fazer.
+    caption = texts.COMBAT_NARRATION[view.character_class][stage]
     combat_view = CombatView(
         activity_id=view.attempt_id or UUID(int=0),
         encounter_id=view.encounter_id or UUID(int=0),

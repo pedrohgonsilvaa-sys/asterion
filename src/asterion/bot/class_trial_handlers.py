@@ -5,7 +5,10 @@ from asterion.application.class_trials import ClassTrialService
 from asterion.bot.class_trial_ui import (
     ClassTrialPageCallback,
     render_class_trial_view,
+    render_missing_arts,
+    render_stage_won,
     render_trial_targets,
+    required_art_status,
 )
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
@@ -46,7 +49,29 @@ def class_trial_router(
         if callback.action == "begin":
             view = await service.begin(query.from_user.id, callback.state_version)
         elif callback.action in {"start", "retry"}:
-            view = await service.start_attempt(query.from_user.id, callback.state_version)
+            view = await service.resume(query.from_user.id)
+            version = callback.state_version
+            if (
+                view is not None
+                and view.kind in {"ready", "between_attempts"}
+                and view.state_version == version
+            ):
+                status = required_art_status(
+                    view.character_class,
+                    view.current_stage or 1,
+                    await service.equipped_arts(query.from_user.id),
+                )
+                if not all(owned for owned, _ in status):
+                    await query.answer()
+                    if isinstance(query.message, Message):
+                        await present(
+                            query.message, render_missing_arts(status), images, edit=True
+                        )
+                    return
+                if view.context == "refuge":
+                    view = await service.return_to_circle(query.from_user.id, version)
+                    version = view.state_version
+                view = await service.start_attempt(query.from_user.id, version)
         elif callback.action == "circle":
             view = await service.return_to_circle(query.from_user.id, callback.state_version)
         elif callback.action == "resume":
@@ -189,7 +214,12 @@ def class_trial_router(
         )
         await query.answer()
         if updated is not None and isinstance(query.message, Message):
-            screen = await render_class_trial_view(service, query.from_user.id, updated)
+            if updated.kind == "ready" and len(updated.completed_stages) > len(
+                view.completed_stages
+            ):
+                screen = render_stage_won(updated)
+            else:
+                screen = await render_class_trial_view(service, query.from_user.id, updated)
             await present(query.message, screen, images, edit=True)
 
     return router

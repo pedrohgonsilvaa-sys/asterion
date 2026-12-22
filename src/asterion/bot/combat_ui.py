@@ -663,7 +663,7 @@ def _render_consumable_selection(view: CombatView) -> Screen:
                 continue
             lines.extend(
                 [
-                    f"🐺 {escape(target.name)}",
+                    f"👤 {escape(target.name)}",
                     f"Efeitos Removíveis · {count}",
                     "",
                 ]
@@ -710,7 +710,7 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         lines = [title, ""]
         target = state.fighters.get(target_id)
         if family == ConsumableFamily.DISPELLER and target is not None:
-            lines.extend([f"🐺 {escape(target.name)}", ""])
+            lines.extend([f"👤 {escape(target.name)}", ""])
         choices = []
         for option in view.consumable_options:
             if (
@@ -944,7 +944,7 @@ def event_line(
         if event.actor == "player" and event.action == "attack"
         else "🎴"
         if event.actor == "player"
-        else "🐺"
+        else "👤"
     )
     if event.actor == "player" and event.action == "attack":
         if event.critical:
@@ -1957,6 +1957,83 @@ def _dungeon_hud_lines(
     return lines
 
 
+def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[str]:
+    """Provação no molde do Desbravar: cena, inimigos, jogador e Histórico simplificado."""
+    from asterion.bot import combat_duel_hud as duel
+
+    lines: list[str] = []
+    if view.trial_stage_caption:
+        lines.extend([f"<i>{escape(view.trial_stage_caption)}</i>", ""])
+    enemies = _dungeon_living_enemy_keys(state)
+    names = dungeon_enemy_names(state)
+    prepared_source = _fighter_for_event(state, state.prepared_source)
+    for key in enemies:
+        fighter = state.fighters[key]
+        icon = "☄️" if prepared_source is fighter else "👤" if fighter.takes_turn else "✦"
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                player_key,
+                icon=icon,
+                color="🟥",
+                with_effects=False,
+                name=names.get(key),
+            )
+        )
+        lines.extend(duel.chunk_effects(_trial_enemy_tokens(state, key, player_key)))
+        lines.append("")
+    if state.prepared_action and prepared_source is not None:
+        lines.extend([f"☄️ <b>{escape(prepared_source.name)}</b> prepara um golpe pesado.", ""])
+    allies = sorted(
+        (key for key in state.fighters if _fighter_side(state, key) == "player"),
+        key=lambda key: (key != player_key, state.fighters[key].id),
+    )
+    for key in allies:
+        fighter = state.fighters[key]
+        icon = class_emoji(fighter.character_class) if key == player_key else "✨"
+        lines.extend(
+            _dungeon_card(state, key, player_key, icon=icon, color="🟩", with_effects=True)
+        )
+        lines.append("")
+    recent = duel.history_lines(state, player_key)
+    if not recent:
+        # Antes da primeira ação, o Histórico conta que o Eco entrou protegido; depois, a
+        # contagem fica só na marcação do cartão (🔷 3/3, 2/3...).
+        recent = [
+            f"🔷 {fighter_label(state, state.fighters[key])} recebeu "
+            f"<b>{state.fighters[key].protection_layers} Proteções</b>."
+            for key in enemies
+            if state.fighters[key].protection_layers > 0
+        ]
+    if recent:
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                "",
+                *recent,
+                "",
+            ]
+        )
+    return lines
+
+
+def _trial_enemy_tokens(state: Combat, key: str, viewer_key: str) -> list[str]:
+    """Marcações do Eco, na mesma linha e no mesmo padrão das demais de batalha."""
+    from asterion.bot import combat_duel_hud as duel
+
+    fighter = state.fighters[key]
+    tokens = duel.effect_tokens(state, fighter, duel.class_tokens(state, key, viewer_key))
+    # O "Exposto" do Errante é um efeito de -0% DEF: mostra o estado, não o número vazio.
+    tokens = [token for token in tokens if "-0%" not in token]
+    if fighter.protection_layers > 0:
+        tokens.append(f"🔷 {fighter.protection_layers}/{duel.TRIAL_PROTECTION_LAYERS}")
+    if duel.TRIAL_VULNERABLE_TAGS.intersection(fighter.training_state_tags) or any(
+        effect.id == "errante.exposto" for effect in fighter.effects
+    ):
+        tokens.append("💢 (1)")
+    return tokens
+
 # Contextos em que Arte/Defender em recarga continuam como botão (⏳ + número).
 _COOLDOWN_BUTTON_CONTEXTS = frozenset(
     {"road", "prologue", "dungeon", "class_trial", "chronicle"}
@@ -2033,11 +2110,11 @@ def _render_combat(view: CombatView) -> Screen:
             lines[2:2] = [escape(view.consumable_notice), ""]
     elif is_dungeon:
         lines = _dungeon_hud_lines(view, state, player_key, active_key)
+    elif is_trial:
+        lines = _trial_hud_lines(view, state, player_key)
     elif is_party_combat:
         lines = []
-        if is_trial and view.trial_stage_caption:
-            lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
-        elif is_pvp_match:
+        if is_pvp_match:
             title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Arena de Duelo"}.get(
                 view.context, "Duelo"
             )
@@ -2090,7 +2167,7 @@ def _render_combat(view: CombatView) -> Screen:
                 if is_pvpve
                 else "☄️"
                 if prepared_source is state.fighters[key]
-                else ("🐺" if state.fighters[key].takes_turn else "✦")
+                else ("👤" if state.fighters[key].takes_turn else "✦")
             )
             lines.extend(
                 _trial_fighter_card(state, key, icon=marker, viewer_key=player_key)
@@ -2166,7 +2243,7 @@ def _render_combat(view: CombatView) -> Screen:
                 history_heading = None
         else:
             lines = [
-                f"🐺 <b>{escape(enemy.name)}</b>",
+                f"👤 <b>{escape(enemy.name)}</b>",
                 f"❤️ <code>{number(enemy.hp)}/{number(enemy.stats.hp)}</code>",
                 hp_bar(enemy.hp, enemy.stats.hp, color="🟥"),
             ]
@@ -2311,7 +2388,7 @@ def _render_combat(view: CombatView) -> Screen:
             if remaining_turns > 0:
                 label = (
                     f"⏳{label} ({remaining_turns})"
-                    if duel_lines is not None or is_dungeon
+                    if duel_lines is not None or is_dungeon or is_trial
                     else f"{label} · ⏳ {remaining_turns}T"
                 )
             hint = clean

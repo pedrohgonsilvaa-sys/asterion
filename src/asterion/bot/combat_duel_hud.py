@@ -402,6 +402,27 @@ def _dot_recoil_line(state, tick, number) -> str | None:
     return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento."
 
 
+# Provações de Classe: camadas de proteção do Eco e estados em que ele fica Vulnerável.
+TRIAL_PROTECTION_LAYERS = 3
+TRIAL_VULNERABLE_TAGS = frozenset({"vigia.exposto", "oracle.offensive_window"})
+_TRIAL_EXPOSE_ACTION = "trial.errante.exposto"
+
+
+def _trial_state_lines(state, event) -> list[str]:
+    """Histórico da Provação: Eco que acabou de ficar Vulnerável."""
+    from asterion.bot.combat_ui import _fighter_for_event, fighter_label
+
+    lines: list[str] = []
+    action = getattr(state, "enemy_actions", {}).get(event.action)
+    tags = getattr(action, "self_state_tags_after", None) or ()
+    if event.action == _TRIAL_EXPOSE_ACTION or TRIAL_VULNERABLE_TAGS.intersection(tags):
+        actor = fighter_label(
+            state, _fighter_for_event(state, event.actor_entity_id or event.actor)
+        )
+        lines.append(f"💢 {actor} ficou <b>Vulnerável</b> (1).")
+    return lines
+
+
 def history_lines(state, viewer_key: str) -> list[str]:
     """Linhas do Histórico do último turno, na convenção do molde.
 
@@ -485,7 +506,9 @@ def history_lines(state, viewer_key: str) -> list[str]:
                 line = _dot_recoil_line(state, tick, number)
                 if line:
                     lines.append(line)
-        lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        if event.action != _TRIAL_EXPOSE_ACTION:
+            lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        lines.extend(_trial_state_lines(state, event))
         flush_ticks(event, last=event is shown[-1])
         last_of_round = not any(
             later.round == event.round for later in shown[shown.index(event) + 1 :]
@@ -530,6 +553,9 @@ def _boss_icon(state) -> str:
 def actor_icon(state, actor, actor_key: str) -> str:
     """Emoji oficial do ator no Histórico: criatura usa o próprio emoji; personagem
     (jogador ou rival), o emoji da classe. Nunca a espada genérica."""
+    # Ecos hostis das Provações: o mesmo emoji do cartão do HUD.
+    if str(getattr(actor, "id", "")).startswith("trial_entity.") and actor.side != "player":
+        return "👤"
     from asterion.bot.combat_ui import class_emoji
     from asterion.bot.road_combat_text import creature_emoji_for_name
 
