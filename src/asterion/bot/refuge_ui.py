@@ -290,7 +290,7 @@ def render_oren() -> Screen:
 
 def render_sila() -> Screen:
     """Sila, Alquimista: fala e entrada da loja (telas em ``npc_shop_ui``)."""
-    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🧪 Loja", CB_SHOP))
+    return _npc(SILA, SILA_LINES, npc_key("sila renn"), button("🛒 Loja de Suprimentos", CB_SHOP))
 
 
 def render_vael() -> Screen:
