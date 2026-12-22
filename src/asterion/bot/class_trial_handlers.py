@@ -66,7 +66,7 @@ def class_trial_router(
                 if not all(owned for owned, _ in status):
                     await query.answer()
                     if isinstance(query.message, Message):
-                        screen = render_missing_arts(view.character_class, view.state_version)
+                        screen = render_missing_arts(view.state_version)
                         await present(query.message, screen, images, edit=True)
                     return
                 if view.context == "refuge":

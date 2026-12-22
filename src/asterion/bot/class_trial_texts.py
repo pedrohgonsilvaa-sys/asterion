@@ -17,7 +17,8 @@ MISSING_ARTS_NARRATION = (
 )
 MISSING_ARTS_SPEECH = (
     "— Espere. A lição que vai lá dentro não está nas suas mãos. Para os três ecos você vai "
-    "precisar de {arts}. Diga que sim, e eu mesmo ajeito os seus gestos antes de você entrar."
+    "precisar de algumas habilidades específicas. Diga que sim, e eu mesmo ajeito os seus gestos "
+    "antes de você entrar."
 )
 ARTS_READY_NARRATION = (
     "Vael larga o bastão no chão, segura os seus pulsos e corrige um movimento de cada vez, "

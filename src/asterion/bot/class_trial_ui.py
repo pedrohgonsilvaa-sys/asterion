@@ -345,12 +345,11 @@ def _art_names(character_class: str, art_ids: tuple[str, ...]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " e " + names[-1]
 
 
-def render_missing_arts(character_class: str, version: int) -> Screen:
-    arts = _art_names(character_class, arts_to_equip(character_class, ()))
+def render_missing_arts(version: int) -> Screen:
     return _trial_screen(
         "🧿 <b>Prepare suas Artes</b>",
         texts.MISSING_ARTS_NARRATION,
-        texts.MISSING_ARTS_SPEECH.format(arts=arts),
+        texts.MISSING_ARTS_SPEECH,
         _trial_button("🧿 Atualizar Artes", "equip", version),
     )
 
