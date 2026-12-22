@@ -10,7 +10,7 @@ Callbacks: ``shop:root``, ``shop:c`` (consumíveis), ``shop:bc:<id>`` (quantidad
 ``shop:bb:<id>:<qtd>`` (compra), ``shop:e:<página>:<filtro>`` (equipamento),
 ``shop:be:<índice>:<filtro>`` (detalhe), ``shop:bx:<índice>:<filtro>`` (compra do equipamento),
 ``shop:s:<página>:<filtro>`` (vender), ``shop:sc:<id>`` (abre a quantidade de venda),
-``shop:sq:<id>:<qtd>`` (ajusta quantidade), ``shop:sv:<id>:<qtd>`` (venda) e
+``shop:sv:<id>:<qtd>`` (venda) e
 ``shop:si:<uuid hex>:<filtro>`` (tela de venda do equipamento) e
 ``shop:se:<uuid hex>:<filtro>`` (venda do equipamento). Quantidades também são digitadas no chat.
 """
@@ -148,7 +148,8 @@ SILA_ALCHEMIST_LINE = (
     "aqui, quem escolhe sou eu."
 )
 CHAT_SELL_PROMPT = (
-    "Envie no chat quantas unidades quer vender. Depois toque em Vender para concluir."
+    "Escreva no chat quantas unidades vai deixar no balcão. "
+    "Ao enviar o número, a venda é feita na hora."
 )
 
 CONSUMABLE_EMOJI = {
@@ -569,31 +570,26 @@ def render_shop_sell_equipment(view: ShopView, item_hex: str, filter_index: int 
 
 
 def render_shop_sell_quantity(
-    view: ShopView, consumable_id: str, quantity: int = 1, notice: str | None = None
+    view: ShopView, consumable_id: str, notice: str | None = None
 ) -> Screen:
-    """Quantidade de venda de um consumível (também digitada no chat, mesmo com 1 unidade)."""
+    """Venda de um consumível: sem botões de venda, o número enviado no chat vende na hora."""
     entry = _consumable(consumable_id)
     unit = consumable_buyback_price(consumable_id)
     owned = view.owned_consumables.get(consumable_id, 0)
     if entry is None or unit is None or owned <= 0:
         return render_shop_sell(view, 0, notice)
-    quantity = _clamp(quantity, 1, owned)
     healing = entry.family is ConsumableFamily.HEALING
     text = blocks(
         _notice(notice),
         f"{_emoji(entry.family)} <b>{escape(entry.name)}</b>",
         narrative(HEALING_SELL_FLAVOR) if healing else None,
-        f"— {escape(HEALING_SELL_LINE)}" if healing else None,
-        narrative(CHAT_SELL_PROMPT),
+        f"— {escape(HEALING_SELL_LINE)}",
         "\n".join(
             [
-                f"📦 <b>Quantidade</b> · {mono(str(quantity))}",
+                f"📦 <b>Quantidade</b> · {mono(str(owned))}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(unit)} Coroas (un.)')}",
             ]
         ),
+        narrative(CHAT_SELL_PROMPT),
     )
-    cid = consumable_id
-    minus = button("➖", f"shop:sq:{cid}:{max(1, quantity - 1)}")
-    plus = button("➕", f"shop:sq:{cid}:{min(owned, quantity + 1)}")
-    sell = button("✅ Vender", f"shop:sv:{cid}:{quantity}")
-    return _shop_screen(text, [minus, plus], [sell], back_to="shop:s:0")
+    return _shop_screen(text, back_to="shop:s:0")

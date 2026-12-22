@@ -190,7 +190,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
 
     @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_SELL))
     async def sell_quantity_text(message: Message, prompt: PendingPrompt) -> None:
-        """Quantidade de venda digitada no chat: atualiza a tela; a venda é o botão Vender."""
+        """Quantidade digitada no chat: vende na hora e avisa no topo."""
         actor = message.from_user.id
         await consume_reply(message)
         PROMPTS.close(actor)
@@ -215,9 +215,15 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             await show_on_prompt(message, prompt, screen, images)
             PROMPTS.follow(actor, prompt)
             return
-        screen = render_shop_sell_quantity(view, cid, quantity)
+        outcome = await service.sell_consumable(actor, cid, quantity)
+        if outcome.ok:
+            view = await service.view(actor) or view
+            screen = render_shop_sell(view, 0, SELL_DONE)
+        else:
+            notice = REJECTION_TEXT.get(outcome.reason, "Venda não realizada.")
+            screen = render_shop_sell_quantity(view, cid, notice)
+            PROMPTS.follow(actor, prompt)
         await show_on_prompt(message, prompt, screen, images)
-        PROMPTS.follow(actor, prompt)
 
     return router
 
@@ -235,9 +241,9 @@ def _browse_screen(view: ShopView, action: str, arg: str, qty: int, token: str =
     if action == "si":
         return render_shop_sell_equipment(view, arg, _sell_filter(token))
     if action == "sq":
-        return render_shop_sell_quantity(view, arg, qty)
-    # "sc" abre a quantidade de venda mesmo com 1 unidade (a venda é o botão Vender).
-    return render_shop_sell_quantity(view, arg, 1)
+        return render_shop_sell_quantity(view, arg)
+    # "sc" abre a venda mesmo com 1 unidade (o número enviado no chat conclui).
+    return render_shop_sell_quantity(view, arg)
 
 
 async def _act(

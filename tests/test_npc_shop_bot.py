@@ -147,9 +147,12 @@ def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     assert "— Uma fecha um corte." in buy.text
     assert "<i>— Uma" not in buy.text
     sell = npc_shop_ui.render_shop_sell_quantity(
-        _view(owned_consumables={"consumable.heal": 2}), "consumable.heal", 1
+        _view(owned_consumables={"consumable.heal": 2}), "consumable.heal"
     )
     assert "— Quantas vai vender?" in sell.text
+    assert "📦 <b>Quantidade</b> · <code>2</code>" in sell.text
+    assert sell.text.rstrip().endswith("a venda é feita na hora.</i>")
+    assert _callbacks(sell) == ["shop:s:0", "menu:back"]
 
 
 def test_equipment_detail_uses_flavor_on_antidote_and_purification_quantity():
@@ -308,3 +311,30 @@ async def test_chat_quantity_buys_at_once_and_shows_notice_on_top(database, monk
         )
         assert stack.quantity == 2
     assert PROMPTS.get(920002, "shop:bqty") is None
+
+
+@pytest.mark.asyncio
+async def test_chat_quantity_sells_at_once_and_shows_notice_on_top(database, monkeypatch):
+    """Sem botão Vender: o número digitado no chat vende na hora."""
+    sessions = database[1]
+    await _seed(database, 920003, crowns=5000)
+    service = NpcShopService(sessions, "ocaso")
+    shown = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "show_on_prompt", shown)
+    monkeypatch.setattr(npc_shop_handlers, "present", AsyncMock())
+    handler = _handler(service)
+    await handler(_query("shop:bb:consumable.heal:3", 920003))
+    await handler(_query("shop:sc:consumable.heal", 920003))
+    prompt = PROMPTS.get(920003, "shop:sqty")
+    assert prompt is not None
+
+    chat_message = SimpleNamespace(
+        text="2", from_user=SimpleNamespace(id=920003), delete=AsyncMock()
+    )
+    text_handler = npc_shop_router(service, {}).message.handlers[1].callback
+    await text_handler(chat_message, prompt)
+
+    assert shown.await_args.args[2].text.startswith("✅ Item vendido com sucesso.")
+    view = await service.view(920003)
+    assert view.owned_consumables["consumable.heal"] == 1
+    assert PROMPTS.get(920003, "shop:sqty") is None
