@@ -19,6 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from html import escape
 
+from asterion.application.inventory_capacity import capacity_label
 from asterion.application.npc_shop import (
     STACK_LIMIT,
     ShopRejected,
@@ -47,7 +48,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.consumables import ConsumableFamily
-from asterion.domain.equipment import parse_equipment_slot
+from asterion.domain.equipment import EquipmentSlot, parse_equipment_slot
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.npc_shop import (
     ShopConsumable,
@@ -86,7 +87,7 @@ REJECTION_TEXT = {
 }
 
 # Textos do molde (copiados sem alteração, salvo o formato pedido pelo autor).
-SHOP_TITLE = "🧪 <b>Loja de Sila</b>"
+SHOP_TITLE = "🛒 <b>Loja de Suprimentos</b>"
 SHOP_INTRO = (
     "Sila empurra lentamente uma balança de latão até o centro do balcão. O metal range "
     "contra a madeira. Seus dedos permanecem apoiados sobre a borda enquanto ela ergue os "
@@ -134,6 +135,17 @@ HEALING_SELL_FLAVOR = (
 HEALING_SELL_LINE = "Quantas vai vender?"
 # Pedidos de quantidade digitada no chat (itálico, como pede o autor).
 CHAT_BUY_PROMPT = "Envie no chat quantas unidades quer comprar. Assim que enviar, a compra é feita."
+SILA_ALCHEMIST_TITLE = "🧪 <b>Sila, a Alquimista</b>"
+SILA_ALCHEMIST_INTRO = (
+    "Sila confere o rótulo de um frasco contra a luz da lamparina e o devolve à prateleira, "
+    "entre dezenas de outros. Poções vermelhas, tinturas turvas e pós de cor estranha se "
+    "alinham do chão ao teto, e o cheiro de ervas secas toma o abrigo inteiro."
+)
+SILA_ALCHEMIST_LINE = (
+    "Cada frasco aqui tem um nome e um preço. Diga onde dói, ou o que pretende enfrentar, e eu "
+    "digo qual deles volta para casa com você. Remédio errado mata mais que a ferida. Por isso, "
+    "aqui, quem escolhe sou eu."
+)
 CHAT_SELL_PROMPT = (
     "Envie no chat quantas unidades quer vender. Depois toque em Vender para concluir."
 )
@@ -144,7 +156,7 @@ CONSUMABLE_EMOJI = {
     ConsumableFamily.PURIFICATION: "🧪",
 }
 # Filtros do Equipamento (índice = filtro gravado no botão). Tipo exato aparece em cada item.
-EQUIPMENT_FILTERS = ("📋 Todos", "🗡️ Armas", "🛡️ Armaduras", "💍 Acessórios e Artefatos")
+EQUIPMENT_FILTERS = ("📋 Todos", "🗡️ Armas", "🛡️ Armaduras", "💍 Acessórios", "🧿 Artefatos")
 ARMOR_CLASS_LABELS = {
     "veste": "Veste",
     "leve": "Armadura Leve",
@@ -208,11 +220,13 @@ def _equipment_kind(entry) -> str:
 
 
 def _equipment_group(entry) -> int:
-    """Filtro do equipamento: 1 = arma, 2 = armadura, 3 = acessório ou artefato."""
+    """Filtro do equipamento: 1 arma, 2 armadura, 3 acessório, 4 artefato."""
     if entry.weapon_type_id is not None:
         return 1
     if armor_class_of(slot=entry.slot, template_id=entry.template_id) is not None:
         return 2
+    if parse_equipment_slot(entry.slot) is EquipmentSlot.ARTEFATO:
+        return 4
     return 3
 
 
@@ -235,6 +249,23 @@ def equipment_page_of(index: int, filter_index: int = 0) -> int:
     return position // SHOP_PAGE_SIZE
 
 
+def _inventory_line(view: ShopView) -> str:
+    value = f"{view.inventory_used}/{capacity_label(view.inventory_capacity)}"
+    return f"🗳️ <b>Inventário</b> · {mono(value)}"
+
+
+def _sellable_kind(item) -> str:
+    """Tipo do item para a venda: forma da arma, classe da armadura ou nome do slot."""
+    if item.weapon_type_id is not None:
+        weapon = weapon_definition(item.weapon_type_id)
+        if weapon is not None:
+            return weapon.form_label
+    armor_class = armor_class_of(slot=item.slot, template_id=item.template_id, item_name=item.name)
+    if armor_class is not None:
+        return ARMOR_CLASS_LABELS.get(armor_class, "Armadura")
+    return _slot_label(item.slot)
+
+
 def _equipment_filter_rows(active: int) -> list[list]:
     """Botões de tipo, como os filtros do inventário: o filtro ativo não tem botão."""
     buttons = [
@@ -246,14 +277,20 @@ def _equipment_filter_rows(active: int) -> list[list]:
 
 
 def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
-    """Balcão de Sila: título, intro e as três entradas (sem as Coroas do jogador)."""
+    """Balcão da loja: título, intro, e o bloco da Sila alquimista (sem as Coroas do jogador)."""
     if view.at_shop:
         intro = f"<i>{escape(SHOP_INTRO)}</i>"
         tagline = escape(f"— {SHOP_TAGLINE}")
+        alchemist = blocks(
+            SILA_ALCHEMIST_TITLE,
+            f"<i>{escape(SILA_ALCHEMIST_INTRO)}</i>",
+            escape(f"— {SILA_ALCHEMIST_LINE}"),
+        )
     else:
         intro = f"<i>{escape(SHOP_CLOSED)}</i>"
         tagline = None
-    text = blocks(_notice(notice), SHOP_TITLE, intro, tagline)
+        alchemist = None
+    text = blocks(_notice(notice), SHOP_TITLE, intro, tagline, alchemist)
     rows = column(
         button("🧴 Consumíveis", CB_SHOP_CONSUMABLES),
         button("⚔️ Equipamentos", "shop:e:0:0"),
@@ -285,6 +322,7 @@ def render_shop_consumables(view: ShopView, notice: str | None = None) -> Screen
         "🧴 <b>Consumíveis</b>",
         narrative(CONSUMABLES_INTRO),
         _page_line(0, pages),
+        _inventory_line(view),
         crowns_line(view),
         "\n\n".join(items) or None,
     )
@@ -341,21 +379,22 @@ def render_shop_equipment(
             )
         )
         buttons.append(
-            button(
-                f"{rarity} {entry.display_name}",
-                f"shop:be:{global_index}:{filter_index}",
-            )
+            button(f"{rarity} {entry.display_name}", f"shop:be:{global_index}:{filter_index}")
         )
+    filter_label = EQUIPMENT_FILTERS[filter_index].split(" ", 1)[1]
     text = blocks(
         _notice(notice),
         "⚔️ <b>Equipamentos</b>",
         narrative(EQUIPMENT_INTRO),
         _page_line(page, pages),
+        field("🔎", "Filtro", filter_label),
+        _inventory_line(view),
         crowns_line(view),
         "\n\n".join(lines) or None,
     )
     nav = page_nav(page, pages, lambda n: f"shop:e:{n}:{filter_index}")
-    return _shop_screen(text, *_equipment_filter_rows(filter_index), *column(*buttons), nav)
+    # Ordem: itens, filtros de tipo, paginação e, por último, os botões padrão.
+    return _shop_screen(text, *column(*buttons), *_equipment_filter_rows(filter_index), nav)
 
 
 def render_shop_equipment_detail(
@@ -433,6 +472,8 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
             "\n".join(
                 [
                     f"{rarity} <b>{escape(item.name)}</b>",
+                    f"🏷️ <b>Tipo</b> · {mono(_sellable_kind(item))}",
+                    f"📦 <b>Quantidade</b> · {mono('1')}",
                     f"🪙 <b>Valor</b> · {mono(f'{number(item.price)} Coroas')}",
                 ]
             )
@@ -445,6 +486,7 @@ def render_shop_sell(view: ShopView, page: int = 0, notice: str | None = None) -
         escape(SELL_INTRO),
         escape(f"— {SELL_LINE}"),
         _page_line(page, pages),
+        _inventory_line(view),
         crowns_line(view),
         "\n\n".join(item_blocks) or None,
         empty,

@@ -76,6 +76,10 @@ class SellableEquipment:
     rarity: str
     level: int
     price: int
+    # Tipo para a tela de venda: forma da arma (weapon_type_id) ou slot/armadura (template_id).
+    slot: str = ""
+    weapon_type_id: str | None = None
+    template_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +92,9 @@ class ShopView:
     stock: dict[str, int] = field(default_factory=dict)
     # Dia do jogo (ciclo das 06:00) que define os atributos sorteados dos equipamentos.
     equipment_day: date | None = None
+    # Inventário do personagem (slots usados e capacidade), mostrado nas telas da loja.
+    inventory_used: int = 0
+    inventory_capacity: int = 0
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
@@ -228,6 +235,7 @@ class NpcShopService:
                 reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
                 if reference is None:
                     continue
+                payload = item.payload or {}
                 sellable.append(
                     SellableEquipment(
                         item.id,
@@ -235,8 +243,13 @@ class NpcShopService:
                         item.rarity,
                         item.item_level,
                         buyback_price(reference),
+                        slot=item.slot,
+                        weapon_type_id=payload.get("weapon_type_id"),
+                        template_id=payload.get("template_id"),
                     )
                 )
+            used = await inventory_slots(session, character.id)
+            capacity = await inventory_capacity(session, character.id)
             return ShopView(
                 character.crowns,
                 at_shop,
@@ -244,6 +257,8 @@ class NpcShopService:
                 tuple(sellable),
                 stock,
                 daily_cycle(moment),
+                inventory_used=used,
+                inventory_capacity=capacity,
             )
 
     # ------------------------------------------------------------------ comprar
