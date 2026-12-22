@@ -23,8 +23,10 @@ from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.professions import (
     RARITY_COST_FACTORS,
     RARITY_COSTS_PER_SW,
+    RECIPE_BY_ID,
     SLOT_ECONOMY_SW,
 )
+from asterion.domain.recipe_items import recipe_for_item_family
 from asterion.domain.regional_equipment import (
     REGION_KEY_BY_DISPLAY,
     regional_armor_templates,
@@ -224,11 +226,95 @@ def restocked(
 
 
 def consumable_buyback_price(consumable_id: str) -> int | None:
-    """25% do preço da Poção/Antídoto/Purificação da Região do consumível."""
+    """Quanto Sila paga por unidade.
+
+    Poção, Antídoto e Purificação: 25% do preço da loja. Os demais (Vigor, Proteção,
+    Dissipador, Resguardo): 25% do valor calculado pela receita.
+    """
     definition = CONSUMABLE_CATALOG.get(consumable_id)
-    if definition is None or definition.family not in DAILY_PURCHASE_LIMITS:
+    if definition is None:
         return None
-    region_key = REGION_KEY_BY_DISPLAY.get(definition.region or "")
-    if region_key is None:
+    if definition.family in DAILY_PURCHASE_LIMITS:
+        region_key = REGION_KEY_BY_DISPLAY.get(definition.region or "")
+        return buyback_price(potion_price(region_key)) if region_key else None
+    for recipe in RECIPE_BY_ID.values():
+        if recipe.output_kind == "consumable" and recipe.output_id == consumable_id:
+            return _crafted_buyback_price(recipe)
+    return None
+
+
+# Tabela aprovada pelo autor em 2026-12-22: 25% de ``ceil(1,5 × (materiais × P + taxa))``.
+_ROMAN = ("i", "ii", "iii", "iv", "v", "vi")
+_RARITY_KEY = {"Rara": "Raro", "Raro": "Raro", "Épica": "Épico", "Épico": "Épico"}
+
+
+def material_buyback_price(material_id: str) -> int | None:
+    """25% do preço do Material. Núcleos, Materiais especiais e de Flagelo não têm preço."""
+    parts = material_id.split(".")
+    if len(parts) != 3 or parts[0] != "material":
         return None
-    return buyback_price(potion_price(region_key))
+    region_key, stem = parts[1], parts[2]
+    if region_key not in REGION_MAX_LEVEL or stem.startswith("nucleo"):
+        return None
+    multiplier = 1
+    for prefix, factor in (
+        ("fragmento_aprimoramento_", FRAGMENT_PRICE_MULTIPLIER),
+        ("catalisador_elite_", CATALYST_PRICE_MULTIPLIER),
+    ):
+        if stem.startswith(prefix):
+            tail = stem.removeprefix(prefix)
+            if tail not in _ROMAN:
+                return None
+            # Fragmentos e Catalisadores usam o prefixo ``tdo``: a Região vem do numeral.
+            region_key, multiplier = REGION_ORDER[_ROMAN.index(tail)], factor
+    return buyback_price(multiplier * material_price(region_key))
+
+
+def _crafted_buyback_price(recipe) -> int | None:
+    """Valor do que se fabrica com Materiais fixos e taxa fixa (runa, encantamento, poção)."""
+    if recipe.fixed_crown_cost is None:
+        return None
+    total = recipe.fixed_crown_cost
+    for requirement in recipe.fixed_materials:
+        parts = requirement.material_id.split(".")
+        # 25% arredonda para cima; aqui entra o preço cheio P do Material.
+        if material_buyback_price(requirement.material_id) is None:
+            return None
+        stem = parts[2]
+        if stem.startswith(("fragmento_aprimoramento_", "catalisador_elite_")):
+            region_key = REGION_ORDER[_ROMAN.index(stem.rsplit("_", 1)[1])]
+            factor = (
+                FRAGMENT_PRICE_MULTIPLIER
+                if stem.startswith("fragmento")
+                else CATALYST_PRICE_MULTIPLIER
+            )
+        else:
+            region_key, factor = parts[1], 1
+        total += requirement.quantity * factor * material_price(region_key)
+    return buyback_price(ceil_int(EQUIPMENT_MARKUP * D(total)))
+
+
+def stack_buyback_price(family: str, rarity: str, grade: int) -> int | None:
+    """Runa, Encantamento ou Receita guardados como pilha. Sem receita, Sila não compra."""
+    wanted = _RARITY_KEY.get(rarity)
+    learned = recipe_for_item_family(family)
+    if learned is not None:
+        if learned.output_kind == "equipment":
+            if learned.rarity is None or learned.output_slot is None:
+                return None
+            reference = equipment_reference_price(
+                learned.rarity, learned.output_slot, 10 * learned.grade
+            )
+            return None if reference is None else buyback_price(reference)
+        if learned.output_kind == "consumable":
+            return consumable_buyback_price(learned.output_id)
+        return _crafted_buyback_price(learned)
+    for recipe in RECIPE_BY_ID.values():
+        if (
+            recipe.output_kind in ("rune", "enchantment")
+            and recipe.output_family == family
+            and recipe.grade == grade
+            and _RARITY_KEY.get(recipe.rarity) == wanted
+        ):
+            return _crafted_buyback_price(recipe)
+    return None

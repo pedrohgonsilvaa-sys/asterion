@@ -124,7 +124,7 @@ def test_ocaso_consumables_and_daily_limits():
 
 def test_consumable_buyback_and_region_of_level():
     assert consumable_buyback_price("consumable.heal") == 2
-    assert consumable_buyback_price("consumable.vigor.tdo.i") is None
+    assert consumable_buyback_price("consumable.vigor.tdo.i") == 16
     assert [region_of_level(n) for n in (1, 10, 11, 60)] == ["tdo", "tdo", "vde", "confins"]
 
 

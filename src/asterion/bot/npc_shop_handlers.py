@@ -31,6 +31,7 @@ from asterion.bot.npc_shop_ui import (
     render_shop_sell,
     render_shop_sell_equipment,
     render_shop_sell_quantity,
+    render_shop_sell_stack,
 )
 from asterion.bot.text_prompt import (
     PROMPTS,
@@ -125,7 +126,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
 
         # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
-        if action in {"bc", "be", "sq", "sc", "si"}:
+        if action in {"bc", "be", "sq", "sc", "si", "sk"}:
             await query.answer()
             if action == "bc" and _known_consumable(arg) is not None:
                 PROMPTS.open(actor, PROMPT_BUY, query.message, {"cid": arg})
@@ -136,6 +137,9 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
                 PROMPTS.open(actor, PROMPT_SELL, query.message, {"cid": arg})
             if action == "si" and any(i.item_id.hex == arg for i in view.sellable_equipment):
                 data = {"item": arg, "filter": _sell_filter(token)}
+                PROMPTS.open(actor, PROMPT_SELL, query.message, data)
+            if action == "sk" and any(s.stack_id.hex == arg for s in view.sellable_stacks):
+                data = {"stack": arg, "filter": _sell_filter(token)}
                 PROMPTS.open(actor, PROMPT_SELL, query.message, data)
             screen = _browse_screen(view, action, arg, token)
             await present(query.message, screen, images, edit=True)
@@ -243,6 +247,31 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         screen = render_shop_sell(view, 0, notice, filter_index)
         await show_on_prompt(message, prompt, screen, images)
 
+    async def _sell_typed_stack(
+        message: Message, prompt: PendingPrompt, view: ShopView
+    ) -> None:
+        actor = message.from_user.id
+        stack_hex = str(prompt.data.get("stack", ""))
+        filter_index = int(prompt.data.get("filter", 0))
+        stack = next((s for s in view.sellable_stacks if s.stack_id.hex == stack_hex), None)
+        if stack is None:
+            notice = REJECTION_TEXT[ShopRejected.NOT_OWNED]
+            screen = render_shop_sell(view, 0, notice, filter_index)
+            await show_on_prompt(message, prompt, screen, images)
+            return
+        quantity = _typed_quantity(message.text)
+        if quantity is None or not 1 <= quantity <= stack.quantity:
+            notice = REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
+            screen = render_shop_sell_stack(view, stack_hex, filter_index, notice)
+            await show_on_prompt(message, prompt, screen, images)
+            PROMPTS.follow(actor, prompt)
+            return
+        outcome = await service.sell_stack(actor, stack.kind, stack.stack_id, quantity)
+        notice = SELL_DONE if outcome.ok else REJECTION_TEXT[outcome.reason]
+        view = await service.view(actor) or view
+        screen = render_shop_sell(view, 0, notice, filter_index)
+        await show_on_prompt(message, prompt, screen, images)
+
     @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_SELL))
     async def sell_quantity_text(message: Message, prompt: PendingPrompt) -> None:
         """Quantidade digitada no chat: vende na hora e avisa no topo."""
@@ -259,6 +288,9 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
         if "item" in prompt.data:
             await _sell_typed_equipment(message, prompt, view)
+            return
+        if "stack" in prompt.data:
+            await _sell_typed_stack(message, prompt, view)
             return
         owned = view.owned_consumables.get(cid, 0)
         if owned <= 0:
@@ -296,6 +328,8 @@ def _browse_screen(view: ShopView, action: str, arg: str, token: str = ""):
         return render_shop_equipment_detail(view, index, filter_index=_filter(token))
     if action == "si":
         return render_shop_sell_equipment(view, arg, _sell_filter(token))
+    if action == "sk":
+        return render_shop_sell_stack(view, arg, _sell_filter(token))
     if action == "sq":
         return render_shop_sell_quantity(view, arg)
     # "sc" abre a venda mesmo com 1 unidade (o número enviado no chat conclui).

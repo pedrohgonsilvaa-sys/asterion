@@ -14,8 +14,18 @@ from asterion.bot import npc_shop_handlers, npc_shop_ui, refuge_ui
 from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.npc_shop_handlers import npc_shop_router
 from asterion.bot.text_prompt import PROMPTS
-from asterion.domain.npc_shop import shop_equipment
-from asterion.infrastructure.db.models import ConsumableStack, EquipmentItem
+from asterion.domain.npc_shop import (
+    consumable_buyback_price,
+    material_buyback_price,
+    shop_equipment,
+    stack_buyback_price,
+)
+from asterion.infrastructure.db.models import (
+    ConsumableStack,
+    EquipmentItem,
+    MaterialStack,
+    RuneStack,
+)
 from tests.test_npc_shop_integration import REFUGE, _seed
 
 
@@ -418,3 +428,61 @@ def test_sell_screen_pages_by_eight_and_fits_the_photo_caption():
     assert "shop:s:1:0" in _callbacks(first)
     assert not _caption_too_long(first)
     assert "— " not in first.text  # a lista tem só a descrição, sem fala
+
+
+def test_sale_prices_follow_the_approved_table():
+    assert consumable_buyback_price("consumable.heal") == 2
+    assert stack_buyback_price("Brasa", "Rara", 1) == 11
+    assert stack_buyback_price("Fio Cinéreo", "Raro", 1) == 5
+    assert material_buyback_price("material.tdo.ferro_de_fuligem") == 1
+    assert material_buyback_price("material.tdo.nucleo_vigia_partido") is None
+
+
+@pytest.mark.asyncio
+async def test_unbound_stacks_sell_by_chat_and_bound_ones_stay_out(database, monkeypatch):
+    sessions = database[1]
+    character_id = await _seed(database, 920006, crowns=0)
+    async with sessions.begin() as session:
+        for material, bound in (
+            ("material.tdo.ferro_de_fuligem", False),
+            ("material.tdo.couro_escoriado", True),
+        ):
+            session.add(
+                MaterialStack(
+                    character_id=character_id, material_id=material, quantity=5, bound=bound
+                )
+            )
+        session.add(
+            RuneStack(
+                character_id=character_id, family="Brasa", rarity="Rara", grade=1,
+                potency="2.00 p.p.", quantity=2, bound=False,
+            )
+        )  # fmt: skip
+    service = NpcShopService(sessions, "ocaso")
+    view = await service.view(920006)
+    assert sorted(stack.price for stack in view.sellable_stacks) == [1, 11]
+    screen = npc_shop_ui.render_shop_sell(view, filter_index=6)
+    assert screen.text.count("<b>Tipo</b>") == 1
+    assert "shop:s:0:9" in _callbacks(screen)
+    assert not _caption_too_long(screen)
+
+    shown = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "show_on_prompt", shown)
+    monkeypatch.setattr(npc_shop_handlers, "present", AsyncMock())
+    ore = next(stack for stack in view.sellable_stacks if stack.kind == "material")
+    text_handler = npc_shop_router(service, {}).message.handlers[1].callback
+
+    async def typed(text):
+        await _handler(service)(_query(f"shop:sk:{ore.stack_id.hex}:0", 920006))
+        message = SimpleNamespace(
+            text=text, from_user=SimpleNamespace(id=920006), delete=AsyncMock()
+        )
+        await text_handler(message, PROMPTS.get(920006, "shop:sqty"))
+        return shown.await_args.args[2].text
+
+    assert "Quantidade inválida" in await typed("6")
+    assert (await typed("5")).startswith("✅ Item vendido com sucesso.")
+    view = await service.view(920006)
+    assert view.crowns == 5
+    assert [stack.kind for stack in view.sellable_stacks] == ["rune"]
+    PROMPTS.close(920006)

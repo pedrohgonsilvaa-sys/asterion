@@ -17,6 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
+from asterion.application.item_escrow import (
+    EscrowError,
+    equipment_block_reason,
+    negotiable_entries,
+    take_from_inventory,
+)
 from asterion.domain.chronicle import daily_cycle
 from asterion.domain.npc_shop import (
     EQUIPMENT_STOCK_MAXIMUM,
@@ -26,11 +32,13 @@ from asterion.domain.npc_shop import (
     buyback_price,
     consumable_buyback_price,
     equipment_reference_price,
+    material_buyback_price,
     restocked,
     shop_consumable,
     shop_consumables,
     shop_equipment,
     shop_equipment_item,
+    stack_buyback_price,
     stock_maximum,
 )
 from asterion.domain.road import materialize_equipment
@@ -39,8 +47,10 @@ from asterion.infrastructure.db.models import (
     CharacterEquipmentSlot,
     ConsumableStack,
     EquipmentItem,
+    MaterialStack,
     NpcShopDailyPurchase,
     NpcShopStock,
+    RuneStack,
     WorldState,
 )
 
@@ -87,6 +97,27 @@ class SellableEquipment:
 
 
 @dataclass(frozen=True, slots=True)
+class SellableStack:
+    """Pilha não vinculada que Sila compra: Material, Runa, Encantamento ou Receita."""
+
+    stack_id: UUID
+    kind: str  # "material" ou "rune"
+    title: str
+    quantity: int
+    price: int
+    snapshot: dict = field(default_factory=dict, compare=False, hash=False)
+
+
+STACK_MODELS = {"material": MaterialStack, "rune": RuneStack}
+
+
+def stack_price(kind: str, snapshot: dict) -> int | None:
+    if kind == "material":
+        return material_buyback_price(snapshot["material_id"])
+    return stack_buyback_price(snapshot["family"], snapshot["rarity"], snapshot["grade"])
+
+
+@dataclass(frozen=True, slots=True)
 class ShopView:
     crowns: int
     at_shop: bool
@@ -99,6 +130,7 @@ class ShopView:
     # Inventário do personagem (slots usados e capacidade), mostrado nas telas da loja.
     inventory_used: int = 0
     inventory_capacity: int = 0
+    sellable_stacks: tuple[SellableStack, ...] = ()
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
@@ -239,7 +271,8 @@ class NpcShopService:
                 .order_by(EquipmentItem.item_name, EquipmentItem.id)
             )
             for item in items:
-                if item.id in equipped_ids:
+                # Só o que não está vestido, vinculado ou travado.
+                if equipment_block_reason(item, equipped=item.id in equipped_ids):
                     continue
                 reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
                 if reference is None:
@@ -258,6 +291,16 @@ class NpcShopService:
                         payload=payload,
                     )
                 )
+            stacks: list[SellableStack] = []
+            for kind in STACK_MODELS:
+                for entry in await negotiable_entries(session, character.id, kind):
+                    price = stack_price(kind, entry.snapshot) if entry.eligible else None
+                    if price is not None:
+                        stacks.append(
+                            SellableStack(
+                                entry.id, kind, entry.title, entry.quantity, price, entry.snapshot
+                            )
+                        )
             used = await inventory_slots(session, character.id)
             capacity = await inventory_capacity(session, character.id)
             return ShopView(
@@ -269,6 +312,7 @@ class NpcShopService:
                 daily_cycle(moment),
                 inventory_used=used,
                 inventory_capacity=capacity,
+                sellable_stacks=tuple(stacks),
             )
 
     # ------------------------------------------------------------------ comprar
@@ -446,6 +490,8 @@ class NpcShopService:
             )
             if equipped is not None:
                 return self._reject(character, ShopRejected.EQUIPPED)
+            if equipment_block_reason(item, equipped=False):
+                return self._reject(character, ShopRejected.NOT_BUYABLE)
             reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
             if reference is None:
                 return self._reject(character, ShopRejected.NOT_BUYABLE)
@@ -479,6 +525,40 @@ class NpcShopService:
             if stack is None or stack.quantity < quantity:
                 return self._reject(character, ShopRejected.NOT_OWNED)
             stack.quantity -= quantity
+            total = unit * quantity
+            character.crowns += total
+            return ShopOutcome(True, None, character.crowns, total)
+
+    async def sell_stack(
+        self, actor: int, kind: str, stack_id: UUID, quantity: int
+    ) -> ShopOutcome:
+        """Material, Runa, Encantamento ou Receita não vinculados."""
+        async with self.sessions.begin() as session:
+            character, rejected = await self._gate(session, actor)
+            if rejected is not None:
+                return rejected
+            assert character is not None
+            model = STACK_MODELS.get(kind)
+            row = None
+            if model is not None:
+                row = await session.get(model, stack_id, with_for_update=True)
+            if row is None or row.character_id != character.id or row.quantity <= 0:
+                return self._reject(character, ShopRejected.NOT_OWNED)
+            # O preço é conferido antes de tirar o item: recusa não mexe no Inventário.
+            snapshot = (
+                {"material_id": row.material_id}
+                if kind == "material"
+                else {"family": row.family, "rarity": row.rarity, "grade": row.grade}
+            )
+            unit = stack_price(kind, snapshot)
+            if unit is None or row.bound:
+                return self._reject(character, ShopRejected.NOT_BUYABLE)
+            if quantity < 1:
+                return self._reject(character, ShopRejected.INVALID_QUANTITY)
+            try:
+                await take_from_inventory(session, character.id, kind, stack_id, quantity)
+            except EscrowError:
+                return self._reject(character, ShopRejected.INVALID_QUANTITY)
             total = unit * quantity
             character.crowns += total
             return ShopOutcome(True, None, character.crowns, total)

@@ -53,15 +53,17 @@ from asterion.bot.ui_format import (
     roman,
 )
 from asterion.domain.chronicle import daily_cycle
-from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.equipment import EquipmentSlot, parse_equipment_slot
 from asterion.domain.equipment_modifications import equipment_grade
+from asterion.domain.item_names import is_enchantment_name, material_emoji, rune_emoji
 from asterion.domain.npc_shop import (
     ShopConsumable,
     consumable_buyback_price,
     shop_consumables,
     shop_equipment,
 )
+from asterion.domain.recipe_items import is_recipe_item_title
 from asterion.domain.regional_equipment import armor_class_of
 
 SHOP_REGION = "tdo"
@@ -148,6 +150,10 @@ SELL_FILTERS = (
     "🛡️ Armaduras",
     "💍 Acessórios",
     "🧿 Artefatos",
+    "🧱 Materiais",
+    "🔷 Runas",
+    "✨ Encantamentos",
+    "📖 Receitas",
 )
 def crowns_line(view: ShopView) -> str:
     return f"🪙 <b>Coroas</b> · {mono(number(view.crowns))}"
@@ -448,16 +454,40 @@ def _sellable_items(view: ShopView, filter_index: int) -> list:
     return [item for item in view.sellable_equipment if _sellable_group(item) == filter_index]
 
 
+def _stack_type(stack) -> str:
+    if stack.kind == "material":
+        return "Material"
+    if is_recipe_item_title(stack.title):
+        return "Receita"
+    return "Encantamento" if is_enchantment_name(stack.title) else "Runa"
+
+
+_STACK_FILTERS = {"Material": 6, "Runa": 7, "Encantamento": 8, "Receita": 9}
+
+
+def _stack_emoji(stack) -> str:
+    emoji = material_emoji if stack.kind == "material" else rune_emoji
+    return emoji(stack.title)
+
+
+def _sellable_stacks(view: ShopView, filter_index: int) -> list:
+    return [
+        stack
+        for stack in view.sellable_stacks
+        if filter_index in (0, _STACK_FILTERS[_stack_type(stack)])
+    ]
+
+
 def _sellable_consumables(view: ShopView, filter_index: int) -> list:
     """Consumíveis que o jogador tem para vender (só nos filtros Todos e Consumíveis)."""
     if filter_index not in (0, 1):
         return []
-    return [
-        entry
-        for entry in shop_consumables(SHOP_REGION)
-        if view.owned_consumables.get(entry.consumable_id, 0) > 0
-        and consumable_buyback_price(entry.consumable_id) is not None
+    owned = [
+        CONSUMABLE_CATALOG[cid]
+        for cid, quantity in view.owned_consumables.items()
+        if quantity > 0 and consumable_buyback_price(cid) is not None
     ]
+    return sorted(owned, key=lambda d: (d.name, d.id))
 
 
 def render_shop_sell(
@@ -468,8 +498,8 @@ def render_shop_sell(
         filter_index = 0
     rows = []
     for entry in _sellable_consumables(view, filter_index):
-        owned = view.owned_consumables[entry.consumable_id]
-        unit = consumable_buyback_price(entry.consumable_id)
+        owned = view.owned_consumables[entry.id]
+        unit = consumable_buyback_price(entry.id)
         emoji = _emoji(entry.family)
         block = "\n".join(
             [
@@ -479,7 +509,7 @@ def render_shop_sell(
                 f"🪙 <b>Valor</b> · {mono(f'{number(unit)} Coroas')}",
             ]
         )
-        rows.append((block, button(f"{emoji} {entry.name}", f"shop:sc:{entry.consumable_id}")))
+        rows.append((block, button(f"{emoji} {entry.name}", f"shop:sc:{entry.id}")))
     for item in _sellable_items(view, filter_index):
         rarity = rarity_emoji(item.rarity)
         block = "\n".join(
@@ -492,6 +522,18 @@ def render_shop_sell(
         )
         data = f"shop:si:{item.item_id.hex}:{filter_index}"
         rows.append((block, button(f"{rarity} {item.name}", data)))
+    for stack in _sellable_stacks(view, filter_index):
+        emoji = _stack_emoji(stack)
+        block = "\n".join(
+            [
+                f"{emoji} <b>{escape(stack.title)}</b>",
+                f"🏷️ <b>Tipo</b> · {mono(_stack_type(stack))}",
+                f"📦 <b>Quantidade</b> · {mono(str(stack.quantity))}",
+                f"🪙 <b>Valor</b> · {mono(f'{number(stack.price)} Coroas')}",
+            ]
+        )
+        data = f"shop:sk:{stack.stack_id.hex}:{filter_index}"
+        rows.append((block, button(f"{emoji} {stack.title}", data)))
     page, pages, start = page_bounds(len(rows), page, SHOP_PAGE_SIZE)
     chunk = rows[start : start + SHOP_PAGE_SIZE]
     item_blocks = [block for block, _ in chunk]
@@ -565,7 +607,7 @@ def render_shop_sell_quantity(
     view: ShopView, consumable_id: str, notice: str | None = None
 ) -> Screen:
     """Venda de um consumível: sem botões de venda, o número enviado no chat vende na hora."""
-    entry = _consumable(consumable_id)
+    entry = CONSUMABLE_CATALOG.get(consumable_id)
     unit = consumable_buyback_price(consumable_id)
     owned = view.owned_consumables.get(consumable_id, 0)
     if entry is None or unit is None or owned <= 0:
@@ -585,3 +627,32 @@ def render_shop_sell_quantity(
         narrative(CHAT_SELL_PROMPT),
     )
     return _shop_screen(text, back_to="shop:s:0")
+
+
+def render_shop_sell_stack(
+    view: ShopView, stack_hex: str, filter_index: int = 0, notice: str | None = None
+) -> Screen:
+    """Venda de Material, Runa, Encantamento ou Receita: a quantidade vem pelo chat."""
+    stack = next((s for s in view.sellable_stacks if s.stack_id.hex == stack_hex), None)
+    if stack is None:
+        return render_shop_sell(view, 0, REJECTION_TEXT[ShopRejected.NOT_OWNED], filter_index)
+    hexes = [s.stack_id.hex for s in _sellable_stacks(view, filter_index)]
+    ahead = len(_sellable_consumables(view, filter_index))
+    ahead += len(_sellable_items(view, filter_index))
+    page = (ahead + hexes.index(stack_hex)) // SHOP_PAGE_SIZE if stack_hex in hexes else 0
+    description = item_description(stack.kind, stack.title, stack.snapshot)
+    text = blocks(
+        _notice(notice),
+        f"{_stack_emoji(stack)} <b>{escape(stack.title)}</b>",
+        narrative(description) if description else None,
+        f"— {escape(SELL_QUESTION)}",
+        "\n".join(
+            [
+                f"🏷️ <b>Tipo</b> · {mono(_stack_type(stack))}",
+                f"📦 <b>Quantidade</b> · {mono(str(stack.quantity))}",
+                f"🪙 <b>Valor</b> · {mono(f'{number(stack.price)} Coroas')}",
+            ]
+        ),
+        narrative(CHAT_SELL_PROMPT),
+    )
+    return _shop_screen(text, back_to=f"shop:s:{page}:{filter_index}")
