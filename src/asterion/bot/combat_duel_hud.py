@@ -580,7 +580,7 @@ def _effect_clauses(
         clauses.append(
             f"recebeu {amount} {duration}"
             if on_self
-            else f"aplicou {amount} em {target_name} {duration}"
+            else f"aplicou {amount} {duration} em {target_name}"
         )
     if (
         event.dot_kind
@@ -593,7 +593,7 @@ def _effect_clauses(
         # No 1v1 o alvo é óbvio e não é citado; em batalha em grupo o alvo aparece.
         suffix = _target_suffix(target_name) if show_target and target_name else ""
         # Pedido do Pedro: sem "com o ataque" no golpe comum; só a duração entre parênteses.
-        clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)}")
+        clauses.append(f"{applied}{_dot_turns(dot_turns)}{suffix}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
@@ -789,7 +789,11 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         if body is None:
             pass
         elif crit:
-            lines.append(f"💥 <b>Crítico!</b> {actor_name} {body}{suffix}{tail_end}")
+            # Mesmo molde do golpe simples: "causou crítico N", com "!" no fim.
+            body = body.replace("causou <b>", "causou crítico <b>", 1)
+            if bare:
+                body = body.replace(".</b>", "!</b>", 1)
+            lines.append(f"💥 {actor_name} {body}{suffix}{tail_end}")
         else:
             lines.append(f"{icon} {actor_name} {body}{suffix}{tail_end}")
         if is_art:
@@ -805,7 +809,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             extra.append(
                 f"recebeu {barrier} {when}"
                 if target is actor
-                else f"concedeu {barrier} a {target_name} {when}"
+                else f"concedeu {barrier} {when} a {target_name}"
             )
             barrier_done = True
         if is_art and event.effective_healing and action.heal_coefficient:
