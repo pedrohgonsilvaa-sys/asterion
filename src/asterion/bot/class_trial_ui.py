@@ -228,7 +228,7 @@ def render_trial_intro(rows, status: str = "") -> Screen:
 def render_trial_resume(view: ClassTrialView) -> Screen:
     stage = view.current_stage or 1
     return _trial_screen(
-        "⚔️ <b>Provação de Classe</b>",
+        "🎖️ <b>Provação de Classe</b>",
         texts.RESUME_NARRATION,
         texts.RESUME_SPEECH.format(stage=texts.STAGE_ORDINALS.get(stage, "próxima")),
         _trial_button("⚔️ Retomar Provação", "resume", view.state_version),
@@ -273,7 +273,7 @@ def _stage_screen(view: ClassTrialView) -> Screen:
         )
     narration, speech = texts.BEFORE_STAGE[view.character_class][stage]
     return _trial_screen(
-        "⚔️ <b>Provação de Classe</b>",
+        "🎖️ <b>Provação de Classe</b>",
         narration,
         speech,
         _trial_button("⚔️ Lutar", "start", view.state_version),
@@ -341,7 +341,7 @@ def arts_to_equip(character_class: str, equipped: tuple[str, ...]) -> tuple[str,
 
 def render_missing_arts(version: int) -> Screen:
     return _trial_screen(
-        "🧿 <b>Prepare suas Artes</b>",
+        "🎖️ <b>Provação de Classe</b>",
         texts.MISSING_ARTS_NARRATION,
         texts.MISSING_ARTS_SPEECH,
         _trial_button("🧿 Atualizar Artes", "equip", version),
@@ -350,7 +350,7 @@ def render_missing_arts(version: int) -> Screen:
 
 def render_arts_ready(view: ClassTrialView) -> Screen:
     return _trial_screen(
-        "🧿 <b>Artes Preparadas</b>",
+        "🎖️ <b>Provação de Classe</b>",
         texts.ARTS_READY_NARRATION,
         texts.ARTS_READY_SPEECH,
         _trial_button("⚔️ Lutar", "start", view.state_version),

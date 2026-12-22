@@ -53,7 +53,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. A cinza do sulco se ergue e toma a forma de um eco de ombros largos. Ele planta os pés, puxa o braço para trás devagar, e a terra range sob o peso.*
 
@@ -69,7 +69,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. O eco se ergue coberto de placas opacas, sobrepostas como telhas velhas. Quando se move, o metal raspa no metal, e o som fica preso dentro do círculo.*
 
@@ -85,7 +85,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. O eco se levanta mais inteiro que os anteriores e rola os ombros, como quem já conhece a sua guarda. Vael recua um passo e apoia as duas mãos no bastão.*
 
@@ -103,7 +103,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. A cinza se junta num vulto esguio, que anda rente à linha sem cruzá-la. Os pés quase não marcam a terra, e a cabeça acompanha cada movimento da sua lâmina.*
 
@@ -119,7 +119,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. O eco toma forma já de arma erguida. O peso passa para a perna de trás, e um risco fundo se abre na terra onde o calcanhar gira.*
 
@@ -135,7 +135,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. O eco se move em cortes curtos e secos, sempre fechado. A poeira sobe a cada passada, e só de vez em quando um flanco fica à mostra.*
 
@@ -153,7 +153,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. O eco surge do outro lado do círculo e não para quieto. A silhueta treme na luz baixa, e a cinza que solta embaralha o contorno.*
 
@@ -169,7 +169,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. O eco se ergue envolto em cascas de cinza endurecida, uma por cima da outra. Elas estalam quando ele respira e se ajustam para cobrir cada fresta.*
 
@@ -185,7 +185,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. O eco alterna o passo: ora se fecha atrás dos braços, ora dispara e deixa o peito descoberto. O círculo fica tão quieto que se ouve a corda ranger.*
 
@@ -203,7 +203,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. A cinza se divide: um eco maior toma o centro, e duas manifestações menores se arrastam ao lado. O ar cheira a lenha velha, mesmo sem fogo por perto.*
 
@@ -219,7 +219,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. Três ecos menores brotam do sulco e se espalham pelo círculo. Os passos vêm de lados diferentes, secos e fora de ritmo, e a cinza não assenta.*
 
@@ -235,7 +235,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. Um só eco se ergue, trançado em cordões de cinza que se apertam e se soltam. Quando ele reúne força, os cordões zunem como corda esticada.*
 
@@ -253,7 +253,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. O eco se forma de cabeça baixa e levanta o rosto sem feições na sua direção. Os dedos se fecham um a um, e a cinza range entre eles.*
 
@@ -269,7 +269,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. O eco repete pequenos movimentos, como se ensaiasse o que vai fazer. Então um deles se alonga: o braço sobe, e a poeira ao redor para no ar.*
 
@@ -285,7 +285,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. O eco pressiona, recua e volta a pressionar. Depois de cada investida o corpo demora a se recompor, e por um instante a guarda fica aberta.*
 
@@ -303,7 +303,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A primeira etapa começa. Dois vultos se erguem da cinza. Um fica do seu lado, curvado, com a respiração falhando. O outro, à frente, avança sobre ele sem pressa.*
 
@@ -319,7 +319,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A segunda etapa começa. O eco se ergue rachado, e das rachaduras sai uma cinza fina que tenta voltar ao lugar. Aos poucos as bordas se procuram, como carne fechando.*
 
@@ -335,7 +335,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *A terceira etapa começa. O eco se levanta alto, e o vulto aliado volta ao seu lado. A primeira investida vem larga, feita para alcançar os dois de uma vez.*
 
@@ -353,7 +353,7 @@ O título é sempre o mesmo. A narração diz o número da etapa, e a fala do Va
 ```
 [imagem: Vael]
 
-🧿 **Prepare suas Artes**
+🎖️ **Provação de Classe**
 
 *O bastão desce atravessado na entrada do círculo. Vael observa as suas mãos, depois o que você traz equipado, e balança a cabeça uma única vez. Atrás dele, a cinza continua imóvel no sulco.*
 
@@ -678,7 +678,7 @@ III
 ```
 [imagem: Vael]
 
-⚔️ **Provação de Classe**
+🎖️ **Provação de Classe**
 
 *O círculo continua riscado na terra, com o sulco meio coberto de cinza trazida pelo vento. Sentado num cepo, Vael esfrega o bastão com um pano velho e só levanta os olhos quando a sua sombra o alcança.*
 

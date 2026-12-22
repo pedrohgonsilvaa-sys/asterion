@@ -518,7 +518,7 @@ async def test_start_without_required_art_shows_missing_arts(database, telegram)
         telegram, callback_update(start, update_id=20, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1]
-    assert "Prepare suas Artes" in shown.text and "habilidades específicas" in shown.text
+    assert "Provação de Classe" in shown.text and "habilidades específicas" in shown.text
     assert (await service.resume(actor)).attempt_id is None
 
     equip = ClassTrialPageCallback.for_action("equip", begun.state_version).pack()
@@ -549,7 +549,7 @@ async def test_update_arts_button_equips_the_trial_arts(database, telegram):
         telegram, callback_update(equip, update_id=22, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1]
-    assert "Artes Preparadas" in shown.text
+    assert "está tudo no lugar" in shown.text
     equipped = await service.equipped_arts(actor)
     assert set(arts_to_equip("tecelao", ())) <= set(equipped)
 
