@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
+from asterion.application import groups as groups_module
 from asterion.application.chronicle import ChronicleAdmin
 from asterion.application.chronicle_encounters import (
     ChronicleEncounterService,
@@ -320,7 +321,10 @@ async def test_solo_chefe_first_victory_pays_xp_objective_and_feat(database):
     assert "feito_cr01_mestre_de_turno" in await _feats(database, ana)
 
 
-async def test_group_chefe_scales_counts_eligible_and_ignores_helpers(database):
+async def test_group_chefe_scales_counts_eligible_and_ignores_helpers(database, monkeypatch):
+    # O grupo trabalha no mesmo relogio do Capitulo: sem isto o convite, criado em WEEK4,
+    # aparece vencido assim que a data real passa dela.
+    monkeypatch.setattr(groups_module, "_utcnow", lambda value: value or WEEK4)
     ana = await _make(database, ANA, "Ana")
     bea = await _make(database, BEA, "Bea")
     caio = await _make(database, CAIO, "Caio", level=4)  # below Nv.5: Ajudante

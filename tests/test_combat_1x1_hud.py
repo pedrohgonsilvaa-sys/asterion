@@ -202,7 +202,7 @@ def test_history_lines_for_buffs_debuffs_barrier_heal_and_dot():
     text = render_combat(_view(combat)).text
     # v1.14: Arte sem dano diz o que foi usado e o efeito, em uma linha.
     assert "recebeu <b>+12% DEF</b> (2)" in text
-    assert "aplicou <b>-10% DEF</b> em Cão Cinéreo (2)" in text
+    assert "aplicou <b>-10% DEF</b> (2) em Cão Cinéreo" in text
     assert (
         "recebeu <b>63 de Barreira</b> (2)"
     ) in text
@@ -262,7 +262,7 @@ def test_art_lines_never_expose_the_art_name_and_critical_only_the_explosion():
     combat.events.append(CombatEvent(1, 1, "player", "art", "enemy", damage=140, critical=True))
     text = render_combat(_view(combat)).text
     assert (
-        "Oblek causou <b>140"
+        "Oblek causou crítico <b>140!</b>"
     ) in text
 
 
