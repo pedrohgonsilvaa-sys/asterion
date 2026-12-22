@@ -110,3 +110,26 @@ def test_resource_title_is_recursos_encontrados():
         _view("explore.tdo.estrada.ferro", "Narração.\n🪙 Coroas · 3", "resource")
     )
     assert "Recursos Encontrados" in screen.text
+
+
+def test_brazier_screens_show_class_emoji_guild_tag_and_name():
+    from dataclasses import replace
+
+    from asterion.bot.road_ui import render_brazier_rested
+
+    view = replace(
+        _view("explore.tdo.ruinas.braseiro", "Braseiro do Poente encontrado."),
+        name="Malethra",
+        character_class="tecelao",
+        guild_tag="ROS",
+        hp=Decimal(66),
+        max_hp=Decimal(66),
+    )
+    hub = replace(view, result_id="explore.hub.brazier.tdo.brazier.poente")
+    screens = (
+        render_road(view),
+        render_road(hub),
+        render_brazier_rested("tdo.brazier.poente", view),
+    )
+    for screen in screens:
+        assert "[ROS] Malethra</b>\n❤️ <code>66/66</code>\n🟩" in screen.text
