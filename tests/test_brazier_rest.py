@@ -458,6 +458,40 @@ async def test_rest_after_brazier_discovery_heals_without_the_unavailable_notice
     assert _alerts(bot) == []
 
 
+async def test_refuge_rest_button_works_with_a_pending_desbravar_result(database):
+    # Quem volta ao Refúgio pelo menu ainda tem o resultado do Desbravar por confirmar.
+    # O Descansar curava e mesmo assim avisava que o descanso não estava disponível.
+    brazier_id = BRAZIER_FOR_LOCATION[REFUGE]
+    character_id = await _seed_brazier_character(database, 1, REFUGE, brazier_id)
+    async with database[1].begin() as session:
+        session.add(
+            ExplorationAttempt(
+                character_id=character_id,
+                local_id=CHARNECA_LOCATION,
+                ruleset_version="gdd-1.4.7-baseline-1.0",
+                seed="resultado-pendente",
+                category="great_discovery",
+                result_id="explore.tdo.charneca.braseiro",
+                status="completed",
+                state_version=1,
+                progress={"result_text": "Braseiro do Vento Morto encontrado."},
+            )
+        )
+    bot = Bot("123456:local-test-token")
+    bot.session.make_request = AsyncMock(return_value=True)
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(
+        world_router(
+            WorldService(database[1], "ocaso"), {}, road=RoadService(database[1], "ocaso")
+        )
+    )
+    await dispatcher.feed_raw_update(bot, callback_update("refuge:rest", actor=1))
+    async with database[1]() as session:
+        c = await session.get(Character, character_id)
+        assert c.hp == c.max_hp == Decimal("100")
+    assert _alerts(bot) == []
+
+
 async def test_rest_with_full_hp_warns_that_there_is_nothing_to_rest(database):
     brazier_id = BRAZIER_FOR_LOCATION[REFUGE]
     character_id = await _seed_brazier_character(database, 1, REFUGE, brazier_id)
