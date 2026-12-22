@@ -115,20 +115,20 @@ def test_sell_screen_shows_filter_type_and_confirms_single_equipment():
     assert screen.text.startswith("🧾 <b>Vender</b>")
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in screen.text
     assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
-    assert "shop:s:0:2" in _callbacks(screen)
+    assert "shop:s:0:1" in _callbacks(screen)
 
-    weapons = npc_shop_ui.render_shop_sell(view, filter_index=2)
+    weapons = npc_shop_ui.render_shop_sell(view, filter_index=1)
     assert "Adaga Velha" in weapons.text and "Poção" not in weapons.text
-    potions = npc_shop_ui.render_shop_sell(view, filter_index=1)
+    potions = npc_shop_ui.render_shop_sell(view, filter_index=2)
     assert "Adaga Velha" not in potions.text and "Poção" in potions.text
     armor = npc_shop_ui.render_shop_sell(view, filter_index=3)
     assert "Nada desse tipo" in armor.text
 
-    confirm = npc_shop_ui.render_shop_sell_equipment(view, item.item_id.hex, 2)
+    confirm = npc_shop_ui.render_shop_sell_equipment(view, item.item_id.hex, 1)
     assert "📦 <b>Quantidade</b> · <code>1</code>" in confirm.text
     assert "✅ Vender" not in str(confirm.keyboard)
     assert "<i>Envie no chat a quantidade que deseja vender." in confirm.text
-    assert "shop:s:0:2" in _callbacks(confirm)
+    assert "shop:s:0:1" in _callbacks(confirm)
 
 
 def _sword_index() -> int:
@@ -461,9 +461,9 @@ async def test_unbound_stacks_sell_by_chat_and_bound_ones_stay_out(database, mon
     service = NpcShopService(sessions, "ocaso")
     view = await service.view(920006)
     assert sorted(stack.price for stack in view.sellable_stacks) == [1, 11]
-    screen = npc_shop_ui.render_shop_sell(view, filter_index=6)
+    screen = npc_shop_ui.render_shop_sell(view, filter_index=3)
     assert screen.text.count("<b>Tipo</b>") == 1
-    assert "shop:s:0:9" in _callbacks(screen)
+    assert "shop:s:0:6" in _callbacks(screen)
     assert not _caption_too_long(screen)
 
     shown = AsyncMock()

@@ -145,11 +145,8 @@ EQUIPMENT_FILTERS = ("📋 Todos", "🗡️ Armas", "🛡️ Armaduras", "💍 A
 # Filtros da venda (índice gravado no botão).
 SELL_FILTERS = (
     "📋 Todos",
+    "🛡️ Equipamentos",
     "🧪 Consumíveis",
-    "🗡️ Armas",
-    "🛡️ Armaduras",
-    "💍 Acessórios",
-    "🧿 Artefatos",
     "🧱 Materiais",
     "🔷 Runas",
     "✨ Encantamentos",
@@ -433,25 +430,9 @@ def render_shop_equipment_detail(
     return _shop_screen(text, back_to=back_to)
 
 
-def _sellable_group(item) -> int:
-    """Filtro da venda: 2 arma, 3 armadura, 4 acessório, 5 artefato (1 são os consumíveis)."""
-    if item.weapon_type_id is not None:
-        return 2
-    if armor_class_of(slot=item.slot, template_id=item.template_id, item_name=item.name):
-        return 3
-    slot = parse_equipment_slot(item.slot)
-    if slot is EquipmentSlot.ARTEFATO:
-        return 5
-    if slot is EquipmentSlot.ACESSORIO:
-        return 4
-    return 2
-
-
 def _sellable_items(view: ShopView, filter_index: int) -> list:
-    """Equipamentos vendáveis do filtro (0 = Todos; 1 = só consumíveis, nenhum equipamento)."""
-    if filter_index == 0:
-        return list(view.sellable_equipment)
-    return [item for item in view.sellable_equipment if _sellable_group(item) == filter_index]
+    """Equipamentos vendáveis: nos filtros Todos e Equipamentos."""
+    return list(view.sellable_equipment) if filter_index in (0, 1) else []
 
 
 def _stack_type(stack) -> str:
@@ -462,7 +443,7 @@ def _stack_type(stack) -> str:
     return "Encantamento" if is_enchantment_name(stack.title) else "Runa"
 
 
-_STACK_FILTERS = {"Material": 6, "Runa": 7, "Encantamento": 8, "Receita": 9}
+_STACK_FILTERS = {"Material": 3, "Runa": 4, "Encantamento": 5, "Receita": 6}
 
 
 def _stack_emoji(stack) -> str:
@@ -479,8 +460,8 @@ def _sellable_stacks(view: ShopView, filter_index: int) -> list:
 
 
 def _sellable_consumables(view: ShopView, filter_index: int) -> list:
-    """Consumíveis que o jogador tem para vender (só nos filtros Todos e Consumíveis)."""
-    if filter_index not in (0, 1):
+    """Consumíveis que o jogador tem para vender (nos filtros Todos e Consumíveis)."""
+    if filter_index not in (0, 2):
         return []
     owned = [
         CONSUMABLE_CATALOG[cid]
