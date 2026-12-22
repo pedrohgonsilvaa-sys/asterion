@@ -313,6 +313,8 @@ from asterion.infrastructure.db.models import (
     EquipmentItem,
     ExplorationAttempt,
     GameActivity,
+    Guild,
+    GuildMember,
     HuntContext,
     LocationDiscovery,
     MaterialStack,
@@ -858,6 +860,9 @@ class RoadView:
     pvpve_queue_id: UUID | None = None
     # v1.0.18 (33.3): a tela da Câmara lê a P6 de quem vê (progresso individual).
     camara_p6_completed: bool = False
+    # Identidade mostrada nas telas de Braseiro: emoji da Classe, [TAG] e nome.
+    character_class: str = ""
+    guild_tag: str | None = None
 
 
 def _exploration_local_id(profile) -> str:
@@ -7786,6 +7791,8 @@ class RoadService:
             name=c.name,
             hp=c.hp,
             max_hp=c.max_hp,
+            character_class=c.character_class,
+            guild_tag=await self._guild_tag(s, c.id),
             familiar=familiar,
             hunt_enabled=hunt_enabled,
             explore_enabled=explore_enabled,
@@ -8369,6 +8376,14 @@ class RoadService:
             last is not None and last.created_at and last.created_at > now - timedelta(minutes=5)
         )
 
+    async def _guild_tag(self, s, character_id) -> str | None:
+        """Tag da Guilda ativa do personagem, para o nome nas telas."""
+        return await s.scalar(
+            select(Guild.tag)
+            .join(GuildMember, GuildMember.guild_id == Guild.id)
+            .where(GuildMember.character_id == character_id, Guild.status == "active")
+        )
+
     async def _attempt_view(self, s, c, attempt, location=None, text=None):
         location = location or _location_label(attempt.local_id if attempt else ROAD)
         persisted = (attempt.progress or {}).get("receipt_text") or (attempt.progress or {}).get(
@@ -8390,8 +8405,11 @@ class RoadService:
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,
+            name=c.name,
             hp=c.hp,
             max_hp=c.max_hp,
+            character_class=c.character_class,
+            guild_tag=await self._guild_tag(s, c.id),
             retry_available=await self._explore_retry_available(s, c, attempt),
             recovery_brazier=(attempt.progress or {}).get("recovery_brazier"),
             recovery_location=(attempt.progress or {}).get("recovery_location"),

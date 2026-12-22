@@ -1159,7 +1159,7 @@ def render_hub_discovery(view: RoadView) -> Screen:
     parts = [
         title,
         f"<i>{_hub_brazier_text(found, brazier_id)}</i>",
-        _hp_line(view, label=False),
+        _brazier_status(view),
         _hub_brazier_block(found),
     ]
     if brazier_id in BRAZIER_DETAILS:
@@ -1173,12 +1173,6 @@ def render_hub_discovery(view: RoadView) -> Screen:
         InlineKeyboardMarkup(inline_keyboard=rows),
         parse_mode="HTML",
     )
-
-
-def _hp_bar(hp, max_hp) -> str:
-    filled = int(round(10 * hp / max_hp)) if max_hp else 0
-    filled = max(0, min(10, filled))
-    return "🟩" * filled + "⬜" * (10 - filled)
 
 
 # Quando o Braseiro já era conhecido: sem recompensas, só o reencontro (decisão do autor).
@@ -1219,7 +1213,7 @@ def render_brazier_discovery(view: RoadView) -> Screen:
     text = blocks(
         f"🔥 <b>{name}</b>",
         f"<i>{body}</i>",
-        f"❤️ <code>{view.hp}/{view.max_hp}</code>\n{_hp_bar(view.hp, view.max_hp)}",
+        _brazier_status(view),
         reward_block,
     )
     rest_row = [InlineKeyboardButton(text="🔥 Descansar", callback_data=f"world:rest:{brazier_id}")]
@@ -1244,7 +1238,7 @@ def render_brazier_rested(brazier_id: str, view) -> Screen:
     text = blocks(
         f"🔥 <b>{escape(name)}</b>",
         f"<i>{escape(BRAZIER_RECOVERED_TEXT)}</i>",
-        _hp_line(view, label=False),
+        _brazier_status(view),
     )
     return Screen(text, brazier_id, _discovery_keyboard(view), parse_mode="HTML")
 
@@ -1268,12 +1262,17 @@ def _discovery_keyboard(view: RoadView):
     )
 
 
-def _hp_line(view, *, label: bool = True) -> str:
-    """HP abaixo da narração: número e barra (sem a palavra HP nas telas de Braseiro)."""
-    word = "<b>HP</b> · " if label else ""
-    return (
-        f"❤️ {word}<code>{view.hp}/{view.max_hp}</code>\n"
-        f"{_hp_bar(view.hp, view.max_hp)}"
+def _brazier_status(view) -> str:
+    """Bloco de status dos Braseiros, igual ao do Refúgio: emoji, [TAG], nome, HP e barra."""
+    from asterion.bot.refuge_ui import brazier_status
+    from asterion.bot.world_ui import CLASS_EMOJI
+
+    return brazier_status(
+        view.name,
+        view.hp,
+        view.max_hp,
+        emoji=CLASS_EMOJI.get(view.character_class, "👤"),
+        guild_tag=view.guild_tag,
     )
 
 
