@@ -651,7 +651,11 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         item_id = view.selected_consumable_id or ""
         item = definition(item_id)
         item_name = escape(item.name if item is not None else "Dissipador")
-        lines = [f"✨ {item_name} · Escolha o Alvo", ""]
+        lines = [
+            f"✨ <i>O {item_name} pulsa na sua mão, pronto para desfazer. Escolha em quem "
+            "os efeitos serão arrancados.</i>",
+            "",
+        ]
         target_counts: dict[str, int] = {}
         for option in view.consumable_options:
             if option.item_id == item_id:
@@ -1962,13 +1966,38 @@ def _dungeon_hud_lines(
     return lines
 
 
+def trial_target_cards(state: Combat, keys: list[str], viewer_key: str) -> list[str]:
+    """Cartões da tela de alvo: os mesmos do painel, com vida e marcações atuais."""
+    from asterion.bot import combat_duel_hud as duel
+
+    names = dungeon_enemy_names(state)
+    lines: list[str] = []
+    for key in keys:
+        ally = _fighter_side(state, key) == "player"
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                viewer_key,
+                icon="✨" if ally else "👤",
+                color="🟩" if ally else "🟥",
+                with_effects=ally,
+                name=None if ally else names.get(key),
+            )
+        )
+        if not ally:
+            lines.extend(duel.chunk_effects(_trial_enemy_tokens(state, key, viewer_key)))
+        lines.append("")
+    return lines
+
+
 def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[str]:
     """Provação no molde do Desbravar: cena, inimigos, jogador e Histórico simplificado."""
     from asterion.bot import combat_duel_hud as duel
 
     lines: list[str] = []
     if view.trial_stage_caption:
-        lines.extend([f"<i>{escape(view.trial_stage_caption)}</i>", ""])
+        lines.extend([f"👤 <i>{escape(view.trial_stage_caption)}</i>", ""])
     enemies = _dungeon_living_enemy_keys(state)
     names = dungeon_enemy_names(state)
     prepared_source = _fighter_for_event(state, state.prepared_source)

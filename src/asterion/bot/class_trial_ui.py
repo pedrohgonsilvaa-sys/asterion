@@ -15,11 +15,13 @@ from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
     class_trial_action_ids,
     class_trial_target_ids,
+    dungeon_enemy_names,
     render_combat,
+    trial_target_cards,
 )
 from asterion.bot.creation_ui import COPY, Screen
 from asterion.bot.prologue_ui import art_label
-from asterion.bot.ui_format import back_home, blocks, field
+from asterion.bot.ui_format import back_home, blocks
 from asterion.domain.arts import (
     ERRANTE_ART_IDS,
     LUMINAR_ART_IDS,
@@ -228,9 +230,8 @@ def render_trial_resume(view: ClassTrialView) -> Screen:
     return _trial_screen(
         "⚔️ <b>Provação de Classe</b>",
         texts.RESUME_NARRATION,
-        texts.RESUME_SPEECH,
+        texts.RESUME_SPEECH.format(stage=texts.STAGE_ORDINALS.get(stage, "próxima")),
         _trial_button("⚔️ Retomar Provação", "resume", view.state_version),
-        field("🔄", "Provação", f"Etapa {_ROMAN.get(stage, stage)}/III"),
         back="refuge:vael",
     )
 
@@ -259,7 +260,7 @@ def render_stage_won(view: ClassTrialView) -> Screen:
 def _stage_screen(view: ClassTrialView) -> Screen:
     stage = view.current_stage or 1
     if view.retry_available:
-        rows = _trial_button("🔁 Tentar Novamente", "retry", view.state_version)
+        rows = _trial_button("⚔️ Tentar Novamente", "retry", view.state_version)
         if view.stalled:
             return _trial_screen(
                 "🌀 <b>Círculo Estagnado</b>",
@@ -326,13 +327,41 @@ def required_art_status(
     return rows
 
 
-def render_missing_arts(status: list[tuple[bool, str]]) -> Screen:
+def arts_to_equip(character_class: str, equipped: tuple[str, ...]) -> tuple[str, ...]:
+    """Artes que atendem às três etapas, aproveitando as que o jogador já usa."""
+    chosen: list[str] = []
+    stages = REQUIRED_ARTS.get(character_class, {})
+    for stage in sorted(stages):
+        for group in stages[stage]:
+            if any(art in chosen for art in group):
+                continue
+            chosen.append(next((art for art in group if art in equipped), group[0]))
+    return tuple(chosen)
+
+
+def _art_names(character_class: str, art_ids: tuple[str, ...]) -> str:
+    actions = class_player_actions(character_class, art_ids)
+    names = [art_label(actions[art].name, art, actions[art]) for art in art_ids]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " e " + names[-1]
+
+
+def render_missing_arts(character_class: str, version: int) -> Screen:
+    arts = _art_names(character_class, arts_to_equip(character_class, ()))
     return _trial_screen(
         "🧿 <b>Prepare suas Artes</b>",
         texts.MISSING_ARTS_NARRATION,
-        texts.MISSING_ARTS_SPEECH,
-        [[_button("🧿 Equipar Artes", "character:arts")]],
-        "\n".join(f"{'✅' if owned else '❌'} {escape(name)}" for owned, name in status),
+        texts.MISSING_ARTS_SPEECH.format(arts=arts),
+        _trial_button("🧿 Atualizar Artes", "equip", version),
+    )
+
+
+def render_arts_ready(view: ClassTrialView) -> Screen:
+    arts = _art_names(view.character_class, arts_to_equip(view.character_class, ()))
+    return _trial_screen(
+        "🧿 <b>Artes Preparadas</b>",
+        texts.ARTS_READY_NARRATION,
+        texts.ARTS_READY_SPEECH.format(arts=arts),
+        _trial_button("⚔️ Lutar", "start", view.state_version),
     )
 
 
@@ -391,22 +420,21 @@ def render_trial_targets(
         return render_trial_combat(view, combat)
     action_id = actions[action_index]
     targets = class_trial_target_ids(combat, action_id)
-    rows: list[list[InlineKeyboardButton]] = []
-    lines = ["🎯 Escolha o Alvo", ""]
-    buttons = []
+    names = dungeon_enemy_names(combat)
+    buttons: list[InlineKeyboardButton] = []
+    keys: list[str] = []
     for index, target_id in enumerate(targets):
-        fighter = next(
-            (item for item in combat.fighters.values() if item.id == target_id),
-            None,
+        key = next(
+            (key for key, item in combat.fighters.items() if item.id == target_id), None
         )
-        if fighter is None or fighter.hp <= 0:
+        if key is None or combat.fighters[key].hp <= 0:
             continue
-        side = fighter.side or ("player" if fighter.id == "player" else "enemy")
-        icon = "✨" if side == "player" else "🜂"
-        lines.append(f"{len(buttons) + 1} {icon} {escape(fighter.name)}")
+        fighter = combat.fighters[key]
+        ally = fighter.side == "player" or fighter.id == "player"
+        keys.append(key)
         buttons.append(
             _button(
-                str(len(buttons) + 1),
+                f"✨ {fighter.name}" if ally else f"👤 {names.get(key, fighter.name)}",
                 ClassTrialActionCallback.for_intent(
                     view.attempt_id,
                     combat.version,
@@ -417,12 +445,11 @@ def render_trial_targets(
         )
     if not buttons:
         return render_trial_combat(view, combat)
-    for index in range(0, len(buttons), 5):
-        rows.append(buttons[index : index + 5])
+    rows = [[button] for button in buttons]
     rows.append(
         [
             _button(
-                "← Combate",
+                "↩️ Retornar",
                 ClassTrialActionCallback.for_intent(
                     view.attempt_id,
                     combat.version,
@@ -432,4 +459,7 @@ def render_trial_targets(
             )
         ]
     )
-    return _with_echo_art(view, Screen("\n".join(lines), "class_trial", _keyboard(rows)))
+    lines = [f"👤 <i>{escape(texts.TARGET_NARRATION)}</i>", ""]
+    lines.extend(trial_target_cards(combat, keys, "player"))
+    screen = Screen("\n".join(lines).rstrip(), "class_trial", _keyboard(rows), "HTML")
+    return _with_echo_art(view, screen)

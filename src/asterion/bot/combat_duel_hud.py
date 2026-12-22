@@ -450,7 +450,18 @@ def history_lines(state, viewer_key: str) -> list[str]:
                 for event in visible
                 if event.round == player_round and event.actor == viewer_key
             ] + shown
-    shown = shown[-HISTORY_EVENTS:]
+    # Arte em área gera um evento por alvo: o corte do Histórico nunca esconde um deles.
+    own = {
+        getattr(event, "action_instance_id", None)
+        for event in shown
+        if event.actor == viewer_key
+    } - {None, ""}
+    start = len(shown) - HISTORY_EVENTS
+    shown = [
+        event
+        for index, event in enumerate(shown)
+        if index >= start or getattr(event, "action_instance_id", None) in own
+    ]
     first_round = shown[0].round
     ticks = [
         tick

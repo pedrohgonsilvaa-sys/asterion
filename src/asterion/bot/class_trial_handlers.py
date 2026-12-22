@@ -4,6 +4,8 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.class_trials import ClassTrialService
 from asterion.bot.class_trial_ui import (
     ClassTrialPageCallback,
+    arts_to_equip,
+    render_arts_ready,
     render_class_trial_view,
     render_missing_arts,
     render_stage_won,
@@ -64,14 +66,35 @@ def class_trial_router(
                 if not all(owned for owned, _ in status):
                     await query.answer()
                     if isinstance(query.message, Message):
-                        await present(
-                            query.message, render_missing_arts(status), images, edit=True
-                        )
+                        screen = render_missing_arts(view.character_class, view.state_version)
+                        await present(query.message, screen, images, edit=True)
                     return
                 if view.context == "refuge":
                     view = await service.return_to_circle(query.from_user.id, version)
                     version = view.state_version
                 view = await service.start_attempt(query.from_user.id, version)
+        elif callback.action == "equip":
+            view = await service.resume(query.from_user.id)
+            if (
+                view is not None
+                and view.kind in {"ready", "between_attempts"}
+                and view.state_version == callback.state_version
+            ):
+                equipped = await service.equipped_arts(query.from_user.id)
+                wanted = arts_to_equip(view.character_class, equipped)
+                refusal = await service.equip_trial_arts(query.from_user.id, wanted)
+                if refusal is not None:
+                    await query.answer(
+                        "Essas Artes pedem a arma da sua Classe. Equipe a arma e tente de novo."
+                        if refusal == "weapon_requirement"
+                        else "Não consegui preparar as Artes. Ajuste-as em Personagem › Artes.",
+                        show_alert=True,
+                    )
+                    return
+                await query.answer()
+                if isinstance(query.message, Message):
+                    await present(query.message, render_arts_ready(view), images, edit=True)
+                return
         elif callback.action == "circle":
             view = await service.return_to_circle(query.from_user.id, callback.state_version)
         elif callback.action == "resume":

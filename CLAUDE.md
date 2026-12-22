@@ -23,6 +23,10 @@ RPG dark fantasy para Telegram. Python 3.12, aiogram 3, FastAPI, PostgreSQL 16, 
 - `HANDOFF.md`: panorama completo. Tem 99 KB, então leia só a seção necessária.
 - Ações de inimigos em `domain/road.py` são tuplas posicionais: o índice 13 é a duração da barreira, e duração 0 não concede barreira.
 
+## Padrões de tela
+
+- Tela de escolher alvo: narração em itálico (até 3 linhas), depois só os alvos com status, um botão por alvo. Vale para todo o jogo; ver `docs/auditoria_visual/PADRAO_TELA_ALVO.md`.
+
 ## Testes
 
 Os testes de banco são pulados sem `ASTERION_TEST_DATABASE_URL`, e pulado não é aprovado. Use um Postgres descartável, na porta 55432, para não tocar no banco do jogo. O Docker Desktop precisa estar aberto.

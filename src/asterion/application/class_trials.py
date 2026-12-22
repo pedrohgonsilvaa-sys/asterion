@@ -9,7 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.active_arts import (
+    ACTIVE_ART_SLOTS,
+    ActiveArtMutationRejected,
+    ActiveArtService,
+    load_active_art_configuration,
+)
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -130,6 +136,29 @@ class ClassTrialService:
                 return ()
             configuration = await load_active_art_configuration(session, character)
             return tuple(configuration.art_ids)
+
+    async def equip_trial_arts(self, actor: int, art_ids: tuple[str, ...]) -> str | None:
+        """Equipa as Artes pedidas, trocando só as que não fazem parte do pedido.
+
+        Devolve None quando deu certo, ou o motivo da recusa.
+        """
+        arts = ActiveArtService(self.sessions, self.server_id)
+        try:
+            for art_id in art_ids:
+                view = await arts.view(actor)
+                if view is None:
+                    return "unavailable"
+                current = {entry.slot: entry.art_id for entry in view.slots}
+                if art_id in current.values():
+                    continue
+                free = [slot for slot in sorted(ACTIVE_ART_SLOTS) if slot not in current]
+                spare = [slot for slot, value in sorted(current.items()) if value not in art_ids]
+                if not free and not spare:
+                    return "unavailable"
+                await arts.equip_art(actor, (free or spare)[0], art_id)
+        except ActiveArtMutationRejected as exc:
+            return exc.code.value
+        return None
 
     async def begin(self, actor: int, version: int = 0) -> ClassTrialView | None:
         """Enter the Circle context without creating a Quest or economic reward."""
@@ -284,9 +313,10 @@ class ClassTrialService:
                     state.current_stage, allowed_art_ids=selected_arts
                 )
                 configuration = await load_equipment_configuration(session, character)
+                display_name = await combat_display_name(session, character)
                 player = Fighter(
                     "player",
-                    character.name,
+                    display_name,
                     character.level,
                     resolve_character_combat_stats(character, configuration),
                     Decimal(character.hp),

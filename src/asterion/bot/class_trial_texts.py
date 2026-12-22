@@ -12,13 +12,25 @@ INTRO_SPEECH = (
     "cair, repete só aquela etapa. Vença as três, e eu lhe mostro os dois caminhos da sua classe."
 )
 MISSING_ARTS_NARRATION = (
-    "O bastão desce atravessado na entrada do círculo. Vael observa as suas mãos, depois o que "
-    "você traz equipado, e balança a cabeça uma única vez. Atrás dele, a cinza continua imóvel "
-    "no sulco."
+    "Antes que o seu pé cruze o sulco, o bastão de Vael desce atravessado diante do seu "
+    "peito. Ele nem olha para a sua arma. Olha para as suas mãos, paradas no gesto errado."
 )
 MISSING_ARTS_SPEECH = (
-    "— Ainda não. Esta etapa cobra coisas que você não trouxe. Equipe o que está marcado em "
-    "falta e volte até aqui. O eco não vai a lugar nenhum."
+    "— Espere. A lição que vai lá dentro não está nas suas mãos. Para os três ecos você vai "
+    "precisar de {arts}. Diga que sim, e eu mesmo ajeito os seus gestos antes de você entrar."
+)
+ARTS_READY_NARRATION = (
+    "Vael larga o bastão no chão, segura os seus pulsos e corrige um movimento de cada vez, "
+    "sem pressa, até o corpo parar de estranhar."
+)
+ARTS_READY_SPEECH = (
+    "— Pronto. {arts}: agora estão com você. Não esqueça para que serve cada uma. O círculo "
+    "espera."
+)
+STAGE_ORDINALS = {1: "primeira", 2: "segunda", 3: "terceira"}
+TARGET_NARRATION = (
+    "Os ecos se movem em volta de você, e a cinza acompanha cada passo. Fixe os olhos em um "
+    "deles antes de soltar o golpe."
 )
 STAGE_WON_NARRATION = (
     "O eco perde a forma de baixo para cima e desaba em cinza fina. O sulco engole o pó sem um "
@@ -57,8 +69,9 @@ RESUME_NARRATION = (
     "sua sombra o alcança."
 )
 RESUME_SPEECH = (
-    "— Voltou. O círculo guardou o seu lugar, e o que você venceu não se perdeu. O eco que falta "
-    "ainda está aí dentro, esperando. Entre quando a cabeça estiver no lugar, não só os pés."
+    "— Voltou. O círculo guardou o seu lugar, e o que você venceu não se perdeu. O eco da "
+    "{stage} etapa ainda está aí dentro, esperando. Entre quando a cabeça estiver no lugar, "
+    "não só os pés."
 )
 
 BEFORE_STAGE = {

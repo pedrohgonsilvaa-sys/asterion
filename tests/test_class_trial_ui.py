@@ -14,6 +14,7 @@ from asterion.bot.class_trial_handlers import class_trial_router
 from asterion.bot.class_trial_ui import (
     CLASS_STAGES,
     ClassTrialPageCallback,
+    arts_to_equip,
     render_class_path,
     render_class_trial,
     render_trial_combat,
@@ -37,7 +38,7 @@ from asterion.domain.class_trials import (
     oraculo_stage_definition,
     tecelao_stage_definition,
 )
-from asterion.domain.combat import Fighter, start_combat
+from asterion.domain.combat import Fighter, act, start_combat
 from asterion.domain.combat_math import CombatStats, resolve_combat_stats
 from asterion.infrastructure.db.models import (
     Account,
@@ -190,7 +191,7 @@ def test_stage_transition_retry_and_path_return_have_contextual_actions():
     )
     assert "Caiu no Círculo" in failed.text
     assert [button.text for button in _buttons(failed)] == [
-        "🔁 Tentar Novamente",
+        "⚔️ Tentar Novamente",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
@@ -239,7 +240,7 @@ def test_tecelao_hud_supports_three_targets_passives_and_single_commit_aoe():
     attack_index = action_ids.index("attack")
     targets = render_trial_targets(view, combat, attack_index)
     target_buttons = _buttons(targets)[:-1]
-    assert [button.text for button in target_buttons] == ["1", "2", "3"]
+    assert [button.text for button in target_buttons] == [f"👤 Eco Menor ({n})" for n in (1, 2, 3)]
     target_names = ("Eco Menor",)
     assert all(name in targets.text for name in target_names)
     for index, button in enumerate(target_buttons):
@@ -294,7 +295,7 @@ def test_luminar_hud_and_target_selection_include_only_live_friendly_targets():
     targets = render_trial_targets(view, combat, healing_index)
     assert "Eco Aliado" in targets.text
     assert "Aster" in targets.text
-    assert [button.text for button in _buttons(targets)[:-1]] == ["1", "2"]
+    assert [button.text for button in _buttons(targets)[:-1]] == ["✨ Aster", "✨ Eco Aliado"]
     assert all(len(button.callback_data.encode()) <= 64 for button in _buttons(targets))
 
 
@@ -482,7 +483,7 @@ async def test_failed_attempt_is_rebuilt_as_retry_and_reuses_same_stage(database
     retry_screen = render_class_trial(failed)
     assert "Caiu no Círculo" in retry_screen.text
     assert [button.text for button in _buttons(retry_screen)] == [
-        "🔁 Tentar Novamente",
+        "⚔️ Tentar Novamente",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]
@@ -517,8 +518,54 @@ async def test_start_without_required_art_shows_missing_arts(database, telegram)
         telegram, callback_update(start, update_id=20, actor=actor)
     )
     shown = telegram.session.make_request.call_args.args[1]
-    assert "Prepare suas Artes" in shown.text and "❌" in shown.text
+    assert "Prepare suas Artes" in shown.text and "Quebra" in shown.text
     assert (await service.resume(actor)).attempt_id is None
+
+    equip = ClassTrialPageCallback.for_action("equip", begun.state_version).pack()
+    await dispatcher.feed_raw_update(
+        telegram, callback_update(equip, update_id=21, actor=actor)
+    )
+    shown = telegram.session.make_request.call_args.args[1]
+    assert "arma da sua Classe" in shown.text
+
+
+async def test_update_arts_button_equips_the_trial_arts(database, telegram):
+    actor = 982734
+    character_id, service = await _seed_trial(database, actor)
+    begun = await service.begin(actor, 0)
+    async with service.sessions.begin() as session:
+        character = await session.get(Character, character_id)
+        character.character_class = "tecelao"
+        state = await session.get(ClassTrialState, character_id)
+        state.character_class = "tecelao"
+        state.trial_id = "trial.tecelao.fios"
+        state.current_stage = 2
+        state.completed_stages = [1]
+        state.stage_definition = None
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(class_trial_router(service, {}))
+    equip = ClassTrialPageCallback.for_action("equip", begun.state_version).pack()
+    await dispatcher.feed_raw_update(
+        telegram, callback_update(equip, update_id=22, actor=actor)
+    )
+    shown = telegram.session.make_request.call_args.args[1]
+    assert "Artes Preparadas" in shown.text
+    equipped = await service.equipped_arts(actor)
+    assert set(arts_to_equip("tecelao", ())) <= set(equipped)
+
+
+def test_area_art_history_lists_every_target():
+    names = ("chama_tecida", "ruptura_da_trama", "veu_entrelacado")
+    arts = tuple(TECELAO_ART_IDS[name] for name in names)
+    definition = tecelao_stage_definition(2, allowed_art_ids=arts)
+    player = _player("tecelao")
+    combat = start_combat(create_tecelao_trial_combat(player, definition))
+    after = act(combat, TECELAO_ART_IDS["ruptura_da_trama"])
+    view = _view(character_class="tecelao", kind="active", status="active", active=True)
+    text = render_trial_combat(replace(view, current_stage=2), after).text
+    history = text.split("Histórico")[1]
+    for number in (1, 2, 3):
+        assert f"em Eco Menor ({number})" in history
 
 
 def test_echo_art_is_fixed_for_the_whole_fight():
