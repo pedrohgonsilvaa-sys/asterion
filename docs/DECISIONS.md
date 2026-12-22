@@ -164,3 +164,8 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 
 ### Balanceamento: runas (2026-12-12)
 - **D-PEND-13:** a Runa Desvio (Esquiva) mantém 0,25 p.p. em Rara, Épica e Lendária nos Graus 1 e 3, pela regra Q(Grau) com arredondamento de 0,25 p.p. e mínimo (GDD v1.8.0 §49.8; Escala Nova v1.0.0). Sem número novo.
+
+### Loja da Sila: venda de itens do jogador (2026-12-22)
+- **D-PEND-14:** a Sila compra itens não vinculados a 25% do valor de referência, arredondado para cima. Para o que se fabrica, a referência é 1,5× (materiais × P + taxa da receita); P por região é o da D-PEND-07, Fragmento vale 2× P e Catalisador 4× P. Vale para Materiais, Runas, Encantamentos, Receitas (mesmo valor do item que ensinam) e as poções de Vigor, Proteção, Dissipador e Resguardo. Cura, Antídoto e Purificação seguem a D-PEND-09.
+- **D-PEND-15:** não se vende item vestido, vinculado, travado, favoritado, aprimorado ou com Runa ou Encantamento, nem Núcleo, material especial ou de Flagelo, nem peça Lendária ou Mítica.
+- **D-PEND-16:** o estoque de equipamentos da Sila é de 3 unidades de cada, renovado a cada dia.

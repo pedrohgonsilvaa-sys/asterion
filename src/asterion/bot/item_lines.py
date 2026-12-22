@@ -12,13 +12,15 @@ from typing import Any
 
 from asterion.bot.ui_format import mono, roman
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.equipment import assignment_for_item_slot
+from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
     equipment_stat_contribution,
     item_snapshot_from_persisted,
 )
 from asterion.domain.item_names import consumable_emoji, material_emoji, rune_emoji
+from asterion.domain.regional_equipment import armor_class_of
+from asterion.domain.weapon_metadata import resolve_weapon_metadata, weapon_definition
 
 RARITY_EMOJI = {"Comum": "⚪️", "Raro": "🔵", "Épico": "🟣", "Lendário": "🟠", "Mítico": "🔴"}
 RARITY_NAMES = {
@@ -248,3 +250,33 @@ def list_item(position: int, entry: Any, item_id: str, *, blocked: bool = False)
             lines.append(f"✨ {mono('Grau ' + roman(int(entry.grade)))}")
         return "\n".join(lines)
     return f"#{position} {warning}📦 <b>{escape(entry.title)}</b>{quantity}"
+
+
+ARMOR_TYPE_LABELS = {"veste": "Vestes", "leve": "Leve", "media": "Média", "pesada": "Pesada"}
+
+
+def equipment_type_label(
+    *,
+    slot: str | None,
+    template_id: str | None = None,
+    name: str | None = None,
+    payload: dict | None = None,
+    weapon_type_id: str | None = None,
+) -> str:
+    """O que a peça é: forma da arma (Adaga), classe da armadura (Leve) ou nome do slot."""
+    from asterion.bot.equipment_ui import SLOT_LABELS
+
+    weapon = weapon_definition(weapon_type_id) if weapon_type_id else None
+    if weapon is None and payload:
+        weapon = resolve_weapon_metadata(payload).definition
+    if weapon is not None:
+        return weapon.form_label
+    armor_class = (payload or {}).get("armor_class") or armor_class_of(
+        slot=slot, template_id=template_id, item_name=name
+    )
+    if armor_class is not None:
+        return ARMOR_TYPE_LABELS.get(armor_class, "Equipamento")
+    try:
+        return SLOT_LABELS.get(parse_equipment_slot(slot), "Equipamento")
+    except ValueError:
+        return "Equipamento"

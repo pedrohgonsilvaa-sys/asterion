@@ -128,13 +128,9 @@ SILA_LINES = (
     ),
     (
         "— Cada frasco aqui tem um nome e um preço. Diga onde dói, ou o que pretende "
-        "enfrentar, e eu digo qual deles volta para casa com você."
+        "enfrentar, e eu digo qual deles volta para casa com você. Remédio errado mata mais "
+        "que a ferida. Por isso, aqui, quem escolhe sou eu."
     ),
-    (
-        "Ela limpa as mãos no avental e espera, sem pressa, como quem sabe que ninguém sai "
-        "da estrada ileso."
-    ),
-    "— Remédio errado mata mais que a ferida. Por isso, aqui, quem escolhe sou eu.",
 )
 VAEL_LINES = (
     (
