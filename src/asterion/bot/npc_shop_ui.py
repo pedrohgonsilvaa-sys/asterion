@@ -138,9 +138,9 @@ CHAT_SELL_PROMPT = (
     "Envie no chat a quantidade que deseja vender. Assim que enviar, a venda é feita."
 )
 
-# Venda em lote. A narração pode sair se a legenda não couber; o aviso nunca sai.
-SELECT_INTRO = "Sila cruza os braços e espera você separar o que vai deixar."
-SELECT_WARNING = "⚠️ Confirmar vende tudo o que está marcado, sem aviso. Sila não faz reembolso."
+# Venda em lote. Se a legenda não couber, sai a narração; o aviso nunca sai.
+SELECT_WARNING = "Confirmar vende tudo o que está marcado, sem aviso. Sila não faz reembolso."
+SELECT_INTRO = f"Sila cruza os braços e espera você separar o que vai deixar. {SELECT_WARNING}"
 MARKED, UNMARKED = "✅", "⬜"
 
 CONSUMABLE_EMOJI = {
@@ -176,13 +176,13 @@ def _page_line(page: int, pages: int) -> str | None:
     return field("📄", "Página", f"{page + 1}/{pages}") if pages > 1 else None
 
 
-def _list_text(build, intro: str) -> str:
-    """Lista com a descrição; se não couber na legenda da foto, sai sem ela."""
+def _list_text(build, intro: str, short: str | None = None) -> str:
+    """Lista com a descrição; se não couber na legenda da foto, fica só ``short`` (ou nada)."""
     text = build(narrative(intro))
     visible = unescape(re.sub(r"<[^>]+>", "", text))
     # O Telegram conta em UTF-16: cada emoji pode valer 2.
     if len(visible.encode("utf-16-le")) // 2 > CAPTION_LIMIT:
-        return build(None)
+        return build(narrative(short) if short else None)
     return text
 
 
@@ -554,7 +554,6 @@ def render_shop_sell(
             _notice(notice),
             "🧾 <b>Vender</b>",
             intro,
-            SELECT_WARNING if selecting else None,
             _page_line(page, pages),
             "\n".join(
                 [
@@ -567,6 +566,7 @@ def render_shop_sell(
             empty,
         ),
         SELECT_INTRO if selecting else SELL_INTRO,
+        SELECT_WARNING if selecting else None,
     )
     mode = "sm" if selecting else "s"
     filters = [
