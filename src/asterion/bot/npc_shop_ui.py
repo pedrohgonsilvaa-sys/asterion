@@ -139,14 +139,8 @@ CHAT_SELL_PROMPT = (
 )
 
 # Venda em lote. A narração pode sair se a legenda não couber; o aviso nunca sai.
-SELECT_INTRO = (
-    "Sila abre o pano sobre o balcão, cruza os braços e espera enquanto você escolhe o que "
-    "vai deixar com ela."
-)
-SELECT_WARNING = (
-    "⚠️ Confirmar vende na hora tudo o que está marcado, com todas as unidades, sem novo "
-    "aviso. Sila não faz reembolso."
-)
+SELECT_INTRO = "Sila cruza os braços e espera você separar o que vai deixar."
+SELECT_WARNING = "⚠️ Confirmar vende tudo o que está marcado, sem aviso. Sila não faz reembolso."
 MARKED, UNMARKED = "✅", "⬜"
 
 CONSUMABLE_EMOJI = {
