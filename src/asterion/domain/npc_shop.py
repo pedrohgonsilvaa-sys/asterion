@@ -69,6 +69,10 @@ STOCK_MAXIMUM = {
 }
 
 
+# Equipamento: 3 unidades de cada peça, repostas no mesmo corte diário (autor, 2026-12-21).
+EQUIPMENT_STOCK_MAXIMUM = 3
+
+
 def region_of_level(level: int) -> str:
     """Região cujo intervalo de nível contém ``level`` (1-10 Ocaso, 11-20 Vales...)."""
     if not 1 <= level <= 60:

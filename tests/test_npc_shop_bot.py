@@ -57,13 +57,14 @@ def test_shop_root_and_consumables_show_prices_without_daily_limit():
     assert all(len(c.encode()) <= 64 for c in _callbacks(screen))
 
 
-def test_buy_quantity_screen_has_no_steppers_and_buy_button():
-    screen = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 2)
-    assert "📦 <b>Quantidade</b> · <code>2</code>" in screen.text
-    assert not any(c.startswith("shop:bq:") for c in _callbacks(screen))
-    assert "➖" not in str(screen.keyboard) and "➕" not in str(screen.keyboard)
-    assert "digite" not in screen.text.lower() and "Envie no chat" in screen.text
-    assert "shop:bb:consumable.heal:2" in _callbacks(screen)
+def test_consumable_buy_screen_has_description_stock_and_no_button():
+    view = _view(stock={"consumable.heal": 4})
+    screen = npc_shop_ui.render_shop_buy_quantity(view, "consumable.heal")
+    assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
+    assert "<b>recupera 22% do seu HP Máximo</b>" in screen.text
+    assert "Envie no chat" in screen.text
+    assert "✅ Comprar" not in str(screen.keyboard)
+    assert _callbacks(screen) == ["shop:c", "menu:back"]
 
 
 def test_equipment_screen_is_paginated_with_short_callbacks():
@@ -114,7 +115,8 @@ def test_sell_screen_shows_filter_type_and_confirms_single_equipment():
 
     confirm = npc_shop_ui.render_shop_sell_equipment(view, item.item_id.hex, 2)
     assert "📦 <b>Quantidade</b> · <code>1</code>" in confirm.text
-    assert f"shop:se:{item.item_id.hex}:2" in _callbacks(confirm)
+    assert "✅ Vender" not in str(confirm.keyboard)
+    assert "<i>Envie no chat a quantidade que deseja vender." in confirm.text
     assert "shop:s:0:2" in _callbacks(confirm)
 
 
@@ -136,14 +138,15 @@ def test_equipment_detail_matches_molde_lines():
     assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in text
     assert "✨ <b>Grau</b> · <code>I</code>" in text
     assert "⚪️ <b>Raridade</b> · Comum" in text
-    assert "🪙 <b>Preço</b> · <code>50 Coroas (un.)</code>" in text
+    assert "🪙 <b>Preço</b> · <code>50 Coroas</code>" in text
     assert "Possui" not in text
-    assert "<i>Aço escurecido pela fuligem do Braseiro. O fio segue afiado.</i>" in text
-    assert f"shop:bx:{index}:0" in _callbacks(screen)
+    assert "<i>Aço reto, com o peso bem dividido" in text
+    assert "Envie no chat" in text
+    assert "✅ Comprar" not in str(screen.keyboard)
 
 
 def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
-    buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal", 1)
+    buy = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.heal")
     assert "— Uma fecha um corte." in buy.text
     assert "<i>— Uma" not in buy.text
     sell = npc_shop_ui.render_shop_sell_quantity(
@@ -151,15 +154,15 @@ def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     )
     assert "— Quantas vai vender?" in sell.text
     assert "📦 <b>Quantidade</b> · <code>2</code>" in sell.text
-    assert sell.text.rstrip().endswith("a venda é feita na hora.</i>")
+    assert sell.text.rstrip().endswith("a venda é feita.</i>")
     assert _callbacks(sell) == ["shop:s:0", "menu:back"]
 
 
-def test_equipment_detail_uses_flavor_on_antidote_and_purification_quantity():
-    antidote = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.antidote.tdo.i", 1)
-    assert "<i>Amargo como erva colhida à sombra" in antidote.text
-    purification = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.purification", 1)
-    assert "<i>Sila o coa duas vezes" in purification.text
+def test_antidote_and_purification_use_the_inventory_description():
+    antidote = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.antidote.tdo.i")
+    assert "<i>Um preparo amargo" in antidote.text
+    purification = npc_shop_ui.render_shop_buy_quantity(_view(), "consumable.purification")
+    assert "<i>Uma essência clara" in purification.text
 
 
 def test_equipment_payload_is_fixed_within_the_day():
@@ -240,7 +243,7 @@ async def test_handler_buys_and_sells_and_enforces_daily_limit(database, present
 
     # Equipamento: a lista abre o detalhe; só Comprar entrega o item.
     await handler(_query("shop:be:0", 920001))
-    assert "✅ Comprar" in str(presented.await_args.args[1].keyboard)
+    assert "Envie no chat" in presented.await_args.args[1].text
     await handler(_query("shop:bx:0", 920001))
     async with sessions() as session:
         item = await session.scalar(
@@ -338,3 +341,63 @@ async def test_chat_quantity_sells_at_once_and_shows_notice_on_top(database, mon
     view = await service.view(920003)
     assert view.owned_consumables["consumable.heal"] == 1
     assert PROMPTS.get(920003, "shop:sqty") is None
+
+
+@pytest.mark.asyncio
+async def test_chat_quantity_buys_equipment_up_to_the_stock_of_three(database, monkeypatch):
+    sessions = database[1]
+    character_id = await _seed(database, 920004, crowns=5000)
+    service = NpcShopService(sessions, "ocaso")
+    shown = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "show_on_prompt", shown)
+    monkeypatch.setattr(npc_shop_handlers, "present", AsyncMock())
+    template = shop_equipment("tdo")[0].template_id
+    text_handler = npc_shop_router(service, {}).message.handlers[0].callback
+
+    async def typed(text):
+        await _handler(service)(_query("shop:be:0:0", 920004))
+        message = SimpleNamespace(
+            text=text, from_user=SimpleNamespace(id=920004), delete=AsyncMock()
+        )
+        await text_handler(message, PROMPTS.get(920004, "shop:bqty"))
+        return shown.await_args.args[2].text
+
+    assert "Estoque insuficiente" in await typed("4")
+    assert (await typed("3")).startswith("✅ Compra realizada.")
+    assert "Esgotado" in await typed("1")
+    view = await service.view(920004)
+    assert view.stock[template] == 0
+    async with sessions() as session:
+        items = (
+            await session.scalars(
+                select(EquipmentItem).where(EquipmentItem.character_id == character_id)
+            )
+        ).all()
+    assert len(items) == 3
+    PROMPTS.close(920004)
+
+
+@pytest.mark.asyncio
+async def test_single_equipment_is_sold_by_typing_one(database, monkeypatch):
+    sessions = database[1]
+    await _seed(database, 920005, crowns=5000)
+    service = NpcShopService(sessions, "ocaso")
+    shown = AsyncMock()
+    monkeypatch.setattr(npc_shop_handlers, "show_on_prompt", shown)
+    monkeypatch.setattr(npc_shop_handlers, "present", AsyncMock())
+    assert (await service.buy_equipment(920005, shop_equipment("tdo")[0].template_id)).ok
+    item = (await service.view(920005)).sellable_equipment[0]
+    text_handler = npc_shop_router(service, {}).message.handlers[1].callback
+
+    async def typed(text):
+        await _handler(service)(_query(f"shop:si:{item.item_id.hex}:0", 920005))
+        message = SimpleNamespace(
+            text=text, from_user=SimpleNamespace(id=920005), delete=AsyncMock()
+        )
+        await text_handler(message, PROMPTS.get(920005, "shop:sqty"))
+        return shown.await_args.args[2].text
+
+    assert "Quantidade inválida" in await typed("2")
+    assert (await typed("1")).startswith("✅ Item vendido com sucesso.")
+    assert (await service.view(920005)).sellable_equipment == ()
+    PROMPTS.close(920005)

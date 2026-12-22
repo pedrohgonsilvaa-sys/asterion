@@ -192,7 +192,7 @@ async def test_sell_search_and_buy_flow(database):
     screen = await client.say(SELLER, "100")
     assert "📋 <b>Confirmar Venda</b>" in screen.text
     assert (
-        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+        "📦 <b>Quantidade</b> · <code>4</code>\n🪙 <b>Preço</b> · <code>100 Coroas</code>"
     ) in screen.text
     screen = await client.click(SELLER, _button(screen, "✅ Confirmar"))
     assert "📦 <b>Vender</b>" in screen.text and "Oferta criada" not in screen.text
@@ -211,7 +211,7 @@ async def test_sell_search_and_buy_flow(database):
     assert "🏪 <b>Loja de Vendedor</b>" in screen.text
     assert (
         "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>4</code>\n"
-        "🪙 <b>Preço</b> · <code>100 Coroas (un.)</code>"
+        "🪙 <b>Preço</b> · <code>100 Coroas</code>"
     ) in screen.text
     listing = (await client.market.find_shop(BUYER, code)).listings[0]
 
@@ -264,7 +264,7 @@ async def test_price_change_shows_the_current_offer(database):
     await client.market.edit_price(SELLER, listing.listing_id, 25)
     screen = await client.click(BUYER, f"mkt:cp:{pack(preview.purchase_id)}")
     # Erro de botão: a tela volta ao anúncio e o motivo sai em popup.
-    assert "25 Coroas (un.)" in screen.text
+    assert "25 Coroas" in screen.text
     assert client.toasts()[-1] == ERROR_MESSAGES["offer_updated"]
     assert await _material_total(database, BUYER) == 0
 
@@ -318,7 +318,7 @@ async def test_promote_posts_the_shop_card_with_an_open_shop_link(database):
     assert post.text.startswith("🏪 <b>Loja de ")
     assert (
         "🏷️ <b>Tipo</b> · <code>Material</code>\n📦 <b>Quantidade</b> · <code>2</code>\n"
-        "🪙 <b>Preço</b> · <code>10 Coroas (un.)</code>"
+        "🪙 <b>Preço</b> · <code>10 Coroas</code>"
     ) in post.text
     assert "Código" not in post.text
     assert post.reply_markup.inline_keyboard[0][0].url.startswith(
@@ -394,7 +394,7 @@ def test_armor_listing_type_is_its_class():
             item_snapshot={"slot": slot, "payload": payload},
         )
 
-    assert listing_type(row("Torso", "Veste do Caminhante")) == "Veste"
+    assert listing_type(row("Torso", "Veste do Caminhante")) == "Vestes"
     assert listing_type(row("Torso", "Peitoral", "pesada")) == "Pesada"
     assert listing_type(row("Cabeça", "Elmo", "media")) == "Média"
     assert listing_type(row("Pés", "Botas", "leve")) == "Leve"
