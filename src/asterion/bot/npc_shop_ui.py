@@ -9,7 +9,10 @@ monoespaçado. Avisos (⚠️ erro, ✅ sucesso) ficam no topo da tela.
 Callbacks: ``shop:root``, ``shop:c`` (consumíveis), ``shop:bc:<id>`` (quantidade de compra),
 ``shop:bb:<id>:<qtd>`` (compra), ``shop:e:<página>:<filtro>`` (equipamento),
 ``shop:be:<índice>:<filtro>`` (detalhe), ``shop:bx:<índice>:<filtro>`` (compra do equipamento),
-``shop:s:<página>:<filtro>`` (vender), ``shop:sc:<id>`` (abre a quantidade de venda),
+``shop:s:<página>:<filtro>`` (vender), ``shop:sn``/``sm:<página>:<filtro>``
+(começa/continua a seleção), ``shop:t:<tipo>:<id>:<página>:<filtro>`` (marca item),
+``shop:sx:<página>:<filtro>`` (confirma a venda em lote),
+``shop:sc:<id>`` (abre a quantidade de venda),
 ``shop:sv:<id>:<qtd>`` (venda) e
 ``shop:si:<uuid hex>:<filtro>`` (tela de venda do equipamento) e
 ``shop:se:<uuid hex>:<filtro>`` (venda do equipamento). Quantidades também são digitadas no chat.
@@ -63,7 +66,7 @@ from asterion.domain.npc_shop import (
     shop_consumables,
     shop_equipment,
 )
-from asterion.domain.recipe_items import is_recipe_item_title
+from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 from asterion.domain.regional_equipment import armor_class_of
 
 SHOP_REGION = "tdo"
@@ -135,6 +138,17 @@ CHAT_SELL_PROMPT = (
     "Envie no chat a quantidade que deseja vender. Assim que enviar, a venda é feita."
 )
 
+# Venda em lote. A narração pode sair se a legenda não couber; o aviso nunca sai.
+SELECT_INTRO = (
+    "Sila abre o pano sobre o balcão, cruza os braços e espera enquanto você escolhe o que "
+    "vai deixar com ela."
+)
+SELECT_WARNING = (
+    "⚠️ Confirmar vende na hora tudo o que está marcado, com todas as unidades, sem novo "
+    "aviso. Sila não faz reembolso."
+)
+MARKED, UNMARKED = "✅", "⬜"
+
 CONSUMABLE_EMOJI = {
     ConsumableFamily.HEALING: "❤️‍🩹",
     ConsumableFamily.ANTIDOTE: "🧪",
@@ -159,7 +173,7 @@ def crowns_line(view: ShopView) -> str:
 def _notice(notice: str | None) -> str | None:
     if not notice:
         return None
-    if notice in SUCCESS_NOTICES:
+    if notice in SUCCESS_NOTICES or notice.startswith("Venda concluída"):
         return f"✅ {escape(notice)}"
     return f"⚠️ {escape(notice)}"
 
@@ -471,10 +485,18 @@ def _sellable_consumables(view: ShopView, filter_index: int) -> list:
     return sorted(owned, key=lambda d: (d.name, d.id))
 
 
+def _stack_name(stack) -> str:
+    return stack.title.removeprefix(TITLE_PREFIX)
+
+
 def render_shop_sell(
-    view: ShopView, page: int = 0, notice: str | None = None, filter_index: int = 0
+    view: ShopView,
+    page: int = 0,
+    notice: str | None = None,
+    filter_index: int = 0,
+    selected: set[tuple[str, str]] | None = None,
 ) -> Screen:
-    """Consumíveis (por pilha) e equipamentos não equipados, a 25% do preço de referência."""
+    """Itens que Sila compra. Com ``selected`` (mesmo vazio), a tela é a de venda em lote."""
     if filter_index not in range(len(SELL_FILTERS)):
         filter_index = 0
     rows = []
@@ -490,7 +512,7 @@ def render_shop_sell(
                 f"🪙 <b>Valor</b> · {mono(f'{number(unit)} Coroas')}",
             ]
         )
-        rows.append((block, button(f"{emoji} {entry.name}", f"shop:sc:{entry.id}")))
+        rows.append((("c", entry.id), block, f"{emoji} {entry.name}", f"shop:sc:{entry.id}"))
     for item in _sellable_items(view, filter_index):
         rarity = rarity_emoji(item.rarity)
         block = "\n".join(
@@ -502,23 +524,31 @@ def render_shop_sell(
             ]
         )
         data = f"shop:si:{item.item_id.hex}:{filter_index}"
-        rows.append((block, button(f"{rarity} {item.name}", data)))
+        rows.append((("e", item.item_id.hex), block, f"{rarity} {item.name}", data))
     for stack in _sellable_stacks(view, filter_index):
         emoji = _stack_emoji(stack)
         block = "\n".join(
             [
-                f"{emoji} <b>{escape(stack.title)}</b>",
+                f"{emoji} <b>{escape(_stack_name(stack))}</b>",
                 f"🏷️ <b>Tipo</b> · {mono(_stack_type(stack))}",
                 f"📦 <b>Quantidade</b> · {mono(str(stack.quantity))}",
                 f"🪙 <b>Valor</b> · {mono(f'{number(stack.price)} Coroas')}",
             ]
         )
         data = f"shop:sk:{stack.stack_id.hex}:{filter_index}"
-        rows.append((block, button(f"{emoji} {stack.title}", data)))
+        rows.append((("s", stack.stack_id.hex), block, f"{emoji} {_stack_name(stack)}", data))
     page, pages, start = page_bounds(len(rows), page, SHOP_PAGE_SIZE)
     chunk = rows[start : start + SHOP_PAGE_SIZE]
-    item_blocks = [block for block, _ in chunk]
-    item_buttons = [item_button for _, item_button in chunk]
+    selecting = selected is not None
+    item_blocks = []
+    item_buttons = []
+    for key, block, label, data in chunk:
+        if selecting:
+            mark = MARKED if key in selected else UNMARKED
+            block, label = f"{mark}{block}", f"{mark} {label}"
+            data = f"shop:t:{key[0]}:{key[1]}:{page}:{filter_index}"
+        item_blocks.append(block)
+        item_buttons.append(button(label, data))
     if item_blocks:
         empty = None
     elif filter_index:
@@ -530,6 +560,7 @@ def render_shop_sell(
             _notice(notice),
             "🧾 <b>Vender</b>",
             intro,
+            SELECT_WARNING if selecting else None,
             _page_line(page, pages),
             "\n".join(
                 [
@@ -541,17 +572,26 @@ def render_shop_sell(
             "\n\n".join(item_blocks) or None,
             empty,
         ),
-        SELL_INTRO,
+        SELECT_INTRO if selecting else SELL_INTRO,
     )
+    mode = "sm" if selecting else "s"
     filters = [
-        button(label, f"shop:s:0:{index}")
+        button(label, f"shop:{mode}:0:{index}")
         for index, label in enumerate(SELL_FILTERS)
         if index != filter_index
     ]
     filter_rows = [filters[i : i + 2] for i in range(0, len(filters), 2)]
-    nav = page_nav(page, pages, lambda n: f"shop:s:{n}:{filter_index}")
-    # Mesma ordem do Equipamento: itens, filtros, paginação e botões padrão.
-    return _shop_screen(text, *column(*item_buttons), *filter_rows, nav)
+    nav = page_nav(page, pages, lambda n: f"shop:{mode}:{n}:{filter_index}")
+    where = f"{page}:{filter_index}"
+    if selecting:
+        actions = [
+            button("☑️ Selecionar", f"shop:s:{where}"),
+            button("✅ Confirmar", f"shop:sx:{where}"),
+        ]
+    else:
+        actions = [button("☑️ Selecionar", f"shop:sn:{where}")]
+    # Itens, filtros, paginação, Selecionar e botões padrão.
+    return _shop_screen(text, *column(*item_buttons), *filter_rows, nav, actions)
 
 
 def render_shop_sell_equipment(
@@ -624,7 +664,7 @@ def render_shop_sell_stack(
     description = item_description(stack.kind, stack.title, stack.snapshot)
     text = blocks(
         _notice(notice),
-        f"{_stack_emoji(stack)} <b>{escape(stack.title)}</b>",
+        f"{_stack_emoji(stack)} <b>{escape(_stack_name(stack))}</b>",
         narrative(description) if description else None,
         f"— {escape(SELL_QUESTION)}",
         "\n".join(

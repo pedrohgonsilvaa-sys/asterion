@@ -117,6 +117,20 @@ def stack_price(kind: str, snapshot: dict) -> int | None:
     return stack_buyback_price(snapshot["family"], snapshot["rarity"], snapshot["grade"])
 
 
+def protected_from_sale(item: EquipmentItem, *, equipped: bool) -> bool:
+    """Vestido, vinculado, travado, favoritado, aprimorado, com Runa ou Encantamento."""
+    if equipment_block_reason(item, equipped=equipped):
+        return True
+    payload = item.payload or {}
+    return bool(
+        payload.get("favorite")
+        or int(payload.get("enhancement", 0) or 0) > 0
+        or payload.get("rune")
+        or any((payload.get("runes") or {}).values())
+        or payload.get("enchantment")
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ShopView:
     crowns: int
@@ -271,8 +285,7 @@ class NpcShopService:
                 .order_by(EquipmentItem.item_name, EquipmentItem.id)
             )
             for item in items:
-                # Só o que não está vestido, vinculado ou travado.
-                if equipment_block_reason(item, equipped=item.id in equipped_ids):
+                if protected_from_sale(item, equipped=item.id in equipped_ids):
                     continue
                 reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
                 if reference is None:
@@ -490,7 +503,7 @@ class NpcShopService:
             )
             if equipped is not None:
                 return self._reject(character, ShopRejected.EQUIPPED)
-            if equipment_block_reason(item, equipped=False):
+            if protected_from_sale(item, equipped=False):
                 return self._reject(character, ShopRejected.NOT_BUYABLE)
             reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
             if reference is None:
@@ -562,3 +575,85 @@ class NpcShopService:
             total = unit * quantity
             character.crowns += total
             return ShopOutcome(True, None, character.crowns, total)
+
+    async def sell_many(
+        self, actor: int, selection: set[tuple[str, str]]
+    ) -> tuple[ShopOutcome, int]:
+        """Venda em lote, numa transação só: todas as unidades de cada item marcado.
+
+        ``selection`` traz ``("c", consumable_id)``, ``("e", hex)`` ou ``("s", hex)``. O que
+        deixou de ser vendável é pulado. Devolve o resultado e quantos itens saíram.
+        """
+        async with self.sessions.begin() as session:
+            character, rejected = await self._gate(session, actor)
+            if rejected is not None:
+                return rejected, 0
+            assert character is not None
+            total = sold = 0
+            for kind, key in sorted(selection):
+                if kind == "c":
+                    value = await self._sell_all_consumable(session, character, key)
+                elif kind == "e":
+                    value = await self._sell_one_equipment(session, character, UUID(hex=key))
+                else:
+                    value = await self._sell_all_stack(session, character, UUID(hex=key))
+                if value is not None:
+                    total += value
+                    sold += 1
+            if not sold:
+                return self._reject(character, ShopRejected.NOT_OWNED), 0
+            character.crowns += total
+            return ShopOutcome(True, None, character.crowns, total), sold
+
+    @staticmethod
+    async def _sell_all_consumable(session, character, consumable_id: str) -> int | None:
+        unit = consumable_buyback_price(consumable_id)
+        stack = await session.scalar(
+            select(ConsumableStack)
+            .where(
+                ConsumableStack.character_id == character.id,
+                ConsumableStack.consumable_id == consumable_id,
+            )
+            .with_for_update()
+        )
+        if unit is None or stack is None or stack.quantity <= 0:
+            return None
+        value, stack.quantity = unit * stack.quantity, 0
+        return value
+
+    @staticmethod
+    async def _sell_one_equipment(session, character, item_id: UUID) -> int | None:
+        item = await session.get(EquipmentItem, item_id, with_for_update=True)
+        if item is None or item.character_id != character.id:
+            return None
+        equipped = await session.scalar(
+            select(CharacterEquipmentSlot.slot).where(
+                CharacterEquipmentSlot.equipment_item_id == item.id
+            )
+        )
+        reference = equipment_reference_price(item.rarity, item.slot, item.item_level)
+        if reference is None or protected_from_sale(item, equipped=equipped is not None):
+            return None
+        await session.delete(item)
+        return buyback_price(reference)
+
+    @staticmethod
+    async def _sell_all_stack(session, character, stack_id: UUID) -> int | None:
+        for kind, model in STACK_MODELS.items():
+            row = await session.get(model, stack_id, with_for_update=True)
+            if row is None or row.character_id != character.id:
+                continue
+            if row.bound or row.quantity <= 0:
+                return None
+            snapshot = (
+                {"material_id": row.material_id}
+                if kind == "material"
+                else {"family": row.family, "rarity": row.rarity, "grade": row.grade}
+            )
+            unit = stack_price(kind, snapshot)
+            if unit is None:
+                return None
+            quantity = row.quantity
+            await take_from_inventory(session, character.id, kind, stack_id, quantity)
+            return unit * quantity
+        return None

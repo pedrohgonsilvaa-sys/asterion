@@ -9,7 +9,12 @@ import pytest
 from aiogram.types import Chat, Message
 from sqlalchemy import select
 
-from asterion.application.npc_shop import NpcShopService, SellableEquipment, ShopView
+from asterion.application.npc_shop import (
+    NpcShopService,
+    SellableEquipment,
+    SellableStack,
+    ShopView,
+)
 from asterion.bot import npc_shop_handlers, npc_shop_ui, refuge_ui
 from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.npc_shop_handlers import npc_shop_router
@@ -486,3 +491,74 @@ async def test_unbound_stacks_sell_by_chat_and_bound_ones_stay_out(database, mon
     assert view.crowns == 5
     assert [stack.kind for stack in view.sellable_stacks] == ["rune"]
     PROMPTS.close(920006)
+
+
+def test_sell_list_hides_recipe_prefix_and_offers_selection():
+    stack = SellableStack(
+        uuid4(), "rune", "Receita: Guarda da Raiz Tensa", 1, 18,
+        {"family": "rcp:x", "rarity": "Raro", "grade": 1},
+    )  # fmt: skip
+    view = _view(sellable_stacks=(stack,))
+    normal = npc_shop_ui.render_shop_sell(view)
+    assert "Receita:" not in normal.text and "Guarda da Raiz Tensa" in normal.text
+    assert "shop:sn:0:0" in _callbacks(normal)
+    assert "shop:sx:0:0" not in _callbacks(normal)
+
+    selecting = npc_shop_ui.render_shop_sell(view, selected={("s", stack.stack_id.hex)})
+    assert "✅🔷 <b>Guarda da Raiz Tensa</b>" in selecting.text
+    assert "Sila não faz reembolso" in selecting.text
+    assert {"shop:s:0:0", "shop:sx:0:0", "shop:sm:0:1"} <= set(_callbacks(selecting))
+    empty = npc_shop_ui.render_shop_sell(view, selected=set())
+    assert "⬜🔷" in empty.text
+    assert all(len(c.encode()) <= 64 for c in _callbacks(selecting))
+
+
+@pytest.mark.asyncio
+async def test_batch_sale_sells_every_unit_and_skips_protected_items(database, presented):
+    sessions = database[1]
+    character_id = await _seed(database, 920007, crowns=5000)
+    service = NpcShopService(sessions, "ocaso")
+    swords = shop_equipment("tdo")[0].template_id
+    assert (await service.buy_equipment(920007, swords, 3)).ok
+    async with sessions.begin() as session:
+        items = (
+            await session.scalars(
+                select(EquipmentItem).where(EquipmentItem.character_id == character_id)
+            )
+        ).all()
+        items[0].payload = {**items[0].payload, "favorite": True}
+        items[1].payload = {**items[1].payload, "enhancement": 1}
+        session.add(
+            MaterialStack(
+                character_id=character_id, material_id="material.tdo.ferro_de_fuligem",
+                quantity=40, bound=False,
+            )
+        )  # fmt: skip
+    view = await service.view(920007)
+    assert len(view.sellable_equipment) == 1
+    before = view.crowns
+    plain = view.sellable_equipment[0]
+    ore = view.sellable_stacks[0]
+
+    handler = _handler(service)
+    await handler(_query("shop:sn:0:0", 920007))
+    await handler(_query(f"shop:t:e:{plain.item_id.hex}:0:0", 920007))
+    await handler(_query(f"shop:t:s:{ore.stack_id.hex}:0:3", 920007))
+    # Favoritado não vende, mesmo que alguém force o botão.
+    await handler(_query(f"shop:t:e:{items[0].id.hex}:0:0", 920007))
+    confirm = _query("shop:sx:0:0", 920007)
+    await handler(confirm)
+    assert "Venda concluída: 2 itens" in confirm.answer.await_args.args[0]
+    view = await service.view(920007)
+    assert view.crowns == before + plain.price + 40
+    assert view.sellable_stacks == () and view.sellable_equipment == ()
+    async with sessions() as session:
+        left = await session.scalars(
+            select(EquipmentItem).where(EquipmentItem.character_id == character_id)
+        )
+        assert len(left.all()) == 2
+
+    # Depois de vender, o mesmo Confirmar (mensagem velha) não vende nada.
+    again = _query("shop:sx:0:0", 920007)
+    await handler(again)
+    assert "seleção recomeçou" in again.answer.await_args.args[0]

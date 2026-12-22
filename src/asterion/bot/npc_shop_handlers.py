@@ -40,10 +40,11 @@ from asterion.bot.text_prompt import (
     consume_reply,
     show_on_prompt,
 )
+from asterion.bot.ui_format import number
 from asterion.domain.npc_shop import shop_consumables, shop_equipment
 
 # Ações que mudam Coroas ou itens: fora do Refúgio mostram popup.
-MUTATING = {"bb", "bx", "sv", "se"}
+MUTATING = {"bb", "bx", "sv", "se", "sx"}
 # Pedidos de quantidade digitada no chat. ``bb``/``bx``/``se`` só atendem mensagens antigas.
 PROMPT_BUY = "shop:bqty"
 PROMPT_SELL = "shop:sqty"
@@ -97,6 +98,8 @@ def _typed_quantity(raw: str | None) -> int | None:
 def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
     router = Router(name="npc_shop")
     router.callback_query.filter(F.message.chat.type == "private")
+    # Seleção da venda em lote: por jogador, presa à mensagem em que os ✅ aparecem.
+    selections: dict[int, tuple[int, set[tuple[str, str]]]] = {}
 
     @router.callback_query(F.data.startswith("shop:"))
     async def shop(query: CallbackQuery):
@@ -124,6 +127,12 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
                 await query.answer()
             await present(query.message, render_shop_root(view, notice), images, edit=True)
             return
+
+        if action in {"sn", "sm", "t", "sx"}:
+            await _select(query, view, action, parts[2:])
+            return
+        if action in {"s", "root"}:
+            selections.pop(actor, None)
 
         # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
         if action in {"bc", "be", "sq", "sc", "si", "sk"}:
@@ -160,6 +169,51 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             screen = render_shop_sell(view, page, notice, filter_index)
         else:
             screen = render_shop_root(view, notice)
+        await present(query.message, screen, images, edit=True)
+
+    async def _select(query: CallbackQuery, view: ShopView, action: str, args: list[str]):
+        """Modo Selecionar: marcar, trocar de filtro ou página e confirmar a venda."""
+        actor = query.from_user.id
+        message_id = query.message.message_id
+        args = args + [""] * 4
+        key = (args[0], args[1])
+        page = _page(args[2] if action == "t" else args[0])
+        filter_index = _sell_filter(args[3] if action == "t" else args[1])
+        # Um número digitado não pode vender nada enquanto a seleção está aberta.
+        PROMPTS.close(actor)
+
+        current = selections.get(actor)
+        lost = action != "sn" and (current is None or current[0] != message_id)
+        chosen = set() if action == "sn" or lost else current[1]
+        selections[actor] = (message_id, chosen)
+        notice = None
+        if lost:
+            # Mensagem antiga ou bot reiniciado: nada é vendido sem os ✅ na tela.
+            await query.answer("A seleção recomeçou. Marque os itens de novo.", show_alert=True)
+        elif action == "t":
+            chosen.symmetric_difference_update({key})
+            await query.answer()
+        elif action == "sx":
+            if not chosen:
+                await query.answer("Marque pelo menos um item.", show_alert=True)
+                return
+            selections.pop(actor, None)
+            outcome, sold = await service.sell_many(actor, chosen)
+            if outcome.ok:
+                items = "item" if sold == 1 else "itens"
+                notice = (
+                    f"Venda concluída: {sold} {items} por {number(outcome.crowns_delta)} Coroas."
+                )
+            else:
+                notice = REJECTION_TEXT[outcome.reason]
+            await query.answer(notice, show_alert=True)
+            view = await service.view(actor) or view
+            screen = render_shop_sell(view, 0, notice, filter_index)
+            await present(query.message, screen, images, edit=True)
+            return
+        else:
+            await query.answer()
+        screen = render_shop_sell(view, page, None, filter_index, selected=chosen)
         await present(query.message, screen, images, edit=True)
 
     @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_BUY))
