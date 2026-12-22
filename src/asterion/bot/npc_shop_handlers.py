@@ -149,7 +149,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
         view = await service.view(actor) or view
         if target == "consumables":
-            screen = render_shop_consumables(view, notice)
+            screen = render_shop_consumables(view, notice, page)
         elif target == "equipment":
             screen = render_shop_equipment(view, page, notice, filter_index)
         elif target == "sell":
@@ -319,7 +319,7 @@ async def _act(
     outcome: ShopOutcome | None = None
     name = ""
     target = "root"
-    page = _page(arg) if action in {"e", "s"} else 0
+    page = _page(arg) if action in {"c", "e", "s"} else 0
     filter_index = _filter(token) if action in {"e", "bx"} else 0
     if action in {"s", "se"}:
         filter_index = _sell_filter(token)

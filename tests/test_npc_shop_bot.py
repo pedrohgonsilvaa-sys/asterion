@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from asterion.application.npc_shop import NpcShopService, SellableEquipment, ShopView
 from asterion.bot import npc_shop_handlers, npc_shop_ui, refuge_ui
+from asterion.bot.creation_handlers import _caption_too_long
 from asterion.bot.npc_shop_handlers import npc_shop_router
 from asterion.bot.text_prompt import PROMPTS
 from asterion.domain.npc_shop import shop_equipment
@@ -152,7 +153,7 @@ def test_speech_lines_are_italic_on_quantity_screens_as_in_molde():
     sell = npc_shop_ui.render_shop_sell_quantity(
         _view(owned_consumables={"consumable.heal": 2}), "consumable.heal"
     )
-    assert "— Quantas vai vender?" in sell.text
+    assert "quantas vai deixar comigo?" in sell.text
     assert "📦 <b>Quantidade</b> · <code>2</code>" in sell.text
     assert sell.text.rstrip().endswith("a venda é feita.</i>")
     assert _callbacks(sell) == ["shop:s:0", "menu:back"]
@@ -230,7 +231,7 @@ async def test_handler_buys_and_sells_and_enforces_daily_limit(database, present
             )
         )
         assert stack.quantity == 5
-    assert "Quantas vai vender" in presented.await_args.args[1].text
+    assert "quantas vai deixar comigo" in presented.await_args.args[1].text
     await handler(_query("shop:sv:consumable.heal:1", 920001))
     async with sessions() as session:
         stack = await session.scalar(
@@ -401,3 +402,19 @@ async def test_single_equipment_is_sold_by_typing_one(database, monkeypatch):
     assert (await typed("1")).startswith("✅ Item vendido com sucesso.")
     assert (await service.view(920005)).sellable_equipment == ()
     PROMPTS.close(920005)
+
+
+def test_sell_screen_pages_by_eight_and_fits_the_photo_caption():
+    items = tuple(
+        SellableEquipment(uuid4(), entry.display_name, "Comum", 5, 87, slot=entry.slot)
+        for entry in shop_equipment("tdo")[:8]
+    )
+    view = _view(owned_consumables={"consumable.heal": 2}, sellable_equipment=items)
+    first = npc_shop_ui.render_shop_sell(view)
+    second = npc_shop_ui.render_shop_sell(view, 1)
+    # A Poção ocupa uma das 8 vagas da primeira página.
+    assert first.text.count("<b>Tipo</b>") == 8
+    assert second.text.count("<b>Tipo</b>") == 1
+    assert "shop:s:1:0" in _callbacks(first)
+    assert not _caption_too_long(first)
+    assert "— " not in first.text  # a lista tem só a descrição, sem fala
