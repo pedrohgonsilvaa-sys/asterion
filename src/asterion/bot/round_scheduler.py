@@ -1,7 +1,5 @@
 """Background jobs: timed Ronda de Caça encounters, Guild and Market upkeep, PvP."""
 
-from datetime import UTC, datetime
-
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -38,7 +36,10 @@ from asterion.bot.pvp_handlers import allowed_notices, deliver_notices
 from asterion.bot.pvp_ui import render_pvp
 from asterion.bot.runtime import get_bot_runtime
 from asterion.bot.telegram_outbox import TelegramOutbox, enqueue_notices
-from asterion.bot.world_event_veu_handlers import deliver_veu_notices
+from asterion.bot.world_event_veu_handlers import (
+    register_veu_community_notices,
+    veu_notice_target,
+)
 from asterion.config import get_settings
 from asterion.infrastructure.db.job_lock import run_exclusive
 from asterion.infrastructure.db.session import SessionFactory, engine
@@ -153,20 +154,17 @@ def build_round_scheduler() -> AsyncIOScheduler:
     veu_service = VeuEventService(SessionFactory, settings.server_id, EngineRoundSimulator())
     veu_upkeep = VeuEventUpkeep(veu_service)
     veu_views = VeuEventViews(veu_service)
-    veu_last_tick: list[datetime | None] = [None]
-
-    async def run_veu_event_upkeep() -> None:
-        now = datetime.now(UTC)
-        report = await veu_upkeep.tick(now, previous=veu_last_tick[0])
-        veu_last_tick[0] = now
-        if report.notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            await deliver_veu_notices(outbox, veu_views, report.notices, now=now)
+    register_veu_community_notices(
+        veu_views,
+        *veu_notice_target(settings),
+        lambda: get_settings().creation_images,
+    )
 
     # Openings, 30 s rounds (closed early when everyone present has acted), the deadline and
     # paying finished occurrences. The interval is short so early closes and openings are
     # picked up quickly.
     scheduler.add_job(
-        run_veu_event_upkeep,
+        veu_upkeep.tick,
         "interval",
         seconds=2,
         id="veu-event-upkeep",

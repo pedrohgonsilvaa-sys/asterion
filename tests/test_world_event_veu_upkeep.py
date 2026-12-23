@@ -9,8 +9,13 @@ from sqlalchemy import select
 
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.domain import world_event_veu as ev
-from asterion.infrastructure.db.models import VeuEventOccurrence
-from tests.test_world_event_veu_application import SERVER, SLOT, _characters
+from asterion.infrastructure.db.models import OutboxMessage, VeuEventOccurrence
+from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
+    SERVER,
+    SLOT,
+    _characters,
+    fixed_draw,
+)
 
 NAIVE_OK = SLOT - timedelta(minutes=30)
 
@@ -24,19 +29,6 @@ def test_slots_in_range_follow_the_schedule():
     assert ev.slots_in_range(SLOT + timedelta(minutes=1), SLOT + timedelta(hours=1)) == []
 
 
-def test_due_notice_marks_fire_once_at_10_and_5_minutes():
-    ten = SLOT - timedelta(minutes=10)
-    five = SLOT - timedelta(minutes=5)
-    assert ev.due_notice_marks(SLOT, ten - timedelta(seconds=1), ten) == (
-        timedelta(minutes=10),
-    )
-    assert ev.due_notice_marks(SLOT, ten, ten + timedelta(seconds=1)) == ()
-    assert ev.due_notice_marks(SLOT, five - timedelta(seconds=1), five) == (
-        timedelta(minutes=5),
-    )
-    assert len(ev.due_notice_marks(SLOT, ten - timedelta(seconds=1), five)) == 2
-
-
 # ------------------------------------------------------------------------ banco
 
 
@@ -46,16 +38,14 @@ def svc(database) -> VeuEventService:
 
 
 @pytest.mark.asyncio
-async def test_tick_creates_occurrence_and_emits_notices(svc):
+async def test_nothing_is_announced_before_the_slot(svc, database):
+    """Avisos de 10 e 5 minutos removidos (decisão do autor, 2026-12-23)."""
     upkeep = VeuEventUpkeep(svc)
-    ten = SLOT - timedelta(minutes=10)
-    report = await upkeep.tick(ten, previous=ten - timedelta(seconds=5))
-    assert [n.minutes for n in report.notices] == [10]
-    again = await upkeep.tick(ten + timedelta(seconds=5), previous=ten)
-    assert again.notices == ()
-    five = SLOT - timedelta(minutes=5)
-    report = await upkeep.tick(five, previous=five - timedelta(seconds=5))
-    assert [n.minutes for n in report.notices] == [5]
+    for minutes in (10, 5):
+        await upkeep.tick(SLOT - timedelta(minutes=minutes))
+    async with database[1]() as session:
+        assert (await session.scalar(select(VeuEventOccurrence))).state == "AGENDADO"
+        assert (await session.scalars(select(OutboxMessage))).all() == []
 
 
 @pytest.mark.asyncio
@@ -147,12 +137,6 @@ async def test_stale_running_event_still_fails_after_scheduler_downtime(svc, dat
     async with database[1]() as session:
         row = await session.scalar(select(VeuEventOccurrence))
     assert row.state == "ENCERRADO"  # acertada e encerrada no mesmo tick
-
-
-@pytest.mark.asyncio
-async def test_tick_without_previous_emits_no_notices(svc):
-    upkeep = VeuEventUpkeep(svc)
-    assert (await upkeep.tick(SLOT - timedelta(minutes=10))).notices == ()
 
 
 @pytest.mark.asyncio

@@ -22,7 +22,13 @@ from asterion.infrastructure.db.models import (
     VeuEventOccurrence,
     VeuEventParticipant,
 )
-from tests.test_world_event_veu_application import SERVER, SLOT, _characters
+from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
+    SERVER,
+    SLOT,
+    _characters,
+    fixed_draw,
+    open_extra_nuclei,
+)
 
 
 class FakeSimulator:
@@ -60,7 +66,7 @@ def svc(database) -> VeuEventService:
     return VeuEventService(database[1], SERVER, FakeSimulator())
 
 
-async def _start(svc, database, players=1, base=780000):
+async def _start(svc, database, players=1, base=780000, extra=""):
     characters = await _characters(database, players, base=base)
     upkeep = VeuEventUpkeep(svc)
     await upkeep.tick(SLOT)
@@ -68,6 +74,7 @@ async def _start(svc, database, players=1, base=780000):
     for character in characters:
         await svc.join(occurrence, character, now=SLOT)
     await upkeep.tick(SLOT + timedelta(seconds=1))
+    await open_extra_nuclei(database, occurrence, extra)
     return occurrence, characters
 
 
@@ -97,7 +104,7 @@ async def test_start_is_automatic_at_the_slot_and_creates_phase_one(svc, databas
     occurrence, _ = await _start(svc, database)
     view = await svc.get_occurrence(occurrence)
     assert view.state == "EM_ANDAMENTO" and view.phase == 1
-    assert sorted(view.nuclei) == ["A", "B", "C"]
+    assert sorted(view.nuclei) == ["A"]
     # Ninguém entrou num Núcleo ainda: o N da Fase I não foi congelado (não é 0).
     assert view.snapshots == {}
     await svc.enter_nucleus(occurrence, _[0], "A", now=SLOT + timedelta(seconds=2))
@@ -111,13 +118,13 @@ async def test_start_is_automatic_at_the_slot_and_creates_phase_one(svc, databas
 
 
 @pytest.mark.asyncio
-async def test_nucleus_resolves_when_every_creature_falls_and_players_are_removed(svc, database):
+async def test_nucleus_resolves_when_every_creature_falls_and_players_move_on(svc, database):
     occurrence, (hero,) = await _start(svc, database)
     now = await _play_nucleus(svc, occurrence, hero, "A", SLOT + timedelta(seconds=2))
     view = await svc.get_occurrence(occurrence)
     assert view.nuclei["A"] == "RESOLVIDA" and view.phase == 1
     (participant,) = await svc.list_participants(occurrence)
-    assert participant.current_nucleus is None and not participant.nucleus_removed
+    assert participant.current_nucleus == "B" and not participant.nucleus_removed
     assert participant.afk_streak == 0
     with pytest.raises(VeuEventError) as error:
         await svc.enter_nucleus(occurrence, hero, "A", now=now)
@@ -125,15 +132,14 @@ async def test_nucleus_resolves_when_every_creature_falls_and_players_are_remove
 
 
 @pytest.mark.asyncio
-async def test_two_of_three_advance_the_phase_with_a_new_snapshot(svc, database):
+async def test_two_drawn_nuclei_advance_the_phase_with_a_new_snapshot(svc, database):
     occurrence, (hero,) = await _start(svc, database)
     now = await _play_nucleus(svc, occurrence, hero, "A", SLOT + timedelta(seconds=2))
     await _play_nucleus(svc, occurrence, hero, "B", now)
     view = await svc.get_occurrence(occurrence)
     assert view.phase == 2
-    assert sorted(view.nuclei) == ["A", "B", "C", "D", "E", "F"]
+    assert view.nuclei == {"A": "RESOLVIDA", "B": "RESOLVIDA", "D": "ATIVA"}
     assert view.snapshots == {1: 1, 2: 1}
-    assert view.nuclei["C"] == "ATIVA"  # sem destino definido pela fonte: fica como está
 
 
 @pytest.mark.asyncio
@@ -174,7 +180,7 @@ async def test_failure_pays_no_completion_reward(svc, database):
 
 @pytest.mark.asyncio
 async def test_switch_does_not_block_and_acts_in_the_destination_round(svc, database):
-    occurrence, (hero,) = await _start(svc, database)
+    occurrence, (hero,) = await _start(svc, database, extra="B")
     now = SLOT + timedelta(seconds=2)
     await svc.enter_nucleus(occurrence, hero, "A", now=now)
     await svc.enter_nucleus(occurrence, hero, "B", now=now)
@@ -224,7 +230,9 @@ async def test_engine_simulator_uses_the_real_combat_engine_for_attack_and_defen
     from asterion.application.world_event_veu_combat import EngineRoundSimulator
 
     svc = VeuEventService(database[1], SERVER, EngineRoundSimulator())
-    occurrence, (attacker, defender) = await _start(svc, database, players=2, base=782000)
+    occurrence, (attacker, defender) = await _start(
+        svc, database, players=2, base=782000, extra="C"
+    )
     now = SLOT + timedelta(seconds=2)
     for character in (attacker, defender):
         await svc.enter_nucleus(occurrence, character, "C", now=now)
@@ -257,7 +265,7 @@ async def test_consumable_is_resolved_by_the_engine_and_does_not_count_as_contri
     from asterion.infrastructure.db.models import ConsumableStack, VeuEventAction
 
     svc = VeuEventService(database[1], SERVER, EngineRoundSimulator())
-    occurrence, (healer, other) = await _start(svc, database, players=2, base=785000)
+    occurrence, (healer, other) = await _start(svc, database, players=2, base=785000, extra="C")
     now = SLOT + timedelta(seconds=2)
     for character in (healer, other):
         await svc.enter_nucleus(occurrence, character, "C", now=now)
@@ -299,7 +307,7 @@ async def _late_character(database):
 
 
 @pytest.mark.asyncio
-async def test_phase_one_snapshot_counts_earlier_joiners_and_ignores_later_ones(svc, database):
+async def test_enemies_scale_with_who_joined_and_grow_when_someone_enters(svc, database):
     from asterion.domain.veu_bestiary import creature, creature_stats
 
     occurrence, heroes = await _start(svc, database, players=3, base=783000)
@@ -313,15 +321,78 @@ async def test_phase_one_snapshot_counts_earlier_joiners_and_ignores_later_ones(
     stats = await svc.enemy_stats(occurrence, "A")
     assert stats["VEU-01"].hp == creature_stats(creature("VEU-01"), 2).hp
     assert stats["VEU-01"].hp > creature_stats(creature("VEU-01"), 1).hp
-    # Quem entra ou sai depois não altera nada já congelado (§8.4).
+    # VEU-01 pela metade e VEU-02 caído quando chega mais gente.
+    async with database[1].begin() as session:
+        nucleus = await session.scalar(
+            select(VeuEventNucleus).where(VeuEventNucleus.nucleus_key == "A")
+        )
+        state = {code: dict(data) for code, data in nucleus.enemy_state.items()}
+        state["VEU-01"]["hp"] = str(Decimal(state["VEU-01"]["max_hp"]) / 2)
+        state["VEU-02"]["hp"] = "0"
+        nucleus.enemy_state = state
     late = await _late_character(database)
-    await svc.join(occurrence, late, now=now + timedelta(seconds=5))
-    await svc.enter_nucleus(occurrence, late, "B", now=now + timedelta(seconds=5))
-    await svc.enter_nucleus(occurrence, heroes[1], "A", now=now + timedelta(seconds=5))
-    assert (await svc.get_occurrence(occurrence)).snapshots == {1: 2}
-    state = await svc.nucleus_enemy_state(occurrence, "B")
-    expected = creature_stats(creature("VEU-04"), 2).hp.to_integral_value()
-    assert Decimal(state["VEU-04"]["max_hp"]) == expected
+    at = now + timedelta(seconds=5)
+    await svc.join(occurrence, late, now=at)
+    await svc.enter_nucleus(occurrence, late, "A", now=at)
+    assert (await svc.get_occurrence(occurrence)).snapshots == {1: 3}
+    grown = await svc.nucleus_enemy_state(occurrence, "A")
+    stats = creature_stats(creature("VEU-01"), 3)
+    top = stats.hp.to_integral_value()
+    assert Decimal(grown["VEU-01"]["max_hp"]) == top
+    assert Decimal(grown["VEU-01"]["attack"]) == stats.attack
+    assert abs(Decimal(grown["VEU-01"]["hp"]) - top / 2) <= 1  # mesma porcentagem
+    assert Decimal(grown["VEU-02"]["hp"]) == 0  # quem caiu não levanta
+    # Entrar quem já contava, ou sair, não mexe nos inimigos.
+    await svc.enter_nucleus(occurrence, heroes[1], "A", now=at)
+    await svc.leave_event(occurrence, late, now=at)
+    assert await svc.nucleus_enemy_state(occurrence, "A") == grown
+
+
+@pytest.mark.asyncio
+async def test_one_by_one_through_the_button_scales_for_everyone(svc, database):
+    """O botão faz join + entrada juntos: antes a Fase I ficava com a vida de 1 jogador."""
+    from asterion.domain.veu_bestiary import creature, creature_stats
+
+    characters = await _characters(database, 4, base=786000)
+    await VeuEventUpkeep(svc).tick(SLOT)
+    occurrence = (await svc.get_or_create_occurrence(SLOT)).id
+    for index, character in enumerate(characters):
+        at = SLOT + timedelta(seconds=index)
+        await svc.join(occurrence, character, now=at)
+        await svc.enter_nucleus(occurrence, character, "A", now=at)
+    state = await svc.nucleus_enemy_state(occurrence, "A")
+    for code in ("VEU-01", "VEU-02", "VEU-03"):
+        assert Decimal(state[code]["hp"]) == Decimal(state[code]["max_hp"])
+        expected = creature_stats(creature(code), 4).hp.to_integral_value()
+        assert Decimal(state[code]["max_hp"]) == expected
+
+
+@pytest.mark.asyncio
+async def test_everyone_moves_together_to_the_next_nucleus_and_can_act(svc, database):
+    occurrence, heroes = await _start(svc, database, players=3, base=787000)
+    now = SLOT + timedelta(seconds=2)
+    upkeep = VeuEventUpkeep(svc)
+    for hero in heroes:
+        await svc.enter_nucleus(occurrence, hero, "A", now=now)
+    for expected in ("B", "D", "E", "I"):
+        for _ in range(4):
+            view = await svc.get_occurrence(occurrence)
+            key = next(k for k, state in view.nuclei.items() if state == "ATIVA")
+            if key == expected:
+                break
+            round_ = await svc.open_round(occurrence, key, now=now)
+            for hero in heroes:
+                await svc.register_action(round_.id, hero, "attack", now=now)
+            now += timedelta(seconds=2)
+            await upkeep.tick(now)  # abre o Núcleo seguinte e a rodada dele
+        participants = await svc.list_participants(occurrence)
+        assert {p.current_nucleus for p in participants} == {expected}
+        view = await svc.get_occurrence(occurrence)
+        assert [k for k, state in view.nuclei.items() if state == "ATIVA"] == [expected]
+    round_ = await svc.open_round(occurrence, "I", now=now)
+    for hero in heroes:
+        assert (await svc.register_action(round_.id, hero, "attack", now=now)).created
+    assert (await svc.reevaluate_progress(occurrence, now=now)).state == "CONCLUIDO"
 
 
 @pytest.mark.asyncio
