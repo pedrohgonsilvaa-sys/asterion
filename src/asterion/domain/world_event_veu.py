@@ -232,6 +232,24 @@ def nuclei_of_phase(phase: int) -> tuple[NucleusDefinition, ...]:
     return tuple(nucleus for nucleus in NUCLEI if nucleus.phase == phase)
 
 
+def drawn_nuclei(occurrence_key_: str, phase: int) -> tuple[str, ...]:
+    """Núcleos que a ocorrência joga na fase, na ordem em que abrem (um por vez).
+
+    Decisão do autor (2026-12-23, luta única): Fases I e II sorteiam 2 dos 3 Núcleos; a Fase
+    III vai direto ao Chefe. O sorteio é determinístico pela ocorrência (igual em qualquer
+    processo).
+    """
+    keys = [nucleus.key for nucleus in nuclei_of_phase(phase)]
+    if phase == PHASE_COUNT:
+        return (FINAL_NUCLEUS_KEY,)
+
+    def ticket(key: str) -> bytes:
+        name = f"{EVENT_ID}|{occurrence_key_}|draw|{key}"
+        return hashlib.sha256(name.encode()).digest()
+
+    return tuple(sorted(keys, key=ticket)[:PHASE_ADVANCE_RESOLVED])
+
+
 def nucleus_resolved(nucleus_key: str, defeated_codes: Collection[str]) -> bool:
     """Objetivo do Núcleo concluído (decisão técnica sobre os §9–§11).
 
@@ -247,7 +265,7 @@ def nucleus_resolved(nucleus_key: str, defeated_codes: Collection[str]) -> bool:
 
 
 def phase_should_advance(phase: int, resolved_keys: Collection[str]) -> bool:
-    """§12 e checklist: Fase I→II e II→III com 2 de 3 Núcleos da fase resolvidos.
+    """§12 e checklist: Fase I→II e II→III com 2 Núcleos da fase resolvidos (os sorteados).
 
     Sem tempo mínimo. A Fase III não avança: a vitória é o Núcleo I (``event_completed``).
     O destino dos Núcleos remanescentes ao avançar NÃO é definido pela fonte (ver
@@ -278,7 +296,7 @@ class ParticipantRecord:
 
 @dataclass(frozen=True, slots=True)
 class PhaseSnapshot:
-    """Único N da fase, compartilhado por todos os Núcleos (§8.4); congelado."""
+    """N que escala os inimigos do Núcleo aberto. Recontado a cada Núcleo; só cresce dentro dele."""
 
     phase: int
     n: int  # válidos, limitado a PARTICIPANT_CAP

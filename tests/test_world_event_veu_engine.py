@@ -20,7 +20,13 @@ from asterion.infrastructure.db.models import (
     VeuEventNucleus,
     VeuEventParticipant,
 )
-from tests.test_world_event_veu_application import SERVER, SLOT, _characters
+from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
+    SERVER,
+    SLOT,
+    _characters,
+    fixed_draw,
+    open_extra_nuclei,
+)
 
 NOW = SLOT + timedelta(seconds=2)
 
@@ -54,6 +60,8 @@ async def _arena(svc, database, base, count=3, luminar=()):
     for character in characters:
         await svc.join(occurrence, character, now=SLOT)
     await VeuEventUpkeep(svc).tick(SLOT + timedelta(seconds=1))
+    if luminar:
+        await open_extra_nuclei(database, occurrence, "C")
     return occurrence, characters
 
 

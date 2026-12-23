@@ -10,7 +10,12 @@ from sqlalchemy import select
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.domain import world_event_veu as ev
 from asterion.infrastructure.db.models import VeuEventOccurrence
-from tests.test_world_event_veu_application import SERVER, SLOT, _characters
+from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
+    SERVER,
+    SLOT,
+    _characters,
+    fixed_draw,
+)
 
 NAIVE_OK = SLOT - timedelta(minutes=30)
 
