@@ -667,6 +667,10 @@ def world_router(
             await query.answer(REST_FULL_HP_NOTICE, show_alert=True)
             await refresh_refuge_brazier(query)
             return
+        if road is not None:
+            # Um resultado do Desbravar sem confirmar faria o ``rest`` curar e ainda assim
+            # responder que o descanso não está disponível.
+            await acknowledged_road_view(query.from_user.id)
         rested = (
             await road.rest(query.from_user.id, expected_brazier_id=REFUGE_BRAZIER_ID)
             if road is not None
