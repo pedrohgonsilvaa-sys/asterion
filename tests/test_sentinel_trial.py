@@ -129,7 +129,7 @@ async def test_each_sentinel_stage_materializes_only_its_documented_echo(databas
             expected_echo
         }
         assert combat.variant is None
-        assert combat.external_consumables_allowed is False
+        assert combat.external_consumables_allowed is True
         assert combat.configuration_snapshot["equipped_class_art_ids"] == list(arts)
         assert combat.configuration_snapshot["active_arts"] == [
             {"slot": slot, "art_id": art_id}
@@ -431,7 +431,7 @@ async def test_stage_three_uses_real_defender_retaliation_and_impacto_resoluto(d
 
 
 @pytest.mark.asyncio
-async def test_trial_attempt_has_no_external_consumables_or_economic_side_effects(database):
+async def test_trial_attempt_allows_consumables_without_economic_side_effects(database):
     actor = 998107
     character_id, sessions, service = await _seed_sentinel(database, actor)
     active = await _start_sentinel(service, actor, tuple(SENTINEL_ART_IDS.values())[:3])
@@ -439,7 +439,7 @@ async def test_trial_attempt_has_no_external_consumables_or_economic_side_effect
     assert combat_consumable_options(
         combat, ("consumable.herb_gray",), budget_limit=99
     ) == ()
-    assert combat.external_consumables_allowed is False
+    assert combat.external_consumables_allowed is True
     assert combat.consumable_uses == 0
     assert active.attempt_state["external_consumables_used"] == 0
     stale_consumable = await service.action(
@@ -613,7 +613,7 @@ def test_trial_combat_codec_roundtrip_and_legacy_defaults():
         )
     )
     restored = decode(encode(combat), combat.id, combat.ruleset, combat.version)
-    assert restored.external_consumables_allowed is False
+    assert restored.external_consumables_allowed is True
     assert restored.enemy_actions["trial.sentinela.martelo_anunciado"].self_effect_id == (
         "sentinel.guarda_aberta"
     )

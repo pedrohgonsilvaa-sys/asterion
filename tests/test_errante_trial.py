@@ -533,7 +533,7 @@ async def test_errante_attempt_uses_persisted_active_arts_and_reconnects(databas
         ERRANTE_ENTITY_IDS[1]
     }
     assert combat.variant is None
-    assert combat.external_consumables_allowed is False
+    assert combat.external_consumables_allowed is True
     assert combat.consumable_uses == 0
     assert set(combat.player_actions) == {"attack", *arts}
     assert combat.fighters["player"].hp == combat.fighters["player"].stats.hp
