@@ -45,6 +45,7 @@ from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.npc_shop import region_name_of_level
 from asterion.domain.regional_equipment import CONTENT_TEMPLATES
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
@@ -1210,7 +1211,9 @@ class VeuEventService:
                 # Vigor insuficiente não bloqueia: Coroas, XP e chance de materiais ×0,5.
                 penalized = spent < ev.VIGOR_COST
                 reward_seed = f"veu_event:{occurrence.id.hex}:{character.id.hex}"
-                base_bundle = ev.reward_bundle(ev.EVENT_REFERENCE_LEVEL)
+                # Recompensa pelo nível de quem lutou, com material da Região desse nível.
+                level = character.level
+                base_bundle = ev.reward_bundle(level)
                 granted = await grant_bundle(
                     session,
                     character,
@@ -1223,8 +1226,9 @@ class VeuEventService:
                         ),
                     ),
                     reward_seed,
+                    region=region_name_of_level(level),
                 )
-                xp = vigor_scaled(ev.reward_xp(level_xp(ev.EVENT_REFERENCE_LEVEL)), penalized)
+                xp = vigor_scaled(ev.reward_xp(level_xp(level)), penalized)
                 character.xp += xp
                 await consolidate_character_level(session, character)
                 # §24.3/§25.1: a primeira conclusão só abre a entrada do Códice, sem bônus.

@@ -1350,7 +1350,7 @@ class PvpService:
                     entry.status = "released"
                     entry.resolved_at = now
         if match.kind == "arena":
-            await self._apply_ratings(session, members, winner, now)
+            await self._apply_ratings(session, members, winner, now, reason)
         await session.flush()
         tags = await guild_tags_of(session, [member.character_id for member in members])
         results = {
@@ -1365,7 +1365,7 @@ class PvpService:
         )
         return PvpOutcome(own if own is not None else next(iter(results.values())), notices)
 
-    async def _apply_ratings(self, session, members, winner, now) -> None:
+    async def _apply_ratings(self, session, members, winner, now, reason=None) -> None:
         ordered = sorted(members, key=lambda row: row.character_id)
         profiles = {}
         for member in ordered:
@@ -1419,9 +1419,11 @@ class PvpService:
             profile.losses += 1 if result == "loss" else 0
             profile.draws += 1 if result == "draw" else 0
             profile.last_match_at = now
-            await earn_arena_match(
-                session, member.character_id, other.character_id, member.match_id, result, now
-            )
+            # Quem abandona por inatividade não recebe Marca; quem perde jogando recebe.
+            if not (reason == "afk" and result == "loss"):
+                await earn_arena_match(
+                    session, member.character_id, other.character_id, member.match_id, result, now
+                )
             member.renome_after = profile.renome
             member.placed_after = _is_placed(profile)
             member.placement_played_after = profile.placement_played

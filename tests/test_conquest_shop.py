@@ -1,6 +1,6 @@
 """Lojas da Guilda e da Arena, conjuntos de conteúdo, Lendários de masmorra e nomes gravados.
 
-Os números usados aqui são só de teste: os do jogo são do balanceamento.
+Os testes de banco usam números de teste; os aprovados pelo autor têm um teste próprio.
 """
 
 import json
@@ -25,13 +25,15 @@ from asterion.application.dungeons import DUNGEON_FAMILIES
 from asterion.bot import conquest_shop_ui as ui
 from asterion.bot.conquest_shop_handlers import conquest_shop_router
 from asterion.domain import conquest_shop as rules
+from asterion.domain.arena import ELO_THRESHOLDS
 from asterion.domain.equipment_special import (
     DUNGEON_LEGENDARIES,
     dungeon_legendary_payload,
     special_label,
 )
 from asterion.domain.item_descriptions import equipment_description
-from asterion.domain.professions import equipment_profession
+from asterion.domain.legendary_effects import EFFECT_TEXT
+from asterion.domain.professions import SLOT_ECONOMY_SW, equipment_profession
 from asterion.domain.regional_equipment import (
     ARMOR_SLOTS,
     CONTENT_TEMPLATES,
@@ -39,12 +41,15 @@ from asterion.domain.regional_equipment import (
 )
 from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
+    ArenaProfile,
     Character,
     ConquestLedger,
     ConquestWallet,
     ConsumableStack,
     EquipmentItem,
     Guild,
+    PvpMatch,
+    PvpMatchMember,
 )
 from tests.test_npc_shop_integration import _seed
 
@@ -83,6 +88,26 @@ def test_shops_stay_closed_until_every_number_exists(monkeypatch):
         assert not rules.shop_open("guild") and rules.shop_open("arena")
     monkeypatch.setattr(rules, "NUMBERS", replace(TEST_NUMBERS, season_marks={}))
     assert rules.shop_open("guild") and not rules.shop_open("arena")
+
+
+def test_approved_numbers_open_both_shops_and_keep_the_eight_week_goal():
+    numbers = rules.NUMBERS
+    assert all(rules.shop_open(shop) for shop in rules.SHOPS)
+    for shop in rules.SHOPS:
+        prices = numbers.equipment_prices[shop]
+        assert prices == {slot: 20 * SLOT_ECONOMY_SW[slot] for slot in SLOTS}
+        body = sum(prices[slot] for slot in SLOTS if slot not in {"Principal", "2H", "Secundária"})
+        assert body + prices["2H"] == 240
+        assert body + prices["Principal"] + prices["Secundária"] == 240
+    assert 240 / numbers.guild_weekly_cap == 8
+    assert 2 * numbers.battle_insignias["win"] <= numbers.guild_weekly_cap
+    average = (numbers.match_marks["win"] + numbers.match_marks["loss"]) / 2
+    assert 240 / (5 * numbers.arena_daily_paid_matches * average) == 8
+    elos = [name for _, name in reversed(ELO_THRESHOLDS)]
+    marks = [numbers.season_marks[elo] for elo in elos]
+    assert len(numbers.season_marks) == 16 and marks == sorted(marks)
+    assert marks[-1] == numbers.equipment_prices["arena"]["2H"]
+    assert numbers.veu_equipment_chance == 15
 
 
 def test_donating_in_parts_pays_the_same_as_at_once(open_shops):
@@ -137,7 +162,8 @@ def test_each_dungeon_has_its_own_short_legendary():
             assert (payload["item_name"], payload["slot"]) == (item.name, item.slot)
             assert payload["rarity"] == "Lendário"
             assert payload["template_id"].startswith(f"equipment.{region}.")
-            assert special_label(payload) == f"Especial: {item.dungeon_name}"
+            effect = EFFECT_TEXT[f"especial:{family_id}"]
+            assert special_label(payload) == f"Especial: {effect}"
             assert item.dungeon_name in equipment_description(item.name, payload["template_id"])
 
 
@@ -374,6 +400,57 @@ async def test_real_arena_match_pays_winner_and_loser(database, open_shops):
     async with database[1]() as session:
         balances = (await session.scalars(select(ConquestWallet.balance))).all()
     assert sorted(balances) == [1, 4]
+
+
+@pytest.mark.asyncio
+async def test_who_abandons_by_inactivity_gets_no_marks(database, open_shops):
+    from tests import test_pvp as pvp
+
+    await pvp.test_two_consecutive_timeouts_are_afk_and_settle_placement(database)
+    async with database[1]() as session:
+        balances = (await session.scalars(select(ConquestWallet.balance))).all()
+    assert [value for value in balances if value] == [4]  # só quem ficou
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("rivals", "expected"), [(4, 0), (5, 50)])
+async def test_season_prize_needs_five_different_opponents(
+    database, open_shops, rivals, expected
+):
+    from tests import test_chronicle as chronicle
+
+    sessions = database[1]
+    await chronicle._schedule(database)
+    me = await chronicle._make(database, 941000, "Ana", level=30)
+    others = [
+        await chronicle._make(database, 941001 + n, "Rival" + "abcde"[n], level=30)
+        for n in range(rivals)
+    ]
+    during = chronicle.CAL.end_at - timedelta(days=1)
+    async with sessions.begin() as session:
+        session.add(
+            ArenaProfile(
+                character_id=me, server_id=chronicle.SERVER, renome=2500, placement_played=5,
+                matches_played=25, cycle_matches=25,
+            )
+        )  # fmt: skip
+        for n in range(25):  # muitas partidas, mas só ``rivals`` adversários diferentes
+            match = PvpMatch(
+                server_id=chronicle.SERVER, kind="arena", status="finished", created_at=during,
+                finished_at=during, winner_side="a",
+            )  # fmt: skip
+            session.add(match)
+            await session.flush()
+            for side, who, account in (("a", me, 941000), ("b", others[n % rivals], 941001)):
+                session.add(
+                    PvpMatchMember(
+                        match_id=match.id, character_id=who, account_id=account, side=side,
+                        actor_key=side,
+                    )
+                )  # fmt: skip
+    service = chronicle.ChronicleService(sessions, chronicle.SERVER)
+    await service.run_maintenance(now=chronicle.CAL.finalization_at)
+    assert await _balance(sessions, me, "arena") == expected
 
 
 @pytest.mark.asyncio

@@ -155,6 +155,8 @@ async def test_full_victory_settles_rewards_once_and_closes(svc, database):
         row = await session.get(VeuEventOccurrence, occurrence)
     assert participant.eligible and participant.reward["vigor"] == 1
     assert after.crowns - crowns == participant.reward["crowns"] > 0
+    # Paga pelo nível de quem lutou, não pelo nível fixo do evento.
+    assert participant.reward["crowns"] == ev.reward_bundle(level).crowns
     assert after.xp != xp or after.level > level
     assert row.state == "ENCERRADO" and row.closed_at is not None
 

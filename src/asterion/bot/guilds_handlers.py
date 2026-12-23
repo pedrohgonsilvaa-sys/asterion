@@ -32,8 +32,8 @@ from asterion.bot.guilds_ui import (
     HISTORY_PAGE_SIZE,
     coins,
     error_text,
-    finances_from_treasury,
     material_key,
+    obra_accepts_funding,
     pack,
     parse_crowns,
     render_application,
@@ -41,6 +41,7 @@ from asterion.bot.guilds_ui import (
     render_confirm,
     render_deposit,
     render_dissolve,
+    render_donation,
     render_expired,
     render_found_confirm,
     render_found_intro,
@@ -985,6 +986,17 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
         message = DENY_MESSAGES.get(_parts(query)[-1], error_text("no_permission"))
         await query.answer(message, show_alert=True)
 
+    @router.callback_query(F.data.startswith("guild:doar:"))
+    async def guild_donate_prompt(query: CallbackQuery) -> None:
+        """Doar para a Obra: sai do próprio bolso; a quantia é enviada no chat."""
+        parts = _parts(query)
+        guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
+        kind = _kind(parts[3]) if guild is not None else None
+        if guild is None or kind is None or not obra_accepts_funding(guild, kind):
+            await stale(query)
+            return
+        await ask(query, "guild:fin", render_donation(guild, kind), kind=kind.value)
+
     @router.message(F.text, HasPrompt("guild:fin"))
     async def guild_finance_text(message: Message, prompt: PendingPrompt) -> None:
         actor = message.from_user.id
@@ -1006,13 +1018,13 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
                 project = next((p for p in opened.active_projects if p.kind is kind), None)
             if project is None or project.status != "funding":
                 raise GuildError("project_not_funding")
-            result = await service.contribute(
-                actor, project.project_id, amount, from_treasury=finances_from_treasury(guild)
-            )
+            # Sempre da própria carteira: é o que rende Insígnias.
+            result = await service.contribute(actor, project.project_id, amount)
         except GuildError as exc:
-            await reopen(message, prompt, render_obra(guild, kind, error=error_text(exc.code)))
+            await reopen(message, prompt, render_donation(guild, kind, error=error_text(exc.code)))
             return
         await show_on_prompt(message, prompt, render_obra(result.guild, kind), images)
+        await _flash(message, f"✅ Doação entregue à Obra · {coins(result.applied)}")
 
     # --------------------------------------------------- Renomear (§9.11)
 

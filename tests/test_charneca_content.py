@@ -1102,7 +1102,7 @@ async def test_charneca_exploration_combat_uses_only_thematic_economy(database, 
             )
         ).all()
         assert character.vigor == 99
-        assert character.crowns == 3
+        assert character.crowns == 2  # 0,10×C(nível), decisão de 2026-12-23
         assert len([row for row in components if row.kind == "material"]) == 2
         assert all(
             row.item_id

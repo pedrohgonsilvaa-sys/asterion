@@ -15,7 +15,7 @@ from asterion.application.equipment_modifications import (
     EquipmentModificationService,
 )
 from asterion.domain.equipment_modifications import enchantment_potency_for
-from asterion.domain.professions import FRAGMENT_I
+from asterion.domain.professions import FRAGMENT_I, VDE_FRAGMENT_II
 from asterion.infrastructure.db.models import (
     Character,
     EquipmentItem,
@@ -315,6 +315,34 @@ async def test_reroll_changes_only_one_secondary_and_costs_once(database):
         await service.reroll(actor, item_id, 0,
                              expected_item_version=preview.item_version,
                              expected_configuration_version=preview.combat_configuration_version)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("legacy", [0, 1, 50])
+async def test_regional_powder_enhances_and_the_old_one_is_spent_first(database, legacy):
+    actor = 870121
+    character_id = await _seed(database, actor)
+    async with database[1].begin() as session:
+        (await session.get(Character, character_id)).level = 15
+    item_id = await _add_item(
+        database, character_id, "c2:enhance:vde", "Torso", rarity="Raro", item_level=15
+    )
+    old = "material.tdo.fragmento_aprimoramento_ii"
+    stock = {VDE_FRAGMENT_II: 50} | ({old: legacy} if legacy else {})
+    await _materials(database, character_id, stock)
+    service = EquipmentModificationService(database[1], "ocaso")
+    preview = await service.enhancement_preview(actor, item_id)
+    assert preview.available and preview.details["fragment_owned"] == 50 + legacy
+    required = preview.details["fragment_required"]
+    await service.enhance(actor, item_id, expected_item_version=preview.item_version,
+                          expected_configuration_version=preview.combat_configuration_version)
+    async with database[1]() as session:
+        left = dict(tuple(row) for row in await session.execute(
+            select(MaterialStack.material_id, MaterialStack.quantity).where(
+                MaterialStack.character_id == character_id)))
+    from_old = min(legacy, required)
+    assert left.get(old, 0) == legacy - from_old
+    assert left[VDE_FRAGMENT_II] == 50 - (required - from_old)
 
 
 @pytest.mark.asyncio

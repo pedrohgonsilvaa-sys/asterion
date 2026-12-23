@@ -3652,7 +3652,7 @@ class RoadService:
                 penalized = not spend_action_vigor(c)
                 # Exploration combat pays the normal repeatable currency
                 # coefficient, independently of the full Hunt reward.
-                crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+                crowns_award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
                 crowns_award = vigor_scaled(crowns_award, penalized)
                 crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
                 c.crowns += crowns_award
@@ -3869,7 +3869,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -4045,7 +4045,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -4222,7 +4222,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -4462,7 +4462,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -4707,7 +4707,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -5004,7 +5004,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            crowns_award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
             c.crowns += crowns_award
@@ -5221,7 +5221,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             receipt_lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            crowns_award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            crowns_award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             crowns_award = vigor_scaled(crowns_award, penalized)
             crowns_award = scale_reward_by_rarity(crowns_award, creature_rarity)
             c.crowns += crowns_award
@@ -5452,7 +5452,7 @@ class RoadService:
             components.append(("xp", None, xp, {}))
             lines.append(f"✨ XP · {xp}")
             penalized = not spend_action_vigor(c)
-            award = ceil_crowns(Decimal("0.15"), context.enemy_level)
+            award = ceil_crowns(EXPLORATION_COMBAT_CROWNS, context.enemy_level)
             award = vigor_scaled(award, penalized)
             award = scale_reward_by_rarity(award, creature_rarity)
             c.crowns += award
@@ -8506,6 +8506,10 @@ def _explore_result(
     key = select_exploration_result(seed, player_level, recent, excluded, profile=profile)
     result = profile.result(key)
     return result.category, result.result_id, result.text
+
+
+# Coroas de um combate do Desbravar: 0,10 x C(nível) desde que ele também solta itens.
+EXPLORATION_COMBAT_CROWNS = Decimal("0.10")
 
 
 def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
