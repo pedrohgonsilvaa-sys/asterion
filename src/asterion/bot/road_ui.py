@@ -1334,7 +1334,7 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)
-        elif line.startswith("📖 "):
+        elif line.startswith(("📖 ", "📜 ")):
             reward_lines.append(escape(line))
         elif line.startswith("📖 <code>Códice Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)

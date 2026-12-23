@@ -22,7 +22,11 @@ from asterion.application.combat_configuration_guard import (
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.combat_names import combat_display_name
-from asterion.application.contracts import count_defeated, record_hunt_victory
+from asterion.application.contracts import (
+    count_defeated,
+    record_hunt_victory,
+    tracked_creatures,
+)
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -62,6 +66,7 @@ from asterion.domain.consumables import (
     healing_potion_for_level,
 )
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.contracts_config import TRACK_PERCENT as CONTRACT_TRACK_PERCENT
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
@@ -2270,6 +2275,7 @@ class RoadService:
                             s,
                             c,
                             local_id=context.local_id,
+                            creature_id=context.creature_id,
                             action_started_at=context.started_at,
                             kills=count_defeated(updated.fighters),
                         )
@@ -2287,13 +2293,21 @@ class RoadService:
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
-                            await record_hunt_victory(
+                            contract_lines = await record_hunt_victory(
                                 s,
                                 c,
                                 local_id=context.local_id,
+                                creature_id=context.creature_id,
                                 action_started_at=context.started_at,
                                 kills=count_defeated(updated.fighters),
                             )
+                            if contract_lines:
+                                progress = dict(attempt.progress or {})
+                                receipt = progress.get("receipt_text") or progress.get(
+                                    "result_text", ""
+                                )
+                                progress["receipt_text"] = "\n".join([receipt, *contract_lines])
+                                attempt.progress = progress
                     return (
                         await self._attempt_view(s, c, attempt)
                         if attempt is not None
@@ -2882,9 +2896,24 @@ class RoadService:
                 # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
                 # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
                 # elites, nos mesmos pesos e filtros de nível da Caçada.
+                tracked = await self._contract_track(s, c, world, hunt_profile, result_id, seed, now)
+                if tracked is not None:
+                    selected_creature_id, tracked_profile = tracked
+                    if tracked_profile is not hunt_profile:
+                        # Na vila, a criatura do contrato pode viver em outro Local da Região:
+                        # a luta inteira (Local, nível, recompensa) passa para esse Local.
+                        hunt_profile = tracked_profile
+                        explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
+                        attempt_local_id = _exploration_local_id(hunt_profile)
+                        result_id = next(
+                            item.result_id
+                            for item in explore_profile.results
+                            if item.category == "combat"
+                        )
                 candidates = eligible_creature_weights(hunt_profile, c.level)
-                if candidates:
+                if selected_creature_id is None and candidates:
                     selected_creature_id = weighted_choice(f"{seed}:creature", candidates)
+                if selected_creature_id is not None:
                     result_text = f"Combate · {creature_for(selected_creature_id).name}"
             attempt = ExplorationAttempt(
                 character_id=c.id,
@@ -2979,6 +3008,40 @@ class RoadService:
                 return await self._combat_view(s, c, activity)
             await self._settle_exploration(s, c, attempt)
             return await self._attempt_view(s, c, attempt)
+
+    async def _contract_track(self, s, c, world, hunt_profile, result_id, seed, now):
+        """Rastro do Contrato (2026-12-23): (criatura, Local) da luta, ou None no sorteio normal.
+
+        Só muda qual criatura aparece; nível, variante, raridade e recompensa seguem iguais.
+        """
+        if is_chronicle_result(result_id):
+            return None
+        if _draw_int(seed, "contract-track", 100) >= CONTRACT_TRACK_PERCENT:
+            return None
+        targets = await tracked_creatures(s, c, hunt_profile.local_id, now)
+        if not targets:
+            return None
+        delegates = HUB_DESBRAVAR_DELEGATES.get(world.location, ())
+        profiles = [hunt_profile] + [
+            HUNT_PROFILES[local_id]
+            for local_id, _ in delegates
+            if local_id in HUNT_PROFILES and local_id != hunt_profile.local_id
+        ]
+        options = []
+        for creature_id in targets:
+            homes = [
+                profile
+                for profile in profiles
+                if any(key == creature_id for key, _ in eligible_creature_weights(profile, c.level))
+            ]
+            if homes:
+                home = (
+                    hunt_profile
+                    if hunt_profile in homes
+                    else homes[_draw_int(seed, "contract-home", len(homes))]
+                )
+                options.append((creature_id, home))
+        return options[_draw_int(seed, "contract-target", len(options))] if options else None
 
     async def explore_diagnosis(self, actor: int) -> str:
         """Diagnóstico somente leitura: por que o Desbravar não gerou evento agora.
