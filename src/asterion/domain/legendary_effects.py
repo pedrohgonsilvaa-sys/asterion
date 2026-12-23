@@ -26,7 +26,7 @@ PAGINA_VIVA = "especial:dungeon.confins.arquivo_retorno"
 DUAS_VERDADES = "especial:dungeon.confins.camara_contradicoes"
 
 SUDARIO_HP = D("0.30")
-SUDARIO_BARRIER = D("0.10")
+SUDARIO_BARRIER = D("0.05")
 SUDARIO_DURATION = 2
 LANTERNA_PER = D(6)
 LANTERNA_TURNS = 3
@@ -41,11 +41,11 @@ CORACAO_MAX_USES = 5
 QUEDA_DAMAGE = D("1.08")
 QUEDA_HP = D("0.35")
 PORTAO_REDUCTION = D("0.15")
-VERDADES_CHANCE = D("0.20")
+VERDADES_CHANCE = D("0.10")
 VERDADES_DAMAGE = D("0.25")
 
 EFFECT_TEXT: Mapping[str, str] = {
-    SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 10% do HP por 2 turnos",
+    SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 5% do HP por 2 turnos",
     LANTERNA_INSONE: "+6% de Precisão nos 3 primeiros turnos",
     GARRA_FUNDA: "+6% de dano em alvo que sofre dano contínuo",
     PRIMEIRO_NO: "o 1º efeito negativo recebido dura 1 turno a menos",
@@ -56,7 +56,7 @@ EFFECT_TEXT: Mapping[str, str] = {
     QUEDA_FUNDA: "+8% de dano em alvo com 35% de HP ou menos",
     PORTAO_MUDO: "o 1º golpe recebido causa 15% menos",
     PAGINA_VIVA: "1 vez por luta, um golpe fatal deixa você com 1 de HP (não vale no PvP)",
-    DUAS_VERDADES: "20% de chance de repetir o golpe com 25% do dano",
+    DUAS_VERDADES: "10% de chance de repetir o golpe com 25% do dano",
 }
 
 

@@ -75,7 +75,7 @@ Todo Lendário sorteado em uma masmorra é o dela, sempre na mesma posição. O 
 
 | Masmorra | Lendário | Posição | Efeito em combate |
 |---|---|---|---|
-| Cripta do Ocaso | Sudário Final | Torso | Na 1ª vez com 30% de HP ou menos: Barreira de 10% do HP por 2 turnos |
+| Cripta do Ocaso | Sudário Final | Torso | Na 1ª vez com 30% de HP ou menos: Barreira de 5% do HP por 2 turnos |
 | Galerias do Vigia | Lanterna Insone | Artefato | +6% de Precisão nos 3 primeiros turnos |
 | Fosso das Raízes | Garra Funda | Principal | +6% de dano em alvo com dano contínuo |
 | Santuário do Nó Antigo | Primeiro Nó | Acessório | O 1º efeito negativo dura 1 turno a menos (mínimo 1) |
@@ -86,7 +86,7 @@ Todo Lendário sorteado em uma masmorra é o dela, sempre na mesma posição. O 
 | Pedreira do Contrapeso | Queda Funda | Duas mãos | +8% de dano em alvo com 35% do HP ou menos |
 | Bastilha Profunda | Portão Mudo | Secundária | O 1º golpe recebido causa 15% a menos |
 | Arquivo do Retorno | Página Viva | Acessório | 1 vez por luta, o golpe fatal deixa 1 de HP (não vale no PvP) |
-| Câmara das Contradições | Duas Verdades | Principal | 20% de chance de repetir o golpe com 25% do dano |
+| Câmara das Contradições | Duas Verdades | Principal | 10% de chance de repetir o golpe com 25% do dano |
 
 Atributos de um Lendário comum, mais o efeito acima (`domain/legendary_effects.py`). Os efeitos não valem no Flagelo nem na Ruptura do Véu, que usam cálculo próprio. O item de Chefe aparece como "Troféu de Chefe" e não tem efeito especial.
 
@@ -101,4 +101,4 @@ Atributos de um Lendário comum, mais o efeito acima (`domain/legendary_effects.
 
 1. Recompensa à escolha da missão principal, depois que as missões forem refeitas.
 2. Juntar com `feat/balanceamento-geral`: a Poção de Cura pode cair em dobro.
-3. Sudário Final e Duas Verdades estão fortes demais no PvP. Medido em espelho no Nv. 35, 360 lutas por linha, base sem efeito 47%: Sudário 76% (com Barreira de 5%: 64%); Duas Verdades 74% (com 10% de chance: 62%). Decisão do autor.
+3. Sudário Final (Barreira de 10% para 5%) e Duas Verdades (chance de 20% para 10%) foram enfraquecidos pelo autor em 2026-12-23. Em espelho no Nv. 35: 64% e 62% de vitória no PvP, contra 47% sem efeito. Observar no beta.

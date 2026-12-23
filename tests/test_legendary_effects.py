@@ -113,10 +113,10 @@ def test_sudario_final_gives_one_barrier_at_thirty_percent():
     engine._deal_combat_damage(state, "player", 600)
     assert player.barrier == 0
     engine._deal_combat_damage(state, "player", 100)
-    assert (player.hp, player.barrier) == (300, 100)
+    assert (player.hp, player.barrier) == (300, 50)
     assert player.barrier_layers[0].remaining == 2
     engine._deal_combat_damage(state, "player", 150)
-    assert (player.hp, player.barrier) == (250, 0)  # não volta na mesma luta
+    assert (player.hp, player.barrier) == (200, 0)  # não volta na mesma luta
 
 
 def test_lanterna_insone_only_in_the_first_three_turns():
@@ -226,9 +226,9 @@ def test_pagina_viva_survives_one_lethal_hit_outside_pvp(pvp, expected):
     assert player.hp == 0
 
 
-def test_duas_verdades_repeats_about_one_hit_in_five():
+def test_duas_verdades_repeats_about_one_hit_in_ten():
     base = _hit(_combat())
     hits = [_hit(_combat(legendary.DUAS_VERDADES, number=n)) for n in range(1, 401)]
     repeated = int(engine.game_ceil(D(base) * D("1.25")))
     assert set(hits) == {base, repeated}
-    assert 0.13 < hits.count(repeated) / len(hits) < 0.27
+    assert 0.05 < hits.count(repeated) / len(hits) < 0.15
