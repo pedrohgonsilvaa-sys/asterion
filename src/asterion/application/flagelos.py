@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -48,7 +48,7 @@ from asterion.application.combat_configuration_guard import (
     FLAGELO_ACTIVITY_CONTENT,
     find_combat_configuration_blocker,
 )
-from asterion.application.combat_names import guild_tags_of
+from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import load_equipment_configuration
@@ -289,6 +289,8 @@ class RegionStatus:
 
     bar: RegionBar
     flagelo_awake: bool
+    # Região do Flagelo desperto: pode não ser a Região onde o personagem está.
+    awake_region_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,6 +304,45 @@ class HubView:
     last_reward: dict | None = None
     # Quando o último Flagelo caiu (para mostrar Data e Hora no Ranking).
     last_at: datetime | None = None
+
+
+# Por quanto tempo um botão da luta ainda abre a tela de Flagelo Derrotado (só apresentação).
+OUTCOME_VISIBLE = timedelta(hours=1)
+
+
+@dataclass(frozen=True, slots=True)
+class GroupMember:
+    """Um combatente do grupo, como a tela da luta mostra."""
+
+    character_id: UUID
+    name: str  # já com a TAG do clã
+    character_class: str
+    hp: int
+    max_hp: int
+    acted: bool
+
+
+@dataclass(frozen=True, slots=True)
+class OutcomeView:
+    """Fim da luta para um jogador: Flagelo derrotado, derrota ou saída por inatividade."""
+
+    kind: str  # victory | defeat | idle
+    event_id: UUID
+    region_id: str
+    boss_hp: int
+    boss_max_hp: int
+    rankings: tuple[RankingLine, ...] = ()
+    # None: participou pouco e não recebeu recompensa.
+    reward: dict | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class NoticeView:
+    """Dados do aviso da comunidade."""
+
+    region_id: str
+    fighters: int
+    rankings: tuple[RankingLine, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -324,9 +365,10 @@ class CombatScreen:
     # Escala atual (passos de 15 min sem combatente) e métricas do próprio personagem.
     scaling_steps: int = 0
     metrics: fl.ParticipationMetrics | None = None
-    # Classe do personagem (emoji no nome) e se a narração ainda cabe (só no primeiro turno).
-    self_class: str = ""
-    first_turn: bool = False
+    self_class: str = ""  # emoji da Classe no nome
+    # Todos os combatentes presentes; ``self_id`` diz qual deles é quem olha a tela.
+    group: tuple[GroupMember, ...] = ()
+    self_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -614,7 +656,7 @@ class FlageloService:
                 return None
             row = await session.get(FlageloRegionProgress, (self.server_id, region.region_id))
             points = row.current_points if row is not None else 0
-            awake = await self.active_event(session) is not None
+            event = await self.active_event(session)
             return RegionStatus(
                 RegionBar(
                     region.region_id,
@@ -625,7 +667,8 @@ class FlageloService:
                     fl.percent(points),
                     row is not None and row.active_flagelo_id is not None,
                 ),
-                awake,
+                event is not None,
+                event.region_id if event is not None else None,
             )
 
     async def _last_rankings(self, session, character_id: UUID | None = None):
@@ -645,6 +688,11 @@ class FlageloService:
             mine = await session.get(FlageloParticipant, (event.id, character_id))
             if mine is not None and mine.settled_at is not None and mine.eligible:
                 reward = dict(mine.reward or {})
+        lines = await self._ranking_lines(session, event)
+        return lines, fl.region(event.region_id).flagelo.name, reward, event.defeated_at
+
+    @staticmethod
+    async def _ranking_lines(session, event: FlageloEvent) -> tuple[RankingLine, ...]:
         # Clã atual de cada participante do ranking (o nome é o do momento da derrota).
         ranked_ids = [
             UUID(entry["character_id"])
@@ -666,7 +714,7 @@ class FlageloService:
                         tags.get(UUID(entry_id)) if entry_id else None,
                     )
                 )
-        return tuple(lines), fl.region(event.region_id).flagelo.name, reward, event.defeated_at
+        return tuple(lines)
 
     # ------------------------------------------------------------ entrada e saída
 
@@ -824,9 +872,16 @@ class FlageloService:
             await self._mark_idle_if_empty(session, event, now)
 
     @staticmethod
-    def _exit(participant: FlageloParticipant, now: datetime, *, defeated: bool = False):
+    def _exit(
+        participant: FlageloParticipant,
+        now: datetime,
+        *,
+        defeated: bool = False,
+        idle: bool = False,
+    ):
         participant.in_combat = False
-        participant.idle_rounds = 0
+        # Quem saiu por inatividade guarda a contagem: é o que a tela de saída lê.
+        participant.idle_rounds = fl.INACTIVE_ROUNDS if idle else 0
         participant.reentry_available_at = now + fl.REENTRY_DELAY
         if defeated:
             participant.defeated_at = now
@@ -917,6 +972,8 @@ class FlageloService:
                 resolve_now = round_.id
         if resolve_now is not None:
             await self.resolve_round(resolve_now, now=now)
+            # O próximo turno abre na hora, sem esperar o job de 2 s.
+            await self.open_round(now=now)
         return True
 
     @staticmethod
@@ -1257,6 +1314,13 @@ class FlageloService:
         state["player_effects"] = next_boss.to_data()
         event.enemy_state = state
         event.version += 1
+        # Quem podia agir e não agiu perde a oportunidade (linha própria no Histórico).
+        acted_ids = {action.character_id for action in actions}
+        outcome.history.extend(
+            {"kind": "player_idle", "character": str(p.character_id)}
+            for p in acting
+            if p.character_id not in acted_ids
+        )
         # O DoT continua valendo depois que o aplicador saiu ou morreu: o dano efetivo do tick é
         # creditado a quem aplicou (identidade vinda do motor em ``BossDot.source_character``).
         present_ids = {p.character_id for p in participants}
@@ -1282,7 +1346,11 @@ class FlageloService:
             player = players.get(participant.character_id)
             if player is not None:
                 participant.hp = player.hp
-                participant.combat_state = player.state_data()
+                # HP Máximo do motor (com equipamento), para a tela mostrar a barra certa.
+                participant.combat_state = {
+                    **player.state_data(),
+                    "max_hp": str(player.max_hp),
+                }
             if participant.character_id in outcome.defeated_players or (
                 player is not None and player.hp <= 0
             ):
@@ -1295,7 +1363,7 @@ class FlageloService:
                 else:
                     participant.idle_rounds += 1
                     if participant.idle_rounds >= fl.INACTIVE_ROUNDS:
-                        self._exit(participant, now)
+                        self._exit(participant, now, idle=True)
                         released.append(participant.character_id)
         await self._release_activities(session, released)
         return outcome.history
@@ -1825,7 +1893,10 @@ class FlageloService:
                 if isinstance(entry, dict) and entry.get("slot")
             )
             number = open_round.round_number if open_round else event.round_number
-            hp = participant.hp if participant.hp is not None else character.max_hp
+            group = await self._group(session, event, open_round)
+            mine = next((m for m in group if m.character_id == character.id), None)
+            if mine is None:  # saiu da luta entre as duas leituras
+                raise FlageloError("not_in_combat")
             return CombatScreen(
                 event.id,
                 fl.region(event.region_id).flagelo.name,
@@ -1833,9 +1904,9 @@ class FlageloService:
                 _seconds(open_round.decision_deadline, now) if open_round else 0,
                 event.hp_current,
                 event.max_hp,
-                character.name,
-                int(hp),
-                int(character.max_hp),
+                mine.name,
+                mine.hp,
+                mine.max_hp,
                 slots,
                 acted,
                 number < participant.acts_from_round,
@@ -1845,7 +1916,121 @@ class FlageloService:
                 event.abandonment_steps,
                 _metrics(participant),
                 self_class=character.character_class,
-                first_turn=number <= participant.acts_from_round,
+                group=group,
+                self_id=character.id,
+            )
+
+    @staticmethod
+    async def _group(session, event, open_round) -> tuple[GroupMember, ...]:
+        """Combatentes presentes, do menor para o maior percentual de vida."""
+        rows = (
+            await session.execute(
+                select(
+                    Character.id,
+                    Character.name,
+                    Character.character_class,
+                    Character.max_hp,
+                    FlageloParticipant.hp,
+                    FlageloParticipant.combat_state,
+                )
+                .join(FlageloParticipant, FlageloParticipant.character_id == Character.id)
+                .where(
+                    FlageloParticipant.flagelo_id == event.id,
+                    FlageloParticipant.in_combat.is_(True),
+                )
+            )
+        ).all()
+        acted: set[UUID] = set()
+        if open_round is not None:
+            acted = set(
+                (
+                    await session.scalars(
+                        select(FlageloAction.character_id).where(
+                            FlageloAction.round_id == open_round.id
+                        )
+                    )
+                ).all()
+            )
+        tags = await guild_tags_of(session, [row.id for row in rows])
+        members = []
+        for row in rows:
+            top = Decimal((row.combat_state or {}).get("max_hp") or row.max_hp)
+            hp = top if row.hp is None else Decimal(row.hp)
+            members.append(
+                GroupMember(
+                    row.id,
+                    tagged_label(tags.get(row.id), row.name),
+                    row.character_class,
+                    int(hp),
+                    int(top),
+                    row.id in acted,
+                )
+            )
+        members.sort(key=lambda m: (Decimal(m.hp) / max(1, m.max_hp), m.name))
+        return tuple(members)
+
+    async def outcome(
+        self, actor: int, event_id: UUID | None = None, *, now: datetime | None = None
+    ) -> OutcomeView | None:
+        """Como a luta acabou para o jogador; ``None`` se ele ainda luta ou saiu por vontade.
+
+        Sem ``event_id`` vale o último Flagelo que ele enfrentou, desde que a queda seja recente:
+        um botão antigo não pode reabrir a vitória de outro Despertar. A recompensa é liquidada aqui
+        se o job ainda não passou por ele (``_settle_one`` paga uma única vez).
+        """
+        now = _utc(now)
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            query = (
+                select(FlageloParticipant, FlageloEvent)
+                .join(FlageloEvent, FlageloEvent.id == FlageloParticipant.flagelo_id)
+                .where(
+                    FlageloParticipant.character_id == character.id,
+                    FlageloEvent.server_id == self.server_id,
+                )
+                .order_by(FlageloEvent.spawned_at.desc())
+                .limit(1)
+            )
+            if event_id is not None:
+                query = query.where(FlageloEvent.id == event_id)
+            found = (await session.execute(query)).first()
+            if found is None:
+                return None
+            participant, event = found
+            over = event.status != "active"
+            character_id = character.id
+            if over and event_id is None:
+                fallen = event.defeated_at
+                if fallen is None or now - _utc(fallen) > OUTCOME_VISIBLE:
+                    return None
+                if await self.active_event(session) is not None:
+                    return None
+            if not over:
+                if participant.in_combat:
+                    return None
+                if participant.hp is not None and participant.hp <= 0:
+                    kind = "defeat"
+                elif participant.idle_rounds >= fl.INACTIVE_ROUNDS:
+                    kind = "idle"
+                else:
+                    return None
+                return OutcomeView(
+                    kind, event.id, event.region_id, event.hp_current, event.max_hp
+                )
+            settled = participant.settled_at is not None
+        if not settled:
+            await self._settle_one(event.id, character_id, now)
+        async with self.sessions() as session:
+            event = await session.get(FlageloEvent, event.id)
+            participant = await session.get(FlageloParticipant, (event.id, character_id))
+            return OutcomeView(
+                "victory",
+                event.id,
+                event.region_id,
+                0,
+                event.max_hp,
+                await self._ranking_lines(session, event),
+                dict(participant.reward or {}) if participant.eligible else None,
             )
 
     async def art_target_mode(self, actor: int, slot: int) -> str | None:
@@ -1886,25 +2071,15 @@ class FlageloService:
                     options.append((item.id, item.name, int(quantity)))
             return sorted(options, key=lambda option: (option[1], option[0]))
 
-    async def allies(self, actor: int, limit: int = 8) -> list[tuple[UUID, str]]:
-        """Outros combatentes presentes (alvo de Arte aliada), por nome."""
+    async def allies(self, actor: int, limit: int = 8) -> list[GroupMember]:
+        """Outros combatentes presentes (alvo de Arte aliada): menos vida primeiro."""
         async with self.sessions() as session:
             event = await self.active_event(session)
             if event is None:
                 return []
             me = await self._character(session, actor)
-            rows = await session.execute(
-                select(Character.id, Character.name)
-                .join(FlageloParticipant, FlageloParticipant.character_id == Character.id)
-                .where(
-                    FlageloParticipant.flagelo_id == event.id,
-                    FlageloParticipant.in_combat.is_(True),
-                    Character.id != me.id,
-                )
-                .order_by(Character.name)
-                .limit(limit)
-            )
-            return [(row[0], row[1]) for row in rows.all()]
+            group = await self._group(session, event, None)
+            return [member for member in group if member.character_id != me.id][:limit]
 
     async def names(self, character_ids: Sequence[str]) -> dict[str, str]:
         ids = []
@@ -1919,7 +2094,8 @@ class FlageloService:
             rows = await session.execute(
                 select(Character.id, Character.name).where(Character.id.in_(ids))
             )
-            return {str(row[0]): row[1] for row in rows.all()}
+            tags = await guild_tags_of(session, ids)
+            return {str(row[0]): tagged_label(tags.get(row[0]), row[1]) for row in rows.all()}
 
     # ------------------------------------------------------------ upkeep
 
@@ -1970,11 +2146,17 @@ class FlageloService:
             applied, tuple(spawned), resolved, opened, scaled, tuple(defeated), settled
         )
 
-    async def notice_payload(self, event_id: UUID) -> tuple[str, str, str] | None:
-        """(nome completo, nome curto, Região) para o texto da notificação."""
+    async def notice_view(self, event_id: UUID) -> NoticeView | None:
+        """Região, quantos lutaram e o ranking, para o aviso da comunidade."""
         async with self.sessions() as session:
             event = await session.get(FlageloEvent, event_id)
             if event is None:
                 return None
-            region = fl.region(event.region_id)
-            return region.flagelo.name, region.flagelo.short_name, region.region
+            fighters = await session.scalar(
+                select(func.count())
+                .select_from(FlageloParticipant)
+                .where(FlageloParticipant.flagelo_id == event.id)
+            )
+            return NoticeView(
+                event.region_id, int(fighters or 0), await self._ranking_lines(session, event)
+            )

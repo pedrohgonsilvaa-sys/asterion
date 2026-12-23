@@ -6,7 +6,8 @@ from decimal import Decimal as D
 from uuid import UUID
 
 from asterion.bot.action_history import action_line
-from asterion.bot.flagelo_ui import _history_line
+from asterion.bot.flagelo_ui import history_lines
+from asterion.domain import flagelos as fl
 from asterion.domain import veu_combat as vc
 
 A, B, C = UUID(int=1), UUID(int=2), UUID(int=3)
@@ -49,5 +50,4 @@ def test_action_lines_cover_attack_defend_art_and_consumable():
 
 def test_flagelo_history_line_renders_player_action():
     item = {"kind": "player_action", "character": "x", "action": "attack", "damage": 5}
-    line = _history_line(item, {"x": "Ana"}, "Flagelo", "🔥")
-    assert line is not None and "Ana" in line and "5 de dano" in line
+    assert history_lines([item], {"x": "Ana"}, fl.REGIONS[0]) == ["⚔️ Ana atacou <b>5.</b>"]

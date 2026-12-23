@@ -3,6 +3,7 @@ que o aplicador saiu ou foi derrotado (``in_combat`` falso no instante do tick).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -86,10 +87,10 @@ async def test_dot_credit_does_not_duplicate_and_reaches_the_offensive_ranking(d
     service, event, (a, a_id), (b, b_id), tick = await _setup(database, applier_state="left")
     round_ = await open_or_current(service, T0)
     await service.register_action(b, round_.round_number, "attack", now=T0)
-    deadline = T0 + fl.DECISION_WINDOW
-    # Todos agiram: a rodada já fechou na ação de B (não há segunda resolução).
+    deadline = T0 + timedelta(seconds=1)
+    # Todos agiram: a rodada já fechou na ação de B (não há segunda resolução) e a seguinte abriu.
     assert not await service.resolve_round(round_.id, now=deadline)
-    assert (await _active(database)).round_number == round_.round_number
+    assert (await _active(database)).round_number == round_.round_number + 1
     await service.tick(now=deadline)  # o job não repete o crédito
     assert (await _participant(database, event.id, a_id)).effective_damage == tick
     # Mata o Flagelo na rodada seguinte: o ranking ofensivo traz o aplicador com o valor do DoT.
@@ -97,7 +98,7 @@ async def test_dot_credit_does_not_duplicate_and_reaches_the_offensive_ranking(d
         row = await session.get(FlageloEvent, event.id)
         row.hp_current = 5
     service.simulator.damage = 50
-    async with database[1]() as session:  # o próprio ``tick`` já abriu a rodada seguinte
+    async with database[1]() as session:  # a ação de B já abriu a rodada seguinte
         nxt = await session.scalar(
             select(FlageloRound).where(
                 FlageloRound.flagelo_id == event.id, FlageloRound.state == "OPEN"

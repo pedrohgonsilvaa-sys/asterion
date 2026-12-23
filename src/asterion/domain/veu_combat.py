@@ -271,6 +271,9 @@ class PlayerIntent:
     effect_applied: bool = False
     # Nome da Arte ou do Consumível usado (só para o Histórico; vazio em ataque/defesa).
     label: str = ""
+    # Só para o Histórico dos Flagelos: golpe crítico e o que a ação aplicou no inimigo.
+    critical: bool = False
+    applied: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -493,8 +496,10 @@ def resolve_batch(
                 outcome.history.append({"kind": "enemy_defeated", "enemy": enemy.code})
 
     # Ação de cada jogador na rodada (só apresentação): vai à frente do histórico.
-    outcome.history[0:0] = [
-        {
+    support_items: dict[int, dict] = {}
+    action_items = []
+    for intent in sorted(intents, key=lambda i: str(i.character_id)):
+        item = {
             "kind": "player_action",
             "character": str(intent.character_id),
             "action": intent.kind,  # attack | defend | art | consumable
@@ -502,8 +507,25 @@ def resolve_batch(
             "damage": outcome.damage_by_character.get(intent.character_id, 0),
             "effects": sorted({result.kind for result in intent.support}),
         }
-        for intent in sorted(intents, key=lambda i: str(i.character_id))
-    ]
+        if intent.critical:
+            item["critical"] = True
+        if intent.applied:
+            item["applied"] = [dict(entry) for entry in intent.applied]
+        if intent.support:
+            item["support"] = []
+            for result in intent.support:
+                entry = {
+                    "kind": result.kind,
+                    "target": str(result.target),
+                    "amount": result.amount,
+                    "turns": result.barrier_turns,
+                }
+                if result.removed:
+                    entry["removed"] = result.removed
+                support_items[id(result)] = entry
+                item["support"].append(entry)
+        action_items.append(item)
+    outcome.history[0:0] = action_items
 
     # 1b) Dissipador (Consumível): tira o buff de ATQ do inimigo antes da resposta dele.
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
@@ -543,7 +565,12 @@ def resolve_batch(
             enemy.barrier = D(int(amount))
             enemy.barrier_turns = BARRIER_DURATION_TURNS
             outcome.history.append(
-                {"kind": "enemy_barrier", "enemy": enemy.code, "action": action.key}
+                {
+                    "kind": "enemy_barrier",
+                    "enemy": enemy.code,
+                    "action": action.key,
+                    "amount": int(enemy.barrier),
+                }
             )
             continue
         if action.kind is ActionKind.HEAL:
@@ -634,15 +661,16 @@ def resolve_batch(
                 outcome.damage_taken[target_id] = outcome.damage_taken.get(target_id, 0) + int(
                     shown
                 )
-                outcome.history.append(
-                    {
-                        "kind": "player_damaged",
-                        "enemy": enemy.code,
-                        "action": action.key,
-                        "character": str(target_id),
-                        "amount": int(shown),
-                    }
-                )
+                damaged = {
+                    "kind": "player_damaged",
+                    "enemy": enemy.code,
+                    "action": action.key,
+                    "character": str(target_id),
+                    "amount": int(shown),
+                }
+                if decision.telegraph:
+                    damaged["prepared"] = True
+                outcome.history.append(damaged)
                 if dealt > 0:
                     for effect in start_effects[target_id]:
                         if effect.stat == "defense" and effect.source:
@@ -677,6 +705,7 @@ def resolve_batch(
                 room = target.max_hp - max(unclamped[result.target], D(0))
                 effective = max(D(0), min(D(result.amount), room))
                 unclamped[result.target] += effective
+                support_items[id(result)]["amount"] = int(effective)
                 if effective > 0 and result.credited:
                     outcome.heal_by_character[result.source] = (
                         outcome.heal_by_character.get(result.source, 0) + int(effective)
