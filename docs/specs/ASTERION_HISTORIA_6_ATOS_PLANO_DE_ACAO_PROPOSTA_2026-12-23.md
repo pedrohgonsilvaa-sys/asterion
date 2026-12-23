@@ -89,6 +89,14 @@ Se quiser uma pesquisa com fontes, eu faço depois, em conversa separada.
 3. **HUD da missão:** mostra a missão principal atual e a secundária em andamento.
 4. **Tela de escolha de recompensa**, com até 3 itens usáveis pela classe e proficiência.
 
+## 7.1. Molde e assets (antes de programar)
+
+- **Molde de cada tela:** antes de qualquer código, para cada tela nova ou alterada, a conversa escreve o molde (texto exato da mensagem no Telegram e disposição dos botões, em bloco de código). O Pedro aprova ou edita. Só depois da aprovação a tela é programada.
+- **Telas reaproveitadas:** o molde diz quais telas existentes são usadas.
+- **Emojis:** só coloridos, sem símbolos de texto (✦ ◆ ★ ✓).
+- **Assets (imagens):** o roteiro lista, por ato, quais imagens de `assets/missions/<região>/` servem para cada missão. Se faltar imagem, a lista diz qual o Pedro precisa desenhar, com uma descrição curta da cena. Nenhuma imagem é criada, renomeada ou movida pela conversa.
+- **Imagem do covil:** cada chefe tem uma imagem de fundo sugerida no roteiro.
+
 ## 8. Regras que precisam de aprovação formal
 
 - **Enredo e missões** mudam o conteúdo das Fontes Regionais. Pelas regras do projeto, isso exige uma versão nova dos documentos e atualização do `SOURCE_AUTHORITY.md`. Proposta: uma "Fonte do Enredo v1.0", que substitui as missões antigas só onde houver conflito.
@@ -106,8 +114,9 @@ Se quiser uma pesquisa com fontes, eu faço depois, em conversa separada.
 2. Escrever o roteiro dos 6 atos (recomendado: **Opus**, em conversa nova). Aqui se decidem o nome do covil e a opção A ou B.
 3. Pedro aprova o roteiro.
 4. Escrever os prompts de programação.
-5. Ajustar dados e código: missões principais novas, covil, escolhas, recompensa vinculada, diário no Oren e HUD. As missões antigas vão para o arquivo.
-6. Criar as telas novas e reaproveitar as existentes.
+5. Molde de cada tela (seção 7.1): o Pedro aprova antes de programar.
+6. Ajustar dados e código: missões principais novas, covil, escolhas, recompensa vinculada, diário no Oren e HUD. As missões antigas vão para o arquivo.
+7. Criar as telas novas e reaproveitar as existentes, conforme os moldes aprovados.
 7. Rodar os testes automáticos do projeto.
 8. Publicar num ramo de trabalho e no **bot beta** (workflow `beta-deploy`).
 9. Pedro testa. Se funcionar, ele confirma e só então vai para `main`. Nada vai ao GitHub sem confirmação.
