@@ -179,7 +179,7 @@ def test_buttons_only_show_when_the_shop_is_open(monkeypatch):
     from asterion.application.pvp import PvpHubView
     from asterion.bot.pvp_ui import render_vigil
 
-    hub = PvpHubView("Alfa", 1, 0, None, 2, 1, 1, 0, False, None, None)
+    hub = PvpHubView("Alfa", 1, 0, None, 2, 1, 1, 0, False, None)
     monkeypatch.setattr(rules, "NUMBERS", rules.ConquestNumbers())
     assert "cshop:a" not in _callbacks(render_vigil(hub))
     monkeypatch.setattr(rules, "NUMBERS", TEST_NUMBERS)
@@ -380,7 +380,7 @@ async def test_real_arena_match_pays_winner_and_loser(database, open_shops):
 async def test_duel_pays_no_marks(database, open_shops):
     from tests import test_pvp as pvp
 
-    await pvp.test_duel_allows_extreme_level_gap_and_gives_no_rating(database)
+    await pvp.test_room_1x1_needs_a_full_room_and_fights_without_rating(database)
     async with database[1]() as session:
         assert await session.scalar(select(func.count(ConquestLedger.id))) == 0
 

@@ -3434,6 +3434,8 @@ class PvpMatchMember(Base):
     placed_before: Mapped[bool | None] = mapped_column(Boolean)
     placed_after: Mapped[bool | None] = mapped_column(Boolean)
     placement_played_after: Mapped[int | None] = mapped_column(Integer)
+    # Ação escolhida na rodada aberta (turnos simultâneos); vazia depois de resolver.
+    pending_choice: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class ArenaDodge(Base):

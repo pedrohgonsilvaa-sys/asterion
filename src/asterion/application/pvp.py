@@ -1,14 +1,13 @@
-"""Duelo and Arena da Vigília (GDD v1.6.0 §13, §14, §39, §44, §49.14).
+"""Arena de Duelo and Arena da Vigília (GDD v1.6.0 §13, §14, §39, §44, §49.14).
 
 Lock order (every write follows it, which rules out deadlocks):
 server advisory lock -> Characters in ascending id order -> PvpMatch -> ArenaProfiles
 in ascending character id order. A path may skip a level but never go back up.
-The advisory lock serialises the queue: pairing, entry, exit and the return of a
-player to the queue after a cancelled Confirmation.
+The advisory lock serialises the queue: pairing, entry and exit.
 
 The Combat Configuration lock is the shared GameActivity row, read by
-``combat_configuration_guard``. The Arena takes it on queue entry; the Duelo takes
-it only when both sides have accepted. A match never writes ``Character.hp``, so
+``combat_configuration_guard``. The Arena takes it on queue entry; a Sala takes
+it only when the leader starts the fight. A match never writes ``Character.hp``, so
 the world state is intact when it ends.
 
 Linked accounts are only flagged (§36); nothing here blocks them.
@@ -23,7 +22,7 @@ from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
@@ -39,15 +38,13 @@ from asterion.application.competitive_cycle import entry_closed
 from asterion.application.conquest_shop import earn_arena_match
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.prologue import CombatView
-from asterion.application.social_graph import blocked_between, record_recent_contacts
+from asterion.application.social_graph import record_recent_contacts
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.arena import (
     AFK_CONSECUTIVE_TIMEOUTS,
     AFK_TOTAL_TIMEOUTS,
     DECAY_INACTIVITY,
     DECAY_MIN_RENOME,
-    DODGE_WINDOW,
-    DUEL_INVITE_TTL,
     INITIAL_MMR,
     PLACEMENT_MATCHES,
     RECENT_REMATCH,
@@ -58,7 +55,6 @@ from asterion.domain.arena import (
     SURRENDER_MIN_ROUND,
     TURN_TTL,
     decayed_renome,
-    dodge_cooldown,
     elo_for,
     is_arena_window_open,
     is_pairing_compatible,
@@ -67,7 +63,12 @@ from asterion.domain.arena import (
     placement_renome,
     renome_after_match,
 )
-from asterion.domain.combat import Combat, act, active_player_key, pass_turn
+from asterion.domain.combat import (
+    Combat,
+    choice_state,
+    resolve_simultaneous_round,
+    withdraw_fighter,
+)
 from asterion.domain.road import (
     RULESET,
     PlayerCombatantSpec,
@@ -75,11 +76,11 @@ from asterion.domain.road import (
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
-    ArenaDodge,
     ArenaProfile,
     ArenaQueueEntry,
     Character,
     ChronicleCycle,
+    Friendship,
     GameActivity,
     Guild,
     GuildMember,
@@ -108,17 +109,6 @@ class PvpError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
-class DuelInviteView:
-    match_id: UUID
-    incoming: bool
-    opponent_name: str
-    opponent_level: int
-    opponent_class: str
-    seconds_left: int
-    opponent_guild_tag: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
 class PvpHubView:
     name: str
     level: int
@@ -129,17 +119,6 @@ class PvpHubView:
     losses: int
     draws: int
     window_open: bool
-    blocked_until: datetime | None
-    invite: DuelInviteView | None
-    guild_tag: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class DuelPreviewView:
-    character_id: UUID
-    name: str
-    level: int
-    character_class: str
     guild_tag: str | None = None
 
 
@@ -149,18 +128,11 @@ class QueueView:
 
 
 @dataclass(frozen=True, slots=True)
-class ConfirmationView:
-    match_id: UUID
-    accepted: bool
-    seconds_left: int
-
-
-@dataclass(frozen=True, slots=True)
 class PvpCombatView:
     battle: CombatView
     match_id: UUID
     kind: str
-    my_turn: bool
+    chosen: tuple[str, str | None] | None
     seconds_left: int
     can_surrender: bool
 
@@ -182,6 +154,9 @@ class PvpResultView:
     room: bool = False
     guild_tag: str | None = None
     opponent_guild_tag: str | None = None
+    # Salas: ``(classe, nome, tag)`` de cada jogador de cada time.
+    team_a: tuple[tuple[str, str, str | None], ...] = ()
+    team_b: tuple[tuple[str, str, str | None], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,10 +210,7 @@ class PvpMessageView:
 
 PvpView = (
     PvpHubView
-    | DuelPreviewView
-    | DuelInviteView
     | QueueView
-    | ConfirmationView
     | PvpCombatView
     | PvpResultView
     | PvpMessageView
@@ -266,6 +238,10 @@ class RankingRow:
     renome: int
     character_class: str = ""
     guild_tag: str | None = None
+    # Vazio quando o personagem não existe mais: sem botões.
+    character_id: UUID | None = None
+    is_friend: bool = False
+    is_self: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -306,8 +282,10 @@ class HallView:
     """🏛️ Salão da Vigília (MD da Arena §15): Top 10 de uma Crônica encerrada por página."""
 
     number: int  # ordinal da Crônica (1 = Crônica I); 0 sem Crônica encerrada
-    pages: int
+    chronicles: int
     rows: tuple[RankingRow, ...]
+    page: int = 0
+    pages: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,6 +309,7 @@ class LevelRankingView:
 RANKING_PAGE_SIZE = 50
 # MD da Arena §5: "Página 1/10" com cinco competidores por página, Top 50 da Crônica.
 VIGIL_PAGE_SIZE = 5
+RANK_PAGE_SIZE = 8
 VIGIL_TOP = 50
 # MD da Arena §15: Top 10 de cada Crônica encerrada, sem páginas internas.
 HALL_TOP = 10
@@ -338,6 +317,28 @@ HALL_TOP = 10
 
 def _utcnow(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
+
+
+async def _friend_ids(session, character_id: UUID) -> set[UUID]:
+    rows = await session.execute(
+        select(Friendship.character_a, Friendship.character_b).where(
+            or_(
+                Friendship.character_a == character_id,
+                Friendship.character_b == character_id,
+            )
+        )
+    )
+    return {other for pair in rows.all() for other in pair if other != character_id}
+
+
+def _choice(member: PvpMatchMember) -> tuple[str, str | None] | None:
+    data = member.pending_choice
+    return (data["action"], data.get("target")) if data else None
+
+
+def _standing(combat: Combat, member: PvpMatchMember) -> bool:
+    fighter = combat.fighters.get(member.actor_key)
+    return fighter is not None and fighter.hp > 0
 
 
 def _seconds_left(deadline: datetime | None, now: datetime) -> int:
@@ -408,7 +409,7 @@ class PvpService:
         return LevelRankingView(items, page, len(rows) > RANKING_PAGE_SIZE)
 
     async def ranking(self, actor: int, *, page: int = 0) -> RankingView:
-        """Classificação da Vigília (MD da Arena §5): Top 50, cinco por página."""
+        """Classificação da Vigília (MD da Arena §5): Top 50, oito por página."""
         async with self.sessions() as session:
             character = await self._require_character(session, actor)
             placed = (
@@ -424,7 +425,7 @@ class PvpService:
                     or 0
                 ),
             )
-            pages = max(1, -(-total // VIGIL_PAGE_SIZE))
+            pages = max(1, -(-total // RANK_PAGE_SIZE))
             page = min(max(0, page), pages - 1)
             rows = (
                 await session.execute(
@@ -432,19 +433,23 @@ class PvpService:
                     .join(Character, Character.id == ArenaProfile.character_id)
                     .where(*placed)
                     .order_by(ArenaProfile.renome.desc(), ArenaProfile.character_id)
-                    .offset(page * VIGIL_PAGE_SIZE)
-                    .limit(min(VIGIL_PAGE_SIZE, max(0, total - page * VIGIL_PAGE_SIZE)))
+                    .offset(page * RANK_PAGE_SIZE)
+                    .limit(min(RANK_PAGE_SIZE, max(0, total - page * RANK_PAGE_SIZE)))
                 )
             ).all()
             tags = await guild_tags_of(session, [profile.character_id for profile, _, _ in rows])
+            friends = await _friend_ids(session, character.id)
             highlights = tuple(
                 RankingRow(
-                    page * VIGIL_PAGE_SIZE + index,
+                    page * RANK_PAGE_SIZE + index,
                     name,
                     elo_for(profile.renome),
                     profile.renome,
                     character_class,
                     tags.get(profile.character_id),
+                    profile.character_id,
+                    profile.character_id in friends,
+                    profile.character_id == character.id,
                 )
                 for index, (profile, name, character_class) in enumerate(rows, start=1)
             )
@@ -542,8 +547,8 @@ class PvpService:
                 )
             return HistoryView(tuple(rows), page, pages)
 
-    async def hall(self, *, page: int | None = None) -> HallView:
-        """Top 10 de cada Crônica encerrada; a página é a Crônica (MD da Arena §15)."""
+    async def hall(self, actor: int | None = None, *, page: int | None = None) -> HallView:
+        """Top 10 de cada Crônica encerrada, oito por página (MD da Arena §15)."""
         async with self.sessions() as session:
             closed = list(
                 (
@@ -559,23 +564,44 @@ class PvpService:
             )
             if not closed:
                 return HallView(0, 0, ())
-            index = len(closed) - 1 if page is None else min(max(0, page), len(closed) - 1)
+            where = (
+                VigilHallEntry.server_id == self.server_id,
+                VigilHallEntry.kind == "arena",
+                VigilHallEntry.position <= HALL_TOP,
+            )
+            counts = dict(
+                (
+                    await session.execute(
+                        select(VigilHallEntry.chronicle_id, func.count())
+                        .where(*where)
+                        .group_by(VigilHallEntry.chronicle_id)
+                    )
+                ).all()
+            )
+            # Cada página é um bloco de oito jogadores de uma Crônica.
+            pages = [
+                (number, chunk)
+                for number, chronicle in enumerate(closed, start=1)
+                for chunk in range(max(1, -(-counts.get(chronicle, 0) // RANK_PAGE_SIZE)))
+            ]
+            newest = next(i for i, (number, _) in enumerate(pages) if number == len(closed))
+            index = newest if page is None else min(max(0, page), len(pages) - 1)
+            number, chunk = pages[index]
             entries = (
                 await session.execute(
                     select(VigilHallEntry, Character.character_class)
                     .outerjoin(Character, Character.id == VigilHallEntry.subject_id)
-                    .where(
-                        VigilHallEntry.server_id == self.server_id,
-                        VigilHallEntry.chronicle_id == closed[index],
-                        VigilHallEntry.kind == "arena",
-                        VigilHallEntry.position <= HALL_TOP,
-                    )
+                    .where(*where, VigilHallEntry.chronicle_id == closed[number - 1])
                     .order_by(VigilHallEntry.position)
+                    .offset(chunk * RANK_PAGE_SIZE)
+                    .limit(RANK_PAGE_SIZE)
                 )
             ).all()
             tags = await guild_tags_of(
                 session, [entry.subject_id for entry, _ in entries if entry.subject_id]
             )
+            me = None if actor is None else await self._require_character(session, actor)
+            friends = set() if me is None else await _friend_ids(session, me.id)
             rows = tuple(
                 RankingRow(
                     entry.position,
@@ -584,15 +610,17 @@ class PvpService:
                     entry.rating,
                     character_class or "",
                     tags.get(entry.subject_id) if entry.subject_id else None,
+                    entry.subject_id if character_class else None,
+                    entry.subject_id in friends,
+                    me is not None and entry.subject_id == me.id,
                 )
                 for entry, character_class in entries
             )
-            return HallView(index + 1, len(closed), rows)
+            return HallView(number, len(closed), rows, index, len(pages))
 
     async def _hub(self, session, character: Character, now: datetime) -> PvpHubView:
         profile = await session.get(ArenaProfile, character.id)
         placed = profile is not None and _is_placed(profile)
-        blocked = profile.queue_blocked_until if profile is not None else None
         return PvpHubView(
             name=character.name,
             level=character.level,
@@ -603,61 +631,7 @@ class PvpService:
             losses=profile.losses if profile is not None else 0,
             draws=profile.draws if profile is not None else 0,
             window_open=is_arena_window_open(now),
-            blocked_until=blocked if blocked is not None and blocked > now else None,
-            invite=await self._open_invite(session, character, now),
             guild_tag=await guild_tag_of(session, character.id),
-        )
-
-    async def _open_invite(
-        self, session, character: Character, now: datetime
-    ) -> DuelInviteView | None:
-        row = (
-            await session.execute(
-                select(PvpMatch, PvpMatchMember)
-                .join(PvpMatchMember, PvpMatchMember.match_id == PvpMatch.id)
-                .where(
-                    PvpMatchMember.character_id == character.id,
-                    PvpMatch.kind == "duel",
-                    PvpMatch.status == "invited",
-                    PvpMatch.deadline_at > now,
-                )
-                .limit(1)
-            )
-        ).first()
-        if row is None:
-            return None
-        match, member = row
-        opponent = await session.scalar(
-            select(Character)
-            .join(PvpMatchMember, PvpMatchMember.character_id == Character.id)
-            .where(PvpMatchMember.match_id == match.id, Character.id != character.id)
-        )
-        if opponent is None:
-            return None
-        return self._invite_view(
-            match,
-            not member.is_challenger,
-            opponent,
-            now,
-            await guild_tag_of(session, opponent.id),
-        )
-
-    @staticmethod
-    def _invite_view(
-        match: PvpMatch,
-        incoming: bool,
-        opponent: Character,
-        now: datetime,
-        opponent_tag: str | None = None,
-    ) -> DuelInviteView:
-        return DuelInviteView(
-            match.id,
-            incoming,
-            opponent.name,
-            opponent.level,
-            opponent.character_class,
-            _seconds_left(match.deadline_at, now),
-            opponent_tag,
         )
 
     async def _foreground_view(self, session, character: Character, now: datetime):
@@ -676,7 +650,7 @@ class PvpService:
                 .join(PvpMatchMember, PvpMatchMember.match_id == PvpMatch.id)
                 .where(
                     PvpMatchMember.game_activity_id == activity.id,
-                    PvpMatch.status.in_(("confirming", "active")),
+                    PvpMatch.status == "active",
                 )
                 .limit(1)
             )
@@ -691,10 +665,6 @@ class PvpService:
             waited = 0 if entry is None else int((now - entry.entered_at).total_seconds())
             return QueueView(max(0, waited))
         match, member = row
-        if match.status == "confirming":
-            return ConfirmationView(
-                match.id, member.accepted_at is not None, _seconds_left(match.deadline_at, now)
-            )
         return self._combat_view(character, activity.id, match, member, self._decode(match), now)
 
     @staticmethod
@@ -726,7 +696,7 @@ class PvpService:
             battle,
             match.id,
             match.kind,
-            active_player_key(combat) == member.actor_key,
+            _choice(member),
             _seconds_left(match.deadline_at, now),
             combat.round >= SURRENDER_MIN_ROUND,
         )
@@ -747,8 +717,6 @@ class PvpService:
             if await entry_closed(session, self.server_id, now):
                 raise PvpError("cycle_closed")
             profile = await self._profile(session, character)
-            if profile.queue_blocked_until is not None and profile.queue_blocked_until > now:
-                raise PvpError("queue_blocked", profile.queue_blocked_until)
             if await find_combat_configuration_blocker(session, character.id) is not None:
                 raise PvpError("busy")
             equipment = await load_equipment_configuration(session, character)
@@ -797,82 +765,6 @@ class PvpService:
             if view is None:
                 view = await self._hub(session, character, now)
             return PvpOutcome(view)
-
-    async def accept(
-        self, actor: int, match_id: UUID, *, now: datetime | None = None
-    ) -> PvpOutcome:
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            character_ids = list(
-                (
-                    await session.scalars(
-                        select(PvpMatchMember.character_id)
-                        .where(PvpMatchMember.match_id == match_id)
-                        .order_by(PvpMatchMember.character_id)
-                    )
-                ).all()
-            )
-            characters = await self._lock_characters(session, character_ids)
-            match = await self._lock_match(session, match_id)
-            character = next((row for row in characters if row.telegram_id == actor), None)
-            if match is None or character is None:
-                raise PvpError("not_found")
-            members = await self._members(session, match.id)
-            member = next(row for row in members if row.character_id == character.id)
-            if match.status == "invited" and match.kind == "duel" and not member.is_challenger:
-                if await blocked_between(
-                    session, characters[0].id, characters[-1].id
-                ):
-                    raise PvpError("expired")
-                return await self._accept_duel(session, match, members, characters, character, now)
-            if match.status != "confirming":
-                raise PvpError("expired")
-            if match.deadline_at is not None and now >= match.deadline_at:
-                raise PvpError("expired")
-            member.accepted_at = member.accepted_at or now
-            if all(row.accepted_at is not None for row in members):
-                return await self._start_match(session, match, members, characters, now, actor)
-            await session.flush()
-            view = await self._foreground_view(session, character, now)
-            return PvpOutcome(view)
-
-    async def decline(
-        self, actor: int, match_id: UUID, *, now: datetime | None = None
-    ) -> PvpOutcome:
-        """Refuse or cancel a Duelo invite, or refuse an Entry Confirmation."""
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            await self._queue_lock(session)
-            character = await self._require_character(session, actor)
-            match = await self._lock_match(session, match_id)
-            if match is None:
-                raise PvpError("not_found")
-            members = await self._members(session, match.id)
-            member = next((row for row in members if row.character_id == character.id), None)
-            if member is None:
-                raise PvpError("not_found")
-            if match.status == "invited":
-                other = next(row for row in members if row.character_id != character.id)
-                match.status = "cancelled"
-                match.finished_at = now
-                match.deadline_at = None
-                return PvpOutcome(
-                    await self._hub(session, character, now),
-                    (
-                        PvpNotice(
-                            other.account_id, PvpMessageView(
-                                "duel_declined", name=await combat_display_name(session, character)
-                            )
-                        ),
-                    ),
-                )
-            if match.status != "confirming":
-                raise PvpError("expired")
-            notices = await self._cancel_confirmation(session, match, members, {character.id}, now)
-            notices += await self._pair_waiting(session, now)
-            own = next((item for item in notices if item.telegram_id == actor), None)
-            view = own.view if own is not None else await self._hub(session, character, now)
-            return PvpOutcome(view, tuple(item for item in notices if item.telegram_id != actor))
 
     async def _pair_waiting(self, session, now: datetime) -> list[PvpNotice]:
         if not is_arena_window_open(now):
@@ -987,54 +879,6 @@ class PvpService:
             notices.append(PvpNotice(character.telegram_id, view))
         return notices
 
-    async def _cancel_confirmation(
-        self, session, match, members, dodgers: set[UUID], now: datetime
-    ) -> list[PvpNotice]:
-        """Dissolve a pairing. Whoever did not dodge goes back to the queue."""
-        match.status = "cancelled"
-        match.finished_at = now
-        match.deadline_at = None
-        notices: list[PvpNotice] = []
-        window_open = is_arena_window_open(now)
-        for member in sorted(members, key=lambda row: row.character_id):
-            entry = await session.get(ArenaQueueEntry, member.queue_entry_id)
-            if entry is None:
-                continue
-            if member.character_id in dodgers:
-                session.add(
-                    ArenaDodge(
-                        id=uuid4(),
-                        character_id=member.character_id,
-                        match_id=match.id,
-                        occurred_at=now,
-                    )
-                )
-                await session.flush()
-                count = await session.scalar(
-                    select(func.count())
-                    .select_from(ArenaDodge)
-                    .where(
-                        ArenaDodge.character_id == member.character_id,
-                        ArenaDodge.occurred_at > now - DODGE_WINDOW,
-                    )
-                )
-                until = None
-                cooldown = dodge_cooldown(int(count or 1))
-                if cooldown > timedelta(0):
-                    until = now + cooldown
-                    profile = await self._lock_profile(session, member.character_id)
-                    if profile is not None:
-                        profile.queue_blocked_until = until
-                await self._close_entry(session, entry, "left", now)
-                notices.append(PvpNotice(member.account_id, PvpMessageView("dodged", until)))
-            elif window_open:
-                entry.status = "waiting"
-                notices.append(PvpNotice(member.account_id, PvpMessageView("requeued")))
-            else:
-                await self._close_entry(session, entry, "released", now)
-                notices.append(PvpNotice(member.account_id, PvpMessageView("queue_released")))
-        return notices
-
     async def _close_entry(
         self, session, entry: ArenaQueueEntry, status: str, now: datetime
     ) -> None:
@@ -1046,109 +890,6 @@ class PvpService:
             activity.last_valid_action_at = now
 
     # ----------------------------------------------------------------- duelo
-
-    async def duel_preview(self, actor: int, target_name: str) -> DuelPreviewView:
-        """Show level and Class before the challenge is sent (§14.2)."""
-        async with self.sessions() as session:
-            character = await self._require_character(session, actor)
-            target = await self._find_by_name(session, target_name)
-            if target is None:
-                raise PvpError("target_not_found")
-            self._check_duel_pair(character, target)
-            return DuelPreviewView(
-                target.id,
-                target.name,
-                target.level,
-                target.character_class,
-                await guild_tag_of(session, target.id),
-            )
-
-    async def challenge(
-        self, actor: int, target_id: UUID, *, now: datetime | None = None
-    ) -> PvpOutcome:
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            actor_id = await session.scalar(
-                select(Character.id).where(
-                    Character.telegram_id == actor, Character.server_id == self.server_id
-                )
-            )
-            if actor_id is None:
-                raise PvpError("no_character")
-            characters = await self._lock_characters(session, sorted({actor_id, target_id}))
-            by_id = {row.id: row for row in characters}
-            character, target = by_id[actor_id], by_id.get(target_id)
-            if target is None or target.server_id != self.server_id:
-                raise PvpError("target_not_found")
-            self._check_duel_pair(character, target)
-            # Author decision 2026-11-08: a Duel challenge is a direct invite.
-            if await blocked_between(session, character.id, target.id):
-                raise PvpError("opponent_busy")
-            if await find_combat_configuration_blocker(session, character.id) is not None:
-                raise PvpError("busy")
-            if await find_combat_configuration_blocker(session, target.id) is not None:
-                raise PvpError("opponent_busy")
-            for row in (character, target):
-                if await self._open_invite(session, row, now) is not None:
-                    raise PvpError("invite_open" if row is character else "opponent_busy")
-            match = PvpMatch(
-                id=uuid4(),
-                server_id=self.server_id,
-                kind="duel",
-                status="invited",
-                deadline_at=now + DUEL_INVITE_TTL,
-                created_at=now,
-                state_version=0,
-            )
-            session.add(match)
-            await session.flush()
-            for side, row, challenger in (("a", character, True), ("b", target, False)):
-                session.add(
-                    PvpMatchMember(
-                        match_id=match.id,
-                        character_id=row.id,
-                        account_id=row.telegram_id,
-                        side=side,
-                        actor_key=f"{side}1",
-                        is_challenger=challenger,
-                        consecutive_timeouts=0,
-                        total_timeouts=0,
-                    )
-                )
-            await session.flush()
-            tags = await guild_tags_of(session, [character.id, target.id])
-            return PvpOutcome(
-                self._invite_view(match, False, target, now, tags.get(target.id)),
-                (
-                    PvpNotice(
-                        target.telegram_id,
-                        self._invite_view(match, True, character, now, tags.get(character.id)),
-                    ),
-                ),
-            )
-
-    @staticmethod
-    def _check_duel_pair(character: Character, target: Character) -> None:
-        # Decisão do autor 2026-11-29: Duelo, Salas e Vigília sem nível mínimo.
-        if character.id == target.id or character.telegram_id == target.telegram_id:
-            raise PvpError("duel_self")
-
-    async def _accept_duel(self, session, match, members, characters, character, now):
-        if match.deadline_at is not None and now >= match.deadline_at:
-            raise PvpError("expired")
-        for row in characters:
-            if await find_combat_configuration_blocker(session, row.id) is not None:
-                raise PvpError("busy" if row is character else "opponent_busy")
-        for member in members:
-            row = next(item for item in characters if item.id == member.character_id)
-            activity = self._new_activity(row, PVP_MATCH_CONTENT, now)
-            session.add(activity)
-            await session.flush()
-            member.game_activity_id = activity.id
-            member.accepted_at = now
-        return await self._start_match(
-            session, match, members, characters, now, character.telegram_id
-        )
 
     # ---------------------------------------------------------------- combat
 
@@ -1206,6 +947,8 @@ class PvpService:
 
     @staticmethod
     def _store_combat(match: PvpMatch, combat: Combat, now: datetime) -> None:
+        # O prazo é da rodada inteira (``match.deadline_at``), não do motor.
+        combat.turn_deadline = None
         match.combat_snapshot = encode(combat)
         match.state_version = combat.version
         match.deadline_at = now + TURN_TTL
@@ -1261,17 +1004,31 @@ class PvpService:
             current = PvpOutcome(
                 self._combat_view(character, member.game_activity_id, match, member, combat, now)
             )
-            if version != match.state_version or active_player_key(combat) != member.actor_key:
+            if version != match.state_version or not _standing(combat, member):
                 return current
-            intent = campaign_action_intent(combat, member.actor_key, action_index, target_code)
+            preview = choice_state(combat, member.actor_key)
+            intent = campaign_action_intent(preview, member.actor_key, action_index, target_code)
             if intent is None:
                 return current
-            chosen, target = intent
-            updated = act(combat, chosen, target_id=target, actor_key=member.actor_key)
-            if updated.version == combat.version:
-                return current
+            member.pending_choice = {"action": intent[0], "target": intent[1]}
             member.consecutive_timeouts = 0
-            return await self._advance(session, match, members, by_id, updated, now, actor)
+            await session.flush()
+            if any(_standing(combat, row) and not row.pending_choice for row in members):
+                return PvpOutcome(
+                    self._combat_view(
+                        character, member.game_activity_id, match, member, combat, now
+                    )
+                )
+            return await self._resolve_round(session, match, members, by_id, combat, now, actor)
+
+    async def _resolve_round(
+        self, session, match, members, by_id, combat, now, actor
+    ) -> PvpOutcome:
+        choices = {row.actor_key: choice for row in members if (choice := _choice(row))}
+        updated = resolve_simultaneous_round(combat, choices)
+        for row in members:
+            row.pending_choice = None
+        return await self._advance(session, match, members, by_id, updated, now, actor)
 
     async def _advance(self, session, match, members, by_id, combat, now, actor) -> PvpOutcome:
         self._store_combat(match, combat, now)
@@ -1291,7 +1048,12 @@ class PvpService:
                 else None
             )
             return await self._settle(session, match, members, by_id, winner, "combat", now, actor)
-        return self._combat_outcome(match, members, by_id, combat, now, actor)
+        present = []
+        for row in members:
+            activity = await session.get(GameActivity, row.game_activity_id)
+            if activity is None or activity.status == "active":
+                present.append(row)
+        return self._combat_outcome(match, present, by_id, combat, now, actor)
 
     async def surrender(
         self, actor: int, match_id: UUID, *, now: datetime | None = None
@@ -1305,10 +1067,58 @@ class PvpService:
                 return PvpOutcome(await self._after_match(session, character, now))
             if self._decode(match).round < SURRENDER_MIN_ROUND:
                 raise PvpError("surrender_round")
+            return await self._withdraw(
+                session, match, members, by_id, member, "surrender", now, actor
+            )
+
+    async def _withdraw(
+        self, session, match, members, by_id, member, reason, now, actor
+    ) -> PvpOutcome:
+        """Rendição ou AFK: só este jogador cai. A luta acaba quando um time zera."""
+        combat = self._decode(match)
+        updated = withdraw_fighter(combat, member.actor_key)
+        mates = [
+            row
+            for row in members
+            if row.side == member.side and row.character_id != member.character_id
+        ]
+        standing = [
+            row
+            for row in mates
+            if (fighter := updated.fighters.get(row.actor_key)) is not None and fighter.hp > 0
+        ]
+        activity = await session.get(GameActivity, member.game_activity_id)
+        if not standing:
+            if updated.version != combat.version:
+                self._store_combat(match, updated, now)
             winner = "b" if member.side == "a" else "a"
             return await self._settle(
-                session, match, members, by_id, winner, "surrender", now, actor
+                session, match, members, by_id, winner, reason, now, actor
             )
+        activity.status = "completed"
+        activity.last_valid_action_at = now
+        member.pending_choice = None
+        await session.flush()
+        if updated.version == combat.version:
+            outcome = PvpOutcome(PvpMessageView("team_left"), ())
+        elif all(row.pending_choice for row in members if _standing(updated, row)):
+            self._store_combat(match, updated, now)
+            outcome = await self._resolve_round(
+                session, match, members, by_id, updated, now, None
+            )
+        else:
+            outcome = await self._advance(session, match, members, by_id, updated, now, None)
+        left = PvpMessageView("team_left")
+        # Quem saiu (agora ou antes) não recebe mais as telas da luta.
+        gone = set()
+        for row in members:
+            own = await session.get(GameActivity, row.game_activity_id)
+            if own is not None and own.status != "active":
+                gone.add(row.account_id)
+        notices = [item for item in outcome.notices if item.telegram_id not in gone]
+        if member.account_id != actor:
+            notices.append(PvpNotice(member.account_id, left))
+        return PvpOutcome(left, tuple(notices))
 
     async def _match_context(self, session, actor, match_id):
         match = await self._lock_match(session, match_id)
@@ -1339,9 +1149,12 @@ class PvpService:
         match.end_reason = reason
         match.finished_at = now
         match.deadline_at = None
+        gone: set[int] = set()
         for member in members:
             activity = await session.get(GameActivity, member.game_activity_id)
             if activity is not None:
+                if activity.status != "active" and member.account_id != actor:
+                    gone.add(member.account_id)
                 activity.status = "completed"
                 activity.last_valid_action_at = now
             if member.queue_entry_id is not None:
@@ -1361,7 +1174,7 @@ class PvpService:
         notices = tuple(
             PvpNotice(telegram_id, view)
             for telegram_id, view in results.items()
-            if telegram_id != actor
+            if telegram_id != actor and telegram_id not in gone
         )
         return PvpOutcome(own if own is not None else next(iter(results.values())), notices)
 
@@ -1434,6 +1247,20 @@ class PvpService:
             (row for row in members if row.side != member.side),
             key=lambda row: row.actor_key,
         )
+        def team(side: str):
+            rows = sorted(
+                (row for row in members if row.side == side),
+                key=lambda row: row.actor_key,
+            )
+            return tuple(
+                (
+                    by_id[row.character_id].character_class,
+                    by_id[row.character_id].name,
+                    tags.get(row.character_id),
+                )
+                for row in rows
+            )
+
         outcome = (
             "draw"
             if match.winner_side is None
@@ -1457,6 +1284,8 @@ class PvpService:
             room=match.room_code is not None,
             guild_tag=tags.get(member.character_id),
             opponent_guild_tag=tags.get(other.character_id),
+            team_a=team("a"),
+            team_b=team("b"),
         )
 
     # ----------------------------------------------------------------- salas
@@ -1669,8 +1498,6 @@ class PvpService:
     async def _check_room_entry(self, session, character: Character, now: datetime) -> None:
         if await find_combat_configuration_blocker(session, character.id) is not None:
             raise PvpError("busy")
-        if await self._open_invite(session, character, now) is not None:
-            raise PvpError("invite_open")
 
     async def _new_room_code(self, session) -> str:
         while True:
@@ -1805,8 +1632,6 @@ class PvpService:
         for status, handler in (
             ("lobby", self._expire_room),
             ("organizing", self._expire_room),
-            ("invited", self._expire_invite),
-            ("confirming", self._expire_confirmation),
             ("active", self._resolve_turn_timeout),
         ):
             async with self.sessions() as session:
@@ -1833,29 +1658,6 @@ class PvpService:
         await self._apply_decay(now, limit)
         return notices
 
-    async def _expire_invite(self, match_id: UUID, now: datetime) -> list[PvpNotice]:
-        async with self.sessions.begin() as session:
-            match = await self._lock_match(session, match_id)
-            if match is None or match.status != "invited" or match.deadline_at > now:
-                return []
-            match.status = "cancelled"
-            match.finished_at = now
-            match.deadline_at = None
-            members = await self._members(session, match.id)
-            return [
-                PvpNotice(member.account_id, PvpMessageView("duel_expired")) for member in members
-            ]
-
-    async def _expire_confirmation(self, match_id: UUID, now: datetime) -> list[PvpNotice]:
-        async with self.sessions.begin() as session:
-            await self._queue_lock(session)
-            match = await self._lock_match(session, match_id)
-            if match is None or match.status != "confirming" or match.deadline_at > now:
-                return []
-            members = await self._members(session, match.id)
-            dodgers = {row.character_id for row in members if row.accepted_at is None}
-            return await self._cancel_confirmation(session, match, members, dodgers, now)
-
     async def _resolve_turn_timeout(self, match_id: UUID, now: datetime) -> list[PvpNotice]:
         async with self.sessions.begin() as session:
             match = await self._lock_match(session, match_id)
@@ -1876,23 +1678,39 @@ class PvpService:
                 ).all()
             }
             combat = self._decode(match)
-            actor_key = active_player_key(combat)
-            member = next((row for row in members if row.actor_key == actor_key), None)
-            if member is None:
-                return []
-            member.consecutive_timeouts += 1
-            member.total_timeouts += 1
-            if (
-                member.consecutive_timeouts >= AFK_CONSECUTIVE_TIMEOUTS
-                or member.total_timeouts >= AFK_TOTAL_TIMEOUTS
-            ):
-                winner = "b" if member.side == "a" else "a"
+            standing = [row for row in members if _standing(combat, row)]
+            absent = []
+            for row in standing:
+                if row.pending_choice:
+                    continue
+                row.consecutive_timeouts += 1
+                row.total_timeouts += 1
+                if (
+                    row.consecutive_timeouts >= AFK_CONSECUTIVE_TIMEOUTS
+                    or row.total_timeouts >= AFK_TOTAL_TIMEOUTS
+                ):
+                    absent.append(row)
+            for row in absent:
+                combat = withdraw_fighter(combat, row.actor_key)
+            sides = {row.side for row in standing if row not in absent}
+            if len(sides) < 2:
+                self._store_combat(match, combat, now)
+                winner = sides.pop() if sides else None
                 outcome = await self._settle(session, match, members, by_id, winner, "afk", now)
-            else:
-                outcome = await self._advance(
-                    session, match, members, by_id, pass_turn(combat, member.actor_key), now, None
-                )
-            return list(outcome.notices)
+                return list(outcome.notices)
+            for row in absent:
+                activity = await session.get(GameActivity, row.game_activity_id)
+                activity.status = "completed"
+                activity.last_valid_action_at = now
+            await session.flush()
+            outcome = await self._resolve_round(
+                session, match, members, by_id, combat, now, None
+            )
+            left = PvpMessageView("team_left")
+            return [
+                *outcome.notices,
+                *(PvpNotice(row.account_id, left) for row in absent),
+            ]
 
     async def _release_queue(self, session, now: datetime) -> list[PvpNotice]:
         """Window closed: unmatched queue leaves with no penalty (§14.3)."""
@@ -2033,11 +1851,3 @@ class PvpService:
             session.add(profile)
             await session.flush()
         return profile
-
-    async def _find_by_name(self, session, name: str) -> Character | None:
-        return await session.scalar(
-            select(Character).where(
-                Character.server_id == self.server_id,
-                func.lower(Character.name) == name.strip().casefold(),
-            )
-        )

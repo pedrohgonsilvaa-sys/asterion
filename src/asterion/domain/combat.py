@@ -7666,6 +7666,64 @@ def pass_turn(state: Combat, actor_key: str) -> Combat:
         return updated
 
 
+def choice_state(state: Combat, fighter_key: str) -> Combat:
+    """O combate como ``fighter_key`` o verá quando a vez dele abrir nesta rodada.
+
+    Usado nos turnos simultâneos do PvP: recargas e ações liberadas contam a
+    oportunidade que ainda vai começar.
+    """
+    view = deepcopy(state)
+    if active_player_key(state) != fighter_key:
+        fighter = view.fighters[fighter_key]
+        fighter.opportunity += 1
+        fighter.defending = False
+        view.order = (fighter_key,)
+        view.turn_index = 0
+    view.turn_deadline = None
+    return view
+
+
+def _spend_choice(state: Combat, key: str, choice: tuple[str, str | None] | None) -> Combat:
+    if choice is not None:
+        action, target = choice
+        updated = act(state, action, target_id=target, actor_key=key)
+        if updated is not state:
+            return updated
+        # O alvo caiu antes: o golpe vai para o próximo oponente de pé.
+        side = _fighter_side(state, key)
+        for other, fighter in sorted(state.fighters.items()):
+            if fighter.hp > ZERO and _fighter_side(state, other) != side:
+                updated = act(state, action, target_id=other, actor_key=key)
+                if updated is not state:
+                    return updated
+    return pass_turn(state, key)
+
+
+def resolve_simultaneous_round(
+    state: Combat, choices: dict[str, tuple[str, str | None]]
+) -> Combat:
+    """Resolve uma rodada inteira de uma vez, na ordem de iniciativa (Agilidade).
+
+    Quem cai antes da própria vez não age; quem não escolheu perde a vez; Defender
+    vale desde o começo da rodada (decisões do autor 2026-12-22).
+    """
+    if state.result or not state.order:
+        return state
+    updated = deepcopy(state)
+    for key, fighter in updated.fighters.items():
+        fighter.defending = choices.get(key, ("", None))[0] == "defend"
+    number = updated.round
+    while not updated.result and updated.round == number:
+        key = active_player_key(updated)
+        if key is None:
+            break
+        updated.turn_deadline = None
+        updated = _spend_choice(updated, key, choices.get(key))
+    updated.turn_deadline = None
+    updated.version = state.version + 1
+    return updated
+
+
 FLEE_ACTION = "flee"
 FLEE_MITIGATION_KEY = "flee_enemy_hit_mitigation"
 
