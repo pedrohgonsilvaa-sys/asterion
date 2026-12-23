@@ -267,26 +267,34 @@ def test_the_screen_and_the_picture_change_alone_when_the_turn_changes(monkeypat
 
 def test_the_rupture_has_its_own_topic_apart_from_the_flagelos(monkeypatch):
     from asterion.bot import round_scheduler
+    from asterion.bot.flagelo_handlers import NOTICE_CHAT_ID, NOTICE_TOPIC_ID
     from asterion.config import Settings
 
     monkeypatch.setenv("ASTERION_COMMUNITY_VEU_TOPIC_ID", "")
-    monkeypatch.setenv("ASTERION_COMMUNITY_EVENTS_TOPIC_ID", "")
-    blank = Settings(_env_file=None)
-    assert (blank.community_veu_topic_id, blank.community_events_topic_id) == (294, None)
-    settings = blank.model_copy(
-        update={"community_chat_id": -100, "community_events_topic_id": 55}
+    base = Settings(_env_file=None).model_copy(
+        update={"community_chat_id": None, "community_events_topic_id": None}
     )
-    topics = {}
-    monkeypatch.setattr(round_scheduler, "get_settings", lambda: settings)
-    for name in ("register_veu_community_notices", "register_flagelo_notices"):
-        monkeypatch.setattr(
-            round_scheduler, name, lambda *args, name=name: topics.update({name: args[1:3]})
+
+    def targets(**values):
+        found = {}
+        settings = base.model_copy(update=values)
+        monkeypatch.setattr(round_scheduler, "get_settings", lambda: settings)
+        for name in ("register_veu_community_notices", "register_flagelo_notices"):
+            monkeypatch.setattr(
+                round_scheduler, name, lambda *args, name=name: found.update({name: args[1:3]})
+            )
+        round_scheduler.build_round_scheduler()
+        return (
+            found["register_veu_community_notices"],
+            found["register_flagelo_notices"],
         )
-    round_scheduler.build_round_scheduler()
-    assert topics == {
-        "register_veu_community_notices": (-100, 294),
-        "register_flagelo_notices": (-100, 55),
-    }
+
+    official = ((NOTICE_CHAT_ID, 294), (NOTICE_CHAT_ID, NOTICE_TOPIC_ID))
+    assert targets(app_env="production") == official
+    assert targets(app_env="test", community_chat_id=NOTICE_CHAT_ID) == official
+    assert targets(app_env="test") == ((None, None), (None, None))  # bot local não avisa
+    other = targets(app_env="production", community_chat_id=-100, community_veu_topic_id=7)
+    assert other == ((-100, 7), (-100, None))
 
 
 def test_community_notices_have_no_button_and_fit_a_photo_caption():

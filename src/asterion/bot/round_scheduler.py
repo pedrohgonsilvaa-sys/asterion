@@ -34,7 +34,10 @@ from asterion.bot.oath_ui import render_oath
 from asterion.bot.ops_alerts import AlertThresholds, OpsAlerter, check_and_alert
 from asterion.bot.pvp_ui import render_pvp
 from asterion.bot.telegram_outbox import TelegramOutbox, enqueue_notices
-from asterion.bot.world_event_veu_handlers import register_veu_community_notices
+from asterion.bot.world_event_veu_handlers import (
+    register_veu_community_notices,
+    veu_notice_target,
+)
 from asterion.config import get_settings
 from asterion.infrastructure.db.job_lock import run_exclusive
 from asterion.infrastructure.db.session import SessionFactory, engine
@@ -144,8 +147,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
     veu_views = VeuEventViews(veu_service)
     register_veu_community_notices(
         veu_views,
-        settings.community_chat_id,
-        settings.community_veu_topic_id,
+        *veu_notice_target(settings),
         lambda: get_settings().creation_images,
     )
 

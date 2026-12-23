@@ -28,6 +28,7 @@ from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.creation_handlers import _local_file_media, edit_screen, present
 from asterion.bot.creation_ui import Screen
+from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.flagelo_ui import CAPTION_LIMIT, visible_length
 from asterion.bot.media import resolve_asset_file
 from asterion.bot.world_event_veu_ui import (
@@ -366,6 +367,15 @@ def veu_event_router(
             await query.answer(error_text("unknown"), show_alert=True)
 
     return router
+
+
+# Tópico da comunidade onde saem os avisos da Ruptura (decisão do autor 2026-12-23).
+VEU_NOTICE_TOPIC_ID = 294
+
+
+def veu_notice_target(settings) -> tuple[int | None, int | None]:
+    """Destino dos avisos da Ruptura, com a mesma regra dos Flagelos."""
+    return community_target(settings, settings.community_veu_topic_id, VEU_NOTICE_TOPIC_ID)
 
 
 def register_veu_community_notices(

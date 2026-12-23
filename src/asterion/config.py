@@ -57,9 +57,9 @@ class Settings(BaseSettings):
     # Tópico do mesmo supergrupo para os avisos de O Despertar dos Flagelos (nascimento e
     # morte); sem ele vale o tópico oficial (``flagelo_handlers.notice_target``).
     community_events_topic_id: int | None = None
-    # Tópico dos avisos de A Ruptura do Véu, indicado pelo autor em 2026-12-23
-    # (https://t.me/c/3918371529/294).
-    community_veu_topic_id: int | None = 294
+    # O mesmo para A Ruptura do Véu; sem ele vale o tópico oficial
+    # (``world_event_veu_handlers.veu_notice_target``).
+    community_veu_topic_id: int | None = None
     # §32.3 public invite link of the Comunidade Oficial; never hardcoded.
     community_url: str | None = None
     # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.

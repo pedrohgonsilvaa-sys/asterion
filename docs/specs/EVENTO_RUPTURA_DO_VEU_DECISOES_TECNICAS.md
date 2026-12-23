@@ -22,7 +22,8 @@ Prevalecem sobre o que estiver abaixo neste documento.
 - Ranking somado de `VeuEventRound.result["metrics"]` (dano, defesa, cura); sem coluna nova.
 - Avisos de 10 e 5 min removidos. O grupo recebe, pelo Outbox (`veu.community_notice`), abertura,
   Fase 2, Chefe e fim, no tópico `ASTERION_COMMUNITY_VEU_TOPIC_ID` (padrão 294), separado do
-  tópico dos Flagelos. Sem `ASTERION_COMMUNITY_CHAT_ID`, o aviso é descartado.
+  tópico dos Flagelos. Sem grupo configurado, só o bot em produção
+  avisa, no grupo oficial (`veu_notice_target`).
 
 ## Exceção autoral de 2026-12-11: nova batalha (spec `ASTERION_RUPTURA_DO_VEU_BATALHA_v0.1.0.md`)
 
