@@ -386,8 +386,11 @@ async def test_duel_pays_no_marks(database, open_shops):
 
 
 @pytest.mark.asyncio
-async def test_real_veu_victory_gives_a_veu_piece(database, open_shops):
+async def test_real_veu_victory_gives_a_veu_piece(database, open_shops, monkeypatch):
     from tests import test_world_event_veu_combat_flow as veu
+    from tests.test_world_event_veu_application import FIXED_DRAW
+
+    monkeypatch.setattr(veu.ev, "drawn_nuclei", lambda _key, phase: FIXED_DRAW[phase])
 
     service = veu.VeuEventService(database[1], veu.SERVER, veu.FakeSimulator())
     await veu.test_full_victory_settles_rewards_once_and_closes(service, database)
