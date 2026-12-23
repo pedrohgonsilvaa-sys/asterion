@@ -57,10 +57,11 @@ from asterion.domain.combat import (
 )
 from asterion.domain.consumables import (
     ENCOUNTER_CONSUMABLE_LIMITS,
+    HEALING_POTION_BY_REGION,
     ConsumableFamily,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
+from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_special import (
@@ -76,13 +77,20 @@ from asterion.domain.hub_discovery import (
     brazier_find_percent,
     dungeon_find_percent,
 )
-from asterion.domain.item_names import pluralize_item
+from asterion.domain.item_names import (
+    consumable_emoji,
+    pluralize_item,
+    rune_emoji,
+    rune_names_by_family,
+    rune_title,
+)
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
     PASSAGE_PERCENT,
     REGION_NAMES,
+    REGION_ORDER,
     passage_result_id,
     passage_text,
 )
@@ -3176,25 +3184,7 @@ class RoadService:
             await self._deliver_material(
                 s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
             )
-        if context.category == "elite":
-            if vigor_keep_drop(context.seed, "catalyst", penalized):
-                components.append(
-                    ("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {})
-                )
-            if _draw_int(context.seed, "fragment", 100) < 40 and vigor_keep_drop(
-                context.seed, "fragment", penalized
-            ):
-                components.append(
-                    ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-                )
-        elif (
-            context.category == "uncommon"
-            and _draw_int(context.seed, "fragment", 100) < 5
-            and vigor_keep_drop(context.seed, "fragment", penalized)
-        ):
-            components.append(
-                ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-            )
+        components.extend(_enhancement_material_loot(context, penalized))
         await self._materialize_optional_loot(s, c, context, components, penalized)
         for kind, item_id, quantity, *_ in components:
             if kind in {"catalyst", "fragment"}:
@@ -3333,16 +3323,10 @@ class RoadService:
             context.seed, "rune", 1000
         ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
             rarity = _rarity(context.seed, context.category, "rune")
-            families = (
-                "Brasa",
-                "Pedra",
-                "Caminhante",
-                "Fresta",
-                "Presságio",
-                "Persistência",
-                "Desvio",
-                "Guarda",
-            )
+            # A Runa é a da Região do encontro: as 8 famílias e o Grau dela.
+            region_key = self._travel_region(_location_label(context.local_id))
+            grade = REGION_ORDER.index(region_key) + 1
+            families = tuple(rune_names_by_family(grade))
             family = families[_draw_int(context.seed, "rune.family", len(families))]
             stack = await s.scalar(
                 select(RuneStack)
@@ -3350,7 +3334,7 @@ class RoadService:
                     RuneStack.character_id == c.id,
                     RuneStack.family == family,
                     RuneStack.rarity == rarity,
-                    RuneStack.grade == 1,
+                    RuneStack.grade == grade,
                     RuneStack.bound.is_(False),
                 )
                 .with_for_update()
@@ -3359,8 +3343,8 @@ class RoadService:
                 rune_payload = {
                     "family": family,
                     "rarity": rarity,
-                    "grade": 1,
-                    "potency": rune_potency(family, rarity),
+                    "grade": grade,
+                    "potency": rune_potency(family, rarity, grade),
                     "bound": False,
                 }
                 if await self._inventory_slots(s, c.id) < await inventory_capacity(s, c.id):
@@ -3369,7 +3353,7 @@ class RoadService:
                             character_id=c.id,
                             family=family,
                             rarity=rarity,
-                            grade=1,
+                            grade=grade,
                             potency=rune_payload["potency"],
                             quantity=1,
                             bound=False,
@@ -3404,6 +3388,58 @@ class RoadService:
                         rune_payload,
                     )
             components.append(("rune", family, 1, rune_payload))
+        await self._drop_healing_potion(s, c, context, components, penalized)
+
+    async def _exploration_combat_loot(
+        self, s, c, attempt, context, components, lines, penalized, *, basics=False
+    ) -> None:
+        """Saque do combate do Desbravar (decisão do autor, 2026-12-22): tudo o que cai na
+        Região, com as mesmas chances da Caçada (equipamento, Runa, Poção de Cura, Pó de
+        Têmpera e Catalisador).
+
+        ``basics``: material básico da criatura, para as Regiões que ainda não o davam aqui;
+        é a mesma regra das Terras do Ocaso (1 unidade e 20% de chance de mais uma).
+        """
+        start = len(components)
+        if basics and context.creature_id in MATERIAL_POOLS:
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id, f"{attempt.seed}:exploration-material:{ordinal}"
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
+        components.extend(_enhancement_material_loot(context, penalized))
+        await self._materialize_optional_loot(s, c, context, components, penalized)
+        for kind, item_id, quantity, payload in components[start:]:
+            if kind in {"catalyst", "fragment"}:
+                await self._deliver_material(
+                    s, c, item_id, quantity, f"explore:{attempt.id}:{kind}"
+                )
+            lines.append(_loot_line(kind, item_id, quantity, payload))
+
+    async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
+        """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""
+        if _draw_int(
+            context.seed, "healing-potion", 100
+        ) >= HEALING_POTION_DROP_CHANCE.get(context.category, 0) or not vigor_keep_drop(
+            context.seed, "healing-potion", penalized
+        ):
+            return
+        region_key = self._travel_region(_location_label(context.local_id))
+        potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
+        payload = {"consumable_id": potion_id}
+        if await self._deliver_consumable_to_inventory(s, c, potion_id, 1):
+            await self._pending(
+                s,
+                c.id,
+                f"activity:{context.game_activity_id}:healing-potion",
+                "consumable",
+                payload,
+            )
+        components.append(("consumable", potion_id, 1, payload))
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
@@ -3640,6 +3676,9 @@ class RoadService:
                     await self._deliver_material(
                         s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                     )
+                await self._exploration_combat_loot(
+                    s, c, attempt, context, components, receipt_lines, penalized
+                )
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -3836,6 +3875,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4009,6 +4051,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4183,6 +4228,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4420,6 +4468,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4681,6 +4732,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized
+            )
             bestiary = await self._bestiary(
                 s, c.id, context.creature_id, victory=True, observation_category=context.category
             )
@@ -4971,6 +5025,9 @@ class RoadService:
                     1,
                     f"explore:{attempt.id}:material:{ordinal}",
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, receipt_lines, penalized
+            )
             bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -5181,6 +5238,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, receipt_lines, penalized
+            )
             bestiary_update = await self._bestiary(
                 s,
                 c.id,
@@ -5409,6 +5469,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -8308,12 +8371,21 @@ class RoadService:
                     f"{'Vinculado' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "rune":
+                rune_name = rune_title(
+                    str(payload.get("family") or row.item_id or "desconhecida"),
+                    payload.get("grade"),
+                )
                 reward_lines.append(
-                    "🔮 Runa "
-                    f"{payload.get('family', row.item_id or 'desconhecida')} · "
+                    f"{rune_emoji(rune_name, '🔮')} {rune_name} · "
                     f"{payload.get('rarity', 'Raridade desconhecida')} · "
                     f"Grau {payload.get('grade', 1)} · "
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
+                )
+            elif row.kind == "consumable":
+                consumable_name = consumable_definition(row.item_id).name
+                reward_lines.append(
+                    f"{consumable_emoji(consumable_name)} <code>{_thousands(row.quantity)} "
+                    f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
                 )
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
@@ -8434,6 +8506,35 @@ def _explore_result(
     key = select_exploration_result(seed, player_level, recent, excluded, profile=profile)
     result = profile.result(key)
     return result.category, result.result_id, result.text
+
+
+def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
+    """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
+    loot: list[tuple] = []
+    if context.category == "elite":
+        if vigor_keep_drop(context.seed, "catalyst", penalized):
+            loot.append(("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {}))
+    chance = {"elite": 40, "uncommon": 5}.get(context.category, 0)
+    if _draw_int(context.seed, "fragment", 100) < chance and vigor_keep_drop(
+        context.seed, "fragment", penalized
+    ):
+        loot.append(("fragment", _grade_fragment_for_level(context.enemy_level), 1, {}))
+    return loot
+
+
+def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> str:
+    """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
+    if kind == "equipment":
+        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}"
+    if kind == "rune":
+        name = rune_title(payload["family"], payload.get("grade"))
+        return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
+    if kind == "consumable":
+        name = consumable_definition(item_id).name
+        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
+    known = MATERIAL_TEXTS.get(item_id or "")
+    name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)
+    return f"📦 {html_escape(str(name))} · {quantity}"
 
 
 def _draw_int(seed: str, purpose: str, modulo: int) -> int:

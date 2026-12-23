@@ -66,7 +66,8 @@ def craft_service_router(services: CraftServiceService, images: dict[str, str]) 
             profession_id = PROFESSION_IDS[int(parts[2])]
             recipes = await services.offerable_recipes(actor, profession_id)
             page = int(parts[3]) if len(parts) > 3 else 0
-            await show(query, render_offerable(profession_id, recipes, page))
+            grade = int(parts[4]) if len(parts) > 4 else 0
+            await show(query, render_offerable(profession_id, recipes, page, grade))
         elif action in {"rec", "rp"}:
             # v1.35: a Receita já abre a tela de preço (``rp`` é o botão antigo).
             index = _recipe_index(parts[2])

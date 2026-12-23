@@ -138,7 +138,7 @@ def test_sell_screen_shows_filter_type_and_confirms_single_equipment():
 
 def _sword_index() -> int:
     entries = shop_equipment("tdo")
-    return next(i for i, entry in enumerate(entries) if entry.display_name == "Espada da Fuligem")
+    return next(i for i, entry in enumerate(entries) if entry.display_name == "Espada do Ocaso")
 
 
 def test_equipment_detail_matches_molde_lines():
@@ -148,7 +148,7 @@ def test_equipment_detail_matches_molde_lines():
         _view(equipment_day=date(2026, 12, 12)), index
     )
     text = screen.text
-    assert text.splitlines()[0] == "⚪️ <b>Espada da Fuligem</b>"
+    assert text.splitlines()[0] == "⚪️ <b>Espada do Ocaso</b>"
     assert "<b>ATQ</b> · <code>+" in text
     assert "ATK" not in text
     assert "🏷️ <b>Tipo</b> · <code>Espada</code>" in text

@@ -46,11 +46,17 @@ from asterion.domain.combat import (
 )
 from asterion.domain.combat_math import dot_damage
 from asterion.domain.consumables import ENCOUNTER_CONSUMABLE_LIMITS
+from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     equipment_configuration_from_data,
 )
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import (
+    consumable_emoji,
+    material_emoji,
+    rune_emoji,
+    rune_title,
+)
 from asterion.domain.road import (
     ALTOS_BASTILHA_LOCATION,
     ALTOS_ESCARPA_LOCATION,
@@ -1666,6 +1672,7 @@ class RoundService(RoadService):
         ).all()
         xp = crowns = 0
         stackables: dict[tuple[str, str | None], int] = {}
+        consumables: dict[str, int] = {}
         individual: list[str] = []
         labels = {
             **MATERIAL_LABELS,
@@ -1698,6 +1705,8 @@ class RoundService(RoadService):
                 xp += row.quantity
             elif row.kind == "crowns":
                 crowns += row.quantity
+            elif row.kind == "consumable":
+                consumables[row.item_id] = consumables.get(row.item_id, 0) + row.quantity
             elif row.kind in {"material", "catalyst", "fragment"}:
                 key = (row.kind, row.item_id)
                 stackables[key] = stackables.get(key, 0) + row.quantity
@@ -1719,9 +1728,12 @@ class RoundService(RoadService):
                     f"{payload.get('rarity', 'Raridade desconhecida')}"
                 )
             elif row.kind == "rune":
+                rune_name = rune_title(
+                    str(payload.get("family") or row.item_id or "desconhecida"),
+                    payload.get("grade"),
+                )
                 individual.append(
-                    "🔷 Runa "
-                    f"{payload.get('family', row.item_id or 'desconhecida')} · "
+                    f"{rune_emoji(rune_name)} {rune_name} · "
                     f"{payload.get('rarity', 'Raridade desconhecida')}"
                 )
         lines: list[str] = []
@@ -1742,6 +1754,9 @@ class RoundService(RoadService):
             lines.append(
                 f"{icon} {labels.get(item_id, item_id or 'Recurso')} · {quantity}"
             )
+        for item_id, quantity in sorted(consumables.items()):
+            name = consumable_definition(item_id).name
+            lines.append(f"{consumable_emoji(name)} {name} · {quantity}")
         lines.extend(individual)
         return tuple(lines)
 

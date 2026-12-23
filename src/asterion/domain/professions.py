@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import StrEnum
 
 from asterion.domain import flagelo_catalog
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.economy import ceil_crowns, crowns_per_level
-from asterion.domain.item_names import rune_title
-from asterion.domain.regional_equipment import legacy_armor_template
+from asterion.domain.equipment_modifications import rune_family_attribute
+from asterion.domain.item_names import rune_names_by_family, rune_title
+from asterion.domain.regional_equipment import (
+    REGIONAL_TEMPLATES,
+    legacy_armor_template,
+)
 from asterion.domain.rounding import ceil_int
+from asterion.domain.weapon_metadata import weapon_definition
 
 D = Decimal
 
@@ -115,6 +120,8 @@ VARZEAS_CISTERN_CORE = "material.varzeas.nucleo_cisterna_transferencia"
 VARZEAS_MATRIX_CORE = "material.varzeas.nucleo_matriz_rubra"
 CATALYST_V = "material.tdo.catalisador_elite_v"
 FRAGMENT_V = "material.tdo.fragmento_aprimoramento_v"
+CATALYST_VI = "material.tdo.catalisador_elite_vi"
+FRAGMENT_VI = "material.tdo.fragmento_aprimoramento_vi"
 ALTOS_COLOSSUS_CORE = "material.special.altos.core.colosso_cinereo"
 ALTOS_PEDREIRA_CORE = "material.special.altos.core.pedreira_contrapeso"
 ALTOS_BASTILHA_CORE = "material.special.altos.core.bastilha_profunda"
@@ -647,26 +654,44 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
         (
             "altos",
             "Altos Cinéreos",
-            ("consumable.heal.altos.v",),
+            (
+                "consumable.heal.altos.v",
+                "consumable.purification.altos.v",
+                "consumable.antidote.altos.v",
+                "consumable.vigor.altos.v",
+                "consumable.protection.altos.v",
+                "consumable.dispeller.altos.v",
+                "consumable.warding.altos.v",
+            ),
             {
                 "Líquen de Pedreira": "material.altos.liquen_pedreira",
                 "Líquens de Pedreira": "material.altos.liquen_pedreira",
                 "Cinza de Basalto": "material.altos.cinza_basalto",
                 "Cinzas de Basalto": "material.altos.cinza_basalto",
+                "Catalisador de Elite V": CATALYST_V,
             },
-            frozenset(),
+            frozenset({CATALYST_V}),
         ),
         (
             "confins",
             "Confins do Véu",
-            ("consumable.heal.confins.vi",),
+            (
+                "consumable.heal.confins.vi",
+                "consumable.purification.confins.vi",
+                "consumable.antidote.confins.vi",
+                "consumable.vigor.confins.vi",
+                "consumable.protection.confins.vi",
+                "consumable.dispeller.confins.vi",
+                "consumable.warding.confins.vi",
+            ),
             {
                 "Musgo de Limiar": "material.confins.musgo_limiar",
                 "Musgos de Limiar": "material.confins.musgo_limiar",
                 "Pó de Referência": "material.confins.po_referencia",
                 "Pós de Referência": "material.confins.po_referencia",
+                "Catalisador de Elite VI": CATALYST_VI,
             },
-            frozenset(),
+            frozenset({CATALYST_VI}),
         ),
     )
     for region_code, region_name, item_ids, material_ids, nonbinding in catalogs:
@@ -1488,13 +1513,246 @@ def _flagelo_recipes() -> list[RecipeDefinition]:
 
 
 _ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI"}
+_RARITY_IDS = {"Comum": "comum", "Raro": "raro", "Épico": "epico"}
+
+# Spec Receitas Regionais v1.0.0 §5.2: Grau, (Ferreiro e Joalheiro), (Curteiro), Fragmento e
+# Catalisador de cada Região.
+_REGIONAL_MATERIALS = {
+    "tdo": (1, (IRON, RESIDUE), (LEATHER, HERB), FRAGMENT_I, CATALYST_I),
+    "vde": (2, (VDE_IRON, VDE_RESIN), (VDE_LEATHER, VDE_HERB), VDE_FRAGMENT_II, VDE_CATALYST_II),
+    "nareth": (
+        3,
+        (NARETH_BRONZE, NARETH_POWDER),
+        (NARETH_LEATHER, NARETH_HERB),
+        NARETH_FRAGMENT_III,
+        NARETH_CATALYST_III,
+    ),
+    "varzeas": (
+        4,
+        (VARZEAS_IRON, VARZEAS_ESSENCE),
+        (VARZEAS_LEATHER, VARZEAS_REAGENT),
+        VARZEAS_FRAGMENT_IV,
+        VARZEAS_CATALYST_IV,
+    ),
+    "altos": (
+        5,
+        ("material.altos.ferro_contrapeso", "material.altos.cinza_basalto"),
+        ("material.altos.couro_escarpa", "material.altos.liquen_pedreira"),
+        FRAGMENT_V,
+        CATALYST_V,
+    ),
+    "confins": (
+        6,
+        ("material.confins.ferro_baliza", "material.confins.po_referencia"),
+        ("material.confins.couro_marcha", "material.confins.musgo_limiar"),
+        FRAGMENT_VI,
+        CATALYST_VI,
+    ),
+}
 
 
-RECIPE_DEFINITIONS = tuple(
+def _template_slot(template) -> str:
+    weapon_type_id = getattr(template, "weapon_type_id", None)
+    if weapon_type_id is None:
+        return template.slot
+    return weapon_definition(weapon_type_id).persisted_item_slot
+
+
+def _regional_profession(template) -> str:
+    """§5.1: Curteiro faz Veste e Leve; Joalheiro, Selos e Relicários; Ferreiro, o resto."""
+    if getattr(template, "armor_class", None) in {"veste", "leve"}:
+        return "leatherworker"
+    if _template_slot(template) in {"Acessório", "Artefato"}:
+        return "jeweler"
+    return "blacksmith"
+
+
+# P1 da spec: o "Capuz de Horizonte" da receita é o "Capuz do Horizonte" do catálogo.
+_FAMILY_NAME_ALIASES = {"Capuz de Horizonte": "Capuz do Horizonte"}
+
+
+def _converted_family_recipes(families: list[RecipeDefinition]) -> list[RecipeDefinition]:
+    """§7: a família com item correspondente mantém o ``recipe_id`` e passa a fazer o item do
+    catálogo; a sem correspondente deixa de ser fabricada, mas o ID continua existindo."""
+    by_source = {
+        (t.region_key, _template_slot(t), t.source_name): t for t in REGIONAL_TEMPLATES
+    }
+    converted = []
+    for recipe in families:
+        name = _FAMILY_NAME_ALIASES.get(recipe.name, recipe.name)
+        region_key = recipe.recipe_id.split(".")[1]
+        template = by_source.get((region_key, recipe.output_slot, name))
+        converted.append(
+            replace(recipe, creation_enabled=False)
+            if template is None
+            else replace(
+                recipe,
+                name=template.display_name,
+                output_name=template.display_name,
+                output_id=template.template_id,
+            )
+        )
+    return converted
+
+
+def _regional_equipment_recipes(
+    existing: list[RecipeDefinition],
+) -> list[RecipeDefinition]:
+    """As receitas Comum, Rara e Épica dos 252 itens regionais que ainda não tinham receita."""
+    covered = {(r.output_id, r.rarity) for r in existing if r.creation_enabled}
+    recipes = []
+    for template in REGIONAL_TEMPLATES:
+        grade, forge, leather, fragment, catalyst = _REGIONAL_MATERIALS[template.region_key]
+        slot = _template_slot(template)
+        profession_id = _regional_profession(template)
+        primary, secondary = leather if profession_id == "leatherworker" else forge
+        kind, tail = template.template_id.split(".")[2], template.template_id.split(".")[-1]
+        for rarity, rarity_id in _RARITY_IDS.items():
+            if (template.template_id, rarity) in covered:
+                continue
+            recipes.append(
+                RecipeDefinition(
+                    recipe_id=(
+                        f"recipe.{template.region_key}.{profession_id}.{kind}_{tail}.{rarity_id}"
+                    ),
+                    profession_id=profession_id,
+                    name=template.display_name,
+                    output_kind="equipment",
+                    required_level=max(GRADE_REQUIREMENTS[grade], RARITY_REQUIREMENTS[rarity]),
+                    grade=grade,
+                    rarity=rarity,
+                    output_name=template.display_name,
+                    output_slot=slot,
+                    output_id=template.template_id,
+                    sw=SLOT_ECONOMY_SW[slot],
+                    basic_materials=RARITY_COSTS_PER_SW[rarity],
+                    primary_material_id=primary,
+                    secondary_material_id=secondary,
+                    primary_ratio=D("0.60") if profession_id == "jeweler" else D("0.70"),
+                    fragment_per_sw={"Raro": 4, "Épico": 6}.get(rarity, 0),
+                    catalyst_per_sw=2 if rarity == "Épico" else 0,
+                    fragment_material_id=fragment,
+                    catalyst_material_id=catalyst,
+                    description=f"{rarity} · {slot} · Grau {_ROMAN[grade]}",
+                )
+            )
+    return recipes
+
+
+# Altos v1.0.1 §18 e Confins v1.0.0 §20: IDs, materiais e requisito de Artífice (12 e 15).
+# Taxas da Escala nova v1.0.0 §2.9: ``ceil(Taxa_VI × C(teto do Grau) / C(60))``.
+_HIGH_GRADE_COMPONENTS = {
+    "altos": (5, 12, (26, 51), (17, 34)),
+    "confins": (6, 15, (30, 60), (20, 40)),
+}
+_HIGH_GRADE_RUNE_IDS = {
+    "altos": (
+        "contrapeso", "contraforte", "cornija", "leitura", "tensao", "abrigo", "vento", "escora",
+    ),
+    "confins": (
+        "marco", "resguardo", "passagem", "testemunha", "fenda", "permanencia", "desvio",
+        "retorno",
+    ),
+}  # fmt: skip
+_HIGH_GRADE_ENCHANTMENTS = {
+    "altos": (
+        ("impacto_pedreira", "Impacto da Pedreira", "ATQ"),
+        ("peso_distribuido", "Peso Distribuído", "DEF"),
+        ("passo_escarpa", "Passo de Escarpa", "AGI"),
+        ("leitura_ordem", "Leitura de Ordem", "PER"),
+        ("tensao_precisa", "Tensão Precisa", "CRIT"),
+        ("sustentacao", "Sustentação Antiga", "HP"),
+        ("vento_lateral", "Vento Lateral", "Esquiva"),
+        ("guarda_contraforte", "Guarda de Contraforte", "Bloqueio"),
+    ),
+    "confins": (
+        ("fio_presente", "Fio Presente", "ATQ"),
+        ("pedra_lida", "Pedra Lida", "DEF"),
+        ("trilha_segura", "Trilha Segura", "AGI"),
+        ("ordem_conferida", "Ordem Conferida", "PER"),
+        ("duas_sombras", "Duas Sombras", "CRIT"),
+        ("abrigo_ultimo", "Abrigo Último", "HP"),
+        ("passo_sem_eco", "Passo sem Eco", "Esquiva"),
+        ("ancora_valida", "Âncora Válida", "Bloqueio"),
+    ),
+}
+
+
+def _component_materials(
+    region_key: str, essences: int, metals: int, catalysts: int, fragments: int
+) -> tuple[MaterialRequirement, ...]:
+    _grade, (metal, essence), _leather, fragment, catalyst = _REGIONAL_MATERIALS[region_key]
+    rows = (
+        MaterialRequirement(essence, essences),
+        MaterialRequirement(metal, metals),
+        MaterialRequirement(catalyst, catalysts, False),
+        MaterialRequirement(fragment, fragments, False),
+    )
+    return tuple(row for row in rows if row.quantity > 0)
+
+
+def _high_grade_component_recipes() -> list[RecipeDefinition]:
+    """Runas e Encantamentos dos Altos Cinéreos (Grau V) e dos Confins do Véu (Grau VI)."""
+    recipes = []
+    for region_key, (grade, level, rune_fees, enchant_fees) in _HIGH_GRADE_COMPONENTS.items():
+        families = rune_names_by_family(grade)
+        for family_id, family in zip(_HIGH_GRADE_RUNE_IDS[region_key], families, strict=True):
+            stat = rune_family_attribute(family, grade)
+            for rarity, rarity_id, fee, counts in (
+                ("Rara", "rara", rune_fees[0], (4, 2, 0, 2)),
+                ("Épica", "epica", rune_fees[1], (7, 3, 1, 4)),
+            ):
+                recipes.append(
+                    RecipeDefinition(
+                        recipe_id=f"recipe.{region_key}.artificer.rune.{family_id}.{rarity_id}",
+                        profession_id="artificer",
+                        name=rune_title(family, grade),
+                        output_kind="rune",
+                        required_level=level,
+                        grade=grade,
+                        rarity=rarity,
+                        output_id=f"rune.{region_key}.{family_id}",
+                        output_family=family,
+                        fixed_materials=_component_materials(region_key, *counts),
+                        fixed_crown_cost=fee,
+                        description=f"{rarity} · {stat} · Grau {_ROMAN[grade]}",
+                    )
+                )
+        for family_id, name, stat in _HIGH_GRADE_ENCHANTMENTS[region_key]:
+            for rarity, rarity_id, fee, counts in (
+                ("Raro", "raro", enchant_fees[0], (3, 1, 0, 0)),
+                ("Épico", "epico", enchant_fees[1], (5, 2, 1, 0)),
+            ):
+                recipes.append(
+                    RecipeDefinition(
+                        recipe_id=(
+                            f"recipe.{region_key}.artificer.enchantment.{family_id}.{rarity_id}"
+                        ),
+                        profession_id="artificer",
+                        name=name,
+                        output_kind="enchantment",
+                        required_level=level,
+                        grade=grade,
+                        rarity=rarity,
+                        output_id=stat,
+                        output_family=name,
+                        fixed_materials=_component_materials(region_key, *counts),
+                        fixed_crown_cost=fee,
+                        description=f"Encantamento {rarity} · {stat} · Grau {_ROMAN[grade]}",
+                    )
+                )
+    return recipes
+
+
+_FAMILY_RECIPES = _converted_family_recipes(
     _equipment_recipes()
     + _vde_equipment_recipes()
     + _nareth_equipment_recipes()
     + _varzeas_equipment_recipes()
+)
+# As receitas novas entram no fim: os botões já enviados guardam a posição na lista.
+RECIPE_DEFINITIONS = tuple(
+    _FAMILY_RECIPES
     + _alchemy_recipes()
     + _rune_recipes()
     + _vde_rune_recipes()
@@ -1506,6 +1764,8 @@ RECIPE_DEFINITIONS = tuple(
     + _varzeas_enchantment_recipes()
     + _special_recipes()
     + _flagelo_recipes()
+    + _regional_equipment_recipes(_FAMILY_RECIPES)
+    + _high_grade_component_recipes()
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
 RECIPES_BY_PROFESSION = {
@@ -1514,6 +1774,24 @@ RECIPES_BY_PROFESSION = {
     )
     for profession_id in PROFESSION_IDS
 }
+
+
+_PROFESSION_BY_TEMPLATE = {t.template_id: _regional_profession(t) for t in REGIONAL_TEMPLATES}
+_PROFESSION_BY_EQUIPMENT_NAME = {
+    **{t.source_name: _regional_profession(t) for t in REGIONAL_TEMPLATES},
+    **{
+        r.output_name: r.profession_id
+        for r in RECIPE_DEFINITIONS
+        if r.output_kind == "equipment" and r.output_name
+    },
+}
+
+
+def equipment_profession(item_name: str | None, template_id: str | None = None) -> str | None:
+    """Ofício que faz a peça: pelo modelo regional ou, em item antigo, pelo nome gravado."""
+    return _PROFESSION_BY_TEMPLATE.get(template_id or "") or _PROFESSION_BY_EQUIPMENT_NAME.get(
+        item_name or ""
+    )
 
 
 def required_pxp(level: int) -> int:

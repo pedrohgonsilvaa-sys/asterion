@@ -10,8 +10,10 @@ Runas, Materiais e Consumíveis aprovados vêm de ``approved_texts``.
 
 from __future__ import annotations
 
+import re
+
 from asterion.domain.approved_texts import CONSUMABLE_TEXTS, MATERIAL_TEXTS, RUNE_TEXTS
-from asterion.domain.equipment_texts import equipment_description
+from asterion.domain.equipment_texts import equipment_description as _own_equipment_text
 
 __all__ = [
     "CONSUMABLE_DESCRIPTIONS",
@@ -19,6 +21,7 @@ __all__ = [
     "EQUIPMENT_SLOT_DESCRIPTIONS",
     "RUNE_DESCRIPTION",
     "WEAPON_FORM_DESCRIPTIONS",
+    "consumable_origin",
     "equipment_description",
     "material_description",
     "rune_description",
@@ -119,6 +122,93 @@ EQUIPMENT_SLOT_DESCRIPTIONS = {
 
 
 
+# De onde o item vem, no fim da descrição (decisão do autor, 2026-12-22: sem linha própria).
+_FROM_REGION = {
+    "tdo": "das Terras do Ocaso",
+    "vde": "dos Vales dos Enforcados",
+    "nareth": "das Planícies de Nareth",
+    "varzeas": "das Várzeas Carmesins",
+    "altos": "dos Altos Cinéreos",
+    "confins": "dos Confins do Véu",
+}
+_REGION_KEYS = tuple(_FROM_REGION)
+
+
+def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
+    from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID
+    from asterion.domain.flagelos import FLAGELOS_BY_ID
+    from asterion.domain.professions import PROFESSION_BY_ID, RECIPE_BY_ID, equipment_profession
+    from asterion.domain.regional_equipment import regional_template
+
+    profession = PROFESSION_BY_ID.get(equipment_profession(name, template_id) or "")
+    maker = profession.name if profession else None
+    if (template := regional_template(template_id)) is not None:
+        text = (
+            f"Vem {_FROM_REGION[template.region_key]}: cai em Caçadas, no Desbravar e em "
+            f"Masmorras, e o {maker} sabe fabricar."
+        )
+        return text + (" Sila vende a Comum." if template.region_key == "tdo" else "")
+    if (flagelo_item := TEMPLATES_BY_ID.get(template_id or "")) is not None:
+        flagelo = FLAGELOS_BY_ID[flagelo_item.flagelo_id].flagelo.short_name
+        maker = PROFESSION_BY_ID[flagelo_item.profession_id].name
+        return f"Cai do Flagelo {flagelo}, e o {maker} fabrica com a Receita especial dele."
+    if any(
+        recipe.unlock_id and recipe.output_kind == "equipment" and recipe.output_name == name
+        for recipe in RECIPE_BY_ID.values()
+    ):
+        return f"Só o {maker} fabrica, com uma Receita especial achada em Masmorra."
+    return None
+
+
+def equipment_description(name: str | None, template_id: str | None = None) -> str | None:
+    """Texto próprio do Equipamento e, no fim, de onde ele vem.
+
+    Peça regional sem texto próprio usa o texto da forma da arma ou da posição. ``None``
+    quando não há texto próprio nem origem conhecida.
+    """
+    from asterion.domain.regional_equipment import regional_template
+    from asterion.domain.weapon_metadata import weapon_definition
+
+    plain = re.sub(r"\s\+\d+$", "", name.strip()) if name else None
+    text = _own_equipment_text(plain, template_id)
+    template = regional_template(template_id)
+    if template is not None:
+        text = _own_equipment_text(template.source_name) or text
+        if text is None:
+            weapon_type_id = getattr(template, "weapon_type_id", None)
+            text = (
+                WEAPON_FORM_DESCRIPTIONS.get(weapon_definition(weapon_type_id).form_label)
+                if weapon_type_id
+                else EQUIPMENT_SLOT_DESCRIPTIONS.get(template.slot)
+            )
+    if text is None:
+        return None
+    origin = _equipment_origin(plain, template_id)
+    return f"{text} {origin}" if origin else text
+
+
+def consumable_origin(consumable_id: str | None) -> str | None:
+    """De onde vem o Consumível: inimigos da Região (Poção de Cura), Sila e Alquimista."""
+    from asterion.domain.consumables import definition
+    from asterion.domain.npc_shop import SHOP_REGIONS, shop_consumables
+    from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
+
+    item = definition(consumable_id or "")
+    region_key = REGION_KEY_BY_DISPLAY.get(item.region or "") if item else None
+    if item is None or region_key is None:
+        return None
+    ways = []
+    if item.family.value == "healing":
+        ways.append("cai de inimigos em Caçadas e no Desbravar")
+    if region_key in SHOP_REGIONS and any(
+        entry.consumable_id == item.id for entry in shop_consumables(region_key)
+    ):
+        ways.append("Sila vende")
+    ways.append("o Alquimista sabe fabricar")
+    listing = " e ".join([", ".join(ways[:-1]), ways[-1]] if len(ways) > 1 else ways)
+    return f"Vem {_FROM_REGION[region_key]}: {listing}."
+
+
 # Textos aprovados pelo autor (família → descrição); o emoji vem de ``item_names``.
 CONSUMABLE_DESCRIPTIONS_MARKED = {
     family: description for family, (_, description) in CONSUMABLE_TEXTS.items()
@@ -178,7 +268,23 @@ def enchantment_description(name: str | None) -> str:
 
     attribute = ENCHANTMENT_FAMILIES.get(name or "")
     text = ENCHANTMENT_ATTRIBUTE_TEXTS.get(attribute or "")
-    return f"{text} {_ENCHANTMENT_RULE}" if text else ENCHANTMENT_DESCRIPTION
+    description = f"{text} {_ENCHANTMENT_RULE}" if text else ENCHANTMENT_DESCRIPTION
+    origin = _enchantment_origin(name)
+    return f"{description} {origin}" if origin else description
+
+
+def _enchantment_origin(name: str | None) -> str | None:
+    from asterion.domain.professions import RECIPE_BY_ID
+
+    for recipe in RECIPE_BY_ID.values():
+        if recipe.output_kind == "enchantment" and recipe.name == name:
+            special = " e uma Receita especial" if recipe.unlock_id else ""
+            region = _FROM_REGION[_REGION_KEYS[recipe.grade - 1]]
+            return f"O Artífice fabrica com materiais {region}{special}."
+    return None
+
+
+RUNE_ORIGIN = "Cai em Caçadas, no Desbravar e em Masmorras, e o Artífice sabe fabricar."
 
 
 RECIPE_ITEM_DESCRIPTION = (
@@ -201,7 +307,7 @@ def rune_description(name: str | None) -> str:
 
         entry = RUNE_TEXTS.get(display_name(name))
         if entry is not None:
-            return entry[1]
+            return f"{entry[1]} {RUNE_ORIGIN}"
     return RUNE_DESCRIPTION
 
 

@@ -28,6 +28,51 @@ REGION_KEY_BY_DISPLAY = {
     "Confins do Véu": "confins",
 }
 
+# Nomes exibidos (decisão do autor, 2026-12-22): "peça + Região", curtos, no modelo
+# "Espada do Ocaso". Cada tipo de arma e cada Classe de Armadura tem a sua própria palavra,
+# então o nome sozinho diz o que é e de onde vem. As tabelas ``_WEAPON_NAMES``,
+# ``_JEWEL_NAMES`` e ``_ARMOR_NAMES`` guardam o nome de origem: os ``template_id`` de joias e
+# armaduras saem dele e não podem mudar (estão gravados nos itens dos jogadores).
+REGION_NAME_SUFFIX = {
+    "tdo": "do Ocaso",
+    "vde": "do Vale",
+    "nareth": "de Nareth",
+    "varzeas": "das Várzeas",
+    "altos": "dos Altos",
+    "confins": "dos Confins",
+}
+WEAPON_NOUNS = {
+    "espada": "Espada",
+    "espada_de_guerra": "Montante",
+    "adaga": "Adaga",
+    "adaga_de_arremesso": "Faca",
+    "chakram": "Chakram",
+    "lamina_dupla": "Lâmina",
+    "maca": "Martelo",
+    "martelo_de_guerra": "Marreta",
+    "machado": "Machado",
+    "machado_de_guerra": "Bardiche",
+    "lanca": "Lança",
+    "alabarda": "Alabarda",
+    "azagaia": "Azagaia",
+    "arco": "Arco",
+    "besta_de_mao": "Besta",
+    "besta_pesada": "Balestra",
+    "cetro": "Cetro",
+    "orbe": "Orbe",
+    "cajado": "Cajado",
+    "escudo": "Escudo",
+}
+# Mesma ordem de ``_ARMOR_NAMES``: Veste, Leve, Média, Pesada × Cabeça, Torso, Mãos, Pés.
+ARMOR_NOUNS = (
+    "Capuz", "Veste", "Luvas", "Botas",
+    "Coifa", "Gibão", "Braçais", "Perneiras",
+    "Elmo", "Cota", "Manoplas", "Grevas",
+    "Bacinete", "Couraça", "Guantes", "Escarpes",
+)  # fmt: skip
+ACCESSORY_NOUNS = ("Selo", "Anel", "Sinete")
+ARTIFACT_NOUNS = ("Relicário", "Cofre", "Urna")
+
 _WEAPON_NAMES = {
     "tdo": (
         ("espada", "Espada da Fuligem"),
@@ -171,6 +216,7 @@ class RegionalWeaponTemplate:
     region_id: str
     weapon_type_id: str
     display_name: str
+    source_name: str
 
 
 REGIONAL_WEAPON_TEMPLATES = tuple(
@@ -179,7 +225,8 @@ REGIONAL_WEAPON_TEMPLATES = tuple(
         region_key=region_key,
         region_id=REGION_IDS[region_key],
         weapon_type_id=f"weapon.type.base.{slug}",
-        display_name=name,
+        display_name=f"{WEAPON_NOUNS[slug]} {REGION_NAME_SUFFIX[region_key]}",
+        source_name=name,
     )
     for region_key, entries in _WEAPON_NAMES.items()
     for slug, name in entries
@@ -255,6 +302,7 @@ class RegionalJewelTemplate:
     region_id: str
     slot: str
     display_name: str
+    source_name: str
 
 
 REGIONAL_JEWEL_TEMPLATES = tuple(
@@ -263,14 +311,15 @@ REGIONAL_JEWEL_TEMPLATES = tuple(
         region_key=region_key,
         region_id=REGION_IDS[region_key],
         slot=slot,
-        display_name=name,
+        display_name=f"{noun} {REGION_NAME_SUFFIX[region_key]}",
+        source_name=name,
     )
     for region_key, (accessories, artifacts) in _JEWEL_NAMES.items()
-    for kind, slot, names in (
-        ("accessory", "Acessório", accessories),
-        ("artifact", "Artefato", artifacts),
+    for kind, slot, names, nouns in (
+        ("accessory", "Acessório", accessories, ACCESSORY_NOUNS),
+        ("artifact", "Artefato", artifacts, ARTIFACT_NOUNS),
     )
-    for name in names
+    for name, noun in zip(names, nouns, strict=True)
 )
 
 
@@ -413,6 +462,7 @@ class RegionalArmorTemplate:
     slot: str
     display_name: str
     armor_class: str
+    source_name: str
 
 
 def _build_armor_templates() -> tuple[RegionalArmorTemplate, ...]:
@@ -429,8 +479,9 @@ def _build_armor_templates() -> tuple[RegionalArmorTemplate, ...]:
                     region_key=region_key,
                     region_id=REGION_IDS[region_key],
                     slot=slot,
-                    display_name=name,
+                    display_name=f"{ARMOR_NOUNS[index]} {REGION_NAME_SUFFIX[region_key]}",
                     armor_class=ARMOR_CLASSES[index // 4],
+                    source_name=name,
                 )
             )
     return tuple(templates)
@@ -455,6 +506,7 @@ CRAFT_ONLY_ARMOR_TEMPLATES = tuple(
         slot=slot,
         display_name=name,
         armor_class="leve",
+        source_name=name,
     )
     for slot, name in _LEGACY_LEVE_NAMES
 )
@@ -508,7 +560,7 @@ def legacy_armor_template(slot: str | None, item_name: str | None) -> RegionalAr
         if (
             template.region_key == "tdo"
             and template.slot == slot
-            and template.display_name == item_name
+            and template.source_name == item_name
             and template.armor_class == LEGACY_ARMOR_CLASS_BY_NAME[item_name]
         ):
             return template
@@ -519,6 +571,20 @@ def regional_armor_templates(region_key: str) -> tuple[RegionalArmorTemplate, ..
     if region_key not in REGION_IDS:
         raise ValueError(f"unknown equipment region {region_key!r}")
     return tuple(t for t in REGIONAL_ARMOR_TEMPLATES if t.region_key == region_key)
+
+
+RegionalTemplate = RegionalWeaponTemplate | RegionalJewelTemplate | RegionalArmorTemplate
+REGIONAL_TEMPLATES: tuple[RegionalTemplate, ...] = (
+    *REGIONAL_WEAPON_TEMPLATES,
+    *REGIONAL_ARMOR_TEMPLATES,
+    *REGIONAL_JEWEL_TEMPLATES,
+)
+_TEMPLATE_BY_ID = {t.template_id: t for t in REGIONAL_TEMPLATES}
+
+
+def regional_template(template_id: str | None) -> RegionalTemplate | None:
+    """Um dos 252 modelos regionais (42 por Região), pelo ``template_id``."""
+    return _TEMPLATE_BY_ID.get(template_id or "")
 
 
 # --- Tabela de drop por região (proposta de Equipamentos e Drops, 2026-12-07) ---

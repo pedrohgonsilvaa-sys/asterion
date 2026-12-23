@@ -33,8 +33,8 @@ from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.equipment import EquipmentSlot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
-    RUNE_FAMILIES,
     equipment_grade,
+    rune_family_attribute,
 )
 from asterion.domain.item_descriptions import (
     EQUIPMENT_SLOT_DESCRIPTIONS,
@@ -42,7 +42,7 @@ from asterion.domain.item_descriptions import (
     equipment_description,
     rune_description,
 )
-from asterion.domain.item_names import display_name, rune_emoji
+from asterion.domain.item_names import display_name, rune_emoji, rune_title
 
 SLOT_PRESENTATION = (
     (EquipmentSlot.PRINCIPAL, "Arma Principal", "🗡️", "p"),
@@ -236,9 +236,12 @@ def render_equipment_detail(view: EquipmentDetailView, *, context: str) -> Scree
         parts.append("\n".join(stats))
     for rune in item.runes:
         family = str(rune.get("family") or "")
-        attribute = RUNE_FAMILIES.get(family, (None, None))[0]
+        attribute = rune_family_attribute(family, rune.get("grade"))
         name = display_name(
-            str(rune.get("name") or RUNE_FAMILIES.get(family, (None, family or "Runa"))[1])
+            str(
+                rune.get("name")
+                or (rune_title(family, rune.get("grade")) if family else "Runa")
+            )
         )
         parts.append(
             _component_lines(
