@@ -6,6 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat import ActionEffect, Combat, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
@@ -135,8 +136,8 @@ def varzeas_dungeon_encounter_specs(
 
 def _boss_scale(difficulty: str, group_size: int) -> StatMultipliers:
     profile = DIFFICULTIES[difficulty]
-    group_hp = D(1) + D("0.78") * (group_size - 1)
-    group_attack = D(1) + D("0.07") * (group_size - 1)
+    group_hp = D(1) + GROUP_HP_STEP * (group_size - 1)
+    group_attack = D(1) + GROUP_ATTACK_STEP * (group_size - 1)
     return StatMultipliers(
         D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
         profile.boss_attack_multiplier * group_attack,

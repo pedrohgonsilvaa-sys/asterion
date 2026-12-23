@@ -162,7 +162,7 @@ def test_augurio_can_target_self_in_solo_and_persists_buff_pressagio_and_cooldow
     assert result.cooldowns[AUGURIO] == opportunity + 4 + 1
     assert result.action_use_counts[AUGURIO] == 1
     assert result.path_state["omen_defensive"][result.id] == {
-        "remaining": 2,
+        "remaining": 3,
         "applied_opportunity": opportunity,
     }
     assert "omen_offensive" not in result.path_state
@@ -177,7 +177,7 @@ def test_augurio_can_target_self_in_solo_and_persists_buff_pressagio_and_cooldow
     assert restored_actor.stat("attack") == D("110.00")
     assert restored_actor.cooldowns[AUGURIO] == opportunity + 4 + 1
     assert restored_actor.path_state["omen_defensive"][restored_actor.id] == {
-        "remaining": 2,
+        "remaining": 3,
         "applied_opportunity": opportunity,
     }
     assert act(resolved, AUGURIO, target_id=actor.id) is resolved
@@ -223,7 +223,7 @@ def test_augurio_targets_only_the_explicit_ally_and_generates_defensive_omen_the
     assert target.stat("attack") == D("110.00")
     assert not any(effect.id == BUFF_ID for effect in owner.effects)
     assert owner.path_state["omen_defensive"] == {
-        target.id: {"remaining": 2, "applied_opportunity": actor.opportunity}
+        target.id: {"remaining": 3, "applied_opportunity": actor.opportunity}
     }
     assert event.actor_entity_id == owner.id
     assert event.target == target.id
@@ -258,7 +258,7 @@ def test_augurio_renews_its_buff_and_omen_without_consuming_a_preexisting_omen()
     }
     first = act(state, AUGURIO, target_id=ally.id)
     actor_after = first.fighters["player"]
-    assert actor_after.path_state["omen_defensive"][ally.id]["remaining"] == 2
+    assert actor_after.path_state["omen_defensive"][ally.id]["remaining"] == 3
 
     while actor_after.cooldowns[AUGURIO] > actor_after.opportunity:
         first = act(first, "attack", target_id=first.fighters["enemy"].id)
@@ -271,7 +271,7 @@ def test_augurio_renews_its_buff_and_omen_without_consuming_a_preexisting_omen()
     assert target_effects[0].remaining == 2
     assert reapplication.fighters["player"].path_state["omen_defensive"][ally.id][
         "remaining"
-    ] == 2
+    ] == 3
     events = [event for event in reapplication.events if event.action == AUGURIO]
     assert len(events) == 2
     assert all(not event.class_resource_changes for event in events)
@@ -286,7 +286,7 @@ def test_augurio_uses_sinal_persistente_only_for_its_defensive_omen_window():
     mark = resolved.fighters["player"].path_state["omen_defensive"][
         resolved.fighters["player"].id
     ]
-    assert mark["remaining"] == 3
+    assert mark["remaining"] == 4
     effect = next(effect for effect in resolved.fighters["player"].effects if effect.id == BUFF_ID)
     assert effect.remaining == 2
 

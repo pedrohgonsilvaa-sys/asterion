@@ -468,7 +468,7 @@ def test_oraculo_pressagio_generates_refreshes_and_consumes_by_type_and_target()
     _perform(state, "player", "signal")
     _perform(state, "player", "signal")
     offensive = state.fighters["player"].path_state["omen_offensive"]["enemy"]
-    assert offensive["remaining"] == 2
+    assert offensive["remaining"] == 3
     _perform(state, "player", "attack_art")
     assert state.events[-1].path_power_multiplier == D("1.16")
 

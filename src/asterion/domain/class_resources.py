@@ -20,7 +20,7 @@ TRAMA_BONUS_MAJOR = D("0.15")  # componente principal do Caminho
 TRAMA_BONUS_MINOR = D("0.06")  # outro componente
 
 # --- Presságio (Oráculo) -----------------------------------------------------------
-PRESSAGIO_DURATION = 2
+PRESSAGIO_DURATION = 3  # a 1ª Arte volta no 3º turno: com 2, o Presságio sumia antes
 PRESSAGIO_BONUS_BASE = D("0.12")
 PRESSAGIO_BONUS_AGOUREIRO = D("0.16")  # só o Ofensivo; o Defensivo segue em +12%
 
@@ -32,7 +32,7 @@ LUMINAR_BONUS_MINOR = D("0.06")
 
 # --- Retaliação (Sentinela) --------------------------------------------------------
 RETALIATION_DURATION = 1
-# A Retaliação não tem bônus próprio (GDD §56.2): ela liga efeitos de Artes do Caminho.
+RETALIATION_BONUS_BASE = D("0.30")  # potência do golpe que consome a Retaliação
 GOLPE_DE_RUPTURA_BASE_POWER = D("1.25")
 RETALIATION_GOLPE_DE_RUPTURA_POWER_BONUS = D("0.20")  # multiplicativo: 125% -> 150%
 RETALIATION_CONTRA_GOLPE_ATTACK_DEBUFF = D("0.10")
@@ -42,6 +42,7 @@ _GOLPE_DE_RUPTURA_BOOSTED_POWER = GOLPE_DE_RUPTURA_BASE_POWER * (
 
 # --- Mira (Vigia) ------------------------------------------------------------------
 MIRA_DURATION = 2
+MIRA_BONUS_BASE = D("0.02")  # potência por Mira, sem Caminho ou Rastreador
 MIRA_MAX_BASE = 3
 MIRA_MAX_ATIRADOR = 4
 MIRA_MAX_RASTREADOR = 2
@@ -53,7 +54,7 @@ MIRA_ATIRADOR_CRIT = 6
 BRECHA_DURATION = 2
 BRECHA_BONUS_BASE = D("0.10")
 BRECHA_BONUS_CARRASCO = D("0.15")
-BRECHA_BONUS_SABOTADOR = D("0.06")
+BRECHA_BONUS_SABOTADOR = D("0.10")
 OPORTUNISMO_BONUS = D("0.08")
 OPORTUNISMO_BONUS_AMPLIADO = D("0.10")
 
@@ -104,14 +105,14 @@ _RETALIACAO = ClassResourceInfo(
         "O Sentinela não foge do impacto: absorve e responde. **Defender** contra um **golpe "
         "direto** acumula a força recebida como **Retaliação**, e o **próximo ataque** a libera "
         "de uma vez. Ela dura "
-        f"**{turns_label(RETALIATION_DURATION)}**, então se demorar, se perde. A Retaliação não "
-        "dá bônus próprio: enquanto estiver carregada, libera os efeitos das **Artes e Talentos** "
-        "que dependem dela.",
+        f"**{turns_label(RETALIATION_DURATION)}**, então se demorar, se perde. O golpe que a "
+        f"consome sai com **{signed_percent(RETALIATION_BONUS_BASE)} de potência** e libera os "
+        "efeitos das **Artes e Talentos** que dependem dela.",
     ),
     generates="Defender, reduzindo Dano Direto",
     consumes="Ataque Básico ou Arte de Dano Direto",
     duration=RETALIATION_DURATION,
-    base_bonus="Libera efeitos de Artes e Talentos",
+    base_bonus=f"{signed_percent(RETALIATION_BONUS_BASE)} de potência",
     # Só texto (Opção 1 da spec da Retaliação). O % da Barreira de Fortaleza fica de fora
     # até o autor decidir 4% (GDD) ou 4,4% (código): lacuna L5.
     path_bonus={
@@ -134,22 +135,25 @@ _MIRA = ClassResourceInfo(
     emoji="🎯",
     descriptions=(
         "Quem vigia aprende a presa. Cada **Dano Direto** que acerta deixa uma **Mira** no "
-        "alvo, e cada Mira aumenta a **Precisão (PER)** e o **Crítico**. Cada Mira dura "
+        f"alvo, e cada Mira dá **{signed_percent(MIRA_BONUS_BASE)} de potência** aos seus golpes "
+        "nele. No Caminho do Atirador, ela dá **Precisão (PER)** e **Crítico**. Cada Mira dura "
         f"**{MIRA_DURATION} turnos**, e o alvo pode carregar até **{MIRA_MAX_BASE} Miras** ao "
         "mesmo tempo. Se o Vigia desvia o olhar por tempo demais, a Mira se apaga.",
     ),
     generates="Dano Direto que acerta",
     consumes="Artes que gastam Miras do alvo",
     duration=MIRA_DURATION,
-    base_bonus=f"Até {MIRA_MAX_BASE} Miras no alvo",
+    base_bonus=(
+        f"{signed_percent(MIRA_BONUS_BASE)} de potência por Mira · até {MIRA_MAX_BASE} Miras"
+    ),
     path_bonus={
         "atirador": (
             f"Até {MIRA_MAX_ATIRADOR} Miras · +{MIRA_ATIRADOR_PER_PER_STACK}% PER por "
             f"Mira · +{MIRA_ATIRADOR_CRIT}% CRIT com {MIRA_MAX_ATIRADOR} Miras (Atirador)"
         ),
         "rastreador": (
-            f"Até {MIRA_MAX_RASTREADOR} Miras em até {MIRA_RASTREADOR_TARGETS} alvos "
-            "(Rastreador)"
+            f"{signed_percent(MIRA_BONUS_BASE)} de potência por Mira · até "
+            f"{MIRA_MAX_RASTREADOR} Miras em até {MIRA_RASTREADOR_TARGETS} alvos (Rastreador)"
         ),
     },
     possessive="a sua",

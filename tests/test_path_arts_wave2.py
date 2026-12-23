@@ -185,8 +185,8 @@ def test_golpe_de_ruptura_uses_retaliation_power_once_on_valid_commit():
     empowered.fighters["player"].retaliation_activation_id = "test:retaliation"
     empowered_result = act(empowered, art_id, target_id="enemy")
     event = next(event for event in empowered_result.events if event.action == art_id)
-    assert event.path_power_multiplier == D("1.20")
-    assert event.calculated_damage == direct_damage(D(100), D("1.50"), D(0), 22)
+    assert event.path_power_multiplier == D("1.20") * D("1.30")  # Arte x Retaliação
+    assert event.calculated_damage == direct_damage(D(100), D("1.50") * D("1.30"), D(0), 22)
     assert event.retaliation_used
     assert empowered_result.fighters["player"].retaliation_charges == 0
 

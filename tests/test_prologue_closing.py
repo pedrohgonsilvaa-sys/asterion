@@ -1,6 +1,7 @@
 """Prologue closing package: scenes, first combat, outcome, ending and character art."""
 
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -177,6 +178,10 @@ def test_later_turns_show_mechanical_history_without_the_appearance_line(
 
 def test_art_use_is_reported_with_its_name_and_result():
     view = combat_view("dog_cinereo")
+    # Fera e jogador resistentes: num sorteio de críticos a luta acabava antes da Arte.
+    for fighter in view.combat.fighters.values():
+        fighter.stats = replace(fighter.stats, hp=Decimal(1000))
+        fighter.hp = Decimal(1000)
     combat = act(act(act(view.combat, "attack"), "defend"), "art")
     screen = render_combat(CombatView(view.activity_id, view.encounter_id, view.character_id,
                                       combat, view.stage, 0))

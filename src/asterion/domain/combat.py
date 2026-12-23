@@ -8,6 +8,11 @@ from uuid import UUID
 
 from asterion.domain import legendary_effects as legendary
 from asterion.domain import turn_clock
+from asterion.domain.balance import (
+    CONTRA_ATAQUE_BONUS,
+    PVP_HEALING_RATE,
+    pvp_damage,
+)
 from asterion.domain.class_resources import (
     BRECHA_BONUS_BASE,
     BRECHA_BONUS_CARRASCO,
@@ -16,8 +21,10 @@ from asterion.domain.class_resources import (
     LUMINAR_BONUS_BASE,
     LUMINAR_BONUS_MAJOR,
     LUMINAR_BONUS_MINOR,
+    LUMINAR_DURATION,
     MIRA_ATIRADOR_CRIT,
     MIRA_ATIRADOR_PER_PER_STACK,
+    MIRA_BONUS_BASE,
     MIRA_DURATION,
     MIRA_MAX_ATIRADOR,
     MIRA_MAX_BASE,
@@ -27,10 +34,13 @@ from asterion.domain.class_resources import (
     OPORTUNISMO_BONUS_AMPLIADO,
     PRESSAGIO_BONUS_AGOUREIRO,
     PRESSAGIO_BONUS_BASE,
+    PRESSAGIO_DURATION,
+    RETALIATION_BONUS_BASE,
     RETALIATION_DURATION,
     TRAMA_BONUS_BASE,
     TRAMA_BONUS_MAJOR,
     TRAMA_BONUS_MINOR,
+    TRAMA_DURATION,
 )
 from asterion.domain.combat_math import (
     CURRENT_MECHANICS_COMBAT_RULESETS,
@@ -43,12 +53,16 @@ from asterion.domain.combat_math import (
     dot_damage,
     stable_priority,
 )
-from asterion.domain.consumables import ConsumableFamily, UseContext, definition
+from asterion.domain.consumables import (
+    PROTECTION_MAX_HP,
+    ConsumableFamily,
+    UseContext,
+    definition,
+)
 from asterion.domain.rounding import game_ceil
 
 D = Decimal
 ZERO = D(0)
-PVP_HEALING_RATE = D("0.90")
 PERCENT_POINT_STATS = frozenset({"per", "crit", "evasion", "block"})
 
 
@@ -1503,6 +1517,8 @@ def action_target_ids(
     return tuple(state.fighters[key].id for key in keys)
 
 
+# Aberto ao Defender um golpe Preparado; vale até a próxima vez do personagem.
+CONTRA_ATAQUE_KEY = "contra_ataque"
 _CLASS_MECHANIC_STATE_KEYS = (
     "luminar_state",
     "trama_state",
@@ -1516,6 +1532,7 @@ _CLASS_MECHANIC_STATE_KEYS = (
     "errante_sangue_frio_crit",
     "errante_desvio_ofensivo_per",
     "errante_brecha",
+    CONTRA_ATAQUE_KEY,
 )
 # Cadeia da Marca da Morte (Carrasco); o literal evita importar path_arts (ciclo).
 _CARRASCO_MARCA_CHAIN = "errante.carrasco.marca_da_morte"
@@ -3546,7 +3563,7 @@ def _new_omen(actor: Fighter, kind: str, target: Fighter) -> None:
         return
     key = "omen_offensive" if kind == "offensive" else "omen_defensive"
     actor.path_state.setdefault(key, {})[target.id] = {
-        "remaining": 3 if _has_talent(actor, "sinal_persistente") else 2,
+        "remaining": PRESSAGIO_DURATION + int(_has_talent(actor, "sinal_persistente")),
         "applied_opportunity": actor.opportunity,
     }
 
@@ -3938,6 +3955,14 @@ def _apply_legendary_strike(
         entry["damage_power"] *= legendary.MAOS_DAMAGE
 
 
+def contra_ataque_ready(actor: Fighter) -> bool:
+    """O personagem defendeu um golpe Preparado e ainda não respondeu."""
+    entry = actor.path_state.get(CONTRA_ATAQUE_KEY)
+    return isinstance(entry, dict) and actor.opportunity <= int(
+        entry.get("expires_opportunity", -1)
+    )
+
+
 def _prepare_path_action(
     state: Combat,
     actor_id: str,
@@ -4100,6 +4125,25 @@ def _prepare_path_action(
         }
         if direct and actor.legendary_ids:
             _apply_legendary_strike(state, actor, target, entry)
+        if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
+            opening_bonus = ZERO
+            if contra_ataque_ready(actor):
+                opening_bonus += CONTRA_ATAQUE_BONUS
+                entry["triggers"].append("contra_ataque.consumido")
+                context["contra_ataque_consumed"] = True
+            if (
+                actor.character_class == "sentinela"
+                and _retaliation_active(actor)
+                and (action_id == "attack" or is_art)
+            ):
+                opening_bonus += RETALIATION_BONUS_BASE
+            if actor.character_class == "vigia" and actor.selected_path != "atirador":
+                opening_bonus += MIRA_BONUS_BASE * stacks
+            entry["damage_power"] *= D(1) + opening_bonus
+            if state.pvp_mode:
+                entry["damage_power"] *= pvp_damage(
+                    actor.character_class, actor.selected_path, actor.level
+                )
         low_hp_direct_talents = {
             "sentinela": ("punicao_final", D("0.40")),
             "errante": ("fim_proximo", D("0.35")),
@@ -4538,6 +4582,8 @@ def _commit_path_action(
             context["automatic_resource_changes"].append(
                 ("errante_brecha", str(brecha.get("target_id", "")), 1, 0)
             )
+    if context.get("contra_ataque_consumed"):
+        actor.path_state.pop(CONTRA_ATAQUE_KEY, None)
     if context.get("trama_consumed"):
         trama = actor.path_state.pop("trama_state", None)
         if isinstance(trama, dict):
@@ -4754,7 +4800,8 @@ def _finalize_path_action(
         if kind:
             actor.path_state["luminar_state"] = {
                 "kind": kind,
-                "remaining": 3 if _has_talent(actor, "contraluz_persistente") else 2,
+                "remaining": LUMINAR_DURATION
+                + int(_has_talent(actor, "contraluz_persistente")),
                 "applied_opportunity": actor.opportunity,
             }
             generated.append((f"luminar.{kind}_gerado", None))
@@ -4774,7 +4821,7 @@ def _finalize_path_action(
         origin_art = action.id if action.id.startswith(("class_art.", "path_art.")) else action_id
         actor.path_state["trama_state"] = {
             "origin_art": origin_art,
-            "remaining": 3 if _has_talent(actor, "trama_duradoura") else 2,
+            "remaining": TRAMA_DURATION + int(_has_talent(actor, "trama_duradoura")),
             "applied_opportunity": actor.opportunity,
         }
         generated.append(("tecelao.trama_gerada", None))
@@ -4950,6 +4997,10 @@ def _perform(
         actor.last_action = action_id
         if legendary.MAOS_TARDIAS in actor.legendary_ids:
             actor.path_state["legendary_late_hands"] = True
+        if response_to_prepared_action_instance_id:
+            actor.path_state[CONTRA_ATAQUE_KEY] = {
+                "expires_opportunity": actor.opportunity + 1
+            }
         _arm_guard_integrity(state, actor_id)
         state.events.append(
             CombatEvent(
@@ -7509,7 +7560,7 @@ def use_combat_consumable(
         )
         barrier_value = game_ceil(
             player.stats.hp
-            * D("0.12")
+            * PROTECTION_MAX_HP
             * barrier_multiplier
             * application_multiplier
             * _barrier_received_multiplier(updated, actor_key)

@@ -13,6 +13,7 @@ from typing import Any
 from asterion.bot.ui_format import mono, roman
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
+from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import (
     EquipmentStatContribution,
     equipment_stat_contribution,
@@ -67,7 +68,7 @@ CONSUMABLE_SUMMARY = {
     "purification": ("✨", "Purifica 1 Efeito Negativo"),
     "antidote": ("☣️", "Remove 1 DoT"),
     "vigor": ("⚡", "Vigor +25%"),
-    "protection": ("🔰", "Barreira 12% HP"),
+    "protection": ("🔰", "Barreira 20% HP"),
     "dispeller": ("✨", "Dissipa 1 Efeito Positivo"),
     "warding": ("🛡️", "Resguardo 2T"),
 }
@@ -170,6 +171,10 @@ def contribution_from_payload(
 def component_stat(attribute: str, potency: str) -> str:
     """``("PER", "2.00 p.p.")`` → ``🎯 `+2% Precisão` ``."""
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
+    try:
+        potency = displayed_potency(attribute, potency)
+    except ArithmeticError:
+        return ""
     amount = potency.replace("p.p.", "").replace("%", "").strip()
     try:
         amount = decimal_text(Decimal(amount))

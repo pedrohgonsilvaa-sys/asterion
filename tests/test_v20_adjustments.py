@@ -34,7 +34,7 @@ def test_talent_effect_is_bold_inside_the_italic_description():
     effect, narrative = TALENT_TEXTS["talent.sentinela.aco_desperto"]
     html = _talent_description_html(effect, narrative)
     assert html.startswith("<i>") and html.endswith("</i>")
-    assert "<b>Concede +1% ATQ.</b>" in html
+    assert "<b>Concede +3% ATQ.</b>" in html
     assert "<b>Algo" not in html
 
 

@@ -36,6 +36,7 @@ from asterion.domain.combat import (
     active_player_key,
     allowed_actions,
     consumable_effect_options,
+    contra_ataque_ready,
     player_actions_for,
     turn_seconds_left,
 )
@@ -498,7 +499,7 @@ def _consumable_summary(item_id: str) -> str:
         ConsumableFamily.HEALING: "❤️ Recupera 22% do HP Máximo",
         ConsumableFamily.PURIFICATION: "✨ Remove 1 Efeito Negativo",
         ConsumableFamily.ANTIDOTE: "☣️ Remove 1 Veneno ou Sangramento",
-        ConsumableFamily.PROTECTION: "🔰 Barreira 12% do HP Máximo (2T)",
+        ConsumableFamily.PROTECTION: "🔰 Barreira 20% do HP Máximo (2T)",
         ConsumableFamily.DISPELLER: "💨 Remove 1 Efeito Positivo do inimigo",
         ConsumableFamily.WARDING: "🛡️ Bloqueia 1º Efeito Negativo (2T)",
     }.get(item.family, "")
@@ -1318,6 +1319,8 @@ def _class_mechanic_status_lines(
     lines: list[str] = []
 
     if same_side:
+        if contra_ataque_ready(fighter):
+            lines.append("💢 Contra-ataque · <code>próximo golpe</code>")
         if fighter.character_class == "sentinela" and fighter.retaliation_charges > 0:
             lines.append(
                 f"🛡️ Retaliação · <code>{fighter.retaliation_remaining}T</code>"

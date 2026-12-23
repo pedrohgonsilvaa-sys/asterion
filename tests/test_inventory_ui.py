@@ -33,7 +33,7 @@ def test_protection_detail_matches_player_facing_source_without_floor():
     assert "<i>" in screen.text
     assert "🏷️ <b>Tipo</b> · <code>Consumível</code>" in screen.text
     # v1.4: efeito e alvo vivem só na descrição, com o efeito em negrito.
-    assert "<b>cria em você uma Barreira de 12% do seu HP Máximo por 2 turnos</b>" in screen.text
+    assert "<b>cria em você uma Barreira de 20% do seu HP Máximo por 2 turnos</b>" in screen.text
     assert "🔰 <b>Barreira</b>" not in screen.text and "🎯 <b>Alvo</b>" not in screen.text
     assert "📦 <b>Quantidade</b> · <code>4</code>" in screen.text
     assert "⚔️ <b>Uso</b> · <code>Combate PvE</code>" in screen.text

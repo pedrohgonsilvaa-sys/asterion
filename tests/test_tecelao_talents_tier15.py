@@ -135,10 +135,10 @@ def test_tecelao_tier15_catalog_values_and_public_gate():
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})
     assert TALENT_DEFINITIONS[FENDA].name == "Fenda Precisa"
     assert TALENT_DEFINITIONS[FENDA].level == 15
-    assert TALENT_DEFINITIONS[FENDA].crit_points == D(2)
+    assert TALENT_DEFINITIONS[FENDA].crit_points == D(4)
     assert TALENT_DEFINITIONS[VEU_DENSO].name == "Véu Denso"
     assert TALENT_DEFINITIONS[VEU_DENSO].level == 15
-    assert TALENT_DEFINITIONS[VEU_DENSO].defense_percent == D("0.02")
+    assert TALENT_DEFINITIONS[VEU_DENSO].defense_percent == D("0.05")
     assert TALENT_DEFINITIONS[TRAMA_DURADOURA].name == "Trama Duradoura"
     assert TALENT_DEFINITIONS[TRAMA_DURADOURA].level == 15
 
@@ -159,16 +159,16 @@ def test_internal_static_crit_and_defense_effects_compose_once(path):
     both = _internal_stats((FENDA, VEU_DENSO), path=path)
     all_three = _internal_stats((FENDA, VEU_DENSO, TRAMA_DURADOURA), path=path)
 
-    assert fenda.crit == baseline.crit + D(2)
+    assert fenda.crit == baseline.crit + D(4)
     assert fenda.values() == baseline.values()
     expected_veu = (
         class_stats("tecelao", 34).defense
         * (D(1) + (PATH_DEFINITIONS[path].defense if path else ZERO))
-        * D("1.02")
+        * D("1.05")
         * D("1.015")
     ).quantize(D(1), rounding=ROUND_CEILING)
     assert veu.defense == expected_veu
-    assert both.crit == baseline.crit + D(2)
+    assert both.crit == baseline.crit + D(4)
     assert both.defense == veu.defense
     assert (both.hp, both.attack, both.agility, both.per, both.evasion, both.block) == (
         baseline.hp,
@@ -214,7 +214,7 @@ def test_fenda_precisa_adds_two_crit_points_before_equipment_enhancements():
         rune_percent=(ZERO, ZERO, ZERO, ZERO, ZERO, D("0.10"), ZERO, ZERO),
         enchantment_percent=(ZERO, ZERO, ZERO, ZERO, ZERO, D("0.05"), ZERO, ZERO),
     )
-    expected = (D(5) + D(2) + equipment.crit)
+    expected = (D(5) + D(4) + equipment.crit)
     expected *= D(1) + equipment.rune_percent[5]
     expected *= D(1) + equipment.enchantment_percent[5]
 
@@ -236,7 +236,7 @@ def test_tier15_static_effects_reach_public_attribute_composition():
     )
 
     assert public_crit == _internal_stats((FENDA,), level=60)
-    assert public_crit.crit == baseline.crit + D(2)
+    assert public_crit.crit == baseline.crit + D(4)
     assert public_defense == _internal_stats((VEU_DENSO,), level=60)
     assert public_defense.defense > baseline.defense
 

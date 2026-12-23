@@ -268,11 +268,12 @@ class ClassTrialService:
                     if state.stage_definition is not None
                     else canonical_plan
                 )
-                if (
-                    stored_definition is not None
-                    and stored_definition.to_data() != canonical_plan.to_data()
-                ):
+                if stored_definition.stage != canonical_plan.stage or {
+                    entity.entity_id for entity in stored_definition.entities
+                } != {entity.entity_id for entity in canonical_plan.entities}:
                     return await self._view(session, character, state, world, foreground)
+                # Números rebalanceados valem já na próxima tentativa da mesma etapa.
+                stored_definition = canonical_plan
                 state.stage_definition = canonical_plan.to_data()
             else:
                 stored_definition = (

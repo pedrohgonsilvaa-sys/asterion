@@ -22,6 +22,7 @@ from asterion.bot.ui_format import (
 from asterion.domain.consumables import grade_label
 from asterion.domain.equipment_modifications import (
     EquipmentModificationError,
+    displayed_potency,
     enchantment_potency_for,
     rune_potency_by_attribute,
 )
@@ -628,7 +629,7 @@ def rune_effect_line(entry: InventoryEntry) -> str | None:
     except (EquipmentModificationError, ValueError):
         return None
     icon, label = COMPONENT_STATS.get(attribute, ("✨", attribute))
-    return _field(icon, label, "+" + _display_potency(potency))
+    return _field(icon, label, "+" + _display_potency(displayed_potency(attribute, potency)))
 
 
 def _recipe_detail_lines(entry: InventoryEntry) -> list[str]:

@@ -302,9 +302,9 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
 
     size_multipliers = (
         (D(1), D(1)),
-        (D("1.78"), D("1.07")),
-        (D("2.56"), D("1.14")),
-        (D("3.34"), D("1.21")),
+        (D("1.78"), D("1.40")),
+        (D("2.56"), D("1.80")),
+        (D("3.34"), D("2.20")),
     )
     for size, (hp_multiplier, attack_multiplier) in enumerate(size_multipliers, start=1):
         combat = _combat(5, group_size=size)

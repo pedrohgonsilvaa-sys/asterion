@@ -155,7 +155,7 @@ def test_profecia_dolorosa_does_not_apply_without_a_consumed_offensive_mark():
     # Selo da Queda can create a new Omen only after resolving its own Debuff.
     assert result.fighters["player"].path_state["omen_offensive"][
         state.fighters["enemy"].id
-    ]["remaining"] == 2
+    ]["remaining"] == 3
 
 
 def test_profecia_dolorosa_is_target_specific_and_does_not_consume_defensive_omen():

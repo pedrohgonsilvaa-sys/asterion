@@ -1710,6 +1710,10 @@ class RoundService(RoadService):
             elif row.kind in {"material", "catalyst", "fragment"}:
                 key = (row.kind, row.item_id)
                 stackables[key] = stackables.get(key, 0) + row.quantity
+            elif row.kind == "consumable":
+                individual.append(
+                    f"🧪 {consumable_definition(row.item_id).name} · {row.quantity}"
+                )
             elif row.kind == "equipment":
                 slot_icons = {
                     "Principal": "🗡️",

@@ -161,7 +161,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
         )
         state = _battle(character_class, path, talent_ids, stats, action_id)
         player = state.fighters["player"]
-        assert player.stats.per == baseline.per + D(2)
+        assert player.stats.per == baseline.per + D(4)
         result = act(state, action_id, target_id=state.fighters["enemy"].id)
         event = next(item for item in reversed(result.events) if item.action == action_id)
         assert event.actor_entity_id == player.id and event.damage > 0
