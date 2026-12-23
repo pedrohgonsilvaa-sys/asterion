@@ -38,10 +38,12 @@
   - Ao achar, um botão fica **fixo abaixo de Desbravar**, sem prazo. O jogador pode deixar o covil para depois, chamar amigos e voltar quando quiser.
   - O covil só some depois de limpo.
 - **Nome do botão:** decidido junto com o roteiro da história (pode ser o nome do local do chefe).
-- **Filtro das recompensas (decisão do agente, para o Pedro revisar):**
+- **Filtro das recompensas (decidido pelo Pedro):**
   - O roteiro define uma categoria para o item (por exemplo, arma de uma mão, arco, cajado).
-  - Na hora da entrega, o sistema filtra os itens dessa categoria que a classe e a proficiência do personagem podem usar, e mostra até 3.
-  - Se sobrar menos de 2 opções, o sistema oferece um item equivalente de uma categoria que o personagem usa. Nunca fica sem opção.
+  - Na hora da entrega, o código lê as proficiências do personagem (as naturais da classe, mais as que ele tiver adquirido) e só sorteia itens que ele consegue usar.
+  - O sistema mostra até 3 opções sorteadas dentro desse filtro.
+  - Regra firme: toda recompensa precisa ser usável pelo personagem. Nenhum item pode ser entregue que ele não consiga usar, vender ou equipar.
+  - Se não houver opção suficiente na categoria, o sistema troca a categoria por outra que o personagem usa, mantendo o item usável.
 
 ## 3. Referências de mercado (pesquisa de memória, sem consulta na internet)
 
@@ -94,8 +96,8 @@ Se quiser uma pesquisa com fontes, eu faço depois, em conversa separada.
   - chance de evento no Desbravar: **10%** (decidido pelo Pedro);
   - quantidade X de inimigos para limpar um covil: a definir por covil, no roteiro;
   - valores de recompensa: seguir as tabelas existentes, ou o Pedro define valores novos.
-- **Chance do covil do chefe (quando a missão é derrotar o chefe):** "bem maior" que os 10% comuns. Valor a definir pelo Pedro. Sugestão só para testes: 50%.
-- **Filtro dos itens:** regra de decisão do agente (seção 2). Pedro deve revisar antes de virar regra fechada.
+- **Chance do covil do chefe (quando a missão é derrotar o chefe):** **50%** (decidido pelo Pedro, "você manda"; ajustável nos testes).
+- **Filtro dos itens:** decidido (seção 2).
 
 ## 9. Ordem de trabalho
 
@@ -114,6 +116,5 @@ Se quiser uma pesquisa com fontes, eu faço depois, em conversa separada.
 
 ## 10. Pendências em aberto
 
-1. **Chance do covil do chefe:** qual valor? (sugestão para testes: 50%)
-2. **Nome do botão do covil:** definido no roteiro dos 6 atos.
-3. **Filtro das recompensas:** a regra da seção 2 (decisão do agente) está certa?
+1. **Nome do botão do covil:** definido no roteiro dos 6 atos.
+2. **Confirmar as proficiências naturais por classe** usadas pelo filtro das recompensas (fonte: especificação de proficiências, a conferir na escrita do código).
