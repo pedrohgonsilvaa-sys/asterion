@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
+from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
@@ -50,7 +51,6 @@ from asterion.application.guild_upkeep import (
     settle,
     start_cooldown,
 )
-from asterion.application.social_graph import blocked_between
 from asterion.domain.guild_works import WORK_MATERIALS, work_material_quantity
 from asterion.domain.guilds import (
     DEFAULT_GUILD_SYMBOL,
@@ -666,8 +666,6 @@ class GuildService:
                 raise GuildError("character_not_found")
             if target.id == character.id:
                 raise GuildError("cannot_invite_self")
-            if await blocked_between(session, character.id, target.id):
-                raise GuildError("invite_refused")
             if await session.get(GuildMember, target.id) is not None:
                 raise GuildError("target_in_guild")
             if not accepts_entry(await self._member_count(session, guild.id), _capacity(guild)):
@@ -1219,8 +1217,20 @@ class GuildService:
                 if wallet.crowns < applied:
                     raise GuildError("not_enough_crowns")
                 wallet.crowns -= applied
+            contribution_id = uuid4()
+            if not from_treasury:
+                donated = await session.scalar(
+                    select(func.coalesce(func.sum(GuildProjectContribution.amount), 0)).where(
+                        GuildProjectContribution.character_id == character.id,
+                        GuildProjectContribution.source == "wallet",
+                    )
+                )
+                await earn_guild_contribution(
+                    session, character.id, contribution_id, int(donated or 0), applied, now
+                )
             session.add(
                 GuildProjectContribution(
+                    id=contribution_id,
                     project_id=project.id,
                     character_id=character.id,
                     source="treasury" if from_treasury else "wallet",

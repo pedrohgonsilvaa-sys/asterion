@@ -26,11 +26,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.combat_names import combat_display_name
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
-from asterion.application.social_graph import blocked_between
 from asterion.domain.arena import PLACEMENT_MATCHES, elo_for
 from asterion.domain.calendar_cycles import CYCLE_TIMEZONE
 from asterion.domain.social import (
-    MAX_BLOCKED,
     MAX_FRIENDS,
     MAX_RECEIVED_REQUESTS,
     MAX_RECENTS,
@@ -49,19 +47,16 @@ from asterion.infrastructure.db.models import (
     Achievement,
     ArenaProfile,
     Character,
-    CharacterBlock,
     CharacterCosmeticSelection,
     CharacterProfile,
     ContentReport,
     FriendRequest,
     Friendship,
     Guild,
-    GuildInvite,
     GuildMember,
     PlayerSearchAttempt,
     RecentContact,
     Relato,
-    SocialGroupInvite,
 )
 
 
@@ -122,8 +117,6 @@ class PublicProfile:
     history: str | None
     is_self: bool
     is_friend: bool
-    blocked_by_me: bool
-    blocked_me: bool
     outgoing_request_id: UUID | None
     incoming_request_id: UUID | None
     gender: str | None = None
@@ -215,8 +208,6 @@ class SocialService:
             actor_id, target = await self._lock_pair(session, actor, target_id)
             if target.id == actor_id:
                 raise SocialError("self")
-            if await blocked_between(session, actor_id, target.id):
-                raise SocialError("unavailable")
             if await self._friendship(session, actor_id, target.id) is not None:
                 raise SocialError("already_friends")
             if await self._request_between(session, target.id, actor_id) is not None:
@@ -256,8 +247,6 @@ class SocialService:
                 raise SocialError("request_gone")
             if accept:
                 sender = request.sender_character_id
-                if await blocked_between(session, me.id, sender):
-                    raise SocialError("unavailable")
                 if await self._friend_count(session, me.id) >= MAX_FRIENDS:
                     raise SocialError("friends_full")
                 if await self._friend_count(session, sender) >= MAX_FRIENDS:
@@ -284,76 +273,6 @@ class SocialService:
                 )
             )
 
-    # ----------------------------------------------------------------- blocks
-
-    async def block(self, actor: int, target_id: UUID, *, now: datetime | None = None) -> None:
-        now = _utcnow(now)
-        async with self.sessions.begin() as session:
-            actor_id, target = await self._lock_pair(session, actor, target_id)
-            if target.id == actor_id:
-                raise SocialError("self")
-            existing = await session.get(CharacterBlock, (actor_id, target.id))
-            if existing is not None:
-                return
-            count = await self._count(
-                session,
-                CharacterBlock.blocked_character_id,
-                CharacterBlock.blocker_character_id == actor_id,
-            )
-            if count >= MAX_BLOCKED:
-                raise SocialError("blocked_full")
-            session.add(
-                CharacterBlock(
-                    blocker_character_id=actor_id,
-                    blocked_character_id=target.id,
-                    created_at=now,
-                )
-            )
-            first, second = sorted((actor_id, target.id))
-            await session.execute(
-                delete(Friendship).where(
-                    Friendship.character_a == first, Friendship.character_b == second
-                )
-            )
-            await session.execute(
-                delete(FriendRequest).where(
-                    or_(
-                        (FriendRequest.sender_character_id == actor_id)
-                        & (FriendRequest.recipient_character_id == target.id),
-                        (FriendRequest.sender_character_id == target.id)
-                        & (FriendRequest.recipient_character_id == actor_id),
-                    )
-                )
-            )
-            target_id = target.id
-        # Separate transaction: answering a Group invite locks the invite before the
-        # character, the opposite of the order above. New invites are already refused.
-        async with self.sessions.begin() as session:
-            for invite in (SocialGroupInvite, GuildInvite):
-                await session.execute(
-                    update(invite)
-                    .where(
-                        invite.status == "pending",
-                        or_(
-                            (invite.inviter_character_id == actor_id)
-                            & (invite.invitee_character_id == target_id),
-                            (invite.inviter_character_id == target_id)
-                            & (invite.invitee_character_id == actor_id),
-                        ),
-                    )
-                    .values(status="cancelled", responded_at=now, revision=invite.revision + 1)
-                )
-
-    async def unblock(self, actor: int, target_id: UUID) -> None:
-        async with self.sessions.begin() as session:
-            actor_id, target = await self._lock_pair(session, actor, target_id)
-            await session.execute(
-                delete(CharacterBlock).where(
-                    CharacterBlock.blocker_character_id == actor_id,
-                    CharacterBlock.blocked_character_id == target.id,
-                )
-            )
-
     # ------------------------------------------------------------------ lists
 
     async def friends(self, actor: int, page: int = 0) -> CardPage:
@@ -364,17 +283,6 @@ class SocialService:
                 session,
                 select(other, Friendship.created_at).where(
                     or_(Friendship.character_a == me.id, _is_b(me.id))
-                ),
-                page,
-            )
-
-    async def blocked(self, actor: int, page: int = 0) -> CardPage:
-        async with self.sessions() as session:
-            me = await self._actor(session, actor)
-            return await self._page(
-                session,
-                select(CharacterBlock.blocked_character_id, CharacterBlock.created_at).where(
-                    CharacterBlock.blocker_character_id == me.id
                 ),
                 page,
             )
@@ -473,8 +381,6 @@ class SocialService:
                 history=history or None,
                 is_self=target.id == me.id,
                 is_friend=await self._friendship(session, me.id, target.id) is not None,
-                blocked_by_me=await session.get(CharacterBlock, (me.id, target.id)) is not None,
-                blocked_me=await session.get(CharacterBlock, (target.id, me.id)) is not None,
                 outgoing_request_id=outgoing.id if outgoing is not None else None,
                 incoming_request_id=incoming.id if incoming is not None else None,
                 gender=target.gender,

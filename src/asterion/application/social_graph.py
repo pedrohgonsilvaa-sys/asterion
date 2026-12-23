@@ -1,4 +1,4 @@
-"""Block checks and Recentes shared by the services that bring two players together.
+"""Recentes shared by the services that bring two players together.
 
 Every function runs inside the caller's transaction. This module imports only the
 ORM, so Grupo, Guilda, Troca and PvP can use it without importing each other.
@@ -11,29 +11,12 @@ from datetime import datetime
 from itertools import permutations
 from uuid import UUID
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from asterion.domain.social import RECENT_WINDOW
-from asterion.infrastructure.db.models import CharacterBlock, RecentContact
-
-
-async def blocked_between(session: AsyncSession, first: UUID, second: UUID) -> bool:
-    """§31: a block in either direction stops direct interactions between the two."""
-    found = await session.scalar(
-        select(CharacterBlock.blocker_character_id)
-        .where(
-            or_(
-                (CharacterBlock.blocker_character_id == first)
-                & (CharacterBlock.blocked_character_id == second),
-                (CharacterBlock.blocker_character_id == second)
-                & (CharacterBlock.blocked_character_id == first),
-            )
-        )
-        .limit(1)
-    )
-    return found is not None
+from asterion.infrastructure.db.models import RecentContact
 
 
 async def record_recent_contacts(

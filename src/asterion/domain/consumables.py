@@ -512,9 +512,198 @@ _CATALOG = (
         _CONFINS,
         _recipe(15, (_ingredient("Musgo de Limiar", 3), _ingredient("Pó de Referência", 1)), 10),
     ),
+    # Graus V e VI (Altos v1.0.1 §19; Confins v1.0.0 §21), com nomes curtos. Taxas da Escala
+    # nova v1.0.0 §2.9: ``ceil(Taxa_VI × C(teto do Grau) / C(60))``.
+    _item(
+        "consumable.purification.altos.v",
+        ConsumableFamily.PURIFICATION,
+        "Purificação do Contraforte",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 2),
+                _ingredient("Cinzas de Basalto", 2),
+            ),
+            13,
+        ),
+    ),
+    _item(
+        "consumable.antidote.altos.v",
+        ConsumableFamily.ANTIDOTE,
+        "Antídoto da Pedreira",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 4),
+                _ingredient("Cinza de Basalto", 1),
+            ),
+            13,
+        ),
+    ),
+    _item(
+        "consumable.vigor.altos.v",
+        ConsumableFamily.VIGOR,
+        "Vigor do Abrigo",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 6),
+                _ingredient("Cinzas de Basalto", 4),
+                _ingredient("Catalisador de Elite V", 1),
+            ),
+            43,
+        ),
+    ),
+    _item(
+        "consumable.protection.altos.v",
+        ConsumableFamily.PROTECTION,
+        "Proteção da Ponte",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 3),
+                _ingredient("Cinzas de Basalto", 2),
+            ),
+            17,
+        ),
+    ),
+    _item(
+        "consumable.dispeller.altos.v",
+        ConsumableFamily.DISPELLER,
+        "Dissipador de Carga",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 2),
+                _ingredient("Cinzas de Basalto", 3),
+            ),
+            22,
+        ),
+    ),
+    _item(
+        "consumable.warding.altos.v",
+        ConsumableFamily.WARDING,
+        "Resguardo da Bastilha",
+        5,
+        _ALTOS,
+        _recipe(
+            12,
+            (
+                _ingredient("Líquens de Pedreira", 4),
+                _ingredient("Cinzas de Basalto", 2),
+            ),
+            26,
+        ),
+    ),
+    _item(
+        "consumable.purification.confins.vi",
+        ConsumableFamily.PURIFICATION,
+        "Purificação da Referência",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 2),
+                _ingredient("Pós de Referência", 2),
+            ),
+            15,
+        ),
+    ),
+    _item(
+        "consumable.antidote.confins.vi",
+        ConsumableFamily.ANTIDOTE,
+        "Antídoto do Limiar",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 4),
+                _ingredient("Pó de Referência", 1),
+            ),
+            15,
+        ),
+    ),
+    _item(
+        "consumable.vigor.confins.vi",
+        ConsumableFamily.VIGOR,
+        "Vigor do Refúgio",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 6),
+                _ingredient("Pós de Referência", 4),
+                _ingredient("Catalisador de Elite VI", 1),
+            ),
+            50,
+        ),
+    ),
+    _item(
+        "consumable.protection.confins.vi",
+        ConsumableFamily.PROTECTION,
+        "Proteção da Baliza",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 3),
+                _ingredient("Pós de Referência", 2),
+            ),
+            20,
+        ),
+    ),
+    _item(
+        "consumable.dispeller.confins.vi",
+        ConsumableFamily.DISPELLER,
+        "Dissipador de Ordem",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 2),
+                _ingredient("Pós de Referência", 3),
+            ),
+            25,
+        ),
+    ),
+    _item(
+        "consumable.warding.confins.vi",
+        ConsumableFamily.WARDING,
+        "Resguardo do Véu",
+        6,
+        _CONFINS,
+        _recipe(
+            15,
+            (
+                _ingredient("Musgos de Limiar", 4),
+                _ingredient("Pós de Referência", 2),
+            ),
+            30,
+        ),
+    ),
 )
 
 CONSUMABLE_CATALOG = MappingProxyType({item.id: item for item in _CATALOG})
+
+# Região (nome exibido) → Poção de Cura dela, a que cai dos inimigos do lugar.
+HEALING_POTION_BY_REGION = MappingProxyType(
+    {item.region: item.id for item in _CATALOG if item.family is ConsumableFamily.HEALING}
+)
 
 # Starting kit (SOURCE_AUTHORITY.md, 2026-12-01): granted once at creation, same for all Classes.
 STARTING_CONSUMABLES = MappingProxyType({"consumable.heal": 3})

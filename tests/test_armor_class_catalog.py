@@ -129,7 +129,7 @@ def test_legacy_armor_pieces_map_to_templates_and_stay_out_of_the_drop_pool():
     assert len(slots) == 8
     for name, slot in slots.items():
         template = legacy_armor_template(slot, name)
-        assert template is not None and template.display_name == name and template.slot == slot
+        assert template is not None and template.source_name == name and template.slot == slot
         assert template.armor_class == LEGACY_ARMOR_CLASS_BY_NAME[name]
         assert armor_class_of(slot=slot, template_id=template.template_id) == template.armor_class
     assert legacy_armor_template("Cabeça", "Capuz Musgoso") is None

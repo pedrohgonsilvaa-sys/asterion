@@ -1,14 +1,19 @@
-"""Pure rules of Duelo and Arena da Vigília.
+"""Pure rules of Arena de Duelo and Arena da Vigília.
 
 Sources: GDD Estrutural v1.6.0 §13, §14 and §49.14.
 
 Author delegation of 2026-11-08, for points the GDD leaves open:
-- a Duelo invite lives for ``DUEL_INVITE_TTL``, the same 45s of the Arena;
-- Duelo follows the Arena's clean start, turn timer, AFK and Surrender rules;
+- Salas follow the Arena's clean start, turn timer, AFK and Surrender rules;
 - "recent rematch" means ``RECENT_REMATCH`` (borrowed from PvPvE §52): the pair
   repeats only when no other compatible opponent is waiting;
 - a placed player facing someone in Placement uses that opponent's table value;
 - a single turn timeout only loses that turn.
+
+All PvP rounds are simultaneous (30s), resolved by Agility (author, 2026-12-22).
+
+Author decisions of 2026-12-22:
+- leaving the queue is free (there is no Entry Confirmation and no recharge);
+- in team fights, Surrender or AFK removes only that player; the team fights on.
 
 ``round(x)`` in §49.14 has no tie rule of its own, so it follows the §49.0 rule
 for quantities with an explicit step: ties-to-even.
@@ -28,9 +33,7 @@ ARENA_WINDOWS: tuple[tuple[time, time], ...] = (
     (time(19, 0), time(20, 0)),
 )
 
-CONFIRMATION_TTL = timedelta(seconds=45)
-DUEL_INVITE_TTL = timedelta(seconds=45)
-TURN_TTL = timedelta(seconds=90)
+TURN_TTL = timedelta(seconds=30)
 AFK_CONSECUTIVE_TIMEOUTS = 2
 AFK_TOTAL_TIMEOUTS = 3
 SURRENDER_MIN_ROUND = 5
@@ -52,14 +55,6 @@ INITIAL_MMR = 1500
 MMR_K_EARLY = 48
 MMR_K_LATE = 32
 MMR_EARLY_MATCHES = 20
-
-DODGE_WINDOW = timedelta(minutes=60)
-DODGE_COOLDOWNS: tuple[timedelta, ...] = (
-    timedelta(0),
-    timedelta(minutes=5),
-    timedelta(minutes=15),
-    timedelta(minutes=30),
-)
 
 # (upper bound of the wait in seconds, MMR range, level range); None = no bound.
 PAIRING_BANDS: tuple[tuple[int | None, int, int], ...] = (
@@ -133,12 +128,6 @@ def mmr_after_match(mmr: int, opponent_mmr: int, score: Decimal, career_matches:
 
 def placement_renome(wins: int) -> int:
     return PLACEMENT_RENOME[min(max(0, wins), PLACEMENT_MATCHES)]
-
-
-def dodge_cooldown(dodges_in_window: int) -> timedelta:
-    """Recharge for the N-th dodge or no-show inside the 60-minute window."""
-    index = min(max(1, dodges_in_window), len(DODGE_COOLDOWNS)) - 1
-    return DODGE_COOLDOWNS[index]
 
 
 @dataclass(frozen=True, slots=True)

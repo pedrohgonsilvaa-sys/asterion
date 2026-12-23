@@ -2,6 +2,8 @@
 
 **Índice atualizado:** 2026-12-05.
 
+> **Sincronização 2026-12-23 (Itens por origem v0.2.0, decisões do Pedro):** valem as partes 1 a 6 de `docs/specs/ASTERION_ITENS_POR_ORIGEM_v0.2.0.md`: nome curto de equipamento, também nos itens já gravados; origem dentro da descrição; Desbravar com todos os itens da região; peça exclusiva de missão principal só por escolha, nunca por drop; lojas da Guilda (Insígnias) e da Arena (Marcas); conjunto do Véu; um Lendário por masmorra. Os números das lojas e do Véu e os efeitos dos Lendários esperam o balanceamento: sem eles, as lojas ficam fechadas. A parte 7 é pendência e não autoriza implementação.
+
 > **Sincronização 2026-12-16 (Desbravar v1.20, decisão do Pedro):** (1) no Refúgio, o botão `Desbravar` **não abre menu de Locais**: um clique sorteia o Local (Estrada, Charneca, Bosque ou Ruínas, 25% cada, sem nível mínimo) e já gera o evento (decisões de 2026-12-02 e 2026-12-03; substitui a descrição do menu Desbravar com os cinco Locais da sincronização de 2026-11-26). (2) Foram removidos da tabela os eventos sem recompensa Sinais da Margem (Estrada) e Marcas de Patrulha (Ruínas). (3) A Masmorra achada pelo sorteio do Desbravar passa a dar o mesmo XP do evento do Local (Cripta do Ocaso: Nv.4 de referência; Galerias do Vigia: Nv.9; 8% do XP do nível, uma vez). (4) Telas: `📖 Códice Atualizado` em monoespaçado (sem negrito), Derrota sem linha de dano, HP sem o rótulo "HP", descoberta mostrada como `🗝️ Nome` (sem a palavra Descoberta), sem local e nível na tela da Masmorra. Nenhum outro número de jogo foi criado.
 
 > **Sincronização 2026-12-09 (Contratos Regionais — caça diária, direção do autor):** por decisão do autor (2026-12-09), os Contratos Regionais deixam de ser os 36 contratos fixos de Caça/Coleta/Entrega/Investigação do fechamento v1.0.0 e passam a ser **contratos diários de caça por região**, estilo "contrato de The Witcher": cada contrato pede 3 criaturas da região do pool; cada criatura derrotada numa Caçada Manual Solo conta; cada região tem seu pool de contratos, e o personagem aceita no máximo 3 por dia no total; quadro só da região; expiração no corte das 06h no fuso America/Sao_Paulo (mesma regra de consumíveis); recompensa paga na conclusão, só XP e Coroas (sem Material); contratos antigos cancelados sem penalidade. A spec vigente desta direção é `docs/specs/ASTERION_CONTRATOS_CACA_DIARIA_PROPOSTA_2026-12-09.md`, com status "direção aprovada"; **números fechados em 2026-12-09** a pedido do autor: 3 criaturas por contrato; XP e Coroas por região iguais aos da Caça da v1.0.0 (`domain/contracts_config.py`); 3 aceites por dia no total; sem Material. Ainda a revisar pelo systems-designer: compatibilidade econômica dos valores com contratos repetíveis. Substitui o fechamento `ASTERION_CONTRATOS_REGIONAIS_DECISOES_FECHADAS_v1_0_0.md` nos pontos acima. Coleta, Entrega e Investigação saem do fluxo diário; contratos temáticos futuros (incluindo Investigação adaptada ao Telegram) ficam para spec própria. Nenhum outro número de jogo foi criado.
@@ -562,3 +564,21 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
 >
 > Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
+
+## Arena da Vigília e Arena de Duelo (decisões do autor, 2026-12-22)
+
+- **Primeira janela da Vigília:** 11:00 às 12:00 (Brasília). Vale sobre o `12:00 às 13:00` dos
+  moldes da Fase C3. A segunda janela segue 19:00 às 20:00.
+- **Fila:** sair da fila é livre. Sem Confirmação de Entrada (2026-12-04) não há Recarga de fila.
+- **Times (2x2 a 4x4):** Rendição ou ausência (AFK) tiram só aquele jogador; o time segue e
+  perde quando não sobrar ninguém.
+- **Duelo por nome:** removido; o 1x1 da Arena de Duelo o substitui.
+
+## PvP com turnos simultâneos e fim do bloqueio (decisões do autor, 2026-12-22)
+
+- Vale para todo PvP (Arena da Vigília e Arena de Duelo, 1x1 a 4x4): 30 segundos por rodada,
+  todos escolhem, e a rodada resolve por Agilidade. Quem cai antes da própria vez não age;
+  Defender vale a rodada inteira; quem não escolhe perde a vez (2 faltas seguidas ou 3 no
+  total removem por ausência).
+- Classificação e Salão da Vigília mostram 8 jogadores por tela; o Salão continua Top 10.
+- Não existe mais bloqueio entre jogadores. Os registros antigos ficam no banco, sem efeito.

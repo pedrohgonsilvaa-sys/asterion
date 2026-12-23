@@ -31,9 +31,11 @@ from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
+    content_template,
     legacy_armor_template,
     regional_armor_templates,
     regional_jewel_templates,
+    regional_template,
     regional_weapon_templates,
 )
 from asterion.domain.rounding import ceil_int, game_ceil
@@ -2052,6 +2054,32 @@ def materialize_equipment(
         if regional_template is not None:
             payload["template_id"] = regional_template.template_id
             payload["region_id"] = regional_template.region_id
+    return payload
+
+
+def materialize_regional_equipment(
+    seed: str, rarity: str, level: int, template_id: str, *, bound: bool = False
+) -> dict:
+    """Uma peça escolhida do catálogo regional (Ofícios, loja, criação do personagem).
+
+    Fica igual à do Saque: mesmo nome, ``template_id``, ``region_id`` e tipo de arma.
+    """
+    template = regional_template(template_id) or content_template(template_id)
+    if template is None:
+        raise ValueError(f"unknown regional equipment template {template_id!r}")
+    weapon_type_id = getattr(template, "weapon_type_id", None)
+    payload = materialize_equipment(
+        seed,
+        rarity,
+        level,
+        forced_name=None if weapon_type_id else template.display_name,
+        forced_slot=None if weapon_type_id else template.slot,
+        bound=bound,
+        weapon_type_id=weapon_type_id,
+    )
+    payload["item_name"] = template.display_name
+    payload["template_id"] = template.template_id
+    payload["region_id"] = template.region_id
     return payload
 
 

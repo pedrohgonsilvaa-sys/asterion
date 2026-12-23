@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
+from asterion.application.conquest_shop import earn_arena_season
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import EngagementError, Granted, GrantedItem, grant_bundle
 from asterion.domain.arena import elo_for, soft_reset_renome
@@ -964,6 +965,9 @@ class ChronicleService:
         )
         for position, (profile, name, account_id) in enumerate(ranked, start=1):
             tier = elo_reward_tier(profile.renome, profile.cycle_matches)
+            await earn_arena_season(
+                session, profile.character_id, cycle.chronicle_id, tier, now
+            )
             session.add(
                 VigilHallEntry(
                     server_id=self.server_id,

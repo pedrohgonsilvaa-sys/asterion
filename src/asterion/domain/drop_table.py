@@ -21,6 +21,9 @@ from types import MappingProxyType
 # Chance (em %) de a criatura soltar um equipamento, por categoria.
 EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 8, "uncommon": 14, "elite": 35, "boss": 70})
 
+# Chance (em %) de soltar 1 Poção de Cura da Região (Escala nova v1.0.0 §2.10, item 26).
+HEALING_POTION_DROP_CHANCE = MappingProxyType({"common": 5, "uncommon": 8, "elite": 25, "boss": 60})
+
 # Faixas acumuladas (limite superior em %, raridade) por categoria, sem pity.
 EQUIPMENT_RARITY_BANDS = MappingProxyType(
     {

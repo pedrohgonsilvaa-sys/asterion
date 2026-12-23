@@ -19,8 +19,10 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.professions_ui import (
     FILTER_ALL,
+    RecipeFilter,
     change_block_reason,
     craft_block_reason,
+    parse_recipe_filter,
     render_craft_result,
     render_recipe_detail,
     render_recipe_list,
@@ -74,7 +76,7 @@ def _list_state(data: str | None, prefix: str) -> tuple[int, str, int] | None:
 
 
 def _valid_filter(value: str) -> bool:
-    return value == FILTER_ALL or (value.isdigit() and _profession_index(int(value)))
+    return parse_recipe_filter(value) is not None
 
 
 def profession_router(
@@ -123,7 +125,8 @@ def profession_router(
         if not active:
             await show_home(query)
             return
-        if active_filter != FILTER_ALL and PROFESSION_IDS[int(active_filter)] not in active:
+        chosen = (parse_recipe_filter(active_filter) or RecipeFilter()).profession
+        if chosen != FILTER_ALL and PROFESSION_IDS[int(chosen)] not in active:
             active_filter, page = FILTER_ALL, 0
         await show(query, render_recipe_list(active, recipes, active_filter, page))
 

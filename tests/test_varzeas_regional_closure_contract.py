@@ -24,6 +24,7 @@ from asterion.domain.professions import (
     RECIPE_DEFINITIONS,
     recipe_crown_cost,
 )
+from asterion.domain.regional_equipment import regional_template
 from asterion.domain.road import (
     RULESET,
     VARZEAS_CAMPAIGN_BOSSES,
@@ -250,17 +251,20 @@ def test_grade_iv_normal_equipment_family_catalog_matches_published_names_and_ba
         and recipe.output_kind == "equipment"
         and recipe.unlock_id is None
     ]
-    assert len(recipes) == 39
+    assert sum(recipe.creation_enabled for recipe in recipes) == 126
     by_name = {}
     for recipe in recipes:
-        by_name.setdefault(recipe.name, []).append(recipe)
-    assert set(by_name) == set(expected)
+        template = regional_template(recipe.output_id)
+        source_name = template.source_name if template else recipe.name
+        by_name.setdefault(source_name, []).append(recipe)
+    assert set(expected) <= set(by_name)
     for name, (profession, slot, primary, secondary, ratio) in expected.items():
         family = by_name[name]
         assert {recipe.rarity for recipe in family} == {"Comum", "Raro", "Épico"}
         for recipe in family:
             assert recipe.profession_id == profession
-            assert recipe.output_name == name
+            template = regional_template(recipe.output_id)
+            assert recipe.output_name == (template.display_name if template else name)
             assert recipe.output_slot == slot
             assert recipe.primary_material_id in {
                 "material.varzeas.ferro_de_salmoura",
@@ -272,7 +276,7 @@ def test_grade_iv_normal_equipment_family_catalog_matches_published_names_and_ba
             }
             assert recipe.primary_ratio == ratio
             assert recipe.grade == 4
-            assert recipe.creation_enabled is True
+            assert recipe.creation_enabled is (template is not None)
             assert recipe.unlock_id is None
         assert family[0].primary_material_id == primary
         assert family[0].secondary_material_id == secondary
