@@ -8,7 +8,8 @@ ocorrência, ``dedup_key`` única) e o handler abaixo envia ao grupo/tópico da 
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -20,23 +21,32 @@ from aiogram.exceptions import (
     TelegramRetryAfter,
 )
 from aiogram.filters import CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, Message
 
-from asterion.application.flagelos import NOTICE_TOPIC, FlageloError, FlageloService
+from asterion.application.flagelos import (
+    NOTICE_TOPIC,
+    CombatScreen,
+    FlageloError,
+    FlageloService,
+)
 from asterion.application.outbox import OUTBOX_HANDLERS, OutboxRetryLater, PermanentOutboxError
 from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
-from asterion.bot.creation_handlers import present
+from asterion.bot.creation_handlers import _local_file_media, present
 from asterion.bot.flagelo_ui import (
-    ACTION_REGISTERED,
+    CAPTION_LIMIT,
     error_text,
+    flagelo_image_key,
     render_ally_targets,
     render_combat,
     render_consumables,
     render_flagelo,
     render_hub,
     render_notice,
+    render_outcome,
+    visible_length,
 )
+from asterion.bot.media import resolve_asset_file
 from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
@@ -44,16 +54,34 @@ logger = logging.getLogger(__name__)
 DEEP_LINK = "flagelo"
 _ACTIONS = {"atk": ("attack", None), "def": ("defend", None)}
 _ART_SLOTS = {"art1": 1, "art2": 2, "art3": 3}
-# Quando o jogador já agiu (ou espera o próximo turno), a rodada pode fechar antes do prazo
-# dele; relê a cada 2 s, que é o intervalo do job que fecha e abre as rodadas.
+# A tela mostra quem já agiu, então relê a luta em intervalos curtos; só edita a mensagem
+# quando algo mudou. Grupos grandes releem mais devagar, pelo limite de edições do Telegram.
 FLAGELO_POLL_SECONDS = 2.0
+FLAGELO_EDITS_PER_SECOND = 25
+# Derrota e saída por inatividade seguem vigiadas, à espera da queda do Flagelo.
+OUTCOME_POLL_SECONDS = 10.0
+_ENDED = {"not_in_combat", "no_flagelo"}
+# Página da lista de jogadores que cada chat está vendo (só apresentação).
+_PAGES: dict[int, int] = {}
+
+
+def poll_seconds(view: CombatScreen) -> float:
+    interval = max(FLAGELO_POLL_SECONDS, len(view.group) / FLAGELO_EDITS_PER_SECOND)
+    return min(interval, view.seconds_left) if view.seconds_left > 0 else interval
+
+
+async def _render_fight(service: FlageloService, actor: int, view: CombatScreen):
+    ids = {item.get("character", "") for item in view.history}
+    ids |= {entry["target"] for item in view.history for entry in item.get("support", ())}
+    names = await service.names(sorted(ids))
+    return render_combat(view, names, _PAGES.get(actor, 0))
 
 
 def _combat_timer(service: FlageloService):
     """Fábrica do vigia silencioso (``combat_timer``) para o combate do Flagelo.
 
-    A rodada abre e fecha sozinha (prazo de 30 s ou todos agiram). Sem este vigia a tela só
-    era redesenhada quando o jogador tocava num botão, e o turno novo não aparecia.
+    A tela muda sozinha quando alguém entra, age ou cai, quando o turno vira e quando a luta
+    acaba (Flagelo Derrotado, Derrota ou Combate Abandonado).
     """
 
     def factory(message: Message, activity_id: UUID):
@@ -62,13 +90,17 @@ def _combat_timer(service: FlageloService):
         async def refresh() -> Tick | None:
             try:
                 view = await service.combat_screen(actor)
-            except FlageloError:
+                if view.event_id == activity_id:
+                    screen = await _render_fight(service, actor, view)
+                    return Tick(screen, None, poll_seconds(view))
+            except FlageloError as error:
+                if error.code not in _ENDED:
+                    return None
+            outcome = await service.outcome(actor, activity_id)
+            if outcome is None:
                 return None
-            names = await service.names([item.get("character", "") for item in view.history])
-            wait = FLAGELO_POLL_SECONDS if view.acted or view.waiting else view.seconds_left
-            if wait <= 0:
-                wait = FLAGELO_POLL_SECONDS
-            return Tick(render_combat(view, names), None, float(wait))
+            wait = None if outcome.kind == "victory" else OUTCOME_POLL_SECONDS
+            return Tick(render_outcome(outcome), None, wait)
 
         async def expire() -> None:
             # O job de 2 s resolve a rodada vencida; a próxima leitura já mostra o resultado.
@@ -91,12 +123,31 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             await present(query.message, screen, images, edit=True)
 
     async def fail(query: CallbackQuery, error: FlageloError) -> None:
+        if error.code in _ENDED:
+            # A luta acabou para ele: mostra como terminou, em vez de só recusar o botão.
+            outcome = await service.outcome(query.from_user.id)
+            if outcome is not None:
+                await show(query, render_outcome(outcome))
+                return
         await query.answer(error_text(error.code, error.seconds), show_alert=True)
 
     async def combat(query: CallbackQuery) -> None:
-        screen = await service.combat_screen(query.from_user.id)
-        names = await service.names([item.get("character", "") for item in screen.history])
-        await show(query, render_combat(screen, names))
+        actor = query.from_user.id
+        view = await service.combat_screen(actor)
+        await show(query, await _render_fight(service, actor, view))
+
+    async def show_in_fight(query: CallbackQuery, screen) -> None:
+        """Telas de dentro da luta (aliado, Consumíveis) mantêm a arte do Flagelo."""
+        fight = render_combat(await service.combat_screen(query.from_user.id))
+        await show(
+            query,
+            replace(
+                screen,
+                image_key=fight.image_key,
+                fallback_image_key=fight.fallback_image_key,
+                media_seed=f"activity:{fight.timer.partition(':')[2]}",
+            ),
+        )
 
     @router.message(CommandStart(deep_link=True, magic=F.args == DEEP_LINK))
     async def deep_link(message: Message) -> None:
@@ -116,6 +167,28 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             return
         await show(query, render_hub(view))
 
+    @router.callback_query(F.data == "flg:now")
+    async def awake(query: CallbackQuery) -> None:
+        """Aviso do HUD: abre a tela do Flagelo desperto (ou a lista, se ele já caiu)."""
+        try:
+            view = await service.hub(query.from_user.id)
+        except FlageloError as error:
+            await fail(query, error)
+            return
+        active = view.active
+        await show(query, render_flagelo(view, active.region_id) if active else render_hub(view))
+
+    @router.callback_query(F.data.startswith("flg:pg:"))
+    async def players_page(query: CallbackQuery) -> None:
+        """Troca só os jogadores mostrados: ``flg:pg:<página>``."""
+        try:
+            _PAGES[query.from_user.id] = max(0, int((query.data or "").split(":")[2]))
+            await combat(query)
+        except FlageloError as error:
+            await fail(query, error)
+        except ValueError:
+            await query.answer(error_text("invalid_action"), show_alert=True)
+
     @router.callback_query(F.data.startswith("flg:f:"))
     async def flagelo(query: CallbackQuery) -> None:
         """Tela do Flagelo (Fase C3 §21.1): Bestiário, Região, Despertar e Enfrentar."""
@@ -134,6 +207,7 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     async def enter(query: CallbackQuery) -> None:
         try:
             await service.enter(query.from_user.id)
+            _PAGES.pop(query.from_user.id, None)
             await combat(query)
         except FlageloError as error:
             await fail(query, error)
@@ -143,7 +217,10 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
         try:
             await combat(query)
         except FlageloError as error:
-            if error.code == "not_in_combat":
+            if (
+                error.code == "not_in_combat"
+                and await service.outcome(query.from_user.id) is None
+            ):
                 await show(query, render_hub(await service.hub(query.from_user.id)))
                 return
             await fail(query, error)
@@ -168,7 +245,7 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
             _, _, kind, number = (query.data or "").split(":")
             if kind == "con":
                 options = await service.consumable_options(query.from_user.id)
-                await show(query, render_consumables(options, int(number)))
+                await show_in_fight(query, render_consumables(options, int(number)))
                 return
             if kind not in _ACTIONS and kind not in _ART_SLOTS:
                 raise ValueError
@@ -181,7 +258,9 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
                             "Não há aliado disponível para essa Arte.", show_alert=True
                         )
                         return
-                    await show(query, render_ally_targets(allies, kind, int(number)))
+                    await show_in_fight(
+                        query, render_ally_targets(allies, kind, int(number))
+                    )
                     return
             await register(query, kind, int(number), None)
             await combat(query)
@@ -196,7 +275,7 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
         try:
             _, _, number, page = (query.data or "").split(":")
             options = await service.consumable_options(query.from_user.id)
-            await show(query, render_consumables(options, int(number), int(page)))
+            await show_in_fight(query, render_consumables(options, int(number), int(page)))
         except FlageloError as error:
             await fail(query, error)
         except ValueError:
@@ -231,46 +310,55 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     return router
 
 
-def register_flagelo_notices(service: FlageloService, chat_id: int | None, topic_id: int | None):
+def register_flagelo_notices(
+    service: FlageloService,
+    chat_id: int | None,
+    topic_id: int | None,
+    images: Callable[[], Mapping[str, str]] = dict,
+):
     """Liga o tópico ``flagelo.community_notice`` do Outbox ao grupo da comunidade.
 
     Sem ``community_chat_id`` configurado o aviso é descartado (registrado no log). O Outbox
     entrega pelo menos uma vez; o ``dedup_key`` já impede gravar o mesmo aviso duas vezes.
+    ``images`` é lido na hora do envio: o catálogo de artes é montado depois do agendador.
     """
+
+    async def media_for(flagelo_id: str, event_id: str):
+        image = images().get(flagelo_image_key(flagelo_id))
+        if not image:
+            return None
+        if not image.startswith("file:"):
+            return image
+        path = resolve_asset_file(image, selection_key=event_id)
+        return (await _local_file_media(path))[0] if path else None
 
     async def deliver(payload: Mapping[str, Any], *, bot: Any = None) -> None:
         if chat_id is None:
             logger.info("flagelo notice %s dropped: no community chat", payload.get("kind"))
             return
-        found = await service.notice_payload(UUID(str(payload["event_id"])))
-        if found is None:
+        event_id = str(payload["event_id"])
+        view = await service.notice_view(UUID(event_id))
+        if view is None:
             raise PermanentOutboxError("flagelo event not found")
-        name, short_name, region = found
         if bot is None:
             from asterion.bot.runtime import get_bot_runtime
 
             bot = get_bot_runtime().bot
-        kwargs: dict[str, Any] = {
-            "chat_id": chat_id,
-            "text": render_notice(str(payload["kind"]), name, short_name, region),
-        }
+        text = render_notice(str(payload["kind"]), view)
+        kwargs: dict[str, Any] = {"chat_id": chat_id, "parse_mode": "HTML"}
         if topic_id is not None:
             kwargs["message_thread_id"] = topic_id
-        # Aponta para o hub do evento no privado do bot (mesmo padrão de link do Chamado).
-        me = await bot.get_me()
-        if me.username:
-            kwargs["reply_markup"] = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(
-                            text="🔥 Despertar dos Flagelos",
-                            url=f"https://t.me/{me.username}?start={DEEP_LINK}",
-                        )
-                    ]
-                ]
-            )
+        flagelo_id = fl.REGIONS_BY_ID[view.region_id].flagelo.flagelo_id
+        media = await media_for(flagelo_id, event_id)
         try:
-            await bot.send_message(**kwargs)
+            if media is not None and visible_length(text) <= CAPTION_LIMIT:
+                try:
+                    await bot.send_photo(photo=media, caption=text, **kwargs)
+                    return
+                except TelegramBadRequest as error:
+                    # Arte recusada pelo Telegram: o aviso sai assim mesmo, só com o texto.
+                    logger.warning("flagelo notice photo refused: %s", error)
+            await bot.send_message(text=text, **kwargs)
         except TelegramRetryAfter as error:
             raise OutboxRetryLater(error.retry_after, str(error)) from error
         except (TelegramForbiddenError, TelegramNotFound, TelegramBadRequest) as error:
@@ -280,4 +368,4 @@ def register_flagelo_notices(service: FlageloService, chat_id: int | None, topic
     return deliver
 
 
-__all__ = ["flagelo_router", "register_flagelo_notices", "ACTION_REGISTERED"]
+__all__ = ["flagelo_router", "register_flagelo_notices"]
