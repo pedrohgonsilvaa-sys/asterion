@@ -562,3 +562,21 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
 >
 > Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
+
+## Arena da Vigília e Arena de Duelo (decisões do autor, 2026-12-22)
+
+- **Primeira janela da Vigília:** 11:00 às 12:00 (Brasília). Vale sobre o `12:00 às 13:00` dos
+  moldes da Fase C3. A segunda janela segue 19:00 às 20:00.
+- **Fila:** sair da fila é livre. Sem Confirmação de Entrada (2026-12-04) não há Recarga de fila.
+- **Times (2x2 a 4x4):** Rendição ou ausência (AFK) tiram só aquele jogador; o time segue e
+  perde quando não sobrar ninguém.
+- **Duelo por nome:** removido; o 1x1 da Arena de Duelo o substitui.
+
+## PvP com turnos simultâneos e fim do bloqueio (decisões do autor, 2026-12-22)
+
+- Vale para todo PvP (Arena da Vigília e Arena de Duelo, 1x1 a 4x4): 30 segundos por rodada,
+  todos escolhem, e a rodada resolve por Agilidade. Quem cai antes da própria vez não age;
+  Defender vale a rodada inteira; quem não escolhe perde a vez (2 faltas seguidas ou 3 no
+  total removem por ausência).
+- Classificação e Salão da Vigília mostram 8 jogadores por tela; o Salão continua Top 10.
+- Não existe mais bloqueio entre jogadores. Os registros antigos ficam no banco, sem efeito.

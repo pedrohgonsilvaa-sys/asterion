@@ -20,7 +20,6 @@ from asterion.bot.social_ui import (
     error_text,
     relato_keyboard,
     relato_message,
-    render_blocked,
     render_friends,
     render_links_hub,
     render_public_profile,
@@ -111,8 +110,6 @@ def social_router(
             await show(query, render_friends(await social.friends(actor, _page(parts))))
         elif action == "recents":
             await show(query, render_recents(await social.recents(actor, _page(parts))))
-        elif action == "blocked":
-            await show(query, render_blocked(await social.blocked(actor, _page(parts))))
         elif action == "requests":
             await show(query, render_requests(await social.requests(actor)))
         elif action == "search":
@@ -125,6 +122,10 @@ def social_router(
         elif action == "sr":
             await social.send_request(actor, UUID(hex=parts[2]))
             await query.answer("📩 Pedido enviado.", show_alert=True)
+            return True
+        elif action == "ux":
+            await social.remove_friend(actor, UUID(hex=parts[2]))
+            await query.answer("Amizade removida.", show_alert=True)
             return True
         elif action == "p":
             await profile(query, actor, parts[2], origin=_origin(parts))
@@ -140,22 +141,9 @@ def social_router(
         elif action == "sa":
             await social.send_request(actor, UUID(hex=parts[2]))
             await show(query, render_recents(await social.recents(actor, 0)))
-        elif action == "ub":
-            await social.unblock(actor, UUID(hex=parts[2]))
-            await show(query, render_blocked(await social.blocked(actor, 0)))
         elif action == "rm":
             await social.remove_friend(actor, UUID(hex=parts[2]))
             await profile(query, actor, parts[2], "Amizade removida.", _origin(parts))
-        elif action == "blk":
-            # Bloqueio foi tirado do jogo: botão antigo não faz mais nada.
-            await query.answer("Bloqueio não existe mais no jogo.", show_alert=True)
-            return True
-        elif action == "bly":
-            await social.block(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "🚫 Personagem bloqueado.", _origin(parts))
-        elif action == "unb":
-            await social.unblock(actor, UUID(hex=parts[2]))
-            await profile(query, actor, parts[2], "Bloqueio removido.", _origin(parts))
         elif action in {"acc", "dec"}:
             await social.respond_request(actor, UUID(hex=parts[2]), accept=action == "acc")
             await show(query, render_requests(await social.requests(actor)))

@@ -21,7 +21,7 @@ def _buttons(screen):
 def test_single_page_topic_keeps_its_plain_text():
     screen = account_ui.render_help_topic("account")
     assert "📄" not in screen.text
-    assert _buttons(screen) == [("↩️ Retornar", "help:root")]
+    assert _buttons(screen) == [("↩️ Retornar", "help:root"), ("🏠 Menu Principal", "menu:back")]
 
 
 def test_first_page_shows_counter_and_next(two_pages):
@@ -31,6 +31,7 @@ def test_first_page_shows_counter_and_next(two_pages):
     assert _buttons(screen) == [
         ("▶️ Próxima", "help:combat:2"),
         ("↩️ Retornar", "help:root"),
+        ("🏠 Menu Principal", "menu:back"),
     ]
 
 
@@ -40,6 +41,7 @@ def test_last_page_shows_previous_only(two_pages):
     assert _buttons(screen) == [
         ("◀️ Anterior", "help:combat:1"),
         ("↩️ Retornar", "help:root"),
+        ("🏠 Menu Principal", "menu:back"),
     ]
 
 

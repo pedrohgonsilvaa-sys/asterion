@@ -11,7 +11,6 @@ MAX_SENT_REQUESTS = 20
 MAX_RECEIVED_REQUESTS = 30
 MAX_RECENTS = 30
 RECENT_WINDOW = timedelta(days=14)
-MAX_BLOCKED = 100
 SEARCH_LIMIT_PER_MINUTE = 20
 SEARCH_WINDOW = timedelta(minutes=1)
 # Fase C1 (2026-12-03): a História não tem mais mínimo; só o máximo de 1.200.

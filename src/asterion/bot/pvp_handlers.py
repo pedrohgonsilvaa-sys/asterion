@@ -7,7 +7,7 @@ from collections.abc import Iterable
 
 from aiogram import Bot, F, Router
 from aiogram.dispatcher.event.bases import SkipHandler
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
@@ -18,8 +18,10 @@ from asterion.application.pvp import (
     PvpHubView,
     PvpNotice,
     PvpOutcome,
+    PvpResultView,
     PvpService,
     QueueView,
+    RoomView,
 )
 from asterion.bot.combat_ui import PvpCombatCallback
 from asterion.bot.creation_handlers import present
@@ -30,7 +32,6 @@ from asterion.bot.pvp_ui import (
     render_arena,
     render_create_room,
     render_duel_arena,
-    render_duel_prompt,
     render_hall,
     render_history,
     render_join_room,
@@ -38,6 +39,7 @@ from asterion.bot.pvp_ui import (
     render_pvp,
     render_ranking,
     render_surrender_confirm,
+    render_targets,
     render_vigil,
 )
 from asterion.bot.text_prompt import (
@@ -48,13 +50,56 @@ from asterion.bot.text_prompt import (
     show_on_prompt,
 )
 
+# Barra da fila (v1.78): a tela da fila é redesenhada a cada 15s, por até 10 minutos.
+QUEUE_TICK_SECONDS = 15
+QUEUE_MAX_TICKS = 40
+
+
+# Última mensagem de PvP de cada jogador: a luta e a Sala são redesenhadas nela, em vez de
+# encher o chat. Só em memória: depois de um reinício a próxima tela chega como mensagem nova.
+_LIVE: dict[int, int] = {}
+_IN_PLACE = (PvpCombatView, PvpResultView, RoomView)
+
+
+async def _edit_in_place(bot: Bot, chat_id: int, message_id: int, screen) -> bool:
+    """Troca texto e botões (a imagem da mensagem fica). False = mande uma nova."""
+    common = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "reply_markup": screen.keyboard,
+        "parse_mode": screen.parse_mode,
+    }
+    for edit, field in ((bot.edit_message_caption, "caption"), (bot.edit_message_text, "text")):
+        try:
+            await edit(**common, **{field: screen.text})
+            return True
+        except TelegramBadRequest as error:
+            reason = error.message.lower()
+            if "not modified" in reason:
+                return True
+            if "no caption" not in reason:
+                return False
+    return False
+
+
+async def allowed_notices(sessions, server_id: str, notices) -> list[PvpNotice]:
+    """A luta e o resultado são a própria tela do jogador e sempre se atualizam; só os
+    demais avisos respeitam a preferência de notificações."""
+    live = [item for item in notices if isinstance(item.view, (PvpCombatView, PvpResultView))]
+    rest = [item for item in notices if item not in live]
+    return live + await filter_private_notices(sessions, server_id, rest, "competitive")
+
 
 async def deliver_notices(bot: Bot, notices: Iterable[PvpNotice]) -> None:
     """Best effort: the state is durable and every screen can be reopened."""
     for notice in notices:
         screen = render_pvp(notice.view)
         try:
-            await bot.send_message(
+            known = _LIVE.get(notice.telegram_id)
+            if known is not None and isinstance(notice.view, _IN_PLACE):
+                if await _edit_in_place(bot, notice.telegram_id, known, screen):
+                    continue
+            sent = await bot.send_message(
                 notice.telegram_id,
                 screen.text,
                 reply_markup=screen.keyboard,
@@ -62,11 +107,9 @@ async def deliver_notices(bot: Bot, notices: Iterable[PvpNotice]) -> None:
             )
         except TelegramAPIError:
             continue
-
-
-# Barra da fila (v1.78): a tela da fila é redesenhada a cada 15s, por até 10 minutos.
-QUEUE_TICK_SECONDS = 15
-QUEUE_MAX_TICKS = 40
+        message_id = getattr(sent, "message_id", None)
+        if message_id is not None:
+            _LIVE[notice.telegram_id] = message_id
 
 
 def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
@@ -102,9 +145,10 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
     async def finish(query: CallbackQuery, outcome: PvpOutcome) -> None:
         await query.answer()
         if isinstance(query.message, Message):
-            await present(query.message, render_pvp(outcome.view), images, edit=True)
-        allowed = await filter_private_notices(
-            service.sessions, service.server_id, outcome.notices, "competitive"
+            sent = await present(query.message, render_pvp(outcome.view), images, edit=True)
+            _LIVE[query.from_user.id] = sent or query.message.message_id
+        allowed = await allowed_notices(
+            service.sessions, service.server_id, outcome.notices
         )
         await deliver_notices(query.bot, allowed)
 
@@ -119,7 +163,9 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
         view = await service.foreground(message.from_user.id)
         if view is None:
             raise SkipHandler
-        await present(message, render_pvp(view), images)
+        sent = await present(message, render_pvp(view), images)
+        if sent:
+            _LIVE[message.from_user.id] = sent
 
     async def show(query: CallbackQuery, screen) -> None:
         await query.answer()
@@ -134,7 +180,7 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
         except PvpError as error:
             await fail(query, error)
             return
-        if isinstance(view, PvpHubView) and view.invite is None:
+        if isinstance(view, PvpHubView):
             if query.data == "pvp:hub":
                 await show(query, render_arena())
                 return
@@ -174,7 +220,9 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
     async def hall(query: CallbackQuery) -> None:
         """🏛️ Salão da Vigília (MD da Arena §15): abre na Crônica encerrada mais recente."""
         parts = (query.data or "").split(":")
-        view = await service.hall(page=int(parts[2]) if len(parts) == 3 else None)
+        view = await service.hall(
+            query.from_user.id, page=int(parts[2]) if len(parts) == 3 else None
+        )
         await show(query, render_hall(view))
 
     # ---- Arena de Duelo (MD da Arena §6 a §11; Fase C3 §15) --------------------
@@ -234,9 +282,11 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             )
             PROMPTS.follow(message.from_user.id, prompt, message_id=message_id)
             return
-        await show_on_prompt(message, prompt, render_pvp(outcome.view), images)
-        allowed = await filter_private_notices(
-            service.sessions, service.server_id, outcome.notices, "competitive"
+        shown = await show_on_prompt(message, prompt, render_pvp(outcome.view), images)
+        if shown:
+            _LIVE[message.from_user.id] = shown
+        allowed = await allowed_notices(
+            service.sessions, service.server_id, outcome.notices
         )
         await deliver_notices(message.bot, allowed)
 
@@ -290,29 +340,6 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             return
         await finish(query, outcome)
 
-    @router.callback_query(F.data == "pvp:duel")
-    async def duel_prompt(query: CallbackQuery) -> None:
-        """Duelo (§7.4): edita a tela atual e espera o nome digitado."""
-        await query.answer()
-        if isinstance(query.message, Message):
-            await present(query.message, render_duel_prompt(), images, edit=True)
-            PROMPTS.open(query.from_user.id, "pvp:duel", query.message)
-
-    @router.message(F.text, HasPrompt("pvp:duel"))
-    async def duel_name(message: Message, prompt: PendingPrompt) -> None:
-        text = message.text or ""
-        await consume_reply(message)
-        PROMPTS.close(message.from_user.id)
-        try:
-            view = await service.duel_preview(message.from_user.id, text)
-        except PvpError as error:
-            message_id = await show_on_prompt(
-                message, prompt, render_duel_prompt(error_text(error.code)), images
-            )
-            PROMPTS.follow(message.from_user.id, prompt, message_id=message_id)
-            return
-        await show_on_prompt(message, prompt, render_pvp(view), images)
-
     async def by_token(query: CallbackQuery, method) -> None:
         try:
             token = (query.data or "").rsplit(":", 1)[1]
@@ -324,18 +351,6 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
             await query.answer(error_text("not_found"), show_alert=True)
             return
         await finish(query, outcome)
-
-    @router.callback_query(F.data.startswith("pvp:dch:"))
-    async def challenge(query: CallbackQuery) -> None:
-        await by_token(query, service.challenge)
-
-    @router.callback_query(F.data.startswith("pvp:ok:"))
-    async def accept(query: CallbackQuery) -> None:
-        await by_token(query, service.accept)
-
-    @router.callback_query(F.data.startswith("pvp:no:"))
-    async def decline(query: CallbackQuery) -> None:
-        await by_token(query, service.decline)
 
     @router.callback_query(F.data.startswith("pvp:sur:"))
     async def surrender_confirm(query: CallbackQuery) -> None:
@@ -357,6 +372,15 @@ def pvp_router(service: PvpService, images: dict[str, str]) -> Router:
                 or view.battle.activity_id.hex != callback_data.activity
             ):
                 await finish(query, PvpOutcome(view))
+                return
+            if callback_data.target == "b":
+                await query.answer("Esta ação ainda está em recarga.", show_alert=True)
+                return
+            if callback_data.target == "s":
+                if callback_data.combat_version == view.battle.combat.version:
+                    await show(query, render_targets(view, callback_data.action_index))
+                else:
+                    await finish(query, PvpOutcome(view))
                 return
             outcome = await service.action(
                 query.from_user.id,
