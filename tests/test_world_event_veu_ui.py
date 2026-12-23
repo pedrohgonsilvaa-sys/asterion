@@ -271,7 +271,7 @@ def test_targets_are_listed_only_for_living_enemies():
         )
     )
     screen = ui.render_targets(view, "atk")
-    assert "🎯 <b>Escolha o alvo</b>" in screen.text
+    assert "Escolha qual delas" in screen.text
     assert _callbacks(screen) == ["veu:t:atk:A:12:VEU-01", "veu:t:atk:A:12:VEU-03", "veu:n:A"]
 
 

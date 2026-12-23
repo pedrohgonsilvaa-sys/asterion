@@ -97,7 +97,7 @@ def test_enemy_emoji_prefers_game_then_document():
     contradicoes = "dungeon.confins.camara_contradicoes"
     assert enemy_emoji(fighter("Placa de Afirmação A"), contradicoes) == "🪧"
     assert enemy_emoji(fighter("Desconhecido"), cripta) == "🐺"
-    assert enemy_emoji(fighter("Desconhecido", takes_turn=False), cripta) == "✦"
+    assert enemy_emoji(fighter("Desconhecido", takes_turn=False), cripta) == "🐾"
 
 
 @pytest.mark.parametrize("family_id", FAMILIES)
