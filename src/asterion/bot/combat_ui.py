@@ -36,6 +36,7 @@ from asterion.domain.combat import (
     active_player_key,
     allowed_actions,
     consumable_effect_options,
+    contra_ataque_ready,
     player_actions_for,
     turn_seconds_left,
 )
@@ -1304,6 +1305,8 @@ def _class_mechanic_status_lines(
     lines: list[str] = []
 
     if same_side:
+        if contra_ataque_ready(fighter):
+            lines.append("💢 Contra-ataque · <code>próximo golpe</code>")
         if fighter.character_class == "sentinela" and fighter.retaliation_charges > 0:
             lines.append(
                 f"🛡️ Retaliação · <code>{fighter.retaliation_remaining}T</code>"

@@ -12,7 +12,6 @@ import pytest
 
 from asterion.domain.combat_math import defense_reduction, direct_damage
 from asterion.domain.road import (
-    LEVEL_DAMAGE_CURVE,
     create_road_combat,
     creature_for,
     level_damage_factor,
@@ -31,8 +30,7 @@ def _combat(creature_id: str, level: int):
     )
 
 
-def test_only_the_roedor_has_a_curve():
-    assert set(LEVEL_DAMAGE_CURVE) == {"roedor_escombro"}
+def test_creatures_outside_the_table_keep_factor_one():
     for creature_id in (
         "lesma_turfa", "broto_estrangulador", "lebre_marco_torto", "aferidor_solto",
         "caramujo_horto", "enguia_tubo",
@@ -42,13 +40,13 @@ def test_only_the_roedor_has_a_curve():
 
 
 def test_roedor_factor_by_level():
-    assert level_damage_factor("roedor_escombro", 1) == D("0.88")
-    assert level_damage_factor("roedor_escombro", 5) == D("0.90")
+    assert level_damage_factor("roedor_escombro", 1) == D("0.86")
+    assert level_damage_factor("roedor_escombro", 5) == D("0.92")
     assert level_damage_factor("roedor_escombro", 3) == D("0.89")
-    assert level_damage_factor("roedor_escombro", 8) == D("0.90")  # acima do teto: trava
+    assert level_damage_factor("roedor_escombro", 8) == D("0.92")  # acima do teto: trava
 
 
-@pytest.mark.parametrize(("level", "factor"), [(1, D("0.88")), (5, D("0.90"))])
+@pytest.mark.parametrize(("level", "factor"), [(1, D("0.86")), (5, D("0.92"))])
 def test_roedor_combat_actions_use_the_level_factor(level, factor):
     base = creature_for("roedor_escombro").actions
     actions = _combat("roedor_escombro", level).enemy_actions

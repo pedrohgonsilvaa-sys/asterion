@@ -201,7 +201,7 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     guardian = combat.fighters["guardian"]
     seals = tuple(combat.fighters[f"seal_{i}"] for i in range(1, 4))
     reference = road_enemy_stats(VDE_OLD_KNOT_GUARDIAN, 20)
-    scaled = _guardian_reference(D("2.56"), D("1.14"))
+    scaled = _guardian_reference(D("2.56"), D("1.80"))
     assert guardian.stats.hp == scaled.hp
     assert guardian.stats.attack == scaled.attack
     assert guardian.stats.defense == reference.defense
@@ -271,9 +271,9 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     ("group_size", "group_hp", "group_attack"),
     (
         (1, D("1.00"), D("1.00")),
-        (2, D("1.78"), D("1.07")),
-        (3, D("2.56"), D("1.14")),
-        (4, D("3.34"), D("1.21")),
+        (2, D("1.78"), D("1.40")),
+        (3, D("2.56"), D("1.80")),
+        (4, D("3.34"), D("2.20")),
     ),
 )
 def test_guardian_dungeon_scaling_is_frozen_for_each_roster_size(

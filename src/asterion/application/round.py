@@ -46,6 +46,7 @@ from asterion.domain.combat import (
 )
 from asterion.domain.combat_math import dot_damage
 from asterion.domain.consumables import ENCOUNTER_CONSUMABLE_LIMITS
+from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_stats import (
     EquipmentConfigurationSnapshot,
     equipment_configuration_from_data,
@@ -1701,6 +1702,10 @@ class RoundService(RoadService):
             elif row.kind in {"material", "catalyst", "fragment"}:
                 key = (row.kind, row.item_id)
                 stackables[key] = stackables.get(key, 0) + row.quantity
+            elif row.kind == "consumable":
+                individual.append(
+                    f"🧪 {consumable_definition(row.item_id).name} · {row.quantity}"
+                )
             elif row.kind == "equipment":
                 slot_icons = {
                     "Principal": "🗡️",

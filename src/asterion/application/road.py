@@ -44,6 +44,7 @@ from asterion.application.ttk_telemetry import (
 )
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
 from asterion.domain.approved_texts import MATERIAL_TEXTS
+from asterion.domain.balance import POTION_DROP_CHANCE
 from asterion.domain.chronicle_content import REGIONS_BY_NAME, is_chronicle_result
 from asterion.domain.combat import (
     FLEE_ACTION,
@@ -58,6 +59,7 @@ from asterion.domain.combat import (
 from asterion.domain.consumables import (
     ENCOUNTER_CONSUMABLE_LIMITS,
     ConsumableFamily,
+    healing_potion_for_level,
 )
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
@@ -3201,6 +3203,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, item_id, quantity, f"activity:{activity.id}:{kind}"
                 )
+        await self._drop_healing_potion(
+            s, c, context, components, penalized, f"activity:{activity.id}:potion"
+        )
         bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
         if bestiary_update is None and bestiary_evidence_ids:
             entry = await s.scalar(
@@ -3640,6 +3645,11 @@ class RoadService:
                     await self._deliver_material(
                         s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                     )
+                potion = await self._drop_healing_potion(
+                    s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+                )
+                if potion:
+                    receipt_lines.append(f"🧪 {potion} · 1")
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -3836,6 +3846,11 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4009,6 +4024,11 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4183,6 +4203,11 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4420,6 +4445,11 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4681,6 +4711,11 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s, c.id, context.creature_id, victory=True, observation_category=context.category
             )
@@ -4971,6 +5006,11 @@ class RoadService:
                     1,
                     f"explore:{attempt.id}:material:{ordinal}",
                 )
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                receipt_lines.append(f"🧪 {potion} · 1")
             bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -5181,6 +5221,11 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                receipt_lines.append(f"🧪 {potion} · 1")
             bestiary_update = await self._bestiary(
                 s,
                 c.id,
@@ -5409,6 +5454,11 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            potion = await self._drop_healing_potion(
+                s, c, context, components, penalized, f"explore:{attempt.id}:potion"
+            )
+            if potion:
+                lines.append(f"🧪 {potion} · 1")
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -7999,6 +8049,22 @@ class RoadService:
                 )
             remaining -= added
         return remaining
+
+    async def _drop_healing_potion(self, s, c, context, components, penalized, source_key):
+        """Sorteia a Poção de Cura da Região (Escala §2.10) e devolve o nome, se caiu."""
+        chance = POTION_DROP_CHANCE[context.category]
+        if _draw_int(context.seed, "potion", 100) >= chance or not vigor_keep_drop(
+            context.seed, "potion", penalized
+        ):
+            return None
+        potion_id = healing_potion_for_level(context.enemy_level)
+        components.append(("consumable", potion_id, 1, {"consumable_id": potion_id}))
+        remaining = await self._deliver_consumable_to_inventory(s, c, potion_id, 1)
+        if remaining:
+            await self._pending(
+                s, c.id, source_key, "consumable", {"consumable_id": potion_id}, remaining
+            )
+        return consumable_definition(potion_id).name
 
     async def _deliver_consumable_to_inventory(self, s, c, consumable_id, quantity):
         stack = await s.scalar(

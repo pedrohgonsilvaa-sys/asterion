@@ -289,7 +289,7 @@ def test_three_oraculo_tier15_effects_coexist_in_controlled_internal_combat():
     assert resolved_actor.stats.defense == internal_stats.defense
     assert event.path_per_bonus == D(2)
     assert event.path_power_multiplier == D("1.16")
-    assert resolved_actor.path_state["omen_offensive"][target_id]["remaining"] == 3
+    assert resolved_actor.path_state["omen_offensive"][target_id]["remaining"] == 4
 
 
 @pytest.mark.parametrize(
@@ -310,7 +310,7 @@ def test_pressagio_cortante_applies_only_when_offensive_mark_is_consumed(path, e
     assert "pressagio.ofensivo_consumido" in event.path_triggers
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
     # Selo applies its own DEF Debuff and can create a fresh mark only afterward.
-    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 2
+    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 3
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
 
 
@@ -389,10 +389,10 @@ def test_consumed_omen_is_not_refunded_after_commit(outcome):
     else:
         assert event.effective_damage == 0
         # The new mark is produced by the successful DEF Debuff, not a refund.
-        assert actor.path_state["omen_offensive"][target.id]["remaining"] == 3
+        assert actor.path_state["omen_offensive"][target.id]["remaining"] == 4
 
 
-@pytest.mark.parametrize("talents, expected", (((), 2), ((SINAL_PERSISTENTE,), 3)))
+@pytest.mark.parametrize("talents, expected", (((), 3), ((SINAL_PERSISTENTE,), 4)))
 def test_offensive_omen_duration_counts_only_oraculo_opportunities_and_survives_codec(
     talents, expected
 ):
@@ -419,7 +419,7 @@ def test_offensive_omen_duration_counts_only_oraculo_opportunities_and_survives_
     assert target_id not in owner.path_state.get("omen_offensive", {})
 
 
-@pytest.mark.parametrize("talents, expected", (((), 2), ((SINAL_PERSISTENTE,), 3)))
+@pytest.mark.parametrize("talents, expected", (((), 3), ((SINAL_PERSISTENTE,), 4)))
 @pytest.mark.parametrize("art_id", (AUGURIO, VEU_PREMONITORIO))
 def test_defensive_omen_duration_tracks_the_oraculo_and_survives_codec(
     art_id, talents, expected
@@ -467,7 +467,7 @@ def test_defensive_omen_is_targeted_and_reapplied_by_a_buff_without_being_consum
     assert event.class_resource_changes == ()
     assert owner.path_state["omen_defensive"] == {
         ally.id: {
-            "remaining": 3,
+            "remaining": 4,
             "applied_opportunity": actor.opportunity,
         }
     }
@@ -489,17 +489,17 @@ def test_offensive_and_defensive_omens_remain_independent_through_consumption_an
     offense_event = _event(after_offensive, SELO)
     actor_after = after_offensive.fighters["player"]
     assert offense_event.path_per_bonus == D(2)
-    assert actor_after.path_state["omen_offensive"][enemy_id]["remaining"] == 3
+    assert actor_after.path_state["omen_offensive"][enemy_id]["remaining"] == 4
     assert actor_after.path_state["omen_defensive"][actor.id]["remaining"] == 3
 
     after_defensive = act(after_offensive, VEU_PREMONITORIO, target_id=actor.id)
     defense_event = _event(after_defensive, VEU_PREMONITORIO)
     actor_final = after_defensive.fighters["player"]
     assert "pressagio.defensivo_consumido" in defense_event.path_triggers
-    assert actor_final.path_state["omen_defensive"][actor.id]["remaining"] == 3
+    assert actor_final.path_state["omen_defensive"][actor.id]["remaining"] == 4
     # The offensive mark remains independent, but its own duration advances on
     # the Oráculo's next opportunity while the defensive mark is consumed.
-    assert actor_final.path_state["omen_offensive"][enemy_id]["remaining"] == 2
+    assert actor_final.path_state["omen_offensive"][enemy_id]["remaining"] == 3
 
 
 def test_resguardo_prevents_offensive_generation_but_not_commit_time_consumption():

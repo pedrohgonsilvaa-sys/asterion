@@ -502,9 +502,9 @@ def test_golpe_de_rechaco_resolves_145_percent_with_snapshot_per_and_shared_caps
     opportunity = state.fighters["player"].opportunity
     resolved = act(state, RECHACO_ID, target_id="enemy")
     event = _art_event(resolved)
-    expected = direct_damage(
-        D(100), D("1.45"), D(100), 34, penetration=expected_per
-    )
+    # A Retaliação consumida soma 30% de potência.
+    power = D("1.45") * (D("1.30") if retaliation else D(1))
+    expected = direct_damage(D(100), power, D(100), 34, penetration=expected_per)
     if final_bonus:
         expected = int(
             (D(expected) * (D(1) + final_bonus)).to_integral_value(rounding="ROUND_CEILING")

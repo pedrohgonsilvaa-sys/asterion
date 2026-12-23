@@ -531,7 +531,7 @@ async def test_publicly_acquired_oraculo_tier25_effects_track_barrier_and_offens
         effect for effect in marked.fighters["player"].effects
         if effect.id == "class_mechanic.oraculo.leitura_dos_sinais.agility"
     )
-    assert omen["remaining"] == 2
+    assert omen["remaining"] == 3
     assert buff.magnitude == D("0.05") and buff.remaining == 1
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers

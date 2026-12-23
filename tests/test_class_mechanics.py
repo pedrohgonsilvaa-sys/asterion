@@ -502,7 +502,7 @@ def test_pressagio_consumes_on_commit_and_can_be_regenerated_after_resolution():
     )
     assert _perform(state, "player", "signal", target_id="enemy")
     assert _last_event(state, "signal").path_power_multiplier == D("1.16")
-    assert actor.path_state["omen_offensive"]["enemy"]["remaining"] == 2
+    assert actor.path_state["omen_offensive"]["enemy"]["remaining"] == 3
 
     miss = _battle("oraculo")
     miss.fighters["enemy"].stats = replace(miss.fighters["enemy"].stats, evasion=D(100))
@@ -529,7 +529,7 @@ def test_pressagio_duration_and_flexivel_expire_on_oraculo_opportunities():
         duration=2,
     )
     assert _perform(state, "player", "signal", target_id="enemy")
-    assert actor.path_state["omen_offensive"]["enemy"]["remaining"] == 3
+    assert actor.path_state["omen_offensive"]["enemy"]["remaining"] == 4
 
     actor.talent_ids = ("talent.oraculo.pressagio_flexivel",)
     actor.opportunity = 5

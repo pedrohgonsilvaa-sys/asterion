@@ -7,6 +7,12 @@ from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from hashlib import sha256
 from uuid import UUID
 
+from asterion.domain.balance import (
+    ARCHETYPE,
+    CATEGORY,
+    CREATURE_DAMAGE,
+    enemy_level_gap,
+)
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.combat import Action, Combat, Fighter, start_combat
 from asterion.domain.combat_math import (
@@ -330,22 +336,6 @@ def weighted_recent_choice(seed: str, entries: tuple[tuple[str, int], ...], rece
     return weighted_choice(seed, eligible)
 
 # Baseline v2.0 (escala FINAL §2.2): categorias de criatura (HP/ATQ/DEF/AGI).
-CATEGORY = {
-    "common": StatMultipliers(D("1.00"), D("1.75"), D("0.90"), D("0.95")),
-    "uncommon": StatMultipliers(D("1.10"), D("1.75"), D("0.95"), D("1.00")),
-    "elite": StatMultipliers(D("1.50"), D("1.50"), D("1.05"), D("1.02")),
-    "boss": StatMultipliers(D("2.00"), D("1.50"), D("1.10"), D("1.00")),
-}
-ARCHETYPE = {
-    "balanced": StatMultipliers(D(1), D(1), D(1), D(1)),
-    "brute": StatMultipliers(D("1.15"), D("1.12"), D("0.95"), D("0.85")),
-    "predator": StatMultipliers(D("0.90"), D("1.10"), D("0.90"), D("1.20")),
-    "armored": StatMultipliers(D("1.10"), D("0.88"), D("1.20"), D("0.85")),
-    "caster": StatMultipliers(D("0.85"), D("1.15"), D("0.88"), D("1.00")),
-    "controller": StatMultipliers(D("0.95"), D("0.90"), D("1.00"), D("1.10")),
-}
-
-
 @dataclass(frozen=True)
 class Creature:
     creature_id: str
@@ -3646,16 +3636,17 @@ def hunt_enemy_level(
 
     Terras do Ocaso (escala v1.0.0 FINAL §2.3, item 28): ``clamp(referencia + k,
     unlock_level, max_level)`` com ``k`` uniforme em {0, 1, 2} pela semente do
-    encontro. Demais regioes: ``min(referencia, max_level)``.
+    encontro, sem passar de ``enemy_level_gap`` acima da referencia (Nv.1: 0; Nv.2 a 4:
+    1; depois: 2). Demais regioes: ``min(referencia, max_level)``.
     """
     if is_tdo_hunt_local(profile.local_id):
         if seed is None:
             raise ValueError("Terras do Ocaso enemy level needs the encounter seed")
-        offset = _stable_draw(seed, "tdo.enemy_level.offset", 3)
-        return max(
-            creature.unlock_level,
-            min(creature.max_level, reference_level + offset),
-        )
+        gap = enemy_level_gap(reference_level)
+        offset = min(gap, _stable_draw(seed, "tdo.enemy_level.offset", 3))
+        level = max(creature.unlock_level, reference_level + offset)
+        # O Local nunca fica fechado, mas o inimigo não passa do limite acima do jogador.
+        return min(creature.max_level, reference_level + gap, level)
     # Fora das Terras do Ocaso o pool já exige unlock <= nível, então isto só difere do
     # min(...) antigo no caso de fallback (pool vazio): o inimigo não cai abaixo do unlock.
     return max(creature.unlock_level, min(reference_level, creature.max_level))
@@ -4459,21 +4450,14 @@ def create_player_versus_player_combat(
     )
 
 
-# Curva de dano por nível (decisão do autor, 2026-12-10, docs/decisoes/FINAL_ITEM4.md):
-# fator aplicado ao coeficiente de dano de cada ação, no nível de entrada e no máximo.
-# Níveis intermediários usam interpolação linear. Só o Roedor de Escombro tem curva; as outras
-# 7 criaturas de entrada ficam como exceção (kit inalterado, fator 1).
-LEVEL_DAMAGE_CURVE: dict[str, tuple[tuple[int, Decimal], tuple[int, Decimal]]] = {
-    "roedor_escombro": ((1, D("0.88")), (5, D("0.90"))),
-}
-
-
 def level_damage_factor(creature_id: str, level: int) -> Decimal:
     """Multiplicador do coeficiente de dano da criatura no nível dado (1 sem curva)."""
-    curve = LEVEL_DAMAGE_CURVE.get(creature_id)
-    if curve is None:
+    factors = CREATURE_DAMAGE.get(creature_id)
+    if factors is None:
         return D(1)
-    (low_level, low_factor), (high_level, high_factor) = curve
+    low_factor, high_factor = factors
+    creature = creature_for(creature_id)
+    low_level, high_level = creature.unlock_level, creature.max_level
     if level <= low_level:
         return low_factor
     if level >= high_level:

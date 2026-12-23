@@ -144,8 +144,10 @@ def test_chuva_de_rastros_grants_one_mira_per_eligible_target_without_exceeding_
     result = act(combat, art_id)
     events = [event for event in result.events if event.action == art_id]
     assert {event.target for event in events} == {"e1", "e2", "e3", "e4"}
-    expected_damage = direct_damage(D(100), D("0.70"), D(0), 38)
-    assert all(event.calculated_damage == expected_damage for event in events)
+    miras = {"e1": 1, "e2": 2, "e3": 1, "e4": 0}  # +2% de potência por Mira no alvo
+    for event in events:
+        power = D("0.70") * (1 + D("0.02") * miras[event.target])
+        assert event.calculated_damage == direct_damage(D(100), power, D(0), 38)
     assert result.fighters["e1"].path_state["aim_from"]["player"]["stacks"] == 2
     assert result.fighters["e2"].path_state["aim_from"]["player"]["stacks"] == 2
     assert result.fighters["e3"].path_state["aim_from"]["player"]["stacks"] == 2

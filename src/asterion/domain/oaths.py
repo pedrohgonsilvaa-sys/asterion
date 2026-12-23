@@ -19,6 +19,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.creature_kits import build_creature
 from asterion.domain.dungeons import catalyst_material_id, rune_grade
@@ -52,8 +53,6 @@ TIER_THRESHOLDS = (120, 300, 540, 780)
 TREASURY_BY_TIER = (20, 40, 70, 100)
 
 # §49.6, Masmorra group scaling.
-GROUP_HP_STEP = D("0.78")
-GROUP_ATTACK_STEP = D("0.07")
 BOSS_BASE = StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00"))
 ELITE_BASE = CATEGORY["elite"]
 _BOSS_CATEGORY_HP = CATEGORY["boss"].hp

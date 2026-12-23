@@ -147,7 +147,7 @@ def test_ponta_revidada_adds_four_percentage_points_only_to_committed_retaliatio
         from asterion.domain.combat_math import direct_damage
 
         expected = direct_damage(
-            D(120), D(1), D(100), 34, penetration=expected_penetration
+            D(120), D("1.30"), D(100), 34, penetration=expected_penetration
         )
     else:
         from asterion.domain.combat_math import direct_damage

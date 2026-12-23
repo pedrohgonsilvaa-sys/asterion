@@ -82,6 +82,21 @@ VIGOR_CYCLE_TIMEZONE = "America/Sao_Paulo"
 CONSUMABLE_FAMILIES = tuple(ConsumableFamily)
 
 
+# Poção de Cura de cada Região, na ordem dos níveis (10 níveis por Região).
+REGIONAL_HEALING_POTIONS = (
+    "consumable.heal",
+    "consumable.heal.vde.ii",
+    "consumable.heal.nareth.iii",
+    "consumable.heal.varzeas.iv",
+    "consumable.heal.altos.v",
+    "consumable.heal.confins.vi",
+)
+
+
+def healing_potion_for_level(level: int) -> str:
+    return REGIONAL_HEALING_POTIONS[min(5, max(0, (level - 1) // 10))]
+
+
 def vigor_potion_restore(max_vigor: int) -> int:
     """Vigor restaurado pela Poção: 25% do máximo, sempre arredondado para cima."""
     return int((Decimal(max_vigor) * VIGOR_RESTORE_FRACTION).to_integral_value(ROUND_CEILING))

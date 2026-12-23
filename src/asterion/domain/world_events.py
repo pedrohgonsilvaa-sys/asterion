@@ -14,6 +14,7 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from asterion.domain.balance import EVENT_ATTACK_CAP, EVENT_ATTACK_STEP, EVENT_HP_EXPONENT
 from asterion.domain.combat_math import (
     CombatStats,
     StatMultipliers,
@@ -45,9 +46,9 @@ REENTRY_DELAY = timedelta(minutes=2)
 GATHERING_WINDOW = timedelta(minutes=5)
 
 PARTICIPANT_CAP = 200
-HP_SCALE_EXPONENT = D("0.88")
-ATTACK_PER_EXTRA_PARTICIPANT = D("0.015")
-ATTACK_SCALE_CAP = D("0.60")
+HP_SCALE_EXPONENT = EVENT_HP_EXPONENT
+ATTACK_PER_EXTRA_PARTICIPANT = EVENT_ATTACK_STEP
+ATTACK_SCALE_CAP = EVENT_ATTACK_CAP
 
 ELIGIBILITY_MIN_PHASES = 2
 ELIGIBILITY_MIN_ACTIONS = 8
