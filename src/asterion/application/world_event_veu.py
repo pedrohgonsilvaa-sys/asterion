@@ -25,7 +25,7 @@ import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from hashlib import sha256
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -54,6 +54,7 @@ from asterion.infrastructure.db.models import (
     Character,
     CodexEntry,
     ConsumableStack,
+    OutboxMessage,
     VeuEventAction,
     VeuEventEnemyDecision,
     VeuEventNucleus,
@@ -63,6 +64,8 @@ from asterion.infrastructure.db.models import (
     VeuEventRound,
 )
 
+# Avisos do grupo da comunidade: abertura, Fase 2, Chefe, vitória e fenda colapsada.
+NOTICE_TOPIC = "veu.community_notice"
 ACTION_TYPES = ("attack", "defend", "art", "consumable")
 # Mesmas famílias de combate do Flagelo (spec do Véu §8); o limite fica no domínio.
 CONSUMABLE_FAMILIES = (
@@ -298,7 +301,7 @@ class VeuEventService:
     async def start_occurrence(
         self, occurrence_id: UUID, *, now: datetime | None = None
     ) -> OccurrenceView:
-        """ABERTO -> EM_ANDAMENTO: congela o N da Fase I e cria os Núcleos A, B e C.
+        """ABERTO -> EM_ANDAMENTO: abre o primeiro Núcleo sorteado da Fase I.
 
         A fonte não define o gatilho do início; quem chama decide quando.
         """
@@ -310,7 +313,8 @@ class VeuEventService:
                 occurrence.started_at = now
                 occurrence.phase = 1
                 occurrence.state_version += 1
-                await self._begin_phase(session, occurrence, 1, now, freeze_now=False)
+                await self._open_next_nucleus(session, occurrence, now, freeze_now=False)
+                self._community_notice(session, occurrence, "open")
             return await self._occurrence_view(session, occurrence)
 
     async def reevaluate_progress(
@@ -318,8 +322,9 @@ class VeuEventService:
     ) -> OccurrenceView:
         """Lê os Núcleos RESOLVIDA e aplica o domínio.
 
-        Núcleo I resolvido conclui a ocorrência; senão, 2 de 3 Núcleos da fase avançam a
-        fase (novo snapshot e novos 3 Núcleos). Quem sai de um Núcleo RESOLVIDA, sem punição.
+        Núcleo I resolvido conclui a ocorrência; senão abre o próximo Núcleo sorteado e, com
+        2 resolvidos, a próxima fase. Luta única (decisão do autor, 2026-12-23): quem estava no
+        Núcleo vencido segue junto para o que abriu.
         """
         now = _utc(now)
         async with self.sessions.begin() as session:
@@ -327,20 +332,29 @@ class VeuEventService:
             if occurrence.state != ev.EventState.EM_ANDAMENTO.value:
                 return await self._occurrence_view(session, occurrence)
             nuclei = await self._nuclei(session, occurrence.id)
+            freed: list[VeuEventParticipant] = []
             for nucleus in nuclei.values():
                 if ev.nucleus_removes_participants(ev.NucleusState(nucleus.state)):
-                    await self._remove_from_nucleus(session, occurrence.id, nucleus.id)
+                    freed += await self._remove_from_nucleus(session, occurrence.id, nucleus.id)
             resolved = {
                 key for key, row in nuclei.items() if row.state == ev.NucleusState.RESOLVIDA.value
             }
             if ev.event_completed(resolved):
                 occurrence.state = _event_move(occurrence.state, ev.EventState.CONCLUIDO)
                 occurrence.state_version += 1
-            elif ev.phase_should_advance(occurrence.phase, resolved):
-                occurrence.phase += 1
-                occurrence.phase_started_at = now
-                occurrence.state_version += 1
-                await self._begin_phase(session, occurrence, occurrence.phase, now)
+                self._community_notice(session, occurrence, "victory")
+            else:
+                if ev.phase_should_advance(occurrence.phase, resolved):
+                    occurrence.phase += 1
+                    occurrence.phase_started_at = now
+                    occurrence.state_version += 1
+                    self._community_notice(session, occurrence, f"phase{occurrence.phase}")
+                opened = await self._open_next_nucleus(session, occurrence, now)
+                if opened is not None:
+                    for participant in freed:
+                        participant.current_nucleus_id = opened.id
+                        participant.nucleus_entered_at = now
+                        participant.acts_from_round = 1
             return await self._occurrence_view(session, occurrence)
 
     # --------------------------------------------------------------- participantes
@@ -483,6 +497,7 @@ class VeuEventService:
             participant.nucleus_removed_at = None
             participant.afk_streak = 0
             await session.flush()
+            await self._grow_enemies(session, occurrence, now)
             view = await self._participant_view(session, participant)
         if withdrawn is not None:
             await self._close_early_if_done(withdrawn, now)
@@ -775,10 +790,11 @@ class VeuEventService:
                 if afk.removed:
                     removed.append(participant.character_id)
             history: list[dict] = []
+            metrics: dict[str, list[int]] = {}
             if self.simulator is not None:
                 # Ação de quem já saiu do Núcleo (ou do Evento) não entra no lote.
                 present_ids = {participant.character_id for participant in present}
-                history = await self._resolve_combat(
+                history, metrics = await self._resolve_combat(
                     session,
                     occurrence,
                     round_,
@@ -792,7 +808,8 @@ class VeuEventService:
                 if participant.character_id in removed and participant.current_nucleus_id:
                     participant.current_nucleus_id = None
                     participant.nucleus_removed_at = now
-            round_.result = {"history": history}
+            # ``metrics``: [dano, defesa, cura] de cada um na rodada; o ranking soma as rodadas.
+            round_.result = {"history": history, "metrics": metrics}
             if nucleus.state == ev.NucleusState.RESOLVENDO.value:
                 resolved = ev.nucleus_resolved(
                     nucleus.nucleus_key,
@@ -962,7 +979,11 @@ class VeuEventService:
             raise VeuEventError("consumable_cooldown")
         if item.family is cons.ConsumableFamily.HEALING:
             character = await session.get(Character, participant.character_id)
-            if participant.hp is None or character is None or participant.hp >= character.max_hp:
+            top = Decimal(
+                (participant.combat_state or {}).get("max_hp")
+                or (character.max_hp if character is not None else 0)
+            )
+            if participant.hp is None or character is None or participant.hp >= top:
                 raise VeuEventError("consumable_useless")
         if not _has_consumable_target(item, nucleus.enemy_state, participant):
             raise VeuEventError("consumable_no_target")
@@ -1016,7 +1037,7 @@ class VeuEventService:
         present: list[VeuEventParticipant],
         actions: list[VeuEventAction],
         now: datetime,
-    ) -> list[dict]:
+    ) -> tuple[list[dict], dict[str, list[int]]]:
         enemies = {
             code: vc.EnemyUnit.from_data(code, data) for code, data in nucleus.enemy_state.items()
         }
@@ -1076,13 +1097,26 @@ class VeuEventService:
             if participant is None:
                 continue
             participant.hp = unit.hp
-            participant.combat_state = unit.state_data()
+            # A vida máxima do motor conta o equipamento; a tela mostra essa.
+            participant.combat_state = {**unit.state_data(), "max_hp": str(unit.max_hp)}
             if unit.hp <= 0:
                 participant.defeated_at = now
                 participant.reentry_available_at = now + ev.REENTRY_DELAY
                 participant.current_nucleus_id = None
                 participant.afk_streak = 0
-        return outcome.history
+        # Mesmas medidas do ranking dos Flagelos: dano efetivo; dano impedido pelo Defender e
+        # Barreira absorvida; cura efetiva em aliados.
+        metrics = {}
+        for character_id in inputs.players:
+            values = [
+                outcome.damage_by_character.get(character_id, 0),
+                outcome.prevented_by_character.get(character_id, 0)
+                + outcome.barrier_absorbed_for.get(character_id, 0),
+                outcome.heal_by_character.get(character_id, 0),
+            ]
+            if any(values):
+                metrics[str(character_id)] = values
+        return outcome.history, metrics
 
     async def commit_enemy_decisions(
         self, round_id: UUID, *, now: datetime | None = None
@@ -1301,6 +1335,7 @@ class VeuEventService:
                 return False
             occurrence.state = _event_move(occurrence.state, ev.EventState.FRACASSADO)
             occurrence.state_version += 1
+            self._community_notice(session, occurrence, "collapse")
             return True
 
     async def unfinished_occurrences(self, now: datetime) -> list[OccurrenceView]:
@@ -1394,6 +1429,19 @@ class VeuEventService:
 
     # ------------------------------------------------------------------ internals
 
+    def _community_notice(
+        self, session: AsyncSession, occurrence: VeuEventOccurrence, kind: str
+    ) -> None:
+        """Um aviso por fato e ocorrência, na mesma transação do fato (Outbox)."""
+        session.add(
+            OutboxMessage(
+                topic=NOTICE_TOPIC,
+                dedup_key=f"veu:{kind}:{occurrence.id}",
+                aggregate_key=f"veu:{self.server_id}",
+                payload={"kind": kind, "occurrence_id": str(occurrence.id)},
+            )
+        )
+
     async def _load_occurrence(
         self, session: AsyncSession, occurrence_id: UUID, *, lock: bool = True
     ) -> VeuEventOccurrence:
@@ -1436,44 +1484,62 @@ class VeuEventService:
             raise VeuEventError("not_a_participant")
         return participant
 
-    async def _begin_phase(
+    async def _open_next_nucleus(
         self,
         session: AsyncSession,
         occurrence: VeuEventOccurrence,
-        phase: int,
         now: datetime,
         *,
         freeze_now: bool = True,
-    ) -> None:
-        """Cria os 3 Núcleos da fase. O snapshot de N congela já (fases II e III) ou só quando a
-        Fase I realmente começa a ter participação (``_ensure_phase_frozen``): na abertura
-        ninguém entrou ainda e N seria 0."""
-        for definition in ev.nuclei_of_phase(phase):
-            session.add(
-                VeuEventNucleus(
-                    occurrence_id=occurrence.id,
-                    nucleus_key=definition.key,
-                    phase=phase,
-                    state=ev.NucleusState.ATIVA.value,
-                    enemy_state={},
-                    state_version=0,
-                )
-            )
+    ) -> VeuEventNucleus | None:
+        """Abre o próximo Núcleo sorteado da fase, se nenhum está aberto (luta única).
+
+        A escala é contada já, ou só na primeira entrada quando a ocorrência acabou de começar
+        (``_ensure_phase_frozen``): na abertura ninguém entrou ainda e N seria 0. Ocorrência
+        iniciada antes desta regra (3 Núcleos abertos juntos) termina como começou.
+        """
+        existing = await self._nuclei(session, occurrence.id)
+        open_states = {ev.NucleusState.ATIVA.value, ev.NucleusState.RESOLVENDO.value}
+        if any(
+            row.phase == occurrence.phase and row.state in open_states
+            for row in existing.values()
+        ):
+            return None
+        key = next(
+            (
+                key
+                for key in ev.drawn_nuclei(occurrence.occurrence_key, occurrence.phase)
+                if key not in existing
+            ),
+            None,
+        )
+        if key is None:
+            return None
+        nucleus = VeuEventNucleus(
+            occurrence_id=occurrence.id,
+            nucleus_key=key,
+            phase=occurrence.phase,
+            state=ev.NucleusState.ATIVA.value,
+            enemy_state={},
+            state_version=0,
+        )
+        session.add(nucleus)
         await session.flush()
         if freeze_now:
-            await self._freeze_phase(session, occurrence, phase, now)
+            await self._freeze_phase(session, occurrence, now)
+        return nucleus
 
     async def _ensure_phase_frozen(
         self, session: AsyncSession, occurrence: VeuEventOccurrence, now: datetime
     ) -> None:
         frozen = await session.get(VeuEventPhaseSnapshot, (occurrence.id, occurrence.phase))
         if frozen is None:
-            await self._freeze_phase(session, occurrence, occurrence.phase, now)
+            await self._freeze_phase(session, occurrence, now)
 
-    async def _freeze_phase(
-        self, session: AsyncSession, occurrence: VeuEventOccurrence, phase: int, now: datetime
-    ) -> None:
-        """§12.2: lista os válidos, calcula o único N da fase e congela o scaling."""
+    async def _valid_count(
+        self, session: AsyncSession, occurrence: VeuEventOccurrence, now: datetime
+    ) -> int:
+        """§12.2: quantos participantes válidos o Evento tem agora."""
         records = [
             ev.ParticipantRecord(row.character_id, row.voluntary_exit, row.reentry_available_at)
             for row in (
@@ -1484,28 +1550,76 @@ class VeuEventService:
                 )
             ).all()
         ]
-        snapshot = ev.freeze_phase_snapshot(phase, records, now)
-        session.add(
-            VeuEventPhaseSnapshot(
-                occurrence_id=occurrence.id, phase=phase, n=snapshot.n, frozen_at=now
+        return ev.freeze_phase_snapshot(occurrence.phase, records, now).n
+
+    async def _freeze_phase(
+        self, session: AsyncSession, occurrence: VeuEventOccurrence, now: datetime
+    ) -> None:
+        """Conta os válidos e cria os inimigos dos Núcleos abertos que ainda não os têm."""
+        n = await self._valid_count(session, occurrence, now)
+        snapshot = await session.get(VeuEventPhaseSnapshot, (occurrence.id, occurrence.phase))
+        if snapshot is None:
+            session.add(
+                VeuEventPhaseSnapshot(
+                    occurrence_id=occurrence.id, phase=occurrence.phase, n=n, frozen_at=now
+                )
             )
-        )
-        nuclei = await self._nuclei(session, occurrence.id)
-        for definition in ev.nuclei_of_phase(phase):
+        else:
+            # Segundo Núcleo da fase: a escala é recontada para quem está no Evento agora.
+            snapshot.n = n
+            snapshot.frozen_at = now
+        for nucleus in (await self._nuclei(session, occurrence.id)).values():
+            if nucleus.phase != occurrence.phase or nucleus.enemy_state:
+                continue
             enemy_state = {}
-            for code in definition.creature_codes:
-                stats = creature_stats(creature(code), max(1, snapshot.n))
+            for code in ev.NUCLEI_BY_KEY[nucleus.nucleus_key].creature_codes:
+                stats = creature_stats(creature(code), max(1, n))
                 hp = stats.hp.to_integral_value()
                 enemy_state[code] = vc.EnemyUnit(
                     code, hp, hp, stats.attack, stats.defense, agility=stats.agility
                 ).to_data()
-            nuclei[definition.key].enemy_state = enemy_state
+            nucleus.enemy_state = enemy_state
+        await session.flush()
+
+    async def _grow_enemies(
+        self, session: AsyncSession, occurrence: VeuEventOccurrence, now: datetime
+    ) -> None:
+        """Quem entra aumenta a escala do Núcleo aberto (decisão do autor, 2026-12-23).
+
+        A fórmula é a de sempre (``creature_stats``) com o N maior; a porcentagem de vida já
+        tirada é mantida e quem caiu continua caído. Sair não diminui os inimigos.
+        """
+        snapshot = await session.get(VeuEventPhaseSnapshot, (occurrence.id, occurrence.phase))
+        n = await self._valid_count(session, occurrence, now)
+        if snapshot is None or n <= snapshot.n:
+            return
+        snapshot.n = n
+        for nucleus in (await self._nuclei(session, occurrence.id)).values():
+            if (
+                nucleus.phase != occurrence.phase
+                or nucleus.state != ev.NucleusState.ATIVA.value
+                or not nucleus.enemy_state
+            ):
+                continue
+            enemy_state = {}
+            for code, data in nucleus.enemy_state.items():
+                unit = vc.EnemyUnit.from_data(code, data)
+                stats = creature_stats(creature(code), n)
+                max_hp = stats.hp.to_integral_value()
+                if not unit.defeated:
+                    grown = (unit.hp * max_hp / unit.max_hp).to_integral_value(ROUND_CEILING)
+                    unit.hp = min(max_hp, grown)
+                unit.max_hp = max_hp
+                unit.attack = stats.attack
+                enemy_state[code] = unit.to_data()
+            nucleus.enemy_state = enemy_state
+            nucleus.state_version += 1
         await session.flush()
 
     async def _remove_from_nucleus(
         self, session: AsyncSession, occurrence_id: UUID, nucleus_id: UUID
-    ) -> None:
-        """§14.6: sem punição; não marca remoção nem mexe no AFK."""
+    ) -> Sequence[VeuEventParticipant]:
+        """§14.6: sem punição; não marca remoção nem mexe no AFK. Devolve quem saiu."""
         rows = (
             await session.scalars(
                 select(VeuEventParticipant).where(
@@ -1516,6 +1630,7 @@ class VeuEventService:
         ).all()
         for row in rows:
             row.current_nucleus_id = None
+        return rows
 
     async def _occurrence_view(
         self, session: AsyncSession, occurrence: VeuEventOccurrence
@@ -1598,21 +1713,11 @@ class VeuEventService:
 
 
 @dataclass(frozen=True, slots=True)
-class VeuNotice:
-    """Aviso estruturado. O texto não existe no repositório (``notice_texts``)."""
-
-    kind: str  # "opens_in"
-    occurrence_id: UUID
-    minutes: int
-
-
-@dataclass(frozen=True, slots=True)
 class UpkeepReport:
     opened: tuple[UUID, ...]
     failed: tuple[UUID, ...]
     rounds_resolved: int
     rounds_opened: int
-    notices: tuple[VeuNotice, ...]
 
 
 class VeuEventUpkeep:
@@ -1634,14 +1739,9 @@ class VeuEventUpkeep:
         self.start_after = start_after
         self.horizon = horizon
 
-    async def tick(
-        self, now: datetime | None = None, *, previous: datetime | None = None
-    ) -> UpkeepReport:
-        """``previous`` = instante da última verificação; sem ele não há avisos (evita repetir)."""
+    async def tick(self, now: datetime | None = None) -> UpkeepReport:
         now = _utc(now)
-        previous = _utc(previous) if previous is not None else None
         service = self.service
-        notices: list[VeuNotice] = []
         slots = ev.slots_in_range(now - ev.DEADLINE, now + self.horizon)
         views = {}
         for slot in slots:
@@ -1655,11 +1755,6 @@ class VeuEventUpkeep:
         resolved = opened_rounds = 0
         for view in sorted(views.values(), key=lambda item: item.scheduled_at):
             slot = view.scheduled_at
-            if previous is not None:
-                for mark in ev.due_notice_marks(slot, previous, now):
-                    notices.append(
-                        VeuNotice("opens_in", view.id, int(mark.total_seconds() // 60))
-                    )
             state = view.state
             if state == ev.EventState.AGENDADO.value and now >= slot:
                 state = (await service.open_occurrence(view.id, now=now)).state
@@ -1683,9 +1778,7 @@ class VeuEventUpkeep:
             opened_rounds += await self._open_rounds(current, now)
         for occurrence_id in await service.unsettled_final_occurrences():
             await service.settle_occurrence(occurrence_id, now=now)
-        return UpkeepReport(
-            tuple(opened), tuple(failed), resolved, opened_rounds, tuple(notices)
-        )
+        return UpkeepReport(tuple(opened), tuple(failed), resolved, opened_rounds)
 
     async def _resolve_due_rounds(self, occurrence_id: UUID, now: datetime) -> int:
         count = 0

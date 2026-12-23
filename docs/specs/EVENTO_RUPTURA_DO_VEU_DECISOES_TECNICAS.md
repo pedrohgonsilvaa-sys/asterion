@@ -5,6 +5,26 @@ mais próximo do repositório. Nada abaixo muda número canônico. Janela de dec
 antes se todos os presentes agirem (exceção autoral de 2026-12-11, abaixo; antes era 10 s por
 decisão autoral posterior à v1.3.0, e a spec cita 20 s).
 
+## Decisões do autor de 2026-12-23: luta única, telas e avisos
+
+Prevalecem sobre o que estiver abaixo neste documento.
+
+- Um Núcleo aberto por vez, com todos nele. Fases I e II sorteiam 2 dos 3 Núcleos por ocorrência
+  (`drawn_nuclei`); a Fase III abre direto o Chefe (Núcleo I). Quem está no Núcleo vencido passa
+  junto para o seguinte. Não há mais troca de Núcleo nem Núcleo remanescente.
+- N é recontado a cada Núcleo e cresce quando alguém entra, mantendo a porcentagem de vida já
+  tirada; sair não o reduz.
+- O bot cria `VeuEventService` com `EngineRoundSimulator`. Sem ele, a rodada fechada pelo último
+  clique resolvia sem dano.
+- Telas no formato dos Flagelos (`world_event_veu_ui.py`; textos em `domain/veu_lore.py`). Uma só
+  tela de luta, `veu:fight`, que se redesenha sozinha; os botões antigos `veu:n:`, `veu:r:` e
+  `veu:p:` levam a ela. A arte alterna a cada turno entre as criaturas e, depois, as variantes.
+- Ranking somado de `VeuEventRound.result["metrics"]` (dano, defesa, cura); sem coluna nova.
+- Avisos de 10 e 5 min removidos. O grupo recebe, pelo Outbox (`veu.community_notice`), abertura,
+  Fase 2, Chefe e fim, no tópico `ASTERION_COMMUNITY_VEU_TOPIC_ID` (padrão 294), separado do
+  tópico dos Flagelos. Sem grupo configurado, só o bot em produção
+  avisa, no grupo oficial (`veu_notice_target`).
+
 ## Exceção autoral de 2026-12-11: nova batalha (spec `ASTERION_RUPTURA_DO_VEU_BATALHA_v0.1.0.md`)
 
 Substitui, só no Véu, a v1.3.0 §13, §14 e §17 (janela e entrada). Registrada em
