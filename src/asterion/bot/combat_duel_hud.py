@@ -83,6 +83,16 @@ NARRATIVES: dict[str, tuple[str, ...]] = {
     ),
 }
 
+# Lutas em times (2x2 a 4x4).
+NARRATIVES["pvp_team"] = (
+    "🤝 *Os dois times tomam seus lados sob as tochas. Ninguém luta sozinho aqui: cada "
+    "escolha pesa no destino de quem está ao seu lado.*",
+    "🤝 *Ombro a ombro, os dois grupos se medem em silêncio. Vence quem souber golpear "
+    "junto, proteger o companheiro e escolher bem o alvo.*",
+    "🤝 *O sinal ecoa e os times avançam. Não há rancor, só a vontade de descobrir qual "
+    "grupo se entende melhor no calor do combate.*",
+)
+
 
 def choose_narrative(kind: str, seed) -> str:
     """Variação estável por combate (a mesma tela não troca de texto a cada clique)."""
@@ -402,7 +412,7 @@ def _dot_recoil_line(state, tick, number) -> str | None:
     return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento."
 
 
-def history_lines(state, viewer_key: str) -> list[str]:
+def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> list[str]:
     """Linhas do Histórico do último turno, na convenção do molde.
 
     Cada tick de DoT (e o dano extra do Sangramento ao agir) aparece uma única vez, logo
@@ -429,7 +439,7 @@ def history_lines(state, viewer_key: str) -> list[str]:
                 for event in visible
                 if event.round == player_round and event.actor == viewer_key
             ] + shown
-    shown = shown[-HISTORY_EVENTS:]
+    shown = shown[-limit:]
     first_round = shown[0].round
     ticks = [
         tick
@@ -709,6 +719,10 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and not event.action.startswith(("prepare:", "consumable:", "dot:", "resguardo:"))
         and event.action not in {"defend", "hold"}
     )
+    # No PvP os dois lados são heróis: as linhas saem como as do jogador no Desbravar.
+    hero = event.actor == "player" or all(
+        getattr(fighter, "character_class", "") for fighter in state.fighters.values()
+    )
     lines: list[str] = []
     barrier_done = False
     heal_done = False
@@ -718,7 +732,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     # v1.14: o Histórico diz o que foi usado (emoji + nome da Arte, ou a ação da criatura).
     action_name = getattr(action, "name", "") if action is not None else ""
     used = ""
-    if is_art and action_name and event.actor == "player":
+    if is_art and action_name and hero:
         # Arte: só o emoji dela abre a linha; o nome não aparece no Histórico.
         from asterion.bot.character_progression_ui import _art_emoji
 
@@ -770,7 +784,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             # Ataque comum: linha curta, só com o dano (padrão do Pedro).
             if crit:
                 lines.append(f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>")
-            elif event.actor == "player":
+            elif hero:
                 lines.append(f"⚔️ {actor_name} atacou <b>{number(event.damage)}.</b>")
             else:
                 lines.append(f"{icon} {actor_name} causou <b>{number(event.damage)}.</b>")
