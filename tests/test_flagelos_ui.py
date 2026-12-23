@@ -21,7 +21,7 @@ from asterion.application.flagelos import (
     SelfState,
 )
 from asterion.application.outbox import OUTBOX_HANDLERS
-from asterion.bot.flagelo_handlers import register_flagelo_notices
+from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
@@ -443,6 +443,22 @@ async def test_outbox_handler_sends_the_flagelo_art():
     (sent,) = bot.sent
     assert sent["photo"] == "telegram-file-id" and "reply_markup" not in sent
     assert "🥇 <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
+
+
+def test_notices_go_to_the_chosen_community_topic():
+    def target(env, chat=None, topic=None):
+        return notice_target(
+            SimpleNamespace(
+                app_env=env, community_chat_id=chat, community_events_topic_id=topic
+            )
+        )
+
+    official = (-1003918371529, 296)
+    assert target("production") == official
+    assert target("production", chat=official[0]) == official
+    assert target("production", chat=-100123) == (-100123, None)  # outro grupo: sem tópico
+    assert target("production", chat=official[0], topic=7) == (official[0], 7)
+    assert target("development") == (None, None)  # bot local não avisa a comunidade
 
 
 async def test_outbox_handler_without_community_chat_sends_nothing():
