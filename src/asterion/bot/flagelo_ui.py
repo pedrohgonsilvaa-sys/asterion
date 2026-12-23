@@ -326,9 +326,11 @@ def render_ally_targets(rows_data, kind: str, number: int) -> Screen:
         for character_id, name in rows_data
     ]
     rows.append([_button("↩️ Retornar", "flg:fight")])
-    return Screen(
-        "🎯 <b>Escolha o aliado</b>", IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+    text = (
+        "✨ <i>Em meio à fúria do Flagelo, os seus seguram a linha. Escolha quem vai receber "
+        "o seu apoio.</i>"
     )
+    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 CONSUMABLES_PER_PAGE = 5

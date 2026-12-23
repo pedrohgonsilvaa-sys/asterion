@@ -263,6 +263,10 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
             and int(trama.get("remaining", 0)) > 0
         ):
             tokens.append(f"🪄 1 ({int(trama['remaining'])})")
+        chain = getattr(fighter, "action_chains", {}).get("trama_encadeada")
+        if fighter.character_class == "tecelao" and chain:
+            # Provação do Tecelão: a Trama preparada fica na corrente de ações do lutador.
+            tokens.append(f"🪄 1 ({int(chain.get('remaining', 1))})")
         luminar = fighter.path_state.get("luminar_state")
         if (
             fighter.character_class == "luminar"
@@ -409,7 +413,59 @@ def _dot_recoil_line(state, tick, number) -> str | None:
     if not victim or tick.damage <= 0:
         return None
     # v1.85: o recuo do Sangramento também diz a origem.
-    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento."
+    return f"🩸 {victim} sofreu <b>{number(tick.damage)}</b> por Sangramento ao agir."
+
+
+# Provações de Classe: camadas de proteção do Eco e estados em que ele fica Vulnerável.
+TRIAL_PROTECTION_LAYERS = 3
+TRIAL_VULNERABLE_TAGS = frozenset({"vigia.exposto", "oracle.offensive_window"})
+_TRIAL_EXPOSE_ACTION = "trial.errante.exposto"
+
+
+def _trial_state_lines(state, event) -> list[str]:
+    """Histórico da Provação: Eco que acabou de ficar Vulnerável."""
+    from asterion.bot.combat_ui import _fighter_for_event, fighter_label
+
+    lines: list[str] = []
+    actor_fighter = _fighter_for_event(state, event.actor_entity_id or event.actor)
+    in_trial = any(
+        str(fighter.id).startswith("trial_entity.") for fighter in state.fighters.values()
+    )
+    if in_trial and getattr(actor_fighter, "character_class", "") == "tecelao":
+        # Mesmo formato do Desbravar: só o ganho, com os turnos; o gasto não é repetido.
+        if getattr(event, "chain_state_after", "") == "ready":
+            chain = actor_fighter.action_chains.get("trama_encadeada") or {}
+            name = fighter_label(state, actor_fighter)
+            turns = turns_paren(int(chain.get("remaining", 2)))
+            lines.append(f"🪄 {name} recebeu <b>Trama</b> {turns}.")
+    action = getattr(state, "enemy_actions", {}).get(event.action)
+    tags = getattr(action, "self_state_tags_after", None) or ()
+    if event.action == _TRIAL_EXPOSE_ACTION or TRIAL_VULNERABLE_TAGS.intersection(tags):
+        actor = fighter_label(
+            state, _fighter_for_event(state, event.actor_entity_id or event.actor)
+        )
+        lines.append(f"💢 {actor} ficou <b>Vulnerável</b> (1).")
+    return lines
+
+
+def _area_in_screen_order(state, events: list) -> list:
+    """Golpe em área lista os alvos na mesma ordem dos cartões (o mais forte primeiro)."""
+    by_id = {fighter.id: fighter for fighter in state.fighters.values()}
+
+    def rank(event):
+        fighter = state.fighters.get(event.target) or by_id.get(event.target)
+        return (-fighter.stats.hp, fighter.id) if fighter is not None else (0, "")
+
+    ordered: list = []
+    block: list = []
+    for event in events:
+        key = getattr(event, "action_instance_id", None)
+        if block and (not key or key != getattr(block[0], "action_instance_id", None)):
+            ordered.extend(sorted(block, key=rank))
+            block = []
+        block.append(event)
+    ordered.extend(sorted(block, key=rank))
+    return ordered
 
 
 def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> list[str]:
@@ -439,7 +495,19 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
                 for event in visible
                 if event.round == player_round and event.actor == viewer_key
             ] + shown
-    shown = shown[-limit:]
+    # Arte em área gera um evento por alvo: o corte do Histórico nunca esconde um deles.
+    own = {
+        getattr(event, "action_instance_id", None)
+        for event in shown
+        if event.actor == viewer_key
+    } - {None, ""}
+    start = len(shown) - limit
+    shown = [
+        event
+        for index, event in enumerate(shown)
+        if index >= start or getattr(event, "action_instance_id", None) in own
+    ]
+    shown = _area_in_screen_order(state, shown)
     first_round = shown[0].round
     ticks = [
         tick
@@ -495,7 +563,11 @@ def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> lis
                 line = _dot_recoil_line(state, tick, number)
                 if line:
                     lines.append(line)
-        lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        if event.action != _TRIAL_EXPOSE_ACTION:
+            lines.extend(_event_lines(state, event, viewer_key, event_line, number))
+        lines.extend(
+            line for line in _trial_state_lines(state, event) if line not in lines[-6:]
+        )
         flush_ticks(event, last=event is shown[-1])
         last_of_round = not any(
             later.round == event.round for later in shown[shown.index(event) + 1 :]
@@ -590,7 +662,7 @@ def _effect_clauses(
         clauses.append(
             f"recebeu {amount} {duration}"
             if on_self
-            else f"aplicou {amount} em {target_name} {duration}"
+            else f"aplicou {amount} {duration} em {target_name}"
         )
     if (
         event.dot_kind
@@ -603,7 +675,7 @@ def _effect_clauses(
         # No 1v1 o alvo é óbvio e não é citado; em batalha em grupo o alvo aparece.
         suffix = _target_suffix(target_name) if show_target and target_name else ""
         # Pedido do Pedro: sem "com o ataque" no golpe comum; só a duração entre parênteses.
-        clauses.append(f"{applied}{suffix}{_dot_turns(dot_turns)}")
+        clauses.append(f"{applied}{_dot_turns(dot_turns)}{suffix}")
     stat = event.actor_applied_effect_stat
     if stat and STAT_EMOJI.get(stat) and event.actor_applied_effect_duration > 0:
         sign = "+" if event.actor_applied_effect_kind == "buff" else "-"
@@ -803,7 +875,11 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         if body is None:
             pass
         elif crit:
-            lines.append(f"💥 <b>Crítico!</b> {actor_name} {body}{suffix}{tail_end}")
+            # Mesmo molde do golpe simples: "causou crítico N", com "!" no fim.
+            body = body.replace("causou <b>", "causou crítico <b>", 1)
+            if bare:
+                body = body.replace(".</b>", "!</b>", 1)
+            lines.append(f"💥 {actor_name} {body}{suffix}{tail_end}")
         else:
             lines.append(f"{icon} {actor_name} {body}{suffix}{tail_end}")
         if is_art:
@@ -819,7 +895,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             extra.append(
                 f"recebeu {barrier} {when}"
                 if target is actor
-                else f"concedeu {barrier} a {target_name} {when}"
+                else f"concedeu {barrier} {when} a {target_name}"
             )
             barrier_done = True
         if is_art and event.effective_healing and action.heal_coefficient:

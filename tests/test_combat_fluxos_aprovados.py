@@ -68,9 +68,29 @@ def test_damage_and_debuff_of_one_action_are_a_single_line():
     history = _history(combat)
     assert (
         f"{enemy.name} causou <b>100</b> "
-        "e aplicou <b>-8% ATQ</b> em"
+        "e aplicou <b>-8% ATQ</b> <b>(1)</b> em"
     ) in history
     assert history.count(enemy.name) == 1
+
+
+def test_critical_with_effect_uses_the_same_wording_as_plain_critical():
+    combat = _road()
+    enemy = combat.fighters["enemy"]
+    action = next(iter(combat.enemy_actions))
+    combat.events.append(
+        CombatEvent(
+            0, 1, "enemy", action, combat.fighters["player"].id, damage=15, critical=True,
+            actor_entity_id=enemy.id, applied_effect_stat="attack",
+            applied_effect_magnitude=D("0.08"), applied_effect_duration=2,
+            applied_effect_kind="debuff",
+        )
+    )
+    history = _history(combat)
+    assert (
+        f"💥 {enemy.name} causou crítico <b>15</b> "
+        "e aplicou <b>-8% ATQ</b> (2) em"
+    ) in history
+    assert "Crítico!" not in history
 
 
 def test_prepared_resolution_explains_its_origin_and_names_the_action():

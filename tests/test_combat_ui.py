@@ -400,7 +400,9 @@ async def test_hud_reconstructs_persisted_events_and_tutorial_buttons(prologue, 
     assert "📜 <b>Histórico</b> · 🌐 <code>Turno 2</code>" in screen.text
     # O golpe pode sair crítico (sorteio): aceita as duas formas da linha.
     assert "Heroa atacou <b>" in screen.text or "Heroa causou crítico <b>" in screen.text
-    assert "Cão Cinéreo causou <b>" in screen.text
+    assert (
+        "Cão Cinéreo causou <b>" in screen.text or "Cão Cinéreo causou crítico <b>" in screen.text
+    )
     assert "O som se aproxima" not in screen.text
     view = await prologue.action(1, view.activity_id, view.combat.version, "defend")
     screen = render_combat(view)
@@ -766,7 +768,7 @@ def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
             selected_consumable_id="consumable.dispeller.iii",
         )
     )
-    assert "Dissipador · Escolha o Alvo" in target_screen.text
+    assert "pulsa na sua mão" in target_screen.text
     assert "Efeitos Removíveis · 2" in target_screen.text
     assert "Efeitos Removíveis · 1" in target_screen.text
     target_callbacks = [

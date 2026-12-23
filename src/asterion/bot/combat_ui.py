@@ -651,7 +651,11 @@ def _render_consumable_selection(view: CombatView) -> Screen:
         item_id = view.selected_consumable_id or ""
         item = definition(item_id)
         item_name = escape(item.name if item is not None else "Dissipador")
-        lines = [f"✨ {item_name} · Escolha o Alvo", ""]
+        lines = [
+            f"✨ <i>O {item_name} pulsa na sua mão, pronto para desfazer. Escolha em quem "
+            "os efeitos serão arrancados.</i>",
+            "",
+        ]
         target_counts: dict[str, int] = {}
         for option in view.consumable_options:
             if option.item_id == item_id:
@@ -948,10 +952,7 @@ def event_line(
     )
     if event.actor == "player" and event.action == "attack":
         if event.critical:
-            line = (
-                f"💥 <b>Crítico!</b> {actor_name} causou "
-                f"<b>{number(event.damage)} de dano!</b>"
-            )
+            line = f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>"
         else:
             line = (
                 f"⚔️ {actor_name} causou "
@@ -970,6 +971,13 @@ def event_line(
             f"✨ {actor_name} aplicou um efeito em {target_name} "
             "."
         )
+    elif event.critical and compact:
+        line = f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>"
+    elif event.critical:
+        line = (
+            f"💥 {actor_name} causou crítico <b>{number(event.damage)}</b> "
+            f"em {target_name}!"
+        )
     elif compact:
         line = f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano.</b>"
     else:
@@ -977,8 +985,9 @@ def event_line(
             f"{emoji} {actor_name} causou <b>{number(event.damage)} de dano</b> "
             f"em {target_name}."
         )
-    if event.critical and not (event.actor == "player" and event.action == "attack"):
-        line = "💥 <b>Crítico!</b> " + line
+    # Golpes com dano já saíram como "causou crítico"; aqui sobra o que não tem dano.
+    if event.critical and line and "causou crítico" not in line:
+        line = "💥 " + line.split(" ", 1)[1]  # só o emoji marca o crítico
     if event.healed and not action.heal_coefficient:
         line += f" Cura <code>{number(event.healed)}</code>."
     if event.effect_id and not compact:
@@ -1957,6 +1966,117 @@ def _dungeon_hud_lines(
     return lines
 
 
+def trial_target_cards(state: Combat, keys: list[str], viewer_key: str) -> list[str]:
+    """Cartões da tela de alvo: os mesmos do painel, com vida e marcações atuais."""
+    from asterion.bot import combat_duel_hud as duel
+
+    names = dungeon_enemy_names(state)
+    lines: list[str] = []
+    for key in keys:
+        ally = _fighter_side(state, key) == "player"
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                viewer_key,
+                icon="✨" if ally else "👻",
+                color="🟩" if ally else "🟥",
+                with_effects=ally,
+                name=None if ally else names.get(key),
+            )
+        )
+        if not ally:
+            lines.extend(duel.chunk_effects(_trial_enemy_tokens(state, key, viewer_key)))
+        lines.append("")
+    return lines
+
+
+def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[str]:
+    """Provação no molde do Desbravar: cena, inimigos, jogador e Histórico simplificado."""
+    from asterion.bot import combat_duel_hud as duel
+
+    lines: list[str] = []
+    if view.trial_stage_caption:
+        lines.extend([f"👻 <i>{escape(view.trial_stage_caption)}</i>", ""])
+    enemies = _dungeon_living_enemy_keys(state)
+    names = dungeon_enemy_names(state)
+    prepared_source = _fighter_for_event(state, state.prepared_source)
+    for key in enemies:
+        fighter = state.fighters[key]
+        icon = "☄️" if prepared_source is fighter else "👻"
+        lines.extend(
+            _dungeon_card(
+                state,
+                key,
+                player_key,
+                icon=icon,
+                color="🟥",
+                with_effects=False,
+                name=names.get(key),
+            )
+        )
+        lines.extend(duel.chunk_effects(_trial_enemy_tokens(state, key, player_key)))
+        lines.append("")
+    allies = sorted(
+        (key for key in state.fighters if _fighter_side(state, key) == "player"),
+        key=lambda key: (key != player_key, state.fighters[key].id),
+    )
+    for key in allies:
+        fighter = state.fighters[key]
+        icon = class_emoji(fighter.character_class) if key == player_key else "✨"
+        lines.extend(
+            _dungeon_card(state, key, player_key, icon=icon, color="🟩", with_effects=True)
+        )
+        lines.append("")
+    # No Histórico da Provação o Eco usa o mesmo emoji do cartão, não o de criatura.
+    recent = [
+        f"👻 {line.removeprefix('🐺 ')}" if line.startswith("🐺 ") else line
+        for line in duel.history_lines(state, player_key)
+    ]
+    if not recent:
+        # Antes da primeira ação, o Histórico conta que o Eco entrou protegido; depois, a
+        # contagem fica só na marcação do cartão (🔷 3/3, 2/3...).
+        recent = [
+            f"🔷 {fighter_label(state, state.fighters[key])} recebeu "
+            f"<b>{state.fighters[key].protection_layers} Proteções</b>."
+            for key in enemies
+            if state.fighters[key].protection_layers > 0
+        ]
+    # O golpe anunciado aparece só no Histórico, inclusive quando ainda não há outra linha.
+    if (
+        state.prepared_action
+        and prepared_source is not None
+        and not any("prepara um golpe" in line for line in recent)
+    ):
+        recent.append(f"☄️ {escape(prepared_source.name)} prepara um golpe pesado.")
+    if recent:
+        lines.extend(
+            [
+                f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>",
+                "",
+                *recent,
+                "",
+            ]
+        )
+    return lines
+
+
+def _trial_enemy_tokens(state: Combat, key: str, viewer_key: str) -> list[str]:
+    """Marcações do Eco, na mesma linha e no mesmo padrão das demais de batalha."""
+    from asterion.bot import combat_duel_hud as duel
+
+    fighter = state.fighters[key]
+    tokens = duel.effect_tokens(state, fighter, duel.class_tokens(state, key, viewer_key))
+    # O "Exposto" do Errante é um efeito de -0% DEF: mostra o estado, não o número vazio.
+    tokens = [token for token in tokens if "-0%" not in token]
+    if fighter.protection_layers > 0:
+        tokens.append(f"🔷 {fighter.protection_layers}/{duel.TRIAL_PROTECTION_LAYERS}")
+    if duel.TRIAL_VULNERABLE_TAGS.intersection(fighter.training_state_tags) or any(
+        effect.id == "errante.exposto" for effect in fighter.effects
+    ):
+        tokens.append("💢 (1)")
+    return tokens
+
 # Contextos em que Arte/Defender em recarga continuam como botão (⏳ + número).
 _COOLDOWN_BUTTON_CONTEXTS = frozenset(
     {"road", "prologue", "dungeon", "class_trial", "chronicle"}
@@ -2002,7 +2122,7 @@ def _render_combat(view: CombatView) -> Screen:
     actor_bound_party = (
         is_campaign_party or view.context == "group_hunt" or is_oath or is_guild_battle
     )
-    if not is_trial and view.consumable_screen is not None:
+    if view.consumable_screen is not None:
         return _render_consumable_selection(view)
     active_key = active_player_key(state)
     requested_actor_key = getattr(view, "combat_actor_key", None)
@@ -2033,11 +2153,11 @@ def _render_combat(view: CombatView) -> Screen:
             lines[2:2] = [escape(view.consumable_notice), ""]
     elif is_dungeon:
         lines = _dungeon_hud_lines(view, state, player_key, active_key)
+    elif is_trial:
+        lines = _trial_hud_lines(view, state, player_key)
     elif is_party_combat:
         lines = []
-        if is_trial and view.trial_stage_caption:
-            lines.extend([f"⚔️ Provação · {escape(view.trial_stage_caption)}", ""])
-        elif is_pvp_match:
+        if is_pvp_match:
             title = {"pvp_arena": "Arena da Vigília", "pvp_room": "Arena de Duelo"}.get(
                 view.context, "Duelo"
             )
@@ -2090,7 +2210,7 @@ def _render_combat(view: CombatView) -> Screen:
                 if is_pvpve
                 else "☄️"
                 if prepared_source is state.fighters[key]
-                else ("🐺" if state.fighters[key].takes_turn else "✦")
+                else ("🐺" if state.fighters[key].takes_turn else "🐾")
             )
             lines.extend(
                 _trial_fighter_card(state, key, icon=marker, viewer_key=player_key)
@@ -2311,7 +2431,7 @@ def _render_combat(view: CombatView) -> Screen:
             if remaining_turns > 0:
                 label = (
                     f"⏳{label} ({remaining_turns})"
-                    if duel_lines is not None or is_dungeon
+                    if duel_lines is not None or is_dungeon or is_trial
                     else f"{label} · ⏳ {remaining_turns}T"
                 )
             hint = clean
@@ -2467,8 +2587,7 @@ def _render_combat(view: CombatView) -> Screen:
     keyboard_rows = [[button] for button in buttons]
     keyboard_rows.extend(target_button_rows)
     consumable_on_cooldown = (
-        not is_trial
-        and not view.consumable_options
+        not view.consumable_options
         and bool(view.consumable_quantities)
         and not state.result
         and state.tutorial_stage == "normal"
@@ -2487,7 +2606,7 @@ def _render_combat(view: CombatView) -> Screen:
                 )
             ]
         )
-    elif not is_trial and view.consumable_options:
+    elif view.consumable_options:
         keyboard_rows.append(
             [
                 InlineKeyboardButton(

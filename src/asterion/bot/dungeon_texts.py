@@ -18,7 +18,7 @@ from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
 from asterion.bot.dungeon_texts_variants import EXTRA_TEXTS
 
 # Emoji de criaturas que não aparecem na tabela do documento nem no Desbravar.
-_FALLBACK_EMOJI = {"takes_turn": "🐺", "passive": "✦"}
+_FALLBACK_EMOJI = {"takes_turn": "🐺", "passive": "🐾"}
 TEXT_KEYS = (
     "entry",
     "brazier",
