@@ -436,7 +436,7 @@ async def test_path_callback_flow_persists_once_and_reconnect_renders_selected_p
         telegram, callback_update("character:path", update_id=1, actor=actor)
     )
     displayed = telegram.session.make_request.call_args.args[1]
-    assert "✅ <b>Provação</b> · <code>Concluída</code>" in displayed.text
+    assert "Provação Concluída" in displayed.text
 
     await dispatcher.feed_raw_update(
         telegram, callback_update("path:choose", update_id=2, actor=actor)
@@ -466,3 +466,26 @@ async def test_path_callback_flow_persists_once_and_reconnect_renders_selected_p
     current = await paths.view(actor)
     assert current.selected_path == "guardiao"
     assert current.configuration_version == 1
+
+
+@pytest.mark.asyncio
+async def test_path_below_trial_level_only_shows_alert(database):
+    actor = 771209
+    _character_id, sessions = await _seed_character(database, actor, level=9)
+    dispatcher = Dispatcher(disable_fsm=True)
+    dispatcher.include_router(
+        path_router(
+            PathSelectionService(sessions, "ocaso"), ClassTrialService(sessions, "ocaso"), {}
+        )
+    )
+    telegram = Bot("123456:local-test-token")
+    telegram.session.make_request = AsyncMock(return_value=True)
+
+    await dispatcher.feed_raw_update(
+        telegram, callback_update("character:path", update_id=1, actor=actor)
+    )
+
+    assert telegram.session.make_request.call_count == 1
+    alert = telegram.session.make_request.call_args.args[1]
+    assert alert.show_alert is True
+    assert "nível 10" in alert.text

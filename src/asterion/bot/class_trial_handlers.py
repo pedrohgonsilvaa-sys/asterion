@@ -4,15 +4,25 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.class_trials import ClassTrialService
 from asterion.bot.class_trial_ui import (
     ClassTrialPageCallback,
+    arts_to_equip,
+    render_arts_ready,
     render_class_trial_view,
+    render_missing_arts,
+    render_stage_won,
+    render_trial_combat,
     render_trial_targets,
+    required_art_status,
+    trial_consumable_fields,
 )
 from asterion.bot.combat_ui import (
     ClassTrialActionCallback,
+    CombatConsumableFlowCallback,
     class_trial_action_ids,
     class_trial_target_ids,
 )
 from asterion.bot.creation_handlers import present
+from asterion.domain.consumables import ConsumableFamily
+from asterion.domain.consumables import definition as consumable_definition
 
 
 def class_trial_router(
@@ -46,7 +56,50 @@ def class_trial_router(
         if callback.action == "begin":
             view = await service.begin(query.from_user.id, callback.state_version)
         elif callback.action in {"start", "retry"}:
-            view = await service.start_attempt(query.from_user.id, callback.state_version)
+            view = await service.resume(query.from_user.id)
+            version = callback.state_version
+            if (
+                view is not None
+                and view.kind in {"ready", "between_attempts"}
+                and view.state_version == version
+            ):
+                status = required_art_status(
+                    view.character_class,
+                    view.current_stage or 1,
+                    await service.equipped_arts(query.from_user.id),
+                )
+                if not all(owned for owned, _ in status):
+                    await query.answer()
+                    if isinstance(query.message, Message):
+                        screen = render_missing_arts(view)
+                        await present(query.message, screen, images, edit=True)
+                    return
+                if view.context == "refuge":
+                    view = await service.return_to_circle(query.from_user.id, version)
+                    version = view.state_version
+                view = await service.start_attempt(query.from_user.id, version)
+        elif callback.action == "equip":
+            view = await service.resume(query.from_user.id)
+            if (
+                view is not None
+                and view.kind in {"ready", "between_attempts"}
+                and view.state_version == callback.state_version
+            ):
+                equipped = await service.equipped_arts(query.from_user.id)
+                wanted = arts_to_equip(view.character_class, equipped)
+                refusal = await service.equip_trial_arts(query.from_user.id, wanted)
+                if refusal is not None:
+                    await query.answer(
+                        "Essas Artes pedem a arma da sua Classe. Equipe a arma e tente de novo."
+                        if refusal == "weapon_requirement"
+                        else "Não consegui preparar as Artes. Ajuste-as em Personagem › Artes.",
+                        show_alert=True,
+                    )
+                    return
+                await query.answer()
+                if isinstance(query.message, Message):
+                    await present(query.message, render_arts_ready(view), images, edit=True)
+                return
         elif callback.action == "circle":
             view = await service.return_to_circle(query.from_user.id, callback.state_version)
         elif callback.action == "resume":
@@ -189,7 +242,101 @@ def class_trial_router(
         )
         await query.answer()
         if updated is not None and isinstance(query.message, Message):
-            screen = await render_class_trial_view(service, query.from_user.id, updated)
+            if updated.kind == "ready" and len(updated.completed_stages) > len(
+                view.completed_stages
+            ):
+                screen = render_stage_won(updated)
+            else:
+                screen = await render_class_trial_view(service, query.from_user.id, updated)
             await present(query.message, screen, images, edit=True)
+
+    async def trial_consumable(query: CallbackQuery):
+        """Só os botões de Consumível da luta de Provação em andamento."""
+        try:
+            data = CombatConsumableFlowCallback.unpack(query.data or "")
+            activity_id = data.activity_id
+        except (KeyError, TypeError, ValueError):
+            return False
+        view = await service.resume(query.from_user.id)
+        if view is None or view.kind != "active" or view.attempt_id != activity_id:
+            return False
+        return {"trial_view": view, "data": data}
+
+    @router.callback_query(F.data.startswith("cf:"), trial_consumable)
+    async def consumable(query: CallbackQuery, trial_view, data):
+        actor = query.from_user.id
+        view = trial_view
+        combat = await service.combat(actor, view.attempt_id)
+        if combat is None or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        fields = await trial_consumable_fields(service, actor, combat)
+        choice = None
+        if data.state_version != combat.version:
+            await query.answer("A Provação foi atualizada.")
+        else:
+            options = tuple(
+                option
+                for option in fields["consumable_options"]
+                if option.item_id == data.item_id
+            )
+            item = consumable_definition(data.item_id or "")
+            targets = tuple(dict.fromkeys(option.target_id for option in options))
+            step = data.step
+            if step == "o":
+                page = data.effect_id
+                fields["consumable_screen"] = "items"
+                fields["consumable_page"] = int(page) if page and page.isdecimal() else 0
+            elif step in {"i", "t"} and item is not None and options:
+                if (
+                    step == "i"
+                    and item.family == ConsumableFamily.DISPELLER
+                    and len(targets) > 1
+                ):
+                    fields["consumable_screen"] = "targets"
+                    fields["selected_consumable_id"] = item.id
+                else:
+                    target = data.target_id if step == "t" else targets[0]
+                    selected = tuple(option for option in options if option.target_id == target)
+                    if len(selected) == 1:
+                        choice = selected[0]
+                    elif selected:
+                        fields["consumable_screen"] = "effects"
+                        fields["selected_consumable_id"] = item.id
+                        fields["selected_target_id"] = target
+                        fields["selection_parent"] = "targets" if step == "t" else "items"
+            elif step == "e":
+                choice = next(
+                    (
+                        option
+                        for option in options
+                        if option.target_id == data.target_id
+                        and option.effect_id == data.effect_id
+                    ),
+                    None,
+                )
+            elif step == "b" and data.parent_screen in {"items", "targets"}:
+                fields["consumable_screen"] = data.parent_screen
+                fields["selected_consumable_id"] = data.item_id
+            await query.answer()
+        if choice is None:
+            screen = render_trial_combat(view, combat, fields)
+        else:
+            updated = await service.action(
+                actor,
+                view.attempt_id,
+                combat.version,
+                "consumable",
+                consumable=(choice.item_id, choice.target_id, choice.effect_id),
+            )
+            if updated is None:
+                return
+            if updated.kind == "ready" and len(updated.completed_stages) > len(
+                view.completed_stages
+            ):
+                screen = render_stage_won(updated)
+            else:
+                screen = await render_class_trial_view(service, actor, updated)
+        await present(query.message, screen, images, edit=True)
 
     return router

@@ -667,11 +667,12 @@ def render_dungeon_targets(view: DungeonView, action_index: int) -> Screen:
     # v1.23: a tela de alvo não repete a narração; só título e cartões dos oponentes.
     target_keys = sorted(target_keys, key=lambda key: -state.fighters[key].stats.hp)
     cards = dungeon_enemy_cards(
-        state, viewer, with_effects=False, keys=target_keys, family_id=view.family_id
+        state, viewer, with_effects=True, keys=target_keys, family_id=view.family_id
     )
     text = "\n".join(
         [
-            "🎯 <b>Escolha o Alvo</b>",
+            "🎯 <i>Os inimigos fecham o cerco, cada um esperando o seu descuido. Escolha em "
+            "quem o golpe vai cair.</i>",
             "",
             *cards,
         ]

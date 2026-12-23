@@ -75,6 +75,20 @@ def _bar(hp: int, max_hp: int) -> str:
     return hp_bar(Decimal(hp), Decimal(max_hp), color="🟥")
 
 
+def _enemy_cards(enemies) -> list[str]:
+    lines: list[str] = []
+    for enemy in enemies:
+        lines.extend(
+            [
+                "",
+                f"🕳️ <b>{escape(enemy.name)}</b>",
+                f"❤️ <code>{_fmt(enemy.hp)}/{_fmt(enemy.max_hp)}</code>",
+                _bar(enemy.hp, enemy.max_hp),
+            ]
+        )
+    return lines
+
+
 def _button(text: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=callback)
 
@@ -329,15 +343,7 @@ def render_nucleus(view: NucleusScreen) -> Screen:
         "",
         f"🌐 <code>Turno {view.round_number}</code> · ⏱️ <code>{_clock(view.seconds_left)}</code>",
     ]
-    for enemy in view.enemies:
-        lines.extend(
-            [
-                "",
-                f"🕳️ <b>{escape(enemy.name)}</b>",
-                f"❤️ <code>{_fmt(enemy.hp)}/{_fmt(enemy.max_hp)}</code>",
-                _bar(enemy.hp, enemy.max_hp),
-            ]
-        )
+    lines.extend(_enemy_cards(view.enemies))
     lines.extend(
         [
             "",
@@ -449,9 +455,14 @@ def render_targets(view: NucleusScreen, action: str) -> Screen:
         if not enemy.defeated
     ]
     rows.append([_button("↩️ Retornar", f"veu:n:{view.key}")])
-    return Screen(
-        "🎯 <b>Escolha o alvo</b>", IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+    text = "\n".join(
+        [
+            "🕳️ <i>As frestas do Véu se agitam, e cada forma do Núcleo busca uma brecha. "
+            "Escolha qual delas vai receber o golpe.</i>",
+            *_enemy_cards([enemy for enemy in view.enemies if not enemy.defeated]),
+        ]
     )
+    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 def render_ally_targets(page: ParticipantsPage, kind: str, round_number: int) -> Screen:
@@ -475,9 +486,11 @@ def render_ally_targets(page: ParticipantsPage, kind: str, round_number: int) ->
     if nav:
         rows.append(nav)
     rows.append([_button("↩️ Retornar", f"veu:n:{key}")])
-    return Screen(
-        "🎯 <b>Escolha o alvo</b>", IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML"
+    text = (
+        "✨ <i>Seus companheiros resistem em volta do Núcleo. Escolha quem vai receber a sua "
+        "Arte antes que a brecha se feche.</i>"
     )
+    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 def render_participants(page: ParticipantsPage) -> Screen:

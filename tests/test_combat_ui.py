@@ -768,7 +768,7 @@ def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
             selected_consumable_id="consumable.dispeller.iii",
         )
     )
-    assert "Dissipador · Escolha o Alvo" in target_screen.text
+    assert "pulsa na sua mão" in target_screen.text
     assert "Efeitos Removíveis · 2" in target_screen.text
     assert "Efeitos Removíveis · 1" in target_screen.text
     target_callbacks = [

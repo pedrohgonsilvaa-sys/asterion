@@ -10,6 +10,8 @@ from asterion.application.path_selection import (
 )
 from asterion.bot.creation_handlers import present
 from asterion.bot.path_ui import (
+    TRIALS_LEVEL,
+    TRIALS_LOCKED_ALERT,
     render_path_choices,
     render_path_detail,
     render_path_exchange,
@@ -62,6 +64,11 @@ def path_router(
 
     @router.callback_query(F.data == "character:path")
     async def open_path(query: CallbackQuery) -> None:
+        # Abaixo do nível das Provações não há tela: só o aviso com botão OK.
+        view = await paths.view(query.from_user.id)
+        if view is not None and not view.trial_completed and view.level < TRIALS_LEVEL:
+            await query.answer(TRIALS_LOCKED_ALERT, show_alert=True)
+            return
         await query.answer()
         await present_root(query, query.from_user.id)
 

@@ -9,7 +9,13 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.active_arts import (
+    ACTIVE_ART_SLOTS,
+    ActiveArtMutationRejected,
+    ActiveArtService,
+    load_active_art_configuration,
+)
+from asterion.application.combat_names import combat_display_name
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     reconcile_character_hp,
@@ -23,6 +29,7 @@ from asterion.domain.class_trials import (
     TRIAL_COMPLETED_UNLOCK,
     TRIAL_CONTENT_PREFIX,
     TRIAL_IDS_BY_CLASS,
+    TRIAL_OPTIONAL_ENTITY_IDS,
     VIGIA_TRIAL_ID,
     TrialCombatEvent,
     TrialStageDefinition,
@@ -53,14 +60,18 @@ from asterion.domain.combat import (
     Fighter,
     act,
     allowed_actions,
+    combat_consumable_options,
     start_combat,
+    use_combat_consumable,
 )
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET
+from asterion.domain.consumables import consumable_limit
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
     ClassTrialState,
     CombatRecord,
+    ConsumableStack,
     Encounter,
     GameActivity,
     Unlock,
@@ -70,6 +81,9 @@ from asterion.infrastructure.db.models import (
 REGION = "Terras do Ocaso"
 REFUGE = "Refúgio do Ocaso"
 CLASS_TRIAL_ART_LEVEL = 12
+
+# Mesmo limite de Consumíveis por luta das demais lutas do jogo.
+TRIAL_CONSUMABLE_LIMIT = consumable_limit("encounter", "common")
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +111,8 @@ class ClassTrialView:
     blocker: str | None = None
     combat_version: int | None = None
     retry_available: bool = False
+    # A tentativa encerrada teve o Eco derrotado, mas sem o objetivo da etapa.
+    stalled: bool = False
 
 
 class ClassTrialService:
@@ -119,6 +135,38 @@ class ClassTrialService:
             )
             foreground = await self._foreground(session, character.id)
             return await self._view(session, character, state, world, foreground)
+
+    async def equipped_arts(self, actor: int) -> tuple[str, ...]:
+        """Artes de classe equipadas agora (as que entrariam na próxima tentativa)."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return ()
+            configuration = await load_active_art_configuration(session, character)
+            return tuple(configuration.art_ids)
+
+    async def equip_trial_arts(self, actor: int, art_ids: tuple[str, ...]) -> str | None:
+        """Equipa as Artes pedidas, trocando só as que não fazem parte do pedido.
+
+        Devolve None quando deu certo, ou o motivo da recusa.
+        """
+        arts = ActiveArtService(self.sessions, self.server_id)
+        try:
+            for art_id in art_ids:
+                view = await arts.view(actor)
+                if view is None:
+                    return "unavailable"
+                current = {entry.slot: entry.art_id for entry in view.slots}
+                if art_id in current.values():
+                    continue
+                free = [slot for slot in sorted(ACTIVE_ART_SLOTS) if slot not in current]
+                spare = [slot for slot, value in sorted(current.items()) if value not in art_ids]
+                if not free and not spare:
+                    return "unavailable"
+                await arts.equip_art(actor, (free or spare)[0], art_id)
+        except ActiveArtMutationRejected as exc:
+            return exc.code.value
+        return None
 
     async def begin(self, actor: int, version: int = 0) -> ClassTrialView | None:
         """Enter the Circle context without creating a Quest or economic reward."""
@@ -273,9 +321,10 @@ class ClassTrialService:
                     state.current_stage, allowed_art_ids=selected_arts
                 )
                 configuration = await load_equipment_configuration(session, character)
+                display_name = await combat_display_name(session, character)
                 player = Fighter(
                     "player",
-                    character.name,
+                    display_name,
                     character.level,
                     resolve_character_combat_stats(character, configuration),
                     Decimal(character.hp),
@@ -494,6 +543,7 @@ class ClassTrialService:
         action_id: str,
         *,
         target_id: str | None = None,
+        consumable: tuple[str, str, str | None] | None = None,
     ) -> ClassTrialView | None:
         """Apply one player action to an active Sentinel trial combat snapshot."""
         async with self.sessions.begin() as session:
@@ -518,7 +568,6 @@ class ClassTrialService:
                 }
                 or not self._owns_attempt(state, activity, foreground, attempt_id)
                 or activity.state_version != combat_version
-                or action_id.startswith("consumable:")
             ):
                 return await self._view(session, character, state, world, foreground)
             row = await session.execute(
@@ -539,14 +588,38 @@ class ClassTrialService:
             )
             if (
                 combat.version != combat_version
-                or combat.external_consumables_allowed
-                or combat.consumable_uses != 0
-                or action_id not in allowed_actions(combat)
+                or (consumable is None and action_id not in allowed_actions(combat))
             ):
                 return await self._view(session, character, state, world, activity)
-            updated = act(combat, action_id, target_id=target_id)
-            if updated.version == combat.version or updated.consumable_uses != 0:
+            stack = None
+            if consumable is None:
+                updated = act(combat, action_id, target_id=target_id)
+            else:
+                item_id, item_target, effect_id = consumable
+                remaining = TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses
+                stack = await session.scalar(
+                    select(ConsumableStack)
+                    .where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.consumable_id == item_id,
+                        ConsumableStack.quantity > 0,
+                    )
+                    .with_for_update()
+                )
+                if stack is None or remaining <= 0:
+                    return await self._view(session, character, state, world, activity)
+                updated = use_combat_consumable(
+                    combat,
+                    item_id,
+                    target_id=item_target,
+                    effect_id=effect_id,
+                    budget_limit=remaining,
+                    actor_key="player",
+                )
+            if updated.version == combat.version:
                 return await self._view(session, character, state, world, activity)
+            if stack is not None:
+                stack.quantity -= 1
 
             definition = TrialStageDefinition.from_data(state.stage_definition or {})
             attempt = dict(state.attempt_state or {})
@@ -1041,6 +1114,31 @@ class ClassTrialService:
                 activity.state_version,
             )
 
+    async def consumables(
+        self, actor: int, combat: Combat
+    ) -> tuple[tuple, tuple[tuple[str, int], ...]]:
+        """Opções de Consumível desta luta e o estoque do personagem."""
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return (), ()
+            stock = (
+                await session.scalars(
+                    select(ConsumableStack)
+                    .where(
+                        ConsumableStack.character_id == character.id,
+                        ConsumableStack.quantity > 0,
+                    )
+                    .order_by(ConsumableStack.consumable_id)
+                )
+            ).all()
+        options = combat_consumable_options(
+            combat,
+            tuple(row.consumable_id for row in stock),
+            budget_limit=max(0, TRIAL_CONSUMABLE_LIMIT - combat.consumable_uses),
+        )
+        return options, tuple((row.consumable_id, row.quantity) for row in stock)
+
     async def fail_attempt(
         self, actor: int, attempt_id: UUID, version: int
     ) -> ClassTrialView | None:
@@ -1123,7 +1221,7 @@ class ClassTrialService:
         hostiles_defeated = all(
             Decimal(hp.get(entity.entity_id, {}).get("hp", str(entity.max_hp))) <= 0
             for entity in definition.entities
-            if entity.team == "hostile"
+            if entity.team == "hostile" and entity.entity_id not in TRIAL_OPTIONAL_ENTITY_IDS
         )
         required_allies_alive = all(
             Decimal(hp.get(entity.entity_id, {}).get("hp", str(entity.max_hp))) > 0
@@ -1228,6 +1326,7 @@ class ClassTrialService:
                 )
 
         retry_available = False
+        stalled = False
         if state is not None and state.status == "ready":
             content_id = (
                 f"{TRIAL_CONTENT_PREFIX}{state.trial_id.removeprefix('trial.')}"
@@ -1244,6 +1343,21 @@ class ClassTrialService:
             retry_available = (
                 latest_attempt is not None and latest_attempt.status == "failed"
             )
+            if retry_available:
+                record = await session.scalar(
+                    select(CombatRecord)
+                    .join(Encounter, Encounter.id == CombatRecord.encounter_id)
+                    .where(Encounter.game_activity_id == latest_attempt.id)
+                )
+                stalled = record is not None and (
+                    decode(
+                        record.snapshot,
+                        record.id,
+                        latest_attempt.ruleset_version,
+                        latest_attempt.state_version,
+                    ).result
+                    == "victory"
+                )
 
         if state is None:
             eligible = self._eligible(character, world)
@@ -1317,6 +1431,7 @@ class ClassTrialService:
             ),
             combat_version=(activity.state_version if active_is_valid and combat_id else None),
             retry_available=retry_available,
+            stalled=stalled,
         )
 
     async def _grant_completed_unlock(self, session, character_id: UUID) -> None:
