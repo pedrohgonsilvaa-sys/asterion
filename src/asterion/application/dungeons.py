@@ -151,10 +151,11 @@ from asterion.domain.dungeons import (
     stable_draw,
     weighted_material_for_ordinal,
 )
-from asterion.domain.equipment_special import maybe_special_for_source
+from asterion.domain.equipment_special import SPECIAL_RARITY, dungeon_legendary_payload
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
+from asterion.domain.item_names import rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
@@ -203,9 +204,6 @@ from asterion.domain.road import (
     materialize_equipment,
     powerlevel_factor,
     rune_potency,
-)
-from asterion.domain.road import (
-    RUNE_FAMILIES as ROAD_RUNE_FAMILIES,
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.tdo_crypt import (
@@ -370,7 +368,6 @@ OPEN_LOBBY_MEMBER_STATUSES = ("joined", "confirmed")
 LEGACY_LOBBY_MEMBER_STATUSES = ("queued", "matched")
 LEGACY_LOBBY_STATUSES = ("confirming",)
 INVITE_LIMIT = timedelta(minutes=10)
-RUNE_FAMILY_IDS = tuple(family for family, _stat in ROAD_RUNE_FAMILIES)
 
 
 @dataclass(frozen=True, slots=True)
@@ -3033,7 +3030,13 @@ class DungeonService:
                 region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
             )
             # Especial: Lendário de masmorra leva efeito próprio (spec Equipamento Especial).
-            equipment_payload = maybe_special_for_source("dungeon", rarity, equipment_payload)
+            if rarity == SPECIAL_RARITY:
+                equipment_payload = dungeon_legendary_payload(
+                    f"{source}:equipment",
+                    _family(run.dungeon_family_id).family_id,
+                    REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
+                    run.reference_level,
+                )
             components.append(
                 RewardComponent(
                     reward_event_id=event.id,
@@ -3229,8 +3232,9 @@ class DungeonService:
         if stable_draw(seed, "rune.drop", 10_000) >= profile.rune_chance * 100:
             return None
         rarity = roll_weighted(seed, "rune.rarity", profile.rune_rarity_bands)
-        family = RUNE_FAMILY_IDS[stable_draw(seed, "rune.family", len(RUNE_FAMILY_IDS))]
         grade = min(6, max(1, (run.reference_level - 1) // 10 + 1))
+        families = tuple(rune_names_by_family(grade))
+        family = families[stable_draw(seed, "rune.family", len(families))]
         return {
             "family": family,
             "rarity": rarity,

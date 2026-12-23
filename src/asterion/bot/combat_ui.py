@@ -299,6 +299,16 @@ _CONSUMABLE_CALLBACK_KEYS = {
     "consumable.protection.varzeas.iv": "pv",
     "consumable.dispeller.varzeas.iv": "dv",
     "consumable.warding.varzeas.iv": "rv",
+    "consumable.purification.altos.v": "p5",
+    "consumable.antidote.altos.v": "a5",
+    "consumable.protection.altos.v": "b5",
+    "consumable.dispeller.altos.v": "d5",
+    "consumable.warding.altos.v": "r5",
+    "consumable.purification.confins.vi": "p6",
+    "consumable.antidote.confins.vi": "a6",
+    "consumable.protection.confins.vi": "b6",
+    "consumable.dispeller.confins.vi": "d6",
+    "consumable.warding.confins.vi": "r6",
 }
 _CONSUMABLE_CALLBACK_IDS = {key: item_id for item_id, key in _CONSUMABLE_CALLBACK_KEYS.items()}
 

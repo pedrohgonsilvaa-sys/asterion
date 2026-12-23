@@ -15,6 +15,7 @@ from typing import Any
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment import assignment_for_item_slot
 from asterion.domain.growth import growth, point_secondary_scale
+from asterion.domain.item_names import rune_names_by_family
 from asterion.domain.rounding import ceil_int, game_ceil
 
 D = Decimal
@@ -98,7 +99,35 @@ RUNE_FAMILIES = {
     "Restituição": ("HP", "Sutura"),
     "Margem": ("Esquiva", "Correnteza"),
     "Válvula": ("Bloqueio", "Eclusa"),
+    # Altos Cinéreos (Grau V) e Confins do Véu (Grau VI). "Abrigo", "Marco" e "Desvio" já
+    # existem em outras Regiões: use ``rune_family_attribute`` com o Grau.
+    "Contrapeso": ("ATQ", "Contrapeso Mudo"),
+    "Contraforte": ("DEF", "Contraforte Velho"),
+    "Cornija": ("AGI", "Cornija Estreita"),
+    "Leitura": ("PER", "Leitura de Carga"),
+    "Tensão": ("CRIT", "Cabo Tenso"),
+    "Vento": ("Esquiva", "Vento da Escarpa"),
+    "Escora": ("Bloqueio", "Escora Firme"),
+    "Resguardo": ("DEF", "Resguardo Conferido"),
+    "Passagem": ("AGI", "Passo Verificado"),
+    "Testemunha": ("PER", "Testemunha Dupla"),
+    "Fenda": ("CRIT", "Fenda do Limiar"),
+    "Permanência": ("HP", "Estado Mantido"),
+    "Retorno": ("Bloqueio", "Volta Conferida"),
 }
+
+
+def rune_family_attribute(family: str, grade: int | None = None) -> str | None:
+    """Atributo da Runa. O Grau decide quando o nome da família se repete entre Regiões
+    ("Marco" é PER em Nareth e ATQ nos Confins); sem par no Grau, vale a tabela geral."""
+    if isinstance(grade, int) and 1 <= grade <= 6:
+        regional = rune_names_by_family(grade).get(family)
+        if regional is not None:
+            return regional[0]
+    entry = RUNE_FAMILIES.get(family)
+    return entry[0] if entry is not None else None
+
+
 ENCHANTMENT_FAMILIES = {
     "Fio Cinéreo": "ATQ",
     "Pele de Pedra": "DEF",
@@ -136,7 +165,23 @@ ENCHANTMENT_FAMILIES = {
     "Véu da Margem": "Esquiva",
     "Selo da Válvula": "Bloqueio",
     "Regulação da Matriz": "HP",
+    "Impacto da Pedreira": "ATQ",
+    "Peso Distribuído": "DEF",
+    "Passo de Escarpa": "AGI",
+    "Leitura de Ordem": "PER",
+    "Tensão Precisa": "CRIT",
+    "Sustentação Antiga": "HP",
+    "Vento Lateral": "Esquiva",
+    "Guarda de Contraforte": "Bloqueio",
     "Continuidade do Colosso": "Bloqueio",
+    "Fio Presente": "ATQ",
+    "Pedra Lida": "DEF",
+    "Trilha Segura": "AGI",
+    "Ordem Conferida": "PER",
+    "Duas Sombras": "CRIT",
+    "Abrigo Último": "HP",
+    "Passo sem Eco": "Esquiva",
+    "Âncora Válida": "Bloqueio",
     "Eco do Encerramento": "PER",
 }
 RUNE_GRADE_VI = {
@@ -313,10 +358,9 @@ def _scaled_potency(
 
 
 def rune_potency_for(family: str, rarity: str, grade: int) -> str:
-    try:
-        attribute = RUNE_FAMILIES[family][0]
-    except KeyError as exc:
-        raise EquipmentModificationError("Unknown Rune family.") from exc
+    attribute = rune_family_attribute(family, grade)
+    if attribute is None:
+        raise EquipmentModificationError("Unknown Rune family.")
     return _scaled_potency(
         attribute, rarity, grade,
         rarity_names=("Rara", "Épica", "Lendária"),

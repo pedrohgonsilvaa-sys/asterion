@@ -262,6 +262,18 @@ _CONSUMABLE_EMOJI_BY_NAME = {
     "Dissipador Hemaris": "🩸",
     "Preparado de Resguardo": "🪻",
     "Preparado de Resguardo Clínico": "🩹",
+    "Purificação do Contraforte": "🏛️",
+    "Antídoto da Pedreira": "⛏️",
+    "Vigor do Abrigo": "🏕️",
+    "Proteção da Ponte": "🌉",
+    "Dissipador de Carga": "🏋️",
+    "Resguardo da Bastilha": "🏰",
+    "Purificação da Referência": "🔍",
+    "Antídoto do Limiar": "🍄",
+    "Vigor do Refúgio": "🔥",
+    "Proteção da Baliza": "🚩",
+    "Dissipador de Ordem": "📜",
+    "Resguardo do Véu": "🔮",
 }
 # Nomes curtos, só para as telas de Consumíveis do combate (o nome completo segue no catálogo).
 _CONSUMABLE_SHORT_NAMES = {

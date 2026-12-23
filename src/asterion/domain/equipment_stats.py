@@ -12,7 +12,6 @@ from asterion.domain.equipment_modifications import (
     COMPONENT_POWER,
     ENCHANTMENT_FAMILIES,
     POINT_ATTRIBUTES,
-    RUNE_FAMILIES,
     EquipmentModificationError,
     enchantment_compatible,
     enchantment_multiplier,
@@ -20,6 +19,7 @@ from asterion.domain.equipment_modifications import (
     equipment_grade,
     parse_component_potency,
     rune_compatible,
+    rune_family_attribute,
     rune_potency_for,
 )
 from asterion.domain.regional_equipment import (
@@ -562,7 +562,7 @@ def _installed_component(
         if kind == "rune":
             if not rune_compatible(item_slot, family, affinity):
                 raise EquipmentModificationError("Rune effect is incompatible with equipment.")
-            effect = RUNE_FAMILIES[family][0]
+            effect = rune_family_attribute(family, grade)
             expected = rune_potency_for(family, rarity, grade)
         else:
             if not enchantment_compatible(item_slot, family):

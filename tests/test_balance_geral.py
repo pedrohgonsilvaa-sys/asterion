@@ -96,6 +96,8 @@ async def test_potion_drop_follows_the_chance_and_never_disappears(room):
     pending = []
 
     class Service:
+        _travel_region = staticmethod(RoadService._travel_region)
+
         async def _deliver_consumable_to_inventory(self, s, c, potion_id, quantity):
             return 0 if room else quantity
 
@@ -104,13 +106,18 @@ async def test_potion_drop_follows_the_chance_and_never_disappears(room):
 
     drops = 0
     for index in range(2000):
-        context = SimpleNamespace(seed=f"pocao:{index}", category="elite", enemy_level=15)
-        components = []
-        name = await RoadService._drop_healing_potion(
-            Service(), None, SimpleNamespace(id=1), context, components, False, "origem"
+        context = SimpleNamespace(
+            seed=f"pocao:{index}",
+            category="elite",
+            local_id=road.ROAD_PROFILE.local_id,
+            game_activity_id=index,
         )
-        assert bool(name) == bool(components)
-        drops += bool(name)
+        components = []
+        await RoadService._drop_healing_potion(
+            Service(), None, SimpleNamespace(id=1), context, components, False
+        )
+        assert len(components) <= 1
+        drops += len(components)
     assert 0.22 < drops / 2000 < 0.28
     assert len(pending) == (0 if room else drops)
 

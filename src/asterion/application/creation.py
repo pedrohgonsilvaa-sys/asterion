@@ -28,7 +28,7 @@ from asterion.domain.creation import (
 )
 from asterion.domain.equipment import assign_equipment_instance_id, assignment_for_item_slot
 from asterion.domain.regional_equipment import ARMOR_SLOTS, regional_armor_templates
-from asterion.domain.road import materialize_equipment
+from asterion.domain.road import materialize_equipment, materialize_regional_equipment
 from asterion.domain.vigor import max_vigor_for
 from asterion.domain.weapon_proficiency import (
     INITIAL_PROFICIENCY,
@@ -145,15 +145,13 @@ async def seed_starting_loadout(
     for slot in ARMOR_SLOTS:
         template = pieces[slot]
         piece_key = f"creation:{character_id}:starting_armor:{slot}"
-        piece = materialize_equipment(
+        piece = materialize_regional_equipment(
             piece_key,
             STARTING_WEAPON_RARITY,
             STARTING_WEAPON_LEVEL,
+            template.template_id,
             bound=True,
-            forced_name=template.display_name,
-            forced_slot=slot,
         )
-        piece["template_id"] = template.template_id
         await _seed_equipped_piece(session, character_id, piece_key, piece)
     if armor_class != INITIAL_ARMOR_CLASS:
         # Free Proficiência for the kit's armor class; Veste is implicit (no row).

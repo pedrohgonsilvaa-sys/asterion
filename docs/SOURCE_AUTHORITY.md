@@ -2,6 +2,8 @@
 
 **Índice atualizado:** 2026-12-05.
 
+> **Sincronização 2026-12-23 (Itens por origem v0.2.0, decisões do Pedro):** valem as partes 1 a 6 de `docs/specs/ASTERION_ITENS_POR_ORIGEM_v0.2.0.md`: nome curto de equipamento, também nos itens já gravados; origem dentro da descrição; Desbravar com todos os itens da região; peça exclusiva de missão principal só por escolha, nunca por drop; lojas da Guilda (Insígnias) e da Arena (Marcas); conjunto do Véu; um Lendário por masmorra. Os números das lojas e do Véu e os efeitos dos Lendários esperam o balanceamento: sem eles, as lojas ficam fechadas. A parte 7 é pendência e não autoriza implementação.
+
 > **Sincronização 2026-12-16 (Desbravar v1.20, decisão do Pedro):** (1) no Refúgio, o botão `Desbravar` **não abre menu de Locais**: um clique sorteia o Local (Estrada, Charneca, Bosque ou Ruínas, 25% cada, sem nível mínimo) e já gera o evento (decisões de 2026-12-02 e 2026-12-03; substitui a descrição do menu Desbravar com os cinco Locais da sincronização de 2026-11-26). (2) Foram removidos da tabela os eventos sem recompensa Sinais da Margem (Estrada) e Marcas de Patrulha (Ruínas). (3) A Masmorra achada pelo sorteio do Desbravar passa a dar o mesmo XP do evento do Local (Cripta do Ocaso: Nv.4 de referência; Galerias do Vigia: Nv.9; 8% do XP do nível, uma vez). (4) Telas: `📖 Códice Atualizado` em monoespaçado (sem negrito), Derrota sem linha de dano, HP sem o rótulo "HP", descoberta mostrada como `🗝️ Nome` (sem a palavra Descoberta), sem local e nível na tela da Masmorra. Nenhum outro número de jogo foi criado.
 
 > **Sincronização 2026-12-23 (Contratos Regionais: caça por criatura):** por decisão do autor (2026-12-23), cada contrato passa a pedir **uma criatura específica** da região (3 comuns ou 2 incomuns), conforme `docs/specs/ASTERION_CONTRATOS_CRIATURAS_PROPOSTA_2026-12-23.md` (aprovada). Com contrato ativo, 50% das lutas do Desbravar trazem a criatura dele (Rastro). Recompensa: 8% do XP do nível (mínimo 23) e 0,75 × C(n) Coroas, com o nível limitado ao máximo da região. Nas Terras do Ocaso quem entrega os contratos é o NPC Oren; nas outras regiões, o quadro da vila. **Substitui** o alvo "3 criaturas da região" e os valores de recompensa das sincronizações de 2026-12-09 e 2026-12-10; o restante (3 aceites por dia, corte das 06h, sem Material) continua valendo.
@@ -564,3 +566,21 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
 >
 > Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
+
+## Arena da Vigília e Arena de Duelo (decisões do autor, 2026-12-22)
+
+- **Primeira janela da Vigília:** 11:00 às 12:00 (Brasília). Vale sobre o `12:00 às 13:00` dos
+  moldes da Fase C3. A segunda janela segue 19:00 às 20:00.
+- **Fila:** sair da fila é livre. Sem Confirmação de Entrada (2026-12-04) não há Recarga de fila.
+- **Times (2x2 a 4x4):** Rendição ou ausência (AFK) tiram só aquele jogador; o time segue e
+  perde quando não sobrar ninguém.
+- **Duelo por nome:** removido; o 1x1 da Arena de Duelo o substitui.
+
+## PvP com turnos simultâneos e fim do bloqueio (decisões do autor, 2026-12-22)
+
+- Vale para todo PvP (Arena da Vigília e Arena de Duelo, 1x1 a 4x4): 30 segundos por rodada,
+  todos escolhem, e a rodada resolve por Agilidade. Quem cai antes da própria vez não age;
+  Defender vale a rodada inteira; quem não escolhe perde a vez (2 faltas seguidas ou 3 no
+  total removem por ausência).
+- Classificação e Salão da Vigília mostram 8 jogadores por tela; o Salão continua Top 10.
+- Não existe mais bloqueio entre jogadores. Os registros antigos ficam no banco, sem efeito.

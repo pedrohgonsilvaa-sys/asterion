@@ -28,6 +28,7 @@ from asterion.domain.equipment_modifications import (
 )
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS_MARKED,
+    consumable_origin,
     material_description,
     rune_description,
 )
@@ -699,6 +700,8 @@ def _render_consumable_detail(view: InventoryView) -> Screen:
     family = (entry.payload or {}).get("family", "")
     grade = grade_label(entry.grade) if entry.grade is not None else "?"
     description = CONSUMABLE_DESCRIPTIONS_MARKED.get(family)
+    if description and (origin := consumable_origin(entry.key)):
+        description = f"{description} {origin}"
     rows = []
     if family == "vigor" and view.vigor_usable and entry.quantity > 0:
         rows.append(

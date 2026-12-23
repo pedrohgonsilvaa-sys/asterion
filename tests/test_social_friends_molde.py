@@ -1,11 +1,10 @@
-"""Telas do Social: Amigos, Pedidos, Recentes e Bloqueados como blocos numerados."""
+"""Telas do Social: Amigos, Pedidos, Recentes como blocos numerados."""
 
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from asterion.application.social import CardPage, PlayerCard, RequestsView, RequestView
 from asterion.bot.social_ui import (
-    render_blocked,
     render_friends,
     render_recents,
     render_requests,
@@ -65,10 +64,6 @@ def test_recents_and_blocked_buttons():
     recents = render_recents(CardPage((card,), 0, 1))
     assert _labels(recents)[0] == ["#1 🔮", "👥", "🤝"]
     assert "📅" not in recents.text
-    blocked = render_blocked(CardPage((card,), 0, 1))
-    assert _labels(blocked)[0] == ["#1 🔮", "🔓"]
-    assert "📅 Bloqueado em 05/11" in blocked.text
-    assert _data(blocked)[0][1].startswith("so:ub:")
 
 
 def _profile(**changes):
@@ -89,8 +84,6 @@ def _profile(**changes):
         "history": "Uma <i>vida</i> longa.",
         "is_self": False,
         "is_friend": False,
-        "blocked_by_me": False,
-        "blocked_me": False,
         "outgoing_request_id": None,
         "incoming_request_id": uuid4(),
         "gender": "m",

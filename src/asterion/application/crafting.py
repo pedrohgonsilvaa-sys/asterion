@@ -43,7 +43,12 @@ from asterion.domain.professions import (
     recipe_item_level,
     recipe_materials,
 )
-from asterion.domain.road import materialize_equipment, rune_potency
+from asterion.domain.regional_equipment import regional_template
+from asterion.domain.road import (
+    materialize_equipment,
+    materialize_regional_equipment,
+    rune_potency,
+)
 from asterion.domain.weapon_metadata import weapon_type_id_for_recipe
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -185,6 +190,8 @@ class CraftingService:
             material_rows = await self._material_rows(session, character.id)
             recipes = []
             for definition in recipes_for(profession_id):
+                if not definition.creation_enabled:
+                    continue
                 if definition.unlock_id and definition.unlock_id not in known_special:
                     continue
                 recipes.append(
@@ -231,7 +238,8 @@ class CraftingService:
                 definition
                 for profession_id in active
                 for definition in recipes_for(profession_id)
-                if not definition.unlock_id or definition.unlock_id in known_special
+                if definition.creation_enabled
+                and (not definition.unlock_id or definition.unlock_id in known_special)
             )
             return active, recipes
 
@@ -515,8 +523,9 @@ class CraftingService:
         ingredients, bound = self._plan_ingredients(required, material_rows)
         # Arquivo do Véu of the character's current Guilda (domain/guild_works.py).
         cost = discounted(recipe_crown_cost(recipe, item_level or character.level), recipe_discount)
-        if recipe.output_kind == "enchantment" and not recipe.creation_enabled:
-            reason = CraftingErrorCode.REQUIRES_EQUIPMENT
+        if not recipe.creation_enabled:
+            # Família antiga, trocada pelos itens do catálogo regional (spec Receitas §7).
+            reason = CraftingErrorCode.UNKNOWN_RECIPE
         elif active_row is None:
             reason = CraftingErrorCode.PROFESSION_INACTIVE
         elif active_row.level < recipe.required_level:
@@ -738,17 +747,26 @@ class CraftingService:
     async def _materialize_and_deliver(self, session, character, recipe, receipt, view):
         output_payload: dict
         if recipe.output_kind == "equipment":
-            output_payload = materialize_equipment(
-                receipt.seed,
-                recipe.rarity or "Comum",
-                view.item_level or character.level,
-                forced_name=recipe.output_name,
-                forced_slot=recipe.output_slot,
-                bound=view.result_bound,
-                weapon_type_id=weapon_type_id_for_recipe(recipe.recipe_id),
-            )
-            if recipe.output_id is not None:
-                output_payload["template_id"] = recipe.output_id
+            if regional_template(recipe.output_id) is not None:
+                output_payload = materialize_regional_equipment(
+                    receipt.seed,
+                    recipe.rarity or "Comum",
+                    view.item_level or character.level,
+                    recipe.output_id,
+                    bound=view.result_bound,
+                )
+            else:
+                output_payload = materialize_equipment(
+                    receipt.seed,
+                    recipe.rarity or "Comum",
+                    view.item_level or character.level,
+                    forced_name=recipe.output_name,
+                    forced_slot=recipe.output_slot,
+                    bound=view.result_bound,
+                    weapon_type_id=weapon_type_id_for_recipe(recipe.recipe_id),
+                )
+                if recipe.output_id is not None:
+                    output_payload["template_id"] = recipe.output_id
             item_id, item_payload = equipment_instance_payload(output_payload)
             source_key = f"{receipt.source_key}:equipment"
             delivery = await self._deliver_equipment(

@@ -1379,7 +1379,7 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
         for line in immediate.reward_lines
     )
     assert any(
-        "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
+        "🔥 Ferrão de Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
     assert any(
         "📖 <code>Códice Atualizado</code>" == line for line in immediate.reward_lines

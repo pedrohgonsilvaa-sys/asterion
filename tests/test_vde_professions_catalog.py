@@ -16,6 +16,7 @@ from asterion.domain.professions import (
     recipe_crown_cost,
     recipe_materials,
 )
+from asterion.domain.regional_equipment import regional_template
 
 
 def _materials(recipe_id: str) -> dict[str, int]:
@@ -32,8 +33,12 @@ def test_vde_grade_ii_equipment_catalog_has_all_thirteen_families():
         and recipe.output_kind == "equipment"
         and recipe.unlock_id is None
     ]
-    assert len(recipes) == 39
-    assert {recipe.name for recipe in recipes} == {
+    assert sum(recipe.creation_enabled for recipe in recipes) == 126
+    source_names = {
+        template.source_name if (template := regional_template(recipe.output_id)) else recipe.name
+        for recipe in recipes
+    }
+    assert source_names >= {
         "Arma do Vale",
         "Guarda Enredada",
         "Arma Pesada dos Laços",
