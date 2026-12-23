@@ -205,7 +205,7 @@ async def test_direct_heal_is_applied_in_the_same_batch_and_counts_as_significan
 
 
 @pytest.mark.asyncio
-async def test_support_barrier_carries_over_and_is_listed_only_in_the_support_section(
+async def test_support_barrier_carries_over_and_goes_to_the_history(
     svc, database
 ):
     occurrence, (healer, ally, _c) = await _arena(svc, database, 794000, luminar=(0,))
@@ -219,28 +219,16 @@ async def test_support_barrier_carries_over_and_is_listed_only_in_the_support_se
     views = VeuEventViews(svc)
     async with database[1]() as session:
         telegram = (await session.get(Character, healer)).telegram_id
-    # Antes da resolução: só o que foi registrado, sem números.
-    screen = await views.nucleus_screen(telegram, "C", now=NOW)
-    assert [(s.kind, s.source) for s in screen.support] == [("barrier", screen.self_name)]
+    # Antes da resolução a tela só diz quem já agiu.
+    screen = await views.fight_screen(telegram, now=NOW)
+    assert screen.acted and [m.acted for m in screen.group].count(True) == 1
+    assert screen.history == ()
     await svc.resolve_round(round_.id, now=round_.decision_deadline)
     row = await _participant(database, occurrence, ally)
     assert Decimal(row.combat_state["barrier"]) > 0 and row.combat_state["barrier_turns"] > 0
     assert row.combat_state["barrier_source"] == str(healer)
-    # Rodada nova sem suporte registrado: a seção some.
     nxt = await svc.open_round(occurrence, "C", now=round_.decision_deadline)
     assert nxt.round_number == 2
-    again = await views.nucleus_screen(telegram, "C", now=round_.decision_deadline)
-    assert again.support == ()
-
-
-@pytest.mark.asyncio
-async def test_offensive_arts_never_appear_as_support(svc, database):
-    occurrence, (hero, idle, _b) = await _arena(svc, database, 795000)
-    await svc.enter_nucleus(occurrence, hero, "A", now=NOW)
-    await svc.enter_nucleus(occurrence, idle, "A", now=NOW)  # mantém a rodada aberta
-    round_ = await svc.open_round(occurrence, "A", now=NOW)
-    await svc.register_action(round_.id, hero, "art", art_slot=1, now=NOW)
-    async with database[1]() as session:
-        telegram = (await session.get(Character, hero)).telegram_id
-    screen = await VeuEventViews(svc).nucleus_screen(telegram, "A", now=NOW)
-    assert screen.support == ()
+    again = await views.fight_screen(telegram, now=round_.decision_deadline)
+    (action,) = [item for item in again.history if item["kind"] == "player_action"]
+    assert [(s["kind"], s["target"]) for s in action["support"]] == [("barrier", str(ally))]

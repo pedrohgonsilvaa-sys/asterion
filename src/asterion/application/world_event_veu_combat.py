@@ -174,8 +174,13 @@ class EngineRoundSimulator:
         return RoundInputs(intents, players)
 
     def _attack_intent(self, ctx, action_type, target, damage, before, updated):
-        """Gancho: o Véu só usa o dano; os Flagelos também leem o efeito aplicado."""
-        return vc.PlayerIntent(ctx.character.id, action_type, target, damage)
+        """Gancho: o Véu usa o dano e o crítico; os Flagelos também leem o efeito aplicado."""
+        critical = updated is not None and any(
+            event.critical for event in updated.events if event not in before.events
+        )
+        return vc.PlayerIntent(
+            ctx.character.id, action_type, target, damage, critical=critical
+        )
 
     # ------------------------------------------------------------------ alvos / ações
 

@@ -43,12 +43,18 @@ SKIPPED = object()
 _tickets = itertools.count()
 
 
+Redraw = Callable[[Bot, int, int, Screen], Awaitable[bool]]
+
+
 @dataclass(frozen=True, slots=True)
 class Tick:
     screen: Screen
     combat: Combat | None
     # Segundos até a próxima leitura em combates sem ``Combat`` (Flagelo). None = nada a contar.
     seconds: float | None = None
+    # Edição própria da tela (bot, chat, mensagem, tela), para lutas em que a imagem também
+    # muda (Ruptura do Véu). None = só texto e botões. Devolve False se a mensagem sumiu.
+    redraw: Redraw | None = None
 
 
 Refresh = Callable[[], Awaitable[Tick | None]]
@@ -182,7 +188,9 @@ class CombatTicker:
                     await self._sleep(left + _SETTLE)
                     continue
 
-            async def edit(screen=tick.screen, mode=caption):
+            async def edit(screen=tick.screen, mode=caption, redraw=tick.redraw):
+                if redraw is not None:
+                    return await self._redraw(redraw, bot, chat_id, message_id, screen)
                 return await self._edit(bot, chat_id, message_id, screen, mode)
 
             result = await self.write(chat_id, message_id, ticket, tick.screen, edit)
@@ -200,6 +208,16 @@ class CombatTicker:
                 continue
             # Nothing is displayed per second: sleep straight to the deadline.
             await self._sleep(left + _SETTLE)
+
+    async def _redraw(self, redraw: Redraw, bot, chat_id, message_id, screen: Screen):
+        try:
+            return True if await redraw(bot, chat_id, message_id, screen) else None
+        except TelegramRetryAfter as exc:
+            await self._sleep(float(exc.retry_after))
+            return True
+        except TelegramBadRequest as exc:
+            logger.info("combat timer stopped: %s", exc.message)
+            return None
 
     async def _edit(self, bot, chat_id, message_id, screen: Screen, caption: bool):
         """Edit only the words and buttons: the picture of the encounter stays put."""

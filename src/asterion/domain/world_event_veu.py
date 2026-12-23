@@ -417,9 +417,7 @@ def is_scheduled_slot(slot: datetime) -> bool:
     )
 
 
-# ------------------------------------------------------------------ agenda / avisos
-
-NOTICE_MARKS = (timedelta(minutes=10), timedelta(minutes=5))
+# ------------------------------------------------------------------ agenda
 
 
 def slots_in_range(start: datetime, end: datetime) -> list[datetime]:
@@ -437,18 +435,6 @@ def slots_in_range(start: datetime, end: datetime) -> list[datetime]:
                     found.append(slot.astimezone(UTC))
         day += timedelta(days=1)
     return found
-
-
-def due_notice_marks(
-    scheduled_at: datetime, previous: datetime, now: datetime
-) -> tuple[timedelta, ...]:
-    """Marcos (10 e 5 min antes do horário) cruzados em ``(previous, now]``.
-
-    Sem estado em banco: o chamador guarda o instante da última verificação.
-    """
-    return tuple(
-        mark for mark in NOTICE_MARKS if previous < scheduled_at - mark <= now
-    )
 
 
 # ------------------------------------------------------------------- bloqueios
