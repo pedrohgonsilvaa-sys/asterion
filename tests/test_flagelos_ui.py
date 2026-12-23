@@ -2,22 +2,38 @@
 
 from __future__ import annotations
 
+import re
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from asterion.application.flagelos import (
     NOTICE_TOPIC,
     ActiveFlagelo,
     CombatScreen,
+    GroupMember,
     HubView,
+    NoticeView,
+    OutcomeView,
     RankingLine,
     RegionBar,
     SelfState,
 )
 from asterion.application.outbox import OUTBOX_HANDLERS
 from asterion.bot.flagelo_handlers import register_flagelo_notices
-from asterion.bot.flagelo_ui import render_combat, render_flagelo, render_hub, render_notice
+from asterion.bot.flagelo_ui import (
+    CAPTION_LIMIT,
+    error_text,
+    history_lines,
+    render_ally_targets,
+    render_combat,
+    render_flagelo,
+    render_hub,
+    render_notice,
+    render_outcome,
+    visible_length,
+)
 from asterion.domain import flagelos as fl
 
 
@@ -157,11 +173,10 @@ def test_each_flagelo_has_its_own_emoji_and_opening_narration():
                 None,
                 (),
                 0,
-                first_turn=True,
             )
         )
         narration = COMBAT_NARRATIONS[flagelo.flagelo_id]
-        assert "\n" not in narration
+        assert "\n" not in narration and len(narration) <= 120  # até 3 linhas no celular
         assert combat.text.startswith(
             f"{emoji} <i>{narration}</i>\n\n{emoji} <b>{flagelo.name}</b>"
         )
@@ -187,17 +202,18 @@ def test_combat_screen_actions_and_telegraph():
             {"kind": "player_damaged", "character": "c1", "amount": 96},
         ),
         1,
-        first_turn=True,
     )
     screen = render_combat(view, {"c1": "Lyra"})
-    assert screen.text.startswith("🔥 <i>Varkhenn se ergue da cinza")
-    assert "⚠️ <i>O Flagelo prepara Última Fagulha.</i>" in screen.text
-    # Alterações §J: linha em branco depois do título do Histórico; dano sem nome do golpe.
+    assert screen.text.startswith("🔥 <i>Varkhenn avança como uma muralha em brasa.")
+    # Modelos de 2026-12-23: Histórico do Desbravar, golpe anunciado sem nome de habilidade.
+    assert "Última Fagulha" not in screen.text
     assert (
         "📜 <b>Histórico</b> · 🌐 <code>Turno 7</code>\n\n"
-        "⚔️ Varkhenn sofreu <b>120 de dano</b>.\n"
-        "🔥 Varkhenn causou <b>96 de dano</b> em Lyra."
+        "☄️ Varkhenn prepara um golpe pesado.\n"
+        "🔥 Varkhenn causou <b>96</b> em Lyra."
     ) in screen.text
+    assert screen.image_key == "flagelo.varkhenn"
+    assert screen.keyboard.inline_keyboard[-1][0].text == "🏃 Fugir"
     assert _callbacks(screen) == [
         "flg:a:atk:7",
         "flg:a:def:7",
@@ -208,23 +224,184 @@ def test_combat_screen_actions_and_telegraph():
     ]
     assert all(len(row) == 1 for row in screen.keyboard.inline_keyboard)
     acted = render_combat(
-        CombatScreen(uuid4(), "x", 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
+        CombatScreen(uuid4(), view.name, 7, 8, 1, 2, "Ana", 1, 2, (), True, False, None, (), 0)
     )
     assert _callbacks(acted) == ["flg:leave"]
+    assert "Ação registrada" not in acted.text
 
 
-def test_notice_texts_follow_the_specification():
-    assert render_notice(
-        "spawn", "Varkhenn, o Flagelo das Cinzas", "Varkhenn", "Terras do Ocaso"
-    ) == (
-        "⚠️ O Despertar começou.\n\nVarkhenn, o Flagelo das Cinzas, despertou nas Terras do Ocaso."
+def test_notice_texts_follow_the_approved_models():
+    for region in fl.REGIONS:
+        name = region.flagelo.short_name
+        spawn = render_notice("spawn", NoticeView(region.region_id, 0))
+        assert f"<b>Despertar de {name}</b>" in spawn and region.region in spawn
+        defeat = render_notice("defeat", NoticeView(region.region_id, 12, _RANKS))
+        assert f"<b>{name} Derrotado</b>" in defeat and "Foram 12 os que ficaram" in defeat
+        assert visible_length(spawn) <= CAPTION_LIMIT and visible_length(defeat) <= CAPTION_LIMIT
+    assert "Uma só pessoa ficou" in render_notice("defeat", NoticeView("tdo", 1))
+
+
+_RANKS = tuple(
+    RankingLine(category, position, "M" * 16, 999_999, "LUAS")
+    for category in fl.RANKING_CATEGORIES
+    for position in (1, 2, 3)
+)
+_REWARD = {
+    "xp": 1_000,
+    "crowns": 500,
+    "items": [{"name": "Ferro de Fuligem", "quantity": 4}, {"name": "Cinza Densa", "quantity": 8}],
+    "equipment": {"name": "Lâmina da Última Brasa", "rarity": "Épico"},
+    "recipe_name": "Martelo do Entulho Morto",
+}
+
+
+def _group(size: int) -> tuple[GroupMember, ...]:
+    return tuple(
+        GroupMember(UUID(int=index + 1), f"J{index}", "sentinela", 100 + index, 500, index == 1)
+        for index in range(size)
     )
-    assert render_notice(
-        "spawn", "Korvann, o Flagelo do Contrapeso", "Korvann", "Altos Cinéreos"
-    ).endswith("despertou nos Altos Cinéreos.")
-    assert render_notice("defeat", "x", "Varkhenn", "Terras do Ocaso") == (
-        "🏆 O Flagelo foi derrotado.\n\nVarkhenn caiu. O ciclo do Despertar recomeçou."
+
+
+def _fight(size: int, me: int = 0, **changes) -> CombatScreen:
+    group = _group(size)
+    view = CombatScreen(
+        uuid4(), "Varkhenn, o Flagelo das Cinzas", 3, 20, 2_000, 2_640, group[me].name,
+        group[me].hp, 500, (), False, False, None, (), 0,
+        self_class="sentinela", group=group, self_id=group[me].character_id,
+    )  # fmt: skip
+    return replace(view, **changes)
+
+
+def _shown(screen) -> list[str]:
+    return re.findall(r"<b>(J\d+)</b>", screen.text)
+
+
+def test_group_shows_the_viewer_first_and_then_the_lowest_life():
+    screen = render_combat(_fight(5, me=3))
+    assert _shown(screen) == ["J3", "J0", "J1", "J2", "J4"]
+    assert "✅🛡️ <b>J1</b>" in screen.text and "⏳🛡️ <b>J3</b>" in screen.text
+    assert not any(data.startswith("flg:pg") for data in _callbacks(screen))
+
+
+def test_six_to_ten_players_use_pages_of_five_and_keep_the_viewer():
+    view = _fight(8)
+    first, second = render_combat(view, page=0), render_combat(view, page=1)
+    assert _shown(first) == ["J0", "J1", "J2", "J3", "J4"]
+    assert _shown(second) == ["J0", "J5", "J6", "J7"]
+    assert "flg:pg:1" in _callbacks(first) and "flg:pg:0" in _callbacks(second)
+    # Página que deixou de existir (alguém caiu) mostra a última.
+    assert render_combat(view, page=9).text == second.text
+    # Trocar de página não mexe no Flagelo nem no Histórico.
+    assert first.text.split("⏳")[0] == second.text.split("⏳")[0]
+    assert first.text.split("📜")[1] == second.text.split("📜")[1]
+
+
+def test_more_than_ten_players_use_the_summary():
+    history = (
+        {"kind": "player_action", "character": str(UUID(int=1)), "action": "attack", "damage": 40},
+        {"kind": "player_action", "character": str(UUID(int=2)), "action": "attack", "damage": 30},
+        *(
+            {"kind": "player_damaged", "character": str(UUID(int=i)), "amount": 9, "action": "x"}
+            for i in range(1, 50)
+        ),
     )
+    names = {str(m.character_id): m.name for m in _group(49)}
+    screen = render_combat(_fight(49, history=history), names)
+    assert "🛡️ <b>Você</b>" in screen.text and "Participantes" not in screen.text
+    assert "➕ e mais <code>43</code>" in screen.text
+    # Marca de ação e emoji da Classe juntos, sem espaço (pedido do autor).
+    assert "✅🛡️ J1 · ❤️" in screen.text and "⏳🛡️ J2 · ❤️" in screen.text
+    assert "⚔️ O grupo causou <b>70.</b>" in screen.text
+    assert "causou <b>9</b> em você, <b>9</b> em J1, <b>9</b> em J2 e mais 46." in screen.text
+    assert not any(data.startswith("flg:pg") for data in _callbacks(screen))
+
+
+def test_history_follows_the_desbravar_lines():
+    region = fl.REGIONS_BY_ID["tdo"]
+    names = {"a": "Ana", "b": "[LUA] Bruno", "c": "Caio"}
+
+    def act(who, action, damage=0, **extra):
+        item = {"kind": "player_action", "character": who, "action": action, "damage": damage}
+        return item | extra
+
+    lines = history_lines(
+        (
+            act("a", "attack", 41),
+            act("b", "attack", 82, critical=True),
+            act("c", "defend"),
+            act("a", "art", 67, label="Impacto Resoluto", applied=[{"dot": "burn", "turns": 2}]),
+            act(
+                "b", "consumable", label="Poção de Cura",
+                support=[{"kind": "heal", "target": "b", "amount": 97, "turns": 0}],
+            ),
+            {"kind": "enemy_damaged", "amount": 41},
+            {"kind": "player_idle", "character": "c"},
+            {"kind": "player_damaged", "character": "c", "amount": 63, "action": "x",
+             "prepared": True},
+            {"kind": "player_dot", "character": "a", "dot": "burn", "amount": 12},
+        ),
+        names,
+        region,
+    )  # fmt: skip
+    assert lines[0] == "⚔️ Ana atacou <b>41.</b>"
+    assert lines[1] == "💥 [LUA] Bruno causou crítico <b>82!</b>"
+    assert lines[2] == "🛡️ Caio se defendeu."
+    assert "Impacto Resoluto" not in lines[3]
+    assert lines[3].endswith("Ana causou <b>67</b> e aplicou <b>Queimadura</b> (2).")
+    assert lines[4].endswith("usou <b>Poção de Cura</b> e recuperou <b>97 de HP</b>.")
+    assert lines[5:] == [
+        "⏳ Caio perdeu a oportunidade.",
+        "🔥 Varkhenn causou <b>63</b> em Caio com o golpe poderoso preparado.",
+        "🔥 Ana sofreu <b>12</b> por Queimadura.",
+    ]
+
+
+def test_long_history_never_passes_the_caption_limit():
+    group = tuple(replace(m, name="[LUAS] " + "M" * 16) for m in _group(10))
+    names = {str(m.character_id): m.name for m in group}
+    history = tuple(
+        {"kind": kind, "character": key, "action": "attack", "damage": 144, "amount": 158,
+         "dot": "burn"}
+        for kind in ("player_action", "player_damaged", "player_dot")
+        for key in names
+    )  # fmt: skip
+    screen = render_combat(_fight(10, group=group, history=history, telegraph="x"), names)
+    assert visible_length(screen.text) <= CAPTION_LIMIT
+    assert "☄️ Varkhenn prepara um golpe pesado." in screen.text and "➕ e mais" in screen.text
+
+
+def test_outcome_screens_for_every_flagelo():
+    for region in fl.REGIONS:
+        def view(kind, _region=region, **extra):
+            return OutcomeView(kind, uuid4(), _region.region_id, 1_310, 2_640, **extra)
+
+        won = render_outcome(view("victory", rankings=_RANKS, reward=_REWARD))
+        assert "<b>Flagelo Derrotado</b>" in won.text and "🎁 <b>Recompensas:</b>" in won.text
+        assert "✨ <code>1.000 XP</code>" in won.text and "Lâmina da Última Brasa" in won.text
+        assert visible_length(won.text) <= CAPTION_LIMIT and won.timer is None
+        assert _callbacks(won) == ["flg:hub", "menu:back"]
+        nothing = render_outcome(view("victory", rankings=_RANKS))
+        assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
+        lost = render_outcome(view("defeat"))
+        assert lost.text.startswith("💀 <b>Derrota</b>") and "1.310/2.640" in lost.text
+        assert "Em 2 minutos" in lost.text and lost.timer
+        assert _callbacks(lost) == ["flg:enter", f"flg:f:{region.region_id}", "menu:back"]
+        idle = render_outcome(view("idle"))
+        assert idle.text.startswith("🚪 <b>Combate Abandonado</b>") and "⏳" not in idle.text
+
+
+def test_reentry_popup_tells_minutes_and_seconds():
+    assert error_text("reentry_wait", 84).endswith("Faltam 1 min e 24 s para voltar à luta.")
+    assert "Faltam 40 s para" in error_text("reentry_wait", 40)
+
+
+def test_ally_targets_follow_the_target_screen_pattern():
+    screen = render_ally_targets(_group(2), "art1", 4)
+    assert screen.text.startswith("✨ <i>O Flagelo não dá trégua")
+    assert "🛡️ <b>J0</b>\n❤️ <code>100/500</code>" in screen.text
+    assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [
+        "🛡️ J0", "🛡️ J1", "↩️ Retornar",
+    ]  # fmt: skip
 
 
 class _Bot:
@@ -237,22 +414,35 @@ class _Bot:
     async def send_message(self, **kwargs):
         self.sent.append(kwargs)
 
+    async def send_photo(self, **kwargs):
+        self.sent.append(kwargs)
+
 
 class _Service:
-    async def notice_payload(self, event_id):
-        return "Varkhenn, o Flagelo das Cinzas", "Varkhenn", "Terras do Ocaso"
+    async def notice_view(self, event_id):
+        return NoticeView("tdo", 3, (RankingLine("offensive", 1, "Ana", 980, "LUA"),))
 
 
-async def test_outbox_handler_posts_to_the_community_topic_with_a_hub_link():
+async def test_outbox_handler_posts_the_text_without_buttons_when_there_is_no_art():
     deliver = register_flagelo_notices(_Service(), -100123, 77)
     assert OUTBOX_HANDLERS[NOTICE_TOPIC] is deliver
     bot = _Bot()
     await deliver({"kind": "spawn", "event_id": str(uuid4()), "region_id": "tdo"}, bot=bot)
     (sent,) = bot.sent
     assert (sent["chat_id"], sent["message_thread_id"]) == (-100123, 77)
-    assert sent["text"].startswith("⚠️ O Despertar começou.")
-    button = sent["reply_markup"].inline_keyboard[0][0]
-    assert button.url == "https://t.me/asterion_bot?start=flagelo"
+    assert sent["text"].startswith("🔥 <b>Despertar de Varkhenn</b>")
+    assert sent["parse_mode"] == "HTML" and "reply_markup" not in sent
+
+
+async def test_outbox_handler_sends_the_flagelo_art():
+    deliver = register_flagelo_notices(
+        _Service(), -100123, None, lambda: {"flagelo.varkhenn": "telegram-file-id"}
+    )
+    bot = _Bot()
+    await deliver({"kind": "defeat", "event_id": str(uuid4())}, bot=bot)
+    (sent,) = bot.sent
+    assert sent["photo"] == "telegram-file-id" and "reply_markup" not in sent
+    assert "🥇 <b>[LUA] Ana</b> · <code>980</code>" in sent["caption"]
 
 
 async def test_outbox_handler_without_community_chat_sends_nothing():

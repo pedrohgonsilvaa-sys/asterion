@@ -170,7 +170,10 @@ def build_round_scheduler() -> AsyncIOScheduler:
     # idempotente e a trava exclusiva dos jobs (abaixo) impede duas instâncias juntas.
     flagelos = FlageloService(SessionFactory, settings.server_id)
     register_flagelo_notices(
-        flagelos, settings.community_chat_id, settings.community_events_topic_id
+        flagelos,
+        settings.community_chat_id,
+        settings.community_events_topic_id,
+        lambda: get_settings().creation_images,
     )
 
     scheduler.add_job(
