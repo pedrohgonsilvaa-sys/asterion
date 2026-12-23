@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     # Teste (beta): nomes de personagem que mandam História sem o limite diário. Vazio = desligado.
     history_share_test_names: str = ""
     # Tópico do mesmo supergrupo para os avisos de O Despertar dos Flagelos (nascimento e
-    # morte); sem ele o aviso vai para o chat geral da comunidade.
+    # morte); sem ele vale o tópico oficial (``flagelo_handlers.notice_target``).
     community_events_topic_id: int | None = None
     # Tópico dos avisos de A Ruptura do Véu, indicado pelo autor em 2026-12-23
     # (https://t.me/c/3918371529/294).
