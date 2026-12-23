@@ -38,7 +38,7 @@ def test_decision_timer_is_an_event_override_not_a_global_one():
     from asterion.domain import arena, guild_battle
 
     assert GROUP_HUNT_TURN_TIMEOUT_SECONDS == 180
-    assert arena.TURN_TTL == timedelta(seconds=90)
+    assert arena.TURN_TTL == timedelta(seconds=30)
     assert guild_battle.TURN_TTL == timedelta(seconds=60)
     assert ev.decision_deadline(NOW) == NOW + timedelta(seconds=30)
 
