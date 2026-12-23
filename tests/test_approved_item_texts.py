@@ -112,7 +112,7 @@ def test_rune_detail_uses_the_own_emoji_and_description():
     screen = render_rune_detail(entry)
     # v1.4: o emoji da Runa é o da raridade (Rara = 🔵), com o valor da raridade em ATQ... CRIT.
     assert screen.text.startswith("🔵 <b>Sangria</b>\n\n<i>O corte de emergência")
-    assert "💥 <b>Crítico</b> · <code>+0,50%</code>" in screen.text
+    assert "💥 <b>Crítico</b> · <code>+1,00%</code>" in screen.text
     assert "0,35%" not in screen.text and "Só cabe" not in screen.text
 
 

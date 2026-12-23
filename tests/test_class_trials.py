@@ -1,3 +1,4 @@
+from copy import deepcopy
 from decimal import Decimal
 from itertools import count
 from uuid import UUID, uuid4
@@ -560,6 +561,28 @@ async def test_stage_checkpoint_is_idempotent_and_reconnects_between_stages(
     assert stale.current_stage == 2 and stale.completed_stages == (1,), checkpoint_context
     assert resumed.current_stage == 2 and resumed.completed_stages == (1,), checkpoint_context
     assert resumed.attempt_id is None and resumed.attempt_state is None
+
+
+@pytest.mark.asyncio
+async def test_a_stage_saved_with_old_numbers_adopts_the_new_ones_on_retry(database):
+    """Quem já tentou a etapa não fica preso quando os números são rebalanceados."""
+    actor = 997306
+    character_id, sessions, service = await _seed_trial(
+        database, actor, active_art_ids=(LUMINAR_ART_IDS["renovacao"],)
+    )
+    active = await _start_stage(service, actor, 1)
+    plan = active.stage_definition
+    await service.fail_attempt(actor, active.attempt_id, active.state_version)
+    async with sessions.begin() as session:
+        state = await session.get(ClassTrialState, character_id)
+        old = deepcopy(state.stage_definition)
+        for row in old["entities"]:
+            row["max_hp"] = str(Decimal(row["max_hp"]) + 30)
+        state.stage_definition = old
+    ready = await service.resume(actor)
+    retried = await service.start_attempt(actor, ready.state_version)
+    assert retried.attempt_id is not None
+    assert retried.stage_definition == plan
 
 
 @pytest.mark.asyncio

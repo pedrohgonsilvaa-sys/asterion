@@ -14,7 +14,12 @@ from datetime import datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from asterion.domain.balance import EVENT_ATTACK_CAP, EVENT_ATTACK_STEP, EVENT_HP_EXPONENT
+from asterion.domain.balance import (
+    CATEGORY,
+    EVENT_ATTACK_CAP,
+    EVENT_ATTACK_STEP,
+    EVENT_HP_EXPONENT,
+)
 from asterion.domain.combat_math import (
     CombatStats,
     StatMultipliers,
@@ -62,11 +67,11 @@ XP_PERCENT = D("0.08")
 
 ATTUNEMENT_LEVEL_MARGIN = 5
 
-# Author decision: the source gives the scaling but no base, so the Event uses the
-# Solo base of a Masmorra Chefe (§49.6).
-BOSS_BASE = StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00"))
-# The engine applies the "boss" category (HP 220%) before these factors.
-_BOSS_CATEGORY_HP = D("2.20")
+# Medido em 2026-12-22 (0,6 a 0,8 morte por jogador em cada fase). Cada um luta sozinho na
+# própria cena, então o ATQ fica abaixo do Chefe de Masmorra (1,50 no GDD).
+BOSS_BASE = StatMultipliers(D("2.50"), D("1.25"), D("1.10"), D("1.00"))
+# The engine applies the "boss" category before these factors.
+_BOSS_CATEGORY = CATEGORY["boss"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,7 +353,9 @@ def boss_stats(creature: Creature, level: int, participants: int) -> CombatStats
 def boss_engine_multipliers(participants: int) -> StatMultipliers:
     """Factors over the engine's ``boss`` category, for the opening turn."""
     scale = phase_scale(participants)
-    return StatMultipliers(BOSS_BASE.hp / _BOSS_CATEGORY_HP * scale.hp, scale.attack, D(1), D(1))
+    return StatMultipliers(BOSS_BASE.hp / _BOSS_CATEGORY.hp * scale.hp,
+        BOSS_BASE.attack / _BOSS_CATEGORY.attack * scale.attack, D(1), D(1),
+    )
 
 
 def contribution_points(significant_actions: int, major_contributions: int) -> int:

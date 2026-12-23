@@ -230,30 +230,30 @@ def scale_trial_values(
 
 
 # Escala v1.0.0 (seção G de docs/balance/ASTERION_ESCALA_PENDENCIAS_APROVACAO_2026-12-05.md,
-# aprovada em 2026-12-06): calibração por simulação (meta ~60-70% de vitória). Valores
-# ABSOLUTOS por Prova e estágio, aplicados depois da regra A. Os pares ATQ/HP/DEF são
-# fechados (a vitória é um degrau: 1 ponto de ATQ muda ~80% para ~20%); não mexa em um só.
+# aprovada em 2026-12-06), aliviada em 2026-12-22 a pedido do autor ("muito difícil"). Valores
+# ABSOLUTOS por Prova e estágio, aplicados depois da regra A. Meta: com equipamento do nível,
+# quem aprende a lição passa e sobra ~1/4 da vida. Medir com scripts/sim_provacao.py.
 # Cada tupla lista, por inimigo ativo com ATQ > 0 (na ordem das entidades), os campos
 # alterados.
 TRIAL_TUNING: dict[tuple[str, int], tuple[dict[str, int], ...]] = {
-    ("sentinela", 1): ({"attack": 28},),
-    ("sentinela", 2): ({"attack": 21},),
-    ("sentinela", 3): ({"attack": 24},),
-    ("errante", 1): ({"attack": 33},),
-    ("errante", 2): ({"attack": 20},),
-    ("errante", 3): ({"hp": 82, "attack": 35},),
-    ("vigia", 1): ({"attack": 20, "defense": 13},),
-    ("vigia", 2): ({"attack": 24, "defense": 10},),
-    ("vigia", 3): ({"hp": 80, "attack": 15},),
-    ("tecelao", 1): ({"attack": 28},),
-    ("tecelao", 2): ({"attack": 14}, {"attack": 14}, {"attack": 15}),
-    ("tecelao", 3): ({"attack": 30},),
-    ("oraculo", 1): ({"attack": 24, "defense": 10},),
-    ("oraculo", 2): ({"attack": 25},),
-    ("oraculo", 3): ({"hp": 83},),
-    ("luminar", 1): ({"attack": 18},),
-    ("luminar", 2): ({"attack": 30},),
-    ("luminar", 3): ({"attack": 30},),
+    ("sentinela", 1): ({"attack": 22},),
+    ("sentinela", 2): ({"attack": 17},),
+    ("sentinela", 3): ({"attack": 19},),
+    ("errante", 1): ({"attack": 26},),
+    ("errante", 2): ({"attack": 19},),
+    ("errante", 3): ({"hp": 82, "attack": 28},),
+    ("vigia", 1): ({"attack": 18, "defense": 11},),
+    ("vigia", 2): ({"attack": 17, "defense": 10},),
+    ("vigia", 3): ({"hp": 80, "attack": 12},),
+    ("tecelao", 1): ({"attack": 17},),
+    ("tecelao", 2): ({"attack": 12}, {"attack": 12}, {"attack": 12}),
+    ("tecelao", 3): ({"attack": 23},),
+    ("oraculo", 1): ({"attack": 19, "defense": 10},),
+    ("oraculo", 2): ({"attack": 21},),
+    ("oraculo", 3): ({"hp": 83, "attack": 18},),
+    ("luminar", 1): ({"attack": 17},),
+    ("luminar", 2): ({"hp": 64, "attack": 27},),
+    ("luminar", 3): ({"hp": 72, "attack": 25},),
 }
 # Aliado do Luminar (HP 74 = HP do kit) nos estágios 1 e 3.
 LUMINAR_ALLY_TUNED_HP: Decimal | None = Decimal(74)

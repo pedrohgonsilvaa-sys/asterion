@@ -468,7 +468,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Após um Legado, só ficam ativos os pontos que o seu nível atual comporta. Os "
              "demais voltam conforme você sobe de novo."),
             ("📖 Exemplos",
-             "Sentinela, Nv. 5: Aço Desperto (+1% ATQ), Carne de Pedra (+1% HP) ou Ritmo de "
+             "Sentinela, Nv. 5: Aço Desperto (+3% ATQ), Carne de Pedra (+4% HP) ou Ritmo de "
              "Guarda (+5% AGI após Retaliação). Errante, Nv. 5: Fio Afiado, Passo Prudente "
              "ou Instinto Rápido. Vigia, Nv. 5: Mão Firme, Sobrevivente das Trilhas ou Passo"
              " do Caçador."),

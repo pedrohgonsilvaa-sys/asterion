@@ -73,7 +73,7 @@ def test_protection_floor_absorbs_direct_damage_and_roundtrips_decimal():
         state, "consumable.protection.vde.ii", budget_limit=2
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert use_event.barrier_value == D("121")
+    assert use_event.barrier_value == D("201")
     # Regra v1.92: o contra-ataque do inimigo vem logo depois do consumível, antes do
     # próximo golpe do jogador. A Barreira absorve parte dele.
     incoming = next(event for event in result.events if event.barrier_absorbed > 0)
@@ -101,7 +101,7 @@ def test_protection_reapplication_replaces_value_and_duration():
         state, "consumable.protection.vde.ii", budget_limit=2
     )
     use_event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert use_event.barrier_value == D("120")
+    assert use_event.barrier_value == D("200")
     # O inimigo ainda bate logo depois (regra v1.92), então conferimos o próprio evento.
     assert use_event.barrier_applied_source == "player:consumable.protecao"
     assert use_event.barrier_duration == 2

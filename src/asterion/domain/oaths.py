@@ -52,10 +52,11 @@ MIN_INDIVIDUAL_CONTRIBUTION = 60
 TIER_THRESHOLDS = (120, 300, 540, 780)
 TREASURY_BY_TIER = (20, 40, 70, 100)
 
-# §49.6, Masmorra group scaling.
-BOSS_BASE = StatMultipliers(D("3.00"), D("1.10"), D("1.10"), D("1.00"))
+# §49.6, Masmorra group scaling. HP do Chefe de Masmorra (3,00 / 2,20 × 2,00); ATQ um pouco
+# menor, porque o Juramento também pode ser feito sozinho (medido em 2026-12-22).
+BOSS_BASE = StatMultipliers(D("2.73"), D("1.30"), D("1.10"), D("1.00"))
 ELITE_BASE = CATEGORY["elite"]
-_BOSS_CATEGORY_HP = CATEGORY["boss"].hp
+_BOSS_CATEGORY = CATEGORY["boss"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -460,7 +461,9 @@ def engine_multipliers(creature: Creature, roster_size: int) -> StatMultipliers:
     scale = group_scale(roster_size)
     if creature.category != "boss":
         return scale
-    return StatMultipliers(BOSS_BASE.hp / _BOSS_CATEGORY_HP * scale.hp, scale.attack, D(1), D(1))
+    return StatMultipliers(BOSS_BASE.hp / _BOSS_CATEGORY.hp * scale.hp,
+        BOSS_BASE.attack / _BOSS_CATEGORY.attack * scale.attack, D(1), D(1),
+    )
 
 
 def stage_milestones(stage: int) -> tuple[tuple[str, int], ...]:

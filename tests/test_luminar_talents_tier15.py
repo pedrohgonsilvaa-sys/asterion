@@ -176,7 +176,7 @@ def test_luminar_tier15_catalog_and_public_gate():
     assert talent_points_at_level(15) == 3
     expected = {
         JULGAMENTO_PRECISO: ("Julgamento Preciso", D(15), D(0), D(0)),
-        CORPO_CONSAGRADO: ("Corpo Consagrado", D(15), D(0), D("0.02")),
+        CORPO_CONSAGRADO: ("Corpo Consagrado", D(15), D(0), D("0.05")),
         CONTRALUZ_PERSISTENTE: ("Contraluz Persistente", D(15), D(0), D(0)),
     }
     for talent_id, (name, level, crit, defense) in expected.items():
@@ -225,7 +225,7 @@ def test_corpo_consagrado_composes_two_percent_defense_once_with_all_static_stag
 
     base = class_stats("luminar", 34)
     path_defense = PATH_DEFINITIONS[path].defense if path else ZERO
-    raw = base.defense * (D(1) + path_defense) * D("1.02") + equipment.defense
+    raw = base.defense * (D(1) + path_defense) * D("1.05") + equipment.defense
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = (
         raw * (D(1) + equipment.enchantment_percent[2])

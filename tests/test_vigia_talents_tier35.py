@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from asterion.domain.balance import PVP_CLASS_DAMAGE
+from asterion.domain.balance import pvp_damage
 from asterion.domain.combat import (
     Action,
     ActionEffect,
@@ -314,7 +314,9 @@ def test_alvo_exposto_coexists_with_mira_perfeita_without_reclassifying_its_bonu
     assert _perform(state, "player", "attack", target_id="enemy-0")
     event = _event(state, "attack", target="enemy-entity-0")
     # Atirador troca a potência da Mira por PER; no PvP entra o fator da Classe.
-    assert event.path_power_multiplier == D("1.03") * PVP_CLASS_DAMAGE["vigia"]
+    assert event.path_power_multiplier == D("1.03") * pvp_damage(
+        "vigia", "atirador", state.fighters["player"].level
+    )
     assert event.path_per_bonus == D(6)
     assert event.path_crit_bonus == D(0)
 

@@ -182,7 +182,7 @@ def test_oraculo_tier15_definitions_are_publicly_authorized_at_level():
     assert talent_points_at_level(15) == 3
     expected = {
         PRESSAGIO_CORTANTE: ("Presságio Cortante", D(15), D(0), D(0)),
-        VEU_CAUTELOSO: ("Véu Cauteloso", D(15), D(0), D("0.02")),
+        VEU_CAUTELOSO: ("Véu Cauteloso", D(15), D(0), D("0.05")),
         SINAL_PERSISTENTE: ("Sinal Persistente", D(15), D(0), D(0)),
     }
     for talent_id, (name, level, per, defense) in expected.items():
@@ -230,7 +230,7 @@ def test_veu_cauteloso_composes_static_defense_once_with_other_stages(path):
 
     base = class_stats("oraculo", 34)
     path_defense = PATH_DEFINITIONS[path].defense if path else ZERO
-    raw = base.defense * (D(1) + path_defense) * D("1.02") + equipment.defense
+    raw = base.defense * (D(1) + path_defense) * D("1.05") + equipment.defense
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
     expected = finalize_primary_stats(

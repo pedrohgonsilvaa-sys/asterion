@@ -186,7 +186,7 @@ def test_ponta_revidada_uses_snapshot_and_consumes_on_dodge_or_full_barrier():
 def test_placas_internas_is_defined_and_authoritatively_available_at_level_15():
     definition = TALENT_DEFINITIONS[PLACAS]
     assert definition.level == 15
-    assert definition.defense_percent == D("0.02")
+    assert definition.defense_percent == D("0.05")
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})
     assert validate_active_talent_ids("sentinela", 15, (PLACAS,)) == (PLACAS,)
     assert validate_talent_choices("sentinela", 15, ((1, PLACAS),)) == ((1, PLACAS),)
@@ -215,7 +215,7 @@ def test_placas_internas_composes_with_path_equipment_and_single_final_rounding(
     base_defense = class_stats("sentinela", 34).defense
     path = PATH_DEFINITIONS["bastiao"]
     raw = (
-        (base_defense * (D(1) + path.defense) * D("1.02") + equipment.defense)
+        (base_defense * (D(1) + path.defense) * D("1.05") + equipment.defense)
         * (D(1) + equipment.rune_percent[2])
         + equipment.rune_points[2]
     )

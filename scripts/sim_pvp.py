@@ -4,7 +4,7 @@ Mesmo nivel e kit (Comum +0), Artes gerais liberadas, sem Caminho nem Talento. C
 duas posicoes. Os dois lados escolhem a melhor acao a cada vez (sem Pocao: PvP nao permite).
 
 Uso: python scripts/sim_pvp.py LUTAS [--niveis 10,30,60] [--calibrar RODADAS]
-Com ``--calibrar``, procura o fator de dano de cada Classe que aproxima todas de 50%.
+Com ``--calibrar``, procura, em cada nivel de PVP_LEVELS, o fator que aproxima todas de 50%.
 """
 
 from __future__ import annotations
@@ -19,16 +19,26 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sim_desbravar import CLASSES, RACE, allowed_actions, arts_for, kit, road, use, value
 
-from asterion.domain.balance import PVP_CLASS_DAMAGE
+from asterion.domain.balance import PVP_CLASS_DAMAGE, PVP_LEVELS
 from asterion.domain.combat import active_player_key
 from asterion.domain.combat_math import resolve_combat_stats
+
+ARTS: dict[tuple[str, int], tuple[str, ...]] = {}  # preenchido uma vez, para todos os processos
+
+
+def pick_arts(key):
+    return key, arts_for(*key)
+
+
+def share_arts(arts) -> None:
+    ARTS.update(arts)
 
 
 def spec(cls: str, level: int, side: str):
     equipment = kit(cls, level)
     hp = resolve_combat_stats(cls, level, RACE, equipment.contribution(), None, ()).hp
     return road.PlayerCombatantSpec(
-        side, f"id-{side}", side, cls, RACE, level, hp, equipment, arts_for(cls, level)
+        side, f"id-{side}", side, cls, RACE, level, hp, equipment, ARTS[cls, level]
     )
 
 
@@ -62,23 +72,31 @@ def job(args):
     return out
 
 
-def calibrate(pool, levels: list[int], runs: int, steps: int) -> None:
-    factors = {cls: float(PVP_CLASS_DAMAGE[cls]) for cls in CLASSES}
+def calibrate(pool, runs: int, steps: int) -> None:
+    """Ajusta cada nivel de PVP_LEVELS sozinho e guarda a rodada mais equilibrada."""
+    factors = {cls: [float(value) for value in PVP_CLASS_DAMAGE[cls]] for cls in CLASSES}
+    best = {level: (999.0, None) for level in PVP_LEVELS}
     for step in range(steps):
-        fixed = {cls: Decimal(f"{factor:.2f}") for cls, factor in factors.items()}
-        jobs = [(a, b, n, runs, fixed) for a, b in combinations(CLASSES, 2) for n in levels]
+        fixed = {c: tuple(Decimal(f"{v:.2f}") for v in row) for c, row in factors.items()}
+        jobs = [(a, b, n, runs, fixed) for a, b in combinations(CLASSES, 2) for n in PVP_LEVELS]
         wins = defaultdict(list)
         for left, right, level, left_won, _ in (r for c in pool.map(job, jobs) for r in c):
             wins[left, level].append(left_won)
             wins[right, level].append(not left_won)
-        print(f"rodada {step}")
-        for cls in CLASSES:
-            rates = [sum(wins[cls, n]) / len(wins[cls, n]) for n in levels]
-            shown = " ".join(f"{100 * rate:4.0f}" for rate in rates)
-            print(f"  {cls:10} x{fixed[cls]}  {shown}")
-            pull = 0.5 - sum(rates) / len(rates)
-            factors[cls] = min(1.5, max(0.6, factors[cls] * exp(pull * 0.5 / (1 + step / 4))))
-
+        for at, level in enumerate(PVP_LEVELS):
+            rates = {cls: sum(wins[cls, level]) / len(wins[cls, level]) for cls in CLASSES}
+            worst = max(abs(rate - 0.5) for rate in rates.values())
+            if worst < best[level][0]:
+                best[level] = (worst, {cls: fixed[cls][at] for cls in CLASSES}, rates)
+            for cls, rate in rates.items():
+                pull = exp((0.5 - rate) * 0.35 / (1 + step / 4))
+                factors[cls][at] = min(1.6, max(0.6, factors[cls][at] * pull))
+        print(f"rodada {step}: " + " ".join(f"Nv.{n} {100 * best[n][0]:.0f}" for n in PVP_LEVELS),
+              flush=True)
+    for cls in CLASSES:
+        row = ", ".join(f'D("{best[n][1][cls]}")' for n in PVP_LEVELS)
+        rates = " ".join(f"{100 * best[n][2][cls]:.0f}" for n in PVP_LEVELS)
+        print(f'    "{cls}": ({row}),  # {rates}')
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -87,12 +105,15 @@ def main() -> None:
     parser.add_argument("--calibrar", type=int, default=0)
     args = parser.parse_args()
     levels = [int(value) for value in args.niveis.split(",")]
+    wanted = PVP_LEVELS if args.calibrar else levels
+    with ProcessPoolExecutor() as pool:
+        arts = dict(pool.map(pick_arts, [(cls, n) for cls in CLASSES for n in wanted]))
     if args.calibrar:
-        with ProcessPoolExecutor() as pool:
-            calibrate(pool, levels, args.lutas, args.calibrar)
+        with ProcessPoolExecutor(initializer=share_arts, initargs=(arts,)) as pool:
+            calibrate(pool, args.lutas, args.calibrar)
         return
     jobs = [(a, b, n, args.lutas, {}) for a, b in combinations(CLASSES, 2) for n in levels]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(initializer=share_arts, initargs=(arts,)) as pool:
         rows = [row for chunk in pool.map(job, jobs) for row in chunk]
     for level in levels:
         score, rounds = defaultdict(lambda: defaultdict(list)), []

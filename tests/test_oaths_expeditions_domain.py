@@ -86,8 +86,9 @@ def test_group_scale_uses_the_dungeon_formula():
 
 def test_boss_engine_factor_reaches_the_dungeon_base():
     factors = oaths.engine_multipliers(_creature("boss"), 2)
-    # Base de Masmorra 3,00 × K sobre a categoria Chefe da Baseline v2.0 (2,00).
-    assert factors.hp == D("3.00") / D("2.00") * D("1.78")
+    # Base do Juramento 2,73 × K sobre a categoria Chefe da Baseline v2.0 (2,00).
+    assert factors.hp == D("2.73") / D("2.00") * D("1.78")
+    assert factors.attack == D("1.30") / D("1.50") * D("1.40")
     assert oaths.engine_multipliers(_creature("elite"), 1).hp == D(1)
 
 

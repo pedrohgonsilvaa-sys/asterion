@@ -4,6 +4,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from functools import cache
 from hashlib import sha256
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from asterion.domain.balance import (
     CATEGORY,
     CREATURE_DAMAGE,
     enemy_level_gap,
+    region_damage_factor,
 )
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.combat import Action, Combat, Fighter, start_combat
@@ -4450,21 +4452,37 @@ def create_player_versus_player_combat(
     )
 
 
+@cache
+def _roaming_creature_ids() -> frozenset[str]:
+    hunted = {cid for profile in HUNT_PROFILES.values() for cid, _ in profile.creature_weights}
+    explored = {
+        result.creature_id
+        for profile in EXPLORATION_PROFILES.values()
+        for result in profile.results
+        if result.creature_id is not None
+    }
+    return frozenset(hunted | explored)
+
+
 def level_damage_factor(creature_id: str, level: int) -> Decimal:
-    """Multiplicador do coeficiente de dano da criatura no nível dado (1 sem curva)."""
+    """Multiplicador do dano da criatura no nível dado: ajuste próprio × fim de Região."""
+    creature = next((c for c in CREATURE_CATALOG if c.creature_id == creature_id), None)
+    if creature is None:  # Evento e Véu têm números próprios
+        return D(1)
+    # O reforço de fim de Região vale só para o que se encontra em Caçada e Desbravar.
+    # Inimigos de Masmorra, Crônica e missão, e todo Chefe, têm números próprios.
+    region = D(1)
+    if creature.category != "boss" and creature_id in _roaming_creature_ids():
+        region = region_damage_factor(level)
     factors = CREATURE_DAMAGE.get(creature_id)
     if factors is None:
-        return D(1)
+        return region
     low_factor, high_factor = factors
-    creature = creature_for(creature_id)
     low_level, high_level = creature.unlock_level, creature.max_level
-    if level <= low_level:
-        return low_factor
-    if level >= high_level:
-        return high_factor
-    return low_factor + (high_factor - low_factor) * D(level - low_level) / D(
-        high_level - low_level
+    progress = D(min(max(level, low_level), high_level) - low_level) / max(
+        1, high_level - low_level
     )
+    return (low_factor + (high_factor - low_factor) * progress) * region
 
 
 def _creature_actions(

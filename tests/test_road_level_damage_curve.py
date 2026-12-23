@@ -10,8 +10,10 @@ from uuid import UUID
 
 import pytest
 
+from asterion.domain.balance import CREATURE_DAMAGE, region_damage_factor
 from asterion.domain.combat_math import defense_reduction, direct_damage
 from asterion.domain.road import (
+    CREATURE_CATALOG,
     create_road_combat,
     creature_for,
     level_damage_factor,
@@ -30,20 +32,32 @@ def _combat(creature_id: str, level: int):
     )
 
 
-def test_creatures_outside_the_table_keep_factor_one():
+def test_creatures_outside_the_table_only_get_the_region_factor():
     for creature_id in (
         "lesma_turfa", "broto_estrangulador", "lebre_marco_torto", "aferidor_solto",
         "caramujo_horto", "enguia_tubo",
     ):
-        assert level_damage_factor(creature_id, creature_for(creature_id).unlock_level) == 1
-        assert level_damage_factor(creature_id, creature_for(creature_id).max_level) == 1
+        for level in (creature_for(creature_id).unlock_level, creature_for(creature_id).max_level):
+            assert level_damage_factor(creature_id, level) == region_damage_factor(level)
+
+
+def test_dungeon_and_boss_creatures_do_not_get_the_region_factor():
+    for creature_id in ("custodio_enredado", "alfa_cinereo"):
+        creature = next((c for c in CREATURE_CATALOG if c.creature_id == creature_id), None)
+        roaming = creature_id == "alfa_cinereo"
+        assert creature is not None
+        assert (level_damage_factor(creature_id, 20) > 1) is roaming
+    for creature in CREATURE_CATALOG:
+        if creature.category == "boss" and creature.creature_id not in CREATURE_DAMAGE:
+            assert level_damage_factor(creature.creature_id, 20) == 1
 
 
 def test_roedor_factor_by_level():
     assert level_damage_factor("roedor_escombro", 1) == D("0.86")
-    assert level_damage_factor("roedor_escombro", 5) == D("0.92")
-    assert level_damage_factor("roedor_escombro", 3) == D("0.89")
-    assert level_damage_factor("roedor_escombro", 8) == D("0.92")  # acima do teto: trava
+    assert level_damage_factor("roedor_escombro", 5) == D("0.92") * region_damage_factor(5)
+    assert level_damage_factor("roedor_escombro", 3) == D("0.89") * region_damage_factor(3)
+    # acima do teto: trava
+    assert level_damage_factor("roedor_escombro", 8) == D("0.92") * region_damage_factor(8)
 
 
 @pytest.mark.parametrize(("level", "factor"), [(1, D("0.86")), (5, D("0.92"))])
@@ -52,7 +66,8 @@ def test_roedor_combat_actions_use_the_level_factor(level, factor):
     actions = _combat("roedor_escombro", level).enemy_actions
     assert actions
     for specification in base:
-        assert actions[specification[0]].coefficient == D(specification[2]) * factor
+        expected = D(specification[2]) * factor * region_damage_factor(level)
+        assert actions[specification[0]].coefficient == pytest.approx(expected)
 
 
 def test_other_entry_creature_keeps_its_kit_coefficients():

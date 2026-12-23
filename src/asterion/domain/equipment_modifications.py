@@ -356,6 +356,20 @@ def effective_enchantment_potency(
     return f"{amount:.2f}{suffix}"
 
 
+# Balanceamento 2026-12-22: Crítico e Precisão rendiam menos da metade de ATQ por espaço.
+# O texto salvo no item é só a identidade da peça e não muda; o efeito sai multiplicado.
+COMPONENT_POWER: Mapping[str, int] = {"CRIT": 2, "PER": 2}
+
+
+def displayed_potency(attribute: str, potency: str) -> str:
+    """Potência que vale em combate, no mesmo formato do texto salvo."""
+    power = COMPONENT_POWER.get(attribute, 1)
+    if power == 1:
+        return potency
+    amount, _, suffix = potency.partition(" ")
+    return f"{D(amount) * power:.2f} {suffix}"
+
+
 def parse_component_potency(value: str, attribute: str) -> Decimal:
     """Return fractional percent for core stats or percentage points for the rest."""
     if not isinstance(value, str):

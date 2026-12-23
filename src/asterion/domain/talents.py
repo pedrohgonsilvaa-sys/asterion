@@ -48,8 +48,8 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Aço Desperto", "+1% ATQ"),
-                ("Carne de Pedra", "+1% HP"),
+                ("Aço Desperto", "+3% ATQ"),
+                ("Carne de Pedra", "+4% HP"),
                 (
                     "Ritmo de Guarda",
                     "Retaliação válida concede +5% AGI até o fim do próximo turno.",
@@ -60,7 +60,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             15,
             (
                 ("Ponta Revidada", "Ação com Retaliação: +4% PER."),
-                ("Placas Internas", "+2% DEF"),
+                ("Placas Internas", "+5% DEF"),
                 (
                     "Guarda Preparada",
                     "Após Defender reduzir Dano Direto, próxima Barreira em 2T +6%.",
@@ -78,7 +78,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             35,
             (
-                ("Olho de Combate", "+2% CRIT"),
+                ("Olho de Combate", "+4% CRIT"),
                 ("Barreira Densa", "Barreiras recebidas +5%."),
                 ("Contrapeso", "Após Retaliação, +4% DEF por 1T."),
             ),
@@ -86,7 +86,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Ponta Penetrante", "+2% PER"),
+                ("Ponta Penetrante", "+4% PER"),
                 ("Postura de Ferro", "Defender +2%"),
                 ("Vigília", "Na primeira vez em que fica com ≤50% HP, recebe 1 Retaliação."),
             ),
@@ -108,24 +108,24 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Fio Afiado", "+1% ATQ"),
-                ("Passo Prudente", "+1% HP"),
-                ("Instinto Rápido", "+3% AGI"),
+                ("Fio Afiado", "+3% ATQ"),
+                ("Passo Prudente", "+4% HP"),
+                ("Instinto Rápido", "+5% AGI"),
             ),
         ),
         (
             15,
             (
                 ("Brecha Exposta", "Ação com Oportunismo +4% PER."),
-                ("Reflexo", "+1% Esquiva"),
+                ("Reflexo", "+2% Esquiva"),
                 ("Sangue Frio", "Esquiva bem-sucedida: próximo Dano Direto em 2T +5% CRIT."),
             ),
         ),
         (
             25,
             (
-                ("Precisão Cruel", "+2% CRIT"),
-                ("Couro Leve", "+2% DEF"),
+                ("Precisão Cruel", "+4% CRIT"),
+                ("Couro Leve", "+5% DEF"),
                 ("Passos da Sombra", "Ao aplicar efeito negativo, +5% AGI até o próximo turno."),
             ),
         ),
@@ -140,7 +140,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Fio Perfurante", "+2% PER"),
+                ("Fio Perfurante", "+4% PER"),
                 ("Pele Endurecida", "−8% dano de DoT recebido."),
                 ("Ritmo Predatório", "Após Oportunismo, +5% AGI no próximo turno."),
             ),
@@ -161,23 +161,23 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Mão Firme", "+1% ATQ"),
-                ("Sobrevivente das Trilhas", "+1% HP"),
-                ("Passo do Caçador", "+3% AGI"),
+                ("Mão Firme", "+3% ATQ"),
+                ("Sobrevivente das Trilhas", "+4% HP"),
+                ("Passo do Caçador", "+5% AGI"),
             ),
         ),
         (
             15,
             (
-                ("Olho Afiado", "+2% CRIT"),
-                ("Postura Vigilante", "+2% DEF"),
+                ("Olho Afiado", "+4% CRIT"),
+                ("Postura Vigilante", "+5% DEF"),
                 ("Mira Estável", "Mira +1T."),
             ),
         ),
         (
             25,
             (
-                ("Perfuração Calculada", "+2% PER"),
+                ("Perfuração Calculada", "+4% PER"),
                 ("Antecipação", "Primeiro Dano Direto recebido −7%."),
                 (
                     "Aquisição Rápida",
@@ -217,23 +217,23 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Fio Potente", "+1% ATQ"),
-                ("Trama Vital", "+1% HP"),
-                ("Passo Entre Fios", "+3% AGI"),
+                ("Fio Potente", "+3% ATQ"),
+                ("Trama Vital", "+4% HP"),
+                ("Passo Entre Fios", "+5% AGI"),
             ),
         ),
         (
             15,
             (
-                ("Fenda Precisa", "+2% CRIT"),
-                ("Véu Denso", "+2% DEF"),
+                ("Fenda Precisa", "+4% CRIT"),
+                ("Véu Denso", "+5% DEF"),
                 ("Trama Duradoura", "Janela de consumo de Trama 2→3T."),
             ),
         ),
         (
             25,
             (
-                ("Fio Perfurante", "+2% PER"),
+                ("Fio Perfurante", "+4% PER"),
                 ("Proteção Tecida", "Barreiras recebidas +5%."),
                 ("Alternância Fluida", "Consumir Trama concede +5% AGI por 1T."),
             ),
@@ -276,23 +276,23 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Visão Cruel", "+1% ATQ"),
-                ("Pressentimento Vital", "+1% HP"),
-                ("Passos do Destino", "+3% AGI"),
+                ("Visão Cruel", "+3% ATQ"),
+                ("Pressentimento Vital", "+4% HP"),
+                ("Passos do Destino", "+5% AGI"),
             ),
         ),
         (
             15,
             (
                 ("Presságio Cortante", "Presságio ofensivo consumido +2% PER."),
-                ("Véu Cauteloso", "+2% DEF"),
+                ("Véu Cauteloso", "+5% DEF"),
                 ("Sinal Persistente", "Presságio +1T."),
             ),
         ),
         (
             25,
             (
-                ("Destino Exposto", "+2% CRIT"),
+                ("Destino Exposto", "+4% CRIT"),
                 ("Antevisão Defensiva", "Enquanto sob Barreira, +5% DEF."),
                 ("Leitura dos Sinais", "Ao aplicar Presságio em inimigo, +5% AGI por 1T."),
             ),
@@ -332,23 +332,23 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             5,
             (
-                ("Luz Incisiva", "+1% ATQ"),
-                ("Vitalidade Solar", "+1% HP"),
-                ("Clarão Ágil", "+3% AGI"),
+                ("Luz Incisiva", "+3% ATQ"),
+                ("Vitalidade Solar", "+4% HP"),
+                ("Clarão Ágil", "+5% AGI"),
             ),
         ),
         (
             15,
             (
                 ("Julgamento Preciso", "Ofensiva fortalecida por Julgamento +2% CRIT."),
-                ("Corpo Consagrado", "+2% DEF"),
+                ("Corpo Consagrado", "+5% DEF"),
                 ("Contraluz Persistente", "Fulgor/Julgamento +1T."),
             ),
         ),
         (
             25,
             (
-                ("Luz Perfurante", "+2% PER"),
+                ("Luz Perfurante", "+4% PER"),
                 ("Égide Densa", "Barreiras aplicadas +4%."),
                 ("Alternância Radiante", "Consumir Fulgor/Julgamento concede +4% AGI por 1T."),
             ),
@@ -395,45 +395,45 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
 
 
 _STATIC_TALENT_MODIFIERS = {
-    "aço desperto": {"attack_percent": Decimal("0.01")},
-    "carne de pedra": {"hp_percent": Decimal("0.01")},
-    "fio afiado": {"attack_percent": Decimal("0.01")},
-    "passo prudente": {"hp_percent": Decimal("0.01")},
-    "mão firme": {"attack_percent": Decimal("0.01")},
-    "sobrevivente das trilhas": {"hp_percent": Decimal("0.01")},
-    "fio potente": {"attack_percent": Decimal("0.01")},
-    "trama vital": {"hp_percent": Decimal("0.01")},
-    "visão cruel": {"attack_percent": Decimal("0.01")},
-    "pressentimento vital": {"hp_percent": Decimal("0.01")},
-    "luz incisiva": {"attack_percent": Decimal("0.01")},
-    "vitalidade solar": {"hp_percent": Decimal("0.01")},
-    "instinto rápido": {"agility_percent": Decimal("0.03")},
-    "reflexo": {"evasion_points": Decimal("1")},
-    "passo do caçador": {"agility_percent": Decimal("0.03")},
-    "passo entre fios": {"agility_percent": Decimal("0.03")},
-    "passos do destino": {"agility_percent": Decimal("0.03")},
-    "clarão ágil": {"agility_percent": Decimal("0.03")},
-    "placas internas": {"defense_percent": Decimal("0.02")},
-    "precisão cruel": {"crit_points": Decimal("2")},
-    "couro leve": {"defense_percent": Decimal("0.02")},
-    "perfuração calculada": {"per_points": Decimal("2")},
-    "olho afiado": {"crit_points": Decimal("2")},
-    "postura vigilante": {"defense_percent": Decimal("0.02")},
-    "fenda precisa": {"crit_points": Decimal("2")},
-    "véu denso": {"defense_percent": Decimal("0.02")},
-    "véu cauteloso": {"defense_percent": Decimal("0.02")},
-    "corpo consagrado": {"defense_percent": Decimal("0.02")},
+    "aço desperto": {"attack_percent": Decimal("0.03")},
+    "carne de pedra": {"hp_percent": Decimal("0.04")},
+    "fio afiado": {"attack_percent": Decimal("0.03")},
+    "passo prudente": {"hp_percent": Decimal("0.04")},
+    "mão firme": {"attack_percent": Decimal("0.03")},
+    "sobrevivente das trilhas": {"hp_percent": Decimal("0.04")},
+    "fio potente": {"attack_percent": Decimal("0.03")},
+    "trama vital": {"hp_percent": Decimal("0.04")},
+    "visão cruel": {"attack_percent": Decimal("0.03")},
+    "pressentimento vital": {"hp_percent": Decimal("0.04")},
+    "luz incisiva": {"attack_percent": Decimal("0.03")},
+    "vitalidade solar": {"hp_percent": Decimal("0.04")},
+    "instinto rápido": {"agility_percent": Decimal("0.05")},
+    "reflexo": {"evasion_points": Decimal("2")},
+    "passo do caçador": {"agility_percent": Decimal("0.05")},
+    "passo entre fios": {"agility_percent": Decimal("0.05")},
+    "passos do destino": {"agility_percent": Decimal("0.05")},
+    "clarão ágil": {"agility_percent": Decimal("0.05")},
+    "placas internas": {"defense_percent": Decimal("0.05")},
+    "precisão cruel": {"crit_points": Decimal("4")},
+    "couro leve": {"defense_percent": Decimal("0.05")},
+    "perfuração calculada": {"per_points": Decimal("4")},
+    "olho afiado": {"crit_points": Decimal("4")},
+    "postura vigilante": {"defense_percent": Decimal("0.05")},
+    "fenda precisa": {"crit_points": Decimal("4")},
+    "véu denso": {"defense_percent": Decimal("0.05")},
+    "véu cauteloso": {"defense_percent": Decimal("0.05")},
+    "corpo consagrado": {"defense_percent": Decimal("0.05")},
 }
 
 # This name is also used by a different Class at a closed tier. Keep its
 # modifier attached to the canonical Tecelão ID instead of enabling it by name.
 _STATIC_TALENT_MODIFIERS_BY_ID = {
-    "talent.tecelao.fio_perfurante": {"per_points": Decimal("2")},
-    "talent.oraculo.destino_exposto": {"crit_points": Decimal("2")},
-    "talent.luminar.luz_perfurante": {"per_points": Decimal("2")},
-    "talent.sentinela.olho_de_combate": {"crit_points": Decimal("2")},
-    "talent.sentinela.ponta_penetrante": {"per_points": Decimal("2")},
-    "talent.errante.fio_perfurante": {"per_points": Decimal("2")},
+    "talent.tecelao.fio_perfurante": {"per_points": Decimal("4")},
+    "talent.oraculo.destino_exposto": {"crit_points": Decimal("4")},
+    "talent.luminar.luz_perfurante": {"per_points": Decimal("4")},
+    "talent.sentinela.olho_de_combate": {"crit_points": Decimal("4")},
+    "talent.sentinela.ponta_penetrante": {"per_points": Decimal("4")},
+    "talent.errante.fio_perfurante": {"per_points": Decimal("4")},
 }
 
 

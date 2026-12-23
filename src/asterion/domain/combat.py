@@ -9,8 +9,8 @@ from uuid import UUID
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
-    PVP_CLASS_DAMAGE,
     PVP_HEALING_RATE,
+    pvp_damage,
 )
 from asterion.domain.class_resources import (
     BRECHA_BONUS_BASE,
@@ -52,7 +52,12 @@ from asterion.domain.combat_math import (
     dot_damage,
     stable_priority,
 )
-from asterion.domain.consumables import ConsumableFamily, UseContext, definition
+from asterion.domain.consumables import (
+    PROTECTION_MAX_HP,
+    ConsumableFamily,
+    UseContext,
+    definition,
+)
 from asterion.domain.rounding import game_ceil
 
 D = Decimal
@@ -4024,7 +4029,9 @@ def _prepare_path_action(
                 opening_bonus += MIRA_BONUS_BASE * stacks
             entry["damage_power"] *= D(1) + opening_bonus
             if state.pvp_mode:
-                entry["damage_power"] *= PVP_CLASS_DAMAGE.get(actor.character_class or "", D(1))
+                entry["damage_power"] *= pvp_damage(
+            actor.character_class, actor.selected_path, actor.level
+        )
         low_hp_direct_talents = {
             "sentinela": ("punicao_final", D("0.40")),
             "errante": ("fim_proximo", D("0.35")),
@@ -7410,7 +7417,7 @@ def use_combat_consumable(
         )
         barrier_value = game_ceil(
             player.stats.hp
-            * D("0.12")
+            * PROTECTION_MAX_HP
             * barrier_multiplier
             * application_multiplier
             * _barrier_received_multiplier(updated, actor_key)

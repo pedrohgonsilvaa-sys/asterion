@@ -14,6 +14,8 @@ from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import enemy_stats
 from asterion.domain.consumables import REGIONAL_HEALING_POTIONS, healing_potion_for_level
 from asterion.domain.consumables import definition as consumable_definition
+from asterion.domain.equipment_modifications import displayed_potency
+from asterion.domain.equipment_stats import _enhanced_line
 
 
 def test_new_event_gets_ready_stats_from_level_category_and_players():
@@ -121,3 +123,37 @@ def test_contra_ataque_expires_after_the_next_turn():
     assert contra_ataque_ready(Actor)
     Actor.opportunity = 6
     assert not contra_ataque_ready(Actor)
+
+
+def test_each_enhancement_step_is_worth_something_from_the_first_weapon():
+    gains = [_enhanced_line(Decimal(4), Decimal(1), step) for step in range(11)]
+    assert gains[0] == 4
+    assert all(after > before for before, after in zip(gains, gains[1:], strict=False))
+    # Numa peça forte vale a porcentagem, não o mínimo.
+    assert _enhanced_line(Decimal(100), Decimal("1.5"), 10) == 150
+
+
+def test_crit_and_penetration_runes_are_doubled_and_the_others_are_not():
+    assert Decimal(displayed_potency("CRIT", "0.25").split()[0]) == Decimal("0.5")
+    assert Decimal(displayed_potency("PER", "0.25").split()[0]) == Decimal("0.5")
+    assert Decimal(displayed_potency("ATQ", "0.25").split()[0]) == Decimal("0.25")
+
+
+def test_enemies_grow_inside_each_region_and_reset_at_the_next():
+    for start in range(1, 60, 10):
+        factors = [balance.region_damage_factor(level) for level in range(start, start + 10)]
+        assert factors[0] == 1
+        assert factors == sorted(factors)
+        assert factors[-1] == 1 + balance.REGION_END_DAMAGE
+
+
+def test_pvp_factor_uses_the_level_and_the_path():
+    for index, level in enumerate(balance.PVP_LEVELS):
+        for name, values in balance.PVP_CLASS_DAMAGE.items():
+            assert balance.pvp_damage(name, None, level) == values[index]
+    first, last = balance.PVP_CLASS_DAMAGE["vigia"][:2]
+    assert min(first, last) <= balance.pvp_damage("vigia", None, 5) <= max(first, last)
+    for index, level in enumerate(balance.PVP_PATH_LEVELS):
+        for path, values in balance.PVP_PATH_DAMAGE.items():
+            assert balance.pvp_damage(None, path, level) == values[index]
+    assert balance.pvp_damage(None, None, 30) == 1

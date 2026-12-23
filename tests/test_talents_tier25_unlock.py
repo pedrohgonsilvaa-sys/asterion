@@ -199,11 +199,11 @@ async def test_all_six_classes_acquire_nv25_nv35_nv45_and_reload_public_snapshot
     assert sum(map(len, TIER25.values())) == 18
     assert all(len(talent_ids) == 3 for talent_ids in TIER25.values())
     static_modifiers = {
-        "errante": (("crit", D(2)), ("defense", D("1.02"))),
-        "vigia": ("per", D(2)),
-        "tecelao": ("per", D(2)),
-        "oraculo": ("crit", D(2)),
-        "luminar": ("per", D(2)),
+        "errante": (("crit", D(4)), ("defense", D("1.05"))),
+        "vigia": ("per", D(4)),
+        "tecelao": ("per", D(4)),
+        "oraculo": ("crit", D(4)),
+        "luminar": ("per", D(4)),
     }
 
     for index, character_class in enumerate(CLASS_ORDER):

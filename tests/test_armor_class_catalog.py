@@ -72,7 +72,7 @@ def test_armor_class_adds_evasion_and_block_per_piece():
 
     expected = {
         "Capuz das Cinzas": ("1.00", "0"),
-        "Elmo de Fuligem": ("0.75", "0.25"),
+        "Elmo de Fuligem": ("0.75", "0.75"),
     }
     for name, (ev, bl) in expected.items():
         c = equipment_stat_contribution(_snapshot("Cabeça", name))
@@ -81,7 +81,7 @@ def test_armor_class_adds_evasion_and_block_per_piece():
         if t.region_key == "tdo" and t.slot == "Cabeça" and t.armor_class in {"media", "pesada"}:
             snap = _snapshot("Cabeça", t.display_name, template_id=t.template_id)
             c = equipment_stat_contribution(snap)
-            want = {"media": ("0.50", "0.50"), "pesada": ("0", "1.00")}[t.armor_class]
+            want = {"media": ("0.50", "1.50"), "pesada": ("0", "3.00")}[t.armor_class]
             assert (c.evasion, c.block) == (D(want[0]), D(want[1]))
 
 

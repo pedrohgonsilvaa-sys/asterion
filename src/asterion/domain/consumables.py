@@ -7,6 +7,10 @@ from decimal import ROUND_CEILING, Decimal
 from enum import StrEnum
 from types import MappingProxyType
 
+# Barreira do Preparado de Proteção. Divide a recarga com a Poção (cura 22%): com 12% nunca
+# compensava; com 20% vale se antecipar a um golpe forte.
+PROTECTION_MAX_HP = Decimal("0.20")
+
 
 class ConsumableFamily(StrEnum):
     HEALING = "healing"
@@ -156,7 +160,7 @@ FAMILY_POLICIES = MappingProxyType(
             ConsumableTarget.SELF,
             COMBAT_CD_GROUP,
             False,
-            ("barrier_max_hp:0.12_floor", "duration:2T"),
+            (f"barrier_max_hp:{PROTECTION_MAX_HP}_floor", "duration:2T"),
         ),
         ConsumableFamily.DISPELLER: ConsumableFamilyPolicy(
             ConsumableFamily.DISPELLER,

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
+    COMPONENT_POWER,
     ENCHANTMENT_FAMILIES,
     POINT_ATTRIBUTES,
     RUNE_FAMILIES,
@@ -368,6 +369,18 @@ def item_snapshot_from_persisted(
     )
 
 
+# Ganho mínimo por nível de Aprimoramento em cada linha: +10 dá pelo menos 1 ponto inteiro.
+ENHANCEMENT_MIN_GAIN = D("0.1")
+
+
+def _enhanced_line(value: Decimal, multiplier: Decimal, enhancement: int) -> Decimal:
+    base = game_ceil(value)
+    if base <= ZERO or enhancement == 0:
+        return base
+    gain = max(base * (multiplier - 1), ENHANCEMENT_MIN_GAIN * enhancement)
+    return base + gain.quantize(D("0.1"), rounding=ROUND_HALF_UP)
+
+
 def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatContribution:
     """Compose core/secondaries, enhancement, then component stages."""
     values = {name: ZERO for name in ATTRIBUTE_NAMES}
@@ -392,12 +405,12 @@ def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatCont
             enchant_points,
             multiplier=enchantment_multiplier(item.item_slot, item.enchantment.effect),
         )
-    # Baseline v2.0 (escala FINAL §1.3 e §2.5): cada linha de HP/ATQ/DEF/AGI da
-    # peça fecha com ceil próprio sobre o total da linha (núcleo + secundária,
-    # já com o Aprimoramento). Pontos percentuais seguem exatos.
+    # Cada linha de HP/ATQ/DEF/AGI fecha com ceil antes do Aprimoramento; o ganho do
+    # Aprimoramento fica em décimos e só o total do personagem arredonda. Antes o ceil
+    # vinha depois e, até o Nv.10, +1 valia o mesmo que +10.
     totals = {
         name: (
-            game_ceil(values[name] * multiplier)
+            _enhanced_line(values[name], multiplier, item.enhancement)
             if name in CORE_ATTRIBUTES
             else values[name] * multiplier
         )
@@ -514,7 +527,11 @@ def _add_component_power(
 ) -> None:
     position = tuple(ATTRIBUTE_NAMES).index(component.effect)
     try:
-        amount = parse_component_potency(component.potency, component.effect) * multiplier
+        amount = (
+            parse_component_potency(component.potency, component.effect)
+            * COMPONENT_POWER.get(component.effect, 1)
+            * multiplier
+        )
     except EquipmentModificationError as exc:
         raise EquipmentConfigurationError(str(exc)) from exc
     (points if component.effect in POINT_ATTRIBUTES else percentages)[position] += amount

@@ -20,13 +20,13 @@ from asterion.bot.recipe_texts import RECIPE_TEXTS
 from asterion.bot.ui_format import HOME_CALLBACK, mono
 from asterion.domain.approved_texts import RUNE_EMOJI_BY_NAME
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.equipment_modifications import enchantment_potency_for
+from asterion.domain.equipment_modifications import displayed_potency, enchantment_potency_for
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     equipment_description,
     rune_description,
 )
-from asterion.domain.item_names import material_emoji
+from asterion.domain.item_names import material_emoji, rune_attribute
 from asterion.domain.professions import (
     PROFESSION_BY_ID,
     PROFESSION_IDS,
@@ -319,9 +319,11 @@ def render_craft_preview(view: CraftPreviewView, active_filter: str, page: int) 
         potency = enchantment_potency_for(
             recipe.output_family or "", recipe.rarity or "", recipe.grade
         )
+        potency = displayed_potency(rune_attribute(recipe.output_family or "") or "", potency)
         lines.append(f"✨ Efeito · {escape(potency)} · Grau {recipe.grade}")
     elif recipe.output_kind == "rune":
         potency = rune_potency(recipe.output_family or "Brasa", recipe.rarity or "Rara")
+        potency = displayed_potency(rune_attribute(recipe.output_family or "Brasa") or "", potency)
         lines.append(
             f"🔷 Família · {escape(recipe.output_family or '')} · Grau I · {escape(potency)}"
         )

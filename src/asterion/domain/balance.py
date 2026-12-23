@@ -64,19 +64,76 @@ CREATURE_DAMAGE: dict[str, tuple[Decimal, Decimal]] = {
     "elite.confins.custodio_desfasado": (D("0.96"), D("0.92")),
 }
 
+# --- Fim de Região: quem já juntou o equipamento da Região enfrenta golpes mais fortes -------
+# Cada Região dura 10 níveis. O reforço é 0 na chegada (Nv.11, 21...) e cheio no último nível
+# (Nv.10, 20...), subindo devagar no começo. Chefes ficam fora: já são o teto da Região.
+REGION_LEVELS = 10
+REGION_END_DAMAGE = D("0.40")
+
+
+def region_damage_factor(level: int) -> Decimal:
+    progress = D((level - 1) % REGION_LEVELS) / (REGION_LEVELS - 1)
+    # Nas Terras do Ocaso o inimigo passa do nível do jogador: o reforço só pesa após o Nv.7.
+    curve = 4 if level <= REGION_LEVELS else 2
+    return D(1) + REGION_END_DAMAGE * progress**curve
+
+
 # --- Leitura do golpe avisado --------------------------------------------------------------
 # Defender um golpe Preparado abre a guarda do inimigo: o próximo golpe sai mais forte.
 CONTRA_ATAQUE_BONUS = D("0.60")
 
 # --- PvP: potência do Dano Direto por Classe, só entre jogadores ---------------------------
-PVP_CLASS_DAMAGE = {
-    "sentinela": D("1.13"),
-    "errante": D("0.97"),
-    "vigia": D("0.99"),
-    "tecelao": D("0.88"),
-    "oraculo": D("1.10"),
-    "luminar": D("0.96"),
+# Um valor por nível de PVP_LEVELS; entre dois níveis, varia aos poucos. As Classes ganham Artes
+# em níveis diferentes, então um número só não serve do Nv.1 ao Nv.60.
+PVP_LEVELS = (1, 10, 20, 30, 45, 60)
+PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
+    "sentinela": (D("1.04"), D("1.18"), D("1.12"), D("1.18"), D("1.12"), D("1.16")),
+    "errante": (D("1.10"), D("0.87"), D("0.98"), D("0.94"), D("0.98"), D("1.03")),
+    "vigia": (D("0.91"), D("1.01"), D("0.95"), D("0.98"), D("1.01"), D("0.94")),
+    "tecelao": (D("0.93"), D("0.82"), D("0.88"), D("0.93"), D("0.86"), D("0.88")),
+    "oraculo": (D("1.04"), D("1.17"), D("1.12"), D("1.03"), D("1.12"), D("1.09")),
+    "luminar": (D("1.01"), D("1.01"), D("0.98"), D("0.97"), D("0.94"), D("0.94")),
 }
+
+
+# Quem já escolheu Caminho multiplica também por este valor (Nv. de PVP_PATH_LEVELS).
+# Medir com scripts/sim_caminhos.py --pvp; calibrar com --calibrar.
+PVP_PATH_LEVELS = (10, 15, 20, 30, 45, 60)
+PVP_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
+    "bastiao": (D("0.95"), D("0.89"), D("0.92"), D("0.86"), D("0.93"), D("0.92")),
+    "devastador": (D("0.78"), D("0.81"), D("0.85"), D("0.82"), D("0.85"), D("0.81")),
+    "carrasco": (D("0.93"), D("1.09"), D("1.04"), D("0.89"), D("0.88"), D("0.88")),
+    "sabotador": (D("1.02"), D("1.06"), D("1.03"), D("0.97"), D("0.98"), D("0.98")),
+    "atirador": (D("0.89"), D("0.95"), D("0.95"), D("0.95"), D("0.93"), D("0.95")),
+    "rastreador": (D("0.97"), D("1.04"), D("1.00"), D("0.98"), D("1.02"), D("1.01")),
+    "conjurador": (D("1.28"), D("1.12"), D("1.12"), D("1.08"), D("1.12"), D("1.06")),
+    "runico": (D("1.30"), D("0.97"), D("1.06"), D("1.03"), D("1.09"), D("1.04")),
+    "agoureiro": (D("0.97"), D("0.95"), D("0.97"), D("1.03"), D("0.98"), D("1.02")),
+    "invocador": (D("0.96"), D("0.96"), D("0.98"), D("1.11"), D("0.90"), D("0.89")),
+    "guardiao": (D("0.99"), D("1.10"), D("1.06"), D("1.21"), D("1.25"), D("1.41")),
+    "inquisidor": (D("1.08"), D("1.12"), D("1.11"), D("1.17"), D("1.20"), D("1.13")),
+}
+
+
+def _by_level(values: tuple[Decimal, ...], anchors: tuple[int, ...], level: int) -> Decimal:
+    for index in range(1, len(anchors)):
+        low, high = anchors[index - 1], anchors[index]
+        if level <= high:
+            progress = D(max(0, level - low)) / (high - low)
+            return values[index - 1] + (values[index] - values[index - 1]) * progress
+    return values[-1]
+
+
+def pvp_damage(character_class: str | None, path: str | None, level: int) -> Decimal:
+    """Fator do Dano Direto entre jogadores: Classe × Caminho, no nível de quem ataca."""
+    factor = D(1)
+    if character_class in PVP_CLASS_DAMAGE:
+        factor = _by_level(PVP_CLASS_DAMAGE[character_class], PVP_LEVELS, level)
+    if path in PVP_PATH_DAMAGE:
+        factor *= _by_level(PVP_PATH_DAMAGE[path], PVP_PATH_LEVELS, level)
+    return factor
+
+
 PVP_HEALING_RATE = D("0.75")
 
 # --- Queda de 1 Poção de Cura da Região, em % por vitória (Escala v1.0.0 §2.10) -------------
