@@ -159,6 +159,27 @@ async def test_deposits_are_final_and_obras_fund_from_wallet_or_treasury(databas
 
 
 @pytest.mark.asyncio
+async def test_upgrade_takes_from_the_treasury_only_what_donations_did_not_cover(database):
+    a = await _seed(database)
+    service = GuildService(database[1], "ocaso")
+    await _guild_with(service, a, members=("Bravo",))
+    guild_id = (await service.my_guild(a["Alpha"], now=NOW)).guild_id
+    await _stock_materials(database, guild_id, "material.special.altos.core.pedreira_contrapeso", 5)
+    kind = ProjectKind.LODGING
+    view = await service.start_project(a["Alpha"], kind, now=NOW)
+    project = view.active_projects[0]
+    await service.contribute(a["Bravo"], project.project_id, 50, now=NOW)
+    await service.deposit(a["Bravo"], 149, now=NOW)
+    # Faltam 150 e a Tesouraria tem 149.
+    assert await _code(service.start_build(a["Alpha"], kind, now=NOW)) == "insufficient_funds"
+    assert (await service.my_guild(a["Alpha"], now=NOW)).treasury_crowns == 149
+    await service.deposit(a["Bravo"], 11, now=NOW)
+    built = await service.start_build(a["Alpha"], kind, now=NOW)
+    assert built.treasury_crowns == 10
+    assert built.active_projects[0].status == "building"
+
+
+@pytest.mark.asyncio
 async def test_rename_costs_treasury_has_recharge_and_retains_old_name(database):
     a = await _seed(database)
     service = GuildService(database[1], "ocaso")

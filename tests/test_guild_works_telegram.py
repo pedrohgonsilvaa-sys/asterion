@@ -200,14 +200,10 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     assert "🪙 <b>Depósito</b> (<code>+1 Coroa</code>)" in screen.text
     assert "<b>[AUR] Bravo</b>" in screen.text and "📅 " in screen.text
 
-    # The Leader opens the Obra; the Arrecadado comes from the Treasury (200 of 30.000 offered).
-    await client.service.start_project(alpha, ProjectKind.LODGING)
-    lodging_id = next(
-        p.project_id
-        for p in (await client.service.my_guild(alpha)).active_projects
-        if p.kind is ProjectKind.LODGING
-    )
-    await client.service.contribute(alpha, lodging_id, 30_000, from_treasury=True)
+    # Falta o material: Aprimorar recusa e não gasta nada da Tesouraria.
+    await client.click(alpha, f"guild:apr:{gid}:{ProjectKind.LODGING.value}")
+    refused = await client.service.my_guild(alpha)
+    assert refused.treasury_crowns == 30_000 and not refused.active_projects
     guild_id = (await client.service.my_guild(alpha)).guild_id
     async with client.service.sessions() as session, session.begin():
         from asterion.infrastructure.db.models import GuildMaterialStack
@@ -219,11 +215,12 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
                 quantity=5,
             )
         )
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     screen = await client.click(alpha, f"guild:obra:{gid}:{ProjectKind.LODGING.value}")
     assert "🔨 Aprimorar" in str(screen.reply_markup)
     screen = await client.click(alpha, f"guild:apr:{gid}:{ProjectKind.LODGING.value}")
     assert "construção" in screen.text
+    # O botão paga a Obra (200) direto da Tesouraria.
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     # Membro comum não vê Aprimorar.
     screen = await client.click(bravo, f"guild:obra:{gid}:{ProjectKind.FORGE.value}")
     assert "🔨 Aprimorar" not in str(screen.reply_markup)

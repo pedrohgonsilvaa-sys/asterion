@@ -965,7 +965,7 @@ def guilds_router(service: GuildService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data.regexp(r"^guild:apr:"))
     async def guild_obra_build(query: CallbackQuery) -> None:
-        """Aprimorar: Líder ou Oficial começa a construção com o Arrecadado já completo."""
+        """Aprimorar: Líder ou Oficial começa a construção; a Tesouraria paga o que falta."""
         parts = _parts(query)
         guild = await current_guild(query, parts[2]) if len(parts) == 4 else None
         kind = _kind(parts[3]) if guild is not None else None

@@ -60,6 +60,7 @@ Meta: conjunto completo (240 moedas) em cerca de 8 semanas em cada loja; mínimo
 - **Guilda:** 10 Coroas doadas = 1 Insígnia; Batalha 10 / 7 / 5 (vitória, empate, derrota); até 30 por semana.
 - **Arena:** 3 / 2 / 1 Marcas; 3 partidas pagas por dia. Quem perde por inatividade não ganha Marca.
 - **Fim da temporada** (III / II / I): Brasa 10/12/14, Chama 16/18/20, Forjado 24/27/30, Ascendente 34/38/42, Arauto 46/50/54, Regente 60. Exige também 5 adversários diferentes.
+- **Aprimorar:** o botão da Obra desconta da Tesouraria o que as doações ainda não cobriram. Isso não rende Insígnia.
 - **Doar Coroas:** botão na tela da Obra, com a carteira de quem doa. Só cobra o que falta.
 
 ## 5. Feito: conjunto da Ruptura do Véu
@@ -99,6 +100,5 @@ Atributos de um Lendário comum, mais o efeito acima (`domain/legendary_effects.
 ## 8. Pendências
 
 1. Recompensa à escolha da missão principal, depois que as missões forem refeitas.
-2. Usar as Coroas da Tesouraria para pagar uma Obra: não há tela.
-3. Juntar com `feat/balanceamento-geral`: a Poção de Cura pode cair em dobro.
-4. Sudário Final e Duas Verdades estão fortes demais no PvP. Medido em espelho no Nv. 35, 360 lutas por linha, base sem efeito 47%: Sudário 76% (com Barreira de 5%: 64%); Duas Verdades 74% (com 10% de chance: 62%). Decisão do autor.
+2. Juntar com `feat/balanceamento-geral`: a Poção de Cura pode cair em dobro.
+3. Sudário Final e Duas Verdades estão fortes demais no PvP. Medido em espelho no Nv. 35, 360 lutas por linha, base sem efeito 47%: Sudário 76% (com Barreira de 5%: 64%); Duas Verdades 74% (com 10% de chance: 62%). Decisão do autor.

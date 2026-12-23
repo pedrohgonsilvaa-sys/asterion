@@ -986,10 +986,12 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
         )
     )
     cost = project.cost if project is not None else project_cost(upcoming)
+    # A Tesouraria paga só o que as doações ainda não cobriram.
+    missing = cost - (project.funded if project is not None else 0)
     lines = [
         "📜 <b>Recursos Necessários:</b>",
         "",
-        _field("🪙", "Coroas", f"{number(guild.treasury_crowns)}/{number(cost)}"),
+        _field("🪙", "Coroas", f"{number(guild.treasury_crowns)}/{number(missing)}"),
     ]
     if project is not None and project.status == "funding":
         lines.append(_field("📥", "Doado", f"{number(project.funded)}/{number(cost)}"))
