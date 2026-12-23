@@ -310,6 +310,25 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     return router
 
 
+# Tópico da comunidade onde saem os avisos dos Flagelos (decisão do autor 2026-12-23).
+NOTICE_CHAT_ID = -1003918371529
+NOTICE_TOPIC_ID = 296
+
+
+def notice_target(settings) -> tuple[int | None, int | None]:
+    """Grupo e tópico dos avisos: o ``.env`` vale primeiro; sem ele, o tópico escolhido.
+
+    Fora de produção nada é enviado por padrão, para um bot local não avisar a comunidade.
+    """
+    chat_id = settings.community_chat_id
+    topic_id = settings.community_events_topic_id
+    if chat_id is None and settings.app_env == "production":
+        chat_id = NOTICE_CHAT_ID
+    if topic_id is None and chat_id == NOTICE_CHAT_ID:
+        topic_id = NOTICE_TOPIC_ID
+    return chat_id, topic_id
+
+
 def register_flagelo_notices(
     service: FlageloService,
     chat_id: int | None,
@@ -368,4 +387,4 @@ def register_flagelo_notices(
     return deliver
 
 
-__all__ = ["flagelo_router", "register_flagelo_notices"]
+__all__ = ["flagelo_router", "notice_target", "register_flagelo_notices"]

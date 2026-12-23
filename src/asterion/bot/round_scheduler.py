@@ -29,7 +29,7 @@ from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.expedition_handlers import deliver_expedition_notices
-from asterion.bot.flagelo_handlers import register_flagelo_notices
+from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
 from asterion.bot.oath_ui import render_oath
@@ -171,8 +171,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
     flagelos = FlageloService(SessionFactory, settings.server_id)
     register_flagelo_notices(
         flagelos,
-        settings.community_chat_id,
-        settings.community_events_topic_id,
+        *notice_target(settings),
         lambda: get_settings().creation_images,
     )
 
