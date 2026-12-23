@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
+from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
@@ -1219,8 +1220,20 @@ class GuildService:
                 if wallet.crowns < applied:
                     raise GuildError("not_enough_crowns")
                 wallet.crowns -= applied
+            contribution_id = uuid4()
+            if not from_treasury:
+                donated = await session.scalar(
+                    select(func.coalesce(func.sum(GuildProjectContribution.amount), 0)).where(
+                        GuildProjectContribution.character_id == character.id,
+                        GuildProjectContribution.source == "wallet",
+                    )
+                )
+                await earn_guild_contribution(
+                    session, character.id, contribution_id, int(donated or 0), applied, now
+                )
             session.add(
                 GuildProjectContribution(
+                    id=contribution_id,
                     project_id=project.id,
                     character_id=character.id,
                     source="treasury" if from_treasury else "wallet",

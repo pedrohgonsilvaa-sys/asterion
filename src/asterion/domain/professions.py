@@ -12,6 +12,7 @@ from asterion.domain.economy import ceil_crowns, crowns_per_level
 from asterion.domain.equipment_modifications import rune_family_attribute
 from asterion.domain.item_names import rune_names_by_family, rune_title
 from asterion.domain.regional_equipment import (
+    CONTENT_TEMPLATES,
     REGIONAL_TEMPLATES,
     legacy_armor_template,
 )
@@ -1776,7 +1777,10 @@ RECIPES_BY_PROFESSION = {
 }
 
 
-_PROFESSION_BY_TEMPLATE = {t.template_id: _regional_profession(t) for t in REGIONAL_TEMPLATES}
+_PROFESSION_BY_TEMPLATE = {
+    t.template_id: _regional_profession(t)
+    for t in (*REGIONAL_TEMPLATES, *(t for rows in CONTENT_TEMPLATES.values() for t in rows))
+}
 _PROFESSION_BY_EQUIPMENT_NAME = {
     **{t.source_name: _regional_profession(t) for t in REGIONAL_TEMPLATES},
     **{

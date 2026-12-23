@@ -40,6 +40,7 @@ from asterion.domain.arena import (
     ROOM_SIZES,
     elo_for,
 )
+from asterion.domain.conquest_shop import ARENA, shop_open
 from asterion.domain.pvp_flavor import pvp_flavor
 
 DUEL_PROMPT_REF = "pvp:duel"
@@ -345,6 +346,7 @@ def render_vigil(view: PvpHubView, *, position: int | None = None, now=None) -> 
             [_button("⚔️ Entrar", "pvp:q")],
             [_button("🏆 Classificação", "pvp:rank")],
             [_button("📜 Histórico", "pvp:hist")],
+            *([[_button("🏪 Loja", "cshop:a")]] if shop_open(ARENA) else []),
             *back_home("pvp:hub"),
         ]
     )

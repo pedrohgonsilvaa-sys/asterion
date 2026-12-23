@@ -587,6 +587,76 @@ def regional_template(template_id: str | None) -> RegionalTemplate | None:
     return _TEMPLATE_BY_ID.get(template_id or "")
 
 
+# Conjuntos de conteúdo (decisão do autor, 2026-12-23): os mesmos 42 tipos de peça de uma
+# Região, para nenhuma Classe ficar de fora. Não caem em Caçada, Desbravar nem Masmorra.
+CONTENT_SET_SUFFIX = {
+    "veu": "do Véu",
+    "vigilia": "da Vigília",
+    "estandarte": "do Estandarte",
+}
+
+
+def _content_templates(set_key: str, suffix: str) -> tuple[RegionalTemplate, ...]:
+    content_id = f"content.{set_key}"
+    weapons = tuple(
+        RegionalWeaponTemplate(
+            template_id=f"equipment.{set_key}.weapon.{slug}",
+            region_key=set_key,
+            region_id=content_id,
+            weapon_type_id=f"weapon.type.base.{slug}",
+            display_name=f"{noun} {suffix}",
+            source_name=f"{noun} {suffix}",
+        )
+        for slug, noun in WEAPON_NOUNS.items()
+    )
+    armors = tuple(
+        RegionalArmorTemplate(
+            template_id=f"equipment.{set_key}.armor.{_slug(noun)}",
+            region_key=set_key,
+            region_id=content_id,
+            slot=ARMOR_SLOTS[index % 4],
+            display_name=f"{noun} {suffix}",
+            armor_class=ARMOR_CLASSES[index // 4],
+            source_name=f"{noun} {suffix}",
+        )
+        for index, noun in enumerate(ARMOR_NOUNS)
+    )
+    jewels = tuple(
+        RegionalJewelTemplate(
+            template_id=f"equipment.{set_key}.{kind}.{_slug(noun)}",
+            region_key=set_key,
+            region_id=content_id,
+            slot=slot,
+            display_name=f"{noun} {suffix}",
+            source_name=f"{noun} {suffix}",
+        )
+        for kind, slot, nouns in (
+            ("accessory", "Acessório", ACCESSORY_NOUNS),
+            ("artifact", "Artefato", ARTIFACT_NOUNS),
+        )
+        for noun in nouns
+    )
+    return (*weapons, *armors, *jewels)
+
+
+CONTENT_TEMPLATES = {
+    key: _content_templates(key, suffix) for key, suffix in CONTENT_SET_SUFFIX.items()
+}
+_CONTENT_BY_ID = {t.template_id: t for rows in CONTENT_TEMPLATES.values() for t in rows}
+_ARMOR_CLASS_BY_TEMPLATE_ID.update(
+    {
+        t.template_id: t.armor_class
+        for t in _CONTENT_BY_ID.values()
+        if isinstance(t, RegionalArmorTemplate)
+    }
+)
+
+
+def content_template(template_id: str | None) -> RegionalTemplate | None:
+    """Peça de um conjunto de conteúdo (Véu, Vigília ou Estandarte)."""
+    return _CONTENT_BY_ID.get(template_id or "")
+
+
 # --- Tabela de drop por região (proposta de Equipamentos e Drops, 2026-12-07) ---
 # D10: peso de cada tipo de peça no sorteio de um drop regional (soma 100). "Arma" cobre
 # Principal e 2H; Escudo (Secundária) fica fora dos 3 grupos de arma.

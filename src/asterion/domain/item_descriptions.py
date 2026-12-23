@@ -134,11 +134,18 @@ _FROM_REGION = {
 _REGION_KEYS = tuple(_FROM_REGION)
 
 
+_CONTENT_ORIGIN = {
+    "veu": "Cai na Ruptura do Véu.",
+    "vigilia": "Vem da loja da Arena, em troca de Marcas.",
+    "estandarte": "Vem da loja da Guilda, em troca de Insígnias.",
+}
+
+
 def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
     from asterion.domain.flagelo_catalog import TEMPLATES_BY_ID
     from asterion.domain.flagelos import FLAGELOS_BY_ID
     from asterion.domain.professions import PROFESSION_BY_ID, RECIPE_BY_ID, equipment_profession
-    from asterion.domain.regional_equipment import regional_template
+    from asterion.domain.regional_equipment import content_template, regional_template
 
     profession = PROFESSION_BY_ID.get(equipment_profession(name, template_id) or "")
     maker = profession.name if profession else None
@@ -148,6 +155,8 @@ def _equipment_origin(name: str | None, template_id: str | None) -> str | None:
             f"Masmorras, e o {maker} sabe fabricar."
         )
         return text + (" Sila vende a Comum." if template.region_key == "tdo" else "")
+    if (piece := content_template(template_id)) is not None:
+        return _CONTENT_ORIGIN[piece.region_key]
     if (flagelo_item := TEMPLATES_BY_ID.get(template_id or "")) is not None:
         flagelo = FLAGELOS_BY_ID[flagelo_item.flagelo_id].flagelo.short_name
         maker = PROFESSION_BY_ID[flagelo_item.profession_id].name
@@ -166,12 +175,15 @@ def equipment_description(name: str | None, template_id: str | None = None) -> s
     Peça regional sem texto próprio usa o texto da forma da arma ou da posição. ``None``
     quando não há texto próprio nem origem conhecida.
     """
-    from asterion.domain.regional_equipment import regional_template
+    from asterion.domain.equipment_special import DUNGEON_LEGENDARY_BY_NAME
+    from asterion.domain.regional_equipment import content_template, regional_template
     from asterion.domain.weapon_metadata import weapon_definition
 
     plain = re.sub(r"\s\+\d+$", "", name.strip()) if name else None
+    if (legendary := DUNGEON_LEGENDARY_BY_NAME.get(plain or "")) is not None:
+        return f"{legendary.description} Só cai nesta Masmorra: {legendary.dungeon_name}."
     text = _own_equipment_text(plain, template_id)
-    template = regional_template(template_id)
+    template = regional_template(template_id) or content_template(template_id)
     if template is not None:
         text = _own_equipment_text(template.source_name) or text
         if text is None:

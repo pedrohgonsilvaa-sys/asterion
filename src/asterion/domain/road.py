@@ -31,6 +31,7 @@ from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
+    content_template,
     legacy_armor_template,
     regional_armor_templates,
     regional_jewel_templates,
@@ -2063,7 +2064,7 @@ def materialize_regional_equipment(
 
     Fica igual à do Saque: mesmo nome, ``template_id``, ``region_id`` e tipo de arma.
     """
-    template = regional_template(template_id)
+    template = regional_template(template_id) or content_template(template_id)
     if template is None:
         raise ValueError(f"unknown regional equipment template {template_id!r}")
     weapon_type_id = getattr(template, "weapon_type_id", None)
