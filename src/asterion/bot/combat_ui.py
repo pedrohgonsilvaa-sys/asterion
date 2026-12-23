@@ -2017,8 +2017,6 @@ def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[s
         )
         lines.extend(duel.chunk_effects(_trial_enemy_tokens(state, key, player_key)))
         lines.append("")
-    if state.prepared_action and prepared_source is not None:
-        lines.extend([f"☄️ <b>{escape(prepared_source.name)}</b> prepara um golpe pesado.", ""])
     allies = sorted(
         (key for key in state.fighters if _fighter_side(state, key) == "player"),
         key=lambda key: (key != player_key, state.fighters[key].id),
@@ -2044,6 +2042,13 @@ def _trial_hud_lines(view: CombatView, state: Combat, player_key: str) -> list[s
             for key in enemies
             if state.fighters[key].protection_layers > 0
         ]
+    # O golpe anunciado aparece só no Histórico, inclusive quando ainda não há outra linha.
+    if (
+        state.prepared_action
+        and prepared_source is not None
+        and not any("prepara um golpe" in line for line in recent)
+    ):
+        recent.append(f"☄️ {escape(prepared_source.name)} prepara um golpe pesado.")
     if recent:
         lines.extend(
             [
