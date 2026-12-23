@@ -7,39 +7,54 @@ ainda (imagens pendentes): usa a arte genérica de Eventos.
 
 from __future__ import annotations
 
-import re
+from collections.abc import Sequence
 from decimal import Decimal
-from html import escape
-from zoneinfo import ZoneInfo
+from html import escape, unescape
+from re import sub
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.flagelos import CombatScreen, HubView
-from asterion.bot.action_history import action_line
+from asterion.application.combat_names import tagged_label
+from asterion.application.flagelos import (
+    CombatScreen,
+    GroupMember,
+    HubView,
+    NoticeView,
+    OutcomeView,
+    RankingLine,
+)
+from asterion.bot.combat_duel_hud import DOT_EMOJI, DOT_LABEL, STAT_LABEL, turns_paren
 from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
-from asterion.bot.ui_format import back_home, page_bounds, page_nav
+from asterion.bot.ui_format import NEXT_LABEL, PREVIOUS_LABEL, back_home, page_bounds, page_nav
+from asterion.bot.ui_format import rewards as rewards_block
+from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
-from asterion.domain.item_names import consumable_emoji, consumable_short_name
+from asterion.domain.item_names import (
+    consumable_emoji,
+    consumable_short_name,
+    material_emoji,
+    pluralize_item,
+)
 
 IMAGE = "world_events"
 TITLE = "🔥 Despertar dos Flagelos"
 FACE = "Enfrentar"
-ACTION_REGISTERED = "✅ Ação registrada."
+FLEE_LABEL = "🏃 Fugir"  # mesmo botão do Desbravar
+RETURN_LABEL = "⚔️ Voltar à Luta"
 _CATEGORY = {
     "offensive": "🗡️ <b>Ofensivo:</b>",
     "defensive": "🛡️ <b>Defensivo:</b>",
     "support": "✨ <b>Suporte:</b>",
 }
 _MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
-_RANKING_ZONE = ZoneInfo("America/Sao_Paulo")
 
 _ERRORS = {
     "no_character": "Crie um personagem antes de participar.",
     "no_flagelo": "Nenhum Flagelo desperto agora.",
-    "reentry_wait": "Sua reentrada ainda não abriu.",
+    "reentry_wait": "Você ainda não se recuperou.",
     "full": "O combate contra o Flagelo está cheio. Tente novamente em instantes.",
     "window_closed": "A janela desta oportunidade já fechou.",
     "waiting_next_round": "Você poderá agir na próxima oportunidade.",
@@ -58,12 +73,21 @@ _ERRORS = {
 def error_text(code: str, seconds: int = 0) -> str:
     text = _ERRORS.get(code, "Não foi possível concluir essa ação.")
     if code == "reentry_wait" and seconds:
-        text += f" Faltam {seconds} s."
+        minutes, rest = divmod(seconds, 60)
+        parts = [f"{minutes} min"] if minutes else []
+        if rest:
+            parts.append(f"{rest} s")
+        text += f" Faltam {' e '.join(parts)} para voltar à luta."
     return text
 
 
 def _fmt(value: int) -> str:
     return f"{value:,}".replace(",", ".")
+
+
+def _life(hp: int, max_hp: int, color: str) -> str:
+    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
+    return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
 
 
 def _button(text: str, callback: str) -> InlineKeyboardButton:
@@ -135,19 +159,24 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     flagelo = region.flagelo
     bar = next((item for item in view.bars if item.region_id == region_id), None)
     emoji = FLAGELO_EMOJI[flagelo.flagelo_id]
-    blocks = [
-        f"{emoji} <b>{escape(flagelo.name)}</b>",
-        f"<i>{escape(_narrative_in_region(flagelo.flagelo_id, region))}</i>",
-    ]
-    if bar is not None:
+    active = view.active
+    awake = active is not None and active.region_id == region_id
+    narrative = (
+        lore.AWAKE_TEXTS[flagelo.flagelo_id]
+        if awake
+        else _narrative_in_region(flagelo.flagelo_id, region)
+    )
+    blocks = [f"{emoji} <b>{escape(flagelo.name)}</b>", f"<i>{escape(narrative)}</i>"]
+    if awake:
+        blocks.append(_life(active.hp, active.max_hp, "🟥"))
+    elif bar is not None:
         points = f"{_fmt(bar.points)}/{_fmt(bar.threshold)}"
         blocks.append(
             f"👁️ <b>Despertar</b> · <code>{points}</code>\n"
             f"{awakening_bar(bar.points, bar.threshold)} <code>{bar.percent}%</code>"
         )
     rows: list[list[InlineKeyboardButton]] = []
-    active = view.active
-    if active is not None and active.region_id == region_id:
+    if awake:
         me = view.me
         target = "flg:fight" if me is not None and me.in_combat else "flg:enter"
         rows.append([_button(f"⚔️ {FACE}", target)])
@@ -161,146 +190,280 @@ def render_flagelo(view: HubView, region_id: str) -> Screen:
     )
 
 
-_DOT_NAME = {
-    "poison": ("☣️", "Veneno"),
-    "bleed": ("🩸", "Sangramento"),
-    "burn": ("🔥", "Queimadura"),
-}
+# ------------------------------------------------------------------ Histórico (padrão Desbravar)
 
 
-def _dot_line(subject: str, amount: str, item: dict) -> str:
-    """Dano contínuo do jogador: nome do efeito e acúmulos, como no Desbravar."""
-    emoji, label = _DOT_NAME.get(item.get("dot", ""), ("🩸", "dano contínuo"))
-    stacks = int(item.get("stacks", 1))
-    noun = "acúmulo" if stacks == 1 else "acúmulos"
-    return f"{emoji} {subject} sofreu <b>{amount} de dano</b> por {label} · {stacks} {noun}."
+def _join(parts: Sequence[str]) -> str:
+    if len(parts) <= 1:
+        return "".join(parts)
+    return ", ".join(parts[:-1]) + " e " + parts[-1]
 
 
-_ART_EFFECT = {
-    "heal": "curou",
-    "barrier": "ergueu barreira",
-    "protection": "protegeu",
-    "cleanse": "removeu um efeito",
-    "dispel": "dissipou o inimigo",
-    "ward": "ganhou resguardo",
-}
+def _stat_clause(verb: str, stat: str, magnitude, turns: int, kind: str) -> str:
+    sign = "+" if kind == "buff" else "-"
+    value = abs(Decimal(magnitude)) * 100
+    label = STAT_LABEL.get(stat, stat.upper())
+    return f"{verb} <b>{sign}{value.normalize():f}% {label}</b> {turns_paren(turns)}"
 
 
-def _art_line(who: str, damage: int, effects) -> str:
-    """Linha de Arte sem o nome dela: o dano e os efeitos que o motor aplicou."""
-    parts = []
-    if damage > 0:
-        parts.append(f"causou <b>{_fmt(damage)} de dano</b>")
-    parts.extend(_ART_EFFECT[kind] for kind in effects if kind in _ART_EFFECT)
-    if not parts:
-        return f"✨ {who} usou uma Arte."
-    return f"✨ {who} {' · '.join(parts)}."
-
-
-def _history_line(item: dict, names: dict[str, str], boss: str, icon: str) -> str | None:
-    """Histórico do combate (Alterações §J): o dano do Flagelo aparece sem o nome do golpe."""
-    kind = item.get("kind")
-    amount = _fmt(int(item.get("amount", 0)))
-    boss = escape(boss)
-    if kind == "enemy_damaged":
-        return f"⚔️ {boss} sofreu <b>{amount} de dano</b>."
-    if kind == "boss_dot":
-        return f"🔥 {boss} sofreu <b>{amount} de dano contínuo</b>."
-    if kind == "enemy_healed":
-        return f"🩸 {boss} recuperou <b>{amount} de vida</b>."
-    found = names.get(item.get("character", ""))
-    if kind == "player_action" and item.get("action") == "art":
-        # Como no Desbravar: o Histórico mostra o resultado da Arte, nunca o nome dela.
-        return _art_line(
-            escape(found) if found else "Um combatente",
-            int(item.get("damage", 0)),
-            item.get("effects", ()),
-        )
-    if kind == "player_action":
-        return action_line(
-            found or "",
-            item.get("action", ""),
-            item.get("label", ""),
-            int(item.get("damage", 0)),
-            item.get("effects", ()),
-        )
-    target = escape(found) if found else "um combatente"
-    subject = escape(found) if found else "Um combatente"
-    if kind == "player_damaged":
-        return f"{icon} {boss} causou <b>{amount} de dano</b> em {target}."
-    if kind == "player_dot":
-        return _dot_line(subject, amount, item)
-    if kind == "player_dodged":
-        return f"💨 {subject} <b>esquivou</b> o golpe."
-    return None
-
-
-SHORT_NARRATION_MAX = 150
-
-
-def short_narration(text: str) -> str:
-    """Primeiras frases inteiras da narração, até ~150 caracteres (2 a 3 linhas no celular)."""
-    picked: list[str] = []
-    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
-        if picked and len(" ".join([*picked, sentence])) > SHORT_NARRATION_MAX:
-            break
-        picked.append(sentence)
-    return " ".join(picked)
-
-
-def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Screen:
-    """Combate do Flagelo (Fase C3 §21.2 e Alterações §J; a regra entra na Fase E3)."""
-    region = _BY_NAME.get(view.name)
-    icon = FLAGELO_EMOJI[region.flagelo.flagelo_id] if region is not None else "🔥"
-    boss = region.flagelo.short_name if region is not None else view.name
-    narration = COMBAT_NARRATIONS.get(region.flagelo.flagelo_id) if region is not None else None
-    blocks = []
-    # A narração completa aparece no primeiro turno; depois, só as primeiras frases (2 a 3 linhas).
-    if narration:
-        shown = narration if view.first_turn else short_narration(narration)
-        blocks.append(f"{icon} <i>{escape(shown)}</i>")
-    blocks.extend(
-        [
-            "\n".join(
-                (
-                    f"{icon} <b>{escape(view.name)}</b>",
-                    f"❤️ <code>{_fmt(view.boss_hp)}/{_fmt(view.boss_max_hp)}</code>",
-                    hp_bar(Decimal(view.boss_hp), Decimal(view.boss_max_hp), color="🟥"),
+def _applied_clauses(applied) -> list[str]:
+    clauses = []
+    for entry in applied:
+        if entry.get("dot"):
+            label = DOT_LABEL.get(entry["dot"], "dano contínuo")
+            clauses.append(f"aplicou <b>{label}</b> {turns_paren(int(entry['turns']))}")
+        elif STAT_LABEL.get(entry.get("stat", "")):
+            clauses.append(
+                _stat_clause(
+                    "aplicou",
+                    entry["stat"],
+                    entry["magnitude"],
+                    int(entry["turns"]),
+                    entry.get("kind", "debuff"),
                 )
-            ),
-            "\n".join(
-                (
-                    f"{class_emoji(view.self_class)} <b>{escape(view.self_name)}</b>",
-                    f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
-                    hp_bar(Decimal(view.self_hp), Decimal(view.self_max_hp), color="🟩"),
-                )
-            ),
-        ]
+            )
+    return clauses
+
+
+def _support_clauses(item: dict, name_of, boss: str) -> list[str]:
+    clauses = []
+    for entry in item.get("support", ()):
+        own = entry["target"] == item.get("character")
+        target = "" if own else name_of(entry["target"])
+        amount, turns = _fmt(int(entry["amount"])), turns_paren(int(entry["turns"]))
+        kind = entry["kind"]
+        if kind == "heal":
+            heal = f"<b>{amount} de HP</b>"
+            clauses.append(f"recuperou {heal}" if own else f"curou {target} em {heal}")
+        elif kind == "barrier":
+            barrier = f"<b>{amount} de Barreira</b> {turns}"
+            clauses.append(f"recebeu {barrier}" if own else f"concedeu {barrier} a {target}")
+        elif kind == "protection":
+            clauses.append("se protegeu" if own else f"protegeu {target}")
+        elif kind == "ward":
+            clauses.append(f"recebeu <b>Resguardo</b> {turns}")
+        elif kind == "cleanse":
+            removed = entry.get("removed", "").removeprefix("dot:")
+            clauses.append(f"removeu <b>{DOT_LABEL.get(removed, 'um efeito')}</b>")
+        elif kind == "dispel":
+            clauses.append(f"enfraqueceu {boss}")
+    return clauses
+
+
+def _action_line(item: dict, name_of, boss: str) -> str | None:
+    """Uma ação de jogador em uma linha, como no Desbravar (sem nome de Arte)."""
+    who = name_of(item.get("character", ""))
+    action = item.get("action")
+    damage = int(item.get("damage", 0))
+    if action == "defend":
+        return f"🛡️ {who} se defendeu."
+    if action == "consumable":
+        name = item.get("label") or "um Consumível"
+        clauses = _support_clauses(item, name_of, boss)
+        tail = f" e {_join(clauses)}" if clauses else ""
+        return f"{consumable_emoji(name)} {who} usou <b>{escape(name)}</b>{tail}."
+    if action not in {"attack", "art"}:
+        return None
+    label = item.get("label") or ""
+    icon = "⚔️" if action == "attack" else (art_label(label).split(" ", 1)[0] if label else "✨")
+    clauses = [*_applied_clauses(item.get("applied", ())), *_support_clauses(item, name_of, boss)]
+    if damage <= 0:
+        return f"{icon} {who} {_join(clauses) if clauses else 'não causou dano'}."
+    verb = "atacou" if action == "attack" else "causou"
+    end = "."
+    if item.get("critical"):
+        icon, verb, end = "💥", "causou crítico", "!"
+    if not clauses:
+        return f"{icon} {who} {verb} <b>{_fmt(damage)}{end}</b>"
+    return f"{icon} {who} {_join([f'{verb} <b>{_fmt(damage)}</b>', *clauses])}{end}"
+
+
+def _boss_action_clauses(flagelo_id: str, key: str) -> list[str]:
+    action = next((a for a in fl.kit(flagelo_id) if a.key == key), None)
+    if action is None:
+        return []
+    clauses = []
+    stats = {"ATQ": "attack", "DEF": "defense", "AGI": "agility"}
+    if action.dot_kind and action.dot_stacks > 0:
+        clauses.append(f"aplicou <b>{DOT_LABEL.get(action.dot_kind, 'dano contínuo')}</b>")
+    if action.stat in stats and action.turns:
+        clauses.append(
+            _stat_clause("aplicou", stats[action.stat], action.magnitude, action.turns, "debuff")
+        )
+    return clauses
+
+
+def _hit_line(items: list[dict], name_of, boss: str, icon: str, flagelo_id: str, limit: int) -> str:
+    """O golpe do Flagelo em uma linha só, mesmo quando acerta vários jogadores."""
+    shown = items[:limit]
+    hits = [
+        f"<b>{_fmt(int(item['amount']))}</b> em {name_of(item['character'])}" for item in shown
+    ]
+    if len(items) > limit:
+        hits.append(f"mais {len(items) - limit}")
+    clauses = _boss_action_clauses(flagelo_id, items[0].get("action", ""))
+    suffix = " com o golpe poderoso preparado" if items[0].get("prepared") else ""
+    tail = f" e {_join(clauses)}" if clauses else ""
+    return f"{icon} {boss} causou {_join(hits)}{tail}{suffix}."
+
+
+def history_lines(
+    history: Sequence[dict],
+    names: dict[str, str],
+    region,
+    *,
+    viewer: str = "",
+    large: bool = False,
+) -> list[str]:
+    """Histórico do último turno. Até 10 jogadores: a ação de cada um. Acima disso
+    (``large``): a soma do grupo, e quem olha a tela aparece como "você"."""
+    flagelo = region.flagelo
+    boss, icon = escape(flagelo.short_name), FLAGELO_EMOJI[flagelo.flagelo_id]
+
+    def name_of(key: str) -> str:
+        if large and key == viewer:
+            return "você"
+        return escape(names.get(key) or "um combatente")
+
+    def subject(key: str) -> str:
+        name = name_of(key)
+        return name if names.get(key) and name != "você" else name[:1].upper() + name[1:]
+
+    actions = [item for item in history if item.get("kind") == "player_action"]
+    lines: list[str] = []
+    if large:
+        total = sum(int(item.get("damage", 0)) for item in actions)
+        if actions:
+            lines.append(f"⚔️ O grupo causou <b>{_fmt(total)}.</b>")
+    else:
+        lines.extend(line for item in actions if (line := _action_line(item, name_of, boss)))
+        lines.extend(
+            f"⏳ {subject(item['character'])} perdeu a oportunidade."
+            for item in history
+            if item.get("kind") == "player_idle"
+        )
+    hits = [item for item in history if item.get("kind") == "player_damaged"]
+    hits.sort(key=lambda item: item["character"] != viewer)
+    if hits:
+        limit = 3 if large else len(hits)
+        lines.append(_hit_line(hits, name_of, boss, icon, flagelo.flagelo_id, limit))
+    dots = sum(int(i.get("amount", 0)) for i in history if i.get("kind") == "boss_dot")
+    if dots:
+        lines.append(f"🩸 {boss} sofreu <b>{_fmt(dots)}</b> por dano contínuo.")
+    for item in history:
+        kind, key = item.get("kind"), item.get("character", "")
+        if kind == "enemy_healed":
+            lines.append(f"{icon} {boss} recuperou <b>{_fmt(int(item['amount']))} de HP</b>.")
+        elif kind == "enemy_barrier":
+            amount = int(item.get("amount", 0))
+            lines.append(f"🔰 {boss} recebeu <b>{_fmt(amount)} de Barreira</b>.")
+        elif kind == "enemy_buff":
+            lines.append(f"{icon} {boss} ficou mais forte.")
+        elif large and key != viewer:
+            continue
+        elif kind == "player_dodged":
+            lines.append(f"⚡️ {subject(key)} esquivou do golpe de {boss}.")
+        elif kind == "ward_blocked":
+            lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
+        elif kind == "player_dot":
+            dot = item.get("dot", "")
+            lines.append(
+                f"{DOT_EMOJI.get(dot, '🩸')} {subject(key)} sofreu "
+                f"<b>{_fmt(int(item['amount']))}</b> por {DOT_LABEL.get(dot, 'dano contínuo')}."
+            )
+    return lines
+
+
+# ------------------------------------------------------------------ luta em grupo
+
+PLAYERS_PER_PAGE = 5  # quem olha a tela + 4
+PAGED_GROUP_MAX = 10  # acima disso, a lista vira resumo
+CAPTION_LIMIT = 1024  # legenda de foto do Telegram (conta em UTF-16)
+
+
+def visible_length(text: str) -> int:
+    return len(unescape(sub(r"<[^>]+>", "", text)).encode("utf-16-le")) // 2
+
+
+def group_pages(size: int) -> int:
+    """Páginas da lista de jogadores: até 10 combatentes, você e mais 4 em cada uma."""
+    if size > PAGED_GROUP_MAX:
+        return 1
+    return max(1, -(-(size - 1) // (PLAYERS_PER_PAGE - 1)))
+
+
+def _member_card(member: GroupMember) -> str:
+    mark = "✅" if member.acted else "⏳"
+    return (
+        f"{mark}{class_emoji(member.character_class)} <b>{escape(member.name)}</b>\n"
+        f"{_life(member.hp, member.max_hp, '🟩')}"
+    )
+
+
+def _group_blocks(view: CombatScreen, page: int) -> list[str]:
+    """Quem olha a tela sempre primeiro; depois, menos vida primeiro (ordem do serviço)."""
+    me = next((m for m in view.group if m.character_id == view.self_id), None)
+    if me is None:
+        me = GroupMember(
+            view.event_id, view.self_name, view.self_class, view.self_hp, view.self_max_hp,
+            view.acted,
+        )
+    others = [m for m in view.group if m.character_id != view.self_id]
+    if len(view.group) <= PAGED_GROUP_MAX:
+        size = PLAYERS_PER_PAGE - 1
+        return [_member_card(member) for member in (me, *others[page * size : (page + 1) * size])]
+    shown = others[:PLAYERS_PER_PAGE]
+    lines = [
+        f"{'✅' if m.acted else '⏳'}{class_emoji(m.character_class)} {escape(m.name)} · "
+        f"❤️ <code>{_fmt(m.hp)}/{_fmt(m.max_hp)}</code>"
+        for m in shown
+    ]
+    lines.append(f"➕ e mais <code>{len(others) - len(shown)}</code>")
+    return [
+        f"{class_emoji(me.character_class)} <b>Você</b>\n{_life(me.hp, me.max_hp, '🟩')}",
+        "\n".join(lines),
+    ]
+
+
+def _with_history(blocks: list[str], heading: str, lines: list[str]) -> str:
+    """Junta o Histórico sem passar do limite da legenda: o excesso vira ``➕ e mais N``."""
+    kept = len(lines)
+    while True:
+        body = list(lines[:kept])
+        if kept < len(lines):
+            body.append(f"➕ e mais <code>{len(lines) - kept}</code>")
+        text = "\n\n".join([*blocks, heading, *(["\n".join(body)] if body else [])])
+        if kept == 0 or visible_length(text) <= CAPTION_LIMIT:
+            return text
+        kept -= 1
+
+
+def render_combat(
+    view: CombatScreen, names: dict[str, str] | None = None, page: int = 0
+) -> Screen:
+    """Luta em grupo (modelos aprovados em 2026-12-23): Flagelo, jogadores e Histórico."""
+    region = _BY_NAME[view.name]
+    flagelo = region.flagelo
+    icon = FLAGELO_EMOJI[flagelo.flagelo_id]
+    pages = group_pages(len(view.group))
+    page = min(max(page, 0), pages - 1)
+    blocks = [
+        f"{icon} <i>{escape(COMBAT_NARRATIONS[flagelo.flagelo_id])}</i>",
+        f"{icon} <b>{escape(view.name)}</b>\n{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
+        *_group_blocks(view, page),
+    ]
+    lines = history_lines(
+        view.history,
+        names or {},
+        region,
+        viewer=str(view.self_id or ""),
+        large=len(view.group) > PAGED_GROUP_MAX,
     )
     if view.telegraph:
-        blocks.append(f"⚠️ <i>O Flagelo prepara {escape(view.telegraph)}.</i>")
-    history = []
-    acts = []
-    # O dano de cada golpe já aparece na linha da ação do jogador: a linha "sofreu" repetia.
-    action_damage = any(
-        item.get("kind") == "player_action" and int(item.get("damage", 0)) > 0
-        for item in view.history
-    )
-    for item in view.history:
-        if action_damage and item.get("kind") == "enemy_damaged":
-            continue
-        line = _history_line(item, names or {}, boss, icon)
-        if line:
-            (acts if item.get("kind") == "player_action" else history).append(line)
-    # Ação de cada jogador primeiro (até 10), depois o que aconteceu (até 8).
-    history = [*acts[:10], *history[:8]]
+        # Como no Desbravar: anuncia o golpe, sem o nome da habilidade. Vem primeiro para
+        # nunca ser cortado pelo limite da legenda.
+        lines.insert(0, f"☄️ {escape(flagelo.short_name)} prepara um golpe pesado.")
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
-    blocks.append("\n\n".join((heading, "\n".join(history))) if history else heading)
-    # Sem contador na tela: o prazo é cuidado pelo vigia silencioso (combat_timer).
-    if view.waiting:
-        blocks.append("⏳ Você age a partir do próximo turno.")
-    elif view.acted:
-        blocks.append(ACTION_REGISTERED)
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
         number = view.round_number
@@ -309,28 +472,129 @@ def render_combat(view: CombatScreen, names: dict[str, str] | None = None) -> Sc
         for slot, art in view.art_slots:
             rows.append([_button(art_label(art), f"flg:a:art{slot}:{number}")])
         rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
-    rows.append([_button("🚪 Sair do Combate", "flg:leave")])
-    # ``timer`` liga o vigia: a tela se redesenha sozinha quando a rodada abre ou fecha.
+    if pages > 1:
+        nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
+        if page < pages - 1:
+            nav.append(_button(NEXT_LABEL, f"flg:pg:{page + 1}"))
+        rows.append(nav)
+    rows.append([_button(FLEE_LABEL, "flg:leave")])
+    # ``timer`` liga o vigia: a tela se redesenha sozinha quando alguém age ou o turno muda.
     return Screen(
-        "\n\n".join(blocks),
-        "menu.despertar",
+        _with_history(blocks, heading, lines),
+        flagelo_image_key(flagelo.flagelo_id),
         InlineKeyboardMarkup(inline_keyboard=rows),
         "HTML",
         timer=f"flagelo:{view.event_id.hex}",
+        fallback_image_key="menu.despertar",
     )
 
 
-def render_ally_targets(rows_data, kind: str, number: int) -> Screen:
+# ------------------------------------------------------------------ fim da luta
+
+
+def _ranking_blocks(rankings: Sequence[RankingLine]) -> list[str]:
+    if not rankings:
+        return []
+    blocks = ["🏆 <b>Ranking</b>", f"<i>{escape(lore.RANKING_TEXT)}</i>"]
+    for category in fl.RANKING_CATEGORIES:
+        entries = [line for line in rankings if line.category == category]
+        if not entries:
+            continue
+        blocks.append(_CATEGORY[category])
+        blocks.append(
+            "\n".join(
+                f"{_MEDALS.get(line.position, '🏅')} "
+                f"<b>{escape(tagged_label(line.guild_tag, line.name))}</b> · "
+                f"<code>{_fmt(line.value)}</code>"
+                for line in entries
+            )
+        )
+    return blocks
+
+
+def _reward_lines(reward: dict) -> list[str]:
+    lines = []
+    if reward.get("xp"):
+        lines.append(f"✨ <code>{_fmt(int(reward['xp']))} XP</code>")
+    if reward.get("crowns"):
+        lines.append(f"🪙 <code>{_fmt(int(reward['crowns']))} Coroas</code>")
+    totals: dict[str, int] = {}
+    for item in reward.get("items", ()):
+        totals[item["name"]] = totals.get(item["name"], 0) + int(item["quantity"])
+    lines.extend(
+        f"{material_emoji(name, '📦')} <code>{quantity} {escape(pluralize_item(name, quantity))}"
+        "</code>"
+        for name, quantity in totals.items()
+    )
+    equipment = reward.get("equipment")
+    if isinstance(equipment, dict):
+        lines.append(f"🎁 <code>{escape(equipment['name'])} · {escape(equipment['rarity'])}</code>")
+    if reward.get("recipe_name"):
+        lines.append(f"📜 <code>Receita: {escape(reward['recipe_name'])}</code>")
+    return lines
+
+
+def render_outcome(view: OutcomeView) -> Screen:
+    """Flagelo Derrotado, Derrota ou Combate Abandonado (modelos de 2026-12-23)."""
+    flagelo = fl.REGIONS_BY_ID[view.region_id].flagelo
+    icon = FLAGELO_EMOJI[flagelo.flagelo_id]
+    timer = None
+    if view.kind == "victory":
+        text = (
+            lore.NO_REWARD_TEXT.format(
+                name=flagelo.short_name, felt=lore.FELT.get(flagelo.flagelo_id, "o perigo")
+            )
+            if view.reward is None
+            else lore.VICTORY_TEXTS[flagelo.flagelo_id]
+        )
+        blocks = [f"{icon} <b>Flagelo Derrotado</b>", f"<i>{escape(text)}</i>"]
+        blocks.extend(_ranking_blocks(view.rankings))
+        if view.reward:
+            blocks.append(rewards_block(_reward_lines(view.reward)))
+        rows = back_home("flg:hub")
+    else:
+        # Continua vigiada: se o Flagelo cair durante a espera, vira Flagelo Derrotado.
+        timer = f"flagelo:{view.event_id.hex}"
+        if view.kind == "defeat":
+            blocks = [
+                "💀 <b>Derrota</b>",
+                f"<i>{escape(lore.DEFEAT_TEXT)}</i>",
+                f"{icon} <b>{escape(flagelo.name)}</b>\n"
+                f"{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
+            ]
+        else:
+            blocks = ["🚪 <b>Combate Abandonado</b>", f"<i>{escape(lore.IDLE_TEXT)}</i>"]
+        rows = [[_button(RETURN_LABEL, "flg:enter")], *back_home(f"flg:f:{view.region_id}")]
+    return Screen(
+        "\n\n".join(block for block in blocks if block),
+        flagelo_image_key(flagelo.flagelo_id),
+        InlineKeyboardMarkup(inline_keyboard=rows),
+        "HTML",
+        timer=timer,
+        media_seed=f"activity:{view.event_id.hex}",  # mantém a mesma arte da luta
+        fallback_image_key="menu.despertar",
+    )
+
+
+def render_ally_targets(allies: Sequence[GroupMember], kind: str, number: int) -> Screen:
+    """Padrão da tela de alvo: narração, aliados com vida e um botão por aliado."""
     rows = [
-        [_button(name, f"flg:t:{kind}:{number}:c{character_id.hex}")]
-        for character_id, name in rows_data
+        [
+            _button(
+                f"{class_emoji(ally.character_class)} {ally.name}",
+                f"flg:t:{kind}:{number}:c{ally.character_id.hex}",
+            )
+        ]
+        for ally in allies
     ]
     rows.append([_button("↩️ Retornar", "flg:fight")])
-    text = (
-        "✨ <i>Em meio à fúria do Flagelo, os seus seguram a linha. Escolha quem vai receber "
-        "o seu apoio.</i>"
+    blocks = [f"✨ <i>{escape(lore.ALLY_TEXT)}</i>"]
+    blocks.extend(
+        f"{class_emoji(ally.character_class)} <b>{escape(ally.name)}</b>\n"
+        f"{_life(ally.hp, ally.max_hp, '🟩')}"
+        for ally in allies
     )
-    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return Screen("\n\n".join(blocks), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
 CONSUMABLES_PER_PAGE = 5
@@ -368,8 +632,28 @@ _IN_REGION = {
 }
 
 
-def render_notice(kind: str, name: str, short_name: str, region: str) -> str:
-    """Os dois únicos avisos da comunidade (§18), texto da especificação."""
+def render_notice(kind: str, view: NoticeView) -> str:
+    """Avisos da comunidade (modelos de 2026-12-23): nascimento e morte, sem botão."""
+    flagelo = fl.REGIONS_BY_ID[view.region_id].flagelo
+    icon = FLAGELO_EMOJI[flagelo.flagelo_id]
     if kind == "spawn":
-        return f"⚠️ O Despertar começou.\n\n{name}, despertou {_IN_REGION[region]} {region}."
-    return f"🏆 O Flagelo foi derrotado.\n\n{short_name} caiu. O ciclo do Despertar recomeçou."
+        blocks = [
+            f"{icon} <b>Despertar de {escape(flagelo.short_name)}</b>",
+            f"<i>{escape(lore.SPAWN_TEXTS[flagelo.flagelo_id])}</i>",
+            f"<i>{escape(lore.SPAWN_CALL)}</i>",
+        ]
+    else:
+        fought = (
+            "Uma só pessoa ficou"
+            if view.fighters == 1
+            else f"Foram {_fmt(view.fighters)} os que ficaram"
+        )
+        text = lore.DEFEAT_NOTICE_TEXTS[flagelo.flagelo_id].format(
+            fought=fought, them="dela" if view.fighters == 1 else "deles"
+        )
+        blocks = [
+            f"{icon} <b>{escape(flagelo.short_name)} Derrotado</b>",
+            f"<i>{escape(f'{text} {lore.DEFEAT_NOTICE_END}')}</i>",
+            *_ranking_blocks(view.rankings),
+        ]
+    return "\n\n".join(blocks)

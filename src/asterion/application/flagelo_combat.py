@@ -134,6 +134,28 @@ def _changed(before_effects, before_dots, after_effects, after_dots) -> bool:
     return False
 
 
+def applied_to_boss(before_effects, before_dots, after_effects, after_dots) -> tuple[dict, ...]:
+    """O que uma ação aplicou no Flagelo, só para o Histórico (nome e turnos do motor)."""
+    old = {effect.id: effect for effect in before_effects}
+    lines = [
+        {
+            "stat": effect.stat,
+            "magnitude": str(effect.magnitude),
+            "kind": effect.kind,
+            "turns": effect.remaining,
+        }
+        for effect in after_effects
+        if _changed([old[effect.id]] if effect.id in old else [], [], [effect], [])
+    ]
+    old_dots = {dot.kind: dot for dot in before_dots}
+    lines.extend(
+        {"dot": dot.kind, "turns": dot.remaining}
+        for dot in after_dots
+        if _changed([], [old_dots[dot.kind]] if dot.kind in old_dots else [], [], [dot])
+    )
+    return tuple(lines)
+
+
 class FlageloRoundSimulator(EngineRoundSimulator):
     def __init__(self, reference_level: int, boss: BossEffects | None = None):
         super().__init__(reference_level)
@@ -155,6 +177,10 @@ class FlageloRoundSimulator(EngineRoundSimulator):
 
     def _attack_intent(self, ctx, action_type, target, damage, before, updated):
         applied = False
+        shown: tuple[dict, ...] = ()
+        critical = updated is not None and any(
+            event.critical for event in updated.events if event not in before.events
+        )
         if updated is not None and target in updated.fighters:
             target_before = before.fighters[target]
             target_after = updated.fighters[target]
@@ -162,6 +188,9 @@ class FlageloRoundSimulator(EngineRoundSimulator):
             dots_after = updated.dot_states.get(target_after.id, [])
             applied = _changed(target_before.effects, dots_before, target_after.effects, dots_after)
             if applied:
+                shown = applied_to_boss(
+                    target_before.effects, dots_before, target_after.effects, dots_after
+                )
                 player = updated.fighters[_PLAYER]
                 known = {dot.state.kind: dot for dot in self.boss.dots}
                 dots = []
@@ -178,7 +207,13 @@ class FlageloRoundSimulator(EngineRoundSimulator):
                     )
                 self.applied.append((str(ctx.character.id), list(target_after.effects), dots))
         return vc.PlayerIntent(
-            ctx.character.id, action_type, target, damage, effect_applied=applied
+            ctx.character.id,
+            action_type,
+            target,
+            damage,
+            effect_applied=applied,
+            critical=critical,
+            applied=shown,
         )
 
     def merged(self) -> BossEffects:

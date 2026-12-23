@@ -25,6 +25,9 @@ class _Service:
     async def names(self, ids):
         return {}
 
+    async def outcome(self, actor, event_id=None):
+        return None  # saiu por vontade própria: não há tela de fim de luta
+
 
 def _view(round_number, **overrides) -> CombatScreen:
     view = CombatScreen(
@@ -43,17 +46,17 @@ def _view(round_number, **overrides) -> CombatScreen:
         None,
         (),
         1,
-        first_turn=False,
     )
     return replace(view, **overrides)
 
 
 def test_round_change_redraws_the_combat_message_without_a_button_press():
     async def scenario():
-        views = [_view(1), _view(2)]
+        event_id = uuid4()
+        views = [_view(1, event_id=event_id), _view(2, event_id=event_id)]
         service = _Service(views)
         refresh_factory = _combat_timer(service)
-        refresh, expire = refresh_factory(SimpleNamespace(chat=SimpleNamespace(id=5)), uuid4())
+        refresh, expire = refresh_factory(SimpleNamespace(chat=SimpleNamespace(id=5)), event_id)
 
         bot = SimpleNamespace(
             edit_message_caption=AsyncMock(return_value=True),
