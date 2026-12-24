@@ -15,24 +15,28 @@ from asterion.application.combat_configuration_guard import (
 from asterion.application.groups import GroupService
 from asterion.application.guild_upkeep import has_cooperative_commitment
 from asterion.application.oaths import (
+    NOTICE_TOPIC,
     OATH_ACTIVITY_TYPE,
     OathAttemptResultView,
     OathCycleResultView,
     OathError,
     OathHubView,
+    OathRoomView,
     OathService,
     OathTurnNotice,
 )
 from asterion.application.prologue import CombatView
 from asterion.bot.combat_ui import class_trial_action_ids
-from asterion.bot.oath_ui import render_oath
+from asterion.bot.oath_ui import render_community_notice, render_oath
 from asterion.domain.combat import active_player_key
+from asterion.domain.consumables import CONSUMABLE_CATALOG, ConsumableFamily
 from asterion.domain.oaths import OathEncounter, OathTrialDefinition, encounter_stats, reward_bundle
 from asterion.domain.road import Creature
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Account,
     Character,
+    ConsumableStack,
     GameActivity,
     Guild,
     GuildMember,
@@ -43,6 +47,9 @@ from asterion.infrastructure.db.models import (
     OathGuildProgress,
     OathMember,
     OathMilestone,
+    OathRoom,
+    OathRoomMember,
+    OutboxMessage,
 )
 
 D = Decimal
@@ -450,7 +457,7 @@ async def test_finalization_pays_once_and_separates_collective_from_individual(d
     await _set_scores(database, 300, {A: 60, B: 59})
     notices = await service.run_maintenance(now=GRACE_END)
     await service.run_maintenance(now=GRACE_END + timedelta(minutes=1))
-    assert {notice.telegram_id for notice in notices} == {A, B}
+    assert notices == []  # a recompensa não vai mais para o privado
     expected = reward_bundle(30, 2)
     async with database[1]() as session:
         first = await _char(session, A)
@@ -468,6 +475,30 @@ async def test_finalization_pays_once_and_separates_collective_from_individual(d
     assert any("Pó de Têmpera" in item.name for item in result.items)
     other = await service.last_result(B)
     assert other.participated and not other.eligible and other.crowns == 0
+
+
+async def test_reward_screen_opens_once_when_entering_the_oath(database):
+    await _seed(database)
+    service = _service(database)
+    await _bind(service, database, A)
+    assert isinstance(await service.enter(A, now=PLAYING), OathHubView)
+    await _set_scores(database, 300, {A: 60})
+    await service.run_maintenance(now=GRACE_END)
+    # Os vigias de tela leem o hub: isso não gasta a primeira visita.
+    assert isinstance(await service.hub(A, now=GRACE_END), OathHubView)
+    first = await service.enter(A, now=GRACE_END)
+    assert isinstance(first, OathCycleResultView) and first.eligible
+    buttons = [
+        button.callback_data
+        for row in render_oath(first).keyboard.inline_keyboard
+        for button in row
+    ]
+    assert buttons == ["oath:hub", "menu:back"]
+    again = await service.enter(A, now=GRACE_END)
+    assert isinstance(again, OathHubView) and again.has_last_result
+    assert await service.last_result(A) == first
+    # Quem não lutou não recebe a tela.
+    assert isinstance(await service.enter(B, now=GRACE_END), OathHubView)
 
 
 async def test_no_tier_means_no_reward(database):
@@ -566,12 +597,8 @@ async def _start_group(database, service) -> str:
     return result.activity_reference
 
 
-async def _active_actor(service) -> tuple[int, CombatView]:
-    for actor in (A, B):
-        view = await service.foreground(actor)
-        if view is not None and active_player_key(view.combat) == view.combat_actor_key:
-            return actor, view
-    raise AssertionError("nobody can act")
+async def _choose(service, database, actor, action, *, now) -> object:
+    return await _press(service, await service.foreground(actor), action, now=now, actor=actor)
 
 
 async def test_group_provacao_scales_and_counts_collective_once(database):
@@ -586,55 +613,371 @@ async def test_group_provacao_scales_and_counts_collective_once(database):
     reference = await _start_group(database, service)
     await service.announce_start(reference, A)
     assert [notice.telegram_id for notice in sent] == [B]
-    assert sent[0].view == OathTurnNotice(TRIAL.name, started=True)
+    assert sent[0].view == OathTurnNotice(TRIAL.name)
     sent.clear()
-    actor, view = await _active_actor(service)
-    assert view.combat.party_mode
-    assert view.combat.fighters["enemy"].stats == encounter_stats(
+    views = {actor: await service.foreground(actor) for actor in (A, B)}
+    assert views[A].combat.party_mode
+    assert views[A].combat.fighters["enemy"].stats == encounter_stats(
         TRIAL.encounter(1).creature, 30, 2
     )
-    assert any(
-        (button.callback_data or "").startswith("oa:")
-        for row in render_oath(view).keyboard.inline_keyboard
-        for button in row
-    )
-    other = B if actor == A else A
-    waiting = await service.foreground(other)
-    assert any(
-        button.callback_data == "oath:go"
-        for row in render_oath(waiting).keyboard.inline_keyboard
-        for button in row
-    )
+    # Simultâneo: os dois podem escolher ao mesmo tempo.
+    for view in views.values():
+        assert active_player_key(view.combat) == view.combat_actor_key
+        assert any(
+            (button.callback_data or "").startswith("oa:")
+            for row in render_oath(view).keyboard.inline_keyboard
+            for button in row
+        )
     now = datetime.now(UTC)
     await _weaken(database)
-    result = await _press(service, await service.foreground(actor), "attack", now=now, actor=actor)
+    waiting = await _choose(service, database, A, "attack", now=now)
+    assert waiting.round.acted and "Combate 1/3" in waiting.stage
+    result = await _choose(service, database, B, "defend", now=now)
     assert isinstance(result, CombatView) and "Combate 2/3" in result.stage
+    assert result.round.fell == "Teste elite"
     attempt = await _attempt(database)
     async with database[1]() as session:
         assert (
             await session.get(OathGuildProgress, (attempt.cycle_id, attempt.guild_id))
         ).contribution == 10
     # §22.1: presence alone earns no individual contribution.
-    assert (await _binding(database, actor)).contribution == 10
-    assert (await _binding(database, other)).contribution == 0
+    assert (await _binding(database, A)).contribution == 10
+    assert (await _binding(database, B)).contribution == 0
 
 
-async def test_group_turn_passes_with_a_notice(database):
+async def test_both_attackers_earn_even_if_one_blow_is_enough(database):
+    """Escolheram juntos: quem o motor deixaria por último não perde os pontos."""
     await _seed(database)
+    service = _service(database)
+    await _open_cycle_now(database, service)
+    await _start_group(database, service)
+    await _weaken(database)
+    now = datetime.now(UTC)
+    await _choose(service, database, A, "attack", now=now)
+    await _choose(service, database, B, "attack", now=now)
+    assert (await _binding(database, A)).contribution == 10
+    assert (await _binding(database, B)).contribution == 10
+
+
+async def test_round_waits_for_everyone_and_resolves_once(database):
+    await _seed(database)
+    service = _service(database)
+    await _open_cycle_now(database, service)
+    await _start_group(database, service)
+    before = await service.foreground(A)
+    now = datetime.now(UTC)
+    first = await _choose(service, database, A, "attack", now=now)
+    assert first.combat.version == before.combat.version
+    assert first.round.acted and first.combat.fighters["enemy"].hp == (
+        before.combat.fighters["enemy"].hp
+    )
+    assert not any(
+        (button.callback_data or "").startswith("oa:")
+        for row in (render_oath(first).keyboard or _Empty).inline_keyboard
+        for button in row
+    )
+    # Segundo toque de quem já escolheu não muda a escolha nem fecha a rodada.
+    again = await _press(service, before, "defend", now=now)
+    assert again.combat.version == before.combat.version
+    seen = await service.foreground(B)
+    assert seen.round.acted_keys == {before.combat_actor_key} and not seen.round.acted
+    after = await _choose(service, database, B, "attack", now=now)
+    assert after.combat.version > before.combat.version and not after.round.acted
+    acted = {
+        event.actor for event in after.combat.events[after.round.events_from :]
+    }
+    assert {before.combat_actor_key, seen.combat_actor_key, "enemy"} <= acted
+    text = render_oath(after).text
+    assert text.count("Alfa") >= 2 and text.count("Beta") >= 2
+    assert "[AUR] [AUR]" not in text and "[AUR] Beta" in text
+
+
+class _Empty:
+    inline_keyboard = ()
+
+
+async def test_deadline_closes_the_round_and_who_did_not_choose_loses_the_turn(database):
+    await _seed(database)
+    service = _service(database)
+    await _open_cycle_now(database, service)
+    await _start_group(database, service)
+    before = await service.foreground(A)
+    other = (await service.foreground(B)).combat_actor_key
+    now = datetime.now(UTC)
+    await _choose(service, database, A, "attack", now=now)
+    await service.resolve_due(now=now + timedelta(seconds=20))
+    assert (await service.foreground(A)).combat.version == before.combat.version
+    await service.resolve_due(now=now + timedelta(seconds=31))
+    after = await service.foreground(A)
+    assert after.combat.version > before.combat.version
+    events = after.combat.events[after.round.events_from :]
+    assert any(e.actor == before.combat_actor_key and e.action == "attack" for e in events)
+    assert all(e.damage == 0 for e in events if e.actor == other)
+    version = after.combat.version
+    await service.resolve_due(now=now + timedelta(seconds=32))
+    assert (await service.foreground(A)).combat.version == version
+
+
+async def test_choice_after_the_deadline_is_discarded(database):
+    await _seed(database)
+    service = _service(database)
+    view = await _start(service)
+    after = await _press(service, view, "attack", now=PLAYING + timedelta(seconds=31))
+    assert after.combat.version > view.combat.version
+    assert after.combat.fighters["enemy"].hp == view.combat.fighters["enemy"].hp
+
+
+async def test_consumable_is_spent_only_when_the_round_resolves(database):
+    await _seed(database)
+    service = _service(database)
+    await _open_cycle_now(database, service)
+    await _start_group(database, service)
+
+    def hurt(combat):
+        for key, fighter in combat.fighters.items():
+            if key != "enemy":
+                fighter.hp = fighter.stats.hp / 2
+
+    await _edit_combat(database, hurt)
+    item = next(
+        entry.id
+        for entry in CONSUMABLE_CATALOG.values()
+        if entry.family == ConsumableFamily.PROTECTION
+    )
+    async with database[1].begin() as session:
+        character = await _char(session, A)
+        session.add(ConsumableStack(character_id=character.id, consumable_id=item, quantity=2))
+
+    async def left() -> int:
+        async with database[1]() as session:
+            return await session.scalar(select(ConsumableStack.quantity))
+
+    now = datetime.now(UTC)
+    view = await service.foreground(A)
+    assert view.consumable_options
+    used = await service.consume_for_activity(
+        A,
+        view.activity_id,
+        view.combat.version,
+        item_id=item,
+        target_id=view.combat_actor_key,
+        effect_id=None,
+        now=now,
+    )
+    assert used.round.acted and await left() == 2
+    await _choose(service, database, B, "defend", now=now)
+    assert await left() == 1
+    async with database[1]() as session:
+        uses = (await session.scalars(select(OathAttemptMember.consumable_uses))).all()
+    assert sorted(uses) == [0, 1]
+
+
+async def test_provacao_open_before_the_update_gets_a_full_round(database):
+    await _seed(database)
+    service = _service(database)
+    view = await _start(service)
+    async with database[1].begin() as session:
+        await session.execute(update(OathAttempt).values(round_deadline=None, round_state=None))
+    later = PLAYING + timedelta(minutes=5)
+    await service.resolve_due(now=later)
+    same = await service.foreground(A, now=later)
+    assert same.combat.version == view.combat.version and same.round.seconds_left == 30
+
+
+async def _rooms_ready(database, notifier=None) -> OathService:
+    await _seed(database)
+    async with database[1].begin() as session:
+        character = await _char(session, C)
+        guild = await session.scalar(select(Guild).where(Guild.name == "Aurora"))
+        membership = await session.get(GuildMember, character.id)
+        membership.guild_id, membership.role = guild.id, "member"
+    service = _service(database, notifier)
+    await service.hub(A, now=OPENING)
+    return service
+
+
+async def test_room_gathers_the_guild_and_starts_one_shared_fight(database):
     sent = []
 
     async def record(notices):
         sent.extend(notices)
 
-    service = _service(database, record)
+    service = await _rooms_ready(database, record)
+    room = await service.open_room(A, now=PLAYING)
+    assert isinstance(room, OathRoomView) and room.is_opener
+    listed = await service.hub(B, now=PLAYING)
+    assert [(row.opener_name, row.size) for row in listed.rooms] == [("Alfa", 1)]
+    for second, actor in enumerate((B, C), start=1):
+        joined = await service.join_room(
+            actor, room.room_id, now=PLAYING + timedelta(seconds=second)
+        )
+        assert not joined.is_opener
+    assert [entry.name for entry in joined.members] == ["Alfa", "Beta", "Gama"]
+    # Esperar na sala não gasta a Provação.
+    assert await _binding(database, B) is None
+    assert await _code(service.start_room(B, now=PLAYING)) == "not_room_opener"
+    fight = await service.start_room(A, now=PLAYING)
+    assert isinstance(fight, CombatView)
+    assert fight.combat.fighters["enemy"].stats == encounter_stats(
+        TRIAL.encounter(1).creature, 30, 3
+    )
+    # A sala vira a luta sozinha: ninguém recebe aviso no privado (decisão do autor).
+    assert sent == []
+    for actor in (A, B, C):
+        assert (await _binding(database, actor)).provacoes_used == 1
+        assert (await service.foreground(actor)).encounter_id == fight.encounter_id
+    async with database[1]() as session:
+        assert await session.scalar(select(func.count()).select_from(OathRoom)) == 0
+
+
+async def test_room_rules(database):
+    service = await _rooms_ready(database)
+    room = await service.open_room(A, now=PLAYING)
+    assert (await service.open_room(A, now=PLAYING)).room_id == room.room_id
+    other = await service.open_room(B, now=PLAYING)
+    assert await _code(service.join_room(B, room.room_id, now=PLAYING)) == "in_room"
+    assert isinstance(await service.leave_room(B, now=PLAYING), OathHubView)
+    assert await _code(service.join_room(C, other.room_id, now=PLAYING)) == "room_gone"
+    # Ninguém entra depois do fim da janela, nem em sala parada há meia hora.
+    assert await _code(service.join_room(B, room.room_id, now=DEADLINE)) == "closed"
+    late = PLAYING + timedelta(minutes=31)
+    assert await _code(service.join_room(B, room.room_id, now=late)) == "room_gone"
+    # Quem ficou ocupado sai da sala, e a luta não começa menor sem o líder saber.
+    await service.join_room(B, room.room_id, now=PLAYING)
+    async with database[1].begin() as session:
+        character = await _char(session, B)
+        session.add(
+            GameActivity(
+                character_id=character.id,
+                content_id="oath_trial:outra",
+                status="active",
+                state_version=0,
+                ruleset_version="x",
+                last_valid_action_at=PLAYING,
+            )
+        )
+    view = await service.start_room(A, now=PLAYING)
+    assert isinstance(view, OathRoomView) and "Beta" in view.notice and len(view.members) == 1
+    assert isinstance(await service.start_room(A, now=PLAYING), CombatView)
+
+
+async def test_room_holds_four_at_most(database):
+    service = await _rooms_ready(database)
+    room = await service.open_room(A, now=PLAYING)
+    async with database[1].begin() as session:
+        for index in range(3):
+            session.add(Account(telegram_id=990000 + index))
+            extra = Character(
+                telegram_id=990000 + index,
+                server_id="ocaso",
+                name=("Delta", "Sigma", "Omega")[index],
+                race="remanescente",
+                character_class="vigia",
+                stage="menu",
+                ruleset_version="tdo-1.0.15",
+                level=30,
+                hp=D("50"),
+                max_hp=D("500"),
+                vigor=100,
+                max_vigor=100,
+            )
+            session.add(extra)
+            await session.flush()
+            session.add(
+                OathRoomMember(character_id=extra.id, room_id=room.room_id, joined_at=PLAYING)
+            )
+    assert (await service.hub(B, now=PLAYING)).rooms == ()
+    assert await _code(service.join_room(B, room.room_id, now=PLAYING)) == "room_full"
+
+
+async def test_fallen_player_leaves_alone_and_the_allies_go_on(database):
+    await _seed(database)
+    service = _service(database)
     await _open_cycle_now(database, service)
     await _start_group(database, service)
-    actor, view = await _active_actor(service)
-    other = B if actor == A else A
+    key = (await service.foreground(B)).combat_actor_key
+
+    def frail(combat):
+        for name, fighter in combat.fighters.items():
+            fighter.hp = D("1") if name == key else fighter.stats.hp
+
     now = datetime.now(UTC)
-    await _press(service, view, "defend", now=now, actor=actor)
-    assert [notice.telegram_id for notice in sent] == [other]
-    assert isinstance(sent[0].view, OathTurnNotice) and not sent[0].view.started
+    for _ in range(40):
+        await _edit_combat(database, frail)
+        await _choose(service, database, A, "attack", now=now)
+        await _choose(service, database, B, "attack", now=now)
+        seen = await service.foreground(B)
+        if seen.round.down:
+            break
+    assert seen.round.down and seen.round.downed == (key,)
+    screen = render_oath(seen)
+    assert "💀 [AUR] Beta caiu." in screen.text and "Você caiu" not in screen.text
+    buttons = [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+    assert buttons == ["oath:out", "menu:back"]
+    assert isinstance(await service.abandon(B, now=now), OathHubView)
+    assert await service.foreground(B) is None
+    # A luta segue, e a rodada não espera quem saiu.
+    before = await service.foreground(A)
+    after = await _choose(service, database, A, "attack", now=now)
+    assert after.combat.version > before.combat.version
+    async with database[1]() as session:
+        character = await _char(session, B)
+        states = (
+            await session.scalars(
+                select(GameActivity.status).where(GameActivity.character_id == character.id)
+            )
+        ).all()
+    assert states == ["failed"]
+    assert (await _attempt(database)).status == "active"
+
+
+async def test_rooms_show_leader_life_and_profile(database):
+    service = await _rooms_ready(database)
+    room = await service.open_room(A, now=PLAYING)
+    listed = await service.hub(B, now=PLAYING)
+    row = listed.rooms[0]
+    assert (row.level, row.character_class) == (30, "sentinela") and row.hp > 0
+    screen = render_oath(listed)
+    data = [[b.callback_data for b in line] for line in screen.keyboard.inline_keyboard]
+    assert data[0] == [f"so:p:{row.opener_id.hex}:j", f"oath:j:{room.room_id.hex}"]
+    assert "#1 🛡️ <b>[AUR] Alfa</b>" in screen.text and "🟩" in screen.text
+    text = render_oath(room).text
+    assert "👑🛡️ <b>[AUR] Alfa</b>" in text
+
+
+async def test_result_shows_what_each_one_did(database):
+    await _seed(database)
+    service = _service(database)
+    await _start(service)
+    for _ in range(3):
+        result = await _win_stage(service, database)
+    assert [row.name for row in result.fighters] == ["Alfa"]
+    assert result.fighters[0].damage > 0
+    assert "Participantes" in render_oath(result).text
+
+
+async def test_community_hears_the_opening_and_the_result_once(database):
+    await _seed(database)
+    service = _service(database)
+    await service.run_maintenance(now=OPENING)
+    await _bind(service, database, A)
+    await _set_scores(database, 300, {A: 60})
+    await service.run_maintenance(now=GRACE_END)
+    await service.run_maintenance(now=GRACE_END + timedelta(minutes=1))
+    async with database[1]() as session:
+        rows = (
+            await session.scalars(
+                select(OutboxMessage)
+                .where(OutboxMessage.topic == NOTICE_TOPIC)
+                .order_by(OutboxMessage.dedup_key)
+            )
+        ).all()
+        cycle = await session.scalar(select(OathCycle))
+    assert [row.payload["kind"] for row in rows] == ["open", "result"]
+    opening = render_community_notice(await service.notice_payload("open", cycle.id))
+    assert "Juramento das Guildas" in opening and TRIAL.name in opening
+    ended = render_community_notice(await service.notice_payload("result", cycle.id))
+    assert "🥇 <b>[AUR] Aurora</b>\n🎖️ <b>Faixa II</b> · <code>300 Pontos</code>" in ended
 
 
 async def test_only_the_opener_abandons_and_it_ends_for_the_whole_roster(database):
@@ -673,8 +1016,7 @@ async def test_fallen_member_stays_down_and_defeat_needs_the_whole_roster(databa
     service = _service(database)
     await _open_cycle_now(database, service)
     await _start_group(database, service)
-    actor, view = await _active_actor(service)
-    other = B if actor == A else A
+    actor, other = A, B
     other_key = (await service.foreground(other)).combat_actor_key
 
     def fell(combat):
@@ -720,7 +1062,7 @@ async def test_consumable_budget_is_three_per_provacao_across_its_combats(databa
     async with database[1].begin() as session:
         await session.execute(update(OathAttemptMember).values(consumable_uses=3))
     resumed = await service.foreground(A)
-    assert resumed.consumable_budget_limit == 0
+    assert resumed.combat.consumable_uses == 3
     assert resumed.consumable_options == ()
     unchanged = await service.consume_for_activity(
         A,

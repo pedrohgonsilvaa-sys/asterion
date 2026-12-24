@@ -202,6 +202,21 @@ Por decisão do autor (2026-12-11), que adotou para A Ruptura do Véu o modelo d
 - **Luta única (decisão do autor, 2026-12-23):** só um Núcleo fica aberto por vez e todos lutam nele. As Fases I e II sorteiam 2 dos 3 Núcleos por ocorrência (sorteio determinístico, `drawn_nuclei`), jogados um depois do outro; a Fase III abre direto o Núcleo I (Chefe), e G e H não são jogados. Avançar de Fase continua exigindo 2 Núcleos vencidos. Quem está no Núcleo vencido passa junto para o seguinte. O N deixa de ficar congelado durante a fase: é recontado a cada Núcleo e cresce quando alguém entra, mantendo a porcentagem de vida já tirada; sair não o reduz. A fórmula de escala (`phase_scale`, `VEU_TUNING`), a recompensa, a elegibilidade e o prazo de 60 min não mudam. Substitui, no Véu, "N global por fase" e "Fases e Núcleos" do item "Não muda" acima.
 - **Avisos (decisão do autor, 2026-12-23):** não há mais aviso 10 e 5 minutos antes da Ruptura. O grupo da comunidade recebe a abertura, a Fase 2, a chegada do Chefe e o fim (contida ou colapsada).
 
+## Exceção autoral — Juramento da Guilda: luta simultânea (2026-12-23)
+
+Por decisão do autor (2026-12-23), a Provação do Juramento passa a ser jogada ao mesmo tempo por todos os participantes, no modelo já aprovado para o Flagelo. Complementa o GDD §22.1; não altera o Flagelo, o Véu nem os demais combates.
+
+- **Quem entra:** até 4 membros da mesma Guilda por luta (limite do GDD §22.1, mantido). Um membro abre uma sala, os outros entram por ela, e quem abriu começa. A Provação só é consumida no início da luta. Jogar sozinho continua permitido.
+- **Turno:** rodada de 30 s, ou antes se todos os vivos já escolheram. Quem não escolhe perde a vez. As escolhas são resolvidas juntas, na iniciativa do motor.
+- **Participação:** quem escolheu Atacar ou Arte e não chegou a agir porque um aliado venceu a luta naquela rodada conta como participante válido daquela luta. Só Defender continua não contando.
+- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo.
+- **Não muda:** 3 Provações por ciclo, três lutas (Elite, Elite, Chefe), pontos 10/15/20 + 15, Faixas, recompensas, Tesouraria, escala do inimigo por tamanho do grupo e limite de 3 Consumíveis por personagem na Provação.
+- **Quem cai:** continua vendo a luta, só com Abandonar Luta e Menu Principal. Se abandonar, sai sozinho: os aliados continuam, a Provação segue gasta e os pontos já ganhos ficam. De pé, só quem abriu pode abandonar, e isso encerra a Provação para todos (regra anterior, mantida).
+- **Sem aviso no privado** no início da luta: a sala aberta vira a luta sozinha.
+- **Recompensa do ciclo:** paga automaticamente no fechamento, sem aviso no privado. A tela aparece uma vez, na primeira visita ao Juramento depois do fim; depois fica em Último Resultado.
+- **Narrações:** as descrições dos seis primeiros Juramentos do catálogo foram reescritas a pedido do autor e substituem as da fonte.
+- **Escolha técnica:** sala sem movimento por 30 min some da lista (mesmo limite de inatividade da Provação).
+
 ## Fontes regionais vigentes
 
 As Fontes Regionais FINAL possuem o mesmo nível hierárquico entre si dentro de seus respectivos escopos. Todas permanecem subordinadas à Fonte Mestra v1.7.1 para sistemas globais e não podem sobrescrever conteúdo de outra Região.

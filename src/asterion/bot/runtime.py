@@ -92,7 +92,7 @@ from asterion.bot.legacy_marks_handlers import legacy_marks_router
 from asterion.bot.market_handlers import market_router
 from asterion.bot.metrics_middleware import MetricsMiddleware
 from asterion.bot.npc_shop_handlers import npc_shop_router
-from asterion.bot.oath_handlers import oath_router, runtime_oath_notifier
+from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
 from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
@@ -281,6 +281,7 @@ def get_bot_runtime() -> BotRuntime:
     oaths = OathService(SessionFactory, settings.server_id, notifier=oath_notifier)
     # Also before the world routers: /start must resume a Provação.
     dispatcher.include_router(oath_router(oaths, settings.creation_images))
+    dispatcher.include_router(oath_group_router(oaths))
     dispatcher.include_router(
         expedition_router(
             ExpeditionService(SessionFactory, settings.server_id), settings.creation_images
