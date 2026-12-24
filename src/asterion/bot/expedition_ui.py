@@ -409,7 +409,11 @@ def render_community_notice(view: ExpeditionCommunityNotice) -> str:
     """Avisos do grupo do Telegram: o chefe apareceu, caiu ou venceu a Guilda."""
     text = escape(view.text).format(
         guild=f"<b>{escape(tagged(view.guild_tag, view.guild_name))}</b>",
-        route=f"<b>{escape(view.route_name)}</b>",
+        route=(
+            escape(view.route_name)
+            if view.kind == "found"
+            else f"<b>{escape(view.route_name)}</b>"
+        ),
         boss=escape(view.boss_name),
     )
     title = {

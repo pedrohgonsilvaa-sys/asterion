@@ -542,6 +542,12 @@ async def test_fight_and_group_screens(database):
 
 
 @pytest.mark.parametrize("route", EXPEDITION_ROUTE_CATALOG, ids=lambda row: row.route_id)
+def test_found_notice_variants_tell_of_the_expedition_without_the_guild_name(route):
+    for text in route.boss.crowd_found:
+        assert "Expedição" in text and "{guild}" not in text and text.count("\n\n") == 1
+
+
+@pytest.mark.parametrize("route", EXPEDITION_ROUTE_CATALOG, ids=lambda row: row.route_id)
 def test_screens_fit_a_photo_caption_with_six_long_names(route):
     entries = tuple(
         ExpeditionRosterEntry(
