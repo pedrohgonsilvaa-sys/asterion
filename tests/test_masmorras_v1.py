@@ -293,9 +293,9 @@ async def test_d_lobby_persists_and_has_no_start_button(database):
 
     assert resumed.kind == "lobby" and resumed.lobby_id == lobby.lobby_id
     screen = render_dungeons(resumed)
-    assert "Grupo · 1/4" in screen.text and "👑" in screen.text
+    assert "Membros</b> · <code>1/4</code>" in screen.text and "👑" in screen.text
     labels = _labels(screen)
-    assert "✅ Confirmar" in labels
+    assert "⚔️ Começar Agora" in labels
     assert not any(
         word in " ".join(labels) for word in ("Iniciar", "Confirmar Grupo", "Pareamento")
     )

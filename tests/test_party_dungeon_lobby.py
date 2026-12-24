@@ -16,7 +16,6 @@ from asterion.application.dungeons import (
 from asterion.application.groups import MAX_GROUP_SIZE, GroupService
 from asterion.application.world import WorldView
 from asterion.bot.dungeon_ui import FAMILY_KEYS, render_dungeons
-from asterion.bot.groups_ui import revision36
 from asterion.bot.social_ui import render_links_hub
 from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.guilds import GUILD_MAX_MEMBERS
@@ -82,7 +81,7 @@ def test_party_size_is_one_to_four_and_guild_is_separate():
 # ---- telas (sem banco) -------------------------------------------------------------------
 
 
-def test_roster_screen_shows_blocked_name_and_reason_and_short_callbacks():
+def test_roster_screen_shows_blocked_name_and_reason_and_solo_button():
     view = _roster_view(
         [("Aster", 5, None, True), ("Berta", 4, "foreground", False)],
         mask=0b11,
@@ -90,28 +89,26 @@ def test_roster_screen_shows_blocked_name_and_reason_and_short_callbacks():
         reason="blocked",
     )
     screen = render_dungeons(view)
-    assert "Berta" in screen.text and "em outra atividade" in screen.text
-    assert "Não podem entrar agora" in screen.text
+    assert "👤 <b>Berta</b> · <code>Nv. 4</code>\n🔒 <code>Bloqueado.</code>" in screen.text
     callbacks = _callbacks(screen)
     key = FAMILY_KEYS[FAMILY]
-    assert f"dungeon:gt:{key}:3:0" in callbacks and f"dungeon:gt:{key}:3:1" in callbacks
-    assert f"dungeon:gp:{key}:3:{revision36(2_147_483_647)}" in callbacks
+    # O Líder não escolhe mais numa lista: ele inicia e o Grupo é puxado (2026-12-23).
+    assert callbacks == [f"dungeon:solo:{key}", f"dungeon:m:{key}", "menu:back"]
     assert all(len(item.encode("utf-8")) <= 64 for item in callbacks)
 
 
-def test_roster_screen_for_non_leader_has_no_toggle_or_open_button():
+def test_roster_screen_for_non_leader_has_no_start_button():
     view = _roster_view([("Aster", 5, None, True), ("Berta", 4, None, False)], 0b11, leader=False)
     callbacks = _callbacks(render_dungeons(view))
-    assert not any(item.startswith(("dungeon:gt:", "dungeon:gp:")) for item in callbacks)
+    assert callbacks == ["dungeon:m:c", "menu:back"]
 
 
-def test_detail_without_party_offers_create_group_and_invites():
+def test_detail_without_party_offers_to_invite_and_see_invites():
     view = replace(_roster_view([], 0), kind="detail", reason="no_party")
     screen = render_dungeons(view)
     callbacks = _callbacks(screen)
     assert "group:root" not in callbacks
-    assert "dungeon:gc:c" in callbacks and "group:inbox" in callbacks
-    assert "/grupo convidar" in screen.text
+    assert "group:pick" in callbacks and "group:inbox" in callbacks
 
 
 # ---- Social no HUD, com as cinco abas ---------------------------------------------------

@@ -529,13 +529,10 @@ def render_hall(view: HallView) -> Screen:
     )
 
 
-def render_group_proposal(chapter: int) -> Screen:
-    """The Confirmação de Entrada went to the Group (GDD §51.2)."""
-    lines = [
-        "👥 Confirmação de Entrada enviada ao Grupo.",
-        "",
-        "Cada membro confirma em 👥 Grupo em até 60 segundos. Depois, inicie o Encontro "
-        "por lá. Quem não estiver no mesmo Local fica de fora; quem já venceu ou não "
-        "tem este objetivo entra como Ajudante e não conta.",
-    ]
-    return Screen("\n".join(lines), _IMAGE, _keyboard([_back_to_chapter(chapter)]))
+def render_group_fight_over() -> Screen:
+    """A luta em Grupo acabou na vez de outro integrante; o progresso já foi gravado."""
+    return Screen(
+        "🌌 A luta em grupo terminou.\n\nAbra a Crônica para ver o que mudou.",
+        _IMAGE,
+        _keyboard([[_button("🌌 Crônica", "cr:root")]]),
+    )

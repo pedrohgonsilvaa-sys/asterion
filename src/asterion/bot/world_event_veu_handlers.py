@@ -11,6 +11,7 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.world_event_veu import VeuEventError, VeuEventService, VeuNotice
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.creation_handlers import present
+from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.telegram_outbox import TelegramOutbox, notice_message
 from asterion.bot.world_event_veu_ui import (
     ACTION_REGISTERED,
@@ -58,7 +59,7 @@ async def deliver_veu_notices(
 
 
 def veu_event_router(
-    service: VeuEventService, views: VeuEventViews, images: dict[str, str]
+    service: VeuEventService, views: VeuEventViews, images: dict[str, str], groups=None
 ) -> Router:
     router = Router(name="veu_event")
     router.message.filter(F.chat.type == "private")
@@ -123,12 +124,43 @@ def veu_event_router(
             await query.answer(error_text("nucleus_not_available"), show_alert=True)
             return
         try:
+            before = await views.panel(query.from_user.id)
             await join_and_enter(query.from_user.id, key)
             screen = await views.nucleus_screen(query.from_user.id, key)
         except VeuEventError as error:
             await fail(query, error)
             return
         await show(query, render_nucleus(screen))
+        # Reabrir o mesmo Núcleo não chama o Grupo de novo.
+        if groups is not None and before.current_nucleus is None:
+            await pull(query, key)
+
+    async def pull(query: CallbackQuery, key: str) -> None:
+        async def join(actor: int):
+            try:
+                if (await views.panel(actor)).current_nucleus is not None:
+                    raise PullRefused("já está na Ruptura do Véu")
+                await join_and_enter(actor, key)
+                return render_nucleus(await views.nucleus_screen(actor, key))
+            except VeuEventError as error:
+                raise PullRefused("não pode entrar neste Núcleo agora") from error
+
+        async def undo(actor: int):
+            panel = await views.panel(actor)
+            if panel.occurrence_id is not None:
+                await service.leave_nucleus(panel.occurrence_id, await views.character_id(actor))
+
+        await pull_group(
+            query.bot,
+            groups,
+            query.from_user.id,
+            emoji="🕳️",
+            title="a Ruptura do Véu",
+            enter_callback=f"veu:n:{key}",
+            join=join,
+            undo=undo,
+            images=images,
+        )
 
     async def refresh(query: CallbackQuery, key: str) -> None:
         """Redesenha a tela do Núcleo. Só leitura: não reentra nem registra nada."""

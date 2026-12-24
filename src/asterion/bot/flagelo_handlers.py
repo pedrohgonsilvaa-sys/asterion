@@ -23,6 +23,7 @@ from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from asterion.application.flagelos import NOTICE_TOPIC, FlageloError, FlageloService
+from asterion.application.groups import GroupService
 from asterion.application.outbox import OUTBOX_HANDLERS, OutboxRetryLater, PermanentOutboxError
 from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
@@ -37,6 +38,7 @@ from asterion.bot.flagelo_ui import (
     render_hub,
     render_notice,
 )
+from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.domain import flagelos as fl
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,13 @@ logger = logging.getLogger(__name__)
 DEEP_LINK = "flagelo"
 _ACTIONS = {"atk": ("attack", None), "def": ("defend", None)}
 _ART_SLOTS = {"art1": 1, "art2": 2, "art3": 3}
+# Motivo que o Líder vê quando um integrante do Grupo não pôde entrar.
+_PULL_REASONS = {
+    "busy": "está em outra atividade",
+    "reentry_wait": "ainda espera para voltar à luta",
+    "full": "a luta está cheia",
+    "no_flagelo": "o Flagelo já caiu",
+}
 # Quando o jogador já agiu (ou espera o próximo turno), a rodada pode fechar antes do prazo
 # dele; relê a cada 2 s, que é o intervalo do job que fecha e abre as rodadas.
 FLAGELO_POLL_SECONDS = 2.0
@@ -79,7 +88,9 @@ def _combat_timer(service: FlageloService):
     return factory
 
 
-def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
+def flagelo_router(
+    service: FlageloService, images: dict[str, str], groups: GroupService | None = None
+) -> Router:
     router = Router(name="flagelo")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -93,10 +104,36 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     async def fail(query: CallbackQuery, error: FlageloError) -> None:
         await query.answer(error_text(error.code, error.seconds), show_alert=True)
 
-    async def combat(query: CallbackQuery) -> None:
-        screen = await service.combat_screen(query.from_user.id)
+    async def combat_of(actor: int):
+        screen = await service.combat_screen(actor)
         names = await service.names([item.get("character", "") for item in screen.history])
-        await show(query, render_combat(screen, names))
+        return render_combat(screen, names)
+
+    async def combat(query: CallbackQuery) -> None:
+        await show(query, await combat_of(query.from_user.id))
+
+    async def join(actor: int):
+        """Coloca um integrante puxado pelo Líder na luta, com as regras da entrada normal."""
+        try:
+            await service.enter(actor)
+            return await combat_of(actor)
+        except FlageloError as error:
+            raise PullRefused(_PULL_REASONS.get(error.code, "não pode entrar agora")) from error
+
+    async def pull(query: CallbackQuery) -> None:
+        if groups is None:
+            return
+        await pull_group(
+            query.bot,
+            groups,
+            query.from_user.id,
+            emoji="🔥",
+            title="enfrentar o Flagelo",
+            enter_callback="flg:enter",
+            join=join,
+            undo=service.leave,
+            images=images,
+        )
 
     @router.message(CommandStart(deep_link=True, magic=F.args == DEEP_LINK))
     async def deep_link(message: Message) -> None:
@@ -133,10 +170,14 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     @router.callback_query(F.data == "flg:enter")
     async def enter(query: CallbackQuery) -> None:
         try:
+            already = await service.fighting(query.from_user.id)
             await service.enter(query.from_user.id)
             await combat(query)
         except FlageloError as error:
             await fail(query, error)
+            return
+        if not already:
+            await pull(query)
 
     @router.callback_query(F.data == "flg:fight")
     async def fight(query: CallbackQuery) -> None:

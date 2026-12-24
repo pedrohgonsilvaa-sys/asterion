@@ -682,6 +682,16 @@ class FlageloService:
         await self.open_round(now=now)
         return event_id
 
+    async def fighting(self, actor: int) -> bool:
+        """O jogador já está no combate do Flagelo ativo? (reabrir a tela não puxa o Grupo)."""
+        async with self.sessions() as session:
+            event = await self.active_event(session)
+            if event is None:
+                return False
+            character = await self._character(session, actor)
+            participant = await session.get(FlageloParticipant, (event.id, character.id))
+            return participant is not None and participant.in_combat
+
     async def _enter(self, actor: int, now: datetime) -> UUID:
         async with self.sessions.begin() as session:
             event = await self.active_event(session, lock=True)

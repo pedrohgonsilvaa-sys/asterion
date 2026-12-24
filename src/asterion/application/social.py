@@ -356,6 +356,17 @@ class SocialService:
 
     # ------------------------------------------------------------------ lists
 
+    async def friend_ids(self, actor: int) -> frozenset[UUID]:
+        """Todos os amigos de ``actor`` (a tela do Grupo só precisa saber quem é)."""
+        async with self.sessions() as session:
+            me = await self._actor(session, actor)
+            rows = await session.execute(
+                select(Friendship.character_a, Friendship.character_b).where(
+                    or_(Friendship.character_a == me.id, Friendship.character_b == me.id)
+                )
+            )
+            return frozenset(b if a == me.id else a for a, b in rows)
+
     async def friends(self, actor: int, page: int = 0) -> CardPage:
         async with self.sessions() as session:
             me = await self._actor(session, actor)
