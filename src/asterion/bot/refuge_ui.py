@@ -163,9 +163,9 @@ def render_refuge_local() -> Screen:
     Caminho e Armazém abrem os sistemas existentes.
     """
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
-    # Fase C2: 6 NPCs em pares; o Braseiro do Refúgio em linha própria, logo abaixo dos
-    # NPCs (molde §10: revoga a remoção de 2026-11-26 §4.2). Retornar volta à ⛰️ Aventura
-    # (antes chamava ``tdo:explore`` e disparava um Desbravar).
+    # Fase C2: 6 NPCs em pares. O Braseiro do Refúgio fica no menu ⛰️ Aventura (decisão do
+    # autor 2026-12-24). Retornar volta à ⛰️ Aventura (antes chamava ``tdo:explore`` e
+    # disparava um Desbravar).
     rows = pairs(
         [
             button("🧭 Alda", CB_ALDA),
