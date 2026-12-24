@@ -31,6 +31,7 @@ from hashlib import sha256
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account import notification_enabled
@@ -47,7 +48,7 @@ from asterion.application.guild_battle_locks import (
 from asterion.application.guild_works import guild_work_levels
 from asterion.application.prologue import CombatView
 from asterion.domain.arena import AFK_CONSECUTIVE_TIMEOUTS, AFK_TOTAL_TIMEOUTS
-from asterion.domain.combat import Combat, act, active_player_key, pass_turn, withdraw_fighter
+from asterion.domain.combat import Combat
 from asterion.domain.guild_battle import (
     COMBATANTS,
     FRONT_SIZES,
@@ -70,12 +71,21 @@ from asterion.domain.guild_battle import (
     rating_after_battle,
     reward_eligible,
     schedule_for,
+    trio_battles,
 )
 from asterion.domain.guilds import DEFAULT_GUILD_SYMBOL, GuildRole
 from asterion.domain.road import (
     RULESET,
     PlayerCombatantSpec,
     create_player_versus_player_combat,
+)
+from asterion.domain.simultaneous_round import (
+    Choice,
+    open_first_round,
+    resolve_round,
+    seat,
+    standing,
+    valid_choice,
 )
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
@@ -89,9 +99,16 @@ from asterion.infrastructure.db.models import (
     GuildBattleRegistration,
     GuildBattleRosterEntry,
     GuildMember,
+    OutboxMessage,
 )
 
 GUILD_BATTLE_CONTENT = "guild_battle"
+# Avisos no grupo da comunidade: inscrições abertas, confrontos da noite e resultado.
+COMMUNITY_TOPIC = "guild_battle.community_notice"
+# Actions already picked for the open round, kept inside the combat snapshot.
+_CHOICES = "round_choices"
+# Render-se: kept with the picks, the fighter leaves when the round resolves.
+_SURRENDER = "surrender"
 # A turn overdue by more than this means the service itself was down (§43):
 # the deadline is renewed instead of charging a timeout to the player.
 DOWNTIME_GRACE = timedelta(seconds=60)
@@ -155,8 +172,13 @@ class GuildBattleFightView:
     battle: CombatView
     fight_id: UUID
     kind: str
+    # True while the viewer still has to pick an action for the open round.
     my_turn: bool
     seconds_left: int
+    # The viewer's own pick: (action id, target key). Never the picks of the others.
+    choice: Choice | None = None
+    # Fighters who have already picked (who, never what).
+    ready: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,15 +195,51 @@ class GuildBattleResultView:
     rating_after: int
     # Salão de Guerra: Coroas paid to each combatant of the viewer's Guild.
     war_hall_crowns: int = 0
+    # (fight kind, win/loss/draw) of every fight, for the viewer's Guild.
+    fights: tuple[tuple[str, str], ...] = ()
+    guild_symbol: str = DEFAULT_GUILD_SYMBOL
+    opponent_symbol: str = DEFAULT_GUILD_SYMBOL
+
+
+@dataclass(frozen=True, slots=True)
+class GuildBattleRewardView:
+    """What the battle gave: sent right after the result, when there is something."""
+
+    guild_name: str
+    points: Decimal
+    war_hall_crowns: int
 
 
 @dataclass(frozen=True, slots=True)
 class GuildBattleMessageView:
     code: str
     fight_kind: str | None = None
+    # Trio: its battles in order, each one ((symbol, name), (symbol, name)).
+    matches: tuple[tuple[tuple[str, str], tuple[str, str]], ...] = ()
 
 
-GuildBattleView = GuildBattleFightView | GuildBattleResultView | GuildBattleMessageView
+@dataclass(frozen=True, slots=True)
+class GuildBattleFightOverView:
+    """One fight ended; ``combat`` is None when it was decided by absence."""
+
+    kind: str
+    outcome: str
+    actor_key: str | None = None
+    combat: Combat | None = None
+    fight_id: UUID | None = None
+    guild_name: str = ""
+    guild_symbol: str = DEFAULT_GUILD_SYMBOL
+    opponent_name: str = ""
+    opponent_symbol: str = DEFAULT_GUILD_SYMBOL
+
+
+GuildBattleView = (
+    GuildBattleFightView
+    | GuildBattleFightOverView
+    | GuildBattleResultView
+    | GuildBattleRewardView
+    | GuildBattleMessageView
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,7 +257,7 @@ def notice_category(view: GuildBattleView) -> str:
     """
     if isinstance(view, GuildBattleFightView):
         return "essentials"
-    if isinstance(view, GuildBattleMessageView) and view.code == "paired":
+    if isinstance(view, GuildBattleMessageView) and view.code in ("paired", "trio"):
         return "essentials"
     return "guild"
 
@@ -215,7 +273,7 @@ class StandingRow:
     position: int
     guild_id: UUID
     guild_name: str
-    points: int
+    points: Decimal
     rating: int
     real_battles: int
     wins: int
@@ -231,6 +289,14 @@ def _utcnow(now: datetime | None) -> datetime:
     return now or datetime.now(UTC)
 
 
+def _surrendered(choices: dict[str, Choice]) -> frozenset[str]:
+    return frozenset(key for key, choice in choices.items() if choice[0] == _SURRENDER)
+
+
+def _side_outcome(winner: str | None, side: str) -> str:
+    return "draw" if winner is None else "win" if winner == side else "loss"
+
+
 def _seconds_left(deadline: datetime | None, now: datetime) -> int:
     return 0 if deadline is None else max(0, int((deadline - now).total_seconds()))
 
@@ -238,9 +304,10 @@ def _seconds_left(deadline: datetime | None, now: datetime) -> int:
 async def individual_participations(
     session: AsyncSession, character_id: UUID, server_id: str
 ) -> int:
-    """Real battles of the current Crônica; the Champion counts once per battle."""
+    """Battle nights of the current Crônica: the Champion and a trio count once."""
     statement = (
-        select(func.count(func.distinct(GuildBattleFight.battle_id)))
+        select(func.count(func.distinct(GuildBattle.starts_at)))
+        .select_from(GuildBattleFight)
         .join(GuildBattleFightMember, GuildBattleFightMember.fight_id == GuildBattleFight.id)
         .join(GuildBattle, GuildBattle.id == GuildBattleFight.battle_id)
         .where(
@@ -516,35 +583,141 @@ class GuildBattleService:
                 return GuildBattleOutcome(GuildBattleMessageView("fight_over", fight.kind))
             combat = self._decode(fight)
             current = GuildBattleOutcome(self._fight_view(character, fight, member, combat, now))
+            key = member.actor_key
+            choices = self._choices(fight)
             if (
                 member.withdrawn_at is not None
                 or version != fight.state_version
-                or active_player_key(combat) != member.actor_key
+                or key in choices
+                or key not in standing(combat)
             ):
                 return current
-            intent = campaign_action_intent(combat, member.actor_key, action_index, target_code)
-            if intent is None:
-                return current
-            chosen, target = intent
-            updated = act(combat, chosen, target_id=target, actor_key=member.actor_key)
-            if updated.version == combat.version:
+            intent = campaign_action_intent(seat(combat, key), key, action_index, target_code)
+            if intent is None or not valid_choice(combat, key, intent):
                 return current
             member.consecutive_timeouts = 0
-            notices = await self._advance(session, fight, members, updated, now)
-            own = next((item.view for item in notices if item.telegram_id == actor), None)
-            rest = tuple(item for item in notices if item.telegram_id != actor)
-            if own is None:
-                own = self._fight_view(character, fight, member, updated, now)
-            return GuildBattleOutcome(own, rest)
+            choices[key] = intent
+            return await self._commit_choice(
+                session, character, fight, members, member, combat, choices, now
+            )
+
+    async def surrender(
+        self, actor: int, fight_id: UUID, *, now: datetime | None = None
+    ) -> GuildBattleOutcome:
+        """Leave the fight for good; the team goes on. It takes effect with the round."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                raise GuildBattleError("no_character")
+            fight = await self._lock_fight(session, fight_id)
+            if fight is None:
+                raise GuildBattleError("not_found")
+            members = await self._fight_members(session, fight.id)
+            member = next((row for row in members if row.character_id == character.id), None)
+            if member is None or fight.status != "active":
+                raise GuildBattleError("not_found")
+            combat = self._decode(fight)
+            choices = self._choices(fight)
+            key = member.actor_key
+            if (
+                member.withdrawn_at is not None
+                or key in choices
+                or key not in standing(combat)
+            ):
+                return GuildBattleOutcome(
+                    self._fight_view(character, fight, member, combat, now)
+                )
+            member.withdrawn_at = now
+            choices[key] = (_SURRENDER, None)
+            return await self._commit_choice(
+                session, character, fight, members, member, combat, choices, now
+            )
+
+    async def _commit_choice(
+        self, session, character, fight, members, member, combat, choices, now
+    ) -> GuildBattleOutcome:
+        """Keep one more pick; the round resolves when nobody else has to choose."""
+        gone = _surrendered(choices)
+        sides = {
+            side: {k for k in standing(combat) if combat.fighters[k].side == side}
+            for side in ("player", "enemy")
+        }
+        team_left = any(keys <= gone for keys in sides.values())
+        if not team_left and any(other not in choices for other in standing(combat)):
+            # The round goes on: only who has chosen changes on the screens.
+            self._store_choices(fight, choices)
+            return GuildBattleOutcome(self._fight_view(character, fight, member, combat, now))
+        updated = resolve_round(combat, choices, withdrawn=gone)
+        notices = await self._advance(session, fight, members, updated, now)
+        # The first own notice replaces the open screen; the others (result and
+        # reward, when this action ended the battle) still have to be sent.
+        own = next((item for item in notices if item.telegram_id == member.account_id), None)
+        rest = tuple(item for item in notices if item is not own)
+        view = (
+            own.view
+            if own is not None
+            else self._fight_view(character, fight, member, updated, now)
+        )
+        return GuildBattleOutcome(view, rest)
+
+    async def fight_over(self, actor: int, fight_id: UUID) -> GuildBattleFightOverView | None:
+        """How a finished fight ended for this player: closes the live message."""
+        async with self.sessions() as session:
+            row = (
+                await session.execute(
+                    select(GuildBattleFight, GuildBattleFightMember, GuildBattle)
+                    .join(
+                        GuildBattleFightMember,
+                        GuildBattleFightMember.fight_id == GuildBattleFight.id,
+                    )
+                    .join(GuildBattle, GuildBattle.id == GuildBattleFight.battle_id)
+                    .where(
+                        GuildBattleFight.id == fight_id,
+                        GuildBattleFight.status == "finished",
+                        GuildBattleFightMember.account_id == actor,
+                    )
+                )
+            ).first()
+            if row is None:
+                return None
+            fight, member, battle = row
+            combat = self._decode(fight) if fight.combat_snapshot is not None else None
+            labels = await self._side_labels(session, battle)
+            return self._over_view(fight, member.side, member.actor_key, combat, labels)
+
+    async def _side_labels(self, session, battle) -> dict[str, dict[str, str]]:
+        return {
+            side: self._guild_label(await session.get(Guild, guild_id))
+            for side, guild_id in (("a", battle.guild_a_id), ("b", battle.guild_b_id))
+        }
+
+    @staticmethod
+    def _over_view(fight, side, actor_key, combat, labels) -> GuildBattleFightOverView:
+        own, rival = labels[side], labels["b" if side == "a" else "a"]
+        return GuildBattleFightOverView(
+            fight.kind,
+            "loss"
+            if fight.absent_a and fight.absent_b
+            else _side_outcome(fight.winner_side, side),
+            actor_key,
+            combat,
+            fight.id,
+            own["name"],
+            own["symbol"],
+            rival["name"],
+            rival["symbol"],
+        )
 
     # ---------------------------------------------------------- maintenance
 
     async def run_maintenance(
         self, *, now: datetime | None = None, limit: int = 100
     ) -> list[GuildBattleNotice]:
-        """Pair and start at 21:00 and resolve turn timeouts. Idempotent."""
+        """Announce, pair and start at 21:00 and resolve round timeouts. Idempotent."""
         now = _utcnow(now)
         notices: list[GuildBattleNotice] = []
+        await self._announce_registration(now)
         notices.extend(await self._pair_due(now))
         async with self.sessions() as session:
             due_battles = (
@@ -555,7 +728,7 @@ class GuildBattleService:
                         GuildBattle.status == "confirming",
                         GuildBattle.starts_at <= now,
                     )
-                    .order_by(GuildBattle.starts_at, GuildBattle.id)
+                    .order_by(GuildBattle.starts_at, GuildBattle.created_at, GuildBattle.id)
                     .limit(limit)
                 )
             ).all()
@@ -578,6 +751,39 @@ class GuildBattleService:
         for fight_id in due_fights:
             notices.extend(await self._resolve_turn_timeout(fight_id, now))
         return notices
+
+    # ------------------------------------------------------ community notices
+
+    async def _announce_registration(self, now: datetime) -> None:
+        """Once per battle night, when the Inscrição opens."""
+        schedule = open_registration(now)
+        if schedule is None:
+            return
+        async with self.sessions.begin() as session:
+            if await entry_closed(session, self.server_id, schedule.starts_at):
+                return
+            await self._announce(session, "open", schedule.starts_at.isoformat(), {})
+
+    async def _announce(self, session, kind: str, reference: str, data: dict) -> None:
+        """One group notice per fact, in the same transaction as the fact (Outbox)."""
+        await session.execute(
+            insert(OutboxMessage)
+            .values(
+                topic=COMMUNITY_TOPIC,
+                dedup_key=f"guild_battle:{self.server_id}:{kind}:{reference}",
+                aggregate_key=f"guild_battle:{self.server_id}",
+                payload={"kind": kind, **data},
+            )
+            .on_conflict_do_nothing()
+        )
+
+    @staticmethod
+    def _guild_label(guild: Guild) -> dict[str, str]:
+        return {
+            "symbol": guild.symbol or DEFAULT_GUILD_SYMBOL,
+            "tag": guild.tag,
+            "name": guild.name,
+        }
 
     async def _pair_due(self, now: datetime) -> list[GuildBattleNotice]:
         async with self.sessions.begin() as session:
@@ -626,9 +832,7 @@ class GuildBattleService:
         profiles = {row.guild_id: await self._lock_profile(session, row.guild_id) for row in valid}
         pairing = pair_guilds(
             [
-                PairingCandidate(
-                    row.guild_id, profiles[row.guild_id].rating, profiles[row.guild_id].byes
-                )
+                PairingCandidate(row.guild_id, profiles[row.guild_id].rating)
                 for row in valid
             ]
         )
@@ -641,7 +845,8 @@ class GuildBattleService:
             profiles[pairing.bye].byes += 1
             for entry in await self._roster(session, registration.id):
                 notices.append(GuildBattleNotice(entry.account_id, GuildBattleMessageView("bye")))
-        for guild_a, guild_b in pairing.pairs:
+        trio = trio_battles(pairing.trio) if pairing.trio is not None else ()
+        for index, (guild_a, guild_b) in enumerate((*pairing.pairs, *trio)):
             registration_a, registration_b = by_guild[guild_a], by_guild[guild_b]
             session.add(
                 GuildBattle(
@@ -655,18 +860,45 @@ class GuildBattleService:
                     status="confirming",
                     points_a=Decimal(0),
                     points_b=Decimal(0),
-                    created_at=now,
+                    # Keeps the battles of a trio in their order.
+                    created_at=now + timedelta(microseconds=index),
                 )
             )
-            for registration in (registration_a, registration_b):
-                registration.status = "paired"
-                registration.updated_at = now
-                await self._lock_roster(session, registration, now)
-                for entry in await self._roster(session, registration.id):
-                    notices.append(
-                        GuildBattleNotice(entry.account_id, GuildBattleMessageView("paired"))
-                    )
+        trio_view = GuildBattleMessageView(
+            "trio",
+            matches=tuple(
+                tuple(
+                    (label["symbol"], label["name"])
+                    for label in (self._guild_label(guilds[a]), self._guild_label(guilds[b]))
+                )
+                for a, b in trio
+            ),
+        )
+        for guild_id, registration in by_guild.items():
+            if guild_id == pairing.bye:
+                continue
+            registration.status = "paired"
+            registration.updated_at = now
+            await self._lock_roster(session, registration, now)
+            view = (
+                trio_view if guild_id in (pairing.trio or ()) else GuildBattleMessageView("paired")
+            )
+            for entry in await self._roster(session, registration.id):
+                notices.append(GuildBattleNotice(entry.account_id, view))
         await session.flush()
+        if pairing.pairs or trio:
+            await self._announce(
+                session,
+                "pairing",
+                starts_at.isoformat(),
+                {
+                    "pairs": [
+                        [self._guild_label(guilds[a]), self._guild_label(guilds[b])]
+                        for a, b in pairing.pairs
+                    ],
+                    "trio": [self._guild_label(guilds[key]) for key in pairing.trio or ()],
+                },
+            )
         return notices
 
     async def _lock_roster(self, session, registration, now: datetime) -> None:
@@ -729,7 +961,13 @@ class GuildBattleService:
             battle = await self._lock_battle(session, battle_id)
             if battle is None or battle.status != "confirming" or battle.starts_at > now:
                 return []
+            others = await self._trio_others(session, battle)
+            if any(row.status in ("fronts", "champion") for row in others):
+                # One Guild of this trio is still fighting: this battle waits.
+                return []
             rosters = await self._battle_rosters(session, battle)
+            if others:
+                await self._relock(session, rosters, now)
             battle.status = "fronts"
             notices: list[GuildBattleNotice] = []
             for kind in FRONTS:
@@ -740,6 +978,36 @@ class GuildBattleService:
                 notices.extend(await self._open_fight(session, battle, kind, lineup, now))
             notices.extend(await self._progress_battle(session, battle, now))
             return notices
+
+    async def _trio_others(self, session, battle) -> list[GuildBattle]:
+        """The other two battles of the same trio; empty for a normal pair."""
+        mine = (battle.registration_a_id, battle.registration_b_id)
+        return list(
+            (
+                await session.scalars(
+                    select(GuildBattle).where(
+                        GuildBattle.id != battle.id,
+                        GuildBattle.registration_a_id.in_(mine)
+                        | GuildBattle.registration_b_id.in_(mine),
+                    )
+                )
+            ).all()
+        )
+
+    async def _relock(self, session, rosters, now: datetime) -> None:
+        """Trio: a combatant is free between battles and locks in again for the next."""
+        entries = sorted(
+            (entry for side in _SIDES for entry in rosters[side]),
+            key=lambda row: row.character_id,
+        )
+        for entry in entries:
+            if entry.status != "confirmed" or entry.game_activity_id is None:
+                continue
+            activity = await session.get(GameActivity, entry.game_activity_id)
+            if activity is None or activity.status != "active":
+                entry.game_activity_id = None
+                await self._lock_in(session, entry, now)
+        await session.flush()
 
     async def _open_fight(self, session, battle, kind, lineup, now):
         """Create one fight; a side with no locked-in combatant for it is absent."""
@@ -806,14 +1074,16 @@ class GuildBattleService:
                 )
                 session.add(member)
                 members.append(member)
-        combat = create_player_versus_player_combat(
-            uuid4(),
-            tuple(specs["a"]),
-            tuple(specs["b"]),
-            ruleset_version=RULESET,
-            flavor="",
-            opening_log="⚔️ A frente começa.",
-            full_hp=True,
+        combat = open_first_round(
+            create_player_versus_player_combat(
+                uuid4(),
+                tuple(specs["a"]),
+                tuple(specs["b"]),
+                ruleset_version=RULESET,
+                flavor="",
+                opening_log="⚔️ A frente começa.",
+                full_hp=True,
+            )
         )
         fight.combat_id = combat.id
         fight.ruleset_version = RULESET
@@ -841,21 +1111,21 @@ class GuildBattleService:
                 return []
             members = await self._fight_members(session, fight.id)
             combat = self._decode(fight)
-            member = next(
-                (row for row in members if row.actor_key == active_player_key(combat)), None
-            )
-            if member is None:
-                return []
-            member.consecutive_timeouts += 1
-            member.total_timeouts += 1
-            if (
-                member.consecutive_timeouts >= AFK_CONSECUTIVE_TIMEOUTS
-                or member.total_timeouts >= AFK_TOTAL_TIMEOUTS
-            ):
-                member.withdrawn_at = now
-                updated = withdraw_fighter(combat, member.actor_key)
-            else:
-                updated = pass_turn(combat, member.actor_key)
+            choices = self._choices(fight)
+            waiting = set(standing(combat)) - set(choices)
+            withdrawn = list(_surrendered(choices))
+            for member in members:
+                if member.actor_key not in waiting:
+                    continue
+                member.consecutive_timeouts += 1
+                member.total_timeouts += 1
+                if (
+                    member.consecutive_timeouts >= AFK_CONSECUTIVE_TIMEOUTS
+                    or member.total_timeouts >= AFK_TOTAL_TIMEOUTS
+                ):
+                    member.withdrawn_at = now
+                    withdrawn.append(member.actor_key)
+            updated = resolve_round(combat, choices, withdrawn=withdrawn)
             return await self._advance(session, fight, members, updated, now)
 
     async def _advance(self, session, fight, members, combat, now) -> list[GuildBattleNotice]:
@@ -889,6 +1159,12 @@ class GuildBattleService:
         fight.finished_at = now
         fight.deadline_at = None
         rosters = await self._battle_rosters(session, battle)
+        combat = self._decode(fight) if fight.combat_snapshot is not None else None
+        keys = {
+            row.character_id: row.actor_key
+            for row in await self._fight_members(session, fight.id)
+        }
+        labels = await self._side_labels(session, battle)
         notices = []
         for side in _SIDES:
             for entry in rosters[side]:
@@ -902,7 +1178,10 @@ class GuildBattleService:
                     await self._release(session, entry, now)
                 notices.append(
                     GuildBattleNotice(
-                        entry.account_id, GuildBattleMessageView("fight_over", fight.kind)
+                        entry.account_id,
+                        self._over_view(
+                            fight, side, keys.get(entry.character_id), combat, labels
+                        ),
                     )
                 )
         await session.flush()
@@ -953,9 +1232,25 @@ class GuildBattleService:
         for side in _SIDES:
             for entry in rosters[side]:
                 await self._release(session, entry, now)
+        others = await self._trio_others(session, battle)
+        # Trio: a Guild leaves the night only after its second battle.
+        pending = {
+            key
+            for row in others
+            if row.status != "finished"
+            for key in (row.registration_a_id, row.registration_b_id)
+        }
+        fought = {
+            key
+            for row in others
+            if row.status == "finished"
+            for key in (row.guild_a_id, row.guild_b_id)
+        }
         for registration_id in (battle.registration_a_id, battle.registration_b_id):
             registration = await session.get(GuildBattleRegistration, registration_id)
             assert registration is not None
+            if registration_id in pending:
+                continue
             registration.status = "finished"
             registration.updated_at = now
         first, second = sorted((battle.guild_a_id, battle.guild_b_id))
@@ -975,8 +1270,10 @@ class GuildBattleService:
         for profile, score, rating in ((profile_a, score_a, new_a), (profile_b, score_b, new_b)):
             profile.rating = rating
             profile.career_real_battles += 1
-            profile.real_battles += 1
-            profile.points += classification_points(score)
+            if profile.guild_id not in fought:
+                # The two battles of a trio Guild count as one night.
+                profile.real_battles += 1
+            profile.points += classification_points(score, trio=bool(others))
             if score == 1:
                 profile.wins += 1
             elif score == 0:
@@ -986,16 +1283,38 @@ class GuildBattleService:
             profile.last_battle_at = now
         battle.rating_a_after, battle.rating_b_after = new_a, new_b
         await session.flush()
-        war_hall = await self._pay_war_hall(session, battle)
+        war_hall = await self._pay_war_hall(session, battle, [row.id for row in others])
         await self._pay_insignias(session, battle, score_a, score_b, now)
-        names = {
-            row.id: row.name
+        guilds = {
+            row.id: row
             for row in (
                 await session.scalars(
                     select(Guild).where(Guild.id.in_([battle.guild_a_id, battle.guild_b_id]))
                 )
             ).all()
         }
+        names = {key: guild.name for key, guild in guilds.items()}
+        order = [kind.value for kind in FightKind]
+        fights = sorted(
+            (
+                await session.scalars(
+                    select(GuildBattleFight).where(GuildBattleFight.battle_id == battle.id)
+                )
+            ).all(),
+            key=lambda row: order.index(row.kind),
+        )
+        await self._announce(
+            session,
+            "result",
+            str(battle.id),
+            {
+                "guild_a": self._guild_label(guilds[battle.guild_a_id]),
+                "guild_b": self._guild_label(guilds[battle.guild_b_id]),
+                "winner": winner,
+                "fights": [[row.kind, row.winner_side] for row in fights],
+            },
+        )
+        labels = await self._side_labels(session, battle)
         notices = []
         for side in _SIDES:
             mine = side == "a"
@@ -1010,12 +1329,30 @@ class GuildBattleService:
                 battle.rating_a_before if mine else battle.rating_b_before,
                 new_a if mine else new_b,
                 war_hall[side],
+                tuple(
+                    (
+                        row.kind,
+                        # Both sides absent: nobody scored, so it is a loss for each.
+                        "loss"
+                        if row.absent_a and row.absent_b
+                        else _side_outcome(row.winner_side, side),
+                    )
+                    for row in fights
+                ),
+                labels[side]["symbol"],
+                labels["b" if mine else "a"]["symbol"],
             )
-            notices.extend(
-                GuildBattleNotice(entry.account_id, view)
-                for entry in rosters[side]
-                if entry.status != "replaced"
+            reward = GuildBattleRewardView(
+                view.guild_name,
+                classification_points(score, trio=bool(others)),
+                war_hall[side],
             )
+            for entry in rosters[side]:
+                if entry.status == "replaced":
+                    continue
+                notices.append(GuildBattleNotice(entry.account_id, view))
+                if reward.points > 0 or reward.war_hall_crowns > 0:
+                    notices.append(GuildBattleNotice(entry.account_id, reward))
         return notices
 
     # ------------------------------------------------------------- standings
@@ -1071,15 +1408,27 @@ class GuildBattleService:
 
     @staticmethod
     def _decode(fight: GuildBattleFight) -> Combat:
-        return decode(
-            fight.combat_snapshot, fight.combat_id, fight.ruleset_version, fight.state_version
-        )
+        snapshot = {k: v for k, v in fight.combat_snapshot.items() if k != _CHOICES}
+        return decode(snapshot, fight.combat_id, fight.ruleset_version, fight.state_version)
 
     @staticmethod
     def _store_combat(fight: GuildBattleFight, combat: Combat, now: datetime) -> None:
         fight.combat_snapshot = encode(combat)
         fight.state_version = combat.version
         fight.deadline_at = now + TURN_TTL
+
+    @staticmethod
+    def _choices(fight: GuildBattleFight) -> dict[str, Choice]:
+        stored = (fight.combat_snapshot or {}).get(_CHOICES, {})
+        return {key: (action, target) for key, (action, target) in stored.items()}
+
+    @staticmethod
+    def _store_choices(fight: GuildBattleFight, choices: dict[str, Choice]) -> None:
+        """Keep the picks of the open round; the next round starts without them."""
+        fight.combat_snapshot = {
+            **fight.combat_snapshot,
+            _CHOICES: {key: list(choice) for key, choice in choices.items()},
+        }
 
     @staticmethod
     async def _sync_activities(session, members, combat, now) -> None:
@@ -1102,24 +1451,28 @@ class GuildBattleService:
             activity.status = "completed"
             activity.last_valid_action_at = now
 
-    @staticmethod
-    def _fight_view(character, fight, member, combat, now) -> GuildBattleFightView:
+    @classmethod
+    def _fight_view(cls, character, fight, member, combat, now) -> GuildBattleFightView:
+        key = member.actor_key
+        choices = cls._choices(fight)
         battle = CombatView(
             member.game_activity_id or fight.id,
             fight.id,
             character.id,
-            combat,
+            seat(combat, key),
             "pvp",
             0,
             context=GUILD_BATTLE_CONTENT,
-            combat_actor_key=member.actor_key,
+            combat_actor_key=key,
         )
         return GuildBattleFightView(
             battle,
             fight.id,
             fight.kind,
-            member.withdrawn_at is None and active_player_key(combat) == member.actor_key,
+            member.withdrawn_at is None and key in standing(combat) and key not in choices,
             _seconds_left(fight.deadline_at, now),
+            choices.get(key),
+            frozenset(choices),
         )
 
     def _fight_notices(self, fight, members, characters, combat, now):
@@ -1151,16 +1504,21 @@ class GuildBattleService:
         )
         opponent_name = None
         if registration.status in ("paired", "finished"):
-            battle = await session.scalar(
-                select(GuildBattle).where(
+            battles = await session.scalars(
+                select(GuildBattle)
+                .where(
                     (GuildBattle.registration_a_id == registration.id)
                     | (GuildBattle.registration_b_id == registration.id)
                 )
+                .order_by(GuildBattle.created_at)
             )
-            if battle is not None:
+            names = []
+            for battle in battles.all():
                 other_id = battle.guild_b_id if battle.guild_a_id == guild.id else battle.guild_a_id
                 other = await session.get(Guild, other_id)
-                opponent_name = other.name if other is not None else None
+                if other is not None:
+                    names.append(other.name)
+            opponent_name = " e ".join(names) or None
         return RegistrationView(
             guild.name,
             registration.starts_at,
@@ -1273,9 +1631,19 @@ class GuildBattleService:
         await session.flush()
 
     @staticmethod
-    async def _pay_war_hall(session, battle) -> dict[str, int]:
+    async def _pay_war_hall(session, battle, trio_ids=()) -> dict[str, int]:
         """Salão de Guerra (domain/guild_works.py): Coroas to each combatant who
-        fought for the Guild in this real battle, once per character."""
+        fought for the Guild in this real battle, once per character and per night."""
+        already = set(
+            (
+                await session.scalars(
+                    select(GuildBattleFightMember.character_id)
+                    .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
+                    .join(GuildBattle, GuildBattle.id == GuildBattleFight.battle_id)
+                    .where(GuildBattle.id.in_(trio_ids), GuildBattle.status == "finished")
+                )
+            ).all()
+        )
         paid = {}
         for side, guild_id in (("a", battle.guild_a_id), ("b", battle.guild_b_id)):
             amount = (await guild_work_levels(session, guild_id)).battle_crowns
@@ -1293,6 +1661,9 @@ class GuildBattleService:
                     .distinct()
                 )
             ).all()
+            fighters = [key for key in fighters if key not in already]
+            if already and not fighters:
+                paid[side] = 0
             if fighters:
                 await session.execute(
                     update(Character)

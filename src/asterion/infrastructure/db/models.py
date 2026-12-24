@@ -4450,7 +4450,8 @@ class GuildBattleProfile(Base):
     draws: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     losses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     byes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # One decimal: each battle of a trio gives half of the points.
+    points: Mapped[Decimal] = mapped_column(Numeric(8, 1), nullable=False, default=0)
     last_battle_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -4812,7 +4813,8 @@ class VigilHallEntry(Base):
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     elo: Mapped[str | None] = mapped_column(String(24))
     matches: Mapped[int] = mapped_column(Integer, nullable=False)
-    points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # One decimal: each battle of a trio gives half of the points.
+    points: Mapped[Decimal] = mapped_column(Numeric(8, 1), nullable=False, default=0)
     reward_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False)
     reward_tier: Mapped[str | None] = mapped_column(String(24))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

@@ -65,6 +65,8 @@ class OutboundTelegram:
     # `_UNSET` keeps the bot's default parse mode; `None` sends plain text.
     parse_mode: Any = _UNSET
     expires_at: datetime | None = None
+    # ``Screen.timer`` of a live combat: the sent message keeps updating itself.
+    timer: str | None = None
 
     def payload(self) -> dict[str, Any]:
         data: dict[str, Any] = {"chat_id": self.chat_id, "text": self.text}
@@ -74,6 +76,8 @@ class OutboundTelegram:
             data["parse_mode"] = self.parse_mode
         if self.expires_at is not None:
             data["expires_at"] = self.expires_at.isoformat()
+        if self.timer is not None:
+            data["timer"] = self.timer
         return data
 
 
@@ -139,6 +143,7 @@ def notice_message(
         parse_mode=screen.parse_mode,
         dedup_key=f"{source}:{dedup_window(now)}:{chat_id}:{digest}",
         expires_at=screen_deadline(view, now) if view is not None else None,
+        timer=getattr(screen, "timer", None),
     )
 
 
@@ -235,11 +240,15 @@ async def send_outbox_message(
     if "parse_mode" in payload:
         kwargs["parse_mode"] = payload["parse_mode"]
     try:
-        await bot.send_message(**kwargs)
+        sent = await bot.send_message(**kwargs)
     except TelegramRetryAfter as error:
         raise OutboxRetryLater(error.retry_after, str(error)) from error
     except (TelegramForbiddenError, TelegramNotFound, TelegramBadRequest) as error:
         raise PermanentOutboxError(f"{type(error).__name__}: {error}") from error
+    if payload.get("timer"):
+        from asterion.bot.combat_timer import watch_sent
+
+        watch_sent(sent, payload["timer"])
 
 
 OUTBOX_HANDLERS[TOPIC] = send_outbox_message
