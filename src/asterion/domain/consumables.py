@@ -719,7 +719,7 @@ DUNGEON_RUN_CONSUMABLE_LIMITS = MappingProxyType(
     {"stable": 3, "fractured": 3, "rupture": 3}
 )
 OTHER_CONSUMABLE_LIMITS = MappingProxyType(
-    {"world_event": 3, "oath_trial": 3, "pvp": 0}
+    {"world_event": 3, "oath_trial": 3, "expedition": 3, "pvp": 0}
 )
 
 

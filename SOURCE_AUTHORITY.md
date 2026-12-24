@@ -219,6 +219,19 @@ Por decisão do autor (2026-12-23), a Provação do Juramento passa a ser jogada
 - **Narrações:** as descrições dos seis primeiros Juramentos do catálogo foram reescritas a pedido do autor e substituem as da fonte.
 - **Escolha técnica:** sala sem movimento por 30 min some da lista (mesmo limite de inatividade da Provação).
 
+## Exceção autoral — Expedição da Guilda: chefe no final (2026-12-24)
+
+Por decisão do autor (2026-12-24), a Expedição termina com uma luta em grupo. Complementa o GDD §22.2 e §49.15; a viagem (inscrição, partida, três estágios e pontuação) não muda.
+
+- **Chefe:** aparece quando a viagem acaba (quinta, 18:00). A luta começa às 20:00, ou antes, se todos os participantes entrarem na sala.
+- **Luta simultânea:** todos agem no mesmo turno de 30 segundos, no modelo do Juramento. Todos entram com a vida cheia, com até 3 Consumíveis por pessoa. Três turnos seguidos sem agir tiram o jogador da luta.
+- **Chefes:** os do Juramento, um por Rota, com a mesma força. A conta de grupo do Juramento (até 4) continua até 6 participantes.
+- **Vitória:** mantém o resultado da viagem, no mínimo Concluída, e dá 8% do XP do nível a quem tem direito à recompensa.
+- **Derrota, ou ninguém na sala:** o resultado cai um nível, sem XP.
+- **Recompensa individual:** continua exigindo escolha em 2 dos 3 estágios. Quem faltou à luta ou caiu nela também recebe.
+- **Avisos no grupo do Telegram:** chefe apareceu, chefe caiu e Guilda derrotada, no tópico 299 do grupo oficial. O cancelamento por falta de participantes é avisado só no privado dos inscritos.
+- **Textos:** as descrições e os botões das cinco Rotas foram reescritos a pedido do autor; a qualidade de cada opção não mudou.
+
 ## Fontes regionais vigentes
 
 As Fontes Regionais FINAL possuem o mesmo nível hierárquico entre si dentro de seus respectivos escopos. Todas permanecem subordinadas à Fonte Mestra v1.7.1 para sistemas globais e não podem sobrescrever conteúdo de outra Região.

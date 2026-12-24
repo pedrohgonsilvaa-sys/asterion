@@ -81,7 +81,7 @@ from asterion.bot.doctrines_handlers import doctrines_router
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.equipment_handlers import equipment_router
 from asterion.bot.equipment_modification_handlers import equipment_modification_router
-from asterion.bot.expedition_handlers import expedition_router
+from asterion.bot.expedition_handlers import expedition_router, runtime_expedition_notifier
 from asterion.bot.flagelo_handlers import flagelo_router
 from asterion.bot.group_pull import GroupStarter
 from asterion.bot.groups_handlers import groups_router
@@ -291,11 +291,18 @@ def get_bot_runtime() -> BotRuntime:
     # Also before the world routers: /start must resume a Provação.
     dispatcher.include_router(oath_router(oaths, settings.creation_images, groups))
     dispatcher.include_router(oath_group_router(oaths))
-    dispatcher.include_router(
-        expedition_router(
-            ExpeditionService(SessionFactory, settings.server_id), settings.creation_images
+
+    async def expedition_notifier(notices):
+        allowed = await filter_private_notices(
+            SessionFactory, settings.server_id, list(notices), "guild"
         )
+        await runtime_expedition_notifier(allowed)
+
+    expeditions = ExpeditionService(
+        SessionFactory, settings.server_id, notifier=expedition_notifier
     )
+    # Também antes dos routers do mundo: /start volta para a luta contra o chefe.
+    dispatcher.include_router(expedition_router(expeditions, settings.creation_images))
     dispatcher.include_router(
         settings_router(account, character_surfaces, settings.creation_images)
     )
@@ -424,6 +431,7 @@ def get_bot_runtime() -> BotRuntime:
             dungeons=dungeons,
             world_events=world_events,
             oaths=oaths,
+            expeditions=expeditions,
             chronicle=chronicle_encounters,
         )
     )
