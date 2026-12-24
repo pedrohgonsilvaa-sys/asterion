@@ -17,7 +17,6 @@ from asterion.application.action_throttle import (
     release_action_slot,
 )
 from asterion.application.road import CHARNECA, ROAD
-from asterion.bot.groups_ui import render_hunt_unlock_blocked
 from asterion.domain.road import (
     BOSQUE_EXPLORATION_PROFILE,
     BOSQUE_PROFILE,
@@ -27,6 +26,7 @@ from asterion.domain.road import (
     RUINS_EXPLORATION_PROFILE,
     select_exploration_result,
 )
+from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -136,17 +136,13 @@ async def test_habitat_bkp_is_granted_once_per_creature_and_local(database):
 # ---- item 8 / UI 66.4: tela de bloqueio da Cacada em Grupo -------------------------------
 
 
-def test_unlock_blocked_screen_cites_every_member_with_voltar_button():
-    screen = render_hunt_unlock_blocked(["Bravo", "Cedar"])
-    assert screen.text == (
+def test_unlock_blocked_message_cites_every_member():
+    message = hunt_unlock_blocked_message(["Bravo", "Cedar"])
+    assert message == (
         "⚠ Caçada indisponível\n\n"
         "Bravo e Cedar ainda não cumprem o nível mínimo de nenhuma criatura deste Local."
     )
-    assert "nada para caçar" not in screen.text
-    buttons = [button for row in screen.keyboard.inline_keyboard for button in row]
-    assert [button.text for button in buttons] == ["Voltar"]
-    single = render_hunt_unlock_blocked(["Bravo"])
-    assert "Bravo ainda não cumpre o nível mínimo" in single.text
+    assert "Bravo ainda não cumpre o nível mínimo" in hunt_unlock_blocked_message(["Bravo"])
 
 
 # ---- item 5 / UI 66.1 item 6: Cacada e Desbravar da Estrada escondidos durante P1 --------

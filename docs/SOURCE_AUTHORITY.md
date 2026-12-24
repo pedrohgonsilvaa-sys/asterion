@@ -209,7 +209,7 @@ Por decisão do autor (2026-12-23), a Provação do Juramento passa a ser jogada
 - **Quem entra:** até 4 membros da mesma Guilda por luta (limite do GDD §22.1, mantido). Um membro abre uma sala, os outros entram por ela, e quem abriu começa. A Provação só é consumida no início da luta. Jogar sozinho continua permitido.
 - **Turno:** rodada de 30 s, ou antes se todos os vivos já escolheram. Quem não escolhe perde a vez. As escolhas são resolvidas juntas, na iniciativa do motor.
 - **Participação:** quem escolheu Atacar ou Arte e não chegou a agir porque um aliado venceu a luta naquela rodada conta como participante válido daquela luta. Só Defender continua não contando.
-- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo.
+- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo, no tópico 299 do grupo oficial (2026-12-24).
 - **Não muda:** 3 Provações por ciclo, três lutas (Elite, Elite, Chefe), pontos 10/15/20 + 15, Faixas, recompensas, Tesouraria, escala do inimigo por tamanho do grupo e limite de 3 Consumíveis por personagem na Provação.
 - **Quem cai:** continua vendo a luta, só com Abandonar Luta e Menu Principal. Se abandonar, sai sozinho: os aliados continuam, a Provação segue gasta e os pontos já ganhos ficam. De pé, só quem abriu pode abandonar, e isso encerra a Provação para todos (regra anterior, mantida).
 - **Sem aviso no privado** no início da luta: a sala aberta vira a luta sozinha.
@@ -583,6 +583,27 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
 >
 > Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
+
+
+---
+
+#### Encontro entre jogadores no Desbravar (PvPvE) — decisão do autor (2026-12-22)
+
+> **Caçada e Ronda.** Não estão mais no jogo; o código e as telas delas saem. As tabelas antigas ficam no banco, sem uso, e nada é apagado.
+>
+> **Onde vale.** Por enquanto, só nas Terras do Ocaso, de propósito: é a base que o autor vai replicar nas outras Regiões.
+>
+> **Busca.** Quando o sorteio do Desbravar traz um encontro, o jogador vê uma busca narrada por até **10 segundos** (decisão do autor de 2026-12-23; antes 20). A barra anda sozinha, sem botão para pular, e a busca só abre quando outro jogador compatível desbravou a Região há pouco (2 minutos, proposta técnica a confirmar). Sem rival, o Desbravar continua com o resultado que já estava sorteado.
+>
+> **Quem enfrenta quem.** Solo enfrenta solo. Grupo enfrenta grupo, mesmo com tamanhos diferentes. Grupo contra solo continua em aberto. A faixa de nível da Região vale de forma **oculta**: a tela nunca a mostra.
+>
+> **Luta.** Rodadas simultâneas de **30 segundos**, como na Arena; quem se ausenta por 2 rodadas seguidas ou 3 no total perde. Se os dois se ausentam, ninguém vence. O vencedor vê a tela de vitória e só depois enfrenta a presa; se sair por ela, deixa a presa para trás, sem recompensa e sem gastar Vigor.
+>
+> **Grupo.** O Grupo **pode desbravar** (substitui a regra da Fonte Mestra de que o Desbravar é solo). Entra na etapa 2, depois do encontro 1x1.
+>
+> **Em aberto.** Marca de PK e a recompensa por derrotar um jogador marcado ainda não têm números; não implementar antes da decisão do autor.
+
+---
 
 ## Arena da Vigília e Arena de Duelo (decisões do autor, 2026-12-22)
 

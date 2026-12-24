@@ -6,7 +6,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from asterion.application.groups import GroupService
 from asterion.application.road import HUNT_CONTENT, RoadService
@@ -33,6 +33,7 @@ from asterion.infrastructure.db.models import (
     Unlock,
     WorldState,
 )
+from tests.helpers.pvpve import open_search
 
 ACTORS = tuple(range(995101, 995109))
 NAMES = tuple(f"Rastro{letter}" for letter in "abcdefgh")
@@ -155,10 +156,10 @@ async def _collision_for(database, character_id):
 @pytest.mark.asyncio
 async def test_manual_pvpve_match_reconnect_and_stale_action_are_idempotent(database):
     characters, road = await _seed_hunters(database)
-    first = await road.start_hunt(ACTORS[0])
-    assert first is not None and first.kind == "hunt_queue"
+    first = await open_search(road, ACTORS[0])
+    assert first is not None and first.kind == "pvpve_search"
 
-    second = await road.start_hunt(ACTORS[1])
+    second = await open_search(road, ACTORS[1])
     assert second is not None and second.kind == "combat"
     assert second.combat_context == "pvpve"
     assert second.combat is not None
@@ -168,8 +169,7 @@ async def test_manual_pvpve_match_reconnect_and_stale_action_are_idempotent(data
     assert all(view is not None and view.kind == "combat" for view in resumed)
     assert all(view.encounter_id == second.encounter_id for view in resumed)
     assert len({view.combat_actor_key for view in resumed}) == 2
-    active_key = active_player_key(second.combat)
-    active_view = next(view for view in resumed if view.combat_actor_key == active_key)
+    active_view = resumed[0]
     screen = render_road(active_view)
     callbacks = [
         button.callback_data
@@ -181,52 +181,29 @@ async def test_manual_pvpve_match_reconnect_and_stale_action_are_idempotent(data
 
     collision = await _collision_for(database, characters[ACTORS[0]])
     assert collision is not None and collision.status == "active"
-    async with database[1]() as session:
-        combat = decode(
-            collision.combat_snapshot,
-            collision.combat_id,
-            collision.ruleset_version,
-            collision.state_version,
-        )
-        actor_key = active_player_key(combat)
-        assert actor_key is not None
-        actor_id = combat.fighters[actor_key].id
-        actor = next(
-            account
-            for account, character_id in characters.items()
-            if character_id.hex == actor_id
-        )
-        target = next(
-            fighter
-            for fighter in combat.fighters.values()
-            if fighter.side != combat.fighters[actor_key].side
-        )
-        activity_id = await session.scalar(
-            select(PvpveCollisionMember.game_activity_id).where(
-                PvpveCollisionMember.collision_id == collision.id,
-                PvpveCollisionMember.character_id == actor_id,
-            )
-        )
-
     stale_version = collision.state_version
+    first_view, second_view = resumed
+    # Rodada simultânea: a primeira escolha só espera; a segunda resolve as duas.
+    waiting = await road.action(
+        ACTORS[0], first_view.activity_id, stale_version, "attack"
+    )
+    assert waiting.kind == "combat" and waiting.state_version == stale_version
+    assert waiting.pvpve_ready == (first_view.combat_actor_key,)
+    text = render_road(waiting).text
+    assert text.count("✅") == 1 and text.count("⏳") == 1
+    assert (await road.resume(ACTORS[1])).pvpve_ready == waiting.pvpve_ready
     changed = await road.action(
-        actor,
-        activity_id,
-        stale_version,
-        "attack",
-        target_id=target.id,
+        ACTORS[1], second_view.activity_id, stale_version, "attack"
     )
     assert changed is not None and changed.kind == "combat"
     assert changed.state_version == stale_version + 1
+    assert changed.pvpve_ready == ()
 
     duplicate = await road.action(
-        actor,
-        activity_id,
-        stale_version,
-        "attack",
-        target_id=target.id,
+        ACTORS[1], second_view.activity_id, stale_version, "attack"
     )
     assert duplicate is not None and duplicate.state_version == changed.state_version
+    assert duplicate.pvpve_ready == ()
     async with database[1]() as session:
         persisted = await session.get(PvpveCollision, collision.id)
         assert persisted.state_version == changed.state_version
@@ -251,8 +228,8 @@ async def test_manual_pvpve_match_reconnect_and_stale_action_are_idempotent(data
 @pytest.mark.asyncio
 async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(database):
     characters, road = await _seed_hunters(database)
-    await road.start_hunt(ACTORS[0])
-    second = await road.start_hunt(ACTORS[1])
+    await open_search(road, ACTORS[0])
+    second = await open_search(road, ACTORS[1])
     assert second is not None and second.kind == "combat"
     collision = await _collision_for(database, characters[ACTORS[0]])
     assert collision is not None
@@ -294,6 +271,9 @@ async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(d
             if fighter.side != actor_fighter.side
         )
 
+    rival = next(account for account in characters if account != acting_character)
+    rival_view = await road.resume(rival)
+    await road.action(rival, rival_view.activity_id, activity_version, "defend")
     result = await road.action(
         acting_character,
         acting_activity,
@@ -301,7 +281,16 @@ async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(d
         "attack",
         target_id=target.id,
     )
-    assert result is not None
+    # Vitória contra o jogador primeiro; a presa só depois de seguir o rastro.
+    assert result is not None and result.kind == "pvpve_victory"
+    assert result.rival_name
+    assert "Seguir o Rastro" in render_road(result).keyboard.inline_keyboard[0][0].text
+    lost = await road.resume(rival)
+    assert lost.kind == "hunt_defeat" and lost.combat_context == "pvpve"
+    assert "Derrota" in render_road(lost).text
+    await road.pvpve.begin_prey(acting_character, acting_activity)
+    prey_view = await road.resume(acting_character)
+    assert prey_view.kind == "combat" and prey_view.combat_context == "road"
 
     async with database[1]() as session:
         persisted = await session.get(PvpveCollision, collision.id)
@@ -435,56 +424,10 @@ async def test_pvp_winner_materializes_one_prey_and_freezes_domain_eligibility(d
 
 
 @pytest.mark.asyncio
-async def test_unmatched_manual_queue_continues_to_pve_without_ttl_wait(database):
-    characters, road = await _seed_hunters(database)
-    queue_view = await road.start_hunt(ACTORS[0])
-    assert queue_view is not None and queue_view.kind == "hunt_queue"
-    async with database[1]() as session:
-        activity_id = await session.scalar(
-            select(GameActivity.id).where(
-                GameActivity.character_id == characters[ACTORS[0]],
-                GameActivity.status == "active",
-            )
-        )
-        queue = await session.scalar(
-            select(PvpveQueue)
-            .join(PvpveQueueMember)
-            .where(PvpveQueueMember.game_activity_id == activity_id)
-        )
-        assert queue is not None
-        assert queue.expires_at > datetime.now(UTC)
-        assert queue.expires_at > queue.created_at
-        assert "00:" not in queue_view.result_text
-
-    resumed = await road.pvpve.continue_queue(
-        ACTORS[0], queue_view.pvpve_queue_id
-    )
-    assert resumed is not None and resumed.kind == "combat"
-    assert resumed.combat_context == "road"
-    duplicate = await road.pvpve.continue_queue(
-        ACTORS[0], queue_view.pvpve_queue_id
-    )
-    assert duplicate is not None and duplicate.kind == "combat"
-    assert duplicate.activity_id == resumed.activity_id
-    async with database[1]() as session:
-        character = await session.get(Character, characters[ACTORS[0]])
-        activity = await session.get(GameActivity, activity_id)
-        assert character.vigor == 100
-        assert activity.content_id == HUNT_CONTENT
-        queue = await session.scalar(
-            select(PvpveQueue)
-            .join(PvpveQueueMember)
-            .where(PvpveQueueMember.game_activity_id == activity_id)
-        )
-        assert queue.status == "expired"
-        assert await session.scalar(select(func.count(Encounter.id))) == 1
-
-
-@pytest.mark.asyncio
 async def test_waiting_queue_can_be_cancelled_without_cost_or_collision(database):
     characters, road = await _seed_hunters(database)
-    queue_view = await road.start_hunt(ACTORS[0])
-    assert queue_view is not None and queue_view.kind == "hunt_queue"
+    queue_view = await open_search(road, ACTORS[0])
+    assert queue_view is not None and queue_view.kind == "pvpve_search"
     screen = render_road(queue_view)
     callbacks = [
         button.callback_data
@@ -495,19 +438,7 @@ async def test_waiting_queue_can_be_cancelled_without_cost_or_collision(database
     assert callbacks
     assert all(len(callback.encode()) < 64 for callback in callbacks)
     assert any(callback.startswith("road:pvpve:cancel:") for callback in callbacks)
-    assert any(callback.startswith("road:pvpve:continue:q:") for callback in callbacks)
-    assert any(
-        button.text == "Continuar sem Rival"
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-    )
     assert queue_view.pvpve_queue_id is not None
-    continue_callback = next(
-        callback
-        for callback in callbacks
-        if callback.startswith("road:pvpve:continue:q:")
-    )
-    assert continue_callback.endswith(queue_view.pvpve_queue_id.hex)
 
     cancelled = await road.pvpve.cancel_queue(
         ACTORS[0], queue_id=queue_view.pvpve_queue_id
@@ -532,7 +463,6 @@ async def test_waiting_queue_can_be_cancelled_without_cost_or_collision(database
         assert collision is None
 
 
-@pytest.mark.asyncio
 @pytest.mark.asyncio
 @pytest.mark.parametrize("roster_size", (2, 3, 4))
 async def test_group_pvpve_matches_equal_rosters_and_reconnects_all_members(

@@ -32,6 +32,9 @@ from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.combat_ui import OathCombatCallback
 from asterion.bot.creation_handlers import present
+from asterion.bot.creation_ui import Screen
+from asterion.bot.flagelo_handlers import community_target
+from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.oath_ui import (
     DEEP_LINK,
     error_text,
@@ -43,9 +46,24 @@ from asterion.bot.oath_ui import (
 )
 
 logger = logging.getLogger(__name__)
+# Motivo que o Líder vê quando um integrante do Grupo não pôde entrar na sala.
+_PULL_REASONS = {
+    "no_guild": "não está na sua Guilda",
+    "room_gone": "não está na sua Guilda",
+    "room_full": "ficou de fora: a sala está cheia",
+    "in_room": "já está em outra sala",
+    "busy": "está em outra atividade",
+}
 # Quem já escolheu (ou caiu) espera os outros: a rodada pode fechar a qualquer momento.
 POLL_SECONDS = 2.0
 GROUP_BUTTON = "oathgroup:open"
+# Tópico da comunidade onde saem os avisos do Juramento (decisão do autor 2026-12-24).
+OATH_NOTICE_TOPIC_ID = 299
+
+
+def oath_notice_target(settings) -> tuple[int | None, int | None]:
+    """Destino dos avisos do Juramento, com a mesma regra dos Flagelos."""
+    return community_target(settings, settings.community_oath_topic_id, OATH_NOTICE_TOPIC_ID)
 
 
 async def deliver_oath_notices(bot: Bot, notices: Iterable[OathNotice]) -> None:
@@ -167,7 +185,7 @@ def oath_group_router(service: OathService) -> Router:
     return router
 
 
-def oath_router(service: OathService, images: dict[str, str]) -> Router:
+def oath_router(service: OathService, images: dict[str, str], groups=None) -> Router:
     router = Router(name="oaths")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -223,7 +241,40 @@ def oath_router(service: OathService, images: dict[str, str]) -> Router:
 
     @router.callback_query(F.data == "oath:room")
     async def open_room(query: CallbackQuery) -> None:
-        await run(query, service.open_room)
+        actor = query.from_user.id
+        try:
+            before = await service.hub(actor)
+            view = await service.open_room(actor)
+        except OathError as error:
+            await query.answer(error_text(error.code), show_alert=True)
+            return
+        await finish(query, view)
+        # Reabrir a mesma sala não chama o Grupo de novo.
+        opened = isinstance(view, OathRoomView) and not isinstance(before, OathRoomView)
+        if groups is not None and opened:
+            await pull(query, view.room_id)
+
+    async def pull(query: CallbackQuery, room_id: UUID) -> None:
+        """Quem segue o Líder entra na sala dele; os outros recebem o convite."""
+
+        async def enter(actor: int) -> Screen:
+            try:
+                return render_oath(await service.join_room(actor, room_id))
+            except OathError as error:
+                reason = _PULL_REASONS.get(error.code, "não pode entrar no Juramento agora")
+                raise PullRefused(reason) from error
+
+        await pull_group(
+            query.bot,
+            groups,
+            query.from_user.id,
+            emoji="⚜️",
+            title="o Juramento",
+            enter_callback=f"oath:j:{room_id.hex}",
+            join=enter,
+            undo=service.leave_room,
+            images=images,
+        )
 
     @router.callback_query(F.data == "oath:begin")
     async def begin(query: CallbackQuery) -> None:

@@ -40,7 +40,6 @@ from asterion.infrastructure.db.models import (
     Character,
     CharacterActiveArtSlot,
     GameActivity,
-    HuntRound,
     Unlock,
     WorldState,
 )
@@ -394,27 +393,6 @@ def test_path_exchange_screen_hides_confirm_when_location_or_funds_are_invalid()
     assert "Confirmar Troca" not in [button.text for button in _buttons(blocked_crowns)]
 
 
-@pytest.mark.asyncio
-async def test_path_exchange_screen_hides_confirm_during_interrupted_round(database):
-    actor = 771208
-    character_id, sessions = await _seed_character(
-        database, actor, selected_path="bastiao", trial_complete=True
-    )
-    async with sessions.begin() as session:
-        session.add(
-            HuntRound(
-                id=uuid4(),
-                character_id=character_id,
-                status="interrupted",
-                batch_size=5,
-                seed="path-round-lock",
-            )
-        )
-    view = await PathSelectionService(sessions, "ocaso").view(actor)
-    assert view is not None and view.foreground
-    screen = render_path_exchange(view, "devastador", 0)
-    assert "Atividade" in screen.text
-    assert "Confirmar Troca" not in [button.text for button in _buttons(screen)]
 
 
 @pytest.mark.asyncio

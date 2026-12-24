@@ -60,6 +60,7 @@ def encode(state: Combat) -> dict:
 
 def decode(payload: dict, combat_id: UUID, ruleset: str, version: int) -> Combat:
     payload = dict(payload)
+    payload.pop("pvpve_round", None)  # prazo e escolhas da rodada (application/pvpve.py)
     payload.pop("dots", None)  # legacy snapshots used a non-authoritative label list
     def action(value):
         effect_removal = value.get("effect_removal")

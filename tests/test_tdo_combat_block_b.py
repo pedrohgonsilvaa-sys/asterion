@@ -10,8 +10,7 @@ from sqlalchemy import select
 
 from asterion.application.group_hunts import GroupHuntUnlockBlocked
 from asterion.application.groups import GroupService
-from asterion.application.road import BOSQUE, CAMARA, CHARNECA, RUINS, RoadService
-from asterion.application.round import RoundService
+from asterion.application.road import BOSQUE, RUINS, RoadService
 from asterion.domain.balance import enemy_level_gap
 from asterion.domain.combat import active_player_key
 from asterion.domain.road import (
@@ -33,7 +32,6 @@ from asterion.domain.road import ROAD_PROFILE as ESTRADA_PROFILE
 from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 from asterion.domain.tdo_explore import (
     BOSQUE_LOCATION_ID,
-    CHARNECA_LOCATION_ID,
     RUINS_LOCATION_ID,
 )
 from asterion.infrastructure.db.models import (
@@ -41,10 +39,10 @@ from asterion.infrastructure.db.models import (
     GroupHuntMember,
     HuntContext,
     LocationDiscovery,
-    PvpveQueue,
     Unlock,
     WorldState,
 )
+from tests.helpers.pvpve import start_hunt
 from tests.test_group_hunt_integration import (
     ACTORS,
     NAMES,
@@ -200,12 +198,8 @@ async def test_solo_nv1_hunt_in_ruins_spawns_ruins_level_enemy(database):
         database, ids, RUINS, levels={"Alpha": 1}, discovered=(RUINS_LOCATION_ID,)
     )
     road = RoadService(database[1], "ocaso")
-    view = await road.start_hunt(actors["Alpha"])
+    view = await start_hunt(road, actors["Alpha"])
     assert view is not None
-    async with database[1]() as session:
-        queue = await session.scalar(select(PvpveQueue))
-    if queue is not None and queue.status == "waiting":
-        view = await road.pvpve.continue_queue(actors["Alpha"], queue.id)
     assert view is not None and view.kind == "combat"
     async with database[1]() as session:
         context = await session.scalar(
@@ -220,49 +214,8 @@ async def test_solo_nv1_hunt_in_ruins_spawns_ruins_level_enemy(database):
     assert 1 <= context.enemy_level <= 3
 
 
-# ---- criterio 5: Ronda so apos a primeira vitoria manual valida -------------------------
 
 
-@pytest.mark.asyncio
-async def test_round_needs_first_manual_victory_without_mission_or_level_gate(database):
-    actors, ids = await _seed_hunters(database, count=1)
-    await _move_all(
-        database,
-        ids,
-        CHARNECA,
-        levels={"Alpha": 1},
-        discovered=(CHARNECA_LOCATION_ID,),
-    )
-    rounds = RoundService(database[1], "ocaso")
-    before = await rounds.prepare_round(actors["Alpha"], 5)
-    assert before is None or before.kind != "round_prepare"
-    async with database[1].begin() as session:
-        session.add(
-            Unlock(
-                character_id=ids["Alpha"],
-                unlock_id=CHARNECA_PROFILE.round_familiarity,
-            )
-        )
-    after = await rounds.prepare_round(actors["Alpha"], 5)
-    assert after is not None and after.kind == "round_prepare"
-
-
-@pytest.mark.asyncio
-async def test_round_unavailable_in_undiscovered_local_and_in_camara(database):
-    actors, ids = await _seed_hunters(database, count=1)
-    async with database[1].begin() as session:
-        session.add(
-            Unlock(
-                character_id=ids["Alpha"],
-                unlock_id=RUINS_PROFILE.round_familiarity,
-            )
-        )
-    await _move_all(database, ids, RUINS)  # Ruinas nao descoberta
-    rounds = RoundService(database[1], "ocaso")
-    blocked = await rounds.prepare_round(actors["Alpha"], 5)
-    assert blocked is None or blocked.kind != "round_prepare"
-    await _move_all(database, ids, CAMARA)
-    assert await rounds.prepare_round(actors["Alpha"], 5) is None
 
 
 # ---- criterio 21: Ronda em Grupo so para quem participou da vitoria ---------------------

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
+from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import combat_display_name, guild_tags_of
 from asterion.application.social_graph import record_recent_contacts
 from asterion.domain.mission_coop import mission_coop_allowed
@@ -28,6 +30,8 @@ from asterion.infrastructure.db.models import (
 MAX_GROUP_SIZE = 4
 GROUP_INVITE_TTL = timedelta(minutes=10)
 ACTIVITY_CONFIRMATION_TTL = timedelta(seconds=60)
+# Sem tocar em nada por este tempo, o integrante aparece como Ausente e não é puxado.
+AWAY_AFTER = timedelta(minutes=10)
 ACTIVE_PROPOSAL_STATES = ("pending", "ready", "started")
 
 
@@ -48,6 +52,29 @@ class GroupMemberView:
     joined_at: datetime
     is_leader: bool
     guild_tag: str | None = None
+    hp: Decimal = Decimal(0)
+    max_hp: Decimal = Decimal(0)
+    follows_leader: bool = False
+    # None (livre), "flagelo" ou "busy" (qualquer outra atividade que ocupa o personagem).
+    activity: str | None = None
+    away: bool = False
+    # Conteúdo da atividade atual (``content_id`` ou o tipo da trava), para o emoji da tela.
+    activity_content: str | None = None
+    legacy_level: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PullTarget:
+    """Integrante que o Líder tenta levar junto.
+
+    ``status``: pull (entra direto), invite (não segue), away, busy, flagelo ou down.
+    """
+
+    telegram_id: int
+    name: str
+    leader_name: str
+    status: str
+    character_id: UUID
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +114,8 @@ class IncomingInviteView:
     group_leader_name: str
     inviter_name: str
     expires_at: datetime
+    # Quem já está no grupo que convidou, com o líder primeiro.
+    members: tuple[GroupMemberView, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +134,9 @@ class ActivityParticipantView:
     ordinal: int
     reward_eligible: bool | None = None
     guild_tag: str | None = None
+    character_class: str = ""
+    hp: Decimal = Decimal(0)
+    max_hp: Decimal = Decimal(0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,7 +189,9 @@ class GroupService:
         self.sessions = sessions
         self.server_id = server_id
 
-    async def group(self, actor: int) -> GroupView | None:
+    async def group(
+        self, actor: int, *, now: datetime | None = None
+    ) -> GroupView | None:
         async with self.sessions() as session:
             character = await self._character(session, actor)
             if character is None:
@@ -168,7 +202,85 @@ class GroupService:
             group = await session.get(SocialGroup, membership.group_id)
             if group is None or group.status != "active":
                 return None
-            return await self._group_view(session, character, group)
+            return await self._group_view(session, character, group, now=now)
+
+    async def set_follow_leader(self, actor: int, enabled: bool) -> None:
+        """Liga ou desliga Seguir o Líder para o próprio jogador.
+
+        Não muda a revisão do Grupo: os botões abertos dos outros continuam valendo.
+        """
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                raise GroupError("character_missing")
+            membership = await session.get(
+                SocialGroupMember, character.id, with_for_update=True
+            )
+            if membership is None:
+                raise GroupError("not_in_group")
+            membership.follow_leader = enabled
+
+    async def record_activity(self, actor: int, *, now: datetime | None = None) -> None:
+        """Presença do integrante, usada para mostrar quem está Ausente."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            await session.execute(
+                update(SocialGroupMember)
+                .where(
+                    SocialGroupMember.character_id.in_(
+                        select(Character.id).where(
+                            Character.telegram_id == actor,
+                            Character.server_id == self.server_id,
+                        )
+                    )
+                )
+                .values(last_seen_at=now)
+            )
+
+    async def pull_targets(
+        self, actor: int, *, now: datetime | None = None
+    ) -> tuple[PullTarget, ...]:
+        """Integrantes que o Líder leva junto; vazio se ``actor`` não lidera um Grupo."""
+        view = await self.group(actor, now=now)
+        if view is None or not view.is_leader:
+            return ()
+        others = [member for member in view.members if not member.is_leader]
+        contacts = await self.contacts([member.character_id for member in others])
+        leader = next(member for member in view.members if member.is_leader)
+
+        def status(member: GroupMemberView) -> str:
+            if member.activity is not None:
+                return member.activity
+            if member.hp <= 0:
+                return "down"
+            if member.away:
+                return "away"
+            return "pull" if member.follows_leader else "invite"
+
+        return tuple(
+            PullTarget(
+                contacts[member.character_id],
+                _display(member),
+                _display(leader),
+                status(member),
+                member.character_id,
+            )
+            for member in others
+            if member.character_id in contacts
+        )
+
+    async def contacts(self, character_ids: Sequence[UUID]) -> dict[UUID, int]:
+        """Conta do Telegram de cada personagem, para os avisos do Grupo."""
+        if not character_ids:
+            return {}
+        async with self.sessions() as session:
+            rows = await session.execute(
+                select(Character.id, Character.telegram_id).where(
+                    Character.id.in_(list(character_ids)),
+                    Character.server_id == self.server_id,
+                )
+            )
+            return {row.id: row.telegram_id for row in rows if row.telegram_id is not None}
 
     async def open_group(self, actor: int) -> GroupView:
         """Grupo de quem convida: usa o que já existe (até sozinho) ou cria na hora."""
@@ -200,7 +312,13 @@ class GroupService:
                 )
                 session.add(group)
                 await session.flush()
-                session.add(SocialGroupMember(group_id=group.id, character_id=character.id))
+                session.add(
+                    SocialGroupMember(
+                        group_id=group.id,
+                        character_id=character.id,
+                        last_seen_at=datetime.now(UTC),
+                    )
+                )
                 await session.flush()
                 return await self._group_view(session, character, group)
         except IntegrityError as exc:
@@ -353,6 +471,12 @@ class GroupService:
                         group_leader_name=await self._leader_name(session, group),
                         inviter_name=await combat_display_name(session, inviter),
                         expires_at=invite.expires_at,
+                        members=tuple(
+                            sorted(
+                                (await self._group_view(session, character, group)).members,
+                                key=lambda member: not member.is_leader,
+                            )
+                        ),
                     )
                 )
             return tuple(views)
@@ -411,7 +535,11 @@ class GroupService:
             await self._release_solo_membership(session, target.id)
             if await self._member_count(session, group.id) >= MAX_GROUP_SIZE:
                 raise GroupError("group_full")
-            session.add(SocialGroupMember(group_id=group.id, character_id=target.id))
+            session.add(
+                SocialGroupMember(
+                    group_id=group.id, character_id=target.id, last_seen_at=now
+                )
+            )
             invite.status = "accepted"
             invite.revision += 1
             invite.responded_at = now
@@ -840,6 +968,82 @@ class GroupService:
             await session.flush()
             return await self._proposal_view(session, character.id, proposal)
 
+    async def withdraw_participants(
+        self, proposal_id: UUID, character_ids: Sequence[UUID] | None = None
+    ) -> ActivityProposalView:
+        """Tira da chamada quem recusou (ou todos os que não responderam) e segue com o resto.
+
+        Com dois ou mais aceites e ninguém pendente, a chamada fica pronta; só com quem
+        chamou, ela é cancelada. Quem já aceitou nunca é retirado aqui.
+        """
+        async with self.sessions.begin() as session:
+            seed = await session.get(GroupActivityProposal, proposal_id)
+            if seed is None:
+                raise GroupError("proposal_expired")
+            await session.scalar(
+                select(SocialGroup).where(SocialGroup.id == seed.group_id).with_for_update()
+            )
+            proposal = await session.scalar(
+                select(GroupActivityProposal)
+                .where(GroupActivityProposal.id == proposal_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if proposal is None:
+                raise GroupError("proposal_expired")
+            if proposal.status == "pending":
+                rows = list(
+                    (
+                        await session.scalars(
+                            select(GroupActivityParticipant)
+                            .where(GroupActivityParticipant.proposal_id == proposal.id)
+                            .with_for_update()
+                        )
+                    ).all()
+                )
+                for row in rows:
+                    if row.response == "pending" and (
+                        character_ids is None or row.character_id in character_ids
+                    ):
+                        row.eligibility = "ineligible"
+                        row.response = "not_required"
+                        row.reservation_state = "released"
+                proposal.revision += 1
+                if not any(row.response == "pending" for row in rows):
+                    if sum(row.response == "accepted" for row in rows) >= 2:
+                        proposal.status = "ready"
+                    else:
+                        proposal.status = "cancelled"
+                        proposal.cancel_reason = "nobody_accepted"
+                        await session.flush()
+                        await self._release_proposal(session, proposal.id)
+                await session.flush()
+            return await self._proposal_view(session, proposal.proposer_character_id, proposal)
+
+    async def cancel_own_proposals(self, actor: int) -> int:
+        """Encerra as chamadas abertas por ``actor`` (cancelar, ou chamar de novo)."""
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return 0
+            proposals = (
+                await session.scalars(
+                    select(GroupActivityProposal)
+                    .where(
+                        GroupActivityProposal.proposer_character_id == character.id,
+                        GroupActivityProposal.status.in_(("pending", "ready")),
+                    )
+                    .order_by(GroupActivityProposal.id)
+                    .with_for_update()
+                )
+            ).all()
+            for proposal in proposals:
+                proposal.status = "cancelled"
+                proposal.cancel_reason = "proposer_cancelled"
+                proposal.revision += 1
+                await self._release_proposal(session, proposal.id)
+            return len(proposals)
+
     async def start_activity(
         self,
         actor: int,
@@ -1052,8 +1256,14 @@ class GroupService:
         return await session.scalar(statement)
 
     async def _group_view(
-        self, session: AsyncSession, character: Character, group: SocialGroup
+        self,
+        session: AsyncSession,
+        character: Character,
+        group: SocialGroup,
+        *,
+        now: datetime | None = None,
     ) -> GroupView:
+        now = _utcnow(now)
         rows = (
             await session.execute(
                 select(SocialGroupMember, Character)
@@ -1063,6 +1273,18 @@ class GroupService:
             )
         ).all()
         tags = await guild_tags_of(session, [member_character.id for _, member_character in rows])
+        activities: dict[UUID, str | None] = {}
+        contents: dict[UUID, str | None] = {}
+        for _, member_character in rows:
+            blocker = await find_combat_configuration_blocker(session, member_character.id)
+            activities[member_character.id] = (
+                None
+                if blocker is None
+                else ("flagelo" if blocker.kind == "flagelo" else "busy")
+            )
+            contents[member_character.id] = (
+                None if blocker is None else blocker.content_id or blocker.kind
+            )
         return GroupView(
             group_id=group.id,
             revision=group.revision,
@@ -1078,6 +1300,15 @@ class GroupService:
                     joined_at=member.joined_at,
                     is_leader=member.character_id == group.leader_character_id,
                     guild_tag=tags.get(member_character.id),
+                    hp=member_character.hp,
+                    max_hp=member_character.max_hp,
+                    follows_leader=member.follow_leader,
+                    activity=activities[member_character.id],
+                    activity_content=contents[member_character.id],
+                    legacy_level=member_character.legacy_level or 0,
+                    # Quem está olhando a tela está presente.
+                    away=member.character_id != character.id
+                    and (member.last_seen_at is None or now - member.last_seen_at > AWAY_AFTER),
                 )
                 for member, member_character in rows
             ),
@@ -1209,6 +1440,9 @@ class GroupService:
                         if isinstance(participant.eligibility_snapshot, dict)
                         else None
                     ),
+                    character_class=character.character_class,
+                    hp=character.hp,
+                    max_hp=character.max_hp,
                 )
                 for participant, character in rows
             ),
@@ -1293,6 +1527,10 @@ async def prepare_character_deletion(session: AsyncSession, character_id: UUID) 
             group.leader_character_id = successor
     group.revision += 1
     return True
+
+
+def _display(member: GroupMemberView) -> str:
+    return f"[{member.guild_tag}] {member.name}" if member.guild_tag else member.name
 
 
 def _utcnow(value: datetime | None) -> datetime:

@@ -1,5 +1,6 @@
 """Callbacks de Masmorras (v1.0): lista, Solo/Grupo, progressão, abandono e combate."""
 
+from contextlib import suppress
 from dataclasses import replace
 from uuid import UUID
 
@@ -8,15 +9,18 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
 
 from asterion.application.dungeons import DungeonService, DungeonView
-from asterion.application.groups import GroupError
 from asterion.bot.combat_ui import DungeonCombatCallback, class_trial_action_ids
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import (
     FAMILY_BY_KEY,
+    FAMILY_KEYS,
+    PARTY_BLOCK_TEXT,
     render_dungeon_targets,
     render_dungeons,
     render_party_invite,
 )
+from asterion.bot.group_pull import left_out, private_message, send_summary
+from asterion.bot.groups_ui import render_call_empty
 from asterion.domain.combat import action_target_ids
 
 
@@ -67,68 +71,151 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
         )
         await show(query, view)
 
-    @router.callback_query(F.data.startswith("dungeon:group:"))
-    async def prepare_group(query: CallbackQuery):
-        # O lobby em grupo vem do Grupo (party): o Líder escolhe quem entra.
-        family = family_of(query.data)
-        view = (
-            await service.party_roster(query.from_user.id, family)
-            if family
-            else await resume_or_list(query.from_user.id)
-        )
-        await show(query, view)
+    # Lobby -> tela de espera do Líder, para virar a luta quando todos responderem.
+    leader_screens: dict[UUID, Message] = {}
 
-    @router.callback_query(F.data.startswith("dungeon:gc:"))
-    async def create_party(query: CallbackQuery):
-        # Sem Grupo: cria o Grupo aqui mesmo e abre a tela de Grupo da Masmorra.
-        family = family_of(query.data)
-        if family is None or groups is None:
-            await show(query, await resume_or_list(query.from_user.id))
-            return
-        try:
-            await groups.create_group(query.from_user.id)
-        except GroupError as exc:
-            if exc.code != "already_in_group":
-                await query.answer("Não foi possível criar o Grupo agora.", show_alert=True)
-                return
-        await show(query, await service.party_roster(query.from_user.id, family))
+    async def enter_together(bot, actor: int, lobby_id: UUID) -> bool:
+        """Confirma todos os que estão no lobby; sem convite aberto, a Masmorra começa.
 
-    @router.callback_query(F.data.startswith("dungeon:gt:"))
-    async def toggle_party_member(query: CallbackQuery):
-        try:
-            _, _, key, mask, index = (query.data or "").split(":")
-            family = FAMILY_BY_KEY.get(key)
-            mask, index = int(mask), int(index)
-            if family is None or not 0 <= index < 4:
-                raise ValueError("invalid party toggle")
-            view = await service.party_roster(query.from_user.id, family, mask ^ (1 << index))
-        except (ValueError, TypeError):
-            view = await resume_or_list(query.from_user.id)
-        await show(query, view)
-
-    @router.callback_query(F.data.startswith("dungeon:gp:"))
-    async def open_party_lobby(query: CallbackQuery):
-        try:
-            _, _, key, mask, revision = (query.data or "").split(":")
-            family = FAMILY_BY_KEY.get(key)
-            if family is None:
-                raise ValueError("invalid party lobby")
-            view = await service.open_party_lobby(
-                query.from_user.id, family, int(mask), int(revision, 36)
-            )
-        except (ValueError, TypeError):
-            view = await resume_or_list(query.from_user.id)
-        await show(query, view)
-        invited = view.invited if isinstance(view, DungeonView) else ()
-        for _name, telegram_id, invite_id in invited:
+        Quem está no lobby já consentiu: segue o Líder ou aceitou o convite. Só confirma
+        integrantes do Grupo; quem entrou por /dungeon_invite confirma por conta própria.
+        """
+        group = await groups.group(actor)
+        if group is None:
+            return False
+        contacts = await groups.contacts([member.character_id for member in group.members])
+        leader = contacts.get(group.leader_character_id)
+        inside, started = [], False
+        for telegram_id in contacts.values():
+            view = await service.resume(telegram_id)
+            if view is None or view.kind != "lobby" or view.lobby_id != lobby_id:
+                continue
+            inside.append(telegram_id)
+            view = await service.confirm_entry(telegram_id, lobby_id, view.lobby_version)
+            started = view is not None and view.run_id is not None
+        if not started:
+            waiting = leader_screens.get(lobby_id)
+            if waiting is not None and leader is not None:
+                view = await service.resume(leader)
+                if view is not None:
+                    with suppress(TelegramAPIError):
+                        await present(waiting, render_dungeons(view), images, edit=True)
+            return False
+        waiting = leader_screens.pop(lobby_id, None)
+        lines = []
+        names = {contacts.get(m.character_id): m for m in group.members}
+        for telegram_id in inside:
+            view = await service.resume(telegram_id)
+            if view is None:
+                continue
+            mine = waiting if telegram_id == leader else None
+            member = names[telegram_id]
+            name = f"[{member.guild_tag}] {member.name}" if member.guild_tag else member.name
             try:
-                screen = render_party_invite(view.dungeon_name, view.character_name, invite_id.hex)
+                await present(
+                    mine or private_message(bot, telegram_id),
+                    render_dungeons(view),
+                    images,
+                    edit=mine is not None,
+                )
+                delivered = f"✅ {name} entrou com você."
+            except TelegramAPIError:
+                delivered = f"⚠️ {name} entrou, mas o Telegram não entregou a luta."
+            if telegram_id != leader:
+                lines.append(delivered)
+        if leader is not None:
+            await send_summary(bot, leader, lines)
+        return True
+
+    @router.callback_query(F.data.startswith("dungeon:group:"))
+    async def call_group(query: CallbackQuery):
+        """👥 Grupo: o Líder entra e puxa os demais (pedido do autor 2026-12-23)."""
+        family = family_of(query.data)
+        actor = query.from_user.id
+        view = (
+            await service.party_roster(actor, family) if family else await resume_or_list(actor)
+        )
+        if view is None or view.kind != "party_roster" or not view.lobby_leader or groups is None:
+            await show(query, view)
+            return
+        group = await groups.group(actor)
+        targets = await groups.pull_targets(actor)
+        status = {target.character_id: target for target in targets}
+        mask, notes = 0, left_out(targets)
+        for index, (member, row) in enumerate(
+            zip(group.members if group else (), view.roster, strict=False)
+        ):
+            target = status.get(member.character_id)
+            if member.is_leader:
+                mask |= 1 << index
+            elif target is not None and target.status in {"pull", "invite"}:
+                if row[2]:
+                    notes.append(f"⛔ {target.name} {PARTY_BLOCK_TEXT.get(row[2], row[2])}.")
+                else:
+                    mask |= 1 << index
+        if mask.bit_count() < 2:
+            # Ninguém pode entrar (ausente e caído também contam como bloqueados); o motivo
+            # de cada um vai no aviso, e a tela oferece ir sozinho.
+            roster = tuple(
+                (name, level, blocker if leads else blocker or "eligibility", leads)
+                for name, level, blocker, leads in view.roster
+            )
+            await show(query, replace(view, roster=roster))
+            await send_summary(query.bot, actor, notes)
+            return
+        lobby = await service.open_party_lobby(actor, family, mask, view.roster_revision)
+        await show(query, lobby)
+        if not isinstance(lobby, DungeonView) or lobby.kind != "lobby":
+            return
+        if isinstance(query.message, Message):
+            leader_screens[lobby.lobby_id] = query.message
+        follows = {t.telegram_id for t in targets if t.status == "pull"}
+        leader_name = targets[0].leader_name
+        for name, telegram_id, invite_id in lobby.invited:
+            if telegram_id in follows:
+                joined = await service.respond_invite(telegram_id, invite_id, accept=True)
+                if joined is None or joined.kind != "lobby":
+                    notes.append(f"⛔ {name} não pode entrar agora.")
+                continue
+            screen = render_party_invite(
+                family, lobby.dungeon_name, leader_name, invite_id.hex
+            )
+            # Se o aviso falhar, o convite segue gravado e aparece ao abrir a Masmorra.
+            with suppress(TelegramAPIError):
                 await query.bot.send_message(
                     telegram_id, screen.text, reply_markup=screen.keyboard
                 )
-            except TelegramAPIError:
-                # O convite segue gravado; o integrante o encontra ao abrir a Masmorra.
-                continue
+        await send_summary(query.bot, actor, notes)
+        await enter_together(query.bot, actor, lobby.lobby_id)
+
+    @router.callback_query(F.data.regexp(r"^dungeon:now:[0-9a-f]{32}$"))
+    async def start_now(query: CallbackQuery):
+        """⚔️ Começar Agora: entra com quem já aceitou."""
+        lobby_id = UUID(hex=(query.data or "").rsplit(":", 1)[1])
+        actor = query.from_user.id
+        if groups is None or not await service.close_pending_invites(actor, lobby_id):
+            await show(query, await resume_or_list(actor))
+            return
+        if isinstance(query.message, Message):
+            leader_screens[lobby_id] = query.message
+        await query.answer()
+        if await enter_together(query.bot, actor, lobby_id):
+            return
+        view = await service.resume(actor)
+        if view is not None and view.kind == "lobby" and len(view.party_members) < 2:
+            # Ninguém aceitou: o lobby fecha e o Líder decide se vai sozinho.
+            await service.leave_lobby(actor, lobby_id, view.lobby_version)
+            leader_screens.pop(lobby_id, None)
+            if isinstance(query.message, Message):
+                key = FAMILY_KEYS.get(view.family_id, "c")
+                await present(
+                    query.message,
+                    render_call_empty(
+                        "Ninguém do grupo entrou desta vez.", f"dungeon:solo:{key}"
+                    ),
+                    images,
+                    edit=True,
+                )
 
     @router.callback_query(F.data.startswith("dungeon:conf:"))
     async def confirm_entry(query: CallbackQuery):
@@ -148,6 +235,14 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
         except (ValueError, TypeError, IndexError):
             view = await resume_or_list(query.from_user.id)
         await show(query, view)
+        if (
+            groups is not None
+            and view is not None
+            and view.lobby_id is not None
+            and view.kind in {"lobby", "invite_declined"}
+        ):
+            # Resposta dada: se era a última, todos entram.
+            await enter_together(query.bot, query.from_user.id, view.lobby_id)
 
     @router.callback_query(F.data.startswith("dungeon:cancel:"))
     async def leave_lobby(query: CallbackQuery):
@@ -227,7 +322,7 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
     # individuais antigas): só retomam o estado atual.
     @router.callback_query(
         F.data.regexp(
-            r"^dungeon:(d|enter|start|queue|ready|noop|crypt|galleries|fosso|sanctuary"
+            r"^dungeon:(gc|gt|gp|d|enter|start|queue|ready|noop|crypt|galleries|fosso|sanctuary"
             r"|nareth-galleries|nareth-observatory|varzeas-infirmary|varzeas-cistern"
             r"|altos-pedreira|altos-bastilha|confins-arquivo|confins-contradicoes)(:|$)"
         )
