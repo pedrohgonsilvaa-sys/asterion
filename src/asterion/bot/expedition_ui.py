@@ -423,8 +423,6 @@ def render_community_notice(view: ExpeditionCommunityNotice) -> str:
     lines = [title, "", body, ""]
     for entry in view.members:
         lines.extend(_card(view.guild_tag, entry, level=False, down=view.kind == "lost"))
-    if view.kind == "found":
-        lines.append(f"⏳ <b>A luta começa às</b> <code>{_hour(view.starts_at)}</code>.")
     if view.kind == "won":
         lines.extend([f"🚩 <b>Expedição {RESULT_LABELS[view.result]}:</b>", ""])
         lines.extend(

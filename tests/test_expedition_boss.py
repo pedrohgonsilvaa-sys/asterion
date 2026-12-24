@@ -534,9 +534,9 @@ async def test_fight_and_group_screens(database):
     text = render_expedition(await service.foreground(LEADER, now=END)).text
     assert "🪵 Arquivista do Vale prepara" in text and "☄️" not in text
     found = render_community_notice(await service.community_payload("found", expedition.id))
-    assert "[AUR] Aurora" in found and "20:00" in found and "{" not in found
+    assert "[AUR] Aurora" in found and "20:00" not in found and "{" not in found
     assert found.startswith("🏰 <b>[AUR] Aurora</b>") and found.count("<i>") == 2
-    assert "<code>" not in found.replace("<code>20:00</code>", "")
+    assert "<code>" not in found
     lost = render_community_notice(await service.community_payload("lost", expedition.id))
     assert lost.count("💀 <code>0/") == 3
 
