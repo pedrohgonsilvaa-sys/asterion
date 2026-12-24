@@ -46,7 +46,7 @@ SCHEDULE_TIMES = (time(12, 0), time(20, 0))
 PHASE_COUNT = 3
 ENTRY_WINDOW = timedelta(minutes=15)
 DEADLINE = timedelta(minutes=60)
-REENTRY_DELAY = timedelta(minutes=2)
+REENTRY_DELAY = timedelta(minutes=1)
 # Author decision: the source has no participants to count at the opening.
 GATHERING_WINDOW = timedelta(minutes=5)
 

@@ -273,16 +273,24 @@ def _npc(title: str, lines: tuple[str, ...], image: str, *buttons) -> Screen:
     )
 
 
-def render_alda() -> Screen:
-    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"))
+def render_alda(mission: str | None = None) -> Screen:
+    """``mission``: nome da missão da história, só quando há o que receber ou entregar."""
+    buttons = [button(mission, "story:talk")] if mission else []
+    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"), *buttons)
 
 
-def render_oren() -> Screen:
-    """Oren entrega os Contratos das Terras do Ocaso (decisão do autor 2026-12-23)."""
+def render_oren(*, diary: bool = False) -> Screen:
+    """Oren entrega os Contratos das Terras do Ocaso (decisão do autor 2026-12-23).
+
+    ``diary``: botão do Diário de Missões, com a história em 6 atos ligada.
+    """
     from asterion.application.contracts import is_enabled
 
-    contracts = [button("📜 Contratos", "ctr:root")] if is_enabled() else []
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *contracts)
+    buttons = [
+        *([button("📖 Diário de Missões", "story:diary")] if diary else []),
+        *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+    ]
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *buttons)
 
 
 

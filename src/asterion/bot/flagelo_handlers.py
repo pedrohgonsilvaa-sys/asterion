@@ -67,14 +67,19 @@ _PULL_REASONS = {
 # quando algo mudou. Grupos grandes releem mais devagar, pelo limite de edições do Telegram.
 FLAGELO_POLL_SECONDS = 2.0
 FLAGELO_EDITS_PER_SECOND = 25
-# Derrota e saída por inatividade seguem vigiadas, à espera da queda do Flagelo.
+# Queda e saída por inatividade seguem vigiadas, à espera da queda do Flagelo.
 OUTCOME_POLL_SECONDS = 10.0
+# Segundos do botão Reerguer: não a cada 1 s, pelo limite de edições do Telegram.
+REVIVE_POLL_SECONDS = 5.0
 _ENDED = {"not_in_combat", "no_flagelo"}
 # Página da lista de jogadores que cada chat está vendo (só apresentação).
 _PAGES: dict[int, int] = {}
 
 
 def poll_seconds(view: CombatScreen) -> float:
+    if view.revive_seconds is not None:
+        pace = max(REVIVE_POLL_SECONDS, len(view.group) / FLAGELO_EDITS_PER_SECOND)
+        return min(pace, view.revive_seconds) or OUTCOME_POLL_SECONDS
     interval = max(FLAGELO_POLL_SECONDS, len(view.group) / FLAGELO_EDITS_PER_SECOND)
     return min(interval, view.seconds_left) if view.seconds_left > 0 else interval
 
@@ -90,7 +95,7 @@ def _combat_timer(service: FlageloService):
     """Fábrica do vigia silencioso (``combat_timer``) para o combate do Flagelo.
 
     A tela muda sozinha quando alguém entra, age ou cai, quando o turno vira e quando a luta
-    acaba (Flagelo Derrotado, Derrota ou Combate Abandonado).
+    acaba (Flagelo Derrotado ou Combate Abandonado). Quem cai continua na tela da luta.
     """
 
     def factory(message: Message, activity_id: UUID):
@@ -108,6 +113,9 @@ def _combat_timer(service: FlageloService):
             outcome = await service.outcome(actor, activity_id)
             if outcome is None:
                 return None
+            if outcome.kind == "defeat":  # caiu entre as duas leituras: a tela é a da luta
+                view = await service.combat_screen(actor)
+                return Tick(await _render_fight(service, actor, view), None, poll_seconds(view))
             wait = None if outcome.kind == "victory" else OUTCOME_POLL_SECONDS
             return Tick(render_outcome(outcome), None, wait)
 
@@ -137,6 +145,9 @@ def flagelo_router(
         if error.code in _ENDED:
             # A luta acabou para ele: mostra como terminou, em vez de só recusar o botão.
             outcome = await service.outcome(query.from_user.id)
+            if outcome is not None and outcome.kind == "defeat":
+                await combat(query)
+                return
             if outcome is not None:
                 await show(query, render_outcome(outcome))
                 return
@@ -173,7 +184,11 @@ def flagelo_router(
 
     async def show_in_fight(query: CallbackQuery, screen) -> None:
         """Telas de dentro da luta (aliado, Consumíveis) mantêm a arte do Flagelo."""
-        fight = render_combat(await service.combat_screen(query.from_user.id))
+        view = await service.combat_screen(query.from_user.id)
+        if view.revive_seconds is not None:  # caiu: não escolhe mais aliado nem Consumível
+            await combat(query)
+            return
+        fight = render_combat(view)
         await show(
             query,
             replace(
@@ -238,9 +253,14 @@ def flagelo_router(
             return
         await show(query, render_flagelo(view, region_id))
 
-    @router.callback_query(F.data == "flg:enter")
+    @router.callback_query(F.data.in_({"flg:enter", "flg:revive"}))
     async def enter(query: CallbackQuery) -> None:
+        """Enfrentar e Reerguer: a mesma entrada. Na espera, pop-up com o tempo restante."""
         try:
+            if query.data == "flg:revive":
+                # Botão de uma luta antiga não entra (nem cobra Vigor) num Flagelo novo:
+                # ``combat_screen`` recusa quem não caiu nem luta no Flagelo ativo.
+                await service.combat_screen(query.from_user.id)
             already = await service.fighting(query.from_user.id)
             await service.enter(query.from_user.id)
             _PAGES.pop(query.from_user.id, None)

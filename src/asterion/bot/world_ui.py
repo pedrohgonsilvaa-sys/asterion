@@ -91,10 +91,14 @@ def has_contract_board(region_key: str | None) -> bool:
     return contracts_enabled() and region_key not in (None, "tdo")
 
 
-def render_adventure(region_key: str | None = None) -> Screen:
+def render_adventure(
+    region_key: str | None = None, lair: str | None = None, *, diary: bool = False
+) -> Screen:
     """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
+    ``lair`` é o botão fixo do covil da história, quando ele já foi achado; ``diary`` abre o
+    Diário de Missões de qualquer Região.
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
@@ -105,10 +109,12 @@ def render_adventure(region_key: str | None = None) -> Screen:
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
+            *([[button(lair, "story:lair")]] if lair else []),
             [button("🗝️ Masmorras", "dungeon:known")],
             board,
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
             [button("🔥 Braseiro do Refúgio", "refuge:brazier")],
+            *([[button("📖 Diário de Missões", "story:diary")]] if diary else []),
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
             home(),
         ),

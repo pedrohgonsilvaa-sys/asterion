@@ -44,6 +44,7 @@ TITLE = "🔥 Despertar dos Flagelos"
 FACE = "Enfrentar"
 FLEE_LABEL = "🏃 Fugir"  # mesmo botão do Desbravar
 RETURN_LABEL = "⚔️ Voltar à Luta"
+REVIVE_LABEL = "Reerguer"
 _CATEGORY = {
     "offensive": "🗡️ <b>Ofensivo:</b>",
     "defensive": "🛡️ <b>Defensivo:</b>",
@@ -393,7 +394,7 @@ def group_pages(size: int) -> int:
 
 
 def _member_card(member: GroupMember) -> str:
-    mark = "✅" if member.acted else "⏳"
+    mark = "" if member.fallen else "✅" if member.acted else "⏳"
     return (
         f"{mark}{class_emoji(member.character_class)} <b>{escape(member.name)}</b>\n"
         f"{_life(member.hp, member.max_hp, '🟩')}"
@@ -445,10 +446,17 @@ def render_combat(
     region = _BY_NAME[view.name]
     flagelo = region.flagelo
     icon = FLAGELO_EMOJI[flagelo.flagelo_id]
-    pages = group_pages(len(view.group))
+    fallen = view.revive_seconds is not None
+    # Caído só tem Reerguer, Retornar e Menu Principal: sem troca de página.
+    pages = 1 if fallen else group_pages(len(view.group))
     page = min(max(page, 0), pages - 1)
+    narration = (
+        f"💀 <i>{escape(lore.DEFEAT_TEXT)}</i>"
+        if fallen
+        else f"{icon} <i>{escape(COMBAT_NARRATIONS[flagelo.flagelo_id])}</i>"
+    )
     blocks = [
-        f"{icon} <i>{escape(COMBAT_NARRATIONS[flagelo.flagelo_id])}</i>",
+        narration,
         f"{icon} <b>{escape(view.name)}</b>\n{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
         *_group_blocks(view, page),
     ]
@@ -463,9 +471,9 @@ def render_combat(
         # Como no Desbravar: anuncia o golpe, sem o nome da habilidade. Vem primeiro para
         # nunca ser cortado pelo limite da legenda.
         lines.insert(0, f"☄️ {escape(flagelo.short_name)} prepara um golpe pesado.")
-    heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
+    heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.personal_turn}</code>"
     rows: list[list[InlineKeyboardButton]] = []
-    if view.seconds_left > 0 and not view.waiting and not view.acted:
+    if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
         number = view.round_number
         rows.append([_button("⚔️ Atacar", f"flg:a:atk:{number}")])
         rows.append([_button("🛡️ Defender", f"flg:a:def:{number}")])
@@ -477,7 +485,13 @@ def render_combat(
         if page < pages - 1:
             nav.append(_button(NEXT_LABEL, f"flg:pg:{page + 1}"))
         rows.append(nav)
-    rows.append([_button(FLEE_LABEL, "flg:leave")])
+    if fallen:
+        seconds = view.revive_seconds
+        label = f"⏳⚔️ {REVIVE_LABEL} ({seconds}s)" if seconds else REVIVE_LABEL
+        rows.append([_button(label, "flg:revive")])
+        rows.extend(back_home(f"flg:f:{region.region_id}"))
+    else:
+        rows.append([_button(FLEE_LABEL, "flg:leave")])
     # ``timer`` liga o vigia: a tela se redesenha sozinha quando alguém age ou o turno muda.
     return Screen(
         _with_history(blocks, heading, lines),
@@ -535,7 +549,10 @@ def _reward_lines(reward: dict) -> list[str]:
 
 
 def render_outcome(view: OutcomeView) -> Screen:
-    """Flagelo Derrotado, Derrota ou Combate Abandonado (modelos de 2026-12-23)."""
+    """Flagelo Derrotado ou Combate Abandonado (modelos de 2026-12-23).
+
+    Quem cai não passa por aqui: fica na tela da luta com Reerguer (autor, 2026-12-24).
+    """
     flagelo = fl.REGIONS_BY_ID[view.region_id].flagelo
     icon = FLAGELO_EMOJI[flagelo.flagelo_id]
     timer = None
@@ -555,15 +572,7 @@ def render_outcome(view: OutcomeView) -> Screen:
     else:
         # Continua vigiada: se o Flagelo cair durante a espera, vira Flagelo Derrotado.
         timer = f"flagelo:{view.event_id.hex}"
-        if view.kind == "defeat":
-            blocks = [
-                "💀 <b>Derrota</b>",
-                f"<i>{escape(lore.DEFEAT_TEXT)}</i>",
-                f"{icon} <b>{escape(flagelo.name)}</b>\n"
-                f"{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
-            ]
-        else:
-            blocks = ["🚪 <b>Combate Abandonado</b>", f"<i>{escape(lore.IDLE_TEXT)}</i>"]
+        blocks = ["🚪 <b>Combate Abandonado</b>", f"<i>{escape(lore.IDLE_TEXT)}</i>"]
         rows = [[_button(RETURN_LABEL, "flg:enter")], *back_home(f"flg:f:{view.region_id}")]
     return Screen(
         "\n\n".join(block for block in blocks if block),

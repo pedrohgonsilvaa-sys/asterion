@@ -202,6 +202,7 @@ def test_combat_screen_actions_and_telegraph():
             {"kind": "player_damaged", "character": "c1", "amount": 96},
         ),
         1,
+        personal_turn=7,
     )
     screen = render_combat(view, {"c1": "Lyra"})
     assert screen.text.startswith("🔥 <i>Varkhenn avança como uma muralha em brasa.")
@@ -382,10 +383,6 @@ def test_outcome_screens_for_every_flagelo():
         assert _callbacks(won) == ["flg:hub", "menu:back"]
         nothing = render_outcome(view("victory", rankings=_RANKS))
         assert "Recompensas" not in nothing.text and "outras mãos" in nothing.text
-        lost = render_outcome(view("defeat"))
-        assert lost.text.startswith("💀 <b>Derrota</b>") and "1.310/2.640" in lost.text
-        assert "Em 2 minutos" in lost.text and lost.timer
-        assert _callbacks(lost) == ["flg:enter", f"flg:f:{region.region_id}", "menu:back"]
         idle = render_outcome(view("idle"))
         assert idle.text.startswith("🚪 <b>Combate Abandonado</b>") and "⏳" not in idle.text
 

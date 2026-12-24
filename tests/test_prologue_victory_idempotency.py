@@ -339,7 +339,7 @@ def test_masmorras_selection_uses_full_names_and_opens_solo_or_group():
         assert DUNGEON_ENTRY_TEXT[family] in intro.text  # narração própria (Fase C2)
         assert intro.image_key == family  # the dungeon's own art
         rows = [[b.text for b in row] for row in intro.keyboard.inline_keyboard]
-        assert rows == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+        assert rows == [["👤 Solo"], ["👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
 
 
 # ------------------------------------------------------------------ Prologue art

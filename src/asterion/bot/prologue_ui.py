@@ -10,6 +10,7 @@ estável (mesma semente -> mesmo texto), para que a mesma tela não mude a cada 
 import re
 import zlib
 from decimal import Decimal
+from functools import lru_cache
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -294,11 +295,28 @@ def _art_name(name: str) -> str:
     return re.sub(r"^[^\w]+", "", name).strip()
 
 
+@lru_cache(maxsize=1)
+def _art_emoji_by_name() -> dict[str, str]:
+    """Emoji próprio de cada Arte ativa pelo nome, para telas que só guardam o nome."""
+    from asterion.bot.character_progression_ui import ART_EMOJI
+    from asterion.domain.arts import ACTIVE_ART_DEFINITIONS
+    from asterion.domain.class_trials import class_player_actions
+
+    return {
+        _art_name(
+            class_player_actions(art.character_class, (art_id,), art.path_id)[art_id].name
+        ): ART_EMOJI[art_id]
+        for art_id, art in ACTIVE_ART_DEFINITIONS.items()
+        if art_id in ART_EMOJI
+    }
+
+
 def art_label(name: str, action_id: str = "", action=None) -> str:
     """Art button/history label: the Art's own emoji and name (Bloco UI 1 §7).
 
     The emoji comes from the Art's canonical name when it carries one, or from the
-    first class Art of the same id; otherwise the generic ✨ of the Bloco UI 1 mold.
+    first class Art of the same id; then from the Art itself or its name (``ART_EMOJI``);
+    otherwise the generic ✨ of the Bloco UI 1 mold.
     """
     clean = _art_name(name)
     lead = name.strip()[: len(name.strip()) - len(clean)].strip() if clean else ""
@@ -319,7 +337,7 @@ def art_label(name: str, action_id: str = "", action=None) -> str:
             return f"{_art_emoji(action)} {clean}"
         except AttributeError:
             pass
-    return f"✨ {clean}"
+    return f"{_art_emoji_by_name().get(clean, '✨')} {clean}"
 
 
 def _damage(value) -> str:
