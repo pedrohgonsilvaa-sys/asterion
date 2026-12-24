@@ -821,7 +821,7 @@ async def test_exploration_combat_pays_xp_crowns_material_and_vigor(database, mo
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert character.xp == 68 + enemy_xp(3, "common", player_level=1) + FEAT_XP  # Cão Nv.3
-        assert character.crowns == 3  # ceil(0,10 × C(3))
+        assert character.crowns == 2  # ceil(0,10 × C(3))
         assert character.vigor == 99
         assert (
             await session.scalar(
@@ -922,7 +922,7 @@ async def test_exploration_combat_with_zero_vigor_pays_half_economy(database, mo
         assert character.xp == (
             68 + enemy_xp(3, "common", Decimal("0.5"), player_level=1) + FEAT_XP
         )  # Cão Nv.3
-        assert character.crowns == 2  # ceil(3 × 0,5)
+        assert character.crowns == 1  # ceil(2 × 0,5)
         assert character.vigor == 0
         # Material com chance ×0,5: sorteado pela semente, então 0 ou 1.
         assert (

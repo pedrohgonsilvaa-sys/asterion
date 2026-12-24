@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from asterion.application.guilds import GuildProjectView
 from asterion.bot.guild_activity import GuildActivityMiddleware
@@ -16,7 +16,7 @@ from asterion.bot.guilds_ui import (
     render_treasury,
 )
 from asterion.domain.guilds import GuildRole, ProjectKind
-from asterion.infrastructure.db.models import Character
+from asterion.infrastructure.db.models import Character, ConquestWallet
 from tests.test_groups import _seed_characters
 from tests.test_guilds_telegram import _button, _callbacks, _Client, _uid, _view
 
@@ -83,9 +83,10 @@ def test_treasury_obras_and_dissolve_screens_follow_the_closed_layout():
     # O saldo da Tesouraria aparece sempre, contra o custo da Obra.
     assert "🪙 <b>Coroas</b> · <code>40.000/200</code>" in lodging.text
     assert "⏱️ <b>Tempo</b> · <code>6h</code>" in lodging.text
-    # Sem instrução de envio de Coroas no chat: a contribuição é feita na Tesouraria.
+    # A quantia só é pedida depois de tocar em Doar Coroas.
     # Líder vê Aprimorar; membro comum não (ver o fluxo abaixo).
     assert [[b.text for b in r] for r in lodging.keyboard.inline_keyboard] == [
+        ["🪙 Doar Coroas"],
         ["🔨 Aprimorar"],
         ["↩️ Retornar"],
         ["🏠 Menu Principal"],
@@ -133,6 +134,45 @@ async def test_activity_middleware_throttles_and_never_breaks_the_update():
 
 
 @pytest.mark.asyncio
+async def test_member_donates_to_the_obra_from_the_own_wallet(database):
+    actors = await _seed_characters(database)
+    alpha, bravo = actors["Alpha"], actors["Bravo"]
+    async with database[1].begin() as session:
+        await session.execute(update(Character).values(crowns=1_000))
+    client = _Client(database)
+    await client.service.create_guild(alpha, "Aurora", "AUR", symbol="🌌")
+    guild = await client.service.my_guild(alpha)
+    invite = await client.service.invite(alpha, "Bravo")
+    await client.service.respond_invite(bravo, invite.invite_id, accept=True)
+    gid, kind = pack(guild.guild_id), ProjectKind.LODGING.value
+
+    async def crowns(actor):
+        async with database[1]() as session:
+            return await session.scalar(
+                select(Character.crowns).where(Character.telegram_id == actor)
+            )
+
+    # Sem financiamento aberto, só o Líder pode começar.
+    screen = await client.click(bravo, f"guild:obra:{gid}:{kind}")
+    assert "Doar Coroas" not in str(screen.reply_markup)
+    await client.click(alpha, f"guild:doar:{gid}:{kind}")
+    before = await crowns(alpha)
+    await client.say(alpha, "50")
+    assert await crowns(alpha) == before - 50  # o Líder também doa do próprio bolso
+
+    screen = await client.click(bravo, f"guild:obra:{gid}:{kind}")
+    assert "<code>50/200</code>" in screen.text
+    screen = await client.click(bravo, _button(screen, "🪙 Doar Coroas"))
+    assert "10 Coroas doadas rendem 1 Insígnia" in screen.text
+    screen = await client.say(bravo, "900")
+    assert await crowns(bravo) == 850  # só o que faltava é cobrado
+    assert "Doar Coroas" not in str(screen.reply_markup)  # arrecadação completa
+    async with database[1]() as session:
+        wallets = (await session.scalars(select(ConquestWallet.balance))).all()
+    assert sorted(wallets) == [5, 15]
+
+
+@pytest.mark.asyncio
 async def test_treasury_obra_rename_and_dissolution_flow(database):
     actors = await _seed_characters(database)
     alpha, bravo = actors["Alpha"], actors["Bravo"]
@@ -160,14 +200,10 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
     assert "🪙 <b>Depósito</b> (<code>+1 Coroa</code>)" in screen.text
     assert "<b>[AUR] Bravo</b>" in screen.text and "📅 " in screen.text
 
-    # The Leader opens the Obra; the Arrecadado comes from the Treasury (200 of 30.000 offered).
-    await client.service.start_project(alpha, ProjectKind.LODGING)
-    lodging_id = next(
-        p.project_id
-        for p in (await client.service.my_guild(alpha)).active_projects
-        if p.kind is ProjectKind.LODGING
-    )
-    await client.service.contribute(alpha, lodging_id, 30_000, from_treasury=True)
+    # Falta o material: Aprimorar recusa e não gasta nada da Tesouraria.
+    await client.click(alpha, f"guild:apr:{gid}:{ProjectKind.LODGING.value}")
+    refused = await client.service.my_guild(alpha)
+    assert refused.treasury_crowns == 30_000 and not refused.active_projects
     guild_id = (await client.service.my_guild(alpha)).guild_id
     async with client.service.sessions() as session, session.begin():
         from asterion.infrastructure.db.models import GuildMaterialStack
@@ -179,11 +215,12 @@ async def test_treasury_obra_rename_and_dissolution_flow(database):
                 quantity=5,
             )
         )
-    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     screen = await client.click(alpha, f"guild:obra:{gid}:{ProjectKind.LODGING.value}")
     assert "🔨 Aprimorar" in str(screen.reply_markup)
     screen = await client.click(alpha, f"guild:apr:{gid}:{ProjectKind.LODGING.value}")
     assert "construção" in screen.text
+    # O botão paga a Obra (200) direto da Tesouraria.
+    assert (await client.service.my_guild(alpha)).treasury_crowns == 29_800
     # Membro comum não vê Aprimorar.
     screen = await client.click(bravo, f"guild:obra:{gid}:{ProjectKind.FORGE.value}")
     assert "🔨 Aprimorar" not in str(screen.reply_markup)
