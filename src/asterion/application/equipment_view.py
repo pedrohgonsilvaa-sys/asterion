@@ -324,8 +324,15 @@ class EquipmentViewService:
             by_slot[slot] = item
         return by_slot
 
+    @staticmethod
+    async def preview(
+        session: AsyncSession, item: EquipmentItem, character_level: int
+    ) -> EquipmentItemView:
+        """Vista de uma peça que ainda não é de ninguém (recompensa à escolha)."""
+        return await EquipmentViewService._item_view(session, item, None, character_level)
+
+    @staticmethod
     async def _item_view(
-        self,
         session: AsyncSession,
         item: EquipmentItem,
         equipped_slot: EquipmentSlot | None,

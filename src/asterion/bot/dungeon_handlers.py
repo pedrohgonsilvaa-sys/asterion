@@ -13,8 +13,8 @@ from asterion.bot.combat_ui import DungeonCombatCallback, class_trial_action_ids
 from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import (
     FAMILY_BY_KEY,
-    FAMILY_KEYS,
     PARTY_BLOCK_TEXT,
+    family_key,
     render_dungeon_targets,
     render_dungeons,
     render_party_invite,
@@ -207,7 +207,7 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
             await service.leave_lobby(actor, lobby_id, view.lobby_version)
             leader_screens.pop(lobby_id, None)
             if isinstance(query.message, Message):
-                key = FAMILY_KEYS.get(view.family_id, "c")
+                key = family_key(view.family_id)
                 await present(
                     query.message,
                     render_call_empty(

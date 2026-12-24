@@ -146,3 +146,15 @@ def test_desbravar_places_have_pvpve_and_their_own_words():
             "pvpve_victory", None, label, rival_name="Rival", activity_id=uuid4()
         )
         assert "Ocaso" not in render_rival_victory(view).text + render_rival_defeat(view).text
+
+
+def test_story_mission_stays_with_alda_and_diary_is_in_every_refuge():
+    """O Ato 1 é das Terras do Ocaso; o Diário de Missões abre em qualquer Região."""
+
+    for key in REGION_HUBS:
+        leader = refuge_ui.render_region_npc(key, NpcRole.LEADER, mission="📕 Missão")
+        assert ("story:talk" in _buttons(leader).values()) is (key == "tdo")
+        registrar = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR, diary=True)
+        assert "story:diary" in _buttons(registrar).values()
+        assert "story:diary" not in _buttons(refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)).values()
+        assert "story:diary" in _buttons(render_adventure(key, diary=True)).values()

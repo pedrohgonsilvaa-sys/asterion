@@ -768,7 +768,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "e ele não se cura. Esse reforço só some quando o Flagelo morre."),
             ("⚔️ Enfrentar",
              "Enfrentar custa 1 Vigor por entrada, não por golpe. Cabem até 200 "
-             "aventureiros, e quem cai pode voltar depois de 2 minutos. Você tem 10 segundos"
+             "aventureiros, e quem cai pode voltar depois de 1 minuto. Você tem 10 segundos"
              " para agir em cada turno; 3 turnos sem agir tiram você da luta. Para ganhar "
              "recompensa, você precisa somar 3 pontos de participação."),
             ("🎁 Recompensa",
@@ -784,7 +784,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Em horas marcadas, o Véu se rasga e criaturas atravessam a fenda. A Ruptura "
              "acontece às terças, quintas e sábados, às 12:00 e às 20:00 (Brasília), em 3 "
              "fases de 30 a 45 minutos no total. Dá para entrar nos primeiros 15 minutos ou "
-             "até a fase final. Quem cai pode voltar depois de 2 minutos. Os valores vêm do "
+             "até a fase final. Quem cai pode voltar depois de 1 minuto. Os valores vêm do "
              "código e podem mudar no próximo patch."),
             ("🏅 Participar",
              "Dar um golpe e sair não basta. Você precisa estar em 2 das 3 fases e fazer 8 "

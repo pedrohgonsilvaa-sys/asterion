@@ -337,14 +337,22 @@ def _npc(title: str, lines: tuple[str, ...], image: str, *buttons) -> Screen:
     )
 
 
-def render_region_npc(region_key: str, role: NpcRole) -> Screen:
-    """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``)."""
+def render_region_npc(
+    region_key: str, role: NpcRole, *, mission: str | None = None, diary: bool = False
+) -> Screen:
+    """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``).
+
+    ``mission``: missão da história da Alda, só no Ocaso (o Ato 1 é de lá). ``diary``: botão
+    do Diário de Missões no registrador de qualquer Região.
+    """
     from asterion.application.contracts import is_enabled
 
     if region_key not in REFUGES:
+        if role is NpcRole.LEADER:
+            return render_alda(mission)
+        if role is NpcRole.REGISTRAR:
+            return render_oren(diary=diary)
         return {
-            NpcRole.LEADER: render_alda,
-            NpcRole.REGISTRAR: render_oren,
             NpcRole.TRAINER: render_darian,
             NpcRole.MERCHANT: render_sila,
             NpcRole.MENTOR: render_vael,
@@ -353,23 +361,34 @@ def render_region_npc(region_key: str, role: NpcRole) -> Screen:
     if npc.role is NpcRole.TRAINER:
         return render_darian(region_key=region_key)
     buttons = {
-        NpcRole.REGISTRAR: [button("📜 Contratos", "ctr:root")] if is_enabled() else [],
+        NpcRole.REGISTRAR: [
+            *([button("📖 Diário de Missões", "story:diary")] if diary else []),
+            *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+        ],
         NpcRole.MERCHANT: [button("🛒 Loja de Suprimentos", CB_SHOP)],
         NpcRole.MENTOR: [button("🎖️ Provações de Classe", CB_PATH)],
     }.get(npc.role, [])
     return _npc(npc.title, npc.lines, npc_key(npc.portrait), *buttons)
 
 
-def render_alda() -> Screen:
-    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"))
+def render_alda(mission: str | None = None) -> Screen:
+    """``mission``: nome da missão da história, só quando há o que receber ou entregar."""
+    buttons = [button(mission, "story:talk")] if mission else []
+    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"), *buttons)
 
 
-def render_oren() -> Screen:
-    """Oren entrega os Contratos das Terras do Ocaso (decisão do autor 2026-12-23)."""
+def render_oren(*, diary: bool = False) -> Screen:
+    """Oren entrega os Contratos das Terras do Ocaso (decisão do autor 2026-12-23).
+
+    ``diary``: botão do Diário de Missões, com a história em 6 atos ligada.
+    """
     from asterion.application.contracts import is_enabled
 
-    contracts = [button("📜 Contratos", "ctr:root")] if is_enabled() else []
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *contracts)
+    buttons = [
+        *([button("📖 Diário de Missões", "story:diary")] if diary else []),
+        *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+    ]
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *buttons)
 
 
 

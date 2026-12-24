@@ -29,6 +29,8 @@ from asterion.application.road import (
     is_region_place,
     region_key_of,
 )
+from asterion.application.story import StoryService
+from asterion.application.story import is_enabled as story_enabled
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
@@ -62,6 +64,7 @@ from asterion.bot.road_ui import (
     render_invalid_location_menu,
     render_road,
 )
+from asterion.bot.story_ui import render_story
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
@@ -148,11 +151,17 @@ def world_router(
     refuge_hud: RefugeHudLoader | None = None,
     guilds: GuildService | None = None,
     trainers: tuple | None = None,
+    story: StoryService | None = None,
     starter: GroupStarter | None = None,
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
+
+    async def adventure_menu(actor: int, region_key: str | None) -> Screen:
+        """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
+        lair = await story.lair_button(actor) if story is not None else None
+        return render_adventure(region_key, lair, diary=story is not None and story_enabled())
 
     async def trainings_done(actor: int) -> tuple[frozenset[str], bool, bool]:
         """Categorias de Darian já esgotadas (armas, armaduras, escudos), se as três estão
@@ -540,7 +549,7 @@ def world_router(
             if from_defeat and is_region_place(view.location):
                 await present(
                     query.message,
-                    render_adventure(region_key_of(view.location)),
+                    await adventure_menu(query.from_user.id, region_key_of(view.location)),
                     images,
                     edit=True,
                 )
@@ -625,6 +634,12 @@ def world_router(
             screen = render_darian(done, all_done, shield=shield, region_key=region_key)
         elif data == "refuge:local":
             screen = render_refuge_local(region_key)
+        elif data == "refuge:alda" and region_key == "tdo":
+            mission = await story.mission_button(query.from_user.id) if story else None
+            screen = render_region_npc(region_key, NpcRole.LEADER, mission=mission)
+        elif data == "refuge:oren":
+            diary = story is not None and story_enabled()
+            screen = render_region_npc(region_key, NpcRole.REGISTRAR, diary=diary)
         else:
             screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
         await present(query.message, screen, images, edit=True)
@@ -701,6 +716,12 @@ def world_router(
             await query.answer()
             await restore_context(query)
             return
+        # História em 6 atos: a cena parada ou achada agora é o resultado deste Desbravar.
+        scene = await story.desbravar(actor) if story is not None else None
+        if scene is not None:
+            await query.answer()
+            await present(query.message, render_story(scene), images, edit=True)
+            return
         alone = query.data == "tdo:explore:solo"
         if not alone and await desbravar_with_group(query):
             return
@@ -747,7 +768,7 @@ def world_router(
                 return
             await present(
                 query.message,
-                render_adventure(region_key_of(current.location)),
+                await adventure_menu(query.from_user.id, region_key_of(current.location)),
                 images,
                 edit=True,
             )
@@ -758,7 +779,7 @@ def world_router(
             return
         await present(
             query.message,
-            render_adventure(region_key_of(view.location)),
+            await adventure_menu(query.from_user.id, region_key_of(view.location)),
             images,
             edit=True,
         )
@@ -787,7 +808,7 @@ def world_router(
             return
         await present(
             query.message,
-            render_adventure(region_key_of(view.location)),
+            await adventure_menu(query.from_user.id, region_key_of(view.location)),
             images,
             edit=True,
         )
@@ -1438,7 +1459,8 @@ def world_router(
             view = await service.resume(query.from_user.id)
             location = getattr(view, "location", None)
             region_key = region_key_of(location) if location else None
-            await present(query.message, render_adventure(region_key), images, edit=True)
+            screen = await adventure_menu(query.from_user.id, region_key)
+            await present(query.message, screen, images, edit=True)
 
     @router.callback_query(F.data == "legacy:root")
     async def legacy_root(query: CallbackQuery):
@@ -1583,7 +1605,7 @@ def world_router(
             return None
         # Decisão do autor 2026-12-16: a tela "Local Atual" foi removida; o menu de Aventura
         # da Região ocupa o lugar dela.
-        local_screen = render_adventure(region_key_of(view.location))
+        local_screen = await adventure_menu(actor, region_key_of(view.location))
         if (chronicle_activities is not None and await chronicle_activities.here(actor)) or (
             chronicle_encounters is not None and await chronicle_encounters.here(actor)
         ):

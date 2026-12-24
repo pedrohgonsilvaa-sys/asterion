@@ -11,7 +11,7 @@ RUPTURE_TEXTS = (
     "fica aberta por uma hora, e todos os que atravessam lutam juntos, no mesmo combate. Em cada "
     "uma das duas primeiras Fases, dois Núcleos precisam cair, um depois do outro. Na terceira, "
     "espera quem abriu a fenda.",
-    "Quem cai pode voltar à luta depois de dois minutos, e quem ajuda em pelo menos duas Fases "
+    "Quem cai pode voltar à luta depois de um minuto, e quem ajuda em pelo menos duas Fases "
     "leva a sua parte da recompensa.",
     "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui.",
 )
@@ -167,7 +167,7 @@ ALLY_TEXT = (
 # Fim da luta para o jogador.
 DEFEAT_TEXT = (
     "O golpe tira o chão de você, e o outro lado do Véu chega perto demais. Mãos amigas puxam o "
-    "seu corpo para longe da fenda, enquanto os outros seguram a linha. Em 2 minutos você se "
+    "seu corpo para longe da fenda, enquanto os outros seguram a linha. Em 1 minuto você se "
     "levanta outra vez, com a vida cheia, e pode voltar à luta."
 )
 IDLE_TEXT = (
