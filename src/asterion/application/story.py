@@ -10,19 +10,26 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.armor_proficiency import owned_armor_classes
+from asterion.application.equipment import equipment_instance_payload
+from asterion.application.equipment_view import EquipmentItemView, EquipmentViewService
+from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level
 from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.application.weapon_proficiency import owned_families
 from asterion.domain import story
 from asterion.domain.story import StoryError, StoryState
+from asterion.domain.story_rewards import act_reward_items
 from asterion.infrastructure.db.models import (
     Character,
+    EquipmentItem,
     RewardComponent,
     RewardEvent,
     StoryProgress,
@@ -53,6 +60,16 @@ class StoryView:
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
     enter: str | None = None  # "solo" ou "group": abrir agora a luta do covil
+    items: tuple[EquipmentItemView, ...] = ()  # os 3 itens do ato, ou só o escolhido
+
+
+@dataclass(frozen=True, slots=True)
+class DiaryPage:
+    act: int
+    region: str
+    narration: str
+    mission: str | None  # nome da missão atual; None com o ato concluído
+    objective: str | None  # None também quando a missão ainda espera no NPC
 
 
 def _state(row: StoryProgress | None) -> StoryState:
@@ -157,7 +174,7 @@ class StoryService:
         async with self.sessions() as session:
             row = await session.scalar(self._row_of(actor))
         state = _state(row)
-        if state.kind not in {"offer", "report"}:
+        if state.kind not in {"offer", "report", "reward"}:
             return None
         return story.mission_title(story.mission_of(state))
 
@@ -166,6 +183,8 @@ class StoryService:
             character, row = await self._locked(session, actor)
             state = _state(row)
             version = row.state_version if row is not None else 0
+            if state.kind == "reward":
+                return await self._reward_view(session, character, row)
             return StoryView(story.talk_screen(state), version, character.id)
 
     async def accept(self, actor: int, version: int) -> None:
@@ -183,18 +202,21 @@ class StoryService:
             await self._require_region(session, character.id, state.act)
             following = story.deliver(state)
             mission = story.mission_of(state)
-            xp, crowns = story.mission_rewards(state.act, mission)
-            event = RewardEvent(
-                character_id=character.id, source_id=f"story:{state.act}:{mission}"
-            )
-            session.add(event)
-            await session.flush()
-            for kind, quantity in (("xp", xp), ("crowns", crowns)):
-                session.add(
-                    RewardComponent(reward_event_id=event.id, kind=kind, quantity=quantity)
+            if following.kind == "reward":
+                # Missão do chefe: primeiro a escolha do item; tudo é pago junto com ela.
+                row = _store(session, character.id, row, following)
+                row.offers = list(
+                    act_reward_items(
+                        f"story:{state.act}:{character.id}",
+                        state.act,
+                        story.ACT_REGION[state.act],
+                        character.character_class,
+                        await owned_families(session, character.id),
+                        await owned_armor_classes(session, character.id),
+                    )
                 )
-            character.xp += xp
-            character.crowns += crowns
+                return await self._reward_view(session, character, row)
+            xp, crowns = await self._pay(session, character, state.act, mission)
             row = _store(session, character.id, row, following)
             await consolidate_character_level(session, character)
             return StoryView(
@@ -203,6 +225,109 @@ class StoryService:
                 character.id,
                 rewards=(xp, crowns),
             )
+
+    @staticmethod
+    async def _pay(session, character: Character, act: int, mission: int, item: dict | None = None):
+        """XP e Coroas da missão, uma vez só (chave única em ``reward_events``)."""
+        xp, crowns = story.mission_rewards(act, mission)
+        event = RewardEvent(character_id=character.id, source_id=f"story:{act}:{mission}")
+        session.add(event)
+        await session.flush()
+        for kind, quantity in (("xp", xp), ("crowns", crowns)):
+            session.add(RewardComponent(reward_event_id=event.id, kind=kind, quantity=quantity))
+        if item is not None:
+            session.add(
+                RewardComponent(
+                    reward_event_id=event.id, kind="equipment", quantity=1, payload=item
+                )
+            )
+        character.xp += xp
+        character.crowns += crowns
+        return xp, crowns
+
+    async def _reward_view(self, session, character: Character, row: StoryProgress) -> StoryView:
+        items = tuple(
+            [await self._item_view(session, character, offer) for offer in row.offers or ()]
+        )
+        return StoryView("3.7", row.state_version, character.id, items=items)
+
+    @staticmethod
+    async def _item_view(session, character: Character, payload: dict) -> EquipmentItemView:
+        """A peça como o Inventário mostraria, sem gravar nada."""
+        item = EquipmentItem(
+            id=uuid4(),
+            character_id=character.id,
+            source_key="story:offer",
+            item_name=payload["item_name"],
+            rarity=payload["rarity"],
+            slot=payload["slot"],
+            item_level=payload["item_level"],
+            bound=True,
+            payload=payload,
+        )
+        return await EquipmentViewService.preview(session, item, character.level)
+
+    async def reward_item(self, actor: int, version: int, index: int) -> StoryView:
+        """Detalhe de um dos 3 itens."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            view = await self._reward_view(session, character, row)
+            if _state(row).kind != "reward" or not 0 <= index < len(view.items):
+                raise StoryError("invalid_option")
+            return replace(view, items=(view.items[index],))
+
+    async def take(self, actor: int, version: int, index: int) -> StoryView:
+        """Escolhe o item: entrega a peça, paga XP e Coroas e fecha a missão do chefe."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            state = _state(row)
+            following = story.take_reward(state)
+            if not 0 <= index < len(row.offers or ()):
+                raise StoryError("invalid_option")
+            chosen = row.offers[index]
+            item_id, payload = equipment_instance_payload(chosen)
+            await return_to_owner(
+                session,
+                character,
+                "equipment",
+                {
+                    "id": str(item_id),
+                    "source_key": f"story:{state.act}:item",
+                    **{key: payload[key] for key in ("item_name", "rarity", "slot", "item_level")},
+                    "bound": True,
+                    "payload": payload,
+                },
+                1,
+                f"story:{state.act}:item",
+            )
+            rewards = await self._pay(session, character, state.act, 3, payload)
+            shown = await self._item_view(session, character, chosen)
+            row = _store(session, character.id, row, following)
+            row.offers = None
+            await consolidate_character_level(session, character)
+            return StoryView(
+                "3.8", row.state_version, character.id, rewards=rewards, items=(shown,)
+            )
+
+    async def diary(self, actor: int) -> tuple[DiaryPage, ...]:
+        """Uma página por ato já aberto; vazio antes de aceitar a primeira missão."""
+        async with self.sessions() as session:
+            row = await session.scalar(self._row_of(actor))
+        if row is None:
+            return ()
+        act_key, mission_key, mission, waiting = story.diary_moment(_state(row))
+        texts = story.diary()
+        return (
+            DiaryPage(
+                row.act,
+                story.ACT_REGION_LABEL[row.act],
+                texts[act_key]["act"],
+                story.MISSIONS[mission][0] if mission is not None else None,
+                texts[mission_key]["mission"] if mission_key and not waiting else None,
+            ),
+        )
 
     async def current(self, actor: int) -> StoryView | None:
         """Tela aberta agora, ou None se a história espera o NPC ou o Desbravar."""
@@ -221,6 +346,11 @@ class StoryService:
             state = _state(row)
             if state.kind == "screen":
                 return _view(character.id, row)
+            if state.kind == "meet":
+                await reconcile_character_vigor(session, character)
+                spend_action_vigor(character)
+                row = _store(session, character.id, row, story.meet_ansel(state))
+                return StoryView("3.9", row.state_version, character.id)
             if state.kind != "find":
                 return None
             found = story.search(state, self._roll())

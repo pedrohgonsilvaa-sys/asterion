@@ -7,18 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from asterion.application.story import StoryView
-from asterion.bot.story_ui import render_story
+from asterion.application.story import DiaryPage, StoryView
+from asterion.bot.story_ui import render_diary, render_story
 from asterion.domain import story
 from asterion.domain.story import StoryError, StoryState
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAYABLE = [key for key in story.screens() if key < "3.2"]
+# 3.7 (escolha do item) é montada com os itens e testada contra o banco.
+PLAYABLE = [key for key in story.screens() if key != "3.7"]
 
 
 def test_catalog_matches_the_approved_document():
     builder = runpy.run_path(str(ROOT / "scripts/build_story_catalog.py"))
-    assert builder["build"](builder["SOURCE"].read_text(encoding="utf-8")) == story.screens()
+    assert builder["build_all"]() == {"screens": story.screens(), "diary": story.diary()}
 
 
 def test_every_scene_button_is_the_approved_one_and_leads_to_a_screen():
@@ -30,7 +31,7 @@ def test_every_scene_button_is_the_approved_one_and_leads_to_a_screen():
 @pytest.mark.parametrize("key", PLAYABLE)
 def test_screen_fits_a_telegram_caption_and_never_has_two_speeches_in_a_row(key):
     options = tuple(enumerate(o.label for o in story.SCENES.get(key, ())))
-    rewards = (900, 200) if key in {"1.6", "1.6B", "2.6"} else None
+    rewards = (900, 200) if key in {"1.6", "1.6B", "2.6", "3.8"} else None
     screen = render_story(StoryView(key, 1, None, options=options, rewards=rewards))
     assert len(re.sub(r"<[^>]+>", "", screen.text)) <= 1024
     kinds = [kind for kind, _ in story.screens()[key]["body"]]
@@ -77,22 +78,53 @@ def test_fight_screens_only_advance_with_a_victory():
     assert story.proceed(state, fight_won=True).node == "screen:1.3"
 
 
-def test_every_path_of_missions_1_and_2_reaches_the_npc():
-    pending = [StoryState(node="screen:1.2"), StoryState(node="screen:2.2")]
+def test_every_path_reaches_the_npc_or_the_lair():
+    pending = [StoryState(node=f"screen:{scene}") for scene in ("1.2", "2.2", "3.3", "3.4")]
     seen, ends = set(), set()
     while pending:
         state = pending.pop()
         if state in seen:
             continue
         seen.add(state)
-        if state.kind == "report":
+        if state.kind == "lair":
+            ends.add(state.node)
+        elif state.kind == "report":
             assert story.talk_screen(state) in story.screens()
             ends.add(state.node)
         elif options := story.scene_options(state):
             pending += [story.choose(state, index) for index in range(len(options))]
         else:
             pending.append(story.proceed(state, fight_won=True))
-    assert ends == {"report:1", "report:2"}
+    assert ends == {"report:1", "report:2", "report:3", "lair:3.2"}
     assert {s.value for s in seen if s.kind == "screen"} | {"2.2A"} == {
-        key for key in PLAYABLE if key[:3] in story.SCENES
+        key for key in PLAYABLE if key[:3] in story.SCENES or key == "3.4"
     }
+
+
+def test_diary_follows_the_story_and_fits_the_caption():
+    texts = story.diary()
+    nodes = {
+        "offer:2": ("2", "", 2, True),
+        "find:1.2": ("1", "1", 1, False),
+        "screen:2.4D": ("2", "2", 2, False),
+        "report:1": ("1", "1.report", 1, False),
+        "lair:3.2": ("3", "3", 3, False),
+        "screen:3.5A": ("3", "3.report", 3, False),
+        "reward:3": ("3", "3.report", 3, False),
+        "done:3": ("done", "", None, False),
+    }
+    for node, expected in nodes.items():
+        assert story.diary_moment(StoryState(node=node)) == expected
+        act, mission_key, mission, _waiting = expected
+        name = story.MISSIONS[mission][0] if mission else None
+        objective = texts[mission_key]["mission"] if mission_key else None
+        page = DiaryPage(1, "Terras do Ocaso", texts[act]["act"], name, objective)
+        text = render_diary((page,)).text
+        assert "<b>Ato 1</b> · <code>Terras do Ocaso</code>" in text
+        assert ("Missão Atual" in text) is (mission is not None)
+        assert "Página" not in text  # uma página só não mostra o contador
+        two = render_diary((page, page), 1)
+        assert "2/2" in two.text and len(re.sub(r"<[^>]+>", "", two.text)) <= 1024
+        labels = [b.text for row in two.keyboard.inline_keyboard for b in row]
+        assert labels == ["◀️ Anterior", "↩️ Retornar", "🏠 Menu Principal"]
+    assert "em branco" in render_diary(()).text

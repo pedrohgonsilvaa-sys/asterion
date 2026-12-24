@@ -5389,6 +5389,8 @@ class StoryProgress(Base):
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
     misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Os 3 itens oferecidos no fim do ato, guardados até a escolha.
+    offers: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
     state_version: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default="0"
     )

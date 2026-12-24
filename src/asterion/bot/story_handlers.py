@@ -13,7 +13,13 @@ from asterion.bot.creation_handlers import present
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.refuge_ui import render_alda
 from asterion.bot.road_ui import render_road
-from asterion.bot.story_ui import FAR_AWAY, STALE, render_story
+from asterion.bot.story_ui import (
+    FAR_AWAY,
+    STALE,
+    render_diary,
+    render_story,
+    render_story_item,
+)
 from asterion.domain.story import StoryError
 from asterion.domain.story_lair import CAMARA_LAIR_ID
 
@@ -52,6 +58,11 @@ def story_router(
 
     async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
         """Executa a ação e desenha a tela. Devolve um aviso para o alerta, se houver."""
+        if parts[1] == "diary":
+            page = int(parts[2]) if len(parts) > 2 else 0
+            screen = render_diary(await service.diary(actor), page)
+            await present(query.message, screen, images, edit=True)
+            return None
         blocking = await close_result(actor)
         if blocking is not None:
             await show_road(query, blocking)
@@ -66,12 +77,18 @@ def story_router(
                 query.message, render_story(await service.lair(actor)), images, edit=True
             )
             return None
-        if action in {"talk", "accept", "deliver"}:
+        if action in {"talk", "accept", "deliver", "item", "take"}:
             world = await road.resume(actor)
             if world is None or world.location != REFUGE:
                 raise StoryError("far_away")
             if action == "talk":
                 screen = render_story(await service.talk(actor))
+            elif action == "item":
+                index = int(parts[3])
+                view = await service.reward_item(actor, int(parts[2]), index)
+                screen = render_story_item(view, index)
+            elif action == "take":
+                screen = render_story(await service.take(actor, int(parts[2]), int(parts[3])))
             elif action == "deliver":
                 screen = render_story(await service.deliver(actor, int(parts[2])))
             else:

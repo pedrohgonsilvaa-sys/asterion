@@ -280,8 +280,10 @@ def render_alda(mission: str | None = None) -> Screen:
     return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"), *buttons)
 
 
-def render_oren() -> Screen:
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"))
+def render_oren(*, diary: bool = False) -> Screen:
+    """``diary``: botão do Diário de Missões, com a história em 6 atos ligada."""
+    buttons = [button("📖 Diário de Missões", "story:diary")] if diary else []
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *buttons)
 
 
 

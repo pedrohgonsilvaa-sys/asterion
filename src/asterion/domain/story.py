@@ -9,7 +9,10 @@ O progresso é um nó em texto:
 - ``find:<cena>``     a primeira cena (ou o covil) está para ser achada no Desbravar;
 - ``screen:<tela>``   uma cena, resposta ou tela extra está aberta;
 - ``lair:3.2``        o covil foi achado e o botão dele fica fixo;
-- ``report:<missão>`` falta contar ao NPC.
+- ``report:<missão>`` falta contar ao NPC;
+- ``reward:3``        o item do ato espera a escolha no NPC;
+- ``meet:3``          Ansel aparece no próximo Desbravar;
+- ``done:3``          ato concluído.
 
 As marcas guardam o que o jogador fez. Escolha nunca muda XP, Coroas, item ou inimigo.
 """
@@ -132,9 +135,17 @@ _AFTER_SCENE = {
 
 
 @cache
-def screens() -> dict[str, dict]:
+def _catalog() -> dict:
     path = resources.files("asterion.domain") / "story_act1.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def screens() -> dict[str, dict]:
+    return _catalog()["screens"]
+
+
+def diary() -> dict[str, dict]:
+    return _catalog()["diary"]
 
 
 def mission_of(state: StoryState) -> int:
@@ -239,7 +250,35 @@ def lair_won(state: StoryState) -> StoryState | None:
 def deliver(state: StoryState) -> StoryState:
     if state.kind != "report":
         raise StoryError("nothing_to_deliver")
-    return replace(state, node=f"offer:{mission_of(state) + 1}")
+    mission = mission_of(state)
+    return replace(state, node="reward:3" if mission == 3 else f"offer:{mission + 1}")
+
+
+def take_reward(state: StoryState) -> StoryState:
+    if state.kind != "reward":
+        raise StoryError("nothing_to_take")
+    return replace(state, node="meet:3")
+
+
+def meet_ansel(state: StoryState) -> StoryState:
+    if state.kind != "meet":
+        raise StoryError("nobody_waiting")
+    return replace(state, node="done:3")
+
+
+def diary_moment(state: StoryState) -> tuple[str, str, int | None, bool]:
+    """(narração do ato, texto da missão, missão, ainda não aceita) do Diário.
+
+    Os dois primeiros são chaves de ``diary()``; missão None = ato concluído.
+    """
+    if state.kind in {"meet", "done"}:
+        return "done", "", None, False
+    mission = mission_of(state)
+    act = str(mission)
+    if state.kind == "offer":
+        return act, "", mission, True
+    finished = state.kind in {"report", "reward"} or state.value[:3] in {"3.4", "3.5"}
+    return act, f"{act}.report" if finished else act, mission, False
 
 
 def talk_screen(state: StoryState) -> str:

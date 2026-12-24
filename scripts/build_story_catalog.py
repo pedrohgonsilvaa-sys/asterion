@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md"
+DIARY_SOURCE = ROOT / "docs/MOLDES_HISTORIA_6_ATOS.md"
 TARGET = ROOT / "src/asterion/domain/story_act1.json"
 
 HEADING = re.compile(r"^#{2,3} (\d\.\d[A-Z]?) (.+)$", re.M)
@@ -70,12 +71,51 @@ def build(text: str) -> dict[str, dict]:
     return screens
 
 
+# Momento do Diário -> título do trecho no documento.
+DIARY_MOMENTS = {
+    "1": "#### 1ª missão",
+    "1.report": "### Missão 1, com Ansel salvo",
+    "2": "#### 2ª missão",
+    "2.report": "### Missão 2, com Joel encontrado",
+    "3": "#### 3ª missão, com o chefe de pé",
+    "3.report": "#### 3ª missão, com o chefe derrotado",
+    "done": "#### Ato concluído",
+}
+
+
+def build_diary(text: str) -> dict[str, dict]:
+    """Cada momento tem ``act`` (narração do ato) e/ou ``mission`` (o que fazer agora)."""
+    lines = text.splitlines()
+    diary = {}
+    for moment, heading in DIARY_MOMENTS.items():
+        found, slot = {}, "act"
+        for line in lines[lines.index(heading) + 1:]:
+            if line.startswith("#"):
+                break
+            if line.startswith("📕"):
+                slot = "mission"
+            elif line.startswith("_") and line.endswith("_"):
+                found[slot] = line[1:-1]
+        diary[moment] = found
+    intro = lines[lines.index("**📖 Diário de Missões**") + 1:]
+    diary["intro"] = next(line[1:-1] for line in intro if line.startswith("_"))
+    return diary
+
+
+def build_all() -> dict:
+    act = SOURCE.read_text(encoding="utf-8")
+    return {
+        "screens": build(act),
+        "diary": build_diary(DIARY_SOURCE.read_text(encoding="utf-8") + "\n" + act),
+    }
+
+
 def main() -> None:
-    screens = build(SOURCE.read_text(encoding="utf-8"))
+    catalog = build_all()
     TARGET.write_text(
-        json.dumps(screens, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        json.dumps(catalog, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
-    print(f"{len(screens)} telas em {TARGET.relative_to(ROOT)}")
+    print(f"{len(catalog['screens'])} telas em {TARGET.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

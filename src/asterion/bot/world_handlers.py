@@ -53,6 +53,7 @@ from asterion.application.road import (
     region_key_of,
 )
 from asterion.application.story import StoryService
+from asterion.application.story import is_enabled as story_enabled
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
@@ -185,7 +186,7 @@ def world_router(
     async def adventure_menu(actor: int, region_key: str | None) -> Screen:
         """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
         lair = await story.lair_button(actor) if story is not None else None
-        return render_adventure(region_key, lair)
+        return render_adventure(region_key, lair, diary=story is not None and story_enabled())
 
     async def trainings_done(actor: int) -> tuple[frozenset[str], bool, bool]:
         """Categorias de Darian já esgotadas (armas, armaduras, escudos), se as três estão
@@ -657,7 +658,7 @@ def world_router(
             mission = await story.mission_button(query.from_user.id) if story else None
             screen = render_alda(mission)
         elif data == "refuge:oren":
-            screen = render_oren()
+            screen = render_oren(diary=story is not None and story_enabled())
         elif data == "refuge:sila":
             screen = render_sila()
         elif data == "refuge:vael":
