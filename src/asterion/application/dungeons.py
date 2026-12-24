@@ -17,7 +17,7 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
-from asterion.application.combat_names import combat_display_name
+from asterion.application.combat_names import combat_display_name, guild_tags_of
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -1124,6 +1124,7 @@ class DungeonService:
         return replace(
             view,
             roster=tuple(roster),
+            party_identity=tuple((member.character_class, None) for member in members),
             # O convite enviado aos outros integrantes mostra o líder com o clã dele.
             character_name=await combat_display_name(session, character),
             roster_mask=mask,
@@ -1520,6 +1521,34 @@ class DungeonService:
                 )
             )
             return await self._start_current_encounter(session, character, run, run_member)
+
+    async def close_pending_invites(self, actor: int, lobby_id: UUID) -> bool:
+        """Líder começa sem quem não respondeu: os convites abertos do lobby são cancelados."""
+        async with self.sessions.begin() as session:
+            character = await self._locked_character(session, actor)
+            lobby = await session.scalar(
+                select(DungeonLobby).where(DungeonLobby.id == lobby_id).with_for_update()
+            )
+            if (
+                character is None
+                or lobby is None
+                or lobby.status != "forming"
+                or lobby.leader_character_id != character.id
+            ):
+                return False
+            invites = (
+                await session.scalars(
+                    select(DungeonInvite)
+                    .where(
+                        DungeonInvite.lobby_id == lobby.id, DungeonInvite.status == "pending"
+                    )
+                    .with_for_update()
+                )
+            ).all()
+            for invite in invites:
+                invite.status = "cancelled"
+                invite.state_version += 1
+            return True
 
     async def leave_lobby(self, actor: int, lobby_id: UUID, version: int) -> DungeonView | None:
         """Leader closes the lobby; any other member leaves alone and confirmations reset."""
@@ -4389,6 +4418,7 @@ class DungeonService:
                 .order_by(DungeonLobbyMember.position)
             )
         ).all()
+        tags = await guild_tags_of(session, [row.id for _member, row in rows])
         party_members = tuple(
             (
                 member_character.name,
@@ -4416,6 +4446,9 @@ class DungeonService:
         )
         return replace(
             view,
+            party_identity=tuple(
+                (row.character_class, tags.get(row.id)) for _member, row in rows
+            ),
             difficulty=lobby.difficulty,
             difficulty_label=DIFFICULTIES[lobby.difficulty].label,
             lobby_leader=lobby.leader_character_id == character.id,

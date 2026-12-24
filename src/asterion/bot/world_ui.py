@@ -370,14 +370,12 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     parts = [f"<b>{REFUGE_TITLE}</b>", *header, "\n".join(stats)]
     if hud.group is not None:
         # Grupo (party): mostra em qual grupo o jogador está, quem está nele e quem lidera.
-        members = [
-            f"{'👑 ' if member.is_leader else '· '}"
-            f"{escape(f'[{member.guild_tag}] {member.name}' if member.guild_tag else member.name)}"
-            for member in hud.group.members
-        ]
-        parts.append(
-            "\n".join([f"👥 <b>Grupo</b> · {len(members)}/4", *members])
-        )
+        from asterion.bot.groups_ui import hud_member_lines
+
+        lines = [f"👥 <b>Grupo</b> · {mono(f'{len(hud.group.members)}/4')}", ""]
+        for member in hud.group.members:
+            lines.extend(hud_member_lines(member))
+        parts.append("\n".join(lines))
     if hud.flagelo is not None:
         # Decisão do autor 2026-11-26 §5.2: emoji exclusivo + "Despertar de <nome curto>";
         # a barra começa vermelha e fica toda roxa em 100%.

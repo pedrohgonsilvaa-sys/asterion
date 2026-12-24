@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -36,11 +37,14 @@ from asterion.domain.combat import (
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.consumables import ENCOUNTER_CONSUMABLE_LIMITS
 from asterion.domain.road import (
+    HUNT_PROFILES,
     RULESET,
     CreatureCombatantSpec,
     PlayerCombatantSpec,
     create_creature_party_combat,
+    eligible_creature_weights,
     hunt_enemy_level,
+    hunt_profile_for_location,
     select_creature,
     select_variant,
     unlock_level_blockers,
@@ -71,6 +75,25 @@ GROUP_HUNT_HP_FACTORS = (Decimal("1.00"), Decimal("1.72"), Decimal("2.44"), Deci
 GROUP_HUNT_ATTACK_FACTORS = (
     Decimal("1.00"), Decimal("1.08"), Decimal("1.16"), Decimal("1.24")
 )
+
+
+DESBRAVAR_SOURCE = "desbravar"
+
+
+def _desbravar_locals(location: str) -> tuple[str, ...]:
+    """Locais que o Desbravar usa ali: os do hub, ou o próprio Local (Câmara usa as Ruínas)."""
+    from asterion.application.road import CAMARA, HUB_DESBRAVAR_DELEGATES, RUINS_PROFILE
+
+    if location == CAMARA:
+        return (RUINS_PROFILE.local_id,)
+    here = hunt_profile_for_location(location)
+    if location not in HUB_DESBRAVAR_DELEGATES and here is not None:
+        return (here.local_id,)
+    return tuple(
+        local_id
+        for local_id, _level in HUB_DESBRAVAR_DELEGATES.get(location, ())
+        if local_id in HUNT_PROFILES
+    )
 
 
 def group_hunt_scaling(roster_size: int) -> StatMultipliers:
@@ -146,6 +169,68 @@ class GroupHuntService:
                 "checkpoint": profile.label,
             }
 
+    async def desbravar_payload(self, actor: int, participant_ids: Sequence[UUID]) -> dict:
+        """Desbravar do Líder em Grupo: a mesma luta compartilhada, começando no hub.
+
+        Usa as listas de criaturas dos Locais da Região, como o Desbravar solo do hub, e só
+        sorteia um Local que tenha criatura para o nível de todos.
+        """
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            world = (
+                await session.scalar(
+                    select(WorldState).where(WorldState.character_id == character.id)
+                )
+                if character is not None
+                else None
+            )
+            if world is None:
+                raise GroupError("hunt_unavailable")
+            rows = (
+                await session.execute(
+                    select(Character.name, Character.level).where(
+                        Character.id.in_(list(participant_ids))
+                    )
+                )
+            ).all()
+            levels = [row.level for row in rows]
+            options = [
+                local_id
+                for local_id in _desbravar_locals(world.location)
+                if levels
+                and eligible_creature_weights(HUNT_PROFILES[local_id], max(levels), levels)
+            ]
+            if not options:
+                # Só há nomes a citar se alguém está abaixo do nível em todos os Locais daqui.
+                blocked = [
+                    set(
+                        unlock_level_blockers(
+                            HUNT_PROFILES[local_id], [(row.name, row.level) for row in rows]
+                        )
+                    )
+                    for local_id in _desbravar_locals(world.location)
+                ]
+                names = set.intersection(*blocked) if blocked else set()
+                if names:
+                    raise GroupHuntUnlockBlocked(sorted(names))
+                raise GroupError("hunt_unavailable")
+            return {
+                "source": DESBRAVAR_SOURCE,
+                "local_id": random.choice(options),
+                "location": world.location,
+                "title": "Desbravar",
+                "checkpoint": world.region,
+            }
+
+    async def _profile(self, session, character, world, payload: dict):
+        """Perfil da luta: o Local do hub sorteado no Desbravar, ou o Local da Caçada."""
+        if payload.get("source") == DESBRAVAR_SOURCE:
+            local_id = payload.get("local_id")
+            return (
+                HUNT_PROFILES[local_id] if local_id in _desbravar_locals(world.location) else None
+            )
+        return await self.road._available_local_profile(session, character, world, "hunt")
+
     async def character_id(self, actor: int) -> UUID | None:
         async with self.sessions() as session:
             character = await self._character(session, actor)
@@ -160,7 +245,7 @@ class GroupHuntService:
             select(WorldState).where(WorldState.character_id == character.id)
         )
         profile = (
-            await self.road._available_local_profile(session, character, world, "hunt")
+            await self._profile(session, character, world, payload)
             if world is not None
             else None
         )
@@ -219,6 +304,9 @@ class GroupHuntService:
         proposal: GroupActivityProposal,
         characters: Sequence[Character],
     ) -> str:
+        if proposal.context_payload.get("source") == DESBRAVAR_SOURCE:
+            # Desbravar não espera rival: a luta abre na hora para todos.
+            return await self._create_pve_encounter(session, proposal, characters)
         return await self.road.pvpve.queue_group_hunt(session, proposal, characters)
 
     async def materialize_queued_pve(
@@ -278,9 +366,7 @@ class GroupHuntService:
         profile = None
         for character in characters:
             world = worlds[character.id]
-            current = await self.road._available_local_profile(
-                session, character, world, "hunt"
-            )
+            current = await self._profile(session, character, world, context)
             if (
                 current is None
                 or current.local_id != context.get("local_id")

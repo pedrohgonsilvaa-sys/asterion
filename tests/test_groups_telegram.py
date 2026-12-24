@@ -107,7 +107,7 @@ def test_group_screens_have_only_compact_callbacks_and_named_back_paths():
     }
     assert "← Vínculos" not in group_buttons
     assert "🏠 Menu Principal" in group_buttons
-    assert "← Grupo" in invite_buttons
+    assert {"✅", "❌", "↩️ Retornar"} <= invite_buttons
 
 
 @pytest.mark.asyncio
@@ -158,12 +158,12 @@ async def test_group_telegram_create_and_stale_leave_refresh(database):
         bot, _message_update("/grupo", actor=actor, update_id=2)
     )
     screen = _last_screen(bot)
-    assert "Membros</b> · 2/4" in screen.text
+    assert "Membros</b> · <code>2/4</code>" in screen.text
     leave_button = next(
         button
         for row in screen.reply_markup.inline_keyboard
         for button in row
-        if button.text == "🚪 Sair"
+        if button.text == "🚪"
     )
     # Muda a revisão do grupo; o botão de sair antigo fica desatualizado.
     bravo_id = next(member.character_id for member in accepted.members if member.name == "Bravo")
