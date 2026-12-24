@@ -169,6 +169,19 @@ def contribution_insignias(before: int, applied: int) -> int:
     return (before + applied) // rate - before // rate
 
 
+def battle_insignias(result: str, *, trio: bool = False, previous: str | None = None) -> int:
+    """Insígnias de uma Batalha de Guilda pelo resultado do lado.
+
+    No Trio cada Guilda luta duas vezes e cada luta vale metade. ``previous`` é o resultado da
+    primeira: a soma das duas é a metade do total, com a sobra arredondada para cima uma vez só.
+    """
+    value = NUMBERS.battle_insignias.get(result, 0)
+    if not trio:
+        return value
+    earlier = NUMBERS.battle_insignias.get(previous, 0) if previous else 0
+    return (earlier + value + 1) // 2 - (earlier + 1) // 2
+
+
 def day_start(now: datetime) -> datetime:
     """Começo do dia do jogo (06:00 de Brasília)."""
     return datetime.combine(daily_cycle(now), datetime.min.time(), UTC) + timedelta(hours=9)

@@ -1284,7 +1284,7 @@ class GuildBattleService:
         battle.rating_a_after, battle.rating_b_after = new_a, new_b
         await session.flush()
         war_hall = await self._pay_war_hall(session, battle, [row.id for row in others])
-        await self._pay_insignias(session, battle, score_a, score_b, now)
+        await self._pay_insignias(session, battle, others, now)
         guilds = {
             row.id: row
             for row in (
@@ -1673,21 +1673,40 @@ class GuildBattleService:
                 )
         return paid
 
-    async def _pay_insignias(self, session, battle, score_a, score_b, now) -> None:
-        """Insígnias da loja da Guilda para quem lutou, pelo resultado do próprio lado."""
-        outcome = {
-            side: "win" if score == 1 else "loss" if score == 0 else "draw"
-            for side, score in (("a", score_a), ("b", score_b))
-        }
+    async def _pay_insignias(self, session, battle, others, now) -> None:
+        """Insígnias da loja da Guilda para quem lutou, pelo resultado do próprio lado.
+
+        ``others`` são as outras lutas do mesmo Trio; vazio numa Batalha normal.
+        """
+        previous: dict[UUID, str] = {}
+        for row in others:
+            if row.status == "finished":
+                previous |= await self._fighter_results(session, row)
+        await earn_guild_battle(
+            session,
+            battle.id,
+            await self._fighter_results(session, battle),
+            now,
+            trio=bool(others),
+            previous=previous,
+        )
+
+    @staticmethod
+    async def _fighter_results(session, battle) -> dict[UUID, str]:
         fighters = await session.execute(
             select(GuildBattleFightMember.character_id, GuildBattleFightMember.side)
             .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
             .where(GuildBattleFight.battle_id == battle.id)
             .distinct()
         )
-        await earn_guild_battle(
-            session, battle.id, {row.character_id: outcome[row.side] for row in fighters}, now
-        )
+        return {
+            row.character_id: "draw"
+            if battle.winner_side is None
+            else "win"
+            if row.side == battle.winner_side
+            else "loss"
+            for row in fighters
+        }
 
     async def _battle_rosters(self, session, battle) -> dict[str, list[GuildBattleRosterEntry]]:
         return {

@@ -129,13 +129,24 @@ async def earn_guild_contribution(
 
 
 async def earn_guild_battle(
-    session: AsyncSession, battle_id: UUID, results: dict[UUID, str], now: datetime
+    session: AsyncSession,
+    battle_id: UUID,
+    results: dict[UUID, str],
+    now: datetime,
+    *,
+    trio: bool = False,
+    previous: dict[UUID, str] | None = None,
 ) -> None:
-    """Batalha de Guilda: quem lutou recebe; quem perde recebe menos."""
+    """Batalha de Guilda: quem lutou recebe; quem perde recebe menos.
+
+    No Trio cada luta paga metade; ``previous`` traz o resultado de quem já lutou na noite.
+    """
     if not rules.shop_open(rules.GUILD):
         return
     for character_id in sorted(results, key=str):
-        amount = rules.NUMBERS.battle_insignias.get(results[character_id], 0)
+        amount = rules.battle_insignias(
+            results[character_id], trio=trio, previous=(previous or {}).get(character_id)
+        )
         await _earn_guild(session, character_id, amount, f"batalha:{battle_id}", now)
 
 
