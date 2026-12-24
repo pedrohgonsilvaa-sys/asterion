@@ -10,6 +10,7 @@ from asterion.domain import legendary_effects as legendary
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
+    PVP_BARRIER_RATE,
     PVP_HEALING_RATE,
     pvp_damage,
 )
@@ -1060,6 +1061,9 @@ class Combat:
     # every committed action has landed (domain/simultaneous_round.py). Not a dataclass
     # field on purpose: it never reaches the saved snapshot.
     round_open = False
+    # Share of Direct Damage kept by the action being resolved (a fallen fighter's last blow).
+    # Not a dataclass field either, for the same reason.
+    blow_factor = D(1)
 
     def __post_init__(self) -> None:
         for fighter in self.fighters.values():
@@ -1346,8 +1350,10 @@ def _apply_barrier(
     if target.hp <= ZERO or requested <= ZERO or duration == 0:
         return ZERO
 
-    if target.barrier_cap_fraction is not None and round_number >= 20:
-        requested = game_ceil(requested * pvp_exhaustion_multiplier(round_number))
+    if target.barrier_cap_fraction is not None:
+        requested = game_ceil(
+            requested * PVP_BARRIER_RATE * pvp_exhaustion_multiplier(round_number)
+        )
         if requested <= ZERO:
             return ZERO
 
@@ -2433,7 +2439,7 @@ def pvp_exhaustion_multiplier(round_number: int) -> Decimal:
 
 
 def _pvp_adjusted_healing(state: Combat, amount: Decimal) -> Decimal:
-    """Apply the 90% PvP Healing rate (§9.4) and then Exhaustion (§13)."""
+    """Apply PVP_HEALING_RATE and then Exhaustion (GDD §13)."""
     if not state.pvp_mode:
         return amount
     return game_ceil(
@@ -4151,8 +4157,12 @@ def _prepare_path_action(
                 opening_bonus += MIRA_BONUS_BASE * stacks
             entry["damage_power"] *= D(1) + opening_bonus
             if state.pvp_mode:
-                entry["damage_power"] *= pvp_damage(
-                    actor.character_class, actor.selected_path, actor.level
+                # ``round_open``: only the Batalha de Guildas resolves rounds that way.
+                entry["damage_power"] *= state.blow_factor * pvp_damage(
+                    actor.character_class,
+                    actor.selected_path,
+                    actor.level,
+                    guild=state.round_open,
                 )
         low_hp_direct_talents = {
             "sentinela": ("punicao_final", D("0.40")),

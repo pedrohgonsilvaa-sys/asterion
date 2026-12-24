@@ -146,8 +146,8 @@ def test_barrier_durations_expire_independently_and_refresh_only_its_source():
 def test_pvp_uses_aggregate_35_percent_cap_and_trims_on_max_hp_reduction():
     state = _combat(hp=100, pvp=True)
     player = state.fighters["player"]
-    assert _grant(state, applier="a", effect="x", value=30) == D(30)
-    assert _grant(state, applier="b", effect="y", value=20) == D(5)
+    assert _grant(state, applier="a", effect="x", value=60) == D(30)
+    assert _grant(state, applier="b", effect="y", value=40) == D(5)
     assert player.barrier == D(35)
 
     # A maximum-HP reduction cuts newest sources first, preserving older FIFO priority.
@@ -169,7 +169,7 @@ def test_pve_has_no_new_universal_barrier_cap():
 def test_pvp_exhaustion_reduces_only_new_grant():
     state = _combat(hp=100, pvp=True)
     player = state.fighters["player"]
-    _grant(state, applier="a", effect="old", value=20)
+    _grant(state, applier="a", effect="old", value=40)
     state.round = 20
     assert _grant(state, applier="b", effect="new", value=100) == D(15)
     assert [(layer.source_label, layer.value) for layer in player.barriers] == [
