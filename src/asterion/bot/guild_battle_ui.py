@@ -632,8 +632,8 @@ def _render_fight(view: GuildBattleFightView) -> Screen:
         "guild_battle",
         _keyboard(*rows),
         "HTML",
-        f"encounter:{view.fight_id}",
-        f"{LIVE_TIMER}:{view.fight_id.hex}",
+        media_seed=f"encounter:{view.fight_id}",
+        timer=f"{LIVE_TIMER}:{view.fight_id.hex}",
     )
 
 
@@ -649,8 +649,8 @@ def render_surrender_confirm(view: GuildBattleFightView) -> Screen:
             [_button("↩️ Retornar", "gb:ref")],
         ),
         "HTML",
-        f"encounter:{view.fight_id}",
-        f"{PICK_TIMER}:{view.fight_id.hex}",
+        media_seed=f"encounter:{view.fight_id}",
+        timer=f"{PICK_TIMER}:{view.fight_id.hex}",
     )
 
 
@@ -697,8 +697,8 @@ def render_fight_targets(view: GuildBattleFightView, action_index: int) -> Scree
         "guild_battle",
         _keyboard(*rows),
         "HTML",
-        f"encounter:{view.fight_id}",
-        f"{PICK_TIMER}:{view.fight_id.hex}",
+        media_seed=f"encounter:{view.fight_id}",
+        timer=f"{PICK_TIMER}:{view.fight_id.hex}",
     )
 
 
