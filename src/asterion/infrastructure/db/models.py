@@ -381,6 +381,11 @@ class SocialGroupMember(Base):
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # Seguir o Líder: escolha do próprio integrante; nasce desligada em cada Grupo novo.
+    follow_leader: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SocialGroupInvite(Base):
@@ -3250,6 +3255,45 @@ class TradeItem(Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="escrow")
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ConquestWallet(Base):
+    """Saldo de Insígnias (Guilda) ou Marcas (Arena) de um personagem."""
+
+    __tablename__ = "conquest_wallets"
+    __table_args__ = (
+        CheckConstraint("shop IN ('guild','arena')", name="ck_conquest_wallet_shop"),
+        CheckConstraint("balance >= 0", name="ck_conquest_wallet_balance"),
+    )
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    shop: Mapped[str] = mapped_column(String(16), primary_key=True)
+    balance: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Muda a cada ganho ou compra: a tela antiga não compra duas vezes.
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+
+class ConquestLedger(Base):
+    """Extrato das lojas da Guilda e da Arena: cada origem paga uma vez só."""
+
+    __tablename__ = "conquest_ledger"
+    __table_args__ = (
+        UniqueConstraint(
+            "character_id", "shop", "source_key", name="uq_conquest_ledger_source"
+        ),
+        CheckConstraint("shop IN ('guild','arena')", name="ck_conquest_ledger_shop"),
+        Index("ix_conquest_ledger_recent", "character_id", "shop", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+    )
+    shop: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class ArenaProfile(Base):

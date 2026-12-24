@@ -192,7 +192,7 @@ def _events(state: Combat, action: str, *, actor: str | None = None):
 
 def test_perfuracao_calculada_is_two_percentage_points_and_uses_static_composition():
     talent = TALENT_DEFINITIONS[PERFURACAO]
-    assert talent.level == 25 and talent.per_points == D(2)
+    assert talent.level == 25 and talent.per_points == D(4)
     equipment = EquipmentStatContribution(
         per=D("1.5"),
         defense=D("14.25"),
@@ -201,7 +201,7 @@ def test_perfuracao_calculada_is_two_percentage_points_and_uses_static_compositi
     for path in (None, "atirador", "rastreador"):
         actual = _internal_stats((PERFURACAO,), path=path, equipment=equipment)
         baseline = _internal_stats((), path=path, equipment=equipment)
-        assert actual.per == baseline.per + D(2)
+        assert actual.per == baseline.per + D(4)
         assert actual.attack == baseline.attack
         assert actual.crit == baseline.crit
         assert actual.defense == baseline.defense
@@ -218,7 +218,7 @@ def test_perfuracao_calculada_is_publicly_valid_at_nv25():
     with pytest.raises(TalentSelectionError):
         validate_active_talent_ids("vigia", 24, (PERFURACAO,))
     assert validate_active_talent_ids("vigia", 25, (PERFURACAO,)) == (PERFURACAO,)
-    assert static_talent_secondary_modifiers("vigia", 25, (PERFURACAO,))[0] == D(2)
+    assert static_talent_secondary_modifiers("vigia", 25, (PERFURACAO,))[0] == D(4)
     assert resolve_combat_stats("vigia", 25, "remanescente", talent_ids=(PERFURACAO,))
     assert validate_active_talent_ids("vigia", 15, ("talent.vigia.mao_firme",))
     assert validate_active_talent_ids("vigia", 15, (MIRA_ESTAVEL,))
@@ -234,13 +234,13 @@ def test_perfuracao_calculada_stacks_with_atirador_mira_per_and_respects_per_cap
 
     assert _perform(state, "player", VIGIA_ATTACK, target_id="enemy-0")
     event = _events(state, VIGIA_ATTACK, actor="player")[-1]
-    assert actor.stat("per") == D(2)
+    assert actor.stat("per") == D(4)
     assert event.path_per_bonus == D(6)  # Mira Perfeita: 3 p.p. × 2 Mira.
     assert event.calculated_damage == direct_damage(
         actor.stat("attack"), D("0.2"), target.stats.defense, actor.level,
-        penetration=D(8),
+        penetration=D(10),
     )
-    assert effective_defense(D(100), actor.stat("per") + event.path_per_bonus) == D(92)
+    assert effective_defense(D(100), actor.stat("per") + event.path_per_bonus) == D(90)
 
 
 def test_antecipacao_reduces_only_first_positive_direct_component_by_seven_percent():

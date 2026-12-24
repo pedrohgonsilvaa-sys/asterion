@@ -236,8 +236,8 @@ def _seed_between_chances(lower: Decimal, upper: Decimal, purpose: str) -> UUID:
 @pytest.mark.parametrize(
     ("talent_id", "field", "expected"),
     (
-        (PRECISAO_CRUEL, "crit_points", D(2)),
-        (COURO_LEVE, "defense_percent", D("0.02")),
+        (PRECISAO_CRUEL, "crit_points", D(4)),
+        (COURO_LEVE, "defense_percent", D("0.05")),
     ),
 )
 @pytest.mark.parametrize("path", (None, "carrasco", "sabotador"))
@@ -248,7 +248,7 @@ def test_static_errante_tier25_modifiers_use_the_shared_internal_compositor(
     actual = _stats_with_internal_talents((talent_id,), path=path)
     assert getattr(TALENT_DEFINITIONS[talent_id], field) == expected
     if talent_id == PRECISAO_CRUEL:
-        assert actual.crit == baseline.crit + D(2)
+        assert actual.crit == baseline.crit + D(4)
         assert actual.values() == baseline.values()
     else:
         path_definition = PATH_DEFINITIONS.get(path or "")
@@ -256,7 +256,7 @@ def test_static_errante_tier25_modifiers_use_the_shared_internal_compositor(
         expected = (
             class_stats("errante", 25).defense
             * (D(1) + path_defense)
-            * D("1.02")
+            * D("1.05")
             * D("1.015")
         ).quantize(D(1), rounding=ROUND_CEILING)
         assert actual.defense == expected
@@ -288,13 +288,13 @@ def test_static_errante_tier25_modifiers_compose_equipment_runes_and_enchantment
     actual = _stats_with_internal_talents(
         (PRECISAO_CRUEL, COURO_LEVE), path="sabotador", equipment=equipment
     )
-    assert actual.crit == baseline.crit + D(2)
+    assert actual.crit == baseline.crit + D(4)
     # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
     assert actual.defense >= baseline.defense
     before_equipment = (
         class_stats("errante", 25).defense
         * (D(1) + PATH_DEFINITIONS["sabotador"].defense)
-        * D("1.02")
+        * D("1.05")
         + D(3)
     )
     expected = (
@@ -329,8 +329,8 @@ def test_errante_nv25_talents_are_valid_only_at_the_required_level(
 def test_precision_cruel_is_exactly_two_static_crit_points_and_is_not_prepared_or_consumed():
     baseline = resolve_combat_stats("errante", 25, "remanescente")
     actual = _stats_with_internal_talents((PRECISAO_CRUEL,))
-    assert actual.crit == baseline.crit + D(2)
-    assert actual.crit != baseline.crit * D("1.02")
+    assert actual.crit == baseline.crit + D(4)
+    assert actual.crit != baseline.crit * D("1.05")
     assert _stats_with_internal_talents((PRECISAO_CRUEL,)).crit == actual.crit
 
 
@@ -688,7 +688,7 @@ def test_three_tier25_effects_coexist_without_activating_each_other(
     resolved = act(state, FERIDA_PROFUNDA, target_id="enemy.entity")
     baseline = resolve_combat_stats("errante", 25, "remanescente")
     assert resolved.fighters["player"].stats.crit == baseline.crit + (
-        D(2) if PRECISAO_CRUEL in talent_ids else ZERO
+        D(4) if PRECISAO_CRUEL in talent_ids else ZERO
     )
     expected_defense = _stats_with_internal_talents(
         (COURO_LEVE,) if COURO_LEVE in talent_ids else ()

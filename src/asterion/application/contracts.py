@@ -1,7 +1,7 @@
-"""Contratos Regionais: caça diária por região (direção aprovada em 2026-12-09).
+"""Contratos Regionais: caça diária de uma criatura da região (aprovado em 2026-12-23).
 
-Regras de jogo: só Solo; cada criatura derrotada numa Caçada Manual Solo da região
-conta; recompensa só XP e Coroas, paga na conclusão; no máximo
+Regras de jogo: só Solo; conta cada criatura pedida derrotada no Desbravar da região;
+recompensa só XP e Coroas, paga na conclusão; no máximo
 DAILY_ACCEPT_LIMIT aceites por dia de jogo (corte 06h, America/Sao_Paulo).
 Todo número vem de `domain/contracts_config.py`.
 O estado persistido é a única autoridade: cada ação revalida personagem, dono,
@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from random import Random
 from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
@@ -26,6 +27,7 @@ from asterion.domain import contracts_config as cfg
 from asterion.domain import flagelos
 from asterion.domain.chronicle_content import REGIONS_BY_NAME
 from asterion.domain.contracts_catalog import BY_ID, ContractDefinition, definitions_for
+from asterion.domain.road import HUNT_PROFILES, eligible_creature_weights
 from asterion.infrastructure.db.models import (
     Character,
     ContractInstance,
@@ -65,6 +67,12 @@ _REGION_BY_LOCAL = {
     for local in region.locals
     if region.name in _REGION_BY_NAME
 }
+_PROFILES_BY_REGION = {
+    code: tuple(
+        profile for local, profile in HUNT_PROFILES.items() if _REGION_BY_LOCAL.get(local) == code
+    )
+    for code in cfg.REGION_CODES
+}
 
 _state = {"enabled": False}
 
@@ -94,16 +102,12 @@ class ContractView:
     expires_at: datetime
     xp: int
     crowns: int
-    eligible: bool
-    requirement: str
 
 
 @dataclass(frozen=True, slots=True)
 class BoardView:
     region: str
     region_name: str
-    eligible: bool
-    reason: str | None
     offers: tuple[ContractView, ...]
     accepted_today: int
     daily_limit: int
@@ -138,12 +142,29 @@ def count_defeated(fighters: Mapping[str, object]) -> int:
     )
 
 
-async def _eligibility(session: AsyncSession, character: Character, region: str) -> str | None:
-    """None quando elegível; senão, a dimensão que falhou (só nível da região)."""
-    minimum, _ = cfg.LEVEL_BAND[region]
-    if character.level < minimum:
-        return "level_low"
-    return None
+def reachable_definitions(region: str, level: int) -> tuple[ContractDefinition, ...]:
+    """Contratos cuja criatura o Desbravar da região já sorteia neste nível."""
+    reachable = {
+        creature_id
+        for profile in _PROFILES_BY_REGION[region]
+        for creature_id, _ in eligible_creature_weights(profile, level)
+    }
+    return tuple(item for item in definitions_for(region) if item.creature_id in reachable)
+
+
+def hunting_grounds(definition: ContractDefinition) -> tuple[str, ...]:
+    """Locais da região onde a criatura do contrato aparece."""
+    return tuple(
+        profile.label
+        for profile in _PROFILES_BY_REGION[definition.region]
+        if any(key == definition.creature_id for key, _ in profile.creature_weights)
+    )
+
+
+def _reward(row: ContractInstance) -> cfg.Reward:
+    """Recompensa fixada no nível do aceite: o que a tela mostrou é o que se paga."""
+    level = (row.eligibility_snapshot or {}).get("level") or cfg.LEVEL_BAND[row.region_id][0]
+    return cfg.contract_reward(row.region_id, int(level))
 
 
 def _apply_progress(instance: ContractInstance, amount: int, now: datetime) -> None:
@@ -160,7 +181,7 @@ def _apply_progress(instance: ContractInstance, amount: int, now: datetime) -> N
 
 async def _pay(session: AsyncSession, character: Character, row: ContractInstance, now: datetime):
     """§35: pagamento único, na conclusão. Só XP e Coroas (sem Material na caça diária)."""
-    reward = cfg.reward_profile(row.reward_profile)
+    reward = _reward(row)
     source_id = f"contract:{row.contract_instance_id.hex}"
     event = RewardEvent(character_id=character.id, source_id=source_id)
     session.add(event)
@@ -193,6 +214,7 @@ async def _active(session: AsyncSession, character: Character, region: str):
             ContractInstance.state.in_(ACTIVE_STATES),
             ContractInstance.contract_type == "CACA",
             ContractInstance.region_id == region,
+            ContractInstance.contract_definition_id.in_(BY_ID),
         )
         .order_by(ContractInstance.accepted_at, ContractInstance.contract_instance_id)
         .with_for_update()
@@ -200,38 +222,62 @@ async def _active(session: AsyncSession, character: Character, region: str):
     return list((await session.scalars(statement)).all())
 
 
+async def tracked_creatures(
+    session: AsyncSession,
+    character: Character,
+    local_id: str,
+    now: datetime | None = None,
+) -> tuple[str, ...]:
+    """Rastro: criaturas dos contratos ativos na região do Local (vazio se não houver)."""
+    region = _REGION_BY_LOCAL.get(local_id)
+    if not is_enabled() or region is None:
+        return ()
+    now = _utcnow(now)
+    return tuple(
+        BY_ID[row.contract_definition_id].creature_id
+        for row in await _active(session, character, region)
+        if row.expires_at > now
+    )
+
+
 async def record_hunt_victory(
     session: AsyncSession,
     character: Character,
     *,
     local_id: str,
+    creature_id: str,
     action_started_at: datetime,
     kills: int,
     now: datetime | None = None,
-) -> bool:
-    """Gancho de vitória de Caçada Manual Solo: cada criatura derrotada conta.
+) -> tuple[str, ...]:
+    """Gancho de vitória solo do Desbravar: conta a criatura pedida pelo contrato.
 
-    Avança todo contrato de Caça ativo da região do Local. §30/§31: quem começou
+    Devolve as linhas de recibo (vazio se nada avançou). §30/§31: quem começou
     a ação antes da validade pode concluí-la depois; quem começou depois não conta.
     """
     if not is_enabled() or kills <= 0:
-        return False
+        return ()
     now = _utcnow(now)
     region = _REGION_BY_LOCAL.get(local_id)
     if region is None:
-        return False
-    progressed = False
+        return ()
+    lines: list[str] = []
     for instance in await _active(session, character, region):
+        definition = BY_ID[instance.contract_definition_id]
+        if definition.creature_id != creature_id:
+            continue
         if action_started_at >= instance.expires_at:
             expire_if_due(instance, now)
             continue
-        if await _eligibility(session, character, instance.region_id) is not None:
-            continue  # §33: o estado persistido fica; a trava de nível não é contornada
         _apply_progress(instance, kills, now)
         if instance.state == COMPLETED:
             await _pay(session, character, instance, now)
-        progressed = True
-    return progressed
+            lines.append("📜 Contrato Concluído")
+        else:
+            lines.append(
+                f"📜 {instance.progress}/{instance.target} {definition.creature_name}"
+            )
+    return tuple(lines)
 
 
 class ContractService:
@@ -277,16 +323,19 @@ class ContractService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        if row is None:
+        if row is None or row.contract_definition_id not in BY_ID:
             raise ContractError("not_found")
         expire_if_due(row, now)
         return row
 
     async def _view(self, session, character: Character, row: ContractInstance) -> ContractView:
         definition = BY_ID[row.contract_definition_id]
-        reward = cfg.reward_profile(row.reward_profile)
-        reason = await _eligibility(session, character, row.region_id)
-        minimum, _ = cfg.LEVEL_BAND[row.region_id]
+        # No quadro, vale o nível de agora; depois do aceite, o nível em que foi aceito.
+        reward = (
+            cfg.contract_reward(row.region_id, character.level)
+            if row.state == AVAILABLE
+            else _reward(row)
+        )
         return ContractView(
             instance_id=row.contract_instance_id,
             version=row.version,
@@ -297,8 +346,6 @@ class ContractService:
             expires_at=row.expires_at,
             xp=reward.xp,
             crowns=reward.crowns,
-            eligible=reason is None,
-            requirement=f"Nível {minimum}+",
         )
 
     async def _current_region(self, session, character: Character) -> str:
@@ -309,9 +356,24 @@ class ContractService:
         return region
 
     async def _ensure_board(self, session, character: Character, region: str, now) -> None:
-        """Cria o pool de Caça da região para o dia de jogo atual (uma vez por dia)."""
+        """Sorteia o quadro da região para o dia de jogo atual (uma vez por dia)."""
         start, end = cfg.day_bounds(now)
         day = start.astimezone(cfg.DAY_ZONE).date().isoformat()
+        refresh_id = f"{day}:{region}"
+        if await session.scalar(
+            select(ContractInstance.contract_instance_id)
+            .where(
+                ContractInstance.character_id == character.id,
+                ContractInstance.source_refresh_id == refresh_id,
+                ContractInstance.contract_definition_id.in_(BY_ID),
+            )
+            .limit(1)
+        ):
+            return
+        pool = reachable_definitions(region, character.level)
+        picked = Random(f"{character.id}:{refresh_id}").sample(
+            pool, min(len(pool), cfg.BOARD_OFFERS)
+        )
         rows = [
             {
                 "contract_instance_id": uuid4(),
@@ -322,19 +384,18 @@ class ContractService:
                 "state": AVAILABLE,
                 "expires_at": end,
                 "progress": 0,
-                "target": cfg.TARGET_BY_TYPE[item.contract_type],
+                "target": item.target,
                 "version": 0,
                 "claimed": False,
                 "reward_profile": item.reward_profile,
-                "source_refresh_id": f"{day}:{region}",
+                "source_refresh_id": refresh_id,
                 "eligibility_snapshot": {
                     "level_min": cfg.LEVEL_BAND[region][0],
                     "level": character.level,
                 },
                 "last_validated_at": now,
             }
-            for item in definitions_for(region)
-            if item.contract_type in cfg.ACTIVE_TYPES
+            for item in picked
         ]
         await session.execute(
             pg_insert(ContractInstance)
@@ -361,30 +422,26 @@ class ContractService:
             character = await self._character(session, actor, lock=True)
             region = await self._current_region(session, character)
             await self._sweep(session, character, now)
-            reason = await _eligibility(session, character, region)
             accepted = await self._accepted_today(session, character, now)
-            offers: tuple[ContractView, ...] = ()
-            if reason is None:
-                await self._ensure_board(session, character, region, now)
-                await session.flush()
-                rows = (
-                    await session.scalars(
-                        select(ContractInstance)
-                        .where(
-                            ContractInstance.character_id == character.id,
-                            ContractInstance.region_id == region,
-                            ContractInstance.state == AVAILABLE,
-                            ContractInstance.expires_at > now,
-                        )
-                        .order_by(ContractInstance.contract_definition_id)
+            await self._ensure_board(session, character, region, now)
+            await session.flush()
+            rows = (
+                await session.scalars(
+                    select(ContractInstance)
+                    .where(
+                        ContractInstance.character_id == character.id,
+                        ContractInstance.region_id == region,
+                        ContractInstance.state == AVAILABLE,
+                        ContractInstance.contract_definition_id.in_(BY_ID),
+                        ContractInstance.expires_at > now,
                     )
-                ).all()
-                offers = tuple([await self._view(session, character, row) for row in rows])
+                    .order_by(ContractInstance.contract_definition_id)
+                )
+            ).all()
+            offers = tuple([await self._view(session, character, row) for row in rows])
             return BoardView(
                 region,
                 cfg.REGION_NAMES[region],
-                reason is None,
-                reason,
                 offers,
                 accepted,
                 cfg.DAILY_ACCEPT_LIMIT,
@@ -402,6 +459,7 @@ class ContractService:
                     .where(
                         ContractInstance.character_id == character.id,
                         ContractInstance.state.in_(TAKEN_STATES),
+                        ContractInstance.contract_definition_id.in_(BY_ID),
                         ContractInstance.accepted_at >= start,
                     )
                     .order_by(ContractInstance.accepted_at, ContractInstance.contract_instance_id)
@@ -428,8 +486,6 @@ class ContractService:
             character = await self._character(session, actor, lock=True)
             row = await self._lock_instance(session, character, instance_id, now)
             self._check(row, AVAILABLE, version)
-            if await _eligibility(session, character, row.region_id) is not None:
-                raise ContractError("not_eligible")
             if await self._accepted_today(session, character, now) >= cfg.DAILY_ACCEPT_LIMIT:
                 raise ContractError("limit")
             start, _ = cfg.day_bounds(now)
@@ -445,6 +501,10 @@ class ContractService:
                 raise ContractError("already_held")
             transition(row, ACCEPTED, now)
             row.accepted_at = now
+            row.eligibility_snapshot = {
+                **(row.eligibility_snapshot or {}),
+                "level": character.level,
+            }
             return await self._view(session, character, row)
 
     async def abandon(

@@ -12,14 +12,12 @@ from aiogram.types import CallbackQuery, Message
 from asterion.application.chronicle import ChronicleError, ChronicleService
 from asterion.application.chronicle_activities import ChronicleActivityService
 from asterion.application.chronicle_encounters import ChronicleEncounterService
-from asterion.application.groups import ActivityProposalView
 from asterion.bot.chronicle_ui import (
     error_text,
     render_calendar,
     render_chapter,
     render_chronicle,
     render_encounter,
-    render_group_proposal,
     render_hall,
     render_here,
     render_readings,
@@ -35,6 +33,8 @@ from asterion.bot.combat_ui import (
 )
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
+from asterion.bot.group_pull import GroupStarter
+from asterion.bot.groups_ui import render_call_empty
 from asterion.domain.chronicle import Outcome
 
 
@@ -43,6 +43,7 @@ def chronicle_router(
     images: dict[str, str],
     activities: ChronicleActivityService | None = None,
     encounters: ChronicleEncounterService | None = None,
+    starter: GroupStarter | None = None,
 ) -> Router:
     router = Router(name="chronicle")
 
@@ -91,11 +92,23 @@ def chronicle_router(
             case ["cr", "gfight", number, slot] if number.isdigit() and slot.isdigit():
                 if encounters is None:
                     raise ChronicleError("unknown")
-                proposed = await encounters.propose_group(actor, int(number), int(slot))
-                if isinstance(proposed, ActivityProposalView):
-                    await show(query, render_group_proposal(int(number)))
-                else:
-                    await show(query, render_encounter(proposed))
+                solo = f"cr:fight:{number}:{slot}"
+                if starter is None:
+                    fight_view = await encounters.start(actor, int(number), int(slot))
+                    await show(query, render_encounter(fight_view))
+                    return
+                launch = await starter.chronicle_fight(query, int(number), int(slot))
+                if not launch.handled:
+                    await show(
+                        query,
+                        render_call_empty(
+                            "Ninguém do grupo pode entrar agora."
+                            if launch.is_leader
+                            else "Só o líder do grupo inicia com o grupo.",
+                            solo,
+                            launch.notes,
+                        ),
+                    )
             case ["cr", "talk", number, slot] if number.isdigit() and slot.isdigit():
                 await show(query, render_talk(await active().talk(actor, int(number), int(slot))))
             case ["cr", "read", number, slot] if number.isdigit() and slot.isdigit():

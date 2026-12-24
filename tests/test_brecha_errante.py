@@ -169,12 +169,12 @@ def test_next_direct_art_consumes_brecha_with_path_bonus():
         results[path] = (baseline, boosted)
     assert BRECHA_BONUS_BASE == D("0.10")
     assert BRECHA_BONUS_CARRASCO == D("0.15")
-    assert BRECHA_BONUS_SABOTADOR == D("0.06")
+    assert BRECHA_BONUS_SABOTADOR == D("0.10")
     assert results[None][1] > results[None][0]
     assert results["sabotador"][1] > results["sabotador"][0]
-    # Carrasco (+15%) > base (+10%) > Sabotador (+6%), sobre o mesmo dano de base.
+    # Carrasco (+15%) > base e Sabotador (+10%), sobre o mesmo dano de base.
     gain = {path: boosted - baseline for path, (baseline, boosted) in results.items()}
-    assert gain["carrasco"] > gain[None] > gain["sabotador"] > 0
+    assert gain["carrasco"] > gain[None] == gain["sabotador"] > 0
 
 
 def test_brecha_is_spent_at_commit_even_if_the_hit_does_not_land():

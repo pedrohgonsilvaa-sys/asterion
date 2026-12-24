@@ -7,25 +7,25 @@ from uuid import UUID
 from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, Message
 
-from asterion.application.group_hunts import GroupHuntUnlockBlocked
 from asterion.application.groups import GroupError, GroupService
-from asterion.application.oaths import OATH_ACTIVITY_TYPE, OathError
+from asterion.application.oaths import OathError
+from asterion.application.social import SocialError
 from asterion.bot.creation_handlers import present
+from asterion.bot.group_pull import GroupStarter
 from asterion.bot.groups_ui import (
+    answer_keyboard,
+    render_call_empty,
     render_expired_group_action,
     render_group,
     render_group_pick,
-    render_hunt_roster,
-    render_hunt_unlock_blocked,
     render_invites,
     revision36,
 )
 from asterion.bot.invite_notices import send_answer_notice
 from asterion.bot.oath_ui import error_text as oath_error_text
-from asterion.bot.oath_ui import render_oath
-from asterion.bot.road_ui import render_road
+from asterion.bot.social_ui import error_text as social_error_text
 
 
 def _parse_revision(value: str) -> int:
@@ -41,19 +41,25 @@ def groups_router(
     oaths=None,
     chronicle=None,
     social=None,
+    starter: GroupStarter | None = None,
 ) -> Router:
     router = Router(name="groups")
+    starter = starter or GroupStarter(
+        service, images, road=road, oaths=oaths, chronicle=chronicle
+    )
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
 
     async def show_group(target: Message | CallbackQuery) -> None:
         group = await service.group(target.from_user.id)
-        proposals = await service.activity_proposals(target.from_user.id)
+        friends = None
+        if social is not None and group is not None and not group.is_leader:
+            friends = await social.friend_ids(target.from_user.id)
         message = target if isinstance(target, Message) else target.message
         if isinstance(message, Message):
             await present(
                 message,
-                render_group(group, proposals),
+                render_group(group, friends),
                 images,
                 edit=isinstance(target, CallbackQuery),
             )
@@ -175,7 +181,7 @@ def groups_router(
                 return
             await stale(query)
             return
-        await query.answer("Você saiu do Grupo.")
+        await query.answer("Você saiu do grupo.")
         await show_group(query)
 
     @router.callback_query(F.data.startswith("group:kick:"))
@@ -199,6 +205,19 @@ def groups_router(
         if isinstance(query.message, Message):
             await show_group(query)
 
+    @router.callback_query(F.data.in_({"group:follow:on", "group:follow:off"}))
+    async def group_follow(query: CallbackQuery) -> None:
+        enabled = query.data == "group:follow:on"
+        try:
+            await service.set_follow_leader(query.from_user.id, enabled)
+        except GroupError as exc:
+            await query.answer(_error_text(exc.code), show_alert=True)
+            return
+        await query.answer(
+            "Você segue o líder." if enabled else "Você parou de seguir o líder."
+        )
+        await show_group(query)
+
     @router.callback_query(F.data.startswith("group:lead:"))
     async def group_transfer(query: CallbackQuery) -> None:
         try:
@@ -220,242 +239,96 @@ def groups_router(
         if isinstance(query.message, Message):
             await show_group(query)
 
-    @router.callback_query(F.data == "group:hunt:open")
-    async def group_hunt_open(query: CallbackQuery) -> None:
-        group = await service.group(query.from_user.id)
-        await query.answer()
-        if isinstance(query.message, Message):
-            await present(
-                query.message,
-                render_hunt_roster(group),
-                images,
-                edit=True,
-            )
-
-    @router.callback_query(F.data.startswith("group:hunt:t:"))
-    async def group_hunt_toggle(query: CallbackQuery) -> None:
-        try:
-            parts = (query.data or "").split(":")
-            if len(parts) != 6:
-                raise ValueError("invalid roster callback")
-            index = int(parts[3])
-            mask = int(parts[4])
-            revision = _parse_revision(parts[5])
-            group = await service.group(query.from_user.id)
-            if group is None or group.revision != revision or not 0 <= index < len(group.members):
-                await query.answer()
-                if isinstance(query.message, Message):
-                    await present(
-                        query.message,
-                        render_hunt_roster(group, stale=True),
-                        images,
-                        edit=True,
-                    )
-                return
-            mask ^= 1 << index
-        except (ValueError, TypeError):
-            await stale(query)
-            return
-        await query.answer()
-        if isinstance(query.message, Message):
-            await present(
-                query.message,
-                render_hunt_roster(group, mask),
-                images,
-                edit=True,
-            )
-
-    @router.callback_query(F.data.startswith("group:hunt:p:"))
-    async def group_hunt_propose(query: CallbackQuery) -> None:
-        try:
-            parts = (query.data or "").split(":")
-            if len(parts) != 5:
-                raise ValueError("invalid roster proposal")
-            mask = int(parts[3])
-            expected_revision = _parse_revision(parts[4])
-            group = await service.group(query.from_user.id)
-            if group is None or group.revision != expected_revision:
-                await query.answer("O Grupo mudou. Atualize a seleção.", show_alert=True)
-                if isinstance(query.message, Message):
-                    await present(
-                        query.message,
-                        render_hunt_roster(group, stale=True),
-                        images,
-                        edit=True,
-                    )
-                return
-            participant_ids = tuple(
-                member.character_id
-                for index, member in enumerate(group.members)
-                if mask & (1 << index)
-            )
-            if road is None:
-                await query.answer("Caçadas em Grupo indisponíveis.", show_alert=True)
-                return
-            proposer_id = await road.group_hunts.character_id(query.from_user.id)
-            if proposer_id is None or proposer_id not in participant_ids:
-                await query.answer("Inclua seu personagem no roster.", show_alert=True)
-                return
-            if not 2 <= len(participant_ids) <= 4:
-                await query.answer("Selecione de dois a quatro integrantes.", show_alert=True)
-                return
-            context_payload = await road.group_hunts.context_payload(
-                query.from_user.id, participant_ids
-            )
-            await service.propose_activity(
-                query.from_user.id,
-                activity_type="hunt_group",
-                participant_character_ids=participant_ids,
-                eligibility_resolver=road.group_hunts.eligibility,
-                context_payload=context_payload,
-            )
-        except GroupHuntUnlockBlocked as exc:
+    @router.callback_query(F.data.regexp(r"^group:(friend|unfriend):[0-9a-f]{32}$"))
+    async def group_friend(query: CallbackQuery) -> None:
+        """🤝 pede amizade e 💔 desfaz, sem sair da tela do Grupo."""
+        if social is None:
             await query.answer()
-            if isinstance(query.message, Message):
-                await present(
-                    query.message, render_hunt_unlock_blocked(exc.names), images, edit=True
-                )
             return
-        except (ValueError, GroupError) as exc:
-            if isinstance(exc, GroupError) and exc.code not in {"stale", "hunt_context_changed"}:
-                await query.answer(
-                    getattr(exc, "user_message", None) or _error_text(exc.code),
-                    show_alert=True,
-                )
-                return
-            await stale(query)
+        _, action, key = (query.data or "").split(":")
+        try:
+            if action == "friend":
+                await social.send_request(query.from_user.id, UUID(hex=key))
+            else:
+                await social.remove_friend(query.from_user.id, UUID(hex=key))
+        except SocialError as exc:
+            await query.answer(social_error_text(exc.code), show_alert=True)
             return
-        await query.answer("Confirmação de Caçada enviada.")
+        await query.answer("Pedido enviado." if action == "friend" else "Amizade desfeita.")
         await show_group(query)
 
+    @router.callback_query(F.data == "group:dismiss")
+    async def dismiss(query: CallbackQuery) -> None:
+        """❌ Recusar de um convite sem prazo (Flagelo e Ruptura do Véu): só some."""
+        await query.answer("Você recusou.")
+        await delete_notice(query)
+
     @router.callback_query(F.data == "group:oath:p")
-    async def oath_propose(query: CallbackQuery) -> None:
-        group = await service.group(query.from_user.id)
-        if oaths is None or group is None:
-            await query.answer("Entre em um Grupo para iniciar em conjunto.", show_alert=True)
+    async def oath_call(query: CallbackQuery) -> None:
+        if oaths is None:
+            await query.answer("Juramento indisponível.", show_alert=True)
             return
         try:
-            context_payload = await oaths.group_proposal(query.from_user.id)
-            await service.propose_activity(
-                query.from_user.id,
-                activity_type=OATH_ACTIVITY_TYPE,
-                participant_character_ids=tuple(
-                    member.character_id for member in group.members
-                ),
-                eligibility_resolver=oaths.eligibility,
-                context_payload=context_payload,
-            )
+            launch = await starter.oath(query)
         except OathError as exc:
             await query.answer(oath_error_text(exc.code), show_alert=True)
             return
         except GroupError as exc:
             await query.answer(_error_text(exc.code), show_alert=True)
             return
-        await query.answer("Confirmação da Provação enviada ao Grupo.")
-        await show_group(query)
-
-    @router.callback_query(F.data.startswith("group:proposal:"))
-    async def activity_proposal_action(query: CallbackQuery) -> None:
-        parts = (query.data or "").split(":")
-        try:
-            if len(parts) != 5 or parts[2] not in {"yes", "no", "start"}:
-                raise ValueError("invalid activity proposal callback")
-            proposal_id = UUID(hex=parts[3])
-            revision = _parse_revision(parts[4])
-            if parts[2] in {"yes", "no"}:
-                await service.respond_activity(
-                    query.from_user.id,
-                    proposal_id,
-                    expected_revision=revision,
-                    accept=parts[2] == "yes",
-                )
-                await query.answer(
-                    "Atividade confirmada." if parts[2] == "yes" else "Atividade recusada."
-                )
-                await show_group(query)
-                return
-            proposal = await service.activity_proposal(query.from_user.id, proposal_id)
-            if proposal.activity_type == "hunt_group":
-                if road is None:
-                    await query.answer("Caçadas em Grupo indisponíveis.", show_alert=True)
-                    return
-                result = await service.start_activity(
-                    query.from_user.id,
-                    proposal_id,
-                    expected_revision=revision,
-                    eligibility_resolver=road.group_hunts.eligibility,
-                    create_activity=road.group_hunts.create_activity,
-                )
-                if not result.started:
-                    await query.answer("A confirmação expirou ou o roster mudou.", show_alert=True)
-                    await show_group(query)
-                    return
-                await query.answer("Caçada em Grupo iniciada.")
-                if isinstance(query.message, Message):
-                    view = await road.resume(query.from_user.id)
-                    if view is not None:
-                        await present(query.message, render_road(view), images, edit=True)
-                return
-            if proposal.activity_type == OATH_ACTIVITY_TYPE:
-                if oaths is None:
-                    await query.answer("Juramento indisponível.", show_alert=True)
-                    return
-                try:
-                    result = await service.start_activity(
-                        query.from_user.id,
-                        proposal_id,
-                        expected_revision=revision,
-                        eligibility_resolver=oaths.eligibility,
-                        create_activity=oaths.create_activity,
-                    )
-                except OathError as exc:
-                    await query.answer(oath_error_text(exc.code), show_alert=True)
-                    await show_group(query)
-                    return
-                if not result.started:
-                    await query.answer("A confirmação expirou ou o roster mudou.", show_alert=True)
-                    await show_group(query)
-                    return
-                await query.answer("Provação iniciada.")
-                await oaths.announce_start(result.activity_reference, query.from_user.id)
-                if isinstance(query.message, Message):
-                    view = await oaths.foreground(query.from_user.id)
-                    if view is not None:
-                        await present(query.message, render_oath(view), images, edit=True)
-                return
-            if proposal.activity_type == "chronicle_encounter":
-                if chronicle is None:
-                    await query.answer("Encontros da Crônica indisponíveis.", show_alert=True)
-                    return
-                from asterion.bot.chronicle_ui import render_encounter
-
-                fight = await chronicle.start_group(
-                    query.from_user.id, proposal_id, expected_revision=revision
-                )
-                if fight is None:
-                    await query.answer("A confirmação expirou ou o roster mudou.", show_alert=True)
-                    await show_group(query)
-                    return
-                await query.answer("Encontro da Crônica iniciado.")
-                if isinstance(query.message, Message):
-                    await present(query.message, render_encounter(fight), images, edit=True)
-                return
-            await query.answer(
-                "Esta atividade não pode ser iniciada por esta tela.", show_alert=True
+        if not launch.is_leader:
+            await query.answer("Só o líder do grupo inicia com o grupo.", show_alert=True)
+            return
+        await query.answer()
+        if not launch.handled and isinstance(query.message, Message):
+            await present(
+                query.message,
+                render_call_empty(
+                    "Ninguém do grupo pode entrar agora.", "oath:solo", launch.notes
+                ),
+                images,
+                edit=True,
             )
-            return
-        except GroupHuntUnlockBlocked as exc:
-            await query.answer()
-            if isinstance(query.message, Message):
-                await present(
-                    query.message, render_hunt_unlock_blocked(exc.names), images, edit=True
-                )
-            return
-        except (ValueError, GroupError) as exc:
-            if isinstance(exc, GroupError) and exc.code not in {"stale", "proposal_expired"}:
-                await query.answer(_error_text(exc.code), show_alert=True)
+
+    async def delete_notice(query: CallbackQuery) -> None:
+        if isinstance(query.message, Message):
+            try:
+                await query.message.delete()
+            except TelegramAPIError:
                 return
+
+    @router.callback_query(F.data.regexp(r"^group:proposal:(yes|no):[0-9a-f]{32}:[0-9a-z]+$"))
+    async def call_answer(query: CallbackQuery) -> None:
+        """Resposta à chamada do Líder. O aviso some; a luta chega numa mensagem nova."""
+        _, _, answer, token, _revision = (query.data or "").split(":")
+        try:
+            text = await starter.answer(query, UUID(hex=token), answer == "yes")
+        except GroupError:
+            text = "Essa chamada já terminou."
+        await query.answer(text)
+        await delete_notice(query)
+
+    @router.callback_query(F.data.regexp(r"^group:(go|stop):[0-9a-f]{32}$"))
+    async def call_control(query: CallbackQuery) -> None:
+        """⚔️ Começar Agora e ❌ Cancelar, na tela de espera do Líder."""
+        _, action, token = (query.data or "").split(":")
+        try:
+            if action == "stop":
+                await query.answer()
+                await starter.cancel(query, UUID(hex=token))
+                return
+            if not await starter.start_now(query, UUID(hex=token)):
+                await stale(query)
+                return
+            await query.answer()
+        except GroupError:
             await stale(query)
+
+    @router.callback_query(F.data.startswith(("group:hunt:", "group:proposal:")))
+    async def retired(query: CallbackQuery) -> None:
+        """Botões de telas antigas (escolha da Caçada e Iniciar): voltam ao Grupo."""
+        await query.answer()
+        await show_group(query)
 
     return router
 
@@ -498,25 +371,13 @@ def _error_text(code: str) -> str:
 async def notify_group_invite(bot, invite) -> None:
     """Avisa o convidado, com Aceitar e Recusar; o convite continua em Grupo → Convites."""
     revision = revision36(invite.revision)
-    keyboard = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="Aceitar",
-                    callback_data=f"group:invite:a:{invite.invite_id.hex}:{revision}",
-                ),
-                InlineKeyboardButton(
-                    text="Recusar",
-                    callback_data=f"group:invite:d:{invite.invite_id.hex}:{revision}",
-                ),
-            ]
-        ]
-    )
+    token = f"{invite.invite_id.hex}:{revision}"
+    keyboard = answer_keyboard(f"group:invite:a:{token}", f"group:invite:d:{token}")
     try:
         await bot.send_message(
             invite.invitee_telegram_id,
-            f"{invite.inviter_name} convidou você para um Grupo de Asterion. "
-            "O convite expira em 10 minutos.",
+            f"👥 {invite.inviter_name} convidou você para o grupo. "
+            "Responda em até 10 minutos.",
             reply_markup=keyboard,
         )
     except TelegramAPIError:
@@ -530,7 +391,7 @@ async def notify_group_answer(bot, parties, *, accepted: bool) -> None:
     await send_answer_notice(
         bot,
         parties.inviter_telegram_id,
-        f"{icon} {parties.invitee_name} {verb} seu convite para o Grupo.",
+        f"{icon} {parties.invitee_name} {verb} seu convite para o grupo.",
     )
 
 

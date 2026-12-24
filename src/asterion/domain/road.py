@@ -4,9 +4,17 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
+from functools import cache
 from hashlib import sha256
 from uuid import UUID
 
+from asterion.domain.balance import (
+    ARCHETYPE,
+    CATEGORY,
+    CREATURE_DAMAGE,
+    enemy_level_gap,
+    region_damage_factor,
+)
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.combat import Action, Combat, Fighter, start_combat
 from asterion.domain.combat_math import (
@@ -31,9 +39,11 @@ from asterion.domain.leveling import level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
+    content_template,
     legacy_armor_template,
     regional_armor_templates,
     regional_jewel_templates,
+    regional_template,
     regional_weapon_templates,
 )
 from asterion.domain.rounding import ceil_int, game_ceil
@@ -330,22 +340,6 @@ def weighted_recent_choice(seed: str, entries: tuple[tuple[str, int], ...], rece
     return weighted_choice(seed, eligible)
 
 # Baseline v2.0 (escala FINAL §2.2): categorias de criatura (HP/ATQ/DEF/AGI).
-CATEGORY = {
-    "common": StatMultipliers(D("1.00"), D("1.75"), D("0.90"), D("0.95")),
-    "uncommon": StatMultipliers(D("1.10"), D("1.75"), D("0.95"), D("1.00")),
-    "elite": StatMultipliers(D("1.50"), D("1.50"), D("1.05"), D("1.02")),
-    "boss": StatMultipliers(D("2.00"), D("1.50"), D("1.10"), D("1.00")),
-}
-ARCHETYPE = {
-    "balanced": StatMultipliers(D(1), D(1), D(1), D(1)),
-    "brute": StatMultipliers(D("1.15"), D("1.12"), D("0.95"), D("0.85")),
-    "predator": StatMultipliers(D("0.90"), D("1.10"), D("0.90"), D("1.20")),
-    "armored": StatMultipliers(D("1.10"), D("0.88"), D("1.20"), D("0.85")),
-    "caster": StatMultipliers(D("0.85"), D("1.15"), D("0.88"), D("1.00")),
-    "controller": StatMultipliers(D("0.95"), D("0.90"), D("1.00"), D("1.10")),
-}
-
-
 @dataclass(frozen=True)
 class Creature:
     creature_id: str
@@ -2055,6 +2049,32 @@ def materialize_equipment(
     return payload
 
 
+def materialize_regional_equipment(
+    seed: str, rarity: str, level: int, template_id: str, *, bound: bool = False
+) -> dict:
+    """Uma peça escolhida do catálogo regional (Ofícios, loja, criação do personagem).
+
+    Fica igual à do Saque: mesmo nome, ``template_id``, ``region_id`` e tipo de arma.
+    """
+    template = regional_template(template_id) or content_template(template_id)
+    if template is None:
+        raise ValueError(f"unknown regional equipment template {template_id!r}")
+    weapon_type_id = getattr(template, "weapon_type_id", None)
+    payload = materialize_equipment(
+        seed,
+        rarity,
+        level,
+        forced_name=None if weapon_type_id else template.display_name,
+        forced_slot=None if weapon_type_id else template.slot,
+        bound=bound,
+        weapon_type_id=weapon_type_id,
+    )
+    payload["item_name"] = template.display_name
+    payload["template_id"] = template.template_id
+    payload["region_id"] = template.region_id
+    return payload
+
+
 def rune_potency(family: str, rarity: str, grade: int = 1) -> str:
     return rune_potency_for(family, rarity, grade)
 
@@ -3646,16 +3666,17 @@ def hunt_enemy_level(
 
     Terras do Ocaso (escala v1.0.0 FINAL §2.3, item 28): ``clamp(referencia + k,
     unlock_level, max_level)`` com ``k`` uniforme em {0, 1, 2} pela semente do
-    encontro. Demais regioes: ``min(referencia, max_level)``.
+    encontro, sem passar de ``enemy_level_gap`` acima da referencia (Nv.1: 0; Nv.2 a 4:
+    1; depois: 2). Demais regioes: ``min(referencia, max_level)``.
     """
     if is_tdo_hunt_local(profile.local_id):
         if seed is None:
             raise ValueError("Terras do Ocaso enemy level needs the encounter seed")
-        offset = _stable_draw(seed, "tdo.enemy_level.offset", 3)
-        return max(
-            creature.unlock_level,
-            min(creature.max_level, reference_level + offset),
-        )
+        gap = enemy_level_gap(reference_level)
+        offset = min(gap, _stable_draw(seed, "tdo.enemy_level.offset", 3))
+        level = max(creature.unlock_level, reference_level + offset)
+        # O Local nunca fica fechado, mas o inimigo não passa do limite acima do jogador.
+        return min(creature.max_level, reference_level + gap, level)
     # Fora das Terras do Ocaso o pool já exige unlock <= nível, então isto só difere do
     # min(...) antigo no caso de fallback (pool vazio): o inimigo não cai abaixo do unlock.
     return max(creature.unlock_level, min(reference_level, creature.max_level))
@@ -4459,28 +4480,37 @@ def create_player_versus_player_combat(
     )
 
 
-# Curva de dano por nível (decisão do autor, 2026-12-10, docs/decisoes/FINAL_ITEM4.md):
-# fator aplicado ao coeficiente de dano de cada ação, no nível de entrada e no máximo.
-# Níveis intermediários usam interpolação linear. Só o Roedor de Escombro tem curva; as outras
-# 7 criaturas de entrada ficam como exceção (kit inalterado, fator 1).
-LEVEL_DAMAGE_CURVE: dict[str, tuple[tuple[int, Decimal], tuple[int, Decimal]]] = {
-    "roedor_escombro": ((1, D("0.88")), (5, D("0.90"))),
-}
+@cache
+def _roaming_creature_ids() -> frozenset[str]:
+    hunted = {cid for profile in HUNT_PROFILES.values() for cid, _ in profile.creature_weights}
+    explored = {
+        result.creature_id
+        for profile in EXPLORATION_PROFILES.values()
+        for result in profile.results
+        if result.creature_id is not None
+    }
+    return frozenset(hunted | explored)
 
 
 def level_damage_factor(creature_id: str, level: int) -> Decimal:
-    """Multiplicador do coeficiente de dano da criatura no nível dado (1 sem curva)."""
-    curve = LEVEL_DAMAGE_CURVE.get(creature_id)
-    if curve is None:
+    """Multiplicador do dano da criatura no nível dado: ajuste próprio × fim de Região."""
+    creature = next((c for c in CREATURE_CATALOG if c.creature_id == creature_id), None)
+    if creature is None:  # Evento e Véu têm números próprios
         return D(1)
-    (low_level, low_factor), (high_level, high_factor) = curve
-    if level <= low_level:
-        return low_factor
-    if level >= high_level:
-        return high_factor
-    return low_factor + (high_factor - low_factor) * D(level - low_level) / D(
-        high_level - low_level
+    # O reforço de fim de Região vale só para o que se encontra em Caçada e Desbravar.
+    # Inimigos de Masmorra, Crônica e missão, e todo Chefe, têm números próprios.
+    region = D(1)
+    if creature.category != "boss" and creature_id in _roaming_creature_ids():
+        region = region_damage_factor(level)
+    factors = CREATURE_DAMAGE.get(creature_id)
+    if factors is None:
+        return region
+    low_factor, high_factor = factors
+    low_level, high_level = creature.unlock_level, creature.max_level
+    progress = D(min(max(level, low_level), high_level) - low_level) / max(
+        1, high_level - low_level
     )
+    return (low_factor + (high_factor - low_factor) * progress) * region
 
 
 def _creature_actions(

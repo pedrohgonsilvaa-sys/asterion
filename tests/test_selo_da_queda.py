@@ -172,7 +172,7 @@ def test_selo_resolves_damage_before_applying_its_normal_defense_debuff():
     assert target.stat("defense") == D("90.00")
     assert actor.cooldowns[SELO] == opportunity + 3 + 1
     assert actor.action_use_counts[SELO] == 1
-    assert actor.path_state["omen_offensive"][target.id]["remaining"] == 2
+    assert actor.path_state["omen_offensive"][target.id]["remaining"] == 3
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.pressagio_defensive_criado" not in event.path_triggers
 
@@ -200,7 +200,7 @@ def test_selo_consumes_target_offensive_omen_with_path_power_and_regenerates_aft
     assert "pressagio.ofensivo_consumido" in event.path_triggers
     assert event.effect_id == SELO_EFFECT
     assert event.applied_effect_magnitude == D("0.10")
-    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 2
+    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 3
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
     line = event_line(resolved, event, viewer_key="player")
@@ -343,7 +343,7 @@ def test_selo_sinal_persistente_talent_and_codec_preserve_the_new_omen():
     actor = resolved.fighters["player"]
     target_id = resolved.fighters["enemy"].id
 
-    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 3
+    assert actor.path_state["omen_offensive"][target_id]["remaining"] == 4
     restored = decode(encode(resolved), resolved.id, resolved.ruleset, resolved.version)
     restored_actor = restored.fighters["player"]
     restored_effect = next(

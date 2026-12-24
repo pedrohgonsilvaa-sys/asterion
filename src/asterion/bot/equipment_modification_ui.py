@@ -11,6 +11,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.bot.creation_ui import Screen
+from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.item_names import material_emoji
 
 
@@ -179,7 +180,8 @@ def _forge_item_block(item: Any, *, enhancement: bool = False) -> str:
 
 
 def _effect_text(attribute: str, potency: Any) -> str:
-    amount = str(potency).replace(" p.p.", "%").replace(".", ",").strip()
+    shown = displayed_potency(attribute, str(potency))
+    amount = shown.replace(" p.p.", "%").replace(".", ",").strip()
     return f"+{amount} {attribute}"
 
 

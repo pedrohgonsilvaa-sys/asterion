@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat import Combat, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -86,8 +87,8 @@ def encounter_specs(
         }[difficulty]
         hp_multiplier, attack_multiplier = profile
         boss_factors = StatMultipliers(
-            D(3) / D("2.20") * hp_multiplier * (D(1) + D("0.78") * (initial_group_size - 1)),
-            attack_multiplier * (D(1) + D("0.07") * (initial_group_size - 1)),
+            D(3) / D("2.20") * hp_multiplier * (D(1) + GROUP_HP_STEP * (initial_group_size - 1)),
+            attack_multiplier * (D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)),
             D(1),
             D(1),
         )

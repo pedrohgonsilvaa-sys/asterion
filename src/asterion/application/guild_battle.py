@@ -40,6 +40,7 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_names import combat_display_name
 from asterion.application.competitive_cycle import current_cycle_started_at, entry_closed
+from asterion.application.conquest_shop import earn_guild_battle
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.guild_battle_locks import (
     OPEN_REGISTRATION as _OPEN_REGISTRATION,
@@ -1283,6 +1284,7 @@ class GuildBattleService:
         battle.rating_a_after, battle.rating_b_after = new_a, new_b
         await session.flush()
         war_hall = await self._pay_war_hall(session, battle, [row.id for row in others])
+        await self._pay_insignias(session, battle, score_a, score_b, now)
         guilds = {
             row.id: row
             for row in (
@@ -1670,6 +1672,22 @@ class GuildBattleService:
                     .execution_options(synchronize_session="fetch")
                 )
         return paid
+
+    async def _pay_insignias(self, session, battle, score_a, score_b, now) -> None:
+        """Insígnias da loja da Guilda para quem lutou, pelo resultado do próprio lado."""
+        outcome = {
+            side: "win" if score == 1 else "loss" if score == 0 else "draw"
+            for side, score in (("a", score_a), ("b", score_b))
+        }
+        fighters = await session.execute(
+            select(GuildBattleFightMember.character_id, GuildBattleFightMember.side)
+            .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
+            .where(GuildBattleFight.battle_id == battle.id)
+            .distinct()
+        )
+        await earn_guild_battle(
+            session, battle.id, {row.character_id: outcome[row.side] for row in fighters}, now
+        )
 
     async def _battle_rosters(self, session, battle) -> dict[str, list[GuildBattleRosterEntry]]:
         return {

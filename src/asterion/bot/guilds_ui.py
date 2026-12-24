@@ -34,6 +34,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
 from asterion.domain.approved_texts import MATERIAL_TEXTS
+from asterion.domain.conquest_shop import GUILD, shop_open
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
     HUNTERS_POST_CROWN_BONUS_PERCENT,
@@ -369,6 +370,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
             [_button("⚜️ Juramento", "oath:hub"), _button("🚩 Expedição", "exp:hub")],
+            *([[_button("🏪 Loja", "cshop:g")]] if shop_open(GUILD) else []),
             home(),
         ],
     )

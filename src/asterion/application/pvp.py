@@ -35,6 +35,7 @@ from asterion.application.combat_names import (
     guild_tags_of,
 )
 from asterion.application.competitive_cycle import entry_closed
+from asterion.application.conquest_shop import earn_arena_match
 from asterion.application.equipment_configuration import load_equipment_configuration
 from asterion.application.prologue import CombatView
 from asterion.application.social_graph import record_recent_contacts
@@ -1231,6 +1232,9 @@ class PvpService:
             profile.losses += 1 if result == "loss" else 0
             profile.draws += 1 if result == "draw" else 0
             profile.last_match_at = now
+            await earn_arena_match(
+                session, member.character_id, other.character_id, member.match_id, result, now
+            )
             member.renome_after = profile.renome
             member.placed_after = _is_placed(profile)
             member.placement_played_after = profile.placement_played

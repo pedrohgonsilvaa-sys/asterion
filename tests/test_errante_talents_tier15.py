@@ -333,7 +333,7 @@ def test_purification_of_the_only_negative_effect_removes_brecha_exposta_eligibi
 def test_reflexo_is_one_static_evasion_point_and_composes_with_equipment():
     definition = TALENT_DEFINITIONS[REFLEXO]
     secondary = _static_talent_secondary_modifier_totals((definition,))
-    assert secondary == (ZERO, ZERO, D(1), ZERO)
+    assert secondary == (ZERO, ZERO, D(2), ZERO)
 
     equipment = EquipmentStatContribution(evasion=D("2.5"))
     baseline = _resolve_combat_stats_with_static_talent_modifiers(
@@ -344,21 +344,21 @@ def test_reflexo_is_one_static_evasion_point_and_composes_with_equipment():
         "errante", 34, "remanescente", equipment, "carrasco",
         _static_talent_modifier_totals((definition,)), secondary,
     )
-    assert actual.evasion == baseline.evasion + D(1)
+    assert actual.evasion == baseline.evasion + D(2)
     assert (actual.hp, actual.attack, actual.defense, actual.agility) == (
         baseline.hp,
         baseline.attack,
         baseline.defense,
         baseline.agility,
     )
-    assert actual.evasion == class_stats("errante", 34).evasion + D("2.5") + D(1)
+    assert actual.evasion == class_stats("errante", 34).evasion + D("2.5") + D(2)
 
 
 def test_reflexo_static_modifier_is_available_through_public_stats():
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})
     baseline = resolve_combat_stats("errante", 34, "remanescente")
     actual = resolve_combat_stats("errante", 34, "remanescente", talent_ids=(REFLEXO,))
-    assert actual.evasion == baseline.evasion + D(1)
+    assert actual.evasion == baseline.evasion + D(2)
     assert actual.defense == baseline.defense
 
 
@@ -397,7 +397,7 @@ def test_reflexo_stats_survive_combat_snapshot_reconnect_without_duplication():
     state = _battle(player_evasion=stats.evasion)
     restored = decode(encode(state), state.id, state.ruleset, state.version)
     assert restored.fighters["player"].stats.evasion == stats.evasion
-    assert restored.fighters["player"].stats.evasion == D(1)
+    assert restored.fighters["player"].stats.evasion == D(2)
 
 
 def test_sangue_frio_arms_only_from_a_real_dodge_and_records_the_trigger():

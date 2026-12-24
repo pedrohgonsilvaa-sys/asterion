@@ -5,6 +5,7 @@ from uuid import UUID
 
 import pytest
 
+from asterion.domain.balance import region_damage_factor
 from asterion.domain.combat import (
     DotState,
     _end_turn,
@@ -155,6 +156,7 @@ def test_spider_domain_definition_and_priority_use_canonical_action_metadata():
     toxic = state.enemy_actions["toxic_bite"]
     bite = state.enemy_actions["bite"]
     enemy = state.fighters["enemy"]
+    factor = region_damage_factor(enemy.level)
     assert (SPIDER.creature_id, SPIDER.category, SPIDER.archetype) == (
         "aranha_cinza",
         "uncommon",
@@ -162,12 +164,12 @@ def test_spider_domain_definition_and_priority_use_canonical_action_metadata():
     )
     assert (SPIDER.unlock_level, SPIDER.max_level) == (3, 6)
     assert (toxic.coefficient, toxic.native_dot_kind, toxic.native_dot_stacks) == (
-        D("0.96"),
+        D("0.96") * factor,
         "poison",
         1,
     )
     assert toxic.cooldown == 2
-    assert bite.coefficient == D("1.14")
+    assert bite.coefficient == D("1.14") * factor
     assert state.ai_priority == ("toxic_bite", "bite")
     assert enemy.damage_taken_modifiers == {"burn": D("1.10"), "poison": D("0.90")}
     assert _enemy_action(state) == "toxic_bite"

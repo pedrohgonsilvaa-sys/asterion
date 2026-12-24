@@ -168,7 +168,7 @@ async def test_telegram_inventory_equip_unequip_and_duplicate_callback_are_persi
     assert "🔵 <b>Raridade</b> · <code>Raro</code>" in screen.text
     assert "🔗 <b>Vínculo</b> · <code>Vinculado</code>" in screen.text
     assert "Nível do Item" not in screen.text
-    assert "❤️ <b>HP</b> · <code>+13</code>" in screen.text
+    assert "❤️ <b>HP</b> · <code>+12.2</code>" in screen.text
     assert "🎯 <b>Precisão</b> · <code>+0.255%</code>" in screen.text
     assert [button.text for button in _buttons(screen)] == [
         "🔄 Trocar",

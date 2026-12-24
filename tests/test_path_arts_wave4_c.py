@@ -129,7 +129,7 @@ def test_eclipse_previsto_debuff_requires_consuming_the_offensive_omen_on_same_t
     assert debuff.remaining == 2
     # The consumed mark can be regenerated after resolution because this action
     # successfully applies an ordinary Debuff; the new mark is not the old one.
-    assert result.fighters["player"].path_state["omen_offensive"]["enemy"]["remaining"] == 2
+    assert result.fighters["player"].path_state["omen_offensive"]["enemy"]["remaining"] == 3
 
     wrong_target = _battle("oraculo", "agoureiro", (art_id,), enemy_ids=("a", "b"))
     wrong_target.fighters["player"].path_state["omen_offensive"] = {

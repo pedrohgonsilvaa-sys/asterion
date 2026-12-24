@@ -29,6 +29,7 @@ from asterion.application.flagelos import (
     FlageloError,
     FlageloService,
 )
+from asterion.application.groups import GroupService
 from asterion.application.outbox import OUTBOX_HANDLERS, OutboxRetryLater, PermanentOutboxError
 from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
@@ -46,6 +47,7 @@ from asterion.bot.flagelo_ui import (
     render_outcome,
     visible_length,
 )
+from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
 from asterion.domain import flagelos as fl
 
@@ -54,6 +56,13 @@ logger = logging.getLogger(__name__)
 DEEP_LINK = "flagelo"
 _ACTIONS = {"atk": ("attack", None), "def": ("defend", None)}
 _ART_SLOTS = {"art1": 1, "art2": 2, "art3": 3}
+# Motivo que o Líder vê quando um integrante do Grupo não pôde entrar.
+_PULL_REASONS = {
+    "busy": "está em outra atividade",
+    "reentry_wait": "ainda espera para voltar à luta",
+    "full": "a luta está cheia",
+    "no_flagelo": "o Flagelo já caiu",
+}
 # A tela mostra quem já agiu, então relê a luta em intervalos curtos; só edita a mensagem
 # quando algo mudou. Grupos grandes releem mais devagar, pelo limite de edições do Telegram.
 FLAGELO_POLL_SECONDS = 2.0
@@ -111,7 +120,9 @@ def _combat_timer(service: FlageloService):
     return factory
 
 
-def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
+def flagelo_router(
+    service: FlageloService, images: dict[str, str], groups: GroupService | None = None
+) -> Router:
     router = Router(name="flagelo")
     router.message.filter(F.chat.type == "private")
     router.callback_query.filter(F.message.chat.type == "private")
@@ -130,6 +141,30 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
                 await show(query, render_outcome(outcome))
                 return
         await query.answer(error_text(error.code, error.seconds), show_alert=True)
+
+    async def join(actor: int):
+        """Coloca um integrante puxado pelo Líder na luta, com as regras da entrada normal."""
+        try:
+            await service.enter(actor)
+            _PAGES.pop(actor, None)
+            return await _render_fight(service, actor, await service.combat_screen(actor))
+        except FlageloError as error:
+            raise PullRefused(_PULL_REASONS.get(error.code, "não pode entrar agora")) from error
+
+    async def pull(query: CallbackQuery) -> None:
+        if groups is None:
+            return
+        await pull_group(
+            query.bot,
+            groups,
+            query.from_user.id,
+            emoji="🔥",
+            title="enfrentar o Flagelo",
+            enter_callback="flg:enter",
+            join=join,
+            undo=service.leave,
+            images=images,
+        )
 
     async def combat(query: CallbackQuery) -> None:
         actor = query.from_user.id
@@ -206,11 +241,15 @@ def flagelo_router(service: FlageloService, images: dict[str, str]) -> Router:
     @router.callback_query(F.data == "flg:enter")
     async def enter(query: CallbackQuery) -> None:
         try:
+            already = await service.fighting(query.from_user.id)
             await service.enter(query.from_user.id)
             _PAGES.pop(query.from_user.id, None)
             await combat(query)
         except FlageloError as error:
             await fail(query, error)
+            return
+        if not already:
+            await pull(query)
 
     @router.callback_query(F.data == "flg:fight")
     async def fight(query: CallbackQuery) -> None:

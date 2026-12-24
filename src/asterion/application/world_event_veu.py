@@ -26,8 +26,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
+from hashlib import sha256
 from typing import Protocol
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -35,14 +36,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
+from asterion.application.equipment import equipment_instance_payload
+from asterion.application.item_escrow import return_to_owner
 from asterion.application.progression import consolidate_character_level, level_xp
 from asterion.application.vigor import reconcile_character_vigor
+from asterion.domain import conquest_shop
 from asterion.domain import consumables as cons
 from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.combat_math import CombatStats
+from asterion.domain.regional_equipment import CONTENT_TEMPLATES
+from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.veu_bestiary import ActionKind, creature, creature_stats
-from asterion.domain.vigor import vigor_scaled, vigor_units
+from asterion.domain.vigor import vigor_keep_drop, vigor_scaled, vigor_units
 from asterion.infrastructure.db.models import (
     BestiaryEntry,
     Character,
@@ -1264,18 +1270,61 @@ class VeuEventService:
                 )
                 if known is None:
                     session.add(CodexEntry(character_id=character.id, entry_id=ev.CODEX_KEY))
+                piece = await self._veu_equipment(session, character, reward_seed, penalized)
                 reward = {
                     "crowns": granted.crowns,
                     "xp": xp,
                     "vigor": spent,
                     "items": [
                         {"name": item.name, "quantity": item.quantity} for item in granted.items
-                    ],
+                    ]
+                    + ([{"name": piece, "quantity": 1}] if piece else []),
                 }
             participant.eligible = eligible
             participant.reward = reward
             participant.settled_at = now
             return 1 if eligible else 0
+
+    @staticmethod
+    async def _veu_equipment(session, character, seed: str, penalized: bool) -> str | None:
+        """1 peça Épica do conjunto do Véu, se o balanceamento já definiu a chance."""
+        chance = conquest_shop.NUMBERS.veu_equipment_chance
+        if not chance:
+            return None
+        draw = int.from_bytes(sha256(f"{seed}:equipment".encode()).digest()[:8], "big")
+        if draw % 100 >= chance or not vigor_keep_drop(seed, "equipment", penalized):
+            return None
+        templates = CONTENT_TEMPLATES["veu"]
+        template = templates[(draw // 100) % len(templates)]
+        source_key = f"{seed}:equipment"
+        item_id, payload = equipment_instance_payload(
+            materialize_regional_equipment(
+                source_key,
+                conquest_shop.EQUIPMENT_RARITY,
+                character.level,
+                template.template_id,
+                bound=True,
+            ),
+            instance_id=uuid5(NAMESPACE_URL, source_key),
+        )
+        await return_to_owner(
+            session,
+            character,
+            "equipment",
+            {
+                "id": str(item_id),
+                "source_key": source_key,
+                "item_name": payload["item_name"],
+                "rarity": payload["rarity"],
+                "slot": payload["slot"],
+                "item_level": payload["item_level"],
+                "bound": True,
+                "payload": payload,
+            },
+            1,
+            source_key,
+        )
+        return payload["item_name"]
 
     async def fail_at_deadline(self, occurrence_id: UUID, *, now: datetime | None = None) -> bool:
         """EM_ANDAMENTO -> FRACASSADO quando o prazo (``DEADLINE``) esgota. Idempotente."""

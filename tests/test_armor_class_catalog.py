@@ -72,7 +72,7 @@ def test_armor_class_adds_evasion_and_block_per_piece():
 
     expected = {
         "Capuz das Cinzas": ("1.00", "0"),
-        "Elmo de Fuligem": ("0.75", "0.25"),
+        "Elmo de Fuligem": ("0.75", "0.75"),
     }
     for name, (ev, bl) in expected.items():
         c = equipment_stat_contribution(_snapshot("Cabeça", name))
@@ -81,7 +81,7 @@ def test_armor_class_adds_evasion_and_block_per_piece():
         if t.region_key == "tdo" and t.slot == "Cabeça" and t.armor_class in {"media", "pesada"}:
             snap = _snapshot("Cabeça", t.display_name, template_id=t.template_id)
             c = equipment_stat_contribution(snap)
-            want = {"media": ("0.50", "0.50"), "pesada": ("0", "1.00")}[t.armor_class]
+            want = {"media": ("0.50", "1.50"), "pesada": ("0", "3.00")}[t.armor_class]
             assert (c.evasion, c.block) == (D(want[0]), D(want[1]))
 
 
@@ -129,7 +129,7 @@ def test_legacy_armor_pieces_map_to_templates_and_stay_out_of_the_drop_pool():
     assert len(slots) == 8
     for name, slot in slots.items():
         template = legacy_armor_template(slot, name)
-        assert template is not None and template.display_name == name and template.slot == slot
+        assert template is not None and template.source_name == name and template.slot == slot
         assert template.armor_class == LEGACY_ARMOR_CLASS_BY_NAME[name]
         assert armor_class_of(slot=slot, template_id=template.template_id) == template.armor_class
     assert legacy_armor_template("Cabeça", "Capuz Musgoso") is None

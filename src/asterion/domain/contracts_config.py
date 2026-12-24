@@ -1,13 +1,15 @@
-"""Valores de jogo dos Contratos Regionais: caça diária (direção aprovada 2026-12-09).
+"""Valores de jogo dos Contratos Regionais: caça diária por criatura.
 
-Fonte: docs/specs/ASTERION_CONTRATOS_CACA_DIARIA_PROPOSTA_2026-12-09.md (direção
-aprovada pelo autor; substitui o fechamento v1.0.0 nos pontos da spec).
+Fonte: docs/specs/ASTERION_CONTRATOS_CRIATURAS_PROPOSTA_2026-12-23.md (aprovada pelo autor
+em 2026-12-23), sobre a direção de docs/specs/ASTERION_CONTRATOS_CACA_DIARIA_PROPOSTA_2026-12-09.md.
 Este e o UNICO arquivo com numeros do sistema de Contratos.
 
 Regras:
-- cada região tem um pool de contratos de Caça (BOARD_OFFERS por região);
+- o quadro do dia mostra até BOARD_OFFERS contratos da região, de criaturas que o nível alcança;
 - o personagem aceita no máximo DAILY_ACCEPT_LIMIT contratos por dia, no total;
-- cada contrato pede TARGET_CREATURES criaturas da região, de qualquer tipo;
+- não há nível mínimo: todo Quadro abre para todos (autor, 2026-12-24);
+- cada contrato pede uma criatura específica: 3 comuns ou 2 incomuns;
+- Rastro: com contrato ativo, TRACK_PERCENT% das lutas do Desbravar trazem a criatura dele;
 - o dia de jogo vira às 06h no fuso de Sao Paulo (mesma regra de consumíveis);
 - recompensa só XP e Coroas, paga na conclusão.
 """
@@ -16,27 +18,31 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
-STATUS = "DIRECAO_APROVADA"
+from asterion.domain.economy import crowns_per_level
+from asterion.domain.leveling import level_xp
+
+STATUS = "APROVADO"
 
 # --- limites -----------------------------------------------------------------
 DAILY_ACCEPT_LIMIT = 3  # total por personagem por dia, independente de região
-BOARD_OFFERS = 6  # pool de contratos por região (oferecidos por dia)
-MAX_BUTTONS = 8
+BOARD_OFFERS = 6  # contratos no quadro por região e por dia
+MAX_BUTTONS = 9
 
 # --- dia de jogo: 06h em America/Sao_Paulo (application/consumables.py) ------
 DAY_ZONE = ZoneInfo("America/Sao_Paulo")
 DAY_CUTOFF = time(6, 0)
 
-# --- tipos e alvo --------------------------------------------------------------
+# --- tipos, alvo e Rastro -------------------------------------------------------
 ACTIVE_TYPES = ("CACA",)
-TARGET_CREATURES = 3
-TARGET_BY_TYPE = {"CACA": TARGET_CREATURES}
+TARGET_BY_CATEGORY = {"common": 3, "uncommon": 2}
+TRACK_PERCENT = 50
 ABANDON_ECONOMIC_PENALTY = 0
 ESCORT_ACTIVE_CONTRACTS = 0
 
-# --- regiões e gates ----------------------------------------------------------
+# --- regiões e níveis de referência da recompensa -----------------------
 REGION_CODES = ("R1", "R2", "R3", "R4", "R5", "R6")
 REGION_NAMES = {
     "R1": "Terras do Ocaso",
@@ -55,19 +61,12 @@ LEVEL_BAND = {
     "R6": (51, 60),
 }
 
-# --- recompensa por contrato de Caça (XP, Coroas) -----------------------------
-# XP e Coroas do contrato de Caça de cada região. Base A: level_xp e
-# crowns_per_level no nível mínimo da faixa (docs/CONTRATOS_REGIONAIS_CONFLITOS.md).
-# Perfil de contrato = XP 30% e Coroas 25% da base A, arredondando para cima
-# (2026-12-10). Não há Material na caça diária (decisão do autor, 2026-12-09).
-REWARD_PROFILES: dict[str, tuple[int, int, int]] = {
-    "REWARD_R1_CACA": (7, 2, 0),
-    "REWARD_R2_CACA": (7, 2, 0),
-    "REWARD_R3_CACA": (8, 3, 0),
-    "REWARD_R4_CACA": (8, 4, 0),
-    "REWARD_R5_CACA": (8, 4, 0),
-    "REWARD_R6_CACA": (8, 5, 0),
-}
+# --- recompensa por contrato: opção C, "evolução" (aprovada em 2026-12-23) -----
+# XP: 8% do XP para subir de nível, nunca menos que 3 lutas de XP (23, medido no Nv.5).
+# Coroas: 5 lutas do Desbravar (5 × 0,15 × C(n)). O nível conta só até o máximo da região.
+REWARD_XP_FACTOR = Decimal("0.08")
+REWARD_XP_FLOOR = 23
+REWARD_CROWNS_FACTOR = Decimal("0.75")
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,9 +75,17 @@ class Reward:
     crowns: int
 
 
-def reward_profile(key: str) -> Reward:
-    xp, crowns, _ = REWARD_PROFILES[key]
-    return Reward(xp, crowns)
+def _round(value: Decimal) -> int:
+    return int(value.to_integral_value(rounding=ROUND_HALF_UP))
+
+
+def contract_reward(region: str, level: int) -> Reward:
+    minimum, maximum = LEVEL_BAND[region]
+    reference = max(minimum, min(level, maximum))
+    return Reward(
+        xp=max(REWARD_XP_FLOOR, _round(REWARD_XP_FACTOR * level_xp(reference))),
+        crowns=_round(REWARD_CROWNS_FACTOR * crowns_per_level(reference)),
+    )
 
 
 def day_bounds(now: datetime) -> tuple[datetime, datetime]:
