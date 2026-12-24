@@ -192,7 +192,7 @@ def test_art_button_uses_the_real_art_emoji_and_name():
         "🗡️ Golpe de Guarda"
     )
     assert art_label("Quebra-Postura", "class_art.sentinela.quebra_postura") == (
-        "✨ Quebra-Postura"
+        "🪨 Quebra-Postura"
     )
 
 

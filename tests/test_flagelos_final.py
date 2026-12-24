@@ -125,14 +125,14 @@ async def test_entry_snapshot_holds_the_configuration_and_reentry_takes_a_new_on
 # ------------------------------------------------------------------ bordas de tempo
 
 
-async def test_reentry_opens_exactly_at_two_minutes(service, database):
+async def test_reentry_opens_exactly_at_one_minute(service, database):
     ((actor, _),) = await _characters(database, 1, base=704000)
     await _spawn(database, service)
     await service.enter(actor, now=T0)
     await service.leave(actor, now=T0)
     with pytest.raises(FlageloError):
-        await service.enter(actor, now=T0 + timedelta(minutes=2) - timedelta(microseconds=1))
-    await service.enter(actor, now=T0 + timedelta(minutes=2))
+        await service.enter(actor, now=T0 + timedelta(minutes=1) - timedelta(microseconds=1))
+    await service.enter(actor, now=T0 + timedelta(minutes=1))
 
 
 async def test_scaling_boundaries_15_30_and_cap_without_healing(service, database):

@@ -40,12 +40,12 @@ assert PARTICIPANT_CAP == _WORLD_EVENT_PARTICIPANT_CAP
 TURN_SECONDS = 30  # decisão do autor (2026-12-11): 30 s por rodada, ou antes se todos agirem
 DECISION_WINDOW = timedelta(seconds=TURN_SECONDS)
 # §11: reentrada.
-REENTRY_DELAY = timedelta(minutes=2)
+REENTRY_DELAY = timedelta(minutes=1)
 assert REENTRY_DELAY == _WORLD_EVENT_REENTRY_DELAY
 VIGOR_COST = VIGOR_COST_PER_ACTION  # 1 por entrada (decisão de 2026-11-30; antes 0)
 
 # GDD §49 (PvE compartilhado): 3 oportunidades seguidas sem ação marcam inatividade. O
-# Flagelo tira o combatente inativo do combate (conta como saída, com a reentrada de 2 min),
+# Flagelo tira o combatente inativo do combate (conta como saída, com a reentrada de 1 min),
 # senão um personagem parado pausaria o escalonamento para sempre.
 INACTIVE_ROUNDS = 3
 

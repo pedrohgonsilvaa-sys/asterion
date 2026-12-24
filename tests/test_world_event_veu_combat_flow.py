@@ -196,7 +196,7 @@ async def test_switch_does_not_block_and_acts_in_the_destination_round(svc, data
 
 
 @pytest.mark.asyncio
-async def test_defeat_removes_from_nucleus_and_allows_reentry_after_two_minutes(database):
+async def test_defeat_removes_from_nucleus_and_allows_reentry_after_one_minute(database):
     svc = VeuEventService(database[1], SERVER, FakeSimulator(damage=1, player_hp=1))
     occurrence, (hero,) = await _start(svc, database, base=781000)
     now = SLOT + timedelta(seconds=2)
@@ -208,7 +208,7 @@ async def test_defeat_removes_from_nucleus_and_allows_reentry_after_two_minutes(
     (participant,) = await svc.list_participants(occurrence)
     assert participant.current_nucleus is None and not participant.voluntary_exit
     with pytest.raises(VeuEventError) as error:
-        await svc.enter_nucleus(occurrence, hero, "A", now=done + timedelta(seconds=119))
+        await svc.enter_nucleus(occurrence, hero, "A", now=done + timedelta(seconds=59))
     assert error.value.code == "reentry_pending"
     again = await svc.enter_nucleus(occurrence, hero, "A", now=done + ev.REENTRY_DELAY)
     assert again.current_nucleus == "A"

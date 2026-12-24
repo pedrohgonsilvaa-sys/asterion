@@ -257,12 +257,12 @@ NO_REWARD_TEXT = (
 )
 DEFEAT_TEXT = (
     "O golpe tira o chão de você, e o mundo escurece por um instante. Mãos amigas arrastam você "
-    "para longe do Flagelo, enquanto os outros seguram a linha. Em 2 minutos você se levanta "
+    "para longe do Flagelo, enquanto os outros seguram a linha. Em 1 minuto você se levanta "
     "outra vez, com a vida cheia, e pode voltar à luta."
 )
 IDLE_TEXT = (
     "Diante de um Flagelo, hesitar também é uma escolha. Foram 3 turnos sem agir, e o grupo "
-    "fechou a linha sem você. Recupere o fôlego e firme as mãos: em 2 minutos você pode voltar."
+    "fechou a linha sem você. Recupere o fôlego e firme as mãos: em 1 minuto você pode voltar."
 )
 ALLY_TEXT = (
     "O Flagelo não dá trégua, mas um gesto seu ainda pode manter alguém de pé. Quem vai receber "

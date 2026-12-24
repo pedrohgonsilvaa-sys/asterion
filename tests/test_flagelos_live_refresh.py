@@ -46,6 +46,7 @@ def _view(round_number, **overrides) -> CombatScreen:
         None,
         (),
         1,
+        personal_turn=round_number,
     )
     return replace(view, **overrides)
 
