@@ -254,6 +254,7 @@ def test_menu_buttons_follow_the_closed_layout():
         ["👥 Gerenciar", "💰 Tesouraria"],
         ["🏗️ Obras", "⚔️ Batalha"],
         ["⚜️ Juramento", "🚩 Expedição"],
+        ["🏪 Loja"],
         ["🏠 Menu Principal"],
     ]
 

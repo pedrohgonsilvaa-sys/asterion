@@ -400,7 +400,7 @@ async def _present(
                     parse_mode=screen.parse_mode,
                 )
                 return message.message_id
-            if len(screen.text) <= 1024:
+            if not _caption_too_long(screen):
                 # Decisão do autor 2026-11-29: a navegação edita a própria mensagem. Tela
                 # sem imagem sobre uma mensagem com foto mantém a foto e troca a legenda.
                 await message.edit_caption(
@@ -633,7 +633,7 @@ def creation_router(
                 road_view = None
             if road_view is not None and (
                 road_view.kind in {"combat", "exploration", "hunt_victory", "hunt_defeat"}
-                or road_view.kind.startswith("round_")
+                or road_view.kind.startswith("pvpve_")
             ):
                 from asterion.bot.road_ui import render_road
 

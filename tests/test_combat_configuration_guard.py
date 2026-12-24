@@ -4,13 +4,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select, text
 
-import asterion.application.pvpve as pvpve_module
 from asterion.application.combat_configuration_guard import (
     CombatConfigurationLocked,
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.road import ROAD
-from asterion.infrastructure.db.models import Character, GameActivity, HuntRound
+from asterion.infrastructure.db.models import Character, GameActivity
+from tests.helpers.pvpve import start_hunt
 from tests.test_road_integration import _seed_road
 
 
@@ -59,16 +59,9 @@ async def _wait_for_postgres_lock(database, query_fragment: str) -> None:
         ("activity", "active", True),
         ("activity", "completed", False),
         ("activity", "failed", False),
-        ("round", "preparing", False),
-        ("round", "active", True),
-        ("round", "interrupted", True),
-        ("round", "completed", False),
-        ("round", "cancelled", False),
-        ("round", "defeated", False),
-        ("round", "ended", False),
     ],
 )
-async def test_guard_uses_authoritative_foreground_and_round_states(
+async def test_guard_uses_authoritative_foreground_states(
     database, blocker_kind, status, blocked
 ):
     actor = 884001
@@ -88,26 +81,13 @@ async def test_guard_uses_authoritative_foreground_and_round_states(
                     ruleset_version="test-ruleset",
                 )
             )
-    elif blocker_kind == "round":
-        async with database[1].begin() as session:
-            session.add(
-                HuntRound(
-                    id=uuid4(),
-                    character_id=character_id,
-                    status=status,
-                    batch_size=5,
-                    seed="test-round",
-                )
-            )
 
     if blocked:
         with pytest.raises(CombatConfigurationLocked) as raised:
             async with database[1].begin() as session:
                 await lock_for_combat_configuration_mutation(session, character_id)
         assert raised.value.blocker.status == status
-        assert raised.value.blocker.kind == (
-            "foreground_activity" if blocker_kind == "activity" else "hunt_round"
-        )
+        assert raised.value.blocker.kind == "foreground_activity"
     else:
         async with database[1].begin() as session:
             character = await lock_for_combat_configuration_mutation(session, character_id)
@@ -136,7 +116,7 @@ async def test_postgres_activity_start_first_is_seen_after_character_lock(databa
 
     creation_reached = asyncio.Event()
     allow_creation = asyncio.Event()
-    original_queue = pvpve_module.PvpveService.queue_manual_hunt.__get__(service.pvpve)
+    original_queue = service._materialize_manual_hunt
 
     async def pause_after_character_lock(session, character, world, profile):
         creation_reached.set()
@@ -144,11 +124,11 @@ async def test_postgres_activity_start_first_is_seen_after_character_lock(databa
         return await original_queue(session, character, world, profile)
 
     monkeypatch.setattr(
-        service.pvpve,
-        "queue_manual_hunt",
+        service,
+        "_materialize_manual_hunt",
         pause_after_character_lock,
     )
-    activity_task = asyncio.create_task(service.start_hunt(actor))
+    activity_task = asyncio.create_task(start_hunt(service, actor))
     mutation_task = None
     try:
         await asyncio.wait_for(creation_reached.wait(), timeout=5)
@@ -161,7 +141,7 @@ async def test_postgres_activity_start_first_is_seen_after_character_lock(databa
         await _wait_for_postgres_lock(database, "characters")
         allow_creation.set()
         activity = await asyncio.wait_for(activity_task, timeout=5)
-        assert activity is not None and activity.kind == "hunt_queue"
+        assert activity is not None and activity.kind == "combat"
         with pytest.raises(CombatConfigurationLocked) as raised:
             await asyncio.wait_for(mutation_task, timeout=5)
         assert raised.value.blocker.kind == "foreground_activity"
@@ -185,7 +165,7 @@ async def test_postgres_guard_first_serializes_real_road_activity_start(database
     async with database[1].begin() as session:
         character = await lock_for_combat_configuration_mutation(session, character_id)
         assert character is not None
-        activity_task = asyncio.create_task(service.start_hunt(actor))
+        activity_task = asyncio.create_task(start_hunt(service, actor))
         await _wait_for_postgres_lock(database, "characters")
 
     activity = await asyncio.wait_for(activity_task, timeout=5)

@@ -4,7 +4,6 @@ from asterion.application.inventory import (
     InventoryView,
     consumable_inventory_entry,
 )
-from asterion.application.round import CONSUMABLE_LIMITS as ROUND_CONSUMABLE_LIMITS
 from asterion.bot.inventory_ui import render_inventory
 from asterion.domain.consumables import (
     COMBAT_CD_GROUP,
@@ -40,7 +39,7 @@ def test_catalog_has_all_seven_families_and_stable_item_ids():
         ConsumableFamily.DISPELLER,
         ConsumableFamily.WARDING,
     }
-    assert len(CONSUMABLE_CATALOG) == 26
+    assert len(CONSUMABLE_CATALOG) == 38
     assert len(CONSUMABLE_CATALOG) == len(set(CONSUMABLE_CATALOG))
     assert all(len(item_id) <= 64 for item_id in CONSUMABLE_CATALOG)
     assert all(family_definitions(family) for family in CONSUMABLE_FAMILIES)
@@ -176,6 +175,42 @@ def test_catalog_names_real_grades_regions_and_targets():
         "consumable.heal.confins.vi": (
             "Poção de Cura do Limiar", 6, "Confins do Véu", ConsumableTarget.SELF
         ),
+        "consumable.purification.altos.v": (
+            "Purificação do Contraforte", 5, "Altos Cinéreos", ConsumableTarget.SELF_NEGATIVE_EFFECT
+        ),
+        "consumable.antidote.altos.v": (
+            "Antídoto da Pedreira", 5, "Altos Cinéreos", ConsumableTarget.SELF_DOT
+        ),
+        "consumable.vigor.altos.v": (
+            "Vigor do Abrigo", 5, "Altos Cinéreos", ConsumableTarget.SELF
+        ),
+        "consumable.protection.altos.v": (
+            "Proteção da Ponte", 5, "Altos Cinéreos", ConsumableTarget.SELF
+        ),
+        "consumable.dispeller.altos.v": (
+            "Dissipador de Carga", 5, "Altos Cinéreos", ConsumableTarget.ENEMY_POSITIVE_EFFECT
+        ),
+        "consumable.warding.altos.v": (
+            "Resguardo da Bastilha", 5, "Altos Cinéreos", ConsumableTarget.SELF
+        ),
+        "consumable.purification.confins.vi": (
+            "Purificação da Referência", 6, "Confins do Véu", ConsumableTarget.SELF_NEGATIVE_EFFECT
+        ),
+        "consumable.antidote.confins.vi": (
+            "Antídoto do Limiar", 6, "Confins do Véu", ConsumableTarget.SELF_DOT
+        ),
+        "consumable.vigor.confins.vi": (
+            "Vigor do Refúgio", 6, "Confins do Véu", ConsumableTarget.SELF
+        ),
+        "consumable.protection.confins.vi": (
+            "Proteção da Baliza", 6, "Confins do Véu", ConsumableTarget.SELF
+        ),
+        "consumable.dispeller.confins.vi": (
+            "Dissipador de Ordem", 6, "Confins do Véu", ConsumableTarget.ENEMY_POSITIVE_EFFECT
+        ),
+        "consumable.warding.confins.vi": (
+            "Resguardo do Véu", 6, "Confins do Véu", ConsumableTarget.SELF
+        ),
     }
     assert set(expected) == set(CONSUMABLE_CATALOG)
     for item_id, (name, grade, region, target) in expected.items():
@@ -257,7 +292,6 @@ def test_official_consumable_budget_policy():
     assert consumable_limit("world_event") == 3
     assert consumable_limit("oath_trial") == 3
     assert consumable_limit("pvp") == 0
-    assert dict(ROUND_CONSUMABLE_LIMITS) == dict(ENCOUNTER_CONSUMABLE_LIMITS)
 
 
 def test_inventory_resolves_stable_id_and_renders_actual_grade():

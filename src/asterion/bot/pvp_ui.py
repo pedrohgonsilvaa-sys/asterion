@@ -44,6 +44,7 @@ from asterion.domain.combat import (
     choice_state,
     player_actions_for,
 )
+from asterion.domain.conquest_shop import ARENA, shop_open
 
 ROOM_PROMPT_REF = "pvp:room"
 _IMAGE = "pvp"
@@ -326,6 +327,7 @@ def render_vigil(view: PvpHubView, *, position: int | None = None, now=None) -> 
             [_button("⚔️ Entrar", "pvp:q")],
             [_button("🏆 Classificação", "pvp:rank")],
             [_button("📜 Histórico", "pvp:hist")],
+            *([[_button("🏪 Loja", "cshop:a")]] if shop_open(ARENA) else []),
             *back_home("pvp:hub"),
         ]
     )

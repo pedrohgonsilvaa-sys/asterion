@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     # O mesmo para A Ruptura do Véu; sem ele vale o tópico oficial
     # (``world_event_veu_handlers.veu_notice_target``).
     community_veu_topic_id: int | None = None
+    # O mesmo para o Juramento da Guilda (``oath_handlers.oath_notice_target``).
+    community_oath_topic_id: int | None = None
     # §32.3 public invite link of the Comunidade Oficial; never hardcoded.
     community_url: str | None = None
     # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.
@@ -88,6 +90,7 @@ class Settings(BaseSettings):
         "community_stories_topic_id",
         "community_events_topic_id",
         "community_veu_topic_id",
+        "community_oath_topic_id",
         "community_instagram_url",
         "community_twitter_url",
         "community_reddit_url",

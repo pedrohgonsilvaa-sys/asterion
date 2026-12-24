@@ -6,6 +6,7 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
@@ -93,8 +94,8 @@ def fosso_encounter_specs(
         )
     if ordinal == 5:
         profile = DIFFICULTIES[difficulty]
-        group_hp = D(1) + D("0.78") * (initial_group_size - 1)
-        group_attack = D(1) + D("0.07") * (initial_group_size - 1)
+        group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
+        group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
         boss_scale = StatMultipliers(
             D(3) / D("2.20") * profile.boss_hp_multiplier * group_hp,
             profile.boss_attack_multiplier * group_attack,

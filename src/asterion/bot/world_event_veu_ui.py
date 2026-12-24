@@ -53,11 +53,7 @@ from asterion.domain import veu_lore as lore
 from asterion.domain import world_event_veu as ev
 from asterion.domain.arena import ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
-from asterion.domain.guild_battle import (
-    BATTLE_START_TIME,
-    BATTLE_WEEKDAYS,
-    open_registration,
-)
+from asterion.domain.guild_battle import BATTLE_START_TIME, BATTLE_WEEKDAYS
 from asterion.domain.item_names import consumable_emoji, consumable_short_name
 from asterion.domain.veu_bestiary import Category, creature
 
@@ -159,8 +155,6 @@ CALENDAR_TEXT = (
 # Calendário (Alterações 2 §10.2): fim exibido da Batalha de Guildas. O código ainda não
 # encerra a Batalha às 22:00; a regra entra em PR próprio (decisão do autor 2026-12-04).
 BATTLE_DISPLAY_END = time(22, 0)
-# Inscrição: abre 30 min antes do início e fecha às 21:00 (regra v1.40, PR próprio).
-REGISTRATION_OPENS = time(20, 30)
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
 
 
@@ -199,20 +193,18 @@ def _clock_emoji(moment: time) -> str:
 
 
 _DAY_NAMES = (
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
     "Sábado",
     "Domingo",
 )
 
 
-def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
+def _day_events(day: int) -> list[tuple[time, str]]:
     """Eventos de um dia da semana (``0`` = Segunda), com horário de início para ordenar."""
-    local = now.astimezone(ev.EVENT_TIMEZONE)
-    is_today = local.weekday() == day
     # Molde 22: hora em negrito numa linha e o nome do evento em monoespaçado na seguinte.
     events: list[tuple[time, str]] = [
         (
@@ -239,17 +231,12 @@ def _day_events(day: int, now: datetime) -> list[tuple[time, str]]:
             )
         )
     if day in BATTLE_WEEKDAYS:
-        inscription = f"📝 Inscrição às {REGISTRATION_OPENS:%H:%M} até {BATTLE_START_TIME:%H:%M}"
-        if is_today:
-            is_open = open_registration(now) is not None
-            dot, status = ("🟡", "Abertas") if is_open else ("🔴", "Fechadas")
-            inscription += f"\n{dot} {mono(status)}"
         events.append(
             (
                 BATTLE_START_TIME,
                 f"<b>{_clock_emoji(BATTLE_START_TIME)} "
                 f"{_window(BATTLE_START_TIME, BATTLE_DISPLAY_END)}</b>\n"
-                f"⚔️ {mono('Batalha de Guildas')}\n{inscription}",
+                f"⚔️ {mono('Batalha de Guildas')}",
             )
         )
     return events
@@ -272,14 +259,22 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
     now = now or datetime.now(UTC)
     today = now.astimezone(ev.EVENT_TIMEZONE).weekday()
     day = today if weekday is None else weekday
-    events = sorted(_day_events(day, now), key=lambda event: event[0])
+    events = sorted(_day_events(day), key=lambda event: event[0])
     sections = [
         "📅 <b>Calendário</b>",
         f"<i>{escape(CALENDAR_TEXT)}</i>",
-        f"📆 <b>{_DAY_NAMES[day]}</b>\n\n" + "\n\n".join(text for _, text in events),
+        f"📆 <b>{_DAY_NAMES[day]}:</b>\n\n" + "\n\n".join(text for _, text in events),
     ]
-    # Um botão por linha, com o nome completo do dia (pedido do autor, 2026-12-18).
-    day_rows = [[_button(f"📆 {_DAY_NAMES[index]}", f"wev:cal:{index}")] for index in range(7)]
+    # Dois botões por linha; domingo fica sozinho na última linha (pedido do autor).
+    day_rows = [
+        [_button(f"📆 {_DAY_NAMES[index]}", f"wev:cal:{index}")]
+        if index == 6
+        else [
+            _button(f"📆 {_DAY_NAMES[index]}", f"wev:cal:{index}"),
+            _button(f"📆 {_DAY_NAMES[index + 1]}", f"wev:cal:{index + 1}"),
+        ]
+        for index in range(0, 7, 2)
+    ]
     return Screen(
         "\n\n".join(sections),
         "menu.calendario",

@@ -111,7 +111,7 @@ def test_contra_golpe_uses_retaliation_snapshot_and_consumes_once_on_commit():
     result = act(empowered, art_id, target_id="enemy")
     event = _event(result, art_id)
     effect = next(effect for effect in result.fighters["enemy"].effects if effect.id == art_id)
-    assert event.calculated_damage == direct_damage(D(100), D("1.20"), D(0), 38)
+    assert event.calculated_damage == direct_damage(D(100), D("1.20") * D("1.30"), D(0), 38)
     assert effect.stat == "attack" and effect.magnitude == D("0.10")
     assert effect.remaining == 2
     assert event.retaliation_used
@@ -129,7 +129,7 @@ def test_abalo_resolves_each_target_and_consumes_retaliation_once_for_action():
 
     events = [event for event in result.events if event.action == art_id]
     assert {event.target for event in events} == {"e1", "e2", "e3"}
-    expected_damage = direct_damage(D(100), D("0.90"), D(0), 38)
+    expected_damage = direct_damage(D(100), D("0.90") * D("1.30"), D(0), 38)
     assert all(event.calculated_damage == expected_damage for event in events)
     assert result.fighters["player"].retaliation_charges == 0
     for enemy_id in ("e1", "e2", "e3"):

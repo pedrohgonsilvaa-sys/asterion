@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
+    COMPONENT_POWER,
     ENCHANTMENT_FAMILIES,
     POINT_ATTRIBUTES,
-    RUNE_FAMILIES,
     EquipmentModificationError,
     enchantment_compatible,
     enchantment_multiplier,
@@ -19,8 +19,10 @@ from asterion.domain.equipment_modifications import (
     equipment_grade,
     parse_component_potency,
     rune_compatible,
+    rune_family_attribute,
     rune_potency_for,
 )
+from asterion.domain.legendary_effects import equipped_legendaries, legendary_id_of
 from asterion.domain.regional_equipment import (
     ARMOR_CLASS_BONUS,
     ARMOR_CLASSES,
@@ -168,6 +170,7 @@ class EquippedItemSnapshot:
     enchantment: InstalledComponent | None = None
     runes: tuple[tuple[str, InstalledComponent], ...] = ()
     armor_class: str | None = None
+    legendary_id: str | None = None
 
     def to_data(self) -> dict[str, Any]:
         data = {
@@ -190,6 +193,8 @@ class EquippedItemSnapshot:
         }
         if self.item_slot == "2H":
             data["runes"] = {key: value.to_data() for key, value in self.runes}
+        if self.legendary_id is not None:
+            data["special_effect_id"] = self.legendary_id
         return data
 
 
@@ -201,6 +206,11 @@ class EquipmentConfigurationSnapshot:
     items: tuple[EquippedItemSnapshot, ...] = ()
     selected_path: str | None = None
     talent_choices: tuple[tuple[int, str], ...] = ()
+
+    @property
+    def legendary_ids(self) -> tuple[str, ...]:
+        """Efeitos dos Lendários de masmorra equipados."""
+        return equipped_legendaries(self.items)
 
     def contribution(self) -> EquipmentStatContribution:
         slots: set[EquipmentSlot] = set()
@@ -312,7 +322,9 @@ def item_snapshot_from_persisted(
     pool_slot = assignment.slot
     core_pool = (
         SHIELD_CORE_POOL
-        if definition is not None and definition.weapon_form == SHIELD_WEAPON_FORM
+        if (definition is not None and definition.weapon_form == SHIELD_WEAPON_FORM)
+        # A configuração congelada não guarda o tipo da arma: o Escudo se reconhece pelo núcleo.
+        or (definition is None and item_slot == "Secundária" and set(raw_core) == SHIELD_CORE_POOL)
         else CORE_POOLS[pool_slot]
     )
     if any(name not in core_pool for name, _ in core):
@@ -365,7 +377,20 @@ def item_snapshot_from_persisted(
         enchantment=enchantment,
         runes=runes,
         armor_class=armor_class,
+        legendary_id=legendary_id_of(payload),
     )
+
+
+# Ganho mínimo por nível de Aprimoramento em cada linha: +10 dá pelo menos 1 ponto inteiro.
+ENHANCEMENT_MIN_GAIN = D("0.1")
+
+
+def _enhanced_line(value: Decimal, multiplier: Decimal, enhancement: int) -> Decimal:
+    base = game_ceil(value)
+    if base <= ZERO or enhancement == 0:
+        return base
+    gain = max(base * (multiplier - 1), ENHANCEMENT_MIN_GAIN * enhancement)
+    return base + gain.quantize(D("0.1"), rounding=ROUND_HALF_UP)
 
 
 def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatContribution:
@@ -392,12 +417,12 @@ def equipment_stat_contribution(item: EquippedItemSnapshot) -> EquipmentStatCont
             enchant_points,
             multiplier=enchantment_multiplier(item.item_slot, item.enchantment.effect),
         )
-    # Baseline v2.0 (escala FINAL §1.3 e §2.5): cada linha de HP/ATQ/DEF/AGI da
-    # peça fecha com ceil próprio sobre o total da linha (núcleo + secundária,
-    # já com o Aprimoramento). Pontos percentuais seguem exatos.
+    # Cada linha de HP/ATQ/DEF/AGI fecha com ceil antes do Aprimoramento; o ganho do
+    # Aprimoramento fica em décimos e só o total do personagem arredonda. Antes o ceil
+    # vinha depois e, até o Nv.10, +1 valia o mesmo que +10.
     totals = {
         name: (
-            game_ceil(values[name] * multiplier)
+            _enhanced_line(values[name], multiplier, item.enhancement)
             if name in CORE_ATTRIBUTES
             else values[name] * multiplier
         )
@@ -439,6 +464,7 @@ def equipment_configuration_from_data(data: Mapping[str, Any]) -> EquipmentConfi
             "enchantment": raw.get("enchantment"),
             "item_instance_id": raw.get("item_instance_id"),
             "armor_class": raw.get("armor_class"),
+            "special_effect_id": raw.get("special_effect_id"),
         }
         items.append(
             item_snapshot_from_persisted(
@@ -514,7 +540,11 @@ def _add_component_power(
 ) -> None:
     position = tuple(ATTRIBUTE_NAMES).index(component.effect)
     try:
-        amount = parse_component_potency(component.potency, component.effect) * multiplier
+        amount = (
+            parse_component_potency(component.potency, component.effect)
+            * COMPONENT_POWER.get(component.effect, 1)
+            * multiplier
+        )
     except EquipmentModificationError as exc:
         raise EquipmentConfigurationError(str(exc)) from exc
     (points if component.effect in POINT_ATTRIBUTES else percentages)[position] += amount
@@ -545,7 +575,7 @@ def _installed_component(
         if kind == "rune":
             if not rune_compatible(item_slot, family, affinity):
                 raise EquipmentModificationError("Rune effect is incompatible with equipment.")
-            effect = RUNE_FAMILIES[family][0]
+            effect = rune_family_attribute(family, grade)
             expected = rune_potency_for(family, rarity, grade)
         else:
             if not enchantment_compatible(item_slot, family):

@@ -12,7 +12,6 @@ from asterion.application import group_hunts as group_hunts_module
 from asterion.application.group_hunts import group_hunt_scaling
 from asterion.application.groups import GroupError, GroupService
 from asterion.application.road import ROAD, RoadService
-from asterion.bot.groups_ui import render_hunt_roster
 from asterion.domain.combat import active_player_key
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -206,14 +205,6 @@ async def test_group_hunt_ready_check_freezes_roster_and_reconnects(
     selected = tuple(
         member.character_id for member in group.members if member.name in selected_names
     )
-    screen = render_hunt_roster(group)
-    callbacks = [
-        button.callback_data
-        for row in screen.keyboard.inline_keyboard
-        for button in row
-        if button.callback_data is not None
-    ]
-    assert callbacks and all(len(callback.encode()) < 64 for callback in callbacks)
     monkeypatch.setattr(
         "asterion.application.group_hunts.select_creature",
         lambda _seed, _level, profile=None, **_kw: creature_for("dog_cinereo"),

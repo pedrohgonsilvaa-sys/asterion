@@ -12,6 +12,7 @@ from asterion.application.equipment_view import EquipmentDetailView
 from asterion.application.story import DiaryPage, StoryView
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
+from asterion.bot.dungeon_ui import family_key
 from asterion.bot.equipment_ui import render_equipment_detail
 from asterion.bot.item_lines import rarity_emoji, stat_parts
 from asterion.bot.ui_format import (
@@ -27,11 +28,16 @@ from asterion.bot.ui_format import (
     reward_line,
 )
 from asterion.domain import story
+from asterion.domain.story_lair import CAMARA_LAIR_ID
 
 CB_TALK = "story:talk"
 CB_NEXT = "story:next"
 CB_ALDA = "refuge:alda"
 CONTINUE_LABEL = "👣 Continuar"
+# A luta do covil usa a máquina das Masmorras (``dungeon_handlers``), inclusive o Grupo
+# puxado pelo Líder.
+LAIR_SOLO = f"dungeon:solo:{family_key(CAMARA_LAIR_ID)}"
+LAIR_GROUP = f"dungeon:group:{family_key(CAMARA_LAIR_ID)}"
 FAR_AWAY = "Sua história continua nas Terras do Ocaso."
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
 # Cenas que ainda não têm arte própria (roteiro §12.3) usam a da porta.
@@ -135,11 +141,16 @@ def render_story(view: StoryView) -> Screen:
         ]
         parts.append("\n".join(lines))
     if view.screen == story.LAIR_SCREEN:
+        solo, group = (
+            (LAIR_SOLO, LAIR_GROUP) if view.lair_ready else ("story:enter:s", "story:enter:g")
+        )
         rows = [
-            [button("👤 Solo", "story:enter:s")],
-            [button("👥 Grupo", "story:enter:g")],
+            [button("👤 Solo", solo)],
+            [button("👥 Grupo", group)],
             *back_home("adv:hub"),
         ]
+    elif view.enter is not None:
+        rows = [[button(CONTINUE_LABEL, LAIR_GROUP if view.enter == "group" else LAIR_SOLO)]]
     elif view.screen in _ACCEPT:
         action = button("✍️ Aceitar Missão", f"story:accept:{view.version}")
         rows = [[action], *back_home(CB_ALDA)]

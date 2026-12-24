@@ -20,9 +20,11 @@ from asterion.application.professions import (
 from asterion.domain.professions import (
     FRAGMENT_I,
     IRON,
+    RECIPE_DEFINITIONS,
     RESIDUE,
     VARZEAS_ESSENCE,
     VARZEAS_REAGENT,
+    recipe_materials,
 )
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -438,7 +440,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
         bound=True,
     )
     service = CraftingService(database[1], "ocaso")
-    recipe_id = "recipe.tdo.blacksmith.walker_weapon.comum"
+    recipe_id = "recipe.tdo.blacksmith.weapon_espada.comum"
     preview = await service.preview(actor, recipe_id)
     assert preview is not None
     assert preview.item_level == 10
@@ -474,7 +476,7 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
             )
         )
         assert character.crowns == 4987
-        assert equipment.item_name == "Arma do Caminhante"
+        assert equipment.item_name == "Espada do Ocaso"
         assert equipment.slot == "Principal" and equipment.item_level == 10
         assert equipment.bound is True
         assert not mats
@@ -492,12 +494,49 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
 
 
 @pytest.mark.asyncio
+async def test_old_powder_and_catalyst_ids_still_craft(database):
+    recipe = next(
+        item
+        for item in RECIPE_DEFINITIONS
+        if item.output_kind == "equipment"
+        and item.creation_enabled
+        and item.unlock_id is None
+        and item.profession_id == "blacksmith"
+        and (item.grade, item.rarity) == (2, "Épico")
+    )
+    actor = 840121
+    character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
+    await _set_profession_level(database, character_id, "blacksmith", recipe.required_level)
+    async with database[1].begin() as session:
+        (await session.get(Character, character_id)).level = 15
+    old = {
+        "material.vde.fragmento_aprimoramento_ii": "material.tdo.fragmento_aprimoramento_ii",
+        "material.vde.catalisador_elite_ii": "material.tdo.catalisador_elite_ii",
+    }
+    needed = {
+        old.get(entry.material_id, entry.material_id): entry.quantity
+        for entry in recipe_materials(recipe, 15)
+    }
+    assert set(old.values()) <= set(needed)
+    await _add_materials(database, character_id, needed)
+    service = CraftingService(database[1], "ocaso")
+    preview = await service.preview(actor, recipe.recipe_id)
+    committed = await service.commit(actor, preview.receipt_id)
+    assert committed.status == "committed"
+    async with database[1]() as session:
+        left = await session.scalars(
+            select(MaterialStack).where(MaterialStack.character_id == character_id)
+        )
+        assert not left.all()
+
+
+@pytest.mark.asyncio
 async def test_stale_material_preview_consumes_nothing(database):
     actor = 840103
     character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
     await _add_materials(database, character_id, {IRON: 7, RESIDUE: 3})
     service = CraftingService(database[1], "ocaso")
-    preview = await service.preview(actor, "recipe.tdo.blacksmith.walker_weapon.comum")
+    preview = await service.preview(actor, "recipe.tdo.blacksmith.weapon_espada.comum")
     assert preview is not None
     async with database[1].begin() as session:
         character = await session.get(Character, character_id)
@@ -579,7 +618,7 @@ async def test_crafting_requires_inventory_space_before_preview(database, monkey
     service = CraftingService(database[1], "ocaso")
 
     with pytest.raises(CraftingRejected, match="inventory_full"):
-        await service.preview(actor, "recipe.tdo.blacksmith.walker_weapon.comum")
+        await service.preview(actor, "recipe.tdo.blacksmith.weapon_espada.comum")
 
     async with database[1]() as session:
         character = await session.get(Character, character_id)
@@ -607,7 +646,7 @@ async def test_pending_and_blocked_delivery_recover_capacity_race_after_preview(
     actor = 840106
     character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
     await _add_materials(database, character_id, {IRON: 7, RESIDUE: 3})
-    preview = await service.preview(actor, "recipe.tdo.blacksmith.walker_weapon.comum")
+    preview = await service.preview(actor, "recipe.tdo.blacksmith.weapon_espada.comum")
     assert preview is not None and preview.delivery == "Inventário"
 
     monkeypatch.setattr(crafting_module, "inventory_capacity", _fixed_capacity(0))
@@ -615,13 +654,13 @@ async def test_pending_and_blocked_delivery_recover_capacity_race_after_preview(
     assert result is not None and result.delivery == "Pending"
     pending_view = await InventoryService(database[1], "ocaso").pending(actor)
     assert pending_view is not None and pending_view.pending_count == 1
-    assert pending_view.entries[0].title == "Arma do Caminhante"
+    assert pending_view.entries[0].title == "Espada do Ocaso"
 
     actor = 840109
     character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
     await _add_materials(database, character_id, {IRON: 7, RESIDUE: 3})
     monkeypatch.setattr(crafting_module, "inventory_capacity", _fixed_capacity(60))
-    preview = await service.preview(actor, "recipe.tdo.blacksmith.walker_weapon.comum")
+    preview = await service.preview(actor, "recipe.tdo.blacksmith.weapon_espada.comum")
     assert preview is not None and preview.delivery == "Inventário"
 
     monkeypatch.setattr(crafting_module, "inventory_capacity", _fixed_capacity(0))
@@ -696,14 +735,14 @@ async def test_recipe_list_hides_unknown_specials_and_foreground_blocks_mutation
 @pytest.mark.parametrize(
     ("recipe_id", "profession", "slot", "template_id", "armor_class"),
     [
-        ("recipe.tdo.blacksmith.fuligem_helm.comum", "blacksmith", "Cabeça",
-         "equipment.tdo.armor.cabeca.elmo_de_fuligem", "leve"),
-        ("recipe.tdo.blacksmith.fuligem_cuirass.comum", "blacksmith", "Torso",
-         "equipment.tdo.armor.torso.couraca_de_fuligem", "leve"),
-        ("recipe.tdo.blacksmith.fuligem_gauntlets.comum", "blacksmith", "Mãos",
-         "equipment.tdo.armor.maos.manoplas_de_fuligem", "leve"),
-        ("recipe.tdo.blacksmith.fuligem_steps.comum", "blacksmith", "Pés",
-         "equipment.tdo.armor.pes.passos_de_fuligem", "leve"),
+        ("recipe.tdo.blacksmith.armor_elmo_medio_do_ultimo_posto.comum", "blacksmith", "Cabeça",
+         "equipment.tdo.armor.cabeca.elmo_medio_do_ultimo_posto", "media"),
+        ("recipe.tdo.blacksmith.armor_couraca_media_da_estrada.comum", "blacksmith", "Torso",
+         "equipment.tdo.armor.torso.couraca_media_da_estrada", "media"),
+        ("recipe.tdo.blacksmith.armor_manoplas_medias_do_poente.comum", "blacksmith", "Mãos",
+         "equipment.tdo.armor.maos.manoplas_medias_do_poente", "media"),
+        ("recipe.tdo.blacksmith.armor_grevas_medias_da_fuligem.comum", "blacksmith", "Pés",
+         "equipment.tdo.armor.pes.grevas_medias_da_fuligem", "media"),
         ("recipe.tdo.leatherworker.ash_hood.comum", "leatherworker", "Cabeça",
          "equipment.tdo.armor.cabeca.capuz_das_cinzas", "veste"),
         ("recipe.tdo.leatherworker.walker_vest.comum", "leatherworker", "Torso",

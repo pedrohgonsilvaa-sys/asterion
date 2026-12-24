@@ -17,7 +17,7 @@ from asterion.application.active_arts import load_active_art_configuration
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.chronicle import record_repeatable
 from asterion.application.chronicle_activities import record_dungeon_run
-from asterion.application.combat_names import combat_display_name
+from asterion.application.combat_names import combat_display_name, guild_tags_of
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -152,10 +152,11 @@ from asterion.domain.dungeons import (
     stable_draw,
     weighted_material_for_ordinal,
 )
-from asterion.domain.equipment_special import maybe_special_for_source
+from asterion.domain.equipment_special import SPECIAL_RARITY, dungeon_legendary_payload
 from asterion.domain.equipment_stats import (
     equipment_configuration_from_data,
 )
+from asterion.domain.item_names import rune_names_by_family
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.leveling import boss_milestone_xp
 from asterion.domain.nareth_dungeons import (
@@ -204,9 +205,6 @@ from asterion.domain.road import (
     materialize_equipment,
     powerlevel_factor,
     rune_potency,
-)
-from asterion.domain.road import (
-    RUNE_FAMILIES as ROAD_RUNE_FAMILIES,
 )
 from asterion.domain.rounding import ceil_int
 from asterion.domain.story_lair import (
@@ -378,7 +376,6 @@ OPEN_LOBBY_MEMBER_STATUSES = ("joined", "confirmed")
 LEGACY_LOBBY_MEMBER_STATUSES = ("queued", "matched")
 LEGACY_LOBBY_STATUSES = ("confirming",)
 INVITE_LIMIT = timedelta(minutes=10)
-RUNE_FAMILY_IDS = tuple(family for family, _stat in ROAD_RUNE_FAMILIES)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1168,6 +1165,7 @@ class DungeonService:
         return replace(
             view,
             roster=tuple(roster),
+            party_identity=tuple((member.character_class, None) for member in members),
             # O convite enviado aos outros integrantes mostra o líder com o clã dele.
             character_name=await combat_display_name(session, character),
             roster_mask=mask,
@@ -1566,6 +1564,34 @@ class DungeonService:
                 )
             )
             return await self._start_current_encounter(session, character, run, run_member)
+
+    async def close_pending_invites(self, actor: int, lobby_id: UUID) -> bool:
+        """Líder começa sem quem não respondeu: os convites abertos do lobby são cancelados."""
+        async with self.sessions.begin() as session:
+            character = await self._locked_character(session, actor)
+            lobby = await session.scalar(
+                select(DungeonLobby).where(DungeonLobby.id == lobby_id).with_for_update()
+            )
+            if (
+                character is None
+                or lobby is None
+                or lobby.status != "forming"
+                or lobby.leader_character_id != character.id
+            ):
+                return False
+            invites = (
+                await session.scalars(
+                    select(DungeonInvite)
+                    .where(
+                        DungeonInvite.lobby_id == lobby.id, DungeonInvite.status == "pending"
+                    )
+                    .with_for_update()
+                )
+            ).all()
+            for invite in invites:
+                invite.status = "cancelled"
+                invite.state_version += 1
+            return True
 
     async def leave_lobby(self, actor: int, lobby_id: UUID, version: int) -> DungeonView | None:
         """Leader closes the lobby; any other member leaves alone and confirmations reset."""
@@ -3176,7 +3202,13 @@ class DungeonService:
                 region_key=REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
             )
             # Especial: Lendário de masmorra leva efeito próprio (spec Equipamento Especial).
-            equipment_payload = maybe_special_for_source("dungeon", rarity, equipment_payload)
+            if rarity == SPECIAL_RARITY:
+                equipment_payload = dungeon_legendary_payload(
+                    f"{source}:equipment",
+                    _family(run.dungeon_family_id).family_id,
+                    REGION_KEY_BY_DISPLAY[_family(run.dungeon_family_id).region_display],
+                    run.reference_level,
+                )
             components.append(
                 RewardComponent(
                     reward_event_id=event.id,
@@ -3372,8 +3404,9 @@ class DungeonService:
         if stable_draw(seed, "rune.drop", 10_000) >= profile.rune_chance * 100:
             return None
         rarity = roll_weighted(seed, "rune.rarity", profile.rune_rarity_bands)
-        family = RUNE_FAMILY_IDS[stable_draw(seed, "rune.family", len(RUNE_FAMILY_IDS))]
         grade = min(6, max(1, (run.reference_level - 1) // 10 + 1))
+        families = tuple(rune_names_by_family(grade))
+        family = families[stable_draw(seed, "rune.family", len(families))]
         return {
             "family": family,
             "rarity": rarity,
@@ -4538,6 +4571,7 @@ class DungeonService:
                 .order_by(DungeonLobbyMember.position)
             )
         ).all()
+        tags = await guild_tags_of(session, [row.id for _member, row in rows])
         party_members = tuple(
             (
                 member_character.name,
@@ -4565,6 +4599,9 @@ class DungeonService:
         )
         return replace(
             view,
+            party_identity=tuple(
+                (row.character_class, tags.get(row.id)) for _member, row in rows
+            ),
             difficulty=lobby.difficulty,
             difficulty_label=DIFFICULTIES[lobby.difficulty].label,
             lobby_leader=lobby.leader_character_id == character.id,

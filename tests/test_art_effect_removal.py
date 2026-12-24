@@ -22,6 +22,7 @@ from asterion.domain.combat import (
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET, CombatStats
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import CombatRecord, GameActivity
+from tests.helpers.pvpve import start_hunt
 from tests.test_road_integration import ROAD, _seed_road
 
 D = Decimal
@@ -473,7 +474,7 @@ async def test_postgres_action_removal_is_atomic_and_survives_reconnect(database
     actor = 770905
     _, service = await _seed_road(database, actor=actor)
     await service.travel(actor, ROAD)
-    initial = await service.start_hunt(actor)
+    initial = await start_hunt(service, actor)
     assert initial is not None and initial.kind == "combat"
     action = _purification_action()
     await _save_synthetic_combat(

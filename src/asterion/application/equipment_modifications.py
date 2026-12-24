@@ -25,6 +25,12 @@ from asterion.application.equipment_view import EquipmentItemView, EquipmentView
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
 from asterion.application.professions import REFUGE
+from asterion.domain.dungeons import (
+    catalyst_material_id,
+    fragment_material_id,
+    legacy_fragment_material_id,
+)
+from asterion.domain.engagement import supply_for
 from asterion.domain.equipment import assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
@@ -45,13 +51,14 @@ from asterion.domain.equipment_stats import (
     item_snapshot_from_persisted,
 )
 from asterion.domain.guild_works import discounted
+from asterion.domain.npc_shop import region_name_of_level
 from asterion.domain.professions import (
-    IRON,
     MATERIAL_NAMES,
     RECIPE_BY_ID,
-    RESIDUE,
     MaterialRequirement,
+    equipment_profession,
 )
+from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
@@ -103,11 +110,10 @@ class EquipmentModificationService:
                 return await self._preview(
                     session, character, item, equipped, False, "MAX_ENHANCEMENT", {}
                 )
-            grade = equipment_grade(item.item_level)
-            grade_id = ("i", "ii", "iii", "iv", "v", "vi")[grade - 1]
-            fragment_id = f"material.tdo.fragmento_aprimoramento_{grade_id}"
+            fragment_id = fragment_material_id(item.item_level)
             required = enhancement_fragment_cost(item.slot, target)
             owned = await self._material_total(session, character.id, fragment_id)
+            owned += await self._legacy_fragments(session, character.id, item.item_level)
             cost = discounted(
                 enhancement_crown_cost(item.item_level, item.slot, item.rarity, target),
                 (await character_work_levels(session, character.id)).enhancement_discount,
@@ -447,14 +453,23 @@ class EquipmentModificationService:
                 enhancement_crown_cost(item.item_level, item.slot, item.rarity, target),
                 (await character_work_levels(session, character.id)).enhancement_discount,
             )
-            grade = equipment_grade(item.item_level)
-            grade_id = ("i", "ii", "iii", "iv", "v", "vi")[grade - 1]
-            fragment_id = f"material.tdo.fragmento_aprimoramento_{grade_id}"
+            fragment_id = fragment_material_id(item.item_level)
             required = enhancement_fragment_cost(item.slot, target)
             if character.crowns < cost:
                 raise EquipmentModificationRejected("CROWNS")
             old_configuration = await self._old_configuration(session, character, equipped)
-            await self._consume_material(session, character.id, fragment_id, required)
+            # O Pó antigo (id do Ocaso nos Graus II a IV) é gasto primeiro.
+            legacy = min(
+                required, await self._legacy_fragments(session, character.id, item.item_level)
+            )
+            if legacy:
+                await self._consume_material(
+                    session, character.id, legacy_fragment_material_id(item.item_level), legacy
+                )
+            if required > legacy:
+                await self._consume_material(
+                    session, character.id, fragment_id, required - legacy
+                )
             character.crowns -= cost
             payload["enhancement"] = target
             self._save_payload(item, payload)
@@ -1235,28 +1250,31 @@ class EquipmentModificationService:
     async def _inventory_slots(session: AsyncSession, character_id: UUID) -> int:
         return await inventory_slots(session, character_id)
 
+    async def _legacy_fragments(
+        self, session: AsyncSession, character_id: UUID, item_level: int
+    ) -> int:
+        legacy_id = legacy_fragment_material_id(item_level)
+        if legacy_id == fragment_material_id(item_level):
+            return 0
+        return await self._material_total(session, character_id, legacy_id)
+
     def _dismantle_materials(self, item: EquipmentItem) -> tuple[tuple[str, int], ...]:
         quantities = dismantle_quantities(item.slot, item.rarity)
-        basics = (IRON, "material.tdo.couro_escoriado", "material.tdo.erva_cinzenta", RESIDUE)
-        name = item.item_name
-        blacksmith_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "blacksmith" and recipe.output_kind == "equipment"
-        }
-        leather_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "leatherworker" and recipe.output_kind == "equipment"
-        }
-        jeweler_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "jeweler" and recipe.output_kind == "equipment"
-        }
-        if name in blacksmith_names or name in jeweler_names:
-            chosen = [IRON] * quantities.basics
-        elif name in leather_names:
+        template_id = (item.payload or {}).get("template_id")
+        # Material da Região do item; conjunto sem Região (lojas, Véu) usa a do nível.
+        level_region = region_name_of_level(item.item_level)
+        key = str(template_id or "").split(".")[1:2]
+        supply = supply_for(
+            next(
+                (name for name, value in REGION_KEY_BY_DISPLAY.items() if [value] == key),
+                level_region,
+            )
+        )
+        basics = supply.basics  # Metal, Couro, Reagente, Essência
+        profession_id = equipment_profession(item.item_name, template_id)
+        if profession_id in {"blacksmith", "jeweler"}:
+            chosen = [basics[0]] * quantities.basics
+        elif profession_id == "leatherworker":
             chosen = [basics[1]] * quantities.basics
         else:
             chosen = [
@@ -1269,12 +1287,11 @@ class EquipmentModificationService:
         tally: dict[str, int] = {}
         for material in chosen:
             tally[material] = tally.get(material, 0) + 1
-        grade = equipment_grade(item.item_level)
-        roman = ("i", "ii", "iii", "iv", "v", "vi")[grade - 1]
+        # Pó e Catalisador seguem o Grau (nível) do item, com o id que as receitas usam.
         if quantities.catalysts:
-            tally[f"material.tdo.catalisador_elite_{roman}"] = quantities.catalysts
+            tally[catalyst_material_id(item.item_level)] = quantities.catalysts
         if quantities.fragments:
-            tally[f"material.tdo.fragmento_aprimoramento_{roman}"] = quantities.fragments
+            tally[fragment_material_id(item.item_level)] = quantities.fragments
         return tuple(sorted(tally.items()))
 
     async def _materials_fit_after_dismantle(

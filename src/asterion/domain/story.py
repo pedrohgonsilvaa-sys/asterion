@@ -231,13 +231,17 @@ def proceed(state: StoryState, *, fight_won: bool = False) -> StoryState:
     return replace(state, node=_AFTER_SCENE[scene])
 
 
+def lair_ready(state: StoryState) -> bool:
+    """Já viu a cena da soleira: Solo e Grupo abrem a luta direto."""
+    return "linha" in state.marks
+
+
 def enter_lair(state: StoryState, *, group: bool) -> StoryState:
-    """Cruza a soleira. Na primeira vez abre a cena; depois vai direto à luta."""
-    if state.kind != "lair":
+    """Cruza a soleira pela primeira vez: abre a cena de antes da luta."""
+    if state.kind != "lair" or lair_ready(state):
         raise StoryError("no_lair")
-    marks = state.marks - {"em_grupo"} | (frozenset({"em_grupo"}) if group else frozenset())
-    node = state.node if "linha" in marks else "screen:3.3"
-    return replace(state, node=node, marks=marks)
+    marks = state.marks | (frozenset({"em_grupo"}) if group else frozenset())
+    return replace(state, node="screen:3.3", marks=marks)
 
 
 def lair_won(state: StoryState) -> StoryState | None:

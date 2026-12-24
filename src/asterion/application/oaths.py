@@ -11,6 +11,11 @@ combats, which is what holds the Combat Configuration lock (§22.1).
 
 Paying a whole Guild inside one click would break that order, so a finished cycle
 is settled apart, one Character per transaction, by the maintenance job.
+
+Decisão do autor (2026-12-23): a luta é simultânea. Cada participante registra a escolha
+(``OathAttemptMember.pending_action``) e a rodada resolve quando todos escolheram ou no
+prazo de 30 s (``resolve_due``). A sala de espera (``OathRoom``) reúne até 4 membros da
+Guilda; ordem das travas ali: Character (por id) -> OathRoom.
 """
 
 from __future__ import annotations
@@ -22,7 +27,7 @@ from decimal import Decimal
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -31,25 +36,34 @@ from asterion.application.campaign_coop import campaign_action_intent
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.engagement import grant_bundle
-from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.equipment_configuration import (
+    load_equipment_configuration,
+    resolve_character_combat_stats,
+)
 from asterion.application.groups import ActivityEligibility
 from asterion.application.guild_upkeep import record_treasury
 from asterion.application.item_escrow import return_to_owner
 from asterion.application.prologue import CombatView
 from asterion.domain.combat import (
     Combat,
-    act,
-    active_player_key,
     combat_consumable_options,
-    use_combat_consumable,
 )
 from asterion.domain.consumables import ConsumableFamily, consumable_limit
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.engagement import material_name
 from asterion.domain.equipment_stats import equipment_configuration_from_data
+from asterion.domain.oath_rounds import (
+    ROUND_WINDOW,
+    add_stats,
+    apply_intent,
+    resolve_round,
+    round_stats,
+    viewer_combat,
+)
 from asterion.domain.oaths import (
     ATTEMPT_INACTIVITY,
     GRACE,
+    MAX_GROUP_SIZE,
     OATH_TRIAL_CATALOG,
     PROVACOES_PER_CYCLE,
     RULESET,
@@ -94,11 +108,14 @@ from asterion.infrastructure.db.models import (
     OathGuildProgress,
     OathMember,
     OathMilestone,
-    SocialGroupMember,
+    OathRoom,
+    OathRoomMember,
+    OutboxMessage,
 )
 
 OATH_ACTIVITY_PREFIX = "oath_trial:"
 OATH_ACTIVITY_TYPE = "oath_trial"
+NOTICE_TOPIC = "oath.community_notice"
 _OATH_CONTEXT = "oath_trial"
 _ENEMY_KEY = "enemy"
 _SOLO_KEY = "player"
@@ -120,6 +137,85 @@ class OathParticipantView:
     name: str
     level: int
     character_class: str
+    hp: Decimal = Decimal(0)
+    is_leader: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class OathRoomSummary:
+    """Sala aberta da Guilda, na lista do Juramento."""
+
+    room_id: UUID
+    opener_name: str
+    size: int
+    opener_id: UUID | None = None
+    level: int = 1
+    character_class: str = ""
+    hp: Decimal = Decimal(0)
+
+
+@dataclass(frozen=True, slots=True)
+class OathRoomView:
+    """Sala de espera vista por quem está nela."""
+
+    room_id: UUID
+    trial_name: str
+    guild_tag: str | None
+    members: tuple[OathParticipantView, ...]
+    opener_name: str
+    is_opener: bool
+    notice: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OathFighterResult:
+    """O que um participante fez na Provação inteira."""
+
+    name: str
+    character_class: str
+    damage: int = 0
+    healed: int = 0
+    barrier: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class OathContributor:
+    name: str
+    character_class: str
+    contribution: int
+
+
+@dataclass(frozen=True, slots=True)
+class OathRoundInfo:
+    """Estado da rodada simultânea para a tela de quem a vê."""
+
+    attempt_id: UUID
+    trial_name: str
+    stage: int
+    seconds_left: float
+    acted: bool
+    down: bool
+    acted_keys: frozenset[str]
+    events_from: int = 0
+    mechanics_from: int = 0
+    fell: str | None = None
+    guild_tag: str | None = None
+    downed: tuple[str, ...] = ()  # quem caiu na última rodada
+
+
+@dataclass(frozen=True)
+class OathCombatView(CombatView):
+    round: OathRoundInfo | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OathCommunityNotice:
+    """Dados dos avisos do grupo do Telegram (abertura e resultado)."""
+
+    kind: str  # open | result
+    trial_name: str
+    deadline: datetime
+    guilds: tuple[tuple[str, str, int, int], ...] = ()  # nome, TAG, faixa, pontos
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,7 +236,7 @@ class OathHubView:
     bound_elsewhere: bool = False
     bound: bool = False
     can_start: bool = False
-    has_group: bool = False
+    rooms: tuple[OathRoomSummary, ...] = ()
     active_attempt_id: UUID | None = None
     can_abandon: bool = False
     has_last_result: bool = False
@@ -162,6 +258,8 @@ class OathAttemptResultView:
     flavor: str
     points: int
     cycle_total: int
+    guild_tag: str | None = None
+    fighters: tuple[OathFighterResult, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,23 +274,26 @@ class OathCycleResultView:
     treasury: int
     crowns: int = 0
     items: tuple[OathRewardItem, ...] = ()
+    guild_tag: str | None = None
+    contributors: tuple[OathContributor, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class OathTurnNotice:
-    """Pushed to a roster member whose turn has come."""
+    """Pushed to the roster when whoever opened the room starts the Provação."""
 
     title: str
-    started: bool = False
 
 
-OathView = OathHubView | OathAttemptResultView | OathCycleResultView | CombatView
+OathView = (
+    OathHubView | OathRoomView | OathAttemptResultView | OathCycleResultView | OathCombatView
+)
 
 
 @dataclass(frozen=True, slots=True)
 class OathNotice:
     telegram_id: int
-    view: OathAttemptResultView | OathCycleResultView | OathTurnNotice
+    view: OathAttemptResultView | OathTurnNotice
 
 
 Notifier = Callable[[Sequence[OathNotice]], Awaitable[None]]
@@ -225,15 +326,19 @@ class OathService:
 
     async def hub(
         self, actor: int, *, now: datetime | None = None, notice: str | None = None
-    ) -> OathHubView:
+    ) -> OathHubView | OathRoomView:
         now = _utcnow(now)
         await self._ensure_cycle(now)
         async with self.sessions() as session:
             character = await self._character(session, actor)
-            return await self._hub_view(session, character, now, notice)
+            room = await self._room_view(session, character, now, notice)
+            return room or await self._hub_view(session, character, now, notice)
 
-    async def foreground(self, actor: int) -> CombatView | None:
+    async def foreground(
+        self, actor: int, *, now: datetime | None = None
+    ) -> OathCombatView | None:
         """The Provação to resume on /start; ``None`` lets other routers answer."""
+        now = _utcnow(now)
         async with self.sessions() as session:
             character = await session.scalar(
                 select(Character).where(
@@ -245,8 +350,38 @@ class OathService:
             attempt, member = await self._active_attempt(session, character.id)
             if attempt is None:
                 return None
-            combat = self._decode(attempt)
-            return await self._combat_view(session, character, attempt, member, combat)
+            return await self._combat_view(session, character, attempt, member, now)
+
+    async def enter(
+        self, actor: int, *, now: datetime | None = None
+    ) -> OathHubView | OathRoomView | OathCycleResultView:
+        """Abre o Juramento; na primeira visita depois do fim, mostra antes a recompensa."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            unseen = (
+                await session.scalars(
+                    select(OathMember)
+                    .where(
+                        OathMember.character_id == character.id,
+                        OathMember.provacoes_used > 0,
+                        OathMember.settled_at.is_not(None),
+                        OathMember.result_seen_at.is_(None),
+                    )
+                    .order_by(OathMember.settled_at.desc())
+                    .with_for_update()
+                )
+            ).all()
+            if unseen:
+                for binding in unseen:
+                    binding.result_seen_at = now
+                latest = unseen[0]
+                progress = await session.get(
+                    OathGuildProgress, (latest.cycle_id, latest.guild_id)
+                )
+                guild = await session.get(Guild, latest.guild_id)
+                return await self._cycle_result(session, latest, progress, guild)
+        return await self.hub(actor, now=now)
 
     async def last_result(self, actor: int) -> OathCycleResultView | OathHubView:
         async with self.sessions() as session:
@@ -269,7 +404,7 @@ class OathService:
             ).first()
             if found is not None:
                 guild = await session.get(Guild, found[0].guild_id)
-                return self._cycle_result(found[0], found[1], guild.name)
+                return await self._cycle_result(session, found[0], found[1], guild)
             # §22.1: without a valid Provação one can only see the collective result.
             membership = await session.get(GuildMember, character.id)
             if membership is not None:
@@ -285,7 +420,16 @@ class OathService:
                 if progress is not None:
                     guild = await session.get(Guild, membership.guild_id)
                     return OathCycleResultView(
-                        guild.name, progress.tier or 0, 0, False, False, progress.treasury_crowns
+                        guild.name,
+                        progress.tier or 0,
+                        0,
+                        False,
+                        False,
+                        progress.treasury_crowns,
+                        guild_tag=guild.tag,
+                        contributors=await self._contributors(
+                            session, progress.cycle_id, progress.guild_id
+                        ),
                     )
             return await self._hub_view(
                 session, character, _utcnow(None), "Ainda não há resultado de Juramento."
@@ -304,8 +448,261 @@ class OathService:
                 raise OathError(reason)
             attempt = await self._create_attempt(session, cycle, guild_id, [character], None, now)
             member = await session.get(OathAttemptMember, (attempt.id, character.id))
-            combat = self._decode(attempt)
-            return await self._combat_view(session, character, attempt, member, combat)
+            return await self._combat_view(session, character, attempt, member, now)
+
+    # ------------------------------------------------------------------ salas
+
+    async def open_room(self, actor: int, *, now: datetime | None = None) -> OathView:
+        now = _utcnow(now)
+        await self._ensure_cycle(now)
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            current = await self._room_view(session, character, now, None)
+            if current is not None:
+                return current
+            cycle, guild_id = await self._start_context(session, character, now)
+            reason = await self._ineligibility(session, character, cycle, guild_id)
+            if reason is not None:
+                raise OathError(reason)
+            await self._leave_rooms(session, [character.id])
+            room = OathRoom(
+                id=uuid4(),
+                cycle_id=cycle.id,
+                guild_id=guild_id,
+                opener_id=character.id,
+                last_change_at=now,
+            )
+            session.add(room)
+            await session.flush()
+            session.add(OathRoomMember(character_id=character.id, room_id=room.id, joined_at=now))
+            await session.flush()
+            return await self._room_view(session, character, now, None)
+
+    async def join_room(
+        self, actor: int, room_id: UUID, *, now: datetime | None = None
+    ) -> OathView:
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            current = await self._room_view(session, character, now, None)
+            if current is not None and current.room_id == room_id:
+                return current
+            if current is not None:
+                raise OathError("in_room")
+            room = await self._lock_room(session, room_id)
+            cycle, guild_id = await self._start_context(session, character, now)
+            if (
+                room is None
+                or room.cycle_id != cycle.id
+                or room.guild_id != guild_id
+                or now - room.last_change_at > ATTEMPT_INACTIVITY
+            ):
+                raise OathError("room_gone")
+            reason = await self._ineligibility(session, character, cycle, guild_id)
+            if reason is not None:
+                raise OathError(reason)
+            size = await session.scalar(
+                select(func.count())
+                .select_from(OathRoomMember)
+                .where(OathRoomMember.room_id == room.id)
+            )
+            if size >= MAX_GROUP_SIZE:
+                raise OathError("room_full")
+            await self._leave_rooms(session, [character.id])
+            session.add(OathRoomMember(character_id=character.id, room_id=room.id, joined_at=now))
+            room.last_change_at = now
+            await session.flush()
+            return await self._room_view(session, character, now, None)
+
+    async def leave_room(self, actor: int, *, now: datetime | None = None) -> OathView:
+        """Quem abriu fecha a sala; os outros só saem."""
+        now = _utcnow(now)
+        async with self.sessions.begin() as session:
+            character = await self._lock_character(session, actor)
+            await self._leave_rooms(session, [character.id])
+            return await self._hub_view(session, character, now, None)
+
+    async def start_room(self, actor: int, *, now: datetime | None = None) -> OathView:
+        now = _utcnow(now)
+        async with self.sessions() as session:
+            opener = await self._character(session, actor)
+            seen = await self._room_member_ids(session, opener.id)
+        if not seen:
+            raise OathError("room_gone")
+        async with self.sessions.begin() as session:
+            characters = {
+                row.id: row
+                for row in (
+                    await session.scalars(
+                        select(Character)
+                        .where(Character.id.in_(seen))
+                        .order_by(Character.id)
+                        .with_for_update()
+                    )
+                ).all()
+            }
+            room_id = await session.scalar(
+                select(OathRoomMember.room_id).where(OathRoomMember.character_id == opener.id)
+            )
+            room = await self._lock_room(session, room_id) if room_id is not None else None
+            if room is None:
+                raise OathError("room_gone")
+            if room.opener_id != opener.id:
+                raise OathError("not_room_opener")
+            if set(await self._room_member_ids(session, opener.id)) != set(characters):
+                # Alguém entrou ou saiu neste instante: mostra a sala de novo.
+                raise OathError("room_changed")
+            leader = characters[opener.id]
+            cycle, guild_id = await self._start_context(session, leader, now)
+            reason = await self._ineligibility(session, leader, cycle, guild_id)
+            if reason is not None:
+                raise OathError(reason)
+            gone = [
+                row
+                for row in characters.values()
+                if row.id != leader.id
+                and await self._ineligibility(session, row, cycle, guild_id) is not None
+            ]
+            if gone:
+                # A força do inimigo depende do tamanho do grupo: quem abriu decide de novo.
+                await self._leave_rooms(session, [row.id for row in gone])
+                names = ", ".join(sorted(row.name for row in gone))
+                return await self._room_view(
+                    session, leader, now, f"Fora da sala por não poder lutar agora: {names}."
+                )
+            others = [characters[key] for key in seen if key != leader.id]
+            attempt = await self._create_attempt(
+                session, cycle, guild_id, [leader, *others], None, now
+            )
+            member = await session.get(OathAttemptMember, (attempt.id, leader.id))
+            view = await self._combat_view(session, leader, attempt, member, now)
+        return view
+
+    async def _lock_room(self, session, room_id: UUID) -> OathRoom | None:
+        return await session.scalar(
+            select(OathRoom)
+            .where(OathRoom.id == room_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    async def _room_member_ids(self, session, character_id: UUID) -> list[UUID]:
+        """Todos da sala do personagem, na ordem de entrada."""
+        room_id = (
+            select(OathRoomMember.room_id)
+            .where(OathRoomMember.character_id == character_id)
+            .scalar_subquery()
+        )
+        return list(
+            (
+                await session.scalars(
+                    select(OathRoomMember.character_id)
+                    .where(OathRoomMember.room_id == room_id)
+                    .order_by(OathRoomMember.joined_at, OathRoomMember.character_id)
+                )
+            ).all()
+        )
+
+    async def _leave_rooms(self, session, character_ids: Sequence[UUID]) -> None:
+        await session.execute(
+            delete(OathRoomMember)
+            .where(OathRoomMember.character_id.in_(character_ids))
+            .execution_options(synchronize_session=False)
+        )
+        await session.execute(
+            delete(OathRoom)
+            .where(OathRoom.opener_id.in_(character_ids))
+            .execution_options(synchronize_session=False)
+        )
+
+    async def _room_view(self, session, character, now, notice) -> OathRoomView | None:
+        found = (
+            await session.execute(
+                select(OathRoom, OathCycle, Guild)
+                .join(OathRoomMember, OathRoomMember.room_id == OathRoom.id)
+                .join(OathCycle, OathCycle.id == OathRoom.cycle_id)
+                .join(Guild, Guild.id == OathRoom.guild_id)
+                .where(OathRoomMember.character_id == character.id)
+            )
+        ).first()
+        if found is None:
+            return None
+        room, cycle, guild = found
+        membership = await session.get(GuildMember, character.id)
+        if (
+            not self._start_open(cycle, now)
+            or now - room.last_change_at > ATTEMPT_INACTIVITY
+            or membership is None
+            or membership.guild_id != room.guild_id
+        ):
+            return None
+        rows = (
+            await session.execute(
+                select(Character)
+                .join(OathRoomMember, OathRoomMember.character_id == Character.id)
+                .where(OathRoomMember.room_id == room.id)
+                .order_by(OathRoomMember.joined_at, Character.id)
+            )
+        ).scalars().all()
+        definition = self._by_id.get(cycle.trial_id)
+        return OathRoomView(
+            room_id=room.id,
+            trial_name=definition.name if definition is not None else "Provação",
+            guild_tag=guild.tag,
+            members=tuple(
+                [
+                    OathParticipantView(
+                        row.name,
+                        row.level,
+                        row.character_class,
+                        await self._full_hp(session, row),
+                        row.id == room.opener_id,
+                    )
+                    for row in rows
+                ]
+            ),
+            opener_name=next((row.name for row in rows if row.id == room.opener_id), ""),
+            is_opener=room.opener_id == character.id,
+            notice=notice,
+        )
+
+    @staticmethod
+    async def _full_hp(session, character) -> Decimal:
+        """Vida com que o personagem entra na Provação: sempre cheia (§22.1)."""
+        equipment = await load_equipment_configuration(session, character, lock_rows=False)
+        return resolve_character_combat_stats(character, equipment).hp
+
+    async def _open_rooms(self, session, cycle, guild_id, now) -> tuple[OathRoomSummary, ...]:
+        size = func.count(OathRoomMember.character_id)
+        rows = (
+            await session.execute(
+                select(OathRoom.id, Character, size)
+                .join(Character, Character.id == OathRoom.opener_id)
+                .join(OathRoomMember, OathRoomMember.room_id == OathRoom.id)
+                .where(
+                    OathRoom.cycle_id == cycle.id,
+                    OathRoom.guild_id == guild_id,
+                    OathRoom.last_change_at >= now - ATTEMPT_INACTIVITY,
+                )
+                .group_by(OathRoom.id, Character.id)
+                .having(size < MAX_GROUP_SIZE)
+                .order_by(Character.name)
+            )
+        ).all()
+        return tuple(
+            [
+                OathRoomSummary(
+                    room_id,
+                    opener.name,
+                    count,
+                    opener.id,
+                    opener.level,
+                    opener.character_class,
+                    await self._full_hp(session, opener),
+                )
+                for room_id, opener, count in rows
+            ]
+        )
 
     async def group_proposal(self, actor: int) -> dict:
         """Context for the Group's Entry Confirmation (§22.1)."""
@@ -373,7 +770,7 @@ class OathService:
             title = definition.name if definition is not None else "Provação"
         await self._notify(
             [
-                OathNotice(telegram, OathTurnNotice(title, started=True))
+                OathNotice(telegram, OathTurnNotice(title))
                 for telegram in telegrams
                 if telegram != starter
             ]
@@ -392,6 +789,7 @@ class OathService:
         if definition is None:
             raise OathError("closed")
         ordered = sorted(characters, key=lambda row: row.id.hex)
+        await self._leave_rooms(session, [row.id for row in ordered])
         await session.execute(
             insert(OathGuildProgress)
             .values(cycle_id=cycle.id, guild_id=guild_id, contribution=0, treasury_crowns=0)
@@ -443,6 +841,7 @@ class OathService:
                         consumable_uses=0,
                         acted_stages=[],
                         contribution=0,
+                        stats={},
                     ),
                 )
             )
@@ -467,12 +866,13 @@ class OathService:
             reference_level=reference_level,
             points=0,
             combat_id=combat.id,
-            combat_snapshot=encode(combat),
+            combat_snapshot={},
             state_version=combat.version,
             ruleset_version=COMBAT_RULESET,
             started_at=now,
             last_action_at=now,
         )
+        self._open_round(attempt, combat, now)
         session.add(attempt)
         await session.flush()
         for character, member in rows:
@@ -615,6 +1015,8 @@ class OathService:
         current = await self.foreground(actor)
         if current is None or current.activity_id != activity_id:
             return None
+        if current.round is not None and (current.round.acted or current.round.down):
+            return current
         if current.combat.version != version:
             return replace(current, consumable_notice="⚠️ Consumível · A tela ficou desatualizada.")
         if screen == "combat":
@@ -659,7 +1061,10 @@ class OathService:
         )
 
     async def abandon(self, actor: int, *, now: datetime | None = None) -> OathView:
-        """Only whoever opened the Provação ends it for the roster; it stays consumed."""
+        """Quem abriu encerra para todos; quem caiu sai sozinho e os aliados continuam.
+
+        Nos dois casos a Provação continua consumida e os pontos já ganhos ficam.
+        """
         now = _utcnow(now)
         notices: list[OathNotice] = []
         async with self.sessions.begin() as session:
@@ -669,6 +1074,7 @@ class OathService:
                 .join(OathAttempt, OathAttempt.id == OathAttemptMember.attempt_id)
                 .where(
                     OathAttemptMember.character_id == character.id,
+                    OathAttemptMember.left_at.is_(None),
                     OathAttempt.status == "active",
                 )
             )
@@ -677,8 +1083,22 @@ class OathService:
             attempt = await self._lock_attempt(session, attempt_id)
             members = await self._lock_members(session, attempt.id)
             member = next(row for row in members if row.character_id == character.id)
-            if attempt.status != "active":
+            if attempt.status != "active" or member.left_at is not None:
                 raise OathError("no_active")
+            fighters = self._decode(attempt).fighters
+            if fighters[member.actor_key].hp <= 0:
+                member.left_at = now
+                await session.execute(
+                    update(GameActivity)
+                    .where(
+                        GameActivity.id == member.game_activity_id,
+                        GameActivity.status == "active",
+                    )
+                    .values(status="failed")
+                    .execution_options(synchronize_session=False)
+                )
+                await session.flush()
+                return await self._hub_view(session, character, now, None)
             if member.ordinal != 0:
                 raise OathError("not_opener")
             await self._finish(session, attempt, members, "abandoned", now)
@@ -705,6 +1125,7 @@ class OathService:
                 select(OathAttemptMember.attempt_id).where(
                     OathAttemptMember.character_id == character.id,
                     OathAttemptMember.game_activity_id == activity_id,
+                    OathAttemptMember.left_at.is_(None),
                 )
             )
             if attempt_id is None:
@@ -721,75 +1142,184 @@ class OathService:
                 view = await self._attempt_result(session, attempt, character.id)
                 notices = await self._ending_notices(session, attempt, character.telegram_id)
             else:
-                view, notices = await self._play(
+                closed = await self._register(
                     session, character, attempt, members, member, version, action, consumable, now
                 )
+                if attempt.status != "active":
+                    view = await self._attempt_result(session, attempt, character.id)
+                    notices = await self._ending_notices(session, attempt, character.telegram_id)
+                else:
+                    if closed:
+                        await session.flush()
+                    view = await self._combat_view(session, character, attempt, member, now)
         await self._notify(notices)
         return view
 
-    async def _play(
+    async def _register(
         self, session, character, attempt, members, member, version, action, consumable, now
-    ) -> tuple[OathView, list[OathNotice]]:
+    ) -> bool:
+        """Registra a escolha do participante; ``True`` se a rodada fechou agora."""
+        if attempt.round_deadline is not None and now > attempt.round_deadline:
+            # A escolha chegou depois do prazo: a rodada fecha sem ela.
+            await self._close_round(session, attempt, members, now)
+            return True
         combat = self._decode(attempt)
-        current = await self._combat_view(session, character, attempt, member, combat)
-        if version != attempt.state_version or active_player_key(combat) != member.actor_key:
-            return current, []
-        stack = None
+        if (
+            version != attempt.state_version
+            or member.pending_action
+            or combat.fighters[member.actor_key].hp <= 0
+        ):
+            return False
+        seen = viewer_combat(combat, member.actor_key, can_act=True)
+        budget = consumable_limit("oath_trial") - member.consumable_uses
         if consumable is not None:
             item_id, target_id, effect_id = consumable
-            remaining = consumable_limit("oath_trial") - member.consumable_uses
-            if remaining <= 0:
-                return current, []
+            owned = await session.scalar(
+                select(ConsumableStack.quantity).where(
+                    ConsumableStack.character_id == character.id,
+                    ConsumableStack.consumable_id == item_id,
+                )
+            )
+            if budget <= 0 or not owned:
+                return False
+            intent = {"item": item_id, "target": target_id, "effect": effect_id}
+        else:
+            chosen = campaign_action_intent(seen, member.actor_key, *action)
+            if chosen is None:
+                return False
+            intent = {"action": chosen[0], "target": chosen[1]}
+        # Ensaio na cópia: uma escolha que o motor recusaria nem chega a ser registrada.
+        tried = apply_intent(seen, member.actor_key, intent, consumable_budget=budget)
+        if tried.version == seen.version:
+            return False
+        member.pending_action = intent
+        attempt.last_action_at = now
+        if attempt.round_deadline is None:
+            attempt.round_deadline = now + ROUND_WINDOW
+        if any(
+            row.pending_action is None
+            and row.left_at is None
+            and combat.fighters[row.actor_key].hp > 0
+            for row in members
+        ):
+            return False
+        await self._close_round(session, attempt, members, now)
+        return True
+
+    async def resolve_due(self, *, now: datetime | None = None) -> list[OathNotice]:
+        """Fecha as rodadas vencidas; quem não escolheu perde a vez."""
+        now = _utcnow(now)
+        async with self.sessions() as session:
+            due = list(
+                (
+                    await session.scalars(
+                        select(OathAttempt.id)
+                        .join(OathCycle, OathCycle.id == OathAttempt.cycle_id)
+                        .where(
+                            OathCycle.server_id == self.server_id,
+                            OathCycle.grace_ends_at > now,
+                            OathAttempt.status == "active",
+                            (OathAttempt.round_deadline.is_(None))
+                            | (OathAttempt.round_deadline <= now),
+                        )
+                        .order_by(OathAttempt.id)
+                    )
+                ).all()
+            )
+        notices: list[OathNotice] = []
+        for attempt_id in due:
+            async with self.sessions.begin() as session:
+                attempt = await self._lock_attempt(session, attempt_id)
+                if attempt is None or attempt.status != "active":
+                    continue
+                if attempt.round_deadline is None:
+                    # Provação aberta antes desta versão: ganha a primeira rodada inteira.
+                    attempt.round_deadline = now + ROUND_WINDOW
+                    continue
+                if attempt.round_deadline > now:
+                    continue
+                members = await self._lock_members(session, attempt.id)
+                await self._close_round(session, attempt, members, now)
+                if attempt.status != "active":
+                    notices.extend(await self._ending_notices(session, attempt, None))
+        return notices
+
+    async def _close_round(self, session, attempt, members, now: datetime) -> None:
+        """Resolve as escolhas de uma vez e abre a rodada (ou a luta) seguinte."""
+        combat = self._decode(attempt)
+        events_from = len(combat.events)
+        mechanics_from = len(combat.mechanic_events)
+        stage = attempt.stage
+        limit = consumable_limit("oath_trial")
+        intents = {row.actor_key: row.pending_action for row in members if row.pending_action}
+        stacks: dict[str, ConsumableStack] = {}
+        for row in members:
+            intent = intents.get(row.actor_key)
+            if intent is None or not intent.get("item"):
+                continue
             stack = await session.scalar(
                 select(ConsumableStack)
                 .where(
-                    ConsumableStack.character_id == character.id,
-                    ConsumableStack.consumable_id == item_id,
+                    ConsumableStack.character_id == row.character_id,
+                    ConsumableStack.consumable_id == intent["item"],
                     ConsumableStack.quantity > 0,
                 )
                 .with_for_update()
             )
             if stack is None:
-                return current, []
-            updated = use_combat_consumable(
-                combat,
-                item_id,
-                target_id=target_id,
-                effect_id=effect_id,
-                budget_limit=remaining,
-                actor_key=member.actor_key,
-            )
-        else:
-            action_index, target_code = action
-            intent = campaign_action_intent(combat, member.actor_key, action_index, target_code)
-            if intent is None:
-                return current, []
-            chosen, target = intent
-            updated = act(combat, chosen, target_id=target, actor_key=member.actor_key)
-        if updated.version == combat.version:
-            return current, []
-        if stack is not None:
-            stack.quantity -= 1
-            member.consumable_uses += 1
-        self._mark_acted(member, combat, updated, attempt.stage)
-        for row in members:
-            row.hp = updated.fighters[row.actor_key].hp
-        attempt.last_action_at = now
-        if updated.result == "victory":
-            return await self._stage_won(session, character, attempt, members, member, updated, now)
-        if updated.result == "defeat" or all(row.hp <= 0 for row in members):
-            self._store(attempt, updated)
-            await self._finish(session, attempt, members, "failed", now)
-            view = await self._attempt_result(session, attempt, character.id)
-            return view, await self._ending_notices(session, attempt, character.telegram_id)
-        self._store(attempt, updated)
-        await self._sync_activities(session, members, updated.version, now)
-        return (
-            await self._combat_view(session, character, attempt, member, updated),
-            await self._turn_notices(session, attempt, members, member, updated),
+                intents.pop(row.actor_key)
+            else:
+                stacks[row.actor_key] = stack
+        outcome = resolve_round(
+            combat, intents, {row.actor_key: limit - row.consumable_uses for row in members}
         )
+        updated = outcome.combat
+        downed = [
+            row.actor_key
+            for row in members
+            if combat.fighters[row.actor_key].hp > 0 >= updated.fighters[row.actor_key].hp
+        ]
+        for row in members:
+            if row.actor_key in outcome.consumed:
+                stacks[row.actor_key].quantity -= 1
+                row.consumable_uses += 1
+            self._mark_acted(row, updated, events_from, stage)
+            intent = intents.get(row.actor_key)
+            if (
+                row.actor_key in outcome.unreached
+                and intent.get("action") not in {None, "defend"}
+                and stage not in row.acted_stages
+            ):
+                # Atacou, mas um aliado venceu a luta antes da vez dele nesta rodada.
+                row.acted_stages = [*row.acted_stages, stage]
+            row.stats = add_stats(
+                row.stats,
+                round_stats(
+                    updated,
+                    row.actor_key,
+                    events_from=events_from,
+                    mechanics_from=mechanics_from,
+                ),
+            )
+            row.hp = updated.fighters[row.actor_key].hp
+            row.pending_action = None
+        if updated.result == "victory":
+            await self._stage_won(session, attempt, members, updated, now, downed)
+            return
+        self._open_round(
+            attempt,
+            updated,
+            now,
+            events_from=events_from,
+            mechanics_from=mechanics_from,
+            downed=downed,
+        )
+        if updated.result == "defeat" or all(row.hp <= 0 for row in members):
+            await self._finish(session, attempt, members, "failed", now)
+            return
+        await self._sync_activities(session, members, updated.version, now)
 
-    async def _stage_won(self, session, character, attempt, members, member, combat, now):
+    async def _stage_won(self, session, attempt, members, combat, now, downed=()) -> None:
         progress = await self._lock_progress(session, attempt.cycle_id, attempt.guild_id)
         bindings = await self._lock_bindings(session, attempt.cycle_id, members)
         stage = attempt.stage
@@ -810,16 +1340,14 @@ class OathService:
                 if stage in row.acted_stages:
                     row.contribution += points
                     bindings[row.character_id].contribution += points
-        self._store(attempt, combat)
+        self._open_round(attempt, combat, now)
         if stage == STAGE_COUNT:
             await self._finish(session, attempt, members, "completed", now)
-            view = await self._attempt_result(session, attempt, character.id)
-            return view, await self._ending_notices(session, attempt, character.telegram_id)
+            return
         definition = self._by_id.get(attempt.trial_id)
         if definition is None:
             await self._finish(session, attempt, members, "failed", now)
-            view = await self._attempt_result(session, attempt, character.id)
-            return view, await self._ending_notices(session, attempt, character.telegram_id)
+            return
         rows = await self._member_rows(session, members)
         attempt.stage = stage + 1
         following = self._build_combat(
@@ -832,22 +1360,38 @@ class OathService:
         # Keeps growing across combats, so an old button can never match a new turn.
         following.version = combat.version + 1
         attempt.combat_id = following.id
-        self._store(attempt, following)
+        self._open_round(
+            attempt, following, now, fell=combat.fighters[_ENEMY_KEY].name, downed=downed
+        )
         for row in members:
             row.hp = following.fighters[row.actor_key].hp
         await self._sync_activities(session, members, following.version, now)
-        return (
-            await self._combat_view(session, character, attempt, member, following),
-            await self._turn_notices(session, attempt, members, member, following),
-        )
 
     @staticmethod
-    def _store(attempt: OathAttempt, combat: Combat) -> None:
+    def _open_round(
+        attempt: OathAttempt,
+        combat: Combat,
+        now: datetime,
+        *,
+        events_from: int = 0,
+        mechanics_from: int = 0,
+        fell: str | None = None,
+        downed: Sequence[str] = (),
+    ) -> None:
+        """Grava o combate e abre a janela de escolha; o relógio individual fica desligado."""
+        combat.turn_deadline = None
         attempt.combat_snapshot = encode(combat)
         attempt.state_version = combat.version
+        attempt.round_deadline = now + ROUND_WINDOW
+        attempt.round_state = {
+            "events": events_from,
+            "mechanics": mechanics_from,
+            "fell": fell,
+            "downed": list(downed),
+        }
 
     @staticmethod
-    def _mark_acted(member, before: Combat, updated: Combat, stage: int) -> None:
+    def _mark_acted(member, updated: Combat, events_from: int, stage: int) -> None:
         """Dealing damage, healing or granting a Barrier counts; Defender does not."""
         useful = any(
             event.actor == member.actor_key
@@ -857,7 +1401,7 @@ class OathService:
                 or event.healed > 0
                 or event.barrier_value > 0
             )
-            for event in updated.events[len(before.events) :]
+            for event in updated.events[events_from:]
         )
         if useful and stage not in member.acted_stages:
             member.acted_stages = [*member.acted_stages, stage]
@@ -917,7 +1461,7 @@ class OathService:
                 ).all()
             )
         for cycle_id in cycles:
-            notices.extend(await self._finalize(cycle_id, now))
+            await self._finalize(cycle_id, now)
         return notices
 
     async def _close_stale_attempts(self, now: datetime) -> list[OathNotice]:
@@ -946,7 +1490,7 @@ class OathService:
                 notices.extend(await self._ending_notices(session, attempt, None))
         return notices
 
-    async def _finalize(self, cycle_id: UUID, now: datetime) -> list[OathNotice]:
+    async def _finalize(self, cycle_id: UUID, now: datetime) -> None:
         """§22.1: idempotent; a restart resumes where it stopped."""
         async with self.sessions.begin() as session:
             cycle = await session.scalar(
@@ -958,7 +1502,7 @@ class OathService:
                 .where(OathAttempt.cycle_id == cycle_id, OathAttempt.status == "active")
             )
             if cycle is None or cycle.status == "closed" or still_active:
-                return []
+                return
             cycle.status = "finalizing"
         async with self.sessions() as session:
             guild_ids = sorted(
@@ -986,11 +1530,8 @@ class OathService:
                 ).all(),
                 key=str,
             )
-        notices = []
         for character_id in character_ids:
-            notice = await self._settle_one(cycle_id, character_id, now)
-            if notice is not None:
-                notices.append(notice)
+            await self._settle_one(cycle_id, character_id, now)
         async with self.sessions.begin() as session:
             cycle = await session.scalar(
                 select(OathCycle).where(OathCycle.id == cycle_id).with_for_update()
@@ -998,7 +1539,9 @@ class OathService:
             if cycle.status != "closed":
                 cycle.status = "closed"
                 cycle.closed_at = now
-        return notices
+                await session.execute(delete(OathRoom).where(OathRoom.cycle_id == cycle_id))
+                if guild_ids or character_ids:
+                    await self._community_notice(session, "result", cycle_id)
 
     async def _freeze_guild(self, session, cycle_id, guild_id, now) -> None:
         # Guilds lock first everywhere (see guild_upkeep).
@@ -1012,9 +1555,8 @@ class OathService:
             record_treasury(session, guild, "oath", progress.treasury_crowns, now)
         progress.finalized_at = now
 
-    async def _settle_one(
-        self, cycle_id: UUID, character_id: UUID, now: datetime
-    ) -> OathNotice | None:
+    async def _settle_one(self, cycle_id: UUID, character_id: UUID, now: datetime) -> None:
+        """Paga a recompensa; a tela dela aparece quando o jogador abrir o Juramento."""
         async with self.sessions.begin() as session:
             character = await session.scalar(
                 select(Character).where(Character.id == character_id).with_for_update()
@@ -1025,7 +1567,7 @@ class OathService:
                 .with_for_update()
             )
             if character is None or binding is None or binding.settled_at is not None:
-                return None
+                return
             progress = await session.get(OathGuildProgress, (cycle_id, binding.guild_id))
             eligible = bool(progress.tier) and is_eligible(binding.contribution)
             reward: dict = {}
@@ -1034,10 +1576,6 @@ class OathService:
             binding.eligible = eligible
             binding.reward = reward
             binding.settled_at = now
-            guild = await session.get(Guild, binding.guild_id)
-            return OathNotice(
-                character.telegram_id, self._cycle_result(binding, progress, guild.name)
-            )
 
     async def _grant(self, session, character, binding, tier: int) -> dict:
         """§22.1: the source key keeps a repeated job from delivering twice."""
@@ -1077,7 +1615,7 @@ class OathService:
         if now >= opens_at + WINDOW + GRACE:
             return
         async with self.sessions.begin() as session:
-            await session.execute(
+            created = await session.scalar(
                 insert(OathCycle)
                 .values(
                     id=uuid4(),
@@ -1091,6 +1629,59 @@ class OathService:
                     ruleset_version=RULESET,
                 )
                 .on_conflict_do_nothing(constraint="uq_oath_cycle")
+                .returning(OathCycle.id)
+            )
+            if created is not None and now < opens_at + WINDOW:
+                await self._community_notice(session, "open", created)
+
+    async def _community_notice(self, session, kind: str, cycle_id: UUID) -> None:
+        """Aviso único por ciclo ao grupo do Telegram, na mesma transação do fato (Outbox)."""
+        await session.execute(
+            insert(OutboxMessage)
+            .values(
+                topic=NOTICE_TOPIC,
+                dedup_key=f"oath:{kind}:{cycle_id}",
+                aggregate_key=f"oath:{self.server_id}",
+                payload={"kind": kind, "cycle_id": str(cycle_id)},
+            )
+            .on_conflict_do_nothing(index_elements=["dedup_key"])
+        )
+
+    async def in_guild(self, actor: int) -> bool:
+        """Botão do aviso no grupo: só abre o Juramento para quem tem Guilda."""
+        async with self.sessions() as session:
+            found = await session.scalar(
+                select(GuildMember.character_id)
+                .join(Character, Character.id == GuildMember.character_id)
+                .where(Character.telegram_id == actor, Character.server_id == self.server_id)
+            )
+        return found is not None
+
+    async def notice_payload(self, kind: str, cycle_id: UUID) -> OathCommunityNotice | None:
+        async with self.sessions() as session:
+            cycle = await session.get(OathCycle, cycle_id)
+            if cycle is None:
+                return None
+            definition = self._by_id.get(cycle.trial_id)
+            guilds = ()
+            if kind == "result":
+                rows = await session.execute(
+                    select(
+                        Guild.name,
+                        Guild.tag,
+                        OathGuildProgress.tier,
+                        OathGuildProgress.contribution,
+                    )
+                    .join(OathGuildProgress, OathGuildProgress.guild_id == Guild.id)
+                    .where(OathGuildProgress.cycle_id == cycle_id)
+                    .order_by(OathGuildProgress.contribution.desc(), Guild.name)
+                )
+                guilds = tuple((row[0], row[1], row[2] or 0, row[3]) for row in rows.all())
+            return OathCommunityNotice(
+                kind,
+                definition.name if definition is not None else "Provação",
+                cycle.deadline_at,
+                guilds,
             )
 
     async def _current_cycle(self, session, now: datetime) -> OathCycle | None:
@@ -1213,19 +1804,35 @@ class OathService:
                 and blocker is None
             ),
             active_attempt_id=attempt.id if attempt is not None else None,
-            has_group=await session.get(SocialGroupMember, character.id) is not None,
+            rooms=(
+                await self._open_rooms(session, cycle, guild_id, now)
+                if guild_id is not None and window == "open"
+                else ()
+            ),
             can_abandon=member is not None and member.ordinal == 0,
             has_last_result=has_last,
             notice=notice,
         )
 
-    async def _combat_view(self, session, character, attempt, member, combat) -> CombatView:
+    async def _combat_view(self, session, character, attempt, member, now) -> OathCombatView:
         definition = self._by_id.get(attempt.trial_id)
         name = definition.name if definition is not None else "Provação"
+        combat = self._decode(attempt)
+        members = (
+            await session.scalars(
+                select(OathAttemptMember).where(OathAttemptMember.attempt_id == attempt.id)
+            )
+        ).all()
+        acted = member.pending_action is not None
+        down = combat.fighters[member.actor_key].hp <= 0
+        can_act = not acted and not down
+        limit = consumable_limit("oath_trial")
+        seen = viewer_combat(combat, member.actor_key, can_act=can_act)
+        # O motor conta os usos do grupo; a tela e o limite são de cada personagem.
+        seen.consumable_uses = member.consumable_uses
         quantities: tuple[tuple[str, int], ...] = ()
         options = ()
-        remaining = max(0, consumable_limit("oath_trial") - member.consumable_uses)
-        if active_player_key(combat) == member.actor_key:
+        if can_act:
             quantities = tuple(
                 (row.consumable_id, row.quantity)
                 for row in (
@@ -1240,23 +1847,40 @@ class OathService:
                 ).all()
             )
             options = combat_consumable_options(
-                combat,
+                seen,
                 tuple(item for item, _ in quantities),
-                budget_limit=remaining,
+                budget_limit=limit,
                 actor_key=member.actor_key,
             )
-        return CombatView(
+        guild = await session.get(Guild, attempt.guild_id)
+        state = attempt.round_state or {}
+        deadline = attempt.round_deadline or now + ROUND_WINDOW
+        return OathCombatView(
             member.game_activity_id,
             attempt.combat_id,
             character.id,
-            combat,
+            seen,
             f"{name} · Combate {attempt.stage}/{STAGE_COUNT}",
             0,
             context=_OATH_CONTEXT,
             consumable_options=options,
             consumable_quantities=quantities,
-            consumable_budget_limit=remaining,
+            consumable_budget_limit=limit,
             combat_actor_key=member.actor_key,
+            round=OathRoundInfo(
+                attempt_id=attempt.id,
+                trial_name=name,
+                stage=attempt.stage,
+                seconds_left=max(0.0, (deadline - now).total_seconds()),
+                acted=acted,
+                down=down,
+                acted_keys=frozenset(row.actor_key for row in members if row.pending_action),
+                events_from=int(state.get("events") or 0),
+                mechanics_from=int(state.get("mechanics") or 0),
+                fell=state.get("fell"),
+                downed=tuple(state.get("downed") or ()),
+                guild_tag=guild.tag if guild is not None else None,
+            ),
         )
 
     async def _attempt_result(self, session, attempt, character_id) -> OathAttemptResultView:
@@ -1264,6 +1888,14 @@ class OathService:
         binding = await session.get(OathMember, (attempt.cycle_id, character_id))
         definition = self._by_id.get(attempt.trial_id)
         member = await session.get(OathAttemptMember, (attempt.id, character_id))
+        fighters = (
+            await session.execute(
+                select(Character.name, Character.character_class, OathAttemptMember.stats)
+                .join(OathAttemptMember, OathAttemptMember.character_id == Character.id)
+                .where(OathAttemptMember.attempt_id == attempt.id)
+                .order_by(OathAttemptMember.ordinal)
+            )
+        ).all()
         return OathAttemptResultView(
             outcome=attempt.status,
             guild_name=guild.name,
@@ -1274,6 +1906,10 @@ class OathService:
             ),
             points=member.contribution if member is not None else 0,
             cycle_total=binding.contribution if binding is not None else 0,
+            guild_tag=guild.tag,
+            fighters=tuple(
+                OathFighterResult(row[0], row[1], **add_stats(row[2], {})) for row in fighters
+            ),
         )
 
     async def _ending_notices(self, session, attempt, skip: int | None) -> list[OathNotice]:
@@ -1293,29 +1929,31 @@ class OathService:
             notices.append(OathNotice(telegram, view))
         return notices
 
-    async def _turn_notices(self, session, attempt, members, member, combat) -> list[OathNotice]:
-        """Group play is asynchronous here: whoever is next must be told."""
-        next_key = active_player_key(combat)
-        if next_key is None or next_key == member.actor_key:
-            return []
-        next_member = next((row for row in members if row.actor_key == next_key), None)
-        if next_member is None:
-            return []
-        telegram = await session.scalar(
-            select(Character.telegram_id).where(Character.id == next_member.character_id)
-        )
-        definition = self._by_id.get(attempt.trial_id)
-        return [OathNotice(telegram, OathTurnNotice(definition.name if definition else "Provação"))]
-
     async def _notify(self, notices: Sequence[OathNotice]) -> None:
         if notices and self.notifier is not None:
             await self.notifier(notices)
 
-    @staticmethod
-    def _cycle_result(binding, progress, guild_name: str) -> OathCycleResultView:
+    async def _contributors(self, session, cycle_id, guild_id) -> tuple[OathContributor, ...]:
+        rows = (
+            await session.execute(
+                select(Character.name, Character.character_class, OathMember.contribution)
+                .join(OathMember, OathMember.character_id == Character.id)
+                .where(
+                    OathMember.cycle_id == cycle_id,
+                    OathMember.guild_id == guild_id,
+                    OathMember.provacoes_used > 0,
+                )
+                .order_by(OathMember.contribution.desc(), Character.name)
+            )
+        ).all()
+        return tuple(OathContributor(*row) for row in rows)
+
+    async def _cycle_result(self, session, binding, progress, guild) -> OathCycleResultView:
         reward = binding.reward or {}
         return OathCycleResultView(
-            guild_name=guild_name,
+            guild_name=guild.name,
+            guild_tag=guild.tag,
+            contributors=await self._contributors(session, binding.cycle_id, binding.guild_id),
             tier=progress.tier or 0,
             contribution=binding.contribution,
             participated=binding.provacoes_used > 0,
@@ -1330,12 +1968,15 @@ class OathService:
 
     @staticmethod
     def _decode(attempt: OathAttempt) -> Combat:
-        return decode(
+        combat = decode(
             attempt.combat_snapshot,
             attempt.combat_id,
             attempt.ruleset_version,
             attempt.state_version,
         )
+        # O prazo é o da rodada (``round_deadline``), nunca o de um turno individual.
+        combat.turn_deadline = None
+        return combat
 
     async def _member_rows(self, session, members):
         by_id = {
@@ -1356,6 +1997,7 @@ class OathService:
                 .join(OathAttemptMember, OathAttemptMember.attempt_id == OathAttempt.id)
                 .where(
                     OathAttemptMember.character_id == character_id,
+                    OathAttemptMember.left_at.is_(None),
                     OathAttempt.status == "active",
                 )
                 .limit(1)

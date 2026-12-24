@@ -1,4 +1,4 @@
-"""Background jobs: timed Ronda de Caça encounters, Guild and Market upkeep, PvP."""
+"""Background jobs: PvPvE and Group turns, Guild and Market upkeep, PvP."""
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -21,7 +21,6 @@ from asterion.application.payments import (
 )
 from asterion.application.pvp import PvpCombatView, PvpResultView, PvpService
 from asterion.application.road import RoadService
-from asterion.application.round import RoundService
 from asterion.application.trades import TradeService
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
@@ -30,6 +29,7 @@ from asterion.bot.expedition_handlers import deliver_expedition_notices
 from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
+from asterion.bot.oath_handlers import oath_notice_target, register_oath_notices
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.ops_alerts import AlertThresholds, OpsAlerter, check_and_alert
 from asterion.bot.pvp_handlers import allowed_notices, deliver_notices
@@ -53,21 +53,22 @@ LIVE_VIEWS = (PvpCombatView, PvpResultView)
 
 def build_round_scheduler() -> AsyncIOScheduler:
     settings = get_settings()
-    service = RoundService(SessionFactory, settings.server_id)
+    road = RoadService(SessionFactory, settings.server_id)
     guilds = GuildService(SessionFactory, settings.server_id)
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(
-        service.advance_due_rounds,
+        # Buscas e rodadas do PvPvE do Desbravar que ninguém está olhando.
+        road.pvpve.run_maintenance,
         "interval",
-        seconds=15,
-        id="hunt-round-advance",
+        seconds=5,
+        id="pvpve-upkeep",
         max_instances=1,
         coalesce=True,
         replace_existing=True,
     )
     # Group Hunt turns have their own 180s timer: the shared turn is passed ("hold")
     # when the active player does not act. Not the Road activity grace.
-    group_hunts = RoadService(SessionFactory, settings.server_id).group_hunts
+    group_hunts = road.group_hunts
     scheduler.add_job(
         group_hunts.run_maintenance,
         "interval",
@@ -230,13 +231,31 @@ def build_round_scheduler() -> AsyncIOScheduler:
     oaths = OathService(SessionFactory, settings.server_id)
     expeditions = ExpeditionService(SessionFactory, settings.server_id)
 
-    async def run_oath_maintenance() -> None:
-        notices = await oaths.run_maintenance()
+    register_oath_notices(oaths, *oath_notice_target(settings))
+
+    async def deliver_oath(notices) -> None:
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
             allowed = await filter_private_notices(
                 SessionFactory, settings.server_id, notices, "guild"
             )
             await enqueue_notices(outbox, "oath", allowed, render_oath)
+
+    async def run_oath_maintenance() -> None:
+        await deliver_oath(await oaths.run_maintenance())
+
+    async def run_oath_rounds() -> None:
+        await deliver_oath(await oaths.resolve_due())
+
+    # Provação simultânea: fecha a rodada de 30 s de quem não escolheu.
+    scheduler.add_job(
+        run_oath_rounds,
+        "interval",
+        seconds=2,
+        id="oath-rounds",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
 
     async def run_expedition_maintenance() -> None:
         notices = await expeditions.run_maintenance()

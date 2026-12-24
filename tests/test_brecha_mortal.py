@@ -1,4 +1,3 @@
-import asyncio
 from decimal import ROUND_CEILING, Decimal
 from uuid import UUID, uuid4
 
@@ -17,7 +16,6 @@ from asterion.application.combat_configuration_guard import CombatConfigurationL
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.prologue import CombatView
-from asterion.application.round import RoundService
 from asterion.bot.character_progression_ui import render_art_detail
 from asterion.bot.combat_ui import CombatCallback, event_line, render_combat
 from asterion.bot.doctrines_ui import doctrine_art_ids
@@ -590,7 +588,7 @@ def test_brecha_mortal_commit_cooldown_reconnect_and_duplicate_callback():
     assert sum(event.action == BRECHA_ID for event in duplicate.events) == 1
 
 
-def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context():
+def test_brecha_mortal_detail_combat_hud_keep_equipped_action_context():
     state = _combat(effects=(Effect("slow", "agility", D("0.10"), 2, 0),))
     view = ActiveArtCharacterView(
         character_id=uuid4(), character_name="Errante", character_class="errante",
@@ -619,15 +617,6 @@ def test_brecha_mortal_detail_combat_hud_and_round_keep_equipped_action_context(
     line = event_line(resolved, _event(resolved), viewer_key="player")
     assert "Brecha Mortal" not in line
     assert "PER da ação · +10%" in line
-
-    round_service = RoundService(None, "ocaso")
-    round_state = type("Round", (), {"prepared_heal": False, "prepared_purify": False})()
-    character = type("Character", (), {"id": uuid4()})()
-    state.fighters["player"].last_action = "defend"
-    selected = asyncio.run(
-        round_service._choose_round_action(object(), character, round_state, state)
-    )
-    assert selected == ("action", BRECHA_ID)
 
 
 @pytest.mark.asyncio

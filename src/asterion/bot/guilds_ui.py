@@ -33,7 +33,9 @@ from asterion.application.knowledge_catalog import MATERIAL_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import BACK_LABEL, back_home, blocks, home, mono, narrative, number
 from asterion.bot.world_ui import CLASS_EMOJI, CLASS_LABEL
+from asterion.domain import conquest_shop
 from asterion.domain.approved_texts import MATERIAL_TEXTS
+from asterion.domain.conquest_shop import GUILD, shop_open
 from asterion.domain.guild_works import (
     FORGE_ENHANCEMENT_DISCOUNT_PERCENT,
     HUNTERS_POST_CROWN_BONUS_PERCENT,
@@ -369,6 +371,7 @@ def _render_guild_menu(guild: GuildView | None) -> Screen:
             [_button("👥 Gerenciar", f"guild:mgmt:{gid}"), _button("💰 Tesouraria", f"guild:works:{gid}")],  # noqa: E501
             [_button("🏗️ Obras", f"guild:obras:{gid}"), _button("⚔️ Batalha", "gb:hub")],
             [_button("⚜️ Juramento", "oath:hub"), _button("🚩 Expedição", "exp:hub")],
+            *([[_button("🏪 Loja", "cshop:g")]] if shop_open(GUILD) else []),
             home(),
         ],
     )
@@ -950,7 +953,7 @@ def obra_accepts_funding(guild: GuildView, kind: ProjectKind) -> bool:
     project = next((p for p in guild.active_projects if p.kind is kind), None)
     if project is None:
         return guild.viewer_role is GuildRole.LEADER
-    return project.status == "funding"
+    return project.status == "funding" and project.funded < project.cost
 
 
 def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None) -> Screen:
@@ -983,11 +986,15 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
         )
     )
     cost = project.cost if project is not None else project_cost(upcoming)
+    # A Tesouraria paga só o que as doações ainda não cobriram.
+    missing = cost - (project.funded if project is not None else 0)
     lines = [
         "📜 <b>Recursos Necessários:</b>",
         "",
-        _field("🪙", "Coroas", f"{number(guild.treasury_crowns)}/{number(cost)}"),
+        _field("🪙", "Coroas", f"{number(guild.treasury_crowns)}/{number(missing)}"),
     ]
+    if project is not None and project.status == "funding":
+        lines.append(_field("📥", "Doado", f"{number(project.funded)}/{number(cost)}"))
     work = WORK_MATERIALS.get(kind)
     if work is not None:
         stock = dict(guild.material_stock).get(work[0], 0)
@@ -1005,12 +1012,31 @@ def render_obra(guild: GuildView, kind: ProjectKind, *, error: str | None = None
         project is None or project.status == "funding"
     ):
         rows = [[_button("🔨 Aprimorar", f"guild:apr:{gid}:{kind.value}")], *rows]
+    if obra_accepts_funding(guild, kind):
+        rows = [[_button("🪙 Doar Coroas", f"guild:doar:{gid}:{kind.value}")], *rows]
     return _screen(blocks(*parts), rows)
 
 
-def finances_from_treasury(guild: GuildView) -> bool:
-    """O Líder financia com a Tesouraria; os demais membros, com a própria carteira."""
-    return guild.viewer_role is GuildRole.LEADER
+def render_donation(guild: GuildView, kind: ProjectKind, *, error: str | None = None) -> Screen:
+    """Doar para a Obra: a quantia é só enviada no chat, sem botões de valor."""
+    gid = pack(guild.guild_id)
+    text = (
+        "As Coroas saem do seu próprio bolso e vão direto para esta Obra. A doação é definitiva "
+        "e não pode ser desfeita. Se passar do que falta, só o necessário é cobrado."
+    )
+    if conquest_shop.shop_open(conquest_shop.GUILD):
+        numbers = conquest_shop.NUMBERS
+        text += (
+            f" Cada {numbers.crowns_per_insignia} Coroas doadas rendem 1 Insígnia, até "
+            f"{numbers.guild_weekly_cap} Insígnias por semana, somadas às da Batalha de Guilda."
+        )
+    return _screen(
+        blocks(
+            f"🪙 <b>Doar · {escape(OBRA_LABELS[kind])}</b>",
+            _ask(narrative(text + " Envie no chat o valor, usando apenas números."), error),
+        ),
+        [_back(f"guild:obra:{gid}:{kind.value}")],
+    )
 
 
 def parse_crowns(text: str) -> int | None:

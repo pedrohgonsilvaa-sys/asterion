@@ -216,6 +216,7 @@ def test_hub_states():
         "⚔️ Entrar",
         "🏆 Classificação",
         "📜 Histórico",
+        "🏪 Loja",
         "↩️ Retornar",
         "🏠 Menu Principal",
     ]

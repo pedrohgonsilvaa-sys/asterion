@@ -9,7 +9,6 @@ import pytest
 from sqlalchemy import func, select
 
 import asterion.application.road as road_application
-import asterion.application.round as round_application
 from asterion.application.road import (
     CHARNECA,
     EXPLORE_CONTENT,
@@ -17,7 +16,6 @@ from asterion.application.road import (
     REFUGE,
     RoadService,
 )
-from asterion.application.round import RoundService
 from asterion.domain.road import (
     CHARNECA_EXPLORATION_PROFILE,
     CHARNECA_LOCATION,
@@ -49,8 +47,6 @@ from asterion.infrastructure.db.models import (
     ExplorationAttempt,
     GameActivity,
     HuntContext,
-    HuntRound,
-    HuntRoundEncounter,
     LocationDiscovery,
     MaterialStack,
     Quest,
@@ -61,7 +57,6 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 from tests.helpers.pvpve import (
-    disable_round_pvpve_for_test,
     start_manual_hunt_after_no_match,
 )
 
@@ -549,283 +544,10 @@ async def test_charneca_exploration_defeat_keeps_failed_attempt_and_recovery(dat
         assert character.hp == 0  # derrota: tomba com 0 (v1.93)
 
 
-@pytest.mark.asyncio
-async def test_charneca_round_defeat_recovers_without_restarting_and_preparing_resumes(
-    database, monkeypatch
-):
-    actor = 880315
-    await _seed_charneca(
-        database,
-        actor=actor,
-        location=CHARNECA,
-        round_familiarity=True,
-    )
-    rounds = disable_round_pvpve_for_test(RoundService(database[1], "ocaso"))
-    monkeypatch.setattr(
-        round_application,
-        "select_creature",
-        lambda _seed, _level, **_kwargs: SPIDER,
-    )
-    monkeypatch.setattr(
-        round_application,
-        "select_variant",
-        lambda _seed, _creature, **_kwargs: None,
-    )
-
-    preparing = await rounds.prepare_round(actor, 5)
-    assert preparing.kind == "round_prepare"
-    resumed_preparing = await RoundService(database[1], "ocaso").resume(actor)
-    assert resumed_preparing.kind == "round_prepare"
-    assert resumed_preparing.round_id == preparing.round_id
-    assert resumed_preparing.state_version == preparing.state_version
-    async with database[1]() as session:
-        assert await session.scalar(select(func.count(HuntRound.id))) == 1
-        state = await session.get(HuntRound, preparing.round_id)
-        assert state.config_snapshot["local_id"] == CHARNECA_LOCATION
-
-    started = await rounds.start_round(actor, preparing.round_id, preparing.state_version)
-    assert started.kind == "round_active"
-    monkeypatch.setattr(round_application, "act", _forced_defeat)
-    async with database[1]() as session:
-        state = await session.get(HuntRound, started.round_id)
-        state.next_resolution_at = datetime.now(UTC) - timedelta(seconds=1)
-        await session.commit()
-    assert await rounds.advance_due_rounds() == 1
-
-    defeated = await RoundService(database[1], "ocaso").resume(actor)
-    assert defeated.kind == "round_defeated"
-    assert defeated.round_id == started.round_id
-    assert defeated.recovery_brazier == "Braseiro do Refúgio"
-    assert defeated.recovery_location == REFUGE
-    assert defeated.route_available is True
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        state = await session.get(HuntRound, started.round_id)
-        world = await session.scalar(
-            select(WorldState).where(WorldState.character_id == character.id)
-        )
-        encounters = (
-            await session.scalars(
-                select(HuntRoundEncounter).where(
-                    HuntRoundEncounter.round_id == state.id
-                )
-            )
-        ).all()
-        assert state.status == "defeated"
-        assert state.config_snapshot["recovery_location"] == REFUGE
-        assert world.location == REFUGE
-        assert character.hp == 0  # derrota: tomba com 0 (v1.93)
-        assert len(encounters) == 1
-        assert encounters[0].status == "defeated"
 
 
-@pytest.mark.asyncio
-async def test_charneca_round_defeat_after_vento_keeps_prior_rewards_and_location(
-    database, monkeypatch
-):
-    actor = 880316
-    await _seed_charneca(
-        database,
-        actor=actor,
-        location=CHARNECA,
-        round_familiarity=True,
-        permanent_braziers=("tdo.brazier.vento_morto",),
-    )
-    rounds = disable_round_pvpve_for_test(RoundService(database[1], "ocaso"))
-    monkeypatch.setattr(
-        round_application,
-        "select_creature",
-        lambda _seed, _level, **_kwargs: SPIDER,
-    )
-    monkeypatch.setattr(
-        round_application,
-        "select_variant",
-        lambda _seed, _creature, **_kwargs: None,
-    )
-    outcomes = iter(("victory", "defeat"))
-
-    def resolve_outcome(combat, _action):
-        updated = deepcopy(combat)
-        updated.version += 1
-        updated.result = next(outcomes)
-        if updated.result == "victory":
-            updated.fighters["enemy"].hp = Decimal(0)
-        else:
-            updated.fighters["player"].hp = Decimal(0)
-        return updated
-
-    monkeypatch.setattr(round_application, "act", resolve_outcome)
-    prepared = await rounds.prepare_round(actor, 5)
-    started = await rounds.start_round(actor, prepared.round_id, prepared.state_version)
-    async with database[1]() as session:
-        state = await session.get(HuntRound, started.round_id)
-        state.next_resolution_at = datetime.now(UTC) - timedelta(seconds=1)
-        await session.commit()
-
-    assert await rounds.advance_due_rounds() == 1
-    after_victory = await rounds.resume(actor)
-    assert after_victory.kind == "round_active"
-    assert after_victory.completed_encounters == 1
-    async with database[1]() as session:
-        first_encounter = await session.scalar(
-            select(HuntRoundEncounter).where(
-                HuntRoundEncounter.round_id == started.round_id,
-                HuntRoundEncounter.ordinal == 1,
-            )
-        )
-        assert first_encounter.status == "completed"
-        first_activity_id = first_encounter.activity_id
-        assert first_activity_id is not None
-        first_reward_count = await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.source_id == f"activity:{first_activity_id}"
-            )
-        )
-        assert first_reward_count == 1
-        state = await session.get(HuntRound, started.round_id)
-        state.next_resolution_at = datetime.now(UTC) - timedelta(seconds=1)
-        await session.commit()
-
-    assert await rounds.advance_due_rounds() == 1
-    defeated = await RoundService(database[1], "ocaso").resume(actor)
-    assert defeated.kind == "round_defeated"
-    assert defeated.round_id == started.round_id
-    assert defeated.recovery_brazier == "Braseiro do Vento Morto"
-    assert defeated.recovery_location == CHARNECA
-    assert defeated.route_available is False
-
-    reconnected = await RoundService(database[1], "ocaso").resume(actor)
-    assert reconnected.kind == "round_defeated"
-    assert reconnected.round_id == started.round_id
-    assert reconnected.recovery_brazier == "Braseiro do Vento Morto"
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        world = await session.scalar(
-            select(WorldState).where(WorldState.character_id == character.id)
-        )
-        state = await session.get(HuntRound, started.round_id)
-        encounters = (
-            await session.scalars(
-                select(HuntRoundEncounter)
-                .where(HuntRoundEncounter.round_id == state.id)
-                .order_by(HuntRoundEncounter.ordinal)
-            )
-        ).all()
-        assert state.status == "defeated"
-        assert world.location == CHARNECA
-        assert character.hp == 0  # derrota: tomba com 0 (v1.93)
-        assert len(encounters) == 2
-        assert encounters[0].status == "completed"
-        assert encounters[1].status == "defeated"
-        assert await session.scalar(
-            select(func.count(HuntRound.id)).where(
-                HuntRound.character_id == character.id
-            )
-        ) == 1
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.source_id == f"activity:{first_activity_id}"
-            )
-        ) == first_reward_count
-        reward_count_before_ack = await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character.id
-            )
-        )
-
-    back = await rounds.round_back(actor, started.round_id)
-    assert back.kind == "charneca"
-    repeated_back = await rounds.round_back(actor, started.round_id)
-    assert repeated_back.kind == "charneca"
-    after_ack = await RoundService(database[1], "ocaso").resume(actor)
-    assert after_ack.kind == "refuge"  # Local antigo volta ao hub
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        world = await session.scalar(
-            select(WorldState).where(WorldState.character_id == character.id)
-        )
-        assert world.location == REFUGE  # resume levou ao hub
-        assert character.hp == 0  # derrota: tomba com 0 (v1.93)
-        assert await session.scalar(
-            select(func.count(HuntRound.id)).where(
-                HuntRound.character_id == character.id
-            )
-        ) == 1
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.source_id == f"activity:{first_activity_id}"
-            )
-        ) == first_reward_count
-        assert await session.scalar(
-            select(func.count(RewardEvent.id)).where(
-                RewardEvent.character_id == character.id
-            )
-        ) == reward_count_before_ack
 
 
-@pytest.mark.asyncio
-async def test_charneca_round_requires_local_manual_familiarity_and_freezes_local(
-    database, monkeypatch
-):
-    actor = 880302
-    await _seed_charneca(
-        database,
-        actor=actor,
-        level=4,
-        location=CHARNECA,
-        road_familiarity=True,
-    )
-    rounds = disable_round_pvpve_for_test(RoundService(database[1], "ocaso"))
-    blocked = await rounds.prepare_round(actor, 5)
-    assert blocked.kind == "charneca"
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        assert await session.scalar(
-            select(func.count(HuntRound.id)).where(
-                HuntRound.character_id == character.id
-            )
-        ) == 0
-        session.add(
-            Unlock(
-                character_id=character.id,
-                unlock_id="hunt_round.charneca_da_fuligem",
-            )
-        )
-        await session.commit()
-    monkeypatch.setattr(round_application, "select_creature", lambda seed, level, profile: SPIDER)
-    monkeypatch.setattr(round_application, "select_variant", lambda seed, creature, profile: None)
-    prepared = await rounds.prepare_round(actor, 5)
-    assert prepared.kind == "round_prepare"
-    assert prepared.location == CHARNECA
-    started = await rounds.start_round(actor, prepared.round_id, prepared.state_version)
-    assert started.location == CHARNECA
-    async with database[1]() as session:
-        character = await session.scalar(
-            select(Character).where(Character.telegram_id == actor)
-        )
-        state = await session.scalar(
-            select(HuntRound).where(HuntRound.id == started.round_id)
-        )
-        encounter = await session.scalar(
-            select(HuntRoundEncounter).where(HuntRoundEncounter.round_id == state.id)
-        )
-        assert state.config_snapshot["local_id"] == CHARNECA_LOCATION
-        assert encounter is not None
-        assert encounter.creature_id == "aranha_cinza"
-        assert await session.scalar(
-            select(func.count(Unlock.id)).where(
-                Unlock.character_id == character.id,
-                Unlock.unlock_id == "hunt_round.charneca_da_fuligem",
-            )
-        ) == 1
 
 
 @pytest.mark.asyncio
@@ -1102,7 +824,7 @@ async def test_charneca_exploration_combat_uses_only_thematic_economy(database, 
             )
         ).all()
         assert character.vigor == 99
-        assert character.crowns == 3
+        assert character.crowns == 2  # 0,10×C(nível), decisão de 2026-12-23
         assert len([row for row in components if row.kind == "material"]) == 2
         assert all(
             row.item_id

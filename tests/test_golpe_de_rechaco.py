@@ -15,7 +15,6 @@ from asterion.application.combat_configuration_guard import CombatConfigurationL
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.prologue import CombatView
-from asterion.application.round import RoundService
 from asterion.bot.character_progression_ui import render_art_detail
 from asterion.bot.combat_ui import CombatCallback, event_line, render_combat
 from asterion.bot.doctrines_ui import doctrine_art_ids
@@ -502,9 +501,9 @@ def test_golpe_de_rechaco_resolves_145_percent_with_snapshot_per_and_shared_caps
     opportunity = state.fighters["player"].opportunity
     resolved = act(state, RECHACO_ID, target_id="enemy")
     event = _art_event(resolved)
-    expected = direct_damage(
-        D(100), D("1.45"), D(100), 34, penetration=expected_per
-    )
+    # A Retaliação consumida soma 30% de potência.
+    power = D("1.45") * (D("1.30") if retaliation else D(1))
+    expected = direct_damage(D(100), power, D(100), 34, penetration=expected_per)
     if final_bonus:
         expected = int(
             (D(expected) * (D(1) + final_bonus)).to_integral_value(rounding="ROUND_CEILING")
@@ -639,30 +638,3 @@ def test_golpe_de_rechaco_target_callback_ui_and_reconnect_preserve_action_conte
     assert "consumida" not in line
 
 
-def test_round_uses_equipped_rechaco_and_does_not_invent_it_when_unequipped():
-    round_service = RoundService(None, "ocaso")
-    round_state = type(
-        "Round", (), {"prepared_heal": False, "prepared_purify": False}
-    )()
-    character = type("Character", (), {"id": uuid4()})()
-
-    equipped = _combat(retaliation=True)
-    equipped.fighters["player"].last_action = "defend"
-    selected = asyncio.run(
-        round_service._choose_round_action(
-            object(), character, round_state, equipped
-        )
-    )
-    assert selected == ("action", RECHACO_ID)
-    resolved = act(equipped, selected[1], target_id="enemy")
-    assert _art_event(resolved).path_per_bonus == D(10)
-    assert resolved.fighters["player"].retaliation_charges == 0
-
-    unequipped = _combat(equip=False)
-    unequipped.fighters["player"].last_action = "defend"
-    selected_without_art = asyncio.run(
-        round_service._choose_round_action(
-            object(), character, round_state, unequipped
-        )
-    )
-    assert selected_without_art == ("action", "attack")

@@ -185,8 +185,8 @@ def test_luz_perfurante_is_static_two_point_per_and_composes_once(path):
     baseline = _internal_stats((), path=path, equipment=equipment)
     actual = _internal_stats((LUZ_PERFURANTE,), path=path, equipment=equipment)
 
-    assert TALENT_DEFINITIONS[LUZ_PERFURANTE].per_points == D(2)
-    assert actual.per == baseline.per + D(2)
+    assert TALENT_DEFINITIONS[LUZ_PERFURANTE].per_points == D(4)
+    assert actual.per == baseline.per + D(4)
     assert (
         actual.hp,
         actual.attack,
@@ -221,7 +221,7 @@ def test_luz_perfurante_is_publicly_composable_at_nv25_only():
             static_talent_modifiers("luminar", level, (EGIDE_DENSA,))
     assert talent_points_at_level(25) == 5
     assert validate_active_talent_ids("luminar", 25, (LUZ_PERFURANTE,)) == (LUZ_PERFURANTE,)
-    assert static_talent_secondary_modifiers("luminar", 25, (LUZ_PERFURANTE,))[0] == D(2)
+    assert static_talent_secondary_modifiers("luminar", 25, (LUZ_PERFURANTE,))[0] == D(4)
     assert static_talent_secondary_modifiers("luminar", 15, (JULGAMENTO_PRECISO,)) == (
         D(0), D(0), D(0), D(0)
     )
@@ -308,7 +308,7 @@ def test_egide_densa_boosts_a_consumable_barrier_when_luminar_is_the_applier():
         if event.action == "consumable:consumable.protection.vde.ii"
     )
 
-    assert event.barrier_value == D(125)  # ceil(1000 HP × 12% × 104%)
+    assert event.barrier_value == D(208)  # ceil(1000 HP × 20% × 104%)
     assert event.barrier_applied_source == (
         f"{result.fighters['player'].id}:consumable.protecao"
     )
@@ -515,4 +515,4 @@ def test_all_three_tier25_effects_coexist_in_a_controlled_internal_context():
     assert "luminar.egide_densa" in event.path_triggers
     assert "luminar.alternancia_radiante" in event.path_triggers
     assert updated.path_state.get("luminar_state") is None
-    assert _internal_stats((LUZ_PERFURANTE,)).per == class_stats("luminar", 34).per + D(2)
+    assert _internal_stats((LUZ_PERFURANTE,)).per == class_stats("luminar", 34).per + D(4)

@@ -18,8 +18,13 @@ from __future__ import annotations
 
 from types import MappingProxyType
 
+from asterion.domain.balance import POTION_DROP_CHANCE
+
 # Chance (em %) de a criatura soltar um equipamento, por categoria.
 EQUIPMENT_DROP_CHANCE = MappingProxyType({"common": 8, "uncommon": 14, "elite": 35, "boss": 70})
+
+# Chance (em %) de soltar 1 Poção de Cura da Região (Escala nova v1.0.0 §2.10, item 26).
+HEALING_POTION_DROP_CHANCE = MappingProxyType(POTION_DROP_CHANCE)
 
 # Faixas acumuladas (limite superior em %, raridade) por categoria, sem pity.
 EQUIPMENT_RARITY_BANDS = MappingProxyType(

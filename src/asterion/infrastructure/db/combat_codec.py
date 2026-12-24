@@ -60,6 +60,7 @@ def encode(state: Combat) -> dict:
 
 def decode(payload: dict, combat_id: UUID, ruleset: str, version: int) -> Combat:
     payload = dict(payload)
+    payload.pop("pvpve_round", None)  # prazo e escolhas da rodada (application/pvpve.py)
     payload.pop("dots", None)  # legacy snapshots used a non-authoritative label list
     def action(value):
         effect_removal = value.get("effect_removal")
@@ -263,6 +264,7 @@ def decode(payload: dict, combat_id: UUID, ruleset: str, version: int) -> Combat
                     "protection_layers": int(value.get("protection_layers", 0)),
                     "training_state_tags": tuple(value.get("training_state_tags", ())),
                     "talent_ids": tuple(value.get("talent_ids", ())),
+                    "legendary_ids": tuple(value.get("legendary_ids", ())),
                     "tagged_direct_damage_reductions": {
                         tag: Decimal(reduction)
                         for tag, reduction in value.get(

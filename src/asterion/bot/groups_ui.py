@@ -1,17 +1,95 @@
-"""Telegram presentation for the Grupo surface (independente de Vínculos)."""
+"""Telegram presentation for the Grupo surface (independente de Vínculos).
 
+Molde aprovado pelo autor em 2026-12-23: descrição em itálico no topo, um cartão por
+integrante e botões só com emoji, uma linha por integrante.
+"""
+
+from collections.abc import Collection, Iterable
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.groups import ActivityProposalView, GroupView, IncomingInviteView
+from asterion.application.groups import (
+    ActivityParticipantView,
+    ActivityProposalView,
+    GroupMemberView,
+    GroupView,
+    IncomingInviteView,
+)
 from asterion.bot.creation_ui import Screen
-from asterion.domain.tdo_combat import hunt_unlock_blocked_message
+from asterion.bot.ui_format import HP_FILL, back_home, bar, button, home, mono, roman
 
 
 def _tagged(tag: str | None, name: str) -> str:
     """``[TAG] Nome`` quando o jogador tem clã; ``Nome`` quando não tem."""
     return f"[{tag}] {name}" if tag else name
+
+
+def _keyboard(rows: list[list[InlineKeyboardButton]]) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+# Começo do ``content_id`` da atividade -> emoji dela nos menus. O resto é Desbravar.
+_ACTIVITY_EMOJI = (
+    ("flagelo", "🔥"),
+    ("dungeon_", "🗝️"),
+    ("world_event", "🕳️"),
+    ("arena_", "🏟️"),
+    ("pvp_", "🏟️"),
+    ("guild_battle", "🏰"),
+    ("oath_trial", "⚜️"),
+    ("chronicle", "🌌"),
+)
+
+
+def activity_emoji(content: str) -> str:
+    """Emoji da atividade em que o integrante está agora."""
+    return next(
+        (emoji for prefix, emoji in _ACTIVITY_EMOJI if content.startswith(prefix)), "⚔️"
+    )
+
+
+def life_line(hp, max_hp) -> str:
+    percent = int(hp * 100 / max_hp) if max_hp > 0 else 0
+    return f"{bar(hp, max_hp, HP_FILL)} {mono(f'{percent}%')}"
+
+
+def _class_emoji(member: GroupMemberView | ActivityParticipantView) -> str:
+    from asterion.bot.world_ui import CLASS_EMOJI
+
+    return CLASS_EMOJI.get(member.character_class, "👤")
+
+
+def hud_member_lines(member: GroupMemberView) -> list[str]:
+    """Integrante no HUD principal: só nome e vida."""
+    crown = "👑" if member.is_leader else ""
+    name = escape(_tagged(member.guild_tag, member.name))
+    return [f"{crown}{_class_emoji(member)} <b>{name}</b>", life_line(member.hp, member.max_hp)]
+
+
+def member_lines(member: GroupMemberView, number: int) -> list[str]:
+    """Cartão da tela do Grupo: identidade, Legado, vida e estado (só emojis)."""
+    crown = "👑 " if member.is_leader else ""
+    name = escape(_tagged(member.guild_tag, member.name))
+    lines = [
+        f"#{number} {crown}{_class_emoji(member)} <b>{name}</b> · {mono(f'Nv. {member.level}')}"
+    ]
+    if member.legacy_level > 0:
+        lines.append(f"🏛️ {mono(f'Legado {roman(member.legacy_level)}')}")
+    lines.append(life_line(member.hp, member.max_hp))
+    state = []
+    if member.follows_leader and not member.is_leader:
+        state.append("🔔")
+    if member.activity is not None:
+        state.append(activity_emoji(member.activity_content or member.activity))
+    elif member.hp <= 0:
+        state.append("💀")
+    if member.away:
+        state.append("💤")
+    if state:
+        lines.append(" ".join(state))
+    return lines
+
 
 def revision36(value: int) -> str:
     if value < 0:
@@ -29,7 +107,8 @@ def revision36(value: int) -> str:
 GROUP_DESCRIPTION = (
     "Um grupo reúne até 4 aventureiros. Para formar, convide alguém pelo botão Convidar, "
     "aqui no grupo ou na Social. Quando a pessoa aceitar, o grupo começa. O líder convida, "
-    "expulsa e passa a liderança. Quando sobra só uma pessoa, o grupo acaba."
+    "expulsa e passa a liderança. Quando o líder inicia uma atividade, quem segue o líder "
+    "entra junto. Os outros recebem um convite. Quando sobra só uma pessoa, o grupo acaba."
 )
 
 
@@ -65,238 +144,177 @@ def render_group_pick(friends, recents) -> Screen:
                 ),
             ]
         )
-    rows.append([InlineKeyboardButton(text="↩️ Retornar", callback_data="group:root")])
-    rows.append([InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")])
-    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    rows.extend(back_home("group:root"))
+    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
 
 
-def render_group(
-    group: GroupView | None,
-    proposals: tuple[ActivityProposalView, ...] = (),
-) -> Screen:
-    from asterion.bot.world_ui import CLASS_EMOJI
-
-    back_rows = [
-        [InlineKeyboardButton(text="↩️ Retornar", callback_data="links:root")],
-        [InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")],
-    ]
+def render_group(group: GroupView | None, friend_ids: Collection | None = None) -> Screen:
+    """``friend_ids``: amigos de quem olha; None esconde o botão de amizade."""
+    lines = ["🛡️ <b>Grupo</b>", "", f"<i>{escape(GROUP_DESCRIPTION)}</i>"]
+    invite_row = [button("👥 Convidar", "group:pick")]
     # Grupo só se forma com 2 ou mais pessoas: quem está sozinho ainda não tem grupo.
     if group is None or len(group.members) < 2:
         return Screen(
-            f"🛡️ <b>Grupo</b>\n\n<i>{escape(GROUP_DESCRIPTION)}</i>",
-            "links",
-            InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
-                    *back_rows,
-                ]
-            ),
-            "HTML",
+            "\n".join(lines), "links", _keyboard([invite_row, *back_home("links:root")]), "HTML"
         )
 
-    lines = ["🛡️ <b>Grupo</b>", "", f"<i>{escape(GROUP_DESCRIPTION)}</i>", ""]
-    lines.append(f"👥 <b>Membros</b> · {len(group.members)}/4")
+    lines.extend(["", f"👥 <b>Membros</b> · {mono(f'{len(group.members)}/4')}"])
     rows: list[list[InlineKeyboardButton]] = []
-    for proposal in proposals:
-        title = str(proposal.context_payload.get("title") or proposal.activity_type)
-        checkpoint = proposal.context_payload.get("checkpoint")
-        lines.extend(["", f"⚔️ {escape(title)}", f"Jornada · {escape(str(checkpoint or ''))}"])
-        for participant in proposal.participants:
-            if participant.eligibility == "ineligible":
-                status = "Inelegível"
-            elif participant.eligibility == "helper":
-                status = "Ajudante"
-            else:
-                status = "Elegível"
-            response = {
-                "accepted": "Confirmou",
-                "declined": "Recusou",
-                "pending": "Aguardando",
-                "not_required": "",
-            }.get(participant.response, "")
-            lines.append(
-                f"· {escape(_tagged(participant.guild_tag, participant.name))} · "
-                f"{status} · {response}"
+    revision = revision36(group.revision)
+    viewer = next((m for m in group.members if m.character_id == group.viewer_character_id), None)
+    for number, member in enumerate(group.members, start=1):
+        lines.extend(["", *member_lines(member, number)])
+        key = member.character_id.hex
+        icon = "👑" if member.is_leader else _class_emoji(member)
+        row = [button(f"#{number} {icon}", "group:root")]
+        if member.character_id == group.viewer_character_id:
+            row.append(button("🚪", f"group:leave:{revision}"))
+        elif group.is_leader:
+            row.append(button("👑", f"group:lead:{key}:{revision}"))
+            row.append(button("❌", f"group:kick:{key}:{revision}"))
+        elif member.is_leader and viewer is not None:
+            # O botão mostra o que o toque faz: 🔕 para de seguir, 🔔 passa a seguir.
+            row.append(
+                button("🔕", "group:follow:off")
+                if viewer.follows_leader
+                else button("🔔", "group:follow:on")
             )
-        token = proposal.proposal_id.hex
-        revision = revision36(proposal.revision)
-        if proposal.viewer_response == "pending":
-            rows.append(
+        elif friend_ids is not None:
+            row.append(
+                button("💔", f"group:unfriend:{key}")
+                if member.character_id in friend_ids
+                else button("🤝", f"group:friend:{key}")
+            )
+        rows.append(row)
+    rows.extend([invite_row, *back_home("links:root")])
+    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+
+
+# ------------------------------------------------- chamada do Líder para uma atividade
+
+
+def call_title(proposal: ActivityProposalView) -> str:
+    return str(proposal.context_payload.get("title") or "Atividade em Grupo")
+
+
+def call_emoji(proposal: ActivityProposalView) -> str:
+    """Emoji da atividade chamada; a Caçada em Grupo nasce do ⚔️ Desbravar."""
+    return activity_emoji(proposal.activity_type)
+
+
+def _call_image(proposal: ActivityProposalView) -> str:
+    """A espera usa a arte da tela em que o Líder tocou no botão da atividade."""
+    if proposal.activity_type == "hunt_group":
+        from asterion.application.road import region_key_of
+        from asterion.bot.world_ui import region_image_key
+
+        location = proposal.context_payload.get("location")
+        return region_image_key(region_key_of(str(location)) if location else None)
+    return "menu" if proposal.activity_type.startswith("chronicle") else "links"
+
+
+def call_place(proposal: ActivityProposalView) -> str:
+    payload = proposal.context_payload
+    return str(payload.get("checkpoint") or payload.get("local") or "")
+
+
+def answer_keyboard(accept: str, refuse: str) -> InlineKeyboardMarkup:
+    return _keyboard([[button("✅ Aceitar", accept), button("❌ Recusar", refuse)]])
+
+
+def render_call_waiting(proposal: ActivityProposalView) -> Screen:
+    """O Líder espera quem ainda não respondeu; pode começar sem eles.
+
+    Abre no lugar da tela da atividade, com a mesma arte (molde do autor 2026-12-23). Quem
+    ficou de fora e o motivo aparecem no resumo, depois que a luta começa.
+    """
+    title = call_title(proposal)
+    if proposal.activity_type == "hunt_group":
+        title = f"{title} em Grupo"
+    lines = [
+        f"{call_emoji(proposal)} <b>{escape(title)}</b>",
+        "",
+        "<i>O chamado chegou ao grupo. A luta começa assim que todos responderem. Se alguém "
+        "demorar, ela começa em até 60 segundos com quem aceitou.</i>",
+    ]
+    for participant in proposal.participants:
+        if participant.response in {"accepted", "pending"}:
+            icon = "✅" if participant.response == "accepted" else "⏳"
+            name = escape(_tagged(participant.guild_tag, participant.name))
+            lines.extend(
                 [
-                    InlineKeyboardButton(
-                        text="Aceitar atividade",
-                        callback_data=f"group:proposal:yes:{token}:{revision}",
-                    ),
-                    InlineKeyboardButton(
-                        text="Recusar",
-                        callback_data=f"group:proposal:no:{token}:{revision}",
-                    ),
+                    "",
+                    f"{icon}{_class_emoji(participant)} <b>{name}</b>",
+                    f"❤️ {mono(f'{int(participant.hp)}/{int(participant.max_hp)}')}",
+                    bar(participant.hp, participant.max_hp, HP_FILL),
                 ]
             )
-        elif proposal.status == "ready" and proposal.viewer_response == "accepted":
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        text="Iniciar atividade",
-                        callback_data=f"group:proposal:start:{token}:{revision}",
-                    )
-                ]
-            )
-    lines.append("")
-    gr = revision36(group.revision)
-    for index, member in enumerate(group.members, start=1):
-        crown = "👑 " if member.is_leader else ""
-        emoji = CLASS_EMOJI.get(member.character_class, "👤")
-        lines.append(
-            f"#{index} {crown}{emoji} <b>{escape(_tagged(member.guild_tag, member.name))}</b> · "
-            f"<code>Nv. {member.level}</code>"
-        )
-        member_row = [
-            InlineKeyboardButton(
-                text=f"#{index} {'👑' if member.is_leader else emoji}",
-                callback_data="group:root",
-            )
-        ]
-        if group.is_leader and not member.is_leader:
-            member_row.append(
-                InlineKeyboardButton(
-                    text="👑 Liderança",
-                    callback_data=f"group:lead:{member.character_id.hex}:{gr}",
-                )
-            )
-            member_row.append(
-                InlineKeyboardButton(
-                    text="❌ Expulsar",
-                    callback_data=f"group:kick:{member.character_id.hex}:{gr}",
-                )
-            )
-        elif member.character_id == group.viewer_character_id:
-            member_row.append(
-                InlineKeyboardButton(text="🚪 Sair", callback_data=f"group:leave:{gr}")
-            )
-        rows.append(member_row)
-    rows.extend(
-        [
-            *(
-                [[InlineKeyboardButton(text="⚔️ Caçada em Grupo", callback_data="group:hunt:open")]]
-                if len(group.members) >= 2
-                else []
-            ),
-            [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
-            *back_rows,
-        ]
-    )
-    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
-
-
-def render_hunt_roster(
-    group: GroupView | None,
-    selected_mask: int | None = None,
-    *,
-    stale: bool = False,
-) -> Screen:
-    if group is None or len(group.members) < 2:
-        return Screen(
-            "🦌 Caçada em Grupo\n\nÉ necessário estar em um Grupo com pelo menos dois integrantes.",
-            "links",
-            InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="← Grupo", callback_data="group:root")]
-                ]
-            ),
-        )
-    all_mask = (1 << len(group.members)) - 1
-    selected_mask = all_mask if selected_mask is None else selected_mask & all_mask
-    lines = ["🦌 Caçada em Grupo", "", "Escolha quem participará desta Caçada.", ""]
-    rows = []
-    for index, member in enumerate(group.members):
-        selected = bool(selected_mask & (1 << index))
-        lines.append(
-            f"{'✅' if selected else '▫️'} {escape(_tagged(member.guild_tag, member.name))} · "
-            f"Nv. {member.level}"
-        )
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text=("Remover · " if selected else "Incluir · ")
-                    + _tagged(member.guild_tag, member.name)[:18],
-                    callback_data=(
-                        f"group:hunt:t:{index}:{selected_mask}:"
-                        f"{revision36(group.revision)}"
-                    ),
-                )
-            ]
-        )
-    if stale:
-        lines.extend(["", "⏳ O Grupo mudou. Revise o roster antes de continuar."])
-    if selected_mask.bit_count() < 2:
-        lines.extend(["", "Selecione pelo menos dois integrantes."])
-    else:
-        rows.append(
-            [
-                InlineKeyboardButton(
-                    text="Pedir confirmação",
-                    callback_data=(
-                        f"group:hunt:p:{selected_mask}:{revision36(group.revision)}"
-                    ),
-                )
-            ]
-        )
-    rows.append([InlineKeyboardButton(text="← Grupo", callback_data="group:root")])
-    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows))
-
-
-def render_hunt_unlock_blocked(names) -> Screen:
-    """UI 66.4 (decisão 11): Caçada em Grupo não abre; cita todos os membros."""
+    token = proposal.proposal_id.hex
     return Screen(
-        hunt_unlock_blocked_message(tuple(names)),
-        "links",
-        InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="Voltar", callback_data="group:hunt:open")]]
+        "\n".join(lines),
+        _call_image(proposal),
+        _keyboard(
+            [
+                [button("⚔️ Começar Agora", f"group:go:{token}")],
+                [button("❌ Cancelar", f"group:stop:{token}")],
+            ]
         ),
+        "HTML",
     )
+
+
+def render_call_empty(message: str, solo_callback: str | None, notes: Iterable[str] = ()) -> Screen:
+    """Ninguém entrou com o Líder: ele decide se segue sozinho."""
+    lines = ["👥 <b>Grupo</b>", "", f"<i>{escape(message)}</i>"]
+    notes = [escape(note) for note in notes]
+    if notes:
+        lines.extend(["", *notes])
+    rows = [[button("👤 Continuar Sozinho", solo_callback)]] if solo_callback else []
+    rows.append(home())
+    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
+
+
+# --------------------------------------------------------------------------- convites
 
 
 def render_invites(invites: tuple[IncomingInviteView, ...]) -> Screen:
-    if not invites:
-        text = "📩 Convites de Grupo\n\nVocê não tem convites pendentes."
-        keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="← Grupo", callback_data="group:root")]]
-        )
-        return Screen(text, "links", keyboard)
-    lines = ["📩 Convites de Grupo", ""]
+    """Um bloco por grupo que convidou, com quem já está nele (molde do autor 2026-12-23)."""
+    lines = [
+        "📩 <b>Convites</b>",
+        "",
+        "<i>Estes grupos querem você ao lado deles. Veja quem já está em cada um e escolha "
+        "com quem lutar. Cada convite vale por 10 minutos.</i>",
+    ]
     rows: list[list[InlineKeyboardButton]] = []
-    for index, invite in enumerate(invites, start=1):
-        lines.append(
-            f"{index}. Grupo de {escape(invite.group_leader_name)} · "
-            f"convite de {escape(invite.inviter_name)}"
-        )
-        token = invite.invite_id.hex
-        revision = revision36(invite.revision)
+    if not invites:
+        lines.extend(["", "<i>Nenhum grupo chamou você por enquanto.</i>"])
+    for number, invite in enumerate(invites, start=1):
+        lines.append("")
+        leader = "👤"
+        for member in invite.members:
+            name = f"<b>{escape(_tagged(member.guild_tag, member.name))}</b>"
+            if member.is_leader:
+                leader = _class_emoji(member)
+                lines.append(f"#{number} 👑{leader} {name}")
+            else:
+                lines.append(f"{_class_emoji(member)} {name}")
+        token = f"{invite.invite_id.hex}:{revision36(invite.revision)}"
         rows.append(
             [
-                InlineKeyboardButton(
-                    text=f"Aceitar · {index}",
-                    callback_data=f"group:invite:a:{token}:{revision}",
-                ),
-                InlineKeyboardButton(
-                    text=f"Recusar · {index}",
-                    callback_data=f"group:invite:d:{token}:{revision}",
-                ),
+                button(f"#{number} 👑{leader}", "group:inbox"),
+                button("✅", f"group:invite:a:{token}"),
+                button("❌", f"group:invite:d:{token}"),
             ]
         )
-    rows.append([InlineKeyboardButton(text="← Grupo", callback_data="group:root")])
-    return Screen("\n".join(lines), "links", InlineKeyboardMarkup(inline_keyboard=rows))
+    rows.extend(back_home("group:root"))
+    return Screen("\n".join(lines), "links", _keyboard(rows), "HTML")
 
 
 def render_expired_group_action() -> Screen:
     return Screen(
-        "⏳ Ação Expirada\n\nEsta ação não está mais disponível. Atualize a tela para continuar.",
+        "⏳ <b>Ação Expirada</b>\n\n<i>O grupo mudou desde que esta tela abriu. "
+        "Volte ao grupo para continuar.</i>",
         "links",
-        InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="Atualizar", callback_data="group:root")],
-                [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
-            ]
-        ),
+        _keyboard(back_home("group:root")),
+        "HTML",
     )

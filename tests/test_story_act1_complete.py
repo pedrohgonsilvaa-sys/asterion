@@ -17,6 +17,12 @@ from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.road_ui import render_road
 from asterion.bot.story_handlers import story_router
 from asterion.bot.world_handlers import world_router
+from asterion.domain.regional_equipment import (
+    regional_armor_templates,
+    regional_jewel_templates,
+)
+from asterion.domain.story_rewards import usable_weapons
+from asterion.domain.weapon_proficiency import ProficiencyFamily
 from asterion.infrastructure.db.models import (
     Brazier,
     Character,
@@ -165,7 +171,13 @@ async def test_whole_act_by_the_buttons(database, monkeypatch, choices):
     text = await tap("✅ Concluir Missão")
     assert "Três coisas esperam" in text and text.count("🟣") == 3 and "XP" not in text
     weapon, armor, jewel, menu = labels()
-    assert weapon.startswith("⚔️ Espada") and " Pesad" in armor and jewel.startswith("💍 Selo")
+    # Só espadas (a proficiência dele) e armadura pesada (a classe de armadura dele).
+    swords = usable_weapons("tdo", "sentinela", frozenset({ProficiencyFamily.SWORDS}))
+    assert weapon.removeprefix("⚔️ ") in {template.display_name for template in swords}
+    heavy = {t.display_name for t in regional_armor_templates("tdo") if t.armor_class == "pesada"}
+    assert armor.removeprefix("🛡️ ") in heavy
+    jewels = {t.display_name for t in regional_jewel_templates("tdo") if t.slot == "Acessório"}
+    assert jewel.removeprefix("💍 ") in jewels
     assert menu == "🏠 Menu Principal"
     detail = await tap(armor)
     assert "Raridade" in detail and "Vinculado" in detail and "🔄 Trocar" not in labels()

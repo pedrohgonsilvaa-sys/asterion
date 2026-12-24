@@ -41,10 +41,13 @@ def test_nareth_has_all_thirteen_grade_iii_equipment_families_for_published_rari
             ("recipe.nareth.blacksmith.", "recipe.nareth.leatherworker.", "recipe.nareth.jeweler.")
         )
     ]
-    assert len(regional) == 39
+    # 42 itens × 3 raridades; as famílias sem item do catálogo só guardam o ID antigo.
+    active = [recipe for recipe in regional if recipe.creation_enabled]
+    assert len(active) == 126
+    assert len(regional) - len(active) == 30
     assert {recipe.grade for recipe in regional} == {3}
     assert {recipe.rarity for recipe in regional} == {"Comum", "Raro", "Épico"}
-    assert len({recipe.name for recipe in regional}) == 13
+    assert len({recipe.name for recipe in active}) == 42
     assert all(recipe.required_level >= 6 for recipe in regional)
 
     weapon = canonical_recipe("recipe.nareth.blacksmith.meridian_weapon.raro")

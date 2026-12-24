@@ -38,14 +38,6 @@ def story_router(
     async def show_road(query: CallbackQuery, view) -> None:
         await present(query.message, render_road(view), images, edit=True)
 
-    async def open_lair(query: CallbackQuery, actor: int, mode: str) -> None:
-        """Começa a luta do covil: sozinho, ou pela escolha de quem entra."""
-        if mode == "group":
-            view = await dungeons.party_roster(actor, CAMARA_LAIR_ID)
-        else:
-            view = await dungeons.start_solo(actor, CAMARA_LAIR_ID)
-        await present(query.message, render_dungeons(view), images, edit=True)
-
     async def close_result(actor: int):
         """Confirma a vitória ainda aberta. Devolve a tela que impede de seguir, se houver."""
         view = await road.resume(actor)
@@ -112,9 +104,6 @@ def story_router(
                 return None
         else:
             raise StoryError("stale")
-        if view is not None and view.enter is not None:
-            await open_lair(query, actor, view.enter)
-            return None
         if view is None:
             # A parte de fora acabou: falta voltar ao Refúgio e contar à Alda.
             await present(

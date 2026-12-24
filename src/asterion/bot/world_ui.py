@@ -59,10 +59,6 @@ def render_campaign(location: str | None = None) -> Screen:
         ],
         [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
     ]
-    if contracts_enabled():
-        keyboard.insert(
-            -1, [InlineKeyboardButton(text="Quadro de Contratos", callback_data="ctr:root")]
-        )
     return Screen(text, "adventure", InlineKeyboardMarkup(inline_keyboard=keyboard))
 
 
@@ -90,6 +86,11 @@ def region_image_key(region_key: str | None) -> str:
     return map_image_key(region_key)
 
 
+def has_contract_board(region_key: str | None) -> bool:
+    """Quadro da vila: só fora das Terras do Ocaso, onde quem entrega os Contratos é o Oren."""
+    return contracts_enabled() and region_key not in (None, "tdo")
+
+
 def render_adventure(
     region_key: str | None = None, lair: str | None = None, *, diary: bool = False
 ) -> Screen:
@@ -102,6 +103,7 @@ def render_adventure(
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
 
+    board = [button("📜 Quadro de Contratos", "ctr:root")] if has_contract_board(region_key) else []
     return Screen(
         blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
@@ -109,6 +111,7 @@ def render_adventure(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             *([[button(lair, "story:lair")]] if lair else []),
             [button("🗝️ Masmorras", "dungeon:known")],
+            board,
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
             *([[button("📖 Diário de Missões", "story:diary")]] if diary else []),
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
@@ -181,6 +184,12 @@ def render_world(view: WorldView) -> Screen:
         [InlineKeyboardButton(text=a, callback_data=b) for a, b in action_labels[i : i + 2]]
         for i in range(0, len(action_labels), 2)
     )
+    from asterion.application.road import region_key_of
+
+    if has_contract_board(region_key_of(view.location) if view.location else None):
+        rows.insert(
+            2, [InlineKeyboardButton(text="📜 Quadro de Contratos", callback_data="ctr:root")]
+        )
     return Screen(text, "menu", InlineKeyboardMarkup(inline_keyboard=rows))
 
 
@@ -376,14 +385,12 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
     parts = [f"<b>{REFUGE_TITLE}</b>", *header, "\n".join(stats)]
     if hud.group is not None:
         # Grupo (party): mostra em qual grupo o jogador está, quem está nele e quem lidera.
-        members = [
-            f"{'👑 ' if member.is_leader else '· '}"
-            f"{escape(f'[{member.guild_tag}] {member.name}' if member.guild_tag else member.name)}"
-            for member in hud.group.members
-        ]
-        parts.append(
-            "\n".join([f"👥 <b>Grupo</b> · {len(members)}/4", *members])
-        )
+        from asterion.bot.groups_ui import hud_member_lines
+
+        lines = [f"👥 <b>Grupo</b> · {mono(f'{len(hud.group.members)}/4')}", ""]
+        for member in hud.group.members:
+            lines.extend(hud_member_lines(member))
+        parts.append("\n".join(lines))
     if hud.flagelo is not None:
         # Decisão do autor 2026-11-26 §5.2: emoji exclusivo + "Despertar de <nome curto>";
         # a barra começa vermelha e fica toda roxa em 100%.

@@ -79,15 +79,16 @@ def test_individual_oath_rewards_at_level_60(tier, bundle, catalysts):
 def test_group_scale_uses_the_dungeon_formula():
     scales = [oaths.group_scale(size) for size in (1, 2, 3, 4)]
     assert [scale.hp for scale in scales] == [D("1"), D("1.78"), D("2.56"), D("3.34")]
-    assert [scale.attack for scale in scales] == [D("1"), D("1.07"), D("1.14"), D("1.21")]
+    assert [scale.attack for scale in scales] == [D("1"), D("1.40"), D("1.80"), D("2.20")]
     with pytest.raises(ValueError):
         oaths.group_scale(5)
 
 
 def test_boss_engine_factor_reaches_the_dungeon_base():
     factors = oaths.engine_multipliers(_creature("boss"), 2)
-    # Base de Masmorra 3,00 × K sobre a categoria Chefe da Baseline v2.0 (2,00).
-    assert factors.hp == D("3.00") / D("2.00") * D("1.78")
+    # Base do Juramento 2,73 × K sobre a categoria Chefe da Baseline v2.0 (2,00).
+    assert factors.hp == D("2.73") / D("2.00") * D("1.78")
+    assert factors.attack == D("1.30") / D("1.50") * D("1.40")
     assert oaths.engine_multipliers(_creature("elite"), 1).hp == D(1)
 
 

@@ -1,0 +1,107 @@
+"""Botões e tela viva do encontro entre jogadores no Desbravar."""
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from aiogram import F, Router
+from aiogram.dispatcher.event.bases import SkipHandler
+from aiogram.types import CallbackQuery, Message
+
+from asterion.application.road import RoadService
+from asterion.bot.combat_timer import Tick
+from asterion.bot.combat_timer import register as register_timer
+from asterion.bot.creation_handlers import present
+from asterion.bot.pvpve_ui import PvpveCombatCallback
+from asterion.bot.road_ui import render_road
+
+# A tela de cada jogador se relê sozinha: é assim que o movimento do rival aparece.
+REFRESH_SECONDS = 2.0
+# Na busca, um bloco da barra por segundo.
+SEARCH_REFRESH_SECONDS = 1.0
+
+
+def pvpve_router(road: RoadService, images: dict[str, str]) -> Router:
+    router = Router(name="pvpve")
+    router.callback_query.filter(F.message.chat.type == "private")
+
+    def pvpve_timer(message: Message, activity_id: UUID):
+        actor = message.chat.id
+        shown: list[str] = []
+
+        async def refresh():
+            await road.pvpve.tick(activity_id)
+            view = await road.resume(actor)
+            if view is None:
+                return None
+            screen = render_road(view)
+            live = screen.timer == f"pvpve:{activity_id.hex}"
+            if not live or (shown and shown[0] != view.kind):
+                # Busca virou luta, ou a luta acabou: a imagem também muda.
+                await present(message, screen, images, edit=True)
+                return None
+            shown[:] = [view.kind]
+            searching = view.kind == "pvpve_search"
+            return Tick(
+                screen, None, SEARCH_REFRESH_SECONDS if searching else REFRESH_SECONDS
+            )
+
+        async def expire():
+            return None
+
+        return refresh, expire
+
+    register_timer("pvpve", pvpve_timer)
+
+    async def show(query: CallbackQuery, view) -> None:
+        if view is not None and isinstance(query.message, Message):
+            await present(query.message, render_road(view), images, edit=True)
+
+    def token(query: CallbackQuery) -> UUID:
+        return UUID(hex=(query.data or "").rsplit(":", 1)[1])
+
+    @router.callback_query(F.data.regexp(r"^road:pvpve:cancel:q:[0-9a-f]{32}$"))
+    async def cancel_search(query: CallbackQuery) -> None:
+        view = await road.pvpve.cancel_queue(query.from_user.id, queue_id=token(query))
+        await query.answer()
+        await show(query, view)
+
+    @router.callback_query(F.data.regexp(r"^road:pvpve:prey:[0-9a-f]{32}$"))
+    async def follow_prey(query: CallbackQuery) -> None:
+        await road.pvpve.begin_prey(query.from_user.id, token(query))
+        view = await road.resume(query.from_user.id)
+        await query.answer()
+        await show(query, view)
+
+    @router.callback_query(F.data.in_({"tdo:explore:back", "menu:back"}))
+    async def leave_prey(query: CallbackQuery) -> None:
+        """Sair pela tela de vitória deixa a presa para trás; a navegação segue normal."""
+        markup = getattr(query.message, "reply_markup", None)
+        for row in markup.inline_keyboard if markup is not None else ():
+            for item in row:
+                if (item.callback_data or "").startswith("road:pvpve:prey:"):
+                    activity_id = UUID(hex=item.callback_data.rsplit(":", 1)[1])
+                    await road.pvpve.leave_prey(query.from_user.id, activity_id)
+        raise SkipHandler()
+
+    @router.callback_query(PvpveCombatCallback.filter())
+    async def fight(query: CallbackQuery, callback_data: PvpveCombatCallback) -> None:
+        if callback_data.target == "b":
+            await query.answer("Esta ação ainda está em recarga.", show_alert=True)
+            return
+        try:
+            activity_id = UUID(hex=callback_data.activity)
+            version = callback_data.combat_version
+            index = callback_data.action_index
+        except ValueError:
+            await query.answer()
+            return
+        view = await road.pvpve.action_intent(
+            query.from_user.id, activity_id, version, index, callback_data.target
+        )
+        if view is None:
+            view = await road.resume(query.from_user.id)
+        await query.answer()
+        await show(query, view)
+
+    return router

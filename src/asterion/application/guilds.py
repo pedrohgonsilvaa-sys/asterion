@@ -29,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_names import combat_display_name
+from asterion.application.conquest_shop import earn_guild_contribution
 from asterion.application.guild_battle_locks import character_roster_locked
 from asterion.application.guild_upkeep import (
     ACTIVE_PROJECT_STATES,
@@ -979,6 +980,47 @@ class GuildService:
             await session.flush()
             return await self._guild_view(session, guild, character.id)
 
+    async def _open_project(
+        self, session: AsyncSession, guild: Guild, character_id: UUID, kind: ProjectKind,
+        now: datetime,
+    ) -> GuildProject:
+        """Abre o próximo nível de uma Obra, dentro da transação de quem chama."""
+        projects = (
+            await session.scalars(
+                select(GuildProject).where(
+                    GuildProject.guild_id == guild.id,
+                    GuildProject.status != "cancelled",
+                )
+            )
+        ).all()
+        active = [p for p in projects if p.status in ACTIVE_PROJECT_STATES]
+        if any(p.kind == kind.value for p in active):
+            raise GuildError("project_active")
+        if len(active) >= MAX_ACTIVE_PROJECTS:
+            raise GuildError("too_many_projects")
+        level = 1 + sum(
+            1 for p in projects if p.kind == kind.value and p.status == "completed"
+        )
+        if level > MAX_PROJECT_LEVEL:
+            raise GuildError("project_max_level")
+        project = GuildProject(
+            guild_id=guild.id,
+            kind=kind.value,
+            level=level,
+            status="funding",
+            cost=project_cost(level),
+            funded=0,
+            revision=0,
+            started_at=now,
+        )
+        session.add(project)
+        audit(
+            session, guild.id, "project_started", character_id, None, now,
+            {"kind": kind.value, "level": level},
+        )  # fmt: skip
+        await session.flush()
+        return project
+
     async def start_project(
         self, actor: int, kind: ProjectKind, *, now: datetime | None = None
     ) -> GuildView:
@@ -991,41 +1033,8 @@ class GuildService:
                 if membership.role != GuildRole.LEADER.value:
                     raise GuildError("no_permission")
                 _ensure_not_dissolving(guild)
-                projects = (
-                    await session.scalars(
-                        select(GuildProject).where(
-                            GuildProject.guild_id == guild.id,
-                            GuildProject.status != "cancelled",
-                        )
-                    )
-                ).all()
-                active = [p for p in projects if p.status in ACTIVE_PROJECT_STATES]
-                if any(p.kind == kind.value for p in active):
-                    raise GuildError("project_active")
-                if len(active) >= MAX_ACTIVE_PROJECTS:
-                    raise GuildError("too_many_projects")
-                level = 1 + sum(
-                    1 for p in projects if p.kind == kind.value and p.status == "completed"
-                )
-                if level > MAX_PROJECT_LEVEL:
-                    raise GuildError("project_max_level")
-                session.add(
-                    GuildProject(
-                        guild_id=guild.id,
-                        kind=kind.value,
-                        level=level,
-                        status="funding",
-                        cost=project_cost(level),
-                        funded=0,
-                        revision=0,
-                        started_at=now,
-                    )
-                )
+                await self._open_project(session, guild, character.id, kind, now)
                 guild.revision += 1
-                audit(
-                    session, guild.id, "project_started", character.id, None, now,
-                    {"kind": kind.value, "level": level},
-                )  # fmt: skip
                 await session.flush()
                 return await self._guild_view(session, guild, character.id)
         except IntegrityError as exc:
@@ -1034,7 +1043,7 @@ class GuildService:
     async def start_build(
         self, actor: int, kind: ProjectKind, *, now: datetime | None = None
     ) -> GuildView:
-        """Líder ou Oficial aprimora a Obra: a construção começa se o Arrecadado chegou ao custo."""
+        """Líder ou Oficial aprimora a Obra: a Tesouraria paga o que as doações não cobriram."""
         now = _utcnow(now)
         await self._maintain_actor(actor, now)
         async with self.sessions.begin() as session:
@@ -1052,8 +1061,27 @@ class GuildService:
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
-            if project is None or project.funded < project.cost:
-                raise GuildError("insufficient_funds")
+            if project is None:
+                project = await self._open_project(session, guild, character.id, kind, now)
+            missing = project.cost - project.funded
+            if missing > 0:
+                if guild.treasury_crowns < missing:
+                    raise GuildError("insufficient_funds")
+                record_treasury(
+                    session, guild, "project_funding", -missing, now,
+                    character_id=character.id, project_id=project.id,
+                )  # fmt: skip
+                session.add(
+                    GuildProjectContribution(
+                        id=uuid4(),
+                        project_id=project.id,
+                        character_id=character.id,
+                        source="treasury",
+                        amount=missing,
+                        created_at=now,
+                    )
+                )
+                project.funded = project.cost
             material = WORK_MATERIALS.get(kind)
             if material is not None:
                 need = work_material_quantity(project.level)
@@ -1216,8 +1244,20 @@ class GuildService:
                 if wallet.crowns < applied:
                     raise GuildError("not_enough_crowns")
                 wallet.crowns -= applied
+            contribution_id = uuid4()
+            if not from_treasury:
+                donated = await session.scalar(
+                    select(func.coalesce(func.sum(GuildProjectContribution.amount), 0)).where(
+                        GuildProjectContribution.character_id == character.id,
+                        GuildProjectContribution.source == "wallet",
+                    )
+                )
+                await earn_guild_contribution(
+                    session, character.id, contribution_id, int(donated or 0), applied, now
+                )
             session.add(
                 GuildProjectContribution(
+                    id=contribution_id,
                     project_id=project.id,
                     character_id=character.id,
                     source="treasury" if from_treasury else "wallet",

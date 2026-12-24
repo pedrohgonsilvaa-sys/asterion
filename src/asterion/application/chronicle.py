@@ -26,10 +26,12 @@ from uuid import UUID, uuid4
 from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
 from asterion.application.achievement_rewards import grant_achievement_rewards
 from asterion.application.combat_names import guild_tags_of
 from asterion.application.competitive_cycle import advisory_key, current_cycle_started_at
+from asterion.application.conquest_shop import earn_arena_season
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID
 from asterion.application.engagement import EngagementError, Granted, GrantedItem, grant_bundle
 from asterion.domain.arena import elo_for, soft_reset_renome
@@ -68,6 +70,7 @@ from asterion.domain.chronicle import (
     shuffled_options,
     vote_eligible,
 )
+from asterion.domain.conquest_shop import SEASON_MIN_OPPONENTS
 from asterion.domain.engagement import Bundle
 from asterion.domain.guild_battle import (
     REWARD_COSMETICS,
@@ -95,6 +98,8 @@ from asterion.infrastructure.db.models import (
     GuildBattleFight,
     GuildBattleFightMember,
     GuildBattleProfile,
+    PvpMatch,
+    PvpMatchMember,
     VigilHallEntry,
 )
 
@@ -943,12 +948,35 @@ class ChronicleService:
         for name in (f"arena:{self.server_id}", f"guild_battle:{self.server_id}"):
             await session.execute(select(func.pg_advisory_xact_lock(advisory_key(name))))
         since = await current_cycle_started_at(session, self.server_id)
-        await self._finalize_arena(session, cycle, now)
+        await self._finalize_arena(session, cycle, since, now)
         await self._finalize_guild_battle(session, cycle, since, now)
         cycle.finalized_at = now
         cycle.updated_at = now
 
-    async def _finalize_arena(self, session, cycle, now) -> None:
+    @staticmethod
+    async def _arena_opponents(session, server_id, since) -> dict:
+        """Quantos adversários diferentes cada personagem enfrentou na Arena nesta Crônica."""
+        rival = aliased(PvpMatchMember)
+        query = (
+            select(PvpMatchMember.character_id, func.count(func.distinct(rival.character_id)))
+            .join(PvpMatch, PvpMatch.id == PvpMatchMember.match_id)
+            .join(
+                rival,
+                (rival.match_id == PvpMatchMember.match_id) & (rival.side != PvpMatchMember.side),
+            )
+            .where(
+                PvpMatch.server_id == server_id,
+                PvpMatch.kind == "arena",
+                PvpMatch.status == "finished",
+            )
+            .group_by(PvpMatchMember.character_id)
+        )
+        if since is not None:
+            query = query.where(PvpMatch.finished_at >= since)
+        return dict(tuple(row) for row in await session.execute(query))
+
+    async def _finalize_arena(self, session, cycle, since, now) -> None:
+        opponents = await self._arena_opponents(session, self.server_id, since)
         profiles = (
             await session.execute(
                 select(ArenaProfile, Character.name, Character.telegram_id)
@@ -964,6 +992,10 @@ class ChronicleService:
         )
         for position, (profile, name, account_id) in enumerate(ranked, start=1):
             tier = elo_reward_tier(profile.renome, profile.cycle_matches)
+            if opponents.get(profile.character_id, 0) >= SEASON_MIN_OPPONENTS:
+                await earn_arena_season(
+                    session, profile.character_id, cycle.chronicle_id, tier, now
+                )
             session.add(
                 VigilHallEntry(
                     server_id=self.server_id,

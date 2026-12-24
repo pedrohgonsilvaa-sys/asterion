@@ -41,7 +41,7 @@ from asterion.domain.npc_shop import (
     stack_buyback_price,
     stock_maximum,
 )
-from asterion.domain.road import materialize_equipment
+from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
     Character,
     CharacterEquipmentSlot,
@@ -153,18 +153,12 @@ def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> 
     Os atributos são sorteados de novo no reset diário (ciclo das 06:00) e ficam fixos
     durante o dia. Assim o detalhe mostra os atributos exatos que a compra entrega.
     """
-    payload = materialize_equipment(
+    return materialize_regional_equipment(
         f"npc_shop:{entry.template_id}:{day.isoformat()}",
         "Comum",
         REGION_MAX_LEVEL[region_key],
-        forced_name=None if entry.weapon_type_id else entry.display_name,
-        forced_slot=entry.slot,
-        weapon_type_id=entry.weapon_type_id,
+        entry.template_id,
     )
-    payload["item_name"] = entry.display_name
-    payload["template_id"] = entry.template_id
-    payload["region_id"] = entry.region_id
-    return payload
 
 
 class NpcShopService:

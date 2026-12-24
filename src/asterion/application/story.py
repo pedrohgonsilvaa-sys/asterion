@@ -59,7 +59,8 @@ class StoryView:
     fight: bool = False
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
-    enter: str | None = None  # "solo" ou "group": abrir agora a luta do covil
+    enter: str | None = None  # "solo" ou "group": o Continuar abre a luta do covil
+    lair_ready: bool = False  # tela do covil: Solo e Grupo já abrem a luta
     items: tuple[EquipmentItemView, ...] = ()  # os 3 itens do ato, ou só o escolhido
 
 
@@ -384,7 +385,12 @@ class StoryService:
             character, row = await self._locked(session, actor)
             if row is None or _state(row).kind != "lair":
                 raise StoryError("no_lair")
-            return StoryView(story.LAIR_SCREEN, row.state_version, character.id)
+            return StoryView(
+                story.LAIR_SCREEN,
+                row.state_version,
+                character.id,
+                lair_ready=story.lair_ready(_state(row)),
+            )
 
     async def enter_lair(self, actor: int, *, group: bool) -> StoryView:
         async with self.sessions.begin() as session:
@@ -393,12 +399,7 @@ class StoryService:
             await self._require_region(session, character.id, state.act)
             entered = story.enter_lair(state, group=group)
             row = _store(session, character.id, row, entered)
-            return _view(character.id, row) or self._lair_view(character.id, row)
-
-    @staticmethod
-    def _lair_view(character_id: UUID, row: StoryProgress) -> StoryView:
-        enter = "group" if "em_grupo" in row.marks else "solo"
-        return StoryView(story.LAIR_SCREEN, row.state_version, character_id, enter=enter)
+            return _view(character.id, row)
 
     def _row_of(self, actor: int):
         return (
@@ -412,7 +413,13 @@ class StoryService:
             character, row = await self._locked(session, actor)
             self._check(row, version)
             await self._require_region(session, character.id, _state(row).act)
-            row = _store(session, character.id, row, story.choose(_state(row), index))
+            chosen = story.choose(_state(row), index)
+            following = story.proceed(chosen) if chosen.value.startswith("3.3") else chosen
+            row = _store(session, character.id, row, following)
+            if following.kind == "lair":
+                # A resposta da soleira já deixa o covil pronto: o Continuar dela abre a luta.
+                enter = "group" if "em_grupo" in chosen.marks else "solo"
+                return StoryView(chosen.value, row.state_version, character.id, enter=enter)
             return _view(character.id, row)
 
     async def proceed(self, actor: int, version: int) -> StoryView | None:
@@ -424,8 +431,6 @@ class StoryService:
             state = _state(row)
             if not story.needs_fight(state):
                 row = _store(session, character.id, row, story.proceed(state))
-                if _state(row).kind == "lair":
-                    return self._lair_view(character.id, row)
             return _view(character.id, row)
 
     async def _require_region(self, session, character_id: UUID, act: int) -> None:

@@ -16,6 +16,7 @@ from asterion.application.world import BRAZIER_ID, WorldService
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.story_handlers import story_router
+from asterion.bot.story_ui import render_story
 from asterion.bot.world_handlers import world_router
 from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import action_target_ids
@@ -182,6 +183,26 @@ async def test_friend_without_the_mission_can_help_and_both_leave(database):
             )
         ).all()
         assert len(cores) == 2  # primeira vitória de cada um
+
+
+@pytest.mark.asyncio
+async def test_group_choice_goes_through_the_scene_to_the_group_call(database):
+    character_id, sessions = await _seed(database, actor=ACTOR, level=10)
+    await _at(sessions, character_id, "lair:3.2")
+    story = StoryService(sessions, "ocaso")
+
+    scene = await story.enter_lair(ACTOR, group=True)
+    assert scene.screen == "3.3"
+    answer = await story.choose(ACTOR, scene.version, 0)
+    follow = render_story(answer).keyboard.inline_keyboard[0][0]
+    assert (follow.text, follow.callback_data) == ("👣 Continuar", "dungeon:group:1")
+    # Daqui em diante a cena não volta, e os dois botões abrem a luta direto.
+    lair = render_story(await story.lair(ACTOR)).keyboard.inline_keyboard
+    assert [row[0].callback_data for row in lair[:2]] == ["dungeon:solo:1", "dungeon:group:1"]
+    alone = await DungeonService(sessions, "ocaso").party_roster(ACTOR, CAMARA_LAIR_ID)
+    screen = render_dungeons(alone)
+    assert alone.reason == "no_party" and "Câmara do Poente" in screen.text
+    assert "story:lair" in [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
 
 
 @pytest.mark.asyncio
