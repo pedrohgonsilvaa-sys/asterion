@@ -44,6 +44,7 @@ from asterion.infrastructure.db.models import (
     ConsumableStack,
     EquipmentItem,
 )
+from tests.helpers.pvpve import start_hunt
 
 pytestmark = pytest.mark.skipif(
     os.getenv("ASTERION_RUN_VDE_FULL_PLAYTHROUGH") != "1",
@@ -716,11 +717,7 @@ async def _hunt_to_level(road, driver, actor, target_level, counts):
             2,
             f"Vales offline natural regeneration before hunt {counts['hunts'] + 1}",
         )
-        queued = await road.start_hunt(actor)
-        if queued is None or queued.kind != "hunt_queue" or queued.pvpve_queue_id is None:
-            raise AssertionError(
-                f"Caçada pública indisponível ao buscar Nv.{target_level}: {queued!r}"
-            )
+        fight = await start_hunt(road, actor)
         counts["hunts"] += 1
         if counts["hunts"] % 25 == 0:
             character = await _character(road.sessions, actor)
@@ -730,13 +727,12 @@ async def _hunt_to_level(road, driver, actor, target_level, counts):
                 f"xp={character.xp} target={target_level}",
                 flush=True,
             )
-        fight = await road.pvpve.continue_queue(actor, queued.pvpve_queue_id)
         if fight is not None and fight.kind == "hunt_defeat":
             counts["hunt_defeats"] = counts.get("hunt_defeats", 0) + 1
             await road.acknowledge_defeat(actor)
             continue
         if fight is None or fight.kind != "combat" or fight.combat is None:
-            raise AssertionError(f"PvPvE sem rival não seguiu para PvE: {fight!r}")
+            raise AssertionError(f"Luta indisponível ao buscar Nv.{target_level}: {fight!r}")
         outcome = await driver.combat_to_result(
             fight,
             lambda current, action: road.action(

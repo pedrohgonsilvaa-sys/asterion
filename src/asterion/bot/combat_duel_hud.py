@@ -58,12 +58,14 @@ NARRATIVES: dict[str, tuple[str, ...]] = {
         "o confronto.*",
     ),
     "pvpve": (
-        "⚔️ *O caminho se estreita entre as ruínas. Um movimento à frente revela outro "
-        "aventureiro bloqueando a passagem.*",
-        "⚔️ *Passos ecoam entre as cinzas. Outro aventureiro surge na trilha e não "
-        "parece disposto a ceder espaço.*",
-        "⚔️ *A trilha termina num cruzamento de pedras partidas. Do outro lado, outro "
-        "aventureiro ergue a guarda.*",
+        "⚔️ *Passos que não são seus estalam na fuligem, e param quando você para. Entre as "
+        "pedras, outro aventureiro já tem a arma na mão. Os dois seguiam o mesmo rastro, e só "
+        "um vai chegar ao fim dele.*",
+        "⚔️ *A cinza baixa devagar e revela outro aventureiro na trilha. O olhar dele vai da sua "
+        "arma para o rastro no chão, e do rastro para você. Nenhum dos dois recua.*",
+        "⚔️ *Você contorna um muro caído e quase esbarra em outro aventureiro. "
+        "Meio passo para trás, armas erguidas. Ninguém pergunta nomes quando a presa está tão "
+        "perto.*",
     ),
     "pvp_arena": (
         "🏟️ *Os portões da Arena da Vigília se fecham atrás dos combatentes. O rugido da "

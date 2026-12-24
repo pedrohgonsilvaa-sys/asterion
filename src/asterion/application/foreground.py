@@ -14,7 +14,6 @@ from asterion.infrastructure.db.models import (
     DungeonRun,
     DungeonRunMember,
     GameActivity,
-    HuntRound,
 )
 
 ACTIVE_LOBBY_MEMBER_STATES = ("invited", "joined", "queued", "matched", "confirmed")
@@ -27,12 +26,6 @@ def _active_foreground_for(character_id):
         .where(
             GameActivity.character_id == character_id,
             GameActivity.status == "active",
-        )
-        .exists(),
-        select(HuntRound.id)
-        .where(
-            HuntRound.character_id == character_id,
-            HuntRound.status.in_(("preparing", "active", "interrupted")),
         )
         .exists(),
         select(DungeonRunMember.run_id)

@@ -5,15 +5,12 @@ import pytest
 from sqlalchemy import func, select
 
 from asterion.application.road import BOSQUE, CHARNECA, REFUGE, ROAD, RoadService
-from asterion.application.round import RoundService
 from asterion.domain.road import BOSQUE_LOCATION, BOSQUE_ROUND_FAMILIARITY, creature_for
 from asterion.infrastructure.db.models import (
     Brazier,
     Character,
     GameActivity,
     HuntContext,
-    HuntRound,
-    HuntRoundEncounter,
     LocationDiscovery,
     Quest,
     RewardEvent,
@@ -21,7 +18,6 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 from tests.helpers.pvpve import (
-    disable_round_pvpve_for_test,
     start_manual_hunt_after_no_match,
 )
 from tests.test_road_integration import _seed_road
@@ -86,7 +82,7 @@ async def _seed_bosque(
     return (
         character.id,
         RoadService(sessions, "ocaso"),
-        disable_round_pvpve_for_test(RoundService(sessions, "ocaso")),
+        None,
     )
 
 
@@ -197,49 +193,6 @@ async def test_bosque_exploration_braseiro_is_unique_and_enters_brazier_network(
     assert travel.kind == "road" and travel.location == ROAD
 
 
-@pytest.mark.asyncio
-async def test_bosque_round_freezes_local_and_elite_interrupt_reconnects_same_encounter(
-    database, monkeypatch
-):
-    import asterion.application.round as round_module
-
-    actor = 998403
-    character_id, _, service = await _seed_bosque(
-        database, actor, level=6, familiar=True
-    )
-    monkeypatch.setattr(
-        round_module,
-        "select_creature",
-        lambda seed, level, **kwargs: creature_for("viuva_fuligem"),
-    )
-    prepared = await service.prepare_round(actor, 5)
-    assert prepared.kind == "round_prepare"
-    started = await service.start_round(actor, prepared.round_id, prepared.state_version)
-    assert started.kind == "round_interrupted"
-    assert started.creature == "Viúva da Fuligem"
-    first_encounter_id = started.encounter_id
-    resumed = await service.resume(actor)
-    assert resumed.kind == "round_interrupted"
-    assert resumed.encounter_id == first_encounter_id
-    async with database[1]() as session:
-        state = await session.get(HuntRound, started.round_id)
-        encounter = await session.scalar(
-            select(HuntRoundEncounter).where(HuntRoundEncounter.round_id == started.round_id)
-        )
-        context = await session.scalar(
-            select(HuntContext).where(
-                HuntContext.game_activity_id == encounter.activity_id
-            )
-        )
-        assert (state.config_snapshot or {}).get("local_id") == BOSQUE_LOCATION
-        assert encounter.creature_id == "viuva_fuligem"
-        assert encounter.category == "elite"
-        assert context is None
-        assert await session.scalar(
-            select(func.count(HuntRoundEncounter.id)).where(
-                HuntRoundEncounter.id == first_encounter_id
-            )
-        ) == 1
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,8 @@
-"""Persistent two-stage PvPvE matchmaking and settlement for open-world Hunts."""
+"""PvPvE do Desbravar: busca curta, luta entre jogadores e a presa do vencedor.
+
+As rodadas são simultâneas, como na Arena: os dois lados escolhem e a rodada resolve
+junta. O prazo, as escolhas e as ausências ficam no próprio snapshot da colisão.
+"""
 
 from __future__ import annotations
 
@@ -29,12 +33,18 @@ from asterion.application.road import (
     RoadView,
     _location_label,
 )
+from asterion.domain import turn_clock
+from asterion.domain.arena import (
+    AFK_CONSECUTIVE_TIMEOUTS,
+    AFK_TOTAL_TIMEOUTS,
+)
 from asterion.domain.combat import (
-    act,
+    Combat,
     action_target_ids,
-    active_player_key,
     allowed_actions,
-    player_actions_for,
+    choice_state,
+    resolve_simultaneous_round,
+    withdraw_fighter,
 )
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.road import (
@@ -46,9 +56,13 @@ from asterion.domain.road import (
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
+    CombatRecord,
+    Encounter,
+    ExplorationAttempt,
     GameActivity,
     GroupActivityParticipant,
     GroupActivityProposal,
+    HuntContext,
     PvpveAccountCooldown,
     PvpveAccountPair,
     PvpveCollision,
@@ -63,9 +77,20 @@ from asterion.infrastructure.db.models import (
 PVP_COOLDOWN = timedelta(minutes=2)
 REMATCH_COOLDOWN = timedelta(minutes=5)
 DOMAIN_COOLDOWN = timedelta(minutes=15)
-# Backend-only lifetime for an optional Manual/Group rival exposure. The player
-# can continue to PvE immediately; this value never gates that action.
-MANUAL_MATCH_WINDOW = timedelta(minutes=20)
+# Busca do Desbravar (decisão do autor 2026-12-23): 10 s, sem botão para pular.
+SEARCH_WINDOW = timedelta(seconds=10)
+# Blocos da barra da busca, como na fila da Arena: um por segundo.
+SEARCH_STEPS = 10
+# A busca só abre se outro jogador desbravou a Região há pouco: sozinho, ninguém espera.
+PRESENCE_WINDOW = timedelta(minutes=2)
+# Exposição opcional do Grupo; o jogador pode seguir para o PvE a qualquer momento.
+GROUP_MATCH_WINDOW = timedelta(minutes=20)
+# Rodada simultânea (decisão do autor 2026-12-22): 30 s para os dois escolherem.
+ROUND_TTL = timedelta(seconds=30)
+# Prazo vencido há mais tempo que isto é queda do servidor, não ausência do jogador.
+DOWNTIME_GRACE = timedelta(seconds=60)
+# Dados da rodada simultânea, guardados junto do snapshot do combate.
+_ROUND_KEY = "pvpve_round"
 PVPVE_CONTENT_ID = PVPVE_CONTENT
 PVPVE_QUEUE_CONTENT_ID = PVPVE_QUEUE_CONTENT
 
@@ -92,6 +117,57 @@ def _region_local_ids(local_id: str) -> tuple[str, ...]:
     return tuple(lid for lid in HUNT_PROFILES if _region_of_local(lid) == region)
 
 
+def _region_level_cap(local_id: str) -> int:
+    """Maior nível da faixa da Região (regra oculta: nunca aparece na tela)."""
+    from asterion.application.road import region_key_of
+    from asterion.domain.road import LOCATION_LEVEL_BANDS
+
+    region = _region_of_local(local_id)
+    return max(
+        (
+            high
+            for label, (_low, high) in LOCATION_LEVEL_BANDS.items()
+            if region_key_of(label) == region
+        ),
+        default=0,
+    )
+
+
+def _load_round(collision) -> tuple[Combat, dict]:
+    """O combate e os dados da rodada aberta (prazo, escolhas e ausências)."""
+    meta = dict((collision.combat_snapshot or {}).get(_ROUND_KEY) or {})
+    combat = decode(
+        collision.combat_snapshot,
+        collision.combat_id,
+        collision.ruleset_version,
+        collision.state_version,
+    )
+    return combat, meta
+
+
+def _store_round(collision, combat: Combat, meta: dict) -> None:
+    collision.combat_snapshot = {**encode(combat), _ROUND_KEY: meta}
+    collision.state_version = combat.version
+
+
+def _new_round(now: datetime, missed: dict | None = None) -> dict:
+    return {
+        "deadline": (now + ROUND_TTL).isoformat(),
+        "choices": {},
+        "missed": missed or {},
+    }
+
+
+def _deadline(meta: dict) -> datetime | None:
+    raw = meta.get("deadline")
+    return datetime.fromisoformat(raw) if raw else None
+
+
+def _standing(combat: Combat, member) -> bool:
+    fighter = combat.fighters.get(member.actor_key)
+    return fighter is not None and fighter.hp > 0
+
+
 def _lock_key(server_id: str, local_id: str, roster_size: int) -> int:
     # A trava cobre a Região: filas do Desbravar de Locais vizinhos pareiam entre si.
     scope = _region_of_local(local_id)
@@ -110,71 +186,8 @@ class PvpveService:
         self.server_id = server_id
         self.road = road
 
-    async def queue_round_hunt(
-        self,
-        session,
-        character,
-        world,
-        profile,
-        round_state,
-        activity,
-        *,
-        now,
-        frontier_at,
-    ) -> bool:
-        """Expose a Ronda hunt until its existing three-minute frontier."""
-        await self._match_lock(session, profile.local_id, 1)
-        existing = await session.scalar(
-            select(PvpveQueueMember)
-            .join(PvpveQueue, PvpveQueue.id == PvpveQueueMember.queue_id)
-            .where(
-                PvpveQueueMember.game_activity_id == activity.id,
-                PvpveQueueMember.character_id == character.id,
-                PvpveQueue.status == "waiting",
-                PvpveQueue.source_type == "round",
-            )
-            .order_by(PvpveQueue.created_at.desc(), PvpveQueue.id.desc())
-            .limit(1)
-        )
-        if existing is not None:
-            return True
-        queue = PvpveQueue(
-            id=uuid4(),
-            server_id=self.server_id,
-            local_id=profile.local_id,
-            roster_size=1,
-            source_type="round",
-            roster_snapshot=[character.id.hex],
-            created_at=now,
-            expires_at=frontier_at,
-        )
-        session.add(queue)
-        await session.flush()
-        session.add(
-            PvpveQueueMember(
-                queue_id=queue.id,
-                character_id=character.id,
-                account_id=character.telegram_id,
-                game_activity_id=activity.id,
-                actor_key="q1",
-                ordinal=1,
-            )
-        )
-        round_state.config_snapshot = {
-            **(round_state.config_snapshot or {}),
-            "pvpve_checked_for": round_state.completed_encounters + 1,
-        }
-        round_state.next_resolution_at = frontier_at
-        round_state.state_version += 1
-        activity.content_id = PVPVE_QUEUE_CONTENT_ID
-        activity.state_version = round_state.state_version
-        activity.last_valid_action_at = now
-        await session.flush()
-        await self._try_match(session, queue, now=now)
-        return True
-
     async def continue_queue(self, actor: int, queue_id: UUID) -> RoadView | None:
-        """Continue to PvE immediately when no compatible PvP rival is queued."""
+        """Encerra a espera e segue sem rival (fila do Grupo)."""
         async with self.sessions.begin() as session:
             character = await self._character(session, actor)
             if character is None:
@@ -187,87 +200,79 @@ class PvpveService:
             )
             if member is None:
                 return None
-            queue = await session.scalar(
-                select(PvpveQueue)
-                .where(PvpveQueue.id == queue_id)
-                .with_for_update()
-            )
-            if queue is None:
-                return None
+            hint = await session.get(PvpveQueue, queue_id)
             activity = await session.get(GameActivity, member.game_activity_id)
-            if activity is None:
+            if hint is None or activity is None:
                 return None
-            if queue.status == "waiting":
-                await self._match_lock(session, queue.local_id, queue.roster_size)
-                members, characters, activities = await self._lock_queue_roster(
-                    session, queue.id
-                )
-                if not members or len(members) != queue.roster_size:
-                    await self._cancel_queue(
-                        session, queue, members, activities, _utcnow()
-                    )
-                else:
-                    now = _utcnow()
-                    matched = await self._try_match(session, queue, now=now)
-                    if not matched:
-                        if queue.source_type == "round":
-                            queue.status = "expired"
-                            queue.resolved_at = now
-                            await self.road.continue_round_after_queue(
-                                session,
-                                queue,
-                                character,
-                                activity,
-                                anchor=queue.expires_at,
-                                now=now,
-                            )
-                        else:
-                            await self._materialize_queue_pve(
-                                session,
-                                queue,
-                                members,
-                                characters,
-                                activities,
-                                now=now,
-                            )
-            return await self._view_after_queue_resolution(
-                session, character, activity
-            )
+            await self._settle_waiting(session, hint, finish=True)
+            return await self._view_after_queue_resolution(session, character, activity)
 
-    async def try_desbravar_match(self, session, character, world, profile) -> RoadView | None:
-        """PvP imediato do Desbravar: com rival agora, abre o encontro; sem rival, ``None``.
+    async def _settle_waiting(self, session, hint, *, finish: bool = False) -> bool:
+        """Procura um rival ou encerra a busca vencida. ``False`` se a fila já acabou.
 
-        Sem rival nenhuma fila fica visível nem espera: a fila temporária é descartada na
-        mesma transação e o Desbravar segue para o resultado normal.
+        Ordem de travas única: Região, fila, personagens. Quem usa este caminho nunca
+        trava o personagem antes.
         """
-        view = await self.queue_manual_hunt(session, character, world, profile)
-        if view.kind != "hunt_queue":
-            return view
+        await self._match_lock(session, hint.local_id, hint.roster_size)
         queue = await session.scalar(
-            select(PvpveQueue).where(PvpveQueue.id == view.pvpve_queue_id).with_for_update()
+            select(PvpveQueue)
+            .where(PvpveQueue.id == hint.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        activity = await session.get(GameActivity, view.activity_id, populate_existing=True)
-        if queue is not None:
-            await self._cancel_queue(
-                session, queue, [], [activity] if activity is not None else [], _utcnow()
-            )
-        await session.flush()
-        return None
-
-    async def queue_manual_hunt(
-        self, session, character, world, profile, *, window: timedelta = MANUAL_MATCH_WINDOW
-    ) -> RoadView:
+        if queue is None or queue.status != "waiting":
+            return False
+        members, characters, activities = await self._lock_queue_roster(session, queue.id)
         now = _utcnow()
+        if not members or len(members) != queue.roster_size:
+            await self._cancel_queue(session, queue, members, activities, now)
+            return False
+        matched = not finish and await self._try_match(session, queue, now=now)
+        if not matched and (finish or now >= queue.expires_at):
+            if queue.source_type == "group":
+                await self._materialize_queue_pve(
+                    session, queue, members, characters, activities, now=now
+                )
+            else:
+                await self._finish_search(session, queue, members[0], activities, now)
+        await session.flush()
+        return True
+
+    async def _finish_search(self, session, queue, member, activities, now) -> None:
+        """Sem rival: a busca sai de cena e o Desbravar entrega o que já estava sorteado."""
+        queue.status = "expired"
+        queue.resolved_at = now
+        for activity in activities:
+            activity.status = "completed"
+            activity.last_valid_action_at = now
+        await session.flush()
+        await self.road.explore_in(session, member.account_id, after_search=queue)
+
+    async def open_search(self, session, character, world, profile, seed: str) -> RoadView | None:
+        """Abre a busca do Desbravar; ``None`` se não há com quem lutar agora.
+
+        O id da fila é a semente do Desbravar: sem rival, o mesmo sorteio continua.
+        """
+        now = _utcnow()
+        until = await session.scalar(
+            select(PvpveAccountCooldown.pvp_until).where(
+                PvpveAccountCooldown.account_id == character.telegram_id
+            )
+        )
+        if until is not None and until > now:
+            return None
         await self._match_lock(session, profile.local_id, 1)
+        if not await self._rival_nearby(session, character, profile.local_id, now):
+            return None
         queue = PvpveQueue(
-            id=uuid4(),
+            id=UUID(hex=seed),
             server_id=self.server_id,
             local_id=profile.local_id,
             roster_size=1,
             source_type="manual",
             roster_snapshot=[character.id.hex],
             created_at=now,
-            expires_at=now + window,
+            expires_at=now + SEARCH_WINDOW,
         )
         session.add(queue)
         await session.flush()
@@ -293,11 +298,47 @@ class PvpveService:
             )
         )
         await session.flush()
-        matched = await self._try_match(session, queue, now=now)
-        if matched:
+        if await self._try_match(session, queue, now=now):
             await session.refresh(activity)
             return await self.view_for_activity(session, character, activity)
-        return self._queue_view(character, world.location, activity, queue, now)
+        return self._queue_view(character, activity, queue, now)
+
+    async def _rival_nearby(self, session, character, local_id: str, now) -> bool:
+        """Há outro jogador compatível buscando ou desbravando a mesma Região?"""
+        from asterion.application.road import HUNT_PROFILES, _exploration_local_id
+
+        locals_ = _region_local_ids(local_id)
+        explored = {*locals_, *(_exploration_local_id(HUNT_PROFILES[lid]) for lid in locals_)}
+        cap = _region_level_cap(local_id)
+        searching = (
+            select(PvpveQueueMember.character_id)
+            .join(PvpveQueue, PvpveQueue.id == PvpveQueueMember.queue_id)
+            .where(
+                PvpveQueue.status == "waiting",
+                PvpveQueue.source_type == "manual",
+                PvpveQueue.expires_at > now,
+                PvpveQueue.local_id.in_(locals_),
+            )
+        )
+        exploring = select(ExplorationAttempt.character_id).where(
+            ExplorationAttempt.local_id.in_(explored),
+            ExplorationAttempt.created_at > now - PRESENCE_WINDOW,
+        )
+        resting = select(PvpveAccountCooldown.account_id).where(
+            PvpveAccountCooldown.pvp_until > now
+        )
+        rival = await session.scalar(
+            select(Character.id)
+            .where(
+                Character.server_id == self.server_id,
+                Character.telegram_id != character.telegram_id,
+                Character.level > cap if character.level > cap else Character.level <= cap,
+                or_(Character.id.in_(searching), Character.id.in_(exploring)),
+                Character.telegram_id.not_in(resting),
+            )
+            .limit(1)
+        )
+        return rival is not None
 
     async def queue_group_hunt(
         self, session, proposal: GroupActivityProposal, characters
@@ -322,7 +363,7 @@ class PvpveService:
             proposal_id=proposal.id,
             roster_snapshot=[item.id.hex for item in characters],
             created_at=now,
-            expires_at=now + MANUAL_MATCH_WINDOW,
+            expires_at=now + GROUP_MATCH_WINDOW,
         )
         session.add(queue)
         await session.flush()
@@ -392,27 +433,7 @@ class PvpveService:
                 or activity.content_id != PVPVE_QUEUE_CONTENT_ID
             ):
                 return False
-            await self._match_lock(session, queue_hint.local_id, queue_hint.roster_size)
-            queue = await session.scalar(
-                select(PvpveQueue)
-                .where(PvpveQueue.id == seed.queue_id)
-                .with_for_update()
-            )
-            if queue is None:
-                return False
-            members, characters, activities = await self._lock_queue_roster(session, queue.id)
-            if not members or len(members) != queue.roster_size:
-                await self._cancel_queue(session, queue, members, activities, _utcnow())
-                return False
-            now = _utcnow()
-            if queue.status == "waiting":
-                matched = await self._try_match(session, queue, now=now)
-                if not matched and now >= queue.expires_at:
-                    await self._materialize_queue_pve(
-                        session, queue, members, characters, activities, now=now
-                    )
-            await session.flush()
-            return True
+            return await self._settle_waiting(session, queue_hint)
 
     async def cancel_queue(
         self,
@@ -471,22 +492,12 @@ class PvpveService:
                 )
             if activity.content_id != PVPVE_QUEUE_CONTENT_ID:
                 return await self._route_activity(session, character, activity)
-            if queue_id is None and queue_hint.source_type == "round":
-                # Activity IDs are reused by successive Ronda queues. Require
-                # the queue-specific token so an old callback cannot cancel a
-                # later frontier in the same batch.
-                return self._queue_view(
-                    character,
-                    queue_hint.local_id,
-                    activity,
-                    queue_hint,
-                    _utcnow(),
-                )
             await self._match_lock(session, queue_hint.local_id, queue_hint.roster_size)
             queue = await session.scalar(
                 select(PvpveQueue)
                 .where(PvpveQueue.id == seed.queue_id)
                 .with_for_update()
+                .execution_options(populate_existing=True)
             )
             if queue is None:
                 return None
@@ -495,23 +506,8 @@ class PvpveService:
             )
             now = _utcnow()
             if queue.status == "waiting":
-                if queue.source_type == "round":
-                    queue.status = "cancelled"
-                    queue.resolved_at = now
-                    round_activity = next(
-                        (row for row in activities if row.id == activity_id), None
-                    )
-                    if round_activity is not None:
-                        await self.road.continue_round_after_queue(
-                            session,
-                            queue,
-                            character,
-                            round_activity,
-                            anchor=queue.expires_at,
-                            now=now,
-                        )
-                else:
-                    await self._cancel_queue(session, queue, members, activities, now)
+                await self._cancel_queue(session, queue, members, activities, now)
+                await session.flush()
             world = await session.scalar(
                 select(WorldState).where(WorldState.character_id == character.id)
             )
@@ -558,27 +554,7 @@ class PvpveService:
                 if refreshed is not None and refreshed.content_id != PVPVE_QUEUE_CONTENT_ID:
                     return await self._route_activity(session, character, refreshed)
                 return await self.road._view_for_world(session, character, world) if world else None
-            if _utcnow() >= queue.expires_at:
-                return RoadView(
-                    "hunt_queue",
-                    character.id,
-                    _location_label(queue.local_id),
-                    activity_id=activity.id,
-                    state_version=activity.state_version,
-                    name=await combat_display_name(session, character),
-                    hp=character.hp,
-                    max_hp=character.max_hp,
-                    result_text="Busca expirada · Atualize para continuar como Caçada PvE.",
-                    pvpve_round_queue=queue.source_type == "round",
-                    pvpve_queue_id=queue.id,
-                )
-            return self._queue_view(
-                character,
-                world.location if world else queue.local_id,
-                activity,
-                queue,
-                _utcnow(),
-            )
+            return self._queue_view(character, activity, queue, _utcnow())
         if activity.content_id == PVPVE_CONTENT_ID:
             return await self._collision_view_for_activity(session, character, activity)
         return None
@@ -616,176 +592,244 @@ class PvpveService:
             )
             if seed_member is None:
                 return False, None
-            collision = await session.scalar(
-                select(PvpveCollision)
-                .where(PvpveCollision.id == seed_member.collision_id)
-                .with_for_update()
+            collision, members, char_by_id, activity_by_id = await self._lock_collision(
+                session, seed_member.collision_id
             )
             if collision is None:
                 return True, None
-            members = list(
-                (
-                    await session.scalars(
-                        select(PvpveCollisionMember)
-                        .where(PvpveCollisionMember.collision_id == collision.id)
-                        .order_by(PvpveCollisionMember.character_id)
-                        .with_for_update()
-                    )
-                ).all()
-            )
-            characters = await self._lock_characters(
-                session, [row.character_id for row in members]
-            )
-            activities = list(
-                (
-                    await session.scalars(
-                        select(GameActivity)
-                        .where(GameActivity.id.in_([row.game_activity_id for row in members]))
-                        .order_by(GameActivity.id)
-                        .with_for_update()
-                    )
-                ).all()
-            )
-            char_by_id = {row.id: row for row in characters}
-            activity_by_id = {row.id: row for row in activities}
-            member_by_activity = {row.game_activity_id: row for row in members}
-            member = member_by_activity.get(activity_id)
+            member = next((row for row in members if row.game_activity_id == activity_id), None)
             character = char_by_id.get(seed_character.id)
             activity = activity_by_id.get(activity_id)
             if member is None or character is None or activity is None:
                 return True, None
             if collision.status != "active" or activity.status != "active":
-                return True, await self._collision_view_for_activity(session, character, activity)
-            combat = decode(
-                collision.combat_snapshot,
-                collision.combat_id,
-                collision.ruleset_version,
-                collision.state_version,
-            )
+                return True, await self._view_after_resolution(session, character, activity)
+            combat, meta = _load_round(collision)
+            choice = None
+            # Consumíveis externos não entram no PvP: o clique só redesenha a luta.
             if (
-                activity.state_version != version
-                or collision.state_version != version
-                or active_player_key(combat) != member.actor_key
+                collision.state_version == version
+                and _standing(combat, member)
+                and consumable_id is None
             ):
+                choice = self._choice(
+                    combat, member.actor_key, action, target_id, action_index, target_code
+                )
+            if choice is None:
                 return True, await self._combat_view(
-                    session, character, activity, collision, member, combat
-                )
-            own_queue_id = (
-                collision.queue_a_id if member.side == "a" else collision.queue_b_id
-            )
-            own_queue = await session.get(PvpveQueue, own_queue_id)
-            if (
-                own_queue is not None
-                and own_queue.source_type == "round"
-                and not member.round_takeover
-            ):
-                now = _utcnow()
-                updated = await self._advance_round_ai(
-                    session,
-                    collision,
-                    members,
-                    char_by_id,
-                    activity_by_id,
-                    combat,
-                )
-                if updated.version != combat.version:
-                    collision.combat_snapshot = encode(updated)
-                    collision.state_version = updated.version
-                    for row in members:
-                        fighter = updated.fighters.get(row.actor_key)
-                        if fighter is not None:
-                            char_by_id[row.character_id].hp = fighter.hp
-                        roster_activity = activity_by_id[row.game_activity_id]
-                        roster_activity.state_version = updated.version
-                        roster_activity.last_valid_action_at = now
-                if updated.result:
-                    await self._resolve_collision(
-                        session,
-                        collision,
-                        members,
-                        char_by_id,
-                        activity_by_id,
-                        updated,
-                        now=now,
-                    )
-                await session.flush()
-                return True, await self._view_after_resolution(
-                    session,
-                    char_by_id[seed_character.id],
-                    activity_by_id[activity_id],
-                )
-            actor_action = action
-            resolved_target = target_id
-            if action_index is not None:
-                intent = campaign_action_intent(
-                    combat, member.actor_key, action_index, target_code or "x"
-                )
-                if intent is None:
-                    return True, await self._combat_view(
-                        session, character, activity, collision, member, combat
-                    )
-                actor_action, resolved_target = intent
-            if consumable_id is None:
-                if actor_action is None:
-                    return True, await self._combat_view(
-                        session, character, activity, collision, member, combat
-                    )
-                updated = act(
-                    combat,
-                    actor_action,
-                    target_id=resolved_target,
-                    actor_key=member.actor_key,
-                    effect_id=effect_id,
-                )
-            else:
-                # The authoritative TDO rules explicitly prohibit external
-                # consumables in PvP; inventory is never touched here.
-                return True, await self._combat_view(
-                    session, character, activity, collision, member, combat
-                )
-            if updated.version == combat.version:
-                return True, await self._combat_view(
-                    session, character, activity, collision, member, combat
+                    session, character, activity, collision, member, combat, meta
                 )
             now = _utcnow()
-            if actor_action != "hold":
-                member.contributed = True
-            if not updated.result:
-                updated = await self._advance_round_ai(
-                    session,
-                    collision,
-                    members,
-                    char_by_id,
-                    activity_by_id,
-                    updated,
+            missed = dict(meta.get("missed") or {})
+            missed[member.actor_key] = [0, (missed.get(member.actor_key) or [0, 0])[1]]
+            meta = {
+                "deadline": meta.get("deadline") or (now + ROUND_TTL).isoformat(),
+                "choices": {**(meta.get("choices") or {}), member.actor_key: list(choice)},
+                "missed": missed,
+            }
+            member.contributed = True
+            if all(
+                row.actor_key in meta["choices"] for row in members if _standing(combat, row)
+            ):
+                await self._play_round(
+                    session, collision, members, char_by_id, activity_by_id, combat, meta, now
                 )
-            collision.combat_snapshot = encode(updated)
-            collision.state_version = updated.version
-            for row in members:
-                fighter = updated.fighters.get(row.actor_key)
-                if fighter is not None:
-                    char_by_id[row.character_id].hp = fighter.hp
-                roster_activity = activity_by_id[row.game_activity_id]
-                roster_activity.state_version = updated.version
-                roster_activity.last_valid_action_at = now
-            if updated.result:
-                await self._resolve_collision(
-                    session,
-                    collision,
-                    members,
-                    char_by_id,
-                    activity_by_id,
-                    updated,
-                    now=now,
-                )
-                await session.flush()
-                return True, await self._view_after_resolution(
-                    session, char_by_id[seed_character.id], activity_by_id[activity_id]
-                )
+            else:
+                _store_round(collision, combat, meta)
             await session.flush()
-            return True, await self._combat_view(
-                session, character, activity, collision, member, updated
+            return True, await self._view_after_resolution(session, character, activity)
+
+    @staticmethod
+    def _choice(combat, key, action, target_id, action_index, target_code):
+        """``(ação, alvo)`` válidos para a rodada aberta, ou ``None``."""
+        preview = choice_state(combat, key)
+        if action_index is not None:
+            return campaign_action_intent(preview, key, action_index, target_code or "x")
+        if action not in allowed_actions(preview, key):
+            return None
+        if action == "defend":
+            return action, None
+        targets = action_target_ids(preview, action, actor_key=key)
+        if target_id is None:
+            target_id = targets[0] if targets else None
+        return (action, target_id) if target_id in targets else None
+
+    async def _lock_collision(self, session, collision_id: UUID):
+        """Trava a colisão inteira: ``(colisão, membros, personagens, atividades)``."""
+        collision = await session.scalar(
+            select(PvpveCollision)
+            .where(PvpveCollision.id == collision_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if collision is None:
+            return None, [], {}, {}
+        members = list(
+            (
+                await session.scalars(
+                    select(PvpveCollisionMember)
+                    .where(PvpveCollisionMember.collision_id == collision_id)
+                    .order_by(PvpveCollisionMember.character_id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).all()
+        )
+        characters = await self._lock_characters(session, [row.character_id for row in members])
+        activities = (
+            await session.scalars(
+                select(GameActivity)
+                .where(GameActivity.id.in_([row.game_activity_id for row in members]))
+                .order_by(GameActivity.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
+        ).all()
+        return (
+            collision,
+            members,
+            {row.id: row for row in characters},
+            {row.id: row for row in activities},
+        )
+
+    async def _play_round(
+        self, session, collision, members, characters, activities, combat, meta, now
+    ) -> None:
+        choices = {key: tuple(value) for key, value in (meta.get("choices") or {}).items()}
+        updated = resolve_simultaneous_round(combat, choices)
+        await self._advance(
+            session, collision, members, characters, activities, updated, meta, now
+        )
+
+    async def _advance(
+        self, session, collision, members, characters, activities, combat, meta, now
+    ) -> None:
+        _store_round(collision, combat, _new_round(now, meta.get("missed")))
+        for row in members:
+            fighter = combat.fighters.get(row.actor_key)
+            if fighter is not None:
+                characters[row.character_id].hp = fighter.hp
+            activity = activities[row.game_activity_id]
+            activity.state_version = combat.version
+            activity.last_valid_action_at = now
+        if combat.result:
+            await self._resolve_collision(
+                session, collision, members, characters, activities, combat, now=now
+            )
+
+    async def resolve_overdue(self, collision_id: UUID, *, now: datetime | None = None) -> bool:
+        """Prazo da rodada: quem não escolheu perde a vez; ausente repetido perde a luta."""
+        now = now or _utcnow()
+        async with self.sessions.begin() as session:
+            collision, members, characters, activities = await self._lock_collision(
+                session, collision_id
+            )
+            if collision is None or collision.status != "active":
+                return False
+            combat, meta = _load_round(collision)
+            deadline = _deadline(meta)
+            if deadline is not None and deadline > now:
+                return False
+            if deadline is None or now - deadline > DOWNTIME_GRACE:
+                # Luta antiga ou servidor fora do ar: ninguém é punido, a rodada reabre.
+                _store_round(
+                    collision,
+                    combat,
+                    {**meta, "deadline": (now + ROUND_TTL).isoformat()},
+                )
+                return False
+            choices = meta.get("choices") or {}
+            missed = dict(meta.get("missed") or {})
+            absent = []
+            for row in members:
+                if not _standing(combat, row) or row.actor_key in choices:
+                    continue
+                streak, total = missed.get(row.actor_key) or [0, 0]
+                missed[row.actor_key] = [streak + 1, total + 1]
+                if (
+                    streak + 1 >= AFK_CONSECUTIVE_TIMEOUTS
+                    or total + 1 >= AFK_TOTAL_TIMEOUTS
+                ):
+                    absent.append(row)
+            meta = {**meta, "missed": missed}
+            version = combat.version
+            for row in absent:
+                # Os dois lados podem sumir na mesma rodada: ninguém fica com a presa.
+                combat.fighters[row.actor_key].hp = Decimal(0)
+            sides = {row.side for row in members if _standing(combat, row)}
+            if absent and len(sides) < 2:
+                combat.result = "victory" if sides == {"a"} else "defeat"
+                combat.order = ()
+                combat.turn_index = 0
+                combat.version = version + 1
+                await self._advance(
+                    session, collision, members, characters, activities, combat, meta, now
+                )
+                return True
+            for row in absent:
+                combat.fighters[row.actor_key].hp = Decimal(1)
+                combat = withdraw_fighter(combat, row.actor_key)
+            await self._play_round(
+                session, collision, members, characters, activities, combat, meta, now
+            )
+            return True
+
+    async def tick(self, activity_id: UUID, *, now: datetime | None = None) -> None:
+        """Chamado pela tela viva: resolve a rodada se o prazo dela acabou."""
+        async with self.sessions() as session:
+            collision = await session.scalar(
+                select(PvpveCollision)
+                .join(
+                    PvpveCollisionMember,
+                    PvpveCollisionMember.collision_id == PvpveCollision.id,
+                )
+                .where(
+                    PvpveCollisionMember.game_activity_id == activity_id,
+                    PvpveCollision.status == "active",
+                )
+            )
+            if collision is None:
+                return
+            deadline = _deadline((collision.combat_snapshot or {}).get(_ROUND_KEY) or {})
+        if deadline is None or deadline <= (now or _utcnow()):
+            await self.resolve_overdue(collision.id, now=now)
+
+    async def run_maintenance(self, *, now: datetime | None = None) -> int:
+        """Fecha buscas e rodadas vencidas mesmo sem nenhuma tela aberta (ex.: reinício)."""
+        moment = now or _utcnow()
+        async with self.sessions() as session:
+            overdue = [
+                row.id
+                for row in (
+                    await session.scalars(
+                        select(PvpveCollision).where(
+                            PvpveCollision.server_id == self.server_id,
+                            PvpveCollision.status == "active",
+                        )
+                    )
+                ).all()
+                if (deadline := _deadline((row.combat_snapshot or {}).get(_ROUND_KEY) or {}))
+                is None
+                or deadline <= moment
+            ]
+            searches = (
+                await session.scalars(
+                    select(PvpveQueue.id).where(
+                        PvpveQueue.server_id == self.server_id,
+                        PvpveQueue.status == "waiting",
+                        PvpveQueue.source_type == "manual",
+                        PvpveQueue.expires_at <= moment,
+                    )
+                )
+            ).all()
+        for collision_id in overdue:
+            await self.resolve_overdue(collision_id, now=now)
+        for queue_id in searches:
+            async with self.sessions.begin() as session:
+                hint = await session.get(PvpveQueue, queue_id)
+                if hint is not None:
+                    await self._settle_waiting(session, hint)
+        return len(overdue) + len(searches)
 
     async def action_intent(
         self, actor: int, activity_id: UUID, version: int, action_index: int, target_code: str
@@ -1036,7 +1080,9 @@ class PvpveService:
         if activity.content_id == GROUP_HUNT_CONTENT:
             return await self.road.group_hunts.view_for_activity(session, character, activity)
         if activity.content_id == HUNT_CONTENT:
-            return await self.road._combat_view(session, character, activity)
+            return await self.victory_view(
+                session, character, activity
+            ) or await self.road._combat_view(session, character, activity)
         if activity.content_id == PVPVE_CONTENT_ID:
             return await self._collision_view_for_activity(session, character, activity)
         return None
@@ -1057,19 +1103,14 @@ class PvpveService:
         collision = await session.get(PvpveCollision, member.collision_id)
         if collision is None or collision.status != "active":
             return None
-        combat = decode(
-            collision.combat_snapshot,
-            collision.combat_id,
-            collision.ruleset_version,
-            collision.state_version,
-        )
+        combat, meta = _load_round(collision)
         return await self._combat_view(
-            session, character, activity, collision, member, combat
+            session, character, activity, collision, member, combat, meta
         )
 
-    async def _combat_view(self, session, character, activity, collision, member, combat):
-        queue_id = collision.queue_a_id if member.side == "a" else collision.queue_b_id
-        queue = await session.get(PvpveQueue, queue_id)
+    async def _combat_view(
+        self, session, character, activity, collision, member, combat, meta
+    ):
         return RoadView(
             "combat",
             character.id,
@@ -1089,81 +1130,119 @@ class PvpveService:
             consumable_budget_limit=0,
             combat_context="pvpve",
             combat_actor_key=member.actor_key,
-            pvpve_round_ai=bool(
-                queue is not None
-                and queue.source_type == "round"
-                and not member.round_takeover
-            ),
-            pvpve_round_takeover=bool(
-                queue is not None
-                and queue.source_type == "round"
-                and member.round_takeover
-            ),
+            pvpve_ready=tuple(meta.get("choices") or {}),
         )
 
-    async def assume_round_control(self, actor: int, activity_id: UUID) -> RoadView | None:
-        """Persist a Ronda PvPvE takeover for the member's next opportunity."""
+    async def _rival_name(self, session, member) -> str:
+        rivals = (
+            await session.scalars(
+                select(Character)
+                .join(PvpveCollisionMember, PvpveCollisionMember.character_id == Character.id)
+                .where(
+                    PvpveCollisionMember.collision_id == member.collision_id,
+                    PvpveCollisionMember.side != member.side,
+                )
+                .order_by(PvpveCollisionMember.actor_key)
+            )
+        ).all()
+        return ", ".join([await combat_display_name(session, rival) for rival in rivals])
+
+    async def victory_view(self, session, character, activity) -> RoadView | None:
+        """Vitória sobre o rival, antes da presa. ``None`` depois que o jogador segue."""
+        row = (
+            await session.execute(
+                select(PvpveCollisionMember, PvpveCollision)
+                .join(PvpveCollision, PvpveCollision.id == PvpveCollisionMember.collision_id)
+                .where(
+                    PvpveCollisionMember.game_activity_id == activity.id,
+                    PvpveCollisionMember.character_id == character.id,
+                    PvpveCollisionMember.status == "prey",
+                    PvpveCollisionMember.result_acknowledged.is_(False),
+                )
+            )
+        ).first()
+        if row is None:
+            return None
+        member, collision = row
+        if (
+            collision.resolved_at is None
+            or activity.last_valid_action_at > collision.resolved_at
+        ):
+            # A luta contra a presa já começou.
+            return None
+        return RoadView(
+            "pvpve_victory",
+            character.id,
+            _location_label(collision.local_id),
+            activity_id=activity.id,
+            name=await combat_display_name(session, character),
+            hp=character.hp,
+            max_hp=character.max_hp,
+            combat_context="pvpve",
+            rival_name=await self._rival_name(session, member),
+        )
+
+    async def begin_prey(self, actor: int, activity_id: UUID) -> None:
+        """O vencedor segue o rastro: a presa aparece com o turno inteiro pela frente."""
         async with self.sessions.begin() as session:
             character = await self._character(session, actor)
             if character is None:
-                return None
+                return
+            member = await session.scalar(
+                select(PvpveCollisionMember)
+                .where(
+                    PvpveCollisionMember.game_activity_id == activity_id,
+                    PvpveCollisionMember.character_id == character.id,
+                    PvpveCollisionMember.status == "prey",
+                    PvpveCollisionMember.result_acknowledged.is_(False),
+                )
+                .with_for_update()
+            )
+            if member is None:
+                return
+            member.result_acknowledged = True
+            activity = await session.get(GameActivity, activity_id, with_for_update=True)
+            record = await session.scalar(
+                select(CombatRecord)
+                .join(Encounter, Encounter.id == CombatRecord.encounter_id)
+                .where(Encounter.game_activity_id == activity_id)
+                .with_for_update()
+            )
+            activity.last_valid_action_at = _utcnow()
+            if record is not None and record.snapshot.get("turn_deadline") is not None:
+                record.snapshot = {
+                    **record.snapshot,
+                    "turn_deadline": turn_clock.now() + turn_clock.TURN_SECONDS,
+                }
+
+    async def leave_prey(self, actor: int, activity_id: UUID) -> None:
+        """O vencedor vai embora antes de encontrar a presa: sem recompensa e sem custo."""
+        async with self.sessions.begin() as session:
+            character = await self._character(session, actor)
+            if character is None:
+                return
             activity = await session.scalar(
                 select(GameActivity)
                 .where(
                     GameActivity.id == activity_id,
                     GameActivity.character_id == character.id,
-                    GameActivity.content_id == PVPVE_CONTENT_ID,
-                )
-            )
-            if activity is None:
-                return None
-            member = await session.scalar(
-                select(PvpveCollisionMember)
-                .where(
-                    PvpveCollisionMember.game_activity_id == activity.id,
-                    PvpveCollisionMember.character_id == character.id,
-                )
-            )
-            if member is None:
-                return None
-            collision = await session.scalar(
-                select(PvpveCollision)
-                .where(PvpveCollision.id == member.collision_id)
-                .with_for_update()
-            )
-            if collision is None or collision.status != "active":
-                activity = await session.scalar(
-                    select(GameActivity).where(GameActivity.id == activity_id)
-                )
-                if activity is None:
-                    return None
-                return await self._collision_view_for_activity(
-                    session, character, activity
-                )
-            member = await session.scalar(
-                select(PvpveCollisionMember)
-                .where(
-                    PvpveCollisionMember.collision_id == collision.id,
-                    PvpveCollisionMember.character_id == character.id,
+                    GameActivity.content_id == HUNT_CONTENT,
+                    GameActivity.status == "active",
                 )
                 .with_for_update()
             )
-            activity = await session.scalar(
-                select(GameActivity)
-                .where(GameActivity.id == activity_id)
+            if activity is None or await self.victory_view(session, character, activity) is None:
+                return
+            context = await session.scalar(
+                select(HuntContext)
+                .where(HuntContext.game_activity_id == activity_id)
                 .with_for_update()
             )
-            if member is None or activity is None:
-                return None
-            queue_id = collision.queue_a_id if member.side == "a" else collision.queue_b_id
-            queue = await session.get(PvpveQueue, queue_id)
-            if queue is None or queue.source_type != "round":
-                return await self._collision_view_for_activity(
-                    session, character, activity
-                )
-            member.round_takeover = True
-            return await self._collision_view_for_activity(
-                session, character, activity
+            activity.status = "completed"
+            activity.last_valid_action_at = _utcnow()
+            context.result_acknowledged = True
+            await self.finish_prey_member(
+                session, context.pvpve_collision_id, character.id, victory=False
             )
 
     async def _defeat_view(self, session, character, activity, member):
@@ -1192,7 +1271,7 @@ class PvpveService:
             recovery_brazier=recovery_brazier,
             recovery_location=recovery_location,
             combat_context="pvpve",
-            result_text="O confronto terminou. A perseguição foi encerrada.",
+            rival_name=await self._rival_name(session, member),
         )
 
     async def _view_after_resolution(self, session, character, activity):
@@ -1221,6 +1300,7 @@ class PvpveService:
                             else PvpveQueue.local_id == current.local_id
                         ),
                         PvpveQueue.roster_size == current.roster_size,
+                        PvpveQueue.source_type == current.source_type,
                         PvpveQueue.status == "waiting",
                         PvpveQueue.expires_at > now,
                         PvpveQueue.id != current.id,
@@ -1262,6 +1342,10 @@ class PvpveService:
             candidate_accounts = {row.account_id for row in candidate_members}
             if current_accounts.intersection(candidate_accounts):
                 continue
+            if current.source_type == "manual" and not await self._same_level_group(
+                session, current.local_id, current_members, candidate_members
+            ):
+                continue
             if not await self._pairing_available(
                 session, current_accounts, candidate_accounts, now
             ):
@@ -1282,6 +1366,19 @@ class PvpveService:
             )
             return True
         return False
+
+    async def _same_level_group(self, session, local_id, members_a, members_b) -> bool:
+        """Dentro da faixa da Região só cruza com quem está na faixa; acima dela, com quem
+        também passou. Os dois lados nunca veem o motivo (regra oculta)."""
+        cap = _region_level_cap(local_id)
+        levels = (
+            await session.scalars(
+                select(Character.level).where(
+                    Character.id.in_([row.character_id for row in (*members_a, *members_b)])
+                )
+            )
+        ).all()
+        return len({level > cap for level in levels}) == 1
 
     async def _queue_roster_valid(self, session, queue, members) -> bool:
         char_ids = [row.character_id for row in members]
@@ -1327,7 +1424,14 @@ class PvpveService:
                 or character.delivery_blocked
                 or world is None
                 or profile is None
-                or profile.local_id != queue.local_id
+                or (
+                    profile.local_id != queue.local_id
+                    # O hub sorteia um Local da Região a cada leitura: vale a Região.
+                    and not (
+                        queue.source_type == "manual"
+                        and profile.local_id in _region_local_ids(queue.local_id)
+                    )
+                )
             ):
                 return False
         return True
@@ -1463,7 +1567,7 @@ class PvpveService:
             combat_id=combat.id,
             ruleset_version=RULESET,
             state_version=combat.version,
-            combat_snapshot=encode(combat),
+            combat_snapshot={**encode(combat), _ROUND_KEY: _new_round(now)},
             status="active",
             created_at=now,
         )
@@ -1473,7 +1577,6 @@ class PvpveService:
         queue_b.status = "matched"
         queue_a.resolved_at = now
         queue_b.resolved_at = now
-        activity_by_id = {}
         for queued, character, side, spec in member_specs:
             activity = await session.get(GameActivity, queued.game_activity_id)
             if activity is None:
@@ -1482,7 +1585,6 @@ class PvpveService:
             activity.state_version = combat.version
             activity.ruleset_version = RULESET
             activity.last_valid_action_at = now
-            activity_by_id[activity.id] = activity
             session.add(
                 PvpveCollisionMember(
                     collision_id=collision.id,
@@ -1504,107 +1606,6 @@ class PvpveService:
             characters=[row[1] for row in member_specs],
             now=now,
         )
-
-        members = list(
-            (
-                await session.scalars(
-                    select(PvpveCollisionMember)
-                    .where(PvpveCollisionMember.collision_id == collision.id)
-                    .order_by(PvpveCollisionMember.character_id)
-                )
-            ).all()
-        )
-        combat = await self._advance_round_ai(
-            session,
-            collision,
-            members,
-            characters_by_id,
-            activity_by_id,
-            combat,
-        )
-        if combat.version != collision.state_version:
-            collision.combat_snapshot = encode(combat)
-            collision.state_version = combat.version
-            for row in members:
-                fighter = combat.fighters.get(row.actor_key)
-                character = characters_by_id.get(row.character_id)
-                activity = activity_by_id.get(row.game_activity_id)
-                if fighter is not None and character is not None:
-                    character.hp = fighter.hp
-                if activity is not None:
-                    activity.state_version = combat.version
-                    activity.last_valid_action_at = now
-        if combat.result:
-            await self._resolve_collision(
-                session,
-                collision,
-                members,
-                characters_by_id,
-                activity_by_id,
-                combat,
-                now=now,
-            )
-
-    async def _advance_round_ai(
-        self, session, collision, members, characters, activities, combat
-    ):
-        queues = {
-            "a": await session.get(PvpveQueue, collision.queue_a_id),
-            "b": await session.get(PvpveQueue, collision.queue_b_id),
-        }
-        member_by_actor = {row.actor_key: row for row in members}
-        steps = 0
-        while combat.result is None and steps < 64:
-            actor_key = active_player_key(combat)
-            member = member_by_actor.get(actor_key)
-            queue = queues.get(member.side) if member is not None else None
-            if (
-                member is None
-                or queue is None
-                or queue.source_type != "round"
-                or member.round_takeover
-            ):
-                break
-            available = player_actions_for(combat, actor_key)
-            candidates = []
-            fighter = combat.fighters[actor_key]
-            for action_id in allowed_actions(combat, actor_key):
-                if action_id == "defend":
-                    candidates.append((Decimal("-1"), action_id, None))
-                    continue
-                action = available.get(action_id)
-                if action is not None and action.effect_removal is not None:
-                    continue
-                targets = action_target_ids(combat, action_id, actor_key=actor_key)
-                if action is None or not targets:
-                    continue
-                score = action.coefficient * action.hit_count
-                missing_hp = max(Decimal(0), fighter.stats.hp - fighter.hp)
-                if missing_hp and action.heal_coefficient > 0:
-                    score += action.heal_coefficient * min(
-                        Decimal(1), missing_hp / fighter.stats.hp
-                    )
-                if action.self_barrier_coefficient > 0 and not fighter.barriers:
-                    score += action.self_barrier_coefficient * Decimal("0.5")
-                candidates.append((score, action_id, targets[0]))
-            if not candidates:
-                break
-            _score, action_id, target_id = max(
-                candidates, key=lambda candidate: (candidate[0], candidate[1])
-            )
-            updated = act(
-                combat,
-                action_id,
-                target_id=target_id,
-                actor_key=actor_key,
-            )
-            if updated.version == combat.version:
-                break
-            if action_id != "hold":
-                member.contributed = True
-            combat = updated
-            steps += 1
-        return combat
 
     async def _resolve_collision(
         self, session, collision, members, characters, activities, combat, *, now
@@ -1637,28 +1638,15 @@ class PvpveService:
             member.status = "defeated"
             member.domain_eligible = False
             member.settled_at = now
-            source_queue = queues.get(member.side)
             world = await session.scalar(
                 select(WorldState)
                 .where(WorldState.character_id == character.id)
                 .with_for_update()
             )
-            ended_round = False
-            if source_queue is not None and source_queue.source_type == "round":
-                ended_round = await self.road.finish_round_after_pvp_defeat(
-                    session,
-                    member,
-                    character,
-                    activity,
-                    local_id=collision.local_id,
-                    world=world,
-                    now=now,
-                )
-            if not ended_round:
-                activity.status = "failed"
-                await self.road._recover_normal_pve_defeat(
-                    session, character, collision.local_id, world
-                )
+            activity.status = "failed"
+            await self.road._recover_normal_pve_defeat(
+                session, character, collision.local_id, world
+            )
         if winner is None:
             for queue in queues.values():
                 if queue is not None:
@@ -1707,33 +1695,7 @@ class PvpveService:
         reference_level = max(character.level for character in survivor_characters)
         collision.prey_reference_level = reference_level
         prey_seed = sha256(f"pvpve-prey:{collision.id.hex}".encode()).hexdigest()
-        if queue.source_type == "round":
-            member = survivors[0]
-            character = characters[member.character_id]
-            activity = activities[member.game_activity_id]
-            continued = await self.road.continue_round_after_pvp(
-                session,
-                collision,
-                queue,
-                member,
-                character,
-                activity,
-                reference_level=reference_level,
-                anchor=now,
-            )
-            if not continued:
-                # PvP is already resolved. If the normal Ronda preflight ends
-                # the batch (for example, insufficient Vigor), close this
-                # collision without leaving an orphaned active prey member.
-                collision.status = "completed"
-                member.status = "settled"
-                member.result_acknowledged = True
-                member.domain_eligible = False
-                member.settled_at = now
-                if activity.status == "active":
-                    activity.status = "failed"
-                return
-        elif queue.source_type == "group" and len(survivors) >= 2:
+        if queue.source_type == "group" and len(survivors) >= 2:
             proposal = await session.scalar(
                 select(GroupActivityProposal)
                 .where(GroupActivityProposal.id == queue.proposal_id)
@@ -1855,64 +1817,24 @@ class PvpveService:
             return
         queue.status = "expired"
         queue.resolved_at = now
-        if queue.source_type == "group":
-            proposal = await session.scalar(
-                select(GroupActivityProposal)
-                .where(GroupActivityProposal.id == queue.proposal_id)
-                .with_for_update()
-            )
-            if proposal is None:
-                await self._cancel_queue(session, queue, members, activities, now)
-                return
-            encounter_id = await self.road.group_hunts.materialize_queued_pve(
-                session,
-                proposal,
-                roster,
-                [activity_by_character[item.id] for item in roster],
-            )
-            proposal.activity_reference = encounter_id
-        elif queue.source_type == "round":
-            character = roster[0]
-            await self.road.continue_round_after_queue(
-                session,
-                queue,
-                character,
-                activity_by_character[character.id],
-                anchor=queue.expires_at,
-                now=now,
-            )
-        else:
-            character = roster[0]
-            await self.road._materialize_manual_hunt(
-                session,
-                character,
-                world_by_character[character.id],
-                profiles[0],
-                activity=activity_by_character[character.id],
-            )
+        proposal = await session.scalar(
+            select(GroupActivityProposal)
+            .where(GroupActivityProposal.id == queue.proposal_id)
+            .with_for_update()
+        )
+        if proposal is None:
+            await self._cancel_queue(session, queue, members, activities, now)
+            return
+        proposal.activity_reference = await self.road.group_hunts.materialize_queued_pve(
+            session,
+            proposal,
+            roster,
+            [activity_by_character[item.id] for item in roster],
+        )
 
     async def _cancel_queue(self, session, queue, members, activities, now) -> None:
         queue.status = "cancelled"
         queue.resolved_at = now
-        if queue.source_type == "round":
-            queue_members = members or list(
-                (
-                    await session.scalars(
-                        select(PvpveQueueMember).where(
-                            PvpveQueueMember.queue_id == queue.id
-                        )
-                    )
-                ).all()
-            )
-            activity_by_id = {row.id: row for row in activities}
-            for member in queue_members:
-                activity = activity_by_id.get(member.game_activity_id)
-                if activity is None:
-                    activity = await session.get(GameActivity, member.game_activity_id)
-                if activity is not None:
-                    await self.road.finish_round_after_queue_invalid(
-                        session, activity, now=now
-                    )
         for activity in activities:
             if activity.status == "active" and activity.content_id == PVPVE_QUEUE_CONTENT_ID:
                 activity.status = "completed"
@@ -2080,9 +2002,12 @@ class PvpveService:
             )
         )
 
-    def _queue_view(self, character, location, activity, queue, now) -> RoadView:
+    def _queue_view(self, character, activity, queue, now) -> RoadView:
+        """A barra da busca enche sozinha, um bloco por vez."""
+        length = (queue.expires_at - queue.created_at) / SEARCH_STEPS
+        step = min(SEARCH_STEPS, max(0, int((now - queue.created_at) / length)))
         return RoadView(
-            "hunt_queue",
+            "pvpve_search",
             character.id,
             _location_label(queue.local_id),
             activity_id=activity.id,
@@ -2092,10 +2017,6 @@ class PvpveService:
             name=character.name,
             hp=character.hp,
             max_hp=character.max_hp,
-            result_text=(
-                "A busca por rival é opcional. Continue para a presa PvE agora "
-                "ou mantenha a trilha aberta para um encontro compatível."
-            ),
-            pvpve_round_queue=queue.source_type == "round",
+            pvpve_step=step,
             pvpve_queue_id=queue.id,
         )
