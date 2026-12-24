@@ -882,6 +882,6 @@ _Você achou Joel atrás da porta das ruínas. Alguém precisa contar a Tessa. V
 - Os níveis de referência são os das missões antigas de cada região: a primeira, a quarta e a do chefe.
 - O jogador ganha esse valor uma vez só, qualquer que seja a escolha nas cenas. O XP e as Coroas das lutas são à parte.
 
-**Decisão do Pedro (2026-12-24):** a missão do chefe paga 90% do XP de um nível. A escala atual (`ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md`, §2.7) reservou só **8%** do XP de um nível para a missão de chefe em grupo. Seriam 20, 32, 44, 56, 68, 80 XP nos Atos 1 a 6. Para as missões da história, valem os 90%, a proporção das fontes regionais. Falta registrar essa troca no `SOURCE_AUTHORITY.md` e na escala.
+**Decisão do Pedro (2026-12-24):** a missão do chefe paga 90% do XP de um nível. A escala atual (`ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md`, §2.7) reservou só **8%** do XP de um nível para a missão de chefe em grupo. Seriam 20, 32, 44, 56, 68, 80 XP nos Atos 1 a 6. Para as missões da história, valem os 90%, a proporção das fontes regionais. A troca está registrada no `SOURCE_AUTHORITY.md` e na escala.
 
 **Fora da tabela:** as missões antigas também davam materiais básicos. Eles não entraram, porque o roteiro aprovado não os prevê.
