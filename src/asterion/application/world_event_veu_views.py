@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -97,6 +97,8 @@ class NucleusScreen:
     group: tuple[GroupMember, ...] = ()
     # Primeiro turno depois de vencer um Núcleo: (Fase atual, mudou de Fase?).
     advanced: tuple[int, bool] | None = None
+    # Turnos que faltam para usar de novo: "defend" e "art1".."art3" (só o que está em recarga).
+    recharge: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -450,6 +452,7 @@ class VeuEventViews:
                 tuple(last.result.get("history", ())) if last is not None else (),
                 group,
                 await self._advanced(session, nucleus, number),
+                await self.service.recharge(session, nucleus.id, character, participant, number),
             )
 
     async def _art_slots(self, session, character) -> tuple[tuple[int, str], ...]:

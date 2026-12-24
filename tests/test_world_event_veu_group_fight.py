@@ -314,3 +314,15 @@ def test_fall_screen_keeps_watching_for_the_end():
     screen = handlers.render_fall(FallView("defeat", uuid4(), _screen().enemies, 3, 90))
     assert screen.timer.startswith("veu:")
     assert _callbacks(screen) == ["veu:enter", "veu:hub", "menu:back"]
+
+
+@pytest.mark.asyncio
+async def test_a_recharging_button_only_warns(database, monkeypatch):
+    svc, occurrence, characters, bot = await _live(database, 868000, 1, monkeypatch)
+    (actor,) = await _telegrams(database, characters)
+    await bot.press(actor, "veu:enter")
+    await bot.press(actor, "veu:a:def:A:1")
+    assert not bot.alerts
+    await svc.open_round(occurrence, "A", now=datetime.now(UTC))  # no jogo, o agendador
+    await bot.press(actor, "veu:a:def:A:2")
+    assert bot.alerts == ["Defender está em tempo de recarga, falta 1 turno."]

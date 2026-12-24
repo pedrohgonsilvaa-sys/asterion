@@ -29,7 +29,7 @@ from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.creation_handlers import _local_file_media, edit_screen, present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flagelo_handlers import community_target
-from asterion.bot.flagelo_ui import CAPTION_LIMIT, visible_length
+from asterion.bot.flagelo_ui import CAPTION_LIMIT, recharge_notice, visible_length
 from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
 from asterion.bot.world_event_veu_ui import (
@@ -343,6 +343,10 @@ def veu_event_router(
             if kind == "con":
                 options = await views.consumable_options(actor)
                 await show(query, render_consumables(view, options, int(number)))
+                return
+            notice = recharge_notice(view, kind)
+            if notice is not None:
+                await query.answer(notice, show_alert=True)
                 return
             if kind == "def":
                 await register(query, kind, key, int(number), None)

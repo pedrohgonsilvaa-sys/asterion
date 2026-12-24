@@ -119,12 +119,11 @@ def test_boss_dot_ticks_credit_the_source_and_fresh_effects_wait_a_round():
 def test_barrier_used_this_turn_absorbs_the_hit_and_only_the_excess_hurts():
     """Flagelo: como no Desbravar, a Barreira segura o golpe do próprio turno (2026-12-24)."""
 
-    def run(amount: int, first: bool):
+    def run(amount: int):
         players = _players(A)
         before = players[A].hp
-        intent = vc.PlayerIntent(
-            A, "art", None, 0, (vc.SupportResult(A, A, "barrier", amount, 2),)
-        )
+        support = (vc.SupportResult(A, A, "barrier", amount, 2),) if amount else ()
+        intent = vc.PlayerIntent(A, "art", None, 0, support)
         outcome = vc.resolve_batch(
             {"varkhenn": _boss("varkhenn")},
             players,
@@ -132,17 +131,16 @@ def test_barrier_used_this_turn_absorbs_the_hit_and_only_the_excess_hurts():
             [vc.EnemyDecisionData("varkhenn", "golpe_de_cinza", (A,), False)],
             kit=fl.kit,
             level=10,
-            barrier_first=first,
         )
         return before - players[A].hp, players[A], outcome
 
-    full, unit, _ = run(15, False)
-    assert full > 15 and unit.barrier == 15
-    lost, unit, outcome = run(15, True)
+    full, _, _ = run(0)
+    assert full > 15
+    lost, unit, outcome = run(15)
     assert (lost, unit.barrier) == (full - 15, 0)
     assert outcome.barrier_absorbed_for == {A: 15}
     # Barreira maior que o golpe: nada entra na vida e o resto vale só mais 1 turno.
-    lost, unit, _ = run(int(full) + 10, True)
+    lost, unit, _ = run(int(full) + 10)
     assert (lost, unit.barrier, unit.barrier_turns) == (0, 10, 1)
 
 

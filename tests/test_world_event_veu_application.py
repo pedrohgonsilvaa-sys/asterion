@@ -391,7 +391,7 @@ async def test_three_idle_rounds_remove_from_nucleus_but_not_from_the_event(svc,
     expected = [(0, 1), (0, 2), (0, 3)]
     for index, (alfa_streak, beta_streak) in enumerate(expected):
         round_ = await svc.open_round(occurrence_id, "A", now=now)
-        await svc.register_action(round_.id, alfa, "defend", now=now)
+        await svc.register_action(round_.id, alfa, "attack", now=now)
         result = await svc.resolve_round(round_.id, now=round_.decision_deadline)
         now = round_.decision_deadline
         assert result.afk_streaks[beta] == beta_streak, index

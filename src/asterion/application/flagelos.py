@@ -44,6 +44,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.battle_recharge import (
+    action_key,
+    art_action,
+    blocked_turns,
+    remaining_turns,
+)
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.combat_configuration_guard import (
     FLAGELO_ACTIVITY_CONTENT,
@@ -215,33 +221,12 @@ def _rebase_to_definition(event: FlageloEvent) -> bool:
     return True
 
 
-def _art_action(character: Character, art_id: str):
-    """A Arte equipada no catálogo do motor (``None`` se não existir para a Classe)."""
-    from asterion.domain.arts import active_art_definition
-    from asterion.domain.class_trials import class_player_actions
-
-    definition = active_art_definition(art_id)
-    path = definition.path_id if definition is not None else character.selected_path
-    try:
-        return class_player_actions(character.character_class, (art_id,), path).get(art_id)
-    except ValueError:
-        return None
-
-
 def _art_name(character: Character, art_id: str) -> str:
     """Nome da Arte equipada, pelo mesmo catálogo das Artes de Classe (como no Véu)."""
-    action = _art_action(character, art_id)
+    action = art_action(character, art_id)
     if action is not None:
         return action.name
     return art_id.rsplit(".", 1)[-1].replace("_", " ").title()
-
-
-def _art_cooldown(character: Character, art_id: str) -> int:
-    """Turnos bloqueados depois do uso, como no Desbravar (``combat._cooldown_deadline``)."""
-    action = _art_action(character, art_id)
-    if action is None:
-        return 0
-    return int(action.cooldown if action.cooldown is not None else action.blocked_opportunities)
 
 
 def _boss_snapshot(event: FlageloEvent) -> dict:
@@ -995,7 +980,7 @@ class FlageloService:
                 recharge = await self._recharge(
                     session, event, character, participant, round_number
                 )
-                wait = recharge.get(f"art{art_slot}" if action_type == "art" else "defend", 0)
+                wait = recharge.get(action_key(action_type, art_slot), 0)
                 if wait:
                     raise FlageloError("recharging", wait)
             if action_type == "consumable":
@@ -1028,17 +1013,11 @@ class FlageloService:
     async def _recharge(
         session, event, character, participant, round_number: int
     ) -> dict[str, int]:
-        """Recarga das Artes e do Defender na rodada ``round_number``, como no Desbravar.
+        """Recarga na rodada ``round_number`` (regra em ``battle_recharge``).
 
-        Uma Arte de recarga N usada na rodada R volta em R+N+1; Defender não repete na rodada
-        seguinte. Lê as ações da entrada atual: sair e voltar começa com tudo pronto.
+        Lê as ações da entrada atual: sair e voltar começa com tudo pronto.
         """
-        arts = await load_active_art_configuration(session, character, lock_rows=False)
-        blocked = {"defend": 1} | {
-            f"art{entry['slot']}": _art_cooldown(character, str(entry.get("art_id", "")))
-            for entry in arts.to_data().get("active_arts", ())
-            if isinstance(entry, dict) and entry.get("slot")
-        }
+        blocked = await blocked_turns(session, character)
         used = (
             select(FlageloAction.action_type, FlageloAction.art_slot, FlageloRound.round_number)
             .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
@@ -1052,13 +1031,7 @@ class FlageloService:
         )
         if participant.combat_entered_at is not None:
             used = used.where(FlageloAction.registered_at >= participant.combat_entered_at)
-        recharge: dict[str, int] = {}
-        for action_type, slot, number in (await session.execute(used)).all():
-            key = f"art{slot}" if action_type == "art" else action_type
-            left = number + blocked.get(key, 0) + 1 - round_number
-            if left > 0:
-                recharge[key] = max(left, recharge.get(key, 0))
-        return recharge
+        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
 
     @staticmethod
     async def _spend_consumable(
@@ -1371,8 +1344,6 @@ class FlageloService:
             level=definition.level,
             # Esquiva global (espec. final §3): semente da ocorrência e da rodada.
             evasion_seed=f"{event.id}|{round_.round_number}",
-            # Barreira usada neste turno já segura o golpe deste turno, como no Desbravar.
-            barrier_first=True,
         )
         # Efeitos de jogadores no Flagelo: ticks dos DoTs carregados, envelhecimento e os novos.
         merged = simulator.merged() if isinstance(simulator, FlageloRoundSimulator) else boss

@@ -83,14 +83,33 @@ def error_text(code: str, seconds: int = 0) -> str:
     return text
 
 
-def recharge_notice(view: CombatScreen, kind: str) -> str | None:
-    """Aviso do clique numa ação em recarga (mesmo texto do Desbravar); ``None`` se pode agir."""
+def recharge_notice(view, kind: str) -> str | None:
+    """Aviso do clique numa ação em recarga (texto do Desbravar); ``None`` se pode agir.
+
+    ``view``: a tela de luta do Flagelo ou da Ruptura do Véu.
+    """
     left = view.recharge.get("defend" if kind == "def" else kind, 0)
     if left <= 0:
         return None
     slots = {f"art{slot}": art_label(name) for slot, name in view.art_slots}
     turns = "falta 1 turno" if left == 1 else f"faltam {left} turnos"
     return f"{slots.get(kind, 'Defender')} está em tempo de recarga, {turns}."
+
+
+def action_rows(view, prefix: str, tail: str | int) -> list[list[InlineKeyboardButton]]:
+    """Atacar, Defender, Artes e Consumíveis, um por linha (Flagelo e Ruptura do Véu).
+
+    Em recarga o botão continua, com ⏳ e os turnos que faltam, como no Desbravar.
+    """
+    rows = [[_button("⚔️ Atacar", f"{prefix}:atk:{tail}")]]
+    actions = [("def", "defend", "🛡️ Defender")]
+    actions += [(f"art{slot}", f"art{slot}", art_label(name)) for slot, name in view.art_slots]
+    for kind, key, label in actions:
+        left = view.recharge.get(key, 0)
+        text = f"⏳{label} ({left})" if left else label
+        rows.append([_button(text, f"{prefix}:{kind}:{tail}")])
+    rows.append([_button("🧪 Consumíveis", f"{prefix}:con:{tail}")])
+    return rows
 
 
 def _fmt(value: int) -> str:
@@ -503,16 +522,7 @@ def render_combat(
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.personal_turn}</code>"
     rows: list[list[InlineKeyboardButton]] = []
     if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
-        number = view.round_number
-        rows.append([_button("⚔️ Atacar", f"flg:a:atk:{number}")])
-        # Em recarga o botão continua, com ⏳ e os turnos que faltam, como no Desbravar.
-        actions = [("def", "defend", "🛡️ Defender")]
-        actions += [(f"art{slot}", f"art{slot}", art_label(art)) for slot, art in view.art_slots]
-        for kind, key, label in actions:
-            left = view.recharge.get(key, 0)
-            text = f"⏳{label} ({left})" if left else label
-            rows.append([_button(text, f"flg:a:{kind}:{number}")])
-        rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
+        rows.extend(action_rows(view, "flg:a", view.round_number))
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:

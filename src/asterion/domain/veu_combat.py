@@ -433,7 +433,6 @@ def resolve_batch(
     kit: Callable[[str], Sequence[VeuAction]] | None = None,
     level: int = EVENT_REFERENCE_LEVEL,
     evasion_seed: str | None = None,
-    barrier_first: bool = False,
 ) -> RoundOutcome:
     """Aplica a rodada em lote a partir do estado inicial (§13.1 passos 8–11).
 
@@ -445,9 +444,8 @@ def resolve_batch(
     a Esquiva do alvo com ``CombatRng``; depois de 2 esquivas seguidas o golpe seguinte não
     rola. Golpe esquivado não causa dano nem aplica DoT/debuff. Sem a semente (Véu), nada muda.
 
-    ``barrier_first``: a Barreira concedida nesta rodada entra antes da resposta inimiga e já
-    conta este turno na duração, como no Desbravar (Flagelos). Sem ela (Véu), só protege a
-    partir da rodada seguinte.
+    A Barreira concedida nesta rodada entra antes da resposta inimiga e já conta este turno na
+    duração, como no Desbravar (decisão do autor, 2026-12-24).
     """
     evasion_rng = (
         CombatRng(uuid5(NAMESPACE_URL, f"evasion|{evasion_seed}")) if evasion_seed else None
@@ -543,24 +541,21 @@ def resolve_batch(
                 enemy.buff_turns = 0
                 outcome.history.append({"kind": "enemy_dispelled", "enemy": enemy.code})
 
-    def grant_barriers() -> None:
-        for intent in sorted(intents, key=lambda i: str(i.character_id)):
-            for result in intent.support:
-                target = players.get(result.target)
-                if result.kind != "barrier" or result.amount <= 0 or target is None:
-                    continue
-                if start_hp[result.target] <= 0:
-                    continue
-                was_empty = target.barrier <= 0
-                target.barrier += D(result.amount)
-                target.barrier_turns = max(target.barrier_turns, result.barrier_turns)
-                if result.credited:
-                    target.barrier_source = result.source
-                elif was_empty:
-                    target.barrier_source = None
-
-    if barrier_first:
-        grant_barriers()
+    # 1c) Barreira dos jogadores: já segura o golpe deste turno; só o excedente vai para a vida.
+    for intent in sorted(intents, key=lambda i: str(i.character_id)):
+        for result in intent.support:
+            target = players.get(result.target)
+            if result.kind != "barrier" or result.amount <= 0 or target is None:
+                continue
+            if start_hp[result.target] <= 0:
+                continue
+            was_empty = target.barrier <= 0
+            target.barrier += D(result.amount)
+            target.barrier_turns = max(target.barrier_turns, result.barrier_turns)
+            if result.credited:
+                target.barrier_source = result.source
+            elif was_empty:
+                target.barrier_source = None
 
     # 2) resposta inimiga: decisões já comprometidas; inimigo derrotado nesta rodada ainda age
     # (as ações são simultâneas a partir do estado inicial, §13.4). A vida dos jogadores é
@@ -719,9 +714,7 @@ def resolve_batch(
                         )
                     )
 
-    # 3) suporte direto (cura, Barreira, proteção): efetivo e simultâneo ao dano.
-    if not barrier_first:
-        grant_barriers()
+    # 3) suporte direto (cura, proteção): efetivo e simultâneo ao dano.
     for intent in sorted(intents, key=lambda i: str(i.character_id)):
         for result in intent.support:
             target = players.get(result.target)
@@ -794,16 +787,7 @@ def resolve_batch(
             if enemy.defense_mod_turns == 0:
                 enemy.defense_mod = D(0)
     for character_id, player in players.items():
-        # Quem recebeu Barreira nesta rodada ainda não a gastou: só a anterior envelhece.
-        fresh_barrier = not barrier_first and any(
-            r.kind == "barrier" and r.target == character_id
-            for i in intents
-            for r in i.support
-        )
-        turns_before = player.barrier_turns
         _tick(player)
-        if fresh_barrier:
-            player.barrier_turns = turns_before
         # Resguardo: bloqueia a primeira aplicação elegível desta rodada (DoT ou debuff de uma
         # mesma ação inimiga) e se consome; o recém-aplicado não envelhece nesta rodada.
         incoming_dots = [d for d in pending_dots if d[0] == character_id]
