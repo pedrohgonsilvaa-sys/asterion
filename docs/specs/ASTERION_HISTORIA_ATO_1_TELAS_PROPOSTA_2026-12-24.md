@@ -1,6 +1,6 @@
 # Ato 1 — Terras do Ocaso: todas as telas
 
-**Status:** PROPOSTA para aprovação do Pedro (2026-12-24).
+**Status:** telas do Ato 1 e tabela de XP e Coroas APROVADAS pelo Pedro em 2026-12-24. Ainda não programado.
 **Segue:** `docs/MOLDES_HISTORIA_6_ATOS.md` e o roteiro `docs/specs/ASTERION_HISTORIA_6_ATOS_ROTEIRO_PROPOSTA_2026-12-23.md`.
 
 ## Como ler
@@ -861,7 +861,7 @@ _Você encontrou Ansel com vida e o trouxe até o portão. Volte ao Refúgio do 
 
 _Você achou Joel atrás da porta das ruínas. Alguém precisa contar a Tessa. Volte ao Refúgio do Ocaso e fale com Alda._
 
-# XP E COROAS DOS 6 ATOS (para o Pedro aprovar)
+# XP E COROAS DOS 6 ATOS (aprovado)
 
 | Ato | Nível de referência | Missão 1 | Missão 2 | Missão 3 (chefe) | Total do ato |
 |---|---|---|---|---|---|
@@ -882,6 +882,6 @@ _Você achou Joel atrás da porta das ruínas. Alguém precisa contar a Tessa. V
 - Os níveis de referência são os das missões antigas de cada região: a primeira, a quarta e a do chefe.
 - O jogador ganha esse valor uma vez só, qualquer que seja a escolha nas cenas. O XP e as Coroas das lutas são à parte.
 
-**Ponto que precisa da decisão do Pedro:** a escala atual (`ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md`, §2.7) reservou só **8%** do XP de um nível para a missão de chefe em grupo. Seriam 20, 32, 44, 56, 68, 80 XP nos Atos 1 a 6. A tabela usa 90%, a proporção das fontes regionais. Se for aprovada, a regra dos 8% precisa ser trocada no documento oficial.
+**Decisão do Pedro (2026-12-24):** a missão do chefe paga 90% do XP de um nível. A escala atual (`ASTERION_ESCALA_NOVA_v1.0.0_FINAL.md`, §2.7) reservou só **8%** do XP de um nível para a missão de chefe em grupo. Seriam 20, 32, 44, 56, 68, 80 XP nos Atos 1 a 6. Para as missões da história, valem os 90%, a proporção das fontes regionais. Falta registrar essa troca no `SOURCE_AUTHORITY.md` e na escala.
 
 **Fora da tabela:** as missões antigas também davam materiais básicos. Eles não entraram, porque o roteiro aprovado não os prevê.
