@@ -1,6 +1,6 @@
 """Telemetria mínima de TTK do Beta (docs/TTK_DESENHO.md).
 
-Grava uma linha por combate de Caçada Manual ou Ronda quando ele termina. É só
+Grava uma linha por combate de luta aberta quando ele termina. É só
 observação: nunca altera regra de combate, XP, loot nem liquidação, e uma falha aqui
 nunca desfaz a liquidação (o INSERT roda num savepoint e o erro vira log).
 """
@@ -21,7 +21,6 @@ from asterion.infrastructure.db.models import CombatTtkRecord
 logger = logging.getLogger(__name__)
 
 SOURCE_HUNT_MANUAL = "hunt_manual"
-SOURCE_ROUND_AUTO = "round_auto"
 RESULT_ABANDONED = "abandoned"
 
 # ``Combat.version`` is 0 when ``start_combat`` returns and grows by one per valid

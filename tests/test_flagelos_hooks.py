@@ -8,6 +8,7 @@ from sqlalchemy import select
 from asterion.application import contracts as contracts_module
 from asterion.domain.combat import allowed_actions
 from asterion.infrastructure.db.models import Character, FlageloContribution
+from tests.helpers.pvpve import start_hunt
 from tests.test_contracts import A, _seed, _service, complete_caca
 from tests.test_road_integration import ROAD, _seed_road
 
@@ -53,7 +54,7 @@ async def test_manual_hunt_victory_contributes_one_in_the_current_region(databas
     _harmless_road_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771301)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     for _ in range(100):
         if view.kind != "combat":
             break

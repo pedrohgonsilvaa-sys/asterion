@@ -349,8 +349,8 @@ def world_router(
             and isinstance(query.message, Message)
             and (
                 road_view.kind
-                in {"combat", "hunt_queue", "hunt_defeat", "hunt_victory"}
-                or road_view.kind.startswith("round_")
+                in {"combat", "hunt_defeat", "hunt_victory"}
+                or road_view.kind.startswith("pvpve_")
             )
         ):
             await present(query.message, render_road(road_view), images, edit=True)
@@ -425,10 +425,6 @@ def world_router(
             if isinstance(query.message, Message):
                 await present(query.message, render_road(road_view), images, edit=True)
             return True
-        if road_view is not None and road_view.kind == "hunt_queue":
-            if isinstance(query.message, Message):
-                await present(query.message, render_road(road_view), images, edit=True)
-            return True
         if (
             road_view is not None
             and road_view.kind == "exploration"
@@ -446,7 +442,7 @@ def world_router(
                 return True
         if (
             road_view is not None
-            and (road_view.kind == "combat" or road_view.kind.startswith("round_"))
+            and (road_view.kind == "combat" or road_view.kind.startswith("pvpve_"))
             and isinstance(query.message, Message)
         ):
             await present(query.message, render_road(road_view), images, edit=True)
@@ -460,7 +456,7 @@ def world_router(
         if road_view is not None and (
             road_view.kind == "invalid_location"
             or road_view.kind in {"combat", "exploration", "hunt_victory", "hunt_defeat"}
-            or road_view.kind.startswith("round_")
+            or road_view.kind.startswith("pvpve_")
         ):
             await present(query.message, render_road(road_view), images, edit=True)
             return
@@ -748,7 +744,7 @@ def world_router(
             # a Local Atual); havendo combate ou resultado novo, mostra esse contexto.
             pending = current is not None and (
                 current.kind in {"invalid_location", "combat", "exploration", "hunt_victory", "hunt_defeat"}
-                or current.kind.startswith("round_")
+                or current.kind.startswith("pvpve_")
             )
             if pending or current is None or current.location not in HUB_LOCATION_LABELS:
                 await restore_context(query)
@@ -789,7 +785,7 @@ def world_router(
             view is None
             or view.location not in HUB_LOCATION_LABELS
             or view.kind in {"combat", "hunt_victory", "hunt_defeat", "exploration"}
-            or view.kind.startswith("round_")
+            or view.kind.startswith("pvpve_")
         ):
             await restore_context(query)
             return
@@ -819,126 +815,6 @@ def world_router(
             else:
                 break
         return view
-
-    @router.callback_query(
-        F.data.regexp(r"^road:pvpve:refresh:(?:q:)?[0-9a-fA-F]{32}$")
-    )
-    async def refresh_pvpve_queue(query: CallbackQuery):
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        try:
-            parts = (query.data or "").split(":")
-            token_id = UUID(hex=parts[-1])
-        except (IndexError, TypeError, ValueError):
-            await query.answer()
-            return
-        if len(parts) == 5 and parts[-2] == "q":
-            await road.pvpve.refresh_queue(query.from_user.id, queue_id=token_id)
-        else:
-            await road.pvpve.refresh_queue(query.from_user.id, token_id)
-        view = await road.resume(query.from_user.id)
-        await query.answer()
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(
-        F.data.regexp(r"^road:pvpve:continue:q:[0-9a-fA-F]{32}$")
-    )
-    async def continue_pvpve_queue(query: CallbackQuery):
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        try:
-            queue_id = UUID(hex=(query.data or "").rsplit(":", 1)[1])
-        except (IndexError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await road.pvpve.continue_queue(query.from_user.id, queue_id)
-        await query.answer()
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(
-        F.data.regexp(r"^road:pvpve:cancel:(?:q:)?[0-9a-fA-F]{32}$")
-    )
-    async def cancel_pvpve_queue(query: CallbackQuery):
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        try:
-            parts = (query.data or "").split(":")
-            token_id = UUID(hex=parts[-1])
-        except (IndexError, TypeError, ValueError):
-            await query.answer()
-            return
-        if len(parts) == 5 and parts[-2] == "q":
-            view = await road.pvpve.cancel_queue(query.from_user.id, queue_id=token_id)
-        else:
-            view = await road.pvpve.cancel_queue(query.from_user.id, token_id)
-        await query.answer()
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(
-        F.data.regexp(r"^road:pvpve:takeover:[0-9a-fA-F]{32}$")
-    )
-    async def takeover_pvpve_round(query: CallbackQuery):
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
-        try:
-            activity_id = UUID(hex=(query.data or "").rsplit(":", 1)[1])
-        except (IndexError, TypeError, ValueError):
-            await query.answer()
-            return
-        view = await road.pvpve.assume_round_control(query.from_user.id, activity_id)
-        await query.answer("Você assumirá o combate na próxima oportunidade.")
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data == "road:prepare")
-    async def hunt_prepare(query: CallbackQuery):
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is not None and isinstance(query.message, Message):
-            view = await road.start_hunt(query.from_user.id)
-            if view is not None:
-                await present(query.message, render_road(view), images, edit=True)
-
-    @router.callback_query(F.data.regexp(r"^road:hunt_screen:[0-9a-fA-F]{32}$"))
-    async def hunt_screen_from_victory(query: CallbackQuery):
-        """[← Caçada] da tela de Vitória: confirma o resultado e abre a tela de Caçada."""
-        if await foreground(query):
-            await query.answer()
-            return
-        await query.answer()
-        if road is None or not isinstance(query.message, Message):
-            return
-        try:
-            expected_activity = UUID(hex=(query.data or "").rsplit(":", 1)[1])
-        except (TypeError, ValueError):
-            await restore_context(query)
-            return
-        current = await road.resume(query.from_user.id)
-        if (
-            current is None
-            or current.kind != "hunt_victory"
-            or current.activity_id != expected_activity
-        ):
-            if current is not None:
-                await present(query.message, render_road(current), images, edit=True)
-            else:
-                await restore_context(query)
-            return
-        await road.acknowledge_result(query.from_user.id)
-        view = await road.prepare_hunt(query.from_user.id)
-        if view is not None:
-            await present(query.message, render_road(view), images, edit=True)
-        else:
-            await restore_context(query)
 
     @router.callback_query(F.data == "road:local")
     async def road_local(query: CallbackQuery):

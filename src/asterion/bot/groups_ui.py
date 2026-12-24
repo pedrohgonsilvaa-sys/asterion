@@ -177,11 +177,6 @@ def render_group(
         rows.append(member_row)
     rows.extend(
         [
-            *(
-                [[InlineKeyboardButton(text="⚔️ Caçada em Grupo", callback_data="group:hunt:open")]]
-                if len(group.members) >= 2
-                else []
-            ),
             [InlineKeyboardButton(text="👥 Convidar", callback_data="group:pick")],
             *back_rows,
         ]

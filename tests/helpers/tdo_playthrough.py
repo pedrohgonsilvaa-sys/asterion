@@ -46,10 +46,8 @@ from asterion.infrastructure.db.models import (
     ExplorationAttempt,
     GameActivity,
     HuntContext,
-    HuntRound,
     MaterialStack,
     PendingItem,
-    PvpveQueue,
     Quest,
     RewardComponent,
     RewardEvent,
@@ -123,50 +121,6 @@ class SimulatedJourneyClock:
         seconds = max(0.0, missing * 600 - remainder)
         self.advance(seconds, reason)
         return seconds
-
-    async def process_round_cadence(self, service, actor: int, *, max_boundaries: int = 5):
-        """Advance Ronda only to its official encounter frontiers."""
-        result = await service.resume(actor)
-        boundary = 0
-        steps = 0
-        while steps < max_boundaries * 4 + 4:
-            steps += 1
-            if result is None:
-                return None
-            if result.kind == "hunt_queue" and result.pvpve_round_queue:
-                queue_id = result.pvpve_queue_id
-                if queue_id is None:
-                    raise AssertionError("Ronda PvPvE view has no queue identity")
-                async with service.sessions() as session:
-                    queue = await session.get(PvpveQueue, queue_id)
-                    if queue is None:
-                        raise AssertionError("Ronda PvPvE queue disappeared")
-                    frontier = queue.expires_at
-                frontier = (
-                    frontier.replace(tzinfo=UTC)
-                    if frontier.tzinfo is None
-                    else frontier.astimezone(UTC)
-                )
-                seconds = max(0.0, (frontier - self.instant).total_seconds())
-                if seconds > 0:
-                    boundary += 1
-                    self.advance(seconds, f"Ronda cadence · fronteira {boundary}/5 · +3m")
-                await service.advance_due_rounds()
-                result = await service.resume(actor)
-                continue
-            if result.kind != "round_active":
-                return result
-            due_at = result.next_resolution_at
-            if due_at is None:
-                raise AssertionError("active Ronda has no next temporal frontier")
-            due_at = due_at.replace(tzinfo=UTC) if due_at.tzinfo is None else due_at.astimezone(UTC)
-            seconds = max(0.0, (due_at - self.instant).total_seconds())
-            if seconds > 0:
-                boundary += 1
-                self.advance(seconds, f"Ronda cadence · fronteira {boundary}/5 · +3m")
-            await service.advance_due_rounds()
-            result = await service.resume(actor)
-        raise AssertionError(f"Ronda did not reach a terminal/frontier state: {result!r}")
 
 
 @dataclass(frozen=True)
@@ -272,8 +226,6 @@ class TDOPlaythrough:
         if source_id.startswith("activity:"):
             if content_id == "prologue_first_combat":
                 return "Prólogo"
-            if content_id == "road_hunt_round_encounter":
-                return "Ronda"
             if content_id == "road_manual_hunt":
                 return "Caçada"
             return "Atividade de combate"
@@ -683,13 +635,6 @@ class TDOPlaythrough:
                     "xp" in kinds and "crowns" not in kinds
                     for kinds in manual_reward_kinds.values()
                 )
-                rounds = (
-                    await session.execute(
-                        select(HuntRound.status, func.count(HuntRound.id))
-                        .where(HuntRound.character_id == character.id)
-                        .group_by(HuntRound.status)
-                    )
-                ).all()
                 dungeon_runs = (
                     await session.execute(
                         select(
@@ -835,7 +780,6 @@ class TDOPlaythrough:
                     "manual_hunt_count": manual_hunts,
                     "manual_hunts_normal_vigor": manual_hunts_normal_vigor,
                     "manual_hunts_reduced_xp": manual_hunts_reduced_xp,
-                    "rounds": dict(rounds),
                     "exploration_count": exploration_count,
                     "completed_explorations": completed_explorations,
                     "dungeon_runs": [
@@ -906,7 +850,6 @@ class TDOPlaythrough:
                                 "manual_hunts": manual_hunts,
                                 "manual_hunts_normal_vigor": manual_hunts_normal_vigor,
                                 "manual_hunts_reduced_xp": manual_hunts_reduced_xp,
-                                "rounds": dict(rounds),
                                 "quests": [
                                     (quest["id"], quest["status"], quest["step"])
                                     for quest in state["quests"]

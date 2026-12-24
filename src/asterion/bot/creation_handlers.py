@@ -632,7 +632,7 @@ def creation_router(
                 road_view = None
             if road_view is not None and (
                 road_view.kind in {"combat", "exploration", "hunt_victory", "hunt_defeat"}
-                or road_view.kind.startswith("round_")
+                or road_view.kind.startswith("pvpve_")
             ):
                 from asterion.bot.road_ui import render_road
 

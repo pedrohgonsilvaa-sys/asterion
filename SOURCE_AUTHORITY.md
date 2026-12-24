@@ -562,3 +562,22 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Banco de dados.** Nenhuma migration é criada. Registros antigos de missões e locais ficam no banco, sem uso. Nada já existente é apagado. Esta seção não autoriza migration destrutiva.
 >
 > Nada além disto é sobrescrito. As Fontes Mestra e Regionais continuam como referência para o restante do jogo.
+
+
+---
+
+#### Encontro entre jogadores no Desbravar (PvPvE) — decisão do autor (2026-12-22)
+
+> **Caçada e Ronda.** Não estão mais no jogo; o código e as telas delas saem. As tabelas antigas ficam no banco, sem uso, e nada é apagado.
+>
+> **Onde vale.** Por enquanto, só nas Terras do Ocaso, de propósito: é a base que o autor vai replicar nas outras Regiões.
+>
+> **Busca.** Quando o sorteio do Desbravar traz um encontro, o jogador vê uma busca narrada por até **10 segundos** (decisão do autor de 2026-12-23; antes 20). A barra anda sozinha, sem botão para pular, e a busca só abre quando outro jogador compatível desbravou a Região há pouco (2 minutos, proposta técnica a confirmar). Sem rival, o Desbravar continua com o resultado que já estava sorteado.
+>
+> **Quem enfrenta quem.** Solo enfrenta solo. Grupo enfrenta grupo, mesmo com tamanhos diferentes. Grupo contra solo continua em aberto. A faixa de nível da Região vale de forma **oculta**: a tela nunca a mostra.
+>
+> **Luta.** Rodadas simultâneas de **30 segundos**, como na Arena; quem se ausenta por 2 rodadas seguidas ou 3 no total perde. Se os dois se ausentam, ninguém vence. O vencedor vê a tela de vitória e só depois enfrenta a presa; se sair por ela, deixa a presa para trás, sem recompensa e sem gastar Vigor.
+>
+> **Grupo.** O Grupo **pode desbravar** (substitui a regra da Fonte Mestra de que o Desbravar é solo). Entra na etapa 2, depois do encontro 1x1.
+>
+> **Em aberto.** Marca de PK e a recompensa por derrotar um jogador marcado ainda não têm números; não implementar antes da decisão do autor.
