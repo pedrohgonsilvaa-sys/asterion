@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from html import escape, unescape
 
@@ -23,6 +23,7 @@ from asterion.bot import combat_duel_hud as duel
 from asterion.bot.combat_ui import (
     HISTORY_HEADING,
     OathCombatCallback,
+    PvpCombatCallback,
     class_trial_action_ids,
     dungeon_enemy_cards,
     hp_bar,
@@ -109,6 +110,21 @@ _OUTCOME_TITLES = {
     "abandoned": "Abandonada",
     "expired": "Encerrada",
 }
+
+
+@dataclass(frozen=True, slots=True)
+class FightSkin:
+    """O que muda na luta simultânea entre o Juramento e o chefe da Expedição."""
+
+    icon: str = _ENEMY_ICON
+    timer: str = "oath_trial"
+    image: str | None = None  # None: a arte que a luta já escolhe
+    callback: type[PvpCombatCallback] = OathCombatCallback
+    resume: str = "oath:go"
+    leave: str = "oath:out"
+
+
+_OATH_SKIN = FightSkin()
 
 
 def error_text(code: str) -> str:
@@ -395,7 +411,9 @@ def _last_round(view: OathCombatView) -> Combat:
     )
 
 
-def _player_card(view: OathCombatView, key: str, *, status: str = "") -> list[str]:
+def _player_card(
+    view: OathCombatView, key: str, *, status: str = "", effects: bool = True
+) -> list[str]:
     from asterion.bot.combat_ui import _dungeon_card
 
     fighter = view.combat.fighters[key]
@@ -405,12 +423,12 @@ def _player_card(view: OathCombatView, key: str, *, status: str = "") -> list[st
         view.combat_actor_key,
         icon=status + CLASS_EMOJI.get(fighter.character_class, "👤"),
         color="🟩",
-        with_effects=True,
+        with_effects=effects,
         name=_named(view.round.guild_tag, fighter.name),
     )
 
 
-def _player_lines(view: OathCombatView) -> list[str]:
+def _player_lines(view: OathCombatView, *, ally_effects: bool = True) -> list[str]:
     """Você primeiro e depois os aliados: ⏳ escolhendo, ✅ já escolheu, 💀 caiu."""
     combat, info, me = view.combat, view.round, view.combat_actor_key
     allies = [key for key, row in combat.fighters.items() if key != me and row.character_class]
@@ -418,7 +436,8 @@ def _player_lines(view: OathCombatView) -> list[str]:
     for key in (me, *allies):
         down = combat.fighters[key].hp <= 0
         status = "💀" if down else "✅" if key in info.acted_keys else "⏳"
-        lines.extend([*_player_card(view, key, status=status), ""])
+        card = _player_card(view, key, status=status, effects=ally_effects or key == me)
+        lines.extend([*card, ""])
     return lines
 
 
@@ -427,15 +446,20 @@ def _visible(text: str) -> int:
     return len(unescape(_TAGS.sub("", text)))
 
 
-def _history(view: OathCombatView) -> list[str]:
+def _history(view: OathCombatView, icon: str) -> list[str]:
     combat, info = view.combat, view.round
     enemy = combat.fighters["enemy"]
     own = duel.actor_icon(combat, enemy, "enemy")
     lines = [
-        f"{_ENEMY_ICON}{line[len(own):]}" if own and line.startswith(f"{own} ") else line
+        f"{icon}{line[len(own):]}" if own and line.startswith(f"{own} ") else line
         for line in duel.history_lines(
             _last_round(view), view.combat_actor_key, limit=_HISTORY_EVENTS
         )
+    ]
+    # O golpe anunciado já vem com o emoji padrão: cada chefe usa o seu.
+    announced = f"{_ENEMY_ICON} {escape(enemy.name)}"
+    lines = [
+        icon + line[len(_ENEMY_ICON) :] if line.startswith(announced) else line for line in lines
     ]
     for key in info.downed:
         if key in combat.fighters:
@@ -445,41 +469,50 @@ def _history(view: OathCombatView) -> list[str]:
         lines.insert(0, f"🏆 {escape(info.fell)} caiu.")
     # O golpe anunciado aparece só no Histórico (padrão do jogo).
     if combat.prepared_action and not any("prepara um golpe" in line for line in lines):
-        lines.append(f"{_ENEMY_ICON} {escape(enemy.name)} prepara um golpe pesado.")
+        lines.append(f"{icon} {escape(enemy.name)} prepara um golpe pesado.")
     return lines
 
 
-def _render_combat(view: OathCombatView) -> Screen:
+def render_fight(view: OathCombatView, skin: FightSkin = _OATH_SKIN) -> Screen:
     """Molde aprovado pelo autor (2026-12-23): narração, inimigo, jogadores e Histórico."""
-    timer = f"oath_trial:{view.activity_id.hex}"
+    timer = f"{skin.timer}:{view.activity_id.hex}"
     screen = render_combat(view)
+    if skin.image is not None:
+        screen = replace(screen, image_key=skin.image, fallback_image_key=_IMAGE)
     if view.consumable_screen is not None:
         return replace(screen, timer=timer)
     combat, info, me = view.combat, view.round, view.combat_actor_key
-    head: list[str] = []
+    narration: list[str] = []
     if combat.flavor:
-        head.extend([f"{_ENEMY_ICON} <i>{escape(' '.join(combat.flavor.split()))}</i>", ""])
+        narration = [f"{skin.icon} <i>{escape(' '.join(combat.flavor.split()))}</i>", ""]
     enemy = dungeon_enemy_cards(combat, me, with_effects=True)
     if enemy:
-        enemy[0] = f"{_ENEMY_ICON} <b>{escape(combat.fighters['enemy'].name)}</b>"
-    head.extend([*enemy, *_player_lines(view)])
-    if view.consumable_notice:
-        head.extend([escape(view.consumable_notice), ""])
-    history = _history(view)
+        enemy[0] = f"{skin.icon} <b>{escape(combat.fighters['enemy'].name)}</b>"
+    players = _player_lines(view)
+    notice = [escape(view.consumable_notice), ""] if view.consumable_notice else []
+    history = _history(view, skin.icon)
     heading = [f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, combat.round)}</code>", ""]
 
     def text() -> str:
-        return "\n".join([*head, *(heading + history if history else [])]).rstrip()
+        body = [*narration, *enemy, *players, *notice]
+        return "\n".join([*body, *(heading + history if history else [])]).rstrip()
 
     while history and _visible(text()) > _CAPTION_LIMIT:
         history.pop(0)
+    # Grupo cheio de efeitos: a tela perde a narração e, por último, os efeitos dos aliados.
+    if _visible(text()) > _CAPTION_LIMIT:
+        narration = []
+    if _visible(text()) > _CAPTION_LIMIT:
+        players = _player_lines(view, ally_effects=False)
     keyboard = screen.keyboard
     if info.down:
-        keyboard = _keyboard([[_button("🏳️ Abandonar Luta", "oath:out")], _HOME])
+        keyboard = _keyboard([[_button("🏳️ Abandonar Luta", skin.leave)], _HOME])
     return replace(screen, text=text(), keyboard=keyboard, timer=timer)
 
 
-def render_targets(view: OathCombatView, action_index: int) -> Screen | None:
+def render_targets(
+    view: OathCombatView, action_index: int, skin: FightSkin = _OATH_SKIN
+) -> Screen | None:
     """Escolha de alvo (padrão do jogo): narração, os alvos com vida e um botão por alvo."""
     combat, me = view.combat, view.combat_actor_key
     actions = class_trial_action_ids(combat, actor_key=me)
@@ -502,19 +535,20 @@ def render_targets(view: OathCombatView, action_index: int) -> Screen | None:
     for index, key in enumerate(keys):
         fighter = combat.fighters[key]
         lines.extend([*_player_card(view, key), ""])
-        callback = OathCombatCallback.for_intent(
+        callback = skin.callback.for_intent(
             view.activity_id, combat.version, action_index, f"d{index}"
         ).pack()
         emoji = CLASS_EMOJI.get(fighter.character_class, "👤")
         name = _named(view.round.guild_tag, fighter.name)
         rows.append([_button(f"{emoji} {name}", callback)])
-    rows.append([_button("↩️ Retornar", "oath:go")])
+    rows.append([_button("↩️ Retornar", skin.resume)])
     return Screen(
         "\n".join(lines).rstrip(),
-        "oath_trial",
+        skin.image or "oath_trial",
         _keyboard(rows),
         "HTML",
-        timer=f"oath_trial:{view.activity_id.hex}",
+        timer=f"{skin.timer}:{view.activity_id.hex}",
+        fallback_image_key=_IMAGE if skin.image else None,
     )
 
 
@@ -553,7 +587,7 @@ def render_community_notice(view: OathCommunityNotice) -> str:
 
 def render_oath(view: OathView | OathTurnNotice) -> Screen:
     if isinstance(view, OathCombatView):
-        return _render_combat(view)
+        return render_fight(view)
     if isinstance(view, OathAttemptResultView):
         return _render_attempt_result(view)
     if isinstance(view, OathCycleResultView):

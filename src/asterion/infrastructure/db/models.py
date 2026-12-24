@@ -4358,7 +4358,7 @@ class Expedition(Base):
     __tablename__ = "expeditions"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('forming','active','completed','cancelled')",
+            "status IN ('forming','active','boss','completed','cancelled')",
             name="ck_expedition_status",
         ),
         CheckConstraint("resolved_stages BETWEEN 0 AND 3", name="ck_expedition_stages"),
@@ -4379,6 +4379,9 @@ class Expedition(Base):
     score: Mapped[int | None] = mapped_column(Integer)
     result: Mapped[str | None] = mapped_column(String(16))
     treasury_crowns: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # None: ainda sem desfecho, ou Expedição de antes do chefe.
+    boss_won: Mapped[bool | None] = mapped_column(Boolean)
+    boss_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ruleset_version: Mapped[str] = mapped_column(String(64), nullable=False)
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -4401,6 +4404,58 @@ class ExpeditionMember(Base):
     eligible: Mapped[bool | None] = mapped_column(Boolean)
     reward: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Entrou na sala do chefe.
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ExpeditionFight(Base):
+    """A luta simultânea contra o chefe do fim da Rota."""
+
+    __tablename__ = "expedition_fights"
+    __table_args__ = (
+        CheckConstraint("status IN ('active','won','lost')", name="ck_expedition_fight_status"),
+        CheckConstraint("roster_size BETWEEN 1 AND 6", name="ck_expedition_fight_roster"),
+    )
+
+    expedition_id: Mapped[UUID] = mapped_column(
+        ForeignKey("expeditions.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    roster_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    reference_level: Mapped[int] = mapped_column(Integer, nullable=False)
+    combat_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    combat_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    state_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    ruleset_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    round_deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    round_state: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ExpeditionFightMember(Base):
+    """Quem entrou na luta, com a configuração congelada: nunca escreve ``Character.hp``."""
+
+    __tablename__ = "expedition_fight_members"
+    __table_args__ = (UniqueConstraint("activity_id", name="uq_expedition_fight_activity"),)
+
+    expedition_id: Mapped[UUID] = mapped_column(
+        ForeignKey("expedition_fights.expedition_id", ondelete="CASCADE"), primary_key=True
+    )
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Identifica a luta nos botões; não é uma ``GameActivity`` (§22.2: a Expedição não trava).
+    activity_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    actor_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, nullable=False)
+    combat_configuration: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    consumable_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    idle_rounds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    pending_action: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    stats: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ExpeditionChoice(Base):

@@ -7,7 +7,11 @@ Windows, the score scale and the rewards come from §49.15. The author decided o
 - each stage offers three options, whose text hints at the best one;
 - a stage's score is the roster average; a missing answer uses the default.
 
-``EXPEDITION_ROUTE_CATALOG`` holds the five Routes the author approved on 2026-11-12.
+Decisões do autor em 2026-12-24: depois do terceiro estágio, o grupo enfrenta um chefe, todos
+ao mesmo tempo. A luta começa duas horas após a viagem, ou antes, se todos entrarem. Vencer
+garante ao menos Concluída e dá XP; perder derruba o resultado em um nível.
+
+As Rotas ficam em ``expedition_catalog.EXPEDITION_ROUTE_CATALOG``.
 """
 
 from __future__ import annotations
@@ -19,8 +23,13 @@ from decimal import Decimal
 from enum import StrEnum
 from zoneinfo import ZoneInfo
 
+from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stats
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
+from asterion.domain.leveling import level_xp
+from asterion.domain.oaths import BOSS_BASE, GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
+from asterion.domain.world_events import reward_xp as _fixed_percent_xp
 
 D = Decimal
 
@@ -37,6 +46,14 @@ ROSTER_MIN = 3
 ROSTER_MAX = 6
 MIN_ACTIVE_STAGES = 2
 DEFAULT_POINTS = 20
+# A sala do chefe abre no fim da viagem; a luta começa depois desta espera.
+BOSS_DELAY = timedelta(hours=2)
+# Atraso normal do agendador; além disto (servidor fora do ar) a espera recomeça inteira.
+_ON_TIME = timedelta(minutes=5)
+# Rodadas seguidas sem escolher até sair da luta, como no Flagelo.
+IDLE_ROUNDS = 3
+# Trava técnica: uma luta que nunca termina não pode segurar a Guilda até a semana seguinte.
+FIGHT_LIMIT = timedelta(hours=24)
 
 
 class OptionQuality(StrEnum):
@@ -83,6 +100,7 @@ class ExpeditionOption:
     option_id: str
     label: str
     quality: OptionQuality
+    emoji: str = "🧭"
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,11 +119,32 @@ class ExpeditionStage:
 
 
 @dataclass(frozen=True, slots=True)
+class ExpeditionBoss:
+    """O chefe do fim da Rota e os textos de cada tela dele."""
+
+    creature: Creature
+    emoji: str
+    approach: str
+    room: str
+    combat: str
+    defeat: str
+    crowd_found: str
+    crowd_won: str
+    crowd_lost: str
+
+    @property
+    def name(self) -> str:
+        return self.creature.name
+
+
+@dataclass(frozen=True, slots=True)
 class ExpeditionRoute:
     route_id: str
     name: str
     stages: tuple[ExpeditionStage, ...]
     return_flavor: str
+    lore: str = ""
+    boss: ExpeditionBoss | None = None
 
     def __post_init__(self) -> None:
         if len(self.stages) != STAGE_COUNT:
@@ -113,205 +152,6 @@ class ExpeditionRoute:
 
     def stage(self, number: int) -> ExpeditionStage:
         return self.stages[number - 1]
-
-
-def _stage(flavor: str, *options: tuple[str, str, OptionQuality]) -> ExpeditionStage:
-    return ExpeditionStage(
-        flavor, tuple(ExpeditionOption(oid, label, q) for oid, label, q in options)
-    )
-
-
-_F = OptionQuality.FAVORABLE
-_N = OptionQuality.NEUTRAL
-_P = OptionQuality.POOR
-
-# Texto aprovado pelo autor em 2026-11-12 (IDs da Consolidação Final, seção 7).
-# O campo "Default" das fontes não entra: resposta ausente vale DEFAULT_POINTS.
-EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
-    # Terras do Ocaso
-    ExpeditionRoute(
-        "expedition.rotas_sob_a_cinza",
-        "Rotas sob a Cinza",
-        (
-            _stage(
-                "A estrada antiga ainda mostra seus marcos, embora metade deles esteja torta"
-                " sob a cinza. Mais adiante, a encosta parece inteira; só de perto se nota que"
-                " parte dela cedeu há muito tempo. Os sinais deixados na pedra parecem ter sido"
-                " feitos para quem soubesse exatamente por onde seguir.",
-                ("a", "Seguir marcos antigos", _F),
-                ("b", "Contornar encosta", _P),
-                ("c", "Parar reforçar rota", _N),
-            ),
-            _stage(
-                "Uma passagem bloqueada separa vocês de uma estrutura antiga, e a força bruta"
-                " faria mais barulho do que avanço. Perto da parede, restos de um mecanismo"
-                " ainda formam uma linha compreensível entre as pedras. A saída lateral existe,"
-                " mas ninguém sabe onde ela termina.",
-                ("a", "Abrir pela força", _P),
-                ("b", "Procurar mecanismo apoio", _F),
-                ("c", "Procurar entrada lateral", _N),
-            ),
-            _stage(
-                "A travessia seguinte parece simples quando vista à distância. Sob a cinza,"
-                " porém, há marcas de desgaste diferentes nas partes que ainda suportam peso,"
-                " como se alguém tivesse aprendido isso tarde demais. O caminho pede olhos"
-                " antes de pés.",
-                ("a", "Avançar imediatamente", _N),
-                ("b", "Observar antes cruzar", _F),
-                ("c", "Testar estrutura", _P),
-            ),
-        ),
-        "A rota termina onde a cinza cobre quase tudo, menos os sinais que ainda resistiram."
-        " Vocês seguem adiante com a sensação de que, aqui, ruína não significa ausência —"
-        " significa algo que ainda não terminou de cair.",
-    ),
-    # Vales dos Enforcados
-    ExpeditionRoute(
-        "expedition.o_que_se_enreda",
-        "O Que se Enreda",
-        (
-            _stage(
-                "As cordas úmidas estão cobertas de musgo e apertam a madeira como se fizessem"
-                " parte dela. A ponte range acima do vazio, mas ainda conserva seus antigos"
-                " pontos de amarração. Sob as raízes, a passagem parece existir — embora"
-                " ninguém saiba o que a sustenta.",
-                ("a", "Reforçar cordas", _N),
-                ("b", "Procurar passagem por baixo", _P),
-                ("c", "Seguir ponte como está", _F),
-            ),
-            _stage(
-                "As marcas na madeira foram deixadas em alturas diferentes, mas repetem o mesmo"
-                " padrão. Limpar o caminho abriria espaço; comparar os sinais talvez revele por"
-                " que aquela trilha foi usada tantas vezes. A mata parece engolir qualquer passo"
-                " que não seja lembrado.",
-                ("a", "Comparar marcações", _F),
-                ("b", "Limpar passagem", _P),
-                ("c", "Seguir trilha aberta", _N),
-            ),
-            _stage(
-                "A trilha aberta conduz ao centro dos Vales, onde raízes antigas se cruzam como"
-                " veias sobre pedra. Ao lado dela existem estruturas parcialmente suspensas,"
-                " ainda presas apesar da idade. Algumas coisas aqui continuam de pé porque"
-                " alguém, em algum momento, entendeu onde o peso deveria ficar.",
-                ("a", "Evitar centro", _P),
-                ("b", "Conferir estruturas antigas", _F),
-                ("c", "Manter rota atual", _N),
-            ),
-        ),
-        "Os Vales ficam para trás, mas as raízes continuam na memória como cordas que não se"
-        " soltam. O caminho ensinou uma coisa simples: nem tudo que está preso está perdido.",
-    ),
-    # Planícies de Nareth
-    ExpeditionRoute(
-        "expedition.medida_do_meridiano",
-        "A Medida do Meridiano",
-        (
-            _stage(
-                "Três marcos aparecem no horizonte, quase perfeitamente alinhados. De longe,"
-                " parecem confirmar a mesma estrada; de perto, pequenas diferenças começam a"
-                " surgir entre eles. Em Nareth, uma única referência pode mentir sem deixar de"
-                " parecer correta.",
-                ("a", "Usar marco mais antigo", _P),
-                ("b", "Comparar os três", _F),
-                ("c", "Seguir estrada visível", _N),
-            ),
-            _stage(
-                "A comporta antiga ainda conserva sinais de funcionamento, mas a marca junto ao"
-                " metal não coincide com a direção indicada pela estrada. Mais adiante, uma rota"
-                " diferente parece se corrigir à medida que vocês avançam. O erro não está"
-                " necessariamente onde parece estar.",
-                ("a", "Conferir comporta", _N),
-                ("b", "Ignorar marca", _P),
-                ("c", "Recalcular rota", _F),
-            ),
-            _stage(
-                "A linha reta atravessa a planície como se tivesse sido desenhada para nunca"
-                " hesitar. O declive, porém, contradiz o mapa; o último marco confirmado oferece"
-                " uma alternativa menos elegante e mais segura. Aqui, voltar pode ser a única"
-                " forma de continuar.",
-                ("a", "Prosseguir linha reta", _N),
-                ("b", "Confiar declive", _P),
-                ("c", "Voltar último marco confirmado", _F),
-            ),
-        ),
-        "Nareth não entrega certeza; entrega referências suficientes para desconfiar da própria"
-        " certeza. Vocês deixam as planícies sabendo que um caminho verdadeiro pode ser aquele"
-        " que precisou ser conferido duas vezes.",
-    ),
-    # Várzeas Carmesins
-    ExpeditionRoute(
-        "expedition.linhas_de_transferencia",
-        "Linhas de Transferência",
-        (
-            _stage(
-                "Os tubos antigos ainda cruzam a água ferruginosa como veias metálicas sobre o"
-                " lodo. Alguns estão mortos; outros carregam um ruído baixo que desaparece"
-                " quando a água sobe. A travessia mais curta não é necessariamente a que toca o"
-                " solo menos profundo.",
-                ("a", "Seguir tubos", _F),
-                ("b", "Atravessar água rasa", _P),
-                ("c", "Contornar dique", _N),
-            ),
-            _stage(
-                "As válvulas permanecem, mas seus sinais foram gastos pelo tempo e pela"
-                " ferrugem. Ao lado, uma linha seca acompanha o dique sem exigir que ninguém"
-                " interrompa o que ainda funciona. Há lugares onde observar basta para descobrir"
-                " qual parte da antiga rede ainda merece ser preservada.",
-                ("a", "Examinar válvulas", _N),
-                ("b", "Procurar linha seca", _F),
-                ("c", "Interromper linha antiga", _P),
-            ),
-            _stage(
-                "Além do canal, pequenas áreas cultivadas sobrevivem entre instalações antigas e"
-                " água pesada. A rota direta corta o terreno como se nada dependesse dele. Dar a"
-                " volta revela marcas de quem aprendeu a passar sem destruir o que ainda"
-                " alimenta os vivos.",
-                ("a", "Seguir direto", _P),
-                ("b", "Observar cultivos", _F),
-                ("c", "Dar volta canal", _N),
-            ),
-        ),
-        "As Várzeas ficam atrás como uma superfície que nunca parece inteiramente quieta. Entre"
-        " ferrugem, água e estruturas antigas, vocês levam consigo a impressão de que a vida ali"
-        " continuou — mesmo quando ninguém mais sabia para quê.",
-    ),
-    # Altos Cinéreos
-    ExpeditionRoute(
-        "expedition.carga_sem_fim",
-        "Carga sem Fim",
-        (
-            _stage(
-                "O vento passa pelas estruturas e faz os cabos vibrarem acima do abismo. Alguns"
-                " apoios parecem antigos demais para sustentar qualquer coisa, mas ainda carregam"
-                " o peso distribuído da montanha. Antes de escolher a trilha, vale lembrar que"
-                " uma estrutura não precisa parecer nova para continuar funcionando.",
-                ("a", "Reforçar apoios", _F),
-                ("b", "Escolher trilha inferior", _N),
-                ("c", "Cruzar imediatamente", _P),
-            ),
-            _stage(
-                "A passagem está parada, e esse silêncio pesa mais do que o vento. Um conjunto de"
-                " contrapesos permanece imóvel enquanto todo o restante range ao redor. Há"
-                " momentos em que tocar menos é a forma mais segura de atravessar.",
-                ("a", "Ajustar equilíbrio", _N),
-                ("b", "Passar enquanto imóvel", _F),
-                ("c", "Forçar estrutura", _P),
-            ),
-            _stage(
-                "A rota seguinte passa perto de uma sustentação que já perdeu parte da cobertura."
-                " A estrutura não pede velocidade; pede distância. Ao lado, uma passagem lateral"
-                " permanece aberta e não exige que ninguém descubra quanto peso aquele sistema"
-                " ainda consegue suportar.",
-                ("a", "Seguir sem tocar estrutura", _F),
-                ("b", "Procurar passagem lateral", _N),
-                ("c", "Testar peso estrutura", _P),
-            ),
-        ),
-        "Os Altos permanecem atrás, sustentados por pedra, cabos e escolhas feitas muito antes"
-        " de vocês chegarem. A estrada ensina pouco sobre força e muito sobre aquilo que precisa"
-        " continuar inteiro.",
-    ),
-)
 
 
 def next_start(now: datetime) -> datetime:
@@ -386,3 +226,41 @@ def reward_bundle(level: int, result: ExpeditionResult) -> Bundle | None:
         basics=basics,
         fragments=fragments,
     )
+
+
+def boss_starts_at(ends_at: datetime, opened_at: datetime | None = None) -> datetime:
+    """Hora em que a luta começa com quem estiver na sala."""
+    late = opened_at is not None and opened_at - ends_at > _ON_TIME
+    return (opened_at if late else ends_at) + BOSS_DELAY
+
+
+def outcome_after_boss(travel: ExpeditionResult, *, won: bool) -> ExpeditionResult:
+    """Vencer garante ao menos Concluída; perder derruba o resultado da viagem em um nível."""
+    order = tuple(ExpeditionResult)
+    index = order.index(travel)
+    return order[max(index, 1)] if won else order[max(index - 1, 0)]
+
+
+def reward_xp(level: int) -> int:
+    """8% do XP do nível, só na vitória, como nos Flagelos."""
+    return _fixed_percent_xp(level_xp(level))
+
+
+def _group_scale(roster_size: int) -> StatMultipliers:
+    """A conta de grupo do Juramento (§49.6), continuada até o limite da Expedição."""
+    if not 1 <= roster_size <= ROSTER_MAX:
+        raise ValueError("A luta da Expedição tem de um a seis participantes.")
+    extra = roster_size - 1
+    return StatMultipliers(
+        D(1) + GROUP_HP_STEP * extra, D(1) + GROUP_ATTACK_STEP * extra, D(1), D(1)
+    )
+
+
+def boss_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:
+    return enemy_stats(level, BOSS_BASE, ARCHETYPE[creature.archetype], _group_scale(roster_size))
+
+
+def boss_engine_multipliers(roster_size: int) -> StatMultipliers:
+    """Os mesmos fatores sobre a categoria de chefe do motor, para o turno de abertura."""
+    scale = _group_scale(roster_size)
+    return StatMultipliers(BOSS_BASE.hp / CATEGORY["boss"].hp * scale.hp, scale.attack, D(1), D(1))

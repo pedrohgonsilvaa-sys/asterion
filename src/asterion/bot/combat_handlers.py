@@ -7,6 +7,12 @@ from aiogram.types import CallbackQuery, Message
 
 from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.application.dungeons import DungeonService
+from asterion.application.expedition_views import (
+    ExpeditionHubView,
+    ExpeditionResultView,
+    ExpeditionRoomView,
+)
+from asterion.application.expeditions import ExpeditionService
 from asterion.application.oaths import (
     OathAttemptResultView,
     OathCycleResultView,
@@ -32,6 +38,7 @@ from asterion.bot.combat_ui import (
     render_combat,
 )
 from asterion.bot.creation_handlers import present
+from asterion.bot.expedition_ui import render_expedition
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.prologue_ui import (
     FLAME_CALLBACK,
@@ -49,6 +56,7 @@ GROUP_POLL_SECONDS = 3.0
 
 WorldEventViews = (WorldEventHubView, WorldEventResultView)
 OathViews = (OathHubView, OathAttemptResultView, OathCycleResultView)
+ExpeditionViews = (ExpeditionHubView, ExpeditionRoomView, ExpeditionResultView)
 
 
 def combat_router(
@@ -59,6 +67,7 @@ def combat_router(
     dungeons: DungeonService | None = None,
     world_events: WorldEventService | None = None,
     oaths: OathService | None = None,
+    expeditions: ExpeditionService | None = None,
     chronicle: ChronicleEncounterService | None = None,
 ) -> Router:
     router = Router(name="foreground_combat")
@@ -197,13 +206,15 @@ def combat_router(
             )
             if chronicle_view is not None:
                 return chronicle_view
-        if oaths is not None:
-            oath_view = await oaths.consume_for_activity(
+        for shared in (oaths, expeditions):
+            if shared is None:
+                continue
+            shared_view = await shared.consume_for_activity(
                 actor, activity_id, version, item_id=item_id,
                 target_id=target_id, effect_id=effect_id,
             )
-            if oath_view is not None:
-                return oath_view
+            if shared_view is not None:
+                return shared_view
         if world_events is not None:
             event_view = await world_events.consume_for_activity(
                 actor, activity_id, version, item_id=item_id,
@@ -241,12 +252,14 @@ def combat_router(
             )
             if chronicle_view is not None:
                 return chronicle_view
-        if oaths is not None:
-            oath_view = await oaths.consumable_selection(
+        for shared in (oaths, expeditions):
+            if shared is None:
+                continue
+            shared_view = await shared.consumable_selection(
                 actor, activity_id, version, **kwargs
             )
-            if oath_view is not None:
-                return oath_view
+            if shared_view is not None:
+                return shared_view
         if world_events is not None:
             event_view = await world_events.consumable_selection(
                 actor, activity_id, version, **kwargs
@@ -267,6 +280,8 @@ def combat_router(
             from asterion.bot.chronicle_ui import render_encounter
 
             return render_encounter(view)
+        if isinstance(view, ExpeditionViews) or getattr(view, "context", None) == "expedition":
+            return render_expedition(view)
         if isinstance(view, OathViews) or getattr(view, "context", None) == "oath_trial":
             return render_oath(view)
         if isinstance(view, WorldEventViews):
@@ -429,6 +444,7 @@ def combat_router(
                 and dungeons is None
                 and world_events is None
                 and oaths is None
+                and expeditions is None
             )
             or not isinstance(query.message, Message)
         ):

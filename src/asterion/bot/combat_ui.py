@@ -86,6 +86,10 @@ class OathCombatCallback(PvpCombatCallback, prefix="oa"):
     pass
 
 
+class ExpeditionCombatCallback(PvpCombatCallback, prefix="xa"):
+    """Same payload as a PvP intent, for the Expedição boss."""
+
+
 class WorldEventCombatCallback(PvpCombatCallback, prefix="we"):
     """Same payload as a PvP intent, for the Event router."""
 
@@ -2102,7 +2106,8 @@ def _render_combat(view: CombatView) -> Screen:
     is_dungeon = view.context == "dungeon"
     is_pvp_match = view.context in {"pvp_arena", "pvp_duel", "pvp_room"}
     is_world_event = view.context == "world_event"
-    is_oath = view.context == "oath_trial"
+    # O chefe da Expedição usa a mesma luta simultânea do Juramento.
+    is_oath = view.context in {"oath_trial", "expedition"}
     is_guild_battle = view.context == "guild_battle"
     is_pvpve = view.context == "pvpve" or is_pvp_match or is_guild_battle
     is_party_combat = is_trial or is_dungeon or state.party_mode
@@ -2513,6 +2518,8 @@ def _render_combat(view: CombatView) -> Screen:
                 if is_guild_battle
                 else WorldEventCombatCallback
                 if is_world_event
+                else ExpeditionCombatCallback
+                if view.context == "expedition"
                 else OathCombatCallback
                 if is_oath
                 else PvpCombatCallback

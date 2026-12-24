@@ -5,11 +5,13 @@ Combat Configuration (§22.2).
 
 Lock order: Guild -> Expedition -> ExpeditionMember, and Character -> ExpeditionMember
 when paying. A finished Expedição is settled one Character per transaction.
+
+Depois da viagem vem o chefe (status ``boss``): ver ``expedition_fights``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -24,11 +26,25 @@ from asterion.application.equipment_configuration import (
     load_equipment_configuration,
     resolve_character_combat_stats,
 )
-from asterion.application.guild_upkeep import record_treasury
+from asterion.application.expedition_fights import ExpeditionFights, Notifier
+from asterion.application.expedition_views import (
+    ExpeditionBossNotice,
+    ExpeditionCancelledNotice,
+    ExpeditionError,
+    ExpeditionHubView,
+    ExpeditionNotice,
+    ExpeditionOptionView,
+    ExpeditionResultView,
+    ExpeditionRewardItem,
+    ExpeditionRosterEntry,
+    ExpeditionStageNotice,
+    ExpeditionView,
+)
+from asterion.application.progression import consolidate_character_level
+from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.expeditions import (
     DEFAULT_POINTS,
     DURATION,
-    EXPEDITION_ROUTE_CATALOG,
     QUALITY_POINTS,
     ROSTER_MAX,
     ROSTER_MIN,
@@ -36,15 +52,16 @@ from asterion.domain.expeditions import (
     STAGE_COUNT,
     ExpeditionResult,
     ExpeditionRoute,
+    boss_starts_at,
     final_score,
     is_eligible,
     next_start,
     result_for,
     reward_bundle,
+    reward_xp,
     route_for_start,
     stage_at,
     stage_ends_at,
-    treasury_reward,
     week_key,
 )
 from asterion.domain.guilds import GuildRole
@@ -58,92 +75,11 @@ from asterion.infrastructure.db.models import (
     GuildMember,
 )
 
-
-class ExpeditionError(ValueError):
-    """An Expedição action is invalid for the current, revalidated state."""
-
-    def __init__(self, code: str):
-        self.code = code
-        super().__init__(code)
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionRosterEntry:
-    character_id: UUID
-    name: str
-    level: int
-    selected: bool
-    character_class: str = ""
-    hp: Decimal | None = None
-    max_hp: Decimal | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionOptionView:
-    index: int
-    label: str
-    chosen: bool
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionHubView:
-    catalog_empty: bool = False
-    guild_name: str | None = None
-    guild_tag: str | None = None
-    can_manage: bool = False
-    status: str = "none"  # none | forming | active
-    expedition_id: UUID | None = None
-    route_name: str | None = None
-    starts_at: datetime | None = None
-    roster: tuple[ExpeditionRosterEntry, ...] = ()
-    roster_count: int = 0
-    in_roster: bool = False
-    viewer_id: UUID | None = None
-    hp: Decimal | None = None
-    max_hp: Decimal | None = None
-    stage: int = 0
-    stage_ends: datetime | None = None
-    stage_flavor: str | None = None
-    options: tuple[ExpeditionOptionView, ...] = ()
-    answered: bool = False
-    has_last_result: bool = False
-    notice: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionRewardItem:
-    name: str
-    quantity: int
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionResultView:
-    """UI §48.5."""
-
-    route_name: str
-    result: ExpeditionResult
-    score: int
-    flavor: str
-    treasury: int
-    in_roster: bool
-    eligible: bool
-    crowns: int = 0
-    items: tuple[ExpeditionRewardItem, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionStageNotice:
-    route_name: str
-    stage: int
-
-
-ExpeditionView = ExpeditionHubView | ExpeditionResultView
-
-
-@dataclass(frozen=True, slots=True)
-class ExpeditionNotice:
-    telegram_id: int
-    view: ExpeditionResultView | ExpeditionStageNotice
+_RUNNING = ("active", "boss")
+ABSENT_FLAVOR = (
+    "O caminho estava aberto, mas ninguém da Guilda chegou para o último passo. O que esperava "
+    "no fim da estrada continuou esperando, e a viagem terminou ali, em silêncio."
+)
 
 
 def _utcnow(now: datetime | None) -> datetime:
@@ -153,25 +89,29 @@ def _utcnow(now: datetime | None) -> datetime:
     return current.astimezone(UTC)
 
 
-class ExpeditionService:
+class ExpeditionService(ExpeditionFights):
     def __init__(
         self,
         sessions: async_sessionmaker[AsyncSession],
         server_id: str,
         catalog: tuple[ExpeditionRoute, ...] = EXPEDITION_ROUTE_CATALOG,
+        notifier: Notifier | None = None,
     ):
         if not server_id or len(server_id) > 64:
             raise ValueError("server_id must contain 1..64 characters")
         self.sessions = sessions
         self.server_id = server_id
         self.catalog = catalog
+        self.notifier = notifier
         self._by_id = {route.route_id: route for route in catalog}
+
+    _now = staticmethod(_utcnow)
 
     # ---------------------------------------------------------------- reading
 
     async def hub(
         self, actor: int, *, now: datetime | None = None, notice: str | None = None
-    ) -> ExpeditionHubView:
+    ) -> ExpeditionView:
         now = _utcnow(now)
         async with self.sessions() as session:
             character = await self._character(session, actor)
@@ -196,7 +136,7 @@ class ExpeditionService:
                 return await self._hub_view(
                     session, character, _utcnow(None), "Ainda não há resultado de Expedição."
                 )
-            return self._result_view(found[0], found[1])
+            return await self._result_view(session, found[0], found[1])
 
     # ---------------------------------------------------------------- actions
 
@@ -286,7 +226,7 @@ class ExpeditionService:
             )
             if inserted.first() is None:
                 raise ExpeditionError("already_chosen")
-            return await self._hub_view(session, character, now, "Sua escolha foi registrada.")
+            return await self._hub_view(session, character, now, None)
 
     # ------------------------------------------------------------- maintenance
 
@@ -361,7 +301,10 @@ class ExpeditionService:
                 or now >= expedition.ends_at
             ):
                 expedition.status = "cancelled"
-                return []
+                if route is None or len(valid) >= ROSTER_MIN:
+                    return []
+                view = ExpeditionCancelledNotice(route.name)
+                return [ExpeditionNotice(row.telegram_id, view) for _, row in valid]
             for row, character in valid:
                 row.reference_level = character.level
             expedition.status = "active"
@@ -411,8 +354,7 @@ class ExpeditionService:
                 return []
             route = self._by_id.get(expedition.route_id)
             if expedition.resolved_stages >= STAGE_COUNT:
-                await self._finalize(session, guild, expedition, rows, now)
-                return []
+                return await self._finish_travel(session, guild, expedition, rows, now)
             telegrams = await self._telegrams(session, rows)
             return [
                 ExpeditionNotice(
@@ -425,7 +367,10 @@ class ExpeditionService:
                 for telegram in telegrams
             ]
 
-    async def _finalize(self, session, guild, expedition, rows, now) -> None:
+    async def _finish_travel(
+        self, session, guild, expedition, rows, now
+    ) -> list[ExpeditionNotice]:
+        """Fecha a pontuação da viagem e abre a sala do chefe."""
         choices = (
             await session.scalars(
                 select(ExpeditionChoice).where(ExpeditionChoice.expedition_id == expedition.id)
@@ -443,12 +388,19 @@ class ExpeditionService:
             row.active_stages = active.get(row.character_id, 0)
         expedition.score = score
         expedition.result = result.value
-        expedition.status = "completed"
-        expedition.finalized_at = now
-        crowns = treasury_reward(result)
-        if crowns and guild.status == "active":
-            expedition.treasury_crowns = crowns
-            record_treasury(session, guild, "expedition", crowns, now)
+        route = self._by_id.get(expedition.route_id)
+        if route is None or route.boss is None:
+            self._complete(session, guild, expedition, now)
+            return []
+        expedition.status = "boss"
+        await self._community_notice(session, "found", expedition.id)
+        expedition.boss_starts_at = boss_starts_at(expedition.ends_at, now)
+        view = ExpeditionBossNotice(
+            route.boss.name, route.boss.approach, expedition.boss_starts_at
+        )
+        return [
+            ExpeditionNotice(telegram, view) for telegram in await self._telegrams(session, rows)
+        ]
 
     async def _settle(self, expedition_id, now) -> list[ExpeditionNotice]:
         async with self.sessions() as session:
@@ -511,10 +463,16 @@ class ExpeditionService:
                         {"name": item.name, "quantity": item.quantity} for item in granted.items
                     ],
                 }
+                if expedition.boss_won:
+                    reward["xp"] = reward_xp(member.reference_level)
+                    character.xp += reward["xp"]
+                    await consolidate_character_level(session, character)
             member.eligible = eligible
             member.reward = reward
             member.settled_at = now
-            return ExpeditionNotice(character.telegram_id, self._result_view(expedition, member))
+            return ExpeditionNotice(
+                character.telegram_id, await self._result_view(session, expedition, member)
+            )
 
     # ----------------------------------------------------------------- helpers
 
@@ -545,7 +503,7 @@ class ExpeditionService:
         await session.flush()
         return expedition
 
-    async def _hub_view(self, session, character, now, notice) -> ExpeditionHubView:
+    async def _hub_view(self, session, character, now, notice) -> ExpeditionView:
         if not self.catalog:
             return ExpeditionHubView(catalog_empty=True, notice=notice)
         has_last = (
@@ -565,14 +523,18 @@ class ExpeditionService:
             kept = await self._active_as_member(session, character.id)
             if kept is None:
                 return ExpeditionHubView(has_last_result=has_last, notice=notice)
+            if kept.status == "boss":
+                return await self._room_view(session, kept, character)
             return await self._active_view(
                 session, kept, character, None, False, has_last, notice, now
             )
         guild = await session.get(Guild, membership.guild_id)
         can_manage = membership.role in (GuildRole.LEADER.value, GuildRole.OFFICER.value)
-        running = await self._active(session, guild.id) or await self._active_as_member(
-            session, character.id
+        running = await self._active_as_member(session, character.id) or await self._active(
+            session, guild.id
         )
+        if running is not None and running.status == "boss":
+            return await self._room_view(session, running, character)
         hud = await self._hud(session, character)
         if running is not None:
             view = await self._active_view(
@@ -611,7 +573,9 @@ class ExpeditionService:
             status="forming",
             expedition_id=expedition.id if expedition is not None else None,
             route_name=route.name if route is not None else None,
+            route_lore=route.lore if route is not None else "",
             starts_at=start.astimezone(UTC),
+            final_at=boss_starts_at(start.astimezone(UTC) + DURATION),
             roster=tuple(
                 ExpeditionRosterEntry(
                     row[0],
@@ -658,6 +622,24 @@ class ExpeditionService:
         member = next((row for row in rows if row.character_id == character.id), None)
         stage = min(stage_at(expedition.starts_at, now), STAGE_COUNT)
         stage_data = route.stage(stage) if route is not None and stage else None
+        answered = set(
+            (
+                await session.scalars(
+                    select(ExpeditionChoice.character_id).where(
+                        ExpeditionChoice.expedition_id == expedition.id,
+                        ExpeditionChoice.stage == stage,
+                        ExpeditionChoice.is_default.is_(False),
+                    )
+                )
+            ).all()
+        )
+        vitals = await self._roster_vitals(session, [row.character_id for row in rows])
+        people = {
+            row.id: row
+            for row in (
+                await session.scalars(select(Character).where(Character.id.in_(vitals)))
+            ).all()
+        }
         chosen = None
         if member is not None and stage:
             choice = await session.get(ExpeditionChoice, (expedition.id, character.id, stage))
@@ -669,6 +651,19 @@ class ExpeditionService:
             expedition_id=expedition.id,
             route_name=route.name if route is not None else None,
             starts_at=expedition.starts_at,
+            roster=tuple(
+                ExpeditionRosterEntry(
+                    row.character_id,
+                    people[row.character_id].name,
+                    people[row.character_id].level,
+                    True,
+                    people[row.character_id].character_class,
+                    vitals[row.character_id]["hp"],
+                    vitals[row.character_id]["max_hp"],
+                    row.character_id in answered,
+                )
+                for row in rows
+            ),
             roster_count=len(rows),
             in_roster=member is not None,
             stage=stage,
@@ -676,7 +671,9 @@ class ExpeditionService:
             stage_flavor=stage_data.flavor if stage_data is not None else None,
             options=(
                 tuple(
-                    ExpeditionOptionView(index, option.label, option.option_id == chosen)
+                    ExpeditionOptionView(
+                        index, option.label, option.option_id == chosen, option.emoji
+                    )
                     for index, option in enumerate(stage_data.options)
                 )
                 if stage_data is not None and member is not None
@@ -687,14 +684,18 @@ class ExpeditionService:
             notice=notice,
         )
 
-    def _result_view(self, expedition, member) -> ExpeditionResultView:
+    async def _result_view(self, session, expedition, member) -> ExpeditionResultView:
         route = self._by_id.get(expedition.route_id)
+        damage = await self._damage(session, expedition.id)
+        flavor = route.return_flavor if route is not None else ""
+        if expedition.boss_won is False and route is not None and route.boss is not None:
+            flavor = route.boss.defeat if damage else ABSENT_FLAVOR
         reward = member.reward or {}
         return ExpeditionResultView(
             route_name=route.name if route is not None else expedition.route_id,
             result=ExpeditionResult(expedition.result),
             score=expedition.score or 0,
-            flavor=route.return_flavor if route is not None else "",
+            flavor=flavor,
             treasury=expedition.treasury_crowns,
             in_roster=True,
             eligible=bool(member.eligible),
@@ -703,12 +704,17 @@ class ExpeditionService:
                 ExpeditionRewardItem(str(item["name"]), int(item["quantity"]))
                 for item in reward.get("items", ())
             ),
+            xp=int(reward.get("xp", 0)),
+            won=expedition.boss_won,
+            active_stages=member.active_stages,
+            damage=damage if expedition.boss_won else (),
+            route_id=expedition.route_id,
         )
 
     async def _active(self, session, guild_id: UUID) -> Expedition | None:
         return await session.scalar(
             select(Expedition)
-            .where(Expedition.guild_id == guild_id, Expedition.status == "active")
+            .where(Expedition.guild_id == guild_id, Expedition.status.in_(_RUNNING))
             .limit(1)
         )
 
@@ -716,7 +722,9 @@ class ExpeditionService:
         return await session.scalar(
             select(Expedition)
             .join(ExpeditionMember, ExpeditionMember.expedition_id == Expedition.id)
-            .where(ExpeditionMember.character_id == character_id, Expedition.status == "active")
+            .where(
+                ExpeditionMember.character_id == character_id, Expedition.status.in_(_RUNNING)
+            )
             .limit(1)
         )
 

@@ -182,7 +182,7 @@ async def has_cooperative_commitment(session: AsyncSession, guild_id: UUID) -> b
         return True
     expedition = await session.scalar(
         select(Expedition.id)
-        .where(Expedition.guild_id == guild_id, Expedition.status == "active")
+        .where(Expedition.guild_id == guild_id, Expedition.status.in_(("active", "boss")))
         .limit(1)
     )
     if expedition is not None:

@@ -177,17 +177,18 @@ def test_expedition_hub_screens():
             options=(),
         )
     )
-    assert "Estágio · 2/3" in active.text and "opção padrão" in active.text
+    assert "<b>Estágio</b> · <code>2/3" in active.text and "Barro." in active.text
 
 
 def test_expedition_result_follows_ui_48_5():
     screen = render_expedition(
         ExpeditionResultView("Rota", ExpeditionResult.DEEP, 200, "Voltam.", 3_000, True, True, 800)
     )
-    assert screen.text.startswith("🚩 Expedição · Profunda")
-    assert "Pontuação · 200/300" in screen.text
-    assert "Tesouraria · +3.000 Coroas" in screen.text
-    assert "🏆" not in screen.text
+    # Telas do autor (2026-12-24): resultado de antes do chefe também usa o molde novo.
+    assert screen.text.startswith("🏆 <b>Expedição Concluída</b>")
+    assert "🚩 <b>Expedição Profunda</b>" in screen.text
+    assert "Pontos da Viagem</b> · <code>200/300" in screen.text
+    assert "Tesouraria</b> · <code>+3.000 Coroas" in screen.text
 
 
 @pytest.mark.asyncio
@@ -304,11 +305,13 @@ async def test_build_roster_and_choose_through_the_buttons(database):
         expedition.ends_at = now + timedelta(hours=71)
     await service.run_maintenance()
     active = await client.click(LEADER, "exp:hub")
-    assert "Estágio · 1/3" in active.text
+    assert "<b>Estágio</b> · <code>1/3" in active.text
     options = [item for item in _buttons(active) if item.startswith("exp:c:")]
     assert len(options) == 3
     done = await client.click(LEADER, options[0])
-    assert "Sua escolha" in done.text
+    # As opções somem; o ✅ no cartão é o registro da escolha.
+    assert "✅" in done.text
+    assert not [item for item in _buttons(done) if item.startswith("exp:c:")]
     await client.bot.session.close()
 
 
@@ -316,7 +319,7 @@ def test_scheduler_registers_both_jobs():
     from asterion.bot.round_scheduler import build_round_scheduler
 
     job_ids = {job.id for job in build_round_scheduler().get_jobs()}
-    assert {"oath-upkeep", "oath-rounds", "expedition-upkeep"} <= job_ids
+    assert {"oath-upkeep", "oath-rounds", "expedition-upkeep", "expedition-rounds"} <= job_ids
 
 
 @pytest.mark.asyncio
@@ -325,7 +328,7 @@ async def test_expedition_hub_shows_tag_numeric_date_and_remove_buttons(database
     service = ExpeditionService(database[1], "ocaso", (ROUTE,))
     client = _Client(expedition_router(service, {}))
     hub = await client.click(LEADER, "exp:hub")
-    assert "🕕 <b>Partida</b>\n📅 <code>" in hub.text
+    assert "📅 <b>Partida</b> · <code>" in hub.text
     assert "Segunda" not in hub.text
     first = next(item for item in _buttons(hub) if item.startswith("exp:t:"))
     after = await client.click(LEADER, first)
