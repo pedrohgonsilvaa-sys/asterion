@@ -178,7 +178,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Varkhenn",
             10,
             2_640,  # meta soulslike (2026-12-11): era 3.841; V4 (3.070) x0,86 -> 2.640
-            62,  # era 27 (x2,30)
+            75,  # 2026-12-24: era 62 (personagem típico, mortes com 20)
             9,
             8,
             (
@@ -212,7 +212,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Nharvek",
             20,
             4_450,  # era 7.066; V4 (5.300) x0,84 -> 4.450
-            98,  # era 49 (x2,00)
+            127,  # 2026-12-24: era 98 (personagem típico, mortes com 20)
             13,
             11,
             (
@@ -239,7 +239,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Azharel",
             30,
             7_190,  # era 9.340; V4 (9.340) x0,77 -> 7.190
-            146,  # era 62 (x2,35)
+            181,  # 2026-12-24: era 146 (personagem típico, mortes com 20)
             22,
             22,
             (
@@ -274,7 +274,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Hemrath",
             40,
             10_125,  # era 14.159; V4 (15.575) x0,65 -> 10.125
-            241,  # era 127 (x1,90)
+            270,  # 2026-12-24: era 241 (personagem típico, mortes com 20)
             31,
             32,
             (
@@ -318,7 +318,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Korvann",
             50,
             17_050,  # era 27.682; V4 (22.146) x0,77 -> 17.050
-            380,  # era 155 (x2,45)
+            440,  # 2026-12-24: era 380 (personagem típico, mortes com 20)
             66,
             43,
             (
@@ -356,7 +356,7 @@ REGIONS: tuple[FlageloRegion, ...] = (
             "Vaelith",
             60,
             30_210,  # era 38.241; V4 (38.241) x0,79 -> 30.210
-            597,  # era 254 (x2,35)
+            720,  # 2026-12-24: era 597 (personagem típico, mortes com 20)
             88,
             88,
             (

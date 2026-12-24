@@ -1,7 +1,8 @@
 """Covis da história em 6 atos: a luta única contra o chefe do ato.
 
 O chefe usa os atributos canônicos de Chefe de Campanha e a escala de Grupo do GDD v1.8.0
-(linha 4349: HP ×1/1,55/2,10/2,65 e ATQ ×1/1,04/1,08/1,12). Nenhum número novo.
+(linha 4349: HP ×1/1,55/2,10/2,65 e ATQ ×1/1,04/1,08/1,12), vezes o reforço do covil por
+tamanho do grupo (balanceamento de 2026-12-24; medir com ``scripts/sim_chefes.py``).
 """
 
 from __future__ import annotations
@@ -9,7 +10,9 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import Combat
+from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import (
     VIGIA_PARTIDO,
@@ -21,6 +24,13 @@ from asterion.domain.road import (
 CAMARA_LAIR_ID = "story.tdo.camara_poente"
 LAIR_ACT = {CAMARA_LAIR_ID: 1}
 _LAIR_BOSS = {CAMARA_LAIR_ID: (VIGIA_PARTIDO, 10)}
+# (HP, ATQ) por tamanho do grupo, 1 a 4: a escala canônica sozinha deixava o grupo sem risco.
+_LAIR_FACTORS = (
+    (Decimal("1.00"), Decimal("1.10")),
+    (Decimal("1.30"), Decimal("2.00")),
+    (Decimal("1.35"), Decimal("2.45")),
+    (Decimal("1.40"), Decimal("3.05")),
+)
 
 
 def is_lair(family_id: str | None) -> bool:
@@ -31,11 +41,10 @@ def lair_encounter_specs(
     family_id: str, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     boss, level = _LAIR_BOSS[family_id]
-    return (
-        CreatureCombatantSpec(
-            boss, level, "enemy", campaign_boss_group_size=initial_group_size
-        ),
-    )
+    scale = campaign_boss_multipliers(initial_group_size)
+    hp, attack = _LAIR_FACTORS[initial_group_size - 1]
+    factors = StatMultipliers(scale.hp * hp, scale.attack * attack, Decimal(1), Decimal(1))
+    return (CreatureCombatantSpec(boss, level, "enemy", stat_multipliers=factors),)
 
 
 def create_lair_combat(

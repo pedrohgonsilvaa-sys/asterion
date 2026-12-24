@@ -280,4 +280,5 @@ def create_altos_pedreira_combat(
         party=party,
         configure_combat=configure,
     player_first=True,
+        dungeon_size=initial_group_size,
     )

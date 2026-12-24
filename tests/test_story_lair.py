@@ -18,10 +18,9 @@ from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.story_handlers import story_router
 from asterion.bot.story_ui import render_story
 from asterion.bot.world_handlers import world_router
-from asterion.domain.campaign_combat import campaign_boss_multipliers
 from asterion.domain.combat import action_target_ids
 from asterion.domain.road import VIGIA_PARTIDO, road_enemy_stats
-from asterion.domain.story_lair import CAMARA_LAIR_ID
+from asterion.domain.story_lair import CAMARA_LAIR_ID, lair_encounter_specs
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Brazier,
@@ -165,9 +164,10 @@ async def test_friend_without_the_mission_can_help_and_both_leave(database):
         latest = await service.confirm_entry(actor, lobby.lobby_id, latest.lobby_version)
     fight = await service.resume(actors[0])
     assert fight.kind == "combat" and fight.group_size == 2
-    # Escala de Chefe de Campanha para 2 jogadores (GDD v1.8.0, linha 4349).
+    # Escala de Chefe de Campanha para 2 jogadores (GDD v1.8.0) vezes o reforço do covil.
     boss = fight.combat.fighters["enemy"]
-    expected = road_enemy_stats(VIGIA_PARTIDO, 10, None, campaign_boss_multipliers(2))
+    factors = lair_encounter_specs(CAMARA_LAIR_ID, 2)[0].stat_multipliers
+    expected = road_enemy_stats(VIGIA_PARTIDO, 10, None, factors)
     assert boss.stats.hp == expected.hp > road_enemy_stats(VIGIA_PARTIDO, 10).hp
 
     won = await _win_together(service, sessions, actors, fight)

@@ -74,7 +74,8 @@ def test_other_entry_creature_keeps_its_kit_coefficients():
     base = creature_for("caramujo_horto").actions
     actions = _combat("caramujo_horto", 31).enemy_actions
     for specification in base:
-        assert actions[specification[0]].coefficient == D(specification[2])
+        expected = D(specification[2]) * region_damage_factor(31)
+        assert actions[specification[0]].coefficient == pytest.approx(expected)
 
 
 def test_twenty_damage_hit_cannot_come_from_dog_level_3():

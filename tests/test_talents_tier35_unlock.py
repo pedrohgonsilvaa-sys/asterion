@@ -199,7 +199,7 @@ def _observe_acquired_talent(character_class, path, talent_ids, stats):
         assert (
             _event(act(state, action_id, target_id="enemy.entity"), action_id)
             .path_final_damage_bonus
-            == D("0.10")
+            == D("0.12")
         )
     elif character_class == "vigia":
         action_id = VIGIA_ART_IDS["disparo_preciso"]
@@ -215,7 +215,7 @@ def _observe_acquired_talent(character_class, path, talent_ids, stats):
         assert (
             _event(act(state, action_id, target_id=enemy.id), action_id)
             .path_power_multiplier
-            == D("1.03")
+            == D("1.05")
         )
     elif character_class == "tecelao":
         first = TECELAO_ART_IDS["fio_cortante"]
@@ -223,7 +223,7 @@ def _observe_acquired_talent(character_class, path, talent_ids, stats):
         state = _battle(character_class, path, talent_ids, stats, (first, action_id))
         generated = act(state, first, target_id="enemy.entity")
         event = _event(act(generated, action_id, target_id="enemy.entity"), action_id)
-        assert event.path_power_multiplier == D("1.17")
+        assert event.path_power_multiplier == D("1.19")
     elif character_class == "oraculo":
         action_id = ORACULO_ART_IDS["selo_da_queda"]
         state = _battle(character_class, path, talent_ids, stats, (action_id,))
@@ -235,7 +235,7 @@ def _observe_acquired_talent(character_class, path, talent_ids, stats):
             }
         }
         event = _event(act(state, action_id, target_id="enemy.entity"), action_id)
-        assert event.path_power_multiplier == D("1.1832")
+        assert event.path_power_multiplier == D("1.2064")
     else:
         action_id = LUMINAR_ART_IDS["explosao_solar"]
         state = _battle(character_class, path, talent_ids, stats, (action_id,))
@@ -245,7 +245,7 @@ def _observe_acquired_talent(character_class, path, talent_ids, stats):
             "applied_opportunity": state.fighters["player"].opportunity,
         }
         event = _event(act(state, action_id), action_id)
-        assert event.path_power_multiplier == D("1.122")
+        assert event.path_power_multiplier == D("1.144")
     assert talent_id in talent_ids
 
 

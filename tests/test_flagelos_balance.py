@@ -19,12 +19,12 @@ from asterion.domain import flagelos as fl
 from tests import flagelo_balance as fb
 
 BASELINE = {
-    "varkhenn": (10, 2_640, 62, 9, 8),
-    "nharvek": (20, 4_450, 98, 13, 11),
-    "azharel": (30, 7_190, 146, 22, 22),
-    "hemrath": (40, 10_125, 241, 31, 32),
-    "korvann": (50, 17_050, 380, 66, 43),
-    "vaelith": (60, 30_210, 597, 88, 88),
+    "varkhenn": (10, 2_640, 75, 9, 8),
+    "nharvek": (20, 4_450, 127, 13, 11),
+    "azharel": (30, 7_190, 181, 22, 22),
+    "hemrath": (40, 10_125, 270, 31, 32),
+    "korvann": (50, 17_050, 440, 66, 43),
+    "vaelith": (60, 30_210, 720, 88, 88),
 }
 
 

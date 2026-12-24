@@ -12,8 +12,8 @@ Só dados: nenhum valor de jogo é alterado e nenhum buff/nerf é aplicado. Tudo
 texto (sem ``random``/relógio), então duas execuções dão exatamente o mesmo relatório.
 
 Perfil do participante (referência, decisão do autor de 2026-12-11: "tudo à disposição"):
-Sentinela no nível de referência do Flagelo, com equipamento Comum em todos os slots (nível do
-item = nível do personagem), um Talento por degrau implementado, três Artes, Poção de Cura
+Sentinela no nível de referência do Flagelo, com o personagem típico (Raro +3, peças 3 níveis atrás;
+Raro +1 no Nv.10), Caminho Bastião, um Talento por degrau implementado, três Artes, Poção de Cura
 (22% do HP Máximo, a cada 2 oportunidades) e Defender. Política fixa e determinística por
 rodada: Defender quando o Flagelo anuncia a Preparada; Poção quando falta ao menos o valor da
 cura; senão a Arte de maior dano fora de recarga; senão Atacar. Morto, volta depois da
@@ -146,11 +146,14 @@ def _talent_choices_for(level: int) -> list[tuple[int, str]]:
 
 
 async def _seed_loadout(session, character_id: UUID, level: int, index: int) -> None:
-    """Equipamento Comum em todos os slots, Talentos e três Artes (igual em todas as amostras)."""
+    """Personagem típico (``sim_jogador_real``): equipamento, Talentos e três Artes."""
+    # Peças 3 níveis atrás; Raro +1 até o Nv.10 e Raro +3 a partir do Nv.11.
+    item_level, grade = level - 3, 1 if level < 11 else 3
     placed: list[tuple[str, UUID]] = []
     for slot, weapon_type_id in GEAR:
         kwargs = {"weapon_type_id": weapon_type_id} if weapon_type_id else {"forced_slot": slot}
-        payload = materialize_equipment(f"balance|{level}|{slot}", "Comum", level, **kwargs)
+        payload = materialize_equipment(f"balance|{level}|{slot}", "Raro", item_level, **kwargs)
+        payload["enhancement"] = grade
         item_id, payload = equipment_instance_payload(payload)
         session.add(
             EquipmentItem(
@@ -202,6 +205,7 @@ async def measure_profile(sessions: async_sessionmaker, region: fl.FlageloRegion
                 race="remanescente",
                 character_class="sentinela",
                 stage="menu",
+                selected_path="bastiao",
                 ruleset_version="tdo-1.0.15",
                 level=level,
                 hp=D(max_hp),
@@ -665,8 +669,8 @@ def render(report: Report) -> str:
     add("Gerado por `tests/flagelo_balance.py` (determinístico; nenhum valor foi alterado).")
     add(
         f"Perfil de referência (decisão do autor, 2026-12-11): Sentinela no nível do Flagelo com "
-        f"equipamento Comum em todos os slots, um Talento ({TALENT_CATEGORY}) por degrau "
-        f"implementado, três Artes de dano, Poção de Cura e Defender. Rodada de "
+        f"o personagem típico (Raro +3, Caminho Bastião), um Talento ({TALENT_CATEGORY}) "
+        f"por degrau implementado, três Artes de dano, Poção de Cura e Defender. Rodada de "
         f"{fl.TURN_SECONDS} s; morto volta em 1 min ({REENTRY_ROUNDS} rodadas) com vida cheia."
     )
     add("Política: Defender na Preparada; Poção se falta ao menos a cura; senão a Arte de maior")

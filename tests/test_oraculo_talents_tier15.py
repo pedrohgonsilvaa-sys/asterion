@@ -287,7 +287,7 @@ def test_three_oraculo_tier15_effects_coexist_in_controlled_internal_combat():
     resolved_actor = result.fighters["player"]
     target_id = result.fighters["enemy"].id
     assert resolved_actor.stats.defense == internal_stats.defense
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.path_power_multiplier == D("1.16")
     assert resolved_actor.path_state["omen_offensive"][target_id]["remaining"] == 4
 
@@ -305,7 +305,7 @@ def test_pressagio_cortante_applies_only_when_offensive_mark_is_consumed(path, e
     event = _event(result, SELO)
     actor = result.fighters["player"]
 
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.path_power_multiplier == expected_power
     assert "pressagio.ofensivo_consumido" in event.path_triggers
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
@@ -349,7 +349,7 @@ def test_pressagio_cortante_respects_per_cap_and_does_not_change_attack_coeffici
     empowered_event = _event(empowered_result, SELO)
     baseline_event = _event(baseline_result, SELO)
 
-    assert empowered_event.path_per_bonus == D(2)
+    assert empowered_event.path_per_bonus == D(6)
     assert baseline_event.path_per_bonus == ZERO
     assert (
         empowered_event.path_power_multiplier
@@ -381,7 +381,7 @@ def test_consumed_omen_is_not_refunded_after_commit(outcome):
     result = act(state, SELO, target_id=target.id)
     event = _event(result, SELO)
     actor = result.fighters["player"]
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.class_resource_changes == (("omen_offensive", target.id, 1, 0),)
     if outcome == "dodge":
         assert event.dodged
@@ -488,7 +488,7 @@ def test_offensive_and_defensive_omens_remain_independent_through_consumption_an
     after_offensive = act(state, SELO, target_id=enemy_id)
     offense_event = _event(after_offensive, SELO)
     actor_after = after_offensive.fighters["player"]
-    assert offense_event.path_per_bonus == D(2)
+    assert offense_event.path_per_bonus == D(6)
     assert actor_after.path_state["omen_offensive"][enemy_id]["remaining"] == 4
     assert actor_after.path_state["omen_defensive"][actor.id]["remaining"] == 3
 
@@ -513,7 +513,7 @@ def test_resguardo_prevents_offensive_generation_but_not_commit_time_consumption
     result = act(state, SELO, target_id=target.id)
     event = _event(result, SELO)
     actor = result.fighters["player"]
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.class_resource_changes == (("omen_offensive", target.id, 1, 0),)
     assert "omen_offensive" not in actor.path_state
     assert "oraculo.pressagio_offensive_criado" not in event.path_triggers

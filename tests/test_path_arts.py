@@ -495,8 +495,8 @@ def test_agoureiro_mau_agouro_integrates_debuff_omen_and_public_talent_hooks():
     assert event.applied_effect_magnitude == D("0.10")
     assert event.applied_effect_duration == 2
     assert debuff.magnitude == D("0.10")
-    assert event.path_power_multiplier == D("1.1832")  # 1.16 × Profecia Dolorosa 1.02.
-    assert event.path_per_bonus == D(2)  # Presságio Cortante remains a separate PER source.
+    assert event.path_power_multiplier == D("1.2064")  # 1.16 × Profecia Dolorosa 1.04.
+    assert event.path_per_bonus == D(6)  # Presságio Cortante remains a separate PER source.
     assert event.class_resource_changes == (("omen_offensive", "enemy", 1, 0),)
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
     assert resolved.fighters["player"].path_state["omen_offensive"]["enemy"]["remaining"] > 0

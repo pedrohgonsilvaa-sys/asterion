@@ -4,10 +4,11 @@ Este módulo só tem números e contas puras. Um evento novo não precisa invent
 ataque: basta pedir ``encounter_stats(nível, categoria, jogadores=...)``.
 
 Como medir depois de mudar um número (nenhum usa banco):
-- ``scripts/sim_desbravar.py``: lutas solo, em todas as regiões;
+- ``scripts/sim_jogador_real.py``: lutas solo com o personagem montado; é a referência;
+- ``scripts/sim_desbravar.py``: o mesmo com o kit Comum puro (só serve até o Nv.4);
 - ``scripts/sim_pvp.py``: jogador contra jogador, todas as Classes.
 
-Metas de derrota no solo: só atacando 24 a 44%; usando Arte e Poção 15 a 35%.
+Metas de derrota no solo: usando Arte e Poção 10 a 25%; jogando bem 2 a 15%.
 """
 
 from __future__ import annotations
@@ -68,14 +69,30 @@ CREATURE_DAMAGE: dict[str, tuple[Decimal, Decimal]] = {
 # Cada Região dura 10 níveis. O reforço é 0 na chegada (Nv.11, 21...) e cheio no último nível
 # (Nv.10, 20...), subindo devagar no começo. Chefes ficam fora: já são o teto da Região.
 REGION_LEVELS = 10
-REGION_END_DAMAGE = D("0.40")
+REGION_END_DAMAGE = D("0.65")
+
+
+# --- Personagem montado: joias, Caminho, Talentos e raridade ---------------------------------
+# As criaturas foram medidas contra o kit Comum sem nada disso. Do Nv.5 ao Nv.12 o jogador
+# completa o equipamento, e o inimigo do Desbravar acompanha: (nível, dano, HP). Entre dois
+# níveis varia aos poucos. Medir com ``scripts/sim_jogador_real.py``.
+FIELD_LEVELS = (4, 8, 12, 60)
+FIELD_DAMAGE = (D("1.00"), D("1.40"), D("1.36"), D("1.32"))
+FIELD_HP = (D("1.00"), D("1.10"), D("1.18"), D("1.18"))
 
 
 def region_damage_factor(level: int) -> Decimal:
+    """Dano de quem se encontra no Desbravar: personagem montado × fim de Região."""
     progress = D((level - 1) % REGION_LEVELS) / (REGION_LEVELS - 1)
     # Nas Terras do Ocaso o inimigo passa do nível do jogador: o reforço só pesa após o Nv.7.
     curve = 4 if level <= REGION_LEVELS else 2
-    return D(1) + REGION_END_DAMAGE * progress**curve
+    ramp = D(1) + REGION_END_DAMAGE * progress**curve
+    return ramp * _by_level(FIELD_DAMAGE, FIELD_LEVELS, level)
+
+
+def field_hp_factor(level: int) -> Decimal:
+    """HP de quem se encontra no Desbravar, pelo mesmo motivo de ``FIELD_DAMAGE``."""
+    return _by_level(FIELD_HP, FIELD_LEVELS, level)
 
 
 # --- Leitura do golpe avisado --------------------------------------------------------------
@@ -85,33 +102,87 @@ CONTRA_ATAQUE_BONUS = D("0.60")
 # --- PvP: potência do Dano Direto por Classe, só entre jogadores ---------------------------
 # Um valor por nível de PVP_LEVELS; entre dois níveis, varia aos poucos. As Classes ganham Artes
 # em níveis diferentes, então um número só não serve do Nv.1 ao Nv.60.
-PVP_LEVELS = (1, 10, 20, 30, 45, 60)
+PVP_LEVELS = (1, 5, 10, 20, 25, 30, 45, 50, 60)
 PVP_CLASS_DAMAGE: dict[str, tuple[Decimal, ...]] = {
-    "sentinela": (D("1.04"), D("1.18"), D("1.12"), D("1.18"), D("1.12"), D("1.16")),
-    "errante": (D("1.10"), D("0.87"), D("0.98"), D("0.94"), D("0.98"), D("1.03")),
-    "vigia": (D("0.91"), D("1.01"), D("0.95"), D("0.98"), D("1.01"), D("0.94")),
-    "tecelao": (D("0.93"), D("0.82"), D("0.88"), D("0.93"), D("0.86"), D("0.88")),
-    "oraculo": (D("1.04"), D("1.17"), D("1.12"), D("1.03"), D("1.12"), D("1.09")),
-    "luminar": (D("1.01"), D("1.01"), D("0.98"), D("0.97"), D("0.94"), D("0.94")),
+    "sentinela": (
+        D("1.05"), D("1.12"), D("1.13"), D("1.08"), D("1.16"), D("1.16"),
+        D("1.18"), D("1.21"), D("1.22"),
+    ),
+    "errante": (
+        D("1.08"), D("0.84"), D("0.86"), D("0.99"), D("0.96"), D("0.98"),
+        D("1.02"), D("0.96"), D("1.06"),
+    ),
+    "vigia": (
+        D("0.93"), D("1.00"), D("1.01"), D("1.04"), D("0.92"), D("1.02"),
+        D("1.00"), D("0.91"), D("0.94"),
+    ),
+    "tecelao": (
+        D("0.94"), D("0.97"), D("1.07"), D("0.89"), D("0.92"), D("0.87"),
+        D("0.88"), D("0.98"), D("0.91"),
+    ),
+    "oraculo": (
+        D("1.01"), D("1.07"), D("1.00"), D("1.16"), D("1.10"), D("1.10"),
+        D("1.08"), D("1.11"), D("1.07"),
+    ),
+    "luminar": (
+        D("1.02"), D("1.04"), D("0.96"), D("0.87"), D("0.95"), D("0.91"),
+        D("0.89"), D("0.89"), D("0.85"),
+    ),
 }
 
 
 # Quem já escolheu Caminho multiplica também por este valor (Nv. de PVP_PATH_LEVELS).
 # Medir com scripts/sim_caminhos.py --pvp; calibrar com --calibrar.
-PVP_PATH_LEVELS = (10, 15, 20, 30, 45, 60)
+PVP_PATH_LEVELS = (10, 15, 20, 25, 30, 45, 50, 60)
 PVP_PATH_DAMAGE: dict[str, tuple[Decimal, ...]] = {
-    "bastiao": (D("0.95"), D("0.89"), D("0.92"), D("0.86"), D("0.93"), D("0.92")),
-    "devastador": (D("0.78"), D("0.81"), D("0.85"), D("0.82"), D("0.85"), D("0.81")),
-    "carrasco": (D("0.93"), D("1.09"), D("1.04"), D("0.89"), D("0.88"), D("0.88")),
-    "sabotador": (D("1.02"), D("1.06"), D("1.03"), D("0.97"), D("0.98"), D("0.98")),
-    "atirador": (D("0.89"), D("0.95"), D("0.95"), D("0.95"), D("0.93"), D("0.95")),
-    "rastreador": (D("0.97"), D("1.04"), D("1.00"), D("0.98"), D("1.02"), D("1.01")),
-    "conjurador": (D("1.28"), D("1.12"), D("1.12"), D("1.08"), D("1.12"), D("1.06")),
-    "runico": (D("1.30"), D("0.97"), D("1.06"), D("1.03"), D("1.09"), D("1.04")),
-    "agoureiro": (D("0.97"), D("0.95"), D("0.97"), D("1.03"), D("0.98"), D("1.02")),
-    "invocador": (D("0.96"), D("0.96"), D("0.98"), D("1.11"), D("0.90"), D("0.89")),
-    "guardiao": (D("0.99"), D("1.10"), D("1.06"), D("1.21"), D("1.25"), D("1.41")),
-    "inquisidor": (D("1.08"), D("1.12"), D("1.11"), D("1.17"), D("1.20"), D("1.13")),
+    "bastiao": (
+        D("1.01"), D("0.83"), D("0.84"), D("0.90"), D("0.87"), D("1.04"),
+        D("0.87"), D("0.87"),
+    ),
+    "devastador": (
+        D("0.94"), D("0.85"), D("0.84"), D("0.80"), D("0.78"), D("0.83"),
+        D("0.82"), D("0.77"),
+    ),
+    "carrasco": (
+        D("0.89"), D("1.11"), D("1.04"), D("0.85"), D("0.86"), D("0.86"),
+        D("0.87"), D("0.76"),
+    ),
+    "sabotador": (
+        D("0.88"), D("0.98"), D("0.93"), D("0.98"), D("0.97"), D("0.87"),
+        D("0.99"), D("0.96"),
+    ),
+    "atirador": (
+        D("0.95"), D("0.97"), D("0.90"), D("1.03"), D("0.88"), D("0.90"),
+        D("0.98"), D("1.02"),
+    ),
+    "rastreador": (
+        D("0.99"), D("1.06"), D("0.97"), D("1.00"), D("0.96"), D("0.98"),
+        D("1.15"), D("1.13"),
+    ),
+    "conjurador": (
+        D("1.02"), D("1.07"), D("1.16"), D("1.11"), D("1.10"), D("1.10"),
+        D("1.00"), D("1.04"),
+    ),
+    "runico": (
+        D("1.07"), D("0.94"), D("1.10"), D("1.10"), D("1.06"), D("0.99"),
+        D("1.02"), D("1.09"),
+    ),
+    "agoureiro": (
+        D("1.01"), D("0.96"), D("0.95"), D("1.02"), D("0.99"), D("1.11"),
+        D("1.01"), D("0.94"),
+    ),
+    "invocador": (
+        D("1.02"), D("1.06"), D("0.95"), D("1.09"), D("1.07"), D("0.86"),
+        D("0.88"), D("0.97"),
+    ),
+    "guardiao": (
+        D("1.14"), D("1.09"), D("1.15"), D("1.11"), D("1.28"), D("1.30"),
+        D("1.25"), D("1.32"),
+    ),
+    "inquisidor": (
+        D("1.13"), D("1.14"), D("1.32"), D("1.13"), D("1.35"), D("1.37"),
+        D("1.35"), D("1.28"),
+    ),
 }
 
 
@@ -147,6 +218,21 @@ EVENT_HP_EXPONENT = D("0.88")
 EVENT_ATTACK_STEP = D("0.015")
 EVENT_ATTACK_CAP = D("0.60")
 GROUP_MAX_PLAYERS = 4
+
+
+# Masmorra: (HP, ATQ) por tamanho inicial do Grupo, 1 a 4, em toda a Masmorra. Nas salas comuns
+# nada crescia com o Grupo; no Chefe, multiplica o que GROUP_* já dá. ``scripts/sim_chefes.py``.
+DUNGEON_ROOM = (
+    (D("0.76"), D("0.76")), (D("1.35"), D("1.25")), (D("1.95"), D("1.57")), (D("2.50"), D("1.80"))
+)
+DUNGEON_BOSS = (
+    (D("0.80"), D("0.80")), (D("1.05"), D("1.12")), (D("1.12"), D("1.22")), (D("1.20"), D("1.28"))
+)
+
+
+def dungeon_scale(players: int, *, boss: bool) -> StatMultipliers:
+    hp, attack = (DUNGEON_BOSS if boss else DUNGEON_ROOM)[players - 1]
+    return StatMultipliers(hp, attack, D(1), D(1))
 
 
 def player_scale(players: int) -> StatMultipliers:

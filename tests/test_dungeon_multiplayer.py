@@ -12,6 +12,7 @@ from asterion.application.road import REGION, RUINS
 from asterion.bot.combat_ui import DungeonCombatCallback
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.dungeon_ui import render_dungeons
+from asterion.domain.balance import dungeon_scale
 from asterion.domain.combat import active_player_key
 from asterion.domain.dungeons import rarity_with_pity
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -318,8 +319,14 @@ def test_gallery_has_five_canonical_encounters_and_group_scaled_boss():
     )
     solo_boss = solo.fighters["enemy"]
     group_boss = four.fighters["enemy"]
-    assert float(group_boss.stats.hp / solo_boss.stats.hp) == pytest.approx(3.34, rel=0.01)
-    assert float(group_boss.stats.attack / solo_boss.stats.attack) == pytest.approx(2.20, rel=0.05)
+    # Escala de Grupo comum (3,34 e 2,20) vezes a da Masmorra, de 1 para 4 jogadores.
+    one, party_of_four = dungeon_scale(1, boss=True), dungeon_scale(4, boss=True)
+    hp_ratio = 3.34 * float(party_of_four.hp / one.hp)
+    attack_ratio = 2.20 * float(party_of_four.attack / one.attack)
+    assert float(group_boss.stats.hp / solo_boss.stats.hp) == pytest.approx(hp_ratio, rel=0.02)
+    assert float(group_boss.stats.attack / solo_boss.stats.attack) == pytest.approx(
+        attack_ratio, rel=0.07
+    )
 
 
 @pytest.mark.parametrize("ordinal", range(1, 6))

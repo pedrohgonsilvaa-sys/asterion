@@ -94,7 +94,7 @@ def test_finisher_talents_apply_direct_power_at_inclusive_35_percent_snapshot(
     state.fighters["enemy"].hp = D(350)
 
     assert _perform(state, "player", "art", target_id="enemy")
-    assert _event(state, "art").path_power_multiplier == D("1.04")
+    assert _event(state, "art").path_power_multiplier == D("1.08")
 
     above = _battle(character_class)
     above.fighters["player"].talent_ids = (
@@ -204,7 +204,7 @@ def test_sinais_convergentes_splits_offensive_and_defensive_consumption():
 
     assert _perform(offensive, "player", "art", target_id="enemy")
     attack_event = _event(offensive, "art")
-    assert attack_event.path_crit_bonus == D(2)
+    assert attack_event.path_crit_bonus == D(6)
     assert "pressagio.ofensivo_consumido" in attack_event.path_triggers
 
     defensive = _battle("oraculo", "invocador")
@@ -216,5 +216,5 @@ def test_sinais_convergentes_splits_offensive_and_defensive_consumption():
 
     assert _perform(defensive, "player", "barrier")
     barrier_event = _event(defensive, "barrier")
-    assert barrier_event.barrier_power_multiplier == D("1.1536")
+    assert barrier_event.barrier_power_multiplier == D("1.1872")
     assert "pressagio.defensivo_consumido" in barrier_event.path_triggers

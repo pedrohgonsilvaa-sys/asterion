@@ -281,8 +281,8 @@ def test_geada_trama_talents_modify_damage_once_without_strengthening_agi_debuff
         if effect.id == GEADA_AGILITY
     )
 
-    assert event.path_power_multiplier == D("1.17")
-    assert event.path_crit_bonus == D("2")
+    assert event.path_power_multiplier == D("1.19")
+    assert event.path_crit_bonus == D("6")
     assert effect.magnitude == D("0.15")
     assert effect.remaining == 2
 

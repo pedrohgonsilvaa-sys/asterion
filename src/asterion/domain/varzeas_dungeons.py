@@ -189,6 +189,7 @@ def create_varzeas_dungeon_combat(
         opening_log=f"🥀 {environments[ordinal]}",
         party=party,
     player_first=True,
+        dungeon_size=initial_group_size,
     )
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {

@@ -173,6 +173,7 @@ def create_sanctuary_combat(
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
     player_first=True,
+        dungeon_size=initial_group_size,
     )
     combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
         "active_arts": [

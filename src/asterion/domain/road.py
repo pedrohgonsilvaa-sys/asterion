@@ -12,7 +12,9 @@ from asterion.domain.balance import (
     ARCHETYPE,
     CATEGORY,
     CREATURE_DAMAGE,
+    dungeon_scale,
     enemy_level_gap,
+    field_hp_factor,
     region_damage_factor,
 )
 from asterion.domain.class_trials import class_player_actions
@@ -35,7 +37,7 @@ from asterion.domain.equipment_modifications import (
     rune_potency_for,
 )
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
-from asterion.domain.leveling import level_xp
+from asterion.domain.leveling import fights_factor, level_xp
 from asterion.domain.prologue import first_art
 from asterion.domain.regional_equipment import (
     DROP_PIECE_WEIGHTS,
@@ -3914,7 +3916,7 @@ def enemy_xp(
     with localcontext() as ctx:
         ctx.prec = 50
         xp = D(level_xp(level))
-        h = D("0.905903") + D("0.094097") * level
+        h = fights_factor(level)
         category_factor = {
             "common": D("1.00"),
             "uncommon": D("1.35"),
@@ -4377,6 +4379,7 @@ def create_creature_combat(
         race,
         hp,
         (CreatureCombatantSpec(creature, level, "enemy", variant, rarity=rarity),),
+        field=True,
         player_level=player_level,
         equipment_configuration=equipment_configuration,
         ruleset_version=ruleset_version,
@@ -4512,7 +4515,12 @@ def _roaming_creature_ids() -> frozenset[str]:
     return frozenset(hunted | explored)
 
 
-def level_damage_factor(creature_id: str, level: int) -> Decimal:
+def _roams(creature: Creature) -> bool:
+    """Criatura comum do Desbravar; Chefes e inimigos próprios de outros modos ficam fora."""
+    return creature.category != "boss" and creature.creature_id in _roaming_creature_ids()
+
+
+def level_damage_factor(creature_id: str, level: int, *, field: bool = True) -> Decimal:
     """Multiplicador do dano da criatura no nível dado: ajuste próprio × fim de Região."""
     creature = next((c for c in CREATURE_CATALOG if c.creature_id == creature_id), None)
     if creature is None:  # Evento e Véu têm números próprios
@@ -4520,7 +4528,7 @@ def level_damage_factor(creature_id: str, level: int) -> Decimal:
     # O reforço de fim de Região vale só para o que se encontra em Caçada e Desbravar.
     # Inimigos de Masmorra, Crônica e missão, e todo Chefe, têm números próprios.
     region = D(1)
-    if creature.category != "boss" and creature_id in _roaming_creature_ids():
+    if field and _roams(creature):
         region = region_damage_factor(level)
     factors = CREATURE_DAMAGE.get(creature_id)
     if factors is None:
@@ -4540,10 +4548,15 @@ def _creature_actions(
     actor_hp: Decimal | None = None,
     actor_attack: Decimal | None = None,
     level: int | None = None,
+    field: bool = True,
 ) -> tuple[dict[str, Action], tuple[str, ...], tuple[str, ...]]:
     actions: dict[str, Action] = {}
     key_map: dict[str, str] = {}
-    damage_factor = level_damage_factor(creature.creature_id, level) if level is not None else D(1)
+    damage_factor = (
+        level_damage_factor(creature.creature_id, level, field=field)
+        if level is not None
+        else D(1)
+    )
     for specification in creature.actions:
         key, label, coefficient, blocked_opportunities, debuff, duration = specification[:6]
         if damage_factor != 1:
@@ -4650,8 +4663,14 @@ def create_creature_party_combat(
     configure_combat=None,
     player_first: bool = False,
     max_party: int = 4,
+    field: bool = False,
+    dungeon_size: int | None = None,
 ) -> Combat:
-    """Create a shared-engine combat with independent AI schedules per enemy."""
+    """Create a shared-engine combat with independent AI schedules per enemy.
+
+    ``field``: encontro do Desbravar, com o reforço de ``FIELD_DAMAGE``/``FIELD_HP``.
+    ``dungeon_size``: Masmorra; escala os inimigos pelo tamanho inicial do Grupo.
+    """
     if not enemies:
         raise ValueError("A creature combat requires at least one enemy entity.")
     player_level = enemies[0].level if player_level is None else player_level
@@ -4747,6 +4766,12 @@ def create_creature_party_combat(
             scales = (specification.stat_multipliers,)
         if specification.rarity:
             scales = (*scales, RARITY_STATS[specification.rarity])
+        if dungeon_size is not None and not specification.passive:
+            scales = (*scales, dungeon_scale(dungeon_size, boss=creature.category == "boss"))
+        if field and _roams(creature):
+            scales = (
+                *scales, StatMultipliers(field_hp_factor(specification.level), D(1), D(1), D(1))
+            )
         base_stats = road_enemy_stats(
             creature, specification.level, specification.variant, *scales
         )
@@ -4756,6 +4781,7 @@ def create_creature_party_combat(
             actor_hp=base_stats.hp,
             actor_attack=base_stats.attack,
             level=specification.level,
+            field=field,
         )
         actions.update(enemy_actions)
         fighters[specification.fighter_key] = Fighter(

@@ -65,6 +65,9 @@ async def test_group_hunt_xp_applies_individual_powerlevel_factor(database, monk
         "asterion.application.group_hunts.select_variant",
         lambda _seed, _creature, profile=None: None,
     )
+    # Personagens sem equipamento: aqui só a XP importa, então o inimigo não cresce com o Grupo.
+    monkeypatch.setattr("asterion.application.group_hunts.GROUP_HUNT_HP_FACTORS", (D(1),) * 4)
+    monkeypatch.setattr("asterion.application.group_hunts.GROUP_HUNT_ATTACK_FACTORS", (D(1),) * 4)
     started = await _ready_group_hunt(groups, road, actors, ids, group)
     assert started.started
     view = await road.resume(actors[NAMES[0]])

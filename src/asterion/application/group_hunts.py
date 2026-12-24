@@ -71,9 +71,10 @@ if TYPE_CHECKING:
 GROUP_HUNT_CONTENT = "road_group_hunt"
 GROUP_HUNT_TURN_TIMEOUT_SECONDS = 180
 GROUP_HUNT_INACTIVE_TIMEOUTS = 3
-GROUP_HUNT_HP_FACTORS = (Decimal("1.00"), Decimal("1.72"), Decimal("2.44"), Decimal("3.16"))
+# Um monstro só contra o grupo: o risco fica perto do solo (medir com ``scripts/sim_chefes.py``).
+GROUP_HUNT_HP_FACTORS = (Decimal("1.00"), Decimal("2.60"), Decimal("4.20"), Decimal("5.80"))
 GROUP_HUNT_ATTACK_FACTORS = (
-    Decimal("1.00"), Decimal("1.08"), Decimal("1.16"), Decimal("1.24")
+    Decimal("1.00"), Decimal("1.70"), Decimal("2.20"), Decimal("2.75")
 )
 
 
@@ -443,6 +444,7 @@ class GroupHuntService:
             flavor=f"A ameaça surge em {profile.label}.",
             opening_log=f"🐾 {creature.name} surge entre a fuligem.",
             party=tuple(specs),
+            field=True,
         )
         group_id = await session.scalar(
             select(SocialGroup.id).where(

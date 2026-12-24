@@ -45,9 +45,9 @@ NOW = datetime(2026, 10, 8, 12, 0, tzinfo=UTC)
 @pytest.mark.parametrize(
     ("roster_size", "hp_factor", "attack_factor"),
     (
-        (2, Decimal("1.72"), Decimal("1.08")),
-        (3, Decimal("2.44"), Decimal("1.16")),
-        (4, Decimal("3.16"), Decimal("1.24")),
+        (2, Decimal("2.60"), Decimal("1.70")),
+        (3, Decimal("4.20"), Decimal("2.20")),
+        (4, Decimal("5.80"), Decimal("2.75")),
     ),
 )
 def test_group_hunt_scaling_is_exact_and_only_changes_hp_attack(
@@ -183,9 +183,9 @@ async def _materialize_group_queue_without_opponent(road, actor, proposal_id):
 @pytest.mark.parametrize(
     ("roster_size", "hp_factor", "attack_factor"),
     (
-        (2, "1.72", "1.08"),
-        (3, "2.44", "1.16"),
-        (4, "3.16", "1.24"),
+        (2, "2.60", "1.70"),
+        (3, "4.20", "2.20"),
+        (4, "5.80", "2.75"),
     ),
 )
 async def test_group_hunt_ready_check_freezes_roster_and_reconnects(

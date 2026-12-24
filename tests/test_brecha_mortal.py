@@ -444,7 +444,7 @@ def test_brecha_mortal_bonus_is_not_multiplied_by_negative_stack_count():
             (Effect("slow", "agility", D("0.10"), 2, 0),),
             (BRECHA_EXPOSTA,),
             D(5),
-            D(14),
+            D(18),
             D("0.08"),
         ),
         (
@@ -453,7 +453,7 @@ def test_brecha_mortal_bonus_is_not_multiplied_by_negative_stack_count():
             (Effect("slow", "agility", D("0.10"), 2, 0),),
             (BRECHA_EXPOSTA,),
             D(24),
-            D(14),
+            D(18),
             D("0.08"),
         ),
         (
@@ -503,7 +503,7 @@ def test_brecha_mortal_oportunismo_ampliado_is_applied_once_only_when_selected()
         effects=(Effect("slow", "agility", D("0.10"), 2, 0),),
     )
     event = _event(act(state, BRECHA_ID, target_id="enemy"))
-    assert event.path_final_damage_bonus == D("0.10")
+    assert event.path_final_damage_bonus == D("0.12")
     assert event.path_per_bonus == D(10)
     assert event.path_triggers.count("oportunismo") == 1
 

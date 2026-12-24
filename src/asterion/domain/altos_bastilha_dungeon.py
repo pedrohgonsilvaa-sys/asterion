@@ -242,4 +242,5 @@ def create_altos_bastilha_combat(
         party=party,
         configure_combat=configure,
     player_first=True,
+        dungeon_size=initial_group_size,
     )

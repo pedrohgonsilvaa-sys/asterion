@@ -291,6 +291,7 @@ def create_nareth_dungeon_combat(
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
     player_first=True,
+        dungeon_size=initial_group_size,
     )
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "dungeon": {

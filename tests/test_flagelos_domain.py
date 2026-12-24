@@ -20,12 +20,12 @@ T0 = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 
 def test_six_regions_with_the_published_flagelos_and_baseline_stats():
     expected = {
-        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 2_640, 62, 9, 8),
-        "vde": ("Nharvek, o Flagelo dos Laços", 20, 4_450, 98, 13, 11),
-        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 7_190, 146, 22, 22),
-        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 10_125, 241, 31, 32),
-        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 17_050, 380, 66, 43),
-        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 30_210, 597, 88, 88),
+        "tdo": ("Varkhenn, o Flagelo das Cinzas", 10, 2_640, 75, 9, 8),
+        "vde": ("Nharvek, o Flagelo dos Laços", 20, 4_450, 127, 13, 11),
+        "nareth": ("Azharel, o Flagelo do Meridiano", 30, 7_190, 181, 22, 22),
+        "varzeas": ("Hemrath, o Flagelo Rubro", 40, 10_125, 270, 31, 32),
+        "altos": ("Korvann, o Flagelo do Contrapeso", 50, 17_050, 440, 66, 43),
+        "confins_do_veu": ("Vaelith, o Flagelo da Fratura", 60, 30_210, 720, 88, 88),
     }
     assert [region.region_id for region in fl.REGIONS] == list(expected)
     for region in fl.REGIONS:

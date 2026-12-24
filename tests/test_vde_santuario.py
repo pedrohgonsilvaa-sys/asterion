@@ -8,6 +8,7 @@ import pytest
 from asterion.application.dungeons import DUNGEON_FAMILIES, DungeonView
 from asterion.application.knowledge_catalog import CODEX_BY_ID, CODEX_FRAGMENTS
 from asterion.bot.dungeon_ui import render_dungeons
+from asterion.domain.balance import dungeon_scale
 from asterion.domain.combat import (
     _damage_aura_reduction,
     _enemy_action,
@@ -142,7 +143,7 @@ def test_custodian_kit_matches_the_regional_source():
     )
 
 
-def _guardian_reference(group_hp, group_attack):
+def _guardian_reference(size, group_hp, group_attack):
     """Baseline 2.0: the dungeon and Group scales enter before the single final ceil."""
     stable = DIFFICULTIES["stable"]
     return road_enemy_stats(
@@ -155,6 +156,7 @@ def _guardian_reference(group_hp, group_attack):
             D(1),
             D(1),
         ),
+        dungeon_scale(size, boss=True),
     )
 
 
@@ -201,7 +203,7 @@ def test_guardian_phase_targets_scaling_reduction_and_retry_state_are_persisted(
     guardian = combat.fighters["guardian"]
     seals = tuple(combat.fighters[f"seal_{i}"] for i in range(1, 4))
     reference = road_enemy_stats(VDE_OLD_KNOT_GUARDIAN, 20)
-    scaled = _guardian_reference(D("2.56"), D("1.80"))
+    scaled = _guardian_reference(3, D("2.56"), D("1.80"))
     assert guardian.stats.hp == scaled.hp
     assert guardian.stats.attack == scaled.attack
     assert guardian.stats.defense == reference.defense
@@ -282,7 +284,7 @@ def test_guardian_dungeon_scaling_is_frozen_for_each_roster_size(
     combat = _combat(5, group_size=group_size)
     guardian = combat.fighters["guardian"]
     reference = road_enemy_stats(VDE_OLD_KNOT_GUARDIAN, 20)
-    expected = _guardian_reference(group_hp, group_attack)
+    expected = _guardian_reference(group_size, group_hp, group_attack)
     assert guardian.stats.hp == expected.hp
     assert guardian.stats.attack == expected.attack
     assert guardian.stats.defense == reference.defense

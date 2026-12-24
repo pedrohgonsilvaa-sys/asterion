@@ -286,7 +286,7 @@ def test_julgamento_preciso_buffs_each_solar_target_and_consumes_once(path, powe
 
     assert len(events) == 3
     assert {event.path_power_multiplier for event in events} == {power}
-    assert {event.path_crit_bonus for event in events} == {D(2)}
+    assert {event.path_crit_bonus for event in events} == {D(6)}
     assert "luminar_state" not in result.fighters["player"].path_state
     assert sum(bool(event.class_resource_changes) for event in events) == 1
     assert not any(
@@ -298,7 +298,7 @@ def test_julgamento_preciso_buffs_each_solar_target_and_consumes_once(path, powe
     for event in events:
         expected_crit.append(
             rng.chance(
-                D("0.07"),
+                D("0.11"),
                 f"critical:{actor.id}:{SOLAR}:{event.target}",
             )
         )
@@ -319,9 +319,9 @@ def test_julgamento_preciso_changes_actual_crit_chance_not_damage_critical_multi
     purpose = f"critical:{state.fighters['player'].id}:{SOLAR}:enemy-0"
 
     assert not CombatRng(result.id, 0).chance(D("0.05"), purpose)
-    assert CombatRng(result.id, 0).chance(D("0.07"), purpose)
+    assert CombatRng(result.id, 0).chance(D("0.11"), purpose)
     assert event.critical is True
-    assert event.path_crit_bonus == D(2)
+    assert event.path_crit_bonus == D(6)
     assert event.calculated_damage == direct_damage(
         D(200), D("0.85") * D("1.10"), ZERO, 34, critical=True
     )
@@ -342,9 +342,9 @@ def test_julgamento_preciso_respects_pvp_crit_cap_of_forty_points():
     purpose = f"critical:{state.fighters['player'].id}:{SOLAR}:enemy-0"
 
     assert not CombatRng(result.id, 0).chance(D("0.40"), purpose)
-    assert CombatRng(result.id, 0).chance(D("0.47"), purpose)
+    assert CombatRng(result.id, 0).chance(D("0.51"), purpose)
     assert event.critical is False
-    assert event.path_crit_bonus == D(2)
+    assert event.path_crit_bonus == D(6)
 
 
 @pytest.mark.parametrize("kind", ("fulgor", None))
@@ -367,7 +367,7 @@ def test_julgamento_preciso_is_shared_by_eligible_luminar_offenses(action_id):
     result = act(state, action_id, target_id=target_id)
     events = _events(result, action_id)
     assert len(events) == 1
-    assert events[0].path_crit_bonus == D(2)
+    assert events[0].path_crit_bonus == D(6)
     assert "luminar_state" not in result.fighters["player"].path_state
 
 
@@ -377,7 +377,7 @@ def test_julgamento_consumption_is_committed_even_after_evasion_or_full_barrier(
     after_evasion = act(evaded, SOLAR)
     event = _events(after_evasion, SOLAR)[0]
     assert event.dodged
-    assert event.path_crit_bonus == D(2)
+    assert event.path_crit_bonus == D(6)
     assert "luminar_state" not in after_evasion.fighters["player"].path_state
 
     blocked = _combat(talents=(JULGAMENTO_PRECISO,))
@@ -388,7 +388,7 @@ def test_julgamento_consumption_is_committed_even_after_evasion_or_full_barrier(
     after_barrier = act(blocked, SOLAR)
     barrier_event = _events(after_barrier, SOLAR)[0]
     assert barrier_event.effective_damage == ZERO
-    assert barrier_event.path_crit_bonus == D(2)
+    assert barrier_event.path_crit_bonus == D(6)
     assert "luminar_state" not in after_barrier.fighters["player"].path_state
 
 
@@ -504,7 +504,7 @@ def test_julgamento_aoe_crit_is_per_target_and_resource_consumption_is_per_actio
     result = act(state, SOLAR)
     events = _events(result, SOLAR)
     assert len(events) == 3
-    assert {event.path_crit_bonus for event in events} == {D(2)}
+    assert {event.path_crit_bonus for event in events} == {D(6)}
     assert sum(bool(event.class_resource_changes) for event in events) == 1
     assert "luminar_state" not in result.fighters["player"].path_state
 
@@ -521,6 +521,6 @@ def test_all_three_nv15_talents_coexist_in_controlled_combat_state():
     result = act(state, SOLAR)
     event = _events(result, SOLAR)[0]
     assert event.path_power_multiplier == D("1.15")
-    assert event.path_crit_bonus == D(2)
+    assert event.path_crit_bonus == D(6)
     assert "luminar_state" not in result.fighters["player"].path_state
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})

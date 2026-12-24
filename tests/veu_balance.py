@@ -3,8 +3,8 @@
 Mesmo padrão de ``tests/flagelo_balance.py``, que é reaproveitado sem alteração:
 
 - perfil do jogador (HP, DEF, dano, Artes, Poção): ``flagelo_balance.measure_profile`` (motor real,
-  Sentinela Nv.30 com equipamento Comum, um Talento por degrau, três Artes), medido uma vez contra
-  uma DEF de referência; o dano é depois ajustado por criatura pela DEF dela
+  Sentinela Nv.30 típica (Raro +3, Caminho), um Talento por degrau, três Artes),
+  medido uma vez contra uma DEF de referência; o dano é depois ajustado por criatura pela DEF dela
   (``combat_math.defense_reduction``);
 - criaturas: ``veu_bestiary.creature_stats`` (inclui ``VEU_TUNING``), N global da fase;
 - IA do inimigo: ``veu_combat.decide_enemy`` (a do jogo); rodada: ``veu_combat.resolve_batch``.
@@ -18,7 +18,8 @@ Modelagem declarada (decisões minhas, delegadas):
 - Política do jogador (a de ``flagelo_balance``): Defender quando algum inimigo anuncia golpe
   telegrafado; Poção (máx. 3 por luta, recarga 2) se falta ao menos a cura; senão a Arte de maior
   dano fora de recarga; senão Atacar. Alvo: o inimigo necessário com menos vida.
-- Morto volta em 4 rodadas (2 min) com vida cheia e 3 Poções (spec do Véu §9).
+- Morto volta em 1 min (``REENTRY_DELAY`` ÷ ``DECISION_WINDOW`` = 2 rodadas) com vida cheia e
+  3 Poções.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ ROUND_SECONDS = 30
 MAX_ROUNDS = 240  # 120 min
 DEFENSE_REFERENCE = 26  # DEF do inimigo-modelo usado só para medir o perfil do jogador
 POTION_LIMIT = 3  # spec do Véu §8 (CONSUMABLE_LIMIT_PER_FIGHT)
-REENTRY_ROUNDS = 4
+REENTRY_ROUNDS = int(ev.REENTRY_DELAY / ev.DECISION_WINDOW)  # 60 s ÷ 30 s = 2
 
 # Meta (docs/balance/META_BOSS_SOULSLIKE_2026-12-11.md)
 META = {

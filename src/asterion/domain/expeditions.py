@@ -27,7 +27,7 @@ from asterion.domain.combat_math import CombatStats, StatMultipliers, enemy_stat
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.engagement import Bundle
 from asterion.domain.leveling import level_xp
-from asterion.domain.oaths import BOSS_BASE, GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.oaths import BOSS_BASE, GROUP_ATTACK_STEP, GROUP_HP_STEP, level_factor
 from asterion.domain.road import ARCHETYPE, CATEGORY, Creature
 from asterion.domain.world_events import reward_xp as _fixed_percent_xp
 
@@ -256,8 +256,27 @@ def _group_scale(roster_size: int) -> StatMultipliers:
     )
 
 
+# Ajuste sobre a conta de grupo: é uma luta só, com vida e Poções cheias, então o chefe bate mais
+# forte e tem menos HP que o do Juramento. Medir com ``scripts/sim_chefes.py``.
+BOSS_HP_FACTOR = D("0.75")
+BOSS_ATTACK_FACTOR = tuple(map(D, ("1.35", "1.75", "2.18", "2.40", "2.57", "2.68")))
+
+
 def boss_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:
-    return enemy_stats(level, BOSS_BASE, ARCHETYPE[creature.archetype], _group_scale(roster_size))
+    scale = _group_scale(roster_size)
+    by_level = level_factor(level)
+    return enemy_stats(
+        level,
+        BOSS_BASE,
+        ARCHETYPE[creature.archetype],
+        scale,
+        StatMultipliers(
+            BOSS_HP_FACTOR * by_level,
+            BOSS_ATTACK_FACTOR[roster_size - 1] * by_level,
+            D(1),
+            D(1),
+        ),
+    )
 
 
 def boss_engine_multipliers(roster_size: int) -> StatMultipliers:

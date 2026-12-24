@@ -300,9 +300,9 @@ def test_brecha_does_not_count_as_negative_effect_for_oportunismo():
     assert "oportunismo" not in triggers
 
 
-def test_oportunismo_values_are_unchanged():
+def test_oportunismo_base_is_eight_and_amplified_is_twelve():
     assert OPORTUNISMO_BONUS == D("0.08")
-    assert OPORTUNISMO_BONUS_AMPLIADO == D("0.10")
+    assert OPORTUNISMO_BONUS_AMPLIADO == D("0.12")
     state = _battle()
     state.fighters["enemy"].effects.append(Effect("lento", "attack", D("0.10"), 2, 0))
     _perform(state, "player", "art")

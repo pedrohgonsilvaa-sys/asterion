@@ -240,8 +240,8 @@ def test_oportunismo_talents_and_aoe_are_resolved_per_target_once_per_action():
     assert _perform(state, "player", "aoe")
     events = [event for event in state.events if event.action == "aoe"]
     by_target = {event.target: event for event in events}
-    assert by_target["enemy"].path_final_damage_bonus == D("0.10")
-    assert by_target["enemy"].path_per_bonus == D(4)
+    assert by_target["enemy"].path_final_damage_bonus == D("0.12")
+    assert by_target["enemy"].path_per_bonus == D(8)
     assert by_target["enemy-2"].path_final_damage_bonus == ZERO
     assert actor.effects[-1].id == "class_mechanic.errante.ritmo_predatorio.agility"
 
@@ -382,9 +382,9 @@ def test_cacada_metodica_prepares_one_followup_after_hitting_max_mira():
         "player": {"stacks": 3, "remaining": 2, "applied_opportunity": 0}
     }
     assert _perform(state, "player", "attack", target_id="enemy")
-    assert state.fighters["player"].path_state["aim_next_per"]["magnitude"] == 3
+    assert state.fighters["player"].path_state["aim_next_per"]["magnitude"] == 8
     assert _perform(state, "player", "attack", target_id="enemy")
-    assert _last_event(state, "attack").path_per_bonus == D(3)
+    assert _last_event(state, "attack").path_per_bonus == D(8)
     assert state.fighters["player"].path_state["aim_next_per"]["remaining"] == 2
 
 
@@ -595,7 +595,7 @@ def test_luminar_contraluz_perfeita_only_adds_penetration_to_julgamento():
     assert _perform(state, "player", "damage", target_id="enemy")
     event = _last_event(state, "damage")
     assert event.path_power_multiplier == D("1.06")
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
 
 
 def test_death_and_combat_end_clear_owner_and_target_class_states():

@@ -40,24 +40,28 @@ CRYPT_ENCOUNTERS = {
 }
 
 
+# Primeira Masmorra: ninguém tem Caminho ainda, então toda sala é mais leve (HP, ATQ).
+_ROOM = StatMultipliers(D("0.85"), D("0.80"), D(1), D(1))
+
+
 def encounter_specs(
     ordinal: int,
     difficulty: str,
     initial_group_size: int = 1,
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
-        return (CreatureCombatantSpec(PROFANADOR_CALCINADO, 4, "enemy"),)
+        return (CreatureCombatantSpec(PROFANADOR_CALCINADO, 4, "enemy", stat_multipliers=_ROOM),)
     if ordinal == 2:
         from asterion.domain.road import GHOUL
 
         return (
-            CreatureCombatantSpec(PROFANADOR_CALCINADO, 5, "enemy_1"),
-            CreatureCombatantSpec(GHOUL, 5, "enemy_2"),
+            CreatureCombatantSpec(PROFANADOR_CALCINADO, 5, "enemy_1", stat_multipliers=_ROOM),
+            CreatureCombatantSpec(GHOUL, 5, "enemy_2", stat_multipliers=_ROOM),
         )
     if ordinal == 3:
-        return (CreatureCombatantSpec(GUARDIAO_LAPIDES, 6, "enemy"),)
+        return (CreatureCombatantSpec(GUARDIAO_LAPIDES, 6, "enemy", stat_multipliers=_ROOM),)
     if ordinal == 4:
-        prof_factors = StatMultipliers(D(1), D(1), D(1), D(1))
+        prof_factors = StatMultipliers(D("0.75"), D("0.70"), D(1), D(1))
         tomb_factors = StatMultipliers(D("0.20"), D(1), D("0.80"), D(1))
         return (
             CreatureCombatantSpec(
@@ -87,8 +91,8 @@ def encounter_specs(
         }[difficulty]
         hp_multiplier, attack_multiplier = profile
         boss_factors = StatMultipliers(
-            D(3) / D("2.20") * hp_multiplier * (D(1) + GROUP_HP_STEP * (initial_group_size - 1)),
-            attack_multiplier * (D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)),
+            D("0.85") * hp_multiplier * (D(1) + GROUP_HP_STEP * (initial_group_size - 1)),
+            attack_multiplier * D("0.74") * (D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)),
             D(1),
             D(1),
         )
@@ -131,6 +135,7 @@ def create_crypt_combat(
         pressure_cap=5 if ordinal == 5 else 0,
         party=party,
     player_first=True,
+        dungeon_size=initial_group_size,
     )
     state.configuration_snapshot = (state.configuration_snapshot or {}) | {
         "active_arts": [

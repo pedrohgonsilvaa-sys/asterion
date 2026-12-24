@@ -482,7 +482,7 @@ def test_golpe_de_rechaco_is_available_to_doctrines_for_both_paths():
     [
         (None, False, D(0), (), D(0), D(0)),
         ("bastiao", True, D(0), (), D(10), D(0)),
-        ("devastador", True, D(0), (PONTA_REVIDADA,), D(14), D(0)),
+        ("devastador", True, D(0), (PONTA_REVIDADA,), D(18), D(0)),
         ("bastiao", True, D(24), (PONTA_REVIDADA,), D(30), D(0)),
         ("devastador", True, D(0), (), D(10), D("0.12")),
     ],

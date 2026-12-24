@@ -151,9 +151,14 @@ def test_crit_and_penetration_runes_are_doubled_and_the_others_are_not():
 def test_enemies_grow_inside_each_region_and_reset_at_the_next():
     for start in range(1, 60, 10):
         factors = [balance.region_damage_factor(level) for level in range(start, start + 10)]
-        assert factors[0] == 1
-        assert factors == sorted(factors)
-        assert factors[-1] == 1 + balance.REGION_END_DAMAGE
+        # Tira o reforço do personagem montado (FIELD_DAMAGE) para medir só a rampa da Região.
+        ramp = [
+            factor / balance._by_level(balance.FIELD_DAMAGE, balance.FIELD_LEVELS, level)
+            for level, factor in enumerate(factors, start)
+        ]
+        assert ramp[0] == 1
+        assert ramp == sorted(ramp)
+        assert ramp[-1] == pytest.approx(1 + balance.REGION_END_DAMAGE)
 
 
 def test_pvp_factor_uses_the_level_and_the_path():
@@ -166,3 +171,17 @@ def test_pvp_factor_uses_the_level_and_the_path():
         for path, values in balance.PVP_PATH_DAMAGE.items():
             assert balance.pvp_damage(None, path, level) == values[index]
     assert balance.pvp_damage(None, None, 30) == 1
+
+
+def test_dungeon_enemies_grow_with_the_party_and_are_lighter_alone():
+    for boss in (True, False):
+        scales = [balance.dungeon_scale(size, boss=boss) for size in range(1, 5)]
+        assert scales[0].hp < 1 and scales[0].attack < 1
+        assert [s.hp for s in scales] == sorted(s.hp for s in scales)
+        assert [s.attack for s in scales] == sorted(s.attack for s in scales)
+
+
+def test_field_reinforcement_starts_after_the_first_levels():
+    assert balance.field_hp_factor(1) == balance.region_damage_factor(1) == 1
+    assert balance.field_hp_factor(12) > 1
+    assert balance.region_damage_factor(12) > 1

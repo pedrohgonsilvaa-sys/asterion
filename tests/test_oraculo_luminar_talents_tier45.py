@@ -160,7 +160,7 @@ def test_fraqueza_prevista_uses_action_start_normal_debuff_per_target():
 
     result = act(state, RUINA, target_id=marked.id)
     event = _events(result, RUINA)[0]
-    assert event.path_power_multiplier == D("1.03")
+    assert event.path_power_multiplier == D("1.05")
     assert "oraculo.fraqueza_prevista" in event.path_triggers
 
     no_debuff = _battle(
@@ -287,7 +287,7 @@ def test_punicao_da_fraqueza_requires_action_start_healing_reduction_per_target(
     result = act(state, EXPLOSAO_SOLAR)
     events = _events(result, EXPLOSAO_SOLAR)
     assert len(events) == 2
-    assert {event.path_power_multiplier for event in events} == {D("1.03"), D(1)}
+    assert {event.path_power_multiplier for event in events} == {D("1.05"), D(1)}
     assert sum("luminar.punicao_da_fraqueza" in event.path_triggers for event in events) == 1
 
 
@@ -307,7 +307,7 @@ def test_punicao_da_fraqueza_recognizes_burn_healing_penalty_but_not_unrelated_d
     target = burning.fighters["enemy"]
     burning.dot_states[target.id] = [DotState("burn", 1, 2, D(100), "luminar")]
     event = _events(act(burning, EXPLOSAO_SOLAR), EXPLOSAO_SOLAR)[0]
-    assert event.path_power_multiplier == D("1.03")
+    assert event.path_power_multiplier == D("1.05")
 
 
 def test_punicao_da_fraqueza_ignores_expired_healing_reduction():
@@ -342,7 +342,7 @@ def test_luz_protetora_is_dynamic_and_uses_positive_active_barrier_only():
         applied_opportunity=actor.opportunity,
         round_number=state.round,
     )
-    assert actor.stat("defense") == actor.stats.defense * D("1.05")
+    assert actor.stat("defense") == actor.stats.defense * D("1.10")
     actor.barrier_layers[0].value = D(0)
     assert actor.stat("defense") == actor.stats.defense
 

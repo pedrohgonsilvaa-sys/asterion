@@ -81,9 +81,9 @@ def _event(state, action_id):
 
 @pytest.mark.parametrize(
     ("path", "expected"),
-    ((None, D("1.12")), ("conjurador", D("1.17")), ("runico", D("1.08"))),
+    ((None, D("1.14")), ("conjurador", D("1.19")), ("runico", D("1.10"))),
 )
-def test_trama_agressiva_adds_two_points_to_the_consumed_damage_power(path, expected):
+def test_trama_agressiva_adds_four_points_to_the_consumed_damage_power(path, expected):
     state = _combat(path=path, talent_ids=(TRAMA_AGRESSIVA,))
     generated = act(state, FIO_CORTANTE, target_id="enemy")
     assert generated.fighters["player"].path_state["trama_state"]["origin_art"] == FIO_CORTANTE
@@ -157,12 +157,12 @@ def test_reforco_do_veu_derives_defense_from_any_live_barrier_without_stacking()
         applied_opportunity=owner.opportunity,
     )
     assert owner.barrier == D(25)
-    assert owner.stat("defense") == base_defense * D("1.05")
+    assert owner.stat("defense") == base_defense * D("1.10")
     assert owner.stats.defense == base_defense
 
     _deal_damage(owner, D(20))
     assert owner.barrier == D(5)
-    assert owner.stat("defense") == base_defense * D("1.05")
+    assert owner.stat("defense") == base_defense * D("1.10")
 
     _deal_damage(owner, D(5))
     assert owner.barrier == ZERO
@@ -194,7 +194,7 @@ def test_reforco_do_veu_supplies_dynamic_defense_to_the_shared_damage_pipeline(m
 
     monkeypatch.setattr(combat_module, "direct_damage", capture_defense)
     act(state, FIO_CORTANTE, target_id="enemy")
-    assert seen == [D(105)]
+    assert seen == [D(110)]
 
     target.character_class = "sentinela"
     assert target.stat("defense") == D(100)
@@ -215,7 +215,7 @@ def test_reforco_do_veu_expires_with_barrier_and_is_reconstructed_from_codec():
 
     restored = decode(encode(state), state.id, state.ruleset, state.version)
     restored_owner = restored.fighters["player"]
-    assert restored_owner.stat("defense") == base_defense * D("1.05")
+    assert restored_owner.stat("defense") == base_defense * D("1.10")
     assert restored_owner.stats.defense == base_defense
 
     restored_owner.opportunity += 1
@@ -308,7 +308,7 @@ def test_all_three_tier35_talents_coexist_under_public_gate():
     generated = act(state, FIO_CORTANTE, target_id="enemy")
     consumed = act(generated, CHAMA_TECIDA, target_id="enemy")
     owner = consumed.fighters["player"]
-    assert _event(consumed, CHAMA_TECIDA).path_power_multiplier == D("1.12")
+    assert _event(consumed, CHAMA_TECIDA).path_power_multiplier == D("1.14")
     assert "trama_state" not in owner.path_state
 
     _apply_barrier(
@@ -319,7 +319,7 @@ def test_all_three_tier35_talents_coexist_under_public_gate():
         duration=2,
         applied_opportunity=owner.opportunity,
     )
-    assert owner.stat("defense") == owner.stats.defense * D("1.05")
+    assert owner.stat("defense") == owner.stats.defense * D("1.10")
 
     owner.path_state["trama_state"] = {
         "origin_art": FIO_CORTANTE,

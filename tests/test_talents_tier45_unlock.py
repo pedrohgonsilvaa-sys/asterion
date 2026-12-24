@@ -181,7 +181,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
         }
         result = act(state, action_id, target_id=target.id)
         event = next(item for item in reversed(result.events) if item.action == action_id)
-        assert event.path_crit_bonus == D(2)
+        assert event.path_crit_bonus == D(6)
         assert "vigia.ponto_fraco" in event.path_triggers
         return
 
@@ -194,7 +194,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
         ]
         result = act(state, action_id, target_id=target_id)
         event = next(item for item in reversed(result.events) if item.action == action_id)
-        assert event.path_power_multiplier == D("1.03")
+        assert event.path_power_multiplier == D("1.05")
         assert "tecelao.ruptura_profunda" in event.path_triggers
         return
 
@@ -206,7 +206,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
         )
         result = act(state, action_id, target_id=state.fighters["enemy"].id)
         event = next(item for item in reversed(result.events) if item.action == action_id)
-        assert event.path_power_multiplier == D("1.03")
+        assert event.path_power_multiplier == D("1.05")
         assert "oraculo.fraqueza_prevista" in event.path_triggers
         return
 
@@ -219,7 +219,7 @@ def _observe_public_effect(character_class, path, talent_ids, stats):
     )
     result = act(state, action_id, target_id=state.fighters["enemy"].id)
     event = next(item for item in reversed(result.events) if item.action == action_id)
-    assert event.path_power_multiplier == D("1.03")
+    assert event.path_power_multiplier == D("1.05")
     assert "luminar.punicao_da_fraqueza" in event.path_triggers
 
 
