@@ -15,7 +15,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from html import escape
 
-from asterion.domain.combat import DOT_DURATIONS
+from asterion.domain.balance import CONTRA_ATAQUE_BONUS
+from asterion.domain.combat import DOT_DURATIONS, contra_ataque_ready
 
 # Contextos 1x1 que usam este molde. ``road`` é o Desbravar PvE, ``pvpve`` é o
 # PvP de Desbravar, ``pvp_arena`` é a Arena da Vigília e ``pvp_duel`` o Duelo Amistoso.
@@ -58,12 +59,14 @@ NARRATIVES: dict[str, tuple[str, ...]] = {
         "o confronto.*",
     ),
     "pvpve": (
-        "⚔️ *O caminho se estreita entre as ruínas. Um movimento à frente revela outro "
-        "aventureiro bloqueando a passagem.*",
-        "⚔️ *Passos ecoam entre as cinzas. Outro aventureiro surge na trilha e não "
-        "parece disposto a ceder espaço.*",
-        "⚔️ *A trilha termina num cruzamento de pedras partidas. Do outro lado, outro "
-        "aventureiro ergue a guarda.*",
+        "⚔️ *Passos que não são seus estalam na fuligem, e param quando você para. Entre as "
+        "pedras, outro aventureiro já tem a arma na mão. Os dois seguiam o mesmo rastro, e só "
+        "um vai chegar ao fim dele.*",
+        "⚔️ *A cinza baixa devagar e revela outro aventureiro na trilha. O olhar dele vai da sua "
+        "arma para o rastro no chão, e do rastro para você. Nenhum dos dois recua.*",
+        "⚔️ *Você contorna um muro caído e quase esbarra em outro aventureiro. "
+        "Meio passo para trás, armas erguidas. Ninguém pergunta nomes quando a presa está tão "
+        "perto.*",
     ),
     "pvp_arena": (
         "🏟️ *Os portões da Arena da Vigília se fecham atrás dos combatentes. O rugido da "
@@ -254,6 +257,8 @@ def class_tokens(state, fighter_key: str, viewer_key: str) -> list[str]:
     same_side = _fighter_side(state, fighter_key) == viewer_side
     tokens: list[str] = []
     if same_side:
+        if contra_ataque_ready(fighter):
+            tokens.append(f"💢 +{percent(CONTRA_ATAQUE_BONUS * 100)}%")
         if fighter.character_class == "sentinela" and fighter.retaliation_charges > 0:
             tokens.append(f"🗡️ {fighter.retaliation_charges} ({fighter.retaliation_remaining})")
         trama = fighter.path_state.get("trama_state")
@@ -994,5 +999,10 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         lines.append(
             f"🗡️ {actor_name} recebeu <b>Retaliação</b> "
             f"{turns_paren(actor.retaliation_remaining)}."
+        )
+    if event.action == "defend" and event.response_to_prepared_action_instance_id:
+        lines.append(
+            f"💢 {actor_name} abriu um <b>Contra-ataque</b>: o próximo golpe sai "
+            f"{percent(CONTRA_ATAQUE_BONUS * 100)}% mais forte."
         )
     return lines

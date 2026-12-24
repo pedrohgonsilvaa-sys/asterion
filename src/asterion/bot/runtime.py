@@ -12,6 +12,7 @@ from asterion.application.chronicle import ChronicleService
 from asterion.application.chronicle_activities import ChronicleActivityService
 from asterion.application.chronicle_encounters import ChronicleEncounterService
 from asterion.application.class_trials import ClassTrialService
+from asterion.application.conquest_shop import ConquestShopService
 from asterion.application.consumables import ConsumableService
 from asterion.application.contracts import ContractService
 from asterion.application.contracts import set_enabled as set_contracts_enabled
@@ -45,8 +46,7 @@ from asterion.application.promo_codes import PromoCodeService
 from asterion.application.pvp import PvpService
 from asterion.application.ranking import RankingService
 from asterion.application.recruitment import RecruitmentService
-from asterion.application.road import BRAZIER_DETAILS
-from asterion.application.round import RoundService
+from asterion.application.road import BRAZIER_DETAILS, RoadService
 from asterion.application.sanctions import SanctionService
 from asterion.application.social import SocialService
 from asterion.application.talents import TalentService
@@ -68,6 +68,7 @@ from asterion.bot.character_surfaces_handlers import character_surfaces_router
 from asterion.bot.chronicle_handlers import chronicle_router
 from asterion.bot.class_trial_handlers import class_trial_router
 from asterion.bot.combat_handlers import combat_router
+from asterion.bot.conquest_shop_handlers import conquest_shop_router
 from asterion.bot.contracts_handlers import contracts_router
 from asterion.bot.cosmetics_handlers import cosmetics_router
 from asterion.bot.craft_service_handlers import craft_service_router
@@ -97,6 +98,7 @@ from asterion.bot.path_handlers import path_router
 from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.pvp_handlers import pvp_router
+from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
@@ -194,7 +196,7 @@ def get_bot_runtime() -> BotRuntime:
     weapon_trainer = WeaponTrainerService(SessionFactory, settings.server_id)
     armor_trainer = ArmorTrainerService(SessionFactory, settings.server_id)
     groups = GroupService(SessionFactory, settings.server_id)
-    road = RoundService(SessionFactory, settings.server_id)
+    road = RoadService(SessionFactory, settings.server_id)
     tdo_explore = TdoExploreService(SessionFactory, settings.server_id)
     refuge_hud = RefugeHudLoader(
         DailyGiftService(SessionFactory, settings.server_id),
@@ -328,6 +330,11 @@ def get_bot_runtime() -> BotRuntime:
             NpcShopService(SessionFactory, settings.server_id), settings.creation_images
         )
     )
+    dispatcher.include_router(
+        conquest_shop_router(
+            ConquestShopService(SessionFactory, settings.server_id), settings.creation_images
+        )
+    )
     # P7 is deliberately placed before the shared Group/Combat/World routers so
     # its self-contained regional callbacks can fall through safely when they
     # do not belong to P7.
@@ -445,6 +452,7 @@ def get_bot_runtime() -> BotRuntime:
             settings.creation_images,
         )
     )
+    dispatcher.include_router(pvpve_router(road, settings.creation_images))
     dispatcher.include_router(
         world_router(
             world,

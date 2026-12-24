@@ -11,11 +11,9 @@ from asterion.infrastructure.db.models import (
     Character,
     FlageloParticipant,
     GameActivity,
-    HuntRound,
     WorldEventParticipation,
 )
 
-HUNT_ROUND_CONFIGURATION_LOCK_STATUSES = ("active", "interrupted")
 FLAGELO_ACTIVITY_CONTENT = "flagelo_combat"
 
 
@@ -23,7 +21,7 @@ FLAGELO_ACTIVITY_CONTENT = "flagelo_combat"
 class CombatConfigurationBlocker:
     """Minimal authoritative activity metadata for a rejected mutation."""
 
-    kind: Literal["foreground_activity", "hunt_round", "world_event", "flagelo"]
+    kind: Literal["foreground_activity", "world_event", "flagelo"]
     id: UUID
     status: str
     content_id: str | None = None
@@ -58,23 +56,6 @@ async def find_combat_configuration_blocker(
             id=activity.id,
             status=activity.status,
             content_id=activity.content_id,
-        )
-
-    # Ronda may retain its lock after its generic foreground row completes.
-    # Preparing is intentionally excluded: no batch has validly started.
-    hunt_round = await session.scalar(
-        select(HuntRound)
-        .where(
-            HuntRound.character_id == character_id,
-            HuntRound.status.in_(HUNT_ROUND_CONFIGURATION_LOCK_STATUSES),
-        )
-        .limit(1)
-    )
-    if hunt_round is not None:
-        return CombatConfigurationBlocker(
-            kind="hunt_round",
-            id=hunt_round.id,
-            status=hunt_round.status,
         )
 
     # §21: the lock lasts the whole participation, also between combats.

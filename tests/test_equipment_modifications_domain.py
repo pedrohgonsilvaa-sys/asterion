@@ -84,10 +84,8 @@ def test_all_enhancement_multipliers_apply_to_core_and_secondaries(step, expecte
             "secondaries": [],
         },
     )
-    # Baseline v2.0: cada linha da peça fecha com ceil depois do Aprimoramento.
-    assert equipment_stat_contribution(item).attack == (D("100") * D(expected)).to_integral_value(
-        rounding=ROUND_CEILING
-    )
+    # O ganho do Aprimoramento fica em décimos; só o total do personagem arredonda.
+    assert equipment_stat_contribution(item).attack == D("100") * D(expected)
 
 
 def test_component_pools_and_two_handed_affinities():
@@ -254,10 +252,10 @@ def test_item_snapshot_freezes_two_handed_runes_and_enchantment_with_stages():
         item_level=10, rarity="Comum", payload=payload,
     )
     contribution = equipment_stat_contribution(item)
-    assert contribution.attack == D("44")
+    assert contribution.attack == D("43.8")
     assert contribution.rune_percent[1] == D("0.0035")
     assert contribution.rune_points[7] == D("0.25")
-    assert contribution.enchantment_points[4] == D("0.50")
+    assert contribution.enchantment_points[4] == D("1.00")
     frozen = EquipmentConfigurationSnapshot(7, (item,)).to_data("legacy")
     assert frozen["equipment"][0]["runes"]["B"]["bound"] is True
     restored = equipment_configuration_from_data(frozen)

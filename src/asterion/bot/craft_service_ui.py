@@ -42,6 +42,7 @@ from asterion.domain.professions import (
     RECIPE_DEFINITIONS,
     RecipeDefinition,
 )
+from asterion.domain.region_passage import REGION_NAMES
 from asterion.domain.weapon_metadata import weapon_definition, weapon_type_id_for_recipe
 
 IMAGE_KEY = "menu.loja_pessoal"
@@ -323,11 +324,17 @@ def _recipe_preview(recipe: RecipeDefinition) -> str:
 
 
 def render_offerable(
-    profession_id: str, recipes: Sequence[OfferableRecipe], page: int = 0
+    profession_id: str,
+    recipes: Sequence[OfferableRecipe],
+    page: int = 0,
+    grade: int = 0,
 ) -> Screen:
     """Tela do Ofício (Fase C3 §10.2): Receitas que podem virar Serviço, 8 por página (v1.35)."""
     profession = PROFESSION_BY_ID[profession_id]
-    available = [row for row in recipes if row.reason is None]
+    offerable = [row for row in recipes if row.reason is None]
+    grades = sorted({row.recipe.grade for row in offerable})
+    available = [row for row in offerable if not grade or row.recipe.grade == grade]
+    available.sort(key=lambda row: row.recipe.grade)
     page, pages, start = page_bounds(len(available), page, OFFERABLE_PAGE_SIZE)
     visible = available[start : start + OFFERABLE_PAGE_SIZE]
     prof_index = PROFESSION_IDS.index(profession_id)
@@ -340,7 +347,18 @@ def render_offerable(
         ]
         for row in visible
     ]
-    rows.append(page_nav(page, pages, lambda target: f"svc:prof:{prof_index}:{target}"))
+    suffix = f":{grade}" if grade else ""
+    rows.append(page_nav(page, pages, lambda target: f"svc:prof:{prof_index}:{target}{suffix}"))
+    if len(grades) > 1:
+        labels = tuple(REGION_NAMES.values())
+        regions = [
+            _button(f"🗺️ {labels[item - 1]}", f"svc:prof:{prof_index}:0:{item}")
+            for item in grades
+            if item != grade
+        ]
+        if grade:
+            regions.append(_button("🗺️ Todas as Regiões", f"svc:prof:{prof_index}:0"))
+        rows.extend(regions[start : start + 2] for start in range(0, len(regions), 2))
     if not available:
         listing = narrative("Nenhuma Receita disponível no seu nível de Ofício.")
     else:

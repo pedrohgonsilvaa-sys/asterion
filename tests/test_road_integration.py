@@ -25,7 +25,6 @@ from asterion.application.road import (
     VDE_VIGILIA,
     RoadService,
 )
-from asterion.application.round import RoundService
 from asterion.domain.achievement_rewards import ACHIEVEMENT_REWARDS, reward_materials
 from asterion.domain.arts import FIRST_CLASS_ART_IDS, SENTINEL_ART_IDS, VIGIA_ART_IDS
 from asterion.domain.combat import act, action_target_ids, allowed_actions
@@ -52,18 +51,16 @@ from asterion.infrastructure.db.models import (
     ExplorationAttempt,
     GameActivity,
     HuntContext,
-    HuntRound,
     LocationDiscovery,
     MaterialStack,
     PendingItem,
-    PvpveQueue,
-    PvpveQueueMember,
     Quest,
     RewardComponent,
     RewardEvent,
     Unlock,
     WorldState,
 )
+from tests.helpers.pvpve import start_hunt
 from tests.helpers.weapon_metadata import add_compatible_weapon_for_arts, all_proficiency_rows
 
 FEAT_XP = ACHIEVEMENT_REWARDS["feat.tdo.cinzas_na_estrada"].xp  # Feito do Prólogo (Fase C1)
@@ -181,37 +178,6 @@ async def _seed_road(
         )
         await session.commit()
     service = RoadService(sessions, "ocaso")
-    materialize_without_rival = service.pvpve.queue_manual_hunt
-
-    async def start_pve_when_test_has_no_rival(session, character, world, profile):
-        view = await materialize_without_rival(session, character, world, profile)
-        if view.kind != "hunt_queue":
-            return view
-        queue = await session.scalar(
-            select(PvpveQueue)
-            .join(PvpveQueueMember)
-            .where(PvpveQueueMember.game_activity_id == view.activity_id)
-            .with_for_update()
-        )
-        members, characters, activities = await service.pvpve._lock_queue_roster(
-            session, queue.id
-        )
-        now = datetime.now(UTC)
-        queue.expires_at = now - timedelta(seconds=1)
-        await service.pvpve._materialize_queue_pve(
-            session, queue, members, characters, activities, now=now
-        )
-        activity = await session.get(GameActivity, view.activity_id, populate_existing=True)
-        if activity is not None and activity.status == "active":
-            return await service._combat_view(session, character, activity)
-        return await service._result_view_for_activity(
-            session,
-            character,
-            activity,
-            world,
-        )
-
-    service.pvpve.queue_manual_hunt = start_pve_when_test_has_no_rival
     return actor, service
 
 
@@ -241,13 +207,10 @@ async def test_unknown_persisted_location_fails_closed_without_mutation(database
     assert view.brazier_id is None and view.brazier_destinations == ()
 
     # Stale activity callbacks remain harmless while the persisted Local is invalid.
-    assert await road.prepare_hunt(actor) is None
-    assert (await road.start_hunt(actor)).kind == "invalid_location"
+    assert (await start_hunt(road, actor)).kind == "invalid_location"
     assert await road.prepare_explore(actor) is None
     assert (await road.explore(actor)).kind == "invalid_location"
     assert await road.travel_route(actor, CHARNECA) is None
-    rounds = RoundService(sessions, "ocaso")
-    assert await rounds.prepare_round(actor, 5) is None
 
     async with sessions() as session:
         world = await session.get(WorldState, character_id)
@@ -262,9 +225,6 @@ async def test_unknown_persisted_location_fails_closed_without_mutation(database
             select(func.count(ExplorationAttempt.id)).where(
                 ExplorationAttempt.character_id == character_id
             )
-        ) == 0
-        assert await session.scalar(
-            select(func.count(HuntRound.id)).where(HuntRound.character_id == character_id)
         ) == 0
 
 
@@ -389,7 +349,7 @@ async def test_road_travel_and_hunt_reconnect_are_persistent(database):
     road = await service.travel(actor, ROAD)
     assert road.kind == "road"
     assert road.location == ROAD
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     assert combat.kind == "combat"
     assert combat.activity_id != combat.encounter_id != combat.combat_id
     resumed = await service.resume(actor)
@@ -423,7 +383,7 @@ async def test_manual_hunt_uses_authoritative_active_art_snapshot(database):
     assert equipped is not None and equipped.combat_configuration_version == 1
 
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     assert combat.kind == "combat"
     assert FIRST_CLASS_ART_IDS["sentinela"] in allowed_actions(combat.combat)
     assert combat.combat.configuration_snapshot["active_arts"] == [{"slot": 1, "art_id": art_id}]
@@ -460,7 +420,7 @@ async def test_manual_hunt_executes_persisted_tiro_calculado_and_reconnects(data
     assert equipped is not None and equipped.changed
 
     await service.travel(actor, ROAD)
-    started = await service.start_hunt(actor)
+    started = await start_hunt(service, actor)
     assert started.kind == "combat" and started.combat is not None
     assert art_id in allowed_actions(started.combat)
     assert started.combat.configuration_snapshot["active_arts"] == [
@@ -509,7 +469,7 @@ async def test_manual_hunt_executes_persisted_tiro_calculado_and_reconnects(data
 async def test_active_road_foreground_dominates_stale_travel_and_prepare_callbacks(database):
     actor, service = await _seed_road(database, 771118)
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
 
     stale_travel = await service.travel(actor, REFUGE)
     assert stale_travel.kind == "combat"
@@ -524,7 +484,7 @@ async def test_active_road_foreground_dominates_stale_travel_and_prepare_callbac
         )
         assert world.location == ROAD
 
-    stale_prepare = await service.prepare_hunt(actor)
+    stale_prepare = await start_hunt(service, actor)
     assert stale_prepare.kind == "combat"
     assert (stale_prepare.activity_id, stale_prepare.encounter_id, stale_prepare.combat_id) == (
         combat.activity_id,
@@ -537,14 +497,14 @@ async def test_active_road_foreground_dominates_stale_travel_and_prepare_callbac
 async def test_unacknowledged_hunt_result_blocks_old_start_callback(database):
     actor, service = await _seed_road(database, 771119)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     for _ in range(100):
         if view.kind != "combat":
             break
         action = "art" if "art" in allowed_actions(view.combat) else "attack"
         view = await service.action(actor, view.activity_id, view.combat.version, action)
     assert view.kind in {"hunt_victory", "hunt_defeat"}
-    blocked = await service.start_hunt(actor)
+    blocked = await start_hunt(service, actor)
     assert blocked.kind == view.kind
     async with database[1]() as session:
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
@@ -586,7 +546,7 @@ async def test_unacknowledged_exploration_result_blocks_old_explore_callback(dat
 async def test_unacknowledged_hunt_defeat_blocks_stale_travel_callback(database):
     actor, service = await _seed_road(database, 771121)
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     async with database[1]() as session:
         activity = await session.scalar(
             select(GameActivity).where(GameActivity.id == combat.activity_id)
@@ -714,7 +674,7 @@ async def test_hunt_start_opens_on_the_player_turn_even_with_low_hp(database, mo
     )
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
 
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
 
     # MD 1x1: Desbravar abre sempre com o jogador; a criatura não ataca antes da 1ª ação.
     assert view.kind == "combat"
@@ -759,7 +719,7 @@ async def test_hunt_victory_receipt_reconstructs_without_duplicate_reward(databa
     _weak_enemy(monkeypatch)
     actor, service = await _seed_road(database, 771104)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     for _ in range(100):
         if view.kind != "combat":
             break
@@ -868,9 +828,9 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
     )
     calls = []
 
-    async def spy(session, character, *, local_id, action_started_at, kills):
-        calls.append((character.telegram_id, local_id, action_started_at, kills))
-        return True
+    async def spy(session, character, *, local_id, creature_id, action_started_at, kills):
+        calls.append((character.telegram_id, local_id, action_started_at, kills, creature_id))
+        return ()
 
     monkeypatch.setattr(road_module, "record_hunt_victory", spy)
     view = await service.explore(actor)
@@ -885,6 +845,7 @@ async def test_exploration_combat_victory_counts_for_hunt_contracts(database, mo
     assert calls[0][0] == actor
     assert calls[0][2] is not None
     assert calls[0][3] == 1  # um inimigo derrotado nesta luta
+    assert calls[0][4] == "dog_cinereo"
 
 
 @pytest.mark.asyncio
@@ -950,7 +911,7 @@ async def test_manual_hunt_with_insufficient_vigor_pays_half_economy(database, m
     monkeypatch.setattr(road_module, "select_creature", lambda *args, **kwargs: creature)
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
 
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     for _ in range(100):
         if view.kind != "combat":
             break
@@ -1014,7 +975,7 @@ async def test_manual_hunt_applies_legacy_xp_without_multiplying_economy(databas
     monkeypatch.setattr(road_module, "select_creature", lambda *args, **kwargs: creature)
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     for _ in range(100):
         if view.kind != "combat":
             break
@@ -1069,7 +1030,7 @@ async def test_manual_hunt_with_epic_rarity_pays_bonus_and_keeps_rarity_in_snaps
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
     monkeypatch.setattr(road_module, "select_rarity", lambda seed: "epic")
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     assert view.combat.rarity == "epic"
     for _ in range(100):
         if view.kind != "combat":
@@ -1245,7 +1206,7 @@ async def test_full_inventory_and_pending_hold_concrete_equipment_without_loss(d
         assert character.delivery_blocked is True
         await session.commit()
 
-    blocked_view = await service.start_hunt(actor)
+    blocked_view = await start_hunt(service, actor)
     assert blocked_view is not None and blocked_view.kind == "road"
 
     async with database[1]() as session:
@@ -1378,7 +1339,7 @@ async def test_hunt_receipt_persists_equipment_rune_and_bestiary_details(databas
         for line in immediate.reward_lines
     )
     assert any(
-        "🔮 Runa Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
+        "🔥 Ferrão de Brasa · Rara · Grau 1 · Negociável" == line for line in immediate.reward_lines
     )
     assert any(
         "📖 <code>Códice Atualizado</code>" == line for line in immediate.reward_lines
@@ -1808,7 +1769,7 @@ async def test_exploration_retry_stays_available_past_six_per_hour(database, mon
 async def test_road_activity_expires_once_without_vigor_or_economy(database):
     actor, service = await _seed_road(database, 771116)
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     async with database[1]() as session:
         activity = await session.scalar(
             select(GameActivity).where(GameActivity.id == combat.activity_id)
@@ -1855,7 +1816,7 @@ async def test_minimum_post_p1_journey_consolidates_before_next_hunt(database, m
         character = await session.scalar(select(Character).where(Character.telegram_id == actor))
         assert (character.level, character.xp) == (2, 0)
     await service.acknowledge_result(actor)
-    hunt = await service.start_hunt(actor)
+    hunt = await start_hunt(service, actor)
     assert hunt.kind == "combat"
     assert hunt.combat.fighters["player"].level == 2
     assert "peregrino_calcinado" in {creature.creature_id for creature in road_pool(2)}
@@ -1899,7 +1860,7 @@ async def test_normal_manual_hunt_uses_only_persisted_active_arts(database):
     await art_service.equip_art(actor, 3, configured[2], expected_configuration_version=2)
 
     await service.travel(actor, ROAD)
-    hunt = await service.start_hunt(actor)
+    hunt = await start_hunt(service, actor)
     assert hunt.kind == "combat"
     assert set(hunt.combat.player_actions) == {"attack", *configured}
     # Snapshot entries retain persisted slot identity and are immutable on reconnect.

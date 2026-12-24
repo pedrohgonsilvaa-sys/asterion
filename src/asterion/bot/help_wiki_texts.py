@@ -148,7 +148,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Não dá para Defender em dois turnos seguidos. Cinéreos defendem melhor (52%). "
              "Todas as reduções ativas somadas nunca passam de 65%, à parte a redução "
              "natural da DEF. Defender não impede o efeito de uma Ação Preparada: se a "
-             "proteção estiver ativa quando o golpe preparado cair, ela vale."),
+             "proteção estiver ativa quando o golpe preparado cair, ela vale. Quem Defende "
+             "um golpe preparado abre um Contra-ataque: o próximo golpe, se for logo no "
+             "turno seguinte, sai 60% mais forte."),
             ("⏳ Duração e Recarga",
              "Efeitos duram em T, as suas próximas oportunidades de agir. Se você aplica o "
              "efeito no próprio turno, esse turno não conta. Artes têm Recarga: uma Arte de "
@@ -230,7 +232,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🤝 Outros Aventureiros",
              "Em metade das lutas do Desbravar, a trilha pode se cruzar com a de outro "
              "aventureiro da mesma Região e a luta vira um encontro entre jogadores (PvPvE)."
-             " Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
+             " Por enquanto isso só acontece nas Terras do Ocaso. Se houver alguém "
+             "por perto, a busca dura até 10 segundos; "
+             "se não houver, a luta começa na hora. Os dois lados escolhem ao mesmo "
+             "tempo, com 30 segundos por rodada; quem some da luta perde. O vencedor ainda "
+             "enfrenta a fera no fim do rastro. "
+             "Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
              "o mesmo par e 15 minutos antes de o mesmo par poder disputar o Domínio de "
              "novo. Quem conquista o Domínio ganha um bônus de 5% de C do nível de "
              "referência do encontro, em Coroas, mais 1 material, e só com Vigor cheio."),
@@ -471,7 +478,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Após um Legado, só ficam ativos os pontos que o seu nível atual comporta. Os "
              "demais voltam conforme você sobe de novo."),
             ("📖 Exemplos",
-             "Sentinela, Nv. 5: Aço Desperto (+1% ATQ), Carne de Pedra (+1% HP) ou Ritmo de "
+             "Sentinela, Nv. 5: Aço Desperto (+3% ATQ), Carne de Pedra (+4% HP) ou Ritmo de "
              "Guarda (+5% AGI após Retaliação). Errante, Nv. 5: Fio Afiado, Passo Prudente "
              "ou Instinto Rápido. Vigia, Nv. 5: Mão Firme, Sobrevivente das Trilhas ou Passo"
              " do Caçador."),

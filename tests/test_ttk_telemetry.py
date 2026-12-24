@@ -24,10 +24,10 @@ from asterion.infrastructure.db.models import (
     HuntContext,
     RewardEvent,
 )
+from tests.helpers.pvpve import start_hunt
 from tests.test_prologue_persistence import character as prologue_character
 from tests.test_prologue_persistence import win as prologue_win
 from tests.test_road_integration import _seed_road
-from tests.test_round_integration import _force_safe_common, _seed_round
 
 
 @pytest.fixture(autouse=True)
@@ -111,7 +111,7 @@ async def test_combat_version_baseline_and_actions_are_pinned(database):
     actor, service = await _seed_road(database, 773001)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     assert view.kind == "combat"
     assert view.combat.version == ttk.START_VERSION == 0
     assert ttk.player_actions(view.combat) == 0
@@ -127,7 +127,7 @@ async def test_manual_victory_records_exactly_one_row(database):
     actor, service = await _seed_road(database, 773002)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     view = await _play_to_end(service, actor, view)
     assert view.kind == "hunt_victory"
     rows = await _rows(database)
@@ -168,7 +168,7 @@ async def test_record_is_idempotent_per_combat_id(database):
     actor, service = await _seed_road(database, 773003)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    view = await _play_to_end(service, actor, await service.start_hunt(actor))
+    view = await _play_to_end(service, actor, await start_hunt(service, actor))
     assert view.kind == "hunt_victory"
     (row,) = await _rows(database)
     async with database[1].begin() as session:
@@ -216,7 +216,7 @@ async def test_opening_defeat_is_recorded_once_with_zero_actions(database, monke
     monkeypatch.setattr(road_module, "select_variant", lambda *args, **kwargs: None)
     # Desbravar começa sempre com o jogador (road.py: player_first=True). Com HP 1, o primeiro
     # golpe do Cão encerra a luta: a derrota fica registrada uma vez, com as ações do jogador.
-    view = await _play_to_end(service, actor, await service.start_hunt(actor))
+    view = await _play_to_end(service, actor, await start_hunt(service, actor))
     assert view.kind == "hunt_defeat"
     rows = await _rows(database)
     assert len(rows) == 1
@@ -233,7 +233,7 @@ async def test_expired_hunt_is_recorded_once_as_abandoned(database):
     actor, service = await _seed_road(database, 773005)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     combat = await service.action(actor, combat.activity_id, combat.combat.version, "attack")
     assert combat.kind == "combat"
     async with database[1]() as session:
@@ -272,31 +272,6 @@ async def test_exploration_combat_is_not_recorded(database, monkeypatch):
 # --- Ronda ----------------------------------------------------------------------------
 
 
-@pytest.mark.asyncio
-async def test_round_encounter_is_recorded_once_as_round_auto(database, monkeypatch):
-    import asterion.application.round as round_module
-    from asterion.infrastructure.db.models import HuntRound
-
-    ttk.configure(enabled=True)
-    actor, service = await _seed_round(database, 773007)
-    _force_safe_common(monkeypatch, round_module)
-    prepared = await service.prepare_round(actor, 5)
-    started = await service.start_round(actor, prepared.round_id, prepared.state_version)
-    async with database[1]() as session:
-        state = await session.scalar(select(HuntRound).where(HuntRound.id == started.round_id))
-        state.next_resolution_at = datetime.now(UTC) - timedelta(seconds=1)
-        await session.commit()
-    assert await service.advance_due_rounds() == 1
-    rows = await _rows(database)
-    assert len(rows) == 1
-    row = rows[0]
-    assert (row.source, row.result) == ("round_auto", "victory")
-    assert row.player_actions > 0 and row.region_id == "tdo"
-    assert row.started_at is None and row.duration_seconds is None
-    # Nothing re-records on a resume or an idle scheduler tick.
-    await service.resume(actor)
-    await service.advance_due_rounds()
-    assert len(await _rows(database)) == 1
 
 
 # --- Sem efeito no jogo ---------------------------------------------------------------
@@ -363,7 +338,7 @@ async def test_hunt_is_identical_with_telemetry_on_and_off(database, monkeypatch
         ttk.configure(enabled=enabled)
         actor, service = await _seed_road(database, actor)
         await service.travel(actor, ROAD)
-        view = await _play_to_end(service, actor, await service.start_hunt(actor))
+        view = await _play_to_end(service, actor, await start_hunt(service, actor))
         assert view.kind in {"hunt_victory", "hunt_defeat"}
         results[enabled] = await _fingerprint(database, actor, view)
         rows = await _rows(database)
@@ -394,7 +369,7 @@ async def test_telemetry_failure_does_not_stop_settlement(database, monkeypatch,
     actor, service = await _seed_road(database, 773013)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    view = await _play_to_end(service, actor, await service.start_hunt(actor))
+    view = await _play_to_end(service, actor, await start_hunt(service, actor))
     assert view.kind == "hunt_victory"
     assert (await service.resume(actor)).kind == "hunt_victory"
     async with database[1]() as session:
@@ -420,7 +395,7 @@ async def test_deleting_the_character_keeps_the_row_without_the_link(database):
     actor, service = await _seed_road(database, 773014)
     await _kit(database, actor)
     await service.travel(actor, ROAD)
-    view = await _play_to_end(service, actor, await service.start_hunt(actor))
+    view = await _play_to_end(service, actor, await start_hunt(service, actor))
     assert view.kind == "hunt_victory"
     (row,) = await _rows(database)
     async with database[1].begin() as session:

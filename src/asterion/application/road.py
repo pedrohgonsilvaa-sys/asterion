@@ -22,7 +22,11 @@ from asterion.application.combat_configuration_guard import (
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.combat_names import combat_display_name
-from asterion.application.contracts import count_defeated, record_hunt_victory
+from asterion.application.contracts import (
+    count_defeated,
+    record_hunt_victory,
+    tracked_creatures,
+)
 from asterion.application.equipment import equipment_instance_payload
 from asterion.application.equipment_configuration import (
     load_equipment_configuration,
@@ -57,10 +61,12 @@ from asterion.domain.combat import (
 )
 from asterion.domain.consumables import (
     ENCOUNTER_CONSUMABLE_LIMITS,
+    HEALING_POTION_BY_REGION,
     ConsumableFamily,
 )
 from asterion.domain.consumables import definition as consumable_definition
-from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE
+from asterion.domain.contracts_config import TRACK_PERCENT as CONTRACT_TRACK_PERCENT
+from asterion.domain.drop_table import EQUIPMENT_DROP_CHANCE, HEALING_POTION_DROP_CHANCE
 from asterion.domain.economy import ceil_crowns
 from asterion.domain.equipment_modifications import equipment_grade
 from asterion.domain.equipment_special import (
@@ -76,13 +82,20 @@ from asterion.domain.hub_discovery import (
     brazier_find_percent,
     dungeon_find_percent,
 )
-from asterion.domain.item_names import pluralize_item
+from asterion.domain.item_names import (
+    consumable_emoji,
+    pluralize_item,
+    rune_emoji,
+    rune_names_by_family,
+    rune_title,
+)
 from asterion.domain.legacy import legacy_xp_factor
 from asterion.domain.region_passage import (
     NEXT_REGION,
     PASSAGE_BRAZIER,
     PASSAGE_PERCENT,
     REGION_NAMES,
+    REGION_ORDER,
     passage_result_id,
     passage_text,
 )
@@ -854,10 +867,12 @@ class RoadView:
     combat_actor_key: str | None = None
     # Derrota: dano que o jogador causou na luta (Resumo do combate).
     damage_dealt: int = 0
-    pvpve_round_queue: bool = False
-    pvpve_round_ai: bool = False
-    pvpve_round_takeover: bool = False
     pvpve_queue_id: UUID | None = None
+    # Busca do Desbravar: quantos blocos da barra já encheram.
+    pvpve_step: int = 0
+    # Lutadores que já escolheram nesta rodada.
+    pvpve_ready: tuple[str, ...] = ()
+    rival_name: str | None = None
     # v1.0.18 (33.3): a tela da Câmara lê a P6 de quem vê (progresso individual).
     camara_p6_completed: bool = False
     # Identidade mostrada nas telas de Braseiro: emoji da Classe, [TAG] e nome.
@@ -1979,35 +1994,6 @@ class RoadService:
                 )
             return await self._view_for_world(s, c, world)
 
-    async def start_hunt(self, actor: int) -> RoadView | None:
-        async with self.sessions.begin() as s:
-            c, world = await self._locked_world(s, actor)
-            if c is None or world is None:
-                return None
-            if world.location not in TRAVEL_LOCATIONS:
-                return self._invalid_location_view(c, world)
-            blocking = await self._road_blocking_view(s, c)
-            if blocking is not None:
-                return blocking
-            profile = await self._available_local_profile(s, c, world, "hunt")
-            if profile is None:
-                return None
-            await self._retry_blocked_deliveries(s, c)
-            if c.delivery_blocked:
-                return await self._view_for_world(s, c, world)
-            active = await s.scalar(
-                select(GameActivity)
-                .where(GameActivity.character_id == c.id, GameActivity.status == "active")
-                .with_for_update()
-            )
-            if active is not None:
-                if active.content_id in {HUNT_CONTENT, PVPVE_QUEUE_CONTENT, PVPVE_CONTENT, EXPLORE_CONTENT}:
-                    if self._expired(active):
-                        return await self._expire_activity(s, c, active)
-                    return await self._combat_view(s, c, active)
-                return await self._view_for_world(s, c, world)
-            return await self.pvpve.queue_manual_hunt(s, c, world, profile)
-
     async def _materialize_manual_hunt(
         self,
         s,
@@ -2099,30 +2085,6 @@ class RoadService:
         if combat.result == "defeat":
             return await self._settle_road_defeat(s, c, activity, combat, world, record=record)
         return await self._combat_view(s, c, activity)
-
-    async def prepare_hunt(self, actor: int) -> RoadView | None:
-        async with self.sessions.begin() as s:
-            c, world = await self._locked_world(s, actor)
-            if c is None or world is None:
-                return None
-            profile = await self._available_local_profile(s, c, world, "hunt")
-            if profile is None:
-                return None
-            blocking = await self._road_blocking_view(s, c)
-            if blocking is not None:
-                return blocking
-            if c.delivery_blocked:
-                return await self._view_for_world(s, c, world)
-            return RoadView(
-                "hunt_prepare",
-                c.id,
-                profile.label,
-                vigor=c.vigor,
-                max_vigor=c.max_vigor,
-                name=await combat_display_name(s, c),
-                hp=c.hp,
-                max_hp=c.max_hp,
-            )
 
     async def action(
         self,
@@ -2268,6 +2230,7 @@ class RoadService:
                             s,
                             c,
                             local_id=context.local_id,
+                            creature_id=context.creature_id,
                             action_started_at=context.started_at,
                             kills=count_defeated(updated.fighters),
                         )
@@ -2285,13 +2248,21 @@ class RoadService:
                         if context is not None:
                             # Decisão do autor 2026-11-29: a Caçada saiu do jogo e a luta
                             # solo do Desbravar passa a contar para os Contratos de Caça.
-                            await record_hunt_victory(
+                            contract_lines = await record_hunt_victory(
                                 s,
                                 c,
                                 local_id=context.local_id,
+                                creature_id=context.creature_id,
                                 action_started_at=context.started_at,
                                 kills=count_defeated(updated.fighters),
                             )
+                            if contract_lines:
+                                progress = dict(attempt.progress or {})
+                                receipt = progress.get("receipt_text") or progress.get(
+                                    "result_text", ""
+                                )
+                                progress["receipt_text"] = "\n".join([receipt, *contract_lines])
+                                attempt.progress = progress
                     return (
                         await self._attempt_view(s, c, attempt)
                         if attempt is not None
@@ -2553,9 +2524,6 @@ class RoadService:
             return "🔒 Consumíveis · Limite Atingido"
         return None
 
-    async def retry_hunt(self, actor: int) -> RoadView | None:
-        return await self.prepare_hunt(actor)
-
     async def retry_blocked_deliveries(self, actor: int) -> bool:
         """Retry durable delivery holds without rerolling or duplicating loot."""
         async with self.sessions.begin() as s:
@@ -2687,296 +2655,356 @@ class RoadService:
 
     async def explore(self, actor: int) -> RoadView | None:
         async with self.sessions.begin() as s:
-            c, world = await self._locked_world(s, actor)
-            if c is None or world is None:
-                return None
-            if world.location not in TRAVEL_LOCATIONS:
-                return self._invalid_location_view(c, world)
-            blocking = await self._road_blocking_view(s, c)
-            if blocking is not None:
-                return blocking
-            if world.location == CAMARA:
-                # Decisão do autor 2026-11-29 (Entrega 2): a Câmara do Poente desbrava
-                # com os monstros e eventos das Ruínas do Vigia.
-                hunt_profile = RUINS_PROFILE
-            else:
-                hunt_profile = await self._available_local_profile(s, c, world, "explore")
-            if hunt_profile is None:
-                return None
-            explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
-            attempt_local_id = _exploration_local_id(hunt_profile)
-            await self._retry_blocked_deliveries(s, c)
-            if c.delivery_blocked:
-                return await self._view_for_world(s, c, world)
-            active = await s.scalar(
-                select(GameActivity).where(
-                    GameActivity.character_id == c.id, GameActivity.status == "active"
-                )
+            return await self.explore_in(s, actor)
+
+    async def explore_in(self, s, actor: int, *, after_search=None) -> RoadView | None:
+        """Desbravar dentro de uma transação aberta.
+
+        ``after_search``: a fila PvPvE que terminou sem rival. O id dela é a semente deste
+        Desbravar, então o resultado é o mesmo que já estava sorteado antes da busca.
+        """
+        c, world = await self._locked_world(s, actor)
+        if c is None or world is None:
+            return None
+        if world.location not in TRAVEL_LOCATIONS:
+            return self._invalid_location_view(c, world)
+        blocking = await self._road_blocking_view(s, c)
+        if blocking is not None:
+            return blocking
+        if world.location == CAMARA:
+            # Decisão do autor 2026-11-29 (Entrega 2): a Câmara do Poente desbrava
+            # com os monstros e eventos das Ruínas do Vigia.
+            hunt_profile = RUINS_PROFILE
+        else:
+            hunt_profile = await self._available_local_profile(s, c, world, "explore")
+        if hunt_profile is None:
+            return None
+        if after_search is not None:
+            hunt_profile = HUNT_PROFILES[after_search.local_id]
+        explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
+        attempt_local_id = _exploration_local_id(hunt_profile)
+        await self._retry_blocked_deliveries(s, c)
+        if c.delivery_blocked:
+            return await self._view_for_world(s, c, world)
+        active = await s.scalar(
+            select(GameActivity).where(
+                GameActivity.character_id == c.id, GameActivity.status == "active"
             )
-            if active is not None:
-                if active.content_id == HUNT_CONTENT:
-                    if self._expired(active):
-                        return await self._expire_activity(s, c, active)
-                    return await self._combat_view(s, c, active)
-                if active.content_id != EXPLORE_CONTENT:
-                    return None
+        )
+        if active is not None:
+            if active.content_id == HUNT_CONTENT:
                 if self._expired(active):
                     return await self._expire_activity(s, c, active)
-                attempt = await s.scalar(
-                    select(ExplorationAttempt).where(ExplorationAttempt.activity_id == active.id)
+                return await self._combat_view(s, c, active)
+            if active.content_id != EXPLORE_CONTENT:
+                return None
+            if self._expired(active):
+                return await self._expire_activity(s, c, active)
+            attempt = await s.scalar(
+                select(ExplorationAttempt).where(ExplorationAttempt.activity_id == active.id)
+            )
+            return (
+                await self._combat_view(s, c, active)
+                if attempt and attempt.status == "active"
+                else await self._attempt_view(s, c, attempt)
+            )
+        now = datetime.now(UTC)
+        # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
+        # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
+        seed = after_search.id.hex if after_search is not None else uuid4().hex
+        # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
+        # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
+        # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
+        # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
+        hub_found = await self._roll_hub_discoveries(s, c, world, seed)
+        if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
+            passage_region = await self._region_passage_candidate(s, c, world)
+            if passage_region is not None:
+                return await self._grant_region_passage(
+                    s,
+                    c,
+                    attempt_local_id,
+                    seed,
+                    passage_region,
+                    hunt_profile.label,
+                    extra_lines=[line for _kind, _key, line in hub_found],
                 )
-                return (
-                    await self._combat_view(s, c, active)
-                    if attempt and attempt.status == "active"
-                    else await self._attempt_view(s, c, attempt)
+        if hub_found:
+            return await self._grant_hub_discovery(
+                s, c, attempt_local_id, seed, hub_found, hunt_profile.label
+            )
+        recent_rows = (
+            await s.scalars(
+                select(ExplorationAttempt.result_id)
+                .where(
+                    ExplorationAttempt.character_id == c.id,
+                    ExplorationAttempt.local_id == attempt_local_id,
                 )
-            now = datetime.now(UTC)
-            # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
-            # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
-            seed = uuid4().hex
-            # Decisão do autor 2026-11-29 (Entrega 3): rolagem própria, antes do
-            # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
-            # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
-            # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
-            hub_found = await self._roll_hub_discoveries(s, c, world, seed)
-            if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
-                passage_region = await self._region_passage_candidate(s, c, world)
-                if passage_region is not None:
-                    return await self._grant_region_passage(
-                        s,
-                        c,
-                        attempt_local_id,
-                        seed,
-                        passage_region,
-                        hunt_profile.label,
-                        extra_lines=[line for _kind, _key, line in hub_found],
-                    )
-            if hub_found:
-                return await self._grant_hub_discovery(
-                    s, c, attempt_local_id, seed, hub_found, hunt_profile.label
-                )
-            recent_rows = (
+                .order_by(ExplorationAttempt.created_at.desc())
+                .limit(3)
+            )
+        ).all()
+        unique_result_ids = tuple(
+            item.result_id for item in explore_profile.results if item.unique
+        )
+        resolved_unique = tuple(
+            (
                 await s.scalars(
-                    select(ExplorationAttempt.result_id)
-                    .where(
+                    select(ExplorationAttempt.result_id).where(
                         ExplorationAttempt.character_id == c.id,
                         ExplorationAttempt.local_id == attempt_local_id,
+                        ExplorationAttempt.status == "completed",
+                        ExplorationAttempt.result_id.in_(unique_result_ids),
                     )
-                    .order_by(ExplorationAttempt.created_at.desc())
-                    .limit(3)
                 )
             ).all()
-            unique_result_ids = tuple(
-                item.result_id for item in explore_profile.results if item.unique
+        )
+        if hunt_profile.local_id == VDE_CLAUSTRO_LOCATION and await s.scalar(
+            select(Unlock.id).where(
+                Unlock.character_id == c.id,
+                Unlock.unlock_id == VDE_SANCTUARY_UNLOCK,
             )
-            resolved_unique = tuple(
-                (
-                    await s.scalars(
-                        select(ExplorationAttempt.result_id).where(
-                            ExplorationAttempt.character_id == c.id,
-                            ExplorationAttempt.local_id == attempt_local_id,
-                            ExplorationAttempt.status == "completed",
-                            ExplorationAttempt.result_id.in_(unique_result_ids),
-                        )
-                    )
-                ).all()
+        ):
+            # P10 and Desbravar claim the same canonical entrance. Once
+            # either path records it, the unique exploration result is
+            # exhausted and cannot grant its discovery XP again.
+            resolved_unique = (*resolved_unique, "explore.vde.claustro.entrada_santuario_no_antigo")
+        if hunt_profile.local_id == VARZEAS_GALERIAS_LOCATION and await s.scalar(
+            select(Brazier.id).where(
+                Brazier.character_id == c.id,
+                Brazier.brazier_id == VARZEAS_GALERIAS_BRAZIER,
             )
-            if hunt_profile.local_id == VDE_CLAUSTRO_LOCATION and await s.scalar(
-                select(Unlock.id).where(
-                    Unlock.character_id == c.id,
-                    Unlock.unlock_id == VDE_SANCTUARY_UNLOCK,
-                )
-            ):
-                # P10 and Desbravar claim the same canonical entrance. Once
-                # either path records it, the unique exploration result is
-                # exhausted and cannot grant its discovery XP again.
-                resolved_unique = (*resolved_unique, "explore.vde.claustro.entrada_santuario_no_antigo")
-            if hunt_profile.local_id == VARZEAS_GALERIAS_LOCATION and await s.scalar(
-                select(Brazier.id).where(
-                    Brazier.character_id == c.id,
-                    Brazier.brazier_id == VARZEAS_GALERIAS_BRAZIER,
-                )
-            ):
-                resolved_unique = (
-                    *resolved_unique,
-                    "explore.varzeas.galerias.braseiro_valvulas",
-                )
-            if hunt_profile.local_id == CONFINS_NO_CENTRAL_LOCATION:
-                if await s.scalar(
-                    select(Brazier.id).where(
-                        Brazier.character_id == c.id,
-                        Brazier.brazier_id == CONFINS_NO_RETORNO_BRAZIER,
-                    )
-                ):
-                    resolved_unique = (*resolved_unique, "explore.confins.no.braseiro_retorno")
-                if await s.scalar(
-                    select(Unlock.id).where(
-                        Unlock.character_id == c.id,
-                        Unlock.unlock_id == CONFINS_CAMARA_CONTRADICOES_DUNGEON_UNLOCK,
-                    )
-                ):
-                    resolved_unique = (*resolved_unique, "explore.confins.no.camara_contradicoes")
-            # v2.14 (decisão do Pedro, 2026-12-15): o XP de uma descoberta só vale na primeira
-            # vez. Se a Masmorra já foi achada (pelo sorteio especial ou por outro evento), o
-            # evento do Local que a descobre não sai de novo.
-            known_dungeon_unlocks = set(
-                (
-                    await s.scalars(
-                        select(Unlock.unlock_id).where(
-                            Unlock.character_id == c.id,
-                            Unlock.unlock_id.in_(tuple(DUNGEON_DISCOVERY_EVENTS.values())),
-                        )
-                    )
-                ).all()
-            )
+        ):
             resolved_unique = (
                 *resolved_unique,
-                *(
-                    result_id
-                    for result_id, unlock_id in DUNGEON_DISCOVERY_EVENTS.items()
-                    if unlock_id in known_dungeon_unlocks
-                ),
+                "explore.varzeas.galerias.braseiro_valvulas",
             )
-            offer = await desbravar_offer(
-                s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
-            )
-            if offer.forced is not None:
-                result = (offer.forced.category, offer.forced.result_id, offer.forced.text)
-            else:
-                recent_keys = tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows)
-                resolved = tuple(str(item) for item in resolved_unique)
-                try:
-                    result = _explore_result(seed, c.level, recent_keys, resolved, offer.profile)
-                except ValueError:
-                    # v2.14: sem Atmosfera, um personagem abaixo do nível das criaturas do Local
-                    # pode ficar sem evento elegível; nesse caso usa a tabela completa da Fonte.
-                    full = tuple(
-                        item
-                        for item in EXPLORATION_PROFILES[hunt_profile.local_id].results
-                        if item not in offer.profile.results
-                    )
-                    result = _explore_result(
-                        seed,
-                        c.level,
-                        recent_keys,
-                        resolved,
-                        replace(offer.profile, results=(*offer.profile.results, *full)),
-                    )
-            category, result_id, result_text = result
-            if (
-                category == "combat"
-                and offer.forced is None
-                and _tdo_desbravar_unrestricted(attempt_local_id)
-                and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
+        if hunt_profile.local_id == CONFINS_NO_CENTRAL_LOCATION:
+            if await s.scalar(
+                select(Brazier.id).where(
+                    Brazier.character_id == c.id,
+                    Brazier.brazier_id == CONFINS_NO_RETORNO_BRAZIER,
+                )
             ):
-                # A luta do Desbravar pode cruzar caminhos com outro jogador da mesma
-                # Região (PvPvE), mas só se houver rival naquele instante. Sem rival, não
-                # há fila nem espera: segue direto para o resultado normal abaixo.
-                pvp_view = await self.pvpve.try_desbravar_match(s, c, world, hunt_profile)
-                if pvp_view is not None:
-                    return pvp_view
-            selected_creature_id = None
-            if category == "combat" and offer.forced is None:
-                # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
-                # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
-                # elites, nos mesmos pesos e filtros de nível da Caçada.
-                candidates = eligible_creature_weights(hunt_profile, c.level)
-                if candidates:
-                    selected_creature_id = weighted_choice(f"{seed}:creature", candidates)
-                    result_text = f"Combate · {creature_for(selected_creature_id).name}"
-            attempt = ExplorationAttempt(
-                character_id=c.id,
-                local_id=attempt_local_id,
-                ruleset_version=RULESET,
-                seed=seed,
-                category=category,
-                result_id=result_id,
-                status="active" if category == "combat" else "completed",
-                state_version=0 if category == "combat" else 1,
-                progress={
-                    "result_text": result_text,
-                    **({"creature_id": selected_creature_id} if selected_creature_id else {}),
-                    **(
-                        {"chronicle_objective": offer.objective_id}
-                        if offer.objective_id and is_chronicle_result(result_id)
-                        else {}
-                    ),
-                },
+                resolved_unique = (*resolved_unique, "explore.confins.no.braseiro_retorno")
+            if await s.scalar(
+                select(Unlock.id).where(
+                    Unlock.character_id == c.id,
+                    Unlock.unlock_id == CONFINS_CAMARA_CONTRADICOES_DUNGEON_UNLOCK,
+                )
+            ):
+                resolved_unique = (*resolved_unique, "explore.confins.no.camara_contradicoes")
+        # v2.14 (decisão do Pedro, 2026-12-15): o XP de uma descoberta só vale na primeira
+        # vez. Se a Masmorra já foi achada (pelo sorteio especial ou por outro evento), o
+        # evento do Local que a descobre não sai de novo.
+        known_dungeon_unlocks = set(
+            (
+                await s.scalars(
+                    select(Unlock.unlock_id).where(
+                        Unlock.character_id == c.id,
+                        Unlock.unlock_id.in_(tuple(DUNGEON_DISCOVERY_EVENTS.values())),
+                    )
+                )
+            ).all()
+        )
+        resolved_unique = (
+            *resolved_unique,
+            *(
+                result_id
+                for result_id, unlock_id in DUNGEON_DISCOVERY_EVENTS.items()
+                if unlock_id in known_dungeon_unlocks
+            ),
+        )
+        offer = await desbravar_offer(
+            s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
+        )
+        if offer.forced is not None:
+            result = (offer.forced.category, offer.forced.result_id, offer.forced.text)
+        else:
+            recent_keys = tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows)
+            resolved = tuple(str(item) for item in resolved_unique)
+            try:
+                result = _explore_result(seed, c.level, recent_keys, resolved, offer.profile)
+            except ValueError:
+                # v2.14: sem Atmosfera, um personagem abaixo do nível das criaturas do Local
+                # pode ficar sem evento elegível; nesse caso usa a tabela completa da Fonte.
+                full = tuple(
+                    item
+                    for item in EXPLORATION_PROFILES[hunt_profile.local_id].results
+                    if item not in offer.profile.results
+                )
+                result = _explore_result(
+                    seed,
+                    c.level,
+                    recent_keys,
+                    resolved,
+                    replace(offer.profile, results=(*offer.profile.results, *full)),
+                )
+        category, result_id, result_text = result
+        if (
+            category == "combat"
+            and offer.forced is None
+            and after_search is None
+            and _tdo_desbravar_unrestricted(attempt_local_id)
+            and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
+        ):
+            # A luta do Desbravar pode cruzar caminhos com outro jogador da mesma Região
+            # (PvPvE). Decisão do autor 2026-12-22: busca curta e narrada; sem rival, o
+            # mesmo sorteio continua daqui.
+            search = await self.pvpve.open_search(s, c, world, hunt_profile, seed)
+            if search is not None:
+                return search
+        selected_creature_id = None
+        if category == "combat" and offer.forced is None:
+            # Decisão do autor 2026-11-29 (Entrega 2): sem Ronda e Caçada, a luta do
+            # Desbravar sorteia na tabela completa de criaturas do Local, com alfas e
+            # elites, nos mesmos pesos e filtros de nível da Caçada.
+            tracked = await self._contract_track(s, c, world, hunt_profile, result_id, seed, now)
+            if tracked is not None:
+                selected_creature_id, tracked_profile = tracked
+                if tracked_profile is not hunt_profile:
+                    # Na vila, a criatura do contrato pode viver em outro Local da Região:
+                    # a luta inteira (Local, nível, recompensa) passa para esse Local.
+                    hunt_profile = tracked_profile
+                    explore_profile = PLAYABLE_EXPLORATION_PROFILES[hunt_profile.local_id]
+                    attempt_local_id = _exploration_local_id(hunt_profile)
+                    result_id = next(
+                        item.result_id
+                        for item in explore_profile.results
+                        if item.category == "combat"
+                    )
+            candidates = eligible_creature_weights(hunt_profile, c.level)
+            if selected_creature_id is None and candidates:
+                selected_creature_id = weighted_choice(f"{seed}:creature", candidates)
+            if selected_creature_id is not None:
+                result_text = f"Combate · {creature_for(selected_creature_id).name}"
+        attempt = ExplorationAttempt(
+            character_id=c.id,
+            local_id=attempt_local_id,
+            ruleset_version=RULESET,
+            seed=seed,
+            category=category,
+            result_id=result_id,
+            status="active" if category == "combat" else "completed",
+            state_version=0 if category == "combat" else 1,
+            progress={
+                "result_text": result_text,
+                **({"creature_id": selected_creature_id} if selected_creature_id else {}),
+                **(
+                    {"chronicle_objective": offer.objective_id}
+                    if offer.objective_id and is_chronicle_result(result_id)
+                    else {}
+                ),
+            },
+        )
+        s.add(attempt)
+        await s.flush()
+        if category == "combat":
+            result_definition = next(
+                (item for item in explore_profile.results if item.result_id == result_id),
+                None,
             )
-            s.add(attempt)
-            await s.flush()
-            if category == "combat":
-                result_definition = next(
-                    (item for item in explore_profile.results if item.result_id == result_id),
-                    None,
-                )
-                creature_id = selected_creature_id or (
-                    result_definition.creature_id if result_definition is not None else None
-                )
-                if creature_id is None:
-                    raise RuntimeError(f"combat exploration result {result_id!r} has no creature")
-                creature = creature_for(creature_id)
-                level = hunt_enemy_level(hunt_profile, creature, c.level, seed=seed)
-                variant = select_variant(seed, creature, profile=hunt_profile)
-                rarity = select_rarity(seed)
-                equipment_configuration = await load_equipment_configuration(s, c)
-                active_art_configuration = await load_active_art_configuration(s, c)
-                reconcile_character_hp(c, equipment_configuration)
-                combat = create_road_combat(
-                    uuid4(),
-                    await combat_display_name(s, c),
-                    c.character_class,
-                    c.race,
-                    c.hp,
-                    creature,
-                    level,
-                    variant,
-                    player_level=c.level,
-                    equipment_configuration=equipment_configuration,
-                    location_label=hunt_profile.label,
-                    active_art_ids=active_art_configuration.art_ids,
-                    rarity=rarity,
-                )
-                combat.configuration_snapshot = (combat.configuration_snapshot or {}) | (
-                    active_art_configuration.to_data()
-                )
-                activity, encounter, record = await CombatRepository(s).create(
-                    c, EXPLORE_CONTENT, combat
-                )
-                attempt.activity_id = activity.id
-                attempt.encounter_id = encounter.id
-                s.add(
-                    HuntContext(
-                        game_activity_id=activity.id,
-                        character_id=c.id,
-                        local_id=hunt_profile.local_id,
-                        creature_id=creature.creature_id,
-                        category=creature.category,
-                        enemy_level=level,
-                        variant=variant,
-                        seed=seed,
-                        loot_profile="exploration_combat",
-                    )
-                )
-                await self._bestiary(
-                    s,
-                    c.id,
-                    creature.creature_id,
+            creature_id = selected_creature_id or (
+                result_definition.creature_id if result_definition is not None else None
+            )
+            if creature_id is None:
+                raise RuntimeError(f"combat exploration result {result_id!r} has no creature")
+            creature = creature_for(creature_id)
+            level = hunt_enemy_level(hunt_profile, creature, c.level, seed=seed)
+            variant = select_variant(seed, creature, profile=hunt_profile)
+            rarity = select_rarity(seed)
+            equipment_configuration = await load_equipment_configuration(s, c)
+            active_art_configuration = await load_active_art_configuration(s, c)
+            reconcile_character_hp(c, equipment_configuration)
+            combat = create_road_combat(
+                uuid4(),
+                await combat_display_name(s, c),
+                c.character_class,
+                c.race,
+                c.hp,
+                creature,
+                level,
+                variant,
+                player_level=c.level,
+                equipment_configuration=equipment_configuration,
+                location_label=hunt_profile.label,
+                active_art_ids=active_art_configuration.art_ids,
+                rarity=rarity,
+            )
+            combat.configuration_snapshot = (combat.configuration_snapshot or {}) | (
+                active_art_configuration.to_data()
+            )
+            activity, encounter, record = await CombatRepository(s).create(
+                c, EXPLORE_CONTENT, combat
+            )
+            attempt.activity_id = activity.id
+            attempt.encounter_id = encounter.id
+            s.add(
+                HuntContext(
+                    game_activity_id=activity.id,
+                    character_id=c.id,
+                    local_id=hunt_profile.local_id,
+                    creature_id=creature.creature_id,
+                    category=creature.category,
+                    enemy_level=level,
                     variant=variant,
-                    elite=creature.category == "elite",
-                    grant_observation_xp=True,
-                    observation_level=level,
-                    observation_category=creature.category,
+                    seed=seed,
+                    loot_profile="exploration_combat",
                 )
-                await self._record_charneca_habitat(s, c.id, creature_id, hunt_profile)
-                await s.flush()
-                if combat.result == "defeat":
-                    return await self._settle_road_defeat(
-                        s, c, activity, combat, world, record=record
-                    )
-                return await self._combat_view(s, c, activity)
-            await self._settle_exploration(s, c, attempt)
-            return await self._attempt_view(s, c, attempt)
+            )
+            await self._bestiary(
+                s,
+                c.id,
+                creature.creature_id,
+                variant=variant,
+                elite=creature.category == "elite",
+                grant_observation_xp=True,
+                observation_level=level,
+                observation_category=creature.category,
+            )
+            await self._record_charneca_habitat(s, c.id, creature_id, hunt_profile)
+            await s.flush()
+            if combat.result == "defeat":
+                return await self._settle_road_defeat(
+                    s, c, activity, combat, world, record=record
+                )
+            return await self._combat_view(s, c, activity)
+        await self._settle_exploration(s, c, attempt)
+        return await self._attempt_view(s, c, attempt)
+
+    async def _contract_track(self, s, c, world, hunt_profile, result_id, seed, now):
+        """Rastro do Contrato (2026-12-23): (criatura, Local) da luta, ou None no sorteio normal.
+
+        Só muda qual criatura aparece; nível, variante, raridade e recompensa seguem iguais.
+        """
+        if is_chronicle_result(result_id):
+            return None
+        if _draw_int(seed, "contract-track", 100) >= CONTRACT_TRACK_PERCENT:
+            return None
+        targets = await tracked_creatures(s, c, hunt_profile.local_id, now)
+        if not targets:
+            return None
+        delegates = HUB_DESBRAVAR_DELEGATES.get(world.location, ())
+        profiles = [hunt_profile] + [
+            HUNT_PROFILES[local_id]
+            for local_id, _ in delegates
+            if local_id in HUNT_PROFILES and local_id != hunt_profile.local_id
+        ]
+        options = []
+        for creature_id in targets:
+            homes = [
+                profile
+                for profile in profiles
+                if any(key == creature_id for key, _ in eligible_creature_weights(profile, c.level))
+            ]
+            if homes:
+                home = (
+                    hunt_profile
+                    if hunt_profile in homes
+                    else homes[_draw_int(seed, "contract-home", len(homes))]
+                )
+                options.append((creature_id, home))
+        return options[_draw_int(seed, "contract-target", len(options))] if options else None
 
     async def explore_diagnosis(self, actor: int) -> str:
         """Diagnóstico somente leitura: por que o Desbravar não gerou evento agora.
@@ -3080,13 +3108,8 @@ class RoadService:
         equipment_configuration: EquipmentConfigurationSnapshot | None = None,
         now: datetime | None = None,
         level_gap: int = 0,
-        vigor_cost: int = VIGOR_COST_PER_ACTION,
     ):
-        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795).
-
-        ``vigor_cost``: só a Ronda (em remoção) passa outro valor, para manter o
-        comportamento dela inalterado.
-        """
+        """``level_gap``: nível do maior membro do Grupo menos o nível próprio (GDD 3795)."""
         await reconcile_character_vigor(s, c, now=now)
         context = await s.scalar(
             select(HuntContext).where(HuntContext.game_activity_id == activity.id).with_for_update()
@@ -3115,7 +3138,7 @@ class RoadService:
             "group_hunt" if activity.content_id == GROUP_HUNT_CONTENT else "hunt",
             f"activity:{activity.id}",
         )
-        enough = c.vigor >= vigor_cost
+        enough = c.vigor >= VIGOR_COST_PER_ACTION
         penalized = not enough
         factor = Decimal(1) if enough else VIGOR_XP_PENALTY_FACTOR
         xp = enemy_xp(
@@ -3143,7 +3166,7 @@ class RoadService:
         if crowns_award:
             components.append(("crowns", None, crowns_award, {}))
         if enough:
-            c.vigor -= vigor_cost
+            c.vigor -= VIGOR_COST_PER_ACTION
         material_count = (
             0
             if context.category == "common"
@@ -3176,25 +3199,7 @@ class RoadService:
             await self._deliver_material(
                 s, c, material, 1, f"activity:{activity.id}:material:{ordinal}"
             )
-        if context.category == "elite":
-            if vigor_keep_drop(context.seed, "catalyst", penalized):
-                components.append(
-                    ("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {})
-                )
-            if _draw_int(context.seed, "fragment", 100) < 40 and vigor_keep_drop(
-                context.seed, "fragment", penalized
-            ):
-                components.append(
-                    ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-                )
-        elif (
-            context.category == "uncommon"
-            and _draw_int(context.seed, "fragment", 100) < 5
-            and vigor_keep_drop(context.seed, "fragment", penalized)
-        ):
-            components.append(
-                ("fragment", _grade_fragment_for_level(context.enemy_level), 1, {})
-            )
+        components.extend(_enhancement_material_loot(context, penalized))
         await self._materialize_optional_loot(s, c, context, components, penalized)
         for kind, item_id, quantity, *_ in components:
             if kind in {"catalyst", "fragment"}:
@@ -3333,16 +3338,10 @@ class RoadService:
             context.seed, "rune", 1000
         ) < rune_chance and vigor_keep_drop(context.seed, "rune", penalized):
             rarity = _rarity(context.seed, context.category, "rune")
-            families = (
-                "Brasa",
-                "Pedra",
-                "Caminhante",
-                "Fresta",
-                "Presságio",
-                "Persistência",
-                "Desvio",
-                "Guarda",
-            )
+            # A Runa é a da Região do encontro: as 8 famílias e o Grau dela.
+            region_key = self._travel_region(_location_label(context.local_id))
+            grade = REGION_ORDER.index(region_key) + 1
+            families = tuple(rune_names_by_family(grade))
             family = families[_draw_int(context.seed, "rune.family", len(families))]
             stack = await s.scalar(
                 select(RuneStack)
@@ -3350,7 +3349,7 @@ class RoadService:
                     RuneStack.character_id == c.id,
                     RuneStack.family == family,
                     RuneStack.rarity == rarity,
-                    RuneStack.grade == 1,
+                    RuneStack.grade == grade,
                     RuneStack.bound.is_(False),
                 )
                 .with_for_update()
@@ -3359,8 +3358,8 @@ class RoadService:
                 rune_payload = {
                     "family": family,
                     "rarity": rarity,
-                    "grade": 1,
-                    "potency": rune_potency(family, rarity),
+                    "grade": grade,
+                    "potency": rune_potency(family, rarity, grade),
                     "bound": False,
                 }
                 if await self._inventory_slots(s, c.id) < await inventory_capacity(s, c.id):
@@ -3369,7 +3368,7 @@ class RoadService:
                             character_id=c.id,
                             family=family,
                             rarity=rarity,
-                            grade=1,
+                            grade=grade,
                             potency=rune_payload["potency"],
                             quantity=1,
                             bound=False,
@@ -3404,6 +3403,58 @@ class RoadService:
                         rune_payload,
                     )
             components.append(("rune", family, 1, rune_payload))
+        await self._drop_healing_potion(s, c, context, components, penalized)
+
+    async def _exploration_combat_loot(
+        self, s, c, attempt, context, components, lines, penalized, *, basics=False
+    ) -> None:
+        """Saque do combate do Desbravar (decisão do autor, 2026-12-22): tudo o que cai na
+        Região, com as mesmas chances da Caçada (equipamento, Runa, Poção de Cura, Pó de
+        Têmpera e Catalisador).
+
+        ``basics``: material básico da criatura, para as Regiões que ainda não o davam aqui;
+        é a mesma regra das Terras do Ocaso (1 unidade e 20% de chance de mais uma).
+        """
+        start = len(components)
+        if basics and context.creature_id in MATERIAL_POOLS:
+            units = 1 + int(_draw_int(attempt.seed, "exploration-material-extra", 100) < 20)
+            for ordinal in range(vigor_units(units, attempt.seed, penalized)):
+                material = material_for(
+                    context.creature_id, f"{attempt.seed}:exploration-material:{ordinal}"
+                )
+                components.append(("material", material, 1, {"material_id": material}))
+                await self._deliver_material(
+                    s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
+                )
+        components.extend(_enhancement_material_loot(context, penalized))
+        await self._materialize_optional_loot(s, c, context, components, penalized)
+        for kind, item_id, quantity, payload in components[start:]:
+            if kind in {"catalyst", "fragment"}:
+                await self._deliver_material(
+                    s, c, item_id, quantity, f"explore:{attempt.id}:{kind}"
+                )
+            lines.append(_loot_line(kind, item_id, quantity, payload))
+
+    async def _drop_healing_potion(self, s, c, context, components, penalized) -> None:
+        """1 Poção de Cura da Região (Escala nova v1.0.0 §2.10)."""
+        if _draw_int(
+            context.seed, "healing-potion", 100
+        ) >= HEALING_POTION_DROP_CHANCE.get(context.category, 0) or not vigor_keep_drop(
+            context.seed, "healing-potion", penalized
+        ):
+            return
+        region_key = self._travel_region(_location_label(context.local_id))
+        potion_id = HEALING_POTION_BY_REGION[REGION_NAMES[region_key]]
+        payload = {"consumable_id": potion_id}
+        if await self._deliver_consumable_to_inventory(s, c, potion_id, 1):
+            await self._pending(
+                s,
+                c.id,
+                f"activity:{context.game_activity_id}:healing-potion",
+                "consumable",
+                payload,
+            )
+        components.append(("consumable", potion_id, 1, payload))
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
@@ -3640,6 +3691,9 @@ class RoadService:
                     await self._deliver_material(
                         s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                     )
+                await self._exploration_combat_loot(
+                    s, c, attempt, context, components, receipt_lines, penalized
+                )
                 bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
                 if bestiary_update is not None:
                     components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -3836,6 +3890,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4009,6 +4066,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4183,6 +4243,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4420,6 +4483,9 @@ class RoadService:
             c.crowns += award
             components.append(("crowns", None, award, {}))
             lines.append(f"🪙 Coroas · {award}")
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized, basics=True
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -4681,6 +4747,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized
+            )
             bestiary = await self._bestiary(
                 s, c.id, context.creature_id, victory=True, observation_category=context.category
             )
@@ -4971,6 +5040,9 @@ class RoadService:
                     1,
                     f"explore:{attempt.id}:material:{ordinal}",
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, receipt_lines, penalized
+            )
             bestiary_update = await self._bestiary(s, c.id, context.creature_id, victory=True)
             if bestiary_update is not None:
                 components.append(("bestiary", context.creature_id, 1, bestiary_update))
@@ -5181,6 +5253,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, receipt_lines, penalized
+            )
             bestiary_update = await self._bestiary(
                 s,
                 c.id,
@@ -5409,6 +5484,9 @@ class RoadService:
                 await self._deliver_material(
                     s, c, material_id, 1, f"explore:{attempt.id}:material:{ordinal}"
                 )
+            await self._exploration_combat_loot(
+                s, c, attempt, context, components, lines, penalized
+            )
             bestiary = await self._bestiary(
                 s,
                 c.id,
@@ -6526,7 +6604,9 @@ class RoadService:
             if self._expired(active):
                 return await self._expire_activity(s, c, active)
             if active.content_id == HUNT_CONTENT:
-                return await self._combat_view(s, c, active)
+                return await self.pvpve.victory_view(s, c, active) or await self._combat_view(
+                    s, c, active
+                )
             attempt = await s.scalar(
                 select(ExplorationAttempt).where(ExplorationAttempt.activity_id == active.id)
             )
@@ -8308,12 +8388,21 @@ class RoadService:
                     f"{'Vinculado' if payload.get('bound', False) else 'Negociável'}"
                 )
             elif row.kind == "rune":
+                rune_name = rune_title(
+                    str(payload.get("family") or row.item_id or "desconhecida"),
+                    payload.get("grade"),
+                )
                 reward_lines.append(
-                    "🔮 Runa "
-                    f"{payload.get('family', row.item_id or 'desconhecida')} · "
+                    f"{rune_emoji(rune_name, '🔮')} {rune_name} · "
                     f"{payload.get('rarity', 'Raridade desconhecida')} · "
                     f"Grau {payload.get('grade', 1)} · "
                     f"{'Vinculada' if payload.get('bound', False) else 'Negociável'}"
+                )
+            elif row.kind == "consumable":
+                consumable_name = consumable_definition(row.item_id).name
+                reward_lines.append(
+                    f"{consumable_emoji(consumable_name)} <code>{_thousands(row.quantity)} "
+                    f"{html_escape(pluralize_item(consumable_name, int(row.quantity)))}</code>"
                 )
             elif row.kind == "bestiary":
                 reward_lines.append("📖 <code>Códice Atualizado</code>")
@@ -8434,6 +8523,35 @@ def _explore_result(
     key = select_exploration_result(seed, player_level, recent, excluded, profile=profile)
     result = profile.result(key)
     return result.category, result.result_id, result.text
+
+
+def _enhancement_material_loot(context, penalized: bool) -> list[tuple]:
+    """Catalisador (Elite) e Pó de Têmpera (Elite 40%, Incomum 5%): Caçada e Desbravar."""
+    loot: list[tuple] = []
+    if context.category == "elite":
+        if vigor_keep_drop(context.seed, "catalyst", penalized):
+            loot.append(("catalyst", _grade_catalyst_for_level(context.enemy_level), 1, {}))
+    chance = {"elite": 40, "uncommon": 5}.get(context.category, 0)
+    if _draw_int(context.seed, "fragment", 100) < chance and vigor_keep_drop(
+        context.seed, "fragment", penalized
+    ):
+        loot.append(("fragment", _grade_fragment_for_level(context.enemy_level), 1, {}))
+    return loot
+
+
+def _loot_line(kind: str, item_id: str | None, quantity: int, payload: dict) -> str:
+    """Linha do Saque no resultado do Desbravar: nome exibido do item, nunca o código."""
+    if kind == "equipment":
+        return f"🛡️ {html_escape(str(payload['item_name']))} · {payload['rarity']}"
+    if kind == "rune":
+        name = rune_title(payload["family"], payload.get("grade"))
+        return f"{rune_emoji(name)} {html_escape(name)} · {payload['rarity']}"
+    if kind == "consumable":
+        name = consumable_definition(item_id).name
+        return f"{consumable_emoji(name)} {html_escape(name)} · {quantity}"
+    known = MATERIAL_TEXTS.get(item_id or "")
+    name = known[0] if known else MATERIAL_LABELS.get(item_id, item_id)
+    return f"📦 {html_escape(str(name))} · {quantity}"
 
 
 def _draw_int(seed: str, purpose: str, modulo: int) -> int:

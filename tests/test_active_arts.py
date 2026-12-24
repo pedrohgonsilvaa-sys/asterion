@@ -40,7 +40,6 @@ from asterion.infrastructure.db.models import (
     CharacterEquipmentSlot,
     EquipmentItem,
     GameActivity,
-    HuntRound,
 )
 
 
@@ -219,37 +218,20 @@ async def test_active_art_mutation_rejects_invalid_slot_wrong_class_level_and_st
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("blocker", "status"),
-    [("activity", "active"), ("round", "active"), ("round", "interrupted")],
-)
-async def test_active_art_mutation_uses_shared_combat_configuration_guard(
-    database, blocker, status
-):
-    actor = 771010 + (0 if blocker == "activity" else 1 if status == "active" else 2)
+async def test_active_art_mutation_uses_shared_combat_configuration_guard(database):
+    actor = 771010
     character_id, sessions = await _seed_character(database, actor)
     async with sessions.begin() as session:
-        if blocker == "activity":
-            session.add(
-                GameActivity(
-                    id=uuid4(),
-                    character_id=character_id,
-                    content_id="test.blocker",
-                    status=status,
-                    state_version=0,
-                    ruleset_version="test",
-                )
+        session.add(
+            GameActivity(
+                id=uuid4(),
+                character_id=character_id,
+                content_id="test.blocker",
+                status="active",
+                state_version=0,
+                ruleset_version="test",
             )
-        else:
-            session.add(
-                HuntRound(
-                    id=uuid4(),
-                    character_id=character_id,
-                    status=status,
-                    batch_size=5,
-                    seed=f"active-art-{status}",
-                )
-            )
+        )
 
     service = ActiveArtService(sessions, "ocaso")
     with pytest.raises(CombatConfigurationLocked):

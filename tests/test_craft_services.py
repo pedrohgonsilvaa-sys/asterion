@@ -31,7 +31,7 @@ from asterion.infrastructure.db.models import (
 NOW = datetime(2026, 11, 11, 12, 0, tzinfo=UTC)
 ARTISAN, CLIENT, OTHER = 841001, 841002, 841003
 HEAL = "recipe.tdo.alchemist.heal"
-WEAPON = "recipe.tdo.blacksmith.walker_weapon.comum"
+WEAPON = "recipe.tdo.blacksmith.weapon_espada.comum"
 CROWNS = 10_000
 
 

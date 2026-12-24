@@ -39,6 +39,7 @@ from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     EQUIPMENT_SLOT_DESCRIPTIONS,
     WEAPON_FORM_DESCRIPTIONS,
+    consumable_origin,
     equipment_description,
     material_description,
     rune_description,
@@ -237,7 +238,11 @@ def item_description(kind: str, title: str, snapshot: dict | None) -> str | None
         return EQUIPMENT_SLOT_DESCRIPTIONS.get(assignment.slot.value)
     if kind == "consumable":
         definition = consumable_definition(str(snapshot.get("consumable_id") or ""))
-        return CONSUMABLE_DESCRIPTIONS.get(definition.family.value) if definition else None
+        if definition is None:
+            return None
+        text = CONSUMABLE_DESCRIPTIONS.get(definition.family.value)
+        origin = consumable_origin(definition.id)
+        return f"{text} {origin}" if text and origin else text
     if kind == "material":
         from asterion.bot.inventory_ui import MATERIAL_DESCRIPTIONS
 
