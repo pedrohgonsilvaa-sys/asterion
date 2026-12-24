@@ -57,7 +57,7 @@ Meta: conjunto completo (240 moedas) em cerca de 8 semanas em cada loja; mínimo
 | Proteção / Dissipador / Resguardo / Vigor | 3 / 4 / 5 / 8 |
 
 - Limite de compra: 2 peças por semana em cada loja.
-- **Guilda:** 10 Coroas doadas = 1 Insígnia; Batalha 10 / 7 / 5 (vitória, empate, derrota); até 30 por semana.
+- **Guilda:** 10 Coroas doadas = 1 Insígnia; Batalha 10 / 7 / 5 (vitória, empate, derrota); no Trio, metade em cada luta (soma das duas arredondada para cima); até 30 por semana.
 - **Arena:** 3 / 2 / 1 Marcas; 3 partidas pagas por dia. Quem perde por inatividade não ganha Marca.
 - **Fim da temporada** (III / II / I): Brasa 10/12/14, Chama 16/18/20, Forjado 24/27/30, Ascendente 34/38/42, Arauto 46/50/54, Regente 60. Exige também 5 adversários diferentes.
 - **Aprimorar:** o botão da Obra desconta da Tesouraria o que as doações ainda não cobriram. Isso não rende Insígnia.
