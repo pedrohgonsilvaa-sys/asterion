@@ -667,8 +667,10 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "O Juramento corre de sexta às 18:00 até domingo às 18:00: cada personagem "
              "enfrenta até 3 Provações, e as faixas coletivas liberam recompensas para a "
              "Guilda e para quem participou. A Expedição vai de segunda às 18:00 até quinta "
-             "às 18:00, com 3 estágios de 24 horas e 3 a 6 membros. As duas rendem Coroas, "
-             "materiais e Tesouraria."),
+             "às 18:00, com 3 estágios de 24 horas e 3 a 6 membros, e termina na quinta às "
+             "20:00, com uma luta em que o grupo inteiro age no mesmo turno de 30 segundos. As "
+             "duas rendem Coroas, materiais e Tesouraria, e vencer a luta da Expedição rende "
+             "XP."),
             ("🔚 Dissolver e Suceder",
              "Só o Líder dissolve, e só quando é o único membro. A dissolução é imediata e "
              "definitiva, e encerra Tesouraria e Obras. Batalha, Juramento ou Expedição em "

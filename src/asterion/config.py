@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     community_veu_topic_id: int | None = None
     # O mesmo para o Juramento da Guilda (``oath_handlers.oath_notice_target``).
     community_oath_topic_id: int | None = None
+    # O mesmo para a Expedição (``expedition_handlers.expedition_notice_target``).
+    community_expedition_topic_id: int | None = None
     # §32.3 public invite link of the Comunidade Oficial; never hardcoded.
     community_url: str | None = None
     # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.
@@ -89,6 +91,7 @@ class Settings(BaseSettings):
         "community_events_topic_id",
         "community_veu_topic_id",
         "community_oath_topic_id",
+        "community_expedition_topic_id",
         "community_instagram_url",
         "community_twitter_url",
         "community_reddit_url",

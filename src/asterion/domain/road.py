@@ -4599,6 +4599,7 @@ def create_creature_party_combat(
     party: tuple[PlayerCombatantSpec, ...] | None = None,
     configure_combat=None,
     player_first: bool = False,
+    max_party: int = 4,
 ) -> Combat:
     """Create a shared-engine combat with independent AI schedules per enemy."""
     if not enemies:
@@ -4627,8 +4628,8 @@ def create_creature_party_combat(
     player_actions_by_fighter: dict[str, dict[str, Action]] = {}
     player_configuration_snapshots: dict[str, dict] = {}
     if party is not None and len(party) > 1:
-        if len(party) > 4 or len({member.character_id for member in party}) != len(party):
-            raise ValueError("Dungeon parties contain one to four unique characters.")
+        if len(party) > max_party or len({row.character_id for row in party}) != len(party):
+            raise ValueError(f"Parties contain one to {max_party} unique characters.")
         for member in party:
             member_equipment = member.equipment_configuration
             member_stats = resolve_combat_stats(

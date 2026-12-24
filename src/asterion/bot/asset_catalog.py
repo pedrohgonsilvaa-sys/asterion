@@ -21,6 +21,7 @@ from asterion.application.knowledge_catalog import CREATURE_PRESENTATION, LOCATI
 from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
 from asterion.domain.creation import CLASSES, GENDERS, RACES
+from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import CREATURE_CATALOG
 from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
@@ -870,6 +871,13 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
         ref = _pattern(base, "flagelos", flagelo_id)
         if ref:
             images[f"flagelo.{flagelo_id}"] = ref
+    for route in EXPEDITION_ROUTE_CATALOG:
+        # assets/expedicao/rota_<nome> e chefe_<nome>: sem o arquivo, a tela usa a arte reserva.
+        slug = route.route_id.removeprefix("expedition.")
+        for kind in ("rota", "chefe"):
+            ref = _pattern(base, "expedicao", f"{kind}_{slug}")
+            if ref:
+                images[f"expedition.{kind}.{slug}"] = ref
     for alias, target in _ALIASES.items():
         if target in images:
             images[alias] = images[target]

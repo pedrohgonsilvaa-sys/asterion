@@ -374,6 +374,36 @@ def notice_target(settings) -> tuple[int | None, int | None]:
     return community_target(settings, settings.community_events_topic_id, NOTICE_TOPIC_ID)
 
 
+async def community_media(image: str | None, selection_key: str):
+    """A arte de um aviso do grupo, pronta para o Telegram; None sem arte."""
+    if not image or not image.startswith("file:"):
+        return image or None
+    path = resolve_asset_file(image, selection_key=selection_key)
+    return (await _local_file_media(path))[0] if path else None
+
+
+async def send_community_notice(
+    bot: Any, text: str, media: Any, chat_id: int, topic_id: int | None
+) -> None:
+    """Envia ao grupo com foto quando couber na legenda; falhas seguem as regras do Outbox."""
+    kwargs: dict[str, Any] = {"chat_id": chat_id, "parse_mode": "HTML"}
+    if topic_id is not None:
+        kwargs["message_thread_id"] = topic_id
+    try:
+        if media is not None and visible_length(text) <= CAPTION_LIMIT:
+            try:
+                await bot.send_photo(photo=media, caption=text, **kwargs)
+                return
+            except TelegramBadRequest as error:
+                # Arte recusada pelo Telegram: o aviso sai assim mesmo, só com o texto.
+                logger.warning("community notice photo refused: %s", error)
+        await bot.send_message(text=text, **kwargs)
+    except TelegramRetryAfter as error:
+        raise OutboxRetryLater(error.retry_after, str(error)) from error
+    except (TelegramForbiddenError, TelegramNotFound, TelegramBadRequest) as error:
+        raise PermanentOutboxError(f"{type(error).__name__}: {error}") from error
+
+
 def register_flagelo_notices(
     service: FlageloService,
     chat_id: int | None,
@@ -386,15 +416,6 @@ def register_flagelo_notices(
     entrega pelo menos uma vez; o ``dedup_key`` já impede gravar o mesmo aviso duas vezes.
     ``images`` é lido na hora do envio: o catálogo de artes é montado depois do agendador.
     """
-
-    async def media_for(flagelo_id: str, event_id: str):
-        image = images().get(flagelo_image_key(flagelo_id))
-        if not image:
-            return None
-        if not image.startswith("file:"):
-            return image
-        path = resolve_asset_file(image, selection_key=event_id)
-        return (await _local_file_media(path))[0] if path else None
 
     async def deliver(payload: Mapping[str, Any], *, bot: Any = None) -> None:
         if chat_id is None:
@@ -409,24 +430,9 @@ def register_flagelo_notices(
 
             bot = get_bot_runtime().bot
         text = render_notice(str(payload["kind"]), view)
-        kwargs: dict[str, Any] = {"chat_id": chat_id, "parse_mode": "HTML"}
-        if topic_id is not None:
-            kwargs["message_thread_id"] = topic_id
         flagelo_id = fl.REGIONS_BY_ID[view.region_id].flagelo.flagelo_id
-        media = await media_for(flagelo_id, event_id)
-        try:
-            if media is not None and visible_length(text) <= CAPTION_LIMIT:
-                try:
-                    await bot.send_photo(photo=media, caption=text, **kwargs)
-                    return
-                except TelegramBadRequest as error:
-                    # Arte recusada pelo Telegram: o aviso sai assim mesmo, só com o texto.
-                    logger.warning("flagelo notice photo refused: %s", error)
-            await bot.send_message(text=text, **kwargs)
-        except TelegramRetryAfter as error:
-            raise OutboxRetryLater(error.retry_after, str(error)) from error
-        except (TelegramForbiddenError, TelegramNotFound, TelegramBadRequest) as error:
-            raise PermanentOutboxError(f"{type(error).__name__}: {error}") from error
+        media = await community_media(images().get(flagelo_image_key(flagelo_id)), event_id)
+        await send_community_notice(bot, text, media, chat_id, topic_id)
 
     OUTBOX_HANDLERS[NOTICE_TOPIC] = deliver
     return deliver

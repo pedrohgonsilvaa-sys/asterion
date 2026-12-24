@@ -10,6 +10,7 @@ import pytest
 from asterion.domain import expeditions as exp
 from asterion.domain import oaths
 from asterion.domain.engagement import Bundle
+from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.road import Creature
 
 D = Decimal
@@ -121,7 +122,7 @@ def test_empty_catalog_never_opens_a_cycle_or_route():
 
 
 def test_approved_expedition_routes():
-    catalog = exp.EXPEDITION_ROUTE_CATALOG
+    catalog = EXPEDITION_ROUTE_CATALOG
     assert [route.route_id for route in catalog] == [
         "expedition.rotas_sob_a_cinza",
         "expedition.o_que_se_enreda",

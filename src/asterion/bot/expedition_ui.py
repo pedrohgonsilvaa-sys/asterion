@@ -1,42 +1,56 @@
-"""Telegram presentation for the Expedição (GDD §22.2, UI §48.5)."""
+"""Telegram presentation for the Expedição (GDD §22.2, UI §48.5; telas do autor, 2026-12-24)."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.expeditions import (
+from asterion.application.expedition_views import (
+    ExpeditionBossNotice,
+    ExpeditionCancelledNotice,
+    ExpeditionCommunityNotice,
+    ExpeditionFighterDamage,
     ExpeditionHubView,
+    ExpeditionNoticeView,
     ExpeditionResultView,
+    ExpeditionRoomView,
+    ExpeditionRosterEntry,
     ExpeditionStageNotice,
     ExpeditionView,
 )
-from asterion.bot.combat_ui import hp_bar
+from asterion.application.oaths import OathCombatView
+from asterion.bot.combat_ui import ExpeditionCombatCallback, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack, tagged
+from asterion.bot.oath_ui import FightSkin, render_fight
+from asterion.bot.oath_ui import render_targets as render_fight_targets
 from asterion.bot.ui_format import back_home
 from asterion.bot.world_ui import CLASS_EMOJI
+from asterion.domain.expedition_catalog import EXPEDITION_ROUTE_CATALOG
 from asterion.domain.expeditions import (
     EXPEDITION_TIMEZONE,
+    MIN_ACTIVE_STAGES,
     RESULT_LABELS,
     ROSTER_MAX,
+    ROSTER_MIN,
     STAGE_COUNT,
+    ExpeditionResult,
 )
+from asterion.domain.item_names import material_emoji
 
 _IMAGE = "links"
-_WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
-_BACK_TO_EXPEDITION = [InlineKeyboardButton(text="↩️ Retornar", callback_data="exp:hub")]
+_MEDALS = ("🥇", "🥈", "🥉")
+_HOME = [InlineKeyboardButton(text="🏠 Menu Principal", callback_data="menu:back")]
+_BOSS_EMOJI = {
+    route.route_id: route.boss.emoji for route in EXPEDITION_ROUTE_CATALOG if route.boss
+}
 
 EXPEDITION_TEXT = (
-    "A Expedição é a jornada da Guilda por uma rota perigosa das Terras do Ocaso. Toda "
-    "segunda-feira, às 18:00, a Guilda parte e segue por 3 estágios de 24 horas. Cada Membro "
-    f"se inscreve para a viagem, e a Expedição aceita até {ROSTER_MAX} aventureiros. Em cada "
-    "estágio, os "
-    "participantes escolhem entre três opções; quem não responde segue a opção padrão. A "
-    "pontuação final define o resultado, as recompensas dos participantes e a parte que vai "
-    "para a Tesouraria."
+    "Sua Guilda vai deixar os muros para trás e seguir por três dias onde o mapa já não ajuda. "
+    "A cada dia, uma escolha. A cada escolha, um caminho sem volta."
 )
 
 _ERRORS = {
@@ -52,6 +66,9 @@ _ERRORS = {
     "not_in_roster": "Você não faz parte desta Expedição.",
     "stage_closed": "Este estágio já foi encerrado.",
     "already_chosen": "Você já fez sua escolha neste estágio.",
+    "fight_started": "A luta já começou, e não dá mais para entrar ou sair da sala.",
+    "boss_gone": "Essa luta já terminou.",
+    "not_down": "Você ainda está de pé. Só quem caiu pode abandonar a luta.",
 }
 
 
@@ -59,67 +76,122 @@ def error_text(code: str) -> str:
     return _ERRORS.get(code, "Não foi possível concluir essa ação.")
 
 
+def _slug(route_id: str) -> str:
+    return route_id.removeprefix("expedition.")
+
+
+def boss_image_key(route_id: str) -> str:
+    return f"expedition.chefe.{_slug(route_id)}"
+
+
 def _button(text: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=callback)
 
 
+def _hour(moment: datetime) -> str:
+    return f"{moment.astimezone(EXPEDITION_TIMEZONE):%H:%M}"
+
+
 def _when(moment: datetime) -> str:
-    local = moment.astimezone(EXPEDITION_TIMEZONE)
-    return f"{local:%d/%m} às {local:%H:%M}"
+    return f"{moment.astimezone(EXPEDITION_TIMEZONE):%d/%m} às {_hour(moment)}"
 
 
-def _crowns(value: int) -> str:
+def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _screen(lines: list[str], rows: list[list[InlineKeyboardButton]]) -> Screen:
-    return Screen("\n".join(lines), _IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+def _screen(
+    lines: list[str],
+    rows: list[list[InlineKeyboardButton]],
+    image: str = _IMAGE,
+    timer: str | None = None,
+) -> Screen:
+    return Screen(
+        "\n".join(lines).rstrip(),
+        image,
+        InlineKeyboardMarkup(inline_keyboard=rows) if rows else None,
+        "HTML",
+        timer=timer,
+        fallback_image_key=_IMAGE if image != _IMAGE else None,
+    )
+
+
+def _card(
+    tag: str | None,
+    entry: ExpeditionRosterEntry,
+    *,
+    mark: str = "",
+    level: bool = True,
+    down: bool = False,
+) -> list[str]:
+    emoji = CLASS_EMOJI.get(entry.character_class, "👤")
+    title = f"{mark}{emoji} <b>{escape(tagged(tag, entry.name))}</b>"
+    lines = [f"{title} · <code>Nv. {entry.level}</code>" if level else title]
+    if entry.hp is not None and entry.max_hp:
+        hp = 0 if down else entry.hp
+        heart = "💀" if down else "❤️"
+        lines.append(f"{heart} <code>{_number(int(hp))}/{_number(int(entry.max_hp))}</code>")
+        lines.append(hp_bar(hp, entry.max_hp))
+    return [*lines, ""]
+
+
+def _group(
+    tag: str | None, entries: Iterable[ExpeditionRosterEntry], *, marks: bool = True
+) -> list[str]:
+    """👥 Grupo · n/m, com ✅ em quem já escolheu (ou entrou) e ⏳ em quem falta."""
+    entries = tuple(entries)
+    done = sum(entry.answered for entry in entries)
+    count = f"{done}/{len(entries)}" if marks else str(len(entries))
+    lines = [f"👥 <b>Grupo</b> · <code>{count}</code>", ""]
+    for entry in entries:
+        lines.extend(
+            _card(tag, entry, mark=("✅" if entry.answered else "⏳") if marks else "")
+        )
+    return lines
+
+
+# ------------------------------------------------------------------------ viagem
 
 
 def _render_hub(view: ExpeditionHubView) -> Screen:
-    lines = ["🚩 <b>Expedição</b>", "", f"<i>{escape(EXPEDITION_TEXT)}</i>", ""]
-    if view.notice:
-        lines.extend([escape(view.notice), ""])
     rows: list[list[InlineKeyboardButton]] = []
-    if view.catalog_empty:
-        lines.append("Nenhuma Expedição programada.")
-    elif view.status == "forming":
-        _forming(view, lines, rows)
-    elif view.status == "active":
-        _active(view, lines, rows)
+    image = _IMAGE
+    if view.status == "active":
+        lines = _active(view, rows)
     else:
-        lines.append("Entre em uma Guilda para participar de Expedições.")
-    if view.has_last_result:
-        rows.append([_button("Último Resultado", "exp:last")])
+        lines = ["🚩 <b>Expedição</b>", "", f"<i>{escape(EXPEDITION_TEXT)}</i>", ""]
+        if view.notice:
+            lines.extend([escape(view.notice), ""])
+        if view.catalog_empty:
+            lines.append("Nenhuma Expedição programada.")
+        elif view.status == "forming":
+            _forming(view, lines, rows)
+        else:
+            lines.append("Entre em uma Guilda para participar de Expedições.")
+        if view.has_last_result:
+            rows.append([_button("📜 Último Resultado", "exp:last")])
+    route = next((row for row in EXPEDITION_ROUTE_CATALOG if row.name == view.route_name), None)
+    if route is not None:
+        image = f"expedition.rota.{_slug(route.route_id)}"
     rows.extend(back_home("guild:root"))
-    return _screen(lines, rows)
+    return _screen(lines, rows, image)
 
 
-def _forming(view, lines, rows) -> None:
-    # Decisão do autor 2026-11-26 §9.10: rota, Partida e Participantes, sem mínimo exibido.
+def _forming(view: ExpeditionHubView, lines, rows) -> None:
     # 2026-12-18: cada jogador cuida da própria inscrição (inscrever ou retirar).
     if view.route_name:
         lines.extend([f"🧭 <b>{escape(view.route_name)}</b>", ""])
+    if view.route_lore:
+        lines.extend([f"<i>{escape(view.route_lore)}</i>", ""])
+    lines.append(f"📅 <b>Partida</b> · <code>{_when(view.starts_at)}</code>")
+    if view.final_at is not None:
+        lines.append(f"⚔️ <b>Final</b> · <code>{_when(view.final_at)}</code>")
     lines.extend(
-        [
-            "🕕 <b>Partida</b>",
-            f"📅 <code>{_when(view.starts_at)}</code>",
-            "",
-            f"👥 <b>Participantes</b> · <code>{view.roster_count}/{ROSTER_MAX}</code>",
-            "",
-        ]
+        ["", f"👥 <b>Participantes</b> · <code>{view.roster_count}/{ROSTER_MAX}</code>", ""]
     )
-    selected = [entry for entry in view.roster if entry.selected]
-    for entry in selected:
-        lines.append(_roster_line(view, entry))
-        if entry.hp is not None and entry.max_hp:
-            lines.extend(
-                [
-                    f"❤️ <code>{_crowns(int(entry.hp))}/{_crowns(int(entry.max_hp))}</code>",
-                    hp_bar(entry.hp, entry.max_hp, color="🟥"),
-                ]
-            )
-        lines.append("")
+    for entry in view.roster:
+        if entry.selected:
+            lines.extend(_card(view.guild_tag, entry))
     if view.viewer_id is not None:
         token = pack(view.viewer_id)
         if view.in_roster:
@@ -130,64 +202,239 @@ def _forming(view, lines, rows) -> None:
             rows.append([_button("📝 Inscrever", f"exp:t:{token}")])
 
 
-def _roster_line(view, entry) -> str:
-    emoji = CLASS_EMOJI.get(entry.character_class, "👤")
-    name = escape(tagged(view.guild_tag, entry.name))
-    return f"{emoji} <b>{name}</b> · <code>Nv. {entry.level}</code>"
-
-
-def _active(view, lines, rows) -> None:
-    if view.route_name:
-        lines.append(escape(view.route_name))
-    lines.extend([f"Estágio · {view.stage}/{STAGE_COUNT}", f"Até · {_when(view.stage_ends)}", ""])
+def _active(view: ExpeditionHubView, rows) -> list[str]:
+    lines = [f"🚩 <b>{escape(view.route_name or 'Expedição')}</b>", ""]
     if view.stage_flavor:
-        lines.extend([escape(view.stage_flavor), ""])
-    if not view.in_roster:
-        lines.append("Você não faz parte desta Expedição.")
-    elif view.answered:
-        chosen = next((option for option in view.options if option.chosen), None)
-        lines.append(f"Sua escolha · {escape(chosen.label)}" if chosen else "Escolha registrada.")
-    else:
-        lines.append("Escolha o que fazer. Sem resposta, vale a opção padrão.")
+        lines.extend([f"<i>{escape(view.stage_flavor)}</i>", ""])
+    lines.extend(
+        [
+            f"🗺️ <b>Estágio</b> · <code>{view.stage}/{STAGE_COUNT}</code>",
+            f"⏳ <b>Limite</b> · <code>{_when(view.stage_ends)}</code>",
+            "",
+            *_group(view.guild_tag, view.roster),
+        ]
+    )
+    if view.in_roster and not view.answered:
         token = pack(view.expedition_id)
         rows.extend(
-            [_button(option.label, f"exp:c:{token}:{view.stage}:{option.index}")]
+            [
+                _button(
+                    f"{option.emoji} {option.label}",
+                    f"exp:c:{token}:{view.stage}:{option.index}",
+                )
+            ]
             for option in view.options
         )
+    return lines
+
+
+# ------------------------------------------------------------------------- chefe
+
+
+def _render_room(view: ExpeditionRoomView) -> Screen:
+    lines = [f"{view.boss_emoji} <b>{escape(view.boss_name)}</b>", ""]
+    if view.fighting:
+        text = (
+            "A luta já começou, e o caminho se fechou atrás de quem entrou. Daqui só dá para "
+            "ouvir o som das armas e esperar notícias."
+        )
+        lines.extend([f"<i>{text}</i>", "", *_group(view.guild_tag, view.members, marks=False)])
+    else:
+        lines.extend(
+            [
+                f"<i>{escape(view.text)}</i>",
+                "",
+                f"⏳ <b>Início</b> · <code>{_hour(view.starts_at)}</code>",
+                "",
+                *_group(view.guild_tag, view.members),
+            ]
+        )
+    rows: list[list[InlineKeyboardButton]] = []
+    if view.in_roster and not view.fighting:
+        rows.append(
+            [
+                _button("🚪 Sair da Sala", "exp:leave")
+                if view.ready
+                else _button("⚔️ Entrar na Luta", "exp:boss")
+            ]
+        )
+    rows.extend(back_home("guild:root"))
+    return _screen(
+        lines, rows, boss_image_key(view.route_id), f"expedition_room:{view.expedition_id.hex}"
+    )
+
+
+def _skin(view: OathCombatView) -> FightSkin:
+    route_id = view.round.trial_name
+    return FightSkin(
+        icon=_BOSS_EMOJI.get(route_id, "☄️"),
+        timer="expedition_fight",
+        image=boss_image_key(route_id),
+        callback=ExpeditionCombatCallback,
+        resume="exp:go",
+        leave="exp:out",
+    )
+
+
+def render_targets(view: OathCombatView, action_index: int) -> Screen | None:
+    return render_fight_targets(view, action_index, _skin(view))
+
+
+def render_abandon_confirm() -> Screen:
+    text = (
+        "Você caiu, mas a luta ainda não acabou. Se sair agora, seus aliados continuam sem você, "
+        "e a vitória deles ainda vale para você."
+    )
+    return _screen(
+        ["⚠️ <b>Abandonar Luta</b>", "", f"<i>{text}</i>"],
+        [[_button("🏳️ Abandonar Luta", "exp:outy")], [_button("↩️ Retornar", "exp:go")]],
+    )
+
+
+def render_fight_over() -> Screen:
+    """A mensagem de luta que ficou para trás: leva ao resultado."""
+    return _screen(
+        ["⚔️ <b>Luta Encerrada</b>", "", "<i>O último golpe foi dado, e a poeira baixou.</i>"],
+        [[_button("📜 Ver Resultado", "exp:last")], _HOME],
+    )
+
+
+# --------------------------------------------------------------------- conclusão
+
+
+def _damage_lines(damage: Iterable[ExpeditionFighterDamage]) -> list[str]:
+    return [
+        f"{_MEDALS[index] if index < len(_MEDALS) else '⚔️'} <b>{escape(row.name)}</b> · "
+        f"<code>{_number(row.damage)}</code>"
+        for index, row in enumerate(damage)
+    ]
 
 
 def _render_result(view: ExpeditionResultView) -> Screen:
-    # UI §48.5: Treasury and individual reward are distinct blocks.
-    lines = [
-        f"🚩 Expedição · {RESULT_LABELS[view.result]}",
-        escape(view.route_name),
-        "",
-        f"📊 Pontuação · {view.score}/300",
-    ]
+    won = view.won if view.won is not None else view.result is not ExpeditionResult.FAILED
+    title = "🏆 <b>Expedição Concluída</b>" if won else "💀 <b>Expedição Fracassada</b>"
+    lines = [title, ""]
     if view.flavor:
-        lines.extend(["", escape(view.flavor)])
+        lines.extend([f"<i>{escape(view.flavor)}</i>", ""])
+    summary: list[str] = []
+    # Derrota que já virou Fracassada não repete a palavra do título.
+    if view.result is not ExpeditionResult.FAILED:
+        summary.append(f"{'🚩' if won else '📉'} <b>Expedição {RESULT_LABELS[view.result]}</b>")
+    if view.eligible or not view.in_roster or view.result is ExpeditionResult.FAILED:
+        summary.append(f"📊 <b>Pontos da Viagem</b> · <code>{view.score}/300</code>")
     if view.treasury:
-        lines.extend(["", f"🏛️ Tesouraria · +{_crowns(view.treasury)} Coroas"])
+        summary.append(f"🏛️ <b>Tesouraria</b> · <code>+{_number(view.treasury)} Coroas</code>")
+    lines.extend(summary)
+    if view.damage and (view.eligible or not view.in_roster):
+        lines.extend(["", "⚔️ <b>Dano Causado:</b>", "", *_damage_lines(view.damage)])
     if view.eligible:
-        lines.extend(["", "🎁 Recompensas", f"+{_crowns(view.crowns)} Coroas"])
-        lines.extend(f"{item.quantity}x {escape(item.name)}" for item in view.items)
-    return _screen(lines, [_BACK_TO_EXPEDITION])
+        lines.extend(["", "🎁 <b>Recompensas:</b>", ""])
+        if view.xp:
+            lines.append(f"⭐ <code>{_number(view.xp)} XP</code>")
+        lines.append(f"🪙 <code>{_number(view.crowns)} Coroas</code>")
+        lines.extend(
+            f"{material_emoji(item.name)} <code>{item.quantity} {escape(item.name)}</code>"
+            for item in view.items
+        )
+    elif view.in_roster:
+        lines.extend(["", f"<i>{_no_reward(view)}</i>"])
+    image = boss_image_key(view.route_id) if view.won is not None else _IMAGE
+    return _screen(lines, back_home("exp:hub"), image)
+
+
+def _no_reward(view: ExpeditionResultView) -> str:
+    if view.active_stages < MIN_ACTIVE_STAGES:
+        return (
+            "A estrada divide seus achados com quem ajudou a escolher o caminho. Você decidiu em "
+            f"{view.active_stages} dos {STAGE_COUNT} dias, e só quem decide em pelo menos "
+            f"{MIN_ACTIVE_STAGES} recebe a sua parte."
+        )
+    return "Desta vez a estrada não deixou nada para dividir, e a Guilda volta de mãos vazias."
+
+
+# ------------------------------------------------------------------------ avisos
 
 
 def render_stage_notice(view: ExpeditionStageNotice) -> Screen:
     return _screen(
         [
-            f"🚩 {escape(view.route_name)}",
+            f"🚩 <b>{escape(view.route_name)}</b>",
             "",
             f"O estágio {view.stage}/{STAGE_COUNT} foi aberto. Faça sua escolha.",
         ],
-        [[_button("Abrir Expedição", "exp:hub")]],
+        [[_button("🚩 Abrir Expedição", "exp:hub")]],
     )
 
 
-def render_expedition(view: ExpeditionView | ExpeditionStageNotice) -> Screen:
+def _render_cancelled() -> Screen:
+    text = (
+        "A Guilda esperou no portão até a última tocha apagar, mas faltou gente para encarar a "
+        f"estrada. São necessários pelo menos {ROSTER_MIN} participantes para partir."
+    )
+    return _screen(["🚩 <b>Expedição Cancelada</b>", "", f"<i>{text}</i>"], [])
+
+
+def _render_boss_notice(view: ExpeditionBossNotice) -> Screen:
+    if view.started:
+        return _screen(
+            [
+                f"⚔️ <b>{escape(view.boss_name)}</b>",
+                "",
+                f"<i>{escape(view.text)}</i>",
+                "",
+                "A luta começou. Todos escolhem ao mesmo tempo, em turnos de 30 segundos.",
+            ],
+            [[_button("⚔️ Lutar", "exp:go")], _HOME],
+        )
+    return _screen(
+        [
+            "⚔️ <b>Fim do Caminho</b>",
+            "",
+            f"<i>{escape(view.text.format(boss=view.boss_name))}</i>",
+            "",
+            f"⏳ <b>Início</b> · <code>Hoje às {_hour(view.starts_at)}</code>",
+        ],
+        [[_button("⚔️ Entrar na Luta", "exp:boss")], _HOME],
+    )
+
+
+def render_community_notice(view: ExpeditionCommunityNotice) -> str:
+    """Avisos do grupo do Telegram: o chefe apareceu, caiu ou venceu a Guilda."""
+    text = escape(view.text).format(
+        guild=f"<b>{escape(tagged(view.guild_tag, view.guild_name))}</b>",
+        route=f"<b>{escape(view.route_name)}</b>",
+        boss=escape(view.boss_name),
+    )
+    title = {
+        "found": "⚔️ <b>Fim do Caminho</b>",
+        "won": "🏆 <b>Expedição Concluída</b>",
+    }.get(view.kind, "💀 <b>Expedição Fracassada</b>")
+    lines = [title, "", f"<i>{text}</i>", ""]
+    for entry in view.members:
+        lines.extend(_card(view.guild_tag, entry, level=False, down=view.kind == "lost"))
+    if view.kind == "found":
+        lines.append(f"⏳ <b>A luta começa às</b> <code>{_hour(view.starts_at)}</code>.")
+    if view.kind == "won":
+        lines.extend([f"🚩 <b>Expedição {RESULT_LABELS[view.result]}:</b>", ""])
+        lines.extend(
+            f"{_MEDALS[index] if index < len(_MEDALS) else '⚔️'} "
+            f"<code>{escape(tagged(view.guild_tag, row.name))}</code>"
+            for index, row in enumerate(view.damage)
+        )
+    return "\n".join(lines).rstrip()
+
+
+def render_expedition(view: ExpeditionView | ExpeditionNoticeView) -> Screen:
+    if isinstance(view, OathCombatView):
+        return render_fight(view, _skin(view))
+    if isinstance(view, ExpeditionRoomView):
+        return _render_room(view)
     if isinstance(view, ExpeditionResultView):
         return _render_result(view)
     if isinstance(view, ExpeditionStageNotice):
         return render_stage_notice(view)
+    if isinstance(view, ExpeditionCancelledNotice):
+        return _render_cancelled()
+    if isinstance(view, ExpeditionBossNotice):
+        return _render_boss_notice(view)
     return _render_hub(view)

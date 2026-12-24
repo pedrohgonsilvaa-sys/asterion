@@ -26,7 +26,11 @@ from asterion.application.trades import TradeService
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
-from asterion.bot.expedition_handlers import deliver_expedition_notices
+from asterion.bot.expedition_handlers import (
+    deliver_expedition_notices,
+    expedition_notice_target,
+    register_expedition_notices,
+)
 from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
@@ -257,13 +261,35 @@ def build_round_scheduler() -> AsyncIOScheduler:
         replace_existing=True,
     )
 
-    async def run_expedition_maintenance() -> None:
-        notices = await expeditions.run_maintenance()
+    register_expedition_notices(
+        expeditions,
+        *expedition_notice_target(settings),
+        lambda: get_settings().creation_images,
+    )
+
+    async def deliver_expedition(notices) -> None:
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
             allowed = await filter_private_notices(
                 SessionFactory, settings.server_id, notices, "guild"
             )
             await deliver_expedition_notices(outbox, allowed)
+
+    async def run_expedition_maintenance() -> None:
+        await deliver_expedition(await expeditions.run_maintenance())
+
+    async def run_expedition_fights() -> None:
+        await deliver_expedition(await expeditions.run_fights())
+
+    # Chefe da Expedição: começa a luta na hora, fecha a rodada de 30 s e conclui.
+    scheduler.add_job(
+        run_expedition_fights,
+        "interval",
+        seconds=2,
+        id="expedition-rounds",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
 
     async def run_legacy_mark_notices() -> None:
         if settings.telegram_bot_enabled and settings.telegram_bot_token:
