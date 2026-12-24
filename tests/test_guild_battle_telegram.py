@@ -17,28 +17,40 @@ from sqlalchemy import select
 
 from asterion.application import guild_battle as guild_battle_module
 from asterion.application.guild_battle import (
+    COMMUNITY_TOPIC,
+    GuildBattleFightOverView,
     GuildBattleFightView,
     GuildBattleMessageView,
     GuildBattleNotice,
     GuildBattleResultView,
+    GuildBattleRewardView,
     GuildBattleService,
     MemberOption,
     StandingRow,
     notice_category,
 )
+from asterion.application.outbox import OUTBOX_HANDLERS
+from asterion.application.prologue import CombatView
+from asterion.bot import guild_battle_handlers
 from asterion.bot.guild_battle_handlers import (
     deliver_guild_battle_notices,
     guild_battle_router,
+    register_guild_battle_notices,
+    without_live,
 )
 from asterion.bot.guild_battle_ui import (
     STANDINGS_TOP,
     Draft,
     error_text,
     fingerprint,
+    render_community_notice,
     render_guild_battle,
     render_standings,
 )
 from asterion.bot.guilds_ui import render_guild_menu
+from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
+from asterion.domain.road import PlayerCombatantSpec, create_player_versus_player_combat
+from asterion.domain.simultaneous_round import open_first_round
 from asterion.infrastructure.db.models import (
     Character,
     CharacterNotificationPreference,
@@ -50,6 +62,7 @@ from tests.test_guild_battle import (
     REGISTER,
     START,
     _actor,
+    _finish,
     _ids,
     _register,
     _seed,
@@ -109,8 +122,17 @@ class _Client:
         return None
 
 
+def _combatant(key, name):
+    return PlayerCombatantSpec(
+        key, key, name, "sentinela", "remanescente", 30, Decimal(5000),
+        EquipmentConfigurationSnapshot(0), (),
+    )  # fmt: skip
+
+
 def _labels(screen):
-    markup = getattr(screen, "reply_markup", None) or screen.keyboard
+    markup = getattr(screen, "reply_markup", None) or getattr(screen, "keyboard", None)
+    if markup is None:
+        return []
     return [button.text for row in markup.inline_keyboard for button in row]
 
 
@@ -133,25 +155,71 @@ def _result(outcome, points, opponent_points):
 
 def test_direct_victory_follows_ui_48_3_and_hides_the_rating():
     text = render_guild_battle(_result("win", 2, 0)).text
-    assert text.splitlines()[:4] == [
-        "🏆 Batalha de Guildas · Vitória",
-        "Aurora vs Brasas",
-        "",
-        "⚔️ Frentes · 2–0",
-    ]
-    assert "👑" not in text and "📈 Classificação · +3" in text
+    assert text.startswith("🏆 <b>Batalha de Guildas</b>\n\n<i>")
+    assert "🏰 <b>Aurora</b> vs. 🏰 <b>Brasas</b>" in text
+    assert "⚔️ <b>Frentes</b> · <code>2–0</code>" in text
+    assert "👑" not in text
     assert "1500" not in text and "1524" not in text
 
 
 def test_champion_is_shown_apart_from_the_fronts():
     win = render_guild_battle(_result("win", 1, 1)).text
-    assert "⚔️ Frentes · 1–1\n👑 Campeão · Vitória" in win
+    assert "<code>1–1</code>\n\n👑 <b>Campeão</b>\n🏆 <code>Vitória</code>" in win
     draw = render_guild_battle(_result("draw", "1.5", "1.5")).text
-    assert draw.startswith("⚖️ Batalha de Guildas · Empate")
-    assert "⚔️ Frentes · 1,5–1,5\n👑 Campeão · Empate" in draw and "+1" in draw
+    assert draw.startswith("⚖️ <b>Batalha de Guildas</b>")
+    assert "<code>1,5–1,5</code>\n\n👑 <b>Campeão</b>\n⚖️ <code>Empate</code>" in draw
     loss = render_guild_battle(_result("loss", "0.5", "1.5")).text
-    assert loss.startswith("💀") and "0,5–1,5" in loss and "+0" in loss
-    assert _labels(render_guild_battle(_result("loss", 0, 2))) == ["↩️ Retornar"]
+    assert loss.startswith("💀") and "0,5–1,5" in loss
+    assert _labels(render_guild_battle(_result("loss", 0, 2))) == [
+        "🏆 Ranking", "↩️ Retornar", "🏠 Menu Principal",
+    ]  # fmt: skip
+
+
+def test_rewards_have_their_own_screen():
+    text = render_guild_battle(GuildBattleRewardView("Aurora", 3, 11)).text
+    assert text.startswith("🎁") and "+11 Coroas" in text and "+3 pontos" in text
+    draw = render_guild_battle(GuildBattleRewardView("Aurora", 1, 0)).text
+    assert "<code>+1 ponto</code>" in draw and "Coroas" not in draw
+
+
+def test_trio_points_and_order_are_shown():
+    half = render_guild_battle(GuildBattleRewardView("Aurora", Decimal("1.5"), 0)).text
+    assert "<code>+1,5 pontos</code>" in half
+    a, b, c = ("🏰", "Aurora"), ("🔥", "Brasas"), ("🌑", "Cinzas")
+    view = GuildBattleMessageView("trio", matches=((a, b), (b, c), (c, a)))
+    assert "2️⃣ 🔥 <b>Brasas</b> vs. 🌑 <b>Cinzas</b>" in render_guild_battle(view).text
+    assert notice_category(view) == "essentials"
+    labels = [{"symbol": s, "tag": n[:3].upper(), "name": n} for s, n in (a, b, c)]
+    group = render_community_notice({"kind": "pairing", "pairs": [], "trio": labels})
+    assert group.count(" vs. ") == 2 and "[CIN] Cinzas" in group
+
+
+def test_group_notices_escape_names_and_tell_the_winner():
+    a = {"symbol": "🏰", "tag": "AUR", "name": "Aurora <3"}
+    b = {"symbol": "🔥", "tag": "BRA", "name": "Brasas"}
+    assert "21:00" in render_community_notice({"kind": "open"})
+    pairing = render_community_notice({"kind": "pairing", "pairs": [[a, b]], "trio": []})
+    assert "[AUR] Aurora &lt;3</b> vs. 🔥" in pairing
+    fights = [["front_1", "a"], ["front_2", "b"], ["champion", "b"]]
+    result = render_community_notice(
+        {"kind": "result", "guild_a": a, "guild_b": b, "winner": "b", "fights": fights}
+    )
+    assert result.index("Brasas") < result.index("Aurora")
+    assert "👑 <b>Campeão</b> · <code>1v1</code>\n🔥 <code>[BRA] Brasas</code>" in result
+
+
+async def test_group_notice_goes_to_the_community_topic():
+    bot = AsyncMock()
+    bot.get_me.return_value.username = "asterion_bot"
+    deliver = register_guild_battle_notices(-100, 7)
+    assert OUTBOX_HANDLERS[COMMUNITY_TOPIC] is deliver
+    await deliver({"kind": "open"}, bot=bot)
+    sent = bot.send_message.await_args.kwargs
+    assert (sent["chat_id"], sent["message_thread_id"]) == (-100, 7)
+    assert sent["reply_markup"].inline_keyboard[0][0].url.endswith("?start=batalha")
+    bot.send_message.reset_mock()
+    await register_guild_battle_notices(None, None)({"kind": "open"}, bot=bot)
+    bot.send_message.assert_not_awaited()
 
 
 def test_notices_have_text_and_follow_the_author_categories():
@@ -308,28 +376,37 @@ async def test_pairing_hub_and_combat_screens(database):
     client.now = START
     view = next(n.view for n in fights if n.telegram_id == _actor("Aurora", 2))
     screen = render_guild_battle(view)
-    assert screen.text.startswith("🛡️ Batalha de Guildas")
-    assert "Frente I · 2v2" in screen.text
+    assert screen.text.startswith("🛡️ <i>") and "Frente I" in screen.text
+    assert screen.text.count("⏳") == 4 and "Histórico" not in screen.text
+    assert _labels(screen)[-1] == "🏳️ Render" and "🔄 Atualizar" not in _labels(screen)
+    assert screen.timer == f"guild_battle:{view.fight_id.hex}"
 
     turn = next(n for n in fights if n.view.my_turn)
     resumed = await client.say(turn.telegram_id, "/menu")
-    assert "🛡️ Batalha de Guildas" in resumed.text and "Seu turno" in resumed.text
     action = next(
         button.callback_data
         for row in resumed.reply_markup.inline_keyboard
         for button in row
         if button.callback_data.startswith("gbf:")
     )
-    after = await client.click(turn.telegram_id, action)
-    assert after.text != resumed.text and "Aguardando" in after.text
+    # Several rivals: the standard target screen, one button per target.
+    targets = await client.click(turn.telegram_id, action)
+    size = 2 if turn.view.kind == "front_1" else 3
+    assert len(_labels(targets)) == size + 1 and _labels(targets)[-1] == "↩️ Retornar"
+    pick = targets.reply_markup.inline_keyboard[0][0].callback_data
+    after = await client.click(turn.telegram_id, pick)
+    assert after.text.count("✅") == 1 and after.text.count("⏳") == size * 2 - 1
+    assert "Você escolheu" not in after.text and _labels(after) == []
     assert not any(
         button.callback_data.startswith("gbf:")
         for row in after.reply_markup.inline_keyboard
         for button in row
     )
-    waiting = [n for n in fights if not n.view.my_turn and n.view.kind == turn.view.kind]
+    # Everybody else in the same Front can act too.
+    waiting = [n for n in fights if n is not turn and n.view.kind == turn.view.kind]
+    assert len(waiting) == size * 2 - 1 and all(n.view.my_turn for n in waiting)
     teammate_screen = render_guild_battle(waiting[0].view)
-    assert not any(
+    assert any(
         button.callback_data.startswith("gbf:")
         for row in teammate_screen.keyboard.inline_keyboard
         for button in row
@@ -337,6 +414,80 @@ async def test_pairing_hub_and_combat_screens(database):
 
     await client.click(turn.telegram_id, action)
     assert client.screen_of(turn.telegram_id) is not None
+
+    # Render asks first, then counts as this round's choice.
+    quitter = waiting[0]
+    confirm = await client.click(quitter.telegram_id, "gb:sur")
+    assert _labels(confirm) == ["🏳️ Render", "↩️ Retornar"]
+    gone = await client.click(quitter.telegram_id, _data(confirm, "🏳️ Render"))
+    assert gone.text.count("✅") == 2 and _labels(gone) == []
+
+
+@pytest.mark.asyncio
+async def test_open_fight_updates_itself_and_replaces_the_turn_notices(database, monkeypatch):
+    monkeypatch.setattr(guild_battle_handlers, "_LIVE", {})
+    await _seed(database)
+    service = GuildBattleService(database[1], "ocaso")
+    await _register(database, service, "Aurora")
+    await _register(database, service, "Brasas")
+    fights = [
+        n for n in await service.run_maintenance(now=PAIR)
+        if isinstance(n.view, GuildBattleFightView) and n.view.kind == "front_1"
+    ]  # fmt: skip
+    first, second = fights[0], fights[1]
+    fight_id = first.view.fight_id
+    # Nothing is live yet: the notice that opens the fight has to be sent.
+    assert without_live(fights) == fights
+
+    message = AsyncMock()
+    message.chat.id = first.telegram_id
+    refresh, _ = guild_battle_handlers._fight_timer(service, picking=False)(message, fight_id)
+    before = (await refresh()).screen
+    version = first.view.battle.combat.version
+    await service.action(second.telegram_id, fight_id, version, 0, "d0", now=START)
+    after = (await refresh()).screen
+    assert (before.text.count("✅"), after.text.count("✅")) == (0, 1)
+    # Only the chat whose message is live is spared the notice.
+    assert without_live(fights) == fights[1:]
+
+    # A sub-screen stays open until the turn ends.
+    pick, _ = guild_battle_handlers._fight_timer(service, picking=True)(message, fight_id)
+    held, later = await pick(), await pick()
+    assert held.seconds >= guild_battle_handlers.POLL_SECONDS >= later.seconds
+
+    await _finish(database, service, "front_1", "b", START)
+    over = await refresh()
+    assert over.seconds is None and "na Frente</b>" in over.screen.text
+    assert _labels(over.screen) == ["🛡️ Batalha de Guildas", "🏠 Menu Principal"]
+
+
+def test_fallen_fighter_shows_only_the_skull():
+    fighters = tuple(
+        (key, f"[{tag}] {key}")
+        for tag, key in (("AUR", "a1"), ("AUR", "a2"), ("BRA", "b1"), ("BRA", "b2"))
+    )
+    specs = [_combatant(key, name) for key, name in fighters]
+    combat = open_first_round(
+        create_player_versus_player_combat(
+            BATTLE, tuple(specs[:2]), tuple(specs[2:]), flavor="", full_hp=True
+        )
+    )
+    combat.fighters["a1"].hp = Decimal(0)
+    battle = CombatView(
+        BATTLE, BATTLE, BATTLE, combat, "pvp", 0, context="guild_battle", combat_actor_key="a1"
+    )
+    screen = render_guild_battle(GuildBattleFightView(battle, BATTLE, "front_1", False, 30))
+    assert f"💀 <b>[AUR] a1</b>\n❤️ <code>0/0</code>\n{'⬜' * 10}" in screen.text
+    assert "Você caiu" not in screen.text and _labels(screen) == []
+    over = render_guild_battle(
+        GuildBattleFightOverView(
+            "front_1", "win", "a1", combat, BATTLE, "Aurora", "🏰", "Brasas", "🔥"
+        )
+    ).text
+    assert "🏰 <b>Aurora</b>\n🛡️ [AUR] a2\n💀🛡️ [AUR] a1" in over or (
+        "🏰 <b>Aurora</b>\n💀🛡️ [AUR] a1\n🛡️ [AUR] a2" in over
+    )
+    assert over.index("🔥 <b>Brasas</b>") < over.index("🏰 <b>Aurora</b>")
 
 
 @pytest.mark.asyncio

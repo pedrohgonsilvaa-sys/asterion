@@ -1035,6 +1035,10 @@ class Combat:
     turn_deadline: float | None = None
     manual_sides: tuple[str, ...] = ()
     pvp_mode: bool = False
+    # True only while a simultaneous round is being resolved: nobody wins or loses until
+    # every committed action has landed (domain/simultaneous_round.py). Not a dataclass
+    # field on purpose: it never reaches the saved snapshot.
+    round_open = False
 
     def __post_init__(self) -> None:
         for fighter in self.fighters.values():
@@ -1578,6 +1582,8 @@ def _finish_combat(state: Combat, result: str) -> None:
 
 
 def _refresh_result(state: Combat) -> None:
+    if state.round_open:
+        return
     if state.party_mode:
         if not any(
             _fighter_side(state, key) == "player"
@@ -2953,7 +2959,13 @@ def _advance_turn_cursor(state: Combat) -> None:
 def _end_turn(state: Combat) -> None:
     if not state.order:
         return
-    actor_key = state.order[state.turn_index]
+    _settle_turn(state, state.order[state.turn_index])
+    if not state.result:
+        _advance_turn_cursor(state)
+
+
+def _settle_turn(state: Combat, actor_key: str) -> None:
+    """Damage over time, durations and resources at the end of one fighter's turn."""
     actor = state.fighters[actor_key]
     for dot in state.dot_states.get(actor.id, []):
         coefficient = DOT_TICK_COEFFICIENTS.get(dot.kind, DOT_DEFAULT_TICK_COEFFICIENT)
@@ -3127,8 +3139,6 @@ def _end_turn(state: Combat) -> None:
             )
         )
     _tick_path_resources(state, actor_key)
-    if not state.result:
-        _advance_turn_cursor(state)
 
 
 def _chain_bonus(action: Action, component: str) -> Decimal:

@@ -30,6 +30,7 @@ from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.expedition_handlers import deliver_expedition_notices
 from asterion.bot.flagelo_handlers import register_flagelo_notices
+from asterion.bot.guild_battle_handlers import register_guild_battle_notices, without_live
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
 from asterion.bot.oath_ui import render_oath
@@ -123,19 +124,23 @@ def build_round_scheduler() -> AsyncIOScheduler:
         replace_existing=True,
     )
     guild_battle = GuildBattleService(SessionFactory, settings.server_id)
+    register_guild_battle_notices(
+        settings.community_chat_id, settings.community_events_topic_id
+    )
 
     async def run_guild_battle_maintenance() -> None:
         notices = await guild_battle.run_maintenance()
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            allowed = await guild_battle.deliverable(list(notices))
+            allowed = await guild_battle.deliverable(without_live(notices))
             await enqueue_notices(outbox, "guild_battle", allowed, render_guild_battle)
 
-    # Pairing and both Fronts at 21:00, the Champion and the 60s turn timers.
+    # Group notices, pairing and both Fronts at 21:00, the Champion and the shared 30 s
+    # rounds; the interval is short so an overdue round does not wait long.
     # Each notice follows its notification category (Essenciais or PvP/Batalha).
     scheduler.add_job(
         run_guild_battle_maintenance,
         "interval",
-        seconds=5,
+        seconds=2,
         id="guild-battle-upkeep",
         max_instances=1,
         coalesce=True,

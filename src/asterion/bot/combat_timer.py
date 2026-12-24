@@ -280,6 +280,12 @@ def on_present(message: Message | None, message_id: int | None, screen: Screen) 
     watch_combat_message(message, refresh, expire, message_id=message_id, redraw_first=False)
 
 
+def watch_sent(message: object, timer: str) -> None:
+    """Keep updating a combat message that a notice sent (not opened by ``present``)."""
+    if isinstance(message, Message):
+        on_present(message, message.message_id, Screen("", "", None, timer=timer))
+
+
 def watch_combat_message(
     message: Message | None,
     refresh: Refresh,
@@ -313,4 +319,5 @@ __all__ = [
     "ticker",
     "turn_clock",
     "watch_combat_message",
+    "watch_sent",
 ]

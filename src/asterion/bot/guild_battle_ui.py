@@ -8,28 +8,42 @@ matches and the draft restarts, so an index never points at another character.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
 from hashlib import sha256
 from html import escape
+from typing import Any
+from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.guild_battle import (
+    GuildBattleFightOverView,
     GuildBattleFightView,
     GuildBattleHubView,
     GuildBattleMessageView,
     GuildBattleResultView,
+    GuildBattleRewardView,
     GuildBattleView,
     MemberOption,
     RegistrationView,
     RosterSlotView,
     StandingRow,
 )
-from asterion.bot.combat_ui import render_combat
+from asterion.bot import combat_duel_hud as duel
+from asterion.bot.combat_ui import (
+    HISTORY_HEADING,
+    GuildBattleCombatCallback,
+    class_trial_action_ids,
+    class_trial_target_ids,
+    hp_bar,
+    number,
+)
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home
+from asterion.bot.prologue_ui import art_label, class_emoji
+from asterion.bot.ui_format import back_home, home, points_text
+from asterion.domain.combat import Combat, player_actions_for
 from asterion.domain.guild_battle import (
     COMBATANTS,
     FRONT_SIZES,
@@ -38,12 +52,15 @@ from asterion.domain.guild_battle import (
     MIN_INDIVIDUAL_PARTICIPATIONS,
     MIN_REAL_BATTLES_FOR_REWARD,
     FightKind,
-    classification_points,
     schedule_for,
 )
 from asterion.domain.pvp_flavor import pvp_flavor
 
 _IMAGE = "links"
+# ``Screen.timer`` contexts: the open fight, and its sub-screens (target, Render).
+LIVE_TIMER = "guild_battle"
+PICK_TIMER = "guild_battle_pick"
+_ART_PREFIXES = ("class_art.", "path_art.")
 # Author decision 2026-11-09: the top 10 Guilds, plus the viewer's own if lower.
 STANDINGS_TOP = 10
 _WEEKDAYS = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
@@ -61,7 +78,7 @@ _OUTCOME = {"win": ("🏆", "Vitória"), "loss": ("💀", "Derrota"), "draw": ("
 _STATUS = {
     "registered": "📝 Inscrita",
     "paired": "⚔️ Pareada",
-    "bye": "🌙 Bye",
+    "bye": "🌙 Sem adversário",
     "finished": "🏁 Encerrada",
     "cancelled": "✖️ Cancelada",
 }
@@ -95,9 +112,9 @@ _MESSAGES = {
         "Guilda é trocado por um reserva disponível."
     ),
     "bye": (
-        "🌙 Batalha de Guildas · Bye\n\n"
-        "O número de Guildas inscritas foi ímpar e sua Guilda ficou sem adversário "
-        "nesta Batalha. O bye não dá vitória, rating nem recompensa."
+        "🌙 Batalha de Guildas · Sem adversário\n\n"
+        "Nenhuma outra Guilda se inscreveu hoje, e a sua ficou sem adversário. "
+        "Esta noite não dá vitória nem recompensa."
     ),
 }
 
@@ -118,10 +135,10 @@ def _keyboard(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
 _BACK_TO_GUILD = [_button("↩️ Retornar", "guild:root")]
 _BACK_TO_HUB = [_button("↩️ Retornar", "gb:hub")]
 BATTLE_TEXT = (
-    "Duas Guildas se enfrentam em duas frentes. Cada frente é disputada separadamente, e o "
+    "Duas Guildas se enfrentam em duas frentes. Em cada frente, todos lutam ao mesmo tempo, e o "
     "resultado das batalhas define a vencedora. Em caso de empate geral, um Campeão de cada "
     "Guilda decide o confronto numa batalha 1v1. O Líder inscreve a Guilda e escolhe os "
-    "combatentes; depois do pareamento, cada combatente confirma a entrada."
+    "combatentes; às 21:00, a batalha começa sozinha."
 )
 STANDINGS_PAGE = 50
 
@@ -133,11 +150,6 @@ def _when(moment: datetime) -> str:
 
 def _clock(moment: datetime) -> str:
     return moment.astimezone(GUILD_BATTLE_TIMEZONE).strftime("%H:%M")
-
-
-def _points(value: Decimal) -> str:
-    text = f"{value.normalize():f}" if value == value.to_integral() else f"{value:.1f}"
-    return text.replace(".", ",")
 
 
 # ------------------------------------------------------------------- draft
@@ -483,42 +495,338 @@ def render_cancel_confirm() -> Screen:
 # ----------------------------------------------------------- combat & notices
 
 
-def _render_fight(view: GuildBattleFightView) -> Screen:
-    screen = render_combat(view.battle)
-    timer = (
-        f"⏳ Seu turno · {view.seconds_left}s"
-        if view.my_turn
-        else f"⏳ Aguardando · {view.seconds_left}s"
+def _side_keys(state: Combat, viewer_key: str) -> tuple[list[str], list[str]]:
+    """Rivals (strongest first) and own team (the viewer first), always in this order."""
+    side = state.fighters[viewer_key].side
+
+    def rank(key: str):
+        return (-state.fighters[key].stats.hp, state.fighters[key].id)
+
+    rivals = sorted((k for k, f in state.fighters.items() if f.side != side), key=rank)
+    team = sorted(
+        (k for k, f in state.fighters.items() if f.side == side),
+        key=lambda key: (key != viewer_key, *rank(key)),
     )
-    rows = list(screen.keyboard.inline_keyboard) if screen.keyboard is not None else []
-    rows.append([_button("Atualizar", "gb:ref")])
+    return rivals, team
+
+
+def _card(state: Combat, key: str, viewer_key: str, *, color: str, mark: str = "") -> list[str]:
+    fighter = state.fighters[key]
+    name = f"<b>{escape(fighter.name)}</b>"
+    if fighter.hp <= 0:
+        return [f"💀 {name}", "❤️ <code>0/0</code>", "⬜" * 10, ""]
+    effects = duel.effect_tokens(state, fighter, duel.class_tokens(state, key, viewer_key))
+    return [
+        f"{mark}{class_emoji(fighter.character_class)} {name}",
+        f"❤️ <code>{number(fighter.hp)}/{number(fighter.stats.hp)}</code>",
+        hp_bar(fighter.hp, fighter.stats.hp, color=color),
+        *duel.chunk_effects(effects),
+        "",
+    ]
+
+
+def _history(state: Combat, viewer_key: str) -> list[str]:
+    """Histórico do Desbravar: nothing before the first resolved action."""
+    visible = [event for event in state.events if not event.internal]
+    if not visible:
+        return []
+    # A fallen viewer no longer acts: read the round from who did, or the shared
+    # history would repeat their last blow every turn.
+    actors = [event.actor for event in visible if event.round == visible[-1].round]
+    reader = viewer_key if viewer_key in actors else actors[0]
+    lines = duel.history_lines(state, reader, max_events=len(visible))
+    return [f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>", "", *lines]
+
+
+def _action_label(state: Combat, viewer_key: str, action_id: str) -> str:
+    if action_id == "attack":
+        return "⚔️ Atacar"
+    if action_id == "defend":
+        return "🛡️ Defender"
+    action = player_actions_for(state, viewer_key).get(action_id)
+    return art_label(action.name, action_id, action) if action is not None else "Ação"
+
+
+def _action_rows(view: GuildBattleFightView) -> list[list[InlineKeyboardButton]]:
+    """One button per action; with several targets it opens the target screen."""
+    battle, state, key = view.battle, view.battle.combat, view.battle.combat_actor_key
+    assert key is not None
+
+    def data(index: int, target: str) -> str:
+        return GuildBattleCombatCallback.for_intent(
+            battle.activity_id, state.version, index, target
+        ).pack()
+
+    fighter = state.fighters[key]
+    usable = class_trial_action_ids(state, actor_key=key)
+    known = ["attack", "defend"]
+    known.extend(k for k in player_actions_for(state, key) if k.startswith(_ART_PREFIXES))
+    rows = []
+    for action_id in known:
+        label = _action_label(state, key, action_id)
+        if action_id in usable:
+            targets = class_trial_target_ids(state, action_id, actor_key=key)
+            code = "s" if len(targets) > 1 else "d0" if targets else "x"
+            rows.append([_button(label, data(usable.index(action_id), code))])
+            continue
+        remaining = (
+            1
+            if action_id == "defend"
+            else fighter.cooldowns.get(action_id, 0) - fighter.opportunity
+        )
+        if remaining > 0:
+            rows.append([_button(f"⏳{label} ({remaining})", data(0, "b"))])
+    return rows
+
+
+# Opening narration of each fight; the choice is stable for the whole fight.
+_NARRATIONS = {
+    FightKind.FRONT_I.value: (
+        "A Frente I avança em silêncio até os rivais surgirem do outro lado da névoa. São "
+        "dois contra dois, e ninguém virá cobrir quem hesitar.",
+        "O chão da Frente I ainda guarda marcas de outras noites. Duas duplas se encaram, "
+        "e o primeiro passo em falso vai custar caro.",
+        "Tochas ardem nas duas pontas da Frente I. No meio delas, dois rivais erguem as "
+        "armas e esperam que a sua dupla faça o mesmo.",
+    ),
+    FightKind.FRONT_II.value: (
+        "Na Frente II, os estandartes se inclinam contra o vento e a linha rival fecha os "
+        "escudos. São três contra três, ombro a ombro, sem espaço para recuar.",
+        "O chamado de guerra corre pela Frente II. Três rivais descem a encosta, e a sua "
+        "Guilda firma os pés para receber o choque.",
+        "A Frente II estremece com passos pesados. Seis combatentes, um só campo, e duas "
+        "Guildas que não aceitam ceder a linha.",
+    ),
+    FightKind.CHAMPION.value: (
+        "As Frentes se calaram sem dizer quem venceu. Os dois Campeões caminham até o "
+        "centro do campo, e duas Guildas inteiras prendem a respiração.",
+        "Um círculo de estandartes se fecha em volta dos Campeões. Tudo o que a noite não "
+        "resolveu cabe agora na lâmina de cada um.",
+        "Não há mais linha, nem companheiros ao lado. Só dois Campeões, o campo revirado e "
+        "o nome da Guilda sobre os ombros.",
+    ),
+}
+
+
+def _narration(kind: str, seed: UUID) -> str:
+    options = _NARRATIONS[kind]
+    icon = "👑" if kind == FightKind.CHAMPION.value else "🛡️"
+    return f"{icon} <i>{options[seed.int % len(options)]}</i>"
+
+
+def _render_fight(view: GuildBattleFightView) -> Screen:
+    state, key = view.battle.combat, view.battle.combat_actor_key
+    assert key is not None
+    rivals, team = _side_keys(state, key)
+    lines = [_narration(view.kind, view.fight_id), ""]
+    for keys, color in ((rivals, "🟥"), (team, "🟩")):
+        for item in keys:
+            mark = "✅" if item in view.ready else "⏳"
+            lines.extend(_card(state, item, key, color=color, mark=mark))
+    lines.extend(_history(state, key))
+    rows: list[list[InlineKeyboardButton]] = []
+    if view.my_turn:
+        rows = [*_action_rows(view), [_button("🏳️ Render", "gb:sur")]]
     return Screen(
-        f"{screen.text}\n\n🛡️ {_KIND_LABELS.get(view.kind, view.kind)}\n{timer}",
-        screen.image_key,
+        "\n".join(lines).rstrip(),
+        "guild_battle",
         _keyboard(*rows),
-        screen.parse_mode,
-        screen.media_seed,
+        "HTML",
+        f"encounter:{view.fight_id}",
+        f"{LIVE_TIMER}:{view.fight_id.hex}",
+    )
+
+
+def render_surrender_confirm(view: GuildBattleFightView) -> Screen:
+    if not view.my_turn:
+        return _render_fight(view)
+    return Screen(
+        "🏳️ <i>Você olha para a saída do campo. Quem baixa as armas não volta para esta luta, "
+        "e a sua equipe segue com um combatente a menos. Quer mesmo se render?</i>",
+        "guild_battle",
+        _keyboard(
+            [_button("🏳️ Render", f"gb:sur:{view.fight_id.hex}")],
+            [_button("↩️ Retornar", "gb:ref")],
+        ),
+        "HTML",
+        f"encounter:{view.fight_id}",
+        f"{PICK_TIMER}:{view.fight_id.hex}",
+    )
+
+
+def render_fight_targets(view: GuildBattleFightView, action_index: int) -> Screen:
+    """Target screen (docs/auditoria_visual/PADRAO_TELA_ALVO.md)."""
+    battle, state, key = view.battle, view.battle.combat, view.battle.combat_actor_key
+    assert key is not None
+    usable = class_trial_action_ids(state, actor_key=key)
+    if not view.my_turn or not 0 <= action_index < len(usable):
+        return _render_fight(view)
+    targets = class_trial_target_ids(state, usable[action_index], actor_key=key)
+    by_entity = {fighter.id: item for item, fighter in state.fighters.items()}
+    index_of = {by_entity[entity]: index for index, entity in enumerate(targets)}
+    rivals, team = _side_keys(state, key)
+    shown = [item for item in (*rivals, *team) if item in index_of]
+    if not shown:
+        return _render_fight(view)
+    ally = shown[0] in team
+    lines = [
+        "🤝 <i>Entre o choque das armas, alguém da sua equipe procura o seu olhar. Quem vai "
+        "receber a sua ajuda?</i>"
+        if ally
+        else "⚔️ <i>A linha rival se aproxima e, por um instante, a guarda deles se abre. "
+        "Aponte a sua arma: quem vai sentir o próximo golpe?</i>",
+        "",
+    ]
+    rows = []
+    for item in shown:
+        fighter = state.fighters[item]
+        lines.extend(_card(state, item, key, color="🟩" if ally else "🟥"))
+        rows.append(
+            [
+                _button(
+                    f"{class_emoji(fighter.character_class)} {fighter.name}",
+                    GuildBattleCombatCallback.for_intent(
+                        battle.activity_id, state.version, action_index, f"d{index_of[item]}"
+                    ).pack(),
+                )
+            ]
+        )
+    rows.append([_button("↩️ Retornar", "gb:ref")])
+    return Screen(
+        "\n".join(lines).rstrip(),
+        "guild_battle",
+        _keyboard(*rows),
+        "HTML",
+        f"encounter:{view.fight_id}",
+        f"{PICK_TIMER}:{view.fight_id.hex}",
+    )
+
+
+_FIGHT_NAMES = {
+    FightKind.FRONT_I.value: "Frente I",
+    FightKind.FRONT_II.value: "Frente II",
+    FightKind.CHAMPION.value: "Campeão",
+}
+_FIGHT_SIZES = {FightKind.FRONT_I.value: "2v2", FightKind.FRONT_II.value: "3v3"}
+_OVER_TITLES = {
+    "win": "Vitória na Frente",
+    "loss": "Derrota na Frente",
+    "draw": "Empate na Frente",
+}
+_CHAMPION_TITLES = {
+    "win": "Vitória no Duelo de Campeões",
+    "loss": "Derrota no Duelo de Campeões",
+    "draw": "Empate no Duelo de Campeões",
+}
+_OVER_TEXTS = {
+    "win": "A linha rival se parte, e a {front} é da sua Guilda. Recupere o fôlego: a noite só "
+    "será decidida quando as duas Frentes silenciarem.",
+    "loss": "A sua linha cede, e a {front} fica com os rivais. Ainda há esperança no campo: a "
+    "noite só será decidida quando as duas Frentes silenciarem.",
+    "draw": "Ninguém ficou de pé para tomar a {front}. A noite só será decidida quando as duas "
+    "Frentes silenciarem.",
+}
+_CHAMPION_TEXTS = {
+    "win": "O Campeão rival cai, e um grito percorre as fileiras da sua Guilda. A noite é de "
+    "vocês.",
+    "loss": "O seu Campeão cai de joelhos, e o outro lado do campo explode em gritos. A noite é "
+    "dos rivais.",
+    "draw": "Os dois Campeões caem no mesmo instante. Nem o último duelo separou as Guildas.",
+}
+
+
+def _guild_title(symbol: str, name: str) -> str:
+    return f"{escape(symbol)} <b>{escape(name)}</b>"
+
+
+def _render_fight_over(view: GuildBattleFightOverView) -> Screen:
+    icon, _ = _OUTCOME[view.outcome]
+    champion = view.kind == FightKind.CHAMPION.value
+    titles = _CHAMPION_TITLES if champion else _OVER_TITLES
+    texts = _CHAMPION_TEXTS if champion else _OVER_TEXTS
+    text = texts[view.outcome].format(front=_FIGHT_NAMES[view.kind])
+    lines = [f"{icon} <b>{titles[view.outcome]}</b>", "", f"<i>{text}</i>", ""]
+    state = view.combat
+    if state is None or view.actor_key not in state.fighters:
+        lines.append("🚪 Luta decidida por ausência.")
+    else:
+        rivals, team = _side_keys(state, view.actor_key)
+        for title, keys in (
+            (_guild_title(view.opponent_symbol, view.opponent_name), rivals),
+            (_guild_title(view.guild_symbol, view.guild_name), team),
+        ):
+            lines.append(title)
+            for item in keys:
+                fighter = state.fighters[item]
+                fallen = "💀" if fighter.hp <= 0 else ""
+                icon = class_emoji(fighter.character_class)
+                lines.append(f"{fallen}{icon} {escape(fighter.name)}")
+            lines.append("")
+    return Screen(
+        "\n".join(lines).rstrip(),
+        "guild_battle",
+        _keyboard([_button("🛡️ Batalha de Guildas", "gb:hub")], home()),
+        "HTML",
     )
 
 
 def _render_result(view: GuildBattleResultView) -> Screen:
     icon, label = _OUTCOME[view.outcome]
+    flavor = pvp_flavor("guild_battle", view.outcome, str(view.battle_id))
+    score = f"{points_text(view.points)}–{points_text(view.opponent_points)}"
     lines = [
-        f"{icon} Batalha de Guildas · {label}",
-        f"{escape(view.guild_name)} vs {escape(view.opponent_name)}",
+        f"{icon} <b>Batalha de Guildas</b>",
         "",
-        f"⚔️ Frentes · {_points(view.points)}–{_points(view.opponent_points)}",
+        f"<i>{escape(flavor)}</i>",
+        "",
+        f"{_guild_title(view.guild_symbol, view.guild_name)} vs. "
+        f"{_guild_title(view.opponent_symbol, view.opponent_name)}",
+        "",
+        f"⚔️ <b>Frentes</b> · <code>{score}</code>",
     ]
+    for kind, outcome in view.fights:
+        if kind != FightKind.CHAMPION.value:
+            mark, name = _OUTCOME[outcome]
+            lines.extend(
+                [
+                    "",
+                    f"⚔️ <b>{_FIGHT_NAMES[kind]}</b> · ({_FIGHT_SIZES[kind]})",
+                    f"{mark} <code>{name}</code>",
+                ]
+            )
     if view.points == view.opponent_points:
         # UI §48.3: the Champion is a separate result, never a third Front point.
-        lines.append(f"👑 Campeão · {label}")
-    score = {"win": Decimal(1), "draw": Decimal("0.5"), "loss": Decimal(0)}[view.outcome]
-    lines.extend(["", f"📈 Classificação · +{classification_points(score)}"])
+        lines.extend(["", "👑 <b>Campeão</b>", f"{icon} <code>{label}</code>"])
+    return Screen(
+        "\n".join(lines),
+        _IMAGE,
+        _keyboard([_button("🏆 Ranking", "gb:std")], _BACK_TO_GUILD, home()),
+        "HTML",
+    )
+
+
+def _render_reward(view: GuildBattleRewardView) -> Screen:
+    lines = [
+        "🎁 <b>Recompensas da Batalha</b>",
+        "",
+        "<i>O campo silencia, e a Guilda se reúne em volta do fogo. Entre curativos e canecas "
+        "erguidas, cada combatente recebe a sua parte pelo sangue deixado na linha.</i>",
+        "",
+    ]
     if view.war_hall_crowns > 0:
-        lines.append(f"🏰 Salão de Guerra · +{view.war_hall_crowns} Coroas por combatente")
-    flavor = pvp_flavor("guild_battle", view.outcome, str(view.battle_id))
-    lines.extend(["", f"<i>{escape(flavor)}</i>"])
-    return Screen("\n".join(lines), _IMAGE, _keyboard(_BACK_TO_GUILD), "HTML")
+        lines.extend(
+            [
+                "🏰 <b>Salão de Guerra:</b>",
+                "",
+                f"🪙 <code>+{view.war_hall_crowns} Coroas</code> aos Combatentes",
+            ]
+        )
+    if view.points > 0:
+        unit = "ponto" if view.points <= 1 else "pontos"
+        lines.append(
+            f"🏅 <code>+{points_text(view.points)} {unit}</code> para {escape(view.guild_name)}"
+        )
+    return Screen("\n".join(lines), _IMAGE, _keyboard(_BACK_TO_GUILD, home()), "HTML")
 
 
 def _render_message(view: GuildBattleMessageView) -> Screen:
@@ -528,10 +836,24 @@ def _render_message(view: GuildBattleMessageView) -> Screen:
             f"🏁 Batalha de Guildas · Fim da luta\n{label}\n\n"
             "O resultado da Batalha chega quando todas as lutas terminarem."
         )
-        rows = [[_button("Atualizar", "gb:hub")]]
+        rows = [[_button("🛡️ Batalha de Guildas", "gb:hub")], home()]
+    elif view.code == "trio":
+        matches = "\n".join(
+            f"{number}️⃣ " + " vs. ".join(_guild_title(*guild) for guild in match)
+            for number, match in enumerate(view.matches, start=1)
+        )
+        text = (
+            "⚔️ <b>Batalha de Guildas · Trio</b>\n\n"
+            "<i>Três estandartes se erguem no mesmo campo, e nenhum aceita ficar de fora. "
+            "Esta noite, cada Guilda enfrenta as outras duas.</i>\n\n"
+            f"{matches}\n\n"
+            "Uma batalha por vez: quando a sua começar, a luta chega aqui sozinha. Cada uma "
+            "vale metade dos pontos."
+        )
+        rows = [[_button("🛡️ Abrir Batalha de Guildas", "gb:hub")]]
     elif view.code == "paired":
         text = _MESSAGES["paired"]
-        rows = [[_button("Abrir Batalha de Guildas", "gb:hub")]]
+        rows = [[_button("🛡️ Abrir Batalha de Guildas", "gb:hub")]]
     else:
         text = _MESSAGES.get(view.code, "Esta ação não está mais disponível.")
         rows = [_BACK_TO_HUB]
@@ -541,9 +863,77 @@ def _render_message(view: GuildBattleMessageView) -> Screen:
 def render_guild_battle(view: GuildBattleView) -> Screen:
     if isinstance(view, GuildBattleFightView):
         return _render_fight(view)
+    if isinstance(view, GuildBattleFightOverView):
+        return _render_fight_over(view)
     if isinstance(view, GuildBattleResultView):
         return _render_result(view)
+    if isinstance(view, GuildBattleRewardView):
+        return _render_reward(view)
     return _render_message(view)
+
+
+# --------------------------------------------------------- community group
+
+
+def _guild_line(guild: Mapping[str, str]) -> str:
+    return f"{escape(guild['symbol'])} <b>{escape(f'[{guild["tag"]}] {guild["name"]}')}</b>"
+
+
+def render_community_notice(payload: Mapping[str, Any]) -> str:
+    """Group notices: Inscrição open, tonight's matchups and the result of each battle."""
+    if payload["kind"] == "open":
+        return (
+            "📯 <b>As inscrições da Batalha de Guildas estão abertas!</b>\n\n"
+            "<i>O chamado de guerra ecoa por Asterion, e os estandartes sobem um a um. Em cada "
+            "salão, os Líderes escolhem quem vai sustentar a linha de frente. Inscreva 5 "
+            "combatentes até as 21:00. Quando a inscrição fechar, a batalha começa.</i>"
+        )
+    if payload["kind"] == "pairing":
+        lines = [
+            "⚔️ <b>A Batalha de Guildas começou!</b>",
+            "",
+            "<i>Os portões se abrem, e as Guildas marcham para duas Frentes ao mesmo tempo. Até o "
+            "fim da noite, só um estandarte de cada confronto continuará erguido.</i>",
+            "",
+        ]
+        lines.extend(f"{_guild_line(a)} vs. {_guild_line(b)}" for a, b in payload["pairs"])
+        if payload.get("trio"):
+            lines.extend(
+                [
+                    *([""] if payload["pairs"] else []),
+                    "⚔️ <b>Trio</b> · todas contra todas",
+                    " vs. ".join(_guild_line(guild) for guild in payload["trio"]),
+                ]
+            )
+        return "\n".join(lines)
+    guild_a, guild_b, winner = payload["guild_a"], payload["guild_b"], payload["winner"]
+    if winner is None:
+        lines = [
+            "⚖️ <b>A Batalha de Guildas terminou empatada!</b>",
+            "",
+            f"{_guild_line(guild_a)} e {_guild_line(guild_b)} não cederam.",
+        ]
+    else:
+        first, second = (guild_a, guild_b) if winner == "a" else (guild_b, guild_a)
+        lines = [
+            "🏆 <b>Guilda Vencedora!</b>",
+            "",
+            "<i>O último golpe ecoa, e o silêncio toma o campo. Entre estandartes rasgados, um "
+            "só continua erguido, e o nome da vencedora corre de boca em boca por Asterion.</i>",
+            "",
+            f"{_guild_line(first)} venceu {_guild_line(second)}.",
+        ]
+    for kind, side in payload["fights"]:
+        size = _FIGHT_SIZES.get(kind, "1v1")
+        mark = "👑" if kind == FightKind.CHAMPION.value else "⚔️"
+        lines.extend(["", f"{mark} <b>{_FIGHT_NAMES[kind]}</b> · <code>{size}</code>"])
+        if side is None:
+            lines.append("⚖️ <code>Empate</code>")
+            continue
+        guild = guild_a if side == "a" else guild_b
+        label = escape(f"[{guild['tag']}] {guild['name']}")
+        lines.append(f"{escape(guild['symbol'])} <code>{label}</code>")
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- standings
@@ -555,7 +945,7 @@ def _standing_lines(row: StandingRow, *, own: bool) -> list[str]:
         f"Batalhas reais · {row.real_battles}/{MIN_REAL_BATTLES_FOR_REWARD}"
     )
     return [
-        f"{marker}#{row.position} {escape(row.guild_name)} · {row.points} pts",
+        f"{marker}#{row.position} {escape(row.guild_name)} · {points_text(row.points)} pts",
         f"{row.wins}V · {row.draws}E · {row.losses}D · {row.byes} bye · {eligible}",
     ]
 

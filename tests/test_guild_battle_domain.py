@@ -24,6 +24,7 @@ from asterion.domain.guild_battle import (
     rating_after_battle,
     rating_k,
     reward_eligible,
+    trio_battles,
 )
 from asterion.domain.road import PlayerCombatantSpec, create_player_versus_player_combat
 
@@ -57,34 +58,36 @@ def test_registration_opens_at_2030_and_closes_at_2100():
 def test_pairing_sorts_by_rating_and_pairs_neighbours():
     pairing = pair_guilds(
         [
-            PairingCandidate(_guild(1), 1500, 0),
-            PairingCandidate(_guild(2), 1700, 0),
-            PairingCandidate(_guild(3), 1400, 0),
-            PairingCandidate(_guild(4), 1600, 0),
+            PairingCandidate(_guild(1), 1500),
+            PairingCandidate(_guild(2), 1700),
+            PairingCandidate(_guild(3), 1400),
+            PairingCandidate(_guild(4), 1600),
         ]
     )
     assert pairing.bye is None
     assert pairing.pairs == ((_guild(2), _guild(4)), (_guild(1), _guild(3)))
 
 
-def test_odd_count_gives_rotating_bye_by_fewest_byes_then_lowest_rating():
-    candidates = [
-        PairingCandidate(_guild(1), 1400, 1),
-        PairingCandidate(_guild(2), 1600, 0),
-        PairingCandidate(_guild(3), 1500, 0),
-    ]
-    pairing = pair_guilds(candidates)
-    assert pairing.bye == _guild(3)
-    assert pairing.pairs == ((_guild(2), _guild(1)),)
-    tied = pair_guilds(
-        [
-            PairingCandidate(_guild(9), 1500, 0),
-            PairingCandidate(_guild(5), 1500, 0),
-            PairingCandidate(_guild(7), 1500, 0),
-        ]
-    )
-    assert tied.bye == _guild(5)
-    assert pair_guilds([PairingCandidate(_guild(1), 1500, 0)]).bye == _guild(1)
+def test_odd_count_ends_in_a_trio_and_leaves_nobody_out():
+    for count in (3, 5, 7, 9):
+        pairing = pair_guilds(
+            [PairingCandidate(_guild(n), 2000 - n) for n in range(count, 0, -1)]
+        )
+        assert pairing.bye is None and len(pairing.pairs) == (count - 3) // 2
+        # The best rated Guilds are paired as always; the last three form the trio.
+        assert pairing.trio == tuple(_guild(n) for n in range(count - 2, count + 1))
+        entered = [key for pair in pairing.pairs for key in pair] + list(pairing.trio)
+        assert sorted(entered) == [_guild(n) for n in range(1, count + 1)]
+    battles = trio_battles((_guild(1), _guild(2), _guild(3)))
+    assert len({frozenset(pair) for pair in battles}) == 3
+    assert {a for a, _ in battles} == {b for _, b in battles}
+    assert pair_guilds([PairingCandidate(_guild(1), 1500)]).bye == _guild(1)
+
+
+def test_trio_battle_gives_half_of_the_points():
+    assert [classification_points(D(s), trio=True) for s in ("1", "0.5", "0")] == [
+        D("1.5"), D("0.5"), D("0"),
+    ]  # fmt: skip
 
 
 def test_technical_rating_uses_k48_for_first_five_real_battles_then_k32():

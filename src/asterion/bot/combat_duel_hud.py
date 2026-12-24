@@ -458,7 +458,7 @@ def _area_in_screen_order(state, events: list) -> list:
     return ordered
 
 
-def history_lines(state, viewer_key: str) -> list[str]:
+def history_lines(state, viewer_key: str, *, max_events: int = HISTORY_EVENTS) -> list[str]:
     """Linhas do Histórico do último turno, na convenção do molde.
 
     Cada tick de DoT (e o dano extra do Sangramento ao agir) aparece uma única vez, logo
@@ -491,7 +491,7 @@ def history_lines(state, viewer_key: str) -> list[str]:
         for event in shown
         if event.actor == viewer_key
     } - {None, ""}
-    start = len(shown) - HISTORY_EVENTS
+    start = len(shown) - max_events
     shown = [
         event
         for index, event in enumerate(shown)

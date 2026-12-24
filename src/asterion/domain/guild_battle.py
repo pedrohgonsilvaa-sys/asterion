@@ -7,8 +7,10 @@ Author decisions for gaps the GDD leaves open (2026-11-09):
   (21:00), America/Sao_Paulo, the Arena time zone; pairing runs when it closes and
   the battle starts right away, with no Entry Confirmation (author, 2026-12-18);
 - registered Guilds are sorted by technical rating and neighbours are paired;
-- an odd count gives the bye to the Guild with fewest byes, then the lowest
-  rating, then the lowest id;
+- nobody is left out of an odd count (author, 2026-12-24): the last three Guilds form a
+  trio and all fight each other, one battle at a time. Each trio battle gives half of
+  the points, and the trio counts as one real battle. Only a Guild that registers
+  alone still gets the bye;
 - the technical rating uses the Arena Elo, ``round(K x (S - E))``, with S 1/0.5/0
   and no floor;
 - both Fronts start at 21:00; the Champion fights after both have ended;
@@ -16,7 +18,9 @@ Author decisions for gaps the GDD leaves open (2026-11-09):
   reserve; a busy combatant still enters; a side with no valid combatant for a Front
   loses it, and both sides absent score 0/0 on it;
 - an AFK combatant is withdrawn as defeated and the team fights on;
-- there is no surrender;
+- inside each Front everybody acts at the same time: one shared 30 s round, resolved
+  early when all have chosen (author, 2026-12-23; domain/simultaneous_round.py);
+- Render leaves the fight for good, when the round resolves (author, 2026-12-24);
 - final rewards are cosmetic only (§15: no power snowball), delivered when the
   Crônica is finalized; the author delegated the tiers and names on 2026-11-11.
 - standings tie-break by technical rating, then by Guild id.
@@ -42,7 +46,9 @@ REGISTRATION_OPENS_BEFORE = timedelta(minutes=30)  # 20:30
 REGISTRATION_CLOSES_BEFORE = timedelta(0)  # 21:00, the start of the battle
 
 # Decisão do autor 2026-11-26 §34.1: a Batalha de Guildas não exige nível mínimo.
-TURN_TTL = timedelta(seconds=60)
+# Rodada simultânea (autor, 2026-12-23): todos escolhem juntos, em até 30 s; a rodada
+# resolve antes se todos já tiverem escolhido.
+TURN_TTL = timedelta(seconds=30)
 COMBATANTS = 5
 MAX_RESERVES = 2
 
@@ -116,41 +122,45 @@ def rating_after_battle(rating: int, opponent: int, score: Decimal, real_battles
     return rating + _rating_delta(rating_k(real_battles), rating, opponent, score)
 
 
-def classification_points(score: Decimal) -> int:
-    if score == 1:
-        return WIN_POINTS
-    if score == HALF:
-        return DRAW_POINTS
-    return LOSS_POINTS
+def classification_points(score: Decimal, *, trio: bool = False) -> Decimal:
+    points = WIN_POINTS if score == 1 else DRAW_POINTS if score == HALF else LOSS_POINTS
+    # A trio Guild fights twice: half of each battle is the average of both.
+    return Decimal(points) * HALF if trio else Decimal(points)
 
 
 @dataclass(frozen=True, slots=True)
 class PairingCandidate:
     guild_id: UUID
     rating: int
-    byes: int
 
 
 @dataclass(frozen=True, slots=True)
 class Pairing:
     pairs: tuple[tuple[UUID, UUID], ...]
-    bye: UUID | None
+    trio: tuple[UUID, UUID, UUID] | None = None
+    bye: UUID | None = None
 
 
 def pair_guilds(candidates: Sequence[PairingCandidate]) -> Pairing:
-    """Pair neighbours by rating; an odd count rotates the bye."""
-    pool = list(candidates)
-    bye = None
-    if len(pool) % 2:
-        chosen = min(pool, key=lambda item: (item.byes, item.rating, item.guild_id))
-        pool.remove(chosen)
-        bye = chosen.guild_id
-    ordered = sorted(pool, key=lambda item: (-item.rating, item.guild_id))
-    pairs = tuple(
-        (ordered[index].guild_id, ordered[index + 1].guild_id)
-        for index in range(0, len(ordered), 2)
-    )
-    return Pairing(pairs, bye)
+    """Pair neighbours by rating; an odd count ends in a trio of the last three."""
+    ordered = [
+        item.guild_id
+        for item in sorted(candidates, key=lambda item: (-item.rating, item.guild_id))
+    ]
+    if len(ordered) == 1:
+        return Pairing((), bye=ordered[0])
+    trio = None
+    if len(ordered) % 2:
+        first, second, third = ordered[-3:]
+        trio = (first, second, third)
+        del ordered[-3:]
+    return Pairing(tuple(zip(ordered[::2], ordered[1::2], strict=True)), trio)
+
+
+def trio_battles(trio: tuple[UUID, UUID, UUID]) -> tuple[tuple[UUID, UUID], ...]:
+    """The three battles, in order. Each Guild is side a once and side b once."""
+    first, second, third = trio
+    return ((first, second), (second, third), (third, first))
 
 
 def front_points(winner_side: str | None, *, absent_a: bool, absent_b: bool) -> tuple[Decimal, ...]:
@@ -184,7 +194,7 @@ def battle_score(winner_side: str | None) -> tuple[Decimal, Decimal]:
 @dataclass(frozen=True, slots=True)
 class StandingCandidate:
     guild_id: UUID
-    points: int
+    points: Decimal
     rating: int
 
 
