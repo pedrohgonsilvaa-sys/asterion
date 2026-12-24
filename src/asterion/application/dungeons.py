@@ -28,6 +28,7 @@ from asterion.application.progression import consolidate_character_level, level_
 from asterion.application.recipe_items import grant_recipe_item
 from asterion.application.road import CHARNECA, RUINS, RoadService
 from asterion.application.social_graph import record_recent_contacts
+from asterion.application.story import advance_after_lair, lair_open
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.altos_bastilha_dungeon import (
     ALTOS_BASTILHA_BOSS_CODEX_ENTRY,
@@ -206,6 +207,13 @@ from asterion.domain.road import (
     rune_potency,
 )
 from asterion.domain.rounding import ceil_int
+from asterion.domain.story_lair import (
+    CAMARA_LAIR_ID,
+    LAIR_ACT,
+    create_lair_combat,
+    is_lair,
+    lair_encounter_specs,
+)
 from asterion.domain.tdo_crypt import (
     CRYPT_ENCOUNTERS,
     create_crypt_combat,
@@ -764,6 +772,34 @@ DUNGEON_FAMILIES = {
 }
 
 
+# Covis da história: mesma máquina das Masmorras (Solo, Grupo, retomada), com uma luta só.
+# Ficam fora de DUNGEON_FAMILIES: não aparecem em Masmorras, Crônica nem no sorteio do Desbravar.
+LAIR_FAMILIES = {
+    CAMARA_LAIR_ID: DungeonFamily(
+        CAMARA_LAIR_ID,
+        "Câmara do Poente",
+        "",
+        REFUGE,
+        "Refúgio do Ocaso",
+        "",
+        "",
+        "",
+        "story:lair:",
+        "dungeon_story_lair_encounter",
+        "story-1.0",
+        GALLERIES_RULESET_VERSION,
+        10,
+        "codex.location.camara_do_poente",
+        "material.tdo.nucleo_vigia_partido",
+        "Olho Partido",
+        "recipe.tdo.vigia_partido.eco",
+        "",
+        encounter_count=1,
+    ),
+}
+ALL_FAMILIES = DUNGEON_FAMILIES | LAIR_FAMILIES
+
+
 def _reference_percent_xp(reference_level: int) -> int:
     """Escala v1.0.0 (seção F.1): primeira vitória de Chefe = ceil(0,06 × XP(n_ref))."""
     return ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.06"))
@@ -772,7 +808,7 @@ def _reference_percent_xp(reference_level: int) -> int:
 def _family(family_id: str | None) -> DungeonFamily:
     selected_id = family_id or CRYPT_FAMILY_ID
     try:
-        return DUNGEON_FAMILIES[selected_id]
+        return ALL_FAMILIES[selected_id]
     except KeyError as exc:
         raise ValueError(f"Unknown dungeon family: {selected_id}") from exc
 
@@ -791,13 +827,15 @@ async def stable_released(session: AsyncSession, character, family_id: str) -> b
 
 
 def _encounter_count(family_id: str) -> int:
-    family = DUNGEON_FAMILIES.get(family_id)
+    family = ALL_FAMILIES.get(family_id)
     if family is None:
         raise ValueError(f"Unknown dungeon family: {family_id}")
     return family.encounter_count
 
 
 def _encounter_environment(family_id: str, ordinal: int) -> str:
+    if is_lair(family_id):
+        return LAIR_FAMILIES[family_id].name
     if family_id == CRYPT_FAMILY_ID:
         return CRYPT_ENCOUNTERS[ordinal].environment
     if family_id == FOSSO_FAMILY_ID:
@@ -833,6 +871,8 @@ def _encounter_environment(family_id: str, ordinal: int) -> str:
 
 def _encounter_specs(run, ordinal: int):
     family_id = getattr(run, "dungeon_family_id", CRYPT_FAMILY_ID)
+    if is_lair(family_id):
+        return lair_encounter_specs(family_id, run.initial_group_size)
     if family_id == CRYPT_FAMILY_ID:
         return encounter_specs(ordinal, run.difficulty)
     if family_id == FOSSO_FAMILY_ID:
@@ -879,6 +919,8 @@ def _encounter_specs(run, ordinal: int):
 
 
 def _enemy_rewards_for(run, ordinal: int):
+    if is_lair(run.dungeon_family_id):
+        return ()  # campaign_boss_enemy_xp = 0 (Terras do Ocaso v1.0.19 §14.3)
     if run.dungeon_family_id == CRYPT_FAMILY_ID:
         return enemy_rewards(ordinal)
     if run.dungeon_family_id == FOSSO_FAMILY_ID:
@@ -912,7 +954,7 @@ def _enemy_rewards_for(run, ordinal: int):
 def _encounter_definition(family_id: str, ordinal: int) -> str:
     if family_id == CRYPT_FAMILY_ID:
         return CRYPT_ENCOUNTERS[ordinal].definition_id
-    if family_id not in DUNGEON_FAMILIES:
+    if family_id not in ALL_FAMILIES:
         raise ValueError(f"Unknown dungeon family: {family_id}")
     return f"{family_id}.encounter.{ordinal}"
 
@@ -1035,9 +1077,9 @@ class DungeonService:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
-            family = DUNGEON_FAMILIES.get(family_id)
-            if family is None or not await self._has_unlock(
-                session, character.id, family.discovery_unlock
+            family = ALL_FAMILIES.get(family_id)
+            if family is None or not await self._entry_open(
+                session, character.id, family
             ) or not await self._has_required_quests(session, character.id, family):
                 return self._view(character, kind="hidden", family_id=family_id)
             return self._view(
@@ -1053,8 +1095,10 @@ class DungeonService:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
-            family = DUNGEON_FAMILIES.get(family_id)
+            family = ALL_FAMILIES.get(family_id)
             reason = await self._eligibility_reason(session, character, family)
+            if is_lair(family_id) and not await self._entry_open(session, character.id, family):
+                reason = "gate"
             if reason:
                 return self._view(character, kind="detail", reason=reason, family_id=family_id)
             lobby = DungeonLobby(
@@ -1138,7 +1182,7 @@ class DungeonService:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
-            family = DUNGEON_FAMILIES.get(family_id)
+            family = ALL_FAMILIES.get(family_id)
             if family is None:
                 return self._view(character, kind="stale")
             context = await self._party_rows(session, character)
@@ -1164,7 +1208,7 @@ class DungeonService:
             leader = await self._locked_character(session, actor)
             if leader is None:
                 return None
-            family = DUNGEON_FAMILIES.get(family_id)
+            family = ALL_FAMILIES.get(family_id)
             if family is None:
                 return self._view(leader, kind="stale")
             context = await self._party_rows(session, leader)
@@ -1180,6 +1224,8 @@ class DungeonService:
                     session, leader, family, group, members, None, reason="stale"
                 )
             selected = [row for index, row in enumerate(members) if mask & (1 << index)]
+            if is_lair(family_id) and not await self._entry_open(session, leader.id, family):
+                return self._view(leader, kind="detail", reason="gate", family_id=family_id)
             if (
                 leader.id not in {row.id for row in selected}
                 or not PARTY_MIN_SIZE <= len(selected) <= PARTY_MAX_SIZE
@@ -1281,7 +1327,7 @@ class DungeonService:
             reason = await self._eligibility_reason(
                 session,
                 target,
-                DUNGEON_FAMILIES.get(lobby.dungeon_family_id),
+                ALL_FAMILIES.get(lobby.dungeon_family_id),
             )
             if reason:
                 return await self._lobby_view(session, leader, lobby, None, reason=reason)
@@ -1394,7 +1440,7 @@ class DungeonService:
                 return await self._lobby_view(
                     session, character, lobby, None, kind="invite_declined"
                 )
-            family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
+            family = ALL_FAMILIES.get(lobby.dungeon_family_id)
             reason = await self._eligibility_reason(session, character, family)
             if reason:
                 invite.status = "expired"
@@ -1481,7 +1527,7 @@ class DungeonService:
                 return await self._lobby_view(
                     session, character, lobby, member, reason="pending_invites"
                 )
-            family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
+            family = ALL_FAMILIES.get(lobby.dungeon_family_id)
             for row in members:
                 candidate = await session.scalar(
                     select(Character).where(Character.id == row.character_id).with_for_update()
@@ -1609,7 +1655,7 @@ class DungeonService:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
-            family = DUNGEON_FAMILIES.get(family_id)
+            family = ALL_FAMILIES.get(family_id)
             if family is None:
                 return self._view(character, kind="stale")
             run, member = await self._active_run(session, character.id, lock=True)
@@ -1624,7 +1670,7 @@ class DungeonService:
             difficulty = DEFAULT_DIFFICULTY
             if (
                 world is None
-                or not await self._has_unlock(session, character.id, family.discovery_unlock)
+                or not await self._entry_open(session, character.id, family)
                 or not await self._has_required_quests(session, character.id, family)
             ):
                 return self._view(character, kind="detail", reason="gate", family_id=family_id)
@@ -1658,7 +1704,9 @@ class DungeonService:
                 current_encounter_ordinal=1,
                 state_version=0,
                 seed=seed,
-                has_brazier=roll_brazier(seed, difficulty),
+                has_brazier=(
+                not is_lair(family.family_id) and roll_brazier(seed, difficulty)
+            ),
                 brazier_activated=False,
                 brazier_after_encounter=3,
                 active_checkpoint_encounter=None,
@@ -1900,7 +1948,23 @@ class DungeonService:
         equipment = equipment_configuration_from_data(primary_member.combat_configuration)
         active_arts = party_specs[primary_member.position - 1].active_art_ids
         group = tuple(party_specs) if run.initial_group_size > 1 else None
-        if run.dungeon_family_id == CRYPT_FAMILY_ID:
+        if is_lair(run.dungeon_family_id):
+            combat = create_lair_combat(
+                uuid4(),
+                family_id=run.dungeon_family_id,
+                environment=family.name,
+                name=primary_character.name,
+                character_class=primary_character.character_class,
+                race=primary_character.race,
+                hp=primary_member.hp,
+                level=primary_character.level,
+                equipment=equipment,
+                active_art_ids=active_arts,
+                run_seed=run.seed,
+                initial_group_size=run.initial_group_size,
+                party=group,
+            )
+        elif run.dungeon_family_id == CRYPT_FAMILY_ID:
             combat = create_crypt_combat(
                 uuid4(),
                 name=primary_character.name,
@@ -2771,8 +2835,11 @@ class DungeonService:
         ]
         progress["retry_available"] = False
         run.progress = progress
-        if ordinal == 5:
-            await self._settle_run(session, character, run, members, character_by_id)
+        if ordinal == _encounter_count(run.dungeon_family_id):
+            if is_lair(run.dungeon_family_id):
+                await self._settle_lair(session, run, members, character_by_id)
+            else:
+                await self._settle_run(session, character, run, members, character_by_id)
             for participant in members:
                 shell = await session.get(GameActivity, participant.foreground_activity_id)
                 if shell is not None and shell.status == "active":
@@ -2851,6 +2918,82 @@ class DungeonService:
         if ratio >= D("0.10"):
             return D("0.25")
         return D(0)
+
+    async def _settle_lair(self, session, run, members, character_by_id) -> None:
+        """Fecha o covil: avança a história e paga o prêmio único da primeira vitória.
+
+        O chefe não dá XP genérica nem Coroas; a missão paga na entrega. Todos os que ainda
+        estão na luta contam, mesmo caídos ou com pouca participação: chamar um aliado mais
+        forte é um caminho previsto (decisão do Pedro, 2026-12-24).
+        """
+        family = _family(run.dungeon_family_id)
+        progress = dict(run.progress or {})
+        reward_lines, advanced = {}, {}
+        for member in members:
+            character = character_by_id[member.character_id]
+            member.status = "left"
+            advanced[str(character.id)] = await advance_after_lair(
+                session, character.id, LAIR_ACT[family.family_id]
+            )
+            await self._ensure_codex_entry(session, character.id, family.codex_entry)
+            source = f"{family.reward_prefix}{family.family_id}"
+            if await session.scalar(
+                select(RewardEvent.id).where(
+                    RewardEvent.character_id == character.id, RewardEvent.source_id == source
+                )
+            ):
+                continue
+            event = RewardEvent(character_id=character.id, source_id=source)
+            session.add(event)
+            await session.flush()
+            await self._grant_boss_milestone(
+                session,
+                character,
+                run,
+                "vigia_partido",
+                fixed_xp=boss_milestone_xp(family.reference_level),
+            )
+            session.add(
+                RewardComponent(
+                    reward_event_id=event.id,
+                    kind="material",
+                    item_id=family.core_id,
+                    quantity=1,
+                    payload={"material_id": family.core_id, "bound": True},
+                )
+            )
+            await self.road.deliver_material(
+                session, character, family.core_id, 1, f"{source}:core", bound=True
+            )
+            lines = [f"📦 {family.core_name} · 1"]
+            if not await self._has_unlock(session, character.id, family.recipe_unlock):
+                await grant_recipe_item(
+                    session, character.id, family.recipe_unlock, f"{source}:recipe"
+                )
+                session.add(
+                    RewardComponent(
+                        reward_event_id=event.id,
+                        kind="unlock",
+                        item_id=family.recipe_unlock,
+                        quantity=1,
+                        payload={"revealed": True},
+                    )
+                )
+                lines.append("📜 Receita · Eco do Vigia Partido · Revelada")
+            reward_lines[str(character.id)] = lines
+            await consolidate_character_level(session, character)
+            from asterion.application.tdo_feats import reconcile_tdo_feats
+
+            await reconcile_tdo_feats(session, character)
+        progress.update(
+            completed=True,
+            reward_lines_by_character=reward_lines,
+            first_clear_by_character=advanced,
+        )
+        run.progress = progress
+        run.status = "completed"
+        run.completed_at = run.last_activity_at = datetime.now(UTC)
+        run.state_version += 1
 
     async def _settle_run(self, session, character, run, members, character_by_id) -> None:
         family = _family(run.dungeon_family_id)
@@ -4021,6 +4164,8 @@ class DungeonService:
     async def _ensure_codex_for_encounter(
         self, session, character_id, ordinal, *, family_id=CRYPT_FAMILY_ID
     ):
+        if is_lair(family_id):
+            return
         if family_id == CONFINS_CONTRADICOES_FAMILY_ID:
             if ordinal == 1:
                 await self._ensure_codex_entry(
@@ -4362,7 +4507,11 @@ class DungeonService:
         if family is None:
             return "gate"
         await reconcile_character_vigor(session, character)
-        if not await self._has_unlock(session, character.id, family.discovery_unlock):
+        # Covil da história: só quem lidera precisa estar nesse ponto dela (``_entry_open``);
+        # qualquer aliado pode entrar para ajudar (decisão do Pedro, 2026-12-24).
+        if not is_lair(family.family_id) and not await self._entry_open(
+            session, character.id, family
+        ):
             return "discovery"
         if not await self._has_required_quests(session, character.id, family):
             return "gate"
@@ -4499,7 +4648,7 @@ class DungeonService:
             invite.state_version += 1
 
     async def _materialize_lobby_run(self, session, lobby, lobby_members):
-        family = DUNGEON_FAMILIES.get(lobby.dungeon_family_id)
+        family = ALL_FAMILIES.get(lobby.dungeon_family_id)
         if family is None or not 2 <= len(lobby_members) <= 4:
             return None
         character_ids = sorted((row.character_id for row in lobby_members), key=str)
@@ -4567,7 +4716,9 @@ class DungeonService:
             current_encounter_ordinal=1,
             state_version=0,
             seed=seed,
-            has_brazier=roll_brazier(seed, difficulty),
+            has_brazier=(
+                not is_lair(family.family_id) and roll_brazier(seed, difficulty)
+            ),
             brazier_activated=False,
             brazier_after_encounter=3,
             active_checkpoint_encounter=None,
@@ -5013,6 +5164,11 @@ class DungeonService:
             )
             is not None
         )
+
+    async def _entry_open(self, session, character_id, family) -> bool:
+        if is_lair(family.family_id):
+            return await lair_open(session, character_id, LAIR_ACT[family.family_id])
+        return await self._has_unlock(session, character_id, family.discovery_unlock)
 
     async def _has_required_quests(self, session, character_id, family):
         # Missões removidas (decisão do autor 2026-12-02): sem requisito de missão.
