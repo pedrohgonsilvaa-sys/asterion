@@ -10,21 +10,20 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from asterion.application.active_arts import load_active_art_configuration
-from asterion.application.combat_names import combat_display_name
+from asterion.application.combat_names import guild_tags_of, tagged_label
 from asterion.application.equipment_configuration import load_equipment_configuration
+from asterion.application.flagelos import GroupMember, RankingLine
 from asterion.application.world_event_veu import (
     CONSUMABLE_FAMILIES,
     VeuEventError,
     VeuEventService,
 )
 from asterion.domain import consumables as cons
-from asterion.domain import veu_combat as vc
 from asterion.domain import world_event_veu as ev
 from asterion.domain.class_trials import class_player_actions
 from asterion.domain.veu_bestiary import creature
 from asterion.infrastructure.db.models import (
     Character,
-    CharacterNotificationPreference,
     ConsumableStack,
     VeuEventAction,
     VeuEventEnemyDecision,
@@ -34,7 +33,8 @@ from asterion.infrastructure.db.models import (
     VeuEventRound,
 )
 
-PAGE_SIZE = 5
+RANKING_CATEGORIES = ("offensive", "defensive", "support")
+RANKING_TOP = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +60,8 @@ class PanelView:
     victory: bool = False
     reward: dict | None = None
     eligible: bool | None = None
+    rankings: tuple[RankingLine, ...] = ()
+    first_nucleus: bool = True  # nenhum Núcleo caiu ainda
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,65 +75,46 @@ class EnemyBar:
 
 
 @dataclass(frozen=True, slots=True)
-class HistoryLine:
-    kind: str  # enemy_damaged | barrier_absorbed | player_damaged | player_action
-    name: str
-    amount: int
-    # Só em player_action: attack | defend | art | consumable, nome da Arte/Consumível e efeitos.
-    action: str = ""
-    label: str = ""
-    effects: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class SupportLine:
-    """Suporte direto registrado na rodada atual (sem números, antes da resolução)."""
-
-    source: str
-    kind: str  # heal | barrier | protection
-    target: str  # nome do aliado ou "" para todos os aliados
-
-
-@dataclass(frozen=True, slots=True)
 class NucleusScreen:
+    """A luta vista por um jogador. ``group`` tem todos os presentes, menos vida primeiro."""
+
+    event_id: UUID
     key: str
-    name: str
-    state: str
+    phase: int
     round_number: int
     seconds_left: int
-    enemies: tuple[EnemyBar, ...]
+    enemies: tuple[EnemyBar, ...]  # o mais forte primeiro
+    self_id: UUID
     self_name: str
+    self_class: str
     self_hp: int
     self_max_hp: int
-    art_slots: tuple[int, ...]
+    art_slots: tuple[tuple[int, str], ...]  # (slot, nome da Arte)
     acted: bool
     waiting: bool
-    removed: bool
     telegraphs: tuple[str, ...]
-    history: tuple[HistoryLine, ...]
-    support: tuple[SupportLine, ...] = ()
-    # Estado de quem olha (spec do Véu §10): na luta = Núcleo atual é este e sem remoção.
-    in_fight: bool = True
-    consumables_used: int = 0
-    consumable_limit: int = ev.CONSUMABLE_LIMIT_PER_FIGHT
-    reentry_seconds: int = 0  # derrotado: segundos até poder entrar de novo
+    history: tuple[dict, ...]  # linhas estruturadas da última rodada
+    group: tuple[GroupMember, ...] = ()
+    # Primeiro turno depois de vencer um Núcleo: (Fase atual, mudou de Fase?).
+    advanced: tuple[int, bool] | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class ParticipantRow:
-    name: str
-    character_class: str
-    hp: int
-    max_hp: int
-    character_id: UUID | None = None
+class FallView:
+    """Fora da luta com o evento aberto: derrotado ou removido por ficar parado."""
+
+    kind: str  # defeat | idle
+    event_id: UUID
+    enemies: tuple[EnemyBar, ...]
+    round_number: int
+    reentry_seconds: int = 0
 
 
 @dataclass(frozen=True, slots=True)
-class ParticipantsPage:
-    key: str
-    page: int
-    pages: int
-    rows: tuple[ParticipantRow, ...]
+class CommunityNoticeView:
+    fighters: int
+    rankings: tuple[RankingLine, ...]
+    enemies: tuple[EnemyBar, ...]
 
 
 def _seconds(deadline: datetime, now: datetime) -> int:
@@ -156,21 +139,6 @@ class VeuEventViews:
     async def character_id(self, actor: int) -> UUID:
         async with self.sessions() as session:
             return (await self._character(session, actor)).id
-
-    async def notice_recipients(self) -> list[int]:
-        """Telegram IDs com a categoria Eventos ligada (linha ausente = ligada)."""
-        async with self.sessions() as session:
-            disabled = select(CharacterNotificationPreference.character_id).where(
-                CharacterNotificationPreference.category == "events",
-                CharacterNotificationPreference.enabled.is_(False),
-            )
-            rows = await session.scalars(
-                select(Character.telegram_id).where(
-                    Character.server_id == self.service.server_id,
-                    Character.id.not_in(disabled),
-                )
-            )
-            return sorted(set(rows.all()))
 
     async def panel(self, actor: int, *, now: datetime | None = None) -> PanelView:
         now = (now or datetime.now(UTC)).astimezone(UTC)
@@ -209,6 +177,15 @@ class VeuEventViews:
                 participant is not None and not participant.voluntary_exit,
                 current,
                 nuclei,
+                first_nucleus=await session.scalar(
+                    select(VeuEventNucleus.id)
+                    .where(
+                        VeuEventNucleus.occurrence_id == occurrence.id,
+                        VeuEventNucleus.state == ev.NucleusState.RESOLVIDA.value,
+                    )
+                    .limit(1)
+                )
+                is None,
             )
 
     async def _last_final(self, session, character) -> PanelView | None:
@@ -221,6 +198,7 @@ class VeuEventViews:
             .where(
                 VeuEventOccurrence.server_id == self.service.server_id,
                 VeuEventParticipant.character_id == character.id,
+                VeuEventParticipant.settled_at.is_not(None),
                 VeuEventOccurrence.state.in_(
                     (
                         ev.EventState.CONCLUIDO.value,
@@ -233,6 +211,9 @@ class VeuEventViews:
         )
         if occurrence is None:
             return None
+        return await self._final_view(session, character, occurrence)
+
+    async def _final_view(self, session, character, occurrence) -> PanelView:
         participant = await session.get(VeuEventParticipant, (occurrence.id, character.id))
         nuclei = await session.scalars(
             select(VeuEventNucleus.nucleus_key).where(
@@ -241,6 +222,7 @@ class VeuEventViews:
                 VeuEventNucleus.state == ev.NucleusState.RESOLVIDA.value,
             )
         )
+        victory = nuclei.first() is not None
         return PanelView(
             "final",
             occurrence.scheduled_at,
@@ -251,9 +233,10 @@ class VeuEventViews:
             True,
             None,
             (),
-            victory=nuclei.first() is not None,
+            victory=victory,
             reward=dict(participant.reward) if participant else None,
             eligible=participant.eligible if participant else None,
+            rankings=await self._rankings(session, occurrence.id) if victory else (),
         )
 
     async def _nuclei_lines(self, session, occurrence) -> tuple[NucleusLine, ...]:
@@ -286,131 +269,323 @@ class VeuEventViews:
             )
         return tuple(lines)
 
-    async def nucleus_screen(
-        self, actor: int, nucleus_key: str, *, now: datetime | None = None
-    ) -> NucleusScreen:
+    async def _running(self, session) -> VeuEventOccurrence:
+        occurrence = await session.scalar(
+            select(VeuEventOccurrence).where(
+                VeuEventOccurrence.server_id == self.service.server_id,
+                VeuEventOccurrence.state == ev.EventState.EM_ANDAMENTO.value,
+            )
+        )
+        if occurrence is None:
+            raise VeuEventError("event_not_running")
+        return occurrence
+
+    @staticmethod
+    def _enemies(nucleus: VeuEventNucleus | None) -> tuple[EnemyBar, ...]:
+        """Sempre na mesma ordem: o Chefe ou o mais forte primeiro."""
+        if nucleus is None:
+            return ()
+        rows = sorted(
+            nucleus.enemy_state.items(),
+            key=lambda item: (
+                -Decimal(item[1]["max_hp"]),
+                -Decimal(item[1].get("attack", "0")),
+                item[0],
+            ),
+        )
+        return tuple(
+            EnemyBar(
+                code,
+                creature(code).name,
+                int(Decimal(data["hp"])),
+                int(Decimal(data["max_hp"])),
+                Decimal(data["hp"]) <= 0,
+                int(Decimal(data.get("barrier", "0"))),
+            )
+            for code, data in rows
+        )
+
+    async def _open_nucleus(self, session, occurrence) -> VeuEventNucleus | None:
+        return await session.scalar(
+            select(VeuEventNucleus)
+            .where(
+                VeuEventNucleus.occurrence_id == occurrence.id,
+                VeuEventNucleus.phase == occurrence.phase,
+                VeuEventNucleus.state == ev.NucleusState.ATIVA.value,
+            )
+            .order_by(VeuEventNucleus.nucleus_key)
+        )
+
+    async def open_nucleus_key(self) -> str:
+        """O Núcleo aberto agora (luta única: um por vez)."""
+        async with self.sessions() as session:
+            nucleus = await self._open_nucleus(session, await self._running(session))
+            if nucleus is None:
+                raise VeuEventError("nucleus_not_active")
+            return nucleus.nucleus_key
+
+    async def _group(self, session, nucleus, open_round) -> tuple[GroupMember, ...]:
+        """Quem está na luta, do menor para o maior percentual de vida."""
+        rows = (
+            await session.execute(
+                select(Character, VeuEventParticipant)
+                .join(VeuEventParticipant, VeuEventParticipant.character_id == Character.id)
+                .where(
+                    VeuEventParticipant.occurrence_id == nucleus.occurrence_id,
+                    VeuEventParticipant.current_nucleus_id == nucleus.id,
+                    VeuEventParticipant.voluntary_exit.is_(False),
+                )
+            )
+        ).all()
+        acted: set[UUID] = set()
+        if open_round is not None:
+            acted = set(
+                await session.scalars(
+                    select(VeuEventAction.character_id).where(
+                        VeuEventAction.round_id == open_round.id
+                    )
+                )
+            )
+        tags = await guild_tags_of(session, [row[0].id for row in rows])
+        members = []
+        for character, participant in rows:
+            top = Decimal((participant.combat_state or {}).get("max_hp") or character.max_hp)
+            hp = top if participant.hp is None else Decimal(participant.hp)
+            members.append(
+                GroupMember(
+                    character.id,
+                    tagged_label(tags.get(character.id), character.name),
+                    character.character_class,
+                    int(hp),
+                    int(top),
+                    character.id in acted,
+                )
+            )
+        members.sort(key=lambda m: (Decimal(m.hp) / max(1, m.max_hp), m.name))
+        return tuple(members)
+
+    async def _advanced(self, session, nucleus, number: int) -> tuple[int, bool] | None:
+        """No primeiro turno depois de um Núcleo vencido: a Fase e se ela acabou de mudar."""
+        if number > 1:
+            return None
+        beaten = (
+            await session.scalars(
+                select(VeuEventNucleus.phase).where(
+                    VeuEventNucleus.occurrence_id == nucleus.occurrence_id,
+                    VeuEventNucleus.id != nucleus.id,
+                    VeuEventNucleus.state == ev.NucleusState.RESOLVIDA.value,
+                )
+            )
+        ).all()
+        if not beaten:
+            return None
+        return nucleus.phase, nucleus.phase not in beaten
+
+    async def fight_screen(self, actor: int, *, now: datetime | None = None) -> NucleusScreen:
+        """A luta em que o jogador está; ``not_in_nucleus`` se ele não está em nenhuma."""
         now = (now or datetime.now(UTC)).astimezone(UTC)
         async with self.sessions() as session:
             character = await self._character(session, actor)
-            occurrence = await session.scalar(
-                select(VeuEventOccurrence).where(
-                    VeuEventOccurrence.server_id == self.service.server_id,
-                    VeuEventOccurrence.state == ev.EventState.EM_ANDAMENTO.value,
-                )
-            )
-            if occurrence is None:
-                raise VeuEventError("event_not_running")
-            nucleus = await session.scalar(
-                select(VeuEventNucleus).where(
-                    VeuEventNucleus.occurrence_id == occurrence.id,
-                    VeuEventNucleus.nucleus_key == nucleus_key,
-                )
-            )
-            if nucleus is None:
-                raise VeuEventError("nucleus_not_available")
+            occurrence = await self._running(session)
             participant = await session.get(VeuEventParticipant, (occurrence.id, character.id))
+            if (
+                participant is None
+                or participant.voluntary_exit
+                or participant.current_nucleus_id is None
+            ):
+                raise VeuEventError("not_in_nucleus")
+            nucleus = await session.get(VeuEventNucleus, participant.current_nucleus_id)
             round_ = await session.scalar(
                 select(VeuEventRound)
                 .where(VeuEventRound.nucleus_id == nucleus.id)
                 .order_by(VeuEventRound.round_number.desc())
+                .limit(1)
             )
-            open_round = round_ if round_ is not None and round_.state != "RESOLVED" else None
-            enemies = tuple(
-                EnemyBar(
-                    code,
-                    creature(code).name,
-                    int(Decimal(data["hp"])),
-                    int(Decimal(data["max_hp"])),
-                    Decimal(data["hp"]) <= 0,
-                    int(Decimal(data.get("barrier", "0"))),
-                )
-                for code, data in sorted(nucleus.enemy_state.items())
+            open_round = (
+                round_
+                if round_ is not None and round_.state == ev.RoundState.OPEN.value
+                else None
             )
-            acted = False
-            telegraphs: tuple[str, ...] = ()
+            group = await self._group(session, nucleus, open_round)
+            mine = next((m for m in group if m.character_id == character.id), None)
+            if mine is None:  # saiu da luta entre as duas leituras
+                raise VeuEventError("not_in_nucleus")
+            telegraphs: set[str] = set()
             if open_round is not None:
-                acted = (
-                    await session.scalar(
-                        select(VeuEventAction.id).where(
-                            VeuEventAction.round_id == open_round.id,
-                            VeuEventAction.character_id == character.id,
+                telegraphs = set(
+                    await session.scalars(
+                        select(VeuEventEnemyDecision.enemy_key).where(
+                            VeuEventEnemyDecision.round_id == open_round.id,
+                            VeuEventEnemyDecision.telegraph_key.is_not(None),
                         )
                     )
-                    is not None
                 )
-                telegraphs = tuple(
-                    sorted(
-                        row.enemy_key
-                        for row in (
-                            await session.scalars(
-                                select(VeuEventEnemyDecision).where(
-                                    VeuEventEnemyDecision.round_id == open_round.id,
-                                    VeuEventEnemyDecision.telegraph_key.is_not(None),
-                                )
-                            )
-                        ).all()
-                    )
+            last = await session.scalar(
+                select(VeuEventRound)
+                .where(
+                    VeuEventRound.nucleus_id == nucleus.id,
+                    VeuEventRound.state == ev.RoundState.RESOLVED.value,
                 )
-            history = await self._history(session, nucleus, character, occurrence)
-            support = await self._support(session, open_round)
-            arts = await load_active_art_configuration(session, character, lock_rows=False)
-            slots = tuple(
-                int(entry["slot"])
-                for entry in arts.to_data().get("active_arts", ())
-                if isinstance(entry, dict) and entry.get("slot")
+                .order_by(VeuEventRound.round_number.desc())
+                .limit(1)
             )
-            max_hp = int(character.max_hp)
-            hp = int(participant.hp) if participant and participant.hp is not None else max_hp
-            number = (open_round or round_).round_number if (open_round or round_) else 1
-            removed = participant is not None and participant.nucleus_removed_at is not None
-            in_fight = (
-                participant is not None
-                and not participant.voluntary_exit
-                and participant.current_nucleus_id == nucleus.id
-                and not removed
-            )
-            reentry = 0
-            if participant is not None and participant.reentry_available_at is not None:
-                reentry = _seconds(participant.reentry_available_at, now)
-            used = 0
-            if participant is not None:
-                count = (
-                    select(func.count())
-                    .select_from(VeuEventAction)
-                    .where(
-                        VeuEventAction.occurrence_id == occurrence.id,
-                        VeuEventAction.character_id == character.id,
-                        VeuEventAction.action_type == "consumable",
-                    )
-                )
-                if participant.defeated_at is not None:
-                    count = count.where(VeuEventAction.registered_at > participant.defeated_at)
-                used = int(await session.scalar(count) or 0)
+            enemies = self._enemies(nucleus)
+            number = round_.round_number if round_ is not None else 1
             return NucleusScreen(
-                nucleus_key,
-                ev.NUCLEI_BY_KEY[nucleus_key].name,
-                nucleus.state,
+                occurrence.id,
+                nucleus.nucleus_key,
+                nucleus.phase,
                 number,
                 _seconds(open_round.decision_deadline, now) if open_round else 0,
                 enemies,
-                await combat_display_name(session, character),
-                hp,
-                max_hp,
-                slots,
-                acted,
-                (
-                    open_round is not None
-                    and participant is not None
-                    and number < participant.acts_from_round
-                ),
-                removed,
-                telegraphs,
-                history,
-                support,
-                in_fight,
-                used,
-                ev.CONSUMABLE_LIMIT_PER_FIGHT,
-                reentry,
+                character.id,
+                mine.name,
+                character.character_class,
+                mine.hp,
+                mine.max_hp,
+                await self._art_slots(session, character),
+                mine.acted,
+                number < participant.acts_from_round,
+                tuple(enemy.code for enemy in enemies if enemy.code in telegraphs),
+                tuple(last.result.get("history", ())) if last is not None else (),
+                group,
+                await self._advanced(session, nucleus, number),
+            )
+
+    async def _art_slots(self, session, character) -> tuple[tuple[int, str], ...]:
+        arts = await load_active_art_configuration(session, character, lock_rows=False)
+        equipment = await load_equipment_configuration(session, character)
+        ids = tuple(arts.art_ids)
+        actions = class_player_actions(
+            character.character_class, ids, selected_path=equipment.selected_path
+        )
+        return tuple(
+            (slot, actions[art_id].name if art_id in actions else f"Arte {slot}")
+            for slot, art_id in enumerate(ids, start=1)
+        )
+
+    async def outcome(
+        self, actor: int, occurrence_id: UUID | None = None, *, now: datetime | None = None
+    ) -> PanelView | FallView | None:
+        """Como a luta acabou para o jogador; ``None`` se ele luta ou saiu por vontade.
+
+        Evento encerrado: a mesma visão ``final`` do painel, só depois do acerto da recompensa
+        (antes disso, ``PanelView("settling")``). Sem ``occurrence_id``: o evento em andamento.
+        """
+        now = (now or datetime.now(UTC)).astimezone(UTC)
+        async with self.sessions() as session:
+            character = await self._character(session, actor)
+            if occurrence_id is None:
+                occurrence = await self._running(session)
+            else:
+                occurrence = await session.get(VeuEventOccurrence, occurrence_id)
+            if occurrence is None:
+                return None
+            participant = await session.get(VeuEventParticipant, (occurrence.id, character.id))
+            if participant is None:
+                return None
+            if occurrence.state != ev.EventState.EM_ANDAMENTO.value:
+                if participant.settled_at is None:
+                    return PanelView("settling")
+                return await self._final_view(session, character, occurrence)
+            if participant.voluntary_exit or participant.current_nucleus_id is not None:
+                return None
+            if participant.hp is not None and participant.hp <= 0:
+                kind = "defeat"
+            elif participant.nucleus_removed_at is not None:
+                kind = "idle"
+            else:
+                return None
+            nucleus = await self._open_nucleus(session, occurrence)
+            number = None
+            if nucleus is not None:
+                number = await session.scalar(
+                    select(func.max(VeuEventRound.round_number)).where(
+                        VeuEventRound.nucleus_id == nucleus.id
+                    )
+                )
+            wait = participant.reentry_available_at
+            return FallView(
+                kind,
+                occurrence.id,
+                self._enemies(nucleus),
+                number or 1,
+                _seconds(wait, now) if kind == "defeat" and wait is not None else 0,
+            )
+
+    async def _rankings(self, session, occurrence_id: UUID) -> tuple[RankingLine, ...]:
+        """Top 3 por categoria: soma as medidas de cada rodada. Empate: quem chegou antes."""
+        rounds = (
+            await session.scalars(
+                select(VeuEventRound.result)
+                .where(
+                    VeuEventRound.occurrence_id == occurrence_id,
+                    VeuEventRound.state == ev.RoundState.RESOLVED.value,
+                )
+                .order_by(VeuEventRound.resolved_at, VeuEventRound.id)
+            )
+        ).all()
+        totals: dict[str, list[int]] = {}
+        reached: dict[tuple[str, int], int] = {}
+        for index, result in enumerate(rounds):
+            for key, values in (result or {}).get("metrics", {}).items():
+                mine = totals.setdefault(key, [0, 0, 0])
+                for position, value in enumerate(values):
+                    if value > 0:
+                        mine[position] += int(value)
+                        reached[(key, position)] = index
+        names = await self._names(session, totals)
+        lines = []
+        for position, category in enumerate(RANKING_CATEGORIES):
+            ranked = sorted(
+                (key for key, values in totals.items() if values[position] > 0 and key in names),
+                key=lambda key: (-totals[key][position], reached[(key, position)], names[key]),
+            )
+            lines.extend(
+                RankingLine(
+                    category, place, names[key][1], totals[key][position], names[key][0] or None
+                )
+                for place, key in enumerate(ranked[:RANKING_TOP], start=1)
+            )
+        return tuple(lines)
+
+    @staticmethod
+    async def _names(session, keys) -> dict[str, tuple[str, str]]:
+        """id -> (tag da Guilda ou "", nome)."""
+        ids = []
+        for key in keys:
+            try:
+                ids.append(UUID(str(key)))
+            except ValueError:
+                continue
+        if not ids:
+            return {}
+        rows = (
+            await session.execute(select(Character.id, Character.name).where(Character.id.in_(ids)))
+        ).all()
+        tags = await guild_tags_of(session, ids)
+        return {str(row[0]): (tags.get(row[0]) or "", row[1]) for row in rows}
+
+    async def names(self, keys) -> dict[str, str]:
+        async with self.sessions() as session:
+            found = await self._names(session, keys)
+        return {key: tagged_label(tag or None, name) for key, (tag, name) in found.items()}
+
+    async def community_notice(self, occurrence_id: UUID) -> CommunityNoticeView | None:
+        """O que os avisos do grupo mostram: quantos lutaram, ranking e o Núcleo aberto."""
+        async with self.sessions() as session:
+            occurrence = await session.get(VeuEventOccurrence, occurrence_id)
+            if occurrence is None:
+                return None
+            fighters = await session.scalar(
+                select(func.count())
+                .select_from(VeuEventParticipant)
+                .where(VeuEventParticipant.occurrence_id == occurrence_id)
+            )
+            return CommunityNoticeView(
+                int(fighters or 0),
+                await self._rankings(session, occurrence_id),
+                self._enemies(await self._open_nucleus(session, occurrence)),
             )
 
     async def consumable_options(self, actor: int) -> list[tuple[str, str, int]]:
@@ -433,59 +608,8 @@ class VeuEventViews:
                     options.append((item.id, item.name, int(quantity)))
             return sorted(options, key=lambda option: (option[1], option[0]))
 
-    async def _support(self, session, open_round) -> tuple[SupportLine, ...]:
-        """Seção 🤝 Suporte: só ações de suporte direto a aliados registradas nesta rodada."""
-        if open_round is None:
-            return ()
-        rows = (
-            await session.scalars(
-                select(VeuEventAction)
-                .where(VeuEventAction.round_id == open_round.id)
-                .order_by(VeuEventAction.registered_at, VeuEventAction.character_id)
-            )
-        ).all()
-        lines: list[SupportLine] = []
-        for action in rows:
-            source = await session.get(Character, action.character_id)
-            if source is None:
-                continue
-            if action.action_type != "art":
-                # Ataque, defesa e Consumível também ficam visíveis (só o que foi escolhido).
-                item = cons.definition(action.target_ref or "")
-                detail = item.name if action.action_type == "consumable" and item else ""
-                if action.action_type in {"attack", "defend", "consumable"}:
-                    lines.append(
-                        SupportLine(
-                            await combat_display_name(session, source), action.action_type, detail
-                        )
-                    )
-                continue
-            info = await self._art_info(session, source, action.art_slot or 0)
-            if info is None or info[0] not in {"ally", "all_allies"}:
-                continue
-            target_name = ""
-            if info[0] == "ally":
-                ref = action.target_ref or ""
-                target = await self._character_by_hex(session, ref)
-                if target is None or target.id == source.id:
-                    continue
-                target_name = await combat_display_name(session, target)
-            source_name = await combat_display_name(session, source)
-            for kind in info[1]:
-                lines.append(SupportLine(source_name, kind, target_name))
-        return tuple(lines)
-
-    async def _character_by_hex(self, session, ref: str):
-        if not ref.startswith("c:") or len(ref) != 34:
-            return None
-        try:
-            character_id = UUID(ref[2:])
-        except ValueError:
-            return None
-        return await session.get(Character, character_id)
-
-    async def _art_info(self, session, character, slot: int):
-        """(modo de alvo, categorias de suporte) da Arte no slot, pelo motor existente."""
+    async def _art_mode(self, session, character, slot: int):
+        """Modo de alvo da Arte no slot, pelo motor existente (``None`` sem Arte)."""
         arts = await load_active_art_configuration(session, character, lock_rows=False)
         ids = list(arts.art_ids)
         if not 0 < slot <= len(ids):
@@ -497,123 +621,17 @@ class VeuEventViews:
         action = actions.get(ids[slot - 1])
         if action is None:
             return None
-        return action.target_mode, vc.support_kinds(action)
+        return action.target_mode
 
-    async def art_info(self, actor: int, slot: int):
+    async def art_mode(self, actor: int, slot: int):
         async with self.sessions() as session:
             character = await self._character(session, actor)
-            return await self._art_info(session, character, slot)
+            return await self._art_mode(session, character, slot)
 
-    async def _history(self, session, nucleus, character, occurrence) -> tuple[HistoryLine, ...]:
-        last = await session.scalar(
-            select(VeuEventRound)
-            .where(
-                VeuEventRound.nucleus_id == nucleus.id,
-                VeuEventRound.state == ev.RoundState.RESOLVED.value,
-            )
-            .order_by(VeuEventRound.round_number.desc())
-        )
-        if last is None:
-            return ()
-        names = {
-            str(row.id): await combat_display_name(session, row)
-            for row in (
-                await session.scalars(
-                    select(Character).where(
-                        Character.id.in_(
-                            [
-                                UUID(item["character"])
-                                for item in last.result.get("history", ())
-                                if item.get("character")
-                            ]
-                        )
-                    )
-                )
-            ).all()
-        }
-        lines: list[HistoryLine] = []
-        for item in last.result.get("history", ()):
-            kind = item["kind"]
-            if kind == "player_action":
-                lines.append(
-                    HistoryLine(
-                        kind,
-                        names.get(item["character"], ""),
-                        int(item.get("damage", 0)),
-                        item.get("action", ""),
-                        item.get("label", ""),
-                        tuple(item.get("effects", ())),
-                    )
-                )
-            elif kind == "enemy_damaged":
-                lines.append(HistoryLine(kind, creature(item["enemy"]).name, item["amount"]))
-            elif kind == "barrier_absorbed":
-                lines.append(HistoryLine(kind, "", item["amount"]))
-            elif kind == "player_damaged":
-                lines.append(
-                    HistoryLine(kind, names.get(item["character"], ""), item["amount"])
-                )
-        return tuple(lines)
-
-    async def participants_page(
-        self, actor: int, nucleus_key: str, page: int, *, exclude_self: bool = False
-    ) -> ParticipantsPage:
-        async with self.sessions() as session:
-            me = await self._character(session, actor)
-            occurrence = await session.scalar(
-                select(VeuEventOccurrence).where(
-                    VeuEventOccurrence.server_id == self.service.server_id,
-                    VeuEventOccurrence.state == ev.EventState.EM_ANDAMENTO.value,
-                )
-            )
-            if occurrence is None:
-                raise VeuEventError("event_not_running")
-            nucleus = await session.scalar(
-                select(VeuEventNucleus).where(
-                    VeuEventNucleus.occurrence_id == occurrence.id,
-                    VeuEventNucleus.nucleus_key == nucleus_key,
-                )
-            )
-            if nucleus is None:
-                raise VeuEventError("nucleus_not_available")
-            rows = (
-                await session.execute(
-                    select(Character, VeuEventParticipant)
-                    .join(
-                        VeuEventParticipant,
-                        VeuEventParticipant.character_id == Character.id,
-                    )
-                    .where(
-                        VeuEventParticipant.occurrence_id == occurrence.id,
-                        VeuEventParticipant.current_nucleus_id == nucleus.id,
-                    )
-                    .order_by(Character.name)
-                )
-            ).all()
-            if exclude_self:
-                rows = [row for row in rows if row[0].id != me.id]
-            labels = {
-                character.id: await combat_display_name(session, character)
-                for character, _ in rows
-            }
-            pages = max(1, -(-len(rows) // PAGE_SIZE))
-            page = min(max(page, 0), pages - 1)
-            chunk = rows[page * PAGE_SIZE : (page + 1) * PAGE_SIZE]
-            return ParticipantsPage(
-                nucleus_key,
-                page,
-                pages,
-                tuple(
-                    ParticipantRow(
-                        labels[character.id],
-                        character.character_class,
-                        int(participant.hp if participant.hp is not None else character.max_hp),
-                        int(character.max_hp),
-                        character.id,
-                    )
-                    for character, participant in chunk
-                ),
-            )
+    async def allies(self, actor: int, limit: int = 8) -> list[GroupMember]:
+        """Alvos de Arte aliada: os outros na mesma luta, menos vida primeiro."""
+        view = await self.fight_screen(actor)
+        return [m for m in view.group if m.character_id != view.self_id][:limit]
 
     async def current_round(self, nucleus_key: str):
         """Rodada em aberto do Núcleo da ocorrência em andamento (ou ``None``)."""

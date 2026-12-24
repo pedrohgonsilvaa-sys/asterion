@@ -57,6 +57,7 @@ from asterion.application.warehouse import WarehouseService
 from asterion.application.weapon_proficiency import WeaponTrainerService
 from asterion.application.world import WorldService
 from asterion.application.world_event_veu import VeuEventService
+from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.application.world_events import WorldEventService
 from asterion.bot.armor_trainer_handlers import armor_trainer_router
@@ -262,7 +263,8 @@ def get_bot_runtime() -> BotRuntime:
         SessionFactory, settings.server_id, latest_local=road.latest_explorable_local
     )
     # A Ruptura do Véu replaces the regional World Event flow (Eventos Mundiais).
-    veu_service = VeuEventService(SessionFactory, settings.server_id)
+    # Com o motor: a rodada em que todos agiram é resolvida aqui, no clique do último jogador.
+    veu_service = VeuEventService(SessionFactory, settings.server_id, EngineRoundSimulator())
     veu_views = VeuEventViews(veu_service)
     dispatcher.include_router(veu_event_router(veu_service, veu_views, settings.creation_images))
     # O Despertar dos Flagelos: antes do creation_router (deep link ``/start flagelo``).

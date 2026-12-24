@@ -1,4 +1,4 @@
-﻿"""PostgreSQL persistence of A Ruptura do VÃ©u (Etapa 3): schema, constraints, migration."""
+"""PostgreSQL persistence of A Ruptura do VÃ©u (Etapa 3): schema, constraints, migration."""
 
 from __future__ import annotations
 

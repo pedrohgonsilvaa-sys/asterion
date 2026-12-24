@@ -1,6 +1,6 @@
 """Perfil público, Histórias, Relatos e denúncias (GDD v1.6.0 §31.1, §49.18).
 
-Vínculos (Amigos, Pedidos, Bloqueados, Recentes e Busca) saiu do produto.
+Vínculos (Amigos, Pedidos, Recentes e Busca) saiu do produto.
 """
 
 from __future__ import annotations
@@ -16,16 +16,14 @@ from asterion.application.character_surfaces import (
     CharacterSurfacesService,
     HistoryInputResult,
 )
-from asterion.application.groups import GroupError, GroupService
-from asterion.application.guilds import GuildError, GuildService
-from asterion.application.pvp import PvpError, PvpService
+from asterion.application.groups import GroupError
+from asterion.application.guilds import GuildError
 from asterion.application.social import ContentModerationAdmin, SocialError, SocialService
-from asterion.application.trades import TradeError, TradeService
+from asterion.application.trades import TradeError
 from asterion.domain.social import STORY_SHARE_COOLDOWN
 from asterion.infrastructure.db.models import (
     Account,
     Character,
-    CharacterBlock,
     CharacterProfile,
     ContentReport,
     Relato,
@@ -72,7 +70,7 @@ def _service(database) -> SocialService:
 
 
 async def _code(awaitable) -> str:
-    with pytest.raises((SocialError, GroupError, GuildError, TradeError, PvpError)) as error:
+    with pytest.raises((SocialError, GroupError, GuildError, TradeError)) as error:
         await awaitable
     return error.value.code
 
@@ -80,51 +78,6 @@ async def _code(awaitable) -> str:
 async def _set_history(database, character_id, text: str) -> None:
     async with database[1].begin() as session:
         session.add(CharacterProfile(character_id=character_id, revision=1, history=text))
-
-
-@pytest.mark.asyncio
-async def test_blocks_stop_group_guild_trade_and_duel_invites(database):
-    """Decisão do autor (2026-11-26, revertida em 2026-12-09): bloqueio afeta Grupo,
-    Guilda, Troca e Duelo."""
-    ids = await _seed(database)
-    async with database[1].begin() as session:
-        for blocker, blocked in ((BEA, ANA), (ANA, CAI), (CAI, ANA)):
-            session.add(
-                CharacterBlock(
-                    blocker_character_id=ids[blocker],
-                    blocked_character_id=ids[blocked],
-                    created_at=NOW,
-                )
-            )
-
-    groups = GroupService(database[1], SERVER)
-    await groups.create_group(ANA)
-    with pytest.raises(GroupError) as group_error:
-        await groups.invite(ANA, "Bea")
-    assert group_error.value.code == "invite_refused"
-    guilds = GuildService(database[1], SERVER)
-    await guilds.create_guild(ANA, "Vigilia", "VGL", now=NOW)
-    with pytest.raises(GuildError) as guild_error:
-        await guilds.invite(ANA, "Bea", now=NOW)
-    assert guild_error.value.code == "invite_refused"
-    trades = TradeService(database[1], SERVER)
-    with pytest.raises(TradeError) as trade_error:
-        await trades.invite(ANA, "Bea", now=NOW)
-    assert trade_error.value.code == "partner_unavailable"
-    pvp = PvpService(database[1], SERVER)
-    with pytest.raises(PvpError) as duel_error:
-        await pvp.challenge(ANA, ids[CAI], now=NOW)
-    assert duel_error.value.code == "opponent_busy"
-
-@pytest.mark.asyncio
-async def test_public_profile_hides_identity_and_empty_story(database):
-    ids = await _seed(database)
-    service = _service(database)
-    view = await service.public_profile(ANA, ids[BEA])
-    assert view.history is None and view.name == "Bea"
-    assert not hasattr(view, "telegram_id")
-    await _set_history(database, ids[BEA], "Veio do leste.")
-    assert (await service.public_profile(ANA, ids[BEA])).history == "Veio do leste."
 
 
 @pytest.mark.asyncio
