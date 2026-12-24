@@ -32,7 +32,7 @@ com ``dedup_key`` única no Outbox.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from math import ceil
@@ -44,6 +44,12 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.active_arts import load_active_art_configuration
+from asterion.application.battle_recharge import (
+    action_key,
+    art_action,
+    blocked_turns,
+    remaining_turns,
+)
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.combat_configuration_guard import (
     FLAGELO_ACTIVITY_CONTENT,
@@ -217,15 +223,7 @@ def _rebase_to_definition(event: FlageloEvent) -> bool:
 
 def _art_name(character: Character, art_id: str) -> str:
     """Nome da Arte equipada, pelo mesmo catálogo das Artes de Classe (como no Véu)."""
-    from asterion.domain.arts import active_art_definition
-    from asterion.domain.class_trials import class_player_actions
-
-    definition = active_art_definition(art_id)
-    path = definition.path_id if definition is not None else character.selected_path
-    try:
-        action = class_player_actions(character.character_class, (art_id,), path).get(art_id)
-    except ValueError:
-        action = None
+    action = art_action(character, art_id)
     if action is not None:
         return action.name
     return art_id.rsplit(".", 1)[-1].replace("_", " ").title()
@@ -326,7 +324,6 @@ class GroupMember:
     hp: int
     max_hp: int
     acted: bool
-    fallen: bool = False  # só na tela de quem caiu e ainda não se reergueu
 
 
 @dataclass(frozen=True, slots=True)
@@ -380,6 +377,8 @@ class CombatScreen:
     personal_turn: int = 1
     # Caído em combate: segundos até poder se reerguer (0 = já pode). None = está lutando.
     revive_seconds: int | None = None
+    # Turnos que faltam para usar de novo: "defend" e "art1".."art3" (só o que está em recarga).
+    recharge: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -977,6 +976,13 @@ class FlageloService:
                 ):
                     raise FlageloError("already_registered")
                 return False
+            if action_type in {"art", "defend"}:
+                recharge = await self._recharge(
+                    session, event, character, participant, round_number
+                )
+                wait = recharge.get(action_key(action_type, art_slot), 0)
+                if wait:
+                    raise FlageloError("recharging", wait)
             if action_type == "consumable":
                 await self._spend_consumable(
                     session, event, round_, character, participant, target_ref
@@ -1002,6 +1008,30 @@ class FlageloService:
             # O próximo turno abre na hora, sem esperar o job de 2 s.
             await self.open_round(now=now)
         return True
+
+    @staticmethod
+    async def _recharge(
+        session, event, character, participant, round_number: int
+    ) -> dict[str, int]:
+        """Recarga na rodada ``round_number`` (regra em ``battle_recharge``).
+
+        Lê as ações da entrada atual: sair e voltar começa com tudo pronto.
+        """
+        blocked = await blocked_turns(session, character)
+        used = (
+            select(FlageloAction.action_type, FlageloAction.art_slot, FlageloRound.round_number)
+            .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
+            .where(
+                FlageloRound.flagelo_id == event.id,
+                FlageloRound.round_number < round_number,
+                FlageloRound.round_number >= round_number - max(blocked.values()),
+                FlageloAction.character_id == character.id,
+                FlageloAction.action_type.in_(("art", "defend")),
+            )
+        )
+        if participant.combat_entered_at is not None:
+            used = used.where(FlageloAction.registered_at >= participant.combat_entered_at)
+        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
 
     @staticmethod
     async def _spend_consumable(
@@ -1319,7 +1349,7 @@ class FlageloService:
         merged = simulator.merged() if isinstance(simulator, FlageloRoundSimulator) else boss
         next_boss, ticks = next_boss_state(boss, merged, boss.stat(stats, "defense"))
         dot_credit: dict[UUID, int] = {}
-        for source, damage in ticks:
+        for source, damage, dot_kind in ticks:
             effective = int(min(Decimal(damage), max(unit.hp, Decimal(0))))
             if effective <= 0:
                 continue
@@ -1329,7 +1359,7 @@ class FlageloService:
             except ValueError:
                 continue
             dot_credit[credited] = dot_credit.get(credited, 0) + effective
-            outcome.history.append({"kind": "boss_dot", "amount": effective})
+            outcome.history.append({"kind": "boss_dot", "amount": effective, "dot": dot_kind})
         event.hp_current = max(0, int(unit.hp))
         state["unit"] = {
             key: value
@@ -1898,16 +1928,12 @@ class FlageloService:
             resolved = select(FlageloRound).where(
                 FlageloRound.flagelo_id == event.id, FlageloRound.state == RESOLVED
             )
-            open_round = None
-            if fallen:
-                # O Histórico para na rodada em que o jogador caiu, mesmo com a luta seguindo.
-                resolved = resolved.where(FlageloRound.resolved_at <= participant.defeated_at)
-            else:
-                open_round = await session.scalar(
-                    select(FlageloRound).where(
-                        FlageloRound.flagelo_id == event.id, FlageloRound.state != RESOLVED
-                    )
+            # Quem caiu continua vendo a luta dos outros, turno a turno (autor, 2026-12-24).
+            open_round = await session.scalar(
+                select(FlageloRound).where(
+                    FlageloRound.flagelo_id == event.id, FlageloRound.state != RESOLVED
                 )
+            )
             last = await session.scalar(
                 resolved.order_by(FlageloRound.round_number.desc()).limit(1)
             )
@@ -1932,8 +1958,6 @@ class FlageloService:
                 if isinstance(entry, dict) and entry.get("slot")
             )
             number = open_round.round_number if open_round else event.round_number
-            if fallen and last is not None:
-                number = last.round_number
             # O Histórico é do próprio jogador: vazio até ele agir nesta entrada e a rodada
             # dele fechar, mesmo que outros já tenham agido.
             if last is not None and not await session.scalar(
@@ -1978,6 +2002,11 @@ class FlageloService:
                 personal_turn=max(1, number - participant.acts_from_round + 1),
                 revive_seconds=(
                     _wait_seconds(participant.reentry_available_at, now) if fallen else None
+                ),
+                recharge=(
+                    {}
+                    if fallen
+                    else await self._recharge(session, event, character, participant, number)
                 ),
             )
 
@@ -2030,7 +2059,6 @@ class FlageloService:
                     int(hp),
                     int(top),
                     row.id in acted,
-                    fallen=row.id == fallen_id,
                 )
             )
         members.sort(key=lambda m: (Decimal(m.hp) / max(1, m.max_hp), m.name))

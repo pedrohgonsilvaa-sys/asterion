@@ -53,14 +53,17 @@ Atacar, Defender, Arte 1 a 3 (iguais a hoje) e **Consumível** (novo). Uma açã
 
 - **Quem não age em 30 s perde a vez**: nenhuma ação automática, sem Defender automático. Conta no AFK (1/3, 2/3, 3/3, `AFK_LIMIT = 3`, remoção do Núcleo, sem sair do Evento). Número existente, não muda.
 
-## 7. Ordem de resolução (inalterada, `resolve_batch`)
+## 7. Ordem de resolução (`resolve_batch`)
 
 1. Dano dos jogadores (Atacar/Artes), medido pelo motor sobre o estado inicial da rodada, em ordem determinística por `character_id`; Barreira inimiga absorve primeiro; sobradano não conta.
 2. Dissipador (Consumível) tira o buff de ATQ do inimigo.
+   - Barreira dos jogadores usada nesta rodada entra aqui e já segura o golpe do turno; só o excedente vai para a vida. O turno do uso conta na duração (decisão do autor, 2026-12-24).
 3. Resposta do inimigo (decidida na abertura). Inimigo derrotado nesta rodada **ainda age** (simultâneo, v1.3.0 §13.4). Defender reduz 45% (`DEFEND_MITIGATION`).
-4. Suporte direto (cura, Barreira, proteção, Purificação, Antídoto, Resguardo).
+4. Suporte direto (cura, proteção, Purificação, Antídoto, Resguardo).
 5. Ticks de DoT já carregados.
 6. HP final, derrotas, envelhecimento de efeitos, Barreiras e recargas.
+
+Artes e Defender têm recarga como no Desbravar: Arte de recarga N usada na rodada R volta em R+N+1; Defender não repete na rodada seguinte. A recarga vale por Núcleo e zera ao voltar de uma derrota (decisão do autor, 2026-12-24).
 
 Resumo para o jogador: "todos agem juntos, depois o inimigo". Nada novo de número.
 

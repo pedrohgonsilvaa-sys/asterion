@@ -8,10 +8,12 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import delete, select, update
 
-from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
+from asterion.application.world_event_veu import VeuEventError, VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
+from asterion.bot.world_event_veu_ui import render_fight
 from asterion.domain import veu_combat as vc
+from asterion.domain.class_trials import class_player_actions
 from asterion.infrastructure.db.models import (
     Character,
     CharacterActiveArtSlot,
@@ -232,3 +234,59 @@ async def test_support_barrier_carries_over_and_goes_to_the_history(
     again = await views.fight_screen(telegram, now=round_.decision_deadline)
     (action,) = [item for item in again.history if item["kind"] == "player_action"]
     assert [(s["kind"], s["target"]) for s in action["support"]] == [("barrier", str(ally))]
+
+
+@pytest.mark.asyncio
+async def test_used_art_and_defend_recharge_like_in_desbravar(svc, database):
+    """Recarga na Ruptura (autor, 2026-12-24): vale por Núcleo e sair não zera."""
+    occurrence, (healer, *_rest) = await _arena(svc, database, 795000, count=1, luminar=(0,))
+    async with database[1]() as session:
+        telegram = (await session.get(Character, healer)).telegram_id
+    cooldown = class_player_actions("luminar", ("class_art.luminar.renovacao",))[
+        "class_art.luminar.renovacao"
+    ].cooldown
+    assert cooldown and cooldown >= 2
+    views = VeuEventViews(svc)
+    await svc.enter_nucleus(occurrence, healer, "C", now=NOW)
+
+    async def turn(number, action, **kwargs):
+        """Só a recarga em teste: a vida volta e a IA não responde."""
+        now = NOW + timedelta(seconds=number)
+        round_ = await svc.open_round(occurrence, "C", now=now)
+        await _clear_decisions(database)
+        await svc.register_action(round_.id, healer, action, now=now, **kwargs)
+        return now
+
+    async def screen(number):
+        now = NOW + timedelta(seconds=number)
+        await svc.open_round(occurrence, "C", now=now)
+        view = await views.fight_screen(telegram, now=now)
+        labels = [row[0].text for row in render_fight(view).keyboard.inline_keyboard]
+        return view, labels
+
+    me = f"c:{healer.hex}"
+    await turn(0, "art", art_slot=1, target_ref=me)
+    number = 0
+    for left in range(cooldown, 0, -1):
+        number += 1
+        view, labels = await screen(number)
+        assert view.recharge["art1"] == left
+        assert any(t.startswith("⏳") and t.endswith(f"({left})") for t in labels)
+        with pytest.raises(VeuEventError) as error:
+            await turn(number, "art", art_slot=1, target_ref=me)
+        assert error.value.code == "recharging"
+        if left == cooldown:  # a volta ao mesmo Núcleo é imediata e não zera a recarga
+            await svc.leave_nucleus(occurrence, healer, now=NOW + timedelta(seconds=number))
+            await svc.enter_nucleus(
+                occurrence, healer, "C", now=NOW + timedelta(seconds=number)
+            )
+            assert (await screen(number))[0].recharge["art1"] >= left - 1
+        await turn(number, "attack")
+    number += 1
+    assert (await screen(number))[0].recharge == {}
+    await turn(number, "defend")
+    number += 1
+    view, labels = await screen(number)
+    assert "⏳🛡️ Defender (1)" in labels
+    with pytest.raises(VeuEventError):
+        await turn(number, "defend")
