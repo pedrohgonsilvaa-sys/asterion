@@ -1006,6 +1006,13 @@ Em cada ato o jogador escolhe **1 entre 3**, e as três são de tipos diferentes
 - **XP e Coroas:** autorizada a montagem de uma tabela com base nas regras atuais. **Ainda não foi feita.**
 - **Ansel:** aprovado como vilão.
 
+### Decisões de 2026-12-24
+
+- **Telas:** moldes aprovados, em `docs/MOLDES_HISTORIA_6_ATOS.md`. Onde o roteiro e os moldes divergirem na forma da tela, valem os moldes.
+- **Emojis de missão:** 📕 principal, 📗 secundária, 📜 contrato.
+- **Títulos curtos:** no máximo 2 palavras, mais "de", "da", "do", "a" ou "o". Os títulos longos deste roteiro serão encurtados ao escrever as telas.
+- **Fim do Ato 1:** Ansel aparece no primeiro Desbravar depois da recompensa e espera o jogador na Vigília do Vale.
+
 ## 15. O que muda nas regras oficiais, se você aprovar
 
 Nada disso foi feito ainda:
