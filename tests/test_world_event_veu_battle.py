@@ -389,7 +389,7 @@ async def test_leaving_and_reentering_does_not_reset_the_limit_but_a_defeat_does
     with pytest.raises(VeuEventError) as error:
         await svc.register_action(round_.id, alfa, "consumable", now=now, **use)
     assert error.value.code == "consumable_limit"
-    # Derrota: fora do Núcleo com HP 0; antes dos 2 min a reentrada não abre.
+    # Derrota: fora do Núcleo com HP 0; antes de 1 min a reentrada não abre.
     await svc.register_action(round_.id, alfa, "defend", now=now)
     await _set_participant(
         database,

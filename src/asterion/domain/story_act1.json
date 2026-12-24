@@ -1,0 +1,1324 @@
+{
+ "screens": {
+  "1.1": {
+   "title": "📕 Mãos na Fuligem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O tinteiro ainda rola quando você chega à mesa. A tinta já tomou metade do livro de contas e pinga no chão. Do outro lado, uma mulher com casaco de carroceira mantém as duas mãos espalmadas na madeira, com os dedos pretos até a segunda junta. Alda vira o livro de lado para escorrer e fala sem erguer os olhos."
+    ],
+    [
+     "speech",
+     "— Eram três na estrada: um guia, um estudioso e o irmão dela. Não chegou nenhum."
+    ],
+    [
+     "narration",
+     "Ela passa um pano na mesa, uma vez só, e desiste. Então mede você, das botas à bolsa."
+    ],
+    [
+     "speech",
+     "— Preciso saber em que ponto do caminho as pessoas param de chegar."
+    ],
+    [
+     "narration",
+     "A mulher solta uma risada curta, que acaba antes da hora. Tessa Marn, ela se apresenta, e só então repara nas próprias mãos. Esfrega os dedos no casaco e espalha a mancha até o cotovelo."
+    ],
+    [
+     "speech",
+     "— Meu irmão é o Joel. Lenço verde, ri na hora errada. Traga inteiro, que quem vai quebrar os dentes dele sou eu."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.2": {
+   "title": "🖐️ As Pedras",
+   "image": "p2_fuligem_sem_fogo.v03.jpg",
+   "body": [
+    [
+     "narration",
+     "As pedras saem da névoa uma a uma, mais altas que uma carroça carregada. De perto, você entende o que ninguém no Refúgio soube explicar: elas estão cobertas de mãos. São centenas de marcas pretas, grandes e pequenas, apertadas umas contra as outras até onde um braço alcança. Não há resto de fogueira no chão, nem lenha, nem cheiro de queimado."
+    ],
+    [
+     "narration",
+     "Uma das marcas brilha. A fuligem ainda está úmida, e um fio dela escorre devagar pela pedra. Rente ao chão, o capim amassado guarda passos de gente com pressa. O vento, que vinha empurrando as suas costas desde a estrada, para de uma vez. Do outro lado da pedra, alguma coisa raspa e se cala."
+    ]
+   ],
+   "buttons": [
+    "🖐️ Tocar a Marca",
+    "🔎 Contar as Marcas",
+    "📣 Chamar por Joel"
+   ]
+  },
+  "1.2A": {
+   "title": "🖐️ A Marca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você abre os dedos e encosta a palma na fuligem úmida. A sua mão cobre a marca inteira, dedo por dedo. A pedra está morna, o que não faz sentido numa manhã tão fria. Você demora a perceber que o calor vem em ondas, uma depois da outra, com uma pausa entre elas."
+    ],
+    [
+     "narration",
+     "É respiração. Do outro lado da pedra, alguma coisa encostou o corpo no mesmo lugar e parou de se mexer quando você parou. A raspagem recomeça, agora mais alta, subindo. Um punhado de fuligem cai do topo e se espalha no seu ombro."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2B": {
+   "title": "🔎 A Contagem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você começa pelas marcas que ainda sujam o dedo. São de três pessoas. Uma tem a palma larga e um calo na base do polegar, de quem passou a vida segurando corda e cajado. Outra é comprida, de dedos finos, e toca a pedra quase sem peso. A terceira bateu com força, como quem chega correndo e ri do próprio susto."
+    ],
+    [
+     "narration",
+     "Os três foram de pedra em pedra até a última da fila. Dali, as marcas seguem para as ruínas. Você dá a volta e procura o caminho de retorno. Ele existe, do lado de trás, meio escondido: as mãos compridas outra vez, agora apertadas com força contra a pedra. São de uma pessoa só."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.2C": {
+   "title": "📣 O Chamado",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O nome de Joel bate nas pedras e volta em pedaços. Você espera. Chama de novo, mais alto, e desta vez alguém responde, do fim da fileira, com a voz rouca de quem já gritou muito."
+    ],
+    [
+     "speech",
+     "— Aqui! Aqui, por favor!"
+    ],
+    [
+     "narration",
+     "Você dá dois passos e ouve outros dois atrás dos seus. Tessa Marn sai de entre as pedras com uma chave de roda na mão e nenhuma vergonha de ter seguido você desde o Refúgio. Ela escuta a voz mais uma vez, de cabeça inclinada, e o rosto dela se fecha devagar."
+    ],
+    [
+     "speech",
+     "— Não é ele. Joel não pede por favor nem para a nossa mãe."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3": {
+   "title": "🛞 O Sobrevivente",
+   "image": "s3_rastros_sob_os_galhos.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "Uma carroça tombou no fosso ao lado da trilha, com a carga espalhada na lama. Debaixo dela há um homem de uns quarenta anos, preso pela perna, com o casaco de viagem dobrado com cuidado sob a cabeça. Ele ergue a mão para proteger os olhos da luz. Quando vê que é gente, sorri."
+    ],
+    [
+     "speech",
+     "— Que bom. Eu já estava conversando com a carroça."
+    ],
+    [
+     "narration",
+     "Chama-se Ansel Tarn. Você força a madeira com o ombro até a perna sair, e a carroça fica escorada numa pedra, rangendo a cada sopro de vento. Os lábios dele estão rachados de sede. A fuligem cobre as duas mãos até o punho, mais grossa que a das pedras. Ele olha para as ruínas, depois para você, e espera a primeira pergunta."
+    ]
+   ],
+   "buttons": [
+    "💧 Dar Água",
+    "🧣 Perguntar por Joel",
+    "🧼 Limpar as Mãos"
+   ]
+  },
+  "1.3A": {
+   "title": "💧 A Água",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ele bebe em goles pequenos, limpa a borda do cantil com a manga e só então conta. Caminhavam os três ao cair da tarde quando as pedras começaram a andar. Eram guardas, altos, sem rosto, todos no mesmo passo. O guia caiu primeiro. Joel correu."
+    ],
+    [
+     "speech",
+     "— Eu me escondi. Não tenho orgulho disso, mas é a verdade."
+    ],
+    [
+     "narration",
+     "A história vem inteira, na ordem certa, sem voltar atrás nem se perder num nome. Ele agradece a água duas vezes. Quando termina, tenta ficar de pé, experimenta a perna e recusa o seu braço até o segundo tropeço."
+    ],
+    [
+     "speech",
+     "— Se me levar ao Refúgio, eu conto de novo a quem precisar ouvir."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3B": {
+   "title": "🧣 A Demora",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O nome de Joel muda alguma coisa no rosto dele. Ansel passa a língua nos lábios secos e olha para as próprias botas, para a roda quebrada, para o fosso. Uma gralha pousa na carga espalhada, e ele acompanha o pássaro como se a resposta dependesse dele."
+    ],
+    [
+     "speech",
+     "— Ele correu para o lado errado."
+    ],
+    [
+     "narration",
+     "Você espera o resto. Ansel ajeita o casaco sobre os ombros, dobra a gola, desdobra. As mãos tremem um pouco, de frio ou de sede. Quando volta a falar, escolhe cada palavra, e fala com o chão."
+    ],
+    [
+     "speech",
+     "— Era um bom rapaz, ria de tudo. Eu preferia falar disso depois, se você permitir."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3C": {
+   "title": "🧼 A Fuligem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você molha um pano e segura o pulso dele. A fuligem sai em placas, e por baixo a pele aparece em carne viva: dois sulcos atravessam as palmas de lado a lado, retos, da grossura de uma corda. Ansel puxa as mãos para dentro do casaco com mais força do que você esperava."
+    ],
+    [
+     "speech",
+     "— Foi a carroça. Tentei segurar."
+    ],
+    [
+     "narration",
+     "O cotovelo dele acerta a madeira. A carroça escorrega da pedra, desaba no fosso com todo o peso, e o estrondo corre pela trilha nas duas direções. No alto do barranco, alguma coisa que dormia levanta a cabeça."
+    ],
+    [
+     "speech",
+     "— Desculpe. Eu não quis fazer barulho."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3D": {
+   "title": "🔎 A Conta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz a Ansel o que viu nas pedras: três pessoas indo, uma só voltando, com as mãos compridas. Ele olha para as próprias mãos, abertas sobre os joelhos. Por um momento parece que vai rir."
+    ],
+    [
+     "speech",
+     "— Você lê pedra como os outros leem carta."
+    ],
+    [
+     "narration",
+     "A perna ferida está esticada na lama. Ele a massageia devagar, do joelho para baixo, e espera a dor passar antes de continuar."
+    ],
+    [
+     "speech",
+     "— Voltei para buscar ajuda. A carroça me pegou no caminho."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.3E": {
+   "title": "🧣 O Lenço",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa não se abaixa para ajudar. Fica na beira do fosso, com a chave de roda pendurada na mão, e pergunta uma coisa só: qual foi a última vez que ele viu o irmão dela."
+    ],
+    [
+     "speech",
+     "— Perto das ruínas. Corria com aquele lenço verde na mão, para não perder."
+    ],
+    [
+     "narration",
+     "Tessa leva os dedos ao próprio pescoço, sem perceber."
+    ],
+    [
+     "speech",
+     "— Ele não tira aquilo nem para dormir."
+    ],
+    [
+     "narration",
+     "Ansel pisca, como quem confere a lembrança, e pede desculpas. Estava escuro. Tessa prende a chave de roda no cinto, desce o fosso e passa o braço dele por cima dos próprios ombros."
+    ],
+    [
+     "speech",
+     "— Anda, estudioso. Você vai me contar isso de novo até acertar."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4": {
+   "title": "🌒 A Volta",
+   "image": "p1_vozes_na_estrada.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "O sol já encostou no morro quando vocês deixam o fosso. Ansel manca, e cada subida custa o dobro. Adiante, a estrada aberta brilha de umidade, marcada por rodas, por cascos e por umas pegadas largas que você não reconhece. É o caminho mais curto."
+    ],
+    [
+     "narration",
+     "À esquerda, uma passagem se enfia entre as pedras altas, estreita e calada. À direita, no alto de um poste torto, pende um lampião apagado. Alguém o mantém cheio de óleo, porque o vidro está limpo. Ansel olha para os três lados e é da passagem entre as pedras que desvia os olhos primeiro."
+    ],
+    [
+     "speech",
+     "— Por mim, qualquer um. Quem decide é você."
+    ]
+   ],
+   "buttons": [
+    "🛤️ Seguir a Estrada",
+    "🪨 Cortar pelas Pedras",
+    "🏮 Acender o Lampião"
+   ]
+  },
+  "1.4A": {
+   "title": "🛤️ A Estrada",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A estrada rende. Em pouco tempo as pedras ficam para trás, e Ansel encontra um jeito de mancar que quase parece passo. Vocês falam baixo, de coisas sem importância: pão, botas, o frio. Ele sabe ouvir. Faz a pergunta certa e espera a resposta inteira."
+    ],
+    [
+     "narration",
+     "É ele quem se cala primeiro. As pegadas largas, que vinham no mesmo rumo, viram para a beira da estrada e somem no capim. O capim está em pé em toda parte, menos num trecho do tamanho de um corpo grande. Esse trecho se mexe."
+    ],
+    [
+     "speech",
+     "— Continue andando. Devagar, como se não tivesse visto."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4B": {
+   "title": "🪨 A Bolsa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Entre as pedras, o barulho dos passos some. Nos trechos mais apertados vocês andam de lado, com a fuligem manchando os ombros. Na terceira curva, o seu pé prende numa alça. É uma bolsa de couro, com um J torto gravado a canivete na aba e a fivela arrebentada."
+    ],
+    [
+     "speech",
+     "— Melhor não parar aqui. Está escurecendo."
+    ],
+    [
+     "narration",
+     "Dentro há uma faca de entalhar, meia maçã seca e um embrulho de pano com uma fita: um cavalinho de madeira, ainda sem as patas de trás. Na barriga dele alguém riscou um nome, Tessa. Você fecha a aba e põe a bolsa no ombro. Ansel já está na curva seguinte, de costas."
+    ],
+    [
+     "speech",
+     "— Ela vai gostar de ter isso."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.4C": {
+   "title": "🏮 O Lampião",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O pavio pega na segunda faísca. A luz amarela desce pelo poste, abre um círculo na estrada, e vocês esperam dentro dele. Nada se mexe por um bom tempo. Então um bastão bate no chão, três vezes, e um homem de cicatrizes no antebraço entra na claridade sem pressa."
+    ],
+    [
+     "speech",
+     "— Quem acende isto está em apuros ou tem juízo. Qual dos dois?"
+    ],
+    [
+     "narration",
+     "É Vael Orin, que sai em ronda quando o sono não vem. No caminho, ele ensina como andam os guardas das ruínas: três passos, uma espera, o peso no calcanhar. Faz você repetir até acertar. Só uma vez olha para trás, para as botas de Ansel."
+    ],
+    [
+     "speech",
+     "— Nó curioso, esse. Onde aprendeu?"
+    ],
+    [
+     "narration",
+     "Ansel responde que foi com a mãe. Vael faz que sim com a cabeça, e ninguém fala mais nisso até o portão."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "1.5": {
+   "title": "📕 Mãos na Fuligem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O portão se abre antes de você bater. Alda está com a lamparina na mão e conta quem chega, como faz todas as noites. A luz fica um instante a mais no espaço vazio atrás de Ansel. Ela manda trazer um banco, água quente e pano limpo."
+    ],
+    [
+     "speech",
+     "— Um. É mais do que eu tinha ontem."
+    ],
+    [
+     "narration",
+     "Ansel conta a história sentado, com a perna esticada, e Alda anota só os lugares. Tessa ouve de pé, de braços cruzados. Quando ele termina, ela pergunta onde Joel caiu. Ele diz que não viu Joel cair."
+    ],
+    [
+     "speech",
+     "— Então ele está vivo até alguém me provar que não."
+    ],
+    [
+     "narration",
+     "Alda deixa a frase em paz. Sublinha uma palavra no livro, ruínas, e vira a página para você ver."
+    ],
+    [
+     "speech",
+     "— Já sei onde as pessoas param de chegar. Falta saber por quê."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6": {
+   "title": "📕 Mãos na Fuligem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Alda abre a gaveta e separa as moedas em duas pilhas. Empurra uma para você e guarda a outra num envelope, para quem ainda não voltou. É um costume antigo da casa, e o maço de envelopes na gaveta está grosso."
+    ],
+    [
+     "speech",
+     "— Coma alguma coisa. Amanhã tem ruína."
+    ],
+    [
+     "narration",
+     "Perto do braseiro, Ansel parte o pão dele em dois e oferece a metade maior a Tessa. Ela olha o pão, olha para ele e aceita. Do outro lado da sala, Oren molha a pena e abre o seu livro numa página nova."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "1.6B": {
+   "title": "📕 Mãos na Fuligem",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Alda abre a gaveta e separa as moedas em duas pilhas. Empurra uma para você e guarda a outra num envelope, para quem ainda não voltou. É um costume antigo da casa, e o maço de envelopes na gaveta está grosso."
+    ],
+    [
+     "speech",
+     "— Coma alguma coisa. Amanhã tem ruína."
+    ],
+    [
+     "narration",
+     "Você entrega a bolsa a Tessa, e ela reconhece a fivela antes de tocar no couro. Tira o cavalinho do embrulho, vira de barriga para cima e passa o polegar no próprio nome. Fica assim um tempo, de costas para todo mundo."
+    ],
+    [
+     "speech",
+     "— Ele está me devendo duas patas."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.1": {
+   "title": "📕 A Patrulha sem Voz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Três cabeças se inclinam sobre o mapa de Alda, e nenhuma concorda com as outras. Oren trouxe cópias de uma inscrição velha. Vael prende o canto do papel com a ponta do bastão. Na beira da mesa, Ansel descansa a perna e aponta as ruínas sem precisar procurar."
+    ],
+    [
+     "speech",
+     "— Eles passam aqui, aqui e aqui. Sempre no mesmo passo."
+    ],
+    [
+     "narration",
+     "Vael olha o dedo dele no mapa e depois olha para você."
+    ],
+    [
+     "speech",
+     "— Guarda que não dorme também não se distrai. Olhe os pés deles antes de olhar as armas."
+    ],
+    [
+     "narration",
+     "Alda dobra o mapa em quatro e o põe na sua mão. Do lado de fora, Tessa já atrelou a carroça e finge que não está ouvindo."
+    ],
+    [
+     "speech",
+     "— Ache Joel. Se não der para trazer, me diga onde ele está."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.2": {
+   "title": "🗿 O Sulco",
+   "image": "s4_vigilia_sem_voz.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "As ruínas começam sem aviso: primeiro uma laje solta no mato, depois um muro, depois um pátio inteiro. Ansel insistiu em vir e caminha dois passos atrás de você, com o lampião. No meio do pátio, um risco fundo corta a pedra e some numa arcada. Tem a largura de um pé, e a borda está lisa de tão gasta."
+    ],
+    [
+     "speech",
+     "— São eles. Já vêm."
+    ],
+    [
+     "narration",
+     "O som chega primeiro. Três batidas, uma pausa, três batidas, uma pausa, tão iguais que parecem uma só repetida pelo eco. Numa fresta do muro, do lado de lá do sulco, alguma coisa verde se mexe com o vento. Pedras soltas cobrem o chão em volta de você. As sombras já dobram a arcada."
+    ]
+   ],
+   "buttons": [
+    "🦶 Entrar no Sulco",
+    "⏳ Esperar a Ronda",
+    "🪨 Atirar uma Pedra"
+   ]
+  },
+  "2.2A": {
+   "title": "🦶 O Passo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Três passos, uma espera, o peso no calcanhar. Você entra no sulco entre um guarda e outro, e o corpo se lembra da estrada à noite, do bastão de Vael marcando o chão. O da frente não se vira. O de trás está tão perto que você sente o frio da pedra na nuca."
+    ],
+    [
+     "narration",
+     "Vocês atravessam o pátio assim, em fila, como se fizessem parte daquilo. Na arcada, a ronda dobra à esquerda. Você dá o passo seguinte para a direita, no meio da espera, e a fila continua sem você. Ansel, que imitou cada movimento seu, sai do sulco logo depois, com a testa molhada."
+    ],
+    [
+     "speech",
+     "— Quem ensinou isso a você merece uma bebida."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2B": {
+   "title": "🦶 O Passo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você entra no sulco entre um guarda e outro e copia o que vê. Três batidas, uma pausa. A primeira volta do pátio dá certo, e a segunda também. De perto, eles têm o tamanho de uma porta e cheiram a poço. O da frente não se vira. Você começa a acreditar."
+    ],
+    [
+     "narration",
+     "Na arcada, a fila dobra à esquerda, e o seu pé chega um nada antes dos outros. Sobra uma batida. A ronda inteira para com o pé no ar. Depois, uma por uma, as cabeças de pedra se voltam para o lugar de onde veio o erro."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2C": {
+   "title": "⏳ A Espera",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Vocês se encolhem atrás do muro e assistem. Os guardas cruzam o pátio, dobram na arcada, somem, e voltam pelo mesmo lugar depois de um tempo que você mede na respiração. Na segunda volta, você entende que a ronda tem um buraco: entre o último e o primeiro, cabe alguém."
+    ],
+    [
+     "narration",
+     "É por ele que você passa. Na fresta do muro, a coisa verde é um lenço, preso numa lasca de pedra à altura do ombro. Está mais limpo do lado de dentro, onde ficava contra o pescoço. Ansel estende a mão para ele e desiste no meio do gesto."
+    ],
+    [
+     "speech",
+     "— É do Joel. Então ele passou por aqui."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.2D": {
+   "title": "🪨 A Pedra",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A pedra voa por cima do muro e estala do outro lado do pátio. As cabeças viram todas juntas. A ronda sai do sulco e marcha na direção do barulho, deixando a arcada livre. Vocês correm rente à parede. É ali, atrás de uma coluna caída, que você encontra o guia, deitado de lado, com o chapéu ainda na mão."
+    ],
+    [
+     "speech",
+     "— Brann. O nome dele era Brann."
+    ],
+    [
+     "narration",
+     "Ansel cobre o rosto do morto com o chapéu. Você junta pedras o bastante para uma cova rasa, e ele ajuda, calado, escolhendo as mais lisas. No meio do trabalho, você percebe que o pátio ficou quieto. A marcha parou. Quando recomeça, vem para cá."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3": {
+   "title": "🚪 A Porta",
+   "image": "p5_a_porta_do_poente.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "A porta sobe além da luz do lampião, duas folhas de madeira escura presas por um ferro tão velho que esfarela no dedo. A da esquerda cedeu nas dobradiças e pende para a frente. O que a segura é uma corda passada pelas argolas, do lado de fora, esticada a ponto de ranger. A corda é nova: ainda cheira a cânhamo e não juntou pó. Ansel ergue o lampião para ajudar."
+    ],
+    [
+     "speech",
+     "— Cuidado com a folha da esquerda, por favor. Ela desce de uma vez."
+    ],
+    [
+     "narration",
+     "O nó fica na altura do seu peito, pequeno e caprichado, com uma ponta solta virada para baixo. Rente ao chão, uma fresta sopra ar frio e traz um ruído que você não consegue separar do vento. Quando você olha para Ansel, a luz bate no pulso dele, e ele puxa a manga até os dedos."
+    ],
+    [
+     "speech",
+     "— Portas velhas costumam fazer isso."
+    ]
+   ],
+   "buttons": [
+    "🪢 Desfazer o Nó",
+    "🔪 Cortar a Corda",
+    "👂 Escutar a Porta"
+   ]
+  },
+  "2.3A": {
+   "title": "🪢 O Nó",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você apoia o ombro na folha torta, para tirar o peso da corda, e começa pela ponta solta. São duas voltas e um laço por dentro, escondido onde o polegar mal alcança. Nenhum nó de carga ou de sela que você conheça fecha assim. É preciso empurrar antes de puxar, e você erra duas vezes até entender. Ansel acompanha os seus dedos."
+    ],
+    [
+     "speech",
+     "— Que paciência a sua. Quase todo mundo puxa a ponta primeiro, e aí ele aperta."
+    ],
+    [
+     "narration",
+     "A corda cede sem estalo. Você recua devagar, e a porta se assenta na pedra com um gemido baixo de ferro. Na sua mão sobra um bom pedaço de cânhamo limpo, com o vinco do laço ainda marcado. Ansel espera você enrolar tudo e estende a mão aberta."
+    ],
+    [
+     "speech",
+     "— Se a corda pesar, eu carrego para você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3B": {
+   "title": "👂 A Fresta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você encosta o ouvido na madeira, e o frio dela chega até os dentes. No começo, só escuta o próprio sangue batendo. Depois, muito longe, alguma coisa pesada pisa no chão. Um passo, uma espera, outro passo, e a espera tem sempre o mesmo tamanho."
+    ],
+    [
+     "narration",
+     "Você se abaixa e enfia a mão pela fresta. Do lado de dentro, rente ao chão, a madeira está riscada em sulcos curtos, uns por cima dos outros, com as farpas já secas. Num deles, os seus dedos encontram um pedaço de unha. Atrás de você, Ansel não pergunta o que há ali."
+    ],
+    [
+     "speech",
+     "— Tire a mão daí, por favor. Vai acabar se machucando."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.3C": {
+   "title": "🔪 O Estrondo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "A lâmina entra na corda esticada, e os fios estouram um a um. No último, a folha da esquerda despenca meio palmo e bate na pedra. O estrondo sobe pela sola das suas botas, e do alto desce uma chuva de ferrugem e terra seca. O que restava do nó ficou esmagado debaixo da madeira. Ansel já olha para o corredor."
+    ],
+    [
+     "speech",
+     "— Eles ouviram."
+    ],
+    [
+     "narration",
+     "O eco corre para dentro e demora a acabar. Quando acaba, outro som continua no lugar dele: pedra batendo em pedra, num compasso lento, vindo de mais de um lado. Então o compasso encurta. Ansel abaixa a chama do lampião até sobrar um fio e encosta as costas na parede."
+    ],
+    [
+     "speech",
+     "— Não corra, por favor. Correr é pior."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4": {
+   "title": "🕯️ Joel",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Joel está sentado contra a parede, logo depois da porta, com as pernas esticadas, como quem parou para descansar. Morreu há dias. O frio daqui de baixo o conservou, e o rosto ainda tem a idade que tinha. As unhas da mão direita estão quebradas. Ao lado dele há uma vela gasta até o fim."
+    ],
+    [
+     "narration",
+     "A outra mão está fechada sobre uma folha dobrada em quatro. Uma goteira cai do teto, já molhou a manga do casaco, e falta pouco para chegar ao papel. Atrás dele o corredor desce, escuro, e lá no fundo alguma coisa anda. Ansel ficou na soleira."
+    ],
+    [
+     "speech",
+     "— Eu preciso de um momento."
+    ]
+   ],
+   "buttons": [
+    "📄 Abrir a Folha",
+    "🧥 Carregar Joel",
+    "🕯️ Cobrir o Rosto"
+   ]
+  },
+  "2.4A": {
+   "title": "📄 A Folha",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Os dedos cedem um de cada vez. A letra começa firme, com as voltas caprichadas de quem escreve pouco, e vai se desmanchando até o pé da página. Joel conta que a porta fechou, que o estudioso ficou do lado de fora, que os dois conversaram pela fresta. As últimas linhas foram escritas no escuro, umas por cima das outras."
+    ],
+    [
+     "narration",
+     "\"Ele disse que ia buscar ajuda. Disse que era só até amanhã. Tessa, se for você que achar, eu não fiquei com medo o tempo todo. Guardei a vela para o final.\""
+    ],
+    [
+     "narration",
+     "Você dobra a folha e a guarda junto do corpo. Na soleira, o lampião apagou. Ansel está de costas, tentando acender de novo, e gasta três faíscas antes de conseguir."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4B": {
+   "title": "🧥 O Peso",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você passa o braço dele por cima dos seus ombros e se levanta. Joel pesa menos do que devia. A folha escorrega da mão, cai na poça da goteira, e a tinta se solta do papel antes que você consiga se abaixar. Por um instante, ainda dá para ler uma palavra: amanhã."
+    ],
+    [
+     "speech",
+     "— Deixe que eu levo a luz na frente."
+    ],
+    [
+     "narration",
+     "A subida é lenta. Você para a cada lance para ajeitar o peso, e as botas dele arrastam na pedra, uma de cada vez, num barulho que desce pelo corredor inteiro. Lá embaixo, os passos mudam de direção. A saída já aparece no alto, um quadrado de céu, e alguma coisa se põe entre você e ela."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4C": {
+   "title": "🕯️ O Casaco",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você solta o casaco dos ombros dele e cobre o rosto. A folha fica onde está: não foi escrita para você. Depois ergue a luz e desce. O corredor dá três voltas, sempre para o mesmo lado, e em cada uma o chão está mais gasto. No fim há um arco e, depois do arco, uma sala redonda onde alguma coisa anda."
+    ],
+    [
+     "narration",
+     "Você guarda o caminho na memória e volta. Ao passar por Joel, vê que a goteira já alcançou o papel. Você mede o peso dele, mede a escuridão nas suas costas e conclui que vai precisar de mais gente. Ansel não saiu da soleira."
+    ],
+    [
+     "speech",
+     "— Eu conto a Tessa. Pode deixar comigo."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4D": {
+   "title": "🪢 A Pergunta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "No pátio, já longe da porta, você para. Fala da corda nova, amarrada por fora, e de quem ficou dentro. Ansel põe o lampião no chão e senta numa pedra. Não pergunta do que você está falando."
+    ],
+    [
+     "speech",
+     "— Fui eu. Fechei para aquilo não sair."
+    ],
+    [
+     "narration",
+     "A respiração dele faz fumaça no frio, depressa demais para alguém sentado. Ele vira as palmas das mãos para cima e olha para elas."
+    ],
+    [
+     "speech",
+     "— Achei que os dois já estavam mortos. Penso nisso toda noite."
+    ],
+    [
+     "narration",
+     "Demora até ele erguer a cabeça. Tem os olhos molhados e não os enxuga."
+    ],
+    [
+     "speech",
+     "— Me deixe contar isso a Tessa com as minhas palavras. Só preciso achar o jeito."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.4E": {
+   "title": "🪢 A Pergunta",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "No pátio, já longe da porta, você para e lê em voz alta uma linha só: ele disse que ia buscar ajuda. Ansel põe o lampião no chão e senta numa pedra. Não pergunta de quem é a letra."
+    ],
+    [
+     "speech",
+     "— Fui eu. Fechei para aquilo não sair."
+    ],
+    [
+     "narration",
+     "A respiração dele faz fumaça no frio, depressa demais para alguém sentado. Ele vira as palmas das mãos para cima e olha para elas."
+    ],
+    [
+     "speech",
+     "— Falamos pela fresta até ele parar de responder. Eu ia voltar. Juro que ia."
+    ],
+    [
+     "narration",
+     "Demora até ele erguer a cabeça. Tem os olhos molhados e não os enxuga."
+    ],
+    [
+     "speech",
+     "— Me deixe contar isso a Tessa com as minhas palavras. Só preciso achar o jeito."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "2.5A": {
+   "title": "📕 A Patrulha sem Voz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa está sentada no degrau do portão quando você aparece na estrada. Ela não se levanta. Olha o seu rosto, e é ali que fica sabendo."
+    ],
+    [
+     "speech",
+     "— Onde?"
+    ],
+    [
+     "narration",
+     "Você diz: nas ruínas, atrás de uma porta, logo na entrada. Ela faz que sim com a cabeça várias vezes, como quem decora um endereço. Dentro do seu casaco, a folha dobrada incomoda a cada respiração. Você procura o momento de falar dela, e ele não aparece."
+    ],
+    [
+     "speech",
+     "— Tão perto assim."
+    ],
+    [
+     "narration",
+     "Alda senta ao lado de Tessa no degrau, coisa que ninguém no Refúgio a viu fazer. Passa muito tempo antes que fale com você."
+    ],
+    [
+     "speech",
+     "— Você cumpriu. O nome dele fica em aberto no livro até eu saber o que anda lá embaixo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5B": {
+   "title": "📕 A Patrulha sem Voz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa vem ao seu encontro antes do portão. Põe a mão na nuca do irmão, arruma o cabelo dele, reclama baixinho que está sem o lenço. Depois pega o outro braço e ajuda a carregar. Só quando ele está deitado no banco comprido, perto do braseiro, ela dá as costas a todos e chora."
+    ],
+    [
+     "speech",
+     "— Você trouxe ele. Não vou esquecer isso."
+    ],
+    [
+     "narration",
+     "Alda estende uma manta sobre Joel e dobra a beirada, com o mesmo cuidado que usa para fechar uma conta. Espera Tessa sentar. Então puxa você para o lado e baixa a voz."
+    ],
+    [
+     "speech",
+     "— Você cumpriu. O nome dele fica em aberto no livro até eu saber o que anda lá embaixo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.5C": {
+   "title": "📕 A Patrulha sem Voz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel apressou o passo na última subida. Quando você chega ao portão, Tessa já sabe. Está de pé no meio do pátio, com o rosto seco, e olha para as suas mãos vazias."
+    ],
+    [
+     "speech",
+     "— Você deixou meu irmão no chão."
+    ],
+    [
+     "narration",
+     "Ninguém responde por você. Vael já tirou uma padiola do depósito e escolhe dois homens para buscar Joel. Tessa vai com eles, na frente, sem perguntar o caminho. Alda espera o portão fechar atrás dos quatro."
+    ],
+    [
+     "speech",
+     "— Você cumpriu. Dê tempo a ela. O nome dele fica em aberto no livro até eu saber o que anda lá embaixo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "2.6": {
+   "title": "📕 A Patrulha sem Voz",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "As moedas já estavam separadas. Alda as põe na sua mão, fecha os seus dedos por cima e não comenta quando você demora a guardá-las. Num canto da sala, Oren copia de memória o que você contou do corredor e risca o desenho duas vezes."
+    ],
+    [
+     "speech",
+     "— Durma. O que está lá embaixo já esperou muito. Espera mais uma noite."
+    ],
+    [
+     "narration",
+     "Mais tarde, o pátio esvazia. Ansel deixou o pão dele inteiro no degrau onde Tessa costuma sentar e foi se deitar sem comer. De manhã, o pão continua lá."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.1": {
+   "title": "📕 Câmara do Poente",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Oren espalhou as cópias da inscrição sobre a mesa de Alda e alinha as bordas com a unha. Passou a noite nisso: há três velas gastas ao lado dele. Quando você se aproxima, ele gira a última folha para o seu lado e põe o dedo perto de uma palavra, sem encostar na tinta."
+    ],
+    [
+     "speech",
+     "— Se a leitura estiver correta, o nome é \"Âncora\". Não sabemos o que ancorava."
+    ],
+    [
+     "narration",
+     "Alda lê por cima do ombro dele, de testa franzida, e devolve a folha ao lugar."
+    ],
+    [
+     "speech",
+     "— Eu sei o que faz agora. Mata quem chega perto."
+    ],
+    [
+     "narration",
+     "Oren junta as folhas e bate a pilha na mesa até ficar reta. Escolhe uma e a entrega a você, dobrada."
+    ],
+    [
+     "speech",
+     "— Vá com cuidado. E não transforme um nome em resposta."
+    ]
+   ],
+   "buttons": [
+    "✍️ Aceitar Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.2": {
+   "title": "🚪 Câmara do Poente",
+   "image": "p6_o_vigia_partido.v04.jpg",
+   "body": [
+    [
+     "narration",
+     "O corredor termina numa sala redonda, alta demais para a sua luz. Um sulco dá a volta inteira no piso, fundo até o tornozelo, com as bordas lisas como boca de poço. Nenhuma ferramenta abriu aquilo. Foram passos, os mesmos, na mesma volta, até a pedra ceder."
+    ],
+    [
+     "narration",
+     "O Vigia Partido vem pelo outro lado do círculo. Uma rachadura desce do ombro ao quadril, larga o bastante para caber um braço, e as duas metades já não andam juntas: uma pisa, a outra chega depois, raspando. O pó que solta cai dentro do sulco. Ao passar diante da entrada, ele para e vira a cabeça na sua direção. A ponta da sua bota ainda está do lado de fora da soleira."
+    ]
+   ],
+   "buttons": [
+    "👤 Solo",
+    "👥 Grupo",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.3": {
+   "title": "🗿 A Linha",
+   "image": "p6_o_vigia_partido.v02.jpg",
+   "body": [
+    [
+     "narration",
+     "Você cruza a soleira, e o Vigia Partido deixa o sulco. O pé dele hesita no chão liso, sem o trilho que o guiava. Ele para entre você e o centro da sala, com as duas metades balançando em tempos diferentes. Não avança."
+    ],
+    [
+     "narration",
+     "No piso, a pedra clara vira pedra escura numa linha reta, de parede a parede. Ele está de um lado dela. A sua bota está a um palmo do outro. Mais atrás, no centro, alguma coisa coberta de pó prende um pouco da sua luz. O Vigia inclina a cabeça e espera para ver o que você faz."
+    ]
+   ],
+   "buttons": [
+    "🦶 Parar na Linha",
+    "🤲 Mostrar as Mãos",
+    "🧣 Dizer um Nome"
+   ]
+  },
+  "3.3A": {
+   "title": "🦶 O Posto",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você para com a ponta da bota na linha e baixa a luz. Ele se endireita. As metades se encostam com um estalo, e por um instante a rachadura quase desaparece. São dois guardas, cada um no seu posto, medindo o mesmo pedaço de chão."
+    ],
+    [
+     "narration",
+     "O tempo passa. Dá para imaginar quanto ele já ficou assim, e quem esperava que viesse render a guarda. Ninguém veio. Você dá o passo que falta, e ele ergue o braço."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3B": {
+   "title": "🤲 As Mãos",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você guarda a arma e abre as mãos na altura do peito. A cabeça de pedra se inclina para um lado, depois para o outro. Ele levanta o próprio braço, devagar, e abre os dedos que sobraram. O gesto trava no meio, como o de alguém que tenta lembrar uma regra antiga: havia gente que podia passar."
+    ],
+    [
+     "narration",
+     "Um som sai da rachadura, grave, parecido com o começo de uma palavra. Você espera o resto. Ele também. Então o braço cai, a mão se fecha, e o que ele procurava não está mais lá. O seu pé toca a pedra escura."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.3C": {
+   "title": "🧣 O Nome",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Você diz o nome de Joel. A sala redonda o recebe, gira com ele pelas paredes e o devolve três vezes, cada vez mais baixo. O Vigia escuta. Vira a cabeça atrás de cada eco, como se alguém estivesse entrando por três portas."
+    ],
+    [
+     "narration",
+     "Quando o último se apaga, ele volta a olhar para você. Nada mudou na pedra. Para ele nunca houve um Joel. Houve gente que passou da linha. Você passa também."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.4": {
+   "title": "🪨 A Placa",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O Vigia Partido cai em duas metades, e uma demora mais que a outra. No centro da sala, sob o pó, há uma placa rachada com um selo redondo, presa a uma coluna de metal escuro que entra no chão e some. Você limpa as letras com a manga."
+    ],
+    [
+     "strong",
+     "\"Guardem a porta.\""
+    ],
+    [
+     "narration",
+     "Você olha o braço quebrado, a mão ainda fechada, o caminho que ele gastou de tanto andar. Era um guarda. Na parede, o mesmo selo se repete, ligado por riscos finos, como lugares num mapa. Ansel desceu assim que o barulho parou. Lê as três palavras por cima do seu ombro, e os lábios dele continuam se mexendo depois que a frase acaba."
+    ],
+    [
+     "speech",
+     "— Quem escreveu isto esqueceu de dizer até quando."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5": {
+   "title": "🚪 A Decisão",
+   "image": "p6_o_vigia_partido.v01.jpg",
+   "body": [
+    [
+     "narration",
+     "Vael desceu com duas escoras e uma barra de ferro. Oren veio atrás, com papel debaixo do braço, e já se ajoelhou diante da placa. Tessa parou na entrada, onde o irmão ficou, com a mão espalmada sobre os riscos da madeira. A folha torta foi erguida. Agora a porta fecha, e também abre."
+    ],
+    [
+     "speech",
+     "— Alda mandou dizer que é para trancar. Já riscou nomes demais por causa desta sala."
+    ],
+    [
+     "narration",
+     "Oren responde a Vael sem erguer os olhos do papel."
+    ],
+    [
+     "speech",
+     "— Fechada, ela não ensina nada. Se eu puder copiar tudo, talvez a próxima não mate ninguém."
+    ],
+    [
+     "narration",
+     "Os dois olham para você. Tessa também se vira. Não pede nada. Passa o polegar num dos riscos, de cima a baixo, e espera."
+    ]
+   ],
+   "buttons": [
+    "🔒 Fechar a Porta",
+    "📝 Deixar Aberta",
+    "🏮 Ouvir Tessa"
+   ]
+  },
+  "3.5A": {
+   "title": "🔒 A Tranca",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "As duas folhas se encontram com um baque surdo. Vael passa a barra de ferro e confere cada encaixe com o ombro antes de se dar por satisfeito. Desta vez não há corda, e não há ninguém do lado de dentro."
+    ],
+    [
+     "speech",
+     "— Fechada direito. Alda vai dormir melhor."
+    ],
+    [
+     "narration",
+     "Oren guarda no casaco o que conseguiu copiar. Falta um pedaço, embaixo, onde a rachadura comeu as letras, e ele olha para a porta como quem perdeu a hora de um barco. Não reclama. Anota a data no canto da folha e assopra."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5B": {
+   "title": "📝 A Cópia",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Oren pede luz e ganha três lampiões. Copia a placa, depois a parede, depois o desenho do sulco, com a língua presa entre os dentes. Vael escolhe quem vai ficar de guarda na porta aberta e não gosta de nenhum dos nomes que escolhe."
+    ],
+    [
+     "speech",
+     "— Cada noite disto é gente que falta no portão. Alda vai cobrar, e com razão."
+    ],
+    [
+     "narration",
+     "Já é tarde quando Oren acha a linha que a rachadura escondia. Sopra o pó, encosta o nariz na pedra e escreve devagar. Não lê em voz alta. Dobra a folha e a põe no bolso de dentro, separada das outras."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.5C": {
+   "title": "🏮 O Túmulo",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Tessa demora. Quando fala, já resolveu tudo, e dá ordens a Vael como se ele fosse ajudante de carroça: é aqui que Joel vai ficar, na sala da entrada, com pedra boa por cima. A porta fecha. Do lado de fora, na argola, ela quer um lampião."
+    ],
+    [
+     "speech",
+     "— Ele já ficou no escuro uma vez. Chega."
+    ],
+    [
+     "narration",
+     "Oren perde a sala, Alda vai perder o óleo, e ninguém discute. É Tessa quem acende o pavio. A luz alcança os riscos rentes ao chão, e ela se abaixa e deixa a mão ali por um tempo. Na volta, sobe na carroça e abre espaço no banco para você."
+    ]
+   ],
+   "buttons": [
+    "👣 Continuar"
+   ]
+  },
+  "3.6": {
+   "title": "📕 Câmara do Poente",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Alda reconhece os seus passos e larga a pena antes de você chegar à mesa. A mancha de tinta continua ali, esfregada com areia até ficar parda. Ela olha as suas botas, depois olha por cima do seu ombro, para quem veio e para quem falta. Não pergunta por Joel. Puxa um banco com o pé e enche um copo."
+    ],
+    [
+     "speech",
+     "— Sente e beba primeiro. Depois conte, na ordem em que aconteceu."
+    ],
+    [
+     "narration",
+     "Você conta. Ela escuta com a mão fechada sobre a mesa e só interrompe uma vez, para saber se o guarda de pedra parou mesmo de andar. No fim, abre o livro na página manchada, procura o nome de Joel e passa um traço por cima, devagar, com a régua."
+    ],
+    [
+     "speech",
+     "— Então era ali que as pessoas paravam de chegar. Vou avisar os carroceiros."
+    ],
+    [
+     "narration",
+     "Ela sopra a tinta e espera secar. Depois fecha o livro, se levanta e destranca o armário atrás da mesa."
+    ],
+    [
+     "speech",
+     "— Você fez o que eu pedi, e eu pago o que devo."
+    ]
+   ],
+   "buttons": [
+    "✅ Concluir Missão",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.7": {
+   "title": "📕 Câmara do Poente",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Três coisas esperam sobre a mesa, embrulhadas em pano grosso e amarradas com barbante. Uma fez a madeira ranger quando Alda a pousou; outra caberia no seu bolso. O pano cheira a óleo e a baú fechado. Só uma vai com você, e as outras voltam para a prateleira."
+    ]
+   ],
+   "buttons": [
+    "⚔️ {arma}",
+    "🛡️ {armadura}",
+    "💍 {acessório}",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.8": {
+   "title": "📕 Câmara do Poente",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "O barbante cede, e Alda recolhe os outros dois embrulhos sem comentar a sua escolha. A peça está mais fria que a sala e esquenta aos poucos na sua mão. Alguém cuidou dela por muito tempo: dá para ver onde o pano passou mais vezes."
+    ],
+    [
+     "speech",
+     "— Era de gente que também saiu por aquele portão. Use. Parada na prateleira ela não ajuda ninguém."
+    ],
+    [
+     "narration",
+     "Alda tranca o armário e volta para o livro. Do outro lado do pátio, Tessa cuida das rodas da carroça, uma por uma, e não ergue a cabeça. Alda acompanha o seu olhar e, por uma vez, deixa a pena parada."
+    ]
+   ],
+   "buttons": [
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  },
+  "3.9": {
+   "title": "🍞 Metade do Pão",
+   "image": null,
+   "body": [
+    [
+     "narration",
+     "Ansel espera sentado num marco da estrada, já com a bolsa nas costas. Ao ver você, parte um pão em dois e entrega a metade maior. Lá embaixo, na câmara, ele leu a placa por cima do seu ombro. Desde então mexe os lábios sem som, repetindo as três palavras."
+    ],
+    [
+     "speech",
+     "— Deve haver outra placa como aquela nos Vales dos Enforcados."
+    ],
+    [
+     "narration",
+     "Ele limpa as migalhas da manga e dobra o pano do pão com capricho, canto com canto. Assim que termina, guarda as mãos nos bolsos. Demora a olhar para você."
+    ],
+    [
+     "speech",
+     "— Vou na frente e espero por você na Vigília do Vale. Devo isso ao Joel."
+    ]
+   ],
+   "buttons": [
+    "⚔️ Desbravar",
+    "↩️ Retornar",
+    "🏠 Menu Principal"
+   ]
+  }
+ },
+ "diary": {
+  "1": {
+   "act": "Alda quer saber em que ponto da estrada as pessoas param de chegar. Tessa Marn quer o irmão de volta. Você deixa o Refúgio com o pouco que as duas souberam dizer: um guia, um estudioso e Joel, que usa lenço verde e ri na hora errada.",
+   "mission": "Você falou com Alda e com Tessa no Refúgio. Os três sumiram perto de umas pedras altas, cobertas de marcas de mãos. Desbrave as Terras do Ocaso até encontrá-las."
+  },
+  "1.report": {
+   "mission": "Você encontrou Ansel com vida e o trouxe até o portão. Volte ao Refúgio do Ocaso e conte a Alda o que aconteceu nas pedras."
+  },
+  "2": {
+   "act": "Um dos três está vivo. Você achou Ansel, o estudioso, preso debaixo de uma carroça virada, e ele sorriu ao ver o seu rosto. No Refúgio, ele divide o pão com Tessa e fala de guardas de pedra, de correria, dos dois que ficaram para trás.",
+   "mission": "Ansel contou que guardas de pedra fazem ronda nas ruínas. Joel ainda não apareceu. Desbrave as Terras do Ocaso e procure o sulco que os passos deles abriram no chão."
+  },
+  "2.report": {
+   "mission": "Você achou Joel atrás da porta das ruínas. Alguém precisa contar a Tessa. Volte ao Refúgio do Ocaso e fale com Alda."
+  },
+  "3": {
+   "act": "A porta das ruínas estava fechada por fora, com corda nova. Joel estava logo depois dela, morto havia dias. Mais ao fundo, alguma coisa continua andando em círculo, sempre no mesmo passo, como se ainda houvesse o que guardar.",
+   "mission": "Você encontrou Joel e o caminho para o fundo das ruínas. Desbrave as Terras do Ocaso até achar a entrada da câmara e enfrente quem faz a ronda lá dentro."
+  },
+  "3.report": {
+   "mission": "O Vigia Partido parou de andar. Volte ao Refúgio do Ocaso e conte a Alda o que encontrou."
+  },
+  "done": {
+   "act": "Você desceu até a Câmara do Poente, e o Vigia Partido parou de andar. Joel estava logo depois da porta. Tessa já sabe. Da sala ficou uma placa com três palavras, \"Guardem a porta\", e ninguém no Refúgio soube explicar a quem elas foram ditas. Alda riscou um nome no livro e mandou avisar os carroceiros."
+  },
+  "intro": "Oren guarda o seu livro separado dos outros, com uma fita marcando a última página escrita. Nas margens há perguntas que ele ainda não fez a você. Algumas linhas foram raspadas e refeitas, porque a estrada desmentiu a primeira versão."
+ }
+}

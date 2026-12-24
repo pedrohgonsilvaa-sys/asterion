@@ -16,6 +16,7 @@ from html import escape
 from asterion.bot.boss_phase_texts import PHASE_TEXTS
 from asterion.bot.dungeon_texts_data import CREATURE_EMOJI, FAMILY_TEXTS
 from asterion.bot.dungeon_texts_variants import EXTRA_TEXTS
+from asterion.bot.story_lair_texts import LAIR_TEXTS
 
 # Emoji de criaturas que não aparecem na tabela do documento nem no Desbravar.
 _FALLBACK_EMOJI = {"takes_turn": "🐺", "passive": "🐾"}
@@ -38,7 +39,7 @@ def is_solo(view) -> bool:
 
 
 def _family(family_id: str) -> dict | None:
-    return FAMILY_TEXTS.get(family_id)
+    return FAMILY_TEXTS.get(family_id) or LAIR_TEXTS.get(family_id)
 
 
 def family_texts(family_id: str, key: str, *, solo: bool) -> tuple[str, ...]:

@@ -115,6 +115,7 @@
 - **XP por criatura:** `ceil(XP(n) / (20 × H(n)) × Categoria × FatorNível × Powerlevel × Participação × Vigor × Legado)`. Os fatores não mudam (Comum 1,00; Incomum 1,35; Elite 2,75; Chefe 6,00). Sai o `round_10`.
 - **Masmorra** (`domain/dungeons.py:146`): usa `level_xp` em vez da cópia da curva.
 - **XP percentual** (`_fixed_percent_xp`) e **XP fixa de Missão Coop** (`fixed_quest_xp`): ceil (item 25). Quando as Missões voltarem, a XP fixa de Missão Coop de Chefe será `ceil(0,08 × XP(n))` (Nv.10 = 20; Nv.30 = 44; Nv.59 = 80), com o PowerlevelFactor como hoje.
+  - **Revisto em 2026-12-24 (decisão do Pedro):** nas missões da história em 6 atos, valem 50% de `XP(n)` nas duas primeiras e 90% na do chefe, e não os 8% acima. Tabela em `docs/specs/ASTERION_HISTORIA_ATO_1_TELAS_PROPOSTA_2026-12-24.md`.
 - **Meta de Exploração das Terras do Ocaso** (override TDO item 5): os percentuais não mudam. Requisito Nv.1→11 = 1.850 XP, então o piso é ceil(7,70% × 1.850) = **143** e o teto é ceil(8,43% × 1.850) = **156**.
 
 ### 2.8 Coroas
