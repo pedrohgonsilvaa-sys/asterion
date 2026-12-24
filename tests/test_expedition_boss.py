@@ -534,9 +534,17 @@ async def test_fight_and_group_screens(database):
     text = render_expedition(await service.foreground(LEADER, now=END)).text
     assert "🪵 Arquivista do Vale prepara" in text and "☄️" not in text
     found = render_community_notice(await service.community_payload("found", expedition.id))
-    assert "[AUR] Aurora" in found and "20:00" in found and "{" not in found
+    assert "[AUR] Aurora" in found and "20:00" not in found and "{" not in found
+    assert found.startswith("🏰 <b>[AUR] Aurora</b>") and found.count("<i>") == 2
+    assert "<code>" not in found
     lost = render_community_notice(await service.community_payload("lost", expedition.id))
     assert lost.count("💀 <code>0/") == 3
+
+
+@pytest.mark.parametrize("route", EXPEDITION_ROUTE_CATALOG, ids=lambda row: row.route_id)
+def test_found_notice_variants_tell_of_the_expedition_without_the_guild_name(route):
+    for text in route.boss.crowd_found:
+        assert "Expedição" in text and "{guild}" not in text and text.count("\n\n") == 1
 
 
 @pytest.mark.parametrize("route", EXPEDITION_ROUTE_CATALOG, ids=lambda row: row.route_id)
