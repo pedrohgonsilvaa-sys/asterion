@@ -200,7 +200,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Desbravar é ir além da trilha conhecida. Cada tentativa sorteia o que o "
              "terreno guarda: muitas vezes uma luta, às vezes um achado."),
             ("🧭 Onde",
-             "Você pode desbravar no Refúgio do Ocaso e nos hubs de cada Região. A tentativa"
+             "Você pode desbravar a partir do refúgio de cada Região. A tentativa"
              " acontece no Local escolhido e não depende de nenhuma missão. O resultado é "
              "sorteado uma única vez e gravado: reabrir a tela, repetir o toque ou trocar de"
              " aparelho não sorteia de novo, e enquanto uma tentativa está aberta você não "
@@ -232,7 +232,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🤝 Outros Aventureiros",
              "Em metade das lutas do Desbravar, a trilha pode se cruzar com a de outro "
              "aventureiro da mesma Região e a luta vira um encontro entre jogadores (PvPvE)."
-             " Por enquanto isso só acontece nas Terras do Ocaso. Se houver alguém "
+             " Isso vale em todas as Regiões. Se houver alguém "
              "por perto, a busca dura até 10 segundos; "
              "se não houver, a luta começa na hora. Os dois lados escolhem ao mesmo "
              "tempo, com 30 segundos por rodada; quem some da luta perde. O vencedor ainda "
@@ -520,7 +520,7 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              "Você nasce com uma, de graça. Sentinela: Espadas. Errante: Lâminas. Vigia: "
              "Arcos. Tecelão, Oráculo e Luminar: Focos Arcanos."),
             ("🏫 Treinador",
-             "As outras se aprendem com o Treinador do Refúgio do Ocaso, e ficam para "
+             "As outras se aprendem com o Treinador do refúgio de cada Região e ficam para "
              "sempre, também depois do Legado. A 2ª exige Nv. 10 e custa 100 Coroas, a 3ª "
              "Nv. 20 e 250, a 4ª Nv. 30 e 500, a 5ª Nv. 40 e 750 e a 6ª em diante Nv."
              " 50 e 1.000. Não há desconto, troca nem custo em XP."),

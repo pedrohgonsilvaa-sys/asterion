@@ -1051,8 +1051,14 @@ class DungeonService:
             character = await self._locked_character(session, actor)
             if character is None:
                 return None
+            # Decisão do autor 2026-12-24: a lista mostra as Masmorras da Região atual.
+            region = await session.scalar(
+                select(WorldState.region).where(WorldState.character_id == character.id)
+            )
             known = []
             for family in DUNGEON_FAMILIES.values():
+                if region is not None and family.region_display != region:
+                    continue
                 if (
                     await self._has_unlock(session, character.id, family.discovery_unlock)
                     and await self._has_required_quests(session, character.id, family)

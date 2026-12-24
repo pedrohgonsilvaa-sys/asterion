@@ -30,6 +30,7 @@ from asterion.bot.media import VISUAL_BY_COSMETIC, assets_root, resolve_asset_fi
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.world_ui import render_adventure, render_refuge_dashboard, render_world
 from asterion.domain.creation import PROLOGUE
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.visuals import visual_art_key
 from asterion.infrastructure.db.models import TelegramMediaCache
 from asterion.infrastructure.db.session import SessionFactory
@@ -585,8 +586,7 @@ def creation_router(
     async def tdo_refuge_screen(actor, world_view):
         if (
             world_view is None
-            or world_view.region != "Terras do Ocaso"
-            or world_view.location != "Refúgio do Ocaso"
+            or world_view.location not in HUB_LABELS
         ):
             return None
         return await main_menu_dashboard(actor, world_view)
@@ -617,7 +617,7 @@ def creation_router(
         road_view = None
         if road is not None:
             road_view = await road.resume(actor)
-            if road_view is not None and road_view.location == "Refúgio do Ocaso":
+            if road_view is not None and road_view.location in HUB_LABELS:
                 world_view = await world.resume(actor) if world is not None else None
                 refuge_screen = await tdo_refuge_screen(actor, world_view)
                 if refuge_screen is not None:

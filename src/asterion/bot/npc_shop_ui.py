@@ -1,4 +1,6 @@
-"""Telas da loja de Sila (Refúgio do Ocaso): compra, venda e quantidades.
+"""Telas da loja do refúgio de cada Região: compra, venda e quantidades.
+
+Os textos são escritos para Sila; ``region_npcs.localize`` troca pelo NPC da Região.
 
 Só apresentação. Preços e regras ficam em ``domain/npc_shop.py`` e
 ``application/npc_shop.py``. Molde final da loja (texto, emojis e ordem fixados pelo autor).
@@ -69,7 +71,6 @@ from asterion.domain.npc_shop import (
 from asterion.domain.recipe_items import TITLE_PREFIX, is_recipe_item_title
 from asterion.domain.regional_equipment import armor_class_of
 
-SHOP_REGION = "tdo"
 SHOP_PAGE_SIZE = 8
 # Legenda de foto no Telegram: acima disso a tela vira mensagem de texto, sem a imagem da Sila.
 CAPTION_LIMIT = 1024
@@ -85,7 +86,7 @@ SUCCESS_NOTICES = frozenset({BUY_DONE, SELL_DONE})
 
 REJECTION_TEXT = {
     ShopRejected.NO_CHARACTER: "Personagem indisponível.",
-    ShopRejected.LOCATION_REQUIRED: "Sila só atende no Refúgio do Ocaso.",
+    ShopRejected.LOCATION_REQUIRED: "A loja só atende no refúgio da Região.",
     ShopRejected.UNKNOWN_ITEM: "Esse item não está à venda.",
     ShopRejected.INVALID_QUANTITY: "Quantidade inválida.",
     ShopRejected.DAILY_LIMIT: "Limite diário atingido para este item. Volte depois das 06:00.",
@@ -194,9 +195,13 @@ def _emoji(family: ConsumableFamily) -> str:
     return CONSUMABLE_EMOJI.get(family, "🧪")
 
 
-def _consumable(consumable_id: str) -> ShopConsumable | None:
+def _consumable(view: ShopView, consumable_id: str) -> ShopConsumable | None:
     return next(
-        (entry for entry in shop_consumables(SHOP_REGION) if entry.consumable_id == consumable_id),
+        (
+            entry
+            for entry in shop_consumables(view.region_key)
+            if entry.consumable_id == consumable_id
+        ),
         None,
     )
 
@@ -223,9 +228,9 @@ def _equipment_group(entry) -> int:
     return 3
 
 
-def equipment_entries(filter_index: int = 0) -> list[tuple[int, object]]:
+def equipment_entries(region_key: str, filter_index: int = 0) -> list[tuple[int, object]]:
     """Equipamentos do filtro, com o índice global de cada um. 0 = Todos."""
-    everything = shop_equipment(SHOP_REGION)
+    everything = shop_equipment(region_key)
     if filter_index not in range(1, len(EQUIPMENT_FILTERS)):
         return list(enumerate(everything))
     return [
@@ -235,9 +240,9 @@ def equipment_entries(filter_index: int = 0) -> list[tuple[int, object]]:
     ]
 
 
-def equipment_page_of(index: int, filter_index: int = 0) -> int:
+def equipment_page_of(region_key: str, index: int, filter_index: int = 0) -> int:
     """Página em que o equipamento aparece dentro do filtro."""
-    positions = [global_index for global_index, _ in equipment_entries(filter_index)]
+    positions = [global_index for global_index, _ in equipment_entries(region_key, filter_index)]
     position = positions.index(index) if index in positions else 0
     return position // SHOP_PAGE_SIZE
 
@@ -287,7 +292,7 @@ def render_shop_root(view: ShopView, notice: str | None = None) -> Screen:
 def render_shop_consumables(
     view: ShopView, notice: str | None = None, page: int = 0
 ) -> Screen:
-    everything = shop_consumables(SHOP_REGION)
+    everything = shop_consumables(view.region_key)
     page, pages, start = page_bounds(len(everything), page, SHOP_PAGE_SIZE)
     entries = everything[start : start + SHOP_PAGE_SIZE]
     items = []
@@ -321,7 +326,7 @@ def render_shop_buy_quantity(
     view: ShopView, consumable_id: str, notice: str | None = None
 ) -> Screen:
     """Compra de um consumível: a descrição do Inventário e a quantidade digitada no chat."""
-    entry = _consumable(consumable_id)
+    entry = _consumable(view, consumable_id)
     if entry is None:
         return render_shop_consumables(view, notice)
     healing = entry.family is ConsumableFamily.HEALING
@@ -346,7 +351,7 @@ def render_shop_buy_quantity(
 def render_shop_equipment(
     view: ShopView, page: int = 0, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
-    entries = equipment_entries(filter_index)
+    entries = equipment_entries(view.region_key, filter_index)
     page, pages, start = page_bounds(len(entries), page, SHOP_PAGE_SIZE)
     chunk = entries[start : start + SHOP_PAGE_SIZE]
     rarity = rarity_emoji("Comum")
@@ -389,10 +394,10 @@ def render_shop_equipment_detail(
     view: ShopView, index: int, notice: str | None = None, filter_index: int = 0
 ) -> Screen:
     """Descrição de um equipamento à venda; a quantidade é digitada no chat."""
-    entries = shop_equipment(SHOP_REGION)
+    entries = shop_equipment(view.region_key)
     entry = entries[index]
     day = view.equipment_day or daily_cycle(datetime.now(UTC))
-    payload = shop_equipment_payload(entry, SHOP_REGION, day)
+    payload = shop_equipment_payload(entry, view.region_key, day)
     contribution = contribution_from_payload(
         item_id=entry.template_id,
         slot=payload["slot"],
@@ -434,7 +439,7 @@ def render_shop_equipment_detail(
         offer,
         narrative(CHAT_BUY_PROMPT),
     )
-    back_to = f"shop:e:{equipment_page_of(index, filter_index)}:{filter_index}"
+    back_to = f"shop:e:{equipment_page_of(view.region_key, index, filter_index)}:{filter_index}"
     return _shop_screen(text, back_to=back_to)
 
 

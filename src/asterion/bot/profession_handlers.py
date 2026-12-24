@@ -15,6 +15,7 @@ from asterion.application.professions import (
     ProfessionMutationRejected,
     ProfessionService,
 )
+from asterion.application.world import actor_region_key
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.professions_ui import (
@@ -27,6 +28,7 @@ from asterion.bot.professions_ui import (
     render_recipe_detail,
     render_recipe_list,
 )
+from asterion.bot.region_npcs import localize
 from asterion.bot.thorin_ui import (
     render_change_preview,
     render_change_root,
@@ -89,7 +91,10 @@ def profession_router(
 
     async def show(query: CallbackQuery, screen: Screen) -> None:
         if isinstance(query.message, Message):
-            await present(query.message, screen, images, edit=True)
+            region_key = await actor_region_key(
+                professions.sessions, professions.server_id, query.from_user.id
+            )
+            await present(query.message, localize(screen, region_key), images, edit=True)
 
     async def show_home(query: CallbackQuery) -> ProfessionHomeView | None:
         view = await professions.view(query.from_user.id)

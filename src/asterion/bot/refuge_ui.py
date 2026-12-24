@@ -13,6 +13,7 @@ from html import escape
 from asterion.bot.armor_trainer_ui import ARMOR_ALL_SCENE
 from asterion.bot.asset_catalog import location_key, npc_key
 from asterion.bot.creation_ui import Screen
+from asterion.bot.region_npcs import REFUGES, RegionNpc, localize_text
 from asterion.bot.ui_format import (
     HP_FILL,
     back,
@@ -25,12 +26,12 @@ from asterion.bot.ui_format import (
     mono,
     narrative,
     number,
-    pairs,
+    pairs_last_alone,
 )
 from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
+from asterion.domain.region_hubs import REGION_HUBS, NpcRole
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
-REFUGE_BRAZIER_ID = "tdo.brazier.refugio_do_ocaso"
 # Bloco UI 1 §8 item 1: o Refúgio usa a arte do Refúgio, nunca a do Braseiro.
 REFUGE_IMAGE_KEY = location_key(REFUGE_LABEL)
 
@@ -156,17 +157,59 @@ def npc_text(title: str, lines: tuple[str, ...]) -> str:
     return blocks(*parts)
 
 
-def render_refuge_local() -> Screen:
+def _regional_refuge(region_key: str) -> Screen:
+    """Refúgio das Regiões 2 a 6, no molde do Refúgio do Ocaso."""
+    refuge, hub = REFUGES[region_key], REGION_HUBS[region_key]
+    # Mesma ordem do Ocaso: coordenação, registro, treino, Ofícios, loja e Mentor.
+    order = (NpcRole.LEADER, NpcRole.REGISTRAR, NpcRole.TRAINER)
+    people = [
+        *(npc for role in order for npc in refuge.npcs if npc.role is role),
+        refuge.artisan,
+        *(npc for npc in refuge.npcs if npc.role not in order),
+    ]
+    rows = pairs_last_alone(
+        [
+            button(
+                person.button,
+                f"refuge:{person.role.value}"
+                if isinstance(person, RegionNpc)
+                else CB_PROFESSIONS,
+            )
+            for person in people
+        ]
+    )
+    return Screen(
+        blocks(f"{hub.emoji} <b>{escape(hub.hub)}</b>", narrative(refuge.refuge_text)),
+        location_key(hub.hub),
+        keyboard(
+            *rows,
+            [button(f"🔥 {brazier_label(region_key)}", CB_BRAZIER)],
+            *back_home(CB_ADVENTURE),
+        ),
+        "HTML",
+    )
+
+
+def brazier_label(region_key: str) -> str:
+    """Nome do Braseiro do refúgio da Região."""
+    from asterion.application.road import BRAZIER_DETAILS
+
+    return BRAZIER_DETAILS[REGION_HUBS[region_key].brazier_id][1]
+
+
+def render_refuge_local(region_key: str = "tdo") -> Screen:
     """Refúgio-local (Contrato Mestre de Telas UI v1.0.0 §7): serviços e pessoas do abrigo.
 
     Sem Travessia (deslocamento regional é pelo Mapa); Ofícios,
     Caminho e Armazém abrem os sistemas existentes.
     """
+    if region_key in REFUGES:
+        return _regional_refuge(region_key)
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
     # Fase C2: 6 NPCs em pares; o Braseiro do Refúgio em linha própria, logo abaixo dos
     # NPCs (molde §10: revoga a remoção de 2026-11-26 §4.2). Retornar volta à ⛰️ Aventura
     # (antes chamava ``tdo:explore`` e disparava um Desbravar).
-    rows = pairs(
+    rows = pairs_last_alone(
         [
             button("🧭 Alda", CB_ALDA),
             button("🖋️ Oren", CB_OREN),
@@ -207,15 +250,17 @@ def render_refuge_brazier(
     emoji: str,
     guild_tag: str | None = None,
     recovered: bool = False,
+    region_key: str = "tdo",
 ) -> Screen:
     """Braseiro do Refúgio; ``Recuperar-se`` só aparece com HP abaixo do máximo."""
     text = blocks(
-        "🔥 <b>Braseiro do Refúgio</b>",
+        f"🔥 <b>{brazier_label(region_key)}</b>",
         narrative(BRAZIER_RECOVERED_TEXT if recovered else BRAZIER_TEXT),
         brazier_status(name, hp, max_hp, emoji=emoji, guild_tag=guild_tag),
     )
     rows = [] if hp >= max_hp else column(button("🔥 Descansar", CB_REST))
-    return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
+    brazier_id = REGION_HUBS[region_key].brazier_id
+    return Screen(text, brazier_id, keyboard(*rows, back(CB_LOCAL)), "HTML")
 
 
 # Falas de "nada para ensinar" (Bloco 4): uma por categoria já esgotada, e uma quando as três
@@ -234,7 +279,11 @@ DARIAN_CATEGORY_SCENES = {
 
 
 def render_darian(
-    done: frozenset[str] = frozenset(), all_done: bool = False, *, shield: bool = True
+    done: frozenset[str] = frozenset(),
+    all_done: bool = False,
+    *,
+    shield: bool = True,
+    region_key: str = "tdo",
 ) -> Screen:
     """Darian: treinamento de armas, armaduras e escudos.
 
@@ -257,6 +306,20 @@ def render_darian(
             if key in done
             for line in DARIAN_CATEGORY_SCENES[key]
         )
+    if region_key in REFUGES:
+        trainer = REFUGES[region_key].npc(NpcRole.TRAINER)
+        if REFUGES[region_key].npc(NpcRole.MENTOR) is trainer:
+            trainings.append(button("🎖️ Provações de Classe", CB_PATH))
+        # As cenas de Darian passam para a voz do treinador da Região.
+        scene = tuple(
+            localize_text(line if line.startswith("— ") else f"<i>{line}</i>", region_key)
+            .removeprefix("<i>")
+            .removesuffix("</i>")
+            for line in extra
+        )
+        return _npc(
+            trainer.title, trainer.lines + scene, npc_key(trainer.portrait), *trainings
+        )
     return Screen(
         npc_text(DARIAN, DARIAN_LINES + extra),
         npc_key("darian veyr"),
@@ -272,6 +335,40 @@ def _npc(title: str, lines: tuple[str, ...], image: str, *buttons) -> Screen:
         keyboard(*column(*buttons), *back_home(CB_LOCAL)),
         "HTML",
     )
+
+
+def render_region_npc(
+    region_key: str, role: NpcRole, *, mission: str | None = None, diary: bool = False
+) -> Screen:
+    """NPC de refúgio pela função, em qualquer Região (treinador: ``render_darian``).
+
+    ``mission``: missão da história da Alda, só no Ocaso (o Ato 1 é de lá). ``diary``: botão
+    do Diário de Missões no registrador de qualquer Região.
+    """
+    from asterion.application.contracts import is_enabled
+
+    if region_key not in REFUGES:
+        if role is NpcRole.LEADER:
+            return render_alda(mission)
+        if role is NpcRole.REGISTRAR:
+            return render_oren(diary=diary)
+        return {
+            NpcRole.TRAINER: render_darian,
+            NpcRole.MERCHANT: render_sila,
+            NpcRole.MENTOR: render_vael,
+        }[role]()
+    npc = REFUGES[region_key].npc(role)
+    if npc.role is NpcRole.TRAINER:
+        return render_darian(region_key=region_key)
+    buttons = {
+        NpcRole.REGISTRAR: [
+            *([button("📖 Diário de Missões", "story:diary")] if diary else []),
+            *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
+        ],
+        NpcRole.MERCHANT: [button("🛒 Loja de Suprimentos", CB_SHOP)],
+        NpcRole.MENTOR: [button("🎖️ Provações de Classe", CB_PATH)],
+    }.get(npc.role, [])
+    return _npc(npc.title, npc.lines, npc_key(npc.portrait), *buttons)
 
 
 def render_alda(mission: str | None = None) -> Screen:

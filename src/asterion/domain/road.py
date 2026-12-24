@@ -3799,6 +3799,25 @@ def select_exploration_result(
     return weighted_choice(f"{seed}:category:{category}", eligible_subweights[category])
 
 
+def exploration_entry_level(local_id: str) -> int:
+    """Nível a partir do qual o Local já oferece luta no Desbravar.
+
+    Qualquer nível desbrava em qualquer Região (decisões do autor 2026-12-03 e 2026-12-24):
+    abaixo da entrada do Local, o sorteio usa os eventos dela, como ``_solo_pool`` já faz com
+    as criaturas. O Ocaso não filtra combate por nível, então não precisa de piso.
+    """
+    if is_tdo_hunt_local(local_id):
+        return 1
+    return min(
+        max(
+            item.min_level,
+            creature_for(item.creature_id).unlock_level if item.creature_id is not None else 1,
+        )
+        for item in EXPLORATION_PROFILES[local_id].results
+        if item.category == "combat"
+    )
+
+
 def select_variant(
     seed: str,
     creature: Creature,

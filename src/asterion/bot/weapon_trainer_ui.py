@@ -3,7 +3,6 @@
 from html import escape
 
 from asterion.application.weapon_proficiency import (
-    TRAINER_LOCATION,
     TrainerView,
     TrainingRejected,
 )
@@ -28,7 +27,7 @@ from asterion.domain.weapon_proficiency import (
 REJECTION_TEXT = {
     TrainingRejected.UNKNOWN_FAMILY: "Essa Proficiência não existe.",
     TrainingRejected.NOT_LEARNABLE: "Sua Classe não pode aprender essa Proficiência.",
-    TrainingRejected.LOCATION_REQUIRED: f"O Treinador de Armas fica no {TRAINER_LOCATION}.",
+    TrainingRejected.LOCATION_REQUIRED: "O Treinador de Armas atende no refúgio da Região.",
     TrainingRejected.NOT_ENOUGH_CROWNS: "Coroas insuficientes.",
 }
 

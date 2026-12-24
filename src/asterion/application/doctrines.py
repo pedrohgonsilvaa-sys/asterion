@@ -33,6 +33,7 @@ from asterion.domain.arts import active_art_definition, weapon_requirement_satis
 from asterion.domain.economy import path_switch_cost, respec_cost
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot, parse_equipment_slot
 from asterion.domain.paths import path_belongs_to_class
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.talents import (
     TalentSelectionError,
     talent_points_at_level,
@@ -65,7 +66,7 @@ def system_doctrine_name(index: int) -> str:
 
 INITIAL_DOCTRINES = 3
 EMPTY_CONFIGURATION = {"path": None, "equipment": {}, "arts": {}, "talents": []}
-SAFE_CONFIGURATION_LOCATIONS = frozenset({"Refúgio do Ocaso"})
+SAFE_CONFIGURATION_LOCATIONS = HUB_LABELS
 COMPLETED_TRIAL_UNLOCK = "class_trial_completed"
 
 
