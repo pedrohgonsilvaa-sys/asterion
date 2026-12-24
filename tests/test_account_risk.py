@@ -13,6 +13,7 @@ from asterion.application.admin import AdminService
 from asterion.application.dungeons import DUNGEON_ACTIVITY_PREFIX, DungeonService
 from asterion.application.groups import ActivityEligibility
 from asterion.infrastructure.db.models import AccountRiskFlag
+from tests.helpers.pvpve import open_search
 from tests.test_dungeon_multiplayer import _form_matchmade_party, _seed_party
 from tests.test_groups import NOW, _invite_and_join, _seed_characters, _service
 from tests.test_pvpve_integration import ACTORS as HUNTERS
@@ -127,8 +128,8 @@ async def test_pvpve_collision_flags_linked_accounts_on_opposite_sides(database,
     characters, road = await _seed_hunters(database)
     if linked:
         await AccountRiskAdmin(database[1]).link(*HUNTERS[:2])
-    assert (await road.start_hunt(HUNTERS[0])).kind == "hunt_queue"
-    clash = await road.start_hunt(HUNTERS[1])
+    assert (await open_search(road, HUNTERS[0])).kind == "pvpve_search"
+    clash = await open_search(road, HUNTERS[1])
     assert clash.kind == "combat" and clash.combat_context == "pvpve"
     flags = await _flags(database[1])
     if not linked:

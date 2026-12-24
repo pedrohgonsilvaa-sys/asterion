@@ -1,4 +1,4 @@
-"""PostgreSQL integration tests for Duelo and Arena da Vigilia (GDD v1.6.0 14, 39, 49.14)."""
+"""PostgreSQL integration tests for the two Arenas (GDD v1.6.0 14, 39, 49.14)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from asterion.application.combat_configuration_guard import (
     lock_for_combat_configuration_mutation,
 )
 from asterion.application.pvp import (
-    DuelInviteView,
     HallView,
     PvpCombatView,
     PvpError,
@@ -104,9 +103,11 @@ async def _started(service, first=A, second=B, now=NOW):
 
 
 async def _duel(service, first=A, second=B, now=NOW):
-    preview = await service.duel_preview(first, "Beta" if second == B else "Gama")
-    invite = await service.challenge(first, preview.character_id, now=now)
-    return invite.view.match_id, await service.accept(second, invite.view.match_id, now=now)
+    """Sala 1x1: é o duelo entre dois jogadores."""
+    room = (await service.create_room(first, 1, now=now)).view
+    await service.join_room(second, room.code, now=now)
+    started = await service.start_room(first, now=now)
+    return started.view.match_id, started
 
 
 async def _set_round(database, match_id, round_number: int) -> None:
@@ -204,7 +205,6 @@ async def test_window_close_releases_the_queue_but_not_formed_matches(database):
     notices = await service.run_maintenance(now=CLOSED)
     assert [(item.telegram_id, item.view.code) for item in notices] == [(C, "queue_released")]
     assert await service.foreground(C, now=CLOSED) is None
-    assert (await _profile(database, C)).queue_blocked_until is None
     assert isinstance(await service.foreground(A, now=CLOSED), PvpCombatView)
     assert match_id is not None
 
@@ -216,14 +216,15 @@ async def test_two_consecutive_timeouts_are_afk_and_settle_placement(database):
     match_id, _ = await _started(service)
     actor = await _current_actor(database, match_id)
     afk, other = await _accounts(database, match_id, actor)
+
+    async def choose(moment):
+        view = await service.foreground(other, now=moment)
+        await service.action(other, match_id, view.battle.combat.version, 0, "d0", now=moment)
+
+    await choose(NOW)
     deadline = await _deadline(database, match_id)
-
     await service.run_maintenance(now=deadline)
-    assert await _current_actor(database, match_id) != actor
-    view = await service.foreground(other, now=deadline)
-    await service.action(other, match_id, view.battle.combat.version, 0, "d0", now=deadline)
-    assert await _current_actor(database, match_id) == actor
-
+    await choose(deadline)
     deadline = await _deadline(database, match_id)
     notices = await service.run_maintenance(now=deadline)
     results = {item.telegram_id: item.view for item in notices}
@@ -438,79 +439,6 @@ async def test_ranking_lists_only_placed_characters(database):
 
 
 @pytest.mark.asyncio
-async def test_duel_shows_level_and_locks_only_after_both_accept(database):
-    await _seed(database)
-    service = _service(database)
-    preview = await service.duel_preview(A, "beta")
-    assert (preview.name, preview.level, preview.character_class) == ("Beta", 30, "sentinela")
-    invite = await service.challenge(A, preview.character_id, now=NOW)
-    assert isinstance(invite.view, DuelInviteView)
-    assert invite.notices[0].telegram_id == B and invite.notices[0].view.incoming is True
-    async with database[1].begin() as session:
-        character = await _char(session, A)
-        assert await lock_for_combat_configuration_mutation(session, character.id) is not None
-    assert await service.foreground(A, now=NOW) is None
-    assert await _code(service.accept(A, invite.view.match_id, now=NOW)) == "expired"
-    started = await service.accept(B, invite.view.match_id, now=NOW)
-    assert isinstance(started.view, PvpCombatView) and started.view.kind == "duel"
-    async with database[1].begin() as session:
-        character = await _char(session, A)
-        with pytest.raises(CombatConfigurationLocked):
-            await lock_for_combat_configuration_mutation(session, character.id)
-
-
-@pytest.mark.asyncio
-async def test_duel_gates(database):
-    await _seed(database)
-    service = _service(database)
-    # Decisão do autor 2026-11-29: sem nível mínimo no Duelo.
-    assert (await service.duel_preview(LOW, "Beta")).name == "Beta"
-    assert (await service.duel_preview(A, "Novato")).level == 9
-    assert await _code(service.duel_preview(A, "Alfa")) == "duel_self"
-    assert await _code(service.duel_preview(A, "Ninguem")) == "target_not_found"
-
-
-@pytest.mark.asyncio
-async def test_duel_allows_extreme_level_gap_and_gives_no_rating(database):
-    await _seed(database)
-    service = _service(database)
-    preview = await service.duel_preview(A, "Delta")
-    invite = await service.challenge(A, preview.character_id, now=NOW)
-    match_id = invite.view.match_id
-    await service.accept(D, match_id, now=NOW)
-    await _set_round(database, match_id, 5)
-    outcome = await service.surrender(A, match_id, now=NOW)
-    assert outcome.view.kind == "duel" and outcome.view.renome_after is None
-    assert await _profile(database, A) is None
-
-
-@pytest.mark.asyncio
-async def test_duel_invite_expires_and_can_be_refused(database):
-    await _seed(database)
-    service = _service(database)
-    preview = await service.duel_preview(A, "Beta")
-    invite = await service.challenge(A, preview.character_id, now=NOW)
-    assert await _code(service.challenge(A, preview.character_id, now=NOW)) == "invite_open"
-    notices = await service.run_maintenance(now=NOW + timedelta(seconds=45))
-    assert {item.view.code for item in notices} == {"duel_expired"}
-    assert await _code(service.accept(B, invite.view.match_id, now=NOW)) == "expired"
-
-    second = await service.challenge(A, preview.character_id, now=NOW)
-    refused = await service.decline(B, second.view.match_id, now=NOW)
-    assert refused.notices[0].telegram_id == A
-    assert refused.notices[0].view.code == "duel_declined"
-
-
-@pytest.mark.asyncio
-async def test_busy_player_cannot_duel(database):
-    await _seed(database)
-    service = _service(database)
-    await service.enter_queue(B, now=NOW)
-    preview = await service.duel_preview(A, "Beta")
-    assert await _code(service.challenge(A, preview.character_id, now=NOW)) == "opponent_busy"
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["arena", "duel"])
 async def test_linked_accounts_are_flagged_and_never_blocked(database, mode):
     await _seed(database)
@@ -547,11 +475,18 @@ async def test_duplicate_callback_resolves_only_one_action(database):
     service = _service(database)
     match_id, _ = await _started(service)
     actor = await _current_actor(database, match_id)
-    current, _other = await _accounts(database, match_id, actor)
+    current, other = await _accounts(database, match_id, actor)
     view = await service.foreground(current, now=NOW)
     version = view.battle.combat.version
     await asyncio.gather(
         *(service.action(current, match_id, version, 0, "d0", now=NOW) for _ in range(4))
+    )
+    async with database[1]() as session:
+        match = await session.get(PvpMatch, match_id)
+    # A escolha fica guardada; a rodada só resolve quando os dois escolhem.
+    assert match.state_version == version
+    await asyncio.gather(
+        *(service.action(other, match_id, version, 0, "d0", now=NOW) for _ in range(4))
     )
     async with database[1]() as session:
         match = await session.get(PvpMatch, match_id)
@@ -639,7 +574,9 @@ async def test_a_real_knockout_settles_the_match_for_the_survivor(database):
         combat.fighters[rival_key].hp = Decimal(1)
         match.combat_snapshot = encode(combat)
     view = await service.foreground(current, now=NOW)
-    outcome = await service.action(current, match_id, view.battle.combat.version, 0, "d0", now=NOW)
+    version = view.battle.combat.version
+    await service.action(other, match_id, version, 1, "x", now=NOW)
+    outcome = await service.action(current, match_id, version, 0, "d0", now=NOW)
     assert isinstance(outcome.view, PvpResultView)
     assert outcome.view.outcome == "win" and outcome.view.reason == "combat"
     assert outcome.notices[0].telegram_id == other
@@ -823,3 +760,102 @@ async def test_history_lists_vigil_matches_and_hall_reads_closed_chronicles(data
     assert [(r.position, r.name, r.elo, r.renome, r.character_class) for r in first.rows] == [
         (1, "Beta", "Regente", 3482, "sentinela")
     ]
+
+
+async def _team_fight(database):
+    """2x2 na rodada 5: A e C de um lado, B e D do outro."""
+    service = _service(database)
+    room = await _room(service, A, 2, B, C, D)
+    fight = await service.start_room(A, now=NOW)
+    match_id = fight.view.match_id
+    await _set_round(database, match_id, 5)
+    async with database[1]() as session:
+        rows = (
+            await session.execute(
+                select(PvpMatchMember.account_id, PvpMatchMember.side, PvpMatchMember.actor_key)
+                .where(PvpMatchMember.match_id == match_id)
+            )
+        ).all()
+    sides = {account: side for account, side, _ in rows}
+    keys = {account: key for account, _, key in rows}
+    assert room is not None
+    return service, match_id, sides, keys
+
+
+@pytest.mark.asyncio
+async def test_surrender_in_a_team_removes_only_that_player(database):
+    await _seed(database)
+    service, match_id, sides, keys = await _team_fight(database)
+    first, mate = [account for account, side in sides.items() if side == sides[A]]
+    rivals = [account for account, side in sides.items() if side != sides[A]]
+
+    outcome = await service.surrender(first, match_id, now=NOW)
+    assert outcome.view == PvpMessageView("team_left")
+    assert {n.telegram_id for n in outcome.notices} == {mate, *rivals}
+    assert await service.foreground(first, now=NOW) is None
+    async with database[1]() as session:
+        match = await session.get(PvpMatch, match_id)
+        combat = decode(
+            match.combat_snapshot, match.combat_id, match.ruleset_version, match.state_version
+        )
+    assert match.status == "active" and combat.result is None
+    assert combat.fighters[keys[first]].hp == 0
+
+    ended = await service.surrender(mate, match_id, now=NOW)
+    assert isinstance(ended.view, PvpResultView)
+    assert ended.view.outcome == "loss" and len(ended.view.team_a) == len(ended.view.team_b) == 2
+    assert {n.telegram_id for n in ended.notices} == set(rivals)
+    assert all(n.view.outcome == "win" for n in ended.notices)
+
+
+@pytest.mark.asyncio
+async def test_afk_in_a_team_removes_only_the_absent_player(database):
+    await _seed(database)
+    service, match_id, _sides, keys = await _team_fight(database)
+    actor = await _current_actor(database, match_id)
+    absent = next(account for account, key in keys.items() if key == actor)
+    async with database[1].begin() as session:
+        member = await session.scalar(
+            select(PvpMatchMember).where(
+                PvpMatchMember.match_id == match_id, PvpMatchMember.actor_key == actor
+            )
+        )
+        member.consecutive_timeouts = 1
+    deadline = await _deadline(database, match_id)
+    notices = await service.run_maintenance(now=deadline)
+    assert {n.telegram_id for n in notices} == set(keys)
+    assert [n.view.code for n in notices if n.telegram_id == absent] == ["team_left"]
+    assert await service.foreground(absent, now=deadline) is None
+    async with database[1]() as session:
+        assert (await session.get(PvpMatch, match_id)).status == "active"
+    assert await _current_actor(database, match_id) != actor
+
+
+@pytest.mark.asyncio
+async def test_a_round_waits_for_everyone_and_resolves_together(database):
+    await _seed(database)
+    service = _service(database)
+    match_id, _ = await _started(service)
+    actor = await _current_actor(database, match_id)
+    current, other = await _accounts(database, match_id, actor)
+    version = (await service.foreground(current, now=NOW)).battle.combat.version
+
+    first = await service.action(current, match_id, version, 0, "d0", now=NOW)
+    assert first.view.chosen is not None and first.view.battle.combat.version == version
+    assert not first.notices
+    second = await service.action(other, match_id, version, 0, "d0", now=NOW)
+    combat = second.view.battle.combat
+    assert combat.version == version + 1 and combat.round == 2
+    assert second.view.chosen is None
+    assert all(fighter.hp < fighter.stats.hp for fighter in combat.fighters.values())
+
+
+@pytest.mark.asyncio
+async def test_both_players_silent_twice_end_in_a_draw(database):
+    await _seed(database)
+    service = _service(database)
+    match_id, _ = await _started(service)
+    await service.run_maintenance(now=await _deadline(database, match_id))
+    notices = await service.run_maintenance(now=await _deadline(database, match_id))
+    results = [item.view for item in notices if isinstance(item.view, PvpResultView)]
+    assert [view.outcome for view in results] == ["draw", "draw"]

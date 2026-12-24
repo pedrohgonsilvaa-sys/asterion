@@ -58,12 +58,14 @@ NARRATIVES: dict[str, tuple[str, ...]] = {
         "o confronto.*",
     ),
     "pvpve": (
-        "⚔️ *O caminho se estreita entre as ruínas. Um movimento à frente revela outro "
-        "aventureiro bloqueando a passagem.*",
-        "⚔️ *Passos ecoam entre as cinzas. Outro aventureiro surge na trilha e não "
-        "parece disposto a ceder espaço.*",
-        "⚔️ *A trilha termina num cruzamento de pedras partidas. Do outro lado, outro "
-        "aventureiro ergue a guarda.*",
+        "⚔️ *Passos que não são seus estalam na fuligem, e param quando você para. Entre as "
+        "pedras, outro aventureiro já tem a arma na mão. Os dois seguiam o mesmo rastro, e só "
+        "um vai chegar ao fim dele.*",
+        "⚔️ *A cinza baixa devagar e revela outro aventureiro na trilha. O olhar dele vai da sua "
+        "arma para o rastro no chão, e do rastro para você. Nenhum dos dois recua.*",
+        "⚔️ *Você contorna um muro caído e quase esbarra em outro aventureiro. "
+        "Meio passo para trás, armas erguidas. Ninguém pergunta nomes quando a presa está tão "
+        "perto.*",
     ),
     "pvp_arena": (
         "🏟️ *Os portões da Arena da Vigília se fecham atrás dos combatentes. O rugido da "
@@ -82,6 +84,16 @@ NARRATIVES: dict[str, tuple[str, ...]] = {
         "querem apenas descobrir quem tem a melhor guarda.*",
     ),
 }
+
+# Lutas em times (2x2 a 4x4).
+NARRATIVES["pvp_team"] = (
+    "🤝 *Os dois times tomam seus lados sob as tochas. Ninguém luta sozinho aqui: cada "
+    "escolha pesa no destino de quem está ao seu lado.*",
+    "🤝 *Ombro a ombro, os dois grupos se medem em silêncio. Vence quem souber golpear "
+    "junto, proteger o companheiro e escolher bem o alvo.*",
+    "🤝 *O sinal ecoa e os times avançam. Não há rancor, só a vontade de descobrir qual "
+    "grupo se entende melhor no calor do combate.*",
+)
 
 
 def choose_narrative(kind: str, seed) -> str:
@@ -458,7 +470,7 @@ def _area_in_screen_order(state, events: list) -> list:
     return ordered
 
 
-def history_lines(state, viewer_key: str, *, max_events: int = HISTORY_EVENTS) -> list[str]:
+def history_lines(state, viewer_key: str, *, limit: int = HISTORY_EVENTS) -> list[str]:
     """Linhas do Histórico do último turno, na convenção do molde.
 
     Cada tick de DoT (e o dano extra do Sangramento ao agir) aparece uma única vez, logo
@@ -491,7 +503,7 @@ def history_lines(state, viewer_key: str, *, max_events: int = HISTORY_EVENTS) -
         for event in shown
         if event.actor == viewer_key
     } - {None, ""}
-    start = len(shown) - max_events
+    start = len(shown) - limit
     shown = [
         event
         for index, event in enumerate(shown)
@@ -781,6 +793,10 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
         and not event.action.startswith(("prepare:", "consumable:", "dot:", "resguardo:"))
         and event.action not in {"defend", "hold"}
     )
+    # No PvP os dois lados são heróis: as linhas saem como as do jogador no Desbravar.
+    hero = event.actor == "player" or all(
+        getattr(fighter, "character_class", "") for fighter in state.fighters.values()
+    )
     lines: list[str] = []
     barrier_done = False
     heal_done = False
@@ -790,7 +806,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
     # v1.14: o Histórico diz o que foi usado (emoji + nome da Arte, ou a ação da criatura).
     action_name = getattr(action, "name", "") if action is not None else ""
     used = ""
-    if is_art and action_name and event.actor == "player":
+    if is_art and action_name and hero:
         # Arte: só o emoji dela abre a linha; o nome não aparece no Histórico.
         from asterion.bot.character_progression_ui import _art_emoji
 
@@ -842,7 +858,7 @@ def _event_lines(state, event, viewer_key, event_line, number) -> list[str]:
             # Ataque comum: linha curta, só com o dano (padrão do Pedro).
             if crit:
                 lines.append(f"💥 {actor_name} causou crítico <b>{number(event.damage)}!</b>")
-            elif event.actor == "player":
+            elif hero:
                 lines.append(f"⚔️ {actor_name} atacou <b>{number(event.damage)}.</b>")
             else:
                 lines.append(f"{icon} {actor_name} causou <b>{number(event.damage)}.</b>")

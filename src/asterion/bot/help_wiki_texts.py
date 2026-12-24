@@ -57,6 +57,11 @@ HELP_TOPICS = (
 )
 
 PAGE_INTRO: dict[str, str] = {
+    "arena": (
+        "Na Arena não há criatura para culpar: do outro lado está alguém que treinou "
+        "tanto quanto você. A Vigília mede o seu nome em lutas que contam para a "
+        "Classificação; as Salas reúnem amigos e rivais sem nada em jogo além do orgulho."
+    ),
     "start": (
         "O primeiro passo da jornada: do nome que você escolhe à primeira fogueira que "
         "encontrar. Aqui começa sua história — com as ferramentas que carrega, os recursos "
@@ -225,7 +230,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🤝 Outros Aventureiros",
              "Em metade das lutas do Desbravar, a trilha pode se cruzar com a de outro "
              "aventureiro da mesma Região e a luta vira um encontro entre jogadores (PvPvE)."
-             " Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
+             " Por enquanto isso só acontece nas Terras do Ocaso. Se houver alguém "
+             "por perto, a busca dura até 10 segundos; "
+             "se não houver, a luta começa na hora. Os dois lados escolhem ao mesmo "
+             "tempo, com 30 segundos por rodada; quem some da luta perde. O vencedor ainda "
+             "enfrenta a fera no fim do rastro. "
+             "Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
              "o mesmo par e 15 minutos antes de o mesmo par poder disputar o Domínio de "
              "novo. Quem conquista o Domínio ganha um bônus de 5% de C do nível de "
              "referência do encontro, em Coroas, mais 1 material, e só com Vigor cheio."),
@@ -679,56 +689,60 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
     ),
     "arena": (
         (
-            ("",
-             "Na Arena não há criatura para culpar: do outro lado está alguém que treinou "
-             "tanto quanto você. A Vigília mede o seu nome em lutas que contam para a "
-             "Classificação; as Salas reúnem amigos e rivais sem nada em jogo além do "
-             "orgulho."),
             ("🔥 Poder Real",
-             "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem como "
-             "são. Não há Consumíveis em PvP. Cada partida custa 1 Vigor. A sua Configuração"
-             " de Combate trava ao entrar na fila e só solta no fim; ver o adversário nunca "
-             "abre brecha para trocar. Não há nível mínimo para entrar na Arena."),
+             "Nenhum modo PvP equaliza atributos. Nível, equipamento e Talentos valem "
+             "como são. Não há Consumíveis em PvP. Cada partida custa 1 Vigor. A sua "
+             "Configuração de Combate trava ao entrar na fila e só solta no fim; ver o "
+             "adversário nunca abre brecha para trocar. Não há nível mínimo para entrar "
+             "na Arena."),
             ("🏆 Arena da Vigília",
-             "É a Arena ranqueada, 1 contra 1. Abre em duas janelas por dia, das 12:00 às "
-             "13:00 e das 19:00 às 20:00 (Brasília). Quando a janela fecha, ninguém entra, "
-             "as partidas formadas continuam e a fila é liberada sem punição. O adversário "
-             "só aparece quando os dois aceitam."),
-            ("⭐ Renome e Elo",
-             "Cada vitória soma Renome e cada derrota tira. Os Elos, do menor ao maior, são "
-             "Brasa, Chama, Forjado, Ascendente, Arauto (cada um com divisões III, II e I) e"
-             " Regente, no topo, a partir de 3.000. Cada divisão vale 200 de Renome: Brasa "
-             "III vai de 0 a 199, Chama III começa em 600, Forjado III em 1.200, Ascendente "
-             "III em 1.800 e Arauto III em 2.400. Sua posição e suas estatísticas aparecem "
-             "na tela da Vigília."),
+             "É a Arena ranqueada, 1 contra 1. Abre em duas janelas por dia, das 11:00 às "
+             "12:00 e das 19:00 às 20:00 (Brasília). Quando a janela fecha, ninguém "
+             "entra, as partidas formadas continuam e a fila é liberada sem punição. A "
+             "luta começa assim que o adversário é encontrado."),
         ),
         (
+            ("⭐ Renome e Elo",
+             "Cada vitória soma Renome e cada derrota tira. Os Elos, do menor ao maior, "
+             "são Brasa, Chama, Forjado, Ascendente, Arauto (cada um com divisões III, II "
+             "e I) e Regente, no topo, a partir de 3.000. Cada divisão vale 200 de "
+             "Renome: Brasa III vai de 0 a 199, Chama III começa em 600, Forjado III em "
+             "1.200, Ascendente III em 1.800 e Arauto III em 2.400. Sua posição e suas "
+             "estatísticas aparecem na tela da Vigília."),
             ("🎯 Primeiras Partidas",
              "As 5 primeiras partidas decidem o seu ponto de partida: 0 vitórias dão 0 de "
-             "Renome, 1 dá 600, 2 dão 800, 3 dão 1.000, 4 dão 1.200 e 5 dão 1.400. Depois, o"
-             " ganho ou a perda depende da diferença entre você e o adversário."),
+             "Renome, 1 dá 600, 2 dão 800, 3 dão 1.000, 4 dão 1.200 e 5 dão 1.400. "
+             "Depois, o ganho ou a perda depende da diferença entre você e o adversário."),
+        ),
+        (
             ("🧮 Pareamento",
              "O jogo procura alguém de MMR (um valor oculto) e nível próximos, e vai "
-             "ampliando a busca aos poucos, até 15 níveis de diferença. Sair da fila ou não "
-             "aparecer repetidas vezes gera espera: a 1ª vez não custa nada, a 2ª 5 minutos,"
-             " a 3ª 15 minutos e a 4ª em diante 30 minutos."),
+             "ampliando a busca aos poucos, até 15 níveis de diferença. Sair da fila é "
+             "livre, sem espera nem punição."),
             ("⏱️ Turnos e Fim",
-             "O turno dura 90 segundos. Dois atrasos seguidos, ou três no total, valem "
-             "derrota por ausência. Você pode se render a partir da 5ª rodada. Morte "
-             "simultânea é empate."),
+             "Os turnos são simultâneos: todos têm 30 segundos para escolher, e a rodada "
+             "acontece de uma vez, do mais ágil ao menos ágil. Quem cai antes da própria "
+             "vez não age. Sem escolha, a vez é perdida; dois atrasos seguidos, ou três "
+             "no total, valem derrota por ausência. Você pode se render a partir da 5ª "
+             "rodada. Se os dois lados caem juntos, é empate. Em luta por times, quem se "
+             "rende ou se ausenta sai sozinho e os companheiros continuam."),
+        ),
+        (
             ("🥵 Exaustão",
-             "Lutas longas esfriam a Cura e a Barreira: 100% até a rodada 19, caindo a cada "
-             "rodada até 35% da 25ª em diante. Na 25ª rodada, Defender fica em 30% "
+             "Lutas longas esfriam a Cura e a Barreira: 100% até a rodada 19, caindo a "
+             "cada rodada até 35% da 25ª em diante. Na 25ª rodada, Defender fica em 30% "
              "(Cinéreos, 37%). Da 26ª em diante, o dano de todos sobe 10% por rodada."),
             ("📉 Decaimento",
-             "De Arauto III para cima, 7 dias sem jogar tiram 50 de Renome toda segunda-"
-             "feira às 06:00, sem cair abaixo de 2.399."),
+             "De Arauto III para cima, 7 dias sem jogar tiram 50 de Renome toda "
+             "segunda-feira às 06:00, sem cair abaixo de 2.399."),
+        ),
+        (
             ("⚔️ Salas PvP",
              "Nas Salas, amigos e rivais se enfrentam por times. O formato pode ser 1x1, "
-             "2x2, 3x3 ou 4x4, e o 1x1 substitui o antigo Duelo. Quem cria a sala recebe um "
-             "código de 6 caracteres, os outros entram por ele e cada um escolhe um lado. "
-             "Quando os dois times estão cheios, o líder da sala inicia o combate. Uma sala "
-             "sem uso expira em 10 minutos. Não há nível mínimo."),
+             "2x2, 3x3 ou 4x4, e o 1x1 substitui o antigo Duelo. Quem cria a sala recebe "
+             "um código de 6 caracteres, os outros entram por ele e cada um escolhe um "
+             "lado. Quando os dois times estão cheios, o líder da sala inicia o combate. "
+             "Uma sala sem uso expira em 10 minutos. Não há nível mínimo."),
             ("🎁 Recompensa",
              "A Arena não dá Coroas em quantidade nem item negociável. O foco é Renome, "
              "histórico, marcos e prestígio. O Legado não apaga o seu Renome."),

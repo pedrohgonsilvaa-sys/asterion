@@ -14,14 +14,19 @@ def assets_root() -> Path:
 
 
 def resolve_asset_file(
-    ref: str, root: Path | None = None, *, selection_key: str | None = None
+    ref: str,
+    root: Path | None = None,
+    *,
+    selection_key: str | None = None,
+    variant: int | None = None,
 ) -> Path | None:
     """Return the file for a ``file:`` ref only if it stays inside the assets root.
 
     Absolute paths, ``..`` escapes and symlinks leaving the root are refused.
     Both ``file:assets/x.png`` and ``file:x.png`` (relative to the root) work.
     With a wildcard, ``selection_key`` picks the same variant every time for
-    that key; without it the variant is random.
+    that key; without it the variant is random. ``variant`` picks by position (it wraps
+    around), so consecutive numbers show different variants.
     """
     base = (root or assets_root()).resolve()
     raw = ref.removeprefix("file:").strip()
@@ -36,6 +41,9 @@ def resolve_asset_file(
             # Wildcard in the file name: draw one of the matching variants.
             safe = _inside(option.parent, base, option.name)
             if safe:
+                if variant is not None:
+                    ordered = sorted(safe)
+                    return ordered[variant % len(ordered)]
                 if selection_key:
                     ordered = sorted(safe)
                     return random.Random(selection_key).choice(ordered)

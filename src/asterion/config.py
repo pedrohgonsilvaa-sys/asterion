@@ -55,8 +55,15 @@ class Settings(BaseSettings):
     # Teste (beta): nomes de personagem que mandam História sem o limite diário. Vazio = desligado.
     history_share_test_names: str = ""
     # Tópico do mesmo supergrupo para os avisos de O Despertar dos Flagelos (nascimento e
-    # morte); sem ele o aviso vai para o chat geral da comunidade.
+    # morte); sem ele vale o tópico oficial (``flagelo_handlers.notice_target``).
     community_events_topic_id: int | None = None
+    # O mesmo para A Ruptura do Véu; sem ele vale o tópico oficial
+    # (``world_event_veu_handlers.veu_notice_target``).
+    community_veu_topic_id: int | None = None
+    # O mesmo para o Juramento da Guilda (``oath_handlers.oath_notice_target``).
+    community_oath_topic_id: int | None = None
+    # Batalha de Guildas: o autor ainda não escolheu o tópico; sem ele nenhum aviso sai.
+    community_guild_battle_topic_id: int | None = None
     # §32.3 public invite link of the Comunidade Oficial; never hardcoded.
     community_url: str | None = None
     # Comunidade (auditoria visual, Fase C3 §R): botão sem link configurado não aparece.
@@ -82,6 +89,9 @@ class Settings(BaseSettings):
         "community_global_topic_id",
         "community_stories_topic_id",
         "community_events_topic_id",
+        "community_veu_topic_id",
+        "community_oath_topic_id",
+        "community_guild_battle_topic_id",
         "community_instagram_url",
         "community_twitter_url",
         "community_reddit_url",

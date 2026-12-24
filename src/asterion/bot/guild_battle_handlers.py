@@ -40,6 +40,7 @@ from asterion.bot.combat_timer import Tick, watch_sent
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.combat_ui import GuildBattleCombatCallback
 from asterion.bot.creation_handlers import present
+from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.guild_battle_ui import (
     LIVE_TIMER,
     PICK_TIMER,
@@ -380,6 +381,14 @@ def guild_battle_router(
         await finish(query, outcome)
 
     return router
+
+
+def guild_battle_notice_target(settings) -> tuple[int | None, int | None]:
+    """Group and topic of the notices; without a chosen topic nothing is sent."""
+    topic_id = settings.community_guild_battle_topic_id
+    if topic_id is None:
+        return None, None
+    return community_target(settings, topic_id, topic_id)
 
 
 def register_guild_battle_notices(chat_id: int | None, topic_id: int | None):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -206,6 +207,19 @@ def test_group_notices_escape_names_and_tell_the_winner():
     )
     assert result.index("Brasas") < result.index("Aurora")
     assert "👑 <b>Campeão</b> · <code>1v1</code>\n🔥 <code>[BRA] Brasas</code>" in result
+
+
+def test_group_notice_waits_for_a_chosen_topic():
+    def target(topic, env="production", chat=None):
+        return guild_battle_handlers.guild_battle_notice_target(
+            SimpleNamespace(
+                app_env=env, community_chat_id=chat, community_guild_battle_topic_id=topic
+            )
+        )
+
+    assert target(None) == target(None, chat=-5) == (None, None)
+    assert target(7, chat=-5) == (-5, 7) and target(7)[1] == 7
+    assert target(7, env="test")[0] is None
 
 
 async def test_group_notice_goes_to_the_community_topic():

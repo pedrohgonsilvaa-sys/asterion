@@ -21,7 +21,7 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import home
 from asterion.bot.world_ui import CLASS_EMOJI
 from asterion.domain.calendar_cycles import CYCLE_TIMEZONE
-from asterion.domain.social import MAX_BLOCKED, MAX_FRIENDS, PAGE_SIZE
+from asterion.domain.social import MAX_FRIENDS, PAGE_SIZE
 
 _IMAGE = "menu.social"
 _REF = re.compile(r"\nRef: (so:[\w:-]+)$")
@@ -47,7 +47,6 @@ _ERRORS = {
     "friends_full": f"Sua lista já tem o máximo de {MAX_FRIENDS} Amigos.",
     "target_full": "Este personagem não pode receber pedidos agora.",
     "sent_full": "Você atingiu o limite de pedidos enviados.",
-    "blocked_full": f"Sua lista já tem o máximo de {MAX_BLOCKED} Bloqueados.",
     "request_gone": "Este pedido não existe mais.",
     "query_invalid": "Nome inválido. Envie de 2 a 16 caracteres.",
     "name_not_found": "Nome incorreto: nenhum aventureiro com esse nome.",
@@ -157,8 +156,8 @@ def _roster(
 
 
 SOCIAL_TEXT = (
-    "Ninguém atravessa a estrada sozinho. Aqui ficam seus Amigos, os pedidos que chegaram, "
-    "os aventureiros que cruzaram seu caminho e os que você decidiu afastar."
+    "Ninguém atravessa a estrada sozinho. Aqui ficam seus Amigos, os pedidos que chegaram "
+    "e os aventureiros que cruzaram seu caminho."
 )
 
 
@@ -192,14 +191,6 @@ RECENTS_TEXT = (
     "com você em Grupo, Masmorra, Arena, Duelo ou Troca permanecerá nesta lista por 14 dias, "
     "antes que os rastros dessa jornada desapareçam."
 )
-BLOCKED_TEXT = (
-    "Aqueles que você escolheu manter à distância aparecem aqui, permanecendo na sua lista "
-    "enquanto o bloqueio estiver ativo."
-)
-BLOCKED_EMPTY = (
-    "Nenhum jogador está bloqueado. Aqueles que você escolher manter à distância aparecerão "
-    "aqui, permanecendo na sua lista enquanto o bloqueio estiver ativo."
-)
 REQUESTS_TEXT = (
     "Aqui ficam os pedidos de amizade que chegaram até você e os que você enviou. Quando outro "
     "aventureiro decidir cruzar seu caminho, a solicitação aparecerá aqui para que você possa "
@@ -209,8 +200,6 @@ REQUESTS_TEXT = (
 # Emojis dos botões de ação (o primeiro botão de cada linha é sempre #N + emoji da Classe).
 GROUP_EMOJI = "👥"
 UNFRIEND_EMOJI = "💔"
-BLOCK_EMOJI = "🚫"
-UNBLOCK_EMOJI = "🔓"
 ADD_EMOJI = "🤝"
 ACCEPT_EMOJI = "✅"
 DECLINE_EMOJI = "❌"
@@ -239,15 +228,6 @@ def render_recents(view: CardPage) -> Screen:
         ]
 
     return _roster(view, "🕯️ Recentes", RECENTS_TEXT, RECENTS_TEXT, "recents", None, actions, "c")
-
-
-def render_blocked(view: CardPage) -> Screen:
-    def actions(card: PlayerCard) -> list[InlineKeyboardButton]:
-        return [_button(UNBLOCK_EMOJI, f"so:ub:{card.character_id.hex}")]
-
-    return _roster(
-        view, "🚫 Bloqueados", BLOCKED_TEXT, BLOCKED_EMPTY, "blocked", "Bloqueado em", actions, "b"
-    )
 
 
 def render_search_prompt(error: str | None = None) -> Screen:
@@ -299,8 +279,10 @@ _ORIGINS = {
     "r": "so:requests",
     "f": "so:friends",
     "c": "so:recents",
-    "b": "so:blocked",
     "s": "so:search",
+    "j": "oath:hub",
+    "k": "pvp:rank",
+    "h": "pvp:hall",
 }
 
 
@@ -360,38 +342,18 @@ def _profile_rows(
     rows: list[list[InlineKeyboardButton]] = []
     if view.is_self:
         return [_back_row(origin), home()]
-    if view.blocked_by_me:
-        rows.append([_button("🔓 Desbloquear", f"so:unb:{key}{end}")])
+    if view.incoming_request_id is not None:
+        request = view.incoming_request_id.hex
+        rows.append([_button("✅ Aceitar", f"so:acc:{request}")])
+        rows.append([_button("❌ Recusar", f"so:dec:{request}")])
+    elif view.outgoing_request_id is not None:
+        rows.append([_button("🗑️ Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
+    elif view.is_friend:
+        rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
     else:
-        if view.incoming_request_id is not None:
-            request = view.incoming_request_id.hex
-            rows.append([_button("✅ Aceitar", f"so:acc:{request}")])
-            rows.append([_button("❌ Recusar", f"so:dec:{request}")])
-        elif view.outgoing_request_id is not None:
-            rows.append([_button("🗑️ Cancelar Pedido", f"so:can:{view.outgoing_request_id.hex}")])
-        elif view.is_friend:
-            rows.append([_button("💔 Remover Amigo", f"so:rm:{key}{end}")])
-        elif not view.blocked_me:
-            rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
+        rows.append([_button("🤝 Adicionar Amigo", f"so:add:{key}{end}")])
     rows.extend([_back_row(origin), home()])
     return rows
-
-
-def render_confirm_block(view: PublicProfile, origin: str | None = None) -> Screen:
-    key = view.character_id.hex
-    end = _suffix(origin)
-    return Screen(
-        f"🚫 Bloquear {_tagged_name(view.guild_tag, view.name)}?\n\n"
-        "Vocês deixam de ser Amigos e os pedidos entre vocês são apagados. "
-        "Depois disso não há convite direto de Grupo, Guilda, Troca ou Duelo entre vocês.",
-        _IMAGE,
-        _keyboard(
-            [
-                [_button("Confirmar Bloqueio", f"so:bly:{key}{end}")],
-                [_button("← Perfil", f"so:p:{key}{end}")],
-            ]
-        ),
-    )
 
 
 def render_relato(view: RelatoView, notice: str | None = None) -> Screen:

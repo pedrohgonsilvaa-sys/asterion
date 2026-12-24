@@ -1,7 +1,5 @@
-import asyncio
 from dataclasses import replace
 from decimal import Decimal as D
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -13,7 +11,6 @@ from asterion.application.active_arts import (
     load_active_art_configuration,
 )
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
-from asterion.application.round import RoundService
 from asterion.bot.character_progression_ui import render_art_detail
 from asterion.bot.combat_ui import event_line
 from asterion.bot.doctrines_ui import doctrine_art_ids
@@ -30,7 +27,6 @@ from asterion.domain.combat import (
     Fighter,
     act,
     action_target_ids,
-    allowed_actions,
     start_combat,
 )
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET, resolve_combat_stats
@@ -367,27 +363,6 @@ def test_barriers_from_distinct_sources_coexist():
     assert result.fighters["player"].barrier == D("85")
 
 
-def test_luz_recovery_is_selected_by_round_only_when_equipped_and_effective():
-    combat = _combat(path="guardiao", hp=D("300"))
-    actions = allowed_actions(combat)
-    state = SimpleNamespace(prepared_heal=False, prepared_purify=False)
-
-    combat.fighters["player"].stats = replace(
-        combat.fighters["player"].stats, attack=D("200")
-    )
-    choice = asyncio.run(
-        RoundService._choose_round_action(
-            object.__new__(RoundService),
-            None,
-            None,
-            state,
-            combat,
-            consumable_uses=0,
-            consumable_limit=0,
-        )
-    )
-    assert choice == ("action_self", LUZ)
-    assert RoundService._recovery_art_choice(combat, actions) == LUZ
 
 
 async def _seed_luminar(database, actor: int, *, level: int, path: str | None):

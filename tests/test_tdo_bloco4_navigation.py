@@ -242,7 +242,8 @@ def test_hunt_victory_without_rewards_omits_the_block_and_invents_no_flavor():
 def test_hunt_victory_group_keeps_no_repeat_button():
     screen = render_road(_victory(combat_context="group_hunt"))
     texts = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert texts == ["← Caçada"]
+    assert not any("Caçada" in text or "Desbravar" in text for text in texts)
+    assert len(texts) == 1
 
 
 def test_hunt_victory_back_button_leaves_other_screens_untouched():

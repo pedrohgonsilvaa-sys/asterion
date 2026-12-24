@@ -7,7 +7,6 @@ import pytest
 
 from asterion.domain.arena import (
     decayed_renome,
-    dodge_cooldown,
     elo_for,
     expected_score,
     is_arena_window_open,
@@ -85,16 +84,6 @@ def test_mmr_k_changes_after_twenty_career_matches():
 
 def test_placement_table():
     assert [placement_renome(wins) for wins in range(6)] == [400, 600, 800, 1000, 1200, 1400]
-
-
-def test_dodge_recharge_sequence():
-    assert [dodge_cooldown(count) for count in (1, 2, 3, 4, 9)] == [
-        timedelta(0),
-        timedelta(minutes=5),
-        timedelta(minutes=15),
-        timedelta(minutes=30),
-        timedelta(minutes=30),
-    ]
 
 
 @pytest.mark.parametrize(

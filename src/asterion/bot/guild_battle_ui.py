@@ -534,7 +534,7 @@ def _history(state: Combat, viewer_key: str) -> list[str]:
     # history would repeat their last blow every turn.
     actors = [event.actor for event in visible if event.round == visible[-1].round]
     reader = viewer_key if viewer_key in actors else actors[0]
-    lines = duel.history_lines(state, reader, max_events=len(visible))
+    lines = duel.history_lines(state, reader, limit=len(visible))
     return [f"{HISTORY_HEADING} · 🌐 <code>Turno {max(1, state.round)}</code>", "", *lines]
 
 

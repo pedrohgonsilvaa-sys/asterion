@@ -38,7 +38,7 @@ def test_decision_timer_is_an_event_override_not_a_global_one():
     from asterion.domain import arena, guild_battle
 
     assert GROUP_HUNT_TURN_TIMEOUT_SECONDS == 180
-    assert arena.TURN_TTL == timedelta(seconds=90)
+    assert arena.TURN_TTL == timedelta(seconds=30)
     assert guild_battle.TURN_TTL == timedelta(seconds=30)  # autor, 2026-12-23
     assert ev.decision_deadline(NOW) == NOW + timedelta(seconds=30)
 
@@ -355,3 +355,15 @@ def test_unresolved_rules_stay_blocked_and_documented():
     }
     assert ev.EVENT_ID == "a_ruptura_do_veu"
     assert ev.CODEX_KEY == "codex.world_event.a_ruptura_do_veu"
+
+
+def test_each_event_draws_two_nuclei_per_phase_and_the_last_phase_is_the_boss():
+    keys = [f"202611{day:02d}T1200" for day in range(1, 31)]
+    for phase, letters in ((1, "ABC"), (2, "DEF")):
+        draws = [ev.drawn_nuclei(key, phase) for key in keys]
+        assert all(len(set(draw)) == 2 and set(draw) <= set(letters) for draw in draws)
+        assert {letter for draw in draws for letter in draw} == set(letters)  # todos saem
+        assert draws == [ev.drawn_nuclei(key, phase) for key in keys]  # determinístico
+        assert all(ev.phase_should_advance(phase, draw) for draw in draws)
+        assert not any(ev.phase_should_advance(phase, draw[:1]) for draw in draws)
+    assert {ev.drawn_nuclei(key, 3) for key in keys} == {(ev.FINAL_NUCLEUS_KEY,)}

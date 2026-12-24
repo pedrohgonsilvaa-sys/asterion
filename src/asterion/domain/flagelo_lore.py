@@ -69,49 +69,205 @@ FLAGELO_EMOJI: dict[str, str] = {
     "vaelith": "🪞",
 }
 
-# Narração de abertura do combate (mesmo documento, §2): texto exato, um parágrafo só.
+# Textos das telas novas (modelos aprovados pelo autor em 2026-12-23).
+# Abertura do combate: no máximo 3 linhas no celular (até 120 caracteres).
 COMBAT_NARRATIONS: dict[str, str] = {
     "varkhenn": (
-        "Varkhenn se ergue da cinza como uma muralha que aprendeu a andar. As placas do peito "
-        "rangem, as brasas entre as fissuras acendem todas de uma vez, e o calor chega antes "
-        "do golpe. Não é uma criatura que caça: é o desgaste de uma Região inteira tomando "
-        "forma, e ele não vai embora enquanto houver alguém de pé."
+        "Varkhenn avança como uma muralha em brasa. As placas rangem, a cinza cai, e o calor "
+        "chega antes do golpe."
     ),
     "nharvek": (
-        "Nharvek não avança: ele se estende. Fibras grossas rompem as placas de matéria "
-        "endurecida e se espalham pelo chão, pelas pedras, pelos tornozelos de quem chegou "
-        "perto demais. Cada fio puxa um pouco, e ninguém percebe quando o passo começa a "
-        "pesar. Quando a luta começa de verdade, metade do grupo já está presa a ele sem saber."
+        "Nharvek não avança: ele se estende. As fibras correm pelo chão e se fecham em nós ao "
+        "redor de cada passo."
     ),
     "azharel": (
-        "Azharel está ali, e ao mesmo tempo não está onde os olhos dizem. As placas mudam de "
-        "ângulo a cada passo que você dá ao redor dele, e uma linha que parecia reta de um "
-        "lado se inclina do outro. Não há truque nem salto: há apenas um corpo que se recusa "
-        "a concordar consigo mesmo. Quem mira no lugar errado descobre isso quando o golpe "
-        "vem de onde ninguém olhava."
+        "Azharel muda de ângulo a cada olhar. O golpe parece vir de um lado, e o corpo já está "
+        "inclinado para o outro."
     ),
     "hemrath": (
-        "Hemrath respira como uma ferida aberta. Válvulas se contraem sob as placas rubras, "
-        "bolsas incham e murcham num ritmo que não é de criatura nenhuma, e o ar ao redor "
-        "fica pesado e quente. Cada corte que ele leva parece fechar por dentro e voltar em "
-        "outro lugar. Para derrubá-lo, é preciso ferir mais rápido do que ele consegue se "
-        "reorganizar."
+        "Hemrath respira como uma ferida aberta. As placas rubras se contraem, e o ar em volta "
+        "fica pesado e quente."
     ),
     "korvann": (
-        "Korvann chega devagar, e o chão sente antes de você. Placas de pedra, cabos "
-        "esticados e massas de metal pendem do corpo como se segurassem algo invisível, e "
-        "cada passo devolve o peso para a terra. Seus golpes não têm pressa porque não "
-        "precisam: quando caem, não há onde se esconder. Quem fica no caminho carrega a carga "
-        "junto com ele."
+        "Korvann chega devagar, e o chão sente antes de você. Os cabos se esticam, e a pedra "
+        "começa a descer."
     ),
     "vaelith": (
-        "Vaelith tem uma lâmina, e depois tem duas. Uma postura se firma diante de você "
-        "enquanto outra, impossível, aparece ao lado, e as duas parecem verdadeiras. O corpo "
-        "continua ali, sólido, mas cada testemunha jura ter visto um golpe diferente. Lutar "
-        "contra Vaelith é decidir em qual versão confiar e torcer para ter escolhido certo."
+        "Vaelith ergue uma lâmina, e depois são duas. Ambas parecem verdadeiras, e só uma delas "
+        "vai cortar você."
     ),
 }
 
+# Tela do Flagelo desperto.
+AWAKE_TEXTS: dict[str, str] = {
+    "varkhenn": (
+        "A cinza das Terras do Ocaso se abriu, e Varkhenn está de pé. As brasas ardem por dentro "
+        "das placas rachadas, e cada passo faz o chão afundar um pouco mais. Quem chega perto "
+        "sente primeiro o calor, depois o peso. Ele não recua e não se cansa: só vai parar "
+        "quando alguém o derrubar."
+    ),
+    "nharvek": (
+        "As raízes dos Vales dos Enforcados se retesaram, e Nharvek se soltou delas. As fibras "
+        "se arrastam por entre as pedras, à procura de tornozelos, pulsos e gargantas. Quem "
+        "chega perto sente primeiro um puxão, depois o nó. Ele não persegue ninguém: aperta, "
+        "até que alguém o corte pela base."
+    ),
+    "azharel": (
+        "O horizonte das Planícies de Nareth entortou, e Azharel está no meio dele. As placas "
+        "mudam de ângulo a cada passo, e nenhuma linha concorda com a outra. Quem chega perto "
+        "perde primeiro a mira, depois a certeza. Ele não foge e não se esconde: apenas espera "
+        "que alguém erre."
+    ),
+    "hemrath": (
+        "As águas das Várzeas Carmesins ficaram mornas, e Hemrath emergiu delas. As válvulas se "
+        "abrem e se fecham sob as placas rubras, e cada corte se fecha quase tão depressa quanto "
+        "foi aberto. Quem chega perto sente primeiro o cheiro, depois a pressão. Ele só cai se "
+        "for ferido mais rápido do que se refaz."
+    ),
+    "korvann": (
+        "A pedra dos Altos Cinéreos cedeu, e Korvann se ergueu com ela às costas. Cabos e massas "
+        "de metal pendem do corpo, esticados até o limite. Quem chega perto sente primeiro o "
+        "chão tremer, depois a sombra. Ele não tem pressa: cada golpe desce até o fim, haja ou "
+        "não alguém embaixo."
+    ),
+    "vaelith": (
+        "Algo se partiu nos Confins do Véu, e Vaelith está de pé diante da rachadura. Duas "
+        "posturas ocupam o mesmo corpo, e cada testemunha jura ter visto a certa. Quem chega "
+        "perto duvida primeiro dos olhos, depois da própria guarda. Não é preciso entendê-lo: é "
+        "preciso derrubá-lo."
+    ),
+}
+
+# Flagelo Derrotado (tela de quem lutou).
+VICTORY_TEXTS: dict[str, str] = {
+    "varkhenn": (
+        "Varkhenn dobra os joelhos pela primeira vez. As brasas se apagam uma a uma, as placas "
+        "se partem, e o corpo imenso volta a ser o que sempre pareceu: cinza. O silêncio demora "
+        "a se quebrar. Então alguém respira fundo, alguém ri, e vocês entendem que acabou."
+    ),
+    "nharvek": (
+        "O último fio se rompe com um estalo seco. Nharvek tenta se estender mais uma vez, mas "
+        "já não há onde se prender, e as fibras caem frouxas sobre as pedras. Só então vocês "
+        "percebem o quanto estavam presos. Alguém dá um passo, depois outro. Nada mais puxa de "
+        "volta."
+    ),
+    "azharel": (
+        "Pela primeira vez, todos os golpes acertam o mesmo lugar. As placas de Azharel param de "
+        "girar, uma linha se endireita, depois outra, e o corpo inteiro cai como um desenho que "
+        "perdeu a mão que o segurava. O horizonte volta ao lugar. Vocês também."
+    ),
+    "hemrath": (
+        "Uma ferida se abre em Hemrath, e desta vez não se fecha. As válvulas falham, as bolsas "
+        "murcham, e a respiração que enchia o ar vira um chiado, depois nada. O calor vai embora "
+        "devagar. Vocês ficam ali, de mãos vermelhas, ouvindo apenas o próprio coração."
+    ),
+    "korvann": (
+        "Um cabo se parte, e o som corre pela montanha. Korvann tenta segurar o próprio peso, "
+        "mas nada mais o sustenta, e ele desaba com tudo o que carregava. O chão treme uma "
+        "última vez e se aquieta. Quando a poeira baixa, os ombros de vocês parecem mais leves."
+    ),
+    "vaelith": (
+        "As duas lâminas caem, e só uma toca o chão. As posturas de Vaelith se dobram uma sobre "
+        "a outra até restar um corpo só, imóvel, igual aos olhos de todos. Vocês se entreolham, "
+        "e pela primeira vez na luta todos viram a mesma coisa: ele caiu."
+    ),
+}
+
+# Aviso de nascimento no grupo da comunidade (dois parágrafos).
+SPAWN_TEXTS: dict[str, str] = {
+    "varkhenn": (
+        "Primeiro veio o calor. Depois, um silêncio que calou até os corvos. Então o chão das "
+        "Terras do Ocaso se partiu, e da cinza que ninguém ousava remexer ergueu-se Varkhenn, "
+        "com placas negras no lugar da pele e brasas no lugar das veias."
+    ),
+    "nharvek": (
+        "Primeiro as árvores pararam de balançar. Depois, as cordas dos Vales dos Enforcados se "
+        "esticaram sem que ninguém as tocasse. Então a terra soltou o que segurava, e entre "
+        "fibras e nós ergueu-se Nharvek, arrastando consigo tudo o que havia prendido."
+    ),
+    "azharel": (
+        "Primeiro as sombras deixaram de concordar com o sol. Depois, os marcos das Planícies de "
+        "Nareth passaram a apontar para lugares diferentes. Então uma linha se partiu no "
+        "horizonte, e dela saiu Azharel, inclinado em um ângulo que nenhum olho consegue medir."
+    ),
+    "hemrath": (
+        "Primeiro a água esquentou. Depois, as margens das Várzeas Carmesins começaram a "
+        "pulsar, devagar, como um peito adormecido. Então a lama se abriu como um corte, e dela "
+        "emergiu Hemrath, coberto de placas rubras, respirando o que não era ar."
+    ),
+    "korvann": (
+        "Primeiro foi um estalo, longe, no alto. Depois, as pedras dos Altos Cinéreos "
+        "começaram a descer sem vento que as empurrasse. Então a encosta inteira se levantou, e "
+        "era Korvann, com a montanha presa às costas por cabos que gemiam a cada passo."
+    ),
+    "vaelith": (
+        "Primeiro, dois vigias contaram a mesma noite de formas diferentes. Depois, os registros "
+        "dos Confins do Véu passaram a se contradizer. Então algo se partiu sem fazer som, e da "
+        "fratura saiu Vaelith, com uma lâmina na mão, ou talvez duas."
+    ),
+}
+SPAWN_CALL = (
+    "Cada caçada, cada luta e cada passo na estrada o trouxeram até aqui. Agora ele caminha, e "
+    "não vai parar sozinho. Que se levantem todos os que ainda têm força para lutar."
+)
+
+# Aviso de morte no grupo: ``{fought}`` é "Foram N os que ficaram" ou "Uma só pessoa ficou";
+# ``{them}`` é "deles" ou "dela".
+DEFEAT_NOTICE_TEXTS: dict[str, str] = {
+    "varkhenn": (
+        "A cinza enfim baixou sobre as Terras do Ocaso. {fought} diante de Varkhenn quando o "
+        "mais sensato era correr, e foi diante {them} que a última brasa se apagou."
+    ),
+    "nharvek": (
+        "As cordas dos Vales dos Enforcados voltaram a balançar com o vento. {fought} diante de "
+        "Nharvek quando o mais sensato era correr, até que o último nó se desfez."
+    ),
+    "azharel": (
+        "O horizonte das Planícies de Nareth voltou a ser uma linha só. {fought} diante de "
+        "Azharel quando o mais sensato era correr, até que o último ângulo se fechou."
+    ),
+    "hemrath": (
+        "As águas das Várzeas Carmesins esfriaram outra vez. {fought} diante de Hemrath quando o "
+        "mais sensato era correr, até que a última ferida deixou de se fechar."
+    ),
+    "korvann": (
+        "As pedras dos Altos Cinéreos pararam de cair. {fought} diante de Korvann quando o mais "
+        "sensato era correr, até que o último cabo se partiu."
+    ),
+    "vaelith": (
+        "Os registros dos Confins do Véu voltaram a contar a mesma história. {fought} diante de "
+        "Vaelith quando o mais sensato era correr, até que a última lâmina caiu."
+    ),
+}
+DEFEAT_NOTICE_END = (
+    "A Região volta a respirar, por enquanto. Sob a terra, o próximo Despertar já começou a "
+    "contar os passos."
+)
+
+# Textos comuns a todos os Flagelos (``{name}`` é o nome curto; ``{felt}``, o que se sentia).
+FELT = {"varkhenn": "o calor"}
+RANKING_TEXT = (
+    "Cada golpe, cada escudo erguido e cada ferida fechada pesou nesta queda. Estes são os nomes "
+    "que mais fizeram por ela."
+)
+NO_REWARD_TEXT = (
+    "{name} caiu, mas foram outras mãos que decidiram a luta. Você esteve perto o bastante para "
+    "sentir {felt}, não o bastante para deixar sua marca. Os restos do Flagelo ficam com quem "
+    "mais feriu, protegeu e curou. Da próxima vez, entre cedo e lute até o fim."
+)
+DEFEAT_TEXT = (
+    "O golpe tira o chão de você, e o mundo escurece por um instante. Mãos amigas arrastam você "
+    "para longe do Flagelo, enquanto os outros seguram a linha. Em 2 minutos você se levanta "
+    "outra vez, com a vida cheia, e pode voltar à luta."
+)
+IDLE_TEXT = (
+    "Diante de um Flagelo, hesitar também é uma escolha. Foram 3 turnos sem agir, e o grupo "
+    "fechou a linha sem você. Recupere o fôlego e firme as mãos: em 2 minutos você pode voltar."
+)
+ALLY_TEXT = (
+    "O Flagelo não dá trégua, mas um gesto seu ainda pode manter alguém de pé. Quem vai receber "
+    "o seu apoio?"
+)
 
 def bestiary_note(flagelo_id: str) -> str:
     description, knowledge = BESTIARY_TEXTS[flagelo_id]

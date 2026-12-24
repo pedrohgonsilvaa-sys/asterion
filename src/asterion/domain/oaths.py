@@ -120,22 +120,26 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_cao_do_limiar", "Cão do Limiar", "elite", "Ágil",
                 ("Mordida Lateral", "Salto sobre Isolado", "Investida Direta"),
-                "A passagem está vazia.\nO cão não.",
+                "A passagem parece vazia, até que um rosnado sobe da sombra. O Cão do Limiar "
+                "se põe entre você e o caminho, com os dentes à mostra, e não pretende sair.",
             ),
             _fight(
                 "jur_sentinela_de_fuligem", "Sentinela de Fuligem", "elite", "Equilibrado",
                 ("Golpe Endurecido", "Observação", "Investida Curta"),
-                "Não guarda uma porta.\n"
-                "Guarda a ideia de que alguma coisa deveria estar atrás dela.",
+                "A porta que ela guardava já não existe, mas a Sentinela de Fuligem continua "
+                "no posto. A cada passo seu, a crosta escura racha sobre o corpo dela, e o "
+                "próximo golpe fica mais perto.",
             ),
             _fight(
                 "jur_guardiao_do_limiar", "Guardião do Limiar", "boss", "Blindado",
                 ("Varredura Larga", "Placas Naturais", "Golpe no Chão"),
-                "O último guardião não pergunta quem passa.\nEle apenas permanece.",
+                "No fim da passagem, o Guardião do Limiar espera de pé, imóvel como a própria "
+                "pedra. Ele não pergunta quem você é: apenas fecha o caminho.",
             ),
         ),
-        "O limiar permanece aberto.\n"
-        "Você atravessou sem receber permissão — apenas sem ser impedido.",
+        "O Guardião tomba, e o caminho enfim se abre. Ninguém lhe deu permissão para "
+        "atravessar: a passagem foi conquistada golpe a golpe, e a Guilda cumpriu a palavra "
+        "dada.",
     ),
     OathTrialDefinition(
         "jur_peso_dos_nomes",
@@ -144,21 +148,24 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_entalhador_enredado", "Entalhador Enredado", "elite", "Controlador",
                 ("Golpe de Raízes", "Marca no Chão", "Prender e Recuar"),
-                "Primeiro vem o risco na madeira.\nDepois vem a criatura.",
+                "Primeiro surge um risco na madeira; depois outro, mais fundo. Então as raízes "
+                "se abrem, e o Entalhador Enredado sai de dentro delas, coberto de lascas.",
             ),
             _fight(
                 "jur_portador_de_nomes", "Portador de Nomes", "elite", "Equilibrado",
                 ("Golpe de Placa", "Troca de Alvo", "Placa Arremessada"),
-                "Há nomes gravados nas placas.\nNenhum deles pertence à criatura.",
+                "Placas gravadas com nomes batem umas nas outras a cada passo do Portador. "
+                "Nenhum daqueles nomes é dele, e ele parece disposto a acrescentar o seu.",
             ),
             _fight(
                 "jur_arquivista_do_vale", "Arquivista do Vale", "boss", "Blindado",
                 ("Golpe das Placas", "Couraça de Placas", "Varredura Pesada"),
-                "O arquivo não sabe esquecer.\nTalvez seja por isso que ainda pesa tanto.",
+                "O Arquivista do Vale guarda cada nome que passou por aqui e não sabe esquecer "
+                "nenhum. O peso de todas essas placas se ergue com ele e vem na sua direção.",
             ),
         ),
-        "Os nomes continuam legíveis.\n"
-        "Isso é pouco, mas em Asterion pouco raramente significa nada.",
+        "As placas caem, mas os nomes gravados nelas continuam legíveis. Quem foi lembrado "
+        "aqui não se perdeu hoje, e a Guilda cumpriu a palavra dada.",
     ),
     OathTrialDefinition(
         "jur_medida_sem_norte",
@@ -167,21 +174,24 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_rastreador_de_horizonte", "Rastreador de Horizonte", "elite", "Ágil",
                 ("Golpe e Retorno", "Ataque ao Distante", "Investida em Linha"),
-                "Ele escolhe um ponto no horizonte.\nNinguém sabe qual.",
+                "Ele encara um ponto distante, como se medisse o caminho até lá. Quando você "
+                "se aproxima, o Rastreador de Horizonte vira a cabeça: agora o ponto é você.",
             ),
             _fight(
                 "jur_escorregador_de_marco", "Escorregador de Marco", "elite", "Equilibrado",
                 ("Golpe na Marca", "Mudança de Direção", "Avanço de Marco"),
-                "Os marcos continuam imóveis.\nO caminho entre eles, não.",
+                "Os marcos de pedra não saíram do lugar, mas o caminho entre eles mudou. É ali "
+                "que o Escorregador de Marco desliza, à espera do seu primeiro passo em falso.",
             ),
             _fight(
                 "jur_cartografo_invertido", "Cartógrafo Invertido", "boss", "Controlador",
                 ("Ataque Próximo", "Percurso Desenhado", "Passagem Bloqueada"),
-                "Não existe mapa em suas mãos.\n"
-                "Só caminhos que deveriam estar em algum lugar.",
+                "O Cartógrafo Invertido não carrega mapa algum. Ele risca o chão, e as "
+                "passagens se abrem e se fecham conforme o desenho.",
             ),
         ),
-        "O caminho volta a parecer simples.\nPor um momento, basta seguir em frente.",
+        "Os riscos se apagam, e o caminho volta a parecer simples. Por hoje, basta seguir em "
+        "frente e levar à Guilda a notícia de que a palavra foi cumprida.",
     ),
     OathTrialDefinition(
         "jur_sangue_que_permanece",
@@ -190,21 +200,25 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_coletor_rubro", "Coletor Rubro", "elite", "Ágil",
                 ("Golpe Rápido", "Mergulho Parcial", "Ataque ao Isolado"),
-                "A água está parada.\nO vermelho, não.",
+                "A água está parada, mas o vermelho dentro dela se move. Ele se junta, ganha "
+                "corpo, e o Coletor Rubro emerge atento a cada passo seu.",
             ),
             _fight(
                 "jur_enxerto_de_mare", "Enxerto de Maré", "elite", "Bruto",
                 ("Massa Endurecida", "Detritos Sacudidos", "Investida sem Recuo"),
-                "A coisa parece ter crescido onde não deveria.\n"
-                "Ninguém pergunta o que a alimentou.",
+                "Carne, lama e detritos cresceram juntos até virar uma coisa só. O Enxerto de "
+                "Maré se arrasta para fora da água e avança como quem nunca aprendeu a recuar.",
             ),
             _fight(
                 "jur_matriz_de_sangria", "Matriz de Sangria", "boss", "Controlador",
                 ("Golpe Largo", "Extensões Espalhadas", "Avanço Lento"),
-                "Não parece ferida.\nParece uma ferida que aprendeu a caminhar.",
+                "De longe, parece uma ferida aberta no chão. Então ela se levanta, espalha as "
+                "extensões rubras para todos os lados, e a Matriz de Sangria começa a "
+                "caminhar.",
             ),
         ),
-        "A água volta a se mover.\nO vermelho permanece apenas onde sempre esteve.",
+        "A água volta a correr e leva embora o que restou da Matriz. O vermelho fica apenas "
+        "onde sempre esteve, e a palavra da Guilda continua de pé.",
     ),
     OathTrialDefinition(
         "jur_o_que_sustenta",
@@ -213,22 +227,25 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_quebra_peso", "Quebra-Peso", "elite", "Bruto",
                 ("Golpe no Solo", "Placas Arrastadas", "Avanço Pesado"),
-                "O primeiro som é pedra contra pedra.\nO segundo é algo respirando.",
+                "Primeiro vem o som de pedra contra pedra; depois, uma respiração pesada. O "
+                "Quebra-Peso surge arrastando as próprias placas, e o chão treme a cada passo.",
             ),
             _fight(
                 "jur_fiscal_de_escarpa", "Fiscal de Escarpa", "elite", "Equilibrado",
                 ("Golpe Lateral", "Posição Central", "Empurrão"),
-                "Não fiscaliza pessoas.\nFiscaliza peso.",
+                "O Fiscal de Escarpa não quer saber o seu nome. Ele mede o peso dos seus "
+                "passos sobre a pedra e já decidiu que você não deveria estar aqui.",
             ),
             _fight(
                 "jur_sustentador_cinereo", "Sustentador Cinéreo", "boss", "Blindado",
                 ("Varredura Larga", "Placas de Cobertura", "Golpe Firmado"),
-                "Tudo ao redor parece antigo.\nO monstro parece mais antigo ainda.\n"
-                "Talvez seja apenas o peso.",
+                "Tudo ao redor parece antigo, e o Sustentador Cinéreo parece mais antigo "
+                "ainda. Ele se move devagar, como se carregasse a escarpa inteira nas costas, "
+                "e se volta para você.",
             ),
         ),
-        "A estrutura permanece.\n"
-        "Não porque estava inteira, mas porque ainda havia alguma coisa sustentando-a.",
+        "O Sustentador cai, mas a escarpa não desaba. Alguma coisa ainda a mantém de pé, e "
+        "hoje parte dessa força veio da sua Guilda.",
     ),
     OathTrialDefinition(
         "jur_testemunhas_do_veu",
@@ -237,25 +254,25 @@ OATH_TRIAL_CATALOG: tuple[OathTrialDefinition, ...] = (
             _fight(
                 "jur_cao_sem_eco", "Cão sem Eco", "elite", "Ágil",
                 ("Ataque Lateral", "Alvo Afastado", "Retorno Oculto"),
-                "O chão registra a pegada.\nO lugar não registra o som.",
+                "As pegadas aparecem no chão, uma após a outra, sem nenhum som. Quando você "
+                "percebe de que lado elas vêm, o Cão sem Eco já está saltando.",
             ),
             _fight(
                 "jur_duplicante_de_margem", "Duplicante de Margem", "elite", "Controlador",
                 ("Golpe Repetido", "Posição Imitada", "Troca de Lado"),
-                "Há um movimento que parece familiar.\n"
-                "Isso não significa que ele tenha acontecido antes.",
+                "Do outro lado, alguém repete cada gesto seu com um instante de atraso. O "
+                "Duplicante de Margem aprende depressa, e o próximo golpe pode ser dele.",
             ),
             _fight(
                 "jur_testemunha_do_intervalo", "Testemunha do Intervalo", "boss", "Equilibrado",
                 ("Ataque Curto", "Ação Repetida", "Mudança de Ritmo"),
-                "Ela observa sem olhos que se possam reconhecer.\n"
-                "O silêncio ao redor parece mais antigo que a criatura.\n"
-                "Nada além disso pode ser afirmado.",
+                "Ela não tem olhos que você reconheça, mas está olhando. O silêncio se fecha "
+                "ao redor da Testemunha do Intervalo, e até o tempo entre um golpe e outro "
+                "parece hesitar.",
             ),
         ),
-        "A presença desaparece sem deixar resposta.\n"
-        "O Juramento registra apenas o que foi feito. "
-        "O restante permanece onde estava: do outro lado do Véu.",
+        "A presença se desfaz sem deixar resposta. O que ela viu fica do outro lado do Véu; o "
+        "que você fez fica guardado no Juramento da Guilda.",
     ),
     OathTrialDefinition(
         "jur_cinza_que_nao_cede",

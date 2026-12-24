@@ -73,7 +73,7 @@ def equipment_router(
             road_view = await road.resume(query.from_user.id)
             kinds = {"combat", "exploration"} if exploration else {"combat"}
             if road_view is not None and (
-                road_view.kind in kinds or road_view.kind.startswith("round_")
+                road_view.kind in kinds or road_view.kind.startswith("pvpve_")
             ):
                 if isinstance(query.message, Message):
                     await present(query.message, render_road(road_view), images, edit=True)

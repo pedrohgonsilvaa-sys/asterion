@@ -32,9 +32,9 @@ from asterion.infrastructure.db.models import (
     CharacterTalentChoice,
     EquipmentItem,
     GameActivity,
-    HuntRound,
     PendingItem,
 )
+from tests.helpers.pvpve import start_hunt
 from tests.helpers.weapon_metadata import DEFAULT_TEST_WEAPON_TYPE_IDS
 from tests.test_road_integration import _seed_road
 
@@ -645,43 +645,6 @@ async def test_final_state_enforces_one_mythic_but_allows_same_slot_replacement(
     assert version == 2 and slots == {EquipmentSlot.CABECA.value: replacement_head}
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("round_status", "blocked"),
-    [
-        ("preparing", False),
-        ("active", True),
-        ("interrupted", True),
-        ("completed", False),
-        ("cancelled", False),
-        ("defeated", False),
-        ("ended", False),
-    ],
-)
-async def test_equipment_service_reuses_ronda_configuration_guard(
-    database, round_status, blocked
-):
-    actor = 907107
-    character_id = await _seed_actor(database, actor)
-    item_id = await _add_item(database, character_id, f"equip:round:{round_status}", "Torso")
-    async with database[1].begin() as session:
-        session.add(
-            HuntRound(
-                character_id=character_id,
-                status=round_status,
-                batch_size=5,
-                seed=f"seed-{round_status}",
-            )
-        )
-    service = EquipmentService(database[1], "ocaso")
-    if blocked:
-        with pytest.raises(CombatConfigurationLocked) as raised:
-            await service.equip_item(actor, item_id)
-        assert raised.value.blocker.kind == "hunt_round"
-        assert raised.value.blocker.status == round_status
-    else:
-        result = await service.equip_item(actor, item_id)
-        assert result is not None and result.changed
 
 
 @pytest.mark.asyncio
@@ -752,7 +715,7 @@ async def test_road_freezes_equipment_reconciles_legacy_hp_and_reconnects_from_s
         item_id = item.id
 
     await road.travel(actor, ROAD)
-    combat_view = await road.start_hunt(actor)
+    combat_view = await start_hunt(road, actor)
     assert combat_view is not None and combat_view.kind == "combat"
     combat = combat_view.combat
     assert combat.configuration_snapshot["combat_configuration_version"] == 1
@@ -945,7 +908,7 @@ async def test_postgres_activity_first_blocks_equipment_mutation(database):
         )
     item_id = await _add_item(database, character_id, "equip:activity-first", "Torso")
     await road.travel(actor, ROAD)
-    await road.start_hunt(actor)
+    await start_hunt(road, actor)
     with pytest.raises(CombatConfigurationLocked):
         await EquipmentService(database[1], "ocaso").equip_item(actor, item_id)
     assert (await _equipment_state(database, actor)) == (0, {})
@@ -983,7 +946,7 @@ async def test_postgres_equipment_lock_first_serializes_road_activity_start(
     activity_task = None
     try:
         await asyncio.wait_for(acquired.wait(), timeout=5)
-        activity_task = asyncio.create_task(road.start_hunt(actor))
+        activity_task = asyncio.create_task(start_hunt(road, actor))
         await _wait_for_postgres_lock(database, "characters")
         release.set()
         result = await asyncio.wait_for(equipment_task, timeout=5)
