@@ -103,9 +103,24 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
                 "marcos apontam para casa."
             ),
             crowd_found=(
-                "Depois de três dias de estrada, a Guilda {guild} chegou ao fim de {route}. Lá "
-                "existe um arco que não protege nada, e algo que nunca deixou de protegê-lo. "
-                "{boss} se levanta da cinza."
+                (
+                    "A Guilda {guild} venceu a cinza de {route} até onde a estrada acaba. Ali, "
+                    "sob um arco que não protege nada, {boss} se ergue para guardá-lo.\n\n"
+                    "A chegada é lenta. A fuligem pesa nos mantos, as correias rangem e ninguém "
+                    "desperdiça fôlego com palavras."
+                ),
+                (
+                    "O último marco ficou para trás, e a rota {route} se fecha num arco sem "
+                    "muralha. {boss} desperta da cinza, como se nunca tivesse deixado o posto.\n\n"
+                    "Primeiro surgem as pegadas, depois os vultos. A Guilda {guild} avança ombro "
+                    "a ombro, lâminas soltas na bainha e rostos cobertos contra o pó."
+                ),
+                (
+                    "Há um arco no fim de {route}, e do outro lado não há nada. Mesmo assim, "
+                    "{boss} não cede um passo.\n\n"
+                    "Botas rachadas, gargantas secas, mãos firmes. A Guilda {guild} para diante "
+                    "da pedra e escuta a própria respiração antes do primeiro golpe."
+                ),
             ),
             crowd_won=(
                 "O arco no fim de {route} está vazio pela primeira vez em muito tempo. {boss} "
@@ -181,9 +196,25 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
                 "ela guardou."
             ),
             crowd_found=(
-                "Depois de três dias de estrada, a Guilda {guild} chegou ao coração de {route}. "
-                "Havia algo esperando entre as placas de madeira, e ele já começou a gravar os "
-                "nomes deles. {boss} se levanta."
+                (
+                    "A Guilda {guild} seguiu a rota {route} entre cordas velhas e raízes. Na "
+                    "clareira das placas, {boss} interrompe o entalhe e ergue a cabeça.\n\n"
+                    "A Guilda entra sem cantar. Há musgo nas botas, arranhões nos braços e um "
+                    "cuidado estranho em não dizer nenhum nome."
+                ),
+                (
+                    "Cada placa da clareira guarda um nome. No fim de {route}, {boss} já separa "
+                    "madeira nova.\n\n"
+                    "A mata se abre aos puxões. A Guilda {guild} surge com cipós presos ao "
+                    "equipamento, armas em punho e os olhos longe das inscrições."
+                ),
+                (
+                    "Madeira raspa em madeira onde a rota {route} termina. É {boss}, curvado "
+                    "sobre mais um nome que não pretende devolver.\n\n"
+                    "Um passo, depois silêncio. A Guilda {guild} chega em fila estreita, "
+                    "cortando o último nó, cansada demais para recuar e desperta demais para "
+                    "cair."
+                ),
             ),
             crowd_won=(
                 "As placas de {boss} estão no chão, e nenhuma leva o nome de quem o derrubou. A "
@@ -259,9 +290,24 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
                 "esta viagem nunca aconteceu."
             ),
             crowd_found=(
-                "Depois de três dias de estrada, a Guilda {guild} chegou ao fim de {route} e "
-                "descobriu quem andava mudando os caminhos. {boss} termina um último traço e se "
-                "vira para eles."
+                (
+                    "A Guilda {guild} conferiu cada marco de {route} até o chão virar um "
+                    "emaranhado de riscos. No centro, {boss} desenha o caminho que falta.\n\n"
+                    "A chegada é contida. Poeira nos mapas, bolhas nos pés e olhares voltando "
+                    "para trás, só para saber se a estrada ainda existe."
+                ),
+                (
+                    "O horizonte de {route} acaba num círculo riscado. Ali, {boss} levanta a "
+                    "mão, e as distâncias deixam de obedecer.\n\n"
+                    "Passo contado, passo repetido. A Guilda {guild} avança em formação fechada, "
+                    "cada arma apontada para um lado que já não se sabe se é norte."
+                ),
+                (
+                    "Quem torcia os caminhos de {route} não se escondia: esperava. {boss} traça "
+                    "a última linha sobre a planície.\n\n"
+                    "Os cantis estão quase mudos, as capas estalam no vento. A Guilda {guild} "
+                    "firma os pés na borda do traço e se recusa a piscar."
+                ),
             ),
             crowd_won=(
                 "O horizonte de Nareth voltou ao lugar. {boss} caiu sobre os próprios traços, e a "
@@ -337,8 +383,24 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
                 "pouco mais forte."
             ),
             crowd_found=(
-                "Depois de três dias de estrada, a Guilda {guild} seguiu {route} até a última e "
-                "encontrou o que bebia do outro lado. A água fica de pé, e {boss} toma forma."
+                (
+                    "A Guilda {guild} seguiu os tubos de {route} até o último tanque. A água "
+                    "vermelha incha, fica de pé e toma a forma de {boss}.\n\n"
+                    "A passarela geme sob passos cautelosos. Botas encharcadas, mantos pesados "
+                    "de lama e o gosto de ferro preso na boca."
+                ),
+                (
+                    "Todos os canos de {route} desembocam no mesmo lugar. Lá, {boss} pulsa "
+                    "devagar, à espera de calor.\n\n"
+                    "Vem primeiro o som de água rompida. Depois a Guilda {guild}, vadeando em "
+                    "silêncio, com o aço erguido acima do lodo."
+                ),
+                (
+                    "O ruído sob o metal tinha dono. No fim de {route}, {boss} se levanta do "
+                    "tanque como uma ferida que aprendeu a andar.\n\n"
+                    "Pálida de cansaço, a Guilda {guild} aperta fivelas com dedos manchados de "
+                    "ferrugem. Ninguém olha para o próprio reflexo."
+                ),
             ),
             crowd_won=(
                 "Os tubos das Várzeas estão em silêncio. {boss} secou, e a Guilda {guild} voltou "
@@ -414,8 +476,24 @@ EXPEDITION_ROUTE_CATALOG: tuple[ExpeditionRoute, ...] = (
                 "esteve."
             ),
             crowd_found=(
-                "Depois de três dias de estrada, a Guilda {guild} chegou ao fim de {route} e "
-                "encontrou quem segurava os cabos da montanha. {boss} solta uma das mãos."
+                (
+                    "A Guilda {guild} atravessou os cabos de {route} até o salão onde todos se "
+                    "encontram. {boss} abre os olhos e solta uma das mãos.\n\n"
+                    "A Guilda entra quase sem tocar o chão. Há poeira nos ombros, cordas gastas "
+                    "na cintura e medo de qualquer ruído."
+                ),
+                (
+                    "Não era uma coluna o que segurava a montanha. No fim de {route}, {boss} se "
+                    "move, e todo o teto reclama.\n\n"
+                    "Os joelhos ardem da subida. A Guilda {guild} cruza a entrada um passo por "
+                    "vez, escudos baixos e armas presas para não cantarem cedo demais."
+                ),
+                (
+                    "Os cabos de {route} param de cantar de repente. Sob o peso da pedra, {boss} "
+                    "encara quem ousou chegar tão longe.\n\n"
+                    "O vento empurra a Guilda {guild} para dentro. Mãos esfoladas, respiração "
+                    "curta e nenhum olhar para o abismo que ficou atrás."
+                ),
             ),
             crowd_won=(
                 "{boss} caiu, e a montanha continua de pé. A Guilda {guild} desceu de {route} com "

@@ -53,6 +53,7 @@ from asterion.domain.expeditions import (
     outcome_after_boss,
     treasury_reward,
 )
+from asterion.domain.guilds import DEFAULT_GUILD_SYMBOL
 from asterion.domain.oath_rounds import (
     ROUND_WINDOW,
     add_stats,
@@ -779,7 +780,7 @@ class ExpeditionFights:
                 )
                 entries = tuple(row for row in entries if row.character_id in fought)
             texts = {
-                "found": boss.crowd_found,
+                "found": boss.crowd_found[expedition_id.int % len(boss.crowd_found)],
                 "won": boss.crowd_won,
                 "lost": boss.crowd_lost,
                 "absent": ABSENT_TEXT,
@@ -792,9 +793,10 @@ class ExpeditionFights:
                 text=texts[kind],
                 guild_name=guild.name,
                 guild_tag=guild.tag,
+                guild_symbol=guild.symbol or DEFAULT_GUILD_SYMBOL,
                 starts_at=expedition.boss_starts_at,
                 result=ExpeditionResult(expedition.result) if kind != "found" else None,
-                members=entries if kind in {"found", "lost"} else (),
+                members=entries if kind == "lost" else (),
                 damage=await self._damage(session, expedition_id) if kind == "won" else (),
             )
 

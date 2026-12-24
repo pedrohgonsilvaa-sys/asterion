@@ -24,7 +24,7 @@ from asterion.application.expedition_views import (
 from asterion.application.oaths import OathCombatView
 from asterion.bot.combat_ui import ExpeditionCombatCallback, hp_bar
 from asterion.bot.creation_ui import Screen
-from asterion.bot.guilds_ui import pack, tagged
+from asterion.bot.guilds_ui import guild_title, pack, tagged
 from asterion.bot.oath_ui import FightSkin, render_fight
 from asterion.bot.oath_ui import render_targets as render_fight_targets
 from asterion.bot.ui_format import back_home
@@ -82,6 +82,13 @@ def _slug(route_id: str) -> str:
 
 def boss_image_key(route_id: str) -> str:
     return f"expedition.chefe.{_slug(route_id)}"
+
+
+def community_image(images, route_id: str) -> str | None:
+    """Arte do aviso do grupo: a do chefe; sem ela, a da rota; sem ela, a da Guilda."""
+    slug = _slug(route_id)
+    keys = (boss_image_key(route_id), f"expedition.rota.{slug}", "menu.guilda")
+    return next((images[key] for key in keys if images.get(key)), None)
 
 
 def _button(text: str, callback: str) -> InlineKeyboardButton:
@@ -406,10 +413,14 @@ def render_community_notice(view: ExpeditionCommunityNotice) -> str:
         boss=escape(view.boss_name),
     )
     title = {
-        "found": "⚔️ <b>Fim do Caminho</b>",
         "won": "🏆 <b>Expedição Concluída</b>",
     }.get(view.kind, "💀 <b>Expedição Fracassada</b>")
-    lines = [title, "", f"<i>{text}</i>", ""]
+    if view.kind == "found":
+        title = guild_title(view.guild_symbol, view.guild_tag, view.guild_name)
+        body = "\n\n".join(f"<i>{part}</i>" for part in text.split("\n\n"))
+    else:
+        body = f"<i>{text}</i>"
+    lines = [title, "", body, ""]
     for entry in view.members:
         lines.extend(_card(view.guild_tag, entry, level=False, down=view.kind == "lost"))
     if view.kind == "found":

@@ -128,7 +128,7 @@ class ExpeditionBoss:
     room: str
     combat: str
     defeat: str
-    crowd_found: str
+    crowd_found: tuple[str, ...]  # variantes do aviso; cada uma com 2 parágrafos
     crowd_won: str
     crowd_lost: str
 
