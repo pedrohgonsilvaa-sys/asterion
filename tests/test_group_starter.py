@@ -26,6 +26,7 @@ from asterion.bot.combat_handlers import GROUP_POLL_SECONDS, combat_router
 from asterion.bot.dungeon_handlers import dungeon_router
 from asterion.bot.group_pull import GroupStarter
 from asterion.bot.groups_handlers import groups_router
+from asterion.bot.oath_handlers import oath_router
 from asterion.bot.world_event_veu_handlers import veu_event_router
 from asterion.bot.world_handlers import world_router
 from asterion.domain.combat import active_player_key
@@ -34,6 +35,8 @@ from asterion.infrastructure.db.models import (
     DungeonRunMember,
     GameActivity,
     GroupHuntEncounter,
+    Guild,
+    GuildMember,
     SocialGroupMember,
     WorldState,
 )
@@ -346,6 +349,46 @@ async def test_oath_trial_opens_for_the_whole_group(database):
         assert view is not None and view.combat.party_mode
         assert telegram.to(actor)
     assert "✅ [AUR] Beta entrou com você." in telegram.to(oath.A)[-1].text
+
+
+async def test_oath_room_opened_by_the_leader_brings_followers_and_invites_the_others(database):
+    await oath._seed(database)
+    service = oath._service(database)
+    await oath._open_cycle_now(database, service)
+    async with database[1].begin() as session:
+        gama = await session.scalar(select(Character).where(Character.telegram_id == oath.C))
+        await session.execute(
+            update(GuildMember)
+            .where(GuildMember.character_id == gama.id)
+            .values(
+                role="member",
+                guild_id=select(Guild.id).where(Guild.tag == "AUR").scalar_subquery(),
+            )
+        )
+    groups = GroupService(database[1], "ocaso")
+    for actor, name in ((oath.B, "Beta"), (oath.C, "Gama")):
+        group = await groups.group(oath.A) or await groups.create_group(oath.A)
+        invite = await groups.invite(oath.A, name, expected_group_revision=group.revision)
+        await groups.respond_invite(
+            actor, invite.invite_id, expected_revision=invite.revision, accept=True
+        )
+    await groups.set_follow_leader(oath.B, True)
+    await _everybody_present(database)
+    telegram = _Telegram(oath_router(service, {}, groups))
+
+    await telegram.click(oath.A, "oath:room")
+    assert len((await service.hub(oath.B)).members) == 2
+    assert "✅ [AUR] Beta entrou com você." in telegram.to(oath.A)[-1].text
+    assert "chamou você para o Juramento" in telegram.to(oath.C)[-1].text
+    invites = len(telegram.to(oath.C))
+    await telegram.click(oath.A, "oath:room")  # a mesma sala não chama de novo
+    assert len(telegram.to(oath.C)) == invites
+
+    await telegram.click(oath.C, _button(telegram, oath.C, "oath:j:"))
+    assert len((await service.hub(oath.A)).members) == 3
+    await telegram.click(oath.A, "oath:begin")
+    for actor in (oath.A, oath.B, oath.C):
+        assert await service.foreground(actor) is not None
 
 
 # ------------------------------------------------------------------ espera pela vez

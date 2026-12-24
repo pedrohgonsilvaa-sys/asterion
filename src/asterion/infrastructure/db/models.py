@@ -4190,6 +4190,8 @@ class OathMember(Base):
     eligible: Mapped[bool | None] = mapped_column(Boolean)
     reward: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A tela de recompensa aparece uma vez, na primeira visita ao Juramento depois do fim.
+    result_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OathAttempt(Base):
@@ -4227,6 +4229,9 @@ class OathAttempt(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_action_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Rodada simultânea: prazo da escolha e o que o Histórico deve mostrar.
+    round_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    round_state: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class OathAttemptMember(Base):
@@ -4254,6 +4259,45 @@ class OathAttemptMember(Base):
     consumable_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     acted_stages: Mapped[list[int]] = mapped_column(JSONB, nullable=False)
     contribution: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Escolha registrada na rodada aberta (None = ainda não escolheu) e totais da Provação.
+    pending_action: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    stats: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Caiu e saiu antes do fim: os aliados continuam a luta sem ele.
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OathRoom(Base):
+    """Sala de espera de uma Provação: até 4 membros da mesma Guilda."""
+
+    __tablename__ = "oath_rooms"
+    __table_args__ = (Index("ix_oath_rooms_guild", "cycle_id", "guild_id"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    cycle_id: Mapped[UUID] = mapped_column(
+        ForeignKey("oath_cycles.id", ondelete="CASCADE"), nullable=False
+    )
+    guild_id: Mapped[UUID] = mapped_column(
+        ForeignKey("guilds.id", ondelete="CASCADE"), nullable=False
+    )
+    opener_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+    )
+    last_change_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class OathRoomMember(Base):
+    """Quem está na sala; a chave é o personagem, então ninguém fica em duas salas."""
+
+    __tablename__ = "oath_room_members"
+    __table_args__ = (Index("ix_oath_room_members_room", "room_id"),)
+
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    room_id: Mapped[UUID] = mapped_column(
+        ForeignKey("oath_rooms.id", ondelete="CASCADE"), nullable=False
+    )
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class OathMilestone(Base):

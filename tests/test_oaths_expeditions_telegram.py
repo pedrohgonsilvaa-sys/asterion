@@ -28,6 +28,7 @@ from asterion.application.oaths import (
     OathHubView,
     OathNotice,
     OathRewardItem,
+    OathRoomSummary,
     OathService,
     OathTurnNotice,
 )
@@ -35,7 +36,15 @@ from asterion.bot.combat_ui import OathCombatCallback
 from asterion.bot.expedition_handlers import deliver_expedition_notices, expedition_router
 from asterion.bot.expedition_ui import render_expedition
 from asterion.bot.guilds_ui import render_guild_menu
-from asterion.bot.oath_handlers import deliver_oath_notices, oath_router
+from asterion.bot.oath_handlers import (
+    GROUP_BUTTON,
+    _combat_timer,
+    _room_timer,
+    deliver_oath_notices,
+    oath_group_router,
+    oath_router,
+    register_oath_notices,
+)
 from asterion.bot.oath_ui import error_text, render_abandon_confirm, render_oath
 from asterion.domain.expeditions import ExpeditionResult
 from asterion.domain.guilds import GuildRole, Recruitment
@@ -44,7 +53,7 @@ from tests.outbox_drain import RecordingOutbox
 from tests.test_expeditions import LEADER, MEMBER_A, OFFICER, ROUTE
 from tests.test_expeditions import _seed as seed_expedition
 from tests.test_guilds_telegram import callback_update
-from tests.test_oaths import TRIAL, A, _seed
+from tests.test_oaths import TRIAL, A, B, _seed
 
 GUILD = "Aurora"
 FUTURE = datetime(2026, 11, 13, 21, 0, tzinfo=UTC)
@@ -75,13 +84,13 @@ def test_open_oath_offers_solo_and_group():
             next_threshold=300,
             bound=True,
             can_start=True,
-            has_group=True,
+            rooms=(OathRoomSummary(UUID(int=9), "Alfa", 2),),
         )
     )
     assert "⚔️ <b>Provações</b> · <code>2/3</code>" in screen.text
     assert "💠 <b>Contribuição</b> · <code>25/180</code>" in screen.text
-    assert "130 pontos · Faixa I" in screen.text
-    assert {"oath:solo", "group:oath:p"} <= set(_data(screen))
+    assert "<b>Faixa I</b> · <code>130 pontos</code>" in screen.text
+    assert {"oath:solo", "oath:room", f"oath:j:{UUID(int=9).hex}"} <= set(_data(screen))
 
 
 def test_active_attempt_hides_start_and_only_opener_abandons():
@@ -100,8 +109,8 @@ def test_bound_elsewhere_is_explained():
 
 def test_attempt_result_follows_ui_48_6():
     screen = render_oath(OathAttemptResultView("completed", GUILD, "Cumprido.", 60, 120))
-    assert screen.text.splitlines()[:2] == ["⚜️ Provação · Concluída", "Juramento · Aurora"]
-    assert "Contribuição · +60" in screen.text and "Ciclo · 120/180" in screen.text
+    assert screen.text.startswith("🏆 <b>Provação Concluída</b>")
+    assert "<code>+60</code>" in screen.text and "<code>120/180</code>" in screen.text
 
 
 def test_cycle_result_keeps_treasury_and_reward_apart():
@@ -110,9 +119,9 @@ def test_cycle_result_keeps_treasury_and_reward_apart():
             GUILD, 3, 120, True, True, 7_000, 1_000, (OathRewardItem("Fragmento", 2),)
         )
     )
-    assert screen.text.startswith("⚜️ Juramento · Faixa III")
-    assert "Tesouraria · +7.000 Coroas" in screen.text
-    assert "🎁 Recompensas" in screen.text and "2x Fragmento" in screen.text
+    assert "Faixa III" in screen.text
+    assert "🏛️ <b>Tesouraria</b> · <code>+7.000 Coroas</code>" in screen.text
+    assert "🎁 <b>Recompensas:</b>" in screen.text and "2 Fragmento" in screen.text
 
 
 def test_cycle_without_eligibility_omits_rewards_and_explains():
@@ -124,7 +133,7 @@ def test_cycle_without_eligibility_omits_rewards_and_explains():
 
 def test_turn_notice_opens_the_provacao():
     screen = render_oath(OathTurnNotice("Provação"))
-    assert "sua vez" in screen.text and _data(screen) == ["oath:go"]
+    assert "começou" in screen.text and _data(screen) == ["oath:go"]
 
 
 def test_error_texts_are_specific():
@@ -261,7 +270,7 @@ async def test_start_and_fight_a_provacao_through_the_buttons(database):
     hub = await client.click(A, "oath:hub")
     assert "Provação de Teste" in hub.text and "oath:solo" in _buttons(hub)
     combat = await client.click(A, "oath:solo")
-    assert combat.text.startswith("⚜️ Provação de Teste · Combate 1/3")
+    assert combat.text.startswith("☄️ <i>")
     packed = [item for item in _buttons(combat) if item.startswith("oa:")]
     assert packed, "the combat must use the Juramento callback"
     assert OathCombatCallback.unpack(packed[0]).action_index >= 0
@@ -270,7 +279,7 @@ async def test_start_and_fight_a_provacao_through_the_buttons(database):
     confirm = await client.click(A, "oath:out")
     assert "oath:outy" in _buttons(confirm)
     ended = await client.click(A, "oath:outy")
-    assert ended.text.startswith("⚜️ Provação · Abandonada")
+    assert ended.text.startswith("🏳️ <b>Provação Abandonada</b>")
     await client.bot.session.close()
 
 
@@ -307,7 +316,7 @@ def test_scheduler_registers_both_jobs():
     from asterion.bot.round_scheduler import build_round_scheduler
 
     job_ids = {job.id for job in build_round_scheduler().get_jobs()}
-    assert {"oath-upkeep", "expedition-upkeep"} <= job_ids
+    assert {"oath-upkeep", "oath-rounds", "expedition-upkeep"} <= job_ids
 
 
 @pytest.mark.asyncio
@@ -333,3 +342,116 @@ async def test_expedition_hub_shows_tag_numeric_date_and_remove_buttons(database
     assert "0/6" in out.text
     texts = [b.text for row in out.reply_markup.inline_keyboard for b in row]
     assert "📝 Inscrever" in texts
+
+
+async def _open_now(database) -> None:
+    now = datetime.now(UTC)
+    async with database[1].begin() as session:
+        session.add(
+            OathCycle(
+                server_id="ocaso",
+                cycle_key="teste",
+                trial_id=TRIAL.trial_id,
+                status="open",
+                opens_at=now - timedelta(minutes=1),
+                deadline_at=now + timedelta(hours=1),
+                grace_ends_at=now + timedelta(hours=2),
+                ruleset_version="oath_v1",
+            )
+        )
+
+
+def _acts(message) -> bool:
+    markup = getattr(message, "reply_markup", None)
+    return any(
+        (button.callback_data or "").startswith("oa:")
+        for row in (markup.inline_keyboard if markup else ())
+        for button in row
+    )
+
+
+class _Chat:
+    def __init__(self, actor):
+        self.chat = Chat(id=actor, type="private")
+
+
+@pytest.mark.asyncio
+async def test_room_and_shared_round_through_the_buttons(database):
+    await _seed(database)
+    service = OathService(database[1], "ocaso", (TRIAL,))
+    await _open_now(database)
+    client = _Client(oath_router(service, {}))
+    room = await client.click(A, "oath:room")
+    assert "Participantes" in room.text and "oath:begin" in _buttons(room)
+    listed = await client.click(B, "oath:hub")
+    join = next(item for item in _buttons(listed) if item.startswith("oath:j:"))
+    joined = await client.click(B, join)
+    assert "2/4" in joined.text and "oath:begin" not in _buttons(joined)
+    # A sala de quem espera se atualiza sozinha.
+    refresh, _ = _room_timer(service, {})(_Chat(B), UUID(hex=join.split(":")[2]))
+    tick = await refresh()
+    assert "2/4" in tick.screen.text and tick.seconds == 2.0
+    fight = await client.click(A, "oath:begin")
+    assert "[AUR] [AUR]" not in fight.text and "[AUR] Beta" in fight.text and "⏳" in fight.text
+    chosen = await client.click(A, next(i for i in _buttons(fight) if i.startswith("oa:")))
+    assert "✅" in chosen.text and not _acts(chosen)
+    view = await service.foreground(A)
+    refresh, _ = _combat_timer(service)(_Chat(A), view.activity_id)
+    assert (await refresh()).seconds == 2.0
+    other = await client.click(B, "oath:go")
+    assert "✅" in other.text
+    resolved = await client.click(B, next(i for i in _buttons(other) if i.startswith("oa:")))
+    assert _acts(resolved)
+    # A tela de quem já tinha escolhido passa sozinha para o turno novo.
+    tick = await refresh()
+    assert "✅" not in tick.screen.text and tick.seconds > 2
+    await service.abandon(A)
+    ended = await refresh()
+    assert "encerrada" in ended.screen.text and ended.seconds is None
+    await client.bot.session.close()
+
+
+@pytest.mark.asyncio
+async def test_community_notice_reaches_the_group(database):
+    await _seed(database)
+    service = OathService(database[1], "ocaso", (TRIAL,))
+    await _open_now(database)
+    async with database[1]() as session:
+        cycle = await session.scalar(select(OathCycle))
+    payload = {"kind": "open", "cycle_id": str(cycle.id)}
+    bot = AsyncMock()
+    bot.get_me.return_value.username = "asterion_bot"
+    await register_oath_notices(service, None, None)(payload, bot=bot)
+    bot.send_message.assert_not_awaited()
+    await register_oath_notices(service, -100, 7)(payload, bot=bot)
+    sent = bot.send_message.await_args.kwargs
+    assert (sent["chat_id"], sent["message_thread_id"]) == (-100, 7)
+    assert "Juramento das Guildas" in sent["text"]
+    assert sent["reply_markup"].inline_keyboard[0][0].callback_data == GROUP_BUTTON
+    # No grupo: quem tem Guilda é levado ao bot; quem não tem recebe o alerta.
+    handler = oath_group_router(service).callback_query.handlers[0].callback
+    query = AsyncMock()
+    query.bot.me.return_value.username = "asterion_bot"
+    query.from_user.id = A
+    await handler(query)
+    assert query.answer.await_args.kwargs["url"].endswith("asterion_bot?start=juramento")
+    query.from_user.id = 1
+    await handler(query)
+    assert query.answer.await_args.args == ("Você não faz parte de nenhuma Guilda.",)
+    assert query.answer.await_args.kwargs == {"show_alert": True}
+
+
+def test_oath_notices_go_to_the_chosen_community_topic():
+    from types import SimpleNamespace
+
+    from asterion.bot.oath_handlers import oath_notice_target
+
+    def target(env, chat=None, topic=None):
+        return oath_notice_target(
+            SimpleNamespace(app_env=env, community_chat_id=chat, community_oath_topic_id=topic)
+        )
+
+    assert target("production") == (-1003918371529, 299)
+    assert target("test") == (None, None)  # bot local não avisa a comunidade
+    assert target("production", -100) == (-100, None)
+    assert target("production", -100, 7) == (-100, 7)
