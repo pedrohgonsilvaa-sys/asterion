@@ -30,6 +30,7 @@ from asterion.bot.creation_handlers import _local_file_media, edit_screen, prese
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.flagelo_ui import CAPTION_LIMIT, visible_length
+from asterion.bot.group_pull import PullRefused, pull_group
 from asterion.bot.media import resolve_asset_file
 from asterion.bot.world_event_veu_ui import (
     error_text,
@@ -139,7 +140,7 @@ def _combat_timer(views: VeuEventViews, images: dict[str, str]):
 
 
 def veu_event_router(
-    service: VeuEventService, views: VeuEventViews, images: dict[str, str]
+    service: VeuEventService, views: VeuEventViews, images: dict[str, str], groups=None
 ) -> Router:
     router = Router(name="veu_event")
     router.message.filter(F.chat.type == "private")
@@ -233,20 +234,59 @@ def veu_event_router(
         """Entra na luta única: o Núcleo aberto agora, o mesmo para todos."""
         actor = query.from_user.id
         try:
-            panel = await views.panel(actor)
-            if panel.occurrence_id is None or panel.kind != "active":
-                raise VeuEventError("event_not_running")
-            if panel.current_nucleus is None:
-                character_id = await views.character_id(actor)
-                await service.join(panel.occurrence_id, character_id)
-                await service.enter_nucleus(
-                    panel.occurrence_id, character_id, await views.open_nucleus_key()
-                )
-                _PAGES.pop(actor, None)
+            entered = await enter_fight(actor)
             await query.answer()
             await fight_now(query)
         except VeuEventError as error:
             await fail(query, error)
+            return
+        # Reabrir a luta não chama o Grupo de novo.
+        if entered:
+            await pull(query)
+
+    async def enter_fight(actor: int) -> bool:
+        """Coloca o jogador na luta aberta; False se ele já estava nela."""
+        panel = await views.panel(actor)
+        if panel.occurrence_id is None or panel.kind != "active":
+            raise VeuEventError("event_not_running")
+        if panel.current_nucleus is not None:
+            return False
+        character_id = await views.character_id(actor)
+        await service.join(panel.occurrence_id, character_id)
+        await service.enter_nucleus(
+            panel.occurrence_id, character_id, await views.open_nucleus_key()
+        )
+        _PAGES.pop(actor, None)
+        return True
+
+    async def pull(query: CallbackQuery) -> None:
+        if groups is None:
+            return
+
+        async def join(actor: int) -> Screen:
+            try:
+                if not await enter_fight(actor):
+                    raise PullRefused("já está na Ruptura do Véu")
+                return await _render_fight(views, actor, await views.fight_screen(actor))
+            except VeuEventError as error:
+                raise PullRefused("não pode entrar na Ruptura do Véu agora") from error
+
+        async def undo(actor: int) -> None:
+            panel = await views.panel(actor)
+            if panel.occurrence_id is not None and panel.current_nucleus is not None:
+                await service.leave_nucleus(panel.occurrence_id, await views.character_id(actor))
+
+        await pull_group(
+            query.bot,
+            groups,
+            query.from_user.id,
+            emoji="🕳️",
+            title="a Ruptura do Véu",
+            enter_callback="veu:enter",
+            join=join,
+            undo=undo,
+            images=images,
+        )
 
     # ``n``, ``r`` e ``p``: botões de telas antigas; abrem a luta atual.
     @router.callback_query(
