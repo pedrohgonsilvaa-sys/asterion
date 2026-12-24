@@ -156,5 +156,6 @@ def test_story_mission_stays_with_alda_and_diary_is_in_every_refuge():
         assert ("story:talk" in _buttons(leader).values()) is (key == "tdo")
         registrar = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR, diary=True)
         assert "story:diary" in _buttons(registrar).values()
-        assert "story:diary" not in _buttons(refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)).values()
+        plain = refuge_ui.render_region_npc(key, NpcRole.REGISTRAR)
+        assert "story:diary" not in _buttons(plain).values()
         assert "story:diary" in _buttons(render_adventure(key, diary=True)).values()
