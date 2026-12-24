@@ -364,7 +364,7 @@ def test_selo_talents_affect_only_their_declared_pressagio_trigger():
     _mark(cutting)
     resolved = act(cutting, SELO, target_id=cutting.fighters["enemy"].id)
     event = _event(resolved)
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.path_power_multiplier == D("1.12")
 
     reading = _combat(talents=("talent.oraculo.leitura_dos_sinais",))

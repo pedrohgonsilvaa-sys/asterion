@@ -182,7 +182,7 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
         "vde",
         "nharvek",
         4_450,
-        98,
+        127,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)
@@ -387,7 +387,7 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     assert await service.apply_scaling(now=T0 + timedelta(minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 1
     scaled = await _active(database)
-    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (2_852, 64, 2_000)
+    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (2_852, 78, 2_000)
     await service.enter(actor, now=T0 + timedelta(minutes=16))
     assert await service.apply_scaling(now=T0 + timedelta(hours=3)) == 0
     await service.leave(actor, now=T0 + timedelta(hours=3))
@@ -395,7 +395,7 @@ async def test_scaling_runs_only_without_combatants_and_never_heals(service, dat
     assert await service.apply_scaling(now=T0 + timedelta(hours=3, minutes=14)) == 0
     assert await service.apply_scaling(now=T0 + timedelta(hours=8)) == 9
     capped = await _active(database)
-    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 4_752, 81)
+    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 4_752, 98)
     assert (capped.base_def, capped.base_agi, capped.hp_current) == (9, 8, 2_000)
     assert await service.apply_scaling(now=T0 + timedelta(hours=12)) == 0
 

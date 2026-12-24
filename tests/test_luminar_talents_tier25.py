@@ -233,7 +233,7 @@ def test_egide_densa_strengthens_luminar_barrier_on_self_and_ally_only():
     own_result = act(own, EGIDE_SOLAR)
     own_event = _event(own_result, EGIDE_SOLAR)
     own_actor = own_result.fighters["player"]
-    assert own_event.barrier_value == D(94)  # ceil(100 ATQ × 90% × 104%)
+    assert own_event.barrier_value == D(98)  # ceil(100 ATQ × 90% × 108%)
     assert own_event.barrier_duration == 2
     assert own_actor.cooldowns[EGIDE_SOLAR] == opportunity + 3 + 1
     assert "luminar.egide_densa" in own_event.path_triggers
@@ -252,7 +252,7 @@ def test_egide_densa_strengthens_luminar_barrier_on_self_and_ally_only():
         target_id="ally-entity",
     )
     ally_event = _event(ally_result, LUZ_RESTAURADORA)
-    assert ally_event.barrier_value == D(383)  # ceil(350 × 104% × 105%)
+    assert ally_event.barrier_value == D(409)  # ceil(350 × 108% × 108%)
     assert ally_event.healed == 0
     assert ally_event.barrier_duration == 2
     assert ally_event.barrier_applied_source == (
@@ -308,7 +308,7 @@ def test_egide_densa_boosts_a_consumable_barrier_when_luminar_is_the_applier():
         if event.action == "consumable:consumable.protection.vde.ii"
     )
 
-    assert event.barrier_value == D(208)  # ceil(1000 HP × 20% × 104%)
+    assert event.barrier_value == D(216)  # ceil(1000 HP × 20% × 108%)
     assert event.barrier_applied_source == (
         f"{result.fighters['player'].id}:consumable.protecao"
     )
@@ -316,7 +316,7 @@ def test_egide_densa_boosts_a_consumable_barrier_when_luminar_is_the_applier():
 
 @pytest.mark.parametrize(
     ("path", "expected"),
-    ((None, D(41)), ("guardiao", D(42)), ("inquisidor", D(39))),
+    ((None, D(42)), ("guardiao", D(44)), ("inquisidor", D(41))),
 )
 def test_egide_densa_composes_after_fulgor_path_power_and_keeps_floor(path, expected):
     state = _combat(
@@ -438,7 +438,7 @@ def test_alternancia_radiante_generates_once_for_aoe_julgamento_and_no_replay():
     assert len(events) == 3
     assert sum("luminar.alternancia_radiante" in event.path_triggers for event in events) == 1
     assert all("luminar.julgamento_consumido" in event.path_triggers for event in events)
-    assert all(event.path_crit_bonus == D(2) for event in events)
+    assert all(event.path_crit_bonus == D(6) for event in events)
     assert len([effect for effect in actor.effects if effect.id == buff_id]) == 1
     assert "luminar_state" not in actor.path_state
     assert not any("luminar.fulgor_gerado" in event.path_triggers for event in events)
@@ -511,7 +511,7 @@ def test_all_three_tier25_effects_coexist_in_a_controlled_internal_context():
     event = _event(result, LUZ_RESTAURADORA)
     updated = result.fighters["player"]
 
-    assert event.barrier_value == D(41)  # ceil(35 × 110% Fulgor × 104% Égide)
+    assert event.barrier_value == D(42)  # ceil(35 × 110% Fulgor × 108% Égide)
     assert "luminar.egide_densa" in event.path_triggers
     assert "luminar.alternancia_radiante" in event.path_triggers
     assert updated.path_state.get("luminar_state") is None

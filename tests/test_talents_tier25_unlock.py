@@ -346,7 +346,7 @@ async def test_publicly_acquired_sentinela_tier25_effects_run_in_combat(database
     )
     pressure_result = act(pressure_state, "attack", target_id="enemy.entity")
     pressure_event = _event(pressure_result, "attack")
-    assert pressure_event.path_power_multiplier == D("1.03")
+    assert pressure_event.path_power_multiplier == D("1.05")
     assert "sentinela.pressao_de_fissuras" in pressure_event.path_triggers
 
     incoming_state = _battle(
@@ -478,7 +478,7 @@ async def test_publicly_acquired_tecelao_effects_follow_barrier_and_trama_consum
     )
     event = _event(consumed, TECELAO_ART_IDS["veu_entrelacado"])
     expected_barrier = (
-        stats.attack * D("0.90") * D("1.06") * D("1.05")
+        stats.attack * D("0.90") * D("1.06") * D("1.08")
     ).to_integral_value(rounding=ROUND_CEILING)
     actor = consumed.fighters["player"]
     assert event.barrier_value == expected_barrier
@@ -518,7 +518,7 @@ async def test_publicly_acquired_oraculo_tier25_effects_track_barrier_and_offens
     )
     oracle = shielded.fighters["player"]
     assert oracle.barrier > 0
-    assert oracle.stat("defense") == oracle.stats.defense * D("1.05")
+    assert oracle.stat("defense") == oracle.stats.defense * D("1.10")
     shielded = _reconnect(shielded)
     assert shielded.fighters["player"].stat("defense") == oracle.stat("defense")
 
@@ -550,7 +550,7 @@ async def test_publicly_acquired_luminar_tier25_effects_consume_fulgor_and_julga
     )
     barrier_result = act(barrier_state, LUMINAR_ART_IDS["egide_solar"])
     barrier_event = _event(barrier_result, LUMINAR_ART_IDS["egide_solar"])
-    expected_barrier = (stats.attack * D("0.90") * D("1.04")).to_integral_value(
+    expected_barrier = (stats.attack * D("0.90") * D("1.08")).to_integral_value(
         rounding=ROUND_CEILING
     )
     assert barrier_event.barrier_value == expected_barrier
@@ -650,7 +650,7 @@ async def test_luminar_and_tecelao_public_barrier_talents_compose_by_source_and_
     )
     tecelao_event = _event(tecelao_result, LUMINAR_ART_IDS["luz_restauradora"])
     expected_tecel_barrier = (
-        lum_stats.attack * D("0.35") * D("1.04") * D("1.05")
+        lum_stats.attack * D("0.35") * D("1.08") * D("1.08")
     ).to_integral_value(rounding=ROUND_CEILING)
     assert tecelao_event.barrier_value == expected_tecel_barrier
     tec_barrier = tecelao_result.fighters["tecelao.ally"].barrier
@@ -675,12 +675,12 @@ async def test_luminar_and_tecelao_public_barrier_talents_compose_by_source_and_
     )
     oraculo_event = _event(oraculo_result, LUMINAR_ART_IDS["luz_restauradora"])
     expected_oraculo_barrier = (
-        lum_stats.attack * D("0.35") * D("1.04")
+        lum_stats.attack * D("0.35") * D("1.08")
     ).to_integral_value(rounding=ROUND_CEILING)
     assert oraculo_event.barrier_value == expected_oraculo_barrier
     oracle = oraculo_result.fighters["oraculo.ally"]
     assert oracle.barrier > 0
-    assert oracle.stat("defense") == oracle.stats.defense * D("1.05")
+    assert oracle.stat("defense") == oracle.stats.defense * D("1.10")
     restored_ora = _reconnect(oraculo_result)
     assert restored_ora.fighters["oraculo.ally"].stat("defense") == oracle.stat("defense")
 

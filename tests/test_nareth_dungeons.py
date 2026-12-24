@@ -11,6 +11,7 @@ from asterion.application.knowledge_catalog import (
     CREATURE_PRESENTATION,
     LOCATION_LABELS,
 )
+from asterion.domain.balance import dungeon_scale
 from asterion.domain.combat import (
     _damage_aura_reduction,
     _enemy_action,
@@ -276,6 +277,7 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
                 creature.unlock_level,
                 None,
                 StatMultipliers(expected_hp_factor, expected_attack_factor, D(1), D(1)),
+                dungeon_scale(size, boss=True),
             )
             assert state.fighters[key].stats.hp == expected.hp
             assert state.fighters[key].stats.attack == expected.attack

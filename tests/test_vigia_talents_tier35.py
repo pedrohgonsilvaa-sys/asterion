@@ -216,7 +216,7 @@ def test_alvo_exposto_is_action_start_target_mira_and_direct_power(stacks: int):
     event = _event(state, "attack", target="enemy-entity-0")
 
     mira = D(1) if path == "atirador" else D(1) + D("0.02") * stacks
-    assert event.path_power_multiplier == D("1.03") * mira
+    assert event.path_power_multiplier == D("1.05") * mira
     assert event.path_final_damage_bonus == D(0)
     assert event.path_triggers.count("vigia.alvo_exposto") == 1
 
@@ -260,7 +260,7 @@ def test_mira_created_by_this_action_does_not_retroactively_enable_alvo_exposto(
 
     assert _perform(state, "player", "attack", target_id="enemy-0")
     second = _event(state, "attack", target="enemy-entity-0")
-    assert second.path_power_multiplier == D("1.03") * D("1.04")  # 2 Miras
+    assert second.path_power_multiplier == D("1.05") * D("1.04")  # 2 Miras
 
 
 def test_alvo_exposto_uses_one_snapshot_for_all_saraivada_hits():
@@ -274,9 +274,9 @@ def test_alvo_exposto_uses_one_snapshot_for_all_saraivada_hits():
     ]
     assert len(eligible_hits) == 3
     assert [event.path_power_multiplier for event in eligible_hits] == [
-        D("1.03") * D("1.04"),
-        D("1.03") * D("1.04"),
-        D("1.03") * D("1.04"),
+        D("1.05") * D("1.04"),
+        D("1.05") * D("1.04"),
+        D("1.05") * D("1.04"),
     ]
 
     one_mira = _battle(talents=(ALVO_EXPOSTO,))
@@ -302,7 +302,7 @@ def test_alvo_exposto_is_evaluated_per_target_in_aoe():
         for event in state.events
         if event.actor == "player" and event.action == "aoe"
     }
-    assert events["enemy-entity-0"].path_power_multiplier == D("1.03") * D("1.04")
+    assert events["enemy-entity-0"].path_power_multiplier == D("1.05") * D("1.04")
     assert events["enemy-entity-1"].path_power_multiplier == D("1.02")
     assert events["enemy-entity-2"].path_power_multiplier == D(1)
 
@@ -314,7 +314,7 @@ def test_alvo_exposto_coexists_with_mira_perfeita_without_reclassifying_its_bonu
     assert _perform(state, "player", "attack", target_id="enemy-0")
     event = _event(state, "attack", target="enemy-entity-0")
     # Atirador troca a potência da Mira por PER; no PvP entra o fator da Classe.
-    assert event.path_power_multiplier == D("1.03") * pvp_damage(
+    assert event.path_power_multiplier == D("1.05") * pvp_damage(
         "vigia", "atirador", state.fighters["player"].level
     )
     assert event.path_per_bonus == D(6)
@@ -332,7 +332,7 @@ def test_alvo_exposto_respects_rastreador_two_miras_per_target_and_target_isolat
         for event in state.events
         if event.actor == "player" and event.action == "aoe"
     }
-    assert events["enemy-entity-0"].path_power_multiplier == D("1.03") * D("1.04")
+    assert events["enemy-entity-0"].path_power_multiplier == D("1.05") * D("1.04")
     assert events["enemy-entity-1"].path_power_multiplier == D("1.02")
     assert events["enemy-entity-2"].path_power_multiplier == D(1)
 
@@ -348,7 +348,7 @@ def test_alvo_exposto_does_not_create_direct_damage_when_hit_is_fully_absorbed()
     event = _event(state, "attack", target="enemy-entity-0")
     assert event.calculated_damage > 0
     assert event.effective_damage == 0
-    assert event.path_power_multiplier == D("1.03") * D("1.04")
+    assert event.path_power_multiplier == D("1.05") * D("1.04")
 
 
 def test_recuo_instintivo_is_inactive_at_41_percent_and_uses_exact_hp_ratio():

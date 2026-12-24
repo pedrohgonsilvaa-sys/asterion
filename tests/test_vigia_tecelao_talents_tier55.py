@@ -100,7 +100,7 @@ def test_low_hp_direct_talents_use_inclusive_target_snapshot(
     state.fighters["enemy"].hp = D(1000) * threshold
 
     assert _perform(state, "player", "art", target_id="enemy")
-    assert _event(state, "art").path_power_multiplier == D("1.04")
+    assert _event(state, "art").path_power_multiplier == D("1.08")
 
     above = _battle(character_class)
     above.fighters["player"].talent_ids = (
@@ -119,9 +119,9 @@ def test_ultimo_horizonte_is_live_defense_and_reverses_after_healing():
     actor.hp = D("350.01")
     assert actor.stat("defense") == D(100)
     actor.hp = D(350)
-    assert actor.stat("defense") == D(106)
+    assert actor.stat("defense") == D(112)
     actor.hp = D("349.99")
-    assert actor.stat("defense") == D(106)
+    assert actor.stat("defense") == D(112)
     actor.hp = D(351)
     assert actor.stat("defense") == D(100)
 
@@ -143,10 +143,10 @@ def test_cacada_metodica_uses_path_max_mira_snapshot_once_per_action(path, maxim
     }
 
     assert _perform(state, "player", "attack", target_id="enemy")
-    assert actor.path_state["aim_next_per"]["magnitude"] == 3
+    assert actor.path_state["aim_next_per"]["magnitude"] == 8
 
     assert _perform(state, "player", "attack", target_id="enemy")
-    expected_per = D(15) if path == "atirador" else D(3)
+    expected_per = D(20) if path == "atirador" else D(8)
     assert _event(state, "attack").path_per_bonus == expected_per
 
 
@@ -178,17 +178,17 @@ def test_cacada_metodica_uses_four_mira_before_disparo_terminal_consumes_them():
     assert _perform(state, "player", art_id, target_id="enemy")
 
     assert "aim_from" not in state.fighters["enemy"].path_state
-    assert actor.path_state["aim_next_per"]["magnitude"] == 3
+    assert actor.path_state["aim_next_per"]["magnitude"] == 8
     assert _event(state, art_id).path_crit_bonus == D(21)
 
 
 @pytest.mark.parametrize(
     ("path", "target_hp", "talents", "expected"),
     (
-        ("conjurador", D(400), ("sobrecarga_controlada", "trama_agressiva"), D("1.2168")),
-        ("conjurador", D(400), ("sobrecarga_controlada",), D("1.196")),
+        ("conjurador", D(400), ("sobrecarga_controlada", "trama_agressiva"), D("1.2852")),
+        ("conjurador", D(400), ("sobrecarga_controlada",), D("1.242")),
         ("conjurador", D("400.01"), ("sobrecarga_controlada",), D("1.15")),
-        ("runico", D(400), ("sobrecarga_controlada",), D("1.1024")),
+        ("runico", D(400), ("sobrecarga_controlada",), D("1.1448")),
     ),
 )
 def test_sobrecarga_controlada_multiplies_consumed_trama_power_relatively(
@@ -223,7 +223,7 @@ def test_trama_precisa_defensive_power_is_relative_after_path_consumption():
     assert _perform(state, "player", "barrier")
 
     event = _event(state, "barrier")
-    assert event.barrier_power_multiplier == D("1.173")
+    assert event.barrier_power_multiplier == D("1.196")
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
 
 

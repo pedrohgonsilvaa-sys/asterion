@@ -227,8 +227,8 @@ def test_luz_applies_eligible_luminar_talents_without_double_counting_fulgor():
     actor_after = result.fighters["player"]
     event = _event(result)
 
-    assert event.effective_healing == D("87")  # ceil(100 × .70 × 1.05 × 1.15 × 1.02)
-    assert event.barrier_value == D("43")  # ceil(100 × .35 × 1.17 × 1.04)
+    assert event.effective_healing == D("93")  # ceil(100 × .70 × 1.05 × 1.15 × 1.10)
+    assert event.barrier_value == D("46")  # ceil(100 × .35 × 1.15 × 1.04 × 1.08)
     assert event.class_resource_changes == (("luminar_state", actor.id, 1, 0),)
     assert "luminar.cura_prudente" in event.path_triggers
     assert "luminar.egide_densa" in event.path_triggers

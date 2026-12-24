@@ -163,10 +163,11 @@ def test_every_route_has_boss_lore_and_buttons():
                 assert 2 <= len(option.label.split()) <= 3 and option.emoji
 
 
-def test_boss_scale_matches_the_oath_and_continues_to_six():
+def test_boss_is_one_fight_with_less_hp_and_more_attack_than_the_oath():
     creature = BOSS_ROUTE.boss.creature
     for size in (1, 2, 3, 4):
-        assert boss_stats(creature, 20, size) == encounter_stats(creature, 20, size)
+        boss, oath = boss_stats(creature, 20, size), encounter_stats(creature, 20, size)
+        assert boss.hp < oath.hp and boss.attack > oath.attack
     health = [boss_stats(creature, 20, size).hp for size in range(1, 7)]
     assert health == sorted(health) and len(set(health)) == 6
     with pytest.raises(ValueError):

@@ -188,12 +188,12 @@ def test_same_name_tier45_talents_use_their_own_id_while_public_tier_is_open():
 def test_protecao_tecida_is_a_recipient_bonus_and_floors_once_on_real_self_barrier():
     protected_state = _combat(arts=(VEU_ENTRELACADO,), talent_ids=(PROTECAO_TECIDA,))
     baseline_state = _combat(arts=(VEU_ENTRELACADO,))
-    assert _barrier_received_multiplier(protected_state, "player") == D("1.05")
+    assert _barrier_received_multiplier(protected_state, "player") == D("1.08")
     protected = act(protected_state, VEU_ENTRELACADO)
     baseline = act(baseline_state, VEU_ENTRELACADO)
-    assert protected.fighters["player"].barrier == D(95)
+    assert protected.fighters["player"].barrier == D(98)
     assert baseline.fighters["player"].barrier == D(90)
-    assert _action_event(protected, VEU_ENTRELACADO).barrier_value == D(95)
+    assert _action_event(protected, VEU_ENTRELACADO).barrier_value == D(98)
 
 
 @pytest.mark.parametrize(
@@ -207,7 +207,7 @@ def test_protecao_tecida_composes_with_trama_path_bonus_once(path, path_barrier_
     )
     primed = act(state, FIO_CORTANTE, target_id="enemy")
     result = act(primed, VEU_ENTRELACADO)
-    expected = (D(100) * D("0.90") * (D(1) + path_barrier_bonus) * D("1.05")).to_integral_value(
+    expected = (D(100) * D("0.90") * (D(1) + path_barrier_bonus) * D("1.08")).to_integral_value(
         rounding=ROUND_CEILING
     )
     event = _action_event(result, VEU_ENTRELACADO)
@@ -244,7 +244,7 @@ def test_protecao_tecida_does_not_follow_the_tecelao_caster_to_an_ally():
     result = act(state, action.id, target_id="ally")
     assert result.fighters["ally"].barrier == D(50)
     assert _barrier_received_multiplier(result, "ally") == D(1)
-    assert _barrier_received_multiplier(result, "player") == D("1.05")
+    assert _barrier_received_multiplier(result, "player") == D("1.08")
 
 
 def test_protecao_tecida_shares_receiver_stage_and_preserves_barrier_source_caps():
@@ -259,7 +259,7 @@ def test_protecao_tecida_shares_receiver_stage_and_preserves_barrier_source_caps
         ),
     )
     player = state.fighters["player"]
-    assert _barrier_received_multiplier(state, "player") == D("1.15")
+    assert _barrier_received_multiplier(state, "player") == D("1.18")
     player.barrier_cap_fraction = D("0.35")
     _apply_barrier(
         player,
@@ -297,8 +297,8 @@ def test_protecao_tecida_also_strengthens_a_received_protection_consumable_once(
         budget_limit=2,
     )
     event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert event.barrier_value == D(210)
-    assert result.fighters["player"].barrier == D(210)
+    assert event.barrier_value == D(216)
+    assert result.fighters["player"].barrier == D(216)
     assert result.fighters["player"].barrier_source == "player:consumable.protecao"
 
 
@@ -320,7 +320,7 @@ def test_barrier_trama_consumption_grants_alternancia_after_the_barrier_resoluti
     actor = result.fighters["player"]
     event = _action_event(result, VEU_ENTRELACADO)
     assert event.class_resource_changes == (("trama", "player", 1, 0),)
-    assert event.barrier_value == D(109)
+    assert event.barrier_value == D(112)
     assert "tecelao.alternancia_fluida" in event.path_triggers
     assert _effect(actor, ALTERNANCIA_EFFECT) is not None
     assert actor.path_state.get("trama_state") is None

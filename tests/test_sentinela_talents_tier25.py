@@ -169,11 +169,11 @@ def test_pressure_of_fissures_applies_direct_power_against_live_defense_debuff()
     )
     assert _perform(state, "player", "strike", target_id="enemy")
     event = _last_event(state, "strike")
-    assert event.path_power_multiplier == D("1.03")
+    assert event.path_power_multiplier == D("1.05")
     assert "sentinela.pressao_de_fissuras" in event.path_triggers
     expected = direct_damage(
         state.fighters["player"].stat("attack"),
-        D("1.03"),
+        D("1.05"),
         state.fighters["enemy"].stat("defense"),
         state.fighters["player"].level,
     )
@@ -215,7 +215,7 @@ def test_quebra_postura_uses_only_pre_event_defense_reduction(preexisting):
     )
     assert _perform(state, "player", QUEBRA_POSTURA, target_id="enemy")
     event = _last_event(state, QUEBRA_POSTURA)
-    assert event.path_power_multiplier == (D("1.03") if preexisting else D(1))
+    assert event.path_power_multiplier == (D("1.05") if preexisting else D(1))
     assert any(effect.id == "sentinel.quebra_postura" for effect in state.fighters["enemy"].effects)
 
 
@@ -248,7 +248,7 @@ def test_pressure_is_evaluated_per_target_and_per_action_for_aoe_and_multihit():
         target_mode="all_opponents",
     )
     assert _perform(state, "player", "sweep")
-    assert _last_event(state, "sweep", target="enemy").path_power_multiplier == D("1.03")
+    assert _last_event(state, "sweep", target="enemy").path_power_multiplier == D("1.05")
     assert _last_event(state, "sweep", target="enemy2").path_power_multiplier == D(1)
 
     multi = _battle(talents=(PRESSAO,), enemy_effects=(_damage_effect(),))
@@ -262,7 +262,7 @@ def test_pressure_is_evaluated_per_target_and_per_action_for_aoe_and_multihit():
         if event.actor == "player" and event.action == "multi"
     ]
     assert len(hit_events) == 2
-    assert [event.path_power_multiplier for event in hit_events] == [D("1.03"), D("1.03")]
+    assert [event.path_power_multiplier for event in hit_events] == [D("1.05"), D("1.05")]
 
 
 @pytest.mark.parametrize(
@@ -743,7 +743,7 @@ def test_golpe_de_rechaco_retaliation_and_ponta_revidada_keep_distinct_per_bonus
         D("1.45") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stat("defense"),
         state.fighters["player"].level,
-        penetration=D(14),
+        penetration=D(18),
     )
     assert state.fighters["player"].retaliation_charges == 0
 

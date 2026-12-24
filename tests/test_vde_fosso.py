@@ -11,6 +11,7 @@ from asterion.application.knowledge_catalog import (
     CREATURE_PRESENTATION,
 )
 from asterion.bot.dungeon_ui import render_dungeons
+from asterion.domain.balance import dungeon_scale
 from asterion.domain.combat import (
     _barrier_received_multiplier,
     _damage_aura_reduction,
@@ -322,6 +323,7 @@ def test_que_pende_has_exact_actions_and_group_snapshot_scaling():
                 D(1),
                 D(1),
             ),
+            dungeon_scale(size, boss=True),
         )
         assert scaled.stats.hp == expected.hp
         assert scaled.stats.attack == expected.attack

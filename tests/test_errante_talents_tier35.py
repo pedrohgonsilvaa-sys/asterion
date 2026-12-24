@@ -162,7 +162,7 @@ def _seed_for_failed_dodge() -> UUID:
     raise AssertionError("No deterministic seed found for a failed dodge roll.")
 
 
-def test_opportunism_ampliado_replaces_eight_with_ten_and_needs_action_start_effect():
+def test_opportunism_ampliado_replaces_eight_with_twelve_and_needs_action_start_effect():
     slow = Effect("enemy.slow", "agility", D("0.10"), 2, 0, kind="debuff")
     base = _battle(arts=(BRECHA_MORTAL,), enemy_effects=(slow,))
     amplified = _battle(
@@ -179,8 +179,8 @@ def test_opportunism_ampliado_replaces_eight_with_ten_and_needs_action_start_eff
     amplified_event = _player_event(
         act(amplified, BRECHA_MORTAL, target_id="enemy.entity"), BRECHA_MORTAL
     )
-    assert amplified_event.path_final_damage_bonus == D("0.10")
-    assert amplified_event.path_final_damage_bonus != D("0.18")
+    assert amplified_event.path_final_damage_bonus == D("0.12")
+    assert amplified_event.path_final_damage_bonus != D("0.20")
     clean_event = _player_event(
         act(clean_target, BRECHA_MORTAL, target_id="enemy.entity"), BRECHA_MORTAL
     )
@@ -201,8 +201,8 @@ def test_ferida_profunda_does_not_enable_opportunism_retroactively():
 
     later = act(applied, BRECHA_MORTAL, target_id="enemy.entity")
     later_event = _player_event(later, BRECHA_MORTAL)
-    assert later_event.path_final_damage_bonus == D("0.10")
-    assert later_event.path_per_bonus == D(14)
+    assert later_event.path_final_damage_bonus == D("0.12")
+    assert later_event.path_per_bonus == D(18)
 
 
 def test_oportunismo_ampliado_is_snapshotted_once_for_both_corte_duplo_hits():
@@ -220,7 +220,7 @@ def test_oportunismo_ampliado_is_snapshotted_once_for_both_corte_duplo_hits():
         and event.action == CORTE_DUPLO
     ]
     assert len(events) == 2
-    assert [event.path_final_damage_bonus for event in events] == [D("0.10"), D("0.10")]
+    assert [event.path_final_damage_bonus for event in events] == [D("0.12"), D("0.12")]
     assert all(event.path_triggers.count("oportunismo") == 1 for event in events)
 
 
@@ -237,16 +237,16 @@ def test_oportunismo_ampliado_keeps_carrasco_sentenca_as_an_independent_source()
     event = _player_event(resolved, BRECHA_MORTAL)
     assert "oportunismo" in event.path_triggers
     assert "carrasco.sentenca" in event.path_triggers
-    assert event.path_final_damage_bonus == D("0.18")
+    assert event.path_final_damage_bonus == D("0.20")
 
 
 @pytest.mark.parametrize(
     ("hp", "expected"),
     (
         (D(401), D(100)),
-        (D(400), D(105)),
-        (D(399), D(105)),
-        (D(1), D(105)),
+        (D(400), D(110)),
+        (D(399), D(110)),
+        (D(1), D(110)),
         (ZERO, D(100)),
     ),
 )
@@ -266,7 +266,7 @@ def test_sobrevivencia_tracks_healing_and_exact_integer_threshold_for_non_round_
     fighter = state.fighters["player"]
     assert fighter.stat("defense") == D(101)
     fighter.hp = D(399)  # 399/999 <= 40%; no float or rounded-percent comparison.
-    assert fighter.stat("defense") == D("106.05")
+    assert fighter.stat("defense") == D("111.10")
     fighter.hp = D(400)  # 400/999 > 40%.
     assert fighter.stat("defense") == D(101)
 
@@ -277,14 +277,14 @@ def test_sobrevivencia_coexists_with_couro_leve_and_is_not_a_timed_effect():
         talents=(SOBREVIVENCIA, COURO_LEVE), player_hp=D(400), player_stats=stats
     )
     fighter = state.fighters["player"]
-    # Base 100 * static 1.02 is composed before the dynamic 1.05.
+    # Base 100 * static 1.02 is composed before the dynamic 1.10.
     assert fighter.stats.defense == D("102.00")
-    assert fighter.stat("defense") == D("107.1000")
+    assert fighter.stat("defense") == D("112.20")
     assert not any(effect.id.endswith("sobrevivencia") for effect in fighter.effects)
     fighter.hp = D(410)
     assert fighter.stat("defense") == D("102.00")
     fighter.hp = D(400)
-    assert fighter.stat("defense") == D("107.1000")
+    assert fighter.stat("defense") == D("112.20")
 
 
 def test_sobrevivencia_does_not_change_damage_snapshot_that_crosses_threshold():
@@ -301,7 +301,7 @@ def test_sobrevivencia_does_not_change_damage_snapshot_that_crosses_threshold():
     with_event = next(event for event in with_talent.events if event.action == "enemy.hit")
     assert with_event.calculated_damage == without_event.calculated_damage
     assert with_talent.fighters["player"].hp <= D(400)
-    assert with_talent.fighters["player"].stat("defense") == D(105)
+    assert with_talent.fighters["player"].stat("defense") == D(110)
 
 
 def test_successful_dodge_arms_one_combat_scoped_desvio_preparation():
@@ -318,7 +318,7 @@ def test_successful_dodge_arms_one_combat_scoped_desvio_preparation():
     assert restored.fighters["player"].path_state["errante_desvio_ofensivo_per"] == prepared
     resolved = act(restored, "attack", target_id="enemy.entity")
     event = _player_event(resolved, "attack")
-    assert event.path_per_bonus == D(4)
+    assert event.path_per_bonus == D(8)
     assert "errante.desvio_ofensivo_consumido" in event.path_triggers
     assert "errante_desvio_ofensivo_per" not in resolved.fighters["player"].path_state
     assert ("errante_desvio_ofensivo_per", "player.entity", 1, 0) in event.class_resource_changes
@@ -331,7 +331,7 @@ def test_desvio_preparation_survives_non_direct_actions_but_is_consumed_by_next_
     assert utility.fighters["player"].path_state["errante_desvio_ofensivo_per"] == prepared
     restored = decode(encode(utility), utility.id, utility.ruleset, utility.version)
     resolved = act(restored, "attack", target_id="enemy.entity")
-    assert _player_event(resolved, "attack").path_per_bonus == D(4)
+    assert _player_event(resolved, "attack").path_per_bonus == D(8)
     assert "errante_desvio_ofensivo_per" not in resolved.fighters["player"].path_state
 
 
@@ -353,7 +353,7 @@ def test_desvio_preparation_applies_once_to_all_hits_of_one_multi_hit_action():
         and event.action == CORTE_DUPLO
     ]
     assert len(events) == 2
-    assert [event.path_per_bonus for event in events] == [D(4), D(4)]
+    assert [event.path_per_bonus for event in events] == [D(8), D(8)]
     assert all("errante.desvio_ofensivo_consumido" in event.path_triggers for event in events)
     assert "errante_desvio_ofensivo_per" not in resolved.fighters["player"].path_state
 
@@ -364,7 +364,7 @@ def test_desvio_per_is_real_action_penetration_and_respects_the_thirty_point_cap
     player.stats = replace(player.stats, per=D(29))
     resolved = act(state, "attack", target_id="enemy.entity")
     event = _player_event(resolved, "attack")
-    assert event.path_per_bonus == D(4)
+    assert event.path_per_bonus == D(8)
     assert event.calculated_damage == direct_damage(
         D(100), D(1), D(100), 35, penetration=D(30)
     )
@@ -385,7 +385,7 @@ def test_committed_direct_action_consumes_desvio_even_when_hit_does_not_reach_hp
 
     resolved = act(state, "attack", target_id="enemy.entity")
     event = _player_event(resolved, "attack")
-    assert event.path_per_bonus == D(4)
+    assert event.path_per_bonus == D(8)
     assert "errante_desvio_ofensivo_per" not in resolved.fighters["player"].path_state
     if outcome == "target_evades":
         assert event.dodged
@@ -414,7 +414,7 @@ def test_multiple_real_dodges_in_one_enemy_multihit_do_not_stack_desvio():
     assert prepared["source_event_index"] == dodges[-1].sequence
     state.fighters["enemy"].takes_turn = False
     resolved = act(state, "attack", target_id="enemy.entity")
-    assert _player_event(resolved, "attack").path_per_bonus == D(4)
+    assert _player_event(resolved, "attack").path_per_bonus == D(8)
 
 
 def test_desvio_coexists_with_sangue_frio_as_independent_per_and_crit_preparations():
@@ -423,7 +423,7 @@ def test_desvio_coexists_with_sangue_frio_as_independent_per_and_crit_preparatio
     assert "errante_sangue_frio_crit" in state.fighters["player"].path_state
     resolved = act(state, "attack", target_id="enemy.entity")
     event = _player_event(resolved, "attack")
-    assert event.path_per_bonus == D(4)
+    assert event.path_per_bonus == D(8)
     assert "errante.sangue_frio.crit" in event.actor_effect_ids
     assert "errante_desvio_ofensivo_per" not in resolved.fighters["player"].path_state
     assert "errante_sangue_frio_crit" not in resolved.fighters["player"].path_state

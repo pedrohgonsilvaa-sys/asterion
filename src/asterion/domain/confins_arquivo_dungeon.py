@@ -132,6 +132,7 @@ def create_confins_arquivo_combat(
         opening_log=f"📖 {CONFINS_ARQUIVO_ENVIRONMENTS[ordinal]}",
         party=party,
     player_first=True,
+        dungeon_size=initial_group_size,
     )
     combat.configuration_snapshot = (combat.configuration_snapshot or {}) | {
         "dungeon": {

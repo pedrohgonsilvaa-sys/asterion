@@ -365,7 +365,7 @@ def test_destino_lento_generates_offensive_omen_and_leitura_dos_sinais():
     consumed = act(generated, ruina_predita, target_id="enemy")
     event = next(event for event in consumed.events if event.action == ruina_predita)
     assert event.path_power_multiplier == D("1.16")
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert "pressagio.ofensivo_consumido" in event.path_triggers
     assert "enemy" not in consumed.fighters["player"].path_state.get("omen_offensive", {})
 
@@ -384,7 +384,7 @@ def test_destino_lento_consumption_uses_internal_profecia_dolorosa_without_publi
     }
     result = act(combat, ruina_predita, target_id="enemy")
     event = next(event for event in result.events if event.action == ruina_predita)
-    assert event.path_power_multiplier == D("1.16") * D("1.02")
+    assert event.path_power_multiplier == D("1.16") * D("1.04")
     assert "pressagio.ofensivo_consumido" in event.path_triggers
 
 

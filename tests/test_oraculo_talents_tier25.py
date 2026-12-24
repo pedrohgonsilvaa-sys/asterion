@@ -260,13 +260,13 @@ def test_antevisao_defensiva_tracks_any_positive_barrier_without_stacking(monkey
         applied_opportunity=owner.opportunity,
     )
     assert owner.barrier == D(12)
-    assert owner.stat("defense") == owner_defense * D("1.05")
+    assert owner.stat("defense") == owner_defense * D("1.10")
     assert owner.stats.defense == owner_defense
 
     # Depleting one source leaves the effect active while any positive layer remains.
     _deal_damage(owner, D(5))
     assert owner.barrier == D(7)
-    assert owner.stat("defense") == owner_defense * D("1.05")
+    assert owner.stat("defense") == owner_defense * D("1.10")
 
     # The modifier is consulted by the ordinary damage-stat lookup as well.
     seen: list[Decimal] = []
@@ -289,7 +289,7 @@ def test_antevisao_defensiva_tracks_any_positive_barrier_without_stacking(monkey
         applied_opportunity=target.opportunity,
     )
     act(state, "attack", target_id=target.id)
-    assert seen == [D(105)]
+    assert seen == [D(110)]
 
     _deal_damage(owner, D(7))
     assert owner.barrier == ZERO
@@ -311,7 +311,7 @@ def test_antevisao_defensiva_uses_barrier_caps_and_does_not_survive_expiration()
     )
     assert granted == D(350)
     assert owner.barrier == D(350)
-    assert owner.stat("defense") == owner.stats.defense * D("1.05")
+    assert owner.stat("defense") == owner.stats.defense * D("1.10")
 
     owner.opportunity += 1
     _advance_barrier_sources(owner)
@@ -335,12 +335,12 @@ def test_antevisao_barrier_derived_defense_survives_codec_without_reapplication(
     restored = decode(encode(state), state.id, state.ruleset, state.version)
     restored_owner = restored.fighters["player"]
     assert restored_owner.barrier == D(17)
-    assert restored_owner.stat("defense") == base_defense * D("1.05")
+    assert restored_owner.stat("defense") == base_defense * D("1.10")
     assert restored_owner.stats.defense == base_defense
 
     _deal_damage(restored_owner, D(8))
     assert restored_owner.barrier == D(9)
-    assert restored_owner.stat("defense") == base_defense * D("1.05")
+    assert restored_owner.stat("defense") == base_defense * D("1.10")
     _deal_damage(restored_owner, D(9))
     assert restored_owner.barrier == ZERO
     assert restored_owner.stat("defense") == base_defense
@@ -373,7 +373,7 @@ def test_antevisao_defensiva_coexists_with_veu_cauteloso_and_is_not_static():
         duration=2,
         applied_opportunity=owner.opportunity,
     )
-    assert owner.stat("defense") == static_defense * D("1.05")
+    assert owner.stat("defense") == static_defense * D("1.10")
 
     _deal_damage(owner, D(1))
     assert owner.barrier == ZERO
@@ -502,7 +502,7 @@ def test_leitura_coexists_with_cutting_and_persistent_omens_on_selo():
     resolved_owner = resolved.fighters["player"]
     event = _event(resolved, SELO)
 
-    assert event.path_per_bonus == D(2)
+    assert event.path_per_bonus == D(6)
     assert event.path_power_multiplier == D("1.16")
     assert event.class_resource_changes == (("omen_offensive", target.id, 1, 0),)
     assert resolved_owner.path_state["omen_offensive"][target.id]["remaining"] == 4

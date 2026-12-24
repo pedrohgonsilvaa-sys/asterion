@@ -12,6 +12,15 @@ def level_xp(level: int) -> int:
     return ceil_10(100 + 15 * level)
 
 
+def fights_factor(level: int) -> Decimal:
+    """h(n): lutas comuns para subir do nível ``n``, em múltiplos de 20.
+
+    20 lutas no Nv.1, 37 no Nv.10, 75 no Nv.30, 131 no Nv.60. Com contratos e eventos, um
+    jogador ativo leva cerca de 54 dias até o Nv.60 (``scripts/sim_progressao.py``).
+    """
+    return Decimal("0.905903") + Decimal("0.094097") * level
+
+
 def boss_milestone_xp(reference_level: int) -> int:
     """Marco de Chefe: ``ceil(0,03 × XP(n_ref))`` (3% do XP para subir, PR 2)."""
     return ceil_int(Decimal(level_xp(reference_level)) * Decimal("0.03"))

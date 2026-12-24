@@ -174,7 +174,7 @@ def _verify_public_effect(character_class, talent_ids, stats):
     result = act(state, action_id, target_id=target.id)
     event = next(item for item in reversed(result.events) if item.action == action_id)
     assert event.damage > 0
-    expected = D("1.196") if character_class == "tecelao" else D("1.04")
+    expected = D("1.242") if character_class == "tecelao" else D("1.08")
     assert event.path_power_multiplier == expected
 
 

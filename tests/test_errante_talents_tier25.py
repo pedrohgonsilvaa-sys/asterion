@@ -647,7 +647,7 @@ def test_passos_and_oportunismo_are_distinct_action_start_and_application_trigge
 
     later = act(first, "attack", target_id="enemy.entity")
     later_event = _action_event(later, "attack")
-    assert later_event.path_per_bonus == D(4)
+    assert later_event.path_per_bonus == D(8)
     assert "errante.passos_da_sombra" not in later_event.path_triggers
 
 

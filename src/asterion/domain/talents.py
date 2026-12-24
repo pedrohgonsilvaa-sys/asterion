@@ -59,7 +59,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Ponta Revidada", "Ação com Retaliação: +4% PER."),
+                ("Ponta Revidada", "Ação com Retaliação: +8% PER."),
                 ("Placas Internas", "+5% DEF"),
                 (
                     "Guarda Preparada",
@@ -70,7 +70,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             25,
             (
-                ("Pressão de Fissuras", "+3% Dano Direto contra alvo com −DEF."),
+                ("Pressão de Fissuras", "+5% Dano Direto contra alvo com −DEF."),
                 ("Firme sob Impacto", "Ação inimiga que remove ≥8% HP concede +5% DEF por 1T."),
                 ("Retaliação Persistente", "+1T de duração de Retaliação, sem carga extra."),
             ),
@@ -79,7 +79,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             35,
             (
                 ("Olho de Combate", "+4% CRIT"),
-                ("Barreira Densa", "Barreiras recebidas +5%."),
+                ("Barreira Densa", "Barreiras recebidas +8%."),
                 ("Contrapeso", "Após Retaliação, +4% DEF por 1T."),
             ),
         ),
@@ -94,8 +94,8 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             55,
             (
-                ("Punição Final", "+4% Dano Direto contra alvo com ≤40% HP."),
-                ("Persistência", "Com ≤35% HP, recebe +7% DEF."),
+                ("Punição Final", "+8% Dano Direto contra alvo com ≤40% HP."),
+                ("Persistência", "Com ≤35% HP, recebe +12% DEF."),
                 (
                     "Guarda Íntegra",
                     "Após Defender, próximo Debuff numérico removível antes do próximo turno "
@@ -116,9 +116,9 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Brecha Exposta", "Ação com Oportunismo +4% PER."),
+                ("Brecha Exposta", "Ação com Oportunismo +8% PER."),
                 ("Reflexo", "+2% Esquiva"),
-                ("Sangue Frio", "Esquiva bem-sucedida: próximo Dano Direto em 2T +5% CRIT."),
+                ("Sangue Frio", "Esquiva bem-sucedida: próximo Dano Direto em 2T +10% CRIT."),
             ),
         ),
         (
@@ -132,9 +132,9 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             35,
             (
-                ("Oportunismo Ampliado", "Oportunismo +8%→+10%."),
-                ("Sobrevivência", "Com ≤40% HP, recebe +5% DEF."),
-                ("Desvio Ofensivo", "Após Esquiva, próximo Dano Direto +4% PER."),
+                ("Oportunismo Ampliado", "Oportunismo +8%→+12%."),
+                ("Sobrevivência", "Com ≤40% HP, recebe +10% DEF."),
+                ("Desvio Ofensivo", "Após Esquiva, próximo Dano Direto +8% PER."),
             ),
         ),
         (
@@ -148,7 +148,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             55,
             (
-                ("Fim Próximo", "+4% Dano Direto contra alvo com ≤35% HP."),
+                ("Fim Próximo", "+8% Dano Direto contra alvo com ≤35% HP."),
                 ("Primeiro Desvio", "Primeiro Dano Direto recebido no combate −8%."),
                 (
                     "Instinto de Fuga",
@@ -188,7 +188,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             35,
             (
-                ("Alvo Exposto", "Com ≥2 Mira, +3% Dano Direto."),
+                ("Alvo Exposto", "Com ≥2 Mira, +5% Dano Direto."),
                 ("Recuo Instintivo", "Na primeira vez com ≤40% HP, +8% DEF por 1T."),
                 ("Visão Persistente", "Ao trocar alvo, preserva 1 Mira no anterior por 1T."),
             ),
@@ -196,7 +196,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Ponto Fraco", "Com ≥3 Mira, +2% CRIT."),
+                ("Ponto Fraco", "Com ≥3 Mira, +6% CRIT."),
                 ("Couro de Campo", "−8% dano de DoT recebido."),
                 ("Leitura de Movimento", "Ao aplicar −AGI, +5% AGI por 1T."),
             ),
@@ -204,11 +204,11 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             55,
             (
-                ("Disparo Implacável", "+4% Dano Direto contra alvo com ≤35% HP."),
-                ("Último Horizonte", "Com ≤35% HP, recebe +6% DEF."),
+                ("Disparo Implacável", "+8% Dano Direto contra alvo com ≤35% HP."),
+                ("Último Horizonte", "Com ≤35% HP, recebe +12% DEF."),
                 (
                     "Caçada Metódica",
-                    "Ao atingir alvo com Mira máxima, próximo Dano Direto em 2T +3% PER.",
+                    "Ao atingir alvo com Mira máxima, próximo Dano Direto em 2T +8% PER.",
                 ),
             ),
         ),
@@ -234,26 +234,26 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             25,
             (
                 ("Fio Perfurante", "+4% PER"),
-                ("Proteção Tecida", "Barreiras recebidas +5%."),
+                ("Proteção Tecida", "Barreiras recebidas +8%."),
                 ("Alternância Fluida", "Consumir Trama concede +5% AGI por 1T."),
             ),
         ),
         (
             35,
             (
-                ("Trama Agressiva", "Trama consumida por dano +2% potência."),
-                ("Reforço do Véu", "Enquanto sob Barreira, +5% DEF."),
+                ("Trama Agressiva", "Trama consumida por dano +4% potência."),
+                ("Reforço do Véu", "Enquanto sob Barreira, +10% DEF."),
                 ("Fio Persistente", "Primeira Trama que expira sem uso no combate renova por 1T."),
             ),
         ),
         (
             45,
             (
-                ("Ruptura Profunda", "Dano Direto contra alvo com DoT +3%."),
+                ("Ruptura Profunda", "Dano Direto contra alvo com DoT +5%."),
                 ("Tecelagem Defensiva", "Primeira Barreira própria no combate +10%."),
                 (
                     "Eco de Alternância",
-                    "Consumir Trama com Arte diferente concede próximo ataque em 2T +3% PER.",
+                    "Consumir Trama com Arte diferente concede próximo ataque em 2T +8% PER.",
                 ),
             ),
         ),
@@ -262,12 +262,12 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             (
                 (
                     "Sobrecarga Controlada",
-                    "Dano que consome Trama contra alvo com ≤40% HP recebe +4% potência.",
+                    "Dano que consome Trama contra alvo com ≤40% HP recebe +8% potência.",
                 ),
                 ("Véu de Emergência", "Na primeira vez com ≤30% HP, Barreira de 6% HP por 1T."),
                 (
                     "Trama Precisa",
-                    "Ofensiva consumida +2% CRIT; Cura/Barreira consumida +2% potência.",
+                    "Ofensiva consumida +6% CRIT; Cura/Barreira consumida +4% potência.",
                 ),
             ),
         ),
@@ -284,7 +284,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Presságio Cortante", "Presságio ofensivo consumido +2% PER."),
+                ("Presságio Cortante", "Presságio ofensivo consumido +6% PER."),
                 ("Véu Cauteloso", "+5% DEF"),
                 ("Sinal Persistente", "Presságio +1T."),
             ),
@@ -293,14 +293,14 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             25,
             (
                 ("Destino Exposto", "+4% CRIT"),
-                ("Antevisão Defensiva", "Enquanto sob Barreira, +5% DEF."),
+                ("Antevisão Defensiva", "Enquanto sob Barreira, +10% DEF."),
                 ("Leitura dos Sinais", "Ao aplicar Presságio em inimigo, +5% AGI por 1T."),
             ),
         ),
         (
             35,
             (
-                ("Profecia Dolorosa", "Presságio ofensivo consumido +2% potência."),
+                ("Profecia Dolorosa", "Presságio ofensivo consumido +4% potência."),
                 ("Destino Adiado", "Primeiro Dano Direto recebido −7%."),
                 (
                     "Presságio Flexível",
@@ -311,7 +311,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Fraqueza Prevista", "+3% Dano Direto contra alvo com Debuff."),
+                ("Fraqueza Prevista", "+5% Dano Direto contra alvo com Debuff."),
                 ("Mente Velada", "Magnitude de Debuff numérico removível recebido −6%."),
                 ("Sequência Profética", "Consumir Presságio concede +3% AGI por 1T."),
             ),
@@ -319,11 +319,11 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             55,
             (
-                ("Fim Anunciado", "+4% Dano Direto contra alvo com ≤35% HP."),
+                ("Fim Anunciado", "+8% Dano Direto contra alvo com ≤35% HP."),
                 ("Última Visão", "Na primeira vez com ≤30% HP, Barreira de 6% HP por 1T."),
                 (
                     "Sinais Convergentes",
-                    "Presságio defensivo consumido +3% potência; ofensivo consumido +2% CRIT.",
+                    "Presságio defensivo consumido +6% potência; ofensivo consumido +6% CRIT.",
                 ),
             ),
         ),
@@ -340,7 +340,7 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             15,
             (
-                ("Julgamento Preciso", "Ofensiva fortalecida por Julgamento +2% CRIT."),
+                ("Julgamento Preciso", "Ofensiva fortalecida por Julgamento +6% CRIT."),
                 ("Corpo Consagrado", "+5% DEF"),
                 ("Contraluz Persistente", "Fulgor/Julgamento +1T."),
             ),
@@ -349,15 +349,15 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
             25,
             (
                 ("Luz Perfurante", "+4% PER"),
-                ("Égide Densa", "Barreiras aplicadas +4%."),
+                ("Égide Densa", "Barreiras aplicadas +8%."),
                 ("Alternância Radiante", "Consumir Fulgor/Julgamento concede +4% AGI por 1T."),
             ),
         ),
         (
             35,
             (
-                ("Veredito Ardente", "Dano Direto fortalecido por Julgamento +2% potência."),
-                ("Cura Prudente", "Cura em alvo com ≤40% HP +5%."),
+                ("Veredito Ardente", "Dano Direto fortalecido por Julgamento +4% potência."),
+                ("Cura Prudente", "Cura em alvo com ≤40% HP +10%."),
                 (
                     "Ciclo Luminoso",
                     "Primeiro Fulgor/Julgamento que expira sem uso no combate renova por 1T.",
@@ -367,8 +367,8 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             45,
             (
-                ("Punição da Fraqueza", "+3% Dano Direto contra alvo com Cura reduzida."),
-                ("Luz Protetora", "Enquanto sob Barreira, +5% DEF."),
+                ("Punição da Fraqueza", "+5% Dano Direto contra alvo com Cura reduzida."),
+                ("Luz Protetora", "Enquanto sob Barreira, +10% DEF."),
                 (
                     "Fluxo Restaurador",
                     "Cura efetiva consumindo Fulgor concede +4% DEF ao alvo por 1T.",
@@ -378,15 +378,15 @@ _ROWS: dict[str, tuple[tuple[int, tuple[tuple[str, str], ...]], ...]] = {
         (
             55,
             (
-                ("Sentença Solar", "+4% Dano Direto contra alvo com ≤35% HP."),
+                ("Sentença Solar", "+8% Dano Direto contra alvo com ≤35% HP."),
                 (
                     "Último Alvorecer",
                     "Na primeira vez com ≤30% HP, Cura de 5% HP sem Crit/triggers/bônus.",
                 ),
                 (
                     "Contraluz Perfeita",
-                    "Fulgor consumido em Cura/Barreira +2% potência; Julgamento em Dano Direto "
-                    "+2% PER.",
+                    "Fulgor consumido em Cura/Barreira +4% potência; Julgamento em Dano Direto "
+                    "+6% PER.",
                 ),
             ),
         ),

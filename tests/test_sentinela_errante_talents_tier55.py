@@ -85,7 +85,7 @@ def test_punicao_final_uses_inclusive_action_start_target_hp_and_only_direct_dam
     target = state.fighters["enemy"]
     target.hp = D(400)
     assert _perform(state, "player", "art", target_id="enemy")
-    assert _last_event(state, "art").path_power_multiplier == D("1.04")
+    assert _last_event(state, "art").path_power_multiplier == D("1.08")
 
     above = _battle("sentinela")
     above.fighters["player"].talent_ids = actor.talent_ids
@@ -100,7 +100,7 @@ def test_fim_proximo_is_independent_of_oportunismo_and_uses_inclusive_35_percent
     actor.talent_ids = ("talent.errante.fim_proximo",)
     state.fighters["enemy"].hp = D(350)
     assert _perform(state, "player", "art", target_id="enemy")
-    assert _last_event(state, "art").path_power_multiplier == D("1.04")
+    assert _last_event(state, "art").path_power_multiplier == D("1.08")
 
     above = _battle("errante")
     above.fighters["player"].talent_ids = actor.talent_ids
@@ -114,11 +114,11 @@ def test_persistencia_is_live_defense_at_inclusive_35_percent_and_reversible():
     actor = state.fighters["player"]
     actor.talent_ids = ("talent.sentinela.persistencia",)
     actor.hp = D(350)
-    assert actor.stat("defense") == D(107)
+    assert actor.stat("defense") == D(112)
     actor.hp = D(351)
     assert actor.stat("defense") == D(100)
     actor.hp = D(300)
-    assert actor.stat("defense") == D(107)
+    assert actor.stat("defense") == D(112)
 
 
 def test_guarda_integra_arms_after_defend_and_reduces_only_next_removable_debuff():

@@ -127,9 +127,9 @@ def _set_aim(state, target_key, stacks, *, remaining=2):
 
 @pytest.mark.parametrize(
     ("stacks", "expected", "after_stacks"),
-    ((2, ZERO, 3), (3, D(2), 4), (4, D(8), 4)),
+    ((2, ZERO, 3), (3, D(6), 4), (4, D(12), 4)),
 )
-def test_ponto_fraco_adds_two_crit_points_at_three_valid_miras(
+def test_ponto_fraco_adds_six_crit_points_at_three_valid_miras(
     stacks, expected, after_stacks
 ):
     state = _battle(
@@ -204,7 +204,7 @@ def test_leitura_de_movimento_triggers_only_after_successful_agility_debuff():
     assert not any(effect.id == buff_id for effect in blocked.fighters["player"].effects)
 
 
-def test_ruptura_profunda_is_three_percent_per_target_from_action_start_dot_snapshot():
+def test_ruptura_profunda_is_five_percent_per_target_from_action_start_dot_snapshot():
     state = _battle(
         character_class="tecelao",
         path="conjurador",
@@ -219,7 +219,7 @@ def test_ruptura_profunda_is_three_percent_per_target_from_action_start_dot_snap
     assert _perform(state, "player", "sweep")
     dot_target = _event(state, "sweep", "enemy-0.entity")
     debuff_only_target = _event(state, "sweep", "enemy-1.entity")
-    assert dot_target.path_power_multiplier == D("1.03")
+    assert dot_target.path_power_multiplier == D("1.05")
     assert "tecelao.ruptura_profunda" in dot_target.path_triggers
     assert debuff_only_target.path_power_multiplier == D(1)
     assert "tecelao.ruptura_profunda" not in debuff_only_target.path_triggers
@@ -256,7 +256,7 @@ def test_eco_de_alternancia_preparation_applies_and_is_consumed_with_next_trama_
     assert _perform(state, "player", "direct_a", target_id="enemy-0")
     assert isinstance(state.fighters["player"].path_state.get("trama_state"), dict)
     assert _perform(state, "player", "direct_b", target_id="enemy-0")
-    assert state.fighters["player"].path_state["trama_next_per"]["magnitude"] == 3
+    assert state.fighters["player"].path_state["trama_next_per"]["magnitude"] == 8
     first_preparation = state.fighters["player"].path_state["trama_next_per"][
         "source_action_instance_id"
     ]
@@ -273,7 +273,7 @@ def test_eco_de_alternancia_preparation_applies_and_is_consumed_with_next_trama_
     assert isinstance(state.fighters["player"].path_state.get("trama_next_per"), dict)
     assert _perform(state, "player", "direct_a", target_id="enemy-0")
     event = _event(state, "direct_a", "enemy-0.entity")
-    assert event.path_per_bonus == D(3)
+    assert event.path_per_bonus == D(8)
     assert "tecelao.proximo_dano_consumido" in event.path_triggers
     new_preparation = state.fighters["player"].path_state["trama_next_per"]
     assert new_preparation["source_action_instance_id"] == event.action_instance_id

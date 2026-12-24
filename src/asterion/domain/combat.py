@@ -646,7 +646,7 @@ class Fighter:
         ):
             # Derive the conditional bonus from live layers on each read so
             # partial absorption and expiry cannot leave stale DEF behind.
-            value *= D("1.05")
+            value *= D("1.10")
         if (
             name == "defense"
             and self.character_class == "tecelao"
@@ -656,7 +656,7 @@ class Fighter:
             # Reforço do Véu is derived from the recipient's active barrier
             # layers, regardless of their source, so depletion and expiry are
             # reflected without persisting a second DEF modifier.
-            value *= D("1.05")
+            value *= D("1.10")
         if (
             name == "defense"
             and self.character_class == "luminar"
@@ -665,7 +665,7 @@ class Fighter:
         ):
             # Luz Protetora is derived from the Luminar's active barrier layers
             # on every read, so absorption and expiry cannot leave stale DEF.
-            value *= D("1.05")
+            value *= D("1.10")
         if (
             name == "defense"
             and self.character_class == "errante"
@@ -676,20 +676,20 @@ class Fighter:
             # Sobrevivência is a live HP threshold, not a timed buff. Derive it
             # from the current combat HP/maximum HP so healing, reconciliation,
             # and HP-maximum changes enter or leave the condition immediately.
-            value *= D("1.05")
+            value *= D("1.10")
         if name == "defense" and self.hp > ZERO and self.stats.hp > ZERO:
             if (
                 self.character_class == "sentinela"
                 and "talent.sentinela.persistencia" in self.talent_ids
                 and self.hp * D(100) <= self.stats.hp * D(35)
             ):
-                value *= D("1.07")
+                value *= D("1.12")
             if (
                 self.character_class == "vigia"
                 and "talent.vigia.ultimo_horizonte" in self.talent_ids
                 and self.hp * D(100) <= self.stats.hp * D(35)
             ):
-                value *= D("1.06")
+                value *= D("1.12")
         if name == "agility" and legendary.PASSOS_ETERNOS in self.legendary_ids:
             value *= D(1) + min(
                 legendary.PASSOS_AGILITY_CAP,
@@ -1317,13 +1317,13 @@ def _barrier_received_multiplier(state: Combat, target_key: str) -> Decimal:
     if recipient is not None and _has_talent(recipient, "protecao_tecida"):
         # Receiving bonuses share this multiplier stage with barrier auras;
         # source/path potency is composed separately before the final floor.
-        multiplier += D("0.05")
+        multiplier += D("0.08")
     if (
         recipient is not None
         and recipient.character_class == "sentinela"
         and _has_talent(recipient, "barreira_densa")
     ):
-        multiplier += D("0.05")
+        multiplier += D("0.08")
     return multiplier
 
 
@@ -4072,7 +4072,7 @@ def _prepare_path_action(
             and not isinstance(expires_opportunity, bool)
             and actor.opportunity <= expires_opportunity
         ):
-            prepared_bonus += D(5)
+            prepared_bonus += D(10)
             prepared_effect_ids.append("errante.sangue_frio.crit")
             context["sangue_frio_source_action_instance_id"] = str(
                 sangue_frio.get("source_action_instance_id", "")
@@ -4090,7 +4090,7 @@ def _prepare_path_action(
             and isinstance(prepared_per, dict)
             and str(prepared_per.get("combat_id", "")) == str(state.id)
         ):
-            context["next_direct_per_bonus"] = D(4)
+            context["next_direct_per_bonus"] = D(8)
             context["next_direct_per_consumed"] = True
             context["desvio_ofensivo_source_event_index"] = prepared_per.get(
                 "source_event_index"
@@ -4172,7 +4172,7 @@ def _prepare_path_action(
             # These are direct-damage bonuses evaluated from the action-start
             # target HP snapshot, using the same component-power stage as the
             # existing direct-damage Talents in §49.5.
-            entry["damage_power"] *= D("1.04")
+            entry["damage_power"] *= D("1.08")
             entry["triggers"].append(
                 f"{actor.character_class}.{low_hp_talent[0]}"
             )
@@ -4182,7 +4182,7 @@ def _prepare_path_action(
             and _has_talent(actor, "ruptura_profunda")
             and _has_valid_dot(state, target)
         ):
-            entry["damage_power"] *= D("1.03")
+            entry["damage_power"] *= D("1.05")
             entry["triggers"].append("tecelao.ruptura_profunda")
         if (
             direct
@@ -4190,7 +4190,7 @@ def _prepare_path_action(
             and _has_talent(actor, "fraqueza_prevista")
             and _has_valid_normal_debuff(target)
         ):
-            entry["damage_power"] *= D("1.03")
+            entry["damage_power"] *= D("1.05")
             entry["triggers"].append("oraculo.fraqueza_prevista")
         if (
             direct
@@ -4201,7 +4201,7 @@ def _prepare_path_action(
             # This is target-specific and uses the action-start healing
             # modifier snapshot; a status applied by this action cannot enable
             # the bonus retroactively.
-            entry["damage_power"] *= D("1.03")
+            entry["damage_power"] *= D("1.05")
             entry["triggers"].append("luminar.punicao_da_fraqueza")
         if (
             actor.character_class == "sentinela"
@@ -4212,7 +4212,7 @@ def _prepare_path_action(
             # §49.5 grants a direct-damage power increase against the target's
             # action-start −DEF state. It belongs in the damage component power
             # stage, before the shared DEF/PER/Crit/mitigation calculation.
-            entry["damage_power"] *= D("1.03")
+            entry["damage_power"] *= D("1.05")
             entry["triggers"].append("sentinela.pressao_de_fissuras")
         if entry["oportunism"]:
             entry["final_damage_bonus"] += (
@@ -4223,7 +4223,7 @@ def _prepare_path_action(
             entry["triggers"].append("oportunismo")
             context["oportunism_triggered"] = True
             if _has_talent(actor, "brecha_exposta"):
-                entry["per_bonus"] += D(4)
+                entry["per_bonus"] += D(8)
         brecha_bonus = _brecha_bonus_for_action(
             state, actor_id, target_key, action_id, action, direct=direct, is_art=is_art
         )
@@ -4239,10 +4239,10 @@ def _prepare_path_action(
                 # §49.5 names a direct-damage bonus. Apply it in the shared
                 # component-power stage, using the action-start Mira snapshot,
                 # rather than adding it to Dano Final.
-                entry["damage_power"] *= D("1.03")
+                entry["damage_power"] *= D("1.05")
                 entry["triggers"].append("vigia.alvo_exposto")
             if stacks >= 3 and _has_talent(actor, "ponto_fraco"):
-                entry["crit_bonus"] += D(2)
+                entry["crit_bonus"] += D(6)
                 entry["triggers"].append("vigia.ponto_fraco")
         if direct:
             if context.get("next_direct_per_consumed"):
@@ -4280,14 +4280,14 @@ def _prepare_path_action(
                         else PRESSAGIO_BONUS_BASE
                     )
                     if _has_talent(actor, "profecia_dolorosa"):
-                        # The catalog says +2% potency (not +2 p.p. potency),
-                        # so this is a relative 1.02 multiplier on the Omen-
+                        # The catalog says +4% potency (not +4 p.p. potency),
+                        # so this is a relative 1.04 multiplier on the Omen-
                         # empowered component, after its path-specific factor.
-                        entry["damage_power"] *= D("1.02")
+                        entry["damage_power"] *= D("1.04")
                     if _has_talent(actor, "pressagio_cortante"):
-                        entry["per_bonus"] += D(2)
+                        entry["per_bonus"] += D(6)
                     if _has_talent(actor, "sinais_convergentes"):
-                        entry["crit_bonus"] += D(2)
+                        entry["crit_bonus"] += D(6)
                     entry["triggers"].append("pressagio.ofensivo_consumido")
                     context["omen_consumptions"].append(("offensive", target.id))
             if support and _fighter_side(state, actor_id) == _fighter_side(state, target_key):
@@ -4295,7 +4295,7 @@ def _prepare_path_action(
                 if isinstance(omen, dict) and int(omen.get("remaining", 0)) > 0:
                     multiplier = D(1) + PRESSAGIO_BONUS_BASE
                     if _has_talent(actor, "sinais_convergentes"):
-                        multiplier *= D("1.03")
+                        multiplier *= D("1.06")
                     entry["healing_power"] *= multiplier
                     entry["barrier_power"] *= multiplier
                     entry["triggers"].append("pressagio.defensivo_consumido")
@@ -4308,12 +4308,12 @@ def _prepare_path_action(
                 and target.hp <= target.stats.hp * D("0.40")
                 and _has_talent(actor, "cura_prudente")
             ):
-                entry["healing_power"] *= D("1.05")
+                entry["healing_power"] *= D("1.10")
                 entry["triggers"].append("luminar.cura_prudente")
             if _action_has_barrier(action) and _has_talent(actor, "egide_densa"):
                 # Égide Densa is source-side: modify this Luminar action's
                 # Barrier output before recipient-side modifiers are composed.
-                entry["barrier_power"] *= D("1.04")
+                entry["barrier_power"] *= D("1.08")
                 entry["triggers"].append("luminar.egide_densa")
 
         if (
@@ -4376,18 +4376,18 @@ def _prepare_path_action(
             )
             multiplier = D(1) + percent
             if expected_kind == "fulgor" and _has_talent(actor, "contraluz_perfeita"):
-                # The canonical description says +2% potency, which is a
+                # The canonical description says +4% potency, which is a
                 # relative modifier after the path's Fulgor strengthening.
-                multiplier *= D("1.02")
+                multiplier *= D("1.04")
             for entry in context["by_target"].values():
                 if expected_kind == "julgamento":
                     entry["damage_power"] *= multiplier
                     if _has_talent(actor, "julgamento_preciso"):
-                        entry["crit_bonus"] += D(2)
+                        entry["crit_bonus"] += D(6)
                     if _has_talent(actor, "veredito_ardente"):
-                        entry["damage_power"] *= D("1.02")
+                        entry["damage_power"] *= D("1.04")
                     if _has_talent(actor, "contraluz_perfeita"):
-                        entry["per_bonus"] += D(2)
+                        entry["per_bonus"] += D(6)
                 else:
                     entry["healing_power"] *= multiplier
                     entry["barrier_power"] *= multiplier
@@ -4418,30 +4418,30 @@ def _prepare_path_action(
             if direct:
                 bonus = _trama_component_bonus(actor, "damage")
                 if _has_talent(actor, "trama_agressiva"):
-                    bonus += D("0.02")
+                    bonus += D("0.04")
                 damage_multiplier = D(1) + bonus
                 if _has_talent(actor, "sobrecarga_controlada"):
                     if target.stats.hp > ZERO and target.hp <= target.stats.hp * D("0.40"):
-                        # +4% potency is relative to the already strengthened
+                        # +8% potency is relative to the already strengthened
                         # path/Trama component, matching the same wording in
                         # Profecia Dolorosa and Veredito Ardente.
-                        damage_multiplier *= D("1.04")
+                        damage_multiplier *= D("1.08")
                 entry["damage_power"] *= damage_multiplier
                 if _has_talent(actor, "trama_precisa"):
-                    entry["crit_bonus"] += D(2)
+                    entry["crit_bonus"] += D(6)
                 entry["triggers"].append("tecelao.trama_dano_consumida")
             if action.heal_coefficient > ZERO:
                 bonus = _trama_component_bonus(actor, "healing")
                 healing_multiplier = D(1) + bonus
                 if _has_talent(actor, "trama_precisa"):
-                    healing_multiplier *= D("1.02")
+                    healing_multiplier *= D("1.04")
                 entry["healing_power"] *= healing_multiplier
                 entry["triggers"].append("tecelao.trama_cura_consumida")
             if _action_has_barrier(action):
                 bonus = _trama_component_bonus(actor, "barrier")
                 barrier_multiplier = D(1) + bonus
                 if _has_talent(actor, "trama_precisa"):
-                    barrier_multiplier *= D("1.02")
+                    barrier_multiplier *= D("1.04")
                 entry["barrier_power"] *= barrier_multiplier
                 entry["triggers"].append("tecelao.trama_barreira_consumida")
 
@@ -4854,14 +4854,14 @@ def _finalize_path_action(
     aim_max_hit_target_id = context.get("aim_max_hit_target_id")
     if aim_max_hit_target_id and _has_talent(actor, "cacada_metodica"):
         actor.path_state["aim_next_per"] = {
-            "magnitude": 3,
+            "magnitude": 8,
             "remaining": 2,
             "applied_opportunity": actor.opportunity,
         }
         generated.append(("vigia.cacada_metodica", None))
     if context.get("trama_consumed") and _has_talent(actor, "eco_de_alternancia"):
         actor.path_state["trama_next_per"] = {
-            "magnitude": 3,
+            "magnitude": 8,
             "remaining": 2,
             "applied_opportunity": actor.opportunity,
             "source_action_instance_id": str(context.get("action_instance_id", "")),
@@ -5905,7 +5905,7 @@ def _perform(
             and target.hp <= target.stats.hp * action.actor_per_bonus_hp_fraction_threshold
             else ZERO
         ) + D(target_path.get("per_bonus", ZERO)) + (
-            D(4)
+            D(8)
             if retaliation_used
             and actor.character_class == "sentinela"
             and _has_talent(actor, "ponta_revidada")
@@ -7564,7 +7564,7 @@ def use_combat_consumable(
         barrier_multiplier = D("1.10") if player.selected_path == "bastiao" else D(1)
         # This layer is applied by the active fighter, as recorded by applier_id.
         application_multiplier = (
-            D("1.04")
+            D("1.08")
             if player.character_class == "luminar" and _has_talent(player, "egide_densa")
             else D(1)
         )

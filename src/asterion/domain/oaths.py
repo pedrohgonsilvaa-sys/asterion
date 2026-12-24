@@ -58,6 +58,22 @@ BOSS_BASE = StatMultipliers(D("2.73"), D("1.30"), D("1.10"), D("1.00"))
 ELITE_BASE = CATEGORY["elite"]
 _BOSS_CATEGORY = CATEGORY["boss"]
 
+# Ajuste de HP e ATQ por tamanho do grupo (1 a 4): sem cura entre os três combates, o solo
+# precisa de folga e o grupo cheio de mais pressão. Medir com ``scripts/sim_chefes.py``.
+SIZE_FACTOR = (D("0.82"), D("0.97"), D("1.06"), D("1.13"))
+# O mesmo inimigo pesa mais nos níveis altos: (nível, fator), variando aos poucos entre eles.
+LEVEL_FACTOR = ((10, D("1.025")), (30, D("0.98")), (60, D("0.96")))
+
+
+def level_factor(level: int) -> Decimal:
+    low_level, low = LEVEL_FACTOR[0]
+    for high_level, high in LEVEL_FACTOR[1:]:
+        if level <= high_level:
+            progress = D(max(0, level - low_level)) / (high_level - low_level)
+            return low + (high - low) * progress
+        low_level, low = high_level, high
+    return low
+
 
 @dataclass(frozen=True, slots=True)
 class IndividualReward:
@@ -470,7 +486,15 @@ def enemy_level(levels: tuple[int, ...]) -> int:
 def encounter_stats(creature: Creature, level: int, roster_size: int) -> CombatStats:
     """One single rounding on the final attribute (§49.6)."""
     base = BOSS_BASE if creature.category == "boss" else ELITE_BASE
-    return enemy_stats(level, base, ARCHETYPE[creature.archetype], group_scale(roster_size))
+    scale = group_scale(roster_size)
+    factor = SIZE_FACTOR[roster_size - 1] * level_factor(level)
+    return enemy_stats(
+        level,
+        base,
+        ARCHETYPE[creature.archetype],
+        scale,
+        StatMultipliers(factor, factor, D(1), D(1)),
+    )
 
 
 def engine_multipliers(creature: Creature, roster_size: int) -> StatMultipliers:

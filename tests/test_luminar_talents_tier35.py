@@ -169,9 +169,9 @@ def test_luminar_tier35_catalog_is_public_after_joint_release():
 @pytest.mark.parametrize(
     ("path", "expected"),
     (
-        (None, D("1.122")),
-        ("guardiao", D("1.0812")),
-        ("inquisidor", D("1.173")),
+        (None, D("1.144")),
+        ("guardiao", D("1.1024")),
+        ("inquisidor", D("1.196")),
     ),
 )
 def test_veredito_ardente_multiplies_only_julgamento_empowered_direct_power(
@@ -216,8 +216,8 @@ def test_veredito_ardente_does_not_apply_without_julgamento_or_on_rejected_actio
 @pytest.mark.parametrize(
     ("target_hp", "expected_multiplier", "expected_heal"),
     (
-        (D("399.9"), D("1.05"), D(74)),
-        (D(400), D("1.05"), D(74)),
+        (D("399.9"), D("1.10"), D(77)),
+        (D(400), D("1.10"), D(77)),
         (D("400.1"), D(1), D(70)),
     ),
 )
@@ -257,8 +257,8 @@ def test_cura_prudente_evaluates_each_aurora_guardia_recipient_independently():
     events = _events(result, AURORA_GUARDIA)
 
     assert len(events) == 2
-    assert {event.path_power_multiplier for event in events} == {D(1), D("1.05")}
-    assert {event.calculated_healing for event in events} == {D(55), D(58)}
+    assert {event.path_power_multiplier for event in events} == {D(1), D("1.10")}
+    assert {event.calculated_healing for event in events} == {D(55), D(61)}
     assert sum("luminar.cura_prudente" in event.path_triggers for event in events) == 1
 
 
@@ -337,13 +337,13 @@ def test_luminar_nv35_effects_coexist_across_damage_healing_and_expiration():
 
     damage = act(state, SOLAR)
     damage_event = _events(damage, SOLAR)[0]
-    assert damage_event.path_power_multiplier == D("1.122")
+    assert damage_event.path_power_multiplier == D("1.144")
     assert "luminar_state" not in damage.fighters["player"].path_state
 
     healed = act(damage, LUZ, target_id=damage.fighters["ally-0"].id)
     heal_event = _events(healed, LUZ)[0]
-    assert heal_event.path_power_multiplier == D("1.05")
-    assert heal_event.calculated_healing == D(74)
+    assert heal_event.path_power_multiplier == D("1.10")
+    assert heal_event.calculated_healing == D(77)
     assert healed.fighters["player"].path_state["luminar_state"]["kind"] == "julgamento"
 
     first = act(healed, "attack", target_id=healed.fighters["enemy-0"].id)

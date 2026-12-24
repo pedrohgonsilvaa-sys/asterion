@@ -206,9 +206,9 @@ def test_errante_nv15_definitions_are_public_at_level_and_remain_level_gated():
 @pytest.mark.parametrize(
     ("condition", "expected_bonus"),
     [
-        ("dot", D(4)),
-        ("debuff", D(4)),
-        ("multiple", D(4)),
+        ("dot", D(8)),
+        ("debuff", D(8)),
+        ("multiple", D(8)),
         ("expired", ZERO),
         ("fixed_effect", ZERO),
         ("buff", ZERO),
@@ -265,7 +265,7 @@ def test_brecha_exposta_applies_to_brecha_mortal_with_its_own_ten_points():
         enemy_effects=(Effect("enemy.down", "defense", D("0.1"), 2, 0, kind="debuff"),),
     )
     resolved = act(state, BRECHA_MORTAL, target_id="enemy.entity")
-    assert _event(resolved, BRECHA_MORTAL).path_per_bonus == D(14)
+    assert _event(resolved, BRECHA_MORTAL).path_per_bonus == D(18)
 
 
 def test_brecha_mortal_and_brecha_exposta_respect_the_global_per_cap():
@@ -281,7 +281,7 @@ def test_brecha_mortal_and_brecha_exposta_respect_the_global_per_cap():
         D(100), D("1.30"), D(90), 34, penetration=D(30)
     )
     expected = int((D(expected_base) * D("1.08")).to_integral_value(rounding="ROUND_CEILING"))
-    assert event.path_per_bonus == D(14)
+    assert event.path_per_bonus == D(18)
     assert event.calculated_damage == expected
 
 
@@ -299,7 +299,7 @@ def test_brecha_exposta_is_shared_across_offensive_errante_actions(art_id: str):
     resolved = act(state, art_id, target_id="enemy.entity")
     events = [event for event in resolved.events if event.action == art_id]
     assert events
-    expected_bonus = D(14) if art_id == BRECHA_MORTAL else D(4)
+    expected_bonus = D(18) if art_id == BRECHA_MORTAL else D(8)
     assert all(event.path_per_bonus == expected_bonus for event in events)
     if art_id == CORTE_DUPLO:
         assert [(event.hit_index, event.hit_count) for event in events] == [(1, 2), (2, 2)]
@@ -312,7 +312,7 @@ def test_ferida_profunda_does_not_retroactively_enable_oportunismo():
     assert first.path_per_bonus == ZERO
     assert resolved.dot_states["enemy.entity"]
     next_action = act(resolved, "attack", target_id="enemy.entity")
-    assert _event(next_action, "attack").path_per_bonus == D(4)
+    assert _event(next_action, "attack").path_per_bonus == D(8)
 
 
 def test_purification_of_the_only_negative_effect_removes_brecha_exposta_eligibility():
@@ -454,10 +454,10 @@ def test_sangue_frio_is_consumed_once_on_the_next_direct_action_and_persists():
     assert "errante_sangue_frio_crit" not in resolved.fighters["player"].path_state
 
 
-def test_sangue_frio_changes_real_next_direct_crit_chance_by_five_points():
+def test_sangue_frio_changes_real_next_direct_crit_chance_by_ten_points():
     combat_id = _seed_between_chances(
         ZERO,
-        D(5),
+        D(10),
         "critical:player:attack:enemy.entity",
         cursor=1,
     )
@@ -492,7 +492,7 @@ def test_sangue_frio_and_passo_velado_coexist_and_consume_once():
         enemy_takes_turn=True,
         combat_id=_seed_between_chances(
             ZERO,
-            D(15),
+            D(20),
             "critical:player:attack:enemy.entity",
             cursor=1,
         ),
@@ -591,7 +591,7 @@ def test_sangue_frio_window_expires_after_two_owner_opportunities_and_clears_at_
 
 def test_sangue_frio_crit_is_capped_at_forty_in_pvp_but_not_pve():
     combat_id = _seed_between_chances(
-        D(40), D(44), "critical:player:attack:enemy.entity"
+        D(40), D(49), "critical:player:attack:enemy.entity"
     )
     states = []
     for pvp in (True, False):

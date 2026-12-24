@@ -132,12 +132,12 @@ def _prime_guard(state: Combat) -> Combat:
 @pytest.mark.parametrize(
     ("action_id", "event_action", "retaliation", "expected_penetration"),
     [
-        ("attack", "attack", True, D(4)),
+        ("attack", "attack", True, D(8)),
         ("attack", "attack", False, D(0)),
-        ("test_art", "test_art", True, D(4)),
+        ("test_art", "test_art", True, D(8)),
     ],
 )
-def test_ponta_revidada_adds_four_percentage_points_only_to_committed_retaliation_action(
+def test_ponta_revidada_adds_eight_percentage_points_only_to_committed_retaliation_action(
     action_id, event_action, retaliation, expected_penetration
 ):
     state = _battle(talents=(PONTA,), retaliation=retaliation)

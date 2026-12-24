@@ -377,14 +377,14 @@ async def test_publicly_acquired_sentinela_talents_drive_retalie_and_guard_barri
     actor.retaliation_source_actor_id = state.fighters["enemy"].id
     result = act(state, SENTINEL_ART_IDS["golpe_de_rechaco"], target_id="enemy.entity")
     retribution_event = _event(result, SENTINEL_ART_IDS["golpe_de_rechaco"])
-    assert retribution_event.path_per_bonus == D(10)  # O bônus de +4 entra no cálculo.
+    assert retribution_event.path_per_bonus == D(10)  # O bônus de +8 entra no cálculo.
     assert retribution_event.calculated_damage == direct_damage(
         stats.attack,
         D("1.45") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stats.defense,
         level,
         critical=retribution_event.critical,  # O crítico é sorteado: compara com o que ocorreu.
-        penetration=D(14),
+        penetration=D(18),
     )
     assert result.fighters["player"].retaliation_charges == 0
 
@@ -436,7 +436,7 @@ async def test_public_errante_brecha_exposta_and_sangue_frio_use_live_combat_tri
     )
     state = _combat_reconnect(state)
     result = act(state, ERRANTE_ART_IDS["brecha_mortal"], target_id="enemy.entity")
-    assert _event(result, ERRANTE_ART_IDS["brecha_mortal"]).path_per_bonus == D(14)
+    assert _event(result, ERRANTE_ART_IDS["brecha_mortal"]).path_per_bonus == D(18)
 
     _, _, loaded = await _acquire_and_load(
         database, 841523, "errante", (SANGUE_FRIO,)
@@ -517,7 +517,7 @@ async def test_public_oraculo_marks_and_luminar_state_survive_the_real_consuming
     assert omen["remaining"] == 4
     consumed = act(marked, ORACULO_ART_IDS["selo_da_queda"], target_id="enemy.entity")
     seal_event = _event(consumed, ORACULO_ART_IDS["selo_da_queda"])
-    assert seal_event.path_per_bonus == D(2)
+    assert seal_event.path_per_bonus == D(6)
     assert consumed.fighters["player"].path_state["omen_offensive"]["enemy.entity"][
         "remaining"
     ] == 4
@@ -545,7 +545,7 @@ async def test_public_oraculo_marks_and_luminar_state_survive_the_real_consuming
     assert luminar_state["kind"] == "julgamento" and luminar_state["remaining"] == 3
     solar = act(supported, LUMINAR_ART_IDS["explosao_solar"])
     solar_event = _event(solar, LUMINAR_ART_IDS["explosao_solar"])
-    assert solar_event.path_crit_bonus == D(2)
+    assert solar_event.path_crit_bonus == D(6)
     assert solar_event.path_power_multiplier == D("1.10")
     assert "luminar_state" not in solar.fighters["player"].path_state
 

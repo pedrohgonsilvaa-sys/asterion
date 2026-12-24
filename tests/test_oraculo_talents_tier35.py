@@ -127,7 +127,7 @@ def _event(state: Combat, action_id: str):
 
 @pytest.mark.parametrize(
     ("path", "expected"),
-    ((None, D("1.1424")), ("agoureiro", D("1.1832")), ("invocador", D("1.1424"))),
+    ((None, D("1.1648")), ("agoureiro", D("1.2064")), ("invocador", D("1.1648"))),
 )
 def test_profecia_dolorosa_multiplies_the_consumed_offensive_omen_power(path, expected):
     state = _combat(path=path, talents=(PROFECIA_DOLOROSA,))
@@ -136,8 +136,8 @@ def test_profecia_dolorosa_multiplies_the_consumed_offensive_omen_power(path, ex
     result = act(state, SELO, target_id=state.fighters["enemy"].id)
     event = _event(result, SELO)
 
-    # The GDD says +2% potency (not +2 percentage points): the implemented
-    # offensive Omen multiplier is multiplied by 1.02 at the same power stage.
+    # The GDD says +4% potency (not +2 percentage points): the implemented
+    # offensive Omen multiplier is multiplied by 1.04 at the same power stage.
     assert event.path_power_multiplier == expected
     assert event.class_resource_changes == (
         ("omen_offensive", state.fighters["enemy"].id, 1, 0),
@@ -179,8 +179,8 @@ def test_profecia_dolorosa_coexists_with_pressagio_cortante_without_double_consu
     result = act(state, SELO, target_id=target_id)
     event = _event(result, SELO)
 
-    assert event.path_power_multiplier == D("1.1424")
-    assert event.path_per_bonus == D(2)
+    assert event.path_power_multiplier == D("1.1648")
+    assert event.path_per_bonus == D(6)
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
 
 
@@ -200,7 +200,7 @@ def test_profecia_dolorosa_strengthens_ruina_predita_and_consumes_an_extended_om
     result = act(state, RUINA, target_id=target_id)
     event = _event(result, RUINA)
 
-    assert event.path_power_multiplier == D("1.1424")
+    assert event.path_power_multiplier == D("1.1648")
     assert event.class_resource_changes == (("omen_offensive", target_id, 1, 0),)
     assert target_id not in result.fighters["player"].path_state.get(
         "omen_offensive", {}
