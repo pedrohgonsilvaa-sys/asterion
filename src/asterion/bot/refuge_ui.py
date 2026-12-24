@@ -274,8 +274,10 @@ def _npc(title: str, lines: tuple[str, ...], image: str, *buttons) -> Screen:
     )
 
 
-def render_alda() -> Screen:
-    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"))
+def render_alda(mission: str | None = None) -> Screen:
+    """``mission``: nome da missão da história, só quando há o que receber ou entregar."""
+    buttons = [button(mission, "story:talk")] if mission else []
+    return _npc(ALDA, ALDA_LINES, npc_key("alda veyr"), *buttons)
 
 
 def render_oren() -> Screen:

@@ -52,6 +52,7 @@ from asterion.application.road import (
     RoadService,
     region_key_of,
 )
+from asterion.application.story import StoryService
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.warehouse import WarehouseRejected, WarehouseService
 from asterion.application.world import WorldService
@@ -88,6 +89,7 @@ from asterion.bot.road_ui import (
     render_invalid_location_menu,
     render_road,
 )
+from asterion.bot.story_ui import render_story
 from asterion.bot.world_ui import (
     CLASS_EMOJI,
     render_adventure,
@@ -174,6 +176,7 @@ def world_router(
     refuge_hud: RefugeHudLoader | None = None,
     guilds: GuildService | None = None,
     trainers: tuple | None = None,
+    story: StoryService | None = None,
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
@@ -646,7 +649,8 @@ def world_router(
             done, all_done, shield = await trainings_done(query.from_user.id)
             screen = render_darian(done, all_done, shield=shield)
         elif data == "refuge:alda":
-            screen = render_alda()
+            mission = await story.mission_button(query.from_user.id) if story else None
+            screen = render_alda(mission)
         elif data == "refuge:oren":
             screen = render_oren()
         elif data == "refuge:sila":
@@ -711,6 +715,12 @@ def world_router(
         if view is None or view.location not in HUB_LOCATION_LABELS:
             await query.answer()
             await restore_context(query)
+            return
+        # História em 6 atos: a cena parada ou achada agora é o resultado deste Desbravar.
+        scene = await story.desbravar(actor) if story is not None else None
+        if scene is not None:
+            await query.answer()
+            await present(query.message, render_story(scene), images, edit=True)
             return
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
         # com as listas de criaturas e eventos dos Locais da Região.

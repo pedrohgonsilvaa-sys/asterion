@@ -1,0 +1,98 @@
+"""Adaptador Telegram da história em 6 atos."""
+
+from __future__ import annotations
+
+from aiogram import F, Router
+from aiogram.types import CallbackQuery, Message
+
+from asterion.application.foreground import has_foreground_for_actor
+from asterion.application.road import REFUGE, RoadService
+from asterion.application.story import StoryService, is_enabled
+from asterion.bot.creation_handlers import present
+from asterion.bot.refuge_ui import render_alda
+from asterion.bot.road_ui import render_road
+from asterion.bot.story_ui import FAR_AWAY, STALE, render_story
+from asterion.domain.story import StoryError
+
+ACCEPTED = "📕 Missão aceita. Desbrave para seguir a história."
+
+
+def story_router(service: StoryService, road: RoadService, images: dict[str, str]) -> Router:
+    router = Router(name="story")
+    router.callback_query.filter(F.message.chat.type == "private")
+
+    async def show_road(query: CallbackQuery, view) -> None:
+        await present(query.message, render_road(view), images, edit=True)
+
+    async def close_result(actor: int):
+        """Confirma a vitória ainda aberta. Devolve a tela que impede de seguir, se houver."""
+        view = await road.resume(actor)
+        if view is not None and view.kind == "exploration" and view.attempt_id is not None:
+            await road.acknowledge_result(actor, view.attempt_id)
+            view = await road.resume(actor)
+        if await has_foreground_for_actor(service.sessions, actor, service.server_id):
+            return view
+        return None
+
+    async def handle(query: CallbackQuery, actor: int, parts: list[str]) -> str | None:
+        """Executa a ação e desenha a tela. Devolve um aviso para o alerta, se houver."""
+        blocking = await close_result(actor)
+        if blocking is not None:
+            await show_road(query, blocking)
+            return None
+        action = parts[1]
+        if action in {"talk", "accept", "deliver"}:
+            world = await road.resume(actor)
+            if world is None or world.location != REFUGE:
+                raise StoryError("far_away")
+            if action == "talk":
+                screen = render_story(await service.talk(actor))
+            elif action == "deliver":
+                screen = render_story(await service.deliver(actor, int(parts[2])))
+            else:
+                await service.accept(actor, int(parts[2]))
+                screen = render_alda(await service.mission_button(actor))
+            await present(query.message, screen, images, edit=True)
+            return ACCEPTED if action == "accept" else None
+        if action == "next":
+            view = await service.current(actor)
+        elif action == "pick":
+            view = await service.choose(actor, int(parts[2]), int(parts[3]))
+        elif action == "go":
+            view = await service.proceed(actor, int(parts[2]))
+            if view is not None and view.fight:
+                fight = await road.explore(actor, story_screen=view.screen)
+                if fight is None:
+                    return await road.explore_diagnosis(actor)
+                await show_road(query, fight)
+                return None
+        else:
+            raise StoryError("stale")
+        if view is None:
+            # A parte de fora acabou: falta voltar ao Refúgio e contar à Alda.
+            await present(
+                query.message,
+                render_alda(await service.mission_button(actor)),
+                images,
+                edit=True,
+            )
+            return None
+        await present(query.message, render_story(view), images, edit=True)
+        return None
+
+    @router.callback_query(F.data.startswith("story:"))
+    async def story_action(query: CallbackQuery):
+        if not is_enabled() or not isinstance(query.message, Message):
+            await query.answer()
+            return
+        try:
+            notice = await handle(query, query.from_user.id, (query.data or "").split(":"))
+        except StoryError as exc:
+            await query.answer(FAR_AWAY if str(exc) == "far_away" else STALE, show_alert=True)
+            return
+        except (IndexError, ValueError):
+            await query.answer(STALE, show_alert=True)
+            return
+        await query.answer(notice[:190] if notice else None, show_alert=bool(notice))
+
+    return router

@@ -49,6 +49,8 @@ from asterion.application.road import BRAZIER_DETAILS
 from asterion.application.round import RoundService
 from asterion.application.sanctions import SanctionService
 from asterion.application.social import SocialService
+from asterion.application.story import StoryService
+from asterion.application.story import set_enabled as set_story_enabled
 from asterion.application.talents import TalentService
 from asterion.application.tdo_explore import TdoExploreService
 from asterion.application.trades import TradeService
@@ -101,6 +103,7 @@ from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
 from asterion.bot.shop_handlers import shop_router
 from asterion.bot.social_handlers import social_router
+from asterion.bot.story_handlers import story_router
 from asterion.bot.tdo_navigation_labels import TdoReturnLabelMiddleware
 from asterion.bot.text_prompt import PromptResetMiddleware
 from asterion.bot.weapon_trainer_handlers import weapon_trainer_router
@@ -424,6 +427,10 @@ def get_bot_runtime() -> BotRuntime:
             settings.creation_images,
         )
     )
+    # História em 6 atos: desligada até ASTERION_STORY_ENABLED=true.
+    set_story_enabled(settings.story_enabled)
+    story = StoryService(SessionFactory, settings.server_id)
+    dispatcher.include_router(story_router(story, road, settings.creation_images))
     dispatcher.include_router(
         world_router(
             world,
@@ -444,6 +451,7 @@ def get_bot_runtime() -> BotRuntime:
             tdo_explore=tdo_explore,
             refuge_hud=refuge_hud,
             guilds=guilds,
+            story=story,
         )
     )
     dispatcher.include_router(

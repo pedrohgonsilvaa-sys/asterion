@@ -20,6 +20,7 @@ from asterion.application import road
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION, LOCATION_LABELS
 from asterion.bot.creation_ui import Screen
 from asterion.bot.media import assets_root
+from asterion.domain import story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.road import CREATURE_CATALOG
 from asterion.domain.veu_bestiary import VEU_CREATURES
@@ -862,6 +863,11 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                     continue
                 for suffix in _QUEST_SUFFIXES:
                     images[quest + suffix] = ref
+    for screen in story.screens().values():
+        # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
+        name = screen["image"]
+        if name and (base / "missions/terras do ocaso" / name).is_file():
+            images[f"story:{name}"] = f"file:missions/terras do ocaso/{name}"
     for key, stem in _MENU_ART.items():
         ref = _pattern(base, "menu", stem)
         if ref:

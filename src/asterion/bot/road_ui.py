@@ -1351,10 +1351,15 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         f"<i>{_victory_narration(named, codex=CODEX_UPDATED_LINE in reward_lines)}</i>",
         rewards(_victory_codex(reward_lines)),
     )
+    keyboard = _result_keyboard()
+    if view.story_fight:
+        # Luta de uma cena da história: Continuar abre a próxima tela dela.
+        follow = InlineKeyboardButton(text="👣 Continuar", callback_data="story:next")
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[[follow], *keyboard.inline_keyboard])
     return Screen(
         text,
         location_key(view.location),
-        _result_keyboard(),
+        keyboard,
         parse_mode="HTML",
     )
 

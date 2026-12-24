@@ -1,0 +1,247 @@
+"""Casos de uso da história em 6 atos: guarda o progresso e paga cada missão uma vez.
+
+Toda ação trava o personagem, confere a versão da tela e só então avança. Clique antigo
+ou repetido não muda nada: devolve a tela atual. As lutas são as do Desbravar
+(``RoadService.explore`` com ``story_screen``), e a vitória avança a história na mesma
+transação (``advance_after_fight``).
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from asterion.application.progression import consolidate_character_level
+from asterion.application.vigor import reconcile_character_vigor, spend_action_vigor
+from asterion.domain import story
+from asterion.domain.story import StoryError, StoryState
+from asterion.infrastructure.db.models import (
+    Character,
+    RewardComponent,
+    RewardEvent,
+    StoryProgress,
+    WorldState,
+)
+
+_enabled = False
+
+
+def set_enabled(value: bool) -> None:
+    """Liga a história (``ASTERION_STORY_ENABLED``); desligada, nada dela aparece."""
+    global _enabled
+    _enabled = value
+
+
+def is_enabled() -> bool:
+    return _enabled
+
+
+@dataclass(frozen=True, slots=True)
+class StoryView:
+    """Uma tela da história pronta para desenhar."""
+
+    screen: str
+    version: int
+    character_id: UUID
+    fight: bool = False
+    options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
+    rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
+
+
+def _state(row: StoryProgress | None) -> StoryState:
+    if row is None:
+        return StoryState()
+    return StoryState(row.act, row.node, frozenset(row.marks), row.misses)
+
+
+def _view(character_id: UUID, row: StoryProgress) -> StoryView | None:
+    state = _state(row)
+    if state.kind != "screen":
+        return None
+    options = [(index, option.label) for index, option in enumerate(story.scene_options(state))]
+    # Ordem embaralhada, mas sempre a mesma para este personagem nesta cena.
+    random.Random(f"{character_id}:{state.node}").shuffle(options)
+    return StoryView(
+        state.value, row.state_version, character_id, story.needs_fight(state), tuple(options)
+    )
+
+
+async def _row(session: AsyncSession, character_id: UUID) -> StoryProgress | None:
+    return await session.scalar(
+        select(StoryProgress).where(StoryProgress.character_id == character_id).with_for_update()
+    )
+
+
+def _store(session: AsyncSession, character_id: UUID, row: StoryProgress | None, state: StoryState):
+    if row is None:
+        row = StoryProgress(character_id=character_id, act=state.act, state_version=0)
+        session.add(row)
+    row.act, row.node, row.misses = state.act, state.node, state.misses
+    row.marks = sorted(state.marks)
+    row.state_version += 1
+    row.updated_at = datetime.now(UTC)
+    return row
+
+
+async def fight_screen(session: AsyncSession, character_id: UUID, screen: str) -> bool:
+    """O personagem está mesmo diante desta luta da história?"""
+    state = _state(await _row(session, character_id))
+    return story.needs_fight(state) and state.value == screen
+
+
+async def advance_after_fight(session: AsyncSession, character_id: UUID, screen: str) -> None:
+    """Vitória numa luta da história. Repetida ou fora de hora, não muda nada."""
+    row = await _row(session, character_id)
+    state = _state(row)
+    if story.needs_fight(state) and state.value == screen:
+        _store(session, character_id, row, story.proceed(state, fight_won=True))
+
+
+class StoryService:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        server_id: str,
+        *,
+        roll: Callable[[], int] = lambda: random.randrange(100),
+    ):
+        self.sessions = sessions
+        self.server_id = server_id
+        self._roll = roll
+
+    async def _locked(self, session: AsyncSession, actor: int):
+        character = await session.scalar(
+            select(Character)
+            .where(Character.telegram_id == actor, Character.server_id == self.server_id)
+            .with_for_update()
+        )
+        if character is None:
+            raise StoryError("no_character")
+        return character, await _row(session, character.id)
+
+    @staticmethod
+    async def _in_region(session: AsyncSession, character_id: UUID, act: int) -> bool:
+        from asterion.application.road import region_key_of
+
+        world = await session.get(WorldState, character_id)
+        return world is not None and region_key_of(world.location) == story.ACT_REGION[act]
+
+    async def mission_button(self, actor: int) -> str | None:
+        """Nome da missão no menu do NPC, só quando há o que receber ou entregar."""
+        if not is_enabled():
+            return None
+        async with self.sessions() as session:
+            row = await session.scalar(
+                select(StoryProgress)
+                .join(Character, Character.id == StoryProgress.character_id)
+                .where(Character.telegram_id == actor, Character.server_id == self.server_id)
+            )
+        state = _state(row)
+        if state.kind not in {"offer", "report"}:
+            return None
+        return story.mission_title(story.mission_of(state))
+
+    async def talk(self, actor: int) -> StoryView:
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            state = _state(row)
+            version = row.state_version if row is not None else 0
+            return StoryView(story.talk_screen(state), version, character.id)
+
+    async def accept(self, actor: int, version: int) -> None:
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            await self._require_region(session, character.id, _state(row).act)
+            _store(session, character.id, row, story.accept(_state(row)))
+
+    async def deliver(self, actor: int, version: int) -> StoryView:
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            state = _state(row)
+            await self._require_region(session, character.id, state.act)
+            following = story.deliver(state)
+            mission = story.mission_of(state)
+            xp, crowns = story.mission_rewards(state.act, mission)
+            event = RewardEvent(
+                character_id=character.id, source_id=f"story:{state.act}:{mission}"
+            )
+            session.add(event)
+            await session.flush()
+            for kind, quantity in (("xp", xp), ("crowns", crowns)):
+                session.add(
+                    RewardComponent(reward_event_id=event.id, kind=kind, quantity=quantity)
+                )
+            character.xp += xp
+            character.crowns += crowns
+            row = _store(session, character.id, row, following)
+            await consolidate_character_level(session, character)
+            return StoryView(
+                story.paid_screen(mission, state.marks),
+                row.state_version,
+                character.id,
+                rewards=(xp, crowns),
+            )
+
+    async def current(self, actor: int) -> StoryView | None:
+        """Tela aberta agora, ou None se a história espera o NPC ou o Desbravar."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            return _view(character.id, row) if row is not None else None
+
+    async def desbravar(self, actor: int) -> StoryView | None:
+        """Antes do Desbravar normal: reabre a cena parada ou tenta achar a próxima."""
+        if not is_enabled():
+            return None
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            if row is None or not await self._in_region(session, character.id, row.act):
+                return None
+            state = _state(row)
+            if state.kind == "screen":
+                return _view(character.id, row)
+            if state.kind != "find" or state.value not in story.SCENES:
+                return None
+            found = story.search(state, self._roll())
+            row = _store(session, character.id, row, found)
+            if found.kind != "screen":
+                return None
+            # Achar a cena é o resultado deste Desbravar: gasta o mesmo Vigor dos outros.
+            await reconcile_character_vigor(session, character)
+            spend_action_vigor(character)
+            return _view(character.id, row)
+
+    async def choose(self, actor: int, version: int, index: int) -> StoryView | None:
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            await self._require_region(session, character.id, _state(row).act)
+            row = _store(session, character.id, row, story.choose(_state(row), index))
+            return _view(character.id, row)
+
+    async def proceed(self, actor: int, version: int) -> StoryView | None:
+        """Continuar. Devolve a tela nova; numa luta pendente, a mesma tela (``fight``)."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            self._check(row, version)
+            await self._require_region(session, character.id, _state(row).act)
+            state = _state(row)
+            if not story.needs_fight(state):
+                row = _store(session, character.id, row, story.proceed(state))
+            return _view(character.id, row)
+
+    async def _require_region(self, session, character_id: UUID, act: int) -> None:
+        if not await self._in_region(session, character_id, act):
+            raise StoryError("far_away")
+
+    @staticmethod
+    def _check(row: StoryProgress | None, version: int) -> None:
+        if (row.state_version if row is not None else 0) != version:
+            raise StoryError("stale")

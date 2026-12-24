@@ -37,6 +37,8 @@ from asterion.application.inventory_capacity import (
 )
 from asterion.application.knowledge_catalog import CREATURE_PRESENTATION
 from asterion.application.progression import consolidate_character_level, level_xp
+from asterion.application.story import advance_after_fight
+from asterion.application.story import fight_screen as story_fight_screen
 from asterion.application.ttk_telemetry import (
     SOURCE_HUNT_MANUAL,
     record_abandoned_hunt,
@@ -819,6 +821,8 @@ class RoadView:
     result_text: str | None = None
     # Categoria do Desbravar (combat, narrative...): a luta volta ao menu Desbravar.
     exploration_category: str | None = None
+    # Luta de uma cena da história: a Vitória ganha o botão Continuar.
+    story_fight: bool = False
     state_version: int = 0
     vigor: int = 0
     max_vigor: int = 100
@@ -2685,7 +2689,8 @@ class RoadService:
             world = await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
             return await self._view_for_world(s, c, world) if world else None
 
-    async def explore(self, actor: int) -> RoadView | None:
+    async def explore(self, actor: int, *, story_screen: str | None = None) -> RoadView | None:
+        """Um Desbravar. ``story_screen`` força uma luta normal do Local, a da cena da história."""
         async with self.sessions.begin() as s:
             c, world = await self._locked_world(s, actor)
             if c is None or world is None:
@@ -2730,6 +2735,8 @@ class RoadService:
                     if attempt and attempt.status == "active"
                     else await self._attempt_view(s, c, attempt)
                 )
+            if story_screen is not None and not await story_fight_screen(s, c.id, story_screen):
+                return None  # clique antigo: a história já passou desta luta
             now = datetime.now(UTC)
             # v2.14 (decisão do Pedro 2026-12-15): sem travas de recarga, limite por hora
             # nem anti-spam. A trava de linha do personagem já serializa cliques concorrentes.
@@ -2738,8 +2745,14 @@ class RoadService:
             # resultado normal. Achada a Passagem, ela é o resultado deste Desbravar.
             # Decisão do autor 2026-12-02: no hub, sorteios separados de Braseiro e
             # Masmorra. Tudo que cair é gravado; a tela mostra Passagem, Braseiro, Masmorra.
-            hub_found = await self._roll_hub_discoveries(s, c, world, seed)
-            if _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT:
+            # A luta de uma cena da história é só a luta: nada de descoberta no lugar dela.
+            hub_found = (
+                await self._roll_hub_discoveries(s, c, world, seed) if story_screen is None else []
+            )
+            if (
+                story_screen is None
+                and _draw_int(seed, "region-passage", 100) < REGION_PASSAGE_PERCENT
+            ):
                 passage_region = await self._region_passage_candidate(s, c, world)
                 if passage_region is not None:
                     return await self._grant_region_passage(
@@ -2840,7 +2853,15 @@ class RoadService:
             offer = await desbravar_offer(
                 s, c, explore_profile, attempt_local_id, self.latest_explorable_local, now
             )
-            if offer.forced is not None:
+            if story_screen is not None:
+                offer = replace(offer, forced=None, objective_id=None)
+                fight = next(
+                    item
+                    for item in EXPLORATION_PROFILES[hunt_profile.local_id].results
+                    if item.category == "combat"
+                )
+                result = (fight.category, fight.result_id, fight.text)
+            elif offer.forced is not None:
                 result = (offer.forced.category, offer.forced.result_id, offer.forced.text)
             else:
                 recent_keys = tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows)
@@ -2865,6 +2886,7 @@ class RoadService:
             category, result_id, result_text = result
             if (
                 category == "combat"
+                and story_screen is None
                 and offer.forced is None
                 and _tdo_desbravar_unrestricted(attempt_local_id)
                 and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
@@ -2895,6 +2917,7 @@ class RoadService:
                 state_version=0 if category == "combat" else 1,
                 progress={
                     "result_text": result_text,
+                    **({"story_screen": story_screen} if story_screen else {}),
                     **({"creature_id": selected_creature_id} if selected_creature_id else {}),
                     **(
                         {"chronicle_objective": offer.objective_id}
@@ -3407,7 +3430,10 @@ class RoadService:
 
     async def _settle_exploration(self, s, c, attempt, combat=None):
         already_settled = bool((attempt.progress or {}).get("settled"))
+        story_screen = (attempt.progress or {}).get("story_screen")
         await self._settle_exploration_core(s, c, attempt, combat)
+        if story_screen and combat is not None and not already_settled:
+            await advance_after_fight(s, c.id, story_screen)
         if (
             not already_settled
             and attempt.category == "knowledge"
@@ -8402,6 +8428,7 @@ class RoadService:
             result_id=attempt.result_id if attempt else None,
             result_text=text or persisted,
             exploration_category=attempt.category if attempt else None,
+            story_fight=bool((attempt.progress or {}).get("story_screen")) if attempt else False,
             state_version=attempt.state_version if attempt else 0,
             vigor=c.vigor,
             max_vigor=c.max_vigor,

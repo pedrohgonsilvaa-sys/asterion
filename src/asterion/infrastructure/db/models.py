@@ -5370,3 +5370,26 @@ class GuildMaterialStack(Base):
     guild_id: Mapped[UUID] = mapped_column(ForeignKey("guilds.id"), nullable=False)
     material_id: Mapped[str] = mapped_column(String(96), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class StoryProgress(Base):
+    """Ponto da história em 6 atos em que o personagem está (``domain/story.py``)."""
+
+    __tablename__ = "story_progress"
+    __table_args__ = (
+        CheckConstraint("act BETWEEN 1 AND 6", name="ck_story_progress_act"),
+        CheckConstraint("misses >= 0", name="ck_story_progress_misses"),
+    )
+    character_id: Mapped[UUID] = mapped_column(
+        ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+    )
+    act: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    node: Mapped[str] = mapped_column(String(24), nullable=False)
+    marks: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    misses: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    state_version: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default="0"
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
