@@ -11,9 +11,12 @@ from sqlalchemy import select
 
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.guild_battle import (
+    COMMUNITY_TOPIC,
     GuildBattleError,
+    GuildBattleFightOverView,
     GuildBattleFightView,
     GuildBattleResultView,
+    GuildBattleRewardView,
     GuildBattleService,
     individual_participations,
 )
@@ -36,6 +39,7 @@ from asterion.infrastructure.db.models import (
     GuildBattleRegistration,
     GuildMember,
     GuildProject,
+    OutboxMessage,
 )
 
 D = Decimal
@@ -133,10 +137,13 @@ async def _fights(database) -> dict[str, GuildBattleFight]:
 
 async def _finish(database, service, kind: str, losing_side: str | None, now) -> list:
     """Drive one active fight to a result through the service's own settlement."""
+    fight = (await _fights(database))[kind]
+    return await _finish_fight(database, service, fight.id, losing_side, now)
+
+
+async def _finish_fight(database, service, fight_id, losing_side: str | None, now) -> list:
     async with database[1].begin() as session:
-        fight = await session.scalar(
-            select(GuildBattleFight).where(GuildBattleFight.kind == kind).with_for_update()
-        )
+        fight = await session.get(GuildBattleFight, fight_id, with_for_update=True)
         members = await service._fight_members(session, fight.id)
         combat = service._decode(fight)
         if losing_side is None:
@@ -348,13 +355,11 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
         }
     assert sizes == {"front_1": 4, "front_2": 6}
 
-    # One more timeout for a player who already had one: withdrawn, team fights on.
+    # Nobody chose in time. Only the player who already had one absence is withdrawn;
+    # the others lose the action, and the round resolves once for everybody.
     front = fights["front_2"]
     async with database[1].begin() as session:
-        combat = service._decode(front)
-        from asterion.domain.combat import active_player_key
-
-        key = active_player_key(combat)
+        key = "a1"
         member = await session.scalar(
             select(GuildBattleFightMember).where(
                 GuildBattleFightMember.fight_id == front.id,
@@ -376,6 +381,16 @@ async def test_real_fronts_with_afk_withdrawal_and_draw(database):
         assert front.status == "active"
         assert service._decode(front).fighters[key].hp == 0
         assert front.deadline_at == member.withdrawn_at + TURN_TTL
+        assert service._decode(front).round == 2
+        others = (
+            await session.scalars(
+                select(GuildBattleFightMember).where(
+                    GuildBattleFightMember.fight_id == front.id,
+                    GuildBattleFightMember.actor_key != key,
+                )
+            )
+        ).all()
+        assert {(row.total_timeouts, row.withdrawn_at) for row in others} == {(1, None)}
 
     later = START + timedelta(minutes=3)
     await _finish(database, service, "front_1", "b", later)
@@ -425,55 +440,109 @@ async def test_reserve_replaces_a_departed_combatant_and_champion_draw(database)
 
 
 @pytest.mark.asyncio
-async def test_odd_count_bye_and_dissolution_waits_for_battle(database):
-    await _seed(database, guilds=("Aurora", "Brasas", "Cinzas"))
+async def test_trio_plays_three_battles_in_sequence_and_dissolution_waits(database):
+    guilds = ("Aurora", "Brasas", "Cinzas")
+    await _seed(database, guilds=guilds)
     service = _service(database)
-    for name in ("Aurora", "Brasas", "Cinzas"):
+    for name in guilds:
         await _register(database, service, name)
     async with database[1].begin() as session:
-        guild = await session.scalar(select(Guild).where(Guild.name == "Aurora"))
-        guild.dissolution_requested_at = REGISTER
-        guild.dissolution_due_at = REGISTER
-        guild_id = guild.id
-        # The highest rating is never the bye, so Aurora is always paired.
-        session.add(GuildBattleProfile(guild_id=guild_id, server_id="ocaso", rating=1600))
-    await service.run_maintenance(now=PAIR)
+        ids = {}
+        for position, name in enumerate(guilds):
+            guild = await session.scalar(select(Guild).where(Guild.name == name))
+            ids[name] = guild.id
+            session.add(
+                GuildBattleProfile(guild_id=guild.id, server_id="ocaso", rating=1700 - position)
+            )
+        for level in (1, 2):  # Salão de Guerra II: 11 Coroas per combatant.
+            session.add(
+                GuildProject(
+                    guild_id=ids["Aurora"], kind="war_hall", level=level, status="completed",
+                    cost=1, funded=1, started_at=REGISTER,
+                )  # fmt: skip
+            )
+        guild = await session.get(Guild, ids["Cinzas"])
+        guild.dissolution_requested_at = guild.dissolution_due_at = REGISTER
+    before = await _crowns(database)
+    started = await service.run_maintenance(now=PAIR)
+    order = [("Aurora", "Brasas"), ("Brasas", "Cinzas"), ("Cinzas", "Aurora")]
+    trio = [n for n in started if getattr(n.view, "code", None) == "trio"]
+    assert {n.telegram_id // 100 for n in trio} == {_actor(name, 1) // 100 for name in guilds}
+    assert [tuple(name for _, name in match) for match in trio[0].view.matches] == order
+
+    for index, (first, second) in enumerate(order):
+        now = PAIR + timedelta(minutes=5 * index)
+        notices = started if index == 0 else await service.run_maintenance(now=now)
+        async with database[1]() as session:
+            rows = (await session.scalars(select(GuildBattle))).all()
+            running = [row for row in rows if row.status == "fronts"]
+            # Never two at once: nobody can be in two fights.
+            assert len(rows) == 3 and len(running) == 1
+            battle = running[0]
+            assert (battle.guild_a_id, battle.guild_b_id) == (ids[first], ids[second])
+            assert await has_cooperative_commitment(session, ids["Cinzas"])
+            fights = (
+                await session.scalars(
+                    select(GuildBattleFight).where(GuildBattleFight.battle_id == battle.id)
+                )
+            ).all()
+            assert not any(row.absent_a or row.absent_b for row in fights)
+        opened = {n.telegram_id for n in notices if isinstance(n.view, GuildBattleFightView)}
+        fighting = {_actor(name, number) for name in (first, second) for number in range(1, 6)}
+        assert opened == fighting
+        # The configuration lock is taken again for the second battle.
+        assert fighting <= await _active_activities(database)
+        await GuildService(database[1], "ocaso").run_maintenance(now=now)
+        ended = []
+        for fight in fights:
+            ended += await _finish_fight(database, service, fight.id, "b", now)
+        rewards = [n.view for n in ended if isinstance(n.view, GuildBattleRewardView)]
+        assert {view.points for view in rewards if view.guild_name == first} == {D("1.5")}
+
     async with database[1]() as session:
+        for name in guilds:
+            profile = await session.get(GuildBattleProfile, ids[name])
+            # One victory and one defeat: the average of 3 and 0, and one real battle.
+            assert (profile.points, profile.real_battles, profile.byes) == (D("1.5"), 1, 0)
+            assert (profile.wins, profile.losses, profile.career_real_battles) == (1, 1, 2)
         registrations = (await session.scalars(select(GuildBattleRegistration))).all()
-        assert sorted(row.status for row in registrations) == ["bye", "paired", "paired"]
-        bye = next(row for row in registrations if row.status == "bye")
-        profile = await session.get(GuildBattleProfile, bye.guild_id)
-        assert (profile.byes, profile.real_battles, profile.points, profile.rating) == (
-            1, 0, 0, 1500,
-        )  # fmt: skip
-        paired = {row.guild_id for row in registrations if row.status == "paired"}
-    # A Guild in a Batalha cannot finish its dissolution (§30.3).
-    assert guild_id in paired
+        assert {row.status for row in registrations} == {"finished"}
+        character = (await _ids(database, "Aurora"))[0]
+        assert await individual_participations(session, character, "ocaso") == 1
+    assert await _active_activities(database) == set()
+    # Salão de Guerra: two battles in the night, paid once to each combatant.
+    after = await _crowns(database)
+    gained = {key: after[key] - before[key] for key in after if after[key] != before[key]}
+    assert gained == {_actor("Aurora", number): 11 for number in range(1, 6)}
+
+
+async def _crowns(database) -> dict[int, int]:
     async with database[1]() as session:
-        assert await has_cooperative_commitment(session, guild_id)
-    await GuildService(database[1], "ocaso").run_maintenance(now=PAIR + timedelta(minutes=1))
-    async with database[1]() as session:
-        assert (await session.get(Guild, guild_id)).status == "active"
-    # Pairing already started the battle: both Fronts are being fought for real.
-    async with database[1]() as session:
-        battle = await session.scalar(select(GuildBattle))
-        assert battle.status == "fronts"
-        fights = (await session.scalars(select(GuildBattleFight))).all()
-        assert sorted(row.kind for row in fights) == ["front_1", "front_2"]
-        assert not any(row.absent_a or row.absent_b for row in fights)
-        assert await has_cooperative_commitment(session, guild_id)
+        return dict(
+            (await session.execute(select(Character.telegram_id, Character.crowns))).all()
+        )
 
 
 @pytest.mark.asyncio
-async def test_player_actions_follow_turn_and_version(database):
-    from asterion.domain.combat import active_player_key
+async def test_a_guild_alone_has_no_battle(database):
+    await _seed(database, guilds=("Aurora",))
+    service = _service(database)
+    await _register(database, service, "Aurora")
+    notices = await service.run_maintenance(now=PAIR)
+    assert {n.view.code for n in notices} == {"bye"}
+    async with database[1]() as session:
+        assert (await session.scalars(select(GuildBattle))).all() == []
 
+
+@pytest.mark.asyncio
+async def test_front_plays_simultaneously_and_resolves_when_all_have_chosen(database):
     await _seed(database)
     service = _service(database)
     await _register(database, service, "Aurora")
     await _register(database, service, "Brasas")
     await service.run_maintenance(now=PAIR)
     front = (await _fights(database))["front_1"]
+    assert front.deadline_at == PAIR + timedelta(seconds=30)
     async with database[1]() as session:
         members = {
             row.actor_key: row.account_id
@@ -485,25 +554,183 @@ async def test_player_actions_follow_turn_and_version(database):
                 )
             ).all()
         }
-    key = active_player_key(service._decode(front))
-    current = members[key]
-    other = next(account for k, account in members.items() if k != key)
-    view = await service.foreground(current, now=START)
-    assert isinstance(view, GuildBattleFightView) and view.my_turn and view.kind == "front_1"
-    assert not (await service.foreground(other, now=START)).my_turn
-    version = view.battle.combat.version
-    await service.action(other, front.id, version, 0, "d0", now=START)
-    await service.action(current, front.id, version + 9, 0, "d0", now=START)
+    # Everybody may act at once, from the first second.
+    for account in members.values():
+        view = await service.foreground(account, now=START)
+        assert isinstance(view, GuildBattleFightView) and view.my_turn and not view.ready
+    version = front.state_version
+    first, *others = members
+    await service.action(members[first], front.id, version + 9, 0, "d0", now=START)
+    assert not (await service.foreground(members[first], now=START)).ready
+    outcome = await service.action(members[first], front.id, version, 0, "d0", now=START)
+    # Choosing changes only the own screen: no round, no message to anybody.
+    assert not outcome.notices and not outcome.view.my_turn
+    assert outcome.view.choice[0] == "attack" and outcome.view.ready == {first}
+    # A second pick in the same round is ignored.
+    again = await service.action(members[first], front.id, version, 1, "x", now=START)
+    assert again.view.choice == outcome.view.choice
+    waiting = await service.foreground(members[others[0]], now=START)
+    # The others see who has chosen, never what.
+    assert waiting.my_turn and waiting.choice is None and waiting.ready == {first}
+    for key in others[:-1]:
+        await service.action(members[key], front.id, version, 0, "d0", now=START)
     assert (await _fights(database))["front_1"].state_version == version
-    outcome = await service.action(current, front.id, version, 0, "d0", now=START)
+    late = START + timedelta(seconds=12)
+    outcome = await service.action(members[others[-1]], front.id, version, 0, "d0", now=late)
     after = (await _fights(database))["front_1"]
-    assert after.state_version > version
-    assert active_player_key(service._decode(after)) != key
-    assert any(item.telegram_id != current for item in outcome.notices)
+    combat = service._decode(after)
+    assert combat.round == 2 and after.state_version == version + 1
+    assert after.deadline_at == late + timedelta(seconds=30)
+    assert {e.actor for e in combat.events if e.action == "attack"} == set(members)
+    # Round over: the new round opens for the others, already without choices.
+    assert {item.telegram_id for item in outcome.notices} == {members[k] for k in members} - {
+        members[others[-1]]
+    }
+    assert outcome.view.my_turn and not outcome.view.ready
     assert (
         await _code(service.action(_actor("Aurora", 6), front.id, version, 0, "d0", now=START))
         == "not_found"
     )
+
+
+@pytest.mark.asyncio
+async def test_timeout_keeps_the_choices_already_made(database):
+    await _seed(database)
+    service = _service(database)
+    await _register(database, service, "Aurora")
+    await _register(database, service, "Brasas")
+    await service.run_maintenance(now=PAIR)
+    front = (await _fights(database))["front_1"]
+    view = await service.foreground(_actor("Aurora", 1), now=START)
+    key = view.battle.combat_actor_key
+    await service.action(_actor("Aurora", 1), front.id, front.state_version, 0, "d0", now=START)
+    await service.run_maintenance(now=PAIR + timedelta(seconds=29))
+    assert (await _fights(database))["front_1"].state_version == front.state_version
+    await service.run_maintenance(now=PAIR + timedelta(seconds=30))
+    combat = service._decode((await _fights(database))["front_1"])
+    assert combat.round == 2
+    assert [e.actor for e in combat.events if e.action == "attack"] == [key]
+    assert len([e for e in combat.events if e.action == "hold"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_surrender_leaves_with_the_round_and_a_whole_team_ends_the_fight(database):
+    await _seed(database)
+    service = _service(database)
+    await _register(database, service, "Aurora")
+    await _register(database, service, "Brasas")
+    await service.run_maintenance(now=PAIR)
+    front = (await _fights(database))["front_1"]
+    first, second = _actor("Aurora", 1), _actor("Aurora", 2)
+    key = (await service.foreground(first, now=START)).battle.combat_actor_key
+    outcome = await service.surrender(first, front.id, now=START)
+    # The round is still open: the others only see that this fighter has chosen.
+    assert not outcome.view.my_turn and outcome.view.ready == {key}
+    assert service._decode((await _fights(database))["front_1"]).fighters[key].hp > 0
+    # It cannot be taken back, neither by acting nor by surrendering again.
+    await service.action(first, front.id, front.state_version, 0, "d0", now=START)
+    await service.surrender(first, front.id, now=START)
+    assert (await service.foreground(first, now=START)).ready == {key}
+    late = PAIR + timedelta(seconds=30)
+    await service.run_maintenance(now=late)
+    fight = (await _fights(database))["front_1"]
+    assert fight.status == "active" and service._decode(fight).fighters[key].hp == 0
+    # Nobody left on this side: the fight ends at once, without waiting for the rivals.
+    outcome = await service.surrender(second, front.id, now=late)
+    assert isinstance(outcome.view, GuildBattleFightOverView) and outcome.view.outcome == "loss"
+    assert (outcome.view.guild_name, outcome.view.opponent_name) == ("Aurora", "Brasas")
+    assert (await _fights(database))["front_1"].status == "finished"
+    assert (await service.fight_over(second, front.id)).outcome == "loss"
+    assert await _code(service.surrender(second, front.id, now=late)) == "not_found"
+
+
+@pytest.mark.asyncio
+async def test_last_blow_delivers_every_final_screen_to_who_gave_it(database):
+    await _seed(database)
+    service = _service(database)
+    await _register(database, service, "Aurora")
+    await _register(database, service, "Brasas")
+    await service.run_maintenance(now=PAIR)
+    async with database[1]() as session:
+        battle = await session.scalar(select(GuildBattle))
+        aurora_id = (await session.get(GuildMember, (await _ids(database, "Aurora"))[0])).guild_id
+    side = "a" if battle.guild_a_id == aurora_id else "b"
+    rival = "b" if side == "a" else "a"
+    await _finish(database, service, "front_2", rival, START)
+    # Front I: one Brasas left, about to fall and unable to dodge.
+    async with database[1].begin() as session:
+        fight = await session.scalar(
+            select(GuildBattleFight).where(GuildBattleFight.kind == "front_1").with_for_update()
+        )
+        combat = withdraw_fighter(service._decode(fight), f"{rival}2")
+        combat.fighters[f"{rival}1"].hp = D(1)
+        combat.turn_index = 0
+        service._store_combat(fight, combat, START)
+        account = next(
+            row.account_id
+            for row in await service._fight_members(session, fight.id)
+            if row.actor_key == f"{rival}1"
+        )
+    outcome = None
+    now = START
+    for _ in range(20):
+        fight = (await _fights(database))["front_1"]
+        if fight.status == "finished":
+            break
+        for index in (1, 2):
+            outcome = await service.action(
+                _actor("Aurora", index), fight.id, fight.state_version, 0, "d0", now=now
+            )
+        now += timedelta(seconds=1)
+        outcome = await service.action(
+            account, fight.id, fight.state_version, 0, "d0", now=now
+        )
+        if not isinstance(outcome.view, GuildBattleFightView):
+            break
+    assert (await _fights(database))["front_1"].status == "finished"
+    assert isinstance(outcome.view, GuildBattleFightOverView) and outcome.view.outcome == "loss"
+    mine = [i.view for i in outcome.notices if i.telegram_id == account]
+    assert [type(view) for view in mine] == [GuildBattleResultView]
+    winner = [i.view for i in outcome.notices if i.telegram_id == _actor("Aurora", 1)]
+    assert [type(view) for view in winner] == [
+        GuildBattleFightOverView, GuildBattleResultView, GuildBattleRewardView,
+    ]  # fmt: skip
+    assert winner[1].fights == (("front_1", "win"), ("front_2", "win"))
+    assert winner[2].points == 3
+
+
+@pytest.mark.asyncio
+async def test_group_notices_once_per_fact(database):
+    await _seed(database, guilds=("Aurora", "Brasas", "Cinzas"))
+    service = _service(database)
+
+    async def notices() -> list[dict]:
+        async with database[1]() as session:
+            rows = await session.scalars(
+                select(OutboxMessage)
+                .where(OutboxMessage.topic == COMMUNITY_TOPIC)
+                .order_by(OutboxMessage.created_at)
+            )
+            return [row.payload for row in rows]
+
+    await service.run_maintenance(now=START - timedelta(minutes=31))
+    assert await notices() == []
+    await service.run_maintenance(now=REGISTER)
+    await service.run_maintenance(now=REGISTER + timedelta(seconds=2))
+    assert [row["kind"] for row in await notices()] == ["open"]
+    for name in ("Aurora", "Brasas", "Cinzas"):
+        await _register(database, service, name)
+    await service.run_maintenance(now=PAIR)
+    await service.run_maintenance(now=PAIR + timedelta(seconds=2))
+    rows = await notices()
+    assert [row["kind"] for row in rows] == ["open", "pairing"]
+    assert rows[1]["pairs"] == [] and len(rows[1]["trio"]) == 3
+    await _finish(database, service, "front_1", "b", START)
+    await _finish(database, service, "front_2", "b", START)
+    rows = await notices()
+    assert [row["kind"] for row in rows] == ["open", "pairing", "result"]
+    assert rows[2]["winner"] == "a"
+    assert rows[2]["fights"] == [["front_1", "a"], ["front_2", "a"]]
 
 
 async def test_war_hall_pays_each_combatant_of_its_guild(database):

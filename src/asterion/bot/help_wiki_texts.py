@@ -664,10 +664,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              " capacidade para 7, 9, 10, 11 e 12 membros."),
             ("⚔️ Batalha de Guildas",
              "Acontece às quartas e domingos, às 21:00 de Brasília. Há duas frentes, 2 "
-             "contra 2 e 3 contra 3, cada uma vale 1 ponto. Em caso de empate geral, um "
+             "contra 2 e 3 contra 3, cada uma vale 1 ponto. Todos da frente escolhem a ação "
+             "ao mesmo tempo, em até 30 segundos por turno. Em caso de empate geral, um "
              "Campeão decide em 1 contra 1. A Guilda precisa ter 5 combatentes. Não há "
              "requisito de nível. A inscrição abre às 20:30 e fecha às 21:00, quando as "
-             "guildas são pareadas e a batalha começa. Vitória "
+             "guildas são pareadas e a batalha começa. Com número ímpar, três guildas formam um "
+             "Trio: todas lutam contra todas, uma batalha por vez, e cada uma vale metade dos "
+             "pontos. Vitória "
              "vale 3 pontos, empate 1. Para a recompensa final, são necessárias 10 batalhas "
              "reais."),
             ("🧭 Juramento e Expedição",
