@@ -281,7 +281,7 @@ def test_victory_screen_matches_the_approved_copy():
     assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == ["🔥 Continuar"]
 
 
-def test_aventura_screen_has_only_desbravar_masmorras_and_menu():
+def test_aventura_screen_has_desbravar_masmorras_refugio_braseiro_and_menu():
     screen = render_adventure()
     assert screen.text.startswith("⛰️ <b>Aventura</b>\n\n<i>Além dos muros do Refúgio")
     rows = [[b.text for b in row] for row in screen.keyboard.inline_keyboard]
@@ -289,6 +289,7 @@ def test_aventura_screen_has_only_desbravar_masmorras_and_menu():
         ["⚔️ Desbravar"],
         ["🗝️ Masmorras"],
         ["🌘 Refúgio do Ocaso"],
+        ["🔥 Braseiro do Refúgio"],
         ["🏠 Menu Principal"],
     ]
 

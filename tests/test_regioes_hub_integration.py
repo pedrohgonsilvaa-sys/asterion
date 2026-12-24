@@ -114,6 +114,7 @@ async def test_region_works_like_ocaso_from_map_to_rest(database, key):
 
     _, buttons, _ = await player.tap("adv:hub")
     assert buttons[f"{hub.emoji} {hub.hub}"] == "refuge:local"
+    assert "refuge:brazier" in buttons.values()
     text, buttons, _ = await player.tap("refuge:local")
     assert hub.hub in text
     for callback in [c for c in buttons.values() if c.startswith("refuge:")]:

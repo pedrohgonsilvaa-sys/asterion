@@ -74,13 +74,16 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
     hub = REGION_HUBS[key]
     adventure = _buttons(render_adventure(key))
     assert adventure[f"{hub.emoji} {hub.hub}"] == "refuge:local"
+    # Decisão do autor 2026-12-24: o Braseiro fica na ⛰️ Aventura, não no refúgio.
+    assert adventure[f"🔥 {BRAZIER_DETAILS[hub.brazier_id][1]}"] == "refuge:brazier"
     local = refuge_ui.render_refuge_local(key)
     assert hub.hub in local.text and len(local.text) <= 1024
     callbacks = set(_buttons(local).values())
-    assert {"character:professions", "refuge:brazier", "adv:hub"} <= callbacks
+    assert {"character:professions", "adv:hub"} <= callbacks
+    assert "refuge:brazier" not in callbacks
     found = set()
     for callback in callbacks:
-        if callback in {"refuge:brazier", "adv:hub", "menu:back", "character:professions"}:
+        if callback in {"adv:hub", "menu:back", "character:professions"}:
             continue
         screen = refuge_ui.render_region_npc(key, NpcRole(callback.removeprefix("refuge:")))
         assert len(screen.text) <= 1024, (key, callback, len(screen.text))
@@ -92,6 +95,7 @@ def test_every_refuge_offers_what_ocaso_offers(key, monkeypatch):
     )
     assert brazier.image_key == hub.brazier_id
     assert BRAZIER_DETAILS[hub.brazier_id][1] in brazier.text
+    assert "adv:hub" in _buttons(brazier).values()
 
 
 @pytest.mark.parametrize("key", OTHERS)

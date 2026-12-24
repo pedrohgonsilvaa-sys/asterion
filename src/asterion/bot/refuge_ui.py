@@ -181,11 +181,7 @@ def _regional_refuge(region_key: str) -> Screen:
     return Screen(
         blocks(f"{hub.emoji} <b>{escape(hub.hub)}</b>", narrative(refuge.refuge_text)),
         location_key(hub.hub),
-        keyboard(
-            *rows,
-            [button(f"🔥 {brazier_label(region_key)}", CB_BRAZIER)],
-            *back_home(CB_ADVENTURE),
-        ),
+        keyboard(*rows, *back_home(CB_ADVENTURE)),
         "HTML",
     )
 
@@ -206,9 +202,9 @@ def render_refuge_local(region_key: str = "tdo") -> Screen:
     if region_key in REFUGES:
         return _regional_refuge(region_key)
     text = blocks("🌘 <b>Refúgio do Ocaso</b>", narrative(REFUGE_TEXT))
-    # Fase C2: 6 NPCs em pares; o Braseiro do Refúgio em linha própria, logo abaixo dos
-    # NPCs (molde §10: revoga a remoção de 2026-11-26 §4.2). Retornar volta à ⛰️ Aventura
-    # (antes chamava ``tdo:explore`` e disparava um Desbravar).
+    # Fase C2: 6 NPCs em pares. O Braseiro do Refúgio fica no menu ⛰️ Aventura (decisão do
+    # autor 2026-12-24). Retornar volta à ⛰️ Aventura (antes chamava ``tdo:explore`` e
+    # disparava um Desbravar).
     rows = pairs_last_alone(
         [
             button("🧭 Alda", CB_ALDA),
@@ -219,11 +215,10 @@ def render_refuge_local(region_key: str = "tdo") -> Screen:
             button("🎖️ Vael", CB_VAEL),
         ]
     )
-    brazier = [button("🔥 Braseiro do Refúgio", CB_BRAZIER)]
     return Screen(
         text,
         REFUGE_IMAGE_KEY,
-        keyboard(*rows, brazier, *back_home(CB_ADVENTURE)),
+        keyboard(*rows, *back_home(CB_ADVENTURE)),
         "HTML",
     )
 
@@ -260,7 +255,7 @@ def render_refuge_brazier(
     )
     rows = [] if hp >= max_hp else column(button("🔥 Descansar", CB_REST))
     brazier_id = REGION_HUBS[region_key].brazier_id
-    return Screen(text, brazier_id, keyboard(*rows, back(CB_LOCAL)), "HTML")
+    return Screen(text, brazier_id, keyboard(*rows, back(CB_ADVENTURE)), "HTML")
 
 
 # Falas de "nada para ensinar" (Bloco 4): uma por categoria já esgotada, e uma quando as três
