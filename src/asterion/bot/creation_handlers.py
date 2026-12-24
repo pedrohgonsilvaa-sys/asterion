@@ -399,7 +399,7 @@ async def _present(
                     parse_mode=screen.parse_mode,
                 )
                 return message.message_id
-            if len(screen.text) <= 1024:
+            if not _caption_too_long(screen):
                 # Decisão do autor 2026-11-29: a navegação edita a própria mensagem. Tela
                 # sem imagem sobre uma mensagem com foto mantém a foto e troca a legenda.
                 await message.edit_caption(

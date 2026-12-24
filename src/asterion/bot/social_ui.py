@@ -301,6 +301,7 @@ _ORIGINS = {
     "c": "so:recents",
     "b": "so:blocked",
     "s": "so:search",
+    "j": "oath:hub",
 }
 
 

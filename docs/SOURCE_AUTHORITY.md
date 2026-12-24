@@ -196,6 +196,21 @@ Por decisão do autor (2026-12-11), que adotou para A Ruptura do Véu o modelo d
 - **Não muda:** agenda, Fases e Núcleos, N global por fase, ordem de resolução do lote, IA e kits, elegibilidade, recompensa, XP, Vigor (cobrado no acerto), ranking, prazo de 60 min e `settle_occurrence`. Nenhuma espec. foi editada.
 - **Meta "boss de soulslike" no Véu (2026-12-11, delegada aos agentes):** HP e ATQ de cada criatura recebem um fator extra (`VEU_TUNING` em `domain/veu_bestiary.py`, aplicado em `creature_stats`, um único ceil): valores V2, após a medição V1 (HP; ATQ): VEU-01 (0,79; 2,67), VEU-02 (0,79; 2,86), VEU-03 (0,79; 3,25); VEU-04 (0,73; 3,25), VEU-05 (0,73; 2,43), VEU-06 (0,73; 3,30); VEU-07 (0,97; 2,00), VEU-08 (0,97; 1,79); VEU-09 (1,70; 3,79), VEU-13 (1,70; 2,72); VEU-10 (1,30; 2,54), VEU-11 (1,30; 2,43); VEU-12 (0,83; 2,35), VEU-14 (0,83; 3,36); VEU-15 (1,35; 3,43); VEU-16/17 (0,83; 2,50); VEU-18 (1,85; 2,52). Antes da meta: 1,00 em todas. Desvio aceito: TTK de N=10 (18 a 26 min) não é perseguido, por causa do expoente N^0,88 da fonte, mantido. Mantidos: expoente de HP 0,88 e ATQ +1,5% por participante (`world_events.phase_scale`), categorias, arquétipos, DEF, AGI e kits, exceto que os Núcleos F e G (VEU-12 e VEU-15) receberam uma AoE nova em 2026-12-11, por autorização do autor; e o Chefe VEU-18 teve "Linha Impossível" ajustada de 0,75 (recarga 3) para 0,85 (recarga 2), decisão delegada aos agentes. Valores de primeira passada (estimados por modelo, não medidos); remedir com `tests/test_veu_balance.py`. Detalhe: `docs/balance/VEU_BALANCEAMENTO_2026-12-11.md`.
 
+## Exceção autoral — Juramento da Guilda: luta simultânea (2026-12-23)
+
+Por decisão do autor (2026-12-23), a Provação do Juramento passa a ser jogada ao mesmo tempo por todos os participantes, no modelo já aprovado para o Flagelo. Complementa o GDD §22.1; não altera o Flagelo, o Véu nem os demais combates.
+
+- **Quem entra:** até 4 membros da mesma Guilda por luta (limite do GDD §22.1, mantido). Um membro abre uma sala, os outros entram por ela, e quem abriu começa. A Provação só é consumida no início da luta. Jogar sozinho continua permitido.
+- **Turno:** rodada de 30 s, ou antes se todos os vivos já escolheram. Quem não escolhe perde a vez. As escolhas são resolvidas juntas, na iniciativa do motor.
+- **Participação:** quem escolheu Atacar ou Arte e não chegou a agir porque um aliado venceu a luta naquela rodada conta como participante válido daquela luta. Só Defender continua não contando.
+- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo.
+- **Não muda:** 3 Provações por ciclo, três lutas (Elite, Elite, Chefe), pontos 10/15/20 + 15, Faixas, recompensas, Tesouraria, escala do inimigo por tamanho do grupo e limite de 3 Consumíveis por personagem na Provação.
+- **Quem cai:** continua vendo a luta, só com Abandonar Luta e Menu Principal. Se abandonar, sai sozinho: os aliados continuam, a Provação segue gasta e os pontos já ganhos ficam. De pé, só quem abriu pode abandonar, e isso encerra a Provação para todos (regra anterior, mantida).
+- **Sem aviso no privado** no início da luta: a sala aberta vira a luta sozinha.
+- **Recompensa do ciclo:** paga automaticamente no fechamento, sem aviso no privado. A tela aparece uma vez, na primeira visita ao Juramento depois do fim; depois fica em Último Resultado.
+- **Narrações:** as descrições dos seis primeiros Juramentos do catálogo foram reescritas a pedido do autor e substituem as da fonte.
+- **Escolha técnica:** sala sem movimento por 30 min some da lista (mesmo limite de inatividade da Provação).
+
 ## Fontes regionais vigentes
 
 As Fontes Regionais FINAL possuem o mesmo nível hierárquico entre si dentro de seus respectivos escopos. Todas permanecem subordinadas à Fonte Mestra v1.7.1 para sistemas globais e não podem sobrescrever conteúdo de outra Região.
