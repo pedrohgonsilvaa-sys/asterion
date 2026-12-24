@@ -45,7 +45,7 @@ def test_effect_value_derived_from_scale():
     item = make_special(_payload("y"))
     assert item["rarity"] == "Lendário"
     assert item["special_effect_id"]
-    assert special_label(item).startswith("Especial")
+    assert special_label(item) == "Troféu de Chefe"  # Lendário sem efeito: não é "Especial"
 
 
 def test_boss_pity_guarantees_special():

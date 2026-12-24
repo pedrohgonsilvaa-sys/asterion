@@ -232,13 +232,36 @@ def rune_grade(reference_level: int) -> int:
     return min(6, max(1, (reference_level - 1) // 10 + 1))
 
 
+# Prefixo e Grau de Pó e Catalisador, como caem na Caçada e como as receitas pedem.
+_GRADE_MATERIALS = (
+    ("tdo", "i"), ("vde", "ii"), ("nareth", "iii"), ("varzeas", "iv"), ("tdo", "v"), ("tdo", "vi")
+)  # fmt: skip
+
+
 def fragment_material_id(reference_level: int) -> str:
-    grade = rune_grade(reference_level)
-    roman = ("i", "ii", "iii", "iv", "v", "vi")[grade - 1]
+    region, roman = _GRADE_MATERIALS[rune_grade(reference_level) - 1]
+    return f"material.{region}.fragmento_aprimoramento_{roman}"
+
+
+def legacy_fragment_material_id(reference_level: int) -> str:
+    """Pó dos Graus II a IV entregue pela desmontagem até 2026-12-23, com o id do Ocaso."""
+    _, roman = _GRADE_MATERIALS[rune_grade(reference_level) - 1]
     return f"material.tdo.fragmento_aprimoramento_{roman}"
 
 
+# Códigos antigos (Graus II a IV com o prefixo do Ocaso) que jogadores ainda podem ter.
+LEGACY_GRADE_MATERIALS = {
+    f"material.tdo.{kind}_{roman}": f"material.{region}.{kind}_{roman}"
+    for region, roman in _GRADE_MATERIALS
+    if region != "tdo"
+    for kind in ("fragmento_aprimoramento", "catalisador_elite")
+}
+
+
+def current_material_id(material_id: str) -> str:
+    return LEGACY_GRADE_MATERIALS.get(material_id, material_id)
+
+
 def catalyst_material_id(reference_level: int) -> str:
-    grade = rune_grade(reference_level)
-    roman = ("i", "ii", "iii", "iv", "v", "vi")[grade - 1]
-    return f"material.tdo.catalisador_elite_{roman}"
+    region, roman = _GRADE_MATERIALS[rune_grade(reference_level) - 1]
+    return f"material.{region}.catalisador_elite_{roman}"

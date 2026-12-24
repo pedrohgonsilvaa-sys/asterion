@@ -1,8 +1,9 @@
 """Lojas da Guilda (Insígnias) e da Arena (Marcas): regras puras.
 
 Modelo aprovado pelo autor em 2026-12-23 (docs/specs/ASTERION_ITENS_POR_ORIGEM_v0.2.0.md §4).
-Os números são do balanceamento. Enquanto ``NUMBERS`` tiver um valor vazio, a loja daquele
-lado fica fechada: o botão não aparece, nenhuma moeda é paga e nada pode ser comprado.
+Números aprovados pelo autor em 2026-12-23: conjunto completo (240 moedas) em cerca de 8
+semanas por loja. Se ``NUMBERS`` tiver um valor vazio, a loja daquele lado fica fechada: o
+botão não aparece, nenhuma moeda é paga e nada pode ser comprado.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ EQUIPMENT_RARITY = "Épico"
 
 @dataclass(frozen=True, slots=True)
 class ConquestNumbers:
-    """Tudo o que falta o balanceamento definir. Vazio = loja fechada."""
+    """Os números das duas lojas. Vazio = loja fechada."""
 
     # Guilda
     crowns_per_insignia: int | None = None
@@ -44,7 +45,61 @@ class ConquestNumbers:
     veu_equipment_chance: int | None = None
 
 
-NUMBERS = ConquestNumbers()
+# 20 moedas por ponto de custo da peça (SLOT_ECONOMY_SW das receitas): 12 pontos = 240.
+_EQUIPMENT_PRICES = {
+    "Principal": 40,
+    "2H": 60,
+    "Secundária": 20,
+    "Cabeça": 20,
+    "Torso": 40,
+    "Mãos": 20,
+    "Pés": 20,
+    "Acessório": 40,
+    "Artefato": 40,
+}
+# 1 moeda ~ 10 Coroas, sobre o custo de fabricar no meio do jogo.
+_CONSUMABLE_PRICES = {
+    "healing": 2,
+    "purification": 2,
+    "antidote": 2,
+    "protection": 3,
+    "dispeller": 4,
+    "warding": 5,
+    "vigor": 8,
+}
+
+NUMBERS = ConquestNumbers(
+    crowns_per_insignia=10,
+    battle_insignias={"win": 10, "draw": 7, "loss": 5},
+    guild_weekly_cap=30,
+    match_marks={"win": 3, "draw": 2, "loss": 1},
+    arena_daily_paid_matches=3,
+    season_marks={
+        "Brasa III": 10,
+        "Brasa II": 12,
+        "Brasa I": 14,
+        "Chama III": 16,
+        "Chama II": 18,
+        "Chama I": 20,
+        "Forjado III": 24,
+        "Forjado II": 27,
+        "Forjado I": 30,
+        "Ascendente III": 34,
+        "Ascendente II": 38,
+        "Ascendente I": 42,
+        "Arauto III": 46,
+        "Arauto II": 50,
+        "Arauto I": 54,
+        "Regente": 60,
+    },
+    equipment_prices={GUILD: _EQUIPMENT_PRICES, ARENA: _EQUIPMENT_PRICES},
+    consumable_prices={GUILD: _CONSUMABLE_PRICES, ARENA: _CONSUMABLE_PRICES},
+    equipment_weekly_limit={GUILD: 2, ARENA: 2},
+    veu_equipment_chance=15,
+)
+
+# Contra elo combinado: o prêmio da temporada pede partidas com adversários diferentes.
+SEASON_MIN_OPPONENTS = 5
 
 
 def shop_open(shop: str) -> bool:
