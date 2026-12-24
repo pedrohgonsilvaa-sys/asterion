@@ -1036,7 +1036,7 @@ class ChronicleService:
             select(
                 GuildBattleFightMember.character_id,
                 GuildBattleFightMember.account_id,
-                func.count(func.distinct(GuildBattleFight.battle_id)).label("battles"),
+                func.count(func.distinct(GuildBattle.starts_at)).label("battles"),
             )
             .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
             .join(GuildBattle, GuildBattle.id == GuildBattleFight.battle_id)
@@ -1097,7 +1097,7 @@ class ChronicleService:
             select(
                 GuildBattleFightMember.character_id,
                 guild_id.label("guild_id"),
-                func.count(func.distinct(GuildBattleFight.battle_id)).label("battles"),
+                func.count(func.distinct(GuildBattle.starts_at)).label("battles"),
             )
             .join(GuildBattleFight, GuildBattleFight.id == GuildBattleFightMember.fight_id)
             .join(GuildBattle, GuildBattle.id == GuildBattleFight.battle_id)

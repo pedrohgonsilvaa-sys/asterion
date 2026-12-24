@@ -21,6 +21,7 @@ from asterion.bot.benefits_ui import granted_lines
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flavor_ui import with_flavor
+from asterion.bot.ui_format import points_text
 from asterion.domain.calendar_cycles import next_daily_reset, next_new_vigil
 from asterion.domain.chronicle import (
     CHAPTER_COUNT,
@@ -495,7 +496,8 @@ def _hall_line(row: HallRow, *, arena: bool) -> str:
         return f"{row.position}. {name} · {row.elo} · {row.rating} Renome{reward}"
     tier = _GUILD_REWARD_LABELS.get(row.reward_tier or "")
     reward = f" · 🎁 {tier}" if tier else " · 🎁 Elegível" if row.reward_eligible else ""
-    return f"{row.position}. {row.name} · {row.points} pts · {row.matches} batalhas{reward}"
+    points = points_text(row.points)
+    return f"{row.position}. {row.name} · {points} pts · {row.matches} batalhas{reward}"
 
 
 # Batalha de Guildas reward tiers (domain/guild_battle.py) and what each grants.

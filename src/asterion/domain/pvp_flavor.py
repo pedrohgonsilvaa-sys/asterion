@@ -45,19 +45,26 @@ PVP_FLAVOR: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "guild_battle": {
         "win": (
-            "As frentes cederam do outro lado. Hoje, a Guilda se manteve.",
-            "A vitória pertence a todos os nomes que estavam na linha.",
-            "Vitória registrada. Na próxima noite, será preciso merecê-la de novo.",
+            "O último choque de lâminas se perde na noite, e o estandarte ainda erguido é o "
+            "de vocês.",
+            "A poeira baixa. Alguém começa a gritar o nome da Guilda, e logo todos gritam juntos.",
+            "Ninguém venceu sozinho: cada escudo e cada golpe abriram caminho para o próximo.",
         ),
         "loss": (
-            "A Guilda recua junta. Ninguém perde sozinho numa batalha assim.",
-            "As frentes caíram. Contem os feridos, não os culpados.",
-            "Derrota registrada. A próxima batalha começa com esta lição.",
+            "O estandarte toca o chão, mas mãos cansadas o levantam. Vocês recuam juntos, com a "
+            "promessa de voltar.",
+            "Do outro lado, os rivais comemoram. Contem os feridos, não os culpados: haverá "
+            "outra noite.",
+            "A linha se partiu onde ninguém esperava. Fica a dor, e fica a lição para a próxima "
+            "batalha.",
         ),
         "draw": (
-            "Nenhuma Guilda cedeu. A noite termina sem vencedor.",
-            "Frente por frente, golpe por golpe: tudo igual até o fim.",
-            "As duas Guildas partem sabendo quanto a outra vale.",
+            "Dois estandartes seguem de pé no mesmo campo. A noite termina sem dizer quem era "
+            "mais forte.",
+            "Golpe por golpe, queda por queda, tudo terminou igual. Ninguém dá as costas ao "
+            "outro.",
+            "Não restou quem erguesse a vitória. As duas Guildas partem sabendo quanto a outra "
+            "vale.",
         ),
     },
 }

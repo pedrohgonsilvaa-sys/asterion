@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from decimal import Decimal
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -278,3 +279,9 @@ def numeric_rows(buttons: list[InlineKeyboardButton]) -> list[list[InlineKeyboar
         rows.append(buttons[start : start + size])
         start += size
     return rows
+
+
+def points_text(value: Decimal | int) -> str:
+    """Pontos com vírgula e sem casa vazia: ``3``, ``1,5``."""
+    text = str(int(value)) if value == int(value) else f"{value:.1f}"
+    return text.replace(".", ",")
