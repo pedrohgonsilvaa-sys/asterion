@@ -392,6 +392,40 @@ async def test_real_guild_battle_pays_both_sides(database, open_shops):
     assert {paid[a] for a in winners} == {5} and {paid[a] for a in losers} == {2}
 
 
+def test_trio_pays_half_of_each_battle():
+    expected = {  # vitória 10, empate 7, derrota 5
+        ("win", "win"): 10,
+        ("win", "loss"): 8,
+        ("loss", "win"): 8,
+        ("draw", "loss"): 6,
+        ("draw", "draw"): 7,
+        ("loss", "loss"): 5,
+    }
+    for (first, second), total in expected.items():
+        paid = rules.battle_insignias(first, trio=True)
+        paid += rules.battle_insignias(second, trio=True, previous=first)
+        assert paid == total
+    assert [rules.battle_insignias(r) for r in ("win", "draw", "loss")] == [10, 7, 5]
+
+
+@pytest.mark.asyncio
+async def test_real_trio_pays_each_fighter_half_per_battle(database, open_shops):
+    from tests import test_guild_battle as battle
+
+    await battle.test_trio_plays_three_battles_in_sequence_and_dissolution_waits(database)
+    async with database[1]() as session:
+        rows = (
+            await session.execute(
+                select(ConquestLedger.character_id, func.count(), func.sum(ConquestLedger.amount))
+                .where(ConquestLedger.shop == "guild")
+                .group_by(ConquestLedger.character_id)
+            )
+        ).all()
+    # Uma vitória (5) e uma derrota (2): metade de 7, arredondada para cima, em dois pagamentos.
+    assert len(rows) == 15
+    assert {(row[1], int(row[2])) for row in rows} == {(2, 4)}
+
+
 @pytest.mark.asyncio
 async def test_real_arena_match_pays_winner_and_loser(database, open_shops):
     from tests import test_pvp as pvp

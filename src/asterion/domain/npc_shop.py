@@ -1,4 +1,4 @@
-"""Loja NPC (Sila, Refúgio do Ocaso): preços, catálogo e limites.
+"""Loja NPC do refúgio de cada Região (Sila no Ocaso): preços, catálogo e limites.
 
 Decisões do autor de 2026-12-10 (docs/decisoes/FINAL_ECONOMIA.md, Item 3). Marcadas
 "sem fonte" na decisão: preço de Material, nível dos itens, limites diários, compra de
@@ -58,8 +58,8 @@ DAILY_PURCHASE_LIMITS = {
     ConsumableFamily.PURIFICATION: 3,
 }
 
-# Refúgios com loja implementada (Regiões 2 a 6: pendência de conteúdo).
-SHOP_REGIONS = ("tdo",)
+# Decisão do autor 2026-12-24: loja igual à da Sila no refúgio de todas as Regiões.
+SHOP_REGIONS = REGION_ORDER
 
 # Estoque renovável da loja. Estoque máximo = limite diário da família (decisão do autor).
 # Reposição: a loja inteira volta ao máximo uma vez por dia, no mesmo corte das 06:00 do

@@ -2,13 +2,13 @@ from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from asterion.application.contracts import is_enabled as contracts_enabled
 from asterion.application.world import WorldView
 from asterion.bot.asset_catalog import location_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.legacy_ui import render_legacy  # noqa: F401  (reexport; tela do Legado)
 from asterion.bot.refuge_hud import RefugeHud
 from asterion.domain.paths import PATH_DEFINITIONS
+from asterion.domain.region_hubs import REGION_HUBS, hub_of_region
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
 LORE = (
@@ -86,34 +86,32 @@ def region_image_key(region_key: str | None) -> str:
     return map_image_key(region_key)
 
 
-def has_contract_board(region_key: str | None) -> bool:
-    """Quadro da vila: só fora das Terras do Ocaso, onde quem entrega os Contratos é o Oren."""
-    return contracts_enabled() and region_key not in (None, "tdo")
-
-
 def render_adventure(
     region_key: str | None = None, lair: str | None = None, *, diary: bool = False
 ) -> Screen:
-    """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
+    """Submenu ⛰️ Aventura: Desbravar, Masmorras, o refúgio da Região e o Braseiro dele.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
     ``lair`` é o botão fixo do covil da história, quando ele já foi achado; ``diary`` abre o
     Diário de Missões de qualquer Região.
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
+    from asterion.bot.refuge_ui import brazier_label
+    from asterion.bot.region_npcs import REFUGES
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
 
-    board = [button("📜 Quadro de Contratos", "ctr:root")] if has_contract_board(region_key) else []
+    # Decisão do autor 2026-12-24: os Contratos ficam com o registrador de cada refúgio.
+    hub = REGION_HUBS.get(region_key or "tdo", REGION_HUBS["tdo"])
+    text = REFUGES[hub.key].adventure_text if hub.key in REFUGES else ADVENTURE_TEXT
     return Screen(
-        blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
+        blocks("⛰️ <b>Aventura</b>", narrative(text)),
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             *([[button(lair, "story:lair")]] if lair else []),
             [button("🗝️ Masmorras", "dungeon:known")],
-            board,
-            [button("🌘 Refúgio do Ocaso", "refuge:local")],
-            [button("🔥 Braseiro do Refúgio", "refuge:brazier")],
+            [button(f"{hub.emoji} {hub.hub}", "refuge:local")],
+            [button(f"🔥 {brazier_label(hub.key)}", "refuge:brazier")],
             *([[button("📖 Diário de Missões", "story:diary")]] if diary else []),
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
             home(),
@@ -137,6 +135,7 @@ def render_world(view: WorldView) -> Screen:
         from asterion.bot.prologue_ui import render_brazier
 
         return render_brazier(view.name, view.hp, view.max_hp)
+    hub = hub_of_region(view.region) or REGION_HUBS["tdo"]
     class_label = CLASS_LABELS.get(view.character_class, view.character_class)
     path_label = PATH_LABELS.get(view.selected_path or "", "Caminho")
     legacy_label = LEGACY_LABELS.get(view.legacy_level, "Legado")
@@ -158,7 +157,7 @@ def render_world(view: WorldView) -> Screen:
     )
     text = "\n\n".join(
         (
-            "🌘 Refúgio do Ocaso",
+            f"{hub.emoji} {hub.hub}",
             identity,
             stats,
             "━━━━━━━━━━━━━━━━━━",
@@ -185,12 +184,6 @@ def render_world(view: WorldView) -> Screen:
         [InlineKeyboardButton(text=a, callback_data=b) for a, b in action_labels[i : i + 2]]
         for i in range(0, len(action_labels), 2)
     )
-    from asterion.application.road import region_key_of
-
-    if has_contract_board(region_key_of(view.location) if view.location else None):
-        rows.insert(
-            2, [InlineKeyboardButton(text="📜 Quadro de Contratos", callback_data="ctr:root")]
-        )
     return Screen(text, "menu", InlineKeyboardMarkup(inline_keyboard=rows))
 
 
@@ -202,10 +195,7 @@ CLASS_EMOJI = {
     "oraculo": "🔮",
     "luminar": "☀️",
 }
-REFUGE_TITLE = "🌘 Terras do Ocaso"
 REFUGE_IMAGE_KEY = location_key(REFUGE_LABEL)
-# Menu principal "Terras do Ocaso": imagem da região, não a do Refúgio.
-TDO_REGION_IMAGE_KEY = "region.tdo"
 DAILY_GIFT_BUTTON = "🎁 Resgatar Dádiva Diária"
 DESBRAVAR_ENTRY = "tdo:explore"
 # Menu Principal (decisão do autor 2026-11-26 §3): Dádiva Diária em largura total, depois
@@ -344,7 +334,7 @@ def awakening_bar(points: int, threshold: int) -> str:
 
 
 def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
-    """HUD do Refúgio do Ocaso (decisão fechada do autor) em HTML do Telegram.
+    """HUD da Região atual (decisão fechada do autor) em HTML do Telegram.
 
     Ordem: título; identidade, Título, Aparência, Moldura, Coroas e Patrono; HP, Vigor e XP;
     Flagelo.
@@ -383,7 +373,8 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
         f"✨ <b>XP</b> · {mono(f'{number(view.xp)}/{number(view.xp_required)}')}",
         bar(view.xp, view.xp_required, XP_FILL),
     ]
-    parts = [f"<b>{REFUGE_TITLE}</b>", *header, "\n".join(stats)]
+    hub = hub_of_region(view.region) or REGION_HUBS["tdo"]
+    parts = [f"<b>{hub.emoji} {hub.region}</b>", *header, "\n".join(stats)]
     if hud.group is not None:
         # Grupo (party): mostra em qual grupo o jogador está, quem está nele e quem lidera.
         from asterion.bot.groups_ui import hud_member_lines
@@ -455,7 +446,8 @@ def render_refuge_dashboard(
     hud = hud or RefugeHud()
     return Screen(
         refuge_hud_text(view, hud),
-        TDO_REGION_IMAGE_KEY,
+        # Imagem da Região atual, não a do refúgio.
+        region_image_key((hub_of_region(view.region) or REGION_HUBS["tdo"]).key),
         refuge_menu_keyboard(
             gift_available=hud.gift_available,
             flagelo_awake=hud.flagelo is not None and hud.flagelo.flagelo_awake,

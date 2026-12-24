@@ -27,7 +27,6 @@ from asterion.domain.chronicle import daily_cycle
 from asterion.domain.npc_shop import (
     EQUIPMENT_STOCK_MAXIMUM,
     REGION_MAX_LEVEL,
-    SHOP_REGIONS,
     ShopEquipment,
     buyback_price,
     consumable_buyback_price,
@@ -41,6 +40,7 @@ from asterion.domain.npc_shop import (
     stack_buyback_price,
     stock_maximum,
 )
+from asterion.domain.region_hubs import hub_of_location
 from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
     Character,
@@ -54,7 +54,6 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-SHOP_LOCATION = "Refúgio do Ocaso"
 STACK_LIMIT = 99
 
 
@@ -145,6 +144,8 @@ class ShopView:
     inventory_used: int = 0
     inventory_capacity: int = 0
     sellable_stacks: tuple[SellableStack, ...] = ()
+    # Região cuja loja está aberta: define estoque, preços e NPC.
+    region_key: str = "tdo"
 
 
 def shop_equipment_payload(entry: ShopEquipment, region_key: str, day: date) -> dict:
@@ -178,11 +179,13 @@ class NpcShopService:
         )
 
     @staticmethod
-    async def _at_shop(session: AsyncSession, character: Character) -> bool:
+    async def _shop_region(session: AsyncSession, character: Character) -> str | None:
+        """Região da loja do refúgio em que o personagem está; ``None`` fora de um refúgio."""
         location = await session.scalar(
             select(WorldState.location).where(WorldState.character_id == character.id)
         )
-        return location == SHOP_LOCATION
+        hub = hub_of_location(location)
+        return hub.key if hub is not None else None
 
     @staticmethod
     async def _has_room(session: AsyncSession, character: Character) -> bool:
@@ -196,7 +199,7 @@ class NpcShopService:
         character = await self._character(session, actor)
         if character is None:
             return None, ShopOutcome(False, ShopRejected.NO_CHARACTER)
-        if not await self._at_shop(session, character):
+        if await self._shop_region(session, character) is None:
             return character, ShopOutcome(False, ShopRejected.LOCATION_REQUIRED, character.crowns)
         return character, None
 
@@ -233,7 +236,8 @@ class NpcShopService:
             )
             if character is None:
                 return None
-            at_shop = await self._at_shop(session, character)
+            shop_region = await self._shop_region(session, character)
+            region_key = shop_region or "tdo"
             moment = now or datetime.now(UTC)
             stock_rows = {
                 row.consumable_id: row
@@ -249,13 +253,12 @@ class NpcShopService:
                 return restocked(row.quantity, row.restocked_at, maximum, moment)[0]
 
             stock: dict[str, int] = {}
-            for region_key in SHOP_REGIONS:
-                for entry in shop_consumables(region_key):
-                    maximum = stock_maximum(entry.family)
-                    stock[entry.consumable_id] = in_stock(entry.consumable_id, maximum)
-                # O estoque de equipamento usa a mesma tabela, com o ``template_id`` na chave.
-                for piece in shop_equipment(region_key):
-                    stock[piece.template_id] = in_stock(piece.template_id, EQUIPMENT_STOCK_MAXIMUM)
+            for entry in shop_consumables(region_key):
+                maximum = stock_maximum(entry.family)
+                stock[entry.consumable_id] = in_stock(entry.consumable_id, maximum)
+            # O estoque de equipamento usa a mesma tabela, com o ``template_id`` na chave.
+            for piece in shop_equipment(region_key):
+                stock[piece.template_id] = in_stock(piece.template_id, EQUIPMENT_STOCK_MAXIMUM)
             owned = {
                 row.consumable_id: row.quantity
                 for row in await session.scalars(
@@ -312,7 +315,7 @@ class NpcShopService:
             capacity = await inventory_capacity(session, character.id)
             return ShopView(
                 character.crowns,
-                at_shop,
+                shop_region is not None,
                 owned,
                 tuple(sellable),
                 stock,
@@ -320,6 +323,7 @@ class NpcShopService:
                 inventory_used=used,
                 inventory_capacity=capacity,
                 sellable_stacks=tuple(stacks),
+                region_key=region_key,
             )
 
     # ------------------------------------------------------------------ comprar
@@ -335,7 +339,8 @@ class NpcShopService:
                 return rejected
             assert character is not None
             found = shop_consumable(consumable_id)
-            if found is None:
+            # Cada loja só vende os itens da própria Região.
+            if found is None or found[0] != await self._shop_region(session, character):
                 return self._reject(character, ShopRejected.UNKNOWN_ITEM)
             _, entry = found
             if quantity < 1:
@@ -422,7 +427,8 @@ class NpcShopService:
                 return rejected
             assert character is not None
             found = shop_equipment_item(template_id)
-            if found is None:
+            # Cada loja só vende os itens da própria Região.
+            if found is None or found[0] != await self._shop_region(session, character):
                 return self._reject(character, ShopRejected.UNKNOWN_ITEM)
             region_key, entry = found
             if quantity < 1:

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.weapon_metadata import resolve_equipment_weapon
 from asterion.domain.equipment import EquipmentSlot, assignment_for_item_slot
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.weapon_proficiency import (
     IDENTITY_FAMILY,
     INITIAL_PROFICIENCY,
@@ -31,7 +32,8 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-TRAINER_LOCATION = "Refúgio do Ocaso"
+# Decisão do autor 2026-12-24: há Treinador no refúgio de cada Região.
+TRAINER_LOCATIONS = HUB_LABELS
 _WEAPON_SLOTS = frozenset({EquipmentSlot.PRINCIPAL, EquipmentSlot.SECUNDARIA})
 
 
@@ -170,7 +172,7 @@ class WeaponTrainerService:
                 return TrainingOutcome(False, True, None, view)
             elif family not in learnable_families(character.character_class):
                 reason = TrainingRejected.NOT_LEARNABLE
-            elif await self._location(session, character.id) != TRAINER_LOCATION:
+            elif await self._location(session, character.id) not in TRAINER_LOCATIONS:
                 reason = TrainingRejected.LOCATION_REQUIRED
             else:
                 terms = acquisition_terms(len(owned) + 1)
@@ -198,7 +200,7 @@ class WeaponTrainerService:
             character_class=character.character_class or "",
             level=character.level,
             crowns=character.crowns,
-            at_trainer=location == TRAINER_LOCATION,
+            at_trainer=location in TRAINER_LOCATIONS,
             next_terms=acquisition_terms(max(1, len(owned) + 1)),
             entries=tuple(
                 TrainerEntry(family, family in owned)

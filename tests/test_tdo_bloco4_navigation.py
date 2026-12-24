@@ -16,7 +16,6 @@ from asterion.application.world import WorldView
 from asterion.bot.road_ui import render_road
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
-    TDO_REGION,
     TdoReturnLabelMiddleware,
     has_legacy_return,
     relabel_returns_to_refuge,
@@ -25,6 +24,8 @@ from asterion.bot.world_ui import render_refuge_dashboard
 from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "asterion" / "bot"
+
+TDO_REGION = "Terras do Ocaso"
 
 
 class _View(SimpleNamespace):
@@ -92,15 +93,18 @@ def test_tdo_relabel_also_applies_to_edits():
     assert _pairs(sent.reply_markup) == [(BACK_TO_REFUGE_LABEL, "menu:back")]
 
 
-def test_other_regions_keep_menu_aventura_campanha_unchanged():
+def test_other_regions_use_the_same_return_label():
+    """Decisão do autor 2026-12-24: as outras Regiões seguem o molde do Ocaso."""
     markup = _markup(
         [("← Menu", "menu:back")],
         [("← Aventura", "adv:hub")],
         [("← Campanha", "world:adventure")],
     )
-    for region in ("Vales dos Enforcados", "Planícies de Nareth", None):
+    for region in ("Vales dos Enforcados", "Planícies de Nareth"):
         sent = asyncio.run(_run(region, _send(markup)))
-        assert sent.reply_markup is markup
+        assert {text for text, _ in _pairs(sent.reply_markup)} == {BACK_TO_REFUGE_LABEL}
+    # Sem personagem no mundo, nada muda.
+    assert asyncio.run(_run(None, _send(markup))).reply_markup is markup
 
 
 def test_relabel_never_touches_unrelated_buttons():
