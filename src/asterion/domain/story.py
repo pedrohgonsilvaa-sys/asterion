@@ -8,6 +8,7 @@ O progresso é um nó em texto:
 - ``offer:<missão>``  a missão espera no NPC;
 - ``find:<cena>``     a primeira cena (ou o covil) está para ser achada no Desbravar;
 - ``screen:<tela>``   uma cena, resposta ou tela extra está aberta;
+- ``lair:3.2``        o covil foi achado e o botão dele fica fixo;
 - ``report:<missão>`` falta contar ao NPC.
 
 As marcas guardam o que o jogador fez. Escolha nunca muda XP, Coroas, item ou inimigo.
@@ -27,6 +28,9 @@ from asterion.domain.rounding import ceil_int
 
 FIND_PERCENT = 25  # cena da missão principal, por Desbravar
 FIND_GUARANTEED_AT = 8  # na 8ª exploração a cena aparece com certeza
+LAIR_PERCENT = 50  # covil do chefe, por Desbravar
+LAIR_SCREEN = "3.2"
+LAIR_LABEL = {1: "🚪 Câmara do Poente"}
 
 ACT_REGION = {1: "tdo"}
 ACT_REGION_LABEL = {1: "Terras do Ocaso"}
@@ -103,6 +107,18 @@ SCENES: dict[str, tuple[Option, ...]] = {
         Option("🧥 Carregar Joel", "2.4B", ("tessa",), fight=True),
         Option("🕯️ Cobrir o Rosto", "2.4C", ("rosto_coberto",)),
     ),
+    # Antes do chefe: as três levam à mesma luta. ``linha`` = já viu a cena.
+    "3.3": (
+        Option("🦶 Parar na Linha", "3.3A", ("linha",)),
+        Option("🤲 Mostrar as Mãos", "3.3B", ("linha",)),
+        Option("🧣 Dizer um Nome", "3.3C", ("linha",)),
+    ),
+    # Escolha grande do Ato 1.
+    "3.5": (
+        Option("🔒 Fechar a Porta", "3.5A", ("porta_fechada",)),
+        Option("📝 Deixar Aberta", "3.5B", ("porta_aberta",)),
+        Option("🏮 Ouvir Tessa", "3.5C", ("porta_tessa",)),
+    ),
 }
 _LEARNED_STEP = Option("🦶 Entrar no Sulco", "2.2A")
 FIGHT_SCREENS = frozenset(
@@ -111,6 +127,7 @@ FIGHT_SCREENS = frozenset(
 _AFTER_SCENE = {
     "1.2": "screen:1.3", "1.3": "screen:1.4", "1.4": "report:1",
     "2.2": "screen:2.3", "2.3": "screen:2.4", "2.4": "report:2",
+    "3.3": "lair:3.2", "3.4": "screen:3.5", "3.5": "report:3",
 }
 
 
@@ -148,8 +165,11 @@ def accept(state: StoryState) -> StoryState:
 
 def search(state: StoryState, roll: int) -> StoryState:
     """Um Desbravar na Região do ato. ``roll`` vai de 0 a 99."""
-    if state.kind != "find" or state.value not in SCENES:
+    if state.kind != "find":
         raise StoryError("not_searching")
+    if state.value == LAIR_SCREEN:
+        found = roll < LAIR_PERCENT
+        return replace(state, node=f"lair:{LAIR_SCREEN}") if found else state
     if roll < FIND_PERCENT or state.misses + 1 >= FIND_GUARANTEED_AT:
         return replace(state, node=f"screen:{state.value}", misses=0)
     return replace(state, misses=state.misses + 1)
@@ -200,6 +220,22 @@ def proceed(state: StoryState, *, fight_won: bool = False) -> StoryState:
     return replace(state, node=_AFTER_SCENE[scene])
 
 
+def enter_lair(state: StoryState, *, group: bool) -> StoryState:
+    """Cruza a soleira. Na primeira vez abre a cena; depois vai direto à luta."""
+    if state.kind != "lair":
+        raise StoryError("no_lair")
+    marks = state.marks - {"em_grupo"} | (frozenset({"em_grupo"}) if group else frozenset())
+    node = state.node if "linha" in marks else "screen:3.3"
+    return replace(state, node=node, marks=marks)
+
+
+def lair_won(state: StoryState) -> StoryState | None:
+    """O chefe caiu. None para quem só veio ajudar."""
+    if state.kind in {"find", "lair", "screen"} and state.value[:3] in {"3.2", "3.3"}:
+        return replace(state, node="screen:3.4")
+    return None
+
+
 def deliver(state: StoryState) -> StoryState:
     if state.kind != "report":
         raise StoryError("nothing_to_deliver")
@@ -215,6 +251,8 @@ def talk_screen(state: StoryState) -> str:
         raise StoryError("nothing_to_say")
     if mission == 1:
         return "1.5"
+    if mission == 3:
+        return "3.6"
     if "folha" in state.marks:
         return "2.5A"
     return "2.5B" if "tessa" in state.marks else "2.5C"

@@ -90,10 +90,11 @@ def region_image_key(region_key: str | None) -> str:
     return map_image_key(region_key)
 
 
-def render_adventure(region_key: str | None = None) -> Screen:
+def render_adventure(region_key: str | None = None, lair: str | None = None) -> Screen:
     """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
 
     Decisão do autor 2026-11-29 (Entrega 2c): Desbravar sorteia o Local e gera o evento;
+    ``lair`` é o botão fixo do covil da história, quando ele já foi achado.
     Masmorras abre as descobertas; Refúgio abre os NPCs. Abrir o submenu não move o
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
@@ -103,6 +104,7 @@ def render_adventure(region_key: str | None = None) -> Screen:
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
+            *([[button(lair, "story:lair")]] if lair else []),
             [button("🗝️ Masmorras", "dungeon:known")],
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).

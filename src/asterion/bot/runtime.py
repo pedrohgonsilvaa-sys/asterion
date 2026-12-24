@@ -430,7 +430,7 @@ def get_bot_runtime() -> BotRuntime:
     # História em 6 atos: desligada até ASTERION_STORY_ENABLED=true.
     set_story_enabled(settings.story_enabled)
     story = StoryService(SessionFactory, settings.server_id)
-    dispatcher.include_router(story_router(story, road, settings.creation_images))
+    dispatcher.include_router(story_router(story, road, settings.creation_images, dungeons))
     dispatcher.include_router(
         world_router(
             world,

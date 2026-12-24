@@ -18,6 +18,7 @@ from asterion.bot.dungeon_ui import (
     render_party_invite,
 )
 from asterion.domain.combat import action_target_ids
+from asterion.domain.story_lair import is_lair
 
 
 def dungeon_router(service: DungeonService, images: dict[str, str], groups=None) -> Router:
@@ -122,7 +123,12 @@ def dungeon_router(service: DungeonService, images: dict[str, str], groups=None)
         invited = view.invited if isinstance(view, DungeonView) else ()
         for _name, telegram_id, invite_id in invited:
             try:
-                screen = render_party_invite(view.dungeon_name, view.character_name, invite_id.hex)
+                screen = render_party_invite(
+                    view.dungeon_name,
+                    view.character_name,
+                    invite_id.hex,
+                    kind="Grupo" if is_lair(view.family_id) else "Masmorra",
+                )
                 await query.bot.send_message(
                     telegram_id, screen.text, reply_markup=screen.keyboard
                 )

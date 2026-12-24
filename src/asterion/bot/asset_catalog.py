@@ -23,6 +23,7 @@ from asterion.bot.media import assets_root
 from asterion.domain import story
 from asterion.domain.creation import CLASSES, GENDERS, RACES
 from asterion.domain.road import CREATURE_CATALOG
+from asterion.domain.story_lair import CAMARA_LAIR_ID
 from asterion.domain.veu_bestiary import VEU_CREATURES
 from asterion.domain.visuals import VISUALS, visual_art_key
 
@@ -426,6 +427,8 @@ def with_creature_art(
 
 def dungeon_art_stem(family_id: str) -> str | None:
     """File stem used by creature art inside a Masmorra (``cripta``, ``galerias_vigia``...)."""
+    if family_id == CAMARA_LAIR_ID:
+        return "camara_poente"
     entry = _DUNGEONS.get(family_id)
     return entry[1] if entry else None
 
@@ -863,6 +866,9 @@ def build_asset_images(brazier_ids: tuple[str, ...], root: Path | None = None) -
                     continue
                 for suffix in _QUEST_SUFFIXES:
                     images[quest + suffix] = ref
+    lair_art = "missions/terras do ocaso/p6_o_vigia_partido.v02.jpg"
+    if (base / lair_art).is_file():
+        images[CAMARA_LAIR_ID] = f"file:{lair_art}"
     for screen in story.screens().values():
         # História em 6 atos: cada cena usa um arquivo exato, o que o roteiro escolheu.
         name = screen["image"]

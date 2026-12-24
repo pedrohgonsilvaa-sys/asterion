@@ -20,9 +20,9 @@ CONTINUE_LABEL = "👣 Continuar"
 FAR_AWAY = "Sua história continua nas Terras do Ocaso."
 STALE = "Esta tela é antiga. Toque em Desbravar para seguir a história."
 # Cenas que ainda não têm arte própria (roteiro §12.3) usam a da porta.
-_FALLBACK_IMAGE = {"2.4": "p5_a_porta_do_poente.v02.jpg"}
+_FALLBACK_IMAGE = {"2.4": "p5_a_porta_do_poente.v02.jpg", "3.4": "p6_o_vigia_partido.v02.jpg"}
 _ACCEPT = frozenset(("1.1", "2.1", "3.1"))
-_REPORT = frozenset(("1.5", "2.5A", "2.5B", "2.5C"))
+_REPORT = frozenset(("1.5", "2.5A", "2.5B", "2.5C", "3.6"))
 _PAID = frozenset(("1.6", "1.6B", "2.6"))
 
 
@@ -54,7 +54,13 @@ def render_story(view: StoryView) -> Screen:
                 )
             )
         )
-    if view.screen in _ACCEPT:
+    if view.screen == story.LAIR_SCREEN:
+        rows = [
+            [button("👤 Solo", "story:enter:s")],
+            [button("👥 Grupo", "story:enter:g")],
+            *back_home("adv:hub"),
+        ]
+    elif view.screen in _ACCEPT:
         action = button("✍️ Aceitar Missão", f"story:accept:{view.version}")
         rows = [[action], *back_home(CB_ALDA)]
     elif view.screen in _REPORT:

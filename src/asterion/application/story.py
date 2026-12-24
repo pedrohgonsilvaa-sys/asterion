@@ -52,6 +52,7 @@ class StoryView:
     fight: bool = False
     options: tuple[tuple[int, str], ...] = ()  # (índice, rótulo), já embaralhadas
     rewards: tuple[int, int] | None = None  # (XP, Coroas) só na tela que acabou de pagar
+    enter: str | None = None  # "solo" ou "group": abrir agora a luta do covil
 
 
 def _state(row: StoryProgress | None) -> StoryState:
@@ -103,6 +104,23 @@ async def advance_after_fight(session: AsyncSession, character_id: UUID, screen:
         _store(session, character_id, row, story.proceed(state, fight_won=True))
 
 
+async def lair_open(session: AsyncSession, character_id: UUID, act: int) -> bool:
+    """O personagem achou o covil do ato e ainda não venceu o chefe."""
+    if not is_enabled():
+        return False
+    row = await _row(session, character_id)
+    return row is not None and row.act == act and _state(row).kind == "lair"
+
+
+async def advance_after_lair(session: AsyncSession, character_id: UUID, act: int) -> bool:
+    """Vitória sobre o chefe. False para o aliado que não estava neste ponto da história."""
+    row = await _row(session, character_id)
+    if row is None or row.act != act or (won := story.lair_won(_state(row))) is None:
+        return False
+    _store(session, character_id, row, won)
+    return True
+
+
 class StoryService:
     def __init__(
         self,
@@ -137,11 +155,7 @@ class StoryService:
         if not is_enabled():
             return None
         async with self.sessions() as session:
-            row = await session.scalar(
-                select(StoryProgress)
-                .join(Character, Character.id == StoryProgress.character_id)
-                .where(Character.telegram_id == actor, Character.server_id == self.server_id)
-            )
+            row = await session.scalar(self._row_of(actor))
         state = _state(row)
         if state.kind not in {"offer", "report"}:
             return None
@@ -207,16 +221,61 @@ class StoryService:
             state = _state(row)
             if state.kind == "screen":
                 return _view(character.id, row)
-            if state.kind != "find" or state.value not in story.SCENES:
+            if state.kind != "find":
                 return None
             found = story.search(state, self._roll())
             row = _store(session, character.id, row, found)
-            if found.kind != "screen":
+            if found.kind == "find":
                 return None
             # Achar a cena é o resultado deste Desbravar: gasta o mesmo Vigor dos outros.
             await reconcile_character_vigor(session, character)
             spend_action_vigor(character)
+            if found.kind == "lair":
+                return StoryView(story.LAIR_SCREEN, row.state_version, character.id)
             return _view(character.id, row)
+
+    async def lair_button(self, actor: int) -> str | None:
+        """Botão fixo do covil em ⛰️ Aventura, enquanto o chefe estiver de pé."""
+        if not is_enabled():
+            return None
+        async with self.sessions() as session:
+            row = await session.scalar(self._row_of(actor))
+            if (
+                row is None
+                or _state(row).kind != "lair"
+                or not await self._in_region(session, row.character_id, row.act)
+            ):
+                return None
+            return story.LAIR_LABEL[row.act]
+
+    async def lair(self, actor: int) -> StoryView:
+        """Tela de entrada do covil, pelo botão fixo."""
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            if row is None or _state(row).kind != "lair":
+                raise StoryError("no_lair")
+            return StoryView(story.LAIR_SCREEN, row.state_version, character.id)
+
+    async def enter_lair(self, actor: int, *, group: bool) -> StoryView:
+        async with self.sessions.begin() as session:
+            character, row = await self._locked(session, actor)
+            state = _state(row)
+            await self._require_region(session, character.id, state.act)
+            entered = story.enter_lair(state, group=group)
+            row = _store(session, character.id, row, entered)
+            return _view(character.id, row) or self._lair_view(character.id, row)
+
+    @staticmethod
+    def _lair_view(character_id: UUID, row: StoryProgress) -> StoryView:
+        enter = "group" if "em_grupo" in row.marks else "solo"
+        return StoryView(story.LAIR_SCREEN, row.state_version, character_id, enter=enter)
+
+    def _row_of(self, actor: int):
+        return (
+            select(StoryProgress)
+            .join(Character, Character.id == StoryProgress.character_id)
+            .where(Character.telegram_id == actor, Character.server_id == self.server_id)
+        )
 
     async def choose(self, actor: int, version: int, index: int) -> StoryView | None:
         async with self.sessions.begin() as session:
@@ -235,6 +294,8 @@ class StoryService:
             state = _state(row)
             if not story.needs_fight(state):
                 row = _store(session, character.id, row, story.proceed(state))
+                if _state(row).kind == "lair":
+                    return self._lair_view(character.id, row)
             return _view(character.id, row)
 
     async def _require_region(self, session, character_id: UUID, act: int) -> None:

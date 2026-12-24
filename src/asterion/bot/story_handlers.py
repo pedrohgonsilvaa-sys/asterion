@@ -5,24 +5,40 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
+from asterion.application.dungeons import DungeonService
 from asterion.application.foreground import has_foreground_for_actor
 from asterion.application.road import REFUGE, RoadService
 from asterion.application.story import StoryService, is_enabled
 from asterion.bot.creation_handlers import present
+from asterion.bot.dungeon_ui import render_dungeons
 from asterion.bot.refuge_ui import render_alda
 from asterion.bot.road_ui import render_road
 from asterion.bot.story_ui import FAR_AWAY, STALE, render_story
 from asterion.domain.story import StoryError
+from asterion.domain.story_lair import CAMARA_LAIR_ID
 
 ACCEPTED = "📕 Missão aceita. Desbrave para seguir a história."
 
 
-def story_router(service: StoryService, road: RoadService, images: dict[str, str]) -> Router:
+def story_router(
+    service: StoryService,
+    road: RoadService,
+    images: dict[str, str],
+    dungeons: DungeonService | None = None,
+) -> Router:
     router = Router(name="story")
     router.callback_query.filter(F.message.chat.type == "private")
 
     async def show_road(query: CallbackQuery, view) -> None:
         await present(query.message, render_road(view), images, edit=True)
+
+    async def open_lair(query: CallbackQuery, actor: int, mode: str) -> None:
+        """Começa a luta do covil: sozinho, ou pela escolha de quem entra."""
+        if mode == "group":
+            view = await dungeons.party_roster(actor, CAMARA_LAIR_ID)
+        else:
+            view = await dungeons.start_solo(actor, CAMARA_LAIR_ID)
+        await present(query.message, render_dungeons(view), images, edit=True)
 
     async def close_result(actor: int):
         """Confirma a vitória ainda aberta. Devolve a tela que impede de seguir, se houver."""
@@ -41,6 +57,15 @@ def story_router(service: StoryService, road: RoadService, images: dict[str, str
             await show_road(query, blocking)
             return None
         action = parts[1]
+        if action == "lair":
+            if await service.lair_button(actor) is None:
+                view = await dungeons.detail(actor, CAMARA_LAIR_ID)
+                await present(query.message, render_dungeons(view), images, edit=True)
+                return None
+            await present(
+                query.message, render_story(await service.lair(actor)), images, edit=True
+            )
+            return None
         if action in {"talk", "accept", "deliver"}:
             world = await road.resume(actor)
             if world is None or world.location != REFUGE:
@@ -56,6 +81,8 @@ def story_router(service: StoryService, road: RoadService, images: dict[str, str
             return ACCEPTED if action == "accept" else None
         if action == "next":
             view = await service.current(actor)
+        elif action == "enter":
+            view = await service.enter_lair(actor, group=parts[2] == "g")
         elif action == "pick":
             view = await service.choose(actor, int(parts[2]), int(parts[3]))
         elif action == "go":
@@ -68,6 +95,9 @@ def story_router(service: StoryService, road: RoadService, images: dict[str, str
                 return None
         else:
             raise StoryError("stale")
+        if view is not None and view.enter is not None:
+            await open_lair(query, actor, view.enter)
+            return None
         if view is None:
             # A parte de fora acabou: falta voltar ao Refúgio e contar à Alda.
             await present(
