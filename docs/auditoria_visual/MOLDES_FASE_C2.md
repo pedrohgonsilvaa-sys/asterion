@@ -138,12 +138,13 @@ Molde (o aviso só aparece quando houver bloqueio, como hoje):
 ```
 
 ```
-[👤 Solo] [👥 Grupo]
+[👤 Solo]
+[👥 Grupo]
 [↩️ Retornar]
 [🏠 Menu Principal]
 ```
 
-**Mudança:** nenhuma no layout: Solo e Grupo continuam lado a lado (2 = par).
+**Mudança:** Solo e Grupo ficam um abaixo do outro (decisão do Pedro em 2026-12-23; exceção à regra de pares).
 
 Narrações (1 base por Masmorra):
 

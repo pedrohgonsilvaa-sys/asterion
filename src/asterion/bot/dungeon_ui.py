@@ -469,10 +469,9 @@ def _render_dungeons(view: DungeonView) -> Screen:
             ),
             "dungeon_crypt",
             _kb(
-                [
-                    button("👤 Solo", f"dungeon:solo:{key}"),
-                    button("👥 Grupo", f"dungeon:group:{key}"),
-                ],
+                # Decisão do autor 2026-12-23: um abaixo do outro, como no covil da história.
+                [button("👤 Solo", f"dungeon:solo:{key}")],
+                [button("👥 Grupo", f"dungeon:group:{key}")],
                 back("dungeon:known"),
                 _main_menu(),
             ),

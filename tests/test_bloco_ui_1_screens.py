@@ -348,7 +348,7 @@ def test_dungeon_screens_follow_the_mold_with_canonical_values():
         ["🏠 Menu Principal"],
     ]
     intro = render_dungeons(DungeonView("detail", **base))
-    assert _labels(intro) == [["👤 Solo", "👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
+    assert _labels(intro) == [["👤 Solo"], ["👥 Grupo"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     done = render_dungeons(
         DungeonView("completed", reward_lines=("✨ XP · 1.200", "🪙 Coroas · 300"), **base)
     )
