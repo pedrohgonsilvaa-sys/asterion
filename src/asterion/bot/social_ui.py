@@ -280,6 +280,7 @@ _ORIGINS = {
     "f": "so:friends",
     "c": "so:recents",
     "s": "so:search",
+    "j": "oath:hub",
     "k": "pvp:rank",
     "h": "pvp:hall",
 }
