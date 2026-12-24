@@ -20,9 +20,11 @@ from asterion.application.professions import (
 from asterion.domain.professions import (
     FRAGMENT_I,
     IRON,
+    RECIPE_DEFINITIONS,
     RESIDUE,
     VARZEAS_ESSENCE,
     VARZEAS_REAGENT,
+    recipe_materials,
 )
 from asterion.infrastructure.db.models import (
     BlockedDelivery,
@@ -489,6 +491,43 @@ async def test_equipment_craft_uses_previewed_stacks_and_is_idempotent(database)
             )
             == item_id
         )
+
+
+@pytest.mark.asyncio
+async def test_old_powder_and_catalyst_ids_still_craft(database):
+    recipe = next(
+        item
+        for item in RECIPE_DEFINITIONS
+        if item.output_kind == "equipment"
+        and item.creation_enabled
+        and item.unlock_id is None
+        and item.profession_id == "blacksmith"
+        and (item.grade, item.rarity) == (2, "Épico")
+    )
+    actor = 840121
+    character_id = await _seed_active_professions(database, actor, "blacksmith", "alchemist")
+    await _set_profession_level(database, character_id, "blacksmith", recipe.required_level)
+    async with database[1].begin() as session:
+        (await session.get(Character, character_id)).level = 15
+    old = {
+        "material.vde.fragmento_aprimoramento_ii": "material.tdo.fragmento_aprimoramento_ii",
+        "material.vde.catalisador_elite_ii": "material.tdo.catalisador_elite_ii",
+    }
+    needed = {
+        old.get(entry.material_id, entry.material_id): entry.quantity
+        for entry in recipe_materials(recipe, 15)
+    }
+    assert set(old.values()) <= set(needed)
+    await _add_materials(database, character_id, needed)
+    service = CraftingService(database[1], "ocaso")
+    preview = await service.preview(actor, recipe.recipe_id)
+    committed = await service.commit(actor, preview.receipt_id)
+    assert committed.status == "committed"
+    async with database[1]() as session:
+        left = await session.scalars(
+            select(MaterialStack).where(MaterialStack.character_id == character_id)
+        )
+        assert not left.all()
 
 
 @pytest.mark.asyncio

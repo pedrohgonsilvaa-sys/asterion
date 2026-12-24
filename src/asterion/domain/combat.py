@@ -6,6 +6,7 @@ from decimal import Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
+from asterion.domain import legendary_effects as legendary
 from asterion.domain import turn_clock
 from asterion.domain.balance import (
     CONTRA_ATAQUE_BONUS,
@@ -525,6 +526,7 @@ class Fighter:
     barrier_debuff_magnitude_reduction: InitVar[Decimal] = ZERO
     selected_path: str | None = None
     talent_ids: tuple[str, ...] = ()
+    legendary_ids: tuple[str, ...] = ()
     path_state: dict[str, Any] = field(default_factory=dict)
     action_use_counts: dict[str, int] = field(default_factory=dict)
     barrier_layers: list[BarrierLayer] = field(default_factory=list)
@@ -688,6 +690,11 @@ class Fighter:
                 and self.hp * D(100) <= self.stats.hp * D(35)
             ):
                 value *= D("1.06")
+        if name == "agility" and legendary.PASSOS_ETERNOS in self.legendary_ids:
+            value *= D(1) + min(
+                legendary.PASSOS_AGILITY_CAP,
+                legendary.PASSOS_AGILITY_PER_TURN * self.opportunity,
+            )
         return value
 
 
@@ -1824,6 +1831,13 @@ def _prepare_effect_identity(state: Combat, target: Fighter, effect: Effect) -> 
         effect.instance_id, _ = _next_instance_id(state, "e")
 
 
+def _first_knot_ready(target: Fighter) -> bool:
+    """Primeiro Nó: encurta só o primeiro efeito negativo recebido no combate."""
+    return legendary.PRIMEIRO_NO in target.legendary_ids and not target.path_state.get(
+        "legendary_first_knot_used"
+    )
+
+
 def apply_effect_batch(
     state: Combat,
     target: Fighter,
@@ -1905,10 +1919,22 @@ def apply_effect_batch(
         state.blocked_application_events.append(event_id)
         return False
 
+    first_knot = False
     applied_any = False
     for accepted, effect in zip(would_apply, pending, strict=True):
         if not accepted:
             continue
+        if (
+            _first_knot_ready(target)
+            and effect.kind == "debuff"
+            and effect.removable
+            and not effect.unremovable
+            and not effect.protected
+            and not effect.fixed_mechanic
+            and effect.remaining > 1
+        ):
+            effect.remaining -= 1
+            first_knot = True
         if effect.stackable:
             effect.stack_cap = max(1, effect.stack_cap)
             effect.stacks = min(effect.stacks, effect.stack_cap)
@@ -1960,6 +1986,8 @@ def apply_effect_batch(
         existing.applied_opportunity = target.opportunity
         existing.application_event = event_id
         applied_any = True
+    if first_knot:
+        target.path_state["legendary_first_knot_used"] = True
     return applied_any
 
 
@@ -2045,6 +2073,16 @@ def apply_dot_stacks(
         _consume_ward(target)
         state.blocked_application_events.append(application_event)
         return False
+
+    if (
+        duration > 1
+        and removable
+        and not (protected or unremovable or fixed_mechanic)
+        and _first_knot_ready(target)
+    ):
+        duration -= 1
+        candidate.remaining = duration
+        target.path_state["legendary_first_knot_used"] = True
 
     if current is None:
         current = candidate
@@ -2428,6 +2466,16 @@ def _deal_combat_damage(
     actual_damage, barrier_absorbed = _deal_damage(
         target, amount, absorbed_sources=absorbed_sources
     )
+    if (
+        hp_before > ZERO
+        and target.hp <= ZERO
+        and not state.pvp_mode
+        and legendary.PAGINA_VIVA in target.legendary_ids
+        and not target.path_state.get("legendary_last_line_used")
+    ):
+        target.path_state["legendary_last_line_used"] = True
+        target.hp = min(D(1), hp_before)
+        actual_damage = hp_before - target.hp
     remaining_identities = {
         (layer.legacy, layer.applier_id, layer.effect_definition_id, layer.source_label)
         for layer in target.barrier_layers
@@ -2788,6 +2836,27 @@ def _grant_nv55_hp_threshold_effects(
 
     if (
         fighter.hp > ZERO
+        and legendary.SUDARIO_FINAL in fighter.legendary_ids
+        and fighter.hp <= fighter.stats.hp * legendary.SUDARIO_HP
+        and not fighter.path_state.get("legendary_shroud_used")
+    ):
+        fighter.path_state["legendary_shroud_used"] = True
+        _apply_barrier(
+            fighter,
+            applier_id=fighter.id,
+            effect_definition_id=legendary.SUDARIO_FINAL,
+            value=game_ceil(
+                game_ceil(fighter.stats.hp * legendary.SUDARIO_BARRIER)
+                * _barrier_received_multiplier(state, fighter_key)
+            ),
+            duration=legendary.SUDARIO_DURATION,
+            applied_opportunity=fighter.opportunity,
+            round_number=state.round,
+            source_label=legendary.SUDARIO_FINAL,
+        )
+
+    if (
+        fighter.hp > ZERO
         and fighter.character_class == "errante"
         and _has_talent(fighter, "instinto_de_fuga")
         and fighter.hp * D(100) <= fighter.stats.hp * D(30)
@@ -2973,6 +3042,26 @@ def _advance_turn_cursor(state: Combat) -> None:
     _begin_turn(state)
 
 
+def _heal_salted_hearts(state: Combat) -> None:
+    """Coração Salgado: cura quem o usa no turno em que alguém sangra."""
+    for fighter in state.fighters.values():
+        uses = int(fighter.path_state.get("legendary_salted_heart_uses", 0))
+        if (
+            legendary.CORACAO_SALGADO not in fighter.legendary_ids
+            or fighter.hp <= ZERO
+            or fighter.hp >= fighter.stats.hp
+            or uses >= legendary.CORACAO_MAX_USES
+        ):
+            continue
+        amount = _pvp_adjusted_healing(
+            state, game_ceil(fighter.stats.hp * legendary.CORACAO_HEAL)
+        )
+        if amount <= ZERO:
+            continue
+        fighter.hp = min(fighter.stats.hp, fighter.hp + amount)
+        fighter.path_state["legendary_salted_heart_uses"] = uses + 1
+
+
 def _end_turn(state: Combat) -> None:
     if not state.order:
         return
@@ -2984,6 +3073,7 @@ def _end_turn(state: Combat) -> None:
 def _settle_turn(state: Combat, actor_key: str) -> None:
     """Damage over time, durations and resources at the end of one fighter's turn."""
     actor = state.fighters[actor_key]
+    bled = False
     for dot in state.dot_states.get(actor.id, []):
         coefficient = DOT_TICK_COEFFICIENTS.get(dot.kind, DOT_DEFAULT_TICK_COEFFICIENT)
         snapshots = dot.stack_snapshots or [dot.snapshot_attack] * dot.stacks
@@ -3032,6 +3122,7 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
             source_key=source_key,
             absorbed_sources=barrier_absorbed_sources,
         )
+        bled = bled or (dot.kind == "bleed" and damage > 0)
         if actual_damage > ZERO:
             _resolve_phase_triggers(state)
         source_actor = source.id if source is not None else dot.source
@@ -3059,6 +3150,8 @@ def _settle_turn(state: Combat, actor_key: str) -> None:
     state.dot_states[actor.id] = [
         dot for dot in state.dot_states.get(actor.id, []) if dot.remaining > 0
     ]
+    if bled:
+        _heal_salted_hearts(state)
     _refresh_result(state)
     for effect in actor.effects:
         if actor.opportunity > effect.applied_opportunity:
@@ -3855,6 +3948,23 @@ def _trama_component_bonus(actor: Fighter, component: str) -> Decimal:
     return TRAMA_BONUS_BASE
 
 
+def _apply_legendary_strike(
+    state: Combat, actor: Fighter, target: Fighter, entry: dict
+) -> None:
+    """Bônus dos Lendários em um golpe direto, com o HP do alvo no começo da ação."""
+    owned = actor.legendary_ids
+    if legendary.LANTERNA_INSONE in owned and actor.opportunity <= legendary.LANTERNA_TURNS:
+        entry["per_bonus"] += legendary.LANTERNA_PER
+    if legendary.OLHO_SUBMERSO in owned and target.hp > target.stats.hp * legendary.OLHO_HP:
+        entry["crit_bonus"] += legendary.OLHO_CRIT
+    if legendary.GARRA_FUNDA in owned and _has_valid_dot(state, target):
+        entry["damage_power"] *= legendary.GARRA_DAMAGE
+    if legendary.QUEDA_FUNDA in owned and target.hp <= target.stats.hp * legendary.QUEDA_HP:
+        entry["damage_power"] *= legendary.QUEDA_DAMAGE
+    if legendary.MAOS_TARDIAS in owned and actor.path_state.get("legendary_late_hands"):
+        entry["damage_power"] *= legendary.MAOS_DAMAGE
+
+
 def contra_ataque_ready(actor: Fighter) -> bool:
     """O personagem defendeu um golpe Preparado e ainda não respondeu."""
     entry = actor.path_state.get(CONTRA_ATAQUE_KEY)
@@ -4023,6 +4133,8 @@ def _prepare_path_action(
                 and _has_valid_negative_effect(state, target)
             ),
         }
+        if direct and actor.legendary_ids:
+            _apply_legendary_strike(state, actor, target, entry)
         if direct and _fighter_side(state, actor_id) != _fighter_side(state, target_key):
             opening_bonus = ZERO
             if contra_ataque_ready(actor):
@@ -4040,8 +4152,8 @@ def _prepare_path_action(
             entry["damage_power"] *= D(1) + opening_bonus
             if state.pvp_mode:
                 entry["damage_power"] *= pvp_damage(
-            actor.character_class, actor.selected_path, actor.level
-        )
+                    actor.character_class, actor.selected_path, actor.level
+                )
         low_hp_direct_talents = {
             "sentinela": ("punicao_final", D("0.40")),
             "errante": ("fim_proximo", D("0.35")),
@@ -4387,6 +4499,8 @@ def _commit_path_action(
     if context.get("class_resources_committed"):
         return
     actor = state.fighters[actor_id]
+    if action.coefficient > ZERO:
+        actor.path_state.pop("legendary_late_hands", None)
     if (
         action.coefficient > ZERO
         and context.get("next_direct_crit_consumed")
@@ -4891,6 +5005,8 @@ def _perform(
     if action_id == "defend":
         actor.defending = True
         actor.last_action = action_id
+        if legendary.MAOS_TARDIAS in actor.legendary_ids:
+            actor.path_state["legendary_late_hands"] = True
         if response_to_prepared_action_instance_id:
             actor.path_state[CONTRA_ATAQUE_KEY] = {
                 "expires_opportunity": actor.opportunity + 1
@@ -5750,6 +5866,14 @@ def _perform(
                         else f"block:{actor_id}:{action_id}:{target.id}"
                     ),
                 )
+        second_truth = (
+            direct_eligible
+            and legendary.DUAS_VERDADES in actor.legendary_ids
+            and rng.chance(
+                legendary.VERDADES_CHANCE,
+                f"duas_verdades:{actor_id}:{action_id}:{target.id}:hit:{resolved_hit_index}",
+            )
+        )
         state.rng_cursor = rng.cursor
 
         mitigation_without_defender = (
@@ -5913,7 +6037,26 @@ def _perform(
                 )
             )
             target.path_state["errante_primeiro_desvio_used"] = str(state.id)
+        if (
+            direct_eligible
+            and damage > 0
+            and legendary.PORTAO_MUDO in target.legendary_ids
+            and not target.path_state.get("legendary_silent_gate_used")
+        ):
+            # Portão Mudo: mesma etapa dos Talentos de primeiro golpe, antes da Barreira.
+            direct_final_reduction = min(
+                D(1), direct_final_reduction + legendary.PORTAO_REDUCTION
+            )
+            damage = int(
+                game_ceil(
+                    D(direct_damage_before_final_reduction)
+                    * (D(1) - direct_final_reduction)
+                )
+            )
+            target.path_state["legendary_silent_gate_used"] = True
         path_final_damage_bonus = D(target_path.get("final_damage_bonus", ZERO))
+        if second_truth:
+            path_final_damage_bonus += legendary.VERDADES_DAMAGE
         path_triggers = list(target_path.get("triggers", ()))
         if (
             direct_eligible

@@ -12,7 +12,7 @@ from asterion.application.road import RoadService
 from asterion.domain import balance, road, world_events
 from asterion.domain.combat import act, allowed_actions, contra_ataque_ready
 from asterion.domain.combat_math import enemy_stats
-from asterion.domain.consumables import REGIONAL_HEALING_POTIONS, healing_potion_for_level
+from asterion.domain.consumables import HEALING_POTION_BY_REGION
 from asterion.domain.consumables import definition as consumable_definition
 from asterion.domain.equipment_modifications import displayed_potency
 from asterion.domain.equipment_stats import _enhanced_line
@@ -56,10 +56,8 @@ def test_damage_factors_are_real_creatures_and_only_soften():
 
 
 def test_each_region_has_its_healing_potion():
-    assert [healing_potion_for_level(level) for level in (1, 11, 21, 31, 41, 60)] == list(
-        REGIONAL_HEALING_POTIONS
-    )
-    for potion_id in REGIONAL_HEALING_POTIONS:
+    assert len(set(HEALING_POTION_BY_REGION.values())) == 6
+    for potion_id in HEALING_POTION_BY_REGION.values():
         assert consumable_definition(potion_id).name
     assert balance.POTION_DROP_CHANCE == {"common": 5, "uncommon": 8, "elite": 25, "boss": 60}
 
@@ -104,12 +102,16 @@ async def test_potion_drop_follows_the_chance_and_never_disappears(room):
         async def _pending(self, *args):
             pending.append(args)
 
+        def _travel_region(self, label):
+            return "vde"
+
     drops = 0
     for index in range(2000):
         context = SimpleNamespace(
             seed=f"pocao:{index}",
             category="elite",
             local_id=road.ROAD_PROFILE.local_id,
+            enemy_level=15,
             game_activity_id=index,
         )
         components = []

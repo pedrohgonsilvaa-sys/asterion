@@ -82,6 +82,12 @@ def region_of_level(level: int) -> str:
     return REGION_ORDER[(level - 1) // 10]
 
 
+def region_name_of_level(level: int) -> str:
+    """Nome de tela da Região de ``region_of_level``."""
+    key = region_of_level(level)
+    return next(name for name, value in REGION_KEY_BY_DISPLAY.items() if value == key)
+
+
 def material_price(region_key: str) -> int:
     """Preço de uma unidade de Material básico da Região."""
     return ceil_crowns(MATERIAL_PRICE_FACTOR, REGION_MAX_LEVEL[region_key])

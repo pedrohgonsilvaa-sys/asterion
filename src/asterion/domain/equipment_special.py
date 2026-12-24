@@ -1,9 +1,8 @@
 """Equipamento Especial (spec docs/specs/ASTERION_SPEC_EQUIPAMENTO_ESPECIAL_v0.1.0_DECIDIDA.md).
 
-Especial = Lendário com efeito próprio (``special_effect_id`` não nulo). Só Chefe ou masmorra.
-O valor do efeito deriva da Escala: SW do slot x multiplicador de Lendário (sem constante nova).
-Cada masmorra tem o seu Lendário, com nome e posição próprios (decisão de 2026-12-23). O
-efeito em combate ainda não existe: a tela não promete número até o balanceamento definir.
+Só Chefe ou masmorra marcam o item com ``special_effect_id``. Cada masmorra tem o seu Lendário,
+com nome, posição e efeito em combate próprios (``domain.legendary_effects``). O do Chefe é o
+"Troféu de Chefe": Lendário sem efeito, por isso a tela não o chama de Especial (2026-12-23).
 """
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ from typing import Any
 
 from asterion.domain.drop_table import is_special_eligible
 from asterion.domain.equipment_modifications import RARITY_MULT, SLOT_WEIGHTS
+from asterion.domain.legendary_effects import EFFECT_TEXT, legendary_id_of
 from asterion.domain.regional_equipment import REGIONAL_TEMPLATES, RegionalTemplate
 from asterion.domain.road import materialize_regional_equipment
 from asterion.domain.weapon_metadata import weapon_definition
@@ -167,11 +167,10 @@ def maybe_special_for_source(source: str, rarity: str, payload: dict[str, Any]) 
 
 
 def special_label(item: Mapping[str, Any]) -> str | None:
-    """Linha de tela: marcador + texto do efeito; ``None`` para Lendário comum."""
+    """Linha de tela: efeito do Lendário de masmorra ou "Troféu de Chefe"; ``None`` no comum."""
     if not is_special(item):
         return None
-    effect = item.get("special_effect") or {}
-    name = str(effect.get("name") or BOSS_SPECIAL_NAME)
-    if name == "Especial provisório":  # itens gravados antes de 2026-12-23
-        name = BOSS_SPECIAL_NAME
-    return f"{SPECIAL_MARKER}: {name}"
+    legendary_id = legendary_id_of(item)
+    if legendary_id is None:
+        return BOSS_SPECIAL_NAME
+    return f"{SPECIAL_MARKER}: {EFFECT_TEXT[legendary_id]}"

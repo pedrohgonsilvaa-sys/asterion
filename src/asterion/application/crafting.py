@@ -28,6 +28,7 @@ from asterion.application.professions import (
     ProfessionService,
 )
 from asterion.application.safe_location import current_permanent_brazier
+from asterion.domain.dungeons import current_material_id
 from asterion.domain.equipment_modifications import (
     ENCHANTMENT_FAMILIES,
     enchantment_potency_for,
@@ -1053,7 +1054,7 @@ class CraftingService:
             return [
                 CraftingMaterialSource(
                     id=row.id,
-                    material_id=row.material_id,
+                    material_id=current_material_id(row.material_id),
                     quantity=row.quantity,
                     bound=row.bound,
                     source="inventory",
@@ -1079,7 +1080,7 @@ class CraftingService:
         return [
             CraftingMaterialSource(
                 id=row.id,
-                material_id=row.material_id,
+                material_id=current_material_id(row.material_id),
                 quantity=row.quantity,
                 bound=row.bound,
                 source="inventory",
@@ -1089,7 +1090,7 @@ class CraftingService:
         ] + [
             CraftingMaterialSource(
                 id=row.id,
-                material_id=row.material_id,
+                material_id=current_material_id(row.material_id),
                 quantity=row.quantity,
                 bound=row.bound,
                 source="warehouse",
