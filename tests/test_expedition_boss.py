@@ -287,7 +287,14 @@ async def test_clicks_at_the_same_instant_open_one_fight_and_close_one_round(dat
         rows = (await session.scalars(select(ExpeditionFightMember))).all()
     assert len(rows) == 3 and all(row.pending_action is None for row in rows)
     assert (await _fight(database)).state_version > before
-    await _edit(database, lambda c: setattr(c.fighters["enemy"], "hp", Decimal(1)))
+
+    def nearly_won(combat):
+        # Sem a barreira do chefe: aqui o golpe final precisa mesmo derrubá-lo.
+        combat.fighters["enemy"].hp = Decimal(1)
+        combat.fighters["enemy"].barrier = Decimal(0)
+        combat.fighters["enemy"].barrier_layers.clear()
+
+    await _edit(database, nearly_won)
     await asyncio.gather(
         *(_attack(service, actor, END) for actor in ROSTER), service.run_fights(now=END)
     )
