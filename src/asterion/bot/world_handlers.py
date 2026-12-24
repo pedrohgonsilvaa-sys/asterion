@@ -628,7 +628,7 @@ def world_router(
             return
         await query.answer()
         view = await refuge_world_view(query)
-        if view is None and query.data == "refuge:local":
+        if view is None and query.data in ("refuge:local", "refuge:brazier"):
             # ⚔️ Aventura → 🌒 Refúgio do Ocaso: depois de um Desbravar o personagem fica
             # no Local sorteado. O Refúgio é o hub (TDO v1.0.18 §33.1, volta custa 0):
             # confirma os resultados pendentes, leva o personagem ao Refúgio e abre o hub.

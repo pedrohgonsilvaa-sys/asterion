@@ -108,6 +108,7 @@ def render_adventure(region_key: str | None = None) -> Screen:
             [button("🗝️ Masmorras", "dungeon:known")],
             board,
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
+            [button("🔥 Braseiro do Refúgio", "refuge:brazier")],
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
             home(),
         ),

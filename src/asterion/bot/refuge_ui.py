@@ -176,11 +176,10 @@ def render_refuge_local() -> Screen:
             button("🎖️ Vael", CB_VAEL),
         ]
     )
-    brazier = [button("🔥 Braseiro do Refúgio", CB_BRAZIER)]
     return Screen(
         text,
         REFUGE_IMAGE_KEY,
-        keyboard(*rows, brazier, *back_home(CB_ADVENTURE)),
+        keyboard(*rows, *back_home(CB_ADVENTURE)),
         "HTML",
     )
 
@@ -215,7 +214,7 @@ def render_refuge_brazier(
         brazier_status(name, hp, max_hp, emoji=emoji, guild_tag=guild_tag),
     )
     rows = [] if hp >= max_hp else column(button("🔥 Descansar", CB_REST))
-    return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_LOCAL)), "HTML")
+    return Screen(text, REFUGE_BRAZIER_ID, keyboard(*rows, back(CB_ADVENTURE)), "HTML")
 
 
 # Falas de "nada para ensinar" (Bloco 4): uma por categoria já esgotada, e uma quando as três
