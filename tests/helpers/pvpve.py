@@ -1,40 +1,52 @@
-"""Test helpers for exercising PvPvE queues without artificial wait periods."""
+"""Atalhos de teste para a luta de rastro e para a busca do Desbravar."""
+
+from uuid import uuid4
 
 
-def disable_round_pvpve_for_test(service):
-    """Keep tests of ordinary Ronda behavior independent from PvPvE matching."""
-
-    async def no_round_match(*_args, **_kwargs):
-        return False
-
-    service.pvpve.queue_round_hunt = no_round_match
-    return service
-
-
-async def start_manual_hunt_after_no_match(service, actor: int, monkeypatch):
-    """Continue an unmatched manual queue immediately as its PvE combat."""
-    queued = await service.start_hunt(actor)
-    if queued is None or queued.kind != "hunt_queue":
-        return queued
-    if queued.activity_id is None:
-        raise AssertionError("waiting Hunt queue has no persisted activity id")
-
+async def start_hunt(service, actor: int):
+    """Abre direto a luta contra a presa (a mesma que o vencedor do PvPvE recebe)."""
     from sqlalchemy import select
 
-    from asterion.infrastructure.db.models import PvpveQueue, PvpveQueueMember
+    from asterion.application.road import TRAVEL_LOCATIONS
+    from asterion.infrastructure.db.models import GameActivity
 
-    async with service.sessions() as session:
-        queue = await session.scalar(
-            select(PvpveQueue)
-            .join(PvpveQueueMember, PvpveQueueMember.queue_id == PvpveQueue.id)
-            .where(PvpveQueueMember.game_activity_id == queued.activity_id)
+    async with service.sessions.begin() as session:
+        character, world = await service._locked_world(session, actor)
+        if character is None or world is None:
+            return None
+        if world.location not in TRAVEL_LOCATIONS:
+            return service._invalid_location_view(character, world)
+        blocking = await service._road_blocking_view(session, character)
+        if blocking is not None:
+            return blocking
+        profile = await service._available_local_profile(session, character, world, "hunt")
+        if profile is None:
+            return None
+        await service._retry_blocked_deliveries(session, character)
+        busy = await session.scalar(
+            select(GameActivity.id).where(
+                GameActivity.character_id == character.id, GameActivity.status == "active"
+            )
         )
-        if queue is None:
-            raise AssertionError("waiting Hunt activity has no PvPvE queue")
-        queue_id = queue.id
+        if character.delivery_blocked or busy is not None:
+            return await service._view_for_world(session, character, world)
+        return await service._materialize_manual_hunt(session, character, world, profile)
 
-    resolved = await service.pvpve.continue_queue(actor, queue_id)
 
-    if resolved is None or resolved.kind != "combat":
-        raise AssertionError("an unmatched Hunt did not continue as ordinary PvE")
-    return resolved
+async def start_manual_hunt_after_no_match(service, actor: int, _monkeypatch=None):
+    return await start_hunt(service, actor)
+
+
+async def open_search(service, actor: int):
+    """Abre a busca por rival como o Desbravar abre, com alguém por perto."""
+
+    async def nearby(*_args):
+        return True
+
+    service.pvpve._rival_nearby = nearby
+    async with service.sessions.begin() as session:
+        character, world = await service._locked_world(session, actor)
+        profile = await service._pvpve_local_profile(session, character, world, "manual")
+        return await service.pvpve.open_search(
+            session, character, world, profile, uuid4().hex
+        )

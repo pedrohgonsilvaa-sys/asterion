@@ -9,7 +9,7 @@ from sqlalchemy import event, select, text
 
 from asterion.application.consumables import ConsumableService
 from asterion.application.prologue import PrologueService
-from asterion.application.round import RoundService
+from asterion.application.road import RoadService
 from asterion.bot.combat_handlers import combat_router
 from asterion.bot.combat_ui import CombatConsumableFlowCallback, event_line
 from asterion.bot.road_ui import render_road
@@ -31,6 +31,7 @@ from asterion.infrastructure.db.models import (
     GameActivity,
     HuntContext,
 )
+from tests.helpers.pvpve import start_hunt
 from tests.test_creation_ui import callback_update
 from tests.test_road_integration import ROAD, _seed_road
 
@@ -59,7 +60,7 @@ async def _combat(database, actor: int, items: dict[str, int], *, hp: int = 500)
     _, service = await _seed_road(database, actor=actor)
     await _stock(database, actor, items, hp=hp)
     await service.travel(actor, ROAD)
-    view = await service.start_hunt(actor)
+    view = await start_hunt(service, actor)
     assert view is not None and view.kind == "combat"
     return service, view
 
@@ -182,7 +183,7 @@ async def test_last_unit_and_duplicate_retry_commit_once_across_reconnect(databa
     assert all(result is not None and result.kind == "combat" for result in submissions)
     assert await _stack_quantity(database, actor, "consumable.heal") == 0
 
-    latest = await RoundService(database[1], "ocaso").resume(actor)
+    latest = await RoadService(database[1], "ocaso").resume(actor)
     assert latest is not None and latest.kind == "combat"
     assert latest.combat.consumable_uses == 1
     assert sum(
@@ -431,7 +432,7 @@ async def test_failed_combat_snapshot_write_rolls_back_stock_and_character(datab
         event.remove(engine.sync_engine, "before_cursor_execute", fail_snapshot_write)
 
     assert await _stack_quantity(database, actor, "consumable.heal") == 1
-    latest = await RoundService(database[1], "ocaso").resume(actor)
+    latest = await RoadService(database[1], "ocaso").resume(actor)
     assert latest is not None and latest.kind == "combat"
     assert latest.combat.version == view.combat.version
     assert latest.combat.consumable_uses == 0
@@ -476,7 +477,7 @@ async def test_vigor_rejects_combat_or_half_or_more_without_consuming(database):
     now = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
 
     await service.travel(actor, ROAD)
-    combat = await service.start_hunt(actor)
+    combat = await start_hunt(service, actor)
     assert combat.kind == "combat"
     assert await consumables.use_vigor_potion(
         actor, "consumable.vigor.tdo.i", now=now

@@ -2532,7 +2532,8 @@ def _render_combat(view: CombatView) -> Screen:
                 or definition.target_mode in {"self", "all_opponents", "all_allies"}
                 else action_target_ids(state, action, actor_key=action_actor_key or "player")
             )
-            if len(targets) > 1:
+            # O Juramento abre a tela de alvo padrão (alvo "s"); os demais listam os botões.
+            if len(targets) > 1 and not is_oath:
                 for target_index, target_id in enumerate(targets):
                     target = next(
                         (

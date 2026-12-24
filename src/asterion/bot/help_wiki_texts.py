@@ -232,7 +232,12 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("🤝 Outros Aventureiros",
              "Em metade das lutas do Desbravar, a trilha pode se cruzar com a de outro "
              "aventureiro da mesma Região e a luta vira um encontro entre jogadores (PvPvE)."
-             " Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
+             " Por enquanto isso só acontece nas Terras do Ocaso. Se houver alguém "
+             "por perto, a busca dura até 10 segundos; "
+             "se não houver, a luta começa na hora. Os dois lados escolhem ao mesmo "
+             "tempo, com 30 segundos por rodada; quem some da luta perde. O vencedor ainda "
+             "enfrenta a fera no fim do rastro. "
+             "Os encontros têm esperas: 2 minutos entre confrontos, 5 minutos para repetir "
              "o mesmo par e 15 minutos antes de o mesmo par poder disputar o Domínio de "
              "novo. Quem conquista o Domínio ganha um bônus de 5% de C do nível de "
              "referência do encontro, em Coroas, mais 1 material, e só com Vigor cheio."),

@@ -46,8 +46,7 @@ from asterion.application.promo_codes import PromoCodeService
 from asterion.application.pvp import PvpService
 from asterion.application.ranking import RankingService
 from asterion.application.recruitment import RecruitmentService
-from asterion.application.road import BRAZIER_DETAILS
-from asterion.application.round import RoundService
+from asterion.application.road import BRAZIER_DETAILS, RoadService
 from asterion.application.sanctions import SanctionService
 from asterion.application.social import SocialService
 from asterion.application.talents import TalentService
@@ -94,11 +93,12 @@ from asterion.bot.legacy_marks_handlers import legacy_marks_router
 from asterion.bot.market_handlers import market_router
 from asterion.bot.metrics_middleware import MetricsMiddleware
 from asterion.bot.npc_shop_handlers import npc_shop_router
-from asterion.bot.oath_handlers import oath_router, runtime_oath_notifier
+from asterion.bot.oath_handlers import oath_group_router, oath_router, runtime_oath_notifier
 from asterion.bot.path_handlers import path_router
 from asterion.bot.popup_text import PopupPlainTextMiddleware
 from asterion.bot.profession_handlers import profession_router
 from asterion.bot.pvp_handlers import pvp_router
+from asterion.bot.pvpve_handlers import pvpve_router
 from asterion.bot.ranking_handlers import ranking_router
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.settings_handlers import settings_router
@@ -196,7 +196,7 @@ def get_bot_runtime() -> BotRuntime:
     weapon_trainer = WeaponTrainerService(SessionFactory, settings.server_id)
     armor_trainer = ArmorTrainerService(SessionFactory, settings.server_id)
     groups = GroupService(SessionFactory, settings.server_id)
-    road = RoundService(SessionFactory, settings.server_id)
+    road = RoadService(SessionFactory, settings.server_id)
     tdo_explore = TdoExploreService(SessionFactory, settings.server_id)
     refuge_hud = RefugeHudLoader(
         DailyGiftService(SessionFactory, settings.server_id),
@@ -289,7 +289,8 @@ def get_bot_runtime() -> BotRuntime:
     oaths = OathService(SessionFactory, settings.server_id, notifier=oath_notifier)
     starter.oaths = oaths
     # Also before the world routers: /start must resume a Provação.
-    dispatcher.include_router(oath_router(oaths, settings.creation_images))
+    dispatcher.include_router(oath_router(oaths, settings.creation_images, groups))
+    dispatcher.include_router(oath_group_router(oaths))
     dispatcher.include_router(
         expedition_router(
             ExpeditionService(SessionFactory, settings.server_id), settings.creation_images
@@ -443,6 +444,7 @@ def get_bot_runtime() -> BotRuntime:
             settings.creation_images,
         )
     )
+    dispatcher.include_router(pvpve_router(road, settings.creation_images))
     dispatcher.include_router(
         world_router(
             world,

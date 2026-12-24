@@ -80,14 +80,14 @@ def test_scheduler_wraps_every_job_but_outbox():
     from asterion.bot.round_scheduler import build_round_scheduler
 
     jobs = {j.id: j for j in build_round_scheduler().get_jobs()}
-    assert "outbox-dispatch" in jobs and "hunt-round-advance" in jobs
-    assert jobs["hunt-round-advance"].func.__name__ == "run"
+    assert "outbox-dispatch" in jobs and "pvpve-upkeep" in jobs
+    assert jobs["pvpve-upkeep"].func.__name__ == "run"
     # Metrics wrap every job (B6); only the lock is left out of the Outbox.
     assert jobs["outbox-dispatch"].func.__name__ == "instrumented"
     # The locks use their own pool, one connection per locked job.
     from asterion.infrastructure.db import session
 
-    cells = [c.cell_contents for c in jobs["hunt-round-advance"].func.__closure__]
+    cells = [c.cell_contents for c in jobs["pvpve-upkeep"].func.__closure__]
     lock_engine = next(c for c in cells if isinstance(c, AsyncEngine))
     assert lock_engine is not session.engine
     assert lock_engine.pool.size() == len(jobs) - 1

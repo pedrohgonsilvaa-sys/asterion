@@ -1,4 +1,3 @@
-import asyncio
 from decimal import Decimal as D
 from uuid import uuid4
 
@@ -12,7 +11,6 @@ from asterion.application.active_arts import (
     load_active_art_configuration,
 )
 from asterion.application.doctrines import DoctrineCollectionView, DoctrineView
-from asterion.application.round import RoundService
 from asterion.bot.character_progression_ui import (
     _art_mechanics_lines,
     render_art_detail,
@@ -392,23 +390,6 @@ def test_solar_codec_reconnect_keeps_aoe_and_julgamento_consumption_idempotent()
     assert len(_solar_events(restored_result)) == 2
 
 
-def test_solar_round_uses_shared_aoe_priority_only_with_multiple_targets():
-    service = RoundService(None, "ocaso")
-    round_state = type("Round", (), {"prepared_heal": False, "prepared_purify": False})()
-    character = type("Character", (), {"id": uuid4()})()
-    arts = (LUMINAR_ART_IDS["fulgor"], SOLAR)
-
-    multiple = _combat(arts=arts, count=2)
-    multiple.fighters["player"].last_action = "defend"
-    assert asyncio.run(
-        service._choose_round_action(object(), character, round_state, multiple)
-    ) == ("action", SOLAR)
-
-    single = _combat(arts=arts, count=1)
-    single.fighters["player"].last_action = "defend"
-    assert asyncio.run(
-        service._choose_round_action(object(), character, round_state, single)
-    ) == ("action", LUMINAR_ART_IDS["fulgor"])
 
 
 def _actor_id() -> int:

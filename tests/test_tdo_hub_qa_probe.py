@@ -3,6 +3,7 @@
 import pytest
 
 from asterion.application.road import BOSQUE, CHARNECA, RUINS
+from tests.helpers.pvpve import start_hunt
 from tests.test_tdo_hub_integration import ALL_IDS, _road, _seed
 
 
@@ -14,5 +15,5 @@ async def test_local_discovered_only_by_explore_has_hunt(database, label):
     road = _road(database)
     view = await road.travel_route(actor, label)
     assert view is not None and view.location == label
-    started = await road.start_hunt(actor)
+    started = await start_hunt(road, actor)
     assert started is not None, f"{label}: start_hunt None apos Explorar"

@@ -1,11 +1,6 @@
-from datetime import UTC, datetime, timedelta
-
-from sqlalchemy import select
-
 from asterion.application.road import (
     NARETH_EXPLORATION_UNIQUE_XP,
 )
-from asterion.application.round import RoundService
 from asterion.domain.combat import allowed_actions
 from asterion.domain.road import (
     EXPLORATION_CATEGORY_WEIGHTS,
@@ -23,10 +18,6 @@ from asterion.domain.road import (
     VARIANT_POOL,
     creature_for,
 )
-from asterion.infrastructure.db.models import (
-    HuntRound,
-    HuntRoundEncounter,
-)
 
 
 async def _exercise_nareth_local_activities(
@@ -35,14 +26,10 @@ async def _exercise_nareth_local_activities(
     from dataclasses import replace
 
     import asterion.application.road as road_module
-    import asterion.application.round as round_module
     from tests.helpers.pvpve import start_manual_hunt_after_no_match
 
     local = await road.resume(actor)
     assert local is not None and local.hunt_enabled and local.explore_enabled
-    rounds = RoundService(road.sessions, "ocaso")
-    locked = await rounds.prepare_round(actor, 5)
-    assert locked is not None and locked.familiar is False
 
     monkeypatch.setattr(
         road_module,
@@ -58,7 +45,6 @@ async def _exercise_nareth_local_activities(
     await road.acknowledge_result(actor, exploration.attempt_id)
 
     original_road_create = road_module.create_road_combat
-    original_round_create = round_module.create_road_combat
 
     def safe_combat(create, *args, **kwargs):
         combat = create(*args, **kwargs)
@@ -72,15 +58,7 @@ async def _exercise_nareth_local_activities(
         lambda *args, **kwargs: safe_combat(original_road_create, *args, **kwargs),
     )
     monkeypatch.setattr(
-        round_module,
-        "create_road_combat",
-        lambda *args, **kwargs: safe_combat(original_round_create, *args, **kwargs),
-    )
-    monkeypatch.setattr(
         road_module, "select_creature", lambda *_args, **_kwargs: creature_for(creature_id)
-    )
-    monkeypatch.setattr(
-        round_module, "select_creature", lambda *_args, **_kwargs: creature_for(creature_id)
     )
     hunt = await start_manual_hunt_after_no_match(road, actor, monkeypatch)
     assert hunt is not None and hunt.kind == "combat" and hunt.activity_id is not None
@@ -91,28 +69,6 @@ async def _exercise_nareth_local_activities(
         hunt = await road.action(actor, hunt.activity_id, hunt.combat.version, action)
     assert hunt is not None and hunt.kind == "hunt_victory"
     await road.acknowledge_result(actor)
-    ready = await rounds.prepare_round(actor, 5)
-    assert ready is not None and ready.kind == "round_prepare"
-
-    async def no_round_match(*_args, **_kwargs):
-        return False
-
-    rounds.pvpve.queue_round_hunt = no_round_match
-    started = await rounds.start_round(actor, ready.round_id, ready.state_version)
-    assert started is not None and started.kind == "round_active"
-    async with road.sessions.begin() as session:
-        state = await session.get(HuntRound, started.round_id)
-        assert state is not None
-        state.next_resolution_at = datetime.now(UTC) - timedelta(seconds=1)
-    await rounds.advance_due_rounds()
-    async with road.sessions() as session:
-        state = await session.get(HuntRound, started.round_id)
-        encounter = await session.scalar(
-            select(HuntRoundEncounter).where(HuntRoundEncounter.round_id == started.round_id)
-        )
-        assert state is not None and state.completed_encounters == 1
-        assert encounter is not None and encounter.status == "completed"
-        assert encounter.creature_id == creature_id
 
 
 

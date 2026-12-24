@@ -301,7 +301,7 @@ def test_scheduler_adds_unlocked_alert_job_and_instruments_jobs(monkeypatch) -> 
     assert set(wrapped) == ids
     assert round_scheduler.OPS_ALERTS_JOB not in locked
     assert "outbox-dispatch" not in locked
-    assert "hunt-round-advance" in locked
+    assert "pvpve-upkeep" in locked
 
 
 def test_blank_optional_ids_from_env_example_mean_unset(monkeypatch) -> None:
