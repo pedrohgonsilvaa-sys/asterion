@@ -472,13 +472,21 @@ async def test_veu_nucleus_pulls_follower_invites_other_and_only_once(database):
 
     class Views:
         async def panel(self, actor):
-            return SimpleNamespace(occurrence_id=1, current_nucleus=inside.get(actor))
+            return SimpleNamespace(
+                kind="active", occurrence_id=1, current_nucleus=inside.get(actor)
+            )
 
         async def character_id(self, actor):
             return actor
 
-        async def nucleus_screen(self, _actor, key):
-            return nucleus_screen(key=key)
+        async def open_nucleus_key(self):
+            return "A"
+
+        async def fight_screen(self, _actor):
+            return nucleus_screen()
+
+        async def names(self, _ids):
+            return {}
 
     class Service:
         async def join(self, _occurrence, _character):
@@ -490,10 +498,10 @@ async def test_veu_nucleus_pulls_follower_invites_other_and_only_once(database):
             inside[character] = key
 
     telegram = _Telegram(veu_event_router(Service(), Views(), {}, groups))
-    await telegram.click(actors[0], "veu:n:A")
+    await telegram.click(actors[0], "veu:enter")
     assert inside == {actors[0]: "A", actors[1]: "A"}
-    assert _data(telegram.to(actors[2])[0]) == ["veu:n:A", "group:dismiss"]
-    assert "não pode entrar neste Núcleo agora" in telegram.to(actors[0])[-1].text
+    assert _data(telegram.to(actors[2])[0]) == ["veu:enter", "group:dismiss"]
+    assert "não pode entrar na Ruptura do Véu agora" in telegram.to(actors[0])[-1].text
     total = len(telegram.to(actors[1])) + len(telegram.to(actors[2]))
-    await telegram.click(actors[0], "veu:n:A")
+    await telegram.click(actors[0], "veu:enter")
     assert len(telegram.to(actors[1])) + len(telegram.to(actors[2])) == total

@@ -268,7 +268,11 @@ def _flagelo_label(hud) -> str:
     """Botão do Flagelo: emoji + nome completo, ex.: ``🔥 Varkhenn, o Flagelo das Cinzas``."""
     from asterion.domain.flagelos import REGIONS_BY_ID
 
-    region = REGIONS_BY_ID.get(hud.flagelo.bar.region_id) if hud.flagelo else None
+    status = hud.flagelo
+    # O Flagelo desperto pode ser de outra Região: o botão mostra o nome dele.
+    region = (
+        REGIONS_BY_ID.get(status.awake_region_id or status.bar.region_id) if status else None
+    )
     if region is None:
         return "🔥 Despertar"
     return f"{FLAGELO_EMOJI.get(region.flagelo.flagelo_id, '🔥')} {region.flagelo.name}"
@@ -390,7 +394,7 @@ def refuge_hud_text(view: WorldView, hud: RefugeHud | None = None) -> str:
 
 
 FLAGELO_BUTTON = ("🔥 Despertar", "flg:hub")
-FLAGELO_FIGHT = "flg:enter"
+FLAGELO_AWAKE = "flg:now"
 
 
 def refuge_menu_keyboard(
@@ -405,10 +409,10 @@ def refuge_menu_keyboard(
         )
         if flagelo_awake and pair[0][1] == "pvp:hub":
             # Decisão do autor 2026-11-29 §2: sozinho numa linha, logo após Arena/Guilda.
-            # Auditoria visual 2026-12-03: o nome do Flagelo leva direto ao combate (entra
-            # ou volta a ele); o hub continua acessível pelo menu de Eventos.
+            # Decisão do autor 2026-12-23: abre a tela do Flagelo desperto (vida e Enfrentar),
+            # a mesma do menu de Eventos; antes levava direto ao combate.
             rows.append(
-                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_FIGHT)]
+                [InlineKeyboardButton(text=flagelo_label, callback_data=FLAGELO_AWAKE)]
             )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

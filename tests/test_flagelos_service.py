@@ -497,7 +497,7 @@ async def _eligible_kill(database, damage=60_000, *, service=None, players=None)
         now += fl.DECISION_WINDOW
         await service.resolve_round(round_.id, now=now)
     service.simulator.damage = damage
-    round_ = await service.open_round(now=now)
+    round_ = await open_or_current(service, now)
     await service.register_action(players[0][0], round_.round_number, "attack", now=now)
     now += fl.DECISION_WINDOW
     await service.tick(now=now)
@@ -571,7 +571,7 @@ async def test_restart_resumes_the_active_flagelo_from_the_database(database):
     await service.register_action(actor, round_.round_number, "attack", now=T0)
     restarted = FlageloService(database[1], SERVER, FakeSimulator(damage=10))
     # Sozinho, a ação já fechou a rodada: o reinício não a resolve de novo.
-    report = await restarted.tick(now=T0 + fl.DECISION_WINDOW)
+    report = await restarted.tick(now=T0)
     assert report.rounds_resolved == 0
     assert (await _active(database)).hp_current == event.hp_current - 10
 

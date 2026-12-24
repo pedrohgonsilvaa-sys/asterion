@@ -349,6 +349,9 @@ async def test_leaving_and_reentering_starts_a_new_fight_with_a_fresh_count(data
     # Sai e reentra (depois da espera): a luta nova começa do zero.
     await service.leave(a, now=T0)
     later = T0 + fl.REENTRY_DELAY
+    # O job fecha a rodada que venceu durante a espera.
+    await service.tick(now=later - fl.DECISION_WINDOW)
+    await service.tick(now=later)
     await service.enter(a, now=later)
     round_ = await open_or_current(service, later)
     async with database[1].begin() as session:
@@ -490,7 +493,7 @@ def test_supported_item_ids_fit_in_callback_and_target_ref():
 def test_combat_screen_offers_consumables_and_the_picker_lists_items():
     view = CombatScreen(
         uuid4(),
-        "x",
+        "Varkhenn, o Flagelo das Cinzas",
         7,
         8,
         1,

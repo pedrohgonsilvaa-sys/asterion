@@ -592,7 +592,7 @@ Ordem das páginas, como nos botões da Ajuda: Tutorial, Combate, Desbravar, Mas
 
 🏆 **Arena da Vigília**
 
-*É a Arena ranqueada, 1 contra 1. Abre em duas janelas por dia, das 12:00 às 13:00 e das 19:00 às 20:00 (Brasília). Quando a janela fecha, ninguém entra, as partidas formadas continuam e a fila é liberada sem punição. O adversário só aparece quando os dois aceitam.*
+*É a Arena ranqueada, 1 contra 1. Abre em duas janelas por dia, das 11:00 às 12:00 e das 19:00 às 20:00 (Brasília). Quando a janela fecha, ninguém entra, as partidas formadas continuam e a fila é liberada sem punição. A luta começa assim que o adversário é encontrado.*
 
 ⭐ **Renome e Elo**
 
@@ -606,11 +606,11 @@ Ordem das páginas, como nos botões da Ajuda: Tutorial, Combate, Desbravar, Mas
 
 🧮 **Pareamento**
 
-*O jogo procura alguém de MMR (um valor oculto) e nível próximos, e vai ampliando a busca aos poucos, até 15 níveis de diferença. Sair da fila ou não aparecer repetidas vezes gera espera: a 1ª vez não custa nada, a 2ª 5 minutos, a 3ª 15 minutos e a 4ª em diante 30 minutos.*
+*O jogo procura alguém de MMR (um valor oculto) e nível próximos, e vai ampliando a busca aos poucos, até 15 níveis de diferença. Sair da fila é livre, sem espera nem punição.*
 
 ⏱️ **Turnos e Fim**
 
-*O turno dura 90 segundos. Dois atrasos seguidos, ou três no total, valem derrota por ausência. Você pode se render a partir da 5ª rodada. Morte simultânea é empate.*
+*Os turnos são simultâneos: todos têm 30 segundos para escolher, e a rodada acontece de uma vez, do mais ágil ao menos ágil. Quem cai antes da própria vez não age. Sem escolha, a vez é perdida; dois atrasos seguidos, ou três no total, valem derrota por ausência. Você pode se render a partir da 5ª rodada. Se os dois lados caem juntos, é empate. Em luta por times, quem se rende ou se ausenta sai sozinho e os companheiros continuam.*
 
 🥵 **Exaustão**
 

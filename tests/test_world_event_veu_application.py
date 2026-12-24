@@ -29,6 +29,31 @@ SLOT = datetime(2026, 11, 24, 15, 0, tzinfo=UTC)  # terça 12:00 em São Paulo
 SERVER = "ocaso"
 
 
+FIXED_DRAW = {1: ("A", "B"), 2: ("D", "E"), 3: ("I",)}
+
+
+@pytest.fixture(autouse=True)
+def fixed_draw(monkeypatch):
+    """Sorteio fixo: os testes de rodada não dependem de quais Núcleos a data sorteia."""
+    monkeypatch.setattr(ev, "drawn_nuclei", lambda _key, phase: FIXED_DRAW[phase])
+
+
+async def open_extra_nuclei(database, occurrence_id: UUID, keys: str) -> None:
+    """Núcleos abertos ao mesmo tempo, como nas ocorrências de antes da luta única."""
+    async with database[1].begin() as session:
+        for key in keys:
+            session.add(
+                VeuEventNucleus(
+                    occurrence_id=occurrence_id,
+                    nucleus_key=key,
+                    phase=ev.NUCLEI_BY_KEY[key].phase,
+                    state="ATIVA",
+                    enemy_state={},
+                    state_version=0,
+                )
+            )
+
+
 @pytest.fixture
 def svc(database) -> VeuEventService:
     return VeuEventService(database[1], SERVER)
@@ -65,7 +90,7 @@ async def _characters(database, count: int, base: int = 770000) -> list[UUID]:
         return [row.id for row in rows]
 
 
-async def _running(svc, database, players: int = 2):
+async def _running(svc, database, players: int = 2, extra: str = ""):
     """Ocorrência EM_ANDAMENTO com ``players`` participantes."""
     characters = await _characters(database, players)
     occurrence = await svc.get_or_create_occurrence(SLOT)
@@ -73,6 +98,7 @@ async def _running(svc, database, players: int = 2):
     for character in characters:
         await svc.join(occurrence.id, character, now=SLOT)
     await svc.start_occurrence(occurrence.id, now=SLOT + timedelta(minutes=1))
+    await open_extra_nuclei(database, occurrence.id, extra)
     return occurrence.id, characters
 
 
@@ -145,7 +171,7 @@ async def test_start_requires_open_and_creates_phase_one(svc, database):
     occurrence_id, characters = await _running(svc, database, players=3)
     view = await svc.get_occurrence(occurrence_id)
     assert view.state == "EM_ANDAMENTO" and view.phase == 1
-    assert view.nuclei == {"A": "ATIVA", "B": "ATIVA", "C": "ATIVA"}
+    assert view.nuclei == {"A": "ATIVA"}  # um Núcleo por vez
     assert view.snapshots == {}  # o N da Fase I congela na primeira entrada em um Núcleo
     await svc.enter_nucleus(occurrence_id, characters[0], "A", now=SLOT)
     assert (await svc.get_occurrence(occurrence_id)).snapshots == {1: 3}
@@ -207,7 +233,7 @@ async def test_voluntary_exit_blocks_rejoin_and_leaves_the_nucleus(svc, database
 
 @pytest.mark.asyncio
 async def test_enter_nucleus_and_switch_follow_the_closed_rules(svc, database):
-    occurrence_id, (alfa, beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta) = await _running(svc, database, extra="B")
     entered = await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
     assert entered.current_nucleus == "A"
     assert (await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)).current_nucleus == "A"
@@ -230,7 +256,7 @@ async def test_enter_nucleus_and_switch_follow_the_closed_rules(svc, database):
 
 @pytest.mark.asyncio
 async def test_open_round_uses_the_thirty_second_window_and_one_unresolved_round(svc, database):
-    occurrence_id, _ = await _running(svc, database)
+    occurrence_id, _ = await _running(svc, database, extra="BC")
     opened_at = SLOT + timedelta(minutes=2)
     first = await svc.open_round(occurrence_id, "A", now=opened_at)
     again = await svc.open_round(occurrence_id, "A", now=opened_at + timedelta(seconds=3))
@@ -271,7 +297,7 @@ async def test_action_is_deterministic_idempotent_and_validated(svc, database):
 
 @pytest.mark.asyncio
 async def test_action_input_and_window_are_rejected(svc, database):
-    occurrence_id, (alfa, beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta) = await _running(svc, database, extra="B")
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
     await svc.enter_nucleus(occurrence_id, beta, "A", now=SLOT)  # não age: a rodada segue aberta
     round_ = await svc.open_round(occurrence_id, "A", now=SLOT)
@@ -401,8 +427,9 @@ async def test_action_resets_the_afk_counter(svc, database):
 
 
 @pytest.mark.asyncio
-async def test_phase_advances_with_two_of_three_resolved_and_freezes_a_new_n(svc, database):
-    occurrence_id, (alfa, beta) = await _running(svc, database)
+async def test_event_started_with_three_open_nuclei_still_advances_with_two(svc, database):
+    """Ocorrência em andamento na publicação da luta única: termina a fase como começou."""
+    occurrence_id, (alfa, beta) = await _running(svc, database, extra="BC")
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=SLOT)
     await svc.enter_nucleus(occurrence_id, beta, "C", now=SLOT)
     await _set_nuclei(database, occurrence_id, "A", ev.NucleusState.RESOLVIDA)
@@ -416,7 +443,7 @@ async def test_phase_advances_with_two_of_three_resolved_and_freezes_a_new_n(svc
     later = SLOT + timedelta(minutes=10)
     two = await svc.reevaluate_progress(occurrence_id, now=later)
     assert two.phase == 2 and two.snapshots == {1: 2, 2: 1}  # N da Fase II sem quem saiu
-    assert two.nuclei["D"] == two.nuclei["E"] == two.nuclei["F"] == "ATIVA"
+    assert two.nuclei["D"] == "ATIVA" and "E" not in two.nuclei  # a Fase II já é luta única
     assert two.nuclei["C"] == "ATIVA"  # destino do remanescente não é decidido aqui
     again = await svc.reevaluate_progress(occurrence_id, now=later)
     assert again.phase == 2 and again.state_version == two.state_version
@@ -424,7 +451,7 @@ async def test_phase_advances_with_two_of_three_resolved_and_freezes_a_new_n(svc
 
 @pytest.mark.asyncio
 async def test_concurrent_reevaluation_advances_the_phase_once(svc, database):
-    occurrence_id, _ = await _running(svc, database)
+    occurrence_id, _ = await _running(svc, database, extra="B")
     await _set_nuclei(database, occurrence_id, "AB", ev.NucleusState.RESOLVIDA)
     views = await asyncio.gather(
         *(svc.reevaluate_progress(occurrence_id, now=SLOT) for _ in range(4))
@@ -432,21 +459,17 @@ async def test_concurrent_reevaluation_advances_the_phase_once(svc, database):
     assert {view.phase for view in views} == {2}
     final = await svc.get_occurrence(occurrence_id)
     assert final.phase == 2 and final.snapshots.keys() == {2}  # ninguém entrou na Fase I
-    assert set(final.nuclei) == set("ABCDEF") and final.state_version == 3
+    assert set(final.nuclei) == set("ABD") and final.state_version == 3
 
 
 @pytest.mark.asyncio
 async def test_final_nucleus_completes_the_event_without_the_other_eight(svc, database):
     occurrence_id, _ = await _running(svc, database)
-    await _set_nuclei(database, occurrence_id, "AB", ev.NucleusState.RESOLVIDA)
-    await svc.reevaluate_progress(occurrence_id, now=SLOT)
-    await _set_nuclei(database, occurrence_id, "DE", ev.NucleusState.RESOLVIDA)
-    third = await svc.reevaluate_progress(occurrence_id, now=SLOT)
-    assert third.phase == 3 and set(third.nuclei) == set("ABCDEFGHI")
-    assert third.snapshots.keys() == {2, 3}
-    await _set_nuclei(database, occurrence_id, "GH", ev.NucleusState.RESOLVIDA)
-    still = await svc.reevaluate_progress(occurrence_id, now=SLOT)
-    assert still.state == "EM_ANDAMENTO" and still.phase == 3
+    for key in "ABDE":
+        await _set_nuclei(database, occurrence_id, key, ev.NucleusState.RESOLVIDA)
+        third = await svc.reevaluate_progress(occurrence_id, now=SLOT)
+    assert third.phase == 3 and set(third.nuclei) == set("ABDEI")  # só o Chefe na Fase III
+    assert third.snapshots.keys() == {1, 2, 3} and third.state == "EM_ANDAMENTO"
     await _set_nuclei(database, occurrence_id, "I", ev.NucleusState.RESOLVIDA)
     done = await svc.reevaluate_progress(occurrence_id, now=SLOT)
     assert done.state == "CONCLUIDO"
@@ -460,8 +483,8 @@ async def test_final_nucleus_completes_the_event_without_the_other_eight(svc, da
 @pytest.mark.asyncio
 async def test_boss_prepared_action_needs_telegraph_and_is_not_consecutive(svc, database):
     occurrence_id, (alfa, _beta) = await _running(svc, database)
-    for keys in ("AB", "DE"):
-        await _set_nuclei(database, occurrence_id, keys, ev.NucleusState.RESOLVIDA)
+    for key in "ABDE":
+        await _set_nuclei(database, occurrence_id, key, ev.NucleusState.RESOLVIDA)
         await svc.reevaluate_progress(occurrence_id, now=SLOT)
     await svc.enter_nucleus(occurrence_id, alfa, "I", now=SLOT)
     await _clear_decisions(database)  # entrar abriu a rodada com a IA; o teste grava à mão

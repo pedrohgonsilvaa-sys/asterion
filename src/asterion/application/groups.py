@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from asterion.application.account_risk import record_linked_cooccurrence
 from asterion.application.combat_configuration_guard import find_combat_configuration_blocker
 from asterion.application.combat_names import combat_display_name, guild_tags_of
-from asterion.application.social_graph import blocked_between, record_recent_contacts
+from asterion.application.social_graph import record_recent_contacts
 from asterion.domain.mission_coop import mission_coop_allowed
 from asterion.infrastructure.db.models import (
     Character,
@@ -368,8 +368,6 @@ class GroupService:
                 raise GroupError("character_not_found")
             if target.id == actor_character.id:
                 raise GroupError("cannot_invite_self")
-            if await blocked_between(session, actor_character.id, target.id):
-                raise GroupError("invite_refused")
             await self._release_solo_membership(session, target.id)
             count = await self._member_count(session, group.id)
             if count >= MAX_GROUP_SIZE:
