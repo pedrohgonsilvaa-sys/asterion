@@ -32,6 +32,7 @@ from asterion.bot.combat_timer import Tick
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.combat_ui import OathCombatCallback
 from asterion.bot.creation_handlers import present
+from asterion.bot.flagelo_handlers import community_target
 from asterion.bot.oath_ui import (
     DEEP_LINK,
     error_text,
@@ -46,6 +47,13 @@ logger = logging.getLogger(__name__)
 # Quem já escolheu (ou caiu) espera os outros: a rodada pode fechar a qualquer momento.
 POLL_SECONDS = 2.0
 GROUP_BUTTON = "oathgroup:open"
+# Tópico da comunidade onde saem os avisos do Juramento (decisão do autor 2026-12-24).
+OATH_NOTICE_TOPIC_ID = 299
+
+
+def oath_notice_target(settings) -> tuple[int | None, int | None]:
+    """Destino dos avisos do Juramento, com a mesma regra dos Flagelos."""
+    return community_target(settings, settings.community_oath_topic_id, OATH_NOTICE_TOPIC_ID)
 
 
 async def deliver_oath_notices(bot: Bot, notices: Iterable[OathNotice]) -> None:

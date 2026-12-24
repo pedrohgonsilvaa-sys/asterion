@@ -30,7 +30,7 @@ from asterion.bot.expedition_handlers import deliver_expedition_notices
 from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
-from asterion.bot.oath_handlers import register_oath_notices
+from asterion.bot.oath_handlers import oath_notice_target, register_oath_notices
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.ops_alerts import AlertThresholds, OpsAlerter, check_and_alert
 from asterion.bot.pvp_handlers import allowed_notices, deliver_notices
@@ -231,7 +231,7 @@ def build_round_scheduler() -> AsyncIOScheduler:
     oaths = OathService(SessionFactory, settings.server_id)
     expeditions = ExpeditionService(SessionFactory, settings.server_id)
 
-    register_oath_notices(oaths, settings.community_chat_id, settings.community_events_topic_id)
+    register_oath_notices(oaths, *oath_notice_target(settings))
 
     async def deliver_oath(notices) -> None:
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:

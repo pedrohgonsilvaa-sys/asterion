@@ -205,7 +205,7 @@ Por decisão do autor (2026-12-23), a Provação do Juramento passa a ser jogada
 - **Quem entra:** até 4 membros da mesma Guilda por luta (limite do GDD §22.1, mantido). Um membro abre uma sala, os outros entram por ela, e quem abriu começa. A Provação só é consumida no início da luta. Jogar sozinho continua permitido.
 - **Turno:** rodada de 30 s, ou antes se todos os vivos já escolheram. Quem não escolhe perde a vez. As escolhas são resolvidas juntas, na iniciativa do motor.
 - **Participação:** quem escolheu Atacar ou Arte e não chegou a agir porque um aliado venceu a luta naquela rodada conta como participante válido daquela luta. Só Defender continua não contando.
-- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo.
+- **Avisos no grupo do Telegram:** abertura e resultado, um de cada por ciclo, no tópico 299 do grupo oficial (2026-12-24).
 - **Não muda:** 3 Provações por ciclo, três lutas (Elite, Elite, Chefe), pontos 10/15/20 + 15, Faixas, recompensas, Tesouraria, escala do inimigo por tamanho do grupo e limite de 3 Consumíveis por personagem na Provação.
 - **Quem cai:** continua vendo a luta, só com Abandonar Luta e Menu Principal. Se abandonar, sai sozinho: os aliados continuam, a Provação segue gasta e os pontos já ganhos ficam. De pé, só quem abriu pode abandonar, e isso encerra a Provação para todos (regra anterior, mantida).
 - **Sem aviso no privado** no início da luta: a sala aberta vira a luta sozinha.
