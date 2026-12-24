@@ -24,7 +24,6 @@ from asterion.application.inventory_capacity import (
     pending_capacity,
 )
 from asterion.application.professions import (
-    REFUGE,
     ProfessionService,
 )
 from asterion.application.safe_location import current_permanent_brazier
@@ -44,6 +43,7 @@ from asterion.domain.professions import (
     recipe_item_level,
     recipe_materials,
 )
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import regional_template
 from asterion.domain.road import (
     materialize_equipment,
@@ -69,9 +69,7 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-SAFE_CRAFTING_LOCATIONS = frozenset(
-    (REFUGE, "Vigília do Vale", "Porto da Salmoura", "Último Refúgio")
-)
+SAFE_CRAFTING_LOCATIONS = HUB_LABELS
 
 
 def is_crafting_location(location: str | None) -> bool:

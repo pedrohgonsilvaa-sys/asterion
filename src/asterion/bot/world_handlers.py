@@ -21,35 +21,12 @@ from asterion.application.legacy import (
 from asterion.application.prologue import PrologueService
 from asterion.application.recipe_items import RecipeLearnError, learn_recipe
 from asterion.application.road import (
-    ALTOS_ABRIGO_LABEL,
-    ALTOS_BASTILHA_LABEL,
-    ALTOS_CORACAO_LABEL,
-    ALTOS_ESCARPA_LABEL,
-    ALTOS_PEDREIRAS_LABEL,
-    ALTOS_PONTES_LABEL,
-    ALTOS_REGION_LABEL,
     BOSQUE,
     CHARNECA,
-    CONFINS_CAMARA_REGENCIA_LABEL,
-    CONFINS_ESTRADAS_AUSENTES_LABEL,
-    CONFINS_FRATURAS_LIMIAR_LABEL,
-    CONFINS_MARCHA_LABEL,
-    CONFINS_NO_CENTRAL_LABEL,
-    CONFINS_REGION_LABEL,
-    CONFINS_ULTIMO_REFUGIO_LABEL,
-    NARETH_CAMPINAS,
-    NARETH_POSTO,
-    NARETH_REGION,
     REFUGE,
-    ROAD,
     RUINS,
-    VARZEAS_BREJOS,
-    VARZEAS_DIQUES,
-    VARZEAS_PORTO,
-    VARZEAS_REGION,
-    VDE_GARGANTA,
-    VDE_VIGILIA,
     RoadService,
+    is_region_place,
     region_key_of,
 )
 from asterion.application.tdo_explore import TdoExploreService
@@ -70,18 +47,14 @@ from asterion.bot.inventory_ui import (
     render_rune_detail,
 )
 from asterion.bot.legacy_ui import ascension_block_message
-from asterion.bot.map_ui import MAP_GO_PREFIX
+from asterion.bot.map_ui import LOCKED_NOTICE, MAP_GO_PREFIX
 from asterion.bot.map_ui import render_map as render_map_screen
 from asterion.bot.refuge_hud import RefugeHudLoader
 from asterion.bot.refuge_ui import (
-    REFUGE_BRAZIER_ID,
-    render_alda,
     render_darian,
-    render_oren,
     render_refuge_brazier,
     render_refuge_local,
-    render_sila,
-    render_vael,
+    render_region_npc,
 )
 from asterion.bot.road_ui import (
     is_brazier_result,
@@ -97,7 +70,7 @@ from asterion.bot.world_ui import (
     render_refuge_dashboard,
     render_world,
 )
-from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
+from asterion.domain.region_hubs import HUB_LABELS, REGION_HUBS, NpcRole, hub_of_location
 from asterion.domain.weapon_proficiency import ProficiencyFamily
 
 # Sorteio uniforme do Local das Caçadas (decisão do autor, 2026-11-24).
@@ -209,10 +182,10 @@ def world_router(
 
     async def refuge_home(actor: int, view=None, *, navigation_only: bool = False) -> Screen | None:
         view = view or await service.resume(actor)
-        if view is None or view.region != "Terras do Ocaso":
+        if view is None:
             return None
         # navigation_only: mostra a tela do Refúgio sem exigir nem alterar o Local.
-        if view.location != REFUGE and not navigation_only:
+        if view.location not in HUB_LABELS and not navigation_only:
             return None
         road_view = await road.resume(actor) if road is not None else None
         routes = road_view.route_destinations if road_view is not None else ()
@@ -232,12 +205,12 @@ def world_router(
             return False
         actor = query.from_user.id
         view = await service.resume(actor)
-        if view is None or view.region != "Terras do Ocaso":
+        if view is None:
             return False
         # Voltar ao Refúgio é só navegação de UI: não move o personagem nem altera
         # Local, exploração ou progresso (docs/SOURCE_AUTHORITY.md, 2026-11-19, item 3).
         # Fora do Refúgio, com atividade em primeiro plano, a atividade responde.
-        if view.location != REFUGE and await has_foreground_for_actor(
+        if view.location not in HUB_LABELS and await has_foreground_for_actor(
             service.sessions, actor, service.server_id
         ):
             return False
@@ -250,15 +223,15 @@ def world_router(
 
     async def region_return_button(actor: int, legacy_label: str) -> InlineKeyboardButton:
         view = await service.resume(actor)
-        if view is not None and view.region == "Terras do Ocaso":
+        if view is not None:
             return InlineKeyboardButton(text="Voltar ao Refúgio", callback_data="menu:back")
         return InlineKeyboardButton(text=legacy_label, callback_data="world:adventure")
 
     async def region_main_screen(actor: int, view) -> Screen:
-        # Visual/UI v1.6.2, seção 66.1 item 1: em Terras do Ocaso, o Refúgio substitui o
-        # Menu Principal. É só navegação (navigation_only): não move o personagem. Com atividade
+        # Visual/UI v1.6.2, seção 66.1 item 1: o refúgio da Região substitui o
+        # Menu Principal (em todas as Regiões: decisão do autor 2026-12-24). É só navegação (navigation_only): não move o personagem. Com atividade
         # em primeiro plano fora do Refúgio, mantém a regra existente (como em menu:back).
-        if view.location != REFUGE and await has_foreground_for_actor(
+        if view.location not in HUB_LABELS and await has_foreground_for_actor(
             service.sessions, actor, service.server_id
         ):
             return render_world(view)
@@ -564,7 +537,7 @@ def world_router(
                     edit=True,
                 )
                 return
-            if from_defeat and view.location in HUB_LOCATION_LABELS:
+            if from_defeat and is_region_place(view.location):
                 await present(
                     query.message,
                     render_adventure(region_key_of(view.location)),
@@ -590,7 +563,11 @@ def world_router(
 
     async def refuge_world_view(query: CallbackQuery):
         view = await service.resume(query.from_user.id)
-        if view is None or view.location != REFUGE or not isinstance(query.message, Message):
+        if (
+            view is None
+            or view.location not in HUB_LABELS
+            or not isinstance(query.message, Message)
+        ):
             return None
         return view
 
@@ -600,9 +577,10 @@ def world_router(
             return None
         actor = query.from_user.id
         current = await acknowledged_road_view(actor)
-        if current is None or current.location not in HUB_LOCATION_LABELS:
+        if current is None or not is_region_place(current.location):
             return None
-        if current.location != REFUGE:
+        if current.location not in HUB_LABELS:
+            # Só o Ocaso guarda o Local sorteado; nas outras Regiões o personagem não sai do hub.
             moved = await road.travel_route(actor, REFUGE)
             if moved is None or moved.location != REFUGE:
                 return None
@@ -617,6 +595,7 @@ def world_router(
             emoji=CLASS_EMOJI.get(view.character_class, "👤"),
             guild_tag=tag,
             recovered=recovered,
+            region_key=region_key_of(view.location),
         )
 
     @router.callback_query(F.data.in_({"refuge:local", "refuge:brazier", "refuge:darian",
@@ -638,21 +617,16 @@ def world_router(
             await restore_context(query)
             return
         data = query.data
+        region_key = region_key_of(view.location)
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
         elif data == "refuge:darian":
             done, all_done, shield = await trainings_done(query.from_user.id)
-            screen = render_darian(done, all_done, shield=shield)
-        elif data == "refuge:alda":
-            screen = render_alda()
-        elif data == "refuge:oren":
-            screen = render_oren()
-        elif data == "refuge:sila":
-            screen = render_sila()
-        elif data == "refuge:vael":
-            screen = render_vael()
+            screen = render_darian(done, all_done, shield=shield, region_key=region_key)
+        elif data == "refuge:local":
+            screen = render_refuge_local(region_key)
         else:
-            screen = render_refuge_local()
+            screen = render_region_npc(region_key, NpcRole(data.removeprefix("refuge:")))
         await present(query.message, screen, images, edit=True)
 
     @router.callback_query(F.data == "refuge:rest")
@@ -668,10 +642,11 @@ def world_router(
         if road is not None:
             # Um resultado do Desbravar sem confirmar faria o ``rest`` curar e ainda assim
             # responder que o descanso não está disponível.
-            await acknowledged_road_view(query.from_user.id)
+            current = await acknowledged_road_view(query.from_user.id)
+        hub = hub_of_location(current.location) if current is not None else None
         rested = (
-            await road.rest(query.from_user.id, expected_brazier_id=REFUGE_BRAZIER_ID)
-            if road is not None
+            await road.rest(query.from_user.id, expected_brazier_id=hub.brazier_id)
+            if road is not None and hub is not None
             else None
         )
         if rested is None:
@@ -722,7 +697,7 @@ def world_router(
             return
         actor = query.from_user.id
         view = await acknowledged_road_view(actor)
-        if view is None or view.location not in HUB_LOCATION_LABELS:
+        if view is None or not is_region_place(view.location):
             await query.answer()
             await restore_context(query)
             return
@@ -767,7 +742,7 @@ def world_router(
                 current.kind in {"invalid_location", "combat", "exploration", "hunt_victory", "hunt_defeat"}
                 or current.kind.startswith("pvpve_")
             )
-            if pending or current is None or current.location not in HUB_LOCATION_LABELS:
+            if pending or current is None or not is_region_place(current.location):
                 await restore_context(query)
                 return
             await present(
@@ -778,7 +753,7 @@ def world_router(
             )
             return
         view = await road.acknowledge_result(query.from_user.id, attempt_id)
-        if view is None or view.location not in HUB_LOCATION_LABELS:
+        if view is None or not is_region_place(view.location):
             await restore_context(query)
             return
         await present(
@@ -804,7 +779,7 @@ def world_router(
         view = await acknowledged_road_view(query.from_user.id)
         if (
             view is None
-            or view.location not in HUB_LOCATION_LABELS
+            or not is_region_place(view.location)
             or view.kind in {"combat", "hunt_victory", "hunt_defeat", "exploration"}
             or view.kind.startswith("pvpve_")
         ):
@@ -1441,7 +1416,8 @@ def world_router(
             return
         await query.answer()
         if isinstance(query.message, Message):
-            _, current, _ = await map_state(query.from_user.id)
+            view = await service.resume(query.from_user.id)
+            current = view.location if view is not None else None
             await present(
                 query.message,
                 render_campaign(current),
@@ -1592,29 +1568,6 @@ def world_router(
         )
         await present(query.message, screen, images, edit=True)
 
-    async def map_state(actor: int):
-        known: set[str] = set()
-        if road is not None:
-            # v1.0.18: Locais descobertos por Explorar (LocationDiscovery) aparecem no mapa.
-            known.update(
-                label for label in await road.tdo_known_locations(actor) if label != ROAD
-            )
-        if road is not None:
-            # Decisão do autor 2026-11-29 (Entrega 3): a Passagem achada no Desbravar
-            # libera a Região seguinte no Mapa, somada à liberação pela história.
-            known.update(await road.passage_known_locations(actor))
-        current = None
-        road_view = None
-        if road is not None:
-            road_view = await road.resume(actor)
-            if road_view is not None:
-                current = getattr(road_view, "recovery_location", None) or road_view.location
-        if current is None:
-            world_view = await service.resume(actor)
-            if world_view is not None:
-                current = world_view.location
-        return known, current, road_view
-
     async def current_local_screen(actor: int, view=None) -> Screen | None:
         local_kinds = {
             "road", "refuge", "charneca", "bosque", "ruinas", "camara",
@@ -1657,37 +1610,17 @@ def world_router(
         await query.answer()
         if not isinstance(query.message, Message):
             return
-        from_local = (query.data or "") == "world:map:fromlocal"
-        known, current, _road_view = await map_state(
-            query.from_user.id
-        )
+        actor = query.from_user.id
+        opened = await road.map_open_regions(actor) if road is not None else frozenset({"tdo"})
+        view = await service.resume(actor)
         # Fluxo do molde 28: Menu Principal → Mapa → Menu Principal (sem Retornar).
-        regions = [("Terras do Ocaso", "tdo", "🌘")]
-        if VDE_GARGANTA in known or VDE_VIGILIA in known:
-            regions.append(("Vales dos Enforcados", "vde", "🪢"))
-        if NARETH_CAMPINAS in known or NARETH_POSTO in known:
-            regions.append((NARETH_REGION, "nareth", "🌾"))
-        if VARZEAS_DIQUES in known or VARZEAS_PORTO in known or VARZEAS_BREJOS in known:
-            regions.append((VARZEAS_REGION, "varzeas", "🥀"))
-        if known & {
-            ALTOS_ESCARPA_LABEL, ALTOS_ABRIGO_LABEL, ALTOS_PONTES_LABEL,
-            ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, ALTOS_CORACAO_LABEL,
-        }:
-            regions.append((ALTOS_REGION_LABEL, "altos", "🌋"))
-        if known & {
-            CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
-            CONFINS_ESTRADAS_AUSENTES_LABEL, CONFINS_FRATURAS_LIMIAR_LABEL,
-            CONFINS_NO_CENTRAL_LABEL, CONFINS_CAMARA_REGENCIA_LABEL,
-        }:
-            regions.append((CONFINS_REGION_LABEL, "confins", "🌫️"))
-        if not known:
-            regions = []
         await present(
             query.message,
             render_map_screen(
-                regions,
-                from_local=from_local,
-                region_key=region_key_of(current) if current else None,
+                [(hub.region, hub.key, hub.emoji) for hub in REGION_HUBS.values()],
+                from_local=(query.data or "") == "world:map:fromlocal",
+                region_key=region_key_of(view.location) if view is not None else None,
+                locked=frozenset(REGION_HUBS) - opened,
             ),
             images,
             edit=True,
@@ -1699,42 +1632,29 @@ def world_router(
     async def map_region_go(query: CallbackQuery):
         """Decisão do autor 2026-11-29: tocar na Região do Mapa teleporta até ela.
 
-        Só Regiões liberadas; na Região atual nada acontece. Nível abaixo do de
-        referência não bloqueia: o risco da Região fica com o jogador.
+        Decisão do autor 2026-12-24: Região com cadeado só avisa; a Região atual abre o HUD
+        dela. Nível abaixo do de referência não bloqueia: o risco fica com o jogador.
         """
         if await foreground(query):
             await query.answer()
             return
-        if road is None or not isinstance(query.message, Message):
-            await query.answer()
-            return
         key = (query.data or "").removeprefix(MAP_GO_PREFIX)
-        known, current, road_view = await map_state(
-            query.from_user.id
-        )
-        if current is not None and region_key_of(current) == key:
+        if road is None or key not in REGION_HUBS or not isinstance(query.message, Message):
             await query.answer()
             return
-        blocked = False
-        # Decisão do autor 2026-11-29: o Mapa teleporta para qualquer Região liberada
-        # (história ou Passagem), inclusive saindo das Terras do Ocaso.
-        view = None if blocked else await road.travel_map_region(query.from_user.id, key)
-        if view is None:
-            await query.answer("Não é possível viajar para esta Região agora.", show_alert=True)
+        actor = query.from_user.id
+        if key not in await road.map_open_regions(actor):
+            await query.answer(LOCKED_NOTICE, show_alert=True)
             return
-        if await open_region_home(query):
-            return
-        await query.answer()
-        if view.location in {
-            ALTOS_ESCARPA_LABEL, ALTOS_ABRIGO_LABEL, ALTOS_PONTES_LABEL,
-            ALTOS_PEDREIRAS_LABEL, ALTOS_BASTILHA_LABEL, ALTOS_CORACAO_LABEL,
-            CONFINS_MARCHA_LABEL, CONFINS_ULTIMO_REFUGIO_LABEL,
-            CONFINS_ESTRADAS_AUSENTES_LABEL,
-        }:
-            if await resume_altos(query.message, query.from_user.id, edit=True):
+        current = await service.resume(actor)
+        if current is None or region_key_of(current.location) != key:
+            if await road.travel_map_region(actor, key) is None:
+                await query.answer(
+                    "Não é possível viajar para esta Região agora.", show_alert=True
+                )
                 return
-        local_screen = await current_local_screen(query.from_user.id, view)
-        await present(query.message, local_screen or render_road(view), images, edit=True)
+        if not await open_region_home(query):
+            await query.answer()
 
     @router.callback_query(F.data == "menu:back")
     async def back(query: CallbackQuery):

@@ -4,7 +4,6 @@ from decimal import Decimal
 from html import escape
 
 from asterion.application.armor_proficiency import ArmorTrainerView, ArmorTrainingRejected
-from asterion.application.weapon_proficiency import TRAINER_LOCATION
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import back_home, blocks, button, column, field, keyboard, number
@@ -13,7 +12,7 @@ from asterion.domain.regional_equipment import ARMOR_CLASS_BONUS
 
 REJECTION_TEXT = {
     ArmorTrainingRejected.UNKNOWN_CLASS: "Essa Proficiência de Armadura não existe.",
-    ArmorTrainingRejected.LOCATION_REQUIRED: f"O Treinador fica no {TRAINER_LOCATION}.",
+    ArmorTrainingRejected.LOCATION_REQUIRED: "O Treinador atende no refúgio da Região.",
     ArmorTrainingRejected.NOT_ENOUGH_CROWNS: "Coroas insuficientes.",
 }
 DARIAN_IMAGE = npc_key("darian veyr")

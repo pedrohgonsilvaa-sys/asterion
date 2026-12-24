@@ -15,6 +15,11 @@ from asterion.bot.combat_ui import (
     class_emoji,
 )
 from asterion.bot.creation_ui import Screen
+from asterion.bot.region_result_texts import (
+    REGIONAL_PLACE_EMOJI,
+    REGIONAL_SEARCH_TEXTS,
+    regional_result_texts,
+)
 from asterion.bot.tdo_hub_ui import _ICONS
 from asterion.bot.ui_format import blocks, button, home, keyboard
 from asterion.domain.combat import (
@@ -160,10 +165,11 @@ def _timer(view: RoadView) -> str | None:
 
 def render_search(view: RoadView) -> Screen:
     """Busca: a barra anda sozinha enquanto o jogo procura um rival."""
-    text = _pick(SEARCH_TEXTS.get(view.location, SEARCH_FALLBACK), view)
+    options = SEARCH_TEXTS.get(view.location) or REGIONAL_SEARCH_TEXTS.get(view.location)
+    text = _pick(options or SEARCH_FALLBACK, view)
     text = text.format(place=escape(view.location))
     progress = "🟦" * view.pvpve_step + "⬜" * (SEARCH_STEPS - view.pvpve_step)
-    emoji = _ICONS.get(view.location, "🗺️")
+    emoji = _ICONS.get(view.location) or REGIONAL_PLACE_EMOJI.get(view.location, "🗺️")
     cancel = f"road:pvpve:cancel:q:{view.pvpve_queue_id.hex}"
     return Screen(
         blocks(f"{emoji} <b>{escape(view.location)}</b>", _italic(text), progress),
@@ -290,7 +296,11 @@ def render_rival_victory(view: RoadView) -> Screen:
     return Screen(
         blocks(
             "🏆 <b>Rival Derrotado</b>",
-            _italic(_pick(VICTORY_TEXTS, view).format(rival=rival)),
+            _italic(
+                _pick(
+                    regional_result_texts(view.location, "rival_victory") or VICTORY_TEXTS, view
+                ).format(rival=rival)
+            ),
         ),
         location_key(view.location),
         keyboard(
@@ -311,7 +321,8 @@ def render_rival_defeat(view: RoadView) -> Screen:
     brazier = (
         f"do {escape(view.recovery_brazier)}" if view.recovery_brazier else "de um braseiro"
     )
-    text = _pick(DEFEAT_TEXTS, view).format(rival=rival, brazier=brazier)
+    options = regional_result_texts(view.recovery_location or view.location, "rival_defeat")
+    text = _pick(options or DEFEAT_TEXTS, view).format(rival=rival, brazier=brazier)
     return Screen(
         blocks("💀 <b>Derrota</b>", _italic(text)),
         brazier_id or location_key(view.location),

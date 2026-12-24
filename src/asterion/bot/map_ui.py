@@ -11,6 +11,8 @@ from asterion.bot.creation_ui import Screen
 from asterion.bot.ui_format import blocks, button, column, home, keyboard, narrative
 
 TDO_REGION = "Terras do Ocaso"
+LOCKED_MARK = "🔒"
+LOCKED_NOTICE = "Você ainda precisa encontrar o caminho para esta Região."
 CHARNECA_LABEL = "Charneca da Fuligem"
 RUINS_LABEL = "Ruínas do Vigia"
 
@@ -32,7 +34,8 @@ def map_image_key(region_key: str | None) -> str:
 
 
 # Decisão do autor 2026-11-29: tocar na Região teleporta o personagem até ela (sem lista
-# de Locais). Na Região atual, o toque não faz nada.
+# de Locais). Decisão do autor 2026-12-24: na Região atual, o toque abre o HUD dela; Região
+# ainda não liberada aparece com cadeado e só avisa.
 MAP_GO_PREFIX = "world:map:go:"
 
 
@@ -41,11 +44,15 @@ def render_map(
     *,
     from_local: bool = False,
     region_key: str | None = None,
+    locked: frozenset[str] = frozenset(),
 ) -> Screen:
-    """Raiz do Mapa: um botão por Região conhecida (``(nome, chave, ícone)``)."""
+    """Raiz do Mapa: um botão por Região (``(nome, chave, ícone)``); ``locked`` ganha 🔒."""
     rows = column(
         *(
-            button(f"{icon} {name}", f"{MAP_GO_PREFIX}{key}")
+            button(
+                f"{LOCKED_MARK} {icon} {name}" if key in locked else f"{icon} {name}",
+                f"{MAP_GO_PREFIX}{key}",
+            )
             for name, key, icon in regions
         )
     )

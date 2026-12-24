@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from asterion.application.weapon_proficiency import TRAINER_LOCATION
+from asterion.application.weapon_proficiency import TRAINER_LOCATIONS
 from asterion.domain.armor_proficiency import (
     ARMOR_TERMS,
     INITIAL_ARMOR_CLASS,
@@ -124,7 +124,7 @@ class ArmorTrainerService:
                 return ArmorTrainingOutcome(
                     False, True, None, await self._view(session, character)
                 )
-            elif await self._location(session, character.id) != TRAINER_LOCATION:
+            elif await self._location(session, character.id) not in TRAINER_LOCATIONS:
                 reason = ArmorTrainingRejected.LOCATION_REQUIRED
             else:
                 terms = ARMOR_TERMS[armor_class]
@@ -150,7 +150,7 @@ class ArmorTrainerService:
         return ArmorTrainerView(
             level=character.level,
             crowns=character.crowns,
-            at_trainer=location == TRAINER_LOCATION,
+            at_trainer=location in TRAINER_LOCATIONS,
             entries=tuple(
                 ArmorTrainerEntry(ARMOR_TERMS[name], name in owned) for name in ARMOR_CLASSES
             ),

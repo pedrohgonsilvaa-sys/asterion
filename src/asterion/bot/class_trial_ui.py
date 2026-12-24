@@ -187,7 +187,7 @@ def _class_path_screen(view: ClassTrialView) -> Screen:
         lines.append("🔒 Provação de Classe · Nv.10")
     elif view.blocker == "location":
         lines.append("🔒 Provação de Classe")
-        lines.append("A Provação aguarda no Refúgio do Ocaso.")
+        lines.append("A Provação aguarda no refúgio da Região.")
     elif view.blocker == "foreground":
         lines.append("🔒 Provação de Classe")
         lines.append("Conclua a atividade em andamento para acessar.")

@@ -25,6 +25,7 @@ from asterion.domain.professions import (
     required_pxp,
     slot_cap,
 )
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.infrastructure.db.models import (
     Character,
     CharacterProfession,
@@ -34,7 +35,7 @@ from asterion.infrastructure.db.models import (
 )
 
 REFUGE = "Refúgio do Ocaso"
-SAFE_PROFESSION_LOCATIONS = frozenset((REFUGE, "Vigília do Vale"))
+SAFE_PROFESSION_LOCATIONS = HUB_LABELS
 
 
 class ProfessionMutationCode:

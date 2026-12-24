@@ -1,8 +1,9 @@
 """Telas de Telegram dos Contratos Regionais (Documento B §22 a §27).
 
-Nas Terras do Ocaso quem entrega os contratos é o Oren (decisão do autor 2026-12-23); nas
-outras Regiões, o quadro da vila. Botoes carregam ids empacotados e a versao vista; nunca
-autoridade. O backend revalida tudo (ContractService). Nenhuma tela passa de MAX_BUTTONS botoes.
+Quem entrega os contratos é o registrador do refúgio: Oren no Ocaso (decisão do autor
+2026-12-23) e o NPC equivalente nas outras Regiões (2026-12-24). Botoes carregam ids
+empacotados e a versao vista; nunca autoridade. O backend revalida tudo (ContractService).
+Nenhuma tela passa de MAX_BUTTONS botoes.
 """
 
 from __future__ import annotations
@@ -21,14 +22,14 @@ from asterion.application.contracts import (
 from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
-from asterion.bot.map_ui import map_image_key
+from asterion.bot.region_npcs import REFUGES
 from asterion.bot.road_combat_text import creature_emoji_for_name
 from asterion.bot.ui_format import back_home, blocks, column, field, mono, narrative, number
 from asterion.domain.contracts_catalog import ContractDefinition
 from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 from asterion.domain.flagelos import REGIONS_BY_CONTRACT
+from asterion.domain.region_hubs import NpcRole
 
-OREN_REGION = "R1"
 IMAGE_KEY = "adventure"
 
 BOARD_TEXT = (
@@ -75,11 +76,12 @@ def _button(text: str, data: str) -> InlineKeyboardButton:
 
 
 def _image(region: str | None) -> str:
-    if region == OREN_REGION:
+    if region not in REGIONS_BY_CONTRACT:
+        return IMAGE_KEY
+    refuge = REFUGES.get(REGIONS_BY_CONTRACT[region].region_id)
+    if refuge is None:
         return npc_key("oren cal")
-    if region in REGIONS_BY_CONTRACT:
-        return map_image_key(REGIONS_BY_CONTRACT[region].region_id)
-    return IMAGE_KEY
+    return npc_key(refuge.npc(NpcRole.REGISTRAR).portrait)
 
 
 def _screen(
@@ -170,7 +172,7 @@ def render_board(board: BoardView) -> Screen:
         [
             *([_entry_button(offer, "d")] for offer in board.offers),
             [_button("📜 Meus Contratos", "ctr:m")],
-            *back_home("refuge:oren" if board.region == OREN_REGION else "menu:back"),
+            *back_home("refuge:oren"),
         ],
         board.region,
     )

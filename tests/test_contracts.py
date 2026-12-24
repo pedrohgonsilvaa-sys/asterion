@@ -580,9 +580,11 @@ def test_mission_text_names_quantity_creature_places_and_region():
         assert len(_contract_screen(view).text) <= 1024  # limite da legenda com imagem
 
 
-def test_oren_gives_contracts_in_ocaso_and_villages_have_the_board():
-    from asterion.bot.refuge_ui import render_oren
+def test_the_registrar_of_each_refuge_gives_the_contracts():
+    """Oren no Ocaso; nas outras Regiões, o NPC equivalente (decisão do autor 2026-12-24)."""
+    from asterion.bot.refuge_ui import render_oren, render_region_npc
     from asterion.bot.world_ui import render_adventure, render_campaign
+    from asterion.domain.region_hubs import NpcRole
 
     def callbacks(screen):
         return [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
@@ -591,7 +593,8 @@ def test_oren_gives_contracts_in_ocaso_and_villages_have_the_board():
     assert "ctr:root" not in callbacks(render_adventure("tdo"))
     assert "ctr:root" not in callbacks(render_campaign())
     for region in ("vde", "nareth", "varzeas", "altos", "confins"):
-        assert "ctr:root" in callbacks(render_adventure(region))
+        assert "ctr:root" in callbacks(render_region_npc(region, NpcRole.REGISTRAR))
+        assert "ctr:root" not in callbacks(render_adventure(region))
     contracts_module.set_enabled(False)
     assert "ctr:root" not in callbacks(render_oren())
-    assert "ctr:root" not in callbacks(render_adventure("vde"))
+    assert "ctr:root" not in callbacks(render_region_npc("vde", NpcRole.REGISTRAR))

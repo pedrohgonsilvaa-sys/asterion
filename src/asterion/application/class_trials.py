@@ -66,6 +66,7 @@ from asterion.domain.combat import (
 )
 from asterion.domain.combat_math import CURRENT_COMBAT_RULESET
 from asterion.domain.consumables import consumable_limit
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.infrastructure.db.combat_codec import decode, encode
 from asterion.infrastructure.db.models import (
     Character,
@@ -1538,7 +1539,7 @@ class ClassTrialService:
 
     @staticmethod
     def _at_refuge(world) -> bool:
-        return bool(world and world.region == REGION and world.location == REFUGE)
+        return bool(world and world.location in HUB_LABELS)
 
     @staticmethod
     def _eligibility_blocker(character, world) -> str:

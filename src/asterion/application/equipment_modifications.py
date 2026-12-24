@@ -24,7 +24,6 @@ from asterion.application.equipment_configuration import (
 from asterion.application.equipment_view import EquipmentItemView, EquipmentViewService
 from asterion.application.guild_works import character_work_levels
 from asterion.application.inventory_capacity import inventory_capacity, inventory_slots
-from asterion.application.professions import REFUGE
 from asterion.domain.dungeons import (
     catalyst_material_id,
     fragment_material_id,
@@ -58,6 +57,7 @@ from asterion.domain.professions import (
     MaterialRequirement,
     equipment_profession,
 )
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 from asterion.infrastructure.db.models import (
     Character,
@@ -967,7 +967,7 @@ class EquipmentModificationService:
             await session.scalar(
                 select(WorldState.location).where(WorldState.character_id == character_id)
             )
-            == REFUGE
+            in HUB_LABELS
         )
 
     async def _require_safe_location(self, session: AsyncSession, character_id: UUID) -> None:

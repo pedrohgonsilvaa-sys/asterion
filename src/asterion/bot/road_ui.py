@@ -55,6 +55,7 @@ from asterion.application.road import (
 from asterion.bot.asset_catalog import location_key, with_creature_art
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
+from asterion.bot.region_result_texts import regional_result_texts
 from asterion.bot.tdo_hub_ui import render_camara
 from asterion.bot.ui_format import blocks
 from asterion.domain.item_names import material_emoji, pluralize_item
@@ -523,26 +524,26 @@ DESBRAVAR_RETURN_PREFIX = "tdo:explore:ack:"
 
 
 def _is_tdo_desbravar_result(view: RoadView) -> bool:
-    """Resultado do Desbravar num Local das Terras do Ocaso (luta, evento ou descoberta)."""
-    from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
+    """Resultado do Desbravar num Local de Região (luta, evento ou descoberta)."""
+    from asterion.application.road import is_region_place
 
     return (
         view.attempt_id is not None
-        and view.location in HUB_LOCATION_LABELS
+        and is_region_place(view.location)
     )
 
 
 def _is_tdo_hunt(view: RoadView) -> bool:
-    """Combate do Desbravar nas Terras do Ocaso (PvE e o encontro PvPvE da Região).
+    """Combate do Desbravar em qualquer Região (PvE e o encontro PvPvE).
 
     Todo resultado de combate originado pelo Desbravar usa o mesmo molde global, também
     em Grupo (decisão do autor 2026-12-23: a luta em Grupo nasce do Desbravar).
     """
-    from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
+    from asterion.application.road import is_region_place
 
     if view.combat_context not in {"road", "pvpve", "group_hunt"}:
         return False
-    return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
+    return is_region_place(view.recovery_location or view.location)
 
 
 def _result_variant(view: RoadView, options: tuple[str, ...]) -> str:
@@ -556,6 +557,9 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
     personagem aprendeu (sem termos do sistema)."""
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
+    regional = regional_result_texts(view.location, "codex" if codex else "victory")
+    if regional:
+        return _result_variant(view, regional).format(creature=creature, place=place)
     if codex:
         options = (
             f"{creature} tomba, e {place} se cala de repente. O último estertor se perde "
@@ -626,6 +630,9 @@ def _victory_narration(view: RoadView, *, codex: bool = False) -> str:
 def _flee_narration(view: RoadView) -> str:
     creature = escape(view.creature) if view.creature else "a criatura"
     place = escape(view.location)
+    regional = regional_result_texts(view.location, "fled")
+    if regional:
+        return _result_variant(view, regional).format(creature=creature, place=place)
     options = (
         f"{creature} avança uma última vez, e você já não está mais lá. A fuligem de {place} "
         "se levanta atrás de seus passos e cobre a retirada. O ferro rasga o ar vazio onde "
@@ -677,6 +684,9 @@ def _defeat_narration(view: RoadView) -> str:
         if view.recovery_brazier
         else "de um braseiro da região"
     )
+    regional = regional_result_texts(view.recovery_location or view.location, "defeat")
+    if regional:
+        return _result_variant(view, regional).format(brazier=brazier)
     return (
         "O último golpe chega antes que a guarda se refaça, e o chão sobe ao encontro do seu "
         "rosto. A luta se apaga num gosto de cinza e ferro.\n\nQuando os olhos voltam a abrir, é o "

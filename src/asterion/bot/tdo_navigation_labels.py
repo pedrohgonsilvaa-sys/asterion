@@ -4,7 +4,7 @@ Nas Terras do Ocaso o Refúgio do Ocaso substitui o Menu Principal. Toda navega�
 de retorno antes rotulada ``← Menu``, ``← Campanha`` ou ``← Aventura`` usa o rótulo
 ``↩️ Retornar`` (decisão do autor 2026-11-26 §2). O destino não muda: ``← Menu`` e
 ``← Campanha`` abrem o Refúgio na Região; ``← Aventura`` abre o submenu Aventura.
-Fora das Terras do Ocaso nada é alterado.
+Decisão do autor 2026-12-24: vale em todas as Regiões.
 """
 
 from collections.abc import Awaitable, Callable
@@ -16,7 +16,6 @@ from aiogram.methods import TelegramMethod
 from aiogram.methods.base import Response, TelegramType
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-TDO_REGION = "Terras do Ocaso"
 BACK_TO_REFUGE_LABEL = "↩️ Retornar"
 
 # (rótulo antigo, callback) -> mesmo callback com o rótulo do Refúgio.
@@ -89,7 +88,7 @@ def relabel_returns_to_refuge(markup: InlineKeyboardMarkup) -> InlineKeyboardMar
 
 
 class TdoReturnLabelMiddleware(BaseRequestMiddleware):
-    """Reescreve o rótulo de retorno dos teclados enviados a quem está nas Terras do Ocaso."""
+    """Reescreve o rótulo de retorno dos teclados enviados a quem já está no mundo."""
 
     def __init__(self, region_of: RegionLookup) -> None:
         self._region_of = region_of
@@ -112,7 +111,7 @@ class TdoReturnLabelMiddleware(BaseRequestMiddleware):
                 region = await self._region_of(chat_id)
             except Exception:  # noqa: BLE001 - o rótulo nunca pode bloquear a resposta
                 region = None
-            if region == TDO_REGION and has_legacy_return(markup):
+            if region is not None and has_legacy_return(markup):
                 markup = relabel_returns_to_refuge(markup)
                 _set_markup(method, markup)
             # Sem personagem (criação) não há Menu Principal para onde ir.

@@ -43,7 +43,7 @@ from asterion.domain.road import rune_potency
 from asterion.domain.weapon_metadata import weapon_definition
 
 RETURN = "↩️ Retornar"
-# Ofícios fica no Refúgio do Ocaso (Contrato Mestre de Telas UI v1.0.0 §7).
+# Ofícios fica no refúgio da Região (Contrato Mestre de Telas UI v1.0.0 §7).
 EXIT_CALLBACK = "refuge:local"
 
 # Ícone da Receita na lista e no detalhe. ⚔️/🛡️/🧤/🧶 vêm do arquivo de fluxo; os demais

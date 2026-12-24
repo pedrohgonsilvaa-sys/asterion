@@ -18,6 +18,7 @@ from asterion.bot.prologue_ui import (
 from asterion.bot.road_ui import render_road
 from asterion.bot.ui_format import bar, reward_html, rewards
 from asterion.bot.world_ui import render_refuge_dashboard
+from asterion.domain.region_hubs import REGION_HUBS
 
 
 def _view(**overrides) -> WorldView:
@@ -112,7 +113,7 @@ def test_hud_daily_gift_is_full_width_first_row():
 def test_refuge_local_uses_refuge_art_and_lists_services():
     screen = refuge_ui.render_refuge_local()
     assert screen.image_key == location_key(REFUGE)
-    assert screen.image_key != refuge_ui.REFUGE_BRAZIER_ID
+    assert screen.image_key != REGION_HUBS["tdo"].brazier_id
     assert _labels(screen) == [
         ["🧭 Alda", "🖋️ Oren"],
         ["⚔️ Darian", "⚒️ Thorin"],
