@@ -10,6 +10,7 @@ from asterion.domain.equipment_texts import EQUIPMENT_DESCRIPTIONS, equipment_de
 from asterion.domain.item_descriptions import (
     CONSUMABLE_DESCRIPTIONS,
     RUNE_DESCRIPTION,
+    RUNE_ORIGIN,
     material_description,
     rune_description,
 )
@@ -66,7 +67,9 @@ def test_rune_texts_cover_grades_one_to_four_with_the_approved_adjustments():
 
 
 def test_rune_description_and_emoji_fall_back_for_unknown_runes():
-    assert rune_description("Olho da Fresta") == RUNE_TEXTS["Olho da Fresta"][1]
+    assert rune_description("Olho da Fresta") == (
+        f"{RUNE_TEXTS['Olho da Fresta'][1]} {RUNE_ORIGIN}"
+    )
     assert rune_emoji("Olho da Fresta") == "👁️"
     assert rune_emoji("Runa da Fresta") == "👁️"  # nome antigo gravado
     assert rune_description("Runa Cinérea") == RUNE_DESCRIPTION
@@ -112,7 +115,7 @@ def test_rune_detail_uses_the_own_emoji_and_description():
     screen = render_rune_detail(entry)
     # v1.4: o emoji da Runa é o da raridade (Rara = 🔵), com o valor da raridade em ATQ... CRIT.
     assert screen.text.startswith("🔵 <b>Sangria</b>\n\n<i>O corte de emergência")
-    assert "💥 <b>Crítico</b> · <code>+0,50%</code>" in screen.text
+    assert "💥 <b>Crítico</b> · <code>+1,00%</code>" in screen.text
     assert "0,35%" not in screen.text and "Só cabe" not in screen.text
 
 

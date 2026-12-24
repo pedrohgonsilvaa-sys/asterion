@@ -269,7 +269,13 @@ class ChronicleEncounterService:
     # ------------------------------------------------------------ Group fight
 
     async def propose_group(
-        self, actor: int, chapter: int, slot: int, *, now: datetime | None = None
+        self,
+        actor: int,
+        chapter: int,
+        slot: int,
+        *,
+        members: Sequence[UUID] | None = None,
+        now: datetime | None = None,
     ) -> CombatView | EncounterResultView | ActivityProposalView:
         """Send the 60s Confirmação de Entrada to the Group, or fight Solo without one."""
         moment = now or self.clock()
@@ -304,7 +310,11 @@ class ChronicleEncounterService:
             return await self.groups.propose_activity(
                 actor,
                 activity_type=GROUP_ACTIVITY_TYPE,
-                participant_character_ids=tuple(item.character_id for item in group.members),
+                participant_character_ids=(
+                    tuple(members)
+                    if members is not None
+                    else tuple(item.character_id for item in group.members)
+                ),
                 eligibility_resolver=self.eligibility,
                 context_payload=payload,
                 journey_reference_character_id=reference_id,

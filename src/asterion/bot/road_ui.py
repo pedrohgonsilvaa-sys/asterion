@@ -535,12 +535,12 @@ def _is_tdo_desbravar_result(view: RoadView) -> bool:
 def _is_tdo_hunt(view: RoadView) -> bool:
     """Combate do Desbravar nas Terras do Ocaso (PvE e o encontro PvPvE da Região).
 
-    Todo resultado de combate originado pelo Desbravar usa o mesmo molde global; o Grupo
-    mantém a tela própria.
+    Todo resultado de combate originado pelo Desbravar usa o mesmo molde global, também
+    em Grupo (decisão do autor 2026-12-23: a luta em Grupo nasce do Desbravar).
     """
     from asterion.domain.tdo_hub import HUB_LOCATION_LABELS
 
-    if view.combat_context not in {"road", "pvpve"}:
+    if view.combat_context not in {"road", "pvpve", "group_hunt"}:
         return False
     return (view.recovery_location or view.location) in HUB_LOCATION_LABELS
 
@@ -1169,6 +1169,7 @@ _RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+_CONTRACT_RECEIPT = re.compile(r"📜 (?:\d+/\d+ .+|Contrato Concluído)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
 
 
@@ -1202,7 +1203,9 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)
-        elif line.startswith("📖 "):
+        elif _CONTRACT_RECEIPT.fullmatch(line) is not None:
+            reward_lines.append(f"📜 <code>{escape(line.removeprefix('📜 '))}</code>")
+        elif line.startswith(("📖 ", "📜 ")):
             reward_lines.append(escape(line))
         elif line.startswith("📖 <code>Códice Atualizado"):
             reward_lines.append(BESTIARY_UPDATED_LINE)  # linha fixa em negrito (decisão do autor)

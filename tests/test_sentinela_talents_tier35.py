@@ -129,8 +129,8 @@ def _contrapeso_effect(actor):
 def test_olho_de_combate_adds_two_static_crit_points_in_internal_composition(path):
     baseline = _internal_stats((), path=path)
     actual = _internal_stats((OLHO,), path=path)
-    assert TALENT_DEFINITIONS[OLHO].crit_points == D(2)
-    assert actual.crit == baseline.crit + D(2)
+    assert TALENT_DEFINITIONS[OLHO].crit_points == D(4)
+    assert actual.crit == baseline.crit + D(4)
     assert (actual.hp, actual.attack, actual.defense, actual.agility, actual.per) == (
         baseline.hp,
         baseline.attack,
@@ -155,7 +155,7 @@ def test_olho_de_combate_is_public_at_nv35_and_unavailable_below_it():
     assert len(tuple(item for item in TALENTS_BY_CLASS["sentinela"] if item.level == 35)) == 3
 
 
-@pytest.mark.parametrize(("pvp", "expected_chance"), ((True, D("0.40")), (False, D("0.41"))))
+@pytest.mark.parametrize(("pvp", "expected_chance"), ((True, D("0.40")), (False, D("0.43"))))
 def test_olho_de_combate_obeys_existing_pvp_crit_cap_without_capping_pve(
     monkeypatch, pvp, expected_chance
 ):
@@ -170,7 +170,7 @@ def test_olho_de_combate_obeys_existing_pvp_crit_cap_without_capping_pve(
         _static_talent_modifier_totals(definitions),
         _static_talent_secondary_modifier_totals(definitions),
     )
-    assert stats.crit == D(41)
+    assert stats.crit == D(43)
     seen = []
 
     def record_chance(_rng, chance, _purpose):

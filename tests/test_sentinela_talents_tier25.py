@@ -740,7 +740,7 @@ def test_golpe_de_rechaco_retaliation_and_ponta_revidada_keep_distinct_per_bonus
     assert event.path_per_bonus == D(10)  # Golpe de Rechaço's own +10 p.p.
     assert event.calculated_damage == direct_damage(
         state.fighters["player"].stat("attack"),
-        D("1.45"),
+        D("1.45") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stat("defense"),
         state.fighters["player"].level,
         penetration=D(14),

@@ -380,7 +380,7 @@ async def test_publicly_acquired_sentinela_talents_drive_retalie_and_guard_barri
     assert retribution_event.path_per_bonus == D(10)  # O bônus de +4 entra no cálculo.
     assert retribution_event.calculated_damage == direct_damage(
         stats.attack,
-        D("1.45"),
+        D("1.45") * D("1.30"),  # Retaliação consumida
         state.fighters["enemy"].stats.defense,
         level,
         critical=retribution_event.critical,  # O crítico é sorteado: compara com o que ocorreu.
@@ -514,13 +514,13 @@ async def test_public_oraculo_marks_and_luminar_state_survive_the_real_consuming
     state = _combat_reconnect(state)
     marked = act(state, ORACULO_ART_IDS["sinal_funesto"], target_id="enemy.entity")
     omen = marked.fighters["player"].path_state["omen_offensive"]["enemy.entity"]
-    assert omen["remaining"] == 3
+    assert omen["remaining"] == 4
     consumed = act(marked, ORACULO_ART_IDS["selo_da_queda"], target_id="enemy.entity")
     seal_event = _event(consumed, ORACULO_ART_IDS["selo_da_queda"])
     assert seal_event.path_per_bonus == D(2)
     assert consumed.fighters["player"].path_state["omen_offensive"]["enemy.entity"][
         "remaining"
-    ] == 3
+    ] == 4
 
     _, _, loaded = await _acquire_and_load(
         database,

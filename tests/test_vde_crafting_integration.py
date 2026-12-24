@@ -44,7 +44,7 @@ async def test_vde_grade_ii_equipment_crafts_at_grade_two_item_level(database):
     await _add_materials(database, character_id, {VDE_IRON: 7, VDE_RESIN: 3})
 
     service = CraftingService(database[1], "ocaso")
-    preview = await service.preview(actor, "recipe.vde.blacksmith.vale_weapon.comum")
+    preview = await service.preview(actor, "recipe.vde.blacksmith.weapon_espada.comum")
     assert preview is not None
     assert preview.item_level == 20
     assert {item.material_id: item.required for item in preview.ingredients} == {
@@ -60,7 +60,7 @@ async def test_vde_grade_ii_equipment_crafts_at_grade_two_item_level(database):
             select(EquipmentItem).where(EquipmentItem.character_id == character_id)
         )
         assert item is not None
-        assert item.item_name == "Arma do Vale"
+        assert item.item_name == "Espada do Vale"
         assert item.item_level == 20
         assert item.slot == "Principal"
 

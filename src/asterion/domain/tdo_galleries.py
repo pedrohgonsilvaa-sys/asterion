@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
 from asterion.domain.combat import Combat, CombatDamageAura, CombatPhaseTrigger, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -77,8 +78,8 @@ def gallery_encounter_specs(
             "fractured": (D("1.15"), D("1.08")),
             "rupture": (D("1.30"), D("1.15")),
         }[difficulty]
-        group_hp = D(1) + D("0.78") * (initial_group_size - 1)
-        group_attack = D(1) + D("0.07") * (initial_group_size - 1)
+        group_hp = D(1) + GROUP_HP_STEP * (initial_group_size - 1)
+        group_attack = D(1) + GROUP_ATTACK_STEP * (initial_group_size - 1)
         hp_factor = D(3) / D("2.20") * profile[0] * group_hp
         attack_factor = profile[1] * group_attack
         fragment_scale = StatMultipliers(D("0.25"), D(1), D(1), D(1))

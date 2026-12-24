@@ -255,7 +255,7 @@ def test_nareth_dungeon_bosses_use_global_dungeon_scaling_and_preserve_phase_ent
             state = _dungeon_combat(family_id, ordinal, group_size=size)
             profile = DIFFICULTIES["stable"]
             hp_group = D(1) + D("0.78") * (size - 1)
-            attack_group = D(1) + D("0.07") * (size - 1)
+            attack_group = D(1) + D("0.40") * (size - 1)
             creature = next(
                 spec.creature
                 for spec in nareth_dungeon_encounter_specs(family_id, ordinal, "stable", 1, 29)

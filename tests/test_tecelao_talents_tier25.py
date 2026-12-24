@@ -130,16 +130,16 @@ def test_fio_perfurante_adds_two_static_per_points_in_internal_composition():
     assert (definition.character_class, definition.level, definition.per_points) == (
         "tecelao",
         25,
-        D(2),
+        D(4),
     )
     baseline = _internal_stats(())
     with_talent = _internal_stats((FIO_PERFURANTE,))
-    assert with_talent.per == baseline.per + D(2)
+    assert with_talent.per == baseline.per + D(4)
     public_talent = resolve_combat_stats(
         "tecelao", 25, "remanescente", talent_ids=(FIO_PERFURANTE,)
     )
     public_baseline = resolve_combat_stats("tecelao", 25, "remanescente")
-    assert public_talent.per == public_baseline.per + D(2)
+    assert public_talent.per == public_baseline.per + D(4)
     assert (
         with_talent.hp,
         with_talent.attack,
@@ -155,14 +155,14 @@ def test_fio_perfurante_adds_two_static_per_points_in_internal_composition():
     )
     equipment = EquipmentStatContribution(per=D(3))
     assert _internal_stats((FIO_PERFURANTE,), equipment=equipment).per == (
-        _internal_stats((), equipment=equipment).per + D(2)
+        _internal_stats((), equipment=equipment).per + D(4)
     )
     near_cap_equipment = EquipmentStatContribution(per=D(29))
     near_cap = _internal_stats((), equipment=near_cap_equipment)
     near_cap_with_talent = _internal_stats(
         (FIO_PERFURANTE,), equipment=near_cap_equipment
     )
-    assert near_cap_with_talent.per == D(31)
+    assert near_cap_with_talent.per == D(33)
     assert effective_defense(D(100), near_cap.per) == D(71)
     assert effective_defense(D(100), near_cap_with_talent.per) == D(70)
     assert effective_defense(D(100), D(31)) == D(70)
@@ -177,8 +177,8 @@ def test_fio_perfurante_adds_two_static_per_points_in_internal_composition():
 def test_same_name_tier45_talents_use_their_own_id_while_public_tier_is_open():
     errante_fio = TALENT_DEFINITIONS["talent.errante.fio_perfurante"]
     assert errante_fio.level == 45
-    assert errante_fio.per_points == D(2)
-    assert TALENT_DEFINITIONS[FIO_PERFURANTE].per_points == D(2)
+    assert errante_fio.per_points == D(4)
+    assert TALENT_DEFINITIONS[FIO_PERFURANTE].per_points == D(4)
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})
     assert validate_active_talent_ids("errante", 60, (errante_fio.talent_id,)) == (
         errante_fio.talent_id,
@@ -297,8 +297,8 @@ def test_protecao_tecida_also_strengthens_a_received_protection_consumable_once(
         budget_limit=2,
     )
     event = next(event for event in result.events if event.action.startswith("consumable:"))
-    assert event.barrier_value == D(126)
-    assert result.fighters["player"].barrier == D(126)
+    assert event.barrier_value == D(210)
+    assert result.fighters["player"].barrier == D(210)
     assert result.fighters["player"].barrier_source == "player:consumable.protecao"
 
 

@@ -151,13 +151,13 @@ def test_round_25_barrier_keeps_35_percent():
     assert _grant(state, applier="a", effect="x", value=1000) == D(350)
 
 
-def test_pvp_healing_is_90_percent_before_exhaustion():
+def test_pvp_healing_is_75_percent_before_exhaustion():
     state = _combat(hp=1000, pvp=True)
-    assert _pvp_adjusted_healing(state, D(100)) == D(90)
+    assert _pvp_adjusted_healing(state, D(100)) == D(75)
     state.round = 20
-    assert _pvp_adjusted_healing(state, D(100)) == D(81)
+    assert _pvp_adjusted_healing(state, D(100)) == D(68)
     state.round = 25
-    assert _pvp_adjusted_healing(state, D(100)) == D(32)
+    assert _pvp_adjusted_healing(state, D(100)) == D(27)
 
 
 def test_pve_healing_is_untouched():
