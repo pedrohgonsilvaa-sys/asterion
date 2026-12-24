@@ -251,7 +251,7 @@ def test_solar_consumes_julgamento_once_and_applies_path_power_to_every_target(p
 
     assert len(events) == 3
     assert {event.path_power_multiplier for event in events} == {power}
-    assert all(event.path_crit_bonus == D(2) for event in events)
+    assert all(event.path_crit_bonus == D(6) for event in events)
     assert "luminar_state" not in updated_player.path_state
     assert not any("luminar.fulgor_gerado" in event.path_triggers for event in events)
     assert sum(

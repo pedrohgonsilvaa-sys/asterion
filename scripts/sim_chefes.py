@@ -274,6 +274,10 @@ def group(size, level, policy, index, gear):
     return summary(combat, keys, combat.result == "victory", rounds)
 
 
+REFERENCE_LEVEL = {
+    varzeas_dungeons.VARZEAS_INFIRMARY_FAMILY_ID: 37,
+    varzeas_dungeons.VARZEAS_CISTERN_FAMILY_ID: 40,
+}
 DUNGEONS = (
     (tdo_crypt, "encounter_specs", None),
     (tdo_galleries, "gallery_encounter_specs", None),
@@ -298,7 +302,8 @@ def dungeon_specs(module, function, family, ordinal, size):
     build_specs = getattr(module, function)
     values = {
         "ordinal": ordinal, "difficulty": "stable", "initial_group_size": size,
-        "group_size": size, "reference_level": 35 if family else 1, "run_seed": "sim", "level": 1,
+        "group_size": size, "reference_level": REFERENCE_LEVEL.get(family, 1),
+        "run_seed": "sim", "level": 1,
         "family_id": family,
     }
     wanted = inspect.signature(build_specs).parameters

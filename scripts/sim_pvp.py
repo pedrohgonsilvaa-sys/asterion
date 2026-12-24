@@ -210,11 +210,20 @@ def job(args):
     ]
 
 
+def table_row(name: str, row) -> str:
+    """Uma linha da tabela de balance.py, quebrada para caber em 100 colunas."""
+    cells = [f'D("{value}")' for value in row]
+    chunks = (cells[at : at + 6] for at in range(0, len(cells), 6))
+    body = "\n".join("        " + ", ".join(chunk) + "," for chunk in chunks)
+    return f'    "{name}": (\n{body}\n    ),'
+
+
 def calibrate(pool, job_fn, table: str, levels, args, limits) -> None:
     """Ajusta o fator de cada linha de ``balance.<table>`` para se aproximar de 50%.
 
     Cada rodada usa sorteios novos; o resultado e a media geometrica dos fatores da metade
-    final, o que filtra o ruido. Com ``--gravar``, escreve as colunas medidas em balance.py.
+    final, o que filtra o ruido. Com ``--gravar``, escreve as colunas medidas em balance.py a cada
+    rodada: pode ser interrompido por ``timeout`` sem perder o que ja fez.
     """
     values = getattr(balance, table)
     anchors = balance.PVP_LEVELS if table == "PVP_CLASS_DAMAGE" else balance.PVP_PATH_LEVELS
@@ -240,33 +249,31 @@ def calibrate(pool, job_fn, table: str, levels, args, limits) -> None:
             low, high = min(rates.values()), max(rates.values())
             shown.append(f"Nv.{level} {100 * low:.0f}-{100 * high:.0f}")
             for name, rate in rates.items():
-                pull = exp((0.5 - rate) * 0.6 / (1 + step / 4))
+                pull = exp((0.5 - rate) * 0.4 / (1 + step / 4))
                 factors[name][at] = min(limits[1], max(limits[0], factors[name][at] * pull))
         history.append({name: list(row) for name, row in factors.items()})
         print(f"rodada {step}: " + " | ".join(shown), flush=True)
-    tail = history[len(history) // 2 :]
-    rows = {}
-    for name in names:
-        row = list(values[name])
-        for level in levels:
-            at = anchors.index(level)
-            mean = exp(sum(log(item[name][at]) for item in tail) / len(tail))
-            row[at] = Decimal(f"{mean:.2f}")
-        rows[name] = row
-    lines = [
-        f'    "{name}": (' + ", ".join(f'D("{v}")' for v in rows[name]) + "),"
-        for name in names
-    ]
-    print("\n".join(lines))
-    if args.gravar:
-        path = Path(balance.__file__)
-        text = path.read_text(encoding="utf-8")
-        start = text.index(f"{table}: dict")
-        end = text.index("\n}", start)
-        head = text[start:].split("\n", 1)[0]
-        text = text[:start] + head + "\n" + "\n".join(lines) + text[end:]
-        path.write_text(text, encoding="utf-8", newline="\n")
-        print(f"gravado em {path}")
+        tail = history[len(history) // 2 :]
+        rows = {}
+        for name in names:
+            row = list(values[name])
+            for level in levels:
+                at = anchors.index(level)
+                mean = exp(sum(log(item[name][at]) for item in tail) / len(tail))
+                row[at] = Decimal(f"{mean:.2f}")
+            rows[name] = row
+        lines = [table_row(name, rows[name]) for name in names]
+        if step == args.calibrar - 1:
+            print("\n".join(lines))
+        if args.gravar:
+            path = Path(balance.__file__)
+            text = path.read_text(encoding="utf-8")
+            start = text.index(f"{table}: dict")
+            end = text.index("\n}", start)
+            head = text[start:].split("\n", 1)[0]
+            text = text[:start] + head + "\n" + "\n".join(lines) + text[end:]
+            path.write_text(text, encoding="utf-8", newline="\n")
+            print(f"rodada {step} gravada", flush=True)
 
 
 def add_build_options(parser) -> None:
