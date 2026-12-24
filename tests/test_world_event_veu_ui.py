@@ -3,67 +3,86 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from uuid import UUID
 
+from asterion.application.flagelos import GroupMember, RankingLine
 from asterion.application.world_event_veu_views import (
     EnemyBar,
-    HistoryLine,
     NucleusLine,
     NucleusScreen,
     PanelView,
-    ParticipantRow,
-    ParticipantsPage,
 )
 from asterion.bot import world_event_veu_ui as ui
+from asterion.bot.flagelo_ui import visible_length
+from asterion.domain import veu_lore as lore
+from asterion.domain import world_event_veu as ev
+from asterion.domain.veu_bestiary import creature
+
+ME = UUID(int=1)
 
 
 def _callbacks(screen) -> list[str]:
     return [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
 
 
+def _enemies(key="A"):
+    return tuple(
+        EnemyBar(code, creature(code).name, 6840, 9000, False)
+        for code in ev.NUCLEI_BY_KEY[key].creature_codes
+    )
+
+
+def _group(size: int):
+    return tuple(
+        GroupMember(UUID(int=i), f"Nome{i}", "tecelao", 390, 980, i % 2 == 0)
+        for i in range(1, size + 1)
+    )
+
+
 def _screen(**over) -> NucleusScreen:
     base = dict(
+        event_id=UUID(int=99),
         key="A",
-        name="O Primeiro Rasgo",
-        state="ATIVA",
+        phase=1,
         round_number=12,
         seconds_left=8,
-        enemies=(EnemyBar("VEU-01", "Mandíbula de Vigília", 6840, 9000, False),),
-        self_name="Ardan",
-        self_hp=842,
-        self_max_hp=1180,
-        art_slots=(1, 2),
+        enemies=_enemies(),
+        self_id=ME,
+        self_name="Nome1",
+        self_class="tecelao",
+        self_hp=390,
+        self_max_hp=980,
+        art_slots=((1, "Impacto Resoluto"),),
         acted=False,
         waiting=False,
-        removed=False,
         telegraphs=(),
         history=(),
+        group=_group(1),
     )
     base.update(over)
     return NucleusScreen(**base)
 
 
-def test_panel_lists_active_nuclei_without_recommending_any():
+def test_open_panel_describes_the_only_nucleus_and_has_one_way_in():
     view = PanelView(
         "active",
-        datetime(2026, 11, 24, 15, tzinfo=UTC),
-        None,
-        "EM_ANDAMENTO",
-        2,
-        1122,
-        True,
-        None,
-        (
-            NucleusLine("D", "A Coluna", "derrubar uma manifestação vertical", 7, "ATIVA"),
-            NucleusLine("E", "O Interior", "romper a casca de uma manifestação", 3, "ATIVA"),
-        ),
+        state="EM_ANDAMENTO",
+        phase=1,
+        seconds_left=1122,
+        nuclei=(NucleusLine("A", "O Primeiro Rasgo", "estabilizar", 7, "ATIVA"),),
     )
     screen = ui.render_panel(view)
-    assert "⚔️ Fase atual · <code>2/3</code>" in screen.text
-    assert "⏳ Tempo restante · <code>18:42</code>" in screen.text
-    assert "Escolha um Núcleo para participar." in screen.text
-    assert "👥 7 participantes" in screen.text and "<code>7" not in screen.text
-    assert _callbacks(screen) == ["veu:n:D", "veu:n:E", "wev:hub"]
-    assert "recomend" not in screen.text.lower()
+    assert lore.OPEN_FIRST in screen.text and lore.NUCLEUS_TEXTS["A"] in screen.text
+    # Correção do autor (2026-12-23): sem o nome do Núcleo, a Fase e o relógio em linhas soltas.
+    assert "O Primeiro Rasgo" not in screen.text and "18:42" not in screen.text
+    assert _callbacks(screen) == ["veu:enter", "wev:hub", "menu:back"]
+
+
+def test_every_nucleus_has_its_texts_and_the_fight_names_the_phase():
+    words = {1: "primeira Fase", 2: "segunda Fase", 3: "última Fase"}
+    for nucleus in ev.NUCLEI:
+        assert lore.NUCLEUS_TEXTS[nucleus.key]
+        assert words[nucleus.phase] in lore.FIGHT_TEXTS[nucleus.key]
 
 
 def test_scheduled_panel_matches_the_list_layout():
@@ -154,100 +173,83 @@ def test_calendar_other_day_lists_its_events_without_state():
     )
 
 
-def test_nucleus_screen_follows_the_closed_combat_pattern():
-    screen = ui.render_nucleus(
+def test_fight_follows_the_flagelo_format():
+    screen = ui.render_fight(
         _screen(
+            group=_group(5),
+            telegraphs=("VEU-03",),
             history=(
-                HistoryLine("enemy_damaged", "Mandíbula de Vigília", 312),
-                HistoryLine("barrier_absorbed", "", 72),
-            )
-        )
-    )
+                {"kind": "player_action", "character": str(ME), "action": "attack",
+                 "damage": 312, "critical": True},
+                {"kind": "player_damaged", "enemy": "VEU-01", "action": "x",
+                 "character": str(ME), "amount": 53},
+                {"kind": "player_damaged", "enemy": "VEU-01", "action": "x",
+                 "character": str(UUID(int=2)), "amount": 40},
+                {"kind": "enemy_defeated", "enemy": "VEU-02"},
+            ),
+        ),
+        {str(ME): "Nome1", str(UUID(int=2)): "Nome2"},
+    )  # fmt: skip
     text = screen.text
-    assert "<code>Turno 12</code> · ⏱️ <code>00:08</code>" in text
-    assert "❤️ <code>6.840/9.000</code>" in text
-    assert "🟥🟥🟥🟥🟥🟥🟥⬜⬜⬜" in text
-    assert "❤️ <code>842/1.180</code>" in text  # HP próprio sempre visível
-    assert "📜 <b>Histórico:</b>" in text
-    assert "⚔️ Mandíbula de Vigília sofreu <b>312 de dano</b>." in text
-    assert "🛡️ A barreira absorveu <b>72 de dano</b>." in text
-    assert "🤝" not in text  # sem suporte: seção omitida
-    assert "Sua Ação" not in text and "Alterar" not in text
-    assert "🧪 Consumíveis: 0/3" in text
+    assert "📜 <b>Histórico</b> · 🌐 <code>Turno 12</code>\n\n☄️ Costela Andante prepara" in text
+    assert "❤️ <code>6.840/9.000</code>\n🟥🟥🟥🟥🟥🟥🟥⬜⬜⬜" in text
+    assert text.count("🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜") == 5  # todos com barra
+    assert "💥 Nome1 causou crítico <b>312!</b>" in text
+    assert "🕳️ Mandíbula de Vigília causou <b>53</b> em Nome1 e <b>40</b> em Nome2." in text
+    assert "💀 Oito-Pulsos caiu." in text
+    assert visible_length(text) <= 1024
     assert _callbacks(screen) == [
-        "veu:a:atk:A:12",
-        "veu:a:def:A:12",
-        "veu:a:art1:A:12",
-        "veu:a:art2:A:12",
-        "veu:a:con:A:12",
-        "veu:p:A:0",
-        "veu:r:A",
-        "veu:back",
-    ]
-    labels = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert labels == [
-        "⚔️ Atacar",
-        "🛡️ Defender",
-        "✨ Arte 1",
-        "✨ Arte 2",
-        "🧪 Consumíveis",
-        "👥 Participantes",
-        "🔄 Atualizar",
-        "↩️ Núcleos",
-    ]
+        "veu:a:atk:A:12", "veu:a:def:A:12", "veu:a:art1:A:12", "veu:a:con:A:12", "veu:leave",
+    ]  # fmt: skip
 
 
-def test_actions_stay_visible_after_acting_and_while_waiting():
-    always = [
-        "veu:a:atk:A:12",
-        "veu:a:def:A:12",
-        "veu:a:art1:A:12",
-        "veu:a:art2:A:12",
-        "veu:a:con:A:12",
-        "veu:p:A:0",
-        "veu:r:A",
-        "veu:back",
-    ]
-    acted = ui.render_nucleus(_screen(acted=True, consumables_used=2))
-    assert ui.ACTION_REGISTERED in acted.text and "🧪 Consumíveis: 2/3" in acted.text
-    assert _callbacks(acted) == always
-    waiting = ui.render_nucleus(_screen(waiting=True))
-    assert "⏳ Você age a partir do próximo turno." in waiting.text
-    assert _callbacks(waiting) == always
-    between_rounds = ui.render_nucleus(_screen(seconds_left=0))
-    assert _callbacks(between_rounds) == always
+def test_after_acting_only_the_way_out_stays():
+    for over in ({"acted": True}, {"waiting": True}, {"seconds_left": 0}):
+        assert _callbacks(ui.render_fight(_screen(**over))) == ["veu:leave"]
 
 
-def test_removed_or_defeated_player_gets_no_actions_and_a_way_back_in():
-    removed = ui.render_nucleus(_screen(removed=True, in_fight=False))
-    assert _callbacks(removed) == ["veu:n:A", "veu:r:A", "veu:back"]
-    assert "Entrar de novo" in removed.keyboard.inline_keyboard[0][0].text
-    defeated = ui.render_nucleus(_screen(in_fight=False, reentry_seconds=75))
-    assert "Reentrada em <code>01:15</code>" in defeated.text
-    assert defeated.keyboard.inline_keyboard[0][0].text == "🔁 Entrar de novo · 01:15"
-    assert _callbacks(defeated) == ["veu:n:A", "veu:r:A", "veu:back"]
+def test_big_groups_use_pages_and_then_the_summary():
+    first = ui.render_fight(_screen(group=_group(7)))
+    assert "veu:pg:1" in _callbacks(first)
+    second = ui.render_fight(_screen(group=_group(7)), page=1)
+    assert "veu:pg:0" in _callbacks(second) and "Nome7" in second.text
+    crowd = ui.render_fight(
+        _screen(
+            group=_group(20),
+            history=tuple(
+                {"kind": "player_action", "character": str(UUID(int=i)), "action": "attack",
+                 "damage": 10}
+                for i in range(1, 21)
+            ),
+        )
+    )  # fmt: skip
+    assert "<b>Você</b>" in crowd.text and "➕ e mais <code>14</code>" in crowd.text
+    assert "⚔️ O grupo causou <b>200.</b>" in crowd.text
 
 
-def test_inactive_nucleus_only_offers_the_way_back():
-    screen = ui.render_nucleus(_screen(state="RESOLVIDA"))
-    assert _callbacks(screen) == ["veu:back"]
+def test_the_picture_alternates_between_monsters_and_then_variants():
+    enemies = _enemies()
+    shown = [ui.turn_art(enemies, n) for n in range(1, 7)]
+    assert len({a["image_key"] for a in shown[:3]}) == 3
+    assert [a["media_variant"] for a in shown] == [0, 0, 0, 1, 1, 1]
+    boss = [ui.turn_art(_enemies("I"), n)["media_variant"] for n in range(1, 5)]
+    assert boss == [0, 1, 2, 3]
 
 
-def test_consumable_screen_lists_items_and_returns_without_reentering():
-    screen = ui.render_consumables(
-        [("consumable.heal", "Poção de Cura", 2), ("consumable.warding.iv", "Resguardo", 1)],
-        "A",
-        12,
-    )
-    assert _callbacks(screen) == [
-        "veu:c:A:12:consumable.heal",
-        "veu:c:A:12:consumable.warding.iv",
-        "veu:r:A",
-    ]
-    assert screen.keyboard.inline_keyboard[0][0].text == "❤️‍🩹 Poção de Cura 2"
+def test_a_beaten_nucleus_is_told_by_the_narration_without_a_title():
+    screen = ui.render_fight(_screen(key="D", phase=2, advanced=(2, True), enemies=_enemies("D")))
+    assert screen.text.startswith("🕳️ <i>A ferida se fecha com um som de osso partido")
+    assert "caiu</b>" not in screen.text
+
+
+def test_consumable_screen_lists_items_in_pages():
+    options = [(f"consumable.heal.{i}", "Poção de Cura", 2) for i in range(6)]
+    screen = ui.render_consumables(_screen(), options, 12)
+    assert _callbacks(screen)[0] == "veu:c:A:12:consumable.heal.0"
+    assert "veu:cp:A:12:1" in _callbacks(screen) and _callbacks(screen)[-1] == "veu:fight"
     assert all(len(cb.encode()) <= 64 for cb in _callbacks(screen))
-    empty = ui.render_consumables([], "A", 12)
-    assert "não tem Consumíveis" in empty.text and _callbacks(empty) == ["veu:r:A"]
+    empty = ui.render_consumables(_screen(), [], 12)
+    assert "não tem Consumíveis" in empty.text and _callbacks(empty) == ["veu:fight"]
 
 
 def test_consumable_errors_use_the_flagelo_texts():
@@ -271,56 +273,22 @@ def test_targets_are_listed_only_for_living_enemies():
         )
     )
     screen = ui.render_targets(view, "atk")
-    assert "Escolha qual delas" in screen.text
-    assert _callbacks(screen) == ["veu:t:atk:A:12:VEU-01", "veu:t:atk:A:12:VEU-03", "veu:n:A"]
-
-
-def test_participants_page_has_hp_bar_and_pagination_without_effects():
-    rows = tuple(ParticipantRow(f"Nome{i}", "tecelao", 390, 980) for i in range(5))
-    first = ui.render_participants(ParticipantsPage("A", 0, 2, rows))
-    assert first.text.count("❤️") == 5 and "🟥🟥🟥⬜⬜⬜⬜⬜⬜⬜" in first.text
-    assert _callbacks(first) == ["veu:p:A:1", "veu:n:A"]
-    last = ui.render_participants(ParticipantsPage("A", 1, 2, rows[:2]))
-    assert _callbacks(last) == ["veu:p:A:0", "veu:n:A"]
-    assert "debuff" not in first.text.lower()
-    assert "· Tecelão" in first.text  # nome canônico da Classe, com acento
-
-
-def test_pre_event_notices_use_the_closed_texts():
-    ten = ui.render_notice(10)
-    assert "Algo desconhecido está atravessando para este lado." in ten.text
-    assert "⏰ O evento começa em <code>10 minutos</code>." in ten.text
-    assert _callbacks(ten) == ["veu:hub"]
-    assert ten.keyboard.inline_keyboard[0][0].text == "🌫️ Ver Evento"
-    five = ui.render_notice(5)
-    assert "O Véu está cedendo. A manifestação se aproxima." in five.text
-    assert five.keyboard.inline_keyboard[0][0].text == "🌫️ Entrar no Evento"
+    assert "Escolha qual delas" in screen.text and "Oito-Pulsos" not in screen.text
+    assert _callbacks(screen) == ["veu:t:atk:A:12:VEU-01", "veu:t:atk:A:12:VEU-03", "veu:fight"]
 
 
 def test_final_screens_use_victory_and_failure_texts():
-    won = ui.render_panel(
-        PanelView(
-            "final",
-            None,
-            None,
-            "ENCERRADO",
-            3,
-            0,
-            True,
-            victory=True,
-            reward={"crowns": 1200, "xp": 300, "items": []},
-            eligible=True,
-        )
+    won = PanelView(
+        "final",
+        victory=True,
+        reward={"crowns": 1200, "xp": 300, "items": []},
+        eligible=True,
+        rankings=(RankingLine("offensive", 1, "Bruno", 1150, "LUA"),),
     )
-    assert "O Véu permanece. Por enquanto." in won.text and "1.200" in won.text
-    lost = ui.render_panel(PanelView("final", None, None, "ENCERRADO", 2, 0, True, victory=False))
-    assert "A ruptura não foi contida a tempo." in lost.text
-    assert "Coroas" not in lost.text
-
-
-def test_router_registers_every_callback_family_used_by_the_screens():
-    from asterion.bot.world_event_veu_handlers import veu_event_router
-
-    router = veu_event_router(object(), object(), {})
-    # wev:hub, wev:cal, hub, back, n, r, c, a, ta, t, p
-    assert len(router.callback_query.handlers) == 11
+    screen = ui.render_panel(won)
+    assert "O Véu permanece. Por enquanto." in screen.text and "1.200 Coroas" in screen.text
+    assert "🥇 <b>[LUA] Bruno</b> · <code>1.150</code>" in screen.text
+    empty = ui.render_panel(PanelView("final", victory=True, reward={}, eligible=False))
+    assert lore.NO_REWARD_TEXT in empty.text and "Recompensas" not in empty.text
+    lost = ui.render_panel(PanelView("final", victory=False))
+    assert lost.text == f"🕳️ <b>Fenda Colapsada</b>\n\n<i>{lore.COLLAPSE_TEXT}</i>"

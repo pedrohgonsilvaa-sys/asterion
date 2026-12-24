@@ -25,7 +25,12 @@ from asterion.infrastructure.db.models import (
     VeuEventParticipant,
     VeuEventRound,
 )
-from tests.test_world_event_veu_application import SERVER, SLOT, _running
+from tests.test_world_event_veu_application import (  # noqa: F401  (fixture automática)
+    SERVER,
+    SLOT,
+    _running,
+    fixed_draw,
+)
 
 T = SLOT + timedelta(minutes=2)
 HEAL = "consumable.heal"
@@ -113,7 +118,7 @@ async def test_entering_without_an_open_round_opens_it_and_the_player_acts_at_on
 
 @pytest.mark.asyncio
 async def test_entering_with_an_open_round_acts_in_it_and_switching_does_not_block(svc, database):
-    occurrence_id, (alfa, beta) = await _running(svc, database)
+    occurrence_id, (alfa, beta) = await _running(svc, database, extra="B")
     await svc.enter_nucleus(occurrence_id, alfa, "A", now=T)
     await svc.enter_nucleus(occurrence_id, beta, "A", now=T + timedelta(seconds=5))
     assert (await _row(database, occurrence_id, beta)).acts_from_round == 1
@@ -351,7 +356,7 @@ async def test_leaving_reevaluates_the_early_close_for_who_stayed(svc, database)
 
 @pytest.mark.asyncio
 async def test_leaving_the_event_or_switching_also_drops_the_open_action(svc, database):
-    occurrence_id, (alfa, beta, gama) = await _running(svc, database, players=3)
+    occurrence_id, (alfa, beta, gama) = await _running(svc, database, players=3, extra="B")
     for character in (alfa, beta, gama):
         await svc.enter_nucleus(occurrence_id, character, "A", now=T)
     round_ = await svc.open_round(occurrence_id, "A", now=T)

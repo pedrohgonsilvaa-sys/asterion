@@ -195,6 +195,8 @@ Por decisão do autor (2026-12-11), que adotou para A Ruptura do Véu o modelo d
 - **Reentrada:** após a derrota, depois dos 2 min, o jogador volta com HP cheio e estado limpo (correção de falha existente: voltava com HP 0).
 - **Não muda:** agenda, Fases e Núcleos, N global por fase, ordem de resolução do lote, IA e kits, elegibilidade, recompensa, XP, Vigor (cobrado no acerto), ranking, prazo de 60 min e `settle_occurrence`. Nenhuma espec. foi editada.
 - **Meta "boss de soulslike" no Véu (2026-12-11, delegada aos agentes):** HP e ATQ de cada criatura recebem um fator extra (`VEU_TUNING` em `domain/veu_bestiary.py`, aplicado em `creature_stats`, um único ceil): valores V2, após a medição V1 (HP; ATQ): VEU-01 (0,79; 2,67), VEU-02 (0,79; 2,86), VEU-03 (0,79; 3,25); VEU-04 (0,73; 3,25), VEU-05 (0,73; 2,43), VEU-06 (0,73; 3,30); VEU-07 (0,97; 2,00), VEU-08 (0,97; 1,79); VEU-09 (1,70; 3,79), VEU-13 (1,70; 2,72); VEU-10 (1,30; 2,54), VEU-11 (1,30; 2,43); VEU-12 (0,83; 2,35), VEU-14 (0,83; 3,36); VEU-15 (1,35; 3,43); VEU-16/17 (0,83; 2,50); VEU-18 (1,85; 2,52). Antes da meta: 1,00 em todas. Desvio aceito: TTK de N=10 (18 a 26 min) não é perseguido, por causa do expoente N^0,88 da fonte, mantido. Mantidos: expoente de HP 0,88 e ATQ +1,5% por participante (`world_events.phase_scale`), categorias, arquétipos, DEF, AGI e kits, exceto que os Núcleos F e G (VEU-12 e VEU-15) receberam uma AoE nova em 2026-12-11, por autorização do autor; e o Chefe VEU-18 teve "Linha Impossível" ajustada de 0,75 (recarga 3) para 0,85 (recarga 2), decisão delegada aos agentes. Valores de primeira passada (estimados por modelo, não medidos); remedir com `tests/test_veu_balance.py`. Detalhe: `docs/balance/VEU_BALANCEAMENTO_2026-12-11.md`.
+- **Luta única (decisão do autor, 2026-12-23):** só um Núcleo fica aberto por vez e todos lutam nele. As Fases I e II sorteiam 2 dos 3 Núcleos por ocorrência (sorteio determinístico, `drawn_nuclei`), jogados um depois do outro; a Fase III abre direto o Núcleo I (Chefe), e G e H não são jogados. Avançar de Fase continua exigindo 2 Núcleos vencidos. Quem está no Núcleo vencido passa junto para o seguinte. O N deixa de ficar congelado durante a fase: é recontado a cada Núcleo e cresce quando alguém entra, mantendo a porcentagem de vida já tirada; sair não o reduz. A fórmula de escala (`phase_scale`, `VEU_TUNING`), a recompensa, a elegibilidade e o prazo de 60 min não mudam. Substitui, no Véu, "N global por fase" e "Fases e Núcleos" do item "Não muda" acima.
+- **Avisos (decisão do autor, 2026-12-23):** não há mais aviso 10 e 5 minutos antes da Ruptura. O grupo da comunidade recebe a abertura, a Fase 2, a chegada do Chefe e o fim (contida ou colapsada).
 
 ## Fontes regionais vigentes
 
@@ -581,3 +583,23 @@ Este consolidado é suficiente como autoridade de **design, Lore, direção visu
 > **Grupo.** O Grupo **pode desbravar** (substitui a regra da Fonte Mestra de que o Desbravar é solo). Entra na etapa 2, depois do encontro 1x1.
 >
 > **Em aberto.** Marca de PK e a recompensa por derrotar um jogador marcado ainda não têm números; não implementar antes da decisão do autor.
+
+---
+
+## Arena da Vigília e Arena de Duelo (decisões do autor, 2026-12-22)
+
+- **Primeira janela da Vigília:** 11:00 às 12:00 (Brasília). Vale sobre o `12:00 às 13:00` dos
+  moldes da Fase C3. A segunda janela segue 19:00 às 20:00.
+- **Fila:** sair da fila é livre. Sem Confirmação de Entrada (2026-12-04) não há Recarga de fila.
+- **Times (2x2 a 4x4):** Rendição ou ausência (AFK) tiram só aquele jogador; o time segue e
+  perde quando não sobrar ninguém.
+- **Duelo por nome:** removido; o 1x1 da Arena de Duelo o substitui.
+
+## PvP com turnos simultâneos e fim do bloqueio (decisões do autor, 2026-12-22)
+
+- Vale para todo PvP (Arena da Vigília e Arena de Duelo, 1x1 a 4x4): 30 segundos por rodada,
+  todos escolhem, e a rodada resolve por Agilidade. Quem cai antes da própria vez não age;
+  Defender vale a rodada inteira; quem não escolhe perde a vez (2 faltas seguidas ou 3 no
+  total removem por ausência).
+- Classificação e Salão da Vigília mostram 8 jogadores por tela; o Salão continua Top 10.
+- Não existe mais bloqueio entre jogadores. Os registros antigos ficam no banco, sem efeito.

@@ -123,7 +123,7 @@ def render_help_root() -> Screen:
             "parte da sua jornada.</i>",
         ),
         "menu",
-        _keyboard([*rows, _back("settings:root")]),
+        _keyboard([*rows, _back("settings:root"), home()]),
         parse_mode="HTML",
     )
 
@@ -138,20 +138,21 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
     page = min(max(page, 1), total)
     parts = [f"{emoji} <b>{escape(title)}</b>"]
     intro = PAGE_INTRO.get(key)
+    blocks = list(pages[page - 1])
     if intro:
-        # Molde do Tutorial: descrição, depois a paginação, depois um tópico por página.
         parts.append(f"<i>{escape(intro)}</i>")
-        if total > 1:
-            parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
-    for subtitle, text in pages[page - 1]:
+    elif blocks and not blocks[0][0]:
+        # A descrição do assunto abre a tela, antes da paginação.
+        parts.append(f"<i>{escape(blocks.pop(0)[1])}</i>")
+    if total > 1:
+        parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
+    for subtitle, text in blocks:
         if subtitle:
             parts.append(f"<b>{escape(subtitle)}</b>\n\n<i>{escape(text)}</i>")
         else:
             parts.append(f"<i>{escape(text)}</i>")
     rows: list[list[InlineKeyboardButton]] = []
     if total > 1:
-        if not intro:
-            parts.append(f"📄 <b>Página</b> · <code>{page}/{total}</code>")
         nav = []
         if page > 1:
             nav.append(_button("◀️ Anterior", f"help:{key}:{page - 1}"))
@@ -161,7 +162,7 @@ def render_help_topic(key: str, page: int = 1) -> Screen:
     return Screen(
         _html(*parts),
         "menu",
-        _keyboard([*rows, _back("help:root")]),
+        _keyboard([*rows, _back("help:root"), home()]),
         parse_mode="HTML",
     )
 

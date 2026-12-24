@@ -72,32 +72,9 @@ def _screen(**overrides) -> CombatScreen:
         "history": (),
         "participation_points": 0,
         "self_class": next(iter(CLASS_EMOJI)),
-        "first_turn": False,
     }
     values.update(overrides)
     return CombatScreen(**values)
-
-
-def test_full_narration_on_the_first_turn_and_short_one_after():
-    from asterion.domain.flagelo_lore import COMBAT_NARRATIONS
-
-    full = COMBAT_NARRATIONS["varkhenn"]
-    first = render_combat(_screen(first_turn=True))
-    assert f"<i>{full}</i>" in first.text
-    later = render_combat(_screen(first_turn=False))
-    assert full not in later.text
-    assert "<i>Varkhenn se ergue da cinza" in later.text
-
-
-def test_short_narration_keeps_whole_sentences_within_three_lines():
-    from asterion.bot.flagelo_ui import SHORT_NARRATION_MAX, short_narration
-    from asterion.domain.flagelo_lore import COMBAT_NARRATIONS
-
-    for text in COMBAT_NARRATIONS.values():
-        short = short_narration(text)
-        assert short and text.startswith(short)
-        assert short.endswith((".", "!", "?"))
-        assert len(short) <= SHORT_NARRATION_MAX
 
 
 def test_player_line_uses_the_class_emoji_and_no_countdown():
@@ -146,10 +123,10 @@ def test_art_history_line_shows_the_result_not_the_art_name():
     )
     text = render_combat(_screen(history=history)).text
     assert "Fio Cortante" not in text
-    assert "causou <b>149 de dano</b>" in text
+    assert "causou <b>149.</b>" in text
 
 
-def test_damage_over_time_shows_its_name_and_stacks():
+def test_damage_over_time_shows_its_name():
     history = (
         {
             "kind": "player_dot",
@@ -160,8 +137,7 @@ def test_damage_over_time_shows_its_name_and_stacks():
         },
     )
     text = render_combat(_screen(history=history)).text
-    assert "Veneno" in text
-    assert "2 acúmulos" in text
+    assert "sofreu <b>30</b> por Veneno." in text
     assert "dano contínuo" not in text
 
 

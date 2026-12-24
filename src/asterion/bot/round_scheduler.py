@@ -1,7 +1,5 @@
 """Background jobs: PvPvE and Group turns, Guild and Market upkeep, PvP."""
 
-from datetime import UTC, datetime
-
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
@@ -21,27 +19,35 @@ from asterion.application.payments import (
     payment_config,
     register_outbox_handler,
 )
-from asterion.application.pvp import PvpService
+from asterion.application.pvp import PvpCombatView, PvpResultView, PvpService
 from asterion.application.road import RoadService
 from asterion.application.trades import TradeService
 from asterion.application.world_event_veu import VeuEventService, VeuEventUpkeep
 from asterion.application.world_event_veu_combat import EngineRoundSimulator
 from asterion.application.world_event_veu_views import VeuEventViews
 from asterion.bot.expedition_handlers import deliver_expedition_notices
-from asterion.bot.flagelo_handlers import register_flagelo_notices
+from asterion.bot.flagelo_handlers import notice_target, register_flagelo_notices
 from asterion.bot.guild_battle_ui import render_guild_battle
 from asterion.bot.legacy_mark_notices import enqueue_legacy_mark_notices
 from asterion.bot.oath_ui import render_oath
 from asterion.bot.ops_alerts import AlertThresholds, OpsAlerter, check_and_alert
+from asterion.bot.pvp_handlers import allowed_notices, deliver_notices
 from asterion.bot.pvp_ui import render_pvp
+from asterion.bot.runtime import get_bot_runtime
 from asterion.bot.telegram_outbox import TelegramOutbox, enqueue_notices
-from asterion.bot.world_event_veu_handlers import deliver_veu_notices
+from asterion.bot.world_event_veu_handlers import (
+    register_veu_community_notices,
+    veu_notice_target,
+)
 from asterion.config import get_settings
 from asterion.infrastructure.db.job_lock import run_exclusive
 from asterion.infrastructure.db.session import SessionFactory, engine
 from asterion.infrastructure.metrics import instrument_job
 
 OPS_ALERTS_JOB = "ops-alerts"
+
+
+LIVE_VIEWS = (PvpCombatView, PvpResultView)
 
 
 def build_round_scheduler() -> AsyncIOScheduler:
@@ -107,16 +113,20 @@ def build_round_scheduler() -> AsyncIOScheduler:
     async def run_pvp_maintenance() -> None:
         notices = await pvp.run_maintenance()
         if notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            allowed = await filter_private_notices(
-                SessionFactory, settings.server_id, notices, "competitive"
-            )
-            await enqueue_notices(outbox, "pvp", allowed, render_pvp)
+            allowed = await allowed_notices(SessionFactory, settings.server_id, notices)
+            # A rodada dura 30s: a luta é redesenhada na hora; o resto segue pelo
+            # Outbox, que despacha a cada minuto.
+            live = [item for item in allowed if isinstance(item.view, LIVE_VIEWS)]
+            await deliver_notices(get_bot_runtime().bot, live)
+            rest = [item for item in allowed if item not in live]
+            await enqueue_notices(outbox, "pvp", rest, render_pvp)
 
     # Turn timers, Entry Confirmations, pairing, the Arena windows and decay.
     scheduler.add_job(
         run_pvp_maintenance,
         "interval",
-        seconds=5,
+        # Curto: a rodada de 30s precisa resolver e redesenhar logo que o tempo acaba.
+        seconds=2,
         id="pvp-upkeep",
         max_instances=1,
         coalesce=True,
@@ -144,20 +154,17 @@ def build_round_scheduler() -> AsyncIOScheduler:
     veu_service = VeuEventService(SessionFactory, settings.server_id, EngineRoundSimulator())
     veu_upkeep = VeuEventUpkeep(veu_service)
     veu_views = VeuEventViews(veu_service)
-    veu_last_tick: list[datetime | None] = [None]
-
-    async def run_veu_event_upkeep() -> None:
-        now = datetime.now(UTC)
-        report = await veu_upkeep.tick(now, previous=veu_last_tick[0])
-        veu_last_tick[0] = now
-        if report.notices and settings.telegram_bot_enabled and settings.telegram_bot_token:
-            await deliver_veu_notices(outbox, veu_views, report.notices, now=now)
+    register_veu_community_notices(
+        veu_views,
+        *veu_notice_target(settings),
+        lambda: get_settings().creation_images,
+    )
 
     # Openings, 30 s rounds (closed early when everyone present has acted), the deadline and
     # paying finished occurrences. The interval is short so early closes and openings are
     # picked up quickly.
     scheduler.add_job(
-        run_veu_event_upkeep,
+        veu_upkeep.tick,
         "interval",
         seconds=2,
         id="veu-event-upkeep",
@@ -170,7 +177,9 @@ def build_round_scheduler() -> AsyncIOScheduler:
     # idempotente e a trava exclusiva dos jobs (abaixo) impede duas instâncias juntas.
     flagelos = FlageloService(SessionFactory, settings.server_id)
     register_flagelo_notices(
-        flagelos, settings.community_chat_id, settings.community_events_topic_id
+        flagelos,
+        *notice_target(settings),
+        lambda: get_settings().creation_images,
     )
 
     scheduler.add_job(

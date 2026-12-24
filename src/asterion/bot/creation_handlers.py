@@ -299,6 +299,7 @@ async def _screen_media(screen: Screen, images: dict[str, str], chat: Chat):
         path = resolve_asset_file(
             image,
             selection_key=f"{seed}:{screen.image_key}" if seed else None,
+            variant=screen.media_variant,
         )
         media, cache_key = await _local_file_media(path) if path else (None, None)
     else:

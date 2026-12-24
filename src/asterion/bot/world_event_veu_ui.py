@@ -1,23 +1,55 @@
-"""Telegram: telas de A Ruptura do Véu (textos e leiaute da especificação v1.3.0 §18–§22)."""
+"""Telegram: telas de A Ruptura do Véu.
+
+Luta única no mesmo formato dos Flagelos (modelos aprovados pelo autor em 2026-12-23): as peças
+comuns (jogadores, Histórico, ranking, recompensas) vêm de ``flagelo_ui``.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from asterion.application.flagelos import GroupMember
 from asterion.application.world_event_veu_views import (
+    CommunityNoticeView,
+    EnemyBar,
+    FallView,
     NucleusScreen,
     PanelView,
-    ParticipantsPage,
 )
-from asterion.bot.action_history import action_line
-from asterion.bot.character_surfaces_ui import CLASS_NAMES
-from asterion.bot.combat_ui import hp_bar
+from asterion.bot.combat_duel_hud import DOT_EMOJI, DOT_LABEL
+from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
-from asterion.bot.ui_format import back_home, home, mono
+from asterion.bot.flagelo_ui import (
+    CONSUMABLES_PER_PAGE,
+    FLEE_LABEL,
+    PAGED_GROUP_MAX,
+    RETURN_LABEL,
+    _action_line,
+    _group_blocks,
+    _join,
+    _ranking_blocks,
+    _reward_lines,
+    _stat_clause,
+    _with_history,
+    group_pages,
+)
+from asterion.bot.prologue_ui import art_label, class_emoji
+from asterion.bot.ui_format import (
+    NEXT_LABEL,
+    PREVIOUS_LABEL,
+    back_home,
+    home,
+    mono,
+    page_bounds,
+    page_nav,
+)
+from asterion.bot.ui_format import rewards as rewards_block
+from asterion.domain import veu_lore as lore
 from asterion.domain import world_event_veu as ev
 from asterion.domain.arena import ARENA_WINDOWS
 from asterion.domain.calendar_cycles import RESET_TIME
@@ -26,13 +58,10 @@ from asterion.domain.guild_battle import (
     BATTLE_WEEKDAYS,
     open_registration,
 )
-from asterion.domain.item_names import consumable_emoji, material_emoji
+from asterion.domain.item_names import consumable_emoji, consumable_short_name
+from asterion.domain.veu_bestiary import Category, creature
 
 IMAGE = "world_events"
-OPENING_TEXT = "Uma ruptura surgiu no Véu.\nAlgo está atravessando."
-CHOOSE_TEXT = "Uma ruptura surgiu no Véu.\nEscolha um Núcleo para participar."
-SPECIAL_ICONS = {"A": "🌫️", "D": "🦴", "E": "🕳️"}
-ACTION_REGISTERED = "✅ Ação registrada."
 # Entrada de O Despertar dos Flagelos (evento permanente) na mesma tela de Eventos.
 FLAGELO_ENTRY = ("🔥 Despertar dos Flagelos", "flg:hub")
 
@@ -59,7 +88,13 @@ _ERRORS = {
 }
 
 
-def error_text(code: str) -> str:
+def error_text(code: str, seconds: int = 0) -> str:
+    if code == "reentry_pending" and seconds:
+        minutes, rest = divmod(seconds, 60)
+        parts = [f"{minutes} min"] if minutes else []
+        if rest:
+            parts.append(f"{rest} s")
+        return f"Você ainda não se recuperou. Faltam {' e '.join(parts)} para voltar à luta."
     return _ERRORS.get(code, "Não foi possível concluir essa ação.")
 
 
@@ -67,38 +102,38 @@ def _fmt(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def _clock(seconds: int) -> str:
-    return f"{seconds // 60:02d}:{seconds % 60:02d}"
+def _life(hp: int, max_hp: int, color: str) -> str:
+    bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
+    return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
 
 
-def _bar(hp: int, max_hp: int) -> str:
-    return hp_bar(Decimal(hp), Decimal(max_hp), color="🟥")
+def enemy_emoji(code: str) -> str:
+    return "👑" if creature(code).category is Category.BOSS else "🕳️"
 
 
-def _enemy_cards(enemies) -> list[str]:
-    lines: list[str] = []
-    for enemy in enemies:
-        lines.extend(
-            [
-                "",
-                f"🕳️ <b>{escape(enemy.name)}</b>",
-                f"❤️ <code>{_fmt(enemy.hp)}/{_fmt(enemy.max_hp)}</code>",
-                _bar(enemy.hp, enemy.max_hp),
-            ]
-        )
-    return lines
+def _enemy_card(enemy: EnemyBar) -> str:
+    if enemy.defeated:
+        return f"💀 <b>{escape(enemy.name)}</b> · caiu"
+    head = f"{enemy_emoji(enemy.code)} <b>{escape(enemy.name)}</b>"
+    return f"{head}\n{_life(enemy.hp, enemy.max_hp, '🟥')}"
+
+
+def turn_art(enemies: Sequence[EnemyBar], number: int) -> dict:
+    """Arte do turno: alterna entre os inimigos de pé e, a cada volta, entre as variantes."""
+    pool = [enemy for enemy in enemies if not enemy.defeated] or list(enemies)
+    if not pool:
+        return {"image_key": "menu.ruptura"}
+    turn = max(0, number - 1)
+    enemy = pool[turn % len(pool)]
+    return {
+        "image_key": f"creature:{creature(enemy.code).creature_id}",
+        "media_variant": turn // len(pool),
+        "fallback_image_key": "menu.ruptura",
+    }
 
 
 def _button(text: str, callback: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=callback)
-
-
-def _class_name(character_class: str) -> str:
-    return CLASS_NAMES.get(character_class, character_class)
-
-
-def _icon(key: str) -> str:
-    return SPECIAL_ICONS.get(key, "🌫️")
 
 
 def render_panel(view: PanelView, *, now: datetime | None = None) -> Screen:
@@ -109,21 +144,11 @@ def render_panel(view: PanelView, *, now: datetime | None = None) -> Screen:
     return _render_active(view)
 
 
-# Fase C3 §20 e §22 (Alterações §H, §K e §L; Alterações 2 §10.2).
+# Fase C3 §20 (Alterações §H).
 EVENTS_TEXT = (
     "Há dias em que Asterion não espera por ninguém. Flagelos despertam quando uma Região é "
     "pisada demais, e o Véu se rasga em horas marcadas. Quem estiver por perto decide se "
     "luta ou se assiste."
-)
-RUPTURE_TEXT = (
-    "Em horas marcadas, o Véu que separa Asterion do que existe por trás dele se rasga. A "
-    "fenda fica aberta por uma hora e se divide em três Fases; em cada Fase, três Núcleos de "
-    "Ruptura precisam ser contidos, e quando dois deles caem, a fenda avança para a Fase "
-    "seguinte.\n\n"
-    "Os aventureiros entram juntos, cada ação custa Vigor e as decisões são rápidas: o Véu não "
-    "espera quem hesita. Quem cai pode voltar à luta depois de dois minutos, e quem ajuda a "
-    "conter pelo menos duas Fases leva a sua parte da recompensa.\n\n"
-    "Se a hora acabar antes, a Ruptura se fecha sozinha, e o que atravessou fica por aqui."
 )
 # Molde 22 (texto copiado sem alteração).
 CALENDAR_TEXT = (
@@ -137,7 +162,6 @@ BATTLE_DISPLAY_END = time(22, 0)
 # Inscrição: abre 30 min antes do início e fecha às 21:00 (regra v1.40, PR próprio).
 REGISTRATION_OPENS = time(20, 30)
 _CLOCKS = "🕛🕐🕑🕒🕓🕔🕕🕖🕗🕘🕙🕚"
-_BACK_EVENTS = [InlineKeyboardButton(text="↩️ Retornar", callback_data="wev:hub")]
 
 
 def render_events_menu() -> Screen:
@@ -156,10 +180,14 @@ def render_events_menu() -> Screen:
     )
 
 
+def _story(title: str, *paragraphs: str) -> str:
+    return "\n\n".join([title, *(f"<i>{escape(text)}</i>" for text in paragraphs)])
+
+
 def _render_scheduled(view: PanelView) -> Screen:
     """Ruptura do Véu fora do horário (Fase C3 §22.1 e §K): os horários ficam no Calendário."""
     return Screen(
-        f"🕳️ <b>Ruptura do Véu</b>\n\n<i>{escape(RUPTURE_TEXT)}</i>",
+        _story("🕳️ <b>Ruptura do Véu</b>", *lore.RUPTURE_TEXTS),
         "menu.ruptura",
         InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
         "HTML",
@@ -262,274 +290,296 @@ def render_calendar(now: datetime | None = None, weekday: int | None = None) -> 
 
 
 def _render_active(view: PanelView) -> Screen:
-    running = view.state == ev.EventState.EM_ANDAMENTO.value
-    lines = [
-        "🌫️ <b>A Ruptura do Véu</b>",
-        "",
-        "⏱️ Evento em andamento" if running else "⏱️ Evento aberto",
-        f"⚔️ Fase atual · <code>{view.phase}/{ev.PHASE_COUNT}</code>",
-        f"⏳ Tempo restante · <code>{_clock(view.seconds_left)}</code>",
-        "",
-        *escape(CHOOSE_TEXT if running else OPENING_TEXT).split("\n"),
-    ]
-    rows: list[list[InlineKeyboardButton]] = []
-    if view.nuclei:
-        lines.extend(["", "🌫️ Núcleos Ativos"])
-        for line in view.nuclei:
-            lines.extend(
-                [
-                    "",
-                    f"{_icon(line.key)} {escape(line.name)}",
-                    f"👥 {line.participants} participantes",
-                    f"🎯 {escape(line.objective.capitalize())}",
-                ]
-            )
-            rows.append([_button(f"{_icon(line.key)} {line.name}", f"veu:n:{line.key}")])
-    rows.append(_BACK_EVENTS)
+    """Ruptura aberta: a fenda, o Núcleo que espera e um botão só."""
+    first = (
+        lore.OPEN_FIRST
+        if view.first_nucleus
+        else lore.OPEN_BY_PHASE.get(view.phase, lore.OPEN_FIRST)
+    )
+    paragraphs = [first, *(lore.NUCLEUS_TEXTS[line.key] for line in view.nuclei[:1])]
+    rows = [[_button("⚔️ Entrar na Luta", "veu:enter")]] if view.nuclei else []
     return Screen(
-        "\n".join(lines),
+        _story("🕳️ <b>Ruptura do Véu</b>", *paragraphs),
         "menu.ruptura",
-        InlineKeyboardMarkup(inline_keyboard=rows),
+        InlineKeyboardMarkup(inline_keyboard=[*rows, *back_home("wev:hub")]),
         "HTML",
     )
 
 
 def _render_final(view: PanelView) -> Screen:
-    victory = view.victory
-    lines = ["🌫️ <b>A Ruptura do Véu</b>", ""]
-    if victory:
-        lines.extend(
-            [
-                "A abertura começa a se fechar.",
-                "",
-                "As criaturas que ainda estavam do outro lado desaparecem da margem da ruptura.",
-                "",
-                "Por alguns instantes, o lugar parece normal.",
-                "",
-                "Então uma última fissura se fecha como uma ferida.",
-                "",
-                "<b>O Véu permanece. Por enquanto.</b>",
-            ]
-        )
+    """Ruptura Contida (com ou sem recompensa) ou Fenda Colapsada."""
+    if view.victory:
+        rewarded = bool(view.eligible and view.reward)
+        blocks = [
+            _story(
+                "🕳️ <b>Ruptura Contida</b>",
+                lore.VICTORY_TEXT if rewarded else lore.NO_REWARD_TEXT,
+            ),
+            *_ranking_blocks(view.rankings),
+        ]
+        if rewarded:
+            blocks.append(rewards_block(_reward_lines(view.reward)))
     else:
-        lines.extend(
-            [
-                "A ruptura não foi contida a tempo.",
-                "",
-                "A manifestação desaparece da vista, mas não se fecha completamente.",
-                "",
-                "<b>O Véu permanece aberto em algum lugar que vocês não conseguem alcançar.</b>",
-            ]
-        )
-    reward = view.reward or {}
-    if view.eligible and reward:
-        lines.extend(["", f"🪙 Coroas · <code>{_fmt(int(reward.get('crowns', 0)))}</code>"])
-        lines.append(f"✨ XP · <code>{_fmt(int(reward.get('xp', 0)))}</code>")
-        for item in reward.get("items", ()):
-            name = str(item["name"])
-            lines.append(f"{material_emoji(name, '📦')} {escape(name)} {item['quantity']}")
-    rows = [_BACK_EVENTS]
+        blocks = [_story("🕳️ <b>Fenda Colapsada</b>", lore.COLLAPSE_TEXT)]
     return Screen(
-        "\n".join(lines),
+        "\n\n".join(block for block in blocks if block),
         "menu.ruptura",
-        InlineKeyboardMarkup(inline_keyboard=rows),
+        InlineKeyboardMarkup(inline_keyboard=back_home("wev:hub")),
         "HTML",
     )
 
 
-def render_nucleus(view: NucleusScreen) -> Screen:
-    lines = [
-        f"{_icon(view.key)} <b>{escape(view.name)}</b>",
-        "",
-        f"🌐 <code>Turno {view.round_number}</code> · ⏱️ <code>{_clock(view.seconds_left)}</code>",
-    ]
-    lines.extend(_enemy_cards(view.enemies))
-    lines.extend(
-        [
-            "",
-            f"🧙 <b>{escape(view.self_name)}</b>",
-            f"❤️ <code>{_fmt(view.self_hp)}/{_fmt(view.self_max_hp)}</code>",
-            _bar(view.self_hp, view.self_max_hp),
+def render_fall(view: FallView) -> Screen:
+    """Derrota ou Luta Abandonada. Continua vigiada: vira a tela final se o evento acabar."""
+    if view.kind == "defeat":
+        blocks = [
+            _story("💀 <b>Derrota</b>", lore.DEFEAT_TEXT),
+            *(_enemy_card(enemy) for enemy in view.enemies if not enemy.defeated),
         ]
+    else:
+        blocks = [_story("🚪 <b>Luta Abandonada</b>", lore.IDLE_TEXT)]
+    return Screen(
+        text="\n\n".join(blocks),
+        keyboard=InlineKeyboardMarkup(
+            inline_keyboard=[[_button(RETURN_LABEL, "veu:enter")], *back_home("veu:hub")]
+        ),
+        parse_mode="HTML",
+        timer=f"veu:{view.event_id.hex}",
+        **turn_art(view.enemies, view.round_number),
     )
-    if view.telegraphs:
-        names = ", ".join(escape(_enemy_name(view, code)) for code in view.telegraphs)
-        lines.extend(["", f"⚠️ <i>{names} prepara um ataque.</i>"])
-    if view.support:
-        lines.extend(["", "🤝 <b>Suporte:</b>"])
-        for entry in view.support:
-            lines.append(_support_line(entry))
-    if view.history:
-        lines.extend(["", "📜 <b>Histórico:</b>"])
-        for entry in view.history:
-            lines.append(_history_line(entry))
-    rows: list[list[InlineKeyboardButton]] = []
-    active = view.state == ev.NucleusState.ATIVA.value
-    key = view.key
-    rn = view.round_number
-    if active and view.in_fight:
-        # Spec do Véu §10: quem está na luta vê sempre os botões (inclusive depois de agir).
-        if view.waiting:
-            lines.extend(["", "⏳ Você age a partir do próximo turno."])
-        elif view.acted:
-            lines.extend(["", ACTION_REGISTERED])
-        lines.extend(["", f"🧪 Consumíveis: {view.consumables_used}/{view.consumable_limit}"])
-        rows.append([_button("⚔️ Atacar", f"veu:a:atk:{key}:{rn}")])
-        rows.append([_button("🛡️ Defender", f"veu:a:def:{key}:{rn}")])
-        for slot in view.art_slots:
-            rows.append([_button(f"✨ Arte {slot}", f"veu:a:art{slot}:{key}:{rn}")])
-        rows.append([_button("🧪 Consumíveis", f"veu:a:con:{key}:{rn}")])
-        rows.append([_button("👥 Participantes", f"veu:p:{key}:0")])
-        rows.append([_button("🔄 Atualizar", f"veu:r:{key}")])
-    elif active:
-        # Removido por AFK ou derrotado: sem ação; "Entrar de novo" (derrotado: com a contagem).
-        label = "🔁 Entrar de novo"
-        if view.reentry_seconds > 0:
-            clock = _clock(view.reentry_seconds)
-            label += f" · {clock}"
-            lines.extend(["", f"💀 Você caiu. Reentrada em <code>{clock}</code>."])
-        rows.append([_button(label, f"veu:n:{key}")])
-        rows.append([_button("🔄 Atualizar", f"veu:r:{key}")])
-    rows.append([_button("↩️ Núcleos", "veu:back")])
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
 
 
-def render_consumables(options, key: str, number: int) -> Screen:
-    """Escolha do Consumível (id, nome, quantidade): ``veu:c:<chave>:<rodada>:<item>``."""
-    rows = [
-        [
-            _button(
-                f"{consumable_emoji(name)} {name} {quantity}",
-                f"veu:c:{key}:{number}:{item_id}",
+# ------------------------------------------------------------------ Histórico (padrão Desbravar)
+
+_STATS = {"ATQ": "attack", "DEF": "defense", "AGI": "agility", "PER": "perception"}
+
+
+def _enemy_effects(code: str, action_key: str) -> list[str]:
+    """O que o golpe aplicou, pelo kit da criatura (DoT e redução de atributo)."""
+    action = next((a for a in creature(code).actions if a.key == action_key), None)
+    if action is None:
+        return []
+    clauses = []
+    if action.dot_kind and action.dot_stacks > 0:
+        clauses.append(f"aplicou <b>{DOT_LABEL.get(action.dot_kind, 'dano contínuo')}</b>")
+    if action.stat in _STATS and action.turns:
+        clauses.append(
+            _stat_clause("aplicou", _STATS[action.stat], action.magnitude, action.turns, "debuff")
+        )
+    return clauses
+
+
+def history_lines(
+    history: Sequence[dict], names: dict[str, str], *, viewer: str = "", large: bool = False
+) -> list[str]:
+    """Último turno. Até 10 jogadores: a ação de cada um. Acima (``large``): a soma do grupo."""
+
+    def name_of(key: str) -> str:
+        if large and key == viewer:
+            return "você"
+        return escape(names.get(key) or "um combatente")
+
+    def subject(key: str) -> str:
+        name = name_of(key)
+        return name if names.get(key) and name != "você" else name[:1].upper() + name[1:]
+
+    def enemy_of(item: dict) -> tuple[str, str]:
+        code = item["enemy"]
+        return enemy_emoji(code), escape(creature(code).name)
+
+    actions = [item for item in history if item.get("kind") == "player_action"]
+    lines: list[str] = []
+    if large:
+        if actions:
+            total = sum(int(item.get("damage", 0)) for item in actions)
+            lines.append(f"⚔️ O grupo causou <b>{_fmt(total)}.</b>")
+    else:
+        lines.extend(
+            line for item in actions if (line := _action_line(item, name_of, "o inimigo"))
+        )
+    # Um golpe que acerta vários jogadores cabe em uma linha só.
+    hits: dict[str, list[dict]] = {}
+    for item in history:
+        if item.get("kind") == "player_damaged":
+            hits.setdefault(item["enemy"], []).append(item)
+    for code, items in hits.items():
+        items.sort(key=lambda item: item["character"] != viewer)
+        icon, enemy = enemy_of(items[0])
+        limit = 3 if large else len(items)
+        parts = [
+            f"<b>{_fmt(int(item['amount']))}</b> em {name_of(item['character'])}"
+            for item in items[:limit]
+        ]
+        if len(items) > limit:
+            parts.append(f"mais {len(items) - limit}")
+        clauses = _enemy_effects(code, items[0].get("action", ""))
+        tail = f" e {_join(clauses)}" if clauses else ""
+        prepared = " com o golpe poderoso preparado" if items[0].get("prepared") else ""
+        lines.append(f"{icon} {enemy} causou {_join(parts)}{tail}{prepared}.")
+    for item in history:
+        kind, key = item.get("kind"), item.get("character", "")
+        if kind == "enemy_defeated":
+            lines.append(f"💀 {enemy_of(item)[1]} caiu.")
+        elif kind == "enemy_healed":
+            icon, enemy = enemy_of(item)
+            lines.append(f"{icon} {enemy} recuperou <b>{_fmt(int(item['amount']))} de HP</b>.")
+        elif kind == "enemy_barrier":
+            amount = _fmt(int(item.get("amount", 0)))
+            lines.append(f"🔰 {enemy_of(item)[1]} recebeu <b>{amount} de Barreira</b>.")
+        elif kind == "enemy_buff":
+            icon, enemy = enemy_of(item)
+            lines.append(f"{icon} {enemy} ficou mais forte.")
+        elif large and key != viewer:
+            continue
+        elif kind == "ward_blocked":
+            lines.append(f"🛡️ {subject(key)} bloqueou um efeito com Resguardo.")
+        elif kind == "player_dot":
+            dot = item.get("dot", "")
+            lines.append(
+                f"{DOT_EMOJI.get(dot, '🩸')} {subject(key)} sofreu "
+                f"<b>{_fmt(int(item['amount']))}</b> por {DOT_LABEL.get(dot, 'dano contínuo')}."
             )
-        ]
-        for item_id, name, quantity in options
+    return lines
+
+
+# ------------------------------------------------------------------ luta
+
+
+def render_fight(
+    view: NucleusScreen, names: dict[str, str] | None = None, page: int = 0
+) -> Screen:
+    """Luta em grupo, no formato dos Flagelos: inimigos, jogadores e Histórico."""
+    pages = group_pages(len(view.group))
+    page = min(max(page, 0), pages - 1)
+    narration = lore.FIGHT_TEXTS[view.key]
+    if view.advanced is not None:
+        narration = lore.ADVANCE_TEXTS.get(view.advanced, narration)
+    lead = enemy_emoji(view.enemies[0].code) if view.enemies else "🕳️"
+    blocks = [
+        f"{lead} <i>{escape(narration)}</i>",
+        *(_enemy_card(enemy) for enemy in view.enemies),
+        *_group_blocks(view, page),
     ]
-    rows.append([_button("↩️ Retornar", f"veu:r:{key}")])
-    text = (
-        "🧪 <b>Escolha o Consumível</b>" if options else "🧪 Você não tem Consumíveis de combate."
+    lines = history_lines(
+        view.history,
+        names or {},
+        viewer=str(view.self_id),
+        large=len(view.group) > PAGED_GROUP_MAX,
     )
-    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    # Anúncio do golpe primeiro: nunca é cortado pelo limite da legenda.
+    lines[0:0] = [
+        f"☄️ {escape(creature(code).name)} prepara um golpe pesado." for code in view.telegraphs
+    ]
+    heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
+    rows: list[list[InlineKeyboardButton]] = []
+    if view.seconds_left > 0 and not view.waiting and not view.acted:
+        tail = f"{view.key}:{view.round_number}"
+        rows.append([_button("⚔️ Atacar", f"veu:a:atk:{tail}")])
+        rows.append([_button("🛡️ Defender", f"veu:a:def:{tail}")])
+        for slot, name in view.art_slots:
+            rows.append([_button(art_label(name), f"veu:a:art{slot}:{tail}")])
+        rows.append([_button("🧪 Consumíveis", f"veu:a:con:{tail}")])
+    if pages > 1:
+        nav = [_button(PREVIOUS_LABEL, f"veu:pg:{page - 1}")] if page > 0 else []
+        if page < pages - 1:
+            nav.append(_button(NEXT_LABEL, f"veu:pg:{page + 1}"))
+        rows.append(nav)
+    rows.append([_button(FLEE_LABEL, "veu:leave")])
+    return Screen(
+        text=_with_history(blocks, heading, lines),
+        keyboard=InlineKeyboardMarkup(inline_keyboard=rows),
+        parse_mode="HTML",
+        timer=f"veu:{view.event_id.hex}",
+        **turn_art(view.enemies, view.round_number),
+    )
 
 
-_SUPPORT_TEXT = {
-    "heal": ("✨", "cura", ""),
-    "barrier": ("🕸️", "ergue barreira", "em "),
-    "protection": ("🛡️", "protege", ""),
-}
-
-
-def _support_line(entry) -> str:
-    """Só o que foi registrado; sem valores (adendo C: o resultado vai ao Histórico)."""
-    who = escape(entry.source)
-    if entry.kind == "attack":
-        return f"⚔️ {who} <b>ataca</b>."
-    if entry.kind == "defend":
-        return f"🛡️ {who} <b>defende</b>."
-    if entry.kind == "consumable":
-        item = f" {escape(entry.target)}" if entry.target else ""
-        icon = consumable_emoji(entry.target) if entry.target else "🧪"
-        return f"{icon} {who} <b>usa</b>{item}."
-    icon, verb, preposition = _SUPPORT_TEXT[entry.kind]
-    target = escape(entry.target) if entry.target else "todos os aliados"
-    return f"{icon} {escape(entry.source)} <b>{verb}</b> {preposition}{target}."
-
-
-def _enemy_name(view: NucleusScreen, code: str) -> str:
-    return next((enemy.name for enemy in view.enemies if enemy.code == code), code)
-
-
-def _history_line(entry) -> str:
-    if entry.kind == "player_action":
-        return action_line(entry.name, entry.action, entry.label, entry.amount, entry.effects) or ""
-    if entry.kind == "barrier_absorbed":
-        return f"🛡️ A barreira absorveu <b>{_fmt(entry.amount)} de dano</b>."
-    return f"⚔️ {escape(entry.name)} sofreu <b>{_fmt(entry.amount)} de dano</b>."
+def _sub_screen(view: NucleusScreen, text: str, rows) -> Screen:
+    """Telas de dentro da luta (alvo, aliado, Consumíveis): mesma arte do turno."""
+    return Screen(
+        text=text,
+        keyboard=InlineKeyboardMarkup(
+            inline_keyboard=[*rows, [_button("↩️ Retornar", "veu:fight")]]
+        ),
+        parse_mode="HTML",
+        **turn_art(view.enemies, view.round_number),
+    )
 
 
 def render_targets(view: NucleusScreen, action: str) -> Screen:
     """Alvo só quando há dois ou mais válidos (§21)."""
-    rows = [
-        [_button(f"🕳️ {enemy.name}", f"veu:t:{action}:{view.key}:{view.round_number}:{enemy.code}")]
-        for enemy in view.enemies
-        if not enemy.defeated
-    ]
-    rows.append([_button("↩️ Retornar", f"veu:n:{view.key}")])
-    text = "\n".join(
-        [
-            "🕳️ <i>As frestas do Véu se agitam, e cada forma do Núcleo busca uma brecha. "
-            "Escolha qual delas vai receber o golpe.</i>",
-            *_enemy_cards([enemy for enemy in view.enemies if not enemy.defeated]),
-        ]
-    )
-    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
-
-
-def render_ally_targets(page: ParticipantsPage, kind: str, round_number: int) -> Screen:
-    """Alvo aliado de uma Arte de suporte: participantes do Núcleo, 5 por página (§20, §21)."""
-    key = page.key
+    alive = [enemy for enemy in view.enemies if not enemy.defeated]
     rows = [
         [
             _button(
-                f"{row.name} · {_fmt(row.hp)}/{_fmt(row.max_hp)}",
-                f"veu:t:{kind}:{key}:{round_number}:c{row.character_id.hex}",
+                f"{enemy_emoji(enemy.code)} {enemy.name}",
+                f"veu:t:{action}:{view.key}:{view.round_number}:{enemy.code}",
             )
         ]
-        for row in page.rows
-        if row.character_id is not None
+        for enemy in alive
     ]
-    nav = []
-    if page.page > 0:
-        nav.append(_button("⬅️ Anterior", f"veu:ta:{kind}:{key}:{round_number}:{page.page - 1}"))
-    if page.page < page.pages - 1:
-        nav.append(_button("➡️ Próxima", f"veu:ta:{kind}:{key}:{round_number}:{page.page + 1}"))
-    if nav:
-        rows.append(nav)
-    rows.append([_button("↩️ Retornar", f"veu:n:{key}")])
-    text = (
-        "✨ <i>Seus companheiros resistem em volta do Núcleo. Escolha quem vai receber a sua "
-        "Arte antes que a brecha se feche.</i>"
+    blocks = [f"🕳️ <i>{escape(lore.TARGET_TEXT)}</i>", *(_enemy_card(enemy) for enemy in alive)]
+    return _sub_screen(view, "\n\n".join(blocks), rows)
+
+
+def render_ally_targets(
+    view: NucleusScreen, allies: Sequence[GroupMember], kind: str, number: int
+) -> Screen:
+    rows = [
+        [
+            _button(
+                f"{class_emoji(ally.character_class)} {ally.name}",
+                f"veu:t:{kind}:{view.key}:{number}:c{ally.character_id.hex}",
+            )
+        ]
+        for ally in allies
+    ]
+    blocks = [f"✨ <i>{escape(lore.ALLY_TEXT)}</i>"]
+    blocks.extend(
+        f"{class_emoji(ally.character_class)} <b>{escape(ally.name)}</b>\n"
+        f"{_life(ally.hp, ally.max_hp, '🟩')}"
+        for ally in allies
     )
-    return Screen(text, IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+    return _sub_screen(view, "\n\n".join(blocks), rows)
 
 
-def render_participants(page: ParticipantsPage) -> Screen:
-    lines = ["👥 <b>Participantes</b>"]
-    for row in page.rows:
-        lines.extend(
-            [
-                "",
-                f"🌫️ {escape(row.name)} · {escape(_class_name(row.character_class))}",
-                f"❤️ {_fmt(row.hp)}/{_fmt(row.max_hp)}",
-                _bar(row.hp, row.max_hp),
-            ]
-        )
-    nav = []
-    if page.page > 0:
-        nav.append(_button("⬅️ Anterior", f"veu:p:{page.key}:{page.page - 1}"))
-    if page.page < page.pages - 1:
-        nav.append(_button("➡️ Próxima", f"veu:p:{page.key}:{page.page + 1}"))
-    rows = [nav] if nav else []
-    rows.append([_button("↩️ Retornar", f"veu:n:{page.key}")])
-    return Screen("\n".join(lines), IMAGE, InlineKeyboardMarkup(inline_keyboard=rows), "HTML")
+def render_consumables(view: NucleusScreen, options, number: int, page: int = 0) -> Screen:
+    """Consumíveis (id, nome, quantidade), em páginas: ``veu:c:<chave>:<rodada>:<item>``."""
+    if not options:
+        return _sub_screen(view, "🧪 Você não tem Consumíveis de combate.", [])
+    page, pages, start = page_bounds(len(options), page, CONSUMABLES_PER_PAGE)
+    blocks = ["🧪 <b>Escolha o Consumível</b>"]
+    rows: list[list[InlineKeyboardButton]] = []
+    for item_id, name, quantity in options[start : start + CONSUMABLES_PER_PAGE]:
+        blocks.append(consumable_block(item_id, name, quantity))
+        label = f"{consumable_emoji(name)} {consumable_short_name(name)}"
+        rows.append([_button(label, f"veu:c:{view.key}:{number}:{item_id}")])
+    if pages > 1:
+        blocks.append(f"📄 <b>Página</b> · <code>{page + 1}/{pages}</code>")
+        rows.append(page_nav(page, pages, lambda target: f"veu:cp:{view.key}:{number}:{target}"))
+    return _sub_screen(view, "\n\n".join(blocks), rows)
 
 
-def render_notice(minutes: int) -> Screen:
-    """Avisos pré-evento (adendo B): informam, não recomendam."""
-    if minutes == 10:
-        quote = "Uma ruptura surgiu no Véu. Algo desconhecido está atravessando para este lado."
-        button = "🌫️ Ver Evento"
+def render_community_notice(kind: str, view: CommunityNoticeView) -> Screen:
+    """Avisos do grupo: abertura, Fase 2, Chefe, vitória e fenda colapsada. Sem botão."""
+    art: dict = {"image_key": "menu.ruptura"}
+    if kind == "open":
+        text = _story("🕳️ <b>O Véu se Rasgou</b>", *lore.OPEN_NOTICE)
+    elif kind == "phase2":
+        text = _story("🕳️ <b>A Fenda se Aprofunda</b>", *lore.PHASE_TWO_NOTICE)
+        art = turn_art(view.enemies, 1)
+    elif kind == "phase3":
+        boss = creature(ev.NUCLEI_BY_KEY[ev.FINAL_NUCLEUS_KEY].creature_codes[0])
+        text = _story(f"👑 <b>{escape(boss.name)}</b>", *lore.BOSS_NOTICE)
+        art = {
+            "image_key": f"creature:{boss.creature_id}",
+            "fallback_image_key": "menu.ruptura",
+        }
+    elif kind == "victory":
+        story = _story("🕳️ <b>Ruptura Contida</b>", *lore.victory_notice(view.fighters))
+        text = "\n\n".join([story, *_ranking_blocks(view.rankings)])
+    elif kind == "collapse":
+        text = _story("🕳️ <b>Fenda Colapsada</b>", *lore.collapse_notice(view.fighters))
     else:
-        quote = "O Véu está cedendo. A manifestação se aproxima."
-        button = "🌫️ Entrar no Evento"
-    text = (
-        "🌫️ <b>A Ruptura do Véu</b>\n\n"
-        f"<i>{escape(quote)}</i>\n\n"
-        f"⏰ O evento começa em <code>{minutes} minutos</code>."
-    )
-    return Screen(
-        text,
-        IMAGE,
-        InlineKeyboardMarkup(inline_keyboard=[[_button(button, "veu:hub")]]),
-        "HTML",
-    )
+        raise ValueError(kind)
+    return Screen(text=text, keyboard=None, parse_mode="HTML", **art)
