@@ -4,7 +4,6 @@ from asterion.application.inventory import (
     InventoryView,
     consumable_inventory_entry,
 )
-from asterion.application.round import CONSUMABLE_LIMITS as ROUND_CONSUMABLE_LIMITS
 from asterion.bot.inventory_ui import render_inventory
 from asterion.domain.consumables import (
     COMBAT_CD_GROUP,
@@ -293,7 +292,6 @@ def test_official_consumable_budget_policy():
     assert consumable_limit("world_event") == 3
     assert consumable_limit("oath_trial") == 3
     assert consumable_limit("pvp") == 0
-    assert dict(ROUND_CONSUMABLE_LIMITS) == dict(ENCOUNTER_CONSUMABLE_LIMITS)
 
 
 def test_inventory_resolves_stable_id_and_renders_actual_grade():

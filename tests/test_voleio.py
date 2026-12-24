@@ -1,4 +1,3 @@
-import asyncio
 from decimal import Decimal
 from uuid import uuid4
 
@@ -364,26 +363,6 @@ def test_voleio_codec_reconnect_preserves_results_and_rejects_duplicate_action()
     assert restored_after.fighters["player"].action_use_counts[VOLEIO] == 1
 
 
-def test_voleio_round_prioritizes_aoe_only_when_at_least_two_targets_exist():
-    from asterion.application.round import RoundService
-    from asterion.domain.arts import VIGIA_ART_IDS
-
-    service = RoundService(None, "ocaso")
-    round_state = type("Round", (), {"prepared_heal": False, "prepared_purify": False})()
-    character = type("Character", (), {"id": uuid4()})()
-    arts = (VIGIA_ART_IDS["disparo_preciso"], VOLEIO)
-
-    multiple = _battle(count=2, arts=arts)
-    multiple.fighters["player"].last_action = "defend"
-    assert asyncio.run(
-        service._choose_round_action(object(), character, round_state, multiple)
-    ) == ("action", VOLEIO)
-
-    single = _battle(count=1, arts=arts)
-    single.fighters["player"].last_action = "defend"
-    assert asyncio.run(
-        service._choose_round_action(object(), character, round_state, single)
-    ) == ("action", VIGIA_ART_IDS["disparo_preciso"])
 
 
 def _actor_id() -> int:

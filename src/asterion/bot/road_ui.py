@@ -2,7 +2,6 @@
 # ruff: noqa: E501
 
 import re
-from datetime import UTC, datetime
 from html import escape
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -60,28 +59,6 @@ from asterion.bot.tdo_hub_ui import render_camara
 from asterion.bot.ui_format import blocks
 from asterion.domain.item_names import material_emoji, pluralize_item
 from asterion.domain.road import LOCATION_LEVEL_BANDS
-
-
-def _round_token(view) -> str:
-    round_id = getattr(view, "round_id", None)
-    return round_id.hex if round_id is not None else ""
-
-
-def _round_consumable_state(view) -> str:
-    active = []
-    if view.prepared_heal:
-        active.append("Cura")
-    if view.prepared_purify:
-        active.append("Purificação")
-    return " + ".join(active) if active else "Nenhum"
-
-
-def _round_timer(view) -> str:
-    if view.next_resolution_at is None:
-        return "00:00"
-    remaining = max(0, int((view.next_resolution_at - datetime.now(UTC)).total_seconds()))
-    minutes, seconds = divmod(remaining, 60)
-    return f"{minutes:02d}:{seconds:02d}"
 
 
 def _reward_block(view) -> str:
@@ -200,23 +177,6 @@ def _local_return(location: str, attempt_id=None) -> InlineKeyboardButton:
     )
     return InlineKeyboardButton(
         text=f"← {location}", callback_data=callback_data
-    )
-
-
-def _round_screen(view) -> Screen | None:
-    """A Ronda de Caça saiu do jogo (decisão do autor 2026-11-29, Entrega 2).
-
-    Uma Ronda que ainda estava aberta termina sozinha na próxima fronteira; a tela só
-    avisa e leva ao Menu Principal.
-    """
-    if not getattr(view, "kind", "").startswith("round_"):
-        return None
-    return Screen(
-        "🔄 A Ronda de Caça não existe mais. A luta agora acontece pelo ⚔️ Desbravar.",
-        "road",
-        InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="← Menu", callback_data="menu:back")]]
-        ),
     )
 
 
@@ -345,50 +305,10 @@ def render_road(view: RoadView) -> Screen:
                 ]
             ),
         )
-    round_screen = _round_screen(view)
-    if round_screen is not None:
-        return round_screen
-    if view.kind == "hunt_queue":
-        heading = (
-            "🛡️ Ronda · Exposta ao PvPvE"
-            if view.pvpve_round_queue
-            # O Desbravar não usa mais fila visível; só a Caçada manual chega aqui.
-            else "🦌 Caçada · Trilha Aberta ao PvPvE"
-        )
-        text = (
-            f"{heading}\n\n"
-            f"{_location_copy(view.location)[0]} · Terras do Ocaso\n\n"
-            f"{escape(view.result_text or 'Procurando um grupo compatível…')}\n\n"
-            "Sem rival compatível, a jornada segue para a presa PvE.\n"
-            "⚡ Vigor · 1 por encontro"
-        )
-        keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [
-                    InlineKeyboardButton(
-                        text="Buscar Rival",
-                        callback_data=f"road:pvpve:refresh:q:{view.pvpve_queue_id.hex}",
-                    )
-                ],
-                [
-                    InlineKeyboardButton(
-                        text="Continuar sem Rival",
-                        callback_data=f"road:pvpve:continue:q:{view.pvpve_queue_id.hex}",
-                    )
-                ],
-                *(
-                    []
-                    if view.pvpve_round_queue
-                    else [[
-                        InlineKeyboardButton(
-                            text="Cancelar",
-                            callback_data=f"road:pvpve:cancel:q:{view.pvpve_queue_id.hex}",
-                        )
-                    ]]
-                ),
-            ]
-        )
-        return Screen(text, "hunt_queue", keyboard, parse_mode="HTML")
+    if view.kind.startswith("pvpve_") or view.combat_context == "pvpve":
+        from asterion.bot.pvpve_ui import render_pvpve
+
+        return render_pvpve(view)
     if view.kind == "combat" and view.combat is not None:
         screen = render_combat(
             CombatView(
@@ -414,43 +334,13 @@ def render_road(view: RoadView) -> Screen:
             )
         )
         screen = with_creature_art(screen, view.combat, view.location, view.variant)
-        if view.pvpve_round_ai:
-            keyboard = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(
-                            text="Assumir Combate",
-                            callback_data=f"road:pvpve:takeover:{view.activity_id.hex}",
-                        )
-                    ]
-                ]
-            )
-            return Screen(
-                f"{screen.text}\n\n🤖 A Ronda está sob controle automático.",
-                screen.image_key,
-                keyboard,
-                screen.parse_mode,
-                screen.media_seed,
-            )
-        if view.pvpve_round_takeover:
-            return Screen(
-                f"{screen.text}\n\n✅ Controle assumido · você agirá na próxima oportunidade.",
-                screen.image_key,
-                screen.keyboard,
-                screen.parse_mode,
-                screen.media_seed,
-            )
         return screen
     if view.kind == "hunt_fled":
         return render_tdo_hunt_fled(view)
     if view.kind in {"hunt_victory", "hunt_defeat"} and _is_tdo_hunt(view):
         return render_tdo_hunt_result(view)
     if view.kind == "hunt_defeat":
-        heading = (
-            "💀 PvPvE · Derrota"
-            if view.combat_context == "pvpve"
-            else "💀 Derrota"
-        )
+        heading = "💀 Derrota"
         result_line = f"\n\n{escape(view.result_text)}" if view.result_text else ""
         if view.recovery_brazier and view.recovery_location:
             text = (
@@ -471,36 +361,14 @@ def render_road(view: RoadView) -> Screen:
             )
             keyboard = [[_local_return(ROAD)]]
         return Screen(text, "road_defeat", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
-    if view.kind == "hunt_prepare":
-        title, subtitle = _location_copy(view.location)
-        local_block = f"{title} · Local Atual\n{subtitle}"
-        text = (
-            "🦌 Caçada\n\n"
-            f"{local_block}\n\n"
-            f"👤 {escape(view.name or 'Personagem')}\n❤️ <code>{view.hp}/{view.max_hp}</code>\n"
-            f"⚡ Vigor · <code>{view.vigor}/{view.max_vigor}</code>"
-        )
-        keyboard = [
-            [InlineKeyboardButton(text="Grupo", callback_data="group:root")],
-            [_local_return(view.location)],
-        ]
-        return Screen(text, "hunt_prepare", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "hunt_victory":
-        # UI v1.6.2, 47.3: Vitória · Criatura, Local · Região, Recompensas e [← Caçada].
-        # Sem Flavor Text canônico para a Caçada, a linha não é criada.
+        # UI v1.6.2, 47.3: Vitória · Criatura, Local · Região, Recompensas e [← Local].
         region = _location_copy(view.location)[1].split(" · ")[0]
         heading = "🏆 Vitória" + (f" · {escape(view.creature)}" if view.creature else "")
         text = f"{heading}\n{escape(view.location)} · {region}"
         if view.reward_lines:
             text += "\n\n🎁 Recompensas\n\n" + "\n".join(view.reward_lines)
-        back_to_hunt = (
-            InlineKeyboardButton(
-                text="← Caçada", callback_data=f"road:hunt_screen:{view.activity_id.hex}"
-            )
-            if view.activity_id is not None
-            else _local_return(view.location)
-        )
-        keyboard = [[back_to_hunt]]
+        keyboard = [[_local_return(view.location)]]
         return Screen(text, "road_victory", InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
     if view.kind == "exploration" and _is_tdo_desbravar_result(view):
         if view.recovery_brazier and view.recovery_location:
