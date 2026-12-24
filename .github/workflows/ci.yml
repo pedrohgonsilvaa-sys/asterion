@@ -34,19 +34,6 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
         total: [4]
-    services:
-      postgres:
-        # Espelho oficial no ECR Public: o Docker Hub limita downloads (erro 429) e derrubava o CI.
-        image: public.ecr.aws/docker/library/postgres:16-alpine
-        env:
-          POSTGRES_DB: asterion_test
-          POSTGRES_USER: asterion
-          POSTGRES_PASSWORD: asterion
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U asterion -d asterion_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       ASTERION_TEST_DATABASE_URL: postgresql+asyncpg://asterion:asterion@localhost:5432/asterion_test
       ASTERION_DATABASE_URL: postgresql+asyncpg://asterion:asterion@localhost:5432/asterion_test
@@ -61,9 +48,41 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - name: Point backup tests at the Postgres service container
-        # pg_dump must match the server (16); the runner's newer client emits SQL it rejects.
-        run: echo "ASTERION_TEST_PG_CONTAINER=$(docker ps -q --filter ancestor=public.ecr.aws/docker/library/postgres:16-alpine | head -n1)" >> "$GITHUB_ENV"
+      - name: Start Postgres
+        # Cada site limita downloads e às vezes recusa ("Data limit exceeded", 429), o que derrubava o CI.
+        # Por isso o banco sobe aqui, e não em "services", que só aceita um endereço de imagem.
+        run: |
+          image=""
+          for attempt in 1 2 3; do
+            for candidate in \
+              public.ecr.aws/docker/library/postgres:16-alpine \
+              mirror.gcr.io/library/postgres:16-alpine \
+              docker.io/library/postgres:16-alpine; do
+              if timeout 120 docker pull --quiet "$candidate"; then
+                image="$candidate"
+                break 2
+              fi
+            done
+            sleep $((attempt * 5))
+          done
+          if [ -z "$image" ]; then
+            echo "::error::Could not pull Postgres from any registry."
+            exit 1
+          fi
+          docker run -d --name asterion-test-pg \
+            -e POSTGRES_DB=asterion_test -e POSTGRES_USER=asterion -e POSTGRES_PASSWORD=asterion \
+            -p 5432:5432 "$image"
+          # -h 127.0.0.1: o servidor temporário da inicialização só atende pelo socket.
+          for _ in $(seq 1 30); do
+            if docker exec asterion-test-pg pg_isready -h 127.0.0.1 -U asterion -d asterion_test; then
+              # pg_dump must match the server (16); the runner's newer client emits SQL it rejects.
+              echo "ASTERION_TEST_PG_CONTAINER=asterion-test-pg" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs asterion-test-pg
+          exit 1
       - name: Test
         run: pytest -q
       - name: Alembic check
