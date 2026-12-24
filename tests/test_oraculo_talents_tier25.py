@@ -152,7 +152,7 @@ def test_destino_exposto_adds_two_static_crit_points_for_each_oraculo_path():
         baseline = _internal_stats((), path=path, equipment=equipment)
         actual = _internal_stats((DESTINO_EXPOSTO,), path=path, equipment=equipment)
 
-        assert actual.crit == baseline.crit + D(2)
+        assert actual.crit == baseline.crit + D(4)
         assert (
             actual.hp,
             actual.attack,
@@ -179,11 +179,11 @@ def test_destination_exposed_secondary_composition_preserves_other_crit_sources(
     actual = _internal_stats((DESTINO_EXPOSTO,), path="agoureiro", equipment=equipment)
 
     assert baseline.crit == D(5) + D("4.25")
-    assert actual.crit == D("11.25")
-    assert actual.crit - baseline.crit == D(2)
+    assert actual.crit == D("13.25")
+    assert actual.crit - baseline.crit == D(4)
 
 
-@pytest.mark.parametrize(("pvp", "expected"), ((False, D(47)), (True, D(40))))
+@pytest.mark.parametrize(("pvp", "expected"), ((False, D(49)), (True, D(40))))
 def test_destino_exposto_respects_the_existing_pvp_crit_cap(monkeypatch, pvp, expected):
     observed: list[Decimal] = []
 
@@ -392,7 +392,7 @@ def test_leitura_dos_sinais_follows_offensive_omen_application_and_survives_code
     effect = next(effect for effect in actor_after.effects if effect.id == LEITURA_EFFECT)
     event = _event(resolved, SINAL)
 
-    assert actor_after.path_state["omen_offensive"][target_id]["remaining"] == 3
+    assert actor_after.path_state["omen_offensive"][target_id]["remaining"] == 4
     assert (effect.magnitude, effect.remaining, effect.applied_opportunity) == (
         D("0.05"),
         1,
@@ -505,7 +505,7 @@ def test_leitura_coexists_with_cutting_and_persistent_omens_on_selo():
     assert event.path_per_bonus == D(2)
     assert event.path_power_multiplier == D("1.16")
     assert event.class_resource_changes == (("omen_offensive", target.id, 1, 0),)
-    assert resolved_owner.path_state["omen_offensive"][target.id]["remaining"] == 3
+    assert resolved_owner.path_state["omen_offensive"][target.id]["remaining"] == 4
     assert sum(effect.id == LEITURA_EFFECT for effect in resolved_owner.effects) == 1
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
@@ -533,5 +533,5 @@ def test_leitura_activates_when_barrier_absorbs_damage_but_debuff_applies():
     assert event.effective_damage == 0
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
-    assert owner.path_state["omen_offensive"][target.id]["remaining"] == 2
+    assert owner.path_state["omen_offensive"][target.id]["remaining"] == 3
     assert (effect.magnitude, effect.remaining) == (D("0.05"), 1)

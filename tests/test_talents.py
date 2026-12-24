@@ -243,12 +243,12 @@ def test_nv5_talent_stat_effects_match_all_six_class_catalogs():
             talent_ids=(_talent(character_class, names[2]).talent_id,),
         )
         expected_attack = finalize_primary_stats(
-            racial_stats(replace(intrinsic, attack=intrinsic.attack * D("1.01")), "alvorano")
+            racial_stats(replace(intrinsic, attack=intrinsic.attack * D("1.03")), "alvorano")
         )
         expected_hp = finalize_primary_stats(
-            racial_stats(replace(intrinsic, hp=intrinsic.hp * D("1.01")), "alvorano")
+            racial_stats(replace(intrinsic, hp=intrinsic.hp * D("1.04")), "alvorano")
         )
-        agility_multiplier = D(1) if character_class == "sentinela" else D("1.03")
+        agility_multiplier = D(1) if character_class == "sentinela" else D("1.05")
         expected_agility = finalize_primary_stats(
             racial_stats(
                 replace(intrinsic, agility=intrinsic.agility * agility_multiplier),
@@ -435,7 +435,7 @@ async def test_talent_acquire_preserves_hp_ratio_and_uses_path_before_equipment(
         racial_stats(
             replace(
                 intrinsic,
-                hp=intrinsic.hp * (D(1) + path.hp) * D("1.01") + D(100),
+                hp=intrinsic.hp * (D(1) + path.hp) * D("1.04") + D(100),
                 attack=intrinsic.attack * (D(1) + path.attack) + D(100),
                 defense=intrinsic.defense * (D(1) + path.defense),
                 agility=intrinsic.agility * (D(1) + path.agility),

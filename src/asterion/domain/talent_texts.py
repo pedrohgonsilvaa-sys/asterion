@@ -9,12 +9,12 @@ tem um emoji próprio (lista, detalhe, botões e Doutrinas).
 
 TALENT_TEXTS: dict[str, tuple[str, str]] = {
     'talent.sentinela.aco_desperto': (
-        '+1% ATQ',
-        'Algo que já dormia no corpo acorda com a experiência de combate. Firmeza e presença viram golpes mais seguros e pesados. Concede +1% ATQ.',
+        '+3% ATQ',
+        'Algo que já dormia no corpo acorda com a experiência de combate. Firmeza e presença viram golpes mais seguros e pesados. Concede +3% ATQ.',
     ),
     'talent.sentinela.carne_de_pedra': (
-        '+1% HP',
-        'O Sentinela aprende a suportar o impacto sem ceder. Cada confronto endurece o corpo e o torna mais difícil de derrubar. Concede +1% HP.',
+        '+4% HP',
+        'O Sentinela aprende a suportar o impacto sem ceder. Cada confronto endurece o corpo e o torna mais difícil de derrubar. Concede +4% HP.',
     ),
     'talent.sentinela.ritmo_de_guarda': (
         'Retaliação → +5% AGI até o fim do próximo turno',
@@ -25,8 +25,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando o adversário abre uma brecha ao atacar, o Sentinela responde no instante em que a defesa vira oportunidade. A resposta não erra o ponto. Ações feitas com Retaliação ganham +4% de Precisão.',
     ),
     'talent.sentinela.placas_internas': (
-        '+2% DEF',
-        'A proteção deixa de depender apenas da armadura visível. Postura, encaixe e experiência ensinam o corpo a absorver o que não pode ser evitado. Concede +2% DEF.',
+        '+5% DEF',
+        'A proteção deixa de depender apenas da armadura visível. Postura, encaixe e experiência ensinam o corpo a absorver o que não pode ser evitado. Concede +5% DEF.',
     ),
     'talent.sentinela.guarda_preparada': (
         'após Defender reduzir Dano Direto, próxima Barreira em 2T recebe +6%',
@@ -45,8 +45,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma chance de resposta não se apaga de imediato. O Sentinela mantém a tensão da guarda até o momento certo chegar. A Retaliação dura 1 turno a mais, sem carga extra. Você não ganha cargas a mais: a mesma Retaliação apenas fica pronta por mais tempo.',
     ),
     'talent.sentinela.olho_de_combate': (
-        '+2% CRIT',
-        'Depois de tantos confrontos, certos movimentos se tornam previsíveis. O Sentinela reconhece o instante em que um golpe pode acertar um ponto decisivo. Concede +2% de Crítico.',
+        '+4% CRIT',
+        'Depois de tantos confrontos, certos movimentos se tornam previsíveis. O Sentinela reconhece o instante em que um golpe pode acertar um ponto decisivo. Concede +4% de Crítico.',
     ),
     'talent.sentinela.barreira_densa': (
         'Barreiras recebidas +5%',
@@ -57,8 +57,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Toda resposta deixa uma consequência. Ao devolver um golpe, o Sentinela reorganiza a postura e se mantém pronto para o próximo impacto. Depois de uma Retaliação, você ganha +4% DEF por 1 turno.',
     ),
     'talent.sentinela.ponta_penetrante': (
-        '+2% PER',
-        'Força bruta já não basta. O Sentinela leva cada ataque ao ponto onde a defesa resiste menos. Concede +2% de Precisão.',
+        '+4% PER',
+        'Força bruta já não basta. O Sentinela leva cada ataque ao ponto onde a defesa resiste menos. Concede +4% de Precisão.',
     ),
     'talent.sentinela.postura_de_ferro': (
         'Defender +2%',
@@ -81,36 +81,36 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Uma guarda perfeita não protege apenas contra o golpe. Ela poupa o corpo do que tenta ficar depois dele. Depois de Defender, o próximo Debuff numérico removível que você receber antes do seu turno fica 10% mais fraco.',
     ),
     'talent.errante.fio_afiado': (
-        '+1% ATQ',
-        'Um golpe mais limpo, sem gestos inúteis. Cada brecha na guarda do inimigo vira um corte que encontra o alvo. Você ganha +1% ATQ.',
+        '+3% ATQ',
+        'Um golpe mais limpo, sem gestos inúteis. Cada brecha na guarda do inimigo vira um corte que encontra o alvo. Você ganha +3% ATQ.',
     ),
     'talent.errante.passo_prudente': (
-        '+1% HP',
-        'Quem sobrevive aprende a não se expor além do necessário. Cada passo é medido para poupar o corpo. Você ganha +1% HP.',
+        '+4% HP',
+        'Quem sobrevive aprende a não se expor além do necessário. Cada passo é medido para poupar o corpo. Você ganha +4% HP.',
     ),
     'talent.errante.instinto_rapido': (
-        '+3% AGI',
-        'Na estrada, quem hesita morre. Seus movimentos respondem antes que a situação se feche. Você ganha +3% AGI.',
+        '+5% AGI',
+        'Na estrada, quem hesita morre. Seus movimentos respondem antes que a situação se feche. Você ganha +5% AGI.',
     ),
     'talent.errante.brecha_exposta': (
         'ação com Oportunismo → +4% PER',
         'Quando uma abertura surge, você sabe onde pressionar para tirar vantagem dela. Ações feitas com Oportunismo ganham +4% de Precisão.',
     ),
     'talent.errante.reflexo': (
-        '+1% Esquiva',
-        'O corpo reage antes do pensamento e escapa de golpes que pareciam inevitáveis. Você ganha +1% de Esquiva.',
+        '+2% Esquiva',
+        'O corpo reage antes do pensamento e escapa de golpes que pareciam inevitáveis. Você ganha +2% de Esquiva.',
     ),
     'talent.errante.sangue_frio': (
         'Esquiva bem-sucedida → próximo Dano Direto em 2T recebe +5% CRIT',
         'Escapar de um golpe sem perder a calma abre caminho para o contra-ataque. Depois de uma Esquiva, o seu próximo Dano Direto, em até 2 turnos, ganha +5% de Crítico.',
     ),
     'talent.errante.precisao_cruel': (
-        '+2% CRIT',
-        'Os pontos vulneráveis não perdoam quem golpeia sem hesitar. Você ganha +2% de Crítico.',
+        '+4% CRIT',
+        'Os pontos vulneráveis não perdoam quem golpeia sem hesitar. Você ganha +4% de Crítico.',
     ),
     'talent.errante.couro_leve': (
-        '+2% DEF',
-        'Equipamento e postura são ajustados para suportar o impacto sem prender seus movimentos. Você ganha +2% DEF.',
+        '+5% DEF',
+        'Equipamento e postura são ajustados para suportar o impacto sem prender seus movimentos. Você ganha +5% DEF.',
     ),
     'talent.errante.passos_da_sombra': (
         'ao aplicar efeito negativo → +5% AGI até próximo turno',
@@ -129,8 +129,8 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Um desvio bem feito não termina em si mesmo: ele abre o caminho para o próximo golpe. Depois de uma Esquiva, o seu próximo Dano Direto ganha +4% de Precisão.',
     ),
     'talent.errante.fio_perfurante': (
-        '+2% PER',
-        'Você leva força e precisão aos pontos onde a defesa cede mais. Você ganha +2% de Precisão.',
+        '+4% PER',
+        'Você leva força e precisão aos pontos onde a defesa cede mais. Você ganha +4% de Precisão.',
     ),
     'talent.errante.pele_endurecida': (
         '−8% dano de DoT',
@@ -153,32 +153,32 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'No limite, o instinto assume o controle e transforma perigo em distância. Na primeira vez que o seu HP cai para 30% ou menos, você ganha +10% de Esquiva até o próximo turno.',
     ),
     'talent.vigia.mao_firme': (
-        '+1% ATQ',
-        'O campo de batalha se agita, mas a mão do Vigia permanece imóvel. A precisão nasce antes do disparo. Você ganha +1% ATQ.',
+        '+3% ATQ',
+        'O campo de batalha se agita, mas a mão do Vigia permanece imóvel. A precisão nasce antes do disparo. Você ganha +3% ATQ.',
     ),
     'talent.vigia.sobrevivente_das_trilhas': (
-        '+1% HP',
-        'Frio, cansaço e terreno hostil fizeram do Vigia um homem difícil de derrubar. Quem sobrevive às trilhas aprende a continuar andando. Você ganha +1% HP.',
+        '+4% HP',
+        'Frio, cansaço e terreno hostil fizeram do Vigia um homem difícil de derrubar. Quem sobrevive às trilhas aprende a continuar andando. Você ganha +4% HP.',
     ),
     'talent.vigia.passo_do_cacador': (
-        '+3% AGI',
-        'O Vigia pisa como quem já conhece o chão. Cada passo é medido, e a distância é mantida sem pressa. Você ganha +3% AGI.',
+        '+5% AGI',
+        'O Vigia pisa como quem já conhece o chão. Cada passo é medido, e a distância é mantida sem pressa. Você ganha +5% AGI.',
     ),
     'talent.vigia.olho_afiado': (
-        '+2% CRIT',
-        'Um instante de atenção basta para o Vigia achar a falha que os outros deixam passar. Você ganha +2% de Crítico.',
+        '+4% CRIT',
+        'Um instante de atenção basta para o Vigia achar a falha que os outros deixam passar. Você ganha +4% de Crítico.',
     ),
     'talent.vigia.postura_vigilante': (
-        '+2% DEF',
-        'Enquanto observa, o Vigia continua pronto para o impacto. Atenção, aqui, nunca é descuido. Você ganha +2% DEF.',
+        '+5% DEF',
+        'Enquanto observa, o Vigia continua pronto para o impacto. Atenção, aqui, nunca é descuido. Você ganha +5% DEF.',
     ),
     'talent.vigia.mira_estavel': (
         'Mira +1T',
         'Encontrado o alvo, o Vigia não solta a leitura. Ele espera, e o disparo certo chega no tempo certo. A Mira dura 1 turno a mais. Isso dá mais tempo para aproveitar a Mira antes que a leitura do alvo se perca.',
     ),
     'talent.vigia.perfuracao_calculada': (
-        '+2% PER',
-        'O Vigia não dispara contra a armadura, e sim contra o ponto onde ela deixa de proteger. Você ganha +2% de Precisão.',
+        '+4% PER',
+        'O Vigia não dispara contra a armadura, e sim contra o ponto onde ela deixa de proteger. Você ganha +4% de Precisão.',
     ),
     'talent.vigia.antecipacao': (
         'primeiro Dano Direto recebido −7%',
@@ -225,32 +225,32 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando todas as pistas apontam para o mesmo ponto, a observação vira execução. Ao acertar um alvo com a Mira no máximo, o seu próximo Dano Direto, em até 2 turnos, ganha +3% de Precisão.',
     ),
     'talent.tecelao.fio_potente': (
-        '+1% ATQ',
-        'O Tecelão tensiona a Trama até que a força se revele no instante certo. Cada ação passa a carregar mais intenção. Concede +1% ATQ.',
+        '+3% ATQ',
+        'O Tecelão tensiona a Trama até que a força se revele no instante certo. Cada ação passa a carregar mais intenção. Concede +3% ATQ.',
     ),
     'talent.tecelao.trama_vital': (
-        '+1% HP',
-        'O corpo encontra estabilidade ao permanecer preso àquilo que o cerca. O Tecelão aprende a não deixar que a tensão o desfaça. Concede +1% HP.',
+        '+4% HP',
+        'O corpo encontra estabilidade ao permanecer preso àquilo que o cerca. O Tecelão aprende a não deixar que a tensão o desfaça. Concede +4% HP.',
     ),
     'talent.tecelao.passo_entre_fios': (
-        '+3% AGI',
-        'Mover-se entre forças invisíveis exige precisão. O Tecelão atravessa os espaços da batalha sem romper a própria concentração. Concede +3% AGI.',
+        '+5% AGI',
+        'Mover-se entre forças invisíveis exige precisão. O Tecelão atravessa os espaços da batalha sem romper a própria concentração. Concede +5% AGI.',
     ),
     'talent.tecelao.fenda_precisa': (
-        '+2% CRIT',
-        'A Trama revela pequenas irregularidades no instante certo. O Tecelão as transforma em pontos de ruptura. Concede +2% de Crítico.',
+        '+4% CRIT',
+        'A Trama revela pequenas irregularidades no instante certo. O Tecelão as transforma em pontos de ruptura. Concede +4% de Crítico.',
     ),
     'talent.tecelao.veu_denso': (
-        '+2% DEF',
-        'Camadas de proteção se sobrepõem até formar uma defesa difícil de atravessar. Concede +2% DEF.',
+        '+5% DEF',
+        'Camadas de proteção se sobrepõem até formar uma defesa difícil de atravessar. Concede +5% DEF.',
     ),
     'talent.tecelao.trama_duradoura': (
         'janela de consumo 2 → 3T',
         'Nem toda tensão precisa ser resolvida de imediato. O Tecelão conserva um fio preparado sem perder o controle sobre ele. A Trama fica pronta por 3 turnos, em vez de 2. Isso dá uma rodada a mais para consumir a Trama com a Arte certa antes que o fio se desfaça.',
     ),
     'talent.tecelao.fio_perfurante': (
-        '+2% PER',
-        'Um fio bem colocado pode atravessar uma estrutura inteira. O Tecelão o guia até o ponto de menor resistência. Concede +2% de Precisão.',
+        '+4% PER',
+        'Um fio bem colocado pode atravessar uma estrutura inteira. O Tecelão o guia até o ponto de menor resistência. Concede +4% de Precisão.',
     ),
     'talent.tecelao.protecao_tecida': (
         'Barreiras recebidas +5%',
@@ -297,32 +297,32 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'O Tecelão reconhece o destino de cada fio e ajusta a tensão ao que precisa ser feito. Ao consumir a Trama, Artes ofensivas ganham +2% de Crítico, e Curas e Barreiras ganham +2% de potência.',
     ),
     'talent.oraculo.visao_cruel': (
-        '+1% ATQ',
-        'O Oráculo aprende a enxergar o instante exato em que uma possibilidade se torna inevitável. Nada escapa ao olhar de quem já viu o desfecho. Concede +1% ATQ.',
+        '+3% ATQ',
+        'O Oráculo aprende a enxergar o instante exato em que uma possibilidade se torna inevitável. Nada escapa ao olhar de quem já viu o desfecho. Concede +3% ATQ.',
     ),
     'talent.oraculo.pressentimento_vital': (
-        '+1% HP',
-        'Há momentos em que o corpo recua antes de o perigo chegar. O Oráculo aprende a confiar nesse aviso silencioso. Concede +1% HP.',
+        '+4% HP',
+        'Há momentos em que o corpo recua antes de o perigo chegar. O Oráculo aprende a confiar nesse aviso silencioso. Concede +4% HP.',
     ),
     'talent.oraculo.passos_do_destino': (
-        '+3% AGI',
-        'O Oráculo se move um instante antes de a decisão acontecer, como se já conhecesse o caminho que o combate tomaria. Concede +3% AGI.',
+        '+5% AGI',
+        'O Oráculo se move um instante antes de a decisão acontecer, como se já conhecesse o caminho que o combate tomaria. Concede +5% AGI.',
     ),
     'talent.oraculo.pressagio_cortante': (
         'ofensiva que consome Presságio +2% PER',
         'Um sinal bem interpretado transforma a previsão em um golpe que não erra o caminho. Artes ofensivas que consomem um Presságio ganham +2% de Precisão.',
     ),
     'talent.oraculo.veu_cauteloso': (
-        '+2% DEF',
-        'O Oráculo se envolve numa cautela que nasce daquilo que ainda não aconteceu. Concede +2% DEF.',
+        '+5% DEF',
+        'O Oráculo se envolve numa cautela que nasce daquilo que ainda não aconteceu. Concede +5% DEF.',
     ),
     'talent.oraculo.sinal_persistente': (
         'Presságio +1T',
         'Nem todo presságio se apaga quando o momento passa. Alguns permanecem até revelar seu verdadeiro significado. O Presságio dura 1 turno a mais. O Presságio fica disponível por mais tempo antes de se desfazer.',
     ),
     'talent.oraculo.destino_exposto': (
-        '+2% CRIT',
-        'Quando o caminho provável de um inimigo se torna claro, o Oráculo sabe exatamente onde intervir. Concede +2% de Crítico.',
+        '+4% CRIT',
+        'Quando o caminho provável de um inimigo se torna claro, o Oráculo sabe exatamente onde intervir. Concede +4% de Crítico.',
     ),
     'talent.oraculo.antevisao_defensiva': (
         'enquanto Barreira → +5% DEF',
@@ -369,32 +369,32 @@ TALENT_TEXTS: dict[str, tuple[str, str]] = {
         'Quando vários sinais apontam para o mesmo desfecho, o Oráculo deixa de ler possibilidades isoladas e age sobre a convergência. Ao consumir um Presságio Defensivo, a Arte ganha +3% de potência; ao consumir um Presságio Ofensivo, ganha +2% de Crítico.',
     ),
     'talent.luminar.luz_incisiva': (
-        '+1% ATQ',
-        'A luz do Luminar não serve só para iluminar. Ela expõe o ponto exato onde um golpe atravessa a escuridão. Concede +1% ATQ.',
+        '+3% ATQ',
+        'A luz do Luminar não serve só para iluminar. Ela expõe o ponto exato onde um golpe atravessa a escuridão. Concede +3% ATQ.',
     ),
     'talent.luminar.vitalidade_solar': (
-        '+1% HP',
-        'O Luminar guarda a própria força como uma brasa que se recusa a apagar, mesmo na adversidade. Concede +1% HP.',
+        '+4% HP',
+        'O Luminar guarda a própria força como uma brasa que se recusa a apagar, mesmo na adversidade. Concede +4% HP.',
     ),
     'talent.luminar.clarao_agil': (
-        '+3% AGI',
-        'Um movimento rápido pode decidir toda uma luta, e o Luminar age antes que a chance se perca. Concede +3% AGI.',
+        '+5% AGI',
+        'Um movimento rápido pode decidir toda uma luta, e o Luminar age antes que a chance se perca. Concede +5% AGI.',
     ),
     'talent.luminar.julgamento_preciso': (
         'ofensiva fortalecida por Julgamento +2% CRIT',
         'Quando a sentença já foi pronunciada, o Luminar a converte em um golpe que encontra seu destino. Artes ofensivas fortalecidas pelo Julgamento ganham +2% de Crítico.',
     ),
     'talent.luminar.corpo_consagrado': (
-        '+2% DEF',
-        'A disciplina do Luminar faz do próprio corpo um ponto firme em meio ao caos. Concede +2% DEF.',
+        '+5% DEF',
+        'A disciplina do Luminar faz do próprio corpo um ponto firme em meio ao caos. Concede +5% DEF.',
     ),
     'talent.luminar.contraluz_persistente': (
         'Fulgor/Julgamento +1T',
         'A luz não precisa se apagar de imediato. O Luminar a sustenta enquanto ainda houver propósito. Fulgor e Julgamento duram 1 turno a mais. Os dois efeitos permanecem ativos por mais tempo antes de se apagarem.',
     ),
     'talent.luminar.luz_perfurante': (
-        '+2% PER',
-        'A luz encontra frestas onde olhos comuns veem apenas uma superfície fechada. Concede +2% de Precisão.',
+        '+4% PER',
+        'A luz encontra frestas onde olhos comuns veem apenas uma superfície fechada. Concede +4% de Precisão.',
     ),
     'talent.luminar.egide_densa': (
         'Barreiras aplicadas +4%',

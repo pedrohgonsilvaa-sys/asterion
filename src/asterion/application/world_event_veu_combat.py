@@ -270,7 +270,7 @@ class EngineRoundSimulator:
         """Efeito do Consumível, medido pelo motor sobre o estado inicial.
 
         Roda ``use_combat_consumable`` (o mesmo do Desbravar) numa instância solo e devolve o que
-        mudou: Cura 22% e Proteção 12% do HP Máximo, Purificação (1 efeito/pilha), Antídoto (todas
+        mudou: Cura 22% e Proteção 20% do HP Máximo, Purificação (1 efeito/pilha), Antídoto (todas
         as pilhas de 1 DoT), Dissipador (buff de ATQ do inimigo) e Resguardo (1 carga, 2 turnos).
         Quando há mais de um alvo possível, vale o primeiro da ordem do motor. Não conta nas
         métricas de participação.

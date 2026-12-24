@@ -128,9 +128,9 @@ def _aim(state: Combat, target_key: str = "enemy-0") -> dict | None:
 def test_vigia_nv15_definitions_have_canonical_values_and_are_publicly_eligible():
     assert IMPLEMENTED_TALENT_LEVELS == frozenset({5, 15, 25, 35, 45, 55})
     assert TALENT_DEFINITIONS[OLHO].level == 15
-    assert TALENT_DEFINITIONS[OLHO].crit_points == D(2)
+    assert TALENT_DEFINITIONS[OLHO].crit_points == D(4)
     assert TALENT_DEFINITIONS[POSTURA].level == 15
-    assert TALENT_DEFINITIONS[POSTURA].defense_percent == D("0.02")
+    assert TALENT_DEFINITIONS[POSTURA].defense_percent == D("0.05")
     assert TALENT_DEFINITIONS[MIRA_ESTAVEL].level == 15
 
     for slot, talent_id in enumerate((OLHO, POSTURA, MIRA_ESTAVEL), 1):
@@ -155,13 +155,13 @@ def test_vigia_nv15_definitions_have_canonical_values_and_are_publicly_eligible(
     ("talent_ids", "expect_crit", "expect_defense"),
     [
         ((), D(5), False),
-        ((OLHO,), D(7), False),
+        ((OLHO,), D(9), False),
         ((POSTURA,), D(5), True),
         ((MIRA_ESTAVEL,), D(5), False),
-        ((OLHO, POSTURA), D(7), True),
-        ((OLHO, MIRA_ESTAVEL), D(7), False),
+        ((OLHO, POSTURA), D(9), True),
+        ((OLHO, MIRA_ESTAVEL), D(9), False),
         ((POSTURA, MIRA_ESTAVEL), D(5), True),
-        ((OLHO, POSTURA, MIRA_ESTAVEL), D(7), True),
+        ((OLHO, POSTURA, MIRA_ESTAVEL), D(9), True),
     ],
 )
 def test_static_vigia_tier15_effects_are_independent_and_compose_once(
@@ -172,7 +172,7 @@ def test_static_vigia_tier15_effects_are_independent_and_compose_once(
     base_def = class_stats("vigia", 34).defense
     path_def = PATH_DEFINITIONS["atirador"].defense
     expected_def = (
-        base_def * (D(1) + path_def) * (D("1.02") if expect_defense else D(1))
+        base_def * (D(1) + path_def) * (D("1.05") if expect_defense else D(1))
         * D("1.015")
     ).quantize(D(1), rounding=ROUND_CEILING)
     assert actual.crit == expect_crit
@@ -201,20 +201,20 @@ def test_olho_afiado_and_postura_vigilante_use_shared_static_composition(path):
 
     base_def = class_stats("vigia", 34).defense
     path_def = PATH_DEFINITIONS[path].defense if path else ZERO
-    raw = (base_def * (D(1) + path_def) * D("1.02") + equipment.defense)
+    raw = (base_def * (D(1) + path_def) * D("1.05") + equipment.defense)
     raw = raw * (D(1) + equipment.rune_percent[2]) + equipment.rune_points[2]
     raw = raw * (D(1) + equipment.enchantment_percent[2]) + equipment.enchantment_points[2]
     raw *= D("1.015")
 
     expected_def = raw.quantize(D(1), rounding=ROUND_CEILING)
-    expected_crit = (D(5) + D(2) + equipment.crit)
+    expected_crit = (D(5) + D(4) + equipment.crit)
     expected_crit *= D(1) + equipment.rune_percent[5]
     expected_crit *= D(1) + equipment.enchantment_percent[5]
     assert actual.defense == expected_def
     assert actual.crit == expected_crit
     # Baseline v2.0: +2% de DEF pode não mudar o inteiro depois do ceil.
     assert actual.defense >= baseline.defense
-    assert actual.crit == baseline.crit + D(2) * (
+    assert actual.crit == baseline.crit + D(4) * (
         D(1) + equipment.rune_percent[5]
     ) * (D(1) + equipment.enchantment_percent[5])
     assert (actual.hp, actual.attack, actual.agility, actual.per, actual.evasion, actual.block) == (

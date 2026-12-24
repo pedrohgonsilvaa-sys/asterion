@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -611,6 +612,12 @@ _EXACT_RECIPE_TO_WEAPON_ID = {
 }
 
 
+# Receitas do catálogo regional: ``recipe.<região>.blacksmith.weapon_<tipo>.<raridade>``.
+_REGIONAL_WEAPON_RECIPE = re.compile(
+    r"recipe\.[a-z]+\.blacksmith\.weapon_([a-z_]+)\.(?:comum|raro|epico)"
+)
+
+
 def weapon_type_id_for_recipe(recipe_id: str | None) -> str | None:
     """Bind explicit current recipe IDs to canonical weapon identities."""
     if not isinstance(recipe_id, str):
@@ -618,6 +625,10 @@ def weapon_type_id_for_recipe(recipe_id: str | None) -> str | None:
     exact = _EXACT_RECIPE_TO_WEAPON_ID.get(recipe_id)
     if exact is not None:
         return exact
+    regional = _REGIONAL_WEAPON_RECIPE.fullmatch(recipe_id)
+    if regional is not None:
+        weapon_id = f"weapon.type.base.{regional.group(1)}"
+        return weapon_id if weapon_id in WEAPON_DEFINITIONS else None
     for suffix in ("comum", "raro", "epico"):
         prefix = recipe_id.removesuffix(f".{suffix}")
         weapon_id = _RECIPE_PREFIX_TO_WEAPON_ID.get(prefix)

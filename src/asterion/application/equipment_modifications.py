@@ -51,6 +51,7 @@ from asterion.domain.professions import (
     RECIPE_BY_ID,
     RESIDUE,
     MaterialRequirement,
+    equipment_profession,
 )
 from asterion.infrastructure.db.models import (
     Character,
@@ -1238,25 +1239,12 @@ class EquipmentModificationService:
     def _dismantle_materials(self, item: EquipmentItem) -> tuple[tuple[str, int], ...]:
         quantities = dismantle_quantities(item.slot, item.rarity)
         basics = (IRON, "material.tdo.couro_escoriado", "material.tdo.erva_cinzenta", RESIDUE)
-        name = item.item_name
-        blacksmith_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "blacksmith" and recipe.output_kind == "equipment"
-        }
-        leather_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "leatherworker" and recipe.output_kind == "equipment"
-        }
-        jeweler_names = {
-            recipe.output_name
-            for recipe in RECIPE_BY_ID.values()
-            if recipe.profession_id == "jeweler" and recipe.output_kind == "equipment"
-        }
-        if name in blacksmith_names or name in jeweler_names:
+        profession_id = equipment_profession(
+            item.item_name, (item.payload or {}).get("template_id")
+        )
+        if profession_id in {"blacksmith", "jeweler"}:
             chosen = [IRON] * quantities.basics
-        elif name in leather_names:
+        elif profession_id == "leatherworker":
             chosen = [basics[1]] * quantities.basics
         else:
             chosen = [

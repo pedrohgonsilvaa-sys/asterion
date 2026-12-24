@@ -279,7 +279,11 @@ def render_alda() -> Screen:
 
 
 def render_oren() -> Screen:
-    return _npc(OREN, OREN_LINES, npc_key("oren cal"))
+    """Oren entrega os Contratos das Terras do Ocaso (decisão do autor 2026-12-23)."""
+    from asterion.application.contracts import is_enabled
+
+    contracts = [button("📜 Contratos", "ctr:root")] if is_enabled() else []
+    return _npc(OREN, OREN_LINES, npc_key("oren cal"), *contracts)
 
 
 

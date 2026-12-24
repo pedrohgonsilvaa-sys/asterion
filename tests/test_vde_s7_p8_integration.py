@@ -1,6 +1,7 @@
 from decimal import Decimal
 from uuid import UUID
 
+from asterion.domain.balance import region_damage_factor
 from asterion.domain.road import (
     MATERIAL_POOLS,
     VDE_BASIC_MATERIAL_CREATURE_IDS,
@@ -136,17 +137,18 @@ def test_vde_conditional_creature_actions_survive_combat_snapshot_round_trip():
             None,
         )
         action = combat.enemy_actions[action_id]
+        factor = region_damage_factor(creature.unlock_level)
         if creature_id == "gralha_vale":
-            assert action.coefficient == Decimal("0.88")
+            assert action.coefficient == Decimal("0.88") * factor
             assert action.cooldown == 3
             assert action.actor_per_bonus_if_target_hp_fraction_at_most == Decimal("0.10")
             assert action.actor_per_bonus_hp_fraction_threshold == Decimal("0.40")
         elif creature_id == "no_feroz":
-            assert action.coefficient == Decimal("1.08")
+            assert action.coefficient == Decimal("1.08") * factor
             assert action.cooldown == 3
             assert action.actor_per_bonus_if_target_bleeding == Decimal("0.10")
         else:
-            assert action.coefficient == Decimal("0.79")
+            assert action.coefficient == Decimal("0.79") * factor
             assert action.cooldown == 3
             assert action.native_dot_kind == "poison"
             assert action.native_dot_stacks_if_target_poisoned == 1

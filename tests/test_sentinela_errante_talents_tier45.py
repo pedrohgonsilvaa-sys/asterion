@@ -105,9 +105,9 @@ def _event(state, action, target, actor=None):
 @pytest.mark.parametrize("talent_id", (PONTA, FIO))
 def test_tier45_static_precision_is_two_percentage_points(talent_id):
     definition = TALENT_DEFINITIONS[talent_id]
-    assert definition.per_points == D(2)
+    assert definition.per_points == D(4)
     totals = _static_talent_secondary_modifier_totals((definition,))
-    assert totals == (D(2), D(0), D(0), D(0))
+    assert totals == (D(4), D(0), D(0), D(0))
 
 
 @pytest.mark.parametrize(

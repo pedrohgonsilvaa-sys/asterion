@@ -361,10 +361,10 @@ def test_equipment_detail_follows_approved_layout():
         "🎓 <b>Proficiência</b> · <code>Lâminas</code>\n🔗 <b>Vínculo</b> · <code>Vinculado</code>"
     ) in screen.text
     assert screen.image_key == "character"
-    assert "👁️ <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
+    assert "👁️ <b>Runa</b> · <code>Olho da Fresta</code>\n🎯 <code>+4% Precisão</code>" in screen.text  # noqa: E501
     # A Runa instalada mostra a descrição aprovada, em itálico, logo abaixo.
-    assert "🎯 <code>+2% Precisão</code>\n\n<i>Um olho entalhado que espia por uma fresta" in screen.text  # noqa: E501
-    assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+1% Precisão</code>" in screen.text  # noqa: E501
+    assert "🎯 <code>+4% Precisão</code>\n\n<i>Um olho entalhado que espia por uma fresta" in screen.text  # noqa: E501
+    assert "💫 <b>Encantamento</b> · <code>Marca do Véu</code>\n🎯 <code>+2% Precisão</code>" in screen.text  # noqa: E501
     assert "🌟 <b>Golpe da Ruptura</b> · <code>Passiva</code>\n\n<i>Dano adicional.</i>" in screen.text  # noqa: E501
     assert "+0" not in screen.text
     assert _texts(screen) == [

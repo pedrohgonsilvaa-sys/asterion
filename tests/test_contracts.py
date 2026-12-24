@@ -1,7 +1,7 @@
-"""Contratos Regionais: caça diária por região (direção aprovada em 2026-12-09).
+"""Contratos Regionais: caça diária por criatura (aprovado em 2026-12-23).
 
-Regras testadas: pool de Caça por região; no máximo 3 aceites por dia no total;
-cada criatura derrotada conta; pagamento único na conclusão (só XP e Coroas);
+Regras testadas: até 6 contratos no quadro da região; no máximo 3 aceites por dia no total;
+só a criatura pedida conta; Rastro no Desbravar; pagamento único na conclusão (só XP e Coroas);
 dia de jogo vira às 06h em America/Sao_Paulo; abandono sem recompensa.
 """
 
@@ -19,16 +19,21 @@ from asterion.application.contracts import (
     ContractError,
     ContractService,
     count_defeated,
+    hunting_grounds,
+    reachable_definitions,
     record_hunt_victory,
+    tracked_creatures,
 )
 from asterion.application.road import RoadService
 from asterion.domain import contracts_config as cfg
 from asterion.domain.chronicle_content import REGIONS_BY_NAME
-from asterion.domain.contracts_catalog import BY_ID, CATALOG, definitions_for
+from asterion.domain.contracts_catalog import CATALOG, definitions_for
+from asterion.domain.road import creature_for
 from asterion.infrastructure.db.models import (
     Account,
     Character,
     ContractInstance,
+    HuntContext,
     MaterialStack,
     RewardEvent,
     WorldState,
@@ -100,7 +105,15 @@ async def _row(database, instance_id) -> ContractInstance:
         return await session.get(ContractInstance, instance_id)
 
 
-async def _hunt(database, *, kills: int, local: str = TDO_LOCAL, now: datetime = NOW, actor=A):
+async def _hunt(
+    database,
+    *,
+    kills: int,
+    creature: str,
+    local: str = TDO_LOCAL,
+    now: datetime = NOW,
+    actor=A,
+):
     char = await _char(database, actor)
     async with database[1].begin() as session:
         character = await session.get(Character, char.id)
@@ -108,36 +121,77 @@ async def _hunt(database, *, kills: int, local: str = TDO_LOCAL, now: datetime =
             session,
             character,
             local_id=local,
+            creature_id=creature,
             action_started_at=now,
             kills=kills,
             now=now,
         )
 
 
+async def _accept_first(service, actor: int = A, now: datetime = NOW):
+    offer = (await service.board(actor, now=now)).offers[0]
+    return await service.accept(actor, offer.instance_id, offer.version, now=now)
+
+
 async def complete_caca(database, service, actor: int = A):
-    """Aceita o primeiro contrato do quadro e cumpre todas as criaturas na região."""
-    offer = (await service.board(actor, now=NOW)).offers[0]
-    view = await service.accept(actor, offer.instance_id, offer.version, now=NOW)
-    await _hunt(database, kills=cfg.TARGET_CREATURES, actor=actor)
+    """Aceita o primeiro contrato do quadro e derrota todas as criaturas pedidas."""
+    view = await _accept_first(service, actor)
+    await _hunt(
+        database, kills=view.target, creature=view.definition.creature_id, actor=actor
+    )
     return view
 
 
 # ------------------------------------------------------------------ regras puras
 
 
-def test_catalog_is_six_caca_contracts_per_region():
-    assert len(CATALOG) == 6 * len(cfg.REGION_CODES)
+def test_catalog_has_one_contract_per_common_and_uncommon_creature():
+    assert len(CATALOG) == 64
     for region in cfg.REGION_CODES:
         items = definitions_for(region)
-        assert len(items) == cfg.BOARD_OFFERS
-        assert all(item.contract_type == "CACA" for item in items)
-    assert cfg.ACTIVE_TYPES == ("CACA",)
+        profiles = contracts_module._PROFILES_BY_REGION[region]
+        expected = {
+            creature_id
+            for profile in profiles
+            for creature_id, _ in profile.creature_weights
+            if creature_for(creature_id).category in ("common", "uncommon")
+        }
+        assert len(profiles) == 4
+        assert {item.creature_id for item in items} == expected
+        assert all(item.contract_type == "CACA" and hunting_grounds(item) for item in items)
+        assert all(item.description for item in items)
 
 
-def test_daily_limit_and_target_are_the_decided_values():
+def test_daily_limit_target_and_track_are_the_approved_values():
     assert cfg.DAILY_ACCEPT_LIMIT == 3
-    assert cfg.TARGET_CREATURES == 3
-    assert cfg.TARGET_BY_TYPE == {"CACA": 3}
+    assert cfg.TRACK_PERCENT == 50
+    for item in CATALOG:
+        category = creature_for(item.creature_id).category
+        assert item.target == {"common": 3, "uncommon": 2}[category]
+
+
+@pytest.mark.parametrize(
+    ("region", "level", "xp", "crowns"),
+    [
+        ("R1", 5, 23, 13),
+        ("R2", 15, 26, 24),
+        ("R3", 25, 38, 36),
+        ("R4", 35, 50, 47),
+        ("R5", 45, 62, 58),
+        ("R6", 55, 74, 69),
+    ],
+)
+def test_reward_is_the_approved_option_c(region, level, xp, crowns):
+    assert cfg.contract_reward(region, level) == cfg.Reward(xp, crowns)
+
+
+def test_reward_level_stops_at_the_region_maximum():
+    assert cfg.contract_reward("R1", 60) == cfg.contract_reward("R1", 10)
+
+
+def test_every_region_opens_with_contracts_at_its_minimum_level():
+    for region, (minimum, _) in cfg.LEVEL_BAND.items():
+        assert len(reachable_definitions(region, minimum)) >= cfg.DAILY_ACCEPT_LIMIT
 
 
 def test_day_cuts_at_six_in_sao_paulo():
@@ -149,13 +203,6 @@ def test_day_cuts_at_six_in_sao_paulo():
     assert end_before == at
     assert start_at == at
     assert end_at - start_at == timedelta(days=1)
-
-
-def test_reward_profiles_are_xp_and_crowns_without_material():
-    for region in cfg.REGION_CODES:
-        reward = cfg.reward_profile(f"REWARD_{region}_CACA")
-        assert reward.xp > 0 and reward.crowns > 0
-    assert all(materials == 0 for _, _, materials in cfg.REWARD_PROFILES.values())
 
 
 def test_count_defeated_counts_each_enemy_and_ignores_the_player():
@@ -229,29 +276,51 @@ async def test_limit_resets_at_six_the_next_day(database):
     await _accept(service, board.offers[0].definition.definition_id, now=next_day)
 
 
-async def test_hunt_kills_advance_progress_by_each_creature(database):
+async def test_board_stays_the_same_all_day_and_only_shows_reachable_creatures(database):
+    await _seed(database, A, level=1)
+    service = _service(database)
+    first = [item.instance_id for item in (await service.board(A, now=NOW)).offers]
+    async with database[1].begin() as session:
+        (await session.get(Character, (await _char(database, A)).id)).level = 10
+    second = (await service.board(A, now=NOW)).offers
+    assert [item.instance_id for item in second] == first
+    reachable = {item.definition_id for item in reachable_definitions("R1", 1)}
+    assert {item.definition.definition_id for item in second} <= reachable
+
+
+async def test_only_the_requested_creature_advances_progress(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
-    assert await _hunt(database, kills=2)
+    view = await _accept_first(service)
+    wanted = view.definition.creature_id
+    other = next(i.creature_id for i in definitions_for("R1") if i.creature_id != wanted)
+    assert await _hunt(database, kills=1, creature=other) == ()
+    assert (await _row(database, view.instance_id)).progress == 0
+    lines = await _hunt(database, kills=1, creature=wanted)
+    assert lines == (f"📜 Contrato · {view.definition.creature_name} 1/{view.target}",)
     row = await _row(database, view.instance_id)
-    assert row.progress == 2
-    assert row.state == "EM_ANDAMENTO"
+    assert (row.progress, row.state) == (1, "EM_ANDAMENTO")
 
 
-async def test_completion_pays_xp_and_crowns_once_and_leaves_no_material(database):
+async def test_completion_pays_once_what_the_contract_showed_and_no_material(database):
     await _seed(database, A)
     service = _service(database)
-    definition_id = definitions_for("R1")[0].definition_id
-    view = await _accept(service, definition_id)
-    reward = cfg.reward_profile(BY_ID[definition_id].reward_profile)
+    view = await _accept_first(service)
+    assert (view.xp, view.crowns) == (23, 13)
+    async with database[1].begin() as session:  # subir de nível depois não muda o combinado
+        (await session.get(Character, (await _char(database, A)).id)).level = 10
     before = await _char(database, A)
-    assert await _hunt(database, kills=cfg.TARGET_CREATURES)
-    assert await _hunt(database, kills=1) is False  # já concluído: não paga de novo
+    creature = view.definition.creature_id
+    lines = await _hunt(database, kills=view.target, creature=creature)
+    assert "Contrato concluído" in lines[0] and "+23 XP · +13 Coroas" in lines[0]
+    assert await _hunt(database, kills=1, creature=creature) == ()  # não paga de novo
     row = await _row(database, view.instance_id)
     assert row.state == "RESGATADO"
     char = await _char(database, A)
-    assert char.crowns == before.crowns + reward.crowns
+    assert char.crowns == before.crowns + 13
+    assert char.xp == before.xp + 23
+    paid = next(v for v in await service.mine(A, now=NOW) if v.instance_id == view.instance_id)
+    assert (paid.xp, paid.crowns) == (23, 13)
     async with database[1]() as session:
         events = await session.scalar(
             select(func.count(RewardEvent.id)).where(
@@ -269,53 +338,36 @@ async def test_completion_pays_xp_and_crowns_once_and_leaves_no_material(databas
 async def test_kills_in_another_region_do_not_count(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
-    assert await _hunt(database, kills=3, local=VDE_LOCAL) is False
+    view = await _accept_first(service)
+    creature = view.definition.creature_id
+    assert await _hunt(database, kills=3, creature=creature, local=VDE_LOCAL) == ()
     assert (await _row(database, view.instance_id)).progress == 0
 
 
-async def test_hunt_started_before_expiry_may_finish_after_it(database):
+@pytest.mark.parametrize(("offset", "counts"), [(-5, True), (1, False)])
+async def test_expiry_looks_at_when_the_fight_started(database, offset, counts):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
-    row = await _row(database, view.instance_id)
-    expiry = row.expires_at
-    started = expiry - timedelta(minutes=5)
-    char = await _char(database, A)
-    async with database[1].begin() as session:
-        character = await session.get(Character, char.id)
-        assert await record_hunt_victory(
-            session,
-            character,
-            local_id=TDO_LOCAL,
-            action_started_at=started,
-            kills=1,
-            now=expiry + timedelta(minutes=1),
-        )
-
-
-async def test_hunt_started_after_expiry_does_not_count(database):
-    await _seed(database, A)
-    service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
+    view = await _accept_first(service)
     expiry = (await _row(database, view.instance_id)).expires_at
     char = await _char(database, A)
     async with database[1].begin() as session:
-        character = await session.get(Character, char.id)
-        assert not await record_hunt_victory(
+        lines = await record_hunt_victory(
             session,
-            character,
+            await session.get(Character, char.id),
             local_id=TDO_LOCAL,
-            action_started_at=expiry + timedelta(minutes=1),
+            creature_id=view.definition.creature_id,
+            action_started_at=expiry + timedelta(minutes=offset),
             kills=1,
             now=expiry + timedelta(minutes=2),
         )
+    assert bool(lines) is counts
 
 
 async def test_unfinished_contract_expires_at_the_six_oclock_cut(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
+    view = await _accept_first(service)
     row = await _row(database, view.instance_id)
     _, cut = cfg.day_bounds(NOW)
     assert row.expires_at == cut
@@ -324,23 +376,24 @@ async def test_unfinished_contract_expires_at_the_six_oclock_cut(database):
     assert (await _row(database, view.instance_id)).state == "EXPIRADO"
 
 
-async def test_abandon_pays_nothing(database):
+async def test_abandon_pays_nothing_and_frees_the_slot(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
+    view = await _accept_first(service)
     before = await _char(database, A)
     await service.abandon(A, view.instance_id, view.version, now=NOW)
     char = await _char(database, A)
     assert (await _row(database, view.instance_id)).state == "ABANDONADO"
     assert char.crowns == before.crowns
+    assert (await service.board(A, now=NOW)).accepted_today == 0
 
 
 async def test_disabled_system_records_nothing(database):
     await _seed(database, A)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id)
+    view = await _accept_first(service)
     contracts_module.set_enabled(False)
-    assert await _hunt(database, kills=3) is False
+    assert await _hunt(database, kills=3, creature=view.definition.creature_id) == ()
     contracts_module.set_enabled(True)
     assert (await _row(database, view.instance_id)).progress == 0
 
@@ -348,8 +401,155 @@ async def test_disabled_system_records_nothing(database):
 async def test_daily_contracts_do_not_leak_into_other_characters(database):
     await _seed(database, A, B)
     service = _service(database)
-    view = await _accept(service, definitions_for("R1")[0].definition_id, actor=A)
-    assert await _hunt(database, kills=3, actor=B) is False
+    view = await _accept_first(service, A)
+    creature = view.definition.creature_id
+    assert await _hunt(database, kills=3, creature=creature, actor=B) == ()
     assert (await _row(database, view.instance_id)).progress == 0
 
 
+async def test_contracts_from_the_old_catalog_do_not_break_the_screens(database):
+    """Linhas do formato antigo (qualquer criatura) somem das telas e não travam o dia."""
+    await _seed(database, A)
+    service = _service(database)
+    char = await _char(database, A)
+    start, end = cfg.day_bounds(NOW)
+    async with database[1].begin() as session:
+        for index, state in ((1, "DISPONIVEL"), (2, "EM_ANDAMENTO")):
+            session.add(
+                ContractInstance(
+                    character_id=char.id,
+                    contract_definition_id=f"CON_R1_CACA_0{index}",
+                    region_id="R1",
+                    contract_type="CACA",
+                    state=state,
+                    accepted_at=start if index == 2 else None,
+                    expires_at=end,
+                    target=3,
+                    reward_profile="REWARD_R1_CACA",
+                    source_refresh_id=f"{start.astimezone(cfg.DAY_ZONE).date()}:R1",
+                )
+            )
+    assert len((await service.board(A, now=NOW)).offers) == cfg.BOARD_OFFERS
+    assert await service.mine(A, now=NOW) == ()
+    assert await _hunt(database, kills=1, creature="dog_cinereo") == ()
+
+
+# ------------------------------------------------------------------ Rastro
+
+
+async def test_tracked_creatures_follow_active_contracts_of_the_region(database):
+    await _seed(database, A)
+    service = _service(database)
+    char = await _char(database, A)
+
+    async def tracked(local, now=NOW):
+        async with database[1].begin() as session:
+            return await tracked_creatures(
+                session, await session.get(Character, char.id), local, now
+            )
+
+    assert await tracked(TDO_LOCAL) == ()
+    view = await _accept_first(service)
+    assert await tracked(TDO_LOCAL) == (view.definition.creature_id,)
+    assert await tracked(VDE_LOCAL) == ()
+    assert await tracked(TDO_LOCAL, NOW + timedelta(days=1)) == ()
+
+
+@pytest.mark.parametrize("creature_id", [item.creature_id for item in definitions_for("R1")][:9])
+async def test_track_brings_the_contract_creature_from_any_local_of_the_region(
+    database, monkeypatch, creature_id
+):
+    """Na vila, o Rastro acha a criatura mesmo quando o Local sorteado não a tem."""
+    import asterion.application.road as road_module
+
+    await _seed(database, A)
+    monkeypatch.setattr(road_module, "CONTRACT_TRACK_PERCENT", 100)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+
+    async def track(*args, **kwargs):
+        return (creature_id,)
+
+    monkeypatch.setattr(road_module, "tracked_creatures", track)
+    view = await RoadService(database[1], "ocaso").explore(A)
+    assert view.kind == "combat"
+    async with database[1]() as session:
+        context = await session.scalar(select(HuntContext))
+    assert context.creature_id == creature_id
+    profile = road_module.HUNT_PROFILES[context.local_id]
+    assert creature_id in {key for key, _ in profile.creature_weights}
+
+
+async def test_contract_progress_reaches_the_victory_screen(database, monkeypatch):
+    """Fluxo inteiro: aceita, o Rastro traz a criatura, vence e vê o progresso."""
+    import asterion.application.road as road_module
+    from asterion.bot.road_ui import render_road
+    from asterion.domain.combat import allowed_actions
+    from tests.test_road_integration import _weak_enemy
+
+    await _seed(database, A)
+    _weak_enemy(monkeypatch)
+    monkeypatch.setattr(road_module, "CONTRACT_TRACK_PERCENT", 100)
+    monkeypatch.setattr(
+        road_module,
+        "_explore_result",
+        lambda *args: ("combat", "explore.tdo.estrada.combat.dog_cinereo", "Cão"),
+    )
+    service = _service(database)
+    contract = await _accept_first(service, now=datetime.now(UTC))
+    road = service.road
+    view = await road.explore(A)
+    for _ in range(100):
+        if view.kind != "combat":
+            break
+        action = "art" if "art" in allowed_actions(view.combat) else "attack"
+        view = await road.action(A, view.activity_id, view.combat.version, action)
+    assert view.kind == "exploration"
+    row = await _row(database, contract.instance_id)
+    assert row.progress == 1
+    line = f"📜 Contrato · {contract.definition.creature_name} 1/{contract.target}"
+    assert line in render_road(view).text
+
+
+# ------------------------------------------------------------------ telas
+
+
+async def test_screens_render_for_every_state(database):
+    from asterion.bot import contracts_ui as ui
+
+    await _seed(database, A)
+    service = _service(database)
+    board = await service.board(A, now=NOW)
+    screen = ui.render_board(board)
+    assert "Contratos do Oren" in screen.text
+    assert screen.keyboard.inline_keyboard[-1][0].callback_data == "refuge:oren"
+    offer = board.offers[0]
+    assert offer.definition.creature_name in ui.render_detail(offer).text
+    view = await service.accept(A, offer.instance_id, offer.version, now=NOW)
+    assert f"0/{view.target}" in ui.render_contract(view).text
+    assert ui.render_abandon(view).keyboard is not None
+    await _hunt(database, kills=view.target, creature=view.definition.creature_id)
+    done = (await service.mine(A, now=NOW))[0]
+    assert "Contrato concluído" in ui.render_contract(done).text
+    assert "✅" in ui.render_mine((done,)).keyboard.inline_keyboard[0][0].text
+    assert "não tem contratos" in ui.render_mine(()).text
+
+
+def test_oren_gives_contracts_in_ocaso_and_villages_have_the_board():
+    from asterion.bot.refuge_ui import render_oren
+    from asterion.bot.world_ui import render_adventure, render_campaign
+
+    def callbacks(screen):
+        return [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
+
+    assert "ctr:root" in callbacks(render_oren())
+    assert "ctr:root" not in callbacks(render_adventure("tdo"))
+    assert "ctr:root" not in callbacks(render_campaign())
+    for region in ("vde", "nareth", "varzeas", "altos", "confins"):
+        assert "ctr:root" in callbacks(render_adventure(region))
+    contracts_module.set_enabled(False)
+    assert "ctr:root" not in callbacks(render_oren())
+    assert "ctr:root" not in callbacks(render_adventure("vde"))

@@ -59,10 +59,6 @@ def render_campaign(location: str | None = None) -> Screen:
         ],
         [InlineKeyboardButton(text="← Menu", callback_data="menu:back")],
     ]
-    if contracts_enabled():
-        keyboard.insert(
-            -1, [InlineKeyboardButton(text="Quadro de Contratos", callback_data="ctr:root")]
-        )
     return Screen(text, "adventure", InlineKeyboardMarkup(inline_keyboard=keyboard))
 
 
@@ -90,6 +86,11 @@ def region_image_key(region_key: str | None) -> str:
     return map_image_key(region_key)
 
 
+def has_contract_board(region_key: str | None) -> bool:
+    """Quadro da vila: só fora das Terras do Ocaso, onde quem entrega os Contratos é o Oren."""
+    return contracts_enabled() and region_key not in (None, "tdo")
+
+
 def render_adventure(region_key: str | None = None) -> Screen:
     """Submenu ⛰️ Aventura: Desbravar, Masmorras e Refúgio do Ocaso.
 
@@ -98,12 +99,14 @@ def render_adventure(region_key: str | None = None) -> Screen:
     personagem. A imagem é o mapa da Região atual (decisão do autor 2026-11-29 §3)."""
     from asterion.bot.ui_format import blocks, button, home, keyboard, narrative
 
+    board = [button("📜 Quadro de Contratos", "ctr:root")] if has_contract_board(region_key) else []
     return Screen(
         blocks("⛰️ <b>Aventura</b>", narrative(ADVENTURE_TEXT)),
         region_image_key(region_key),
         keyboard(
             [button("⚔️ Desbravar", DESBRAVAR_ENTRY)],
             [button("🗝️ Masmorras", "dungeon:known")],
+            board,
             [button("🌘 Refúgio do Ocaso", "refuge:local")],
             # Molde 28: Menu Principal → Aventura → Menu Principal (sem Retornar).
             home(),
@@ -175,6 +178,12 @@ def render_world(view: WorldView) -> Screen:
         [InlineKeyboardButton(text=a, callback_data=b) for a, b in action_labels[i : i + 2]]
         for i in range(0, len(action_labels), 2)
     )
+    from asterion.application.road import region_key_of
+
+    if has_contract_board(region_key_of(view.location) if view.location else None):
+        rows.insert(
+            2, [InlineKeyboardButton(text="📜 Quadro de Contratos", callback_data="ctr:root")]
+        )
     return Screen(text, "menu", InlineKeyboardMarkup(inline_keyboard=rows))
 
 

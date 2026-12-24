@@ -295,9 +295,14 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     # Filtro de um Ofício inativo cai em Todos.
     assert "🔎 <b>Filtro</b> · <code>Todos</code>" in (await driver.click("craft:list:2:0")).text
 
-    recipe = RECIPE_DEFINITIONS[0]
+    index = next(
+        i
+        for i, item in enumerate(RECIPE_DEFINITIONS)
+        if item.recipe_id == "recipe.tdo.blacksmith.weapon_espada.comum"
+    )
+    recipe = RECIPE_DEFINITIONS[index]
     assert recipe.profession_id == "blacksmith"
-    screen = await driver.click("craft:r:0:0:0")
+    screen = await driver.click(f"craft:r:{index}:0:0")
     assert (
         f"⚒️ <b>Ofício</b> · <code>Ferreiro</code>\n"
         f"🔓 <b>Requisito</b> · <code>Nv. {recipe.required_level}</code>"
@@ -310,7 +315,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
     # Molde 11: "🛠️ Criar" produz direto, sem tela de Preview.
     screen = await driver.press(screen, "🛠️ Criar")
     assert "Criação concluída" in screen.text
-    assert _button(screen, "↩️ Retornar").callback_data == "craft:r:0:0:0"
+    assert _button(screen, "↩️ Retornar").callback_data == f"craft:r:{index}:0:0"
     async with driver.sessions() as session:
         items = (
             await session.scalars(
@@ -320,7 +325,7 @@ async def test_recipe_list_filters_detail_and_create_preview_confirm_commit(data
         assert len(items) == 1
 
     # Sem materiais: o detalhe fica como está e o motivo vem em pop-up.
-    detail = await driver.click("craft:r:0:0:0")
+    detail = await driver.click(f"craft:r:{index}:0:0")
     await driver.press(detail, "🛠️ Criar")
     answer = _last_answer(driver.bot)
     assert answer.show_alert and answer.text == "Materiais Insuficientes"

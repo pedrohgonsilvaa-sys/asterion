@@ -12,6 +12,7 @@ from asterion.application.group_hunts import GroupHuntUnlockBlocked
 from asterion.application.groups import GroupService
 from asterion.application.road import BOSQUE, CAMARA, CHARNECA, RUINS, RoadService
 from asterion.application.round import RoundService
+from asterion.domain.balance import enemy_level_gap
 from asterion.domain.combat import active_player_key
 from asterion.domain.road import (
     BOSQUE_EXPLORATION_PROFILE,
@@ -61,7 +62,7 @@ TDO_PROFILES = (ESTRADA_PROFILE, CHARNECA_PROFILE, BOSQUE_PROFILE, RUINS_PROFILE
 
 @pytest.mark.parametrize("profile", TDO_PROFILES)
 def test_tdo_enemy_level_is_clamp_of_player_plus_k_seeded(profile):
-    """§2.3: clamp(jogador + k, unlock_level, max_level), k in {0, 1, 2} pela semente."""
+    """§2.3: jogador + k (k de 0 a 2), sem passar do limite acima do jogador."""
     for creature_id, _ in profile.creature_weights:
         creature = creature_for(creature_id)
         for player_level in (1, 5, 60):
@@ -69,17 +70,20 @@ def test_tdo_enemy_level_is_clamp_of_player_plus_k_seeded(profile):
                 hunt_enemy_level(profile, creature, player_level, seed=f"e{i}")
                 for i in range(60)
             }
-            low = max(creature.unlock_level, min(creature.max_level, player_level))
-            high = max(low, min(creature.max_level, player_level + 2))
-            assert levels <= set(range(low, high + 1))
-            assert all(creature.unlock_level <= level <= creature.max_level for level in levels)
+            top = min(creature.max_level, player_level + enemy_level_gap(player_level))
+            low = min(top, max(creature.unlock_level, player_level))
+            assert levels <= set(range(low, top + 1))
 
 
-def test_tdo_nv1_solo_enemy_is_level_1_to_3_not_always_max():
+def test_tdo_new_player_meets_own_level_then_the_gap_opens():
     dog = creature_for("dog_cinereo")
     assert dog.unlock_level == 1 and dog.max_level == 3
-    levels = {hunt_enemy_level(ESTRADA_PROFILE, dog, 1, seed=f"s{i}") for i in range(200)}
-    assert levels == {1, 2, 3}
+
+    def levels(player):
+        return {hunt_enemy_level(ESTRADA_PROFILE, dog, player, seed=f"s{i}") for i in range(200)}
+
+    assert levels(1) == {1}
+    assert levels(2) == {2, 3}
 
 
 def test_tdo_enemy_level_needs_the_seed():

@@ -107,9 +107,9 @@ def test_oraculo_and_luminar_active_art_catalogs_are_canonical_through_level_ten
 
 def test_oraculo_stage_plans_are_fixed_single_echo_and_variant_free():
     expected = {
-        1: ("trial_entity.oraculo.sinal", "68", "24", "10", "8"),
-        2: ("trial_entity.oraculo.antevisao", "72", "25", "8", "8"),
-        3: ("trial_entity.oraculo.futuro_possivel", "83", "22", "8", "8"),
+        1: ("trial_entity.oraculo.sinal", "68", "19", "10", "8"),
+        2: ("trial_entity.oraculo.antevisao", "72", "21", "8", "8"),
+        3: ("trial_entity.oraculo.futuro_possivel", "83", "18", "8", "8"),
     }
     for stage, row in expected.items():
         definition = oraculo_stage_definition(stage)

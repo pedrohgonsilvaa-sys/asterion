@@ -120,8 +120,8 @@ def test_every_class_shows_the_five_fields_with_code_constants(character_class):
 
 def test_resource_numbers_match_the_constants_used_by_combat():
     expected = {
-        "sentinela": (RETALIATION_DURATION, "Libera efeitos de Artes e Talentos"),
-        "vigia": (MIRA_DURATION, f"Até {MIRA_MAX_BASE} Miras no alvo"),
+        "sentinela": (RETALIATION_DURATION, "+30% de potência"),
+        "vigia": (MIRA_DURATION, f"+2% de potência por Mira · até {MIRA_MAX_BASE} Miras"),
         "tecelao": (TRAMA_DURATION, signed_percent(TRAMA_BONUS_BASE)),
         "oraculo": (PRESSAGIO_DURATION, signed_percent(PRESSAGIO_BONUS_BASE)),
         "luminar": (2, "+10%"),
