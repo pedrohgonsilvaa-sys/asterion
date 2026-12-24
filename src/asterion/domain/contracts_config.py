@@ -7,6 +7,7 @@ Este e o UNICO arquivo com numeros do sistema de Contratos.
 Regras:
 - o quadro do dia mostra até BOARD_OFFERS contratos da região, de criaturas que o nível alcança;
 - o personagem aceita no máximo DAILY_ACCEPT_LIMIT contratos por dia, no total;
+- não há nível mínimo: todo Quadro abre para todos (autor, 2026-12-24);
 - cada contrato pede uma criatura específica: 3 comuns ou 2 incomuns;
 - Rastro: com contrato ativo, TRACK_PERCENT% das lutas do Desbravar trazem a criatura dele;
 - o dia de jogo vira às 06h no fuso de Sao Paulo (mesma regra de consumíveis);
@@ -28,7 +29,7 @@ STATUS = "APROVADO"
 # --- limites -----------------------------------------------------------------
 DAILY_ACCEPT_LIMIT = 3  # total por personagem por dia, independente de região
 BOARD_OFFERS = 6  # contratos no quadro por região e por dia
-MAX_BUTTONS = 8
+MAX_BUTTONS = 9
 
 # --- dia de jogo: 06h em America/Sao_Paulo (application/consumables.py) ------
 DAY_ZONE = ZoneInfo("America/Sao_Paulo")
@@ -41,7 +42,7 @@ TRACK_PERCENT = 50
 ABANDON_ECONOMIC_PENALTY = 0
 ESCORT_ACTIVE_CONTRACTS = 0
 
-# --- regiões e gates ----------------------------------------------------------
+# --- regiões e níveis de referência da recompensa -----------------------
 REGION_CODES = ("R1", "R2", "R3", "R4", "R5", "R6")
 REGION_NAMES = {
     "R1": "Terras do Ocaso",

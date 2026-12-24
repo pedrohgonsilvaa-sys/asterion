@@ -1301,6 +1301,7 @@ _RECEIPT_XP = re.compile(r"✨ XP · ([\d.]+)")
 _RECEIPT_COROAS = re.compile(r"🪙 Coroas · ([\d.]+)")
 _RECEIPT_ITEM = re.compile(r"📦 (.+?) · (\d+)$")
 _RECEIPT_CREATURE = re.compile(r"Combate · (.+)")
+_CONTRACT_RECEIPT = re.compile(r"📜 (?:\d+/\d+ .+|Contrato Concluído)")
 _RECEIPT_DAMAGE = re.compile(r"⚔️ Dano causado · ([\d.]+)")
 
 
@@ -1334,6 +1335,8 @@ def _desbravar_combat_victory(view: RoadView) -> Screen:
         elif _is_codex_receipt(line):
             if CODEX_UPDATED_LINE not in reward_lines:
                 reward_lines.append(CODEX_UPDATED_LINE)
+        elif _CONTRACT_RECEIPT.fullmatch(line) is not None:
+            reward_lines.append(f"📜 <code>{escape(line.removeprefix('📜 '))}</code>")
         elif line.startswith(("📖 ", "📜 ")):
             reward_lines.append(escape(line))
         elif line.startswith("📖 <code>Códice Atualizado"):

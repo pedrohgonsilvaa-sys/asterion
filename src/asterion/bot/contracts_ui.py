@@ -12,7 +12,6 @@ from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.contracts import (
-    ACCEPTED,
     CLAIMED,
     COMPLETED,
     BoardView,
@@ -23,13 +22,33 @@ from asterion.bot.asset_catalog import npc_key
 from asterion.bot.creation_ui import Screen
 from asterion.bot.guilds_ui import pack
 from asterion.bot.map_ui import map_image_key
-from asterion.bot.ui_format import blocks
+from asterion.bot.road_combat_text import creature_emoji_for_name
+from asterion.bot.ui_format import back_home, blocks, column, field, mono, narrative, number
+from asterion.domain.contracts_catalog import ContractDefinition
 from asterion.domain.contracts_config import MAX_BUTTONS, REGION_NAMES
 from asterion.domain.flagelos import REGIONS_BY_CONTRACT
 
 OREN_REGION = "R1"
 IMAGE_KEY = "adventure"
-BACK_LABEL = "↩️ Retornar"
+
+BOARD_TEXT = (
+    "Os pedidos se amontoam no mural, presos uns sobre os outros. Alguns ainda têm lama, outros "
+    "têm sangue. Escolha uma caçada para ler o que pedem. Às 06h, novos pedidos tomam o lugar "
+    "destes."
+)
+BOARD_EMPTY_TEXT = (
+    "O mural está vazio. Restam só os pregos e a marca clara dos papéis arrancados. Novos "
+    "pedidos chegam às 06h."
+)
+MINE_TEXT = (
+    "Os papéis que você tirou do mural, dobrados no bolso. Cada um ainda espera um fim. Escolha "
+    "um contrato para reler o pedido."
+)
+MINE_EMPTY_TEXT = (
+    "O bolso está vazio. Hoje você ainda não tirou nenhum pedido do mural, e lá fora alguém "
+    "continua esperando."
+)
+ABANDONED_TEXT = "Contrato abandonado."
 
 ERROR_MESSAGES = {
     "disabled": "Os Contratos ainda não estão disponíveis.",
@@ -39,7 +58,6 @@ ERROR_MESSAGES = {
     "stale": "Esta tela está desatualizada. Abra o Quadro de novo.",
     "state_changed": "Este Contrato mudou de estado. Abra o Quadro de novo.",
     "expired": "Este Contrato expirou.",
-    "not_eligible": "Você ainda não pode usar os Contratos desta região.",
     "limit": "Você já aceitou os 3 Contratos de hoje. O Quadro renova às 06h.",
     "already_held": "Você já aceitou este Contrato hoje.",
     "no_region": "Não foi possível saber sua região.",
@@ -76,141 +94,122 @@ def _ref(view: ContractView) -> str:
     return f"{pack(view.instance_id)}:{view.version}"
 
 
-def number(value: int) -> str:
-    return f"{value:,}".replace(",", ".")
+def _emoji(view: ContractView) -> str:
+    """Emoji próprio da criatura, o mesmo do combate e do Bestiário."""
+    return creature_emoji_for_name(view.definition.creature_name) or "🐾"
 
 
-def reward_text(view: ContractView) -> str:
-    return (
-        f"✨ <code>{number(view.xp)} XP</code>\n🪙 <code>{number(view.crowns)} Coroas</code>"
+def _heading(view: ContractView) -> str:
+    done = view.state in (COMPLETED, CLAIMED)
+    return f"{'✅' if done else _emoji(view)} <b>{escape(view.definition.name)}</b>"
+
+
+def _entry_button(view: ContractView, action: str) -> InlineKeyboardButton:
+    done = view.state in (COMPLETED, CLAIMED)
+    return _button(
+        f"{'✅' if done else _emoji(view)} {view.definition.name}", f"ctr:{action}:{_ref(view)}"
     )
 
 
-def progress_text(view: ContractView) -> str:
+def _rewards(view: ContractView) -> str:
     return (
-        f"🎯 {escape(view.definition.creature_name)} · "
-        f"<code>{view.progress}/{view.target}</code>"
+        "🎁 <b>Recompensas:</b>\n\n"
+        f"✨ {mono(f'{number(view.xp)} XP')}\n🪙 {mono(f'{number(view.crowns)} Coroas')}"
     )
 
 
-def _where(view: ContractView) -> str:
+# Preposição pelo começo do nome do Local ("na Estrada das Cinzas").
+_PLACE_PREPOSITIONS = {
+    "na": ("Estrada", "Charneca", "Garganta", "Mata", "Bastilha", "Escarpa", "Marcha"),
+    "no": ("Bosque", "Claustro", "Observatório", "Nó"),
+    "nas": ("Ruínas", "Campinas", "Galerias", "Pontes", "Pedreiras", "Estradas", "Fraturas"),
+    "nos": ("Baixios", "Canais", "Campos", "Diques", "Brejos", "Hortos"),
+}
+_REGION_PREPOSITIONS = {
+    "R1": "nas",
+    "R2": "nos",
+    "R3": "nas",
+    "R4": "nas",
+    "R5": "nos",
+    "R6": "nos",
+}
+
+
+def _place(label: str) -> str:
+    first = label.split()[0]
+    preposition = next(key for key, words in _PLACE_PREPOSITIONS.items() if first in words)
+    return f"{preposition} {label}"
+
+
+def mission_text(definition: ContractDefinition) -> str:
+    """O pedido em uma frase: quantidade, criatura, Locais e Região."""
+    places = [_place(label) for label in hunting_grounds(definition)]
+    where = places[0] if len(places) == 1 else f"{', '.join(places[:-1])} ou {places[-1]}"
+    region = f"{_REGION_PREPOSITIONS[definition.region]} {REGION_NAMES[definition.region]}"
     return (
-        f"🗺️ {escape(REGION_NAMES[view.definition.region])}\n"
-        f"📍 {escape(', '.join(hunting_grounds(view.definition)))}"
+        f"Desbrave e derrote <b>{definition.target} {escape(definition.target_name)}</b> "
+        f"{escape(where)}, {escape(region)}."
     )
 
 
-def render_board(board: BoardView, notice: str | None = None) -> Screen:
-    oren = board.region == OREN_REGION
-    title = "📜 <b>Contratos do Oren</b>" if oren else "📜 <b>Quadro de Contratos</b>"
-    back = [_button(BACK_LABEL, "refuge:oren" if oren else "menu:back")]
-    region = f"🗺️ {escape(board.region_name)}"
-    if not board.eligible:
-        text = blocks(
-            title,
-            escape(notice) if notice else None,
-            region,
-            "O Quadro desta região ainda está fechado. Alcance o nível mínimo da região.",
-        )
-        return _screen(text, [back], board.region)
+def render_board(board: BoardView) -> Screen:
+    """Mesmo molde em todas as Regiões (molde do autor, 2026-12-24)."""
+    accepted = field("🔖", "Aceitos Hoje", f"{board.accepted_today}/{board.daily_limit}")
     text = blocks(
-        title,
-        escape(notice) if notice else None,
-        f"{region}\n🔖 Aceitos hoje · <code>{board.accepted_today}/{board.daily_limit}</code>",
-        "Escolha uma caçada para ver os detalhes. O Quadro renova às 06h."
-        if board.offers
-        else "Nenhum contrato disponível agora. O Quadro renova às 06h.",
+        "📜 <b>Contratos</b>",
+        narrative(BOARD_TEXT if board.offers else BOARD_EMPTY_TEXT),
+        accepted,
+        *(
+            f"{_heading(offer)}\n"
+            f"🎯 {mono(f'{offer.target} {offer.definition.target_name}')}"
+            for offer in board.offers
+        ),
     )
-    rows = [
+    return _screen(
+        text,
         [
-            _button(
-                f"{offer.definition.name} · {offer.target}x {offer.definition.creature_name}",
-                f"ctr:d:{_ref(offer)}",
-            )
-        ]
-        for offer in board.offers
-    ]
-    rows.append([_button("📜 Meus Contratos", "ctr:m")])
-    rows.append(back)
-    return _screen(text, rows, board.region)
+            *([_entry_button(offer, "d")] for offer in board.offers),
+            [_button("📜 Meus Contratos", "ctr:m")],
+            *back_home("refuge:oren" if board.region == OREN_REGION else "menu:back"),
+        ],
+        board.region,
+    )
 
 
-def render_detail(view: ContractView) -> Screen:
+def _contract_screen(view: ContractView, *actions: InlineKeyboardButton) -> Screen:
     definition = view.definition
     text = blocks(
         f"📜 <b>{escape(definition.name)}</b>",
         f"<i>{escape(definition.description)}</i>",
-        f"🎯 Derrote <code>{view.target}</code> · {escape(definition.creature_name)}\n"
-        f"{_where(view)}",
-        f"🎁 <b>Recompensas:</b>\n\n{reward_text(view)}",
-        "Vale o Desbravar solo, até as 06h.",
+        f"<i>{mission_text(definition)}</i>",
+        _rewards(view),
     )
-    return _screen(
-        text,
-        [[_button("✅ Aceitar", f"ctr:a:{_ref(view)}")], [_button(BACK_LABEL, "ctr:b")]],
-        definition.region,
-    )
+    return _screen(text, [*column(*actions), *back_home("ctr:b")], definition.region)
+
+
+def render_detail(view: ContractView) -> Screen:
+    return _contract_screen(view, _button("✅ Aceitar", f"ctr:a:{_ref(view)}"))
+
+
+def render_contract(view: ContractView) -> Screen:
+    if view.state in (COMPLETED, CLAIMED):
+        text = blocks(_heading(view), narrative(view.definition.description), _rewards(view))
+        return _screen(text, back_home("ctr:m"), view.definition.region)
+    return _contract_screen(view, _button("❌ Abandonar", f"ctr:x:{_ref(view)}"))
 
 
 def render_mine(views: tuple[ContractView, ...]) -> Screen:
     text = blocks(
         "📜 <b>Meus Contratos</b>",
-        "Escolha um contrato para ver o andamento."
-        if views
-        else "Você não tem contratos aceitos hoje.",
-    )
-    rows = [
-        [
-            _button(
-                ("✅ " if v.state in (COMPLETED, CLAIMED) else "")
-                + f"{v.definition.name} · {v.progress}/{v.target}",
-                f"ctr:o:{_ref(v)}",
-            )
-        ]
-        for v in views
-    ]
-    rows.append([_button(BACK_LABEL, "ctr:b")])
-    return _screen(text, rows, views[0].definition.region if views else None)
-
-
-def render_contract(view: ContractView, notice: str | None = None) -> Screen:
-    region = view.definition.region
-    if view.state in (COMPLETED, CLAIMED):
-        text = blocks(
-            "✅ <b>Contrato concluído</b>",
-            f"<b>{escape(view.definition.name)}</b>\n{progress_text(view)}",
-            f"🎁 <b>Recebido:</b>\n\n{reward_text(view)}",
-        )
-        return _screen(text, [[_button(BACK_LABEL, "ctr:b")]], region)
-    state = "Aceito" if view.state == ACCEPTED else "Em andamento"
-    text = blocks(
-        f"📜 <b>{escape(view.definition.name)}</b>",
-        f"Estado · {state}\n{progress_text(view)}\n{_where(view)}",
-        "Vá ao Desbravar: com o contrato ativo, o rastro leva até a criatura com mais "
-        "frequência. A recompensa cai ao concluir.",
-        escape(notice) if notice else None,
+        narrative(MINE_TEXT if views else MINE_EMPTY_TEXT),
+        *(
+            f"{_heading(view)}\n🎯 {escape(view.definition.creature_name)} · "
+            f"{mono(f'{view.progress}/{view.target}')}"
+            for view in views
+        ),
     )
     return _screen(
         text,
-        [
-            [_button("❌ Abandonar", f"ctr:x:{_ref(view)}")],
-            [_button(BACK_LABEL, "ctr:b")],
-        ],
-        region,
-    )
-
-
-def render_abandon(view: ContractView) -> Screen:
-    text = blocks(
-        "⚠️ <b>Abandonar o contrato?</b>",
-        f"<b>{escape(view.definition.name)}</b>\n{progress_text(view)}",
-        "O progresso se perde e a recompensa não será recebida. A vaga do dia fica livre.",
-    )
-    return _screen(
-        text,
-        [
-            [_button("❌ Confirmar abandono", f"ctr:z:{_ref(view)}")],
-            [_button("📜 Manter contrato", f"ctr:o:{_ref(view)}")],
-        ],
-        view.definition.region,
+        [*([_entry_button(view, "o")] for view in views), *back_home("ctr:b")],
+        views[0].definition.region if views else None,
     )

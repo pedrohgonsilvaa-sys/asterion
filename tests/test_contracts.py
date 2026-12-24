@@ -222,23 +222,25 @@ def test_count_defeated_counts_each_enemy_and_ignores_the_player():
 async def test_board_offers_six_caca_contracts_of_the_current_region(database):
     await _seed(database, A)
     board = await _service(database).board(A, now=NOW)
-    assert board.eligible
     assert len(board.offers) == cfg.BOARD_OFFERS
     assert {item.definition.region for item in board.offers} == {"R1"}
     assert board.accepted_today == 0
     assert board.daily_limit == 3
 
 
-async def test_level_below_region_minimum_blocks_the_board(database):
-    await _seed(database, A, level=5)  # Vales exige nível 11
+async def test_board_is_open_at_any_level(database):
+    await _seed(database, A, level=5)
     async with database[1].begin() as session:
         char = await _char(database, A)
         world = await session.get(WorldState, char.id)
         world.region = "Vales dos Enforcados"
-    board = await _service(database).board(A, now=NOW)
-    assert not board.eligible
-    assert board.reason == "level_low"
-    assert board.offers == ()
+    service = _service(database)
+    board = await service.board(A, now=NOW)
+    assert len(board.offers) >= cfg.DAILY_ACCEPT_LIMIT
+    offer = board.offers[0]
+    assert offer.definition.region == "R2"
+    view = await service.accept(A, offer.instance_id, offer.version, now=NOW)
+    assert (view.xp, view.crowns) == (offer.xp, offer.crowns)
 
 
 async def test_accept_limits_three_per_day_across_regions(database):
@@ -297,7 +299,7 @@ async def test_only_the_requested_creature_advances_progress(database):
     assert await _hunt(database, kills=1, creature=other) == ()
     assert (await _row(database, view.instance_id)).progress == 0
     lines = await _hunt(database, kills=1, creature=wanted)
-    assert lines == (f"📜 Contrato · {view.definition.creature_name} 1/{view.target}",)
+    assert lines == (f"📜 1/{view.target} {view.definition.creature_name}",)
     row = await _row(database, view.instance_id)
     assert (row.progress, row.state) == (1, "EM_ANDAMENTO")
 
@@ -312,7 +314,7 @@ async def test_completion_pays_once_what_the_contract_showed_and_no_material(dat
     before = await _char(database, A)
     creature = view.definition.creature_id
     lines = await _hunt(database, kills=view.target, creature=creature)
-    assert "Contrato concluído" in lines[0] and "+23 XP · +13 Coroas" in lines[0]
+    assert lines == ("📜 Contrato Concluído",)
     assert await _hunt(database, kills=1, creature=creature) == ()  # não paga de novo
     row = await _row(database, view.instance_id)
     assert row.state == "RESGATADO"
@@ -510,7 +512,7 @@ async def test_contract_progress_reaches_the_victory_screen(database, monkeypatc
     assert view.kind == "exploration"
     row = await _row(database, contract.instance_id)
     assert row.progress == 1
-    line = f"📜 Contrato · {contract.definition.creature_name} 1/{contract.target}"
+    line = f"📜 <code>1/{contract.target} {contract.definition.creature_name}</code>"
     assert line in render_road(view).text
 
 
@@ -524,18 +526,58 @@ async def test_screens_render_for_every_state(database):
     service = _service(database)
     board = await service.board(A, now=NOW)
     screen = ui.render_board(board)
-    assert "Contratos do Oren" in screen.text
-    assert screen.keyboard.inline_keyboard[-1][0].callback_data == "refuge:oren"
+    assert "📜 <b>Contratos</b>" in screen.text
+    assert screen.keyboard.inline_keyboard[-2][0].callback_data == "refuge:oren"
     offer = board.offers[0]
-    assert offer.definition.creature_name in ui.render_detail(offer).text
+    for each in board.offers:
+        assert f"🎯 <code>{each.target} {each.definition.target_name}</code>" in screen.text
+    detail = ui.render_detail(offer)
+    assert offer.definition.target_name in detail.text
     view = await service.accept(A, offer.instance_id, offer.version, now=NOW)
-    assert f"0/{view.target}" in ui.render_contract(view).text
-    assert ui.render_abandon(view).keyboard is not None
+    taken = ui.render_contract(view)
+    assert taken.text == detail.text  # mesmo molde: só o botão muda
+    assert taken.keyboard.inline_keyboard[0][0].text == "❌ Abandonar"
+    assert f"<code>0/{view.target}</code>" in ui.render_mine((view,)).text
     await _hunt(database, kills=view.target, creature=view.definition.creature_id)
     done = (await service.mine(A, now=NOW))[0]
-    assert "Contrato concluído" in ui.render_contract(done).text
+    finished = ui.render_contract(done)
+    assert finished.text.startswith(f"✅ <b>{done.definition.name}</b>")
     assert "✅" in ui.render_mine((done,)).keyboard.inline_keyboard[0][0].text
-    assert "não tem contratos" in ui.render_mine(()).text
+    empty = ui.render_mine(())
+    assert ui.MINE_EMPTY_TEXT in empty.text
+    for each in (screen, detail, taken, finished, ui.render_mine((done,)), empty):
+        assert each.keyboard.inline_keyboard[-1][0].text == "🏠 Menu Principal"
+
+
+async def test_abandon_button_abandons_at_once(database):
+    from unittest.mock import AsyncMock
+
+    from asterion.bot.contracts_handlers import contracts_router
+    from asterion.bot.contracts_ui import render_contract
+
+    await _seed(database, A)
+    service = _service(database)
+    view = await _accept_first(service, now=datetime.now(UTC))
+    data = render_contract(view).keyboard.inline_keyboard[0][0].callback_data
+    query = SimpleNamespace(
+        data=data, from_user=SimpleNamespace(id=A), message=None, answer=AsyncMock()
+    )
+    handler = contracts_router(service, {}).callback_query.handlers[0].callback
+    await handler(query)
+    assert (await _row(database, view.instance_id)).state == "ABANDONADO"
+    query.answer.assert_awaited_once_with("Contrato abandonado.")
+
+
+def test_mission_text_names_quantity_creature_places_and_region():
+    from asterion.bot.contracts_ui import _contract_screen, mission_text
+
+    for item in CATALOG:
+        text = mission_text(item)
+        assert f"{item.target} {item.target_name}" in text
+        assert cfg.REGION_NAMES[item.region] in text
+        assert all(place in text for place in hunting_grounds(item))
+        view = SimpleNamespace(definition=item, xp=1, crowns=1)
+        assert len(_contract_screen(view).text) <= 1024  # limite da legenda com imagem
 
 
 def test_oren_gives_contracts_in_ocaso_and_villages_have_the_board():
