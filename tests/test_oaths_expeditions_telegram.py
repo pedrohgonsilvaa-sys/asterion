@@ -439,3 +439,19 @@ async def test_community_notice_reaches_the_group(database):
     await handler(query)
     assert query.answer.await_args.args == ("Você não faz parte de nenhuma Guilda.",)
     assert query.answer.await_args.kwargs == {"show_alert": True}
+
+
+def test_oath_notices_go_to_the_chosen_community_topic():
+    from types import SimpleNamespace
+
+    from asterion.bot.oath_handlers import oath_notice_target
+
+    def target(env, chat=None, topic=None):
+        return oath_notice_target(
+            SimpleNamespace(app_env=env, community_chat_id=chat, community_oath_topic_id=topic)
+        )
+
+    assert target("production") == (-1003918371529, 299)
+    assert target("test") == (None, None)  # bot local não avisa a comunidade
+    assert target("production", -100) == (-100, None)
+    assert target("production", -100, 7) == (-100, 7)
