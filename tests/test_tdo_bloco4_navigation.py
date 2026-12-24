@@ -13,7 +13,6 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.road import CAMARA, CHARNECA, REFUGE, ROAD, RoadView
 from asterion.application.world import WorldView
-from asterion.bot.groups_ui import render_hunt_unlock_blocked
 from asterion.bot.road_ui import render_road
 from asterion.bot.tdo_navigation_labels import (
     BACK_TO_REFUGE_LABEL,
@@ -23,6 +22,7 @@ from asterion.bot.tdo_navigation_labels import (
     relabel_returns_to_refuge,
 )
 from asterion.bot.world_ui import render_refuge_dashboard
+from asterion.domain.tdo_combat import hunt_unlock_blocked_message
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "asterion" / "bot"
 
@@ -183,8 +183,8 @@ def test_menu_principal_rendering_is_not_used_inside_tdo_refuge_screen():
 
 
 def test_group_hunt_block_cites_every_member_without_level_number():
-    one = render_hunt_unlock_blocked(["Ana"]).text
-    many = render_hunt_unlock_blocked(["Ana", "Bia", "Caio"]).text
+    one = hunt_unlock_blocked_message(["Ana"])
+    many = hunt_unlock_blocked_message(["Ana", "Bia", "Caio"])
     assert one.startswith("⚠ Caçada indisponível\n\nAna ainda não cumpre o nível mínimo")
     assert "Ana, Bia e Caio ainda não cumprem o nível mínimo de nenhuma criatura" in many
     assert "nada para caçar" not in many
@@ -239,11 +239,11 @@ def test_hunt_victory_without_rewards_omits_the_block_and_invents_no_flavor():
     assert "Recompensas" not in screen.text
 
 
-def test_hunt_victory_group_keeps_no_repeat_button():
+def test_hunt_victory_in_group_uses_the_desbravar_screen():
     screen = render_road(_victory(combat_context="group_hunt"))
     texts = [b.text for row in screen.keyboard.inline_keyboard for b in row]
-    assert not any("Caçada" in text or "Desbravar" in text for text in texts)
-    assert len(texts) == 1
+    # A luta em Grupo nasce do Desbravar (decisão do autor 2026-12-23).
+    assert texts == ["⚔️ Desbravar", "↩️ Retornar", "🏠 Menu Principal"]
 
 
 def test_hunt_victory_back_button_leaves_other_screens_untouched():

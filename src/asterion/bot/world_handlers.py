@@ -61,6 +61,7 @@ from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_handlers import present
 from asterion.bot.creation_ui import Screen
 from asterion.bot.dungeon_ui import render_dungeons
+from asterion.bot.group_pull import GroupStarter, acknowledge_road, send_summary
 from asterion.bot.inventory_ui import (
     material_source,
     render_discard_confirm,
@@ -174,6 +175,7 @@ def world_router(
     refuge_hud: RefugeHudLoader | None = None,
     guilds: GuildService | None = None,
     trainers: tuple | None = None,
+    starter: GroupStarter | None = None,
 ) -> Router:
     router = Router(name="world")
     router.message.filter(F.chat.type == "private")
@@ -689,12 +691,28 @@ def world_router(
             screen = await refuge_brazier_screen(query.from_user.id, view, recovered=recovered)
             await present(query.message, screen, images, edit=True)
 
-    @router.callback_query(F.data == "tdo:explore")
+    async def desbravar_with_group(query: CallbackQuery) -> bool:
+        """Líder com Grupo: todos caem na mesma luta (pedido do autor 2026-12-23).
+
+        Falso segue para o Desbravar solo: sem Grupo, sem liderança ou ninguém livre.
+        """
+        if starter is None or road is None:
+            return False
+        launch = await starter.desbravar(query)
+        if launch.handled:
+            await query.answer()
+            return True
+        # Vai sozinho, mas sabendo por que ninguém entrou.
+        await send_summary(query.bot, query.from_user.id, list(launch.notes))
+        return False
+
+    @router.callback_query(F.data.in_({"tdo:explore", "tdo:explore:solo"}))
     async def tdo_explore_entry(query: CallbackQuery):
         """⚔️ Desbravar em um clique, direto no hub (decisão do autor 2026-12-02).
 
         O personagem não muda de Local: o evento (luta, NPC ou descoberta) sai das
-        listas dos Locais da Região do hub.
+        listas dos Locais da Região do hub. ``tdo:explore:solo`` (👤 Continuar Sozinho)
+        não chama o Grupo.
         """
         if await foreground(query):
             await query.answer()
@@ -707,6 +725,9 @@ def world_router(
         if view is None or view.location not in HUB_LOCATION_LABELS:
             await query.answer()
             await restore_context(query)
+            return
+        alone = query.data == "tdo:explore:solo"
+        if not alone and await desbravar_with_group(query):
             return
         # Decisão do autor 2026-12-02: sem navegar. O Desbravar acontece no próprio hub,
         # com as listas de criaturas e eventos dos Locais da Região.
@@ -802,19 +823,7 @@ def world_router(
         Uma luta do Desbravar deixa dois resultados a confirmar (o da luta e o da tentativa);
         cada confirmação pode revelar o próximo, então confirma em sequência.
         """
-        view = await road.resume(actor)
-        for _ in range(4):
-            if view is None:
-                break
-            if view.kind == "hunt_defeat":
-                view = await road.acknowledge_defeat(actor)
-            elif view.kind == "hunt_victory":
-                view = await road.acknowledge_result(actor)
-            elif view.kind == "exploration" and view.attempt_id is not None:
-                view = await road.acknowledge_result(actor, view.attempt_id)
-            else:
-                break
-        return view
+        return await acknowledge_road(road, actor)
 
     @router.callback_query(F.data == "road:local")
     async def road_local(query: CallbackQuery):
@@ -860,6 +869,8 @@ def world_router(
         if await foreground(query):
             await query.answer()
             return
+        if road is not None and await desbravar_with_group(query):
+            return
         await query.answer()
         if road is not None and isinstance(query.message, Message):
             view = await road.explore(query.from_user.id)
@@ -894,6 +905,8 @@ def world_router(
             return
         if road is None or not isinstance(query.message, Message):
             await query.answer()
+            return
+        if await desbravar_with_group(query):
             return
         view = await road.explore(query.from_user.id)
         await query.answer()

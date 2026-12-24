@@ -21,6 +21,7 @@ from asterion.application.world_events import (
     WorldEventResultView,
     WorldEventService,
 )
+from asterion.bot.chronicle_ui import render_encounter, render_group_fight_over
 from asterion.bot.combat_timer import TIMEOUT_ACTION, Tick
 from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.combat_ui import (
@@ -41,6 +42,10 @@ from asterion.bot.prologue_ui import (
 from asterion.bot.road_ui import render_road
 from asterion.bot.world_event_ui import render_world_event
 from asterion.bot.world_ui import render_world
+from asterion.domain.combat import active_player_key
+
+# De quanto em quanto tempo a tela de quem espera a vez é relida, numa luta em Grupo.
+GROUP_POLL_SECONDS = 3.0
 
 WorldEventViews = (WorldEventHubView, WorldEventResultView)
 OathViews = (OathHubView, OathAttemptResultView, OathCycleResultView)
@@ -103,6 +108,53 @@ def combat_router(
             return refresh, expire
 
         register_timer("road", road_timer)
+
+        def group_hunt_timer(message: Message, activity_id):
+            """Quem espera a vez vê a luta andar; na própria vez, a tela fica parada."""
+            actor = message.chat.id
+
+            async def refresh():
+                view = await road.resume(actor)
+                if view is None or view.activity_id != activity_id:
+                    return None
+                if view.kind != "combat" or view.combat is None:
+                    await present(message, render_road(view), images, edit=True)
+                    return None
+                mine = active_player_key(view.combat) == view.combat_actor_key
+                return Tick(render_road(view), None, seconds=None if mine else GROUP_POLL_SECONDS)
+
+            async def expire():
+                # O prazo do turno em Grupo é resolvido pelo agendador (180 s).
+                return None
+
+            return refresh, expire
+
+        register_timer("group_hunt", group_hunt_timer)
+
+    if chronicle is not None:
+
+        def chronicle_timer(message: Message, activity_id):
+            """Só a luta em Grupo é relida, e só enquanto o jogador espera a vez."""
+            actor = message.chat.id
+
+            async def refresh():
+                view = await chronicle.foreground(actor)
+                if view is None or view.activity_id != activity_id:
+                    await present(message, render_group_fight_over(), images, edit=True)
+                    return None
+                if not view.campaign_shared:
+                    return None
+                mine = active_player_key(view.combat) == view.combat_actor_key
+                return Tick(
+                    render_encounter(view), None, seconds=None if mine else GROUP_POLL_SECONDS
+                )
+
+            async def expire():
+                return None
+
+            return refresh, expire
+
+        register_timer("chronicle", chronicle_timer)
 
     if dungeons is not None:
         from asterion.bot.dungeon_ui import render_dungeons

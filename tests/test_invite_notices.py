@@ -65,4 +65,4 @@ async def test_group_accept_notifies_inviter_with_invitee_name(database):
     await dispatcher.feed_raw_update(bot, callback_update(data, actor=invitee, update_id=9))
 
     answers = [m for m in sent if m.chat_id == inviter]
-    assert any("Bravo aceitou seu convite para o Grupo." in m.text for m in answers)
+    assert any("Bravo aceitou seu convite para o grupo." in m.text for m in answers)
