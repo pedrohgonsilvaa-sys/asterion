@@ -275,10 +275,7 @@ def _flagelo_label(hud) -> str:
     from asterion.domain.flagelos import REGIONS_BY_ID
 
     status = hud.flagelo
-    # O Flagelo desperto pode ser de outra Região: o botão mostra o nome dele.
-    region = (
-        REGIONS_BY_ID.get(status.awake_region_id or status.bar.region_id) if status else None
-    )
+    region = REGIONS_BY_ID.get(status.bar.region_id) if status else None
     if region is None:
         return "🔥 Despertar"
     return f"{FLAGELO_EMOJI.get(region.flagelo.flagelo_id, '🔥')} {region.flagelo.name}"
