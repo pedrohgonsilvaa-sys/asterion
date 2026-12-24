@@ -17,6 +17,7 @@ from asterion.application.narrative_choices import (
 from asterion.application.vigor import reconcile_character_vigor
 from asterion.domain.leveling import xp_display
 from asterion.domain.payments import patron_active
+from asterion.domain.region_hubs import hub_of_region
 from asterion.infrastructure.db.models import (
     Brazier,
     Character,
@@ -180,3 +181,17 @@ class WorldService:
         found = await session.scalar(select(model).filter_by(**values).with_for_update())
         if found is None:
             session.add(model(**values))
+
+
+async def actor_region_key(
+    sessions: async_sessionmaker[AsyncSession], server_id: str, actor: int
+) -> str:
+    """Chave da Região em que o personagem está; ``tdo`` antes de entrar no mundo."""
+    async with sessions() as session:
+        region = await session.scalar(
+            select(WorldState.region)
+            .join(Character, Character.id == WorldState.character_id)
+            .where(Character.telegram_id == actor, Character.server_id == server_id)
+        )
+    hub = hub_of_region(region)
+    return hub.key if hub is not None else "tdo"

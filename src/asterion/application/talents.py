@@ -22,6 +22,7 @@ from asterion.application.equipment_configuration import (
 from asterion.application.guild_works import character_work_levels
 from asterion.domain.economy import respec_cost as respec_crown_cost
 from asterion.domain.guild_works import discounted
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.domain.talents import (
     IMPLEMENTED_TALENT_LEVELS,
     TALENT_DEFINITIONS,
@@ -37,7 +38,7 @@ from asterion.infrastructure.db.models import (
     WorldState,
 )
 
-SAFE_RESPEC_LOCATIONS = frozenset({"Refúgio do Ocaso"})
+SAFE_RESPEC_LOCATIONS = HUB_LABELS
 
 
 class TalentMutationCode(StrEnum):

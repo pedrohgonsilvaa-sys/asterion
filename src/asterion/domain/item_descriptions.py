@@ -203,6 +203,7 @@ def consumable_origin(consumable_id: str | None) -> str | None:
     """De onde vem o Consumível: inimigos da Região (Poção de Cura), Sila e Alquimista."""
     from asterion.domain.consumables import definition
     from asterion.domain.npc_shop import SHOP_REGIONS, shop_consumables
+    from asterion.domain.region_hubs import REGION_HUBS
     from asterion.domain.regional_equipment import REGION_KEY_BY_DISPLAY
 
     item = definition(consumable_id or "")
@@ -215,7 +216,7 @@ def consumable_origin(consumable_id: str | None) -> str | None:
     if region_key in SHOP_REGIONS and any(
         entry.consumable_id == item.id for entry in shop_consumables(region_key)
     ):
-        ways.append("Sila vende")
+        ways.append(f"{REGION_HUBS[region_key].merchant} vende")
     ways.append("o Alquimista sabe fabricar")
     listing = " e ".join([", ".join(ways[:-1]), ways[-1]] if len(ways) > 1 else ways)
     return f"Vem {_FROM_REGION[region_key]}: {listing}."

@@ -1,4 +1,4 @@
-"""Rotas do Telegram para a loja de Sila (Refúgio do Ocaso)."""
+"""Rotas do Telegram para a loja do refúgio de cada Região."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from asterion.bot.npc_shop_ui import (
     REJECTION_TEXT,
     SELL_DONE,
     SELL_FILTERS,
-    SHOP_REGION,
     equipment_page_of,
     render_shop_buy_quantity,
     render_shop_consumables,
@@ -33,6 +32,7 @@ from asterion.bot.npc_shop_ui import (
     render_shop_sell_quantity,
     render_shop_sell_stack,
 )
+from asterion.bot.region_npcs import localize, localize_text
 from asterion.bot.text_prompt import (
     PROMPTS,
     HasPrompt,
@@ -70,20 +70,24 @@ def _sell_filter(token: str) -> int:
     return value if value < len(SELL_FILTERS) else 0
 
 
-def _known_consumable(consumable_id: str):
+def _known_consumable(view: ShopView, consumable_id: str):
     return next(
-        (entry for entry in shop_consumables(SHOP_REGION) if entry.consumable_id == consumable_id),
+        (
+            entry
+            for entry in shop_consumables(view.region_key)
+            if entry.consumable_id == consumable_id
+        ),
         None,
     )
 
 
-def _consumable_name(consumable_id: str) -> str:
-    entry = _known_consumable(consumable_id)
+def _consumable_name(view: ShopView, consumable_id: str) -> str:
+    entry = _known_consumable(view, consumable_id)
     return entry.name if entry is not None else "este item"
 
 
-def _equipment_index(token: str) -> int | None:
-    entries = shop_equipment(SHOP_REGION)
+def _equipment_index(view: ShopView, token: str) -> int | None:
+    entries = shop_equipment(view.region_key)
     return int(token) if token.isdecimal() and int(token) < len(entries) else None
 
 
@@ -125,7 +129,12 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
                 await query.answer(notice, show_alert=True)
             else:
                 await query.answer()
-            await present(query.message, render_shop_root(view, notice), images, edit=True)
+            await present(
+                query.message,
+                localize(render_shop_root(view, notice), view.region_key),
+                images,
+                edit=True,
+            )
             return
 
         if action in {"sn", "sm", "t", "sx"}:
@@ -137,9 +146,9 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         # Telas só de consulta: abrem o pedido de quantidade no chat, sem mudar nada.
         if action in {"bc", "be", "sq", "sc", "si", "sk"}:
             await query.answer()
-            if action == "bc" and _known_consumable(arg) is not None:
+            if action == "bc" and _known_consumable(view, arg) is not None:
                 PROMPTS.open(actor, PROMPT_BUY, query.message, {"cid": arg})
-            elif action == "be" and _equipment_index(arg) is not None:
+            elif action == "be" and _equipment_index(view, arg) is not None:
                 data = {"index": arg, "filter": _filter(token)}
                 PROMPTS.open(actor, PROMPT_BUY, query.message, data)
             elif action in {"sc", "sq"} and view.owned_consumables.get(arg, 0) > 0:
@@ -151,7 +160,9 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
                 data = {"stack": arg, "filter": _sell_filter(token)}
                 PROMPTS.open(actor, PROMPT_SELL, query.message, data)
             screen = _browse_screen(view, action, arg, token)
-            await present(query.message, screen, images, edit=True)
+            await present(
+                query.message, localize(screen, view.region_key), images, edit=True
+            )
             return
 
         target, page, notice, filter_index = await _act(
@@ -169,7 +180,9 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             screen = render_shop_sell(view, page, notice, filter_index)
         else:
             screen = render_shop_root(view, notice)
-        await present(query.message, screen, images, edit=True)
+        await present(
+                query.message, localize(screen, view.region_key), images, edit=True
+            )
 
     async def _select(query: CallbackQuery, view: ShopView, action: str, args: list[str]):
         """Modo Selecionar: marcar, trocar de filtro ou página e confirmar a venda."""
@@ -207,15 +220,19 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
                 )
             else:
                 notice = REJECTION_TEXT[outcome.reason]
-            await query.answer(notice, show_alert=True)
+            await query.answer(localize_text(notice, view.region_key), show_alert=True)
             view = await service.view(actor) or view
             screen = render_shop_sell(view, 0, notice, filter_index)
-            await present(query.message, screen, images, edit=True)
+            await present(
+                query.message, localize(screen, view.region_key), images, edit=True
+            )
             return
         else:
             await query.answer()
         screen = render_shop_sell(view, page, None, filter_index, selected=chosen)
-        await present(query.message, screen, images, edit=True)
+        await present(
+                query.message, localize(screen, view.region_key), images, edit=True
+            )
 
     @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_BUY))
     async def buy_quantity_text(message: Message, prompt: PendingPrompt) -> None:
@@ -229,21 +246,21 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
         if not view.at_shop:
             screen = render_shop_root(view, REJECTION_TEXT[ShopRejected.LOCATION_REQUIRED])
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         if "index" in prompt.data:
             await _buy_typed_equipment(message, prompt, view)
             return
-        if _known_consumable(cid) is None:
+        if _known_consumable(view, cid) is None:
             screen = render_shop_consumables(view, REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM])
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         quantity = _typed_quantity(message.text)
         if quantity is None or not 1 <= quantity <= STACK_LIMIT:
             screen = render_shop_buy_quantity(
                 view, cid, REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
             )
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
         outcome = await service.buy_consumable(actor, cid, quantity)
@@ -254,33 +271,33 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             notice = REJECTION_TEXT.get(outcome.reason, "Compra não realizada.")
             screen = render_shop_buy_quantity(view, cid, notice)
             PROMPTS.follow(actor, prompt)
-        await show_on_prompt(message, prompt, screen, images)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     async def _buy_typed_equipment(
         message: Message, prompt: PendingPrompt, view: ShopView
     ) -> None:
         actor = message.from_user.id
-        index = _equipment_index(str(prompt.data.get("index", "")))
+        index = _equipment_index(view, str(prompt.data.get("index", "")))
         filter_index = int(prompt.data.get("filter", 0))
         if index is None:
             screen = render_shop_equipment(view, 0, REJECTION_TEXT[ShopRejected.UNKNOWN_ITEM])
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         quantity = _typed_quantity(message.text)
         if quantity is None or not 1 <= quantity <= STACK_LIMIT:
             notice = REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
         else:
-            entry = shop_equipment(SHOP_REGION)[index]
+            entry = shop_equipment(view.region_key)[index]
             outcome = await service.buy_equipment(actor, entry.template_id, quantity)
             if outcome.ok:
                 view = await service.view(actor) or view
-                page = equipment_page_of(index, filter_index)
+                page = equipment_page_of(view.region_key, index, filter_index)
                 screen = render_shop_equipment(view, page, BUY_DONE, filter_index)
-                await show_on_prompt(message, prompt, screen, images)
+                await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
                 return
             notice = REJECTION_TEXT.get(outcome.reason, "Compra não realizada.")
         screen = render_shop_equipment_detail(view, index, notice, filter_index)
-        await show_on_prompt(message, prompt, screen, images)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
         PROMPTS.follow(actor, prompt)
 
     async def _sell_typed_equipment(
@@ -293,14 +310,14 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         if _typed_quantity(message.text) != 1:
             notice = REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
             screen = render_shop_sell_equipment(view, item_hex, filter_index, notice)
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
         outcome = await service.sell_equipment(actor, UUID(hex=item_hex))
         notice = SELL_DONE if outcome.ok else REJECTION_TEXT[outcome.reason]
         view = await service.view(actor) or view
         screen = render_shop_sell(view, 0, notice, filter_index)
-        await show_on_prompt(message, prompt, screen, images)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     async def _sell_typed_stack(
         message: Message, prompt: PendingPrompt, view: ShopView
@@ -312,20 +329,20 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         if stack is None:
             notice = REJECTION_TEXT[ShopRejected.NOT_OWNED]
             screen = render_shop_sell(view, 0, notice, filter_index)
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         quantity = _typed_quantity(message.text)
         if quantity is None or not 1 <= quantity <= stack.quantity:
             notice = REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
             screen = render_shop_sell_stack(view, stack_hex, filter_index, notice)
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
         outcome = await service.sell_stack(actor, stack.kind, stack.stack_id, quantity)
         notice = SELL_DONE if outcome.ok else REJECTION_TEXT[outcome.reason]
         view = await service.view(actor) or view
         screen = render_shop_sell(view, 0, notice, filter_index)
-        await show_on_prompt(message, prompt, screen, images)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     @router.message(F.text, F.chat.type == "private", HasPrompt(PROMPT_SELL))
     async def sell_quantity_text(message: Message, prompt: PendingPrompt) -> None:
@@ -339,7 +356,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             return
         if not view.at_shop:
             screen = render_shop_root(view, REJECTION_TEXT[ShopRejected.LOCATION_REQUIRED])
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         if "item" in prompt.data:
             await _sell_typed_equipment(message, prompt, view)
@@ -350,14 +367,14 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
         owned = view.owned_consumables.get(cid, 0)
         if owned <= 0:
             screen = render_shop_sell(view, 0, REJECTION_TEXT[ShopRejected.NOT_OWNED])
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             return
         quantity = _typed_quantity(message.text)
         if quantity is None or not 1 <= quantity <= owned:
             screen = render_shop_sell_quantity(
                 view, cid, notice=REJECTION_TEXT[ShopRejected.INVALID_QUANTITY]
             )
-            await show_on_prompt(message, prompt, screen, images)
+            await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
             PROMPTS.follow(actor, prompt)
             return
         outcome = await service.sell_consumable(actor, cid, quantity)
@@ -368,7 +385,7 @@ def npc_shop_router(service: NpcShopService, images: dict[str, str]) -> Router:
             notice = REJECTION_TEXT.get(outcome.reason, "Venda não realizada.")
             screen = render_shop_sell_quantity(view, cid, notice)
             PROMPTS.follow(actor, prompt)
-        await show_on_prompt(message, prompt, screen, images)
+        await show_on_prompt(message, prompt, localize(screen, view.region_key), images)
 
     return router
 
@@ -377,7 +394,7 @@ def _browse_screen(view: ShopView, action: str, arg: str, token: str = ""):
     if action == "bc":
         return render_shop_buy_quantity(view, arg)
     if action == "be":
-        index = _equipment_index(arg)
+        index = _equipment_index(view, arg)
         if index is None:
             return render_shop_equipment(view, 0)
         return render_shop_equipment_detail(view, index, filter_index=_filter(token))
@@ -414,17 +431,19 @@ async def _act(
         filter_index = _sell_filter(token)
 
     if action == "bb":
-        name = _consumable_name(arg)
+        name = _consumable_name(view, arg)
         outcome = await service.buy_consumable(actor, arg, qty)
         target = "consumables"
     elif action == "bx":
-        index = _equipment_index(arg)
+        index = _equipment_index(view, arg)
         target = "equipment"
-        if index is not None:
-            entry = shop_equipment(SHOP_REGION)[index]
+        # O botão ``bx`` só existe em mensagens antigas, todas da loja do Ocaso: em outra
+        # Região o mesmo índice seria outro item, com outro preço.
+        if index is not None and view.region_key == "tdo":
+            entry = shop_equipment(view.region_key)[index]
             name = entry.display_name
             outcome = await service.buy_equipment(actor, entry.template_id)
-            page = equipment_page_of(index, filter_index)
+            page = equipment_page_of(view.region_key, index, filter_index)
     elif action == "sv":
         outcome = await service.sell_consumable(actor, arg, qty)
         target = "sell"
@@ -462,7 +481,7 @@ async def _act(
             )
             return None, 0, None, 0
         notice = REJECTION_TEXT[outcome.reason]
-        await query.answer(notice, show_alert=True)
+        await query.answer(localize_text(notice, view.region_key), show_alert=True)
         return target, page, notice, filter_index
     if outcome is not None and outcome.ok:
         # Aviso no topo da mensagem de Telegram (toast), como pede o autor.

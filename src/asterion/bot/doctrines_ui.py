@@ -57,7 +57,7 @@ REASON_LABELS = {
     "talent_points": "Pontos de Talento insuficientes",
     "invalid_talents": "Talentos incompatíveis",
     "foreground": "Configuração bloqueada durante atividade",
-    "safe_location_required": "Requer Refúgio do Ocaso",
+    "safe_location_required": "Requer o refúgio da Região",
     "insufficient_crowns": "Coroas insuficientes",
     "path_cannot_be_cleared": "Configuração incompatível",
     "weapon_unmapped": "Arma sem identidade registrada",

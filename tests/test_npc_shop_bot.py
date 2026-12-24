@@ -196,7 +196,7 @@ def test_shop_root_outside_refuge_shows_notice():
     screen = npc_shop_ui.render_shop_root(
         _view(at_shop=False), npc_shop_ui.REJECTION_TEXT["location_required"]
     )
-    assert "Refúgio do Ocaso" in screen.text
+    assert "refúgio da Região" in screen.text
 
 
 def _query(data: str, actor: int):
@@ -293,8 +293,8 @@ async def test_handler_refuses_outside_refuge(database, presented):
     handler = _handler(NpcShopService(sessions, "ocaso"))
     query = _query("shop:bb:consumable.heal:1", 920002)
     await handler(query)
-    assert "Refúgio do Ocaso" in query.answer.await_args.args[0]
-    assert "Refúgio do Ocaso" in presented.await_args.args[1].text
+    assert "refúgio da Região" in query.answer.await_args.args[0]
+    assert "refúgio da Região" in presented.await_args.args[1].text
     async with sessions() as session:
         assert (
             await session.scalar(

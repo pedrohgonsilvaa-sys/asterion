@@ -274,6 +274,7 @@ from asterion.domain.road import (
     eligible_creature_weights,
     enemy_xp,
     equipment_rarity,
+    exploration_entry_level,
     hunt_enemy_level,
     hunt_profile_for_local_id,
     hunt_profile_for_location,
@@ -294,6 +295,7 @@ from asterion.domain.tdo_explore import CAMARA_LOCATION_ID
 from asterion.domain.tdo_hub import (
     CAMARA_LABEL,
     HUB_LOCALS,
+    HUB_LOCATION_LABELS,
     hub_destinations,
     is_hub_step,
     location_id_for_label,
@@ -889,13 +891,6 @@ def _exploration_local_id(profile) -> str:
     return ROAD if profile.local_id == ROAD_LOCATION else profile.local_id
 
 
-# v1.0.18 (33.7): Desbravar nas Terras do Ocaso não tem recarga de 5 min nem
-# limite de 6 por Local por 60 min; só o anti-spam técnico de 3 s.
-_TDO_DESBRAVAR_LOCAL_IDS = frozenset(
-    {ROAD, CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}
-)
-
-
 # Decisão do autor 2026-11-29 (Entrega 2b): metade das lutas do Desbravar abre a
 # trilha para um encontro PvPvE na Região.
 DESBRAVAR_ENCOUNTER_PERCENT = 50
@@ -978,8 +973,17 @@ HUB_DUNGEON_XP_REFERENCE = {
 }
 
 
-def _tdo_desbravar_unrestricted(attempt_local_id: str) -> bool:
-    return attempt_local_id in _TDO_DESBRAVAR_LOCAL_IDS
+# v1.0.18 (33.7): Desbravar não tem recarga de 5 min nem limite de 6 por Local por 60 min.
+# Decisão do autor 2026-12-24: vale nas seis Regiões, com o mesmo encontro PvPvE.
+_DESBRAVAR_LOCAL_IDS = frozenset(
+    ROAD if local_id == ROAD_LOCATION else local_id
+    for delegates in HUB_DESBRAVAR_DELEGATES.values()
+    for local_id, _level in delegates
+)
+
+
+def _desbravar_unrestricted(attempt_local_id: str) -> bool:
+    return attempt_local_id in _DESBRAVAR_LOCAL_IDS
 
 
 def _location_label(local_id: str | None) -> str:
@@ -1069,10 +1073,9 @@ class RoadService:
             hub_location = MAP_REGION_HUBS[self._travel_region(world.location)]
             if world.location != hub_location:
                 world.location = hub_location
-            if world.location == REFUGE:
-                # Quem está no Refúgio já descobriu o seu Braseiro. O prólogo só grava o da
-                # Estrada, então sem isto o Descansar do Refúgio era recusado.
-                await self._ensure_refuge_brazier(s, c)
+            # Quem está no refúgio já descobriu o seu Braseiro. O prólogo só grava o da
+            # Estrada, então sem isto o Descansar do Refúgio era recusado.
+            await self._ensure_hub_brazier(s, c, hub_location)
             if world.location in {CHARNECA, BOSQUE, RUINS}:
                 if not await self._tdo_local_open(s, c, world.location):
                     return None
@@ -1101,16 +1104,12 @@ class RoadService:
                 ):
                     return None
             elif world.location in NARETH_LOCATIONS:
-                if c.level < 21 or not await self._p12_completed(s, c.id):
-                    return None
-                await self._ensure(
-                    s, Unlock, character_id=c.id, unlock_id=NARETH_REGION_UNLOCK
-                )
-                if world.location == NARETH_POSTO_LABEL and not (
-                    await self._nareth_p13_started_or_completed(s, c.id)
-                    and await self._nareth_p13_route_open(s, c.id)
-                ):
-                    return None
+                # A Passagem leva qualquer nível ao Posto (decisões do autor 2026-11-29 e
+                # 2026-12-03): o refúgio nunca fica trancado para quem já está nele.
+                if c.level >= 21:
+                    await self._ensure(
+                        s, Unlock, character_id=c.id, unlock_id=NARETH_REGION_UNLOCK
+                    )
                 if world.location == NARETH_CANAIS and not await self._nareth_mission_started_or_completed(s, c.id, "P14"):
                     return None
                 if world.location == NARETH_CAMPOS and not await self._nareth_mission_started_or_completed(s, c.id, "P15"):
@@ -2846,8 +2845,11 @@ class RoadService:
         else:
             recent_keys = tuple(str(item).rsplit(".", 1)[-1] for item in recent_rows)
             resolved = tuple(str(item) for item in resolved_unique)
+            draw_level = max(c.level, exploration_entry_level(hunt_profile.local_id))
             try:
-                result = _explore_result(seed, c.level, recent_keys, resolved, offer.profile)
+                result = _explore_result(
+                    seed, draw_level, recent_keys, resolved, offer.profile
+                )
             except ValueError:
                 # v2.14: sem Atmosfera, um personagem abaixo do nível das criaturas do Local
                 # pode ficar sem evento elegível; nesse caso usa a tabela completa da Fonte.
@@ -2858,7 +2860,7 @@ class RoadService:
                 )
                 result = _explore_result(
                     seed,
-                    c.level,
+                    draw_level,
                     recent_keys,
                     resolved,
                     replace(offer.profile, results=(*offer.profile.results, *full)),
@@ -2869,7 +2871,7 @@ class RoadService:
             and story_screen is None
             and offer.forced is None
             and after_search is None
-            and _tdo_desbravar_unrestricted(attempt_local_id)
+            and _desbravar_unrestricted(attempt_local_id)
             and _draw_int(seed, "pvpve-encounter", 100) < DESBRAVAR_ENCOUNTER_PERCENT
         ):
             # A luta do Desbravar pode cruzar caminhos com outro jogador da mesma Região
@@ -5769,6 +5771,28 @@ class RoadService:
             actor, BRAZIER_DETAILS[brazier_id][0], mode="map", brazier_id=brazier_id
         )
 
+    async def map_open_regions(self, actor: int) -> frozenset[str]:
+        """Regiões sem cadeado no Mapa: a atual, o Ocaso e as que o teleporte já alcança.
+
+        O caminho vem da história (Missões) ou da Passagem achada no Desbravar.
+        """
+        async with self.sessions() as s:
+            c = await self._character(s, actor)
+            world = (
+                await s.scalar(select(WorldState).where(WorldState.character_id == c.id))
+                if c is not None
+                else None
+            )
+            if c is None or world is None:
+                return frozenset({"tdo"})
+            opened = {"tdo", self._travel_region(world.location)}
+            for region_key in REGION_NAMES:
+                if region_key not in opened and await self._map_region_braziers(
+                    s, c, world, region_key
+                ):
+                    opened.add(region_key)
+            return frozenset(opened)
+
     async def passage_known_locations(self, actor: int) -> set[str]:
         """Locais de chegada das Passagens achadas: entram no Mapa como conhecidos."""
         async with self.sessions() as s:
@@ -6407,6 +6431,20 @@ class RoadService:
                 world.location = REFUGE
             await self._ensure_refuge_brazier(s, c)
             return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[REFUGE]][1], REFUGE
+        region_key = self._travel_region(_location_label(local_id))
+        if region_key != "tdo":
+            # Decisão do autor 2026-12-24: nas outras Regiões a queda termina no Braseiro do
+            # refúgio da própria Região, como no Ocaso.
+            hub_location = MAP_REGION_HUBS[region_key]
+            if world is None:
+                world = await s.scalar(
+                    select(WorldState).where(WorldState.character_id == c.id).with_for_update()
+                )
+            if world is not None:
+                world.region = REGION_NAMES[region_key]
+                world.location = hub_location
+            await self._ensure_hub_brazier(s, c, hub_location)
+            return BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[hub_location]][1], hub_location
         if local_id not in {CHARNECA_LOCATION, BOSQUE_LOCATION, RUINS_LOCATION}:
             return None, None
         if world is None:
@@ -6485,8 +6523,12 @@ class RoadService:
         O prólogo só grava o Braseiro da Estrada; sem esta linha o Descansar da tela
         de Derrota era recusado ("descanso não está disponível neste Braseiro").
         """
+        await self._ensure_hub_brazier(s, c, REFUGE)
+
+    async def _ensure_hub_brazier(self, s, c, hub_location: str) -> None:
+        """Registra o Braseiro do refúgio da Região em que o personagem está."""
         await self._ensure(
-            s, Brazier, character_id=c.id, brazier_id=BRAZIER_FOR_LOCATION[REFUGE]
+            s, Brazier, character_id=c.id, brazier_id=BRAZIER_FOR_LOCATION[hub_location]
         )
 
     async def _record_ttk(
@@ -6732,6 +6774,11 @@ class RoadService:
                 recovery_location = world.location
                 brazier_id = BRAZIER_FOR_LOCATION[world.location]
                 recovery_brazier = BRAZIER_DETAILS[brazier_id][1]
+        elif context is not None:
+            region_key = self._travel_region(_location_label(context.local_id))
+            if region_key != "tdo":
+                recovery_location = MAP_REGION_HUBS[region_key]
+                recovery_brazier = BRAZIER_DETAILS[BRAZIER_FOR_LOCATION[recovery_location]][1]
         return RoadView(
             "hunt_defeat",
             c.id,
@@ -8465,7 +8512,7 @@ class RoadService:
         if attempt is None or attempt.status == "active":
             return False
         local_id = attempt.local_id
-        if _tdo_desbravar_unrestricted(local_id):
+        if _desbravar_unrestricted(local_id):
             return True
         now = datetime.now(UTC)
         recent = (
@@ -8657,6 +8704,11 @@ def _rarity(seed: str, category: str, purpose: str) -> str:
         if roll < limit:
             return rarity
     return bands[-1][1]
+
+
+def is_region_place(location: str | None) -> bool:
+    """Local (ou refúgio) de alguma das seis Regiões, onde o Desbravar acontece."""
+    return location in HUB_LOCATION_LABELS or RoadService._travel_region(location or "") != "tdo"
 
 
 def region_key_of(location: str) -> str:

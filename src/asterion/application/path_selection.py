@@ -22,6 +22,7 @@ from asterion.domain.arts import active_art_definition
 from asterion.domain.economy import path_switch_cost
 from asterion.domain.guild_works import discounted
 from asterion.domain.paths import path_belongs_to_class, paths_for_class
+from asterion.domain.region_hubs import HUB_LABELS
 from asterion.infrastructure.db.models import (
     Character,
     CharacterActiveArtSlot,
@@ -32,7 +33,7 @@ from asterion.infrastructure.db.models import (
 
 REFUGE = "Refúgio do Ocaso"
 COMPLETED_TRIAL_UNLOCK = "class_trial_completed"
-SAFE_PATH_CHANGE_LOCATIONS = frozenset({REFUGE})
+SAFE_PATH_CHANGE_LOCATIONS = HUB_LABELS
 
 
 class PathMutationCode(StrEnum):
