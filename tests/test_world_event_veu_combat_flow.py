@@ -411,7 +411,7 @@ async def test_valid_participation_records_the_nucleus_creatures_once(svc, datab
         assert (await session.scalars(select(BestiaryEntry))).all() == []
     for _ in range(2):
         round_ = await svc.open_round(occurrence, "A", now=now)
-        await svc.register_action(round_.id, hero, "defend", now=now)
+        await svc.register_action(round_.id, hero, "attack", now=now)
         await svc.resolve_round(round_.id, now=round_.decision_deadline)
         now = round_.decision_deadline
     async with database[1]() as session:

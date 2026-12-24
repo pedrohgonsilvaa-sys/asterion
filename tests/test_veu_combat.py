@@ -211,7 +211,24 @@ def test_heal_and_damage_in_the_same_round_are_netted_before_the_defeat_check():
     assert out.defeated_players == [B]
 
 
-def test_support_barrier_absorbs_from_the_next_round_and_credits_the_supporter():
+def test_support_barrier_absorbs_the_hit_of_its_own_turn():
+    """Como no Desbravar (autor, 2026-12-24): só o excedente vai para a vida."""
+    attack = {"VEU-01": _enemy(attack=200)}
+    hit = [_hit("VEU-01", "mordida_vertical", [B])]
+    plain, shielded = _players(), _players()
+    vc.resolve_batch(attack, plain, [], hit)
+    support = (vc.SupportResult(A, B, "barrier", 30, 2),)
+    out = vc.resolve_batch(
+        {"VEU-01": _enemy(attack=200)},
+        shielded,
+        [vc.PlayerIntent(A, "art", None, 0, support)],
+        hit,
+    )
+    assert shielded[B].hp == plain[B].hp + 30 and shielded[B].barrier == 0
+    assert out.barrier_absorbed_for == {A: 30}
+
+
+def test_support_barrier_lasts_for_the_next_turn_and_credits_the_supporter():
     players = _players()
     vc.resolve_batch(
         {}, players,

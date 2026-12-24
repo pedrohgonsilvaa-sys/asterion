@@ -167,8 +167,8 @@ ALLY_TEXT = (
 # Fim da luta para o jogador.
 DEFEAT_TEXT = (
     "O golpe tira o chão de você, e o outro lado do Véu chega perto demais. Mãos amigas puxam o "
-    "seu corpo para longe da fenda, enquanto os outros seguram a linha. Em 1 minuto você se "
-    "levanta outra vez, com a vida cheia, e pode voltar à luta."
+    "seu corpo para longe da fenda, enquanto os outros seguram a linha. Quando o ar voltar ao "
+    "peito e as pernas firmarem, você se levanta outra vez, com a vida cheia, para lutar."
 )
 IDLE_TEXT = (
     "O Véu não espera quem hesita. Foram 3 turnos sem agir, e o grupo fechou a linha sem você. A "

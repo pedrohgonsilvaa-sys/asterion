@@ -38,6 +38,7 @@ from asterion.bot.flagelo_ui import (
     CAPTION_LIMIT,
     error_text,
     flagelo_image_key,
+    recharge_notice,
     render_ally_targets,
     render_combat,
     render_consumables,
@@ -79,7 +80,11 @@ _PAGES: dict[int, int] = {}
 def poll_seconds(view: CombatScreen) -> float:
     if view.revive_seconds is not None:
         pace = max(REVIVE_POLL_SECONDS, len(view.group) / FLAGELO_EDITS_PER_SECOND)
-        return min(pace, view.revive_seconds) or OUTCOME_POLL_SECONDS
+        if view.revive_seconds:
+            return min(pace, view.revive_seconds)
+        # Já pode se reerguer: segue a luta dos outros; sem ninguém lutando, só espera.
+        fighting = any(member.character_id != view.self_id for member in view.group)
+        return pace if fighting else OUTCOME_POLL_SECONDS
     interval = max(FLAGELO_POLL_SECONDS, len(view.group) / FLAGELO_EDITS_PER_SECOND)
     return min(interval, view.seconds_left) if view.seconds_left > 0 else interval
 
@@ -308,6 +313,10 @@ def flagelo_router(
                 return
             if kind not in _ACTIONS and kind not in _ART_SLOTS:
                 raise ValueError
+            notice = recharge_notice(await service.combat_screen(query.from_user.id), kind)
+            if notice is not None:
+                await query.answer(notice, show_alert=True)
+                return
             if kind in _ART_SLOTS:
                 mode = await service.art_target_mode(query.from_user.id, _ART_SLOTS[kind])
                 if mode == "ally":

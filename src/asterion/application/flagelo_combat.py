@@ -242,10 +242,12 @@ class FlageloRoundSimulator(EngineRoundSimulator):
         return BossEffects(list(effects.values()), list(dots.values()))
 
 
-def tick_boss(boss: BossEffects, defense: Decimal) -> tuple[BossEffects, list[tuple[str, int]]]:
+def tick_boss(
+    boss: BossEffects, defense: Decimal
+) -> tuple[BossEffects, list[tuple[str, int, str]]]:
     """Fim da rodada: DoTs já carregados causam o tick oficial do motor e envelhecem; efeitos
-    envelhecem uma rodada. Devolve o novo estado e ``(character_id, dano)`` por tick."""
-    ticks: list[tuple[str, int]] = []
+    envelhecem uma rodada. Devolve o novo estado e ``(character_id, dano, tipo)`` por tick."""
+    ticks: list[tuple[str, int, str]] = []
     dots: list[BossDot] = []
     for dot in boss.dots:
         snapshots = dot.state.stack_snapshots or [dot.state.snapshot_attack] * dot.state.stacks
@@ -256,7 +258,7 @@ def tick_boss(boss: BossEffects, defense: Decimal) -> tuple[BossEffects, list[tu
             dot.source_level,
             penetration=dot.source_per,
         )
-        ticks.append((dot.source_character, damage))
+        ticks.append((dot.source_character, damage, dot.state.kind))
         dot.state.remaining -= 1
         if dot.state.remaining > 0:
             dots.append(dot)
@@ -270,7 +272,7 @@ def tick_boss(boss: BossEffects, defense: Decimal) -> tuple[BossEffects, list[tu
 
 def next_boss_state(
     before: BossEffects, merged: BossEffects, defense: Decimal
-) -> tuple[BossEffects, list[tuple[str, int]]]:
+) -> tuple[BossEffects, list[tuple[str, int, str]]]:
     """Estado do Flagelo para a próxima rodada.
 
     O que já estava carregado tica e envelhece (``tick_boss``); o que um jogador aplicou ou

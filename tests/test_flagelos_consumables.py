@@ -217,7 +217,7 @@ async def test_consumable_cooldown_blocks_the_next_round_only(database):
         )
     assert error.value.code == "consumable_cooldown"
     await service.register_action(a, second.round_number, "defend", now=T0)
-    await service.register_action(b, second.round_number, "defend", now=T0)
+    await service.register_action(b, second.round_number, "attack", now=T0)
     await _hurt(database, a_id, 100)
     third = await _open(database, service, b_id)
     assert await service.register_action(
@@ -322,7 +322,7 @@ async def test_limit_is_three_per_fight_and_the_fourth_is_refused_without_consum
         else:
             round_ = await _open(database, service, b_id)
             await service.register_action(a, round_.round_number, "defend", now=T0)
-            await service.register_action(b, round_.round_number, "defend", now=T0)
+            await service.register_action(b, round_.round_number, "attack", now=T0)
     assert await _quantity(database, a_id, PROTECTION) == 1
     async with database[1]() as session:
         used = await session.scalar(
@@ -344,7 +344,7 @@ async def test_leaving_and_reentering_starts_a_new_fight_with_a_fresh_count(data
         else:
             round_ = await _open(database, service, b_id)
             await service.register_action(a, round_.round_number, "defend", now=T0)
-            await service.register_action(b, round_.round_number, "defend", now=T0)
+            await service.register_action(b, round_.round_number, "attack", now=T0)
     assert await _quantity(database, a_id, PROTECTION) == 2
     # Sai e reentra (depois da espera): a luta nova começa do zero.
     await service.leave(a, now=T0)
@@ -414,7 +414,7 @@ async def test_warding_sets_one_charge_that_ages_per_round(database):
     assert (mine.combat_state["ward_charges"], mine.combat_state["ward_remaining"]) == (1, 2)
     round_ = await _open(database, service, b_id)
     await service.register_action(a, round_.round_number, "defend", now=T0)
-    await service.register_action(b, round_.round_number, "defend", now=T0)
+    await service.register_action(b, round_.round_number, "attack", now=T0)
     mine = await _participant(database, a_id)
     assert (mine.combat_state["ward_charges"], mine.combat_state["ward_remaining"]) == (1, 1)
 

@@ -36,9 +36,10 @@ from asterion.bot.flagelo_ui import (
     _reward_lines,
     _stat_clause,
     _with_history,
+    action_rows,
     group_pages,
 )
-from asterion.bot.prologue_ui import art_label, class_emoji
+from asterion.bot.prologue_ui import class_emoji
 from asterion.bot.ui_format import (
     NEXT_LABEL,
     PREVIOUS_LABEL,
@@ -74,6 +75,7 @@ _ERRORS = {
     "waiting_next_round": "Você poderá agir na próxima rodada.",
     "not_in_nucleus": "Você não está neste Núcleo.",
     "action_already_registered": "Sua ação desta rodada já foi registrada.",
+    "recharging": "Essa ação está em tempo de recarga.",
     "no_ally_target": "Não há aliado disponível para essa Arte.",
     # Consumíveis (spec do Véu §8): mesmos textos do Flagelo.
     "no_consumable": "Esse Consumível não está mais disponível.",
@@ -468,12 +470,7 @@ def render_fight(
     heading = f"📜 <b>Histórico</b> · 🌐 <code>Turno {view.round_number}</code>"
     rows: list[list[InlineKeyboardButton]] = []
     if view.seconds_left > 0 and not view.waiting and not view.acted:
-        tail = f"{view.key}:{view.round_number}"
-        rows.append([_button("⚔️ Atacar", f"veu:a:atk:{tail}")])
-        rows.append([_button("🛡️ Defender", f"veu:a:def:{tail}")])
-        for slot, name in view.art_slots:
-            rows.append([_button(art_label(name), f"veu:a:art{slot}:{tail}")])
-        rows.append([_button("🧪 Consumíveis", f"veu:a:con:{tail}")])
+        rows.extend(action_rows(view, "veu:a", f"{view.key}:{view.round_number}"))
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"veu:pg:{page - 1}")] if page > 0 else []
         if page < pages - 1:

@@ -34,6 +34,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from asterion.application.battle_recharge import (
+    action_key,
+    blocked_turns,
+    remaining_turns,
+)
 from asterion.application.bestiary import BestiaryRecorder
 from asterion.application.engagement import grant_bundle
 from asterion.application.equipment import equipment_instance_payload
@@ -625,6 +630,13 @@ class VeuEventService:
                 ):
                     raise VeuEventError("action_already_registered")
                 return self._action_view(existing, created=False)
+            if action_type in {"art", "defend"}:
+                character = await session.get(Character, character_id)
+                recharge = await self.recharge(
+                    session, nucleus.id, character, participant, round_.round_number
+                )
+                if recharge.get(action_key(action_type, art_slot)):
+                    raise VeuEventError("recharging")
             if action_type == "consumable":
                 await self._spend_consumable(
                     session, occurrence, round_, nucleus, participant, target_ref
@@ -930,6 +942,31 @@ class VeuEventService:
             await session.delete(action)
             await session.flush()
         return round_.id
+
+    @staticmethod
+    async def recharge(
+        session, nucleus_id: UUID, character, participant, round_number: int
+    ) -> dict[str, int]:
+        """Recarga na rodada ``round_number`` do Núcleo (regra em ``battle_recharge``).
+
+        Vale por Núcleo, como a recarga do Consumível. Sair e entrar de novo não zera (a volta é
+        imediata); voltar de uma derrota começa com tudo pronto.
+        """
+        blocked = await blocked_turns(session, character)
+        used = (
+            select(VeuEventAction.action_type, VeuEventAction.art_slot, VeuEventRound.round_number)
+            .join(VeuEventRound, VeuEventRound.id == VeuEventAction.round_id)
+            .where(
+                VeuEventRound.nucleus_id == nucleus_id,
+                VeuEventRound.round_number < round_number,
+                VeuEventRound.round_number >= round_number - max(blocked.values()),
+                VeuEventAction.character_id == character.id,
+                VeuEventAction.action_type.in_(("art", "defend")),
+            )
+        )
+        if participant.defeated_at is not None:
+            used = used.where(VeuEventAction.registered_at > participant.defeated_at)
+        return remaining_turns(blocked, (await session.execute(used)).all(), round_number)
 
     @staticmethod
     async def _spend_consumable(
