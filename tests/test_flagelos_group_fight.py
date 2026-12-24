@@ -177,7 +177,7 @@ async def test_idle_exit_has_its_own_screen_and_leaving_does_not(service, databa
     now = T0
     for _ in range(fl.INACTIVE_ROUNDS):
         round_ = await open_or_current(service, now)
-        await service.register_action(ana, round_.round_number, "defend", now=now)
+        await service.register_action(ana, round_.round_number, "attack", now=now)
         now += fl.DECISION_WINDOW
         await service.resolve_round(round_.id, now=now)
     assert "Combate Abandonado" in (await _tick(service, bia, event.id)).screen.text

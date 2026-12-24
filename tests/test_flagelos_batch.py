@@ -106,7 +106,7 @@ def test_boss_dot_ticks_credit_the_source_and_fresh_effects_wait_a_round():
     state = DotState("poison", 1, 3, D(200), "player", [D(200)])
     before = BossEffects([], [BossDot(state, str(A), 30)])
     aged, ticks = tick_boss(BossEffects.from_data(before.to_data()), D(160))
-    assert ticks == [(str(A), dot_damage([D(200)], D("0.12"), D(160), 30))]
+    assert ticks == [(str(A), dot_damage([D(200)], D("0.12"), D(160), 30), "poison")]
     assert aged.dots[0].state.remaining == 2
     fresh = Effect("debuff:def", "defense", D("0.10"), 2, 0)
     merged = BossEffects([fresh], list(before.dots))
@@ -114,6 +114,36 @@ def test_boss_dot_ticks_credit_the_source_and_fresh_effects_wait_a_round():
     assert [(e.id, e.remaining) for e in nxt.effects] == [("debuff:def", 2)]
     # O debuff aplicado por jogador reduz a DEF do Flagelo pelo ``Fighter.stat`` do motor.
     assert BossEffects([fresh]).stat(CombatStats(D(1), D(100), D(160), D(10)), "defense") == D(144)
+
+
+def test_barrier_used_this_turn_absorbs_the_hit_and_only_the_excess_hurts():
+    """Flagelo: como no Desbravar, a Barreira segura o golpe do próprio turno (2026-12-24)."""
+
+    def run(amount: int, first: bool):
+        players = _players(A)
+        before = players[A].hp
+        intent = vc.PlayerIntent(
+            A, "art", None, 0, (vc.SupportResult(A, A, "barrier", amount, 2),)
+        )
+        outcome = vc.resolve_batch(
+            {"varkhenn": _boss("varkhenn")},
+            players,
+            [intent],
+            [vc.EnemyDecisionData("varkhenn", "golpe_de_cinza", (A,), False)],
+            kit=fl.kit,
+            level=10,
+            barrier_first=first,
+        )
+        return before - players[A].hp, players[A], outcome
+
+    full, unit, _ = run(15, False)
+    assert full > 15 and unit.barrier == 15
+    lost, unit, outcome = run(15, True)
+    assert (lost, unit.barrier) == (full - 15, 0)
+    assert outcome.barrier_absorbed_for == {A: 15}
+    # Barreira maior que o golpe: nada entra na vida e o resto vale só mais 1 turno.
+    lost, unit, _ = run(int(full) + 10, True)
+    assert (lost, unit.barrier, unit.barrier_turns) == (0, 10, 1)
 
 
 def test_veu_defaults_are_untouched():

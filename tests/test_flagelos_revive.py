@@ -19,13 +19,19 @@ from asterion.bot.flagelo_handlers import (
     OUTCOME_POLL_SECONDS,
     REVIVE_POLL_SECONDS,
     _combat_timer,
+    poll_seconds,
 )
-from asterion.bot.flagelo_ui import render_combat
+from asterion.bot.flagelo_ui import recharge_notice, render_combat
 from asterion.bot.prologue_ui import art_label
 from asterion.domain import flagelos as fl
-from asterion.domain.arts import ACTIVE_ART_DEFINITIONS
+from asterion.domain.arts import ACTIVE_ART_DEFINITIONS, SENTINEL_ART_IDS
 from asterion.domain.class_trials import class_player_actions
-from asterion.infrastructure.db.models import Character, FlageloParticipant, FlageloRound
+from asterion.infrastructure.db.models import (
+    Character,
+    CharacterActiveArtSlot,
+    FlageloParticipant,
+    FlageloRound,
+)
 from tests.flagelo_open_round import open_or_current
 from tests.test_flagelos_entry import _callbacks, _Client, _labels
 from tests.test_flagelos_service import (
@@ -148,12 +154,17 @@ async def test_fallen_player_stays_on_the_combat_screen_until_revived(service, d
         "menu:back",
     ]
 
-    # A luta segue sem ele: o Histórico e o turno dele ficam parados na queda.
+    # Quem caiu some da luta; quem continua lutando aparece.
+    names = {m.character_id: m.name for m in view.group}
+    assert names.pop(character_id) not in screen.text
+    assert all(name in screen.text for name in names.values())
+
+    # A luta segue sem ele, e a tela dele acompanha turno a turno.
     next_round = T0 + timedelta(seconds=2)
     await service.open_round(now=next_round)
     await service.register_action(bia, 2, "attack", now=next_round)
     later = await service.combat_screen(actor, now=T0 + timedelta(seconds=30))
-    assert (later.history, later.personal_turn) == (view.history, view.personal_turn)
+    assert later.history != view.history and later.personal_turn > view.personal_turn
     assert later.boss_hp < view.boss_hp
 
     # Fração de segundo ainda conta como espera (arredonda para cima).
@@ -207,7 +218,7 @@ async def test_revive_button_shows_the_popup_and_then_returns_to_the_fight(datab
     await client.click(actor, "flg:enter")
     await _fall(database, client.flagelos, victim, now=datetime.now(UTC))
     fallen = await client.click(actor, "flg:fight")
-    assert "Em 1 minuto você se levanta" in fallen.text
+    assert "você se levanta outra vez" in fallen.text and "minuto" not in fallen.text
     assert "Derrota" not in fallen.text
     labels = _labels(fallen)
     assert labels[0].startswith("⏳⚔️ Reerguer (") and labels[0].endswith("s)")
@@ -221,7 +232,7 @@ async def test_revive_button_shows_the_popup_and_then_returns_to_the_fight(datab
             select(FlageloParticipant).where(FlageloParticipant.character_id == character_id)
         )
         participant.reentry_available_at = datetime.now(UTC)
-    assert _labels(await client.click(actor, "flg:fight"))[0] == "Reerguer"
+    assert _labels(await client.click(actor, "flg:fight"))[0] == "⚔️ Reerguer"
     fighting = await client.click(actor, "flg:revive")
     assert "💀" not in fighting.text
     assert "⚔️ Atacar" in _labels(fighting)
@@ -247,18 +258,74 @@ def test_countdown_redraws_until_the_button_opens():
     assert (first.seconds, second.seconds, last.seconds) == (
         REVIVE_POLL_SECONDS,
         3,
-        OUTCOME_POLL_SECONDS,
+        REVIVE_POLL_SECONDS,
     )
+    # Sem ninguém lutando não há o que acompanhar: só espera a queda do Flagelo.
+    alone = _fight(1, revive_seconds=0)
+    assert poll_seconds(alone) == OUTCOME_POLL_SECONDS
     # Já pode se reerguer, mas segue vigiada: se o Flagelo cair, vira Flagelo Derrotado.
     assert last.screen.timer
     assert first.screen.keyboard.inline_keyboard[0][0].text == "⏳⚔️ Reerguer (60s)"
-    assert last.screen.keyboard.inline_keyboard[0][0].text == "Reerguer"
+    assert last.screen.keyboard.inline_keyboard[0][0].text == "⚔️ Reerguer"
 
 
 def test_fallen_in_a_big_group_keeps_only_the_three_buttons():
     screen = render_combat(_fight(8, revive_seconds=42), page=1)
     labels = [button.text for row in screen.keyboard.inline_keyboard for button in row]
     assert labels == ["⏳⚔️ Reerguer (42s)", "↩️ Retornar", "🏠 Menu Principal"]
+
+
+def test_fallen_screen_lists_only_who_is_still_fighting():
+    small = render_combat(_fight(8, revive_seconds=42)).text
+    assert "<b>J0</b>" not in small and "<b>J1</b>" in small
+    assert "➕ e mais <code>2</code>" in small
+    big = render_combat(_fight(30, revive_seconds=42)).text
+    assert "Você" not in big and "J1" in big
+    assert "🟩" not in render_combat(_fight(1, revive_seconds=42)).text
+
+
+# ------------------------------------------------------------------ recarga
+
+
+async def test_used_art_and_defend_recharge_like_in_desbravar(service, database):  # noqa: F811
+    ((actor, character_id),) = await _characters(database, 1)
+    art_id = SENTINEL_ART_IDS["muralha_breve"]
+    cooldown = class_player_actions("sentinela", (art_id,))[art_id].cooldown
+    assert cooldown and cooldown >= 2
+    async with database[1].begin() as session:
+        session.add(CharacterActiveArtSlot(character_id=character_id, slot=1, art_id=art_id))
+    await _spawn(database, service)
+    await service.enter(actor, now=T0)
+
+    async def labels():
+        view = await service.combat_screen(actor, now=T0)
+        keyboard = render_combat(view).keyboard.inline_keyboard
+        return view, [row[0].text for row in keyboard]
+
+    view, shown = await labels()
+    assert view.recharge == {} and not any("⏳" in text for text in shown)
+    await service.register_action(actor, view.round_number, "art", art_slot=1, now=T0)
+    # CD N: mostra (N) no turno seguinte, conta até (1) e então libera.
+    for left in range(cooldown, 0, -1):
+        view, shown = await labels()
+        assert view.recharge["art1"] == left
+        assert any(t.startswith("⏳") and t.endswith(f"Muralha Breve ({left})") for t in shown)
+        assert "Muralha Breve está em tempo de recarga" in recharge_notice(view, "art1")
+        with pytest.raises(FlageloError) as error:
+            await service.register_action(actor, view.round_number, "art", art_slot=1, now=T0)
+        assert (error.value.code, error.value.seconds) == ("recharging", left)
+        await service.register_action(actor, view.round_number, "attack", now=T0)
+    view, _ = await labels()
+    assert view.recharge == {}
+
+    await service.register_action(actor, view.round_number, "defend", now=T0)
+    view, shown = await labels()
+    assert "⏳🛡️ Defender (1)" in shown
+    assert recharge_notice(view, "def") == "Defender está em tempo de recarga, falta 1 turno."
+    with pytest.raises(FlageloError):
+        await service.register_action(actor, view.round_number, "defend", now=T0)
+    await service.register_action(actor, view.round_number, "attack", now=T0)
+    assert (await labels())[0].recharge == {}
 
 
 # ------------------------------------------------------------------ D: emojis das Artes

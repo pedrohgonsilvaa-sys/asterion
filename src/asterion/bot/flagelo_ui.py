@@ -44,7 +44,7 @@ TITLE = "🔥 Despertar dos Flagelos"
 FACE = "Enfrentar"
 FLEE_LABEL = "🏃 Fugir"  # mesmo botão do Desbravar
 RETURN_LABEL = "⚔️ Voltar à Luta"
-REVIVE_LABEL = "Reerguer"
+REVIVE_LABEL = "⚔️ Reerguer"
 _CATEGORY = {
     "offensive": "🗡️ <b>Ofensivo:</b>",
     "defensive": "🛡️ <b>Defensivo:</b>",
@@ -62,6 +62,7 @@ _ERRORS = {
     "not_in_combat": "Você não está em combate contra o Flagelo.",
     "already_registered": "Sua ação desta oportunidade já foi registrada.",
     "invalid_action": "Ação inválida.",
+    "recharging": "Essa ação está em tempo de recarga.",
     "busy": "Conclua sua atividade atual antes de enfrentar o Flagelo.",
     "no_consumable": "Esse Consumível não está mais disponível.",
     "consumable_cooldown": "Consumível em recarga: aguarde uma oportunidade.",
@@ -80,6 +81,16 @@ def error_text(code: str, seconds: int = 0) -> str:
             parts.append(f"{rest} s")
         text += f" Faltam {' e '.join(parts)} para voltar à luta."
     return text
+
+
+def recharge_notice(view: CombatScreen, kind: str) -> str | None:
+    """Aviso do clique numa ação em recarga (mesmo texto do Desbravar); ``None`` se pode agir."""
+    left = view.recharge.get("defend" if kind == "def" else kind, 0)
+    if left <= 0:
+        return None
+    slots = {f"art{slot}": art_label(name) for slot, name in view.art_slots}
+    turns = "falta 1 turno" if left == 1 else f"faltam {left} turnos"
+    return f"{slots.get(kind, 'Defender')} está em tempo de recarga, {turns}."
 
 
 def _fmt(value: int) -> str:
@@ -348,9 +359,16 @@ def history_lines(
     if hits:
         limit = 3 if large else len(hits)
         lines.append(_hit_line(hits, name_of, boss, icon, flagelo.flagelo_id, limit))
-    dots = sum(int(i.get("amount", 0)) for i in history if i.get("kind") == "boss_dot")
-    if dots:
-        lines.append(f"🩸 {boss} sofreu <b>{_fmt(dots)}</b> por dano contínuo.")
+    dots: dict[str, int] = {}
+    for item in history:
+        if item.get("kind") == "boss_dot":
+            dot = item.get("dot", "")
+            dots[dot] = dots.get(dot, 0) + int(item.get("amount", 0))
+    lines.extend(
+        f"{DOT_EMOJI.get(dot, '💢')} {boss} sofreu <b>{_fmt(amount)}</b> "
+        f"por {DOT_LABEL.get(dot, 'dano contínuo')}."
+        for dot, amount in dots.items()
+    )
     for item in history:
         kind, key = item.get("kind"), item.get("character", "")
         if kind == "enemy_healed":
@@ -394,7 +412,7 @@ def group_pages(size: int) -> int:
 
 
 def _member_card(member: GroupMember) -> str:
-    mark = "" if member.fallen else "✅" if member.acted else "⏳"
+    mark = "✅" if member.acted else "⏳"
     return (
         f"{mark}{class_emoji(member.character_class)} <b>{escape(member.name)}</b>\n"
         f"{_life(member.hp, member.max_hp, '🟩')}"
@@ -424,6 +442,17 @@ def _group_blocks(view: CombatScreen, page: int) -> list[str]:
         f"{class_emoji(me.character_class)} <b>Você</b>\n{_life(me.hp, me.max_hp, '🟩')}",
         "\n".join(lines),
     ]
+
+
+def _spectator_blocks(view: CombatScreen) -> list[str]:
+    """Quem caiu some da luta até se reerguer: a tela dele mostra só quem continua lutando."""
+    fighting = [m for m in view.group if m.character_id != view.self_id]
+    if len(fighting) > PAGED_GROUP_MAX:
+        return _group_blocks(view, 0)[1:]  # o resumo, sem o bloco "Você"
+    cards = [_member_card(member) for member in fighting[:PLAYERS_PER_PAGE]]
+    if len(fighting) > PLAYERS_PER_PAGE:
+        cards.append(f"➕ e mais <code>{len(fighting) - PLAYERS_PER_PAGE}</code>")
+    return cards
 
 
 def _with_history(blocks: list[str], heading: str, lines: list[str]) -> str:
@@ -458,14 +487,14 @@ def render_combat(
     blocks = [
         narration,
         f"{icon} <b>{escape(view.name)}</b>\n{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
-        *_group_blocks(view, page),
+        *(_spectator_blocks(view) if fallen else _group_blocks(view, page)),
     ]
     lines = history_lines(
         view.history,
         names or {},
         region,
         viewer=str(view.self_id or ""),
-        large=len(view.group) > PAGED_GROUP_MAX,
+        large=len(view.group) - fallen > PAGED_GROUP_MAX,
     )
     if view.telegraph:
         # Como no Desbravar: anuncia o golpe, sem o nome da habilidade. Vem primeiro para
@@ -476,9 +505,13 @@ def render_combat(
     if not fallen and view.seconds_left > 0 and not view.waiting and not view.acted:
         number = view.round_number
         rows.append([_button("⚔️ Atacar", f"flg:a:atk:{number}")])
-        rows.append([_button("🛡️ Defender", f"flg:a:def:{number}")])
-        for slot, art in view.art_slots:
-            rows.append([_button(art_label(art), f"flg:a:art{slot}:{number}")])
+        # Em recarga o botão continua, com ⏳ e os turnos que faltam, como no Desbravar.
+        actions = [("def", "defend", "🛡️ Defender")]
+        actions += [(f"art{slot}", f"art{slot}", art_label(art)) for slot, art in view.art_slots]
+        for kind, key, label in actions:
+            left = view.recharge.get(key, 0)
+            text = f"⏳{label} ({left})" if left else label
+            rows.append([_button(text, f"flg:a:{kind}:{number}")])
         rows.append([_button("🧪 Consumíveis", f"flg:a:con:{number}")])
     if pages > 1:
         nav = [_button(PREVIOUS_LABEL, f"flg:pg:{page - 1}")] if page > 0 else []
@@ -487,7 +520,7 @@ def render_combat(
         rows.append(nav)
     if fallen:
         seconds = view.revive_seconds
-        label = f"⏳⚔️ {REVIVE_LABEL} ({seconds}s)" if seconds else REVIVE_LABEL
+        label = f"⏳{REVIVE_LABEL} ({seconds}s)" if seconds else REVIVE_LABEL
         rows.append([_button(label, "flg:revive")])
         rows.extend(back_home(f"flg:f:{region.region_id}"))
     else:

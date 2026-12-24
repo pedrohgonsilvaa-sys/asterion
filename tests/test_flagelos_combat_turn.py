@@ -144,3 +144,10 @@ def test_damage_over_time_shows_its_name():
 def test_combat_message_is_registered_for_live_refresh():
     view = _screen()
     assert render_combat(view).timer == f"flagelo:{view.event_id.hex}"
+
+
+def test_burn_on_the_flagelo_shows_its_name_not_bleeding():
+    history = ({"kind": "boss_dot", "amount": 2, "dot": "burn"},)
+    text = render_combat(_screen(history=history)).text
+    assert "🔥 Varkhenn sofreu <b>2</b> por Queimadura." in text
+    assert "🩸" not in text
