@@ -35,10 +35,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from math import ceil
 from typing import Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -140,6 +141,11 @@ def _utc(now: datetime | None) -> datetime:
 
 def _seconds(deadline: datetime | None, now: datetime) -> int:
     return 0 if deadline is None else max(0, int((deadline - now).total_seconds()))
+
+
+def _wait_seconds(available_at: datetime | None, now: datetime) -> int:
+    """Espera da reentrada, arredondada para cima: 0 só quando ela já abriu de verdade."""
+    return 0 if available_at is None else max(0, ceil((available_at - now).total_seconds()))
 
 
 def _has_consumable_target(item, event, participant) -> bool:
@@ -320,6 +326,7 @@ class GroupMember:
     hp: int
     max_hp: int
     acted: bool
+    fallen: bool = False  # só na tela de quem caiu e ainda não se reergueu
 
 
 @dataclass(frozen=True, slots=True)
@@ -369,6 +376,10 @@ class CombatScreen:
     # Todos os combatentes presentes; ``self_id`` diz qual deles é quem olha a tela.
     group: tuple[GroupMember, ...] = ()
     self_id: UUID | None = None
+    # Turno pessoal: conta a partir da entrada atual (sair e voltar recomeça em 1).
+    personal_turn: int = 1
+    # Caído em combate: segundos até poder se reerguer (0 = já pode). None = está lutando.
+    revive_seconds: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -726,6 +737,10 @@ class FlageloService:
         entra age nela.
         """
         now = _utc(now)
+        # Rodada vencida que o job de 2 s ainda não fechou: fecha antes, para quem entra agir
+        # na próxima (aberta logo abaixo) em vez de ficar preso numa janela que já acabou.
+        for round_id in await self.due_rounds(now):
+            await self.resolve_round(round_id, now=now)
         event_id = await self._enter(actor, now)
         await self.open_round(now=now)
         return event_id
@@ -768,7 +783,9 @@ class FlageloService:
                 and participant.reentry_available_at is not None
                 and now < participant.reentry_available_at
             ):
-                raise FlageloError("reentry_wait", _seconds(participant.reentry_available_at, now))
+                raise FlageloError(
+                    "reentry_wait", _wait_seconds(participant.reentry_available_at, now)
+                )
             if await self._combatants(session, event.id) >= fl.PARTICIPANT_CAP:
                 raise FlageloError("full")
             if participant is None:
@@ -1869,18 +1886,30 @@ class FlageloService:
                 raise FlageloError("no_flagelo")
             character = await self._character(session, actor)
             participant = await session.get(FlageloParticipant, (event.id, character.id))
-            if participant is None or not participant.in_combat:
-                raise FlageloError("not_in_combat")
-            open_round = await session.scalar(
-                select(FlageloRound).where(
-                    FlageloRound.flagelo_id == event.id, FlageloRound.state != RESOLVED
-                )
+            # Vida zerada fora do combate só existe na derrota: a reentrada limpa ``hp``.
+            fallen = (
+                participant is not None
+                and not participant.in_combat
+                and participant.hp is not None
+                and participant.hp <= 0
             )
+            if participant is None or not (participant.in_combat or fallen):
+                raise FlageloError("not_in_combat")
+            resolved = select(FlageloRound).where(
+                FlageloRound.flagelo_id == event.id, FlageloRound.state == RESOLVED
+            )
+            open_round = None
+            if fallen:
+                # O Histórico para na rodada em que o jogador caiu, mesmo com a luta seguindo.
+                resolved = resolved.where(FlageloRound.resolved_at <= participant.defeated_at)
+            else:
+                open_round = await session.scalar(
+                    select(FlageloRound).where(
+                        FlageloRound.flagelo_id == event.id, FlageloRound.state != RESOLVED
+                    )
+                )
             last = await session.scalar(
-                select(FlageloRound)
-                .where(FlageloRound.flagelo_id == event.id, FlageloRound.state == RESOLVED)
-                .order_by(FlageloRound.round_number.desc())
-                .limit(1)
+                resolved.order_by(FlageloRound.round_number.desc()).limit(1)
             )
             acted = False
             if open_round is not None:
@@ -1903,7 +1932,25 @@ class FlageloService:
                 if isinstance(entry, dict) and entry.get("slot")
             )
             number = open_round.round_number if open_round else event.round_number
-            group = await self._group(session, event, open_round)
+            if fallen and last is not None:
+                number = last.round_number
+            # O Histórico é do próprio jogador: vazio até ele agir nesta entrada e a rodada
+            # dele fechar, mesmo que outros já tenham agido.
+            if last is not None and not await session.scalar(
+                select(func.count())
+                .select_from(FlageloAction)
+                .join(FlageloRound, FlageloRound.id == FlageloAction.round_id)
+                .where(
+                    FlageloRound.flagelo_id == event.id,
+                    FlageloRound.round_number >= participant.acts_from_round,
+                    FlageloRound.round_number <= last.round_number,
+                    FlageloAction.character_id == character.id,
+                )
+            ):
+                last = None
+            group = await self._group(
+                session, event, open_round, fallen_id=character.id if fallen else None
+            )
             mine = next((m for m in group if m.character_id == character.id), None)
             if mine is None:  # saiu da luta entre as duas leituras
                 raise FlageloError("not_in_combat")
@@ -1919,7 +1966,7 @@ class FlageloService:
                 mine.max_hp,
                 slots,
                 acted,
-                number < participant.acts_from_round,
+                not fallen and number < participant.acts_from_round,
                 telegraph,
                 tuple(last.result.get("history", ())) if last is not None else (),
                 participant.participation_points,
@@ -1928,11 +1975,23 @@ class FlageloService:
                 self_class=character.character_class,
                 group=group,
                 self_id=character.id,
+                personal_turn=max(1, number - participant.acts_from_round + 1),
+                revive_seconds=(
+                    _wait_seconds(participant.reentry_available_at, now) if fallen else None
+                ),
             )
 
     @staticmethod
-    async def _group(session, event, open_round) -> tuple[GroupMember, ...]:
-        """Combatentes presentes, do menor para o maior percentual de vida."""
+    async def _group(
+        session, event, open_round, *, fallen_id: UUID | None = None
+    ) -> tuple[GroupMember, ...]:
+        """Combatentes presentes, do menor para o maior percentual de vida.
+
+        ``fallen_id`` inclui quem caiu e olha a própria tela de espera.
+        """
+        shown = FlageloParticipant.in_combat.is_(True)
+        if fallen_id is not None:
+            shown = or_(shown, FlageloParticipant.character_id == fallen_id)
         rows = (
             await session.execute(
                 select(
@@ -1944,10 +2003,7 @@ class FlageloService:
                     FlageloParticipant.combat_state,
                 )
                 .join(FlageloParticipant, FlageloParticipant.character_id == Character.id)
-                .where(
-                    FlageloParticipant.flagelo_id == event.id,
-                    FlageloParticipant.in_combat.is_(True),
-                )
+                .where(FlageloParticipant.flagelo_id == event.id, shown)
             )
         ).all()
         acted: set[UUID] = set()
@@ -1974,6 +2030,7 @@ class FlageloService:
                     int(hp),
                     int(top),
                     row.id in acted,
+                    fallen=row.id == fallen_id,
                 )
             )
         members.sort(key=lambda m: (Decimal(m.hp) / max(1, m.max_hp), m.name))

@@ -655,7 +655,7 @@ class WorldEventService:
             participation.hp = Decimal(0)
             participation.reentry_at = now + REENTRY_DELAY
             return await self._hub_view(
-                session, character, occurrence, now, "💀 Você caiu. A reentrada abre em 2 minutos."
+                session, character, occurrence, now, "💀 Você caiu. A reentrada abre em 1 minuto."
             )
         return await self._combat_view(
             session, character, occurrence, participation, activity, record, updated

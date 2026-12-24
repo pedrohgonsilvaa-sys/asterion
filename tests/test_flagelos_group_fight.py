@@ -160,7 +160,7 @@ async def test_defeat_waits_for_the_end_and_becomes_the_victory(service, databas
                 .values(hp=Decimal(1))
             )
     lost = await _tick(service, ana, event.id)
-    assert "💀 <b>Derrota</b>" in lost.screen.text and lost.seconds
+    assert "Reerguer" in lost.screen.keyboard.inline_keyboard[0][0].text and lost.seconds
     assert "💀" not in (await _tick(service, bia, event.id)).screen.text
 
     await _set(database, FlageloEvent, hp_current=1)

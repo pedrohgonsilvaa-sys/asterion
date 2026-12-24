@@ -400,7 +400,7 @@ async def test_a_stale_instance_cannot_hit_after_the_phase_changed(database):
 
 
 @pytest.mark.asyncio
-async def test_defeat_allows_reentry_after_two_minutes_with_the_same_participation(database):
+async def test_defeat_allows_reentry_after_one_minute_with_the_same_participation(database):
     await _seed(database)
     service = _service(database)
     occurrence_id = await _open(service)
@@ -415,12 +415,12 @@ async def test_defeat_allows_reentry_after_two_minutes_with_the_same_participati
     view = await _strike(service, A, occurrence_id)
     assert isinstance(view, WorldEventHubView)
     part = await _part(database, occurrence_id, A)
-    assert part.reentry_at == FIGHTING + timedelta(minutes=2)
+    assert part.reentry_at == FIGHTING + timedelta(minutes=1)
     assert part.hp == 0
-    assert await _code(service.fight(A, occurrence_id, now=FIGHTING + timedelta(seconds=119))) == (
+    assert await _code(service.fight(A, occurrence_id, now=FIGHTING + timedelta(seconds=59))) == (
         "reentry_wait"
     )
-    back = await service.fight(A, occurrence_id, now=FIGHTING + timedelta(minutes=2))
+    back = await service.fight(A, occurrence_id, now=FIGHTING + timedelta(minutes=1))
     assert isinstance(back, CombatView)
     player = back.combat.fighters["player"]
     assert player.hp == player.stats.hp

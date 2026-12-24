@@ -17,7 +17,7 @@ item = nível do personagem), um Talento por degrau implementado, três Artes, P
 (22% do HP Máximo, a cada 2 oportunidades) e Defender. Política fixa e determinística por
 rodada: Defender quando o Flagelo anuncia a Preparada; Poção quando falta ao menos o valor da
 cura; senão a Arte de maior dano fora de recarga; senão Atacar. Morto, volta depois da
-reentrada de 2 minutos (``REENTRY_DELAY`` ÷ ``TURN_SECONDS`` = 4 rodadas de 30 s) com vida
+reentrada de 1 minuto (``REENTRY_DELAY`` ÷ ``TURN_SECONDS`` = 2 rodadas de 30 s) com vida
 cheia. O Flagelo começa cheio no escalonamento medido (0, 5 ou 10 passos): o escalonamento real
 não cura, então é um teto para o TTK.
 
@@ -68,7 +68,7 @@ _NS = UUID(int=0xF1A6E105)
 PARTICIPANT_COUNTS = (10, 20, 30)
 SCALING_STEPS = (0, 5, 10)
 ABLATION_COUNT = 10
-REENTRY_ROUNDS = int(fl.REENTRY_DELAY.total_seconds() // fl.TURN_SECONDS)  # 120 s ÷ 30 s = 4
+REENTRY_ROUNDS = int(fl.REENTRY_DELAY.total_seconds() // fl.TURN_SECONDS)  # 60 s ÷ 30 s = 2
 POTION_ITEM_ID = "consumable.heal"
 POTION_COOLDOWN = 2  # o Consumível só volta na 2ª oportunidade seguinte (combat.py)
 TALENT_CATEGORY = "Resistência"  # suposição de modelagem: uma linha só, a defensiva
@@ -667,7 +667,7 @@ def render(report: Report) -> str:
         f"Perfil de referência (decisão do autor, 2026-12-11): Sentinela no nível do Flagelo com "
         f"equipamento Comum em todos os slots, um Talento ({TALENT_CATEGORY}) por degrau "
         f"implementado, três Artes de dano, Poção de Cura e Defender. Rodada de "
-        f"{fl.TURN_SECONDS} s; morto volta em 2 min ({REENTRY_ROUNDS} rodadas) com vida cheia."
+        f"{fl.TURN_SECONDS} s; morto volta em 1 min ({REENTRY_ROUNDS} rodadas) com vida cheia."
     )
     add("Política: Defender na Preparada; Poção se falta ao menos a cura; senão a Arte de maior")
     add("dano fora de recarga; senão Atacar. Poção: 3 por luta (decisão do autor).")
