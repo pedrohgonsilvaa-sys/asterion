@@ -134,13 +134,13 @@ def test_dispeller_removes_nonstacking_effect_and_oldest_stack_without_rng():
         ),
     ]
     choices = consumable_effect_options(
-        state, "consumable.dispeller.iii", target_id="enemy"
+        state, "consumable.dispeller.vde.ii", target_id="enemy"
     )
     assert choices == (("e1", "effect:power_up"), ("e2", "effect:guard_up"))
     rng_before = state.rng_cursor
     removed = use_combat_consumable(
         state,
-        "consumable.dispeller.iii",
+        "consumable.dispeller.vde.ii",
         target_id="enemy",
         effect_id="e2",
         budget_limit=2,
@@ -160,7 +160,7 @@ def test_dispeller_removes_nonstacking_effect_and_oldest_stack_without_rng():
     )
     removed = use_combat_consumable(
         single,
-        "consumable.dispeller.iii",
+        "consumable.dispeller.vde.ii",
         target_id="enemy",
         effect_id="e1",
         budget_limit=2,
@@ -178,10 +178,10 @@ def test_dispeller_rejects_protected_unremovable_fixed_boss_and_nondispellable()
         Effect("boss", "attack", D("0.1"), 2, 0, kind="buff", boss_protected=True),
         Effect("no_dispel", "attack", D("0.1"), 2, 0, kind="buff", dissipatable=False),
     ]
-    assert consumable_effect_options(state, "consumable.dispeller.iii", target_id="enemy") == ()
+    assert consumable_effect_options(state, "consumable.dispeller.vde.ii", target_id="enemy") == ()
     assert use_combat_consumable(
         state,
-        "consumable.dispeller.iii",
+        "consumable.dispeller.vde.ii",
         target_id="enemy",
         effect_id="e1",
         budget_limit=2,
@@ -537,8 +537,8 @@ def test_consumable_options_use_stable_effect_identity_and_shared_cd2_budget():
             "consumable.purification",
             "consumable.antidote.tdo.i",
             "consumable.protection.vde.ii",
-            "consumable.dispeller.iii",
-            "consumable.warding.iv",
+            "consumable.dispeller.vde.ii",
+            "consumable.warding.nareth.iii",
             "consumable.vigor.tdo.i",
         ],
         budget_limit=2,
@@ -548,8 +548,8 @@ def test_consumable_options_use_stable_effect_identity_and_shared_cd2_budget():
         "consumable.purification",
         "consumable.antidote.tdo.i",
         "consumable.protection.vde.ii",
-        "consumable.dispeller.iii",
-        "consumable.warding.iv",
+        "consumable.dispeller.vde.ii",
+        "consumable.warding.nareth.iii",
     }
     assert any(
         option.effect_id == "d9" and option.item_id == "consumable.antidote.tdo.i"
@@ -592,13 +592,15 @@ def test_dissipator_event_keeps_removal_semantics_after_effect_changes_and_codec
 
         used = use_combat_consumable(
             state,
-            "consumable.dispeller.iii",
+            "consumable.dispeller.vde.ii",
             target_id="enemy",
             effect_id=f"selected-{index}",
             budget_limit=3,
         )
         event = next(
-            event for event in used.events if event.action == "consumable:consumable.dispeller.iii"
+            event
+            for event in used.events
+            if event.action == "consumable:consumable.dispeller.vde.ii"
         )
         assert event.effect_removal_kind == expected_kind
         if stackable and stacks == 1:
@@ -642,7 +644,7 @@ def test_legacy_dissipator_event_defaults_to_neutral_label_without_current_state
     ]
     used = use_combat_consumable(
         state,
-        "consumable.dispeller.iii",
+        "consumable.dispeller.vde.ii",
         target_id="enemy",
         effect_id="selected-rally",
         budget_limit=3,
@@ -650,13 +652,13 @@ def test_legacy_dissipator_event_defaults_to_neutral_label_without_current_state
     payload = encode(used)
     legacy_event = next(
         item for item in payload["events"]
-        if item["action"] == "consumable:consumable.dispeller.iii"
+        if item["action"] == "consumable:consumable.dispeller.vde.ii"
     )
     legacy_event.pop("effect_removal_kind")
     restored = decode(payload, used.id, used.ruleset, used.version)
     event = next(
         event for event in restored.events
-        if event.action == "consumable:consumable.dispeller.iii"
+        if event.action == "consumable:consumable.dispeller.vde.ii"
     )
     restored.fighters["enemy"].effects.append(
         Effect("rally", "attack", D("0.1"), 3, 0, kind="buff", instance_id="again")
@@ -717,7 +719,7 @@ def test_budget_rejection_preserves_combat_state():
 def test_consumable_callback_roundtrips_stable_identity_without_visual_indexes():
     activity = uuid4()
     option = CombatConsumableOption(
-        "consumable.dispeller.iii", "enemy", "e9", "Dissipador · Guarda"
+        "consumable.dispeller.vde.ii", "enemy", "e9", "Dissipador · Guarda"
     )
     packed = CombatConsumableCallback.for_option(activity, 123, option).pack()
     restored = CombatConsumableCallback.unpack(packed)
@@ -739,7 +741,7 @@ def test_resguardo_is_one_charge_refreshes_and_expires_after_two_future_turns():
     player.ward_applied_opportunity = player.opportunity - 1
     applied_at = player.opportunity
     refreshed = use_combat_consumable(
-        state, "consumable.warding.iv", budget_limit=2
+        state, "consumable.warding.nareth.iii", budget_limit=2
     )
     player = refreshed.fighters["player"]
     assert player.ward_charges == 1

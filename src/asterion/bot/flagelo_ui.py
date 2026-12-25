@@ -36,6 +36,7 @@ from asterion.bot.combat_duel_hud import (
 )
 from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
+from asterion.bot.equipment_ui import RARITY_ICON
 from asterion.bot.prologue_ui import art_label, class_emoji
 from asterion.bot.ui_format import NEXT_LABEL, PREVIOUS_LABEL, back_home, page_bounds, page_nav
 from asterion.bot.ui_format import rewards as rewards_block
@@ -640,9 +641,10 @@ def _reward_lines(reward: dict) -> list[str]:
     )
     equipment = reward.get("equipment")
     if isinstance(equipment, dict):
-        lines.append(f"🎁 <code>{escape(equipment['name'])} · {escape(equipment['rarity'])}</code>")
+        icon = RARITY_ICON.get(equipment["rarity"], "🎁")
+        lines.append(f"{icon} <code>{escape(equipment['name'])}</code>")
     if reward.get("recipe_name"):
-        lines.append(f"📜 <code>Receita: {escape(reward['recipe_name'])}</code>")
+        lines.append(f"📜 <code>{escape(reward['recipe_name'])}</code> (Receita)")
     return lines
 
 
@@ -763,4 +765,13 @@ def render_notice(kind: str, view: NoticeView) -> str:
             f"<i>{escape(f'{text} {lore.DEFEAT_NOTICE_END}')}</i>",
             *_ranking_blocks(view.rankings),
         ]
+        if view.reward:
+            lines = _reward_lines(view.reward)
+            if view.equipment is not None:
+                name, tag, item, rarity = view.equipment
+                lines.append(
+                    f"{RARITY_ICON.get(rarity, '🎁')} <code>{escape(item)}</code> entregue a "
+                    f"{escape(tagged_label(tag, name))}"
+                )
+            blocks.append(rewards_block(lines))
     return "\n\n".join(blocks)

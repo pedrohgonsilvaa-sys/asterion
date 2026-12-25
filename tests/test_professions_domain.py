@@ -46,7 +46,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
     consumables = [
         recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "consumable"
     ]
-    assert len(consumables) == 36
+    assert len(consumables) == 38
     runes = [recipe for recipe in RECIPE_DEFINITIONS if recipe.output_kind == "rune"]
     assert len(runes) == 96
     assert {recipe.rarity for recipe in runes} == {"Rara", "Épica"}
@@ -63,6 +63,7 @@ def test_catalog_contains_regional_equipment_alchemy_runes_and_special_recipes()
         for recipe in RECIPE_DEFINITIONS
         if recipe.unlock_id == "recipe.tdo.vigia_partido.eco"
     )
+    assert echo.output_family == echo.name == "Eco do Vigia Partido"
     assert echo.creation_enabled is True  # v1.4: Encantamento agora é criado como item
     matriarch = next(
         recipe

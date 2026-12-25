@@ -26,8 +26,8 @@ from tests.test_flagelos_service import SERVER, FakeSimulator, _spawn
 from tests.test_road_integration import _seed_road
 
 
-def test_the_54_recipes_pay_with_a_bound_only_flagelo_fragment_that_transmits_bind():
-    assert len(cat.TEMPLATES) == 54
+def test_the_252_recipes_pay_with_a_bound_only_flagelo_fragment_that_transmits_bind():
+    assert len(cat.TEMPLATES) == 252
     for template in cat.TEMPLATES:
         assert template.recipe_id in RECIPE_BY_ID
         lines = {material: bind for material, _, bind in cat.recipe_cost_lines(template)}

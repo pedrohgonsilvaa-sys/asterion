@@ -57,8 +57,10 @@ def test_each_region_has_42_items_with_short_unique_names():
     names = [t.display_name for t in REGIONAL_TEMPLATES]
     assert len(set(names)) == 252
     for template in REGIONAL_TEMPLATES:
-        noun, _, rest = template.display_name.partition(" ")
-        assert noun and rest == REGION_NAME_SUFFIX[template.region_key]
+        suffix = f" {REGION_NAME_SUFFIX[template.region_key]}"
+        noun = template.display_name.removesuffix(suffix)
+        assert template.display_name == noun + suffix
+        assert " " not in noun or noun == "Adaga de Arremesso"
     # Nenhum nome regional repete o de uma peça de Flagelo.
     assert not set(names) & {t.name for t in TEMPLATES}
 
@@ -100,7 +102,8 @@ def test_recipe_makes_the_same_item_that_drops():
 def test_old_recipe_ids_still_exist_and_keep_their_button_position():
     assert RECIPE_DEFINITIONS[0].recipe_id == "recipe.tdo.blacksmith.walker_weapon.comum"
     disabled = [r for r in RECIPE_DEFINITIONS if not r.creation_enabled]
-    assert len(disabled) == 93
+    # 93 antigas + as 12 peças de receita especial das masmorras (autor, 2026-12-25).
+    assert len(disabled) == 105
     assert all(r.output_kind == "equipment" for r in disabled)
     assert not any(regional_template(r.output_id) for r in disabled)
     assert len(RECIPE_BY_ID) == len(RECIPE_DEFINITIONS)

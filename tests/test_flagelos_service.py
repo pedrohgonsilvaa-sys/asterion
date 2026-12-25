@@ -428,8 +428,8 @@ async def test_death_resets_bar_settles_once_and_spawns_the_next_region(database
         # Derrotado na rodada de T0 (todos agiram): nenhum segundo de vida a mais.
         assert dead.status == "settled" and dead.lifetime_seconds == 0
         assert dead.rankings["offensive"][0]["value"] == event.hp_current
-    # Os 3 deram dano mas só têm 1 ponto: nenhum elegível, nenhum equipamento.
-    assert dead.equipment_winner_id is None
+    # Só atacar já vale 1 ponto (autor, 2026-12-25): os 3 são elegíveis e um leva o equipamento.
+    assert dead.equipment_winner_id is not None
     await service.tick(now=now + timedelta(seconds=1))
     async with database[1]() as session:
         notices = (

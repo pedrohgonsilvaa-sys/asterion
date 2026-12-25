@@ -79,7 +79,7 @@ EQUIPMENT_DESCRIPTIONS: dict[str, str] = {
     "Guarda da Referência": "Um escudo de Bronze de Marco e Pó de Eixo, com uma Lente Submersa incrustada no centro, turva e fria. Mantida em posição fixa até que o mundo à volta tenha de se ajustar. A face tem a rigidez de uma medida que não aceita correção. Atrás dela, o chão parece um pouco mais plano do que é.",
     "Máscara da Triagem Silenciosa": "Couro de Várzea e Junco Ferruginoso, moldados em máscara com uma Febre Afogada fechada na testa. Quem a usa decide, sem dizer nada, quem ainda vale a pena salvar. Fica fria sobre o rosto e quente demais nos olhos. Tirá-la nunca devolve a quem a usou o rosto que tinha antes.",
     "Peitoral do Fluxo Contido": "Placas de Ferro de Salmoura e Soro Antigo, com uma Gota Turva presa ao centro do peito. Segura sob o ferro um rio que quer correr e ainda não recebeu licença. O metal sua pelo lado de dentro. Quem o veste sente a pressão subir e descer, como a de uma maré contida.",
-    "Relicário do Peso Suspenso": "Um estojo de Ferro de Contrapeso e Cinza de Basalto, com uma Pedra-Lastro presa no fundo. Uma carga pendurada no ar, que nenhuma corda visível sustenta. É pesado de um modo que as mãos reconhecem antes dos olhos. Largado sobre uma mesa, parece afundar um pouco a madeira, sem que ela ceda.",
+    "Relicário da Pedra-Lastro": "Um estojo de Ferro de Contrapeso e Cinza de Basalto, com uma Pedra-Lastro presa no fundo. Uma carga pendurada no ar, que nenhuma corda visível sustenta. É pesado de um modo que as mãos reconhecem antes dos olhos. Largado sobre uma mesa, parece afundar um pouco a madeira, sem que ela ceda.",
     "Guarda da Ordem Profunda": "Um escudo de Ferro de Contrapeso e Cinza de Basalto, com uma Chave Funda travada no centro. Uma forma de defesa mais antiga que o Ocaso, ainda seguindo regras que ninguém conhece. A face não tem marcas, e mesmo assim parece feita por regra. Quem o ergue sente que cada movimento já estava previsto por alguém.",
     "Relicário da Entrada Duplicada": "Um estojo de Ferro de Baliza e Pó de Referência, com uma Folha do Retorno entre as dobradiças. Uma porta com duas dobradiças, e ninguém sabe qual delas já cedeu. O fecho encaixa em dois pontos, e nunca no mesmo. Quem o abre e fecha várias vezes perde a certeza de qual lado é o de dentro.",
     "Guarda das Duas Versões": "Ferro de Baliza e Pó de Referência, com um Eco Contrário guardado no meio da face. Duas cópias da mesma guarda, sobrepostas, discordando levemente. Quem a olha de lado vê uma só, e quem a olha de frente, duas. Os golpes que recebe batem sempre um instante antes, ou um instante depois, do que se espera.",
@@ -242,7 +242,7 @@ EQUIPMENT_DESCRIPTIONS: dict[str, str] = {
 # Itens que dividem o nome com outro item e por isso têm texto pela chave do template
 # (``template_id``), que tem prioridade sobre a busca por nome.
 EQUIPMENT_DESCRIPTIONS_BY_TEMPLATE: dict[str, str] = {
-    # Relicário Lendário do Flagelo de Altos (o Relicário de Chefe de Altos tem o mesmo nome).
+    # Relicário Lendário do Flagelo de Altos.
     "equipment.flagelo.altos.relicario.peso_suspenso": "Um estojo de Ferro de Contrapeso e Cinza de Basalto, com um Peso Fraturado preso no fundo, tirado do corpo de Korvann. A carga que ele guarda segue pendurada no ar, e nenhum cabo visível a sustenta. Segurá-lo é sentir o que o Flagelo carregava sem nunca deixar cair. Quem o leva aprende que o peso suspenso não some, apenas espera.",
 }
 

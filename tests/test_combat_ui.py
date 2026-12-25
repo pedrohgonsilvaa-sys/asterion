@@ -738,7 +738,7 @@ def test_combat_button_is_absent_without_any_eligible_option():
 
 
 def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
-    view = _combat_view_with_consumables(("consumable.dispeller.iii",))
+    view = _combat_view_with_consumables(("consumable.dispeller.vde.ii",))
     state = view.combat
     state.fighters["enemy"].effects = [
         Effect("power_up", "attack", Decimal("0.1"), 3, 0, kind="buff", instance_id="e1"),
@@ -752,7 +752,7 @@ def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
     ]
     state.fighters["enemy2"] = second_enemy
     options = combat_consumable_options(
-        state, ("consumable.dispeller.iii",), budget_limit=3
+        state, ("consumable.dispeller.vde.ii",), budget_limit=3
     )
     target_screen = render_combat(
         CombatView(
@@ -765,7 +765,7 @@ def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
             context="road",
             consumable_options=options,
             consumable_screen="targets",
-            selected_consumable_id="consumable.dispeller.iii",
+            selected_consumable_id="consumable.dispeller.vde.ii",
         )
     )
     assert "pulsa na sua mão" in target_screen.text
@@ -790,7 +790,7 @@ def test_dispeller_target_and_effect_screens_use_numeric_stable_choices():
             context="road",
             consumable_options=options,
             consumable_screen="effects",
-            selected_consumable_id="consumable.dispeller.iii",
+            selected_consumable_id="consumable.dispeller.vde.ii",
             selected_target_id="enemy",
             selection_parent="targets",
         )
@@ -844,11 +844,11 @@ def test_consumable_and_ward_combat_log_lines_follow_the_ui_source():
         "<b>120 de Barreira</b> (2)."
     )
     assert consumable(
-        "consumable.dispeller.iii", target="enemy", effect="rally"
+        "consumable.dispeller.vde.ii", target="enemy", effect="rally"
     ) == (
         "🫗 Luiken usou <b>Dissipador</b> e removeu <b>Brado de Guerra</b> de Cão Cinéreo."
     )
-    assert consumable("consumable.warding.iv") == (
+    assert consumable("consumable.warding.nareth.iii") == (
         "🪻 Luiken usou <b>Preparado de Resguardo</b> e recebeu <b>Resguardo</b> (2)."
     )
 

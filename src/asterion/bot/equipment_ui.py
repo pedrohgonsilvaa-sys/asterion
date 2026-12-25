@@ -81,7 +81,7 @@ ATTRIBUTE_PRESENTATION = (
     ("attack", "⚔️", "ATQ", False),
     ("defense", "🛡️", "DEF", False),
     ("agility", "💨", "AGI", False),
-    ("per", "🗡️", "PER", True),
+    ("per", "🗡️", "PRE", True),
     ("crit", "💥", "CRIT", True),
     ("evasion", "💨", "Esquiva", True),
     ("block", "🛡️", "Bloqueio", True),

@@ -42,7 +42,7 @@ STAT_LABEL = {
     "attack": "ATQ",
     "defense": "DEF",
     "agility": "AGI",
-    "perception": "PER",
+    "perception": "PRE",
     "precision": "PRE",
 }
 DOT_EMOJI = {"poison": "☣️", "bleed": "🩸", "burn": "🔥"}
