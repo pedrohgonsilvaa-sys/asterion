@@ -113,13 +113,13 @@ Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lu
 | Desbravar com 2 jogadores, vitórias | 84/88 | 81/90 | 96 lutas |
 | Desbravar com 3 jogadores | 81/90 | 84/89 | 96 |
 | Desbravar com 4 jogadores | 82/92 | 84/91 | 96 |
-| Expedição, 3 e 4 jogadores | 58 a 83 / 79 a 100 | 62 a 83 / 83 a 100 | 24 por caso |
-| Juramento, 3 jogadores | 58/79 | 55/77 | 96 |
+| Expedição, 3 e 4 jogadores | 58 a 83 / 79 a 100 | 62 a 83 / 71 a 100 | 24 por caso |
+| Juramento, 3 jogadores | 58/79 | 56/75 | 96 |
 | Juramento, 4 jogadores | 59/78 | 57/77 | 96 |
 | Covil Nv. 8, sozinho | 89/100 | 89/100 | 96 |
 | Covil Nv. 8, em dupla | 70/91 | 61/95 | 96 |
 
-Expedição, Juramento, covil no Nv. 10 e Desbravar em grupo foram medidos antes do conserto do arredondamento da Agilidade, que só tira dano de golpes pequenos: hoje podem estar um pouco mais fáceis, nunca mais difíceis.
+Expedição e Juramento com 4 jogadores, covil no Nv. 10 e Desbravar em grupo foram medidos antes do conserto do arredondamento da Agilidade, que só tira dano de golpes pequenos: hoje podem estar um pouco mais fáceis, nunca mais difíceis.
 
 **Erro achado e corrigido nesta remedição:** a Agilidade arredondava o golpe do monstro sempre para cima. Com golpes pequenos, +2% virava +12%, e a Masmorra 1 sozinho caía de 71% para 8% de vitória. Agora arredonda para o valor mais próximo.
 
