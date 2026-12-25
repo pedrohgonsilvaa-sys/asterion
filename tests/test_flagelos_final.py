@@ -389,7 +389,7 @@ async def test_flagelo_recipe_crafts_through_the_global_crafting(database, recip
     assert {i.material_id: i.required for i in preview.ingredients} == materials
     crafted = await service.commit(actor, preview.receipt_id)
     payload = crafted.output_payload["equipment"]
-    assert payload["item_name"] == template.name and payload["rarity"] == template.rarity
+    assert payload["item_name"] == template.name and payload["rarity"] == recipe.rarity
     assert payload["slot"] == template.slot and payload["enhancement"] == 0
     assert payload["template_id"] == template.template_id
     if template.weapon_type_id:

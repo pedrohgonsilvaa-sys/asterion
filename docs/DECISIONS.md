@@ -199,3 +199,10 @@ O autor deixou a escolha com o Claude ("pode fazer o que você achar melhor").
 - O sorteio continua igual para todas as peças do conjunto (agora 1 em 42). As 54 originais mantêm IDs e textos. A antiga "Guarda", cujo texto já descrevia um escudo, passa a ser o Escudo.
 - A Adaga de Arremesso tem tipo próprio nas telas.
 - Esta regra de nome substitui a exceção do "Relicário do Peso Suspenso" acima: o de Korvann agora é "Relicário de Korvann".
+
+## 2026-12-25 — Flagelo: raridade, receitas e chance (etapa 1)
+
+- A chance de Receita do Flagelo cai de 25% para 10% por morte.
+- O equipamento que cai sorteia a raridade: 20% Raro, 60% Épico, 19% Lendário, 1% Mítico. Peça de Torso não tem Mítico (GDD §24.6): o sorteio Mítico dá Lendário.
+- A Receita aprendida do Flagelo fabrica Épico, Lendário (Ofício 16) e Mítico (Ofício 26); Torso só Épico e Lendário. Custos do GDD §49.11.
+- Fator da taxa em Coroas do Mítico: 1,50 (decisão do autor; o GDD não definia).
