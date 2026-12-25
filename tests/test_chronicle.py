@@ -178,7 +178,7 @@ async def test_chapter_conclusion_and_trilha_claims(database):
         await service.conclude_chapter(ANA, 1, now=WEEK1)
     result = await service.claim(ANA, now=WEEK1)
     assert result.milestones == (("free", 2), ("free", 4))
-    assert result.granted.crowns == 250
+    assert result.granted.crowns == 25
     assert sum(item.quantity for item in result.granted.items) == 3
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=WEEK1)
@@ -368,7 +368,7 @@ async def test_liquidation_delivers_pending_rights_once(database):
         crowns = await session.scalar(select(Character.crowns).where(Character.telegram_id == ANA))
         count = await session.scalar(select(func.count()).select_from(ChronicleClaim))
     assert claims == ["liquidation", "liquidation"] and count == 2
-    assert crowns == 250
+    assert crowns == 25
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=CAL.rescue_ends_at)
     assert error.value.code == "chronicle_claim_closed"

@@ -19,7 +19,7 @@ Finalization also takes the Arena and Batalha de Guildas advisory locks first.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
@@ -101,6 +101,7 @@ from asterion.infrastructure.db.models import (
     PvpMatch,
     PvpMatchMember,
     VigilHallEntry,
+    WorldState,
 )
 
 COSMETIC_SOURCE = "trilha_cr01"
@@ -140,9 +141,15 @@ async def completed_quests(session: AsyncSession, character_id: UUID) -> set[str
 
 
 async def pass_open(session: AsyncSession, server_id: str, now: datetime) -> bool:
-    """The Passe can be bought only while the Crônica runs, before T (§5.2)."""
+    """The Passe is on sale until T (§5.2), even before the Crônica is scheduled
+    (author, 2026-12-25): the right waits on the account until Day 1."""
     cycle = await load_cycle(session, server_id)
-    return cycle is not None and now < cycle.end_at
+    return cycle is None or now < cycle.end_at
+
+
+async def chronicle_started(session: AsyncSession, server_id: str, now: datetime) -> bool:
+    cycle = await load_cycle(session, server_id)
+    return cycle is not None and now >= calendar_of(cycle).starts_at
 
 
 async def pass_active(session: AsyncSession, server_id: str, account_id: int) -> bool:
@@ -500,6 +507,7 @@ class TrackView:
     repeatable_points: int
     repeatable_cap: int
     can_claim: bool
+    region: str | None = None  # Região atual: decide os materiais do resgate
 
 
 @dataclass(frozen=True, slots=True)
@@ -599,7 +607,11 @@ class ChronicleService:
             character = await self._character(session, actor, lock=True)
             cycle = await load_cycle(session, self.server_id)
             await self._sync_cosmetics(session, character, now)
-            return await self._track(session, cycle, character.telegram_id, now)
+            region = await session.scalar(
+                select(WorldState.region).where(WorldState.character_id == character.id)
+            )
+            view = await self._track(session, cycle, character.telegram_id, now)
+            return replace(view, region=region)
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> ClaimResult:
         """Resgatar Disponíveis: every unlocked reward not delivered yet (§5.4)."""

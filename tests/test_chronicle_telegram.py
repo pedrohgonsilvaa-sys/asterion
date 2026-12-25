@@ -21,9 +21,11 @@ from asterion.bot.chronicle_ui import (
     render_chapter,
     render_chronicle,
     render_hall,
+    render_milestones,
     render_trail,
     render_vote,
 )
+from asterion.bot.creation_handlers import _caption_too_long
 from asterion.domain.chronicle import (
     CHAPTERS,
     VOTE_OPTIONS,
@@ -34,6 +36,7 @@ from asterion.domain.chronicle import (
     calendar_for,
     objectives_of,
 )
+from asterion.domain.engagement import REGION_SUPPLY
 
 CAL = calendar_for(date(2026, 12, 1))
 
@@ -78,7 +81,7 @@ def test_chronicle_lists_open_chapters_and_trilha():
     screen = render_chronicle(_view(chapters=[_chapter(1, {"cap_01_conclusao"})]))
     assert "CONVERGÊNCIA" in screen.text
     assert "🎁 2 recompensa(s)" in screen.text
-    assert {"cr:ch:1", "cr:trail", "bn:root"} <= set(_buttons(screen))
+    assert {"cr:ch:1", "cr:trail", "wev:hub"} <= set(_buttons(screen))
 
 
 def test_chapter_offers_conclusion_only_when_mandatory_objectives_are_done():
@@ -108,21 +111,67 @@ def test_outcome_epilogue_after_t():
     assert "A pergunta continua aberta" in screen.text
 
 
-def test_trail_screen_and_claim_result():
-    view = TrackView(
-        Phase.ACTIVE, 400, 4, False, frozenset(), (("free", 2), ("free", 4)), 50, 150, True
+def _track(points=400, premium=False, claimed=(), claimable=(), region="Terras do Ocaso"):
+    return TrackView(
+        Phase.ACTIVE, points, points // 100, premium, frozenset(claimed), claimable, 50, 150, True,
+        region,
     )
+
+
+def test_trail_screen_and_claim_result():
+    view = _track(claimable=(("free", 2), ("free", 4)))
     screen = render_trail(view)
-    assert "Pontos · 400/4000 · Marco 4/40" in screen.text
-    assert "Título Ouvinte dos Ecos" in screen.text
-    assert "cr:trail:claim" in _buttons(screen)
+    assert "⭐ <b>Pontos</b> · <code>400/4.000</code>\n🚩 <b>Marco</b>" in screen.text
+    assert "🔴 <b>Trilha Premium</b> · <code>Inativo</code>" in screen.text
+    assert "🖼️ <b>Marco 8</b>\n🔵 <code>Moldura do Marco Gasto</code>" in screen.text
+    assert "👘 <b>Marco 40</b>\n🔴 <code>Manto da Última Leitura</code>" in screen.text
+    assert _buttons(screen) == [
+        "cr:trail:claim", "cr:trail:free:0", "cr:trail:premium:0", "pay:t:chronicle_pass",
+        "pay:orders:pass", "bn:root", "menu:back",
+    ]  # fmt: skip
+    assert not _caption_too_long(screen)
     result = ClaimResult(
         (("free", 2),), Granted(250, (GrantedItem("Ferro", 3),)), ("Contador de Pulsos",)
     )
-    assert "Libera a camada Premium" in screen.text
-    assert {"pay:pass", "pay:orders:pass", "bn:root"} <= set(_buttons(screen))
     claimed = render_trail(view, result)
-    assert "🪙 250 Coroas" in claimed.text and "🎖️ Contador de Pulsos" in claimed.text
+    assert "🪙 <code>250 Coroas</code>" in claimed.text
+    assert "🎖️ <code>Contador de Pulsos</code>" in claimed.text
+    active = render_trail(_track(premium=True))
+    assert "🟢 <b>Trilha Premium</b> · <code>Ativo</code>" in active.text
+    assert "pay:t:chronicle_pass" not in _buttons(active)
+
+
+def test_free_milestones_show_state_pages_and_rewards():
+    view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
+    screen = render_milestones(view, "free")
+    assert "📄 <b>Página</b> · <code>1/4</code>\n\n✅ <b>Marco 2</b>" in screen.text
+    assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
+    assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
+    assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text
+    assert "pts" not in screen.text
+    assert _buttons(screen) == ["cr:trail:free:1", "cr:trail", "menu:back"]
+    # Página antiga ou inexistente cai na última.
+    assert "<code>4/4</code>" in render_milestones(view, "free", 99).text
+
+
+def test_premium_milestones_are_locked_without_the_premium_trail():
+    screen = render_milestones(_track(), "premium")
+    assert "🔒 <b>Marco 4</b> · <code>400/4.000</code>\n🎖️ <code>Contador" in screen.text
+    assert "Exige" not in screen.text and "Resgatado ·" not in screen.text
+    assert "pay:t:chronicle_pass" in _buttons(screen)
+    owned = render_milestones(_track(premium=True, claimable=(("premium", 4),)), "premium")
+    assert "🟨 <b>Marco 4</b>" in owned.text and "🔒" not in owned.text
+    assert "pay:t:chronicle_pass" not in _buttons(owned)
+
+
+def test_every_milestone_page_fits_a_photo_caption():
+    for track, pages in (("free", 4), ("premium", 2)):
+        for premium in (False, True):
+            for page in range(pages):
+                for region in REGION_SUPPLY:
+                    view = _track(4000, premium, region=region)
+                    screen = render_milestones(view, track, page)
+                    assert not _caption_too_long(screen), (track, premium, page, region)
 
 
 def test_hall_screen():

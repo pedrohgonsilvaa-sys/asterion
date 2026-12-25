@@ -851,10 +851,13 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
             ("📣 Chamado de Asterion",
              "Você pode convidar alguém para Asterion com o seu código de Chamado. O vínculo"
              " vale até 72 horas depois que o novato cria o personagem e antes de ele chegar"
-             " ao Nv. 10. Quem convida precisa ter pelo menos Nv. 10. Vincular não dá nada. "
-             "Quando o novato chega aos Nv. 10, 30 e 60, os dois ganham 10, 20 e 30 "
-             "Coroas. Quem convida recebe isso pelos primeiros 10 recrutas válidos por "
-             "servidor, até 600 Coroas."),
+             " ao Nv. 10. Quem convida precisa ter pelo menos Nv. 10. Ao usar o "
+             "código, o novato ganha 2 Poções de Cura. "
+             "Quando o novato chega a cada marco, os dois ganham: no Nv. 10, 10 Coroas e 2 "
+             "Ferros de Fuligem; no Nv. 20, 15 Coroas e 2 Pós de Têmpera I; no Nv. 30, 20 "
+             "Coroas e 2 Pós de Têmpera I; no Nv. 60, 30 Coroas e 3 Pós de Têmpera I. Quem "
+             "convida recebe isso pelos primeiros 10 recrutas válidos por servidor, até 750 "
+             "Coroas."),
             ("🏅 Prestígio",
              "Quantos recrutas chegam longe também dá cosméticos: 1 recruta no Nv. 10, o "
              "Título Guia da Estrada; 3 no Nv. 30, o Título Voz que Reúne; 5 no Nv. 60, a "

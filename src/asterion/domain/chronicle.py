@@ -531,27 +531,28 @@ CHRONICLE_COSMETICS_BY_ID: dict[str, Cosmetic] = {
     item.cosmetic_id: item for item in CHRONICLE_COSMETICS
 }
 
+# Coroas: Escala FINAL v1.0.0 §2.12, ``ceil(÷10)`` sobre a tabela da Crônica (25 … 90).
 FREE_TRACK: dict[int, TrackReward] = {
-    2: TrackReward(crowns=250),
+    2: TrackReward(crowns=25),
     4: TrackReward(basics=3),
     6: TrackReward(fragments=2),
     8: TrackReward(cosmetic_id="cos_cr01_titulo_ouvinte_dos_ecos"),
-    10: TrackReward(crowns=300, basics=3),
+    10: TrackReward(crowns=30, basics=3),
     12: TrackReward(basics=3, fragments=2),
-    14: TrackReward(crowns=350),
+    14: TrackReward(crowns=35),
     16: TrackReward(basics=3, fragments=2),
-    18: TrackReward(crowns=400),
+    18: TrackReward(crowns=40),
     20: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_do_pulso"),
-    22: TrackReward(crowns=450, basics=3),
+    22: TrackReward(crowns=45, basics=3),
     24: TrackReward(basics=3, fragments=3),
-    26: TrackReward(crowns=500),
+    26: TrackReward(crowns=50),
     28: TrackReward(basics=3, cosmetic_id="cos_cr01_titulo_testemunha_convergencia"),
-    30: TrackReward(crowns=550, fragments=2),
+    30: TrackReward(crowns=55, fragments=2),
     32: TrackReward(basics=3, fragments=3),
-    34: TrackReward(crowns=600, basics=3),
+    34: TrackReward(crowns=60, basics=3),
     36: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_leituras_cruzadas"),
-    38: TrackReward(crowns=700, basics=3),
-    40: TrackReward(crowns=900, fragments=2, cosmetic_id="cos_cr01_aparencia_quem_respondeu"),
+    38: TrackReward(crowns=70, basics=3),
+    40: TrackReward(crowns=90, fragments=2, cosmetic_id="cos_cr01_aparencia_quem_respondeu"),
 }
 
 PREMIUM_TRACK: dict[int, TrackReward] = {
