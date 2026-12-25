@@ -1,6 +1,6 @@
 # Balanceamento geral, 4ª fase (2026-12-24)
 
-**Situação:** implementado no ramo `feat/balanceamento-geral-3` (v1.128). Não publicado.
+**Situação:** implementado no ramo `feat/balanceamento-geral-3` (v1.129). Não publicado.
 Continua `BALANCEAMENTO_GERAL_2026-12-24.md`. Os números ficam em `src/asterion/domain/balance.py`.
 
 **Referência nova (Pedro):** 20 a 30 jogadores no total, de níveis diferentes. Os eventos são
