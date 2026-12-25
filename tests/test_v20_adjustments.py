@@ -98,7 +98,7 @@ def test_call_screen_lists_existing_prestige_rewards_with_progress():
     text = screen.text
     assert not _caption_too_long(screen)
     assert "</code>\n\n👥 <b>Recrutas</b> · <code>3</code>\n\n<i>Quando um Recruta" in text
-    assert "✅ 1 Recruta no Nv. 10" in text
+    assert "✅ <code>1 Recruta no Nv. 10</code>" in text
     assert "Prestígio" in text
     assert "Guia da Estrada" in text and "Arauto de Asterion" in text
     assert text.count("✅") == 2 and text.count("🔒") == 3

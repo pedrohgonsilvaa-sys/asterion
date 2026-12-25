@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from asterion.application.chronicle import (
     ChronicleError,
+    chronicle_started,
     grant_pass_in,
     pass_active,
     pass_open,
@@ -152,6 +153,7 @@ class ShopView:
     patron_prestige: tuple[str, ...]
     pass_active: bool
     pass_open: bool
+    chronicle_started: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -281,6 +283,7 @@ class PaymentService:
                 await sync_patron_cosmetics(session, row, now)
             premium = await pass_active(session, self.server_id, actor)
             open_ = await pass_open(session, self.server_id, now)
+            started = await chronicle_started(session, self.server_id, now)
         return ShopView(
             enabled=self.config.enabled and self.provider is not None,
             prices={product: self.config.price(product) for product in PRODUCTS},
@@ -290,6 +293,7 @@ class PaymentService:
             patron_prestige=() if row is None else prestige_names(row.paid_days),
             pass_active=premium,
             pass_open=open_,
+            chronicle_started=started,
         )
 
     async def orders(
@@ -570,11 +574,16 @@ class PaymentService:
                         "activated": activated,
                         "premium_at": premium_at.isoformat(),
                     }
-                    text = (
-                        f"✅ Pagamento confirmado: {product.name}.\n\n"
-                        "Os Marcos Premium estão liberados, inclusive os já alcançados. "
-                        "Resgate em Benefícios › Trilha da Crônica."
-                    )
+                    if await chronicle_started(session, order.server_id, now):
+                        detail = (
+                            "Os Marcos Premium estão liberados, inclusive os já alcançados. "
+                            "Resgate em Benefícios › Trilha da Crônica."
+                        )
+                    else:
+                        detail = (
+                            "Ela já está na sua conta e passa a valer assim que a Crônica começar."
+                        )
+                    text = f"✅ Pagamento confirmado: {product.name}.\n\n{detail}"
         except ChronicleError as error:
             order.grant_error = error.args[0][:64] if error.args else "grant_failed"
             order.updated_at = now

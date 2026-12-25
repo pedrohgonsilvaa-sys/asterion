@@ -44,13 +44,16 @@ def shop_router(payments: PaymentService, images: dict[str, str]) -> Router:
             price = payments.config.price(parts[2])
             if price is None or payments.provider is None:
                 raise PaymentError("payments_disabled")
+            started = True
             if parts[2] == CHRONICLE_PASS:
                 shop = await payments.shop(actor)
                 if shop.pass_active:
                     raise PaymentError("chronicle_pass_active")
                 if not shop.pass_open:
                     raise PaymentError("chronicle_pass_closed")
-            await show(query, render_terms(parts[2], price, payments.config.link_minutes))
+                started = shop.chronicle_started
+            minutes = payments.config.link_minutes
+            await show(query, render_terms(parts[2], price, minutes, started=started))
         elif len(parts) == 4 and parts[1] == "b":
             # The accepted terms version travels in the button: old buttons fail.
             order = await payments.create_order(actor, parts[2], parts[3])

@@ -169,7 +169,7 @@ def render_benefits(*, shop_open: bool = False) -> Screen:
     )
 
 
-def _bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
+def bundle_lines(bundle: Bundle, region: str | None) -> list[str]:
     """Recompensas do dia com os nomes exatos dos materiais da Região atual (§26)."""
     lines = []
     if bundle.crowns:
@@ -195,7 +195,7 @@ def render_gift(view: DailyGiftView, result: DailyGiftResult | None = None) -> S
     for index, bundle in enumerate(DAILY_GIFT, start=1):
         done = index <= len(view.claimed_dates)
         mark = "✅" if done else "❌"
-        lines = [f"{mark} <b>Dia {index}</b>", *_bundle_lines(bundle, view.region)]
+        lines = [f"{mark} <b>Dia {index}</b>", *bundle_lines(bundle, view.region)]
         if done:
             lines.append(f"📆 Resgatado em {view.claimed_dates[index - 1]:%d/%m}")
         days.append("\n".join(lines))
@@ -247,7 +247,7 @@ def render_call(view: RecruitmentView, link: str | None, notice: str | None = No
         mark = "✅" if reached else "🔒"
         prestige_lines.append(
             f"{kind_emoji} <b>{escape(cosmetic.name)}</b>\n"
-            f"{mark} {item.recruits} {noun} no Nv. {item.milestone}"
+            f"{mark} {_m(f'{item.recruits} {noun} no Nv. {item.milestone}')}"
         )
     prestige = (
         "\n\n".join(

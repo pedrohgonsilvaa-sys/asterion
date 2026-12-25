@@ -19,7 +19,7 @@ from asterion.application.chronicle_activities import ActionView, ReadingsView, 
 from asterion.application.chronicle_encounters import EncounterActionView, EncounterResultView
 from asterion.application.cosmetic_catalog import COSMETICS_BY_ID, RARITY_EMOJI
 from asterion.application.prologue import CombatView
-from asterion.bot.benefits_ui import granted_html
+from asterion.bot.benefits_ui import bundle_lines, granted_html
 from asterion.bot.combat_ui import render_combat
 from asterion.bot.creation_ui import Screen
 from asterion.bot.flavor_ui import with_flavor
@@ -46,6 +46,7 @@ from asterion.domain.chronicle import (
     Phase,
     TrackReward,
 )
+from asterion.domain.engagement import Bundle
 from asterion.domain.world_events import ENTRY_WINDOW, EVENT_TIMEZONE
 
 _IMAGE = "menu"
@@ -106,19 +107,10 @@ def _number(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
-def reward_lines(reward: TrackReward) -> list[str]:
-    """Recompensas de um Marco, uma por linha.
-
-    O material exato depende da Região do personagem no resgate; aqui vale o nome geral.
-    """
-    lines = []
-    if reward.crowns:
-        lines.append(f"🪙 {_mono(f'{_number(reward.crowns)} Coroas')}")
-    if reward.basics:
-        lines.append(f"📦 {_mono(f'{reward.basics} Materiais Básicos')}")
-    if reward.fragments:
-        noun = "Pó de Têmpera" if reward.fragments == 1 else "Pós de Têmpera"
-        lines.append(f"✨ {_mono(f'{reward.fragments} {noun}')}")
+def reward_lines(reward: TrackReward, region: str | None) -> list[str]:
+    """Recompensas de um Marco, uma por linha, com os materiais da Região atual."""
+    bundle = Bundle(reward.crowns, reward.basics, reward.fragments)
+    lines = bundle_lines(bundle, region)
     if reward.cosmetic_id:
         cosmetic = CHRONICLE_COSMETICS_BY_ID[reward.cosmetic_id]
         lines.append(f"{_COSMETIC_EMOJI[cosmetic.cosmetic_type]} {_mono(cosmetic.name)}")
@@ -494,7 +486,6 @@ PREMIUM_TRACK_TEXT = (
     "Título, uma Moldura ou uma Aparência desta Crônica. São marcas de quem ouviu o pulso e "
     "seguiu em frente, sem nenhuma vantagem em combate."
 )
-MARKS_TEXT = "✅ Resgatado · 🟨 Disponível · ⬜️ Não alcançado"
 MILESTONES_PER_PAGE = 5
 _BUY = ("🛒 Comprar Trilha", "pay:t:chronicle_pass")
 
@@ -580,7 +571,7 @@ def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
             mark = "⬜️"
         goal = f"{_number(milestone * MILESTONE_STEP)}/{_number(MAX_POINTS)}"
         header = f"{mark} <b>Marco {milestone}</b> · {_mono(goal)}"
-        blocks.append("\n".join([header, *reward_lines(table[milestone])]))
+        blocks.append("\n".join([header, *reward_lines(table[milestone], view.region)]))
     parts = [
         title,
         f"<i>{escape(FREE_TRACK_TEXT if free else PREMIUM_TRACK_TEXT)}</i>",
@@ -589,8 +580,6 @@ def render_milestones(view: TrackView, track: str, page: int = 0) -> Screen:
         f"📄 <b>Página</b> · {_mono(f'{page + 1}/{pages}')}",
         *blocks,
     ]
-    if not locked:
-        parts.append(f"<i>{MARKS_TEXT}</i>")
     rows = [page_nav(page, pages, lambda number: f"cr:trail:{track}:{number}")]
     if locked:
         rows.append([_button(*_BUY)])

@@ -315,7 +315,7 @@ def test_orders_show_date_with_emoji_and_empty_notice():
     )
     trail = render_orders([order], datetime.now(UTC), CHRONICLE_PASS)
     assert "19,90" not in trail.text and _callbacks(trail)[0] == "cr:trail"
-    assert render_orders([], datetime.now(UTC)).text.endswith("🚫 Nenhum pedido ainda.")
+    assert render_orders([], datetime.now(UTC)).text.endswith("o valor e o andamento.</i>")
 
 
 # ---- Configurações, Notificações e Conta -----------------------------------------------

@@ -36,6 +36,7 @@ from asterion.domain.chronicle import (
     calendar_for,
     objectives_of,
 )
+from asterion.domain.engagement import REGION_SUPPLY
 
 CAL = calendar_for(date(2026, 12, 1))
 
@@ -110,9 +111,10 @@ def test_outcome_epilogue_after_t():
     assert "A pergunta continua aberta" in screen.text
 
 
-def _track(points=400, premium=False, claimed=(), claimable=()):
+def _track(points=400, premium=False, claimed=(), claimable=(), region="Terras do Ocaso"):
     return TrackView(
-        Phase.ACTIVE, points, points // 100, premium, frozenset(claimed), claimable, 50, 150, True
+        Phase.ACTIVE, points, points // 100, premium, frozenset(claimed), claimable, 50, 150, True,
+        region,
     )
 
 
@@ -143,8 +145,9 @@ def test_free_milestones_show_state_pages_and_rewards():
     view = _track(claimed=[("free", 2)], claimable=(("free", 4),))
     screen = render_milestones(view, "free")
     assert "📄 <b>Página</b> · <code>1/4</code>\n\n✅ <b>Marco 2</b>" in screen.text
-    assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n📦 <code>3 Mat" in screen.text
-    assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós" in screen.text
+    assert "🟨 <b>Marco 4</b> · <code>400/4.000</code>\n🧲 <code>1 Ferro de" in screen.text
+    assert "Materiais Básicos" not in screen.text and "Não alcançado" not in screen.text
+    assert "⬜️ <b>Marco 6</b> · <code>600/4.000</code>\n✨ <code>2 Pós de Têm" in screen.text
     assert "pts" not in screen.text
     assert _buttons(screen) == ["cr:trail:free:1", "cr:trail", "menu:back"]
     # Página antiga ou inexistente cai na última.
@@ -165,8 +168,10 @@ def test_every_milestone_page_fits_a_photo_caption():
     for track, pages in (("free", 4), ("premium", 2)):
         for premium in (False, True):
             for page in range(pages):
-                screen = render_milestones(_track(4000, premium), track, page)
-                assert not _caption_too_long(screen), (track, premium, page)
+                for region in REGION_SUPPLY:
+                    view = _track(4000, premium, region=region)
+                    screen = render_milestones(view, track, page)
+                    assert not _caption_too_long(screen), (track, premium, page, region)
 
 
 def test_hall_screen():

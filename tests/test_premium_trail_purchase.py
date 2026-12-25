@@ -12,10 +12,10 @@ from asterion.domain.payments import CHRONICLE_PASS
 class _Payments:
     provider = object()
 
-    def __init__(self, *, active: bool, open_: bool, price: int | None = 1490):
+    def __init__(self, *, active: bool, open_: bool, price: int | None = 1490, started=True):
         self.config = SimpleNamespace(price=lambda product: price, link_minutes=60)
         self.view = ShopView(
-            True, {CHRONICLE_PASS: price}, None, False, 0, (), active, open_
+            True, {CHRONICLE_PASS: price}, None, False, 0, (), active, open_, started
         )
 
     async def shop(self, actor):
@@ -59,10 +59,18 @@ async def test_purchase_screen_opens_from_new_and_old_buttons(monkeypatch, data)
     ("state", "message"),
     [
         ({"active": True, "open_": True}, "já está ativa"),
-        ({"active": False, "open_": False}, "com a Crônica aberta"),
+        ({"active": False, "open_": False}, "já terminou"),
         ({"active": False, "open_": True, "price": None}, "ainda não estão disponíveis"),
     ],
 )
 async def test_purchase_is_refused_with_a_clear_alert(monkeypatch, state, message):
     shown, alert = await _press(monkeypatch, "pay:t:chronicle_pass", **state)
     assert shown == [] and message in alert
+
+
+async def test_purchase_before_the_chronicle_says_it_waits(monkeypatch):
+    state = {"active": False, "open_": True}
+    shown, _ = await _press(monkeypatch, "pay:t:chronicle_pass", started=False, **state)
+    assert "ainda não começou" in shown[0].text
+    shown, _ = await _press(monkeypatch, "pay:t:chronicle_pass", started=True, **state)
+    assert "ainda não começou" not in shown[0].text

@@ -32,7 +32,7 @@ _IMAGE = "menu"
 _ERRORS = {
     "payments_disabled": "As compras ainda não estão disponíveis.",
     "terms_outdated": "Os termos mudaram. Abra a loja de novo e leia a versão atual.",
-    "chronicle_pass_closed": "A Trilha Premium só pode ser comprada com a Crônica aberta.",
+    "chronicle_pass_closed": "A Crônica já terminou: a Trilha Premium não está mais à venda.",
     "chronicle_pass_active": "Sua Trilha Premium já está ativa neste servidor.",
     "provider_unavailable": "O pagamento está indisponível agora. Tente de novo em instantes.",
     "unknown_product": "Este produto não existe.",
@@ -91,6 +91,14 @@ PRESTIGE_TEXT = (
     "O Refúgio não esquece quem ajuda a manter a chama acesa. Os dias de apoio se somam, mesmo "
     "com pausas, e cada marca alcançada rende um cosmético que fica com você para sempre."
 )
+PASS_WAITING_TEXT = (
+    "A Crônica ainda não começou; veja a data em Eventos › Crônica. Se você comprar agora, a "
+    "Trilha Premium fica guardada na sua conta e passa a valer quando ela começar."
+)
+ORDERS_EMPTY_TEXT = (
+    "O livro de contas do Refúgio ainda não guarda nenhum pedido seu. Quando você fizer uma "
+    "compra, ela aparece aqui com a data, o valor e o andamento."
+)
 PASS_SUPPORT_TEXT = (
     "Asterion é feito por um apaixonado por RPGs e se mantém com o apoio de quem joga. A Trilha "
     "Premium não compra poder: nada aqui dá XP, Coroas, itens ou vantagem em combate. O que "
@@ -143,7 +151,9 @@ def render_shop(view: ShopView, notice: str | None = None) -> Screen:
     )
 
 
-def terms_text(product_id: str, price_cents: int, link_minutes: int) -> str:
+def terms_text(
+    product_id: str, price_cents: int, link_minutes: int, *, started: bool = True
+) -> str:
     """Tela de compra, com os termos. ``link_minutes`` fica na assinatura por compatibilidade."""
     price = format_brl(price_cents)
     payment = (
@@ -166,13 +176,16 @@ def terms_text(product_id: str, price_cents: int, link_minutes: int) -> str:
         f"<i>{escape(PASS_SUPPORT_TEXT)}</i>",
         f"<i>Libera os {len(PREMIUM_TRACK)} Marcos Premium desta Crônica, inclusive os já "
         f"alcançados. No valor de {price}, em pagamento único, válido só para esta Crônica.</i>",
+        None if started else f"<i>{escape(PASS_WAITING_TEXT)}</i>",
         payment,
     )
 
 
-def render_terms(product_id: str, price_cents: int, link_minutes: int) -> Screen:
+def render_terms(
+    product_id: str, price_cents: int, link_minutes: int, *, started: bool = True
+) -> Screen:
     return Screen(
-        terms_text(product_id, price_cents, link_minutes),
+        terms_text(product_id, price_cents, link_minutes, started=started),
         "menu.patrono",
         _keyboard(
             [
@@ -243,7 +256,7 @@ def render_orders(orders: list[OrderView], now, product: str = PATRON) -> Screen
         _html(
             "🧾 <b>Meus Pedidos</b>",
             f"<i>{escape(ORDERS_TEXT)}</i>",
-            "\n\n".join(blocks) if blocks else "🚫 Nenhum pedido ainda.",
+            "\n\n".join(blocks) if blocks else f"<i>{escape(ORDERS_EMPTY_TEXT)}</i>",
         ),
         "menu.patrono",
         _keyboard(rows),
