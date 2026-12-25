@@ -151,7 +151,7 @@ _ATTRIBUTES = (
     ("attack", "⚔️", "ATQ"),
     ("defense", "🛡️", "DEF"),
     ("agility", "💨", "AGI"),
-    ("per", "🎯", "PER"),
+    ("per", "🎯", "PRE"),
     ("crit", "💥", "CRIT"),
     ("evasion", "⚡️", "Esquiva"),
     ("block", "💢", "Bloqueio"),

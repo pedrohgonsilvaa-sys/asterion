@@ -553,8 +553,8 @@ class CraftingService:
 
     @staticmethod
     def _result_bound(recipe, ingredients_bound: bool) -> bool:
-        """Bind do resultado: o do Crafting global (ingredientes vinculados) e, para os 54
-        equipamentos regionais do Flagelo, sempre Vinculado ao Adquirir (decisão do autor,
+        """Bind do resultado: o do Crafting global (ingredientes vinculados) e, para os
+        equipamentos dos Flagelos, sempre Vinculado ao Adquirir (decisão do autor,
         2026-11-25), sem depender do estado dos ingredientes."""
         if recipe.output_kind == "equipment" and recipe.recipe_id in TEMPLATES_BY_RECIPE:
             return True
@@ -789,7 +789,7 @@ class CraftingService:
         elif recipe.output_kind in {"rune", "enchantment"}:
             family = recipe.output_family
             if recipe.output_kind == "enchantment" and recipe.name in ENCHANTMENT_FAMILIES:
-                family = recipe.name  # ex.: "Eco do Vigia Partido" usa a família "Marca da Fresta"
+                family = recipe.name
             if family is None or recipe.rarity is None:
                 raise CraftingRejected(CraftingErrorCode.UNKNOWN_RECIPE)
             # v1.4: o Encantamento é um item guardado na mesma pilha das Runas (``rune_stacks``),

@@ -129,7 +129,8 @@ def test_targets_are_deterministic_and_aoe_hits_everyone():
 def test_participation_points_count_only_real_results():
     assert fl.participation_points(fl.ParticipationMetrics()) == 0
     # Defender sem prevenção e cura só de overheal chegam aqui como zero.
-    assert not fl.is_eligible(fl.ParticipationMetrics(effective_damage=10, meaningful_effects=1))
+    assert not fl.is_eligible(fl.ParticipationMetrics())
+    assert fl.is_eligible(fl.ParticipationMetrics(effective_damage=1))
     assert fl.is_eligible(
         fl.ParticipationMetrics(effective_damage=1, defender_prevented_damage=1, barrier_absorbed=1)
     )
@@ -179,11 +180,11 @@ def test_equipment_roll_is_one_eligible_with_equal_chance_and_stable():
     assert all(800 < wins[c] < 1200 for c in eligible)
 
 
-def test_recipe_roll_is_25_percent_without_pity_and_stops_after_nine():
-    # Com as 9 conhecidas não existe sorteio.
+def test_recipe_roll_is_25_percent_without_pity_and_stops_when_all_known():
+    # Com todas conhecidas não existe sorteio.
     assert fl.recipe_roll("evt", uuid4(), []) is None
     found = sum(1 for i in range(8000) if fl.recipe_roll(f"evt{i}", "c", ["r1", "r2"]))
     assert 0.22 < found / 8000 < 0.28
     assert {flagelo: len(ids) for flagelo, ids in fl.FLAGELO_RECIPES.items()} == {
-        region.flagelo.flagelo_id: 9 for region in fl.REGIONS
+        region.flagelo.flagelo_id: 42 for region in fl.REGIONS
     }

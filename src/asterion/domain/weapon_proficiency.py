@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
 
-from asterion.domain.flagelo_catalog import WEAPON_IDENTITY_BY_TYPE as FLAGELO_WEAPON_IDENTITIES
+from asterion.domain.flagelo_catalog import WEAPON_ROWS as FLAGELO_WEAPON_ROWS
 from asterion.domain.weapon_metadata import GROUP_MAGIC, GROUP_MELEE, GROUP_RANGED
 
 
@@ -259,10 +259,12 @@ WEAPON_TYPE_IDENTITIES = MappingProxyType(
         "craft.confins.ferreiro.principal.lamina_baliza": _I.SWORD,
         "craft.confins.ferreiro.secundaria.guarda_marcha": _I.DAGGER,
         "craft.confins.ferreiro.2h.arco_retorno": _I.BOW,
-        # O Despertar dos Flagelos: identidade explícita por forma/mãos do catálogo.
+        # O Despertar dos Flagelos: a identidade da arma base do mesmo tipo.
         **{
-            weapon_type_id: WeaponIdentity(identity)
-            for weapon_type_id, identity in FLAGELO_WEAPON_IDENTITIES.items()
+            weapon_type_id: identity
+            for weapon_type_id, _name, base_id in FLAGELO_WEAPON_ROWS
+            for identity, identity_base_id in BASE_WEAPON_TYPE_IDS.items()
+            if identity_base_id == base_id
         },
     }
 )

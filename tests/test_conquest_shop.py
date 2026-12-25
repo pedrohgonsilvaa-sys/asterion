@@ -21,23 +21,17 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import command
 from asterion.application import conquest_shop as app
 from asterion.application.conquest_shop import ConquestShopService
-from asterion.application.dungeons import DUNGEON_FAMILIES
 from asterion.bot import conquest_shop_ui as ui
 from asterion.bot.conquest_shop_handlers import conquest_shop_router
 from asterion.domain import conquest_shop as rules
 from asterion.domain.arena import ELO_THRESHOLDS
-from asterion.domain.equipment_special import (
-    DUNGEON_LEGENDARIES,
-    dungeon_legendary_payload,
-    special_label,
-)
 from asterion.domain.item_descriptions import equipment_description
-from asterion.domain.legendary_effects import EFFECT_TEXT
 from asterion.domain.professions import SLOT_ECONOMY_SW, equipment_profession
 from asterion.domain.regional_equipment import (
     ARMOR_SLOTS,
     CONTENT_TEMPLATES,
     armor_class_of,
+    regional_template,
 )
 from asterion.domain.road import materialize_regional_equipment
 from asterion.infrastructure.db.models import (
@@ -147,24 +141,6 @@ def test_content_sets_are_complete_and_say_where_they_come_from():
                     slot=payload["slot"], template_id=template.template_id
                 )
     assert len(names) == 126
-
-
-def test_each_dungeon_has_its_own_short_legendary():
-    families = DUNGEON_FAMILIES
-    assert set(DUNGEON_LEGENDARIES) == set(families)
-    assert len({item.name for item in DUNGEON_LEGENDARIES.values()}) == 12
-    for family_id, item in DUNGEON_LEGENDARIES.items():
-        assert len(item.name.split()) <= 2
-        assert item.dungeon_name == families[family_id].name
-        region = family_id.split(".")[1]
-        for seed in ("a", "b", "c", "d"):
-            payload = dungeon_legendary_payload(seed, family_id, region, 30)
-            assert (payload["item_name"], payload["slot"]) == (item.name, item.slot)
-            assert payload["rarity"] == "Lendário"
-            assert payload["template_id"].startswith(f"equipment.{region}.")
-            effect = EFFECT_TEXT[f"especial:{family_id}"]
-            assert special_label(payload) == f"Especial: {effect}"
-            assert item.dungeon_name in equipment_description(item.name, payload["template_id"])
 
 
 # ---------------------------------------------------------------------- telas
@@ -517,7 +493,7 @@ async def test_real_veu_victory_gives_a_veu_piece(database, open_shops, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_real_dungeon_legendary_is_the_one_of_that_dungeon(database, monkeypatch):
+async def test_real_dungeon_legendary_is_a_regional_piece(database, monkeypatch):
     from tests import test_dungeon_multiplayer as dungeon
 
     monkeypatch.setattr(
@@ -528,7 +504,9 @@ async def test_real_dungeon_legendary_is_the_one_of_that_dungeon(database, monke
         items = (
             await session.scalars(select(EquipmentItem).where(EquipmentItem.rarity == "Lendário"))
         ).all()
-    assert [(item.item_name, item.slot) for item in items] == [("Sudário Final", "Torso")] * 2
+    # Masmorra não tem mais Lendário próprio (autor, 2026-12-25): cai a peça da Região.
+    assert len(items) == 2
+    assert all(regional_template(item.payload["template_id"]).region_key == "tdo" for item in items)
 
 
 # ---------------------------------------------------------------------- migration 0082

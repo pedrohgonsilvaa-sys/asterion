@@ -30,6 +30,7 @@ from asterion.infrastructure.db.models import (
     GameActivity,
     Unlock,
 )
+from tests.flagelo_open_round import open_or_current
 from tests.test_flagelos_service import (
     SERVER,
     T0,
@@ -276,22 +277,27 @@ async def test_no_recipe_roll_once_all_nine_are_known(database):
 
 async def test_ineligible_participant_gets_nothing(database):
     service = FlageloService(database[1], SERVER, FakeSimulator(damage=10**6))
-    ((actor, character_id),) = await _characters(database, 1, base=711000)
+    (actor, _), (_, character_id) = players = await _characters(database, 2, base=711000)
     event = await _spawn(database, service)
-    await service.enter(actor, now=T0)
-    await _round(service, [actor], T0)  # 1 ponto (só dano): mata, mas não é elegível
-    await service.tick(now=T0 + timedelta(seconds=11))
+    for player, _ in players:
+        await service.enter(player, now=T0)
+    # O primeiro mata; o segundo entrou e não fez nada (0 ponto): sem recompensa.
+    round_ = await open_or_current(service, T0)
+    await service.register_action(actor, round_.round_number, "attack", now=T0)
+    assert await service.resolve_round(round_.id, now=T0 + fl.DECISION_WINDOW)
+    await service.tick(now=T0 + fl.DECISION_WINDOW)
     async with database[1]() as session:
         rows = (
             await session.scalars(
                 select(FlageloRewardSettlement).where(
-                    FlageloRewardSettlement.flagelo_id == event.id
+                    FlageloRewardSettlement.flagelo_id == event.id,
+                    FlageloRewardSettlement.character_id == character_id,
                 )
             )
         ).all()
         dead = await session.get(FlageloEvent, event.id)
         character = await session.get(Character, character_id)
-    assert rows == [] and dead.equipment_winner_id is None
+    assert rows == [] and dead.equipment_winner_id not in {None, character_id}
     assert character.crowns == 0
 
 

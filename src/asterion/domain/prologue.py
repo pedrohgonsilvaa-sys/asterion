@@ -202,7 +202,6 @@ def p1_party_combat_profile(combat_id: UUID, members: tuple[P1PartyMember, ...])
             character_class=member.character_class,
             selected_path=equipment.selected_path,
             talent_ids=talent_ids,
-            legendary_ids=equipment.legendary_ids,
             side="player",
         )
         actions_by_fighter[member.actor_key] = {

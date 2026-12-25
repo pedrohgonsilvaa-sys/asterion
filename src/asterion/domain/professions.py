@@ -601,6 +601,7 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "consumable.antidote.vde.ii",
                 "consumable.vigor.vde.ii",
                 "consumable.protection.vde.ii",
+                "consumable.dispeller.vde.ii",
             ),
             {
                 "Ervas de Turfa": VDE_HERB,
@@ -621,6 +622,7 @@ def _alchemy_recipes() -> list[RecipeDefinition]:
                 "consumable.vigor.nareth.iii",
                 "consumable.protection.nareth.iii",
                 "consumable.dispeller.nareth.iii",
+                "consumable.warding.nareth.iii",
             ),
             {
                 "Ervas de Vento": NARETH_HERB,
@@ -757,7 +759,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             ),
             fixed_crown_cost=40,
             unlock_id="recipe.confins.regente.eco_encerramento",
-            description="Encantamento Épico de PER · Grau VI · +0,50%",
+            description="Encantamento Épico de PRE · Grau VI · +0,50%",
         ),
         RecipeDefinition(
             recipe_id="recipe.tdo.cripta.relicario_sem_nome",
@@ -806,7 +808,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             required_level=10,
             rarity="Épico",
             output_id="PER",
-            output_family="Marca da Fresta",
+            output_family="Eco do Vigia Partido",
             sw=2,
             fixed_materials=(
                 MaterialRequirement(RESIDUE, 5),
@@ -816,7 +818,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             ),
             fixed_crown_cost=10,
             unlock_id="recipe.tdo.vigia_partido.eco",
-            description="Encantamento Épico de PER · Grau I",
+            description="Encantamento Épico de PRE · Grau I",
         ),
         RecipeDefinition(
             recipe_id="recipe.vde.matriarca.seiva",
@@ -943,7 +945,7 @@ def _special_recipes() -> list[RecipeDefinition]:
             ),
             fixed_crown_cost=22,
             unlock_id="recipe.nareth.calibracao_do_arconte",
-            description="Encantamento Épico de PER · Grau III",
+            description="Encantamento Épico de PRE · Grau III",
         ),
         RecipeDefinition(
             recipe_id="recipe.varzeas.matriz.regulacao",
@@ -1029,12 +1031,12 @@ def _special_recipes() -> list[RecipeDefinition]:
         RecipeDefinition(
             recipe_id="recipe.altos.pedreira.relicario_peso_suspenso",
             profession_id="jeweler",
-            name="Relicário do Peso Suspenso",
+            name="Relicário da Pedra-Lastro",
             output_kind="equipment",
             required_level=12,
             grade=5,
             rarity="Raro",
-            output_name="Relicário do Peso Suspenso",
+            output_name="Relicário da Pedra-Lastro",
             output_slot="Artefato",
             output_id="equipment.altos.special.relicario_peso_suspenso",
             sw=2,
@@ -1467,8 +1469,11 @@ def _varzeas_rune_recipes() -> list[RecipeDefinition]:
     return recipes
 
 
-def _flagelo_recipes() -> list[RecipeDefinition]:
-    """Espec. final §12: uma Receita especial por equipamento dos Flagelos (54).
+def _flagelo_recipes(*, original: bool) -> list[RecipeDefinition]:
+    """Espec. final §12: uma Receita especial por equipamento dos Flagelos.
+
+    As 54 originais ficam onde estavam; as novas vão para o fim do catálogo, porque os botões
+    guardam a posição da Receita.
 
     Fórmula global por SW (``flagelo_catalog.recipe_cost_lines``), Grau da Região, requisito
     de Ofício = maior entre o do Grau e o da raridade (como as demais Receitas especiais) e
@@ -1476,13 +1481,15 @@ def _flagelo_recipes() -> list[RecipeDefinition]:
     """
     recipes = []
     for template in flagelo_catalog.TEMPLATES:
+        if (template.source_name is not None) != original:
+            continue
         rarity_requirement = (
             LEGENDARY_REQUIREMENT
             if template.rarity == "Lendário"
             else RARITY_REQUIREMENTS[template.rarity]
         )
         hands = ""
-        if template.weapon_shape is not None:
+        if template.weapon_slug is not None:
             hands = " · 2H" if template.slot == "2H" else " · 1H"
         recipes.append(
             RecipeDefinition(
@@ -1570,6 +1577,15 @@ def _regional_profession(template) -> str:
 
 # P1 da spec: o "Capuz de Horizonte" da receita é o "Capuz do Horizonte" do catálogo.
 _FAMILY_NAME_ALIASES = {"Capuz de Horizonte": "Capuz do Horizonte"}
+
+
+def _without_special_equipment(recipes: list[RecipeDefinition]) -> list[RecipeDefinition]:
+    """Autor, 2026-12-25: as 12 peças de receita especial das masmorras saem do jogo até
+    existir um conjunto completo. Os IDs continuam; os Encantamentos de Chefe não mudam."""
+    return [
+        replace(recipe, creation_enabled=False) if recipe.output_kind == "equipment" else recipe
+        for recipe in recipes
+    ]
 
 
 def _converted_family_recipes(families: list[RecipeDefinition]) -> list[RecipeDefinition]:
@@ -1763,12 +1779,23 @@ RECIPE_DEFINITIONS = tuple(
     + _vde_enchantment_recipes()
     + _nareth_enchantment_recipes()
     + _varzeas_enchantment_recipes()
-    + _special_recipes()
-    + _flagelo_recipes()
+    + _without_special_equipment(_special_recipes())
+    + _flagelo_recipes(original=True)
     + _regional_equipment_recipes(_FAMILY_RECIPES)
     + _high_grade_component_recipes()
+    + _flagelo_recipes(original=False)
 )
 RECIPE_BY_ID = {recipe.recipe_id: recipe for recipe in RECIPE_DEFINITIONS}
+_ENABLED_UNLOCKS = frozenset(
+    recipe.unlock_id for recipe in RECIPE_DEFINITIONS if recipe.creation_enabled
+)
+
+
+def special_recipe_enabled(unlock_id: str) -> bool:
+    """A Receita especial ainda pode ser descoberta e fabricada?"""
+    return unlock_id in _ENABLED_UNLOCKS
+
+
 RECIPES_BY_PROFESSION = {
     profession_id: tuple(
         recipe for recipe in RECIPE_DEFINITIONS if recipe.profession_id == profession_id
@@ -1778,8 +1805,14 @@ RECIPES_BY_PROFESSION = {
 
 
 _PROFESSION_BY_TEMPLATE = {
-    t.template_id: _regional_profession(t)
-    for t in (*REGIONAL_TEMPLATES, *(t for rows in CONTENT_TEMPLATES.values() for t in rows))
+    **{t.template_id: t.profession_id for t in flagelo_catalog.TEMPLATES},
+    **{
+        t.template_id: _regional_profession(t)
+        for t in (
+            *REGIONAL_TEMPLATES,
+            *(t for rows in CONTENT_TEMPLATES.values() for t in rows),
+        )
+    },
 }
 _PROFESSION_BY_EQUIPMENT_NAME = {
     **{t.source_name: _regional_profession(t) for t in REGIONAL_TEMPLATES},
