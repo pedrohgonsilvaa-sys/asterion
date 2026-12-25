@@ -34,6 +34,7 @@ from asterion.domain.chronicle import (
     shuffled_options,
     vote_eligible,
 )
+from asterion.domain.engagement import REGION_SUPPLY
 from asterion.domain.pvp_flavor import PVP_FLAVOR, pvp_flavor
 
 DAY1 = date(2026, 12, 1)
@@ -136,6 +137,13 @@ def test_free_track_matches_the_gdd_economy():
     assert sum(item.basics for item in rewards) == 30
     assert sum(item.fragments for item in rewards) == 20
     assert sum(item.cosmetic_id is not None for item in rewards) == 5
+
+
+def test_free_track_materials_are_fixed_and_cover_every_region_in_order():
+    regions = [r.region for _, r in sorted(FREE_TRACK.items()) if r.basics or r.fragments]
+    assert list(dict.fromkeys(regions)) == list(REGION_SUPPLY)
+    order = [list(REGION_SUPPLY).index(region) for region in regions]
+    assert order == sorted(order)
 
 
 def test_premium_track_is_cosmetic_only():

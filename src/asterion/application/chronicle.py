@@ -19,7 +19,7 @@ Finalization also takes the Arena and Batalha de Guildas advisory locks first.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
@@ -101,7 +101,6 @@ from asterion.infrastructure.db.models import (
     PvpMatch,
     PvpMatchMember,
     VigilHallEntry,
-    WorldState,
 )
 
 COSMETIC_SOURCE = "trilha_cr01"
@@ -507,7 +506,6 @@ class TrackView:
     repeatable_points: int
     repeatable_cap: int
     can_claim: bool
-    region: str | None = None  # Região atual: decide os materiais do resgate
 
 
 @dataclass(frozen=True, slots=True)
@@ -607,11 +605,7 @@ class ChronicleService:
             character = await self._character(session, actor, lock=True)
             cycle = await load_cycle(session, self.server_id)
             await self._sync_cosmetics(session, character, now)
-            region = await session.scalar(
-                select(WorldState.region).where(WorldState.character_id == character.id)
-            )
-            view = await self._track(session, cycle, character.telegram_id, now)
-            return replace(view, region=region)
+            return await self._track(session, cycle, character.telegram_id, now)
 
     async def claim(self, actor: int, *, now: datetime | None = None) -> ClaimResult:
         """Resgatar Disponíveis: every unlocked reward not delivered yet (§5.4)."""
@@ -1235,6 +1229,7 @@ class ChronicleService:
                     character,
                     Bundle(reward.crowns, reward.basics, reward.fragments),
                     f"chronicle:{CHRONICLE_ID}:{track}:{milestone}",
+                    region=reward.region,
                 )
                 crowns += granted.crowns
                 for item in granted.items:
