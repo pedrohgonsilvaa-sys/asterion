@@ -21,7 +21,6 @@ class NpcRole(StrEnum):
     REGISTRAR = "oren"
     TRAINER = "darian"
     MERCHANT = "sila"
-    MENTOR = "vael"
 
 
 @dataclass(frozen=True, slots=True)

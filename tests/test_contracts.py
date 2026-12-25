@@ -528,7 +528,7 @@ async def test_screens_render_for_every_state(database):
     board = await service.board(A, now=NOW)
     screen = ui.render_board(board)
     assert "📜 <b>Contratos</b>" in screen.text
-    assert screen.keyboard.inline_keyboard[-2][0].callback_data == "refuge:oren"
+    assert screen.keyboard.inline_keyboard[-2][0].callback_data == "refuge:alda"
     offer = board.offers[0]
     for each in board.offers:
         assert f"🎯 <code>{each.target} {each.definition.target_name}</code>" in screen.text
@@ -581,21 +581,21 @@ def test_mission_text_names_quantity_creature_places_and_region():
         assert len(_contract_screen(view).text) <= 1024  # limite da legenda com imagem
 
 
-def test_the_registrar_of_each_refuge_gives_the_contracts():
-    """Oren no Ocaso; nas outras Regiões, o NPC equivalente (decisão do autor 2026-12-24)."""
-    from asterion.bot.refuge_ui import render_oren, render_region_npc
+def test_the_leader_of_each_refuge_gives_the_contracts():
+    """Alda no Ocaso; nas outras Regiões, o NPC equivalente (decisão do autor 2026-12-25)."""
+    from asterion.bot.refuge_ui import render_alda, render_region_npc
     from asterion.bot.world_ui import render_adventure, render_campaign
     from asterion.domain.region_hubs import NpcRole
 
     def callbacks(screen):
         return [b.callback_data for row in screen.keyboard.inline_keyboard for b in row]
 
-    assert "ctr:root" in callbacks(render_oren())
+    assert "ctr:root" in callbacks(render_alda())
     assert "ctr:root" not in callbacks(render_adventure("tdo"))
     assert "ctr:root" not in callbacks(render_campaign())
     for region in ("vde", "nareth", "varzeas", "altos", "confins"):
-        assert "ctr:root" in callbacks(render_region_npc(region, NpcRole.REGISTRAR))
+        assert "ctr:root" in callbacks(render_region_npc(region, NpcRole.LEADER))
         assert "ctr:root" not in callbacks(render_adventure(region))
     contracts_module.set_enabled(False)
-    assert "ctr:root" not in callbacks(render_oren())
-    assert "ctr:root" not in callbacks(render_region_npc("vde", NpcRole.REGISTRAR))
+    assert "ctr:root" not in callbacks(render_alda())
+    assert "ctr:root" not in callbacks(render_region_npc("vde", NpcRole.LEADER))

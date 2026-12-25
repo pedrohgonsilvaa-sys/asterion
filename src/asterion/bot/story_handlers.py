@@ -85,7 +85,10 @@ def story_router(
                 screen = render_story(await service.deliver(actor, int(parts[2])))
             else:
                 await service.accept(actor, int(parts[2]))
-                screen = render_alda(await service.mission_button(actor))
+                screen = render_alda(
+                    await service.mission_button(actor),
+                    offer=await service.mission_offered(actor),
+                )
             await present(query.message, screen, images, edit=True)
             return ACCEPTED if action == "accept" else None
         if action == "next":
@@ -108,7 +111,10 @@ def story_router(
             # A parte de fora acabou: falta voltar ao Refúgio e contar à Alda.
             await present(
                 query.message,
-                render_alda(await service.mission_button(actor)),
+                render_alda(
+                    await service.mission_button(actor),
+                    offer=await service.mission_offered(actor),
+                ),
                 images,
                 edit=True,
             )

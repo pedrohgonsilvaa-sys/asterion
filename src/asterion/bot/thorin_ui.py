@@ -239,16 +239,9 @@ SECONDARY_STORY: dict[str, tuple[str, ...]] = {
 
 # Seção 1: Thorin sem Ofícios.
 INTRO_TEXTS = (
-    "Thorin interrompe o trabalho por um instante quando percebe sua presença. As mãos carregam "
-    "marcas do tempo e dos materiais que passaram por elas. Sobre as bancadas, ferramentas, "
-    "metais, tecidos, frascos e pedras repousam lado a lado, enquanto ele observa você como quem "
-    "tenta entender que tipo de caminho trouxe aquele aventureiro até ali.",
-    "— Em Asterion, nem todo conhecimento nasce de uma espada. Algumas coisas precisam ser "
-    "forjadas. Outras precisam ser preparadas, talhadas, costuradas ou transformadas com "
-    "paciência.",
-    "Thorin cruza os braços e encara você por alguns segundos, deixando o olhar percorrer as "
-    "diferentes bancadas antes de voltar para você.",
-    "— Suas mãos também podem aprender. A questão é decidir o que você pretende fazer com elas.",
+    "Thorin interrompe o trabalho e mede você em silêncio, entre metais, frascos e couro.",
+    "— Nem todo saber nasce de uma espada. Suas mãos também podem aprender. Decida o que fazer "
+    "com elas.",
 )
 
 # Seção 2: primeira entrada em Ofícios (lista dos cinco).

@@ -1,7 +1,7 @@
 """Telas de Telegram dos Contratos Regionais (Documento B §22 a §27).
 
-Quem entrega os contratos é o registrador do refúgio: Oren no Ocaso (decisão do autor
-2026-12-23) e o NPC equivalente nas outras Regiões (2026-12-24). Botoes carregam ids
+Quem entrega os contratos é o líder do refúgio: Alda no Ocaso e o NPC equivalente nas outras
+Regiões (decisão do autor 2026-12-25). Botoes carregam ids
 empacotados e a versao vista; nunca autoridade. O backend revalida tudo (ContractService).
 Nenhuma tela passa de MAX_BUTTONS botoes.
 """
@@ -80,8 +80,8 @@ def _image(region: str | None) -> str:
         return IMAGE_KEY
     refuge = REFUGES.get(REGIONS_BY_CONTRACT[region].region_id)
     if refuge is None:
-        return npc_key("oren cal")
-    return npc_key(refuge.npc(NpcRole.REGISTRAR).portrait)
+        return npc_key("alda veyr")
+    return npc_key(refuge.npc(NpcRole.LEADER).portrait)
 
 
 def _screen(
@@ -172,7 +172,7 @@ def render_board(board: BoardView) -> Screen:
         [
             *([_entry_button(offer, "d")] for offer in board.offers),
             [_button("📜 Meus Contratos", "ctr:m")],
-            *back_home("refuge:oren"),
+            *back_home("refuge:alda"),
         ],
         board.region,
     )
