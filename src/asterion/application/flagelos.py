@@ -296,12 +296,10 @@ class RankingLine:
 
 @dataclass(frozen=True, slots=True)
 class RegionStatus:
-    """Barra da Região atual do personagem e se há um Flagelo desperto (HUD da Região)."""
+    """Barra da Região atual do personagem e se o Flagelo dela está desperto (HUD da Região)."""
 
     bar: RegionBar
     flagelo_awake: bool
-    # Região do Flagelo desperto: pode não ser a Região onde o personagem está.
-    awake_region_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -683,8 +681,8 @@ class FlageloService:
                     fl.percent(points),
                     row is not None and row.active_flagelo_id is not None,
                 ),
-                event is not None,
-                event.region_id if event is not None else None,
+                # Só avisa na Região do próprio Flagelo, e só com ele vivo.
+                event is not None and event.region_id == region.region_id,
             )
 
     async def _last_rankings(self, session, character_id: UUID | None = None):

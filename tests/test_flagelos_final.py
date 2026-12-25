@@ -316,7 +316,14 @@ async def test_region_hud_shows_bar_and_face_button(service, database):
     ) in screen.text
     buttons = [b.text for row in screen.keyboard.inline_keyboard for b in row]
     assert not any(text.endswith(" Despertar") for text in buttons)
-    await _spawn(database, service, region_id="vde")
+    # Flagelo desperto em outra Região: nenhum aviso aqui.
+    event = await _spawn(database, service, region_id="vde")
+    status = await service.region_status(actor)
+    assert status.flagelo_awake is False
+    async with database[1].begin() as session:
+        dead = await session.get(FlageloEvent, event.id)
+        dead.status, dead.defeated_at = "defeated", T0
+    await _spawn(database, service, region_id="tdo")
     status = await service.region_status(actor)
     assert status.flagelo_awake is True
     screen = render_refuge_dashboard(_view(), hud=RefugeHud(flagelo=status))

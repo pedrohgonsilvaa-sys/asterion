@@ -27,7 +27,7 @@ from asterion.bot.combat_timer import register as register_timer
 from asterion.bot.combat_ui import ExpeditionCombatCallback
 from asterion.bot.creation_handlers import present
 from asterion.bot.expedition_ui import (
-    boss_image_key,
+    community_image,
     error_text,
     render_abandon_confirm,
     render_community_notice,
@@ -104,7 +104,7 @@ def register_expedition_notices(
             from asterion.bot.runtime import get_bot_runtime
 
             bot = get_bot_runtime().bot
-        media = await community_media(images().get(boss_image_key(view.route_id)), expedition_id)
+        media = await community_media(community_image(images(), view.route_id), expedition_id)
         await send_community_notice(bot, render_community_notice(view), media, chat_id, topic_id)
 
     OUTBOX_HANDLERS[NOTICE_TOPIC] = deliver
