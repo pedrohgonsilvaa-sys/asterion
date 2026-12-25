@@ -377,7 +377,26 @@ def test_dodge_streak_and_future_rng_survive_snapshot_reconnect():
     assert not forced_hit.dodged and actual.evasion_streaks["enemy"] == 0
 
 
-def test_block_combines_with_cinereo_defender_before_barrier():
+def test_block_chance_is_capped_at_thirty_percent(monkeypatch):
+    seen = {}
+    chance = CombatRng.chance
+
+    def spy(self, probability, purpose):
+        seen[purpose.split(":")[0]] = probability
+        return chance(self, probability, purpose)
+
+    monkeypatch.setattr(CombatRng, "chance", spy)
+    state = battle()
+    target = state.fighters["enemy"]
+    target.stats = replace(target.stats, evasion=D(0), block=D(100))
+
+    _perform(state, "player", "attack")
+
+    assert seen["block"] == D("0.30")
+
+
+def test_block_combines_with_cinereo_defender_before_barrier(monkeypatch):
+    monkeypatch.setattr("asterion.domain.combat.BLOCK_CAP", D(100))
     state = battle()
     actor = state.fighters["player"]
     target = state.fighters["enemy"]

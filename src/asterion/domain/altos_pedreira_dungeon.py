@@ -6,7 +6,12 @@ from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import (
+    GROUP_ATTACK_STEP,
+    GROUP_HP_STEP,
+    HARD_DUNGEON_SOLO,
+    solo_scale,
+)
 from asterion.domain.combat import ActionEffect, Combat, CombatPhaseTrigger, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.dungeons import DIFFICULTIES
@@ -21,6 +26,7 @@ from asterion.domain.road import (
     PlayerCombatantSpec,
     create_creature_party_combat,
     creature_for,
+    with_scale,
 )
 
 D = Decimal
@@ -68,6 +74,15 @@ _TRAVA_CARGA = Creature(
 
 
 def altos_pedreira_encounter_specs(
+    ordinal: int, difficulty: str, initial_group_size: int
+) -> tuple[CreatureCombatantSpec, ...]:
+    return with_scale(
+        _room_specs(ordinal, difficulty, initial_group_size),
+        solo_scale(HARD_DUNGEON_SOLO, initial_group_size),
+    )
+
+
+def _room_specs(
     ordinal: int, difficulty: str, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:

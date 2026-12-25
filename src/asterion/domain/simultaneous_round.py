@@ -9,7 +9,9 @@ Everybody picks one action for the same round; the round resolves once, together
    they had when the round started, but its Direct Damage is cut to
    ``GUILD_FALLEN_DAMAGE``. Nothing that action does to them brings them back;
 4. damage over time, durations and resources tick once for each fighter still standing;
-5. only then is the result decided, so both sides may fall in the same round.
+5. only then is the result decided. When both sides fall in the same round, whoever began it
+   with the larger share of HP stays up with 1 HP, so few duels end in a draw and speed does
+   not decide them. Equal shares are still a draw.
 
 An action whose target has already fallen is lost, without spending its cooldown.
 """
@@ -103,9 +105,21 @@ def _resolve_actions(state: Combat, choices: Mapping[str, Choice]) -> None:
         for key in actors:
             if state.fighters[key].hp > 0:
                 engine._settle_turn(state, key)
+        _break_double_fall(state, opening)
     finally:
         state.round_open = False
     engine._refresh_result(state)
+
+
+def _break_double_fall(state: Combat, opening) -> None:
+    """Both sides fell together: the healthiest fighter at the start of the round stays up."""
+    if any(fighter.hp > 0 for fighter in state.fighters.values()):
+        return
+    share = {key: fighter.hp / fighter.stats.hp for key, fighter in opening.items()}
+    best = max(share.values(), default=engine.ZERO)
+    leaders = [key for key, value in share.items() if value == best]
+    if len({state.fighters[key].side for key in leaders}) == 1:
+        state.fighters[leaders[0]].hp = engine.D(1)
 
 
 def _action_of(choices: Mapping[str, Choice], key: str) -> str | None:

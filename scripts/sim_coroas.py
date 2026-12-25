@@ -9,6 +9,7 @@ Premissas do simulador (nao sao regras do jogo): perfis e dias por nivel de ``si
 loja; peca Comum mais barata de cada tipo.
 
 Uso: python scripts/sim_coroas.py JOGADORES [--derrota 0.15] [--semente b]
+     [--limite 8] [--queda 2]
 """
 
 from __future__ import annotations
@@ -86,11 +87,10 @@ def rarity_of(dice) -> str | None:
     return None
 
 
-def live(profile, days, defeat: float, seed: str):
+def live(profile, days, defeat: float, seed: str, limit: int, drop: float):
     """Uma vida inteira. Devolve, por Regiao, renda, gastos, falta de Pocao e saldo."""
     dice, wallet, potions, regions = random.Random(seed), 0.0, 3, []
     bought = today = 0
-    limit = DAILY_PURCHASE_LIMITS[ConsumableFamily.HEALING]
     for index in range(6):
         row = dict.fromkeys(
             ("renda", "pocoes", "equipamento", "treino", "ate +5", "+6 a +10"), 0.0)
@@ -120,7 +120,7 @@ def live(profile, days, defeat: float, seed: str):
                     category = dice.choices(categories, weights)[0]
                     gain += scale_reward_by_rarity(coin, rarity_of(dice))
                     gain += material * (1 + (dice.random() < 0.2))
-                    potions += dice.random() * 100 < POTION_DROP_CHANCE[category]
+                    potions += dice.random() * 100 < drop * POTION_DROP_CHANCE[category]
                 # Contratos, Eventos, Masmorras e Dadiva Diaria, espalhados pelas lutas.
                 share = 1 / profile.fights
                 gain += share * (
@@ -158,13 +158,17 @@ def main() -> None:
     parser.add_argument("jogadores", type=int)
     parser.add_argument("--derrota", type=float, default=0.15)
     parser.add_argument("--semente", default="a")
+    parser.add_argument("--limite", type=int, help="Pocoes por dia na loja",
+                        default=DAILY_PURCHASE_LIMITS[ConsumableFamily.HEALING])
+    parser.add_argument("--queda", type=float, default=1, help="multiplica a chance de cair Pocao")
     args = parser.parse_args()
     print("Pocoes por luta (motor, jogador normal): "
           + " ".join(f"{potions_per_fight(index):.2f}" for index in range(6)))
     for profile in PROFILES:
         days = days_per_level(profile, args.derrota)
         lives = [
-            live(profile, days, args.derrota, f"{args.semente}:{profile.name}:{number}")
+            live(profile, days, args.derrota, f"{args.semente}:{profile.name}:{number}",
+                 args.limite, args.queda)
             for number in range(args.jogadores)
         ]
         print(f"\n-- {profile.name} (n={args.jogadores})\n{'Regiao':9}{'lutas':>7}{'renda':>8}"

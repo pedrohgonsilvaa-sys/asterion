@@ -15,6 +15,7 @@ from asterion.domain.balance import (
     PVP_HEALING_RATE,
     pvp_comeback,
     pvp_damage,
+    pvpve_damage,
 )
 from asterion.domain.class_resources import (
     BRECHA_BONUS_BASE,
@@ -66,6 +67,7 @@ from asterion.domain.rounding import game_ceil
 
 D = Decimal
 ZERO = D(0)
+BLOCK_CAP = D(30)
 PERCENT_POINT_STATS = frozenset({"per", "crit", "evasion", "block"})
 
 
@@ -1531,6 +1533,8 @@ def action_target_ids(
 
 # Aberto ao Defender um golpe Preparado; vale até a próxima vez do personagem.
 CONTRA_ATAQUE_KEY = "contra_ataque"
+# Marca quem luta no PvPvE do Desbravar, que tem um fator próprio (balance.PVPVE_PATH_DAMAGE).
+PVPVE_KEY = "pvpve"
 _CLASS_MECHANIC_STATE_KEYS = (
     "luminar_state",
     "trama_state",
@@ -1839,11 +1843,16 @@ def _prepare_effect_identity(state: Combat, target: Fighter, effect: Effect) -> 
         effect.instance_id, _ = _next_instance_id(state, "e")
 
 
-def _first_knot_ready(target: Fighter) -> bool:
-    """Primeiro Nó: encurta só o primeiro efeito negativo recebido no combate."""
-    return legendary.PRIMEIRO_NO in target.legendary_ids and not target.path_state.get(
-        "legendary_first_knot_used"
-    )
+def _first_knot_ready(state: Combat, target: Fighter) -> bool:
+    """Primeiro Nó: encurta os primeiros efeitos negativos recebidos no combate."""
+    uses = 1 if state.pvp_mode else legendary.PRIMEIRO_NO_USES
+    used = int(target.path_state.get("legendary_first_knot_used", 0))
+    return legendary.PRIMEIRO_NO in target.legendary_ids and used < uses
+
+
+def _use_first_knot(target: Fighter) -> None:
+    used = int(target.path_state.get("legendary_first_knot_used", 0))
+    target.path_state["legendary_first_knot_used"] = used + 1
 
 
 def apply_effect_batch(
@@ -1933,7 +1942,7 @@ def apply_effect_batch(
         if not accepted:
             continue
         if (
-            _first_knot_ready(target)
+            _first_knot_ready(state, target)
             and effect.kind == "debuff"
             and effect.removable
             and not effect.unremovable
@@ -1995,7 +2004,7 @@ def apply_effect_batch(
         existing.application_event = event_id
         applied_any = True
     if first_knot:
-        target.path_state["legendary_first_knot_used"] = True
+        _use_first_knot(target)
     return applied_any
 
 
@@ -2086,11 +2095,11 @@ def apply_dot_stacks(
         duration > 1
         and removable
         and not (protected or unremovable or fixed_mechanic)
-        and _first_knot_ready(target)
+        and _first_knot_ready(state, target)
     ):
         duration = max(1, duration - legendary.PRIMEIRO_NO_TURNS)
         candidate.remaining = duration
-        target.path_state["legendary_first_knot_used"] = True
+        _use_first_knot(target)
 
     if current is None:
         current = candidate
@@ -3965,7 +3974,7 @@ def _apply_legendary_strike(
         entry["per_bonus"] += legendary.LANTERNA_PER
     if legendary.OLHO_SUBMERSO in owned and target.hp > target.stats.hp * legendary.OLHO_HP:
         entry["crit_bonus"] += legendary.OLHO_CRIT
-    if legendary.GARRA_FUNDA in owned and _has_valid_dot(state, target):
+    if legendary.GARRA_FUNDA in owned and _has_valid_negative_effect(state, target):
         entry["damage_power"] *= legendary.GARRA_DAMAGE
     if legendary.QUEDA_FUNDA in owned and target.hp <= target.stats.hp * legendary.QUEDA_HP:
         entry["damage_power"] *= legendary.QUEDA_DAMAGE
@@ -4159,13 +4168,17 @@ def _prepare_path_action(
                 opening_bonus += MIRA_BONUS_BASE * stacks
             entry["damage_power"] *= D(1) + opening_bonus
             if state.pvp_mode:
-                # ``round_open``: only the Batalha de Guildas resolves rounds that way.
+                # ``round_open``: only the Batalha de Guildas resolves rounds that way. Its
+                # duel (Campeão) has its own factors.
                 entry["damage_power"] *= state.blow_factor * pvp_damage(
                     actor.character_class,
                     actor.selected_path,
                     actor.level,
                     guild=state.round_open,
+                    duel=len(state.fighters) == 2,
                 )
+                if actor.path_state.get(PVPVE_KEY):
+                    entry["damage_power"] *= pvpve_damage(actor.selected_path)
                 entry["damage_power"] *= pvp_comeback(
                     actor.hp / actor.stats.hp, target.hp / target.stats.hp
                 )
@@ -5874,7 +5887,8 @@ def _perform(
                 defender_reduction += D("0.02")
         blocked = False
         if current_ruleset and direct_eligible:
-            block_chance = chance_from_percentage_points(target.stat("block"))
+            # GDD §9.3: Bloqueio tem teto de 30% em qualquer combate.
+            block_chance = chance_from_percentage_points(min(BLOCK_CAP, target.stat("block")))
             if block_chance > ZERO:
                 blocked = rng.chance(
                     block_chance,

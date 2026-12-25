@@ -49,6 +49,7 @@ from asterion.domain.expeditions import (
     ExpeditionResult,
     ExpeditionRoute,
     boss_engine_multipliers,
+    boss_level,
     boss_stats,
     outcome_after_boss,
     treasury_reward,
@@ -61,7 +62,6 @@ from asterion.domain.oath_rounds import (
     round_stats,
     viewer_combat,
 )
-from asterion.domain.oaths import enemy_level
 from asterion.domain.road import RULESET as COMBAT_RULESET
 from asterion.domain.road import (
     CreatureCombatantSpec,
@@ -265,7 +265,7 @@ class ExpeditionFights:
                     stats={},
                 )
             )
-        level = enemy_level(tuple(row.level for row in party))
+        level = boss_level(tuple(row.level for row in party))
         combat = self._build_fight(self._by_id[expedition.route_id], level, party)
         fight = ExpeditionFight(
             expedition_id=expedition.id,

@@ -18,7 +18,7 @@ from asterion.domain.balance import (
     region_damage_factor,
 )
 from asterion.domain.class_trials import class_player_actions
-from asterion.domain.combat import Action, Combat, Fighter, start_combat
+from asterion.domain.combat import PVPVE_KEY, Action, Combat, Fighter, start_combat
 from asterion.domain.combat_math import (
     CURRENT_COMBAT_RULESET,
     CombatStats,
@@ -4493,6 +4493,7 @@ def create_player_versus_player_combat(
                 level=member.level,
                 stats=stats,
                 hp=stats.hp if full_hp else member.hp,
+                path_state={} if full_hp else {PVPVE_KEY: True},
                 race=member.race,
                 character_class=member.character_class,
                 selected_path=equipment.selected_path,

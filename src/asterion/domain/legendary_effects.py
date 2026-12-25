@@ -32,6 +32,7 @@ LANTERNA_PER = D(6)
 LANTERNA_TURNS = 3
 GARRA_DAMAGE = D("1.12")
 PRIMEIRO_NO_TURNS = 2
+PRIMEIRO_NO_USES = 2  # no PvP, 1: com 2 a Arena subia 18 pontos
 PASSOS_EVASION_PER_TURN = D(1)
 PASSOS_EVASION_CAP = D(6)
 OLHO_CRIT = D(5)
@@ -48,8 +49,8 @@ VERDADES_DAMAGE = D("0.25")
 EFFECT_TEXT: Mapping[str, str] = {
     SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 5% do HP por 2 turnos",
     LANTERNA_INSONE: "+6% de Precisão nos 3 primeiros turnos",
-    GARRA_FUNDA: "+12% de dano em alvo que sofre dano contínuo",
-    PRIMEIRO_NO: "o 1º efeito negativo recebido dura 2 turnos a menos",
+    GARRA_FUNDA: "+12% de dano em alvo com qualquer efeito negativo",
+    PRIMEIRO_NO: "os 2 primeiros efeitos negativos duram 2 turnos a menos (no PvP, só o 1º)",
     PASSOS_ETERNOS: "+1% de Esquiva por turno, até 6%",
     OLHO_SUBMERSO: "+5% de Crítico em alvo com mais de 70% de HP",
     MAOS_TARDIAS: "depois de Defender, o próximo golpe causa +25% de dano",

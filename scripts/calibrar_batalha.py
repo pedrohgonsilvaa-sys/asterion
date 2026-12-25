@@ -1,6 +1,8 @@
-"""Calibra os fatores da Batalha de Guildas (1x1, 2x2 e 3x3 juntos). Sem banco, so leitura.
+"""Calibra os fatores dos times da Batalha de Guildas (2x2 e 3x3 juntos). Sem banco, so leitura.
 
-Cada passo joga lutas novas nos tres formatos da Batalha, mede quanto cada Caminho puxa a margem
+O duelo (1x1) tem tabela propria: GUILD_DUEL_DAMAGE, por scripts/calibrar_pvp.py.
+
+Cada passo joga lutas novas nos dois formatos de time, mede quanto cada Caminho puxa a margem
 de vida do time e ajusta o fator dele. Um comando por nivel; o JSON em --saida continua de onde
 parou.
 
@@ -27,12 +29,12 @@ from asterion.domain.paths import PATH_CLASS
 
 PATHS = tuple(PATH_CLASS)
 # tamanho do time -> (lutas por passo, peso na media)
-PLAN = {1: (132, 0.30), 2: (72, 0.35), 3: (60, 0.35)}
+PLAN = {2: (160, 0.5), 3: (140, 0.5)}
 
 
 def job(args):
     size, index, level, builds, factors, seed = args
-    engine.pvp_damage = lambda cls, own, lv, guild=False: balance.D(f"{factors[own]:.4f}")
+    engine.pvp_damage = lambda cls, own, lv, **_: balance.D(f"{factors[own]:.4f}")
     table = random.Random(seed + str(index)).sample(PATHS, 2 * size)
     left, right = table[:size], table[size:]
     return size, (left, right, *fight(left, right, level, builds, "guilda", 100, f"{seed}{index}"))
@@ -63,14 +65,15 @@ def main() -> None:
             ]
             rows: dict = {size: [] for size in PLAN}
             for size, row in pool.map(job, jobs, chunksize=4):
-                rows[size].append(row)
+                # A margem sozinha esconde quem vence por pouco: a vitoria tambem conta.
+                left, right, points, gap, length = row
+                rows[size].append((left, right, points, gap + 0.15 * (2 * points - 1), length))
             found = dict.fromkeys(PATHS, 0.0)
             for size, (_, weight) in PLAN.items():
                 for name, value in pulls(rows[size]).items():
                     found[name] += weight * value
-            draws = mean(row[2] == 0.5 for row in rows[1])
-            print(f"Nv.{args.nivel} passo {step}: maior desvio {max(map(abs, found.values())):.3f}"
-                  f", empate 1x1 {100 * draws:.0f}%", flush=True)
+            print(f"Nv.{args.nivel} passo {step}: maior desvio {max(map(abs, found.values())):.3f}",
+                  flush=True)
             gain = 0.9 / (1 + step / 3)
             new = {name: factors[name] * exp(-gain * found[name]) for name in PATHS}
             center = exp(mean(log(value) for value in new.values()))

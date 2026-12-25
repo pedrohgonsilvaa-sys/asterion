@@ -402,7 +402,8 @@ def effective_enchantment_potency(
 
 # Balanceamento 2026-12-22: Crítico e Precisão rendiam menos da metade de ATQ por espaço.
 # O texto salvo no item é só a identidade da peça e não muda; o efeito sai multiplicado.
-COMPONENT_POWER: Mapping[str, int] = {"CRIT": 2, "PER": 2}
+# 2026-12-25: Bloqueio também dobra (corta só 35% do golpe). Esquiva não: já vale tanto quanto ATQ.
+COMPONENT_POWER: Mapping[str, int] = {"CRIT": 2, "PER": 2, "Bloqueio": 2}
 
 
 def displayed_potency(attribute: str, potency: str) -> str:
