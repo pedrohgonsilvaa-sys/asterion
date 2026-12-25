@@ -44,7 +44,10 @@ a melhor ação. "Folga" é a vida que sobra a mais no fim da luta, em pontos de
 | Caminhos, Talentos de Pressão, Nv. 60 | 43 a 58 | 36 a 62 | 1.584 e 1.056 |
 | Caminhos, Épico +6 e Talentos misturados, Nv. 60 | 36 a 67 | 35 a 65 | 528 e 1.056 |
 | Batalha de Guildas 1x1, Nv. 25, 45 e 60 | 33 a 62, 21% de empates | 40 a 59, 0% | 700 por nível |
-| Batalha de Guildas 2x2, Nv. 30 e 60 | 45 a 54 | 38 a 61, 0% | 250 por nível |
+| Batalha de Guildas 2x2, Nv. 45 | 40 a 72 | 42 a 57 | 300 e 500 |
+| Batalha de Guildas 2x2, Nv. 20, 30 e 60 | 41 a 61 (Nv. 20) | 37 a 59 | 300 e 500 por nível |
+| Batalha de Guildas 3x3, Nv. 30 | 39 a 79 | 41 a 64 | 200 e 350 |
+| Batalha de Guildas 3x3, Nv. 20, 45 e 60 | 43 a 62 (Nv. 45) | 42 a 60 | 200 e 200 a 350 por nível |
 | PvPvE 1x1, Nv. 15, 30, 45 e 60 | 23 a 72 | 40 a 62 (Nv. 30 e 45) e 38 a 66 (Nv. 15 e 60, antes do último acerto fino) | 500 a 700 por nível |
 
 Com 16 lutas por par, a margem de erro é de 4 pontos na média e de 12 no par.
@@ -146,7 +149,7 @@ O preço, e não só o limite, segura o jogador: subir o limite exige baratear a
 | Desbravar em grupo | não medido nesta fase (medido na 3ª) |
 | PvPvE 1x1 e 2x2 | medido e mudado; 3x3 e 4x4 não medidos |
 | Arena e Duelo, Classes e Caminhos | medido e mudado (Nv. 25 a 60); Nv. 1 a 20 não remedidos |
-| Batalha de Guildas 1x1 e 2x2 | medido e mudado; 3x3 medido com os fatores novos (180 lutas) |
+| Batalha de Guildas 1x1, 2x2 e 3x3 | medido e mudado |
 | Flagelos | medido e mudado |
 | Ruptura do Véu | medido |
 | Eventos mundiais comuns | não medido |
@@ -169,6 +172,8 @@ O preço, e não só o limite, segura o jogador: subir o limite exige baratear a
 
 - Arena: um par ruim fixo, Rúnico contra Bastião no Nv. 60 (81 a 94%). A causa é a Barreira do
   Rúnico: sem ela, 47%. Outros pares passam de 75%, mas a amostra por par é pequena.
+- Conjurador: no Nv. 30 vence 64% no 3x3 e 37% no 2x2. A tabela dos times é uma só, então ela fica
+  no meio do caminho.
 - Arena com Épico +6 e PvPvE seguem fora de 45 a 55%.
 - Ruptura só com jogadores do Nv. 10 ao 30 não cabe em 60 minutos.
 - Os efeitos de preparação e a Agilidade contra monstros rendem pouco ou nada.
