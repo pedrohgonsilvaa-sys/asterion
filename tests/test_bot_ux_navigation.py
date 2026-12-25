@@ -42,7 +42,7 @@ def test_adventure_hub_exposes_only_shared_activities():
     # Fluxo de UI aprovado §1.5: Desbravar, Masmorras e Retornar.
     # Entrega 2c (2026-11-29): Refúgio do Ocaso entra no menu Aventura.
     assert set(_callbacks(screen)) == {
-        "tdo:explore", "dungeon:known", "refuge:local", "refuge:brazier", "menu:back",
+        "tdo:explore", "dungeon:known", "refuge:local", "menu:back",
     }
 
 

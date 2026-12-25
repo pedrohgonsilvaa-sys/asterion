@@ -70,7 +70,7 @@ def test_each_region_has_its_healing_potion():
     assert len(set(HEALING_POTION_BY_REGION.values())) == 6
     for potion_id in HEALING_POTION_BY_REGION.values():
         assert consumable_definition(potion_id).name
-    assert balance.POTION_DROP_CHANCE == {"common": 5, "uncommon": 8, "elite": 25, "boss": 60}
+    assert balance.POTION_DROP_CHANCE == {"common": 10, "uncommon": 16, "elite": 50, "boss": 100}
 
 
 def test_defending_a_prepared_blow_makes_the_next_hit_stronger():
@@ -131,7 +131,7 @@ async def test_potion_drop_follows_the_chance_and_never_disappears(room):
         )
         assert len(components) <= 1
         drops += len(components)
-    assert 0.22 < drops / 2000 < 0.28
+    assert 0.47 < drops / 2000 < 0.53
     assert len(pending) == (0 if room else drops)
 
 

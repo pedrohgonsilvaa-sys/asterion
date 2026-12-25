@@ -505,7 +505,7 @@ def pvp_comeback(own_fraction: Decimal, target_fraction: Decimal) -> Decimal:
 
 
 # --- Queda de 1 Poção de Cura da Região, em % por vitória (Escala v1.0.0 §2.10) -------------
-POTION_DROP_CHANCE = {"common": 5, "uncommon": 8, "elite": 25, "boss": 60}
+POTION_DROP_CHANCE = {"common": 10, "uncommon": 16, "elite": 50, "boss": 100}
 
 # --- Grupo: quanto o inimigo ganha por jogador além do primeiro ----------------------------
 GROUP_HP_STEP = D("0.78")

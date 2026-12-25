@@ -47,9 +47,10 @@ _REPORT = frozenset(("1.5", "2.5A", "2.5B", "2.5C", "3.6"))
 _PAID = frozenset(("1.6", "1.6B", "2.6", "3.8"))
 _ITEM_EMOJI = ("⚔️", "🛡️", "💍")
 DIARY_LABEL = "📖 Diário de Missões"
+# Fala do Oren (decisão do autor 2026-12-25).
 DIARY_EMPTY = (
-    "As páginas ainda estão em branco. No Refúgio do Ocaso, Alda procura quem possa sair "
-    "pela estrada e fazer uma pergunta."
+    "— Suas páginas ainda estão em branco. Vá procurar a Alda no Refúgio do Ocaso: ela precisa "
+    "de alguém que possa sair pela estrada e fazer uma pergunta."
 )
 DIARY_WAITING = "Alda espera por você no Refúgio do Ocaso. Fale com ela para saber o que vem agora."
 _REGION_EMOJI = {1: "🌘"}
@@ -103,7 +104,7 @@ def render_diary(pages: tuple[DiaryPage, ...], page: int = 0) -> Screen:
     title = f"<b>{DIARY_LABEL}</b>"
     intro = f"<i>{escape(story.diary()['intro'], quote=False)}</i>"
     if not pages:
-        parts, rows = [title, intro, f"<i>{escape(DIARY_EMPTY, quote=False)}</i>"], []
+        parts, rows = [title, intro, escape(DIARY_EMPTY, quote=False)], []
     else:
         page = min(max(page, 0), len(pages) - 1)
         shown = pages[page]
@@ -121,7 +122,7 @@ def render_diary(pages: tuple[DiaryPage, ...], page: int = 0) -> Screen:
         rows = [
             [item] for item in page_nav(page, len(pages), lambda target: f"story:diary:{target}")
         ]
-    rows.extend(back_home("adv:hub"))
+    rows.extend(back_home("refuge:oren"))
     return Screen(blocks(*parts), npc_key("oren cal"), keyboard(*rows), "HTML")
 
 

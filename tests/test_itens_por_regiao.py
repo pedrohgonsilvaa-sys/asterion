@@ -146,7 +146,7 @@ def test_origin_is_inside_the_description():
 
 def test_healing_potion_chances_follow_the_approved_scale():
     assert dict(HEALING_POTION_DROP_CHANCE) == {
-        "common": 5, "uncommon": 8, "elite": 25, "boss": 60,
+        "common": 10, "uncommon": 16, "elite": 50, "boss": 100,
     }
 
 

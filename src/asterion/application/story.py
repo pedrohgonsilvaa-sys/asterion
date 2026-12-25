@@ -179,6 +179,14 @@ class StoryService:
             return None
         return story.mission_title(story.mission_of(state))
 
+    async def mission_offered(self, actor: int) -> bool:
+        """Há missão da história esperando ser aceita."""
+        if not is_enabled():
+            return False
+        async with self.sessions() as session:
+            row = await session.scalar(self._row_of(actor))
+        return _state(row).kind == "offer"
+
     async def talk(self, actor: int) -> StoryView:
         async with self.sessions.begin() as session:
             character, row = await self._locked(session, actor)
