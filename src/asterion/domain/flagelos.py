@@ -61,7 +61,9 @@ RANKING_SIZE = 3
 # posição -> (Fragmentos do Flagelo, materiais básicos)
 RANKING_REWARDS = {1: (3, 3), 2: (2, 2), 3: (1, 1)}
 # §16.
-RECIPE_DISCOVERY_CHANCE = D("0.25")
+RECIPE_DISCOVERY_CHANCE = D("0.10")
+# Raridade do equipamento que cai (autor, 2026-12-25): partes de 10.000.
+EQUIPMENT_RARITY_WEIGHTS = (("Raro", 2000), ("Épico", 6000), ("Lendário", 1900), ("Mítico", 100))
 RECIPES_PER_FLAGELO = 9
 
 # §4.2: pontos por atividade válida concluída. "Outro PvE equivalente" é configurável: só
@@ -581,8 +583,22 @@ def equipment_template(flagelo_key: str, flagelo_id: str) -> str:
     return options[_draw(f"{flagelo_key}:equipment:template") % len(options)]
 
 
+def equipment_rarity(flagelo_key: str, flagelo_id: str) -> str:
+    """Raridade do equipamento da morte, determinística pela ocorrência. Mítico em peça de
+    Torso vira Lendário (GDD §24.6: Torso não comporta 4 secundários)."""
+    draw, edge = _draw(f"{flagelo_key}:equipment:rarity") % 10_000, 0
+    for rarity, weight in EQUIPMENT_RARITY_WEIGHTS:  # noqa: B007 (a última sorteada vale)
+        edge += weight
+        if draw < edge:
+            break
+    template = catalog.TEMPLATES_BY_ID[equipment_template(flagelo_key, flagelo_id)]
+    if rarity == "Mítico" and template.slot == "Torso":
+        return "Lendário"
+    return rarity
+
+
 def recipe_roll(flagelo_key: str, character_id, unknown: Sequence[str]) -> str | None:
-    """25% por morte enquanto houver receita desconhecida, sem pity (§16).
+    """10% por morte enquanto houver receita desconhecida, sem pity (§16).
 
     Determinístico por ocorrência e personagem. Com o catálogo vazio, nunca descobre.
     """
