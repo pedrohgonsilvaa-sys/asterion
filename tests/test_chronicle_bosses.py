@@ -167,7 +167,7 @@ def test_only_chefes_scale_with_the_group():
         boss = _combat(CR01_AGUARDA_RESPOSTA, 20, roster).fighters["enemy"].stats
         solo = road_enemy_stats(CR01_AGUARDA_RESPOSTA, 20)
         own = StatMultipliers(
-            *chronicle_encounter_factors(CR01_AGUARDA_RESPOSTA.creature_id, roster), D(1), D(1)
+            *chronicle_encounter_factors(CR01_AGUARDA_RESPOSTA.creature_id, roster, 20), D(1), D(1)
         )
         assert boss == road_enemy_stats(
             CR01_AGUARDA_RESPOSTA, 20, None, campaign_boss_multipliers(roster), own
@@ -175,7 +175,7 @@ def test_only_chefes_scale_with_the_group():
         assert solo.defense == boss.defense
         elite = _combat(CR01_MULTIDAO_REPETIDA, 20, roster).fighters["enemy"].stats
         own = StatMultipliers(
-            *chronicle_encounter_factors(CR01_MULTIDAO_REPETIDA.creature_id, 1), D(1), D(1)
+            *chronicle_encounter_factors(CR01_MULTIDAO_REPETIDA.creature_id, 1, 20), D(1), D(1)
         )
         assert elite == road_enemy_stats(CR01_MULTIDAO_REPETIDA, 20, None, own)
         add = _combat(CR01_MESTRE_DE_TURNO, 20, roster).fighters[ADD_KEY].stats
@@ -313,7 +313,9 @@ async def test_solo_chefe_first_victory_pays_xp_objective_and_feat(database):
     assert isinstance(view, CombatView)
     assert set(view.combat.fighters) == {"player", "enemy", ADD_KEY}
     own = StatMultipliers(
-        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 1), Decimal(1), Decimal(1)
+        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 1, 8),
+        Decimal(1),
+        Decimal(1),
     )
     assert view.combat.fighters["enemy"].stats == road_enemy_stats(
         CR01_MESTRE_DE_TURNO, 8, None, own
@@ -360,7 +362,9 @@ async def test_group_chefe_scales_counts_eligible_and_ignores_helpers(database, 
     assert isinstance(view, CombatView) and view.campaign_shared
     boss = view.combat.fighters["enemy"].stats
     own = StatMultipliers(
-        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 3), Decimal(1), Decimal(1)
+        *chronicle_encounter_factors(CR01_MESTRE_DE_TURNO.creature_id, 3, 8),
+        Decimal(1),
+        Decimal(1),
     )
     assert boss == road_enemy_stats(
         CR01_MESTRE_DE_TURNO, 8, None, campaign_boss_multipliers(3), own

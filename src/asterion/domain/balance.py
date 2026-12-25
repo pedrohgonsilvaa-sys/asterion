@@ -550,9 +550,20 @@ CHRONICLE_ENCOUNTER: dict[str, tuple[tuple[Decimal, Decimal], ...]] = {
 }
 
 
-def chronicle_encounter_factors(creature_id: str, group_size: int = 1) -> tuple[Decimal, Decimal]:
-    factors = CHRONICLE_ENCOUNTER.get(creature_id, ((D(1), D(1)),))
-    return factors[min(group_size, len(factors)) - 1]
+# Perto do Nv. 10 a Poção cobre quase todo o dano: ali o ATQ é maior, e volta a 1 no
+# Nv. 30.
+CHRONICLE_LOW_LEVELS = (5, 10, 30)
+CHRONICLE_LOW_LEVEL_ATTACK = (D("0.95"), D("1.15"), D("1.00"))
+
+
+def chronicle_encounter_factors(
+    creature_id: str, group_size: int = 1, level: int = 30
+) -> tuple[Decimal, Decimal]:
+    factors = CHRONICLE_ENCOUNTER.get(creature_id)
+    if factors is None:
+        return D(1), D(1)
+    hp, attack = factors[min(group_size, len(factors)) - 1]
+    return hp, attack * _by_level(CHRONICLE_LOW_LEVEL_ATTACK, CHRONICLE_LOW_LEVELS, level)
 
 
 # Masmorra: (HP, ATQ) por tamanho inicial do Grupo, 1 a 4, em toda a Masmorra. Nas salas comuns

@@ -43,6 +43,22 @@ def test_agility_only_moves_monster_damage_a_little():
     assert agility_damage(30, D(0), D(10)) == 1
 
 
+def test_agility_does_not_inflate_small_hits(monkeypatch):
+    """Arredondar para cima faria +2% num golpe de 8 virar 9: +12%."""
+    combat = _road(level=1)
+
+    def hits(factor):
+        monkeypatch.setattr(engine, "agility_damage", lambda *_: D(factor))
+        state = combat
+        for _ in range(6):
+            state = engine.act(state, "attack", target_id="enemy")
+        return [event.damage for event in state.events if event.target == "player"]
+
+    base = hits("1")
+    assert any(0 < damage < 25 for damage in base)
+    assert hits("1.02") == base
+
+
 def test_races_keep_small_and_different_bonuses():
     def stats(race):
         return resolve_combat_stats("sentinela", 60, race)
@@ -78,6 +94,16 @@ def test_chronicle_factors_use_real_creature_ids_and_group_size():
         assert enemy_specs(creature, 30, 1)[0].stat_multipliers is not None
         assert chronicle_encounter_factors(creature_id, 4) == factors[-1]
     assert chronicle_encounter_factors("creature.outra") == (1, 1)
+    assert chronicle_encounter_factors("creature.outra", 1, 10) == (1, 1)
+
+
+def test_chronicle_attack_peaks_at_level_ten_and_is_flat_from_thirty():
+    creature_id = next(iter(CHRONICLE_ENCOUNTER))
+    hp, attack = chronicle_encounter_factors(creature_id)
+    by_level = {n: chronicle_encounter_factors(creature_id, 1, n) for n in (1, 5, 10, 20, 30, 60)}
+    assert {value[0] for value in by_level.values()} == {hp}
+    assert by_level[1] == by_level[5] and by_level[5][1] < attack
+    assert by_level[10][1] > by_level[20][1] > by_level[30][1] == by_level[60][1] == attack
 
 
 def test_veu_aid_helps_only_below_level_thirty():

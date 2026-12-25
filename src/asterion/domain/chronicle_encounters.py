@@ -166,7 +166,7 @@ def enemy_specs(
     creature: Creature, level: int, roster_size: int = 1
 ) -> tuple[CreatureCombatantSpec, ...]:
     """The enemies of one Encontro. Only a Chefe scales with the Group (GDD §51.5)."""
-    hp, attack = chronicle_encounter_factors(creature.creature_id, roster_size)
+    hp, attack = chronicle_encounter_factors(creature.creature_id, roster_size, level)
     factors = StatMultipliers(hp, attack, D(1), D(1))
     if creature.category != "boss":
         return (CreatureCombatantSpec(creature, level, "enemy", stat_multipliers=factors),)
