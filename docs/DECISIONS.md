@@ -173,6 +173,7 @@ Respostas do autor ao lote de perguntas (`docs/PENDENCIAS.md`). Cada item regist
 ### Dádiva Diária e Classificação (Pedro, 2026-12-25)
 - **D-PEND-17:** a Dádiva Diária vale por personagem, e não mais por conta (substitui o escopo "conta + servidor" do GDD §32.1). Personagem novo começa no Dia 1, mesmo que o anterior, apagado, já tenha resgatado no dia.
 - **D-PEND-18:** nas listas que usam o Nível, o Legado vem antes: Legado I no Nv. 1 fica acima de qualquer Nível sem Legado. O XP desempata.
+- **D-PEND-19** (Pedro, 2026-12-25): os materiais e o Pó de Têmpera da Dádiva Diária seguem o Nível do personagem, e não a Região onde ele está (substitui a decisão de 2026-11-08 só para a Dádiva). Faixas de 10 Níveis, as mesmas do Grau do Pó de Têmpera. A tela não mostra a faixa. Dia ainda não resgatado aparece com ⬜️.
 
 ## 2026-12-25 — Recompensa do Flagelo
 

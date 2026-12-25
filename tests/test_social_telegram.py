@@ -211,7 +211,7 @@ async def test_daily_gift_screen_claims_and_hides_the_button(database):
     await _seed(database)
     client = _Client(database)
     screen = await client.click(ANA, "bn:gift")
-    assert "🎁 Resgatar" in _labels(screen) and "❌ <b>Dia 7</b>" in screen.text
+    assert "🎁 Resgatar" in _labels(screen) and "⬜️ <b>Dia 7</b>" in screen.text
     assert "✅" not in screen.text
     claimed = await client.click(ANA, "bn:gift:claim")
     assert "✅ <b>Dia 1</b>\n🪙 <code>10 Coroas</code>" in claimed.text

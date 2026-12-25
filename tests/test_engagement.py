@@ -22,6 +22,7 @@ from asterion.domain.engagement import (
     Bundle,
     PromoRewardError,
     bundle_materials,
+    material_name,
     normalize_promo_code,
     promo_crowns,
     validate_promo_entry,
@@ -578,3 +579,17 @@ async def test_daily_view_marks_only_claimed_days_with_their_dates(database):
     day3 = NOW + timedelta(days=2)
     view = await service.view(ANA, now=day3)
     assert (view.claimed_today, len(view.claimed_dates)) == (False, 2)
+
+
+@pytest.mark.asyncio
+async def test_daily_gift_materials_follow_the_level_not_the_current_region(database):
+    """Nv. 60 recebe o material da sua faixa, mesmo estando numa Região inicial."""
+    await _make(database, ANA, "Ana", level=60, region="Terras do Ocaso")
+    service = DailyGiftService(database[1], SERVER)
+    assert (await service.view(ANA, now=NOW)).region == "Confins do Véu"
+    await service.claim(ANA, now=NOW)
+    second = await service.claim(ANA, now=NOW + timedelta(days=1))
+    assert {item.name for item in second.granted.items} == {
+        material_name(material_id)
+        for material_id in bundle_materials(DAILY_GIFT[1], "Confins do Véu")
+    }

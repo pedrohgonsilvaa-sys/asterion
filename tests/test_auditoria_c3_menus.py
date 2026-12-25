@@ -259,7 +259,7 @@ def test_benefits_pairs_and_patron_only_with_the_shop_open():
 def test_gift_shows_one_day_per_block_with_region_materials():
     screen = render_gift(DailyGiftView(2, False, "Terras do Ocaso", (date(2026, 12, 16),)))
     assert "✅ <b>Dia 1</b>\n🪙 <code>10 Coroas</code>" in screen.text
-    assert "❌ <b>Dia 3</b>\n" in screen.text and "Pó de Têmpera I</code>" in screen.text
+    assert "⬜️ <b>Dia 3</b>\n" in screen.text and "Pó de Têmpera I</code>" in screen.text
     assert _labels(screen) == [["🎁 Resgatar"], *HOME]
 
 
@@ -393,7 +393,7 @@ def test_account_buttons_are_one_per_line():
 def test_gift_marks_only_claimed_days_and_shows_their_dates():
     view = DailyGiftView(3, True, "Terras do Ocaso", (date(2026, 12, 16), date(2026, 12, 17)))
     text = render_gift(view).text
-    assert "✅ <b>Dia 2</b>" in text and "❌ <b>Dia 3</b>" in text
+    assert "✅ <b>Dia 2</b>" in text and "⬜️ <b>Dia 3</b>" in text
     assert "📆 Resgatado em 16/12" in text
     assert "📆 Resgatado em 17/12" in text
     assert text.count("Resgatado em") == 2
