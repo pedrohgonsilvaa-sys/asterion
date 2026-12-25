@@ -41,6 +41,7 @@ from asterion.infrastructure.db.models import (
     GuildBattleRegistration,
     Quest,
     VigilHallEntry,
+    WorldState,
 )
 
 SERVER = "ocaso"
@@ -178,7 +179,7 @@ async def test_chapter_conclusion_and_trilha_claims(database):
         await service.conclude_chapter(ANA, 1, now=WEEK1)
     result = await service.claim(ANA, now=WEEK1)
     assert result.milestones == (("free", 2), ("free", 4))
-    assert result.granted.crowns == 250
+    assert result.granted.crowns == 25
     assert sum(item.quantity for item in result.granted.items) == 3
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=WEEK1)
@@ -191,6 +192,23 @@ async def test_chapter_conclusion_and_trilha_claims(database):
     with pytest.raises(ChronicleError) as error:
         await ChronicleAdmin(database[1], SERVER).grant_pass(BEA, "tarde", now=CAL.end_at)
     assert error.value.code == "chronicle_pass_closed"
+
+
+@pytest.mark.parametrize("region", ["Terras do Ocaso", "Confins do Véu"])
+async def test_trilha_materials_do_not_depend_on_where_the_player_is(database, region):
+    await _schedule(database)
+    await _make(database, ANA, "Ana")
+    async with database[1].begin() as session:
+        character = await session.scalar(select(Character).where(Character.telegram_id == ANA))
+        session.add(WorldState(character_id=character.id, region=region, location="X"))
+    week3 = CAL.chapter_opens_at(3) + timedelta(hours=1)
+    await _conclude_all(database, ANA, [1, 2, 3], week3)
+    result = await ChronicleService(database[1], SERVER).claim(ANA, now=week3)
+    assert result.milestones[-1] == ("free", 12)
+    assert {item.name: item.quantity for item in result.granted.items} == {
+        "Ferro de Fuligem": 1, "Couro Escoriado": 1, "Erva Cinzenta": 1, "Pó de Têmpera I": 2,
+        "Ferro Enredado": 2, "Couro Musgoso": 2, "Erva de Turfa": 2, "Pó de Têmpera II": 2,
+    }  # fmt: skip
 
 
 async def test_cosmetics_follow_the_account(database):
@@ -368,7 +386,7 @@ async def test_liquidation_delivers_pending_rights_once(database):
         crowns = await session.scalar(select(Character.crowns).where(Character.telegram_id == ANA))
         count = await session.scalar(select(func.count()).select_from(ChronicleClaim))
     assert claims == ["liquidation", "liquidation"] and count == 2
-    assert crowns == 250
+    assert crowns == 25
     with pytest.raises(ChronicleError) as error:
         await service.claim(ANA, now=CAL.rescue_ends_at)
     assert error.value.code == "chronicle_claim_closed"

@@ -127,12 +127,15 @@ async def test_moderator_action_and_audit_commit_together(database):
 async def test_failed_or_reasonless_action_writes_no_audit(database):
     sessions = database[1]
     admin = await _staff(sessions)
+    calendar = await admin.set_day1(OWNER, date(2026, 12, 1), reason="anúncio", now=BEFORE)
     before = len(await _audit(sessions))
     with pytest.raises(AdminError, match="admin_reason_required"):
         await admin.suspend(MOD, 50, reason="  ")
-    # The underlying rule fails (no Crônica scheduled): nothing of the action stays.
+    # The underlying rule fails (the Crônica is over): nothing of the action stays.
     with pytest.raises(ChronicleError):
-        await admin.grant_pass(OWNER, 50, source="manual", reason="cortesia")
+        await admin.grant_pass(
+            OWNER, 50, source="manual", reason="cortesia", now=calendar.end_at
+        )
     assert len(await _audit(sessions)) == before
     assert await _count(sessions, AccountSanction) == 0
 

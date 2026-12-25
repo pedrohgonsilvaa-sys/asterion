@@ -416,6 +416,7 @@ class TrackReward:
     basics: int = 0
     fragments: int = 0
     cosmetic_id: str | None = None
+    region: str | None = None  # Região dos materiais; obrigatória quando há materiais
 
 
 @dataclass(frozen=True, slots=True)
@@ -531,27 +532,41 @@ CHRONICLE_COSMETICS_BY_ID: dict[str, Cosmetic] = {
     item.cosmetic_id: item for item in CHRONICLE_COSMETICS
 }
 
+# Materiais fixos por Marco, da Região 1 à 6 (autor, 2026-12-25): a Região em que o jogador
+# está no resgate não muda nada.
+_OCASO = "Terras do Ocaso"
+_VALES = "Vales dos Enforcados"
+_NARETH = "Planícies de Nareth"
+_VARZEAS = "Várzeas Carmesins"
+_ALTOS = "Altos Cinéreos"
+_CONFINS = "Confins do Véu"
+# Coroas: Escala FINAL v1.0.0 §2.12, ``ceil(÷10)`` sobre a tabela da Crônica (25 … 90).
 FREE_TRACK: dict[int, TrackReward] = {
-    2: TrackReward(crowns=250),
-    4: TrackReward(basics=3),
-    6: TrackReward(fragments=2),
+    2: TrackReward(crowns=25),
+    4: TrackReward(basics=3, region=_OCASO),
+    6: TrackReward(fragments=2, region=_OCASO),
     8: TrackReward(cosmetic_id="cos_cr01_titulo_ouvinte_dos_ecos"),
-    10: TrackReward(crowns=300, basics=3),
-    12: TrackReward(basics=3, fragments=2),
-    14: TrackReward(crowns=350),
-    16: TrackReward(basics=3, fragments=2),
-    18: TrackReward(crowns=400),
-    20: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_do_pulso"),
-    22: TrackReward(crowns=450, basics=3),
-    24: TrackReward(basics=3, fragments=3),
-    26: TrackReward(crowns=500),
-    28: TrackReward(basics=3, cosmetic_id="cos_cr01_titulo_testemunha_convergencia"),
-    30: TrackReward(crowns=550, fragments=2),
-    32: TrackReward(basics=3, fragments=3),
-    34: TrackReward(crowns=600, basics=3),
-    36: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_leituras_cruzadas"),
-    38: TrackReward(crowns=700, basics=3),
-    40: TrackReward(crowns=900, fragments=2, cosmetic_id="cos_cr01_aparencia_quem_respondeu"),
+    10: TrackReward(crowns=30, basics=3, region=_VALES),
+    12: TrackReward(basics=3, fragments=2, region=_VALES),
+    14: TrackReward(crowns=35),
+    16: TrackReward(basics=3, fragments=2, region=_NARETH),
+    18: TrackReward(crowns=40),
+    20: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_do_pulso", region=_NARETH),
+    22: TrackReward(crowns=45, basics=3, region=_VARZEAS),
+    24: TrackReward(basics=3, fragments=3, region=_VARZEAS),
+    26: TrackReward(crowns=50),
+    28: TrackReward(basics=3, cosmetic_id="cos_cr01_titulo_testemunha_convergencia", region=_ALTOS),
+    30: TrackReward(crowns=55, fragments=2, region=_ALTOS),
+    32: TrackReward(basics=3, fragments=3, region=_ALTOS),
+    34: TrackReward(crowns=60, basics=3, region=_CONFINS),
+    36: TrackReward(fragments=2, cosmetic_id="cos_cr01_moldura_leituras_cruzadas", region=_CONFINS),
+    38: TrackReward(crowns=70, basics=3, region=_CONFINS),
+    40: TrackReward(
+        crowns=90,
+        fragments=2,
+        cosmetic_id="cos_cr01_aparencia_quem_respondeu",
+        region=_CONFINS,
+    ),
 }
 
 PREMIUM_TRACK: dict[int, TrackReward] = {
