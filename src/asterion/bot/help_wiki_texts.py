@@ -762,13 +762,9 @@ HELP_PAGES: dict[str, tuple[tuple[tuple[str, str], ...], ...]] = {
              " 2 e Masmorra 6. Quando a barra chega a 500, o Flagelo desperta e só cai se "
              "muitos o enfrentarem. Ele não some com o tempo: fica até ser derrotado. Os "
              "valores vêm do código e podem mudar no próximo patch."),
-            ("📈 Flagelo Abandonado",
-             "Enquanto ninguém luta contra ele, a cada 15 minutos completos o Flagelo ganha "
-             "8% de HP máximo e 3% de ATQ, até 80% de HP e 30% de ATQ. DEF e AGI não mudam, "
-             "e ele não se cura. Esse reforço só some quando o Flagelo morre."),
             ("⚔️ Enfrentar",
              "Enfrentar custa 1 Vigor por entrada, não por golpe. Cabem até 200 "
-             "aventureiros, e quem cai pode voltar depois de 1 minuto. Você tem 10 segundos"
+             "aventureiros, e quem cai pode voltar depois de 1 minuto. Você tem 30 segundos"
              " para agir em cada turno; 3 turnos sem agir tiram você da luta. Para ganhar "
              "recompensa, você precisa somar 3 pontos de participação."),
             ("🎁 Recompensa",

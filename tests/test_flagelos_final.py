@@ -135,41 +135,29 @@ async def test_reentry_opens_exactly_at_one_minute(service, database):
     await service.enter(actor, now=T0 + timedelta(minutes=1))
 
 
-async def test_scaling_boundaries_15_30_and_cap_without_healing(service, database):
+async def test_a_waiting_flagelo_never_gets_stronger(service, database):
     await _characters(database, 1, base=705000)
     event = await _spawn(database, service)
-    base_hp, base_atq, hp = event.base_hp, event.base_atq, event.hp_current
-    assert await service.apply_scaling(now=T0) == 0  # começa a contar
-    assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 1
-    assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 0  # idempotente
-    assert await service.apply_scaling(now=T0 + timedelta(minutes=30)) == 1
+    for minutes in (0, 15, 150, 6_000):
+        assert await service.align_active(now=T0 + timedelta(minutes=minutes)) is False
     current = await _active(database)
-    assert current.max_hp == fl.effective_max_hp(base_hp, Decimal("0.16"))
-    assert current.attack == fl.effective_attack(base_atq, Decimal("0.06"))
-    assert current.hp_current == hp  # não cura
-    await service.apply_scaling(now=T0 + timedelta(minutes=600))
-    current = await _active(database)
-    assert current.abandonment_steps == fl.MAX_SCALING_STEPS
-    assert current.max_hp == fl.effective_max_hp(base_hp, Decimal("0.80"))
-    assert current.attack == fl.effective_attack(base_atq, Decimal("0.30"))
-    assert current.base_def == event.base_def and current.hp_current == hp
+    assert (current.max_hp, current.attack) == (event.base_hp, event.base_atq)
+    assert (current.hp_current, current.abandonment_steps) == (event.hp_current, 0)
 
 
-async def test_entering_while_scaling_runs_keeps_one_consistent_state(service, database):
-    ((actor, _),) = await _characters(database, 1, base=706000)
-    await _spawn(database, service)
-    await service.apply_scaling(now=T0)
-    moment = T0 + timedelta(minutes=15)
-    await asyncio.gather(service.enter(actor, now=moment), service.apply_scaling(now=moment))
-    event = await _active(database)
-    async with database[1]() as session:
-        row = (await session.scalars(select(FlageloParticipant))).one()
-    # Quem entrou viu os atributos que estavam gravados no momento (antes ou depois do passo).
-    assert row.entry_snapshot["max_hp"] in {
-        fl.effective_max_hp(event.base_hp, Decimal(0)),
-        fl.effective_max_hp(event.base_hp, Decimal("0.08")),
-    }
-    assert event.abandonment_steps in {0, 1}
+async def test_a_flagelo_already_boosted_is_reset_by_the_job(service, database):
+    await _characters(database, 1, base=706000)
+    event = await _spawn(database, service)
+    async with database[1].begin() as session:
+        row = await session.get(FlageloEvent, event.id)
+        row.abandonment_steps = 10
+        row.hp_scaling_bonus, row.atq_scaling_bonus = Decimal("0.80"), Decimal("0.30")
+        row.max_hp, row.attack = event.base_hp * 9 // 5, event.base_atq * 13 // 10
+        row.hp_current = event.base_hp - 100
+    await service.tick(now=T0)
+    current = await _active(database)
+    assert (current.max_hp, current.attack) == (event.base_hp, event.base_atq)
+    assert (current.hp_current, current.abandonment_steps) == (event.base_hp - 100, 0)
 
 
 async def test_everyone_leaving_at_once_restarts_the_abandonment_clock(service, database):
@@ -181,7 +169,6 @@ async def test_everyone_leaving_at_once_restarts_the_abandonment_clock(service, 
     await asyncio.gather(*(service.leave(actor, now=moment) for actor, _ in players))
     event = await _active(database)
     assert event.last_zero_combat_at == moment
-    assert await service.apply_scaling(now=moment + timedelta(minutes=15)) == 1
 
 
 # ------------------------------------------------------------------ contribuição

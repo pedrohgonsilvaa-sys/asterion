@@ -6,7 +6,8 @@ Everybody picks one action for the same round; the round resolves once, together
 2. Defender takes effect before any blow, whoever is faster;
 3. the other actions resolve in Agility order, and **every** action counts: a fighter
    who falls during the round still delivers the action they had chosen, from the state
-   they had when the round started. Nothing that action does to them brings them back;
+   they had when the round started, but its Direct Damage is cut to
+   ``GUILD_FALLEN_DAMAGE``. Nothing that action does to them brings them back;
 4. damage over time, durations and resources tick once for each fighter still standing;
 5. only then is the result decided, so both sides may fall in the same round.
 
@@ -20,6 +21,7 @@ from copy import copy, deepcopy
 from decimal import localcontext
 
 from asterion.domain import combat as engine
+from asterion.domain.balance import GUILD_FALLEN_DAMAGE
 from asterion.domain.combat import Combat
 
 # (action id, internal key of the target or None)
@@ -117,10 +119,12 @@ def _resolve_one(state: Combat, key: str, choice: Choice | None, opening) -> Non
         if choice is None:
             return
         state.fighters[key] = opening
+        state.blow_factor = GUILD_FALLEN_DAMAGE
     try:
         if choice is None or not _commit(state, key, *choice):
             engine._perform(state, key, "hold")
     finally:
+        state.blow_factor = Combat.blow_factor
         if fallen is not None:
             state.fighters[key] = fallen
 

@@ -145,19 +145,19 @@ def test_exhaustion_table(round_number, expected):
     assert pvp_exhaustion_multiplier(round_number) == D(expected)
 
 
-def test_round_25_barrier_keeps_35_percent():
+def test_round_25_barrier_keeps_35_percent_of_the_pvp_half():
     state = _combat(hp=10_000, pvp=True)
     state.round = 25
-    assert _grant(state, applier="a", effect="x", value=1000) == D(350)
+    assert _grant(state, applier="a", effect="x", value=1000) == D(175)
 
 
-def test_pvp_healing_is_75_percent_before_exhaustion():
+def test_pvp_healing_is_50_percent_before_exhaustion():
     state = _combat(hp=1000, pvp=True)
-    assert _pvp_adjusted_healing(state, D(100)) == D(75)
+    assert _pvp_adjusted_healing(state, D(100)) == D(50)
     state.round = 20
-    assert _pvp_adjusted_healing(state, D(100)) == D(68)
+    assert _pvp_adjusted_healing(state, D(100)) == D(45)
     state.round = 25
-    assert _pvp_adjusted_healing(state, D(100)) == D(27)
+    assert _pvp_adjusted_healing(state, D(100)) == D(18)
 
 
 def test_pve_healing_is_untouched():

@@ -30,13 +30,14 @@ SUDARIO_BARRIER = D("0.05")
 SUDARIO_DURATION = 2
 LANTERNA_PER = D(6)
 LANTERNA_TURNS = 3
-GARRA_DAMAGE = D("1.06")
-PASSOS_AGILITY_PER_TURN = D("0.02")
-PASSOS_AGILITY_CAP = D("0.10")
+GARRA_DAMAGE = D("1.12")
+PRIMEIRO_NO_TURNS = 2
+PASSOS_EVASION_PER_TURN = D(1)
+PASSOS_EVASION_CAP = D(6)
 OLHO_CRIT = D(5)
 OLHO_HP = D("0.70")
-MAOS_DAMAGE = D("1.10")
-CORACAO_HEAL = D("0.02")
+MAOS_DAMAGE = D("1.25")
+CORACAO_HEAL = D("0.03")
 CORACAO_MAX_USES = 5
 QUEDA_DAMAGE = D("1.08")
 QUEDA_HP = D("0.35")
@@ -47,12 +48,12 @@ VERDADES_DAMAGE = D("0.25")
 EFFECT_TEXT: Mapping[str, str] = {
     SUDARIO_FINAL: "na 1ª vez com 30% de HP ou menos, Barreira de 5% do HP por 2 turnos",
     LANTERNA_INSONE: "+6% de Precisão nos 3 primeiros turnos",
-    GARRA_FUNDA: "+6% de dano em alvo que sofre dano contínuo",
-    PRIMEIRO_NO: "o 1º efeito negativo recebido dura 1 turno a menos",
-    PASSOS_ETERNOS: "+2% de AGI por turno, até 10%",
+    GARRA_FUNDA: "+12% de dano em alvo que sofre dano contínuo",
+    PRIMEIRO_NO: "o 1º efeito negativo recebido dura 2 turnos a menos",
+    PASSOS_ETERNOS: "+1% de Esquiva por turno, até 6%",
     OLHO_SUBMERSO: "+5% de Crítico em alvo com mais de 70% de HP",
-    MAOS_TARDIAS: "depois de Defender, o próximo golpe causa +10% de dano",
-    CORACAO_SALGADO: "cura 2% do HP no turno em que alguém sangra, até 5 vezes por luta",
+    MAOS_TARDIAS: "depois de Defender, o próximo golpe causa +25% de dano",
+    CORACAO_SALGADO: "cura 3% do HP no turno em que alguém sangra, até 5 vezes por luta",
     QUEDA_FUNDA: "+8% de dano em alvo com 35% de HP ou menos",
     PORTAO_MUDO: "o 1º golpe recebido causa 15% menos",
     PAGINA_VIVA: "1 vez por luta, um golpe fatal deixa você com 1 de HP (não vale no PvP)",

@@ -244,7 +244,7 @@ def test_barreira_densa_respects_pvp_aggregate_cap_after_receiver_scaling():
         sentinel,
         applier_id="ally",
         effect_definition_id="barrier.existing",
-        value=345,
+        value=690,
         duration=2,
         applied_opportunity=sentinel.opportunity,
         round_number=state.round,

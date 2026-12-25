@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal as D
 from uuid import UUID
 
+from asterion.domain.balance import GUILD_FALLEN_DAMAGE
 from asterion.domain.combat import active_player_key, allowed_actions
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
 from asterion.domain.road import PlayerCombatantSpec, create_player_versus_player_combat
@@ -161,3 +162,35 @@ def test_a_full_fight_always_ends():
             {k: ("attack", sides["b" if k[0] == "a" else "a"]) for k in standing(state)},
         )
     assert state.result
+
+
+def test_the_last_blow_of_a_fallen_fighter_is_weaker(monkeypatch):
+    monkeypatch.setattr("asterion.domain.combat.PVP_DAMAGE_SPREAD", D(0))
+    monkeypatch.setattr("asterion.domain.combat.pvp_comeback", lambda own, target: D(1))
+    state = _combat(1)
+    slow = min(state.fighters, key=lambda key: state.fighters[key].stat("agility"))
+    fast = next(key for key in state.fighters if key != slow)
+    choices = _attack_all(state)
+
+    def blow(after):
+        return next(event for event in after.events if event.actor == slow)
+
+    for seed in range(60):
+        state.rng_cursor = seed
+        state.fighters[slow].hp = state.fighters[slow].stats.hp
+        standing_blow = blow(resolve_round(state, choices))
+        state.fighters[slow].hp = D(1)
+        after = resolve_round(state, choices)
+        fallen_blow = blow(after)
+        if (
+            after.fighters[slow].hp == 0
+            and standing_blow.damage
+            and fallen_blow.damage
+            and standing_blow.critical == fallen_blow.critical
+        ):
+            break
+    else:
+        raise AssertionError("no comparable pair of blows")
+    share = D(fallen_blow.damage) / D(standing_blow.damage)
+    assert abs(share - GUILD_FALLEN_DAMAGE) < D("0.03")
+    assert after.blow_factor == 1 and after.fighters[fast].hp > 0

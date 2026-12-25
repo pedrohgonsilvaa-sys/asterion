@@ -134,7 +134,7 @@ def test_garra_funda_needs_damage_over_time():
         state, state.fighters["enemy"], kind="poison", snapshots=[D(100)],
         source="p", duration=3, application_event="x",
     )  # fmt: skip
-    assert _entry(state)["damage_power"] == D("1.06")
+    assert _entry(state)["damage_power"] == D("1.12")
 
 
 def test_primeiro_no_shortens_only_the_first_negative_effect():
@@ -146,7 +146,7 @@ def test_primeiro_no_shortens_only_the_first_negative_effect():
     engine.apply_effect(state, player, slow("curto", 1))  # 1 turno não gasta o Nó
     engine.apply_effect(state, player, slow("a", 3))
     engine.apply_effect(state, player, slow("b", 3))
-    assert [effect.remaining for effect in player.effects] == [1, 2, 3]
+    assert [effect.remaining for effect in player.effects] == [1, 1, 3]
 
     state = _combat(legendary.PRIMEIRO_NO)
     for event in ("x", "y"):
@@ -154,14 +154,15 @@ def test_primeiro_no_shortens_only_the_first_negative_effect():
             state, state.fighters["player"], kind=event, snapshots=[D(100)],
             source="e", duration=3, application_event=event,
         )  # fmt: skip
-    assert [dot.remaining for dot in state.dot_states["p"]] == [2, 3]
+    assert [dot.remaining for dot in state.dot_states["p"]] == [1, 3]
 
 
-def test_passos_eternos_grows_to_ten_percent():
+def test_passos_eternos_grows_to_six_points_of_evasion():
     player = _combat(legendary.PASSOS_ETERNOS).fighters["player"]
-    for turn, agility in ((1, 102), (3, 106), (5, 110), (9, 110)):
+    base = player.stats.evasion
+    for turn, bonus in ((1, 1), (3, 3), (6, 6), (9, 6)):
         player.opportunity = turn
-        assert player.stat("agility") == agility
+        assert player.stat("evasion") == base + bonus
 
 
 def test_olho_submerso_needs_a_healthy_target():
@@ -182,7 +183,7 @@ def test_maos_tardias_strengthens_one_hit_after_defending():
     state = _combat(legendary.MAOS_TARDIAS)
     assert _entry(state)["damage_power"] == 1
     engine._perform(state, "player", "defend")
-    assert _entry(state)["damage_power"] == D("1.10")
+    assert _entry(state)["damage_power"] == D("1.25")
     _hit(state)
     assert _entry(state)["damage_power"] == 1
 
@@ -193,7 +194,7 @@ def test_coracao_salgado_heals_five_times_when_someone_bleeds():
     player.hp = D(500)
     for _ in range(7):
         engine._heal_salted_hearts(state)
-    assert player.hp == 600
+    assert player.hp == 650
 
     state = _combat(legendary.CORACAO_SALGADO)
     player = state.fighters["player"]
@@ -204,7 +205,7 @@ def test_coracao_salgado_heals_five_times_when_someone_bleeds():
         source="p", duration=2, application_event="x",
     )  # fmt: skip
     engine._end_turn(state)
-    assert player.hp == 520
+    assert player.hp == 530
 
 
 def test_portao_mudo_reduces_only_the_first_hit():

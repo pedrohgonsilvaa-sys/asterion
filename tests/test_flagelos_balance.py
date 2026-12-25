@@ -19,12 +19,12 @@ from asterion.domain import flagelos as fl
 from tests import flagelo_balance as fb
 
 BASELINE = {
-    "varkhenn": (10, 2_640, 75, 9, 8),
-    "nharvek": (20, 4_450, 127, 13, 11),
-    "azharel": (30, 7_190, 181, 22, 22),
-    "hemrath": (40, 10_125, 270, 31, 32),
-    "korvann": (50, 17_050, 440, 66, 43),
-    "vaelith": (60, 30_210, 720, 88, 88),
+    "varkhenn": (10, 790, 56, 9, 8),
+    "nharvek": (20, 1_340, 95, 13, 11),
+    "azharel": (30, 2_160, 136, 22, 22),
+    "hemrath": (40, 3_040, 203, 31, 32),
+    "korvann": (50, 5_120, 330, 66, 43),
+    "vaelith": (60, 9_060, 540, 88, 88),
 }
 
 
@@ -70,11 +70,11 @@ async def test_the_measurement_is_deterministic_and_covers_every_requested_axis(
     for needle in (
         "## 1. TTK", "## 2. Diferença relativa", "## 3. Dano recebido", "## 4. Ações isoladas",
         "## 5. Peso de cada família", "Preparada: golpe isolado", "Pontos de atenção",
-        "Restituição Rubra", "## 6. Escalonamento", "## Outliers",
+        "Restituição Rubra", "## Outliers",
     ):
         assert needle in text
-    # Lançamento (autor, 2026-12-11): ~10 por luta no mínimo, 20 a 30 jogadores; escala 0/5/10.
-    assert fb.PARTICIPANT_COUNTS == (10, 20, 30) and fb.SCALING_STEPS == (0, 5, 10)
+    # Autor, 2026-12-24: 20 a 30 jogadores no total, cerca de 5 por luta.
+    assert fb.PARTICIPANT_COUNTS == (5, 10, 20)
     path = os.environ.get("ASTERION_BALANCE_REPORT")
     if path:
         Path(path).write_text(text, encoding="utf-8")
@@ -89,13 +89,6 @@ async def test_shapes_follow_from_the_rules(report):
         times = [built.ttk[(code, n)].rounds for n in fb.PARTICIPANT_COUNTS]
         for prev, cur in zip(times, times[1:], strict=False):
             assert cur <= prev * 1.01, code
-        # Escalonamento só aumenta HP e ATQ do Flagelo: nunca encurta o TTK.
-        steps = [built.scaling[(code, fb.ABLATION_COUNT, s)] for s in fb.SCALING_STEPS]
-        assert [r.boss_hp for r in steps] == [
-            fl.effective_max_hp(region.flagelo.hp, fl.scaling_for_steps(s).hp_bonus)
-            for s in fb.SCALING_STEPS
-        ]
-        assert steps[0].rounds <= steps[1].rounds <= steps[2].rounds, code
     hemrath = built.ablation[("hemrath", "base")]
     assert hemrath.by_action.get("restituicao_rubra", {}).get("uses", 0) <= 3
     assert Decimal(hemrath.healed) <= Decimal(hemrath.boss_hp) * Decimal("0.05") * 3

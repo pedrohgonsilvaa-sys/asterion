@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from asterion.domain.balance import GROUP_ATTACK_STEP, GROUP_HP_STEP
+from asterion.domain.balance import (
+    CRYPT_SOLO,
+    GROUP_ATTACK_STEP,
+    GROUP_HP_STEP,
+    solo_scale,
+)
 from asterion.domain.combat import Combat, CombatStatAura
 from asterion.domain.combat_math import StatMultipliers
 from asterion.domain.equipment_stats import EquipmentConfigurationSnapshot
@@ -18,6 +23,7 @@ from asterion.domain.road import (
     CreatureCombatantSpec,
     PlayerCombatantSpec,
     create_creature_party_combat,
+    with_scale,
 )
 
 D = Decimal
@@ -48,6 +54,15 @@ def encounter_specs(
     ordinal: int,
     difficulty: str,
     initial_group_size: int = 1,
+) -> tuple[CreatureCombatantSpec, ...]:
+    return with_scale(
+        _room_specs(ordinal, difficulty, initial_group_size),
+        solo_scale(CRYPT_SOLO, initial_group_size),
+    )
+
+
+def _room_specs(
+    ordinal: int, difficulty: str, initial_group_size: int
 ) -> tuple[CreatureCombatantSpec, ...]:
     if ordinal == 1:
         return (CreatureCombatantSpec(PROFANADOR_CALCINADO, 4, "enemy", stat_multipliers=_ROOM),)

@@ -181,8 +181,8 @@ async def test_500_spawns_exactly_one_flagelo_and_freezes_the_bar(service, datab
     assert (event.region_id, event.flagelo_id, event.hp_current, event.attack) == (
         "vde",
         "nharvek",
-        4_450,
-        127,
+        1_340,
+        95,
     )
     bar = await _bar(database, "vde")
     assert (bar.current_points, bar.active_flagelo_id) == (500, event.id)
@@ -375,31 +375,6 @@ async def test_three_idle_rounds_remove_the_combatant(service, database):
         assert participant.reentry_available_at == now + fl.REENTRY_DELAY
 
 
-# ------------------------------------------------------------------ escalonamento
-
-
-async def test_scaling_runs_only_without_combatants_and_never_heals(service, database):
-    ((actor, _),) = await _characters(database, 1)
-    event = await _spawn(database, service)
-    async with database[1].begin() as session:
-        row = await session.get(FlageloEvent, event.id)
-        row.hp_current = 2_000
-    assert await service.apply_scaling(now=T0 + timedelta(minutes=14)) == 0
-    assert await service.apply_scaling(now=T0 + timedelta(minutes=15)) == 1
-    scaled = await _active(database)
-    assert (scaled.max_hp, scaled.attack, scaled.hp_current) == (2_852, 78, 2_000)
-    await service.enter(actor, now=T0 + timedelta(minutes=16))
-    assert await service.apply_scaling(now=T0 + timedelta(hours=3)) == 0
-    await service.leave(actor, now=T0 + timedelta(hours=3))
-    # Ausência nova recomeça a contar do zero; o passo já aplicado não volta.
-    assert await service.apply_scaling(now=T0 + timedelta(hours=3, minutes=14)) == 0
-    assert await service.apply_scaling(now=T0 + timedelta(hours=8)) == 9
-    capped = await _active(database)
-    assert (capped.abandonment_steps, capped.max_hp, capped.attack) == (10, 4_752, 98)
-    assert (capped.base_def, capped.base_agi, capped.hp_current) == (9, 8, 2_000)
-    assert await service.apply_scaling(now=T0 + timedelta(hours=12)) == 0
-
-
 async def test_round_snapshot_is_stable(service, database):
     ((actor, _),) = await _characters(database, 1)
     await _spawn(database, service)
@@ -417,7 +392,7 @@ async def test_round_snapshot_is_stable(service, database):
             "active_arts",
         }
     await service.leave(actor, now=T0 + timedelta(seconds=1))
-    await service.apply_scaling(now=T0 + timedelta(minutes=40))
+    await service.align_active(now=T0 + timedelta(minutes=40))
     async with database[1]() as session:
         assert (await session.get(FlageloRound, round_.id)).boss_snapshot == snapshot
 

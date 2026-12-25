@@ -11,6 +11,7 @@ Jogadores simulados:
 
 Uso: python scripts/sim_chefes.py LUTAS --modo juramento,expedicao,covil,grupo
          [--niveis 10,30,60] [--tamanhos 1,3,4] [--equip fraco] [--processos 5]
+     Em --modo masmorra, --niveis e o numero da Masmorra (1 a 12).
 """
 
 from __future__ import annotations
@@ -298,10 +299,17 @@ DUNGEONS = (
 )
 
 
+DIFFICULTY = {"now": "stable"}
+
+
+def set_difficulty(name: str) -> None:
+    DIFFICULTY["now"] = name
+
+
 def dungeon_specs(module, function, family, ordinal, size):
     build_specs = getattr(module, function)
     values = {
-        "ordinal": ordinal, "difficulty": "stable", "initial_group_size": size,
+        "ordinal": ordinal, "difficulty": DIFFICULTY["now"], "initial_group_size": size,
         "group_size": size, "reference_level": REFERENCE_LEVEL.get(family, 1),
         "run_seed": "sim", "level": 1,
         "family_id": family,
@@ -311,9 +319,9 @@ def dungeon_specs(module, function, family, ordinal, size):
 
 
 def dungeon(size, level, policy, index, gear):
-    """Masmorra Estável inteira: vida e 3 Poções seguem de sala em sala; o Braseiro cura depois da
-    3ª sala. ``level`` é ignorado."""
-    choice = DUNGEONS[index % len(DUNGEONS)]
+    """Masmorra inteira: vida e 3 Poções seguem de sala em sala; o Braseiro cura depois da
+    3ª sala. ``level`` é o número da Masmorra, de 1 a 12, na ordem de ``DUNGEONS``."""
+    choice = DUNGEONS[level - 1]
     rooms = [dungeon_specs(*choice, n, size) for n in range(1, 6)]
     level = max(spec.level for spec in rooms[-1])
     hp, potions, total, combat, keys = None, {}, 0, None, []
@@ -321,8 +329,8 @@ def dungeon(size, level, policy, index, gear):
         specs = party_specs(size, level, policy, index, None if number == 3 else hp, gear)
         keys = [s.fighter_key for s in specs]
         potions = potions or dict.fromkeys(keys, POTIONS)
-        combat = build(f"mas:{size}:{index}:{number}", specs, enemies, level, player_first=True,
-                       dungeon_size=size)
+        tag = f"mas:{choice[0].__name__}:{choice[2]}:{size}:{index}:{number}"
+        combat = build(tag, specs, enemies, level, player_first=True, dungeon_size=size)
         for spec in specs:
             fighter = combat.fighters[spec.fighter_key]
             fighter.hp = min(spec.hp, fighter.stats.hp) if spec.active else D(0)
@@ -343,7 +351,7 @@ SIZES = {
 }
 LEVELS = {
     "juramento": (10, 30, 60), "expedicao": (10, 30, 60),
-    "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": (0,),
+    "covil": (7, 8, 10), "grupo": (3, 13, 33, 53), "masmorra": tuple(range(1, 13)),
 }
 
 
@@ -363,6 +371,10 @@ def main() -> None:
     parser.add_argument("--equip", choices=tuple(GEAR), default="tipico")
     parser.add_argument("--politicas", default="normal,bom")
     parser.add_argument("--processos", type=int, default=5)
+    parser.add_argument(
+        "--dificuldade", choices=("stable", "fractured", "rupture"), default="stable",
+        help="so Masmorra; o jogo abre apenas a stable, as outras servem a entradas antigas",
+    )
     args = parser.parse_args()
     runs = (args.inicio, args.inicio + args.lutas)
     jobs = []
@@ -375,7 +387,9 @@ def main() -> None:
         ]
     totals: dict = {}
     print("vitória | mortos | rodadas", flush=True)
-    with ProcessPoolExecutor(args.processos) as pool:
+    with ProcessPoolExecutor(
+        args.processos, initializer=set_difficulty, initargs=(args.dificuldade,)
+    ) as pool:
         for (mode, size, level, policy), rows in pool.map(job, jobs):
             win, dead, rounds = (sum(column) / len(rows) for column in zip(*rows, strict=True))
             totals.setdefault((mode, size, policy), []).extend(rows)

@@ -307,7 +307,10 @@ def test_alvo_exposto_is_evaluated_per_target_in_aoe():
     assert events["enemy-entity-2"].path_power_multiplier == D(1)
 
 
-def test_alvo_exposto_coexists_with_mira_perfeita_without_reclassifying_its_bonuses():
+def test_alvo_exposto_coexists_with_mira_perfeita_without_reclassifying_its_bonuses(
+    monkeypatch,
+):
+    monkeypatch.setattr("asterion.domain.combat.PVP_DAMAGE_SPREAD", D(0))
     state = _battle(talents=(ALVO_EXPOSTO,), path="atirador", pvp=True)
     _set_aim(state, "enemy-0", 2)
 

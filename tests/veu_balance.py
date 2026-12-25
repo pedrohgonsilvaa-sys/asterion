@@ -45,7 +45,7 @@ from tests import flagelo_balance as fb
 D = Decimal
 _NS = UUID(int=0x0B1A5E01)
 
-PARTICIPANT_COUNTS = (10, 20, 30)
+PARTICIPANT_COUNTS = (5, 10, 20)
 SHARES = (("metade", 2), ("todos", 1))  # divisor do N: jogadores no Núcleo = N // divisor
 ROUND_SECONDS = 30
 MAX_ROUNDS = 240  # 120 min
@@ -53,7 +53,8 @@ DEFENSE_REFERENCE = 26  # DEF do inimigo-modelo usado só para medir o perfil do
 POTION_LIMIT = 3  # spec do Véu §8 (CONSUMABLE_LIMIT_PER_FIGHT)
 REENTRY_ROUNDS = int(ev.REENTRY_DELAY / ev.DECISION_WINDOW)  # 60 s ÷ 30 s = 2
 
-# Meta (docs/balance/META_BOSS_SOULSLIKE_2026-12-11.md)
+# Meta (docs/balance/META_BOSS_SOULSLIKE_2026-12-11.md). Desde 2026-12-24 vale antes o prazo: as 5
+# lutas do evento precisam caber em 60 min com cerca de 5 jogadores, então a de 10 é só referência.
 META = {
     "ttk": {10: (18, 26), 20: (9, 13)},
     "deaths": {10: (D("1.0"), D("3.5")), 20: (D("0.3"), D("1.5"))},
