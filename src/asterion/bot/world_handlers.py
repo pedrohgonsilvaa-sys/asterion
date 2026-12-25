@@ -161,7 +161,7 @@ def world_router(
     async def adventure_menu(actor: int, region_key: str | None) -> Screen:
         """⛰️ Aventura, com o botão fixo do covil da história se ele já foi achado."""
         lair = await story.lair_button(actor) if story is not None else None
-        return render_adventure(region_key, lair, diary=story is not None and story_enabled())
+        return render_adventure(region_key, lair)
 
     async def trainings_done(actor: int) -> tuple[frozenset[str], bool, bool]:
         """Categorias de Darian já esgotadas (armas, armaduras, escudos), se as três estão
@@ -629,14 +629,17 @@ def world_router(
         region_key = region_key_of(view.location)
         if data == "refuge:brazier":
             screen = await refuge_brazier_screen(query.from_user.id, view)
-        elif data == "refuge:darian":
+        elif data in ("refuge:darian", "refuge:vael"):  # vael: botões já enviados
             done, all_done, shield = await trainings_done(query.from_user.id)
             screen = render_darian(done, all_done, shield=shield, region_key=region_key)
         elif data == "refuge:local":
             screen = render_refuge_local(region_key)
         elif data == "refuge:alda" and region_key == "tdo":
             mission = await story.mission_button(query.from_user.id) if story else None
-            screen = render_region_npc(region_key, NpcRole.LEADER, mission=mission)
+            offer = await story.mission_offered(query.from_user.id) if story else False
+            screen = render_region_npc(
+                region_key, NpcRole.LEADER, mission=mission, offer=offer
+            )
         elif data == "refuge:oren":
             diary = story is not None and story_enabled()
             screen = render_region_npc(region_key, NpcRole.REGISTRAR, diary=diary)

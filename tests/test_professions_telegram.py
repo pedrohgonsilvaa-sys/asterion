@@ -156,7 +156,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
     screen = await driver.click("character:professions")
     assert screen.text.startswith("⚒️ <b>Thorin, o Mestre dos Ofícios</b>")
     assert "<i>Thorin interrompe o trabalho" in screen.text
-    assert "— Suas mãos também podem aprender" in screen.text
+    assert "— Nem todo saber nasce de uma espada" in screen.text
     assert "<i>— Suas" not in screen.text
     assert _rows(screen) == [["🔨 Escolher Ofícios"], ["↩️ Retornar"], ["🏠 Menu Principal"]]
     assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
@@ -221,7 +221,7 @@ async def test_first_access_thorin_presents_the_five_and_persists_the_free_choic
 
     # Visitas seguintes: direto em Thorin com Ofícios, sem repetir a introdução.
     screen = await driver.click("character:professions")
-    assert "Suas mãos também podem aprender" not in screen.text
+    assert "Nem todo saber nasce de uma espada" not in screen.text
     assert "— Mãos que já aprenderam um ofício" in screen.text
     assert _button(screen, "↩️ Retornar").callback_data == "refuge:local"
     # Callbacks antigos do primeiro acesso também levam ao Hub e não regravam nada.
