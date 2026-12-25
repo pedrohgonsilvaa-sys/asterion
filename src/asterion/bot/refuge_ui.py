@@ -30,6 +30,7 @@ from asterion.bot.ui_format import (
 )
 from asterion.bot.weapon_trainer_ui import SHIELD_OWNED_SCENE, WEAPONS_ALL_SCENE
 from asterion.domain.region_hubs import REGION_HUBS, NpcRole
+from asterion.domain.story import act_of_region
 from asterion.domain.tdo_hub import REFUGE_LABEL
 
 # Bloco UI 1 §8 item 1: o Refúgio usa a arte do Refúgio, nunca a do Braseiro.
@@ -356,7 +357,11 @@ def render_region_npc(
         return render_darian(region_key=region_key)
     buttons = {
         NpcRole.LEADER: [
-            *([button(mission, "story:talk")] if mission else []),
+            *(
+                [button(mission, "story:talk")]
+                if mission and act_of_region(region_key)
+                else []
+            ),
             *([button("📜 Contratos", "ctr:root")] if is_enabled() else []),
         ],
         NpcRole.REGISTRAR: [button("📖 Diário de Missões", "story:diary")] if diary else [],
