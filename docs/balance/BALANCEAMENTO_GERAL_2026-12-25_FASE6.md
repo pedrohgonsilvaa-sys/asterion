@@ -1,7 +1,7 @@
 # Balanceamento geral, 6ª fase (2026-12-25)
 
-**Situação:** implementado no ramo `feat/balanceamento-geral-5`. Não publicado.
-Continua `BALANCEAMENTO_GERAL_2026-12-25_FASE5.md` e já contém os PRs 488, 489 e 490.
+**Situação:** implementado no ramo `feat/balanceamento-geral-5` (v1.133). Não publicado.
+Continua `BALANCEAMENTO_GERAL_2026-12-25_FASE5.md` e já contém os PRs 488 a 492 (Poções v1.132 e Refúgio).
 
 ## 1. O que mudou
 
@@ -56,7 +56,7 @@ Continua `BALANCEAMENTO_GERAL_2026-12-25_FASE5.md` e já contém os PRs 488, 489
 | Barreira própria do Rúnico no PvP | 50% do valor | 30% |
 | Antídoto e Purificação | só limpavam | também curam 10% do HP Máximo |
 | Ruptura do Véu abaixo do Nv. 30 | sem ajuda | amparo por nível (`VEU_LOW_LEVEL_AID` 2,20) |
-| Crônica I, 8 Encontros | nunca medidos | HP e ATQ próprios por Encontro (`CHRONICLE_ENCOUNTER`) |
+| Crônica I, 8 Encontros | nunca medidos | HP e ATQ próprios por Encontro (`CHRONICLE_ENCOUNTER`) e ATQ por nível (0,95 no Nv. 5, 1,15 no Nv. 10, 1 a partir do Nv. 30) |
 | Arena, Caminhos | tabela da 5ª fase | refeita em 11 níveis |
 | Batalha de Guildas | uma tabela para times | 1x1, 2x2 e 3x3 com tabela própria, e referência no Nv. 45 |
 | PvPvE 1x1 | mesmo ajuste dos times | tabela própria em 7 níveis |
@@ -85,7 +85,7 @@ A validação usou sorteio diferente do da calibração. "Normal" joga de forma 
 | PvPvE 3x3, Nv. 15, 30 e 60 | não medido | 39 a 67 | 300 por nível |
 | PvPvE 4x4, Nv. 30 e 60 | não medido | 35 a 57 | 200 por nível |
 
-Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lutas cada; o maior deu 65%. Os demais pares têm só 10 a 16 lutas (erro de 12 a 16 pontos). Os pares com Épico +6 não foram repetidos.
+Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lutas cada; o maior deu 65%. Os demais pares têm só 10 a 16 lutas (erro de 12 a 16 pontos). Com Épico +6, 5 pares suspeitos repetidos com 100 lutas: o maior deu 73% (Bastião contra Inquisidor).
 
 **Raças na Arena, contra o Velado (144 lutas por Raça e nível):** Nv. 30, de +4 a +10 pontos; Nv. 60, de 0 a +2 (antes, até +17).
 
@@ -93,7 +93,7 @@ Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lu
 
 **Artes no PvE (Nv. 60, 32 lutas; vida que sobra contra o trio usual, com o erro):** Passo Velado +6,1 (2,6) no Carrasco e +10,6 (2,6) no Sabotador; Voleio +8,0 (1,7) no Rastreador e −0,6 (0,9) no Atirador; Selo da Penitência +6,0 (1,9); Ruptura da Trama +3,0 (1,7) e +2,5 (3,4); Geada Tecida +1,9 (2,4) e +2,6 (3,6); Fixar Alvo +0,9 (1,2); Marca da Morte −0,8 (2,0).
 
-**Crônica I (18 a 24 lutas por caso), normal/bom:** 72 a 96% / 79 a 100%. Antes, 7 Encontros davam 100% e o Encontro 4 dava 0% sozinho. O Encontro 8 com 4 jogadores deu 88/62, foi aliviado e, remedido, deu 92/97 (36 lutas).
+**Crônica I, sozinho, vitórias normal/bom:** Nv. 5, 86/97 (192 lutas); Nv. 10, 80/96 (192); Nv. 30 e 60, 81/97 (192 ao todo). Chefes no Nv. 10 com 2, 3 e 4 jogadores (32 lutas cada): 62/94, 94/100 e 94/97. Antes, 7 Encontros davam 100% e o Encontro 4 dava 0% sozinho. O Encontro 6 é o mais duro (Nv. 10: 50/92; Nv. 20: 50/100).
 
 **Prólogo:** 100% (24 lutas). **Chefes de campanha das Regiões:** 100%, 8 a 14 rodadas (12 lutas); hoje nenhuma luta do jogo os usa.
 
@@ -109,7 +109,7 @@ Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lu
 
 | Sistema | Antes | Depois | Amostra |
 |---|---|---|---|
-| Desbravar solo, derrotas | 9 a 25% / 3 a 12% | 9 a 29% / 3 a 12% | 192 lutas por nível, 8 níveis |
+| Desbravar solo, derrotas | 9 a 25% / 3 a 12% | 9 a 23% / 3 a 10% | 192 lutas por nível, 8 níveis |
 | Desbravar com 2 jogadores, vitórias | 84/88 | 81/90 | 96 lutas |
 | Desbravar com 3 jogadores | 81/90 | 84/89 | 96 |
 | Desbravar com 4 jogadores | 82/92 | 84/91 | 96 |
@@ -117,16 +117,17 @@ Pares: 14 suspeitos da Arena e 9 do duelo das Guildas foram repetidos com 100 lu
 | Juramento, 3 jogadores | 58/79 | 55/77 | 96 |
 | Juramento, 4 jogadores | 59/78 | 57/77 | 96 |
 | Covil Nv. 8, sozinho | 89/100 | 89/100 | 96 |
-| Covil Nv. 8, em dupla | 70/91 | 73/95 | 96 |
-| Covil Nv. 8, 3 e 4 jogadores | 83/100 e 56/96 | 79/100 e 46/96 | 48 |
+| Covil Nv. 8, em dupla | 70/91 | 61/95 | 96 |
 
-O covil tinha ficado mais difícil (72/98 sozinho), porque o chefe é mais ágil que um monstro comum. O ATQ dele foi ajustado para compensar.
+Expedição, Juramento, covil no Nv. 10 e Desbravar em grupo foram medidos antes do conserto do arredondamento da Agilidade, que só tira dano de golpes pequenos: hoje podem estar um pouco mais fáceis, nunca mais difíceis.
+
+**Erro achado e corrigido nesta remedição:** a Agilidade arredondava o golpe do monstro sempre para cima. Com golpes pequenos, +2% virava +12%, e a Masmorra 1 sozinho caía de 71% para 8% de vitória. Agora arredonda para o valor mais próximo.
 
 **Provação de Classe (12 lutas por caso):** normal 58 a 100%, bom 83 a 100%.
 
 **Eventos da Crônica (`compasso`, 12 eventos, 1 e 5 jogadores, 6 lutas por caso):** 100% de vitória, cerca de 1 queda por jogador.
 
-@@MASMORRAS@@
+**Masmorras, 12, com 1 a 4 jogadores (24 lutas por caso, mesmo sorteio):** a dificuldade ficou como antes. Médias de vitória sozinho, normal/bom: 41/83 para 43/86. A 3ª foi repetida com 96 lutas: sozinho 26/73 para 27/71, em dupla 55/76 para 45/76, com 3 jogadores 79/90 para 60/88.
 
 ## 3. Tudo que tem número de combate
 
@@ -142,7 +143,7 @@ O covil tinha ficado mais difícil (72/98 sozinho), porque o chefe é mais ágil
 | Aprimoramento e raridade | medido na 5ª fase; a tabela de raridade não mudou |
 | Desbravar solo | medido |
 | Desbravar em grupo | medido |
-| Masmorras, 1 a 4 jogadores | @@MASM@@ |
+| Masmorras, 1 a 4 jogadores | medido; sem mudança própria |
 | Dificuldades Fraturada e Ruptura | removidas |
 | PvPvE 1x1 | medido e mudado |
 | PvPvE 2x2, 3x3 e 4x4 | medido |
@@ -170,4 +171,5 @@ O covil tinha ficado mais difícil (72/98 sozinho), porque o chefe é mais ágil
 - Marca da Morte, Fixar Alvo e Voleio no Atirador empatam com o trio usual contra monstros.
 - Fluxo Restaurador, Recuo Instintivo e Cura Prudente rendem pouco.
 - Na Arena do Nv. 30, Remanescente e Alvorano ainda vencem 10 pontos a mais que o Velado.
+- Masmorra 3 com 3 jogadores comuns ficou mais dura (79% para 60%); para quem joga bem, igual.
 - São simulações: falta sentir o jogo no bot beta.
