@@ -394,11 +394,11 @@ def test_leitura_dos_sinais_follows_offensive_omen_application_and_survives_code
 
     assert actor_after.path_state["omen_offensive"][target_id]["remaining"] == 4
     assert (effect.magnitude, effect.remaining, effect.applied_opportunity) == (
-        D("0.05"),
-        1,
+        D("0.10"),
+        2,
         actor_before.opportunity,
     )
-    assert actor_after.stat("agility") == baseline_agility * D("1.05")
+    assert actor_after.stat("agility") == baseline_agility * D("1.10")
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
     assert LEITURA_EFFECT not in {row[0] for row in event.actor_effect_facts}
@@ -408,7 +408,7 @@ def test_leitura_dos_sinais_follows_offensive_omen_application_and_survives_code
     restored_effect = next(
         effect for effect in restored_actor.effects if effect.id == LEITURA_EFFECT
     )
-    assert restored_effect.remaining == effect.remaining == 1
+    assert restored_effect.remaining == effect.remaining == 2
     assert restored_actor.stat("agility") == actor_after.stat("agility")
     # Retrying the action while it is on cooldown cannot reapply or stack the buff.
     assert act(restored, SINAL, target_id=target_id) is restored
@@ -418,8 +418,12 @@ def test_leitura_dos_sinais_follows_offensive_omen_application_and_survives_code
     followup_event = _event(followup, "attack")
     followup_actor = followup.fighters["player"]
     assert LEITURA_EFFECT in {row[0] for row in followup_event.actor_effect_facts}
-    assert not any(effect.id == LEITURA_EFFECT for effect in followup_actor.effects)
-    assert followup_actor.stat("agility") == baseline_agility
+    assert followup_actor.stat("agility") == actor_after.stat("agility")
+
+    ended = act(followup, "attack", target_id=target_id)
+    ended_actor = ended.fighters["player"]
+    assert not any(effect.id == LEITURA_EFFECT for effect in ended_actor.effects)
+    assert ended_actor.stat("agility") == baseline_agility
 
 
 def test_leitura_dos_sinais_is_not_triggered_by_defensive_omen_or_consumption_only():
@@ -469,8 +473,8 @@ def test_leitura_dos_sinais_reapplication_is_one_effect_and_resguardo_blocks_gen
 
     effects = [effect for effect in second_actor.effects if effect.id == LEITURA_EFFECT]
     assert len(effects) == 1
-    assert effects[0].magnitude == D("0.05")
-    assert effects[0].remaining == 1
+    assert effects[0].magnitude == D("0.10")
+    assert effects[0].remaining == 2
     assert "oraculo.leitura_dos_sinais" in _event(second, SINAL).path_triggers
 
     blocked = _combat(talents=(LEITURA_DOS_SINAIS,), arts=(SELO,))
@@ -534,4 +538,4 @@ def test_leitura_activates_when_barrier_absorbs_damage_but_debuff_applies():
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
     assert owner.path_state["omen_offensive"][target.id]["remaining"] == 3
-    assert (effect.magnitude, effect.remaining) == (D("0.05"), 1)
+    assert (effect.magnitude, effect.remaining) == (D("0.10"), 2)

@@ -371,8 +371,8 @@ async def test_publicly_acquired_sentinela_tier25_effects_run_in_combat(database
     assert player.retaliation_charges == 1 and player.retaliation_remaining == 2
     assert any(
         effect.id == "class_mechanic.sentinela.firme_sob_impacto.defense"
-        and effect.magnitude == D("0.05")
-        and effect.remaining == 1
+        and effect.magnitude == D("0.10")
+        and effect.remaining == 2
         for effect in player.effects
     )
     restored = _reconnect(incoming_result)
@@ -397,7 +397,7 @@ async def test_publicly_acquired_errante_passos_activates_only_after_negative_ap
         effect for effect in result.fighters["player"].effects
         if effect.id == "class_mechanic.errante.passos_da_sombra.agility"
     )
-    assert buff.magnitude == D("0.05") and buff.remaining == 1
+    assert buff.magnitude == D("0.10") and buff.remaining == 2
     assert "errante.passos_da_sombra" in event.path_triggers
     assert buff.id not in event.actor_effect_ids
 
@@ -488,8 +488,8 @@ async def test_publicly_acquired_tecelao_effects_follow_barrier_and_trama_consum
         effect for effect in actor.effects
         if effect.id == "class_mechanic.tecelao.alternancia_fluida.agility"
     )
-    assert buff.magnitude == D("0.05") and buff.remaining == 1
-    assert actor.stat("agility") == actor.stats.agility * D("1.05")
+    assert buff.magnitude == D("0.10") and buff.remaining == 2
+    assert actor.stat("agility") == actor.stats.agility * D("1.10")
     restored = _reconnect(consumed)
     assert restored.fighters["player"].barrier == actor.barrier
     assert restored.fighters["player"].stat("agility") == actor.stat("agility")
@@ -532,7 +532,7 @@ async def test_publicly_acquired_oraculo_tier25_effects_track_barrier_and_offens
         if effect.id == "class_mechanic.oraculo.leitura_dos_sinais.agility"
     )
     assert omen["remaining"] == 3
-    assert buff.magnitude == D("0.05") and buff.remaining == 1
+    assert buff.magnitude == D("0.10") and buff.remaining == 2
     assert "oraculo.pressagio_offensive_criado" in event.path_triggers
     assert "oraculo.leitura_dos_sinais" in event.path_triggers
 

@@ -94,7 +94,7 @@ def test_ca4_creature_categories():
 
 def test_ca5_remanescente_errante():
     assert _ints(resolve_combat_stats("errante", 1, "remanescente")) == (39, 8, 5, 6)
-    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (624, 128, 79, 89)
+    assert _ints(resolve_combat_stats("errante", 60, "remanescente")) == (621, 128, 78, 88)
 
 
 def test_ca6_scales_enter_before_the_single_ceil():

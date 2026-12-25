@@ -374,8 +374,8 @@ def test_selo_talents_affect_only_their_declared_pressagio_trigger():
         for effect in resolved_reading.fighters["player"].effects
         if effect.id == "class_mechanic.oraculo.leitura_dos_sinais.agility"
     )
-    assert reading_effect.magnitude == D("0.05")
-    assert reading_effect.remaining == 1
+    assert reading_effect.magnitude == D("0.10")
+    assert reading_effect.remaining == 2
     assert "oraculo.leitura_dos_sinais" in _event(resolved_reading).path_triggers
 
 

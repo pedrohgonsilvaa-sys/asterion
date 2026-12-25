@@ -282,7 +282,7 @@ def test_resolver_adds_equipment_before_static_racial_modifiers_only():
         block=D(1),
     )
     remnant = resolve_combat_stats("sentinela", 1, "remanescente", bonus)
-    assert remnant.values() == (D(146), D(18), D(26), D(10))
+    assert remnant.values() == (D(146), D(17), D(26), D(10))
     assert (remnant.per, remnant.crit, remnant.evasion, remnant.block) == (
         D(3), D(7), D(4), D(1)
     )
@@ -508,7 +508,7 @@ def test_equipped_agility_crit_evasion_and_block_reach_the_combat_engine(monkeyp
     assert player.stats.agility == D(105)
     assert initiative(combat) == ("player", "enemy")
     assert (player.stats.crit, player.stats.evasion, player.stats.block) == (
-        D(100), D(100), D(100)
+        D(100), D(102), D(100)  # A Esquiva inclui os 2% do Velado.
     )
 
     critical_combat = deepcopy(combat)

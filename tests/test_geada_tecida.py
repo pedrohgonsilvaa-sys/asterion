@@ -338,8 +338,8 @@ async def test_geada_level_gate_and_active_configuration_persist_without_weapon_
     assert GEADA in available.available_art_ids
     screen = render_art_detail(available, GEADA)
     assert "Geada Tecida" in plain(screen.text)
-    assert "90%" in plain(screen.text)
-    assert "AGI" in plain(screen.text) and "15%" in plain(screen.text)
+    assert "105%" in plain(screen.text)
+    assert "AGI" in plain(screen.text) and "20%" in plain(screen.text)
     assert "Recarga · 3 Rodadas" in plain(screen.text)
     assert "Requisito de arma" not in plain(screen.text)
     assert "Se já houver Trama ativa, a Arte a consome e recebe +10%" in plain(screen.text)

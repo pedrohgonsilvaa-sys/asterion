@@ -686,7 +686,7 @@ async def test_errante_stage_two_uses_prepared_response_and_rng_independent_wind
     assert passo_event.response_to_prepared_action_instance_id == prepared_id
     assert passo_event.actor_effect_id == "errante.passo_velado.evasao"
     assert combat.fighters["player"].stat("evasion") == (
-        combat.fighters["player"].stats.evasion + Decimal("15")
+        combat.fighters["player"].stats.evasion + Decimal("25")
     )
 
     active = await service.action(actor, active.attempt_id, combat.version, "attack")

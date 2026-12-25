@@ -235,11 +235,11 @@ def test_sequencia_profetica_triggers_once_on_defensive_omen_consumption():
 
     result = act(state, VEU_PREMONITORIO, target_id=actor.id)
     actor = result.fighters["player"]
-    assert actor.stat("agility") == D(103)
+    assert actor.stat("agility") == D(110)
     assert any(
         effect.id == "class_mechanic.oraculo.sequencia_profetica.agility"
-        and effect.magnitude == D("0.03")
-        and effect.remaining == 1
+        and effect.magnitude == D("0.10")
+        and effect.remaining == 2
         for effect in actor.effects
     )
     assert _events(result, VEU_PREMONITORIO)[0].class_resource_changes == (
@@ -262,10 +262,10 @@ def test_sequencia_profetica_also_triggers_on_offensive_omen_consumption():
 
     result = act(state, RUINA, target_id=target_id)
     actor = result.fighters["player"]
-    assert actor.stat("agility") == D(103)
+    assert actor.stat("agility") == D(110)
     assert any(
         effect.id == "class_mechanic.oraculo.sequencia_profetica.agility"
-        and effect.remaining == 1
+        and effect.remaining == 2
         for effect in actor.effects
     )
     assert _events(result, RUINA)[0].class_resource_changes == (
@@ -372,8 +372,8 @@ def test_fluxo_restaurador_buffs_each_effectively_healed_aurora_guardia_recipien
         effects = [effect for effect in fighter.effects if effect.id == effect_id]
         if fighter.id in healed:
             assert len(effects) == 1
-            assert effects[0].magnitude == D("0.04")
-            assert effects[0].remaining == 1
+            assert effects[0].magnitude == D("0.10")
+            assert effects[0].remaining == 2
         else:
             assert not effects
     assert result.fighters["player"].path_state.get("luminar_state") is None
