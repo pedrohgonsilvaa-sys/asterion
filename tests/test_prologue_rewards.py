@@ -168,7 +168,7 @@ def test_brazier_shows_arrival_hp_and_uses_approved_narration():
     from asterion.bot.prologue_ui import BRAZIER_NARRATIONS, pick_variant
 
     assert f"<i>{pick_variant(BRAZIER_NARRATIONS, 'brazier', name)}</i>" in screen.text
-    assert name not in screen.text
+    assert f"<b>👤 {name}</b>" in screen.text
     assert "devolve as forças" not in screen.text
 
 

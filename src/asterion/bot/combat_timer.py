@@ -19,7 +19,12 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+    TelegramServerError,
+)
 from aiogram.types import Message
 
 from asterion.bot.creation_ui import Screen
@@ -34,6 +39,8 @@ logger = logging.getLogger(__name__)
 TIMEOUT_ACTION = "timeout"
 # A tick never outlives a turn that nobody resolves (e.g. the service vanished).
 MAX_TICKS = 600
+# Tentativas de uma mesma edição quando o Telegram pede espera ou a rede falha.
+EDIT_TRIES = 3
 _SETTLE = 0.05
 # Returned by ``CombatTicker.write`` when the render was not sent (identical to the
 # last one, or superseded by a newer read of the combat).
@@ -220,8 +227,13 @@ class CombatTicker:
             return None
 
     async def _edit(self, bot, chat_id, message_id, screen: Screen, caption: bool):
-        """Edit only the words and buttons: the picture of the encounter stays put."""
-        for attempt in (caption, not caption):
+        """Edit only the words and buttons: the picture of the encounter stays put.
+
+        A flood wait or a network failure repeats the edit: giving up there would leave the
+        old turn on screen, with nothing left to update it.
+        """
+        attempt, switched = caption, False
+        for _ in range(EDIT_TRIES + 1):
             try:
                 if attempt:
                     await bot.edit_message_caption(
@@ -242,12 +254,15 @@ class CombatTicker:
                 return attempt
             except TelegramRetryAfter as exc:
                 await self._sleep(float(exc.retry_after))
-                return attempt
+            except (TelegramNetworkError, TelegramServerError) as exc:
+                logger.info("combat timer edit will be repeated: %s", exc)
+                await self._sleep(1.0)
             except TelegramBadRequest as exc:
                 reason = exc.message.lower()
                 if "not modified" in reason:
                     return attempt
-                if "no caption" in reason or "no text" in reason:
+                if not switched and ("no caption" in reason or "no text" in reason):
+                    attempt, switched = not attempt, True
                     continue
                 logger.info("combat timer stopped: %s", exc.message)
                 return None

@@ -9,7 +9,6 @@ from uuid import UUID
 
 from asterion.application.oaths import OathCombatView
 from asterion.domain.expeditions import ExpeditionResult
-from asterion.domain.guilds import DEFAULT_GUILD_SYMBOL
 
 
 class ExpeditionError(ValueError):
@@ -152,7 +151,6 @@ class ExpeditionCommunityNotice:
     result: ExpeditionResult | None = None
     members: tuple[ExpeditionRosterEntry, ...] = ()
     damage: tuple[ExpeditionFighterDamage, ...] = ()
-    guild_symbol: str = DEFAULT_GUILD_SYMBOL
 
 
 ExpeditionView = (

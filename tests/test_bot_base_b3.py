@@ -563,9 +563,9 @@ async def test_delete_flow_through_dispatcher_deletes_after_the_button(database)
         bot, callback_update("account:delete", actor=actor, update_id=1)
     )
     screen = _last_screen(bot)
-    # Decisão do autor 2026-11-26 §35.6: confirmação por botão, aviso ⚠️ sem negrito.
+    # Decisão do autor 2026-11-26 §35.6: confirmação por botão; aviso em itálico (2026-12-24).
     assert "🗑️ <b>Apagar Personagem</b>" in screen.text
-    assert "\n⚠️ Essa ação não pode ser desfeita." in screen.text
+    assert "<i>Essa escolha não tem volta. " in screen.text
     # Auditoria visual 2026-12-03: sem status do personagem nesta tela.
     assert "❤️ <b>HP</b>" not in screen.text
     await dispatcher.feed_raw_update(

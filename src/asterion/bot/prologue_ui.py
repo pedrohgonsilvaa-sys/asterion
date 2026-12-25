@@ -566,12 +566,19 @@ BRAZIER_NARRATIONS = (
 )
 
 
-def render_brazier(name: str, hp: Decimal, max_hp: Decimal) -> Screen:
+def render_brazier(
+    name: str,
+    hp: Decimal,
+    max_hp: Decimal,
+    *,
+    character_class: str | None = None,
+    guild_tag: str | None = None,
+) -> Screen:
     """First brazier. Shows the HP the character arrives with; resting is what refills it.
 
-    ``name`` só escolhe a variante de narração (o nome nunca aparece no texto).
+    O bloco de status é o mesmo dos outros Braseiros (autor, 2026-12-24).
     """
-    from asterion.bot.combat_ui import number
+    from asterion.bot.refuge_ui import brazier_status
 
     narration = pick_variant(BRAZIER_NARRATIONS, "brazier", name)
     lines = [
@@ -579,11 +586,12 @@ def render_brazier(name: str, hp: Decimal, max_hp: Decimal) -> Screen:
         "",
         f"<i>{narration}</i>",
         "",
-        f"❤️ <code>{number(hp)}/{number(max_hp)}</code>",
-        hp_bar9(hp, max_hp),
+        brazier_status(
+            name, hp, max_hp, emoji=class_emoji(character_class), guild_tag=guild_tag
+        ),
     ]
     return Screen(
-        "\n".join(lines).rstrip(),
+        "\n".join(lines),
         BRAZIER_IMAGE,
         _column([("🔥 Descansar", "world:rest")]),
         "HTML",

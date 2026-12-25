@@ -57,6 +57,7 @@ def test_player_defeat_and_hp_never_below_zero():
     decision = vc.EnemyDecisionData("VEU-01", "mordida_vertical", (A,), False)
     out = vc.resolve_batch({"VEU-01": _enemy(attack=500)}, players, [], [decision])
     assert players[A].hp == 0 and out.defeated_players == [A]
+    assert out.history[-1] == {"kind": "player_fallen", "character": str(A)}
     assert out.damage_taken[A] == 1
 
 

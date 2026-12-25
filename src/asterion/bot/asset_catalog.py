@@ -30,6 +30,7 @@ from asterion.domain.visuals import VISUALS, visual_art_key
 
 # Creation step -> file stem in assets/creation.
 _CREATION = {
+    "intro": "cc.asterion",
     "name": "cc.nome",
     "gender": "cc.genero",
     "race": "cc.raca",

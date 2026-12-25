@@ -21,16 +21,17 @@ def _data(screen):
     return [[button.callback_data for button in row] for row in screen.keyboard.inline_keyboard]
 
 
-def test_friends_show_number_class_level_legacy_and_date():
+def test_friends_show_number_class_level_and_legacy_without_date():
     ana = PlayerCard(uuid4(), "Ana", 10, "sentinela", 0, DAY)
     bea = PlayerCard(uuid4(), "Bea", 11, "vigia", 2, DAY)
     screen = render_friends(CardPage((ana, bea), 0, 2))
     assert screen.parse_mode == "HTML"
-    assert "#1 🛡️ <b>Ana</b> · <code>Nv. 10</code>\n📅 Amigos desde 05/11" in screen.text
+    assert "#1 🛡️ <b>Ana</b> · <code>Nv. 10</code>\n\n#2" in screen.text
     assert (
-        "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>\n📅 Amigos desde 05/11"
+        "#2 🏹 <b>Bea</b> · <code>Nv. 11</code>\n🏛️ <code>Legado II</code>"
         in (screen.text)
     )
+    assert "📅" not in screen.text and "desde" not in screen.text
     assert _labels(screen)[:2] == [["#1 🛡️", "👥", "💔"], ["#2 🏹", "👥", "💔"]]
     assert _labels(screen)[-2:] == [["↩️ Retornar"], ["🏠 Menu Principal"]]
 
@@ -40,10 +41,11 @@ def test_requests_number_received_then_sent_and_buttons_follow():
     sent = RequestView(uuid4(), PlayerCard(uuid4(), "Jogador", 4, "errante", 0, DAY))
     screen = render_requests(RequestsView((received,), (sent,)))
     assert (
-        "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ <code>Legado I</code>\n📅 Recebido em 05/11"
+        "#1 🏹 <b>Dasto</b> · <code>Nv. 13</code>\n🏛️ <code>Legado I</code>"
         in (screen.text)
     )
-    assert "#2 🗡️ <b>Jogador</b> · <code>Nv. 4</code>\n📅 Enviado em 05/11" in screen.text
+    assert "#2 🗡️ <b>Jogador</b> · <code>Nv. 4</code>" in screen.text
+    assert "📅" not in screen.text
     assert _labels(screen)[:2] == [["#1 🏹", "✅", "❌"], ["#2 🗡️", "🗑️"]]
 
 

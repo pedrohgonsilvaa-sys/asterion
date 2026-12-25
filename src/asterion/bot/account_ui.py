@@ -284,7 +284,7 @@ def render_rename_preview(view: RenameInputView) -> Screen:
 
 
 def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> Screen:
-    """Apagar Personagem (§35.6). O aviso ⚠️ é texto normal, sem negrito."""
+    """Apagar Personagem (§35.6): dois parágrafos em itálico, sem ⚠️ (autor, 2026-12-24)."""
     if view.deletion_preview_id is None:
         return render_expired_action()
     return Screen(
@@ -292,7 +292,8 @@ def render_delete_confirmation(view: AccountView, identity=None, stats=None) -> 
             "🗑️ <b>Apagar Personagem</b>",
             "<i>Apagar o personagem encerra a jornada dele em Asterion. Itens, Coroas, Guilda "
             "e progresso se perdem na hora.</i>",
-            "⚠️ Essa ação não pode ser desfeita.",
+            "<i>Essa escolha não tem volta. As estradas vão esquecer o seu nome, e só restará "
+            "recomeçar do zero, com outro personagem.</i>",
         ),
         "menu.configuracoes",
         _keyboard(

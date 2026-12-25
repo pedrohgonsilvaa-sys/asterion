@@ -772,6 +772,7 @@ def resolve_batch(
         player.hp = min(player.max_hp, max(unclamped[character_id], D(0)))
         if start_hp[character_id] > 0 and unclamped[character_id] <= 0:
             outcome.defeated_players.append(character_id)
+            outcome.history.append({"kind": "player_fallen", "character": str(character_id)})
     for enemy in enemies.values():
         enemy.cooldowns = {k: v - 1 for k, v in enemy.cooldowns.items() if v - 1 > 0}
         if enemy.barrier_turns > 0:

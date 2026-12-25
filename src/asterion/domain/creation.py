@@ -49,6 +49,8 @@ class Creation:
 def navigate(state: Creation, action: str) -> Creation | None:
     """Allow only buttons actually offered by the current authoritative page."""
     step = state.step
+    if action == "begin" and step == "intro":
+        return replace(state, step="name")
     if action in ("name", "gender", "race", "class") and step == "confirm":
         return replace(state, step=action, editing=True, error=None, rejected_name=None)
     if action == "backname" and step == "gender":

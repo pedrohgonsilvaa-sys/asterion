@@ -210,7 +210,7 @@ def finish(enemy_id: str, result: str) -> CombatView:
 
 
 @pytest.mark.parametrize("name", [NAME, "Luiken"])
-def test_outcome_brazier_and_ending_never_name_the_character(name):
+def test_outcome_and_ending_never_name_the_character(name):
     hp = Decimal(100)
     outcomes = (
         ("victory", "🏆 Caminho Aberto", "🔥 Continuar"),
@@ -228,8 +228,9 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
         assert [b.text for row in screen.keyboard.inline_keyboard for b in row] == [flame]
         assert "Eltharin" not in screen.text
     brazier = render_brazier(name, hp, hp)
-    # Prólogo §10: o Braseiro não exibe o nome do personagem.
-    assert "🔥 <b>Braseiro da Estrada</b>" in brazier.text and name not in brazier.text
+    # Autor, 2026-12-24: mesmo bloco de status dos outros Braseiros.
+    assert "🔥 <b>Braseiro da Estrada</b>" in brazier.text
+    assert f"<b>👤 {name}</b>\n❤️" in brazier.text
     assert brazier.text.endswith("❤️ <code>100/100</code>\n" + "🟩" * 10)
     assert [b.text for row in brazier.keyboard.inline_keyboard for b in row] == ["🔥 Descansar"]
     ending = render_prologue_ending()
@@ -240,13 +241,13 @@ def test_outcome_brazier_and_ending_never_name_the_character(name):
     assert [b.text for row in ending.keyboard.inline_keyboard for b in row] == ["🛤️ Continuar"]
 
 
-def test_world_brazier_does_not_render_the_character_name():
+def test_world_brazier_shows_class_emoji_tag_and_name():
     view = WorldView(
         "brazier", uuid4(), NAME, "hemario", "vigia", Decimal(80), Decimal(100), 3, 3, 0,
-        "Terras do Ocaso", "Estrada das Cinzas", None,
+        "Terras do Ocaso", "Estrada das Cinzas", None, guild_tag="RSN",
     )
     text = render_world(view).text
-    assert NAME not in text and "❤️ <code>80/100</code>" in text
+    assert f"<b>🏹 [RSN] {NAME}</b>\n❤️ <code>80/100</code>" in text
 
 
 def test_no_hardcoded_protagonist_name_in_sources():

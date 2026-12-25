@@ -8,22 +8,32 @@ ainda (imagens pendentes): usa a arte genérica de Eventos.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from decimal import Decimal
 from html import escape, unescape
 from re import sub
+from types import SimpleNamespace
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from asterion.application.combat_names import tagged_label
 from asterion.application.flagelos import (
     CombatScreen,
+    CombatStatus,
     GroupMember,
     HubView,
     NoticeView,
     OutcomeView,
     RankingLine,
 )
-from asterion.bot.combat_duel_hud import DOT_EMOJI, DOT_LABEL, STAT_LABEL, turns_paren
+from asterion.bot.combat_duel_hud import (
+    DOT_EMOJI,
+    DOT_LABEL,
+    STAT_LABEL,
+    chunk_effects,
+    effect_tokens,
+    turns_paren,
+)
 from asterion.bot.combat_ui import consumable_block, hp_bar
 from asterion.bot.creation_ui import Screen
 from asterion.bot.prologue_ui import art_label, class_emoji
@@ -31,6 +41,7 @@ from asterion.bot.ui_format import NEXT_LABEL, PREVIOUS_LABEL, back_home, page_b
 from asterion.bot.ui_format import rewards as rewards_block
 from asterion.domain import flagelo_lore as lore
 from asterion.domain import flagelos as fl
+from asterion.domain.combat import DOT_DURATIONS
 from asterion.domain.flagelo_lore import BESTIARY_TEXTS, COMBAT_NARRATIONS, FLAGELO_EMOJI
 from asterion.domain.item_names import (
     consumable_emoji,
@@ -119,6 +130,30 @@ def _fmt(value: int) -> str:
 def _life(hp: int, max_hp: int, color: str) -> str:
     bar = hp_bar(Decimal(hp), Decimal(max_hp), color=color)
     return f"❤️ <code>{_fmt(hp)}/{_fmt(max_hp)}</code>\n{bar}"
+
+
+def _effect_lines(status: CombatStatus | None) -> str:
+    """Efeitos ativos abaixo da vida, no formato do Desbravar: ``🔥 2 (1)``."""
+    if status is None:
+        return ""
+    fighter = SimpleNamespace(
+        id="fighter",
+        barrier=status.barrier,
+        barrier_remaining=status.barrier_turns,
+        barriers=(SimpleNamespace(remaining=status.barrier_turns),),
+        # O motor chama a Percepção de "per"; o molde do Desbravar, de "perception".
+        effects=tuple(
+            replace(effect, stat="perception") if effect.stat == "per" else effect
+            for effect in status.effects
+        ),
+    )
+    dots = tuple(
+        SimpleNamespace(kind=kind, stacks=stacks, remaining=turns)
+        for kind, stacks, turns in status.dots
+    )
+    state = SimpleNamespace(dot_states={fighter.id: dots}, fighters={})
+    ward = [f"🧿 {status.ward} ({status.ward_turns})"] if status.ward and status.ward_turns else []
+    return "".join(f"\n{line}" for line in chunk_effects(effect_tokens(state, fighter, ward)))
 
 
 def _button(text: str, callback: str) -> InlineKeyboardButton:
@@ -316,7 +351,9 @@ def _boss_action_clauses(flagelo_id: str, key: str) -> list[str]:
     clauses = []
     stats = {"ATQ": "attack", "DEF": "defense", "AGI": "agility"}
     if action.dot_kind and action.dot_stacks > 0:
-        clauses.append(f"aplicou <b>{DOT_LABEL.get(action.dot_kind, 'dano contínuo')}</b>")
+        label = DOT_LABEL.get(action.dot_kind, "dano contínuo")
+        turns = DOT_DURATIONS.get(action.dot_kind)
+        clauses.append(f"aplicou <b>{label}</b>" + (f" {turns_paren(turns)}" if turns else ""))
     if action.stat in stats and action.turns:
         clauses.append(
             _stat_clause("aplicou", stats[action.stat], action.magnitude, action.turns, "debuff")
@@ -324,7 +361,15 @@ def _boss_action_clauses(flagelo_id: str, key: str) -> list[str]:
     return clauses
 
 
-def _hit_line(items: list[dict], name_of, boss: str, icon: str, flagelo_id: str, limit: int) -> str:
+def _hit_line(
+    items: list[dict],
+    name_of,
+    boss: str,
+    icon: str,
+    flagelo_id: str,
+    limit: int,
+    fallen: set[str],
+) -> str:
     """O golpe do Flagelo em uma linha só, mesmo quando acerta vários jogadores."""
     shown = items[:limit]
     hits = [
@@ -332,7 +377,9 @@ def _hit_line(items: list[dict], name_of, boss: str, icon: str, flagelo_id: str,
     ]
     if len(items) > limit:
         hits.append(f"mais {len(items) - limit}")
-    clauses = _boss_action_clauses(flagelo_id, items[0].get("action", ""))
+    # Quem caiu não recebe o efeito do golpe: sem ninguém de pé, a linha não o anuncia.
+    standing = any(item["character"] not in fallen for item in items)
+    clauses = _boss_action_clauses(flagelo_id, items[0].get("action", "")) if standing else []
     suffix = " com o golpe poderoso preparado" if items[0].get("prepared") else ""
     tail = f" e {_join(clauses)}" if clauses else ""
     return f"{icon} {boss} causou {_join(hits)}{tail}{suffix}."
@@ -373,20 +420,25 @@ def history_lines(
             for item in history
             if item.get("kind") == "player_idle"
         )
+    fallen = [item["character"] for item in history if item.get("kind") == "player_fallen"]
     hits = [item for item in history if item.get("kind") == "player_damaged"]
     hits.sort(key=lambda item: item["character"] != viewer)
     if hits:
         limit = 3 if large else len(hits)
-        lines.append(_hit_line(hits, name_of, boss, icon, flagelo.flagelo_id, limit))
-    dots: dict[str, int] = {}
+        lines.append(
+            _hit_line(hits, name_of, boss, icon, flagelo.flagelo_id, limit, set(fallen))
+        )
+    # O dano contínuo diz quem o aplicou (rodadas antigas não guardaram a origem).
+    dots: dict[tuple[str, str], int] = {}
     for item in history:
         if item.get("kind") == "boss_dot":
-            dot = item.get("dot", "")
-            dots[dot] = dots.get(dot, 0) + int(item.get("amount", 0))
+            key = (item.get("dot", ""), item.get("source", ""))
+            dots[key] = dots.get(key, 0) + int(item.get("amount", 0))
     lines.extend(
         f"{DOT_EMOJI.get(dot, '💢')} {boss} sofreu <b>{_fmt(amount)}</b> "
-        f"por {DOT_LABEL.get(dot, 'dano contínuo')}."
-        for dot, amount in dots.items()
+        f"por {DOT_LABEL.get(dot, 'dano contínuo')}"
+        + (f" de {name_of(source)}." if source else ".")
+        for (dot, source), amount in dots.items()
     )
     for item in history:
         kind, key = item.get("kind"), item.get("character", "")
@@ -409,6 +461,7 @@ def history_lines(
                 f"{DOT_EMOJI.get(dot, '🩸')} {subject(key)} sofreu "
                 f"<b>{_fmt(int(item['amount']))}</b> por {DOT_LABEL.get(dot, 'dano contínuo')}."
             )
+    lines.extend(f"💀 {subject(key)} caiu!" for key in fallen if not large or key == viewer)
     return lines
 
 
@@ -434,7 +487,7 @@ def _member_card(member: GroupMember) -> str:
     mark = "✅" if member.acted else "⏳"
     return (
         f"{mark}{class_emoji(member.character_class)} <b>{escape(member.name)}</b>\n"
-        f"{_life(member.hp, member.max_hp, '🟩')}"
+        f"{_life(member.hp, member.max_hp, '🟩')}{_effect_lines(member.status)}"
     )
 
 
@@ -458,7 +511,8 @@ def _group_blocks(view: CombatScreen, page: int) -> list[str]:
     ]
     lines.append(f"➕ e mais <code>{len(others) - len(shown)}</code>")
     return [
-        f"{class_emoji(me.character_class)} <b>Você</b>\n{_life(me.hp, me.max_hp, '🟩')}",
+        f"{class_emoji(me.character_class)} <b>Você</b>\n"
+        f"{_life(me.hp, me.max_hp, '🟩')}{_effect_lines(me.status)}",
         "\n".join(lines),
     ]
 
@@ -505,7 +559,8 @@ def render_combat(
     )
     blocks = [
         narration,
-        f"{icon} <b>{escape(view.name)}</b>\n{_life(view.boss_hp, view.boss_max_hp, '🟥')}",
+        f"{icon} <b>{escape(view.name)}</b>\n"
+        f"{_life(view.boss_hp, view.boss_max_hp, '🟥')}{_effect_lines(view.boss_status)}",
         *(_spectator_blocks(view) if fallen else _group_blocks(view, page)),
     ]
     lines = history_lines(
